@@ -9,8 +9,9 @@
 # on top (typed tunable-parameter descriptors, the common model contract with its recognition and
 # synthesis roles, the catalog read-model, and the catalog itself). The catalog starts empty and is
 # populated by the host; this subsystem ships no concrete, engine-backed model classes. The
-# concrete sherpa-onnx-backed models live in the separate SpeechSherpa library (see
-# docs/reqstream/speech-sherpa/model-management-subsystem.yaml). Mechanisms (types, members, file
+# concrete models live in the separate SpeechOnnx* model packages (see docs/reqstream/speech-onnx-kokoro.yaml,
+# docs/reqstream/speech-onnx-piper.yaml, docs/reqstream/speech-onnx-nemotron-stt.yaml and
+# docs/reqstream/speech-onnx-chatterboxturbo.yaml). Mechanisms (types, members, file
 # layout) are described in docs/design/speech/model-management-subsystem.md and its unit documents.
 
 sections:

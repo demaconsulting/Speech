@@ -10,9 +10,9 @@ SpeechOnnx is a thin .NET library, independent of the Speech library (its only d
 `Microsoft.ML.OnnxRuntime`), published as the `DemaConsulting.Speech.Onnx`
 NuGet package, that supplies shared ONNX Runtime infrastructure reusable by any ONNX-Runtime-backed
 model package - today, execution-provider probing and selection. It is a sibling system to Speech
-rather than a subsystem of it, for the same reasons SpeechSherpa is: it is a separately built,
+rather than a subsystem of it: it is a separately built,
 separately packaged software item with its own dependencies, and the Speech library must never
-depend on it. Unlike SpeechSherpa, this package's one shipped unit also does not depend on Speech
+depend on it. This package's one shipped unit also does not depend on Speech
 at all: `OnnxExecutionProviderSelector` references only the `Microsoft.ML.OnnxRuntime` package and
 names no Speech type, since it is purely an ONNX Runtime helper with no knowledge of Speech's
 model/catalog contracts. The project therefore carries no project reference to the Speech library.
@@ -56,16 +56,19 @@ provider's *unavailability* is swallowed into the CPU fallback.
 
 SpeechOnnx has one NuGet dependency:
 
-- **Microsoft.ML.OnnxRuntime** supplies the managed ONNX Runtime API this package's one unit
+- **Microsoft.ML.OnnxRuntime** supplies the ONNX Runtime package (managed API and native runtime) this
+  package's one unit
   builds `InferenceSession`/`SessionOptions` instances against, including the CPU execution
-  provider built into the base package. This package deliberately references only the base
+  provider built into the base package. The reference is a version floor (1.32.0), not a pin: the native runtime
+  comes from the same package, so a consumer may reference a newer release. This package deliberately
+  references only the base
   package, never an accelerated provider package such as `Microsoft.ML.OnnxRuntime.Gpu` or
   `Microsoft.ML.OnnxRuntime.DirectML`: a consuming application that wants accelerated inference
   adds that provider-specific package itself for its own target RID(s), and
   `OnnxExecutionProviderSelector` attempts to append the matching provider purely by name through
   ONNX Runtime's generic, dynamically-loaded `SessionOptions.AppendExecutionProvider(string,
-  IReadOnlyDictionary<string,string>?)` overload - this mirrors the sibling SpeechSherpa system's
-  "consuming application brings its own native runtime package" convention.
+  IReadOnlyDictionary<string,string>?)` overload, so the consuming application brings its own accelerated
+  native runtime package.
 
 See *OTS Integration Design* and *Microsoft.ML.OnnxRuntime Design* for details.
 

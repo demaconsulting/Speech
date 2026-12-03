@@ -21,11 +21,12 @@ moving audio end to end through hardware, nor to recognizing or synthesizing rea
 a real model. Those remain manual/local verification activities because CI runners cannot
 guarantee audio hardware. The Speech library itself ships no built-in model and references no
 native speech-inference runtime: real, production models are registered by a host through
-`SpeechModelCatalog.AddModels`, and the two recognition models and two synthesis models shipped
-today by the sibling SpeechSherpa package are verified there (see *SpeechSherpa System
-Verification*). Automated Speech system tests deliberately exercise a deterministic test model and
-a fake recognition or synthesis engine instead of a real model, so CI never depends on a real,
-multi-hundred-megabyte download or the native sherpa-onnx runtime.
+`SpeechModelCatalog.AddModels`, and the production models shipped by the sibling SpeechOnnxKokoro,
+SpeechOnnxPiper, SpeechOnnxNemotronStt and SpeechOnnxChatterboxTurbo packages are verified there (see
+*SpeechOnnxKokoro System Verification*, *SpeechOnnxPiper System Verification*, *SpeechOnnxNemotronStt System
+Verification* and *SpeechOnnxChatterboxTurbo System Verification*). Automated Speech system tests deliberately
+exercise a deterministic test model and a fake recognition or synthesis engine instead of a real model, so CI never
+depends on a real, multi-hundred-megabyte download or a native inference runtime.
 
 System tests reside in `SpeechTests.cs` within the `DemaConsulting.Speech.Tests` project, with the
 Natural Language Audio Tag scenarios additionally proven by `AudioTagParserTests.cs` in the same

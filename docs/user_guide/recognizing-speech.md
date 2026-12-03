@@ -27,18 +27,19 @@ Typical recognition composition:
 ```csharp
 using DemaConsulting.Speech.AudioSubsystem;
 using DemaConsulting.Speech.ModelManagementSubsystem;
+using DemaConsulting.Speech.ModelManagementSubsystem;
+using DemaConsulting.Speech.Onnx.NemotronStt;
 using DemaConsulting.Speech.RecognitionSubsystem;
-using DemaConsulting.Speech.Sherpa;
 
 // 1. The catalog is the library's only "what models exist" entry point - nothing below names a
 //    concrete model class, so new models added in a future release show up automatically.
-using var catalog = new SpeechModelCatalog().AddSherpaModels();
+using var catalog = new SpeechModelCatalog().AddNemotronSttModels();
 
 // 2. Pick a recognition model. Any model with the recognition role will do - this is the
 //    idiomatic pattern for an app that just wants "a" speech-to-text model:
 var descriptor = catalog.Enumerate().First(d => d.Role == SpeechModelRole.Recognition);
-// To pick a *specific* model when more than one of the same role is installed, match on name
-// instead: catalog.Enumerate().First(d => d.DisplayName.Contains("Zipformer"));
+// To pick a *specific* model when more than one of the same role is registered, match on its
+// id instead: catalog.Enumerate().First(d => d.Id == "nemotron-3.5-asr-streaming-0.6b-onnx-int4");
 var model = (IRecognitionModel)descriptor.Model;
 
 // 3. Ensure the chosen model is downloaded before first use. Safe to call unconditionally on
@@ -113,13 +114,9 @@ Points worth knowing:
 - **`Text` is already restored, not raw engine output.** Before a result reaches your
   `GetResultsAsync` consumer, the session calls the owning model's
   `IRecognitionModel.NormalizeText(text, isFinal)`. Most models simply pass text through
-  unchanged (the interface's default), but `SherpaOnnxZipformerEnRecognitionModel` overrides it
-  with `UppercaseTranscriptRestorer` to turn its raw shouted, unpunctuated output (for example
-  `I DONT THINK THATS WORKING`) into readable prose (`I don't think that's working.`) using a
-  conservative, deterministic contraction table and terminal-punctuation restoration —
-  deliberately leaving genuinely ambiguous forms (`were`, `well`, `its`, and similar) untouched.
-  Provisional (`isFinal: false`) results only get the cheap lowercase/capitalize pass, not the
-  full contraction/punctuation restoration, so they stay stable as later words refine them.
+  unchanged (the interface's default), but a model whose engine emits raw output, such as shouted,
+  unpunctuated text, can override it to turn that output into readable prose. The Nemotron model
+  passes its text through unchanged.
 - **Host-side post-processing of delivered text is a supported pattern.** "Already restored"
   describes what the library itself will do to `Text`, not a ceiling on what you may do to it
   afterward. Applying your own domain-specific transformation — for example, correcting the
@@ -132,30 +129,17 @@ Points worth knowing:
   still being revised, so running your own restoration on them would make the draft flicker
   while the user is still speaking.
 
-The library provides three production recognition models and four production synthesis models; the
-recognition models are covered here and the synthesis models under "Synthesizing Speech".
+The library provides one production recognition model and three production synthesis models; the
+recognition model is covered here and the synthesis models under "Synthesizing Speech".
 
-The Sherpa package supplies two recognition models:
-`SherpaOnnxZipformerEnRecognitionModel` (`streaming-zipformer-en-2023-06-26`, Apache-2.0
-license, LIKELY per icefall/LibriSpeech training-toolkit norms — not independently confirmed
-against an explicit model-specific `LICENSE` file) and `SherpaOnnxNemotronStreamingEnRecognitionModel`
-(`nemotron-speech-streaming-en-0.6b-560ms-int8-2026-04-25`, released by NVIDIA under the
-**NVIDIA Open Model License** — a custom, non-OSI license materially different from the other
-model's Apache-2.0 terms; review that license's field-of-use and redistribution terms before
-relying on this model) — both shipped by the separate `DemaConsulting.Speech.Sherpa` package and
-registered via `AddSherpaModels()`. Neither model's
-bytes are bundled with this library; `SpeechModelCatalog.DownloadAsync` fetches each one directly
-from its own official GitHub Releases URL only when you explicitly request it. Both facts above
-are also available programmatically without parsing prose or `DisplayName`, via each model's
-`ISpeechModel.LicenseName`/`LicenseUrl` (for example `SherpaOnnxZipformerEnRecognitionModel`
-reports `"Apache-2.0 (likely)"`, preserving the same uncertainty rating in the value itself).
-
-The optional `DemaConsulting.Speech.Onnx.NemotronStt` package adds a third, streaming
+The `DemaConsulting.Speech.Onnx.NemotronStt` package adds the streaming
 recognition model through `AddNemotronSttModels()`: `OnnxNemotronMultilingualRecognitionModel`
 (`nemotron-3.5-asr-streaming-0.6b-onnx-int4`, an int4 ONNX export of about 790 MB of NVIDIA's
 `nemotron-3.5-asr-streaming-0.6b`, whose weights NVIDIA releases under the **OpenMDW License
 Agreement 1.1** (`OpenMDW-1.1`), a permissive license that asks you to keep its license and origin
-notices when you redistribute the model). The unchanged files of the `onnx-community` int4 conversion are
+notices when you redistribute the model). Its bytes are not bundled with the library: `SpeechModelCatalog.DownloadAsync`
+fetches them only when you explicitly request it, and the license is also available programmatically through the
+model's `ISpeechModel.LicenseName`/`LicenseUrl`. The unchanged files of the `onnx-community` int4 conversion are
 downloaded as one bundle from the project's `models` release on GitHub
 (`nemotron-3.5-asr-streaming-0.6b-20261011-int4-b1.zip`), which also carries the OpenMDW-1.1 and MIT texts and a
 notice of origin. It declares one
@@ -206,13 +190,12 @@ The demo application's speech-to-text panel works this way.
 
 ## Known limitation: short isolated answers
 
-Both streaming Nemotron models - `OnnxNemotronMultilingualRecognitionModel` (ONNX) and
-`SherpaOnnxNemotronStreamingEnRecognitionModel` (Sherpa) - may return no text for a very short,
+The streaming Nemotron model, `OnnxNemotronMultilingualRecognitionModel`, may return no text for a very short,
 one-word answer spoken on its own, such as "yes", "no" or "okay". The project's evaluation found
-this is a limitation of the models themselves: it remains with a complete end-of-speech flush,
+this is a limitation of the model itself: it remains with a complete end-of-speech flush,
 extra trailing or leading silence, and lossless capture. Until it is solved:
 
-- prompt for longer answers ("yes please", "no thank you"), which give the models more speech to
+- prompt for longer answers ("yes please", "no thank you"), which give the model more speech to
   recognize, or
 - confirm the choice through the user interface (for example a button) rather than by voice.
 

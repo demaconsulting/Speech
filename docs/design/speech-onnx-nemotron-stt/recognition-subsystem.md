@@ -6,8 +6,7 @@
 
 The SpeechOnnxNemotronStt RecognitionSubsystem supplies the real, raw-ONNX-backed implementation of
 the core `Speech` library's public `IRecognitionBackend` seam (see *Speech RecognitionSubsystem
-Design*) for Nemotron 3.5 ASR streaming. Unlike the sibling `DemaConsulting.Speech.Sherpa`
-package, which drives a bundled native inference engine, this subsystem runs the model's three
+Design*) for Nemotron 3.5 ASR streaming. This subsystem runs the model's three
 graphs directly through ONNX Runtime and owns the whole signal path itself in managed code. The
 core library's session, engine, resampling, and result-buffering logic remain in the core library
 and drive this backend only through `IRecognitionBackend`. It contains the following units:

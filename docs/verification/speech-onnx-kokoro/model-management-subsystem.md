@@ -14,8 +14,7 @@ The SpeechOnnxKokoro ModelManagementSubsystem is verified through deterministic 
   `AddKokoroModels_Called_RegistersExpectedSingleSynthesisModel`,
   `AddKokoroModels_NullCatalog_ThrowsArgumentNullException`). This subsystem's single file folds
   this extension method in as its own review unit (there is no separate
-  `speech-model-catalog-kokoro-extensions.md`), matching the sibling SpeechSherpa system's
-  established convention for its own catalog extension method
+  `speech-model-catalog-kokoro-extensions.md`), as the other model packages do for their catalog extension methods
 - **`OnnxKokoroEnglishSynthesisModel`**: its declared identity, license, 29-voice
   `ChoiceParameter`, `models`-release bundle and its 30 pinned vendor files, the rejection of a bundle whose
   files do not match their pins, preferred audio format, speaker-id resolution

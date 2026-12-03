@@ -269,10 +269,11 @@ Integration Design*, *PortAudioSharp2 Design*, and *System.Numerics.Tensors Desi
 Speech carries no speech-inference engine dependency of its own. Concrete speech models and their
 inference backends plug in through the `IRecognitionModel`/`ISynthesisModel` extension seam, whose
 public `CreateBackend` members return the library's own engine-neutral, equally public
-`IRecognitionBackend`/`ISynthesisBackend` interfaces. `DemaConsulting.Speech.Sherpa` is one such
-extension maintained in this repository: it supplies two recognition models and two synthesis
-models backed by sherpa-onnx, and carries the `org.k2fsa.sherpa.onnx` and SharpCompress
-dependencies the library itself no longer has - see *SpeechSherpa Design*.
+`IRecognitionBackend`/`ISynthesisBackend` interfaces. The `DemaConsulting.Speech.Onnx.*` packages
+(Kokoro, Piper, Nemotron STT, and Chatterbox Turbo) are the extensions maintained in this repository: they supply
+the concrete recognition and synthesis models, run directly through ONNX Runtime, and carry the
+`Microsoft.ML.OnnxRuntime` dependency the library itself does not have - see *SpeechOnnx Design* and the designs of
+the model packages.
 
 The following OTS items are used for building and verifying this system; they are not shipped as
 part of the compiled NuGet package:
@@ -383,7 +384,7 @@ direct safety impact is introduced.
 **Model catalog enumeration and download-state tracking path:**
 
 1. **Input**: A host constructs a `SpeechModelCatalog`, registers models through `AddModels(...)`
-   (or an extension method such as `SpeechSherpa`'s `AddSherpaModels()`), and calls `Enumerate()`
+   (or an extension method such as `SpeechOnnxKokoro`'s `AddKokoroModels()`), and calls `Enumerate()`
    or `DownloadAsync(modelId, ...)`
 2. **Resolution**: `Enumerate()` builds one `SpeechModelDescriptor` per registered known model,
    resolving each model's
@@ -479,16 +480,16 @@ direct safety impact is introduced.
 - **HTTPS-only model downloads**: `SpeechModelDownloadFile` rejects any non-HTTPS source URI at
   construction
 - **Host-populated catalog, zero built-in models**: `SpeechModelCatalog` starts empty and a host
-  registers the models it wants through `AddModels(...)` (for example the two recognition models
-  and two synthesis models shipped today by the sibling `SpeechSherpa` package, via its
-  `AddSherpaModels()` extension method), so the library itself names no concrete model or
+  registers the models it wants through `AddModels(...)` (for example the models shipped today by the
+  sibling `SpeechOnnx*` packages, via their `AddKokoroModels()`, `AddPiperModels()`, `AddNemotronSttModels()` and
+  `AddChatterboxTurboModels()` extension methods), so the library itself names no concrete model or
   inference engine
 - **Catalog state is instance-scoped, not durable**: `SpeechModelCatalog`'s `Downloading`/
   `FailedOrCorrupt` states reflect only in-flight/most-recent attempts on that catalog instance;
   they are never persisted and do not survive a process restart
 - **Native-runtime failures degrade, never throw**: A model whose backend cannot load - for
-  example a `SpeechSherpa` model on a machine or publish target whose native speech-inference
-  runtime is absent - composes successfully and reports recognition or synthesis as unavailable,
+  example an ONNX Runtime-backed model on a machine or publish target whose native ONNX Runtime
+  library is absent - composes successfully and reports recognition or synthesis as unavailable,
   exactly as a missing model file does
 - **Recognition owns audio-format conversion**: A capture device delivers whatever format its hardware resolved, and a
   recognition model accepts exactly one mono rate, so the RecognitionSubsystem - not the AudioSubsystem and not the
@@ -497,9 +498,9 @@ direct safety impact is introduced.
   deliberate simplicity/quality trade-off recorded in *RecognitionSession Design*
 - **Real models are proven alongside their backends**: The library's recognition and synthesis
   pipelines are proven here against fake models and fake backends; real
-  microphone-to-real-text and real-text-to-real-speech behavior is proven with the two
-  recognition models and two synthesis models shipped today by the sibling `SpeechSherpa`
-  package, alongside the sherpa-onnx backends they construct - see *SpeechSherpa Design*
+  microphone-to-real-text and real-text-to-real-speech behavior is proven with the models shipped
+  today by the sibling `SpeechOnnx*` packages, alongside the ONNX Runtime backends they construct - see
+  *SpeechOnnxNemotronStt Design* for the real-model recognition accuracy tests
 
 ### Platform Support
 

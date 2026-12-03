@@ -25,10 +25,9 @@ engine-neutral `IRecognitionBackend`/`ISynthesisBackend` through its public `Cre
 member, so neither this subsystem nor any other part of the library names an inference-engine
 type. `CreateBackend` and the backend seams it returns are public specifically so a third-party
 package can implement `IRecognitionModel`/`ISynthesisModel` to add a new recognition or synthesis
-backend without needing `InternalsVisibleTo` access. The concrete sherpa-onnx-backed models
-shipped in this repository - two recognition models and two synthesis models - together with
-their shared `.tar.bz2` archive-extraction and transcript-restoration helpers, live in the
-sibling `SpeechSherpa` system; see *SpeechSherpa ModelManagementSubsystem Design*.
+backend without needing `InternalsVisibleTo` access. The concrete ONNX Runtime-backed models
+shipped in this repository live in the sibling `SpeechOnnxKokoro`, `SpeechOnnxPiper`, `SpeechOnnxNemotronStt` and
+`SpeechOnnxChatterboxTurbo` systems; see their ModelManagementSubsystem designs.
 
 It contains the following units:
 
@@ -215,7 +214,7 @@ synthesis output rate is still the loaded engine's `ISynthesisBackend.SampleRate
 `SpeechModelCatalog` composes a mutable known-model list - empty for the public constructor, since
 the library ships zero built-in models, and populated by the host through `AddModels(...)`, which
 returns the same catalog instance so registrations chain fluently (for example the sibling
-`SpeechSherpa` system's `AddSherpaModels()` extension method) - with a `SpeechModelStore` and a
+`SpeechOnnxKokoro` system's `AddKokoroModels()` extension method) - with a `SpeechModelStore` and a
 `SpeechModelDownloader`. A distinct, all-required-parameter three-argument public constructor
 overload (`options, downloaderOptions, diagnostics`) additionally accepts
 `SpeechModelDownloaderOptions` (for example a `DownloadMirror`), forwarded to the internally

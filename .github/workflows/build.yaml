@@ -222,8 +222,7 @@ jobs:
           evaluate --check --gate
 
       # === DOWNLOAD REAL SPEECH MODELS ===
-      # Several tests (SherpaOnnxRecognitionEngineTests, SherpaOnnxRecognitionEngineAccuracyTests,
-      # OnnxKokoroSynthesisEngineTests and the real-model tests of
+      # Several tests (OnnxKokoroSynthesisEngineTests and the real-model tests of
       # DemaConsulting.Speech.Onnx.NemotronStt.Tests) deliberately skip
       # rather than fail when their real, production model is not installed in this environment,
       # since a multi-hundred-megabyte model download is outside the scope of an ordinary unit test
@@ -272,9 +271,8 @@ jobs:
           echo "onnx-stt-path=$HOME/.local/share/DemaConsulting.Speech/Models/nemotron-3.5-asr-streaming-0.6b-onnx-int4" >> "$GITHUB_OUTPUT"
           echo "onnx-tts-path=$HOME/.local/share/DemaConsulting.Speech/Models/kokoro-onnx-v1_0-en" >> "$GITHUB_OUTPUT"
 
-      # actions/cache reports a "path does not exist" validation error at save-time if this
-      # directory was never created (e.g. a genuine first-ever run before any model is
-      # downloaded into it) - pre-create it so a cache is always saved, even on a cache miss.
+      # Pre-create the model store root so each per-model cache below restores into an existing
+      # parent directory, even on a genuine first-ever run before any model is downloaded.
       - name: Ensure speech model cache directory exists
         shell: pwsh
         env:
@@ -284,21 +282,8 @@ jobs:
             steps.model-cache-path-linux.outputs.path }}
         run: New-Item -ItemType Directory -Force -Path $env:MODEL_CACHE_PATH | Out-Null
 
-      - name: Cache real speech models
-        uses: actions/cache@v6
-        with:
-          path: >-
-            ${{ steps.model-cache-path-windows.outputs.path ||
-            steps.model-cache-path-macos.outputs.path ||
-            steps.model-cache-path-linux.outputs.path }}
-          key: >-
-            speech-models-${{ matrix.os }}-zipformer-2023-06-26-nemotron-0.6b-560ms-int8-2026-04-25
-            -vits-piper-libritts-r-medium
-
       # The ONNX Nemotron speech-to-text model (about 790 MB) has its own cache entry, restored
-      # into its own folder of the same store after the store cache above. Keeping it separate
-      # leaves the key of the store cache (and so its already-saved Sherpa models) unchanged, and
-      # lets that cache be dropped on its own when the Sherpa models are retired. The key carries the
+      # into its own folder of the model store. The key carries the
       # name of the bundle the model installs from, so a new bundle revision (-bN) invalidates the cache.
       - name: Cache Nemotron ONNX speech model
         uses: actions/cache@v6
@@ -327,13 +312,24 @@ jobs:
           --configuration Release
           --no-build
           --
-          streaming-zipformer-en-2023-06-26
-          nemotron-speech-streaming-en-0.6b-560ms-int8-2026-04-25
-          vits-piper-en_US-libritts_r-medium
           nemotron-3.5-asr-streaming-0.6b-onnx-int4
           kokoro-onnx-v1_0-en
 
+      # Crash evidence only: if a test host dies from a native fault (for example the intermittent
+      # SIGSEGV seen once on Linux net11.0), the runtime writes a memory dump and a JSON crash report
+      # into this folder and the Upload failure diagnostics step publishes it. Nothing here changes
+      # what is built or tested, and nothing is written unless a host actually crashes.
+      - name: Prepare crash diagnostics folder
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path "${{ runner.temp }}/crash-dumps" | Out-Null
+
       - name: Test
+        env:
+          DOTNET_DbgEnableMiniDump: '1'
+          DOTNET_DbgMiniDumpType: '2'
+          DOTNET_DbgMiniDumpName: ${{ runner.temp }}/crash-dumps/%e.%p.dmp
+          DOTNET_EnableCrashReport: '1'
         run: >
           dotnet test
           --no-build
@@ -344,6 +340,24 @@ jobs:
           --report-trx
           --report-trx-filename "${{ matrix.os }}_{asm}_{tfm}_{arch}.trx"
           --results-directory artifacts
+          --diagnostic
+          --diagnostic-verbosity Information
+          --diagnostic-output-directory "${{ runner.temp }}/test-diagnostics"
+
+      # Failure-only: the normal artifact uploads below are skipped when the Test step fails, which
+      # left no evidence of a crashed test host. This keeps the test results, host diagnostic logs
+      # (the last test each host started) and any crash dumps/reports for post-mortem analysis.
+      - name: Upload failure diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: diagnostics-test-${{ matrix.os }}
+          path: |
+            artifacts/
+            ${{ runner.temp }}/crash-dumps/
+            ${{ runner.temp }}/test-diagnostics/
+          if-no-files-found: ignore
+          retention-days: 14
 
       - name: End Sonar Scanner
         env:
@@ -362,10 +376,10 @@ jobs:
           --property:PackageVersion=${{ inputs.version }}
 
       # DemaConsulting.Speech.Cli is a PackAsTool project targeting only net10.0, but its
-      # transitive org.k2fsa.sherpa.onnx.runtime.* dependencies bundle native onnxruntime/
-      # sherpa-onnx-c-api binaries for every RID they support (including irrelevant ones like
-      # Android). This step strips the native runtime assets for any RID other than the ones we
-      # actually support, keeping the packed tool a manageable size instead of ~90MB+.
+      # transitive Microsoft.ML.OnnxRuntime and PortAudioSharp2 dependencies bundle native
+      # onnxruntime/portaudio binaries for every RID they support (including irrelevant ones like
+      # Android and iOS). This step strips the native runtime assets for any RID other than the ones we
+      # actually support, keeping the packed tool a manageable size instead of ~300MB.
       - name: Prune unsupported CLI native runtimes
         shell: pwsh
         run: |

@@ -1,7 +1,6 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/DemaConsulting.Speech/DemaConsulting.Speech.csproj" />
-    <Project Path="src/DemaConsulting.Speech.Sherpa/DemaConsulting.Speech.Sherpa.csproj" />
     <Project Path="src/DemaConsulting.Speech.Onnx/DemaConsulting.Speech.Onnx.csproj" />
     <Project Path="src/DemaConsulting.Speech.Onnx.Kokoro/DemaConsulting.Speech.Onnx.Kokoro.csproj" />
     <Project Path="src/DemaConsulting.Speech.Onnx.Piper/DemaConsulting.Speech.Onnx.Piper.csproj" />
@@ -14,7 +13,6 @@
   </Folder>
   <Folder Name="/test/">
     <Project Path="test/DemaConsulting.Speech.Tests/DemaConsulting.Speech.Tests.csproj" />
-    <Project Path="test/DemaConsulting.Speech.Sherpa.Tests/DemaConsulting.Speech.Sherpa.Tests.csproj" />
     <Project Path="test/DemaConsulting.Speech.Onnx.Tests/DemaConsulting.Speech.Onnx.Tests.csproj" />
     <Project Path="test/DemaConsulting.Speech.Onnx.Kokoro.Tests/DemaConsulting.Speech.Onnx.Kokoro.Tests.csproj" />
     <Project Path="test/DemaConsulting.Speech.Onnx.Piper.Tests/DemaConsulting.Speech.Onnx.Piper.Tests.csproj" />

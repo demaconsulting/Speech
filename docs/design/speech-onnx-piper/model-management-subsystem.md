@@ -37,7 +37,7 @@ preferredExecutionProviderNames = null)` is the subsystem's single public entry 
 chain. It throws `ArgumentNullException` for a null catalog. The class lives in the `DemaConsulting.Speech.Onnx.Piper`
 namespace at the project root rather than in this subsystem's folder, because it is the package's composition entry
 point; it is traced to this subsystem because its only purpose is to register this subsystem's one model. Following the
-convention of `SpeechModelCatalogSherpaExtensions` and `SpeechModelCatalogKokoroExtensions`, this extension class has no
+convention of `SpeechModelCatalogKokoroExtensions`, this extension class has no
 separate unit-level design, requirements or verification file: it is documented here as a subsystem unit, and its
 requirements are consolidated in the subsystem requirements file.
 

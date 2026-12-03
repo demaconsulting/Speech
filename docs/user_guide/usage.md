@@ -109,10 +109,8 @@ describing *which* models are available and their tunable parameters:
   `IoFailure`, or `Failed` on a real download problem (with the underlying exception in
   `SpeechModelDownloadResult.Error`), or throws `ArgumentException` for an unrecognized model id.
 
-The library provides **eight production model classes** across both roles it defines, via five model
-packages. `DemaConsulting.Speech.Sherpa` supplies four through `.AddSherpaModels()`:
-`SherpaOnnxZipformerEnRecognitionModel`, `SherpaOnnxNemotronStreamingEnRecognitionModel`,
-`SherpaOnnxVitsLibriTtsEnglishSynthesisModel` and `SherpaOnnxKokoroEnglishSynthesisModel`.
+The library provides **four production model classes** across both roles it defines, via four model
+packages, all running on ONNX Runtime.
 `DemaConsulting.Speech.Onnx.Kokoro` supplies `OnnxKokoroEnglishSynthesisModel` through
 `.AddKokoroModels()`, `DemaConsulting.Speech.Onnx.Piper` supplies `OnnxPiperLibriTtsEnSynthesisModel` through
 `.AddPiperModels()`, `DemaConsulting.Speech.Onnx.NemotronStt` supplies
@@ -134,9 +132,11 @@ Typical catalog usage:
 
 ```csharp
 using DemaConsulting.Speech.ModelManagementSubsystem;
-using DemaConsulting.Speech.Sherpa;
+using DemaConsulting.Speech.Onnx.Kokoro;
+using DemaConsulting.Speech.Onnx.NemotronStt;
+using DemaConsulting.Speech.Onnx.Piper;
 
-var catalog = new SpeechModelCatalog().AddSherpaModels();
+var catalog = new SpeechModelCatalog().AddKokoroModels().AddPiperModels().AddNemotronSttModels();
 
 foreach (var descriptor in catalog.Enumerate())
 {
@@ -182,8 +182,7 @@ license files are kept with the installed model, under `current/licenses/<bundle
 | `chatterbox-turbo-onnx-en` | `chatterbox-turbo-aux-20261014-int4-b1.zip` (auxiliary graphs) |
 | `piper-onnx-libritts-r-en-us-medium` | `piper-en-us-libritts-r-medium-20261122-fp32-b1.zip` |
 
-No ONNX model downloads from Hugging Face. The four Sherpa models keep downloading their archives from the
-sherpa-onnx GitHub releases, and the optional reference-voice pack comes from its own GitHub release.
+No model downloads from Hugging Face. The optional reference-voice pack comes from its own GitHub release.
 
 **Interrupted downloads resume.** If a download is interrupted (a dropped connection, a timeout, or the
 process being stopped), the bytes received so far are kept in a `.partial` folder inside the model's folder in
@@ -203,14 +202,13 @@ model). The zip is deleted as soon as its files are extracted.
 `{mirror}/{model-id}/{file}`. For a bundled model the declared file is the bundle zip, so the mirror path is
 `{mirror}/{model-id}/{bundle}.zip`, for example
 `{mirror}/kokoro-onnx-v1_0-en/kokoro-en-v1.0-int8-b1.zip`. This is a **breaking change for existing
-mirrors** of these models, which used to hold the individual vendor files (or, for Piper, the sherpa-onnx
-archive): copy the bundle zips from the `models` release into each model's folder (the Chatterbox Turbo model needs
-both of its zips). Mirrors for the Sherpa models are unchanged.
+mirrors** of these models, which used to hold the individual vendor files: copy the bundle zips from the `models`
+release into each model's folder (the Chatterbox Turbo model needs both of its zips).
 
 **Firewalled environments.** Allow outbound HTTPS to `github.com`, `release-assets.githubusercontent.com`
 and `objects.githubusercontent.com` (GitHub redirects release downloads to these hosts). That covers every
-bundled model, the Sherpa archives (sherpa-onnx GitHub releases) and the reference-voice pack. No Hugging Face
-access is needed. Where GitHub itself is blocked, use a `DownloadMirror` laid out as described above.
+bundled model and the reference-voice pack. No Hugging Face access is needed. Where GitHub itself is blocked, use a
+`DownloadMirror` laid out as described above.
 
 ### Text analysis for model authors
 

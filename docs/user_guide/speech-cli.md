@@ -78,25 +78,25 @@ runs and lists it, and synthesizing with that voice fails with an error naming t
 Download a recognition model, then recognize speech from a WAV file:
 
 ```bash
-speech-cli download streaming-zipformer-en-2023-06-26
-speech-cli recognize --stt-model streaming-zipformer-en-2023-06-26 --input meeting.wav
+speech-cli download nemotron-3.5-asr-streaming-0.6b-onnx-int4
+speech-cli recognize --stt-model nemotron-3.5-asr-streaming-0.6b-onnx-int4 --input meeting.wav
 ```
 
 Speak text to a WAV file, without needing a playback device:
 
 ```bash
-speech-cli download vits-piper-en_US-libritts_r-medium
-speech-cli speak --tts-model vits-piper-en_US-libritts_r-medium --text "Hello there." --output-audio hello.wav
+speech-cli download piper-onnx-libritts-r-en-us-medium
+speech-cli speak --tts-model piper-onnx-libritts-r-en-us-medium --text "Hello there." --output-audio hello.wav
 ```
 
 Speak text through a real playback device, selecting a specific device by name (see
 `list-devices` for the exact names available on the current machine):
 
 ```bash
-speech-cli speak --tts-model vits-piper-en_US-libritts_r-medium --text "Hello there." --playback-device "Speakers (Realtek)"
+speech-cli speak --tts-model piper-onnx-libritts-r-en-us-medium --text "Hello there." --playback-device "Speakers (Realtek)"
 ```
 
-The two raw ONNX Runtime English voices speak numbers, dates, web addresses and heteronyms from the text analysis
+The two ONNX Runtime English voices speak numbers, dates, web addresses and heteronyms from the text analysis
 described in "Kokoro and Piper" above. Choose a Kokoro voice with `--tts-param voice=<name>` and one of the 904 Piper
 speakers with `--tts-param speaker=<0-903>`:
 
@@ -106,16 +106,13 @@ speech-cli speak --tts-model kokoro-onnx-v1_0-en --tts-param voice=af_heart --te
 speech-cli speak --tts-model piper-onnx-libritts-r-en-us-medium --tts-param speaker=5 --text "Write to help@example.com." --output-audio piper.wav
 ```
 
-`vits-piper-en_US-libritts_r-medium` (the Sherpa model) and `piper-onnx-libritts-r-en-us-medium` (the raw ONNX
-Runtime model of the `DemaConsulting.Speech.Onnx.Piper` package) are two different implementations of the same
-LibriTTS-R voice with the same 904 speakers: the first phonemizes with espeak-ng inside sherpa-onnx, the second with
-this repository's own English pipeline. Run `speech-cli list-models` to see both.
+Run `speech-cli list-models` to see every model the tool knows.
 
 Recognize speech live from the microphone, stopping automatically after five seconds of silence
 (and giving up to ten seconds to start speaking):
 
 ```bash
-speech-cli recognize --stt-model streaming-zipformer-en-2023-06-26 --mic --silence-timeout 5 --start-timeout 10
+speech-cli recognize --stt-model nemotron-3.5-asr-streaming-0.6b-onnx-int4 --mic --silence-timeout 5 --start-timeout 10
 ```
 
 `--silence-timeout` and `--start-timeout` apply only to `--mic`; when combined with `--input <wav-path>` they are
@@ -134,6 +131,6 @@ Across Turns" above for the same low-latency create-once/reuse-many pattern appl
 long-lived host process:
 
 ```bash
-speech-cli ask --tts-model vits-piper-en_US-libritts_r-medium --stt-model streaming-zipformer-en-2023-06-26 \
+speech-cli ask --tts-model piper-onnx-libritts-r-en-us-medium --stt-model nemotron-3.5-asr-streaming-0.6b-onnx-int4 \
   --text "Do you want me to continue?" --start-timeout 20 --silence-timeout 1.5
 ```

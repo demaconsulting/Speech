@@ -17,7 +17,7 @@ dotnet run -c Release --project tools/DemaConsulting.Speech.Proofreader -- [--mo
 - `--voices-dir <dir>`: directory of Chatterbox Turbo reference voices.
 - `file`: a `.txt` or `.md` text, or a `.json` session, to open at start-up.
 
-Install models first with the Demo or the `ModelDownloader` tool (Kokoro, Piper, Sherpa VITS and Chatterbox Turbo are
+Install models first with the Demo or the `ModelDownloader` tool (Kokoro, Piper and Chatterbox Turbo are
 listed when installed; models that are not installed are shown as such).
 
 ## Workflow
@@ -29,9 +29,8 @@ listed when installed; models that are not installed are shown as such).
 3. Choose a model and its settings for slot A (and slot B for A/B listening) in the *Models* tab, and a playback
    device. Settings use the same generic presentation as the Demo (a model declares its parameters; the tool renders
    them), so Kokoro voices, Piper speakers, and Chatterbox voices all appear without model-specific code. Every model
-   is prefixed with the package that implements it, so two implementations of the same voice family are told apart:
-   `[Sherpa]` (sherpa-onnx) or `[ONNX]` (the direct-ONNX implementations). On the first launch slot A starts on the
-   direct-ONNX Piper model and slot B on the direct-ONNX Kokoro model when they are installed; afterwards the tool
+   implemented by a `DemaConsulting.Speech.Onnx*` package is prefixed with `[ONNX]`. On the first launch slot A starts
+   on the Piper model and slot B on the Kokoro model when they are installed; afterwards the tool
    remembers the last-used models, their settings (speaker, voice, ...), A/B mode, and the last flag category in
    `settings.json` under the per-user application data folder (`%LOCALAPPDATA%\DemaConsulting\Speech.Proofreader` on
    Windows). A damaged file is ignored.
@@ -67,7 +66,7 @@ The *Analysis* and *Phonemes* tabs follow the current sentence and separate fron
   their universal part of speech, and the raw annotations. The models' analyzers do not request part-of-speech tags
   (nothing in synthesis uses them), so the tool tags the tokens itself for display; punctuation has none (`-`). Long
   lines wrap. It uses the selected model's own analyzer when it has one (Kokoro, Piper), otherwise the tool's
-  analyzer with a caption saying so (Sherpa and Chatterbox models speak without these annotations).
+  analyzer with a caption saying so (Chatterbox models speak without these annotations).
 - **Phonemes**: for Kokoro and Piper, the phoneme string of every text the backend received, with the per-word
   lexicon, reading, spelled, or letter-to-sound source and out-of-vocabulary words. The texts are recorded at the
   backend (after normalization, tag handling, and chunking), and the phonemes are re-rendered by the tool with the
@@ -161,6 +160,6 @@ The category keys are `wrong-heteronym`, `mispronounced-word`, `normalization`, 
 - Pause stops the audio device and resumes about 80 ms before the pause point, because the device has already consumed
   slightly more audio than has sounded.
 - The phoneme view is a re-rendering with the model's renderer configuration; a voice's own handling of symbols it does
-  not know is not reproduced, and Sherpa and Chatterbox models phonemize internally and show no phoneme string.
+  not know is not reproduced, and Chatterbox models phonemize internally and show no phoneme string.
 - Sentence boundaries come from one analyzer that is independent of the selected model, so sentence numbers (which
   flags store) never shift when the model changes.

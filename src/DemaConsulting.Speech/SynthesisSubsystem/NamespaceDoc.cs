@@ -18,8 +18,8 @@ namespace DemaConsulting.Speech.SynthesisSubsystem;
 ///     optional <see cref="IAnnotatedSynthesisBackend"/> let a phoneme-driven model receive
 ///     structured annotations; <see cref="DefaultModelCapabilityProfile"/> and
 ///     <see cref="SentenceChunker"/> are public so a model's own profile can build on them. The concrete native
-///     backend implementation (for example, the sherpa-onnx backend in the sibling SpeechSherpa
-///     system, shipped as the <c>DemaConsulting.Speech.Sherpa</c> package) lives outside this
+///     backend implementation (for example, the ONNX Runtime backend of the
+///     <c>DemaConsulting.Speech.Onnx.Kokoro</c> package) lives outside this
 ///     namespace and is supplied by a model's
 ///     own <c>CreateBackend</c> implementation.
 /// </remarks>

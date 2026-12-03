@@ -13,7 +13,7 @@ namespace DemaConsulting.Speech.RecognitionSubsystem;
 /// </summary>
 /// <remarks>
 ///     This type carries the per-session pump-loop logic that
-///     <c>SherpaOnnxSpeechRecognizer</c> used to own directly before the Engine/Session split: the
+///     the recognizer used to own directly before the Engine/Session split: the
 ///     capture device's <c>FrameCaptured</c> callback does nothing but copy a block into a
 ///     <see cref="Channel{T}"/>, and a single dedicated background thread - started via the
 ///     subsystem's internal <see cref="DedicatedWorker"/> - does all the real work

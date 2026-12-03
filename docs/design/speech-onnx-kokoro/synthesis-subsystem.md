@@ -6,10 +6,9 @@
 
 The SpeechOnnxKokoro SynthesisSubsystem supplies the real, raw-ONNX-backed implementation of the
 core `Speech` library's public `ISynthesisBackend` seam (see *Speech SynthesisSubsystem Design*) and of its
-annotated derivative `IAnnotatedSynthesisBackend` for Kokoro v1.0. Unlike the sibling
-`DemaConsulting.Speech.Sherpa` package, which drives a bundled native inference engine (sherpa-onnx) that
-performs its own phonemization internally, this subsystem runs Kokoro's bare ONNX graph directly through
-ONNX Runtime and owns the conversion of text to phoneme token ids itself, entirely in managed code. The core
+annotated derivative `IAnnotatedSynthesisBackend` for Kokoro v1.0. This subsystem runs Kokoro's bare ONNX graph
+directly through ONNX Runtime and owns the conversion of text to phoneme token ids itself, entirely in managed
+code. The core
 library's session, engine, Natural Language Audio Tag rendering, chunking, resampling, and composition logic
 remain in the core library and drive this backend only through the two seams. It contains the following
 units:

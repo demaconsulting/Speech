@@ -128,7 +128,7 @@ public sealed class SpeechSynthesizerFactoryTests : IDisposable
         // Arrange: an installed model and a backend factory that faults
         var diagnostics = Substitute.For<ISpeechDiagnostics>();
         var backendFactory = new FakeSynthesisEngineFactory(
-            createException: new DllNotFoundException("sherpa-onnx-c-api"));
+            createException: new DllNotFoundException("onnxruntime"));
 
         // Act: compose, capturing any exception that escapes
         ISpeechSynthesizerEngine? engine = null;

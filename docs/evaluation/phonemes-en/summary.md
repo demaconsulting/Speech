@@ -92,9 +92,7 @@ Notes:
 The real `speech-cli speak` command, built from this repository, produced valid mono 16-bit WAV files from the
 installed models for a heteronym sentence and a numbers and dates sentence. All files are audible (root mean square
 level 0.06 to 0.11) and have the expected sample rate: 24,000 Hz for Kokoro and 22,050 Hz for Piper. A published
-build of the tool does the same. The files and their checks are outside the repository. A Sherpa synthesis model and
-the Sherpa and raw ONNX recognition models still work in the same build, so raw ONNX Runtime models and sherpa-onnx
-coexist in one process folder.
+build of the tool does the same. The files and their checks are outside the repository.
 
 ## Refinement Pass and Speech-Recognition Round Trip
 
@@ -124,13 +122,14 @@ homophones, so the figures show only that the new path is not less intelligible 
   `what`, `between`, ...), and in the text analysis the number of a hyphenated compound (`12-year-old`), a number with a
   capital letter (`10K`, `3D`), identifiers of capital letters and digits (`A4`, `B12`, `H2O`, `MP3`), names joined to a
   number by a hyphen (`COVID-19`), URLs, e-mail addresses, bare domains, and `sq. ft.`.
-- **Round trip through the repository's Zipformer recognizer** (133 sentences: the 30 of the listening packs and 103
+- **Round trip through the repository's streaming recognizer of the time (since removed)** (133 sentences: the 30 of
+  the listening packs and 103
   more own-written sentences without digits; word errors in percent, with trailing silence added so the streaming
   recognizer does not drop the last words; the references of the 7 sentences with digits are the spoken forms):
 
   | System | Word errors |
   | --- | --- |
-  | Piper, old Sherpa and espeak-ng path (two runs) | 6.6 and 7.4 |
+  | Piper, old espeak-ng path of the earlier engine (two runs) | 6.6 and 7.4 |
   | Piper, new pipeline before the pass | 6.2 |
   | Piper, new pipeline after the pass (two runs) | 6.1 and 5.6 |
   | Piper, listening-pack 30 sentences: old, new | 9.8 and 11.0, 6.4 and 5.2 |
@@ -156,16 +155,18 @@ homophones, so the figures show only that the new path is not less intelligible 
 ## Piper Sampling Noise
 
 The owner's `live` listening finding (the phonemes are right, about a third of the renderings say `lɪv`) raised the
-question whether the engine samples more noise than the old Sherpa path. It does not: the installed voice's
-configuration (the Sherpa archive's `.onnx.json`) declares `noise_scale` 0.333, `length_scale` 1.0 and `noise_w`
-0.333, the engine passes exactly these as the graph's `scales` input (speed divides the length scale), and the Sherpa
-model class sets the same `NoiseScale` 0.333 and `NoiseScaleW` 0.333 (its length scale is 1 divided by the speed). The
+question whether the engine samples more noise than the earlier engine's path. It does not: the installed voice's
+configuration (the voice's `.onnx.json`) declares `noise_scale` 0.333, `length_scale` 1.0 and `noise_w`
+0.333, the engine passes exactly these as the graph's `scales` input (speed divides the length scale), and the earlier
+engine's model class set the same `NoiseScale` 0.333 and `NoiseScaleW` 0.333 (its length scale was 1 divided by the
+speed). The
 values 0.667, 1.0 and 0.8 are only Piper's own defaults, used when a configuration has no `inference` block, and the
 text of the refinement pass above wrongly called them the voice's values.
 
 The grid below measured pronunciation stability for six settings plus a zero-noise anchor, through the real analyzer,
 profile, pipeline and engine (only the noise values come from a modified copy of the voice's configuration) and the
-repository's Zipformer recognizer. Sentences: 232 (the 133 sentences of the refinement pack, which contain the 12
+repository's streaming recognizer of the time. Sentences: 232 (the 133 sentences of the refinement pack, which
+contain the 12
 heteronym-pair sentences, and 99 of the 395 heteronym reading sentences, every fourth); speakers 0, 17 and 400; 12 draws
 of every sentence and speaker (50,112 renderings; the anchor 2 draws; the `live` sentence 36 draws). Word error is the
 share of reference words missed; "exact" is the share of renderings recognized word for word; "agreement" is the share
@@ -178,7 +179,7 @@ is the mean duration relative to the file's values, "spread" the standard deviat
 | Noise / width | Word error | Exact | Agreement | Target | Duration | Spread | Pitch |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 0.667 / 0.8 (Piper defaults) | 11.07 | 43.6 | 52.8 | 77.0 | 1.129 | 5.95 | 3.64 |
-| 0.333 / 0.333 (file, Sherpa) | 7.74 | 57.3 | 71.8 | 81.2 | 1.000 | 2.98 | 3.32 |
+| 0.333 / 0.333 (file) | 7.74 | 57.3 | 71.8 | 81.2 | 1.000 | 2.98 | 3.32 |
 | 0.5 / 0.5 | 8.64 | 52.5 | 64.1 | 80.1 | 1.035 | 3.93 | 3.48 |
 | 0.333 / 0.8 | 8.88 | 51.0 | 61.9 | 80.5 | 1.129 | 6.00 | 3.39 |
 | 0.667 / 0.333 | 9.93 | 48.7 | 60.0 | 78.2 | 1.000 | 2.99 | 3.54 |
@@ -223,8 +224,8 @@ outputs are outside the repository.
   met.
 - Kokoro British voices speak US phonemes, so they have an American pronunciation.
 - The Piper voice could not be verified at its original host (huggingface.co is unreachable from the build machine,
-  TLS interception), so the download descriptor pins the existing SHA-256 verified Sherpa archive of the same voice and
-  extracts only the model and its configuration file.
+  TLS interception), so the download descriptor pinned an existing SHA-256 verified archive of the same voice and
+  extracted only the model and its configuration file; the voice is now a bundle on the project's `models` release.
 - The renderers are rule based on ARPAbet; they are measured against espeak-ng and misaki, not against listeners
   (see the pending verdict below).
 
@@ -237,6 +238,6 @@ before; the earlier packs are kept beside them as a backup). They are outside th
   (30 sentences; the old pipeline, the new pipeline with weak forms and the new pipeline with full forms, shuffled per
   sentence; the answer key is a separate file).
 - Piper: a pack kept beside it in the same local working folder
-  (the same 30 sentences; the new pipeline against the old Sherpa and espeak-ng path, shuffled; separate answer key).
+  (the same 30 sentences; the new pipeline against the earlier engine's espeak-ng path, shuffled; separate answer key).
 
 The verdict, with the weak-form decision for Kokoro, will be recorded here.

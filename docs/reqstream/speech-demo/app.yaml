@@ -27,8 +27,8 @@ sections:
 
           - id: SpeechDemo-App-CatalogRegistration
             title: >-
-              When the demo starts, the model catalog panel shall list a model from each of the five
-              model families the demo offers (Sherpa, Kokoro, Piper, Nemotron speech-to-text and
+              When the demo starts, the model catalog panel shall list a model from each of the four
+              model families the demo offers (Kokoro, Piper, Nemotron speech-to-text and
               Chatterbox Turbo).
             justification: |
               A composition root that forgot a family would present an apparently empty or

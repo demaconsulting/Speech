@@ -53,8 +53,8 @@ sections:
               its spelling), the small function words are spoken in their weak forms as in running
               speech, and text without any sound produces no tokens.
             justification: |
-              Unlike sherpa-onnx's native library (used by the sibling SpeechSherpa system), which
-              bundles phonemization internally, the bare ONNX export leaves text-to-phoneme
+              Unlike a native library that bundles phonemization internally, the bare ONNX export
+              leaves text-to-phoneme
               conversion entirely to the caller. Nothing may be silently omitted: a word that the
               dictionary does not have is pronounced by the letter-to-sound model of the
               phonemizer instead of being dropped. Kokoro was trained on phonemes whose function

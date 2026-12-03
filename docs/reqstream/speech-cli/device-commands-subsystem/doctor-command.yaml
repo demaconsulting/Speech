@@ -6,7 +6,7 @@
 #
 # The requirements are grouped by concern, one criterion each:
 #   - Model store (DeviceCommands-Doctor, -DoctorDiskSpace)
-#   - Native runtimes (DeviceCommands-DoctorNativeRuntimes, -DoctorPortAudioRuntime)
+#   - Native runtime (DeviceCommands-DoctorPortAudioRuntime)
 #   - Audio devices and models (DeviceCommands-DoctorAudioDevices, -DoctorModelCounts)
 #   - Exit code (DeviceCommands-DoctorExitCode)
 # The DoctorCommand_ tests are in DoctorCommandTests; SpeechCli_ tests are in IntegrationTests.
@@ -42,26 +42,6 @@ sections:
                   downloads.
                 tests:
                   - DoctorCommand_Run_ReportsAvailableDiskSpace
-
-              - id: SpeechCli-DeviceCommands-DoctorNativeRuntimes
-                title: >-
-                  The DoctorCommand shall report whether the native SherpaOnnx runtime is
-                  resolvable, including in a host that has already initialized the managed
-                  Microsoft ONNX Runtime used by the raw ONNX model packages.
-                tags: [unit]
-                justification: |
-                  A missing native runtime is a common cause of recognition failures. The native-library test
-                  deliberately exercises the real load path and is skipped on a platform with no supported
-                  runtime identifier. Sherpa's and Microsoft's native ONNX Runtime libraries share one file
-                  name, so a host that carries both must still be able to load sherpa's library once the
-                  managed runtime has been initialized first, with the native runtime in the process being the
-                  one the managed API is pinned to; the test that does exactly that is the
-                  observable evidence that the arrangement of the native assets works on the machine.
-                tests:
-                  - DoctorCommand_Run_ReportsSherpaOnnxNativeLibraryResolvable
-                  - DoctorCommand_Run_RawOnnxRuntimeInitializedFirst_SherpaNativeStillResolvable
-                  - DoctorCommand_ResolveSherpaOnnxNativeLibraryPath_AssetPresent_ReturnsPath
-                  - DoctorCommand_ResolveSherpaOnnxNativeLibraryPath_AssetAbsent_ReturnsNull
 
               - id: SpeechCli-DeviceCommands-DoctorPortAudioRuntime
                 title: >-
@@ -107,7 +87,7 @@ sections:
                 justification: |
                   Only the model store's writability is a hard failure because it is
                   infrastructure this tool itself owns and depends on for every model-management
-                  command; missing audio hardware, an unresolvable native runtime, or a failing
+                  command; missing audio hardware, an unavailable native audio runtime, or a failing
                   device or model enumeration must not fail a perfectly healthy headless or CI
                   machine. There is exactly one failing branch, so one test proves the non-zero
                   exit; the remaining tests prove that each informational condition leaves the

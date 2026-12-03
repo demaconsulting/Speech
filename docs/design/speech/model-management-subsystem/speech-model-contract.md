@@ -10,7 +10,7 @@ engine-construction members - because third-party extension of the Speech librar
 goal: a host composes its `SpeechModelCatalog` from models it supplies itself via `AddModels`,
 and a genuinely public contract lets an external package implement `IRecognitionModel`/
 `ISynthesisModel` to add an entirely new recognition/synthesis backend, not merely another
-instance of the sherpa-onnx-backed models this repository ships.
+instance of the ONNX Runtime-backed models this repository ships.
 
 **Data Model**: N/A (interfaces only).
 
@@ -65,8 +65,8 @@ instance of the sherpa-onnx-backed models this repository ships.
   relative file names with the directory its verified files were installed into. The return type
   is the RecognitionSubsystem's engine-neutral `IRecognitionBackend` seam, so this contract names
   no inference-engine type at all - each concrete model owns its own engine-specific
-  configuration privately (for example the sibling `SpeechSherpa` system's models build a
-  sherpa-onnx configuration and wrap it in `SherpaOnnxRecognitionEngine`). Because constructing a
+  configuration privately (for example the sibling `SpeechOnnxNemotronStt` system's model builds its
+  ONNX Runtime sessions and wraps them in `OnnxNemotronRecognitionEngine`). Because constructing a
   backend loads the model into native memory, a missing native runtime or unusable model file
   surfaces here as an exception, which the RecognitionSubsystem's composition root catches and
   degrades to an honest unavailable recognizer. Implementations throw `ArgumentException` for a
@@ -87,9 +87,8 @@ instance of the sherpa-onnx-backed models this repository ships.
   that shared method too). `isFinal` lets an override apply cheap, non-damaging normalization to
   a still-forming provisional result and full restoration only to a committed final result.
   `RecognitionSession` calls this hook on every decoded result's text before raising it,
-  so a model whose raw output needs correction (for example, the sibling `SpeechSherpa` system's
-  `SherpaOnnxZipformerEnRecognitionModel`, whose UPPERCASE, unpunctuated raw output is restored
-  via that system's `UppercaseTranscriptRestorer`) can do so without the RecognitionSubsystem
+  so a model whose raw output needs correction (for example, a model whose raw output is UPPERCASE and
+  unpunctuated and is restored by its own helper) can do so without the RecognitionSubsystem
   needing to know how.
 - **IRecognitionModel.PostEndpointWarmupWindowMs** *(public)*: the duration, in milliseconds,
   of pre-endpoint audio the recognition engine should buffer and silently replay into a freshly
@@ -97,9 +96,9 @@ instance of the sherpa-onnx-backed models this repository ships.
   state before genuinely new (post-pause) audio arrives. Defaults to `0` (feature disabled; a
   hard `Reset()` with no replay, matching every model's original behavior). This is a deliberate
   opt-in, not a global default: it exists to fix a confirmed post-`Reset()` warm-up word-loss
-  defect specific to `SpeechSherpa`'s `SherpaOnnxNemotronStreamingEnRecognitionModel`, and
-  forcing it on for a model like `SherpaOnnxZipformerEnRecognitionModel` was found to cause duplicated-text
-  regressions, so only a model with its own independently confirmed defect should override it.
+  defect of a streaming model, and forcing it on for a model without that defect was found to cause
+  duplicated-text regressions, so only a model with its own independently confirmed defect should override it. No
+  model shipped in this repository overrides it today.
 - **ISynthesisModel.CreateBackend(installedModelDirectory)** *(public)*: constructs and
   returns this model's loaded `ISynthesisBackend`, combining the model's own compiled-in relative
   file names with the directory its verified files were installed into. As with its
@@ -135,7 +134,7 @@ instance of the sherpa-onnx-backed models this repository ships.
   untyped key-value parameter bag (for example built from a host's settings UI via a declared
   `ChoiceParameter`) to the engine's integer speaker id to synthesize with. Defaults to `0`,
   identical to every model's previous hard-coded behavior. Added so a multi-speaker model
-  (starting with `SpeechSherpa`'s `SherpaOnnxKokoroEnglishSynthesisModel`) can own its own string-to-int voice
+  (such as `SpeechOnnxKokoro`'s `OnnxKokoroEnglishSynthesisModel`) can own its own string-to-int voice
   mapping entirely inside its own backing class; implementations must never throw — an
   unrecognized or missing selection must degrade to a sensible default speaker id rather than
   fault synthesis.
@@ -145,13 +144,13 @@ Every member on both interfaces is fully public, including `CreateBackend`,
 each model's backing class responsible for "engine configuration for its own model architecture",
 and the `CreateBackend` members return only the library-owned, engine-neutral
 `IRecognitionBackend`/`ISynthesisBackend` seams, so this contract - and therefore the whole
-library - names no sherpa-onnx type at all, even in its public surface. Making the full interface
+library - names no inference-engine type at all, even in its public surface. Making the full interface
 public (rather than restricting it via `InternalsVisibleTo`) is a deliberate design decision:
 third-party extension of the Speech library is a confirmed goal, so an external package must be
 able to implement `IRecognitionModel`/`ISynthesisModel` to add its own recognition/synthesis
-backend without needing special assembly-level access. The sibling `SpeechSherpa` system's
-`DemaConsulting.Speech.Sherpa` assembly is simply the first implementer, supplying this
-repository's built-in sherpa-onnx-backed models; it has no access that a third-party package
+backend without needing special assembly-level access. The sibling `SpeechOnnx*` systems'
+assemblies are simply implementers, supplying
+this repository's built-in ONNX Runtime-backed models; they have no access that a third-party package
 lacks. `AudioFormat` and `PreferredAudioFormat` are plain library-owned data values that were
 already public for the same composition reasons.
 
@@ -172,5 +171,5 @@ to compose audio devices. The RecognitionSubsystem depends on `IRecognitionModel
 `CreateBackend` members to load a model's backend; the SynthesisSubsystem depends on
 `ISynthesisModel`'s public members to load a model's backend and render its Natural Language
 Audio Tags. The concrete implementations shipped in this repository live in the sibling
-`SpeechSherpa` system - see *SpeechSherpa ModelManagementSubsystem Design* - but any third-party
+`SpeechOnnx*` systems - see their ModelManagementSubsystem designs - but any third-party
 package may implement either interface directly to supply its own backend.

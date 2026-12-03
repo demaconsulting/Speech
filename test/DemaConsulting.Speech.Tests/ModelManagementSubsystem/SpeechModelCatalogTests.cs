@@ -64,8 +64,8 @@ public sealed class SpeechModelCatalogTests : IDisposable
     /// <summary>
     ///     Proves that <see cref="SpeechModelCatalog.AddModels"/> returns the same catalog
     ///     instance it was called on, supporting fluent call chaining (for example with an
-    ///     extension method such as the sibling <c>DemaConsulting.Speech.Sherpa</c> package's
-    ///     <c>AddSherpaModels</c>).
+    ///     extension method such as the <c>DemaConsulting.Speech.Onnx.Kokoro</c> package's
+    ///     <c>AddKokoroModels</c>).
     /// </summary>
     [Fact]
     public void SpeechModelCatalog_AddModels_ChainedCall_ReturnsSameInstance()

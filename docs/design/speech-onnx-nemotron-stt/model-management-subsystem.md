@@ -43,7 +43,7 @@ a null catalog. The class lives in the `DemaConsulting.Speech.Onnx.NemotronStt` 
 project root, rather than inside this subsystem's folder, because it is the package's public
 composition entry point rather than a model; it is traced to this subsystem because its only
 purpose is to register this subsystem's one model. Per this repository's established pattern
-(mirroring `SpeechModelCatalogKokoroExtensions` and `SpeechModelCatalogSherpaExtensions`), this
+(mirroring `SpeechModelCatalogKokoroExtensions`), this
 extension-method file has no separate unit-level design/reqstream/verification/sysml2 file of its
 own; it is documented inline here, as a subsystem unit.
 

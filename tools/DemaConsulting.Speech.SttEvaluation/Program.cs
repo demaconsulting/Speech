@@ -1,6 +1,5 @@
 using DemaConsulting.Speech.ModelManagementSubsystem;
 using DemaConsulting.Speech.Onnx.NemotronStt.ModelManagementSubsystem;
-using DemaConsulting.Speech.Sherpa.ModelManagementSubsystem;
 
 namespace DemaConsulting.Speech.SttEvaluation;
 
@@ -34,7 +33,7 @@ internal sealed record EvaluateOptions(
 /// <remarks>
 ///     A developer tool, never packed or shipped. It exists so recognition changes are judged by
 ///     numbers on a fixed, license-clean data set (<c>data/stt-en</c>) rather than by ear, and so the
-///     ONNX Nemotron model can be compared with the Sherpa Nemotron model on identical audio. Exit
+///     ONNX Nemotron model can be compared with any other registered model on identical audio. Exit
 ///     codes: <c>0</c> success (and every gate passed with <c>--check</c>), <c>1</c> a gate failed,
 ///     <c>2</c> a usage, data or model error.
 /// </remarks>
@@ -70,13 +69,11 @@ internal static class Program
 
     /// <summary>
     ///     Gets the recognition models the tool can evaluate: every model registered by
-    ///     <c>AddSherpaModels()</c> and <c>AddNemotronSttModels()</c>.
+    ///     <c>AddNemotronSttModels()</c>.
     /// </summary>
     private static IReadOnlyList<IRecognitionModel> KnownModels { get; } =
     [
         new OnnxNemotronMultilingualRecognitionModel(),
-        new SherpaOnnxNemotronStreamingEnRecognitionModel(),
-        new SherpaOnnxZipformerEnRecognitionModel(),
     ];
 
     /// <summary>

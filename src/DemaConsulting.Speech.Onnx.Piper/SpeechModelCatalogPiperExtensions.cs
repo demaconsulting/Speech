@@ -8,8 +8,8 @@ namespace DemaConsulting.Speech.Onnx.Piper;
 ///     <see cref="SpeechModelCatalog"/>.
 /// </summary>
 /// <remarks>
-///     Per this library's "core ships zero built-in models" decision, mirroring <c>AddSherpaModels()</c> and
-///     <c>AddKokoroModels()</c>: call <see cref="AddPiperModels"/> once, immediately after constructing a
+///     Per this library's "core ships zero built-in models" decision, mirroring
+///     <c>AddKokoroModels()</c> and <c>AddNemotronSttModels()</c>: call <see cref="AddPiperModels"/> once, immediately after constructing a
 ///     <see cref="SpeechModelCatalog"/>, to register this package's one offline text-to-speech model
 ///     (<see cref="PiperModels.OnnxPiperLibriTtsEnSynthesisModel"/>).
 /// </remarks>

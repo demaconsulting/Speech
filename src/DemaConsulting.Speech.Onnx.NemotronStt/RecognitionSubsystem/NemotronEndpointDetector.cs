@@ -2,8 +2,8 @@ namespace DemaConsulting.Speech.Onnx.NemotronStt.RecognitionSubsystem;
 
 /// <summary>
 ///     The endpoint rules of <see cref="NemotronEndpointDetector"/>: how much trailing silence or
-///     utterance length ends an utterance. The defaults equal sherpa-onnx's online recognizer
-///     defaults, so the ONNX Nemotron backend segments speech like the Sherpa Nemotron backend.
+///     utterance length ends an utterance. The defaults are 2.4 s of trailing silence, 1.2 s of
+///     trailing silence after speech, and a 20 s maximum utterance length.
 /// </summary>
 /// <param name="TrailingSilenceMs">
 ///     Rule 1: the trailing silence, in milliseconds, that ends a segment whether or not it holds
@@ -45,14 +45,14 @@ internal enum NemotronEndpointReason
 
 /// <summary>
 ///     Decides when an utterance ends, from what the decoder produced rather than from the input
-///     loudness: Sherpa-equivalent trailing-silence and maximum-length rules on the decode clock.
+///     loudness: trailing-silence and maximum-length rules on the decode clock.
 /// </summary>
 /// <remarks>
 ///     <b>Why the decode clock</b>: "silence" for endpointing means "the recognizer emitted no
 ///     token", not "the input was quiet". A steady background noise that never reads as quiet
 ///     still yields blank frames, and a quiet word still yields a token, so counting decoded blank
-///     frames ends utterances where the recognizer heard the speech end - the rule sherpa-onnx's
-///     online recognizer applies. The recognition engine reports each decoded encoder frame with
+///     frames ends utterances where the recognizer heard the speech end. The recognition engine
+///     reports each decoded encoder frame with
 ///     <see cref="AdvanceFrame"/>.
 ///     <para>
 ///     <b>Silence the decoder never sees</b>: the engine's <see cref="SilenceRunLimiter"/> removes
@@ -90,7 +90,7 @@ internal sealed class NemotronEndpointDetector
     /// <summary>
     ///     Initializes a new instance of the <see cref="NemotronEndpointDetector"/> class.
     /// </summary>
-    /// <param name="rules">The rules, or <see langword="null"/> for the Sherpa-equivalent defaults.</param>
+    /// <param name="rules">The rules, or <see langword="null"/> for the default rules (2.4 s, 1.2 s, 20 s).</param>
     /// <param name="sampleRate">The input sample rate in hertz used to convert the rule durations; must be positive (default 16000).</param>
     /// <exception cref="ArgumentOutOfRangeException">
     ///     Thrown when a rule duration is negative or <paramref name="sampleRate"/> is not positive.

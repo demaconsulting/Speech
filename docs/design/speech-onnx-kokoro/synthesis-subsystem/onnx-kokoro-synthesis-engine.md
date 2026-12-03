@@ -1,10 +1,9 @@
 ### OnnxKokoroSynthesisEngine
 
 **Purpose**: Implement the core library's `ISynthesisBackend` and `IAnnotatedSynthesisBackend` seams against
-Kokoro v1.0's bare ONNX graph, run directly through ONNX Runtime with no bundled native inference engine - this
-package's first raw-ONNX synthesis engine, unlike the sibling `DemaConsulting.Speech.Sherpa` package's
-sherpa-onnx-backed engines. This is the only type in this package that runs ONNX Runtime inference. It does
-not phonemize itself: unlike sherpa-onnx, Kokoro's bare ONNX graph performs only the waveform-generation
+Kokoro v1.0's bare ONNX graph, run directly through ONNX Runtime with no bundled native inference engine. This
+is the only type in this package that runs ONNX Runtime inference. It does
+not phonemize itself: Kokoro's bare ONNX graph performs only the waveform-generation
 forward pass, so the engine gets the token ids of every segment from its constructor-supplied
 `KokoroPhonemePipeline` (shared English phonemizer, Kokoro symbols, Kokoro vocabulary) and runs the graph once
 for every part the pipeline returns.

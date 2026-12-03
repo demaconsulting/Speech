@@ -10,7 +10,7 @@ namespace DemaConsulting.Speech.Proofreader.Settings;
 /// <remarks>
 ///     A generic settings panel built against <see cref="ISpeechModel.Parameters"/> alone: each
 ///     declared parameter is presented by the matching presenter (numeric, choice, boolean), so the
-///     tool needs no knowledge of any specific model - Kokoro and Sherpa expose a voice choice, Piper
+///     tool needs no knowledge of any specific model - Kokoro exposes a voice choice, Piper
 ///     an integer speaker number, Chatterbox a voice choice. <see cref="BuildValueBag"/> yields the
 ///     untyped value bag the library loads an engine with. Not thread-safe; use from the UI thread.
 /// </remarks>

@@ -2,8 +2,8 @@
 
 A developer tool (never packed or shipped) that measures installed speech-to-text models on the committed evaluation
 data in `data/stt-en/`: word error rate, segmentation, invented words, latency and speed. It gates the ONNX Nemotron
-model (`--check`) and compares it with other models, such as the Sherpa Nemotron model, on identical audio
-(`--compare`).
+model (`--check`) and can compare the models it knows on identical audio (`--compare`); currently the ONNX Nemotron
+model is the only known model.
 
 ## Commands
 
@@ -16,8 +16,8 @@ dotnet run --project tools/DemaConsulting.Speech.SttEvaluation -c Release -- eva
 # Apply the accuracy gates (exit 1 when one fails)
 dotnet run --project tools/DemaConsulting.Speech.SttEvaluation -c Release -- evaluate --check
 
-# Compare the ONNX model with the Sherpa Nemotron model on the same audio
-dotnet run --project tools/DemaConsulting.Speech.SttEvaluation -c Release -- evaluate --compare nemotron-3.5-asr-streaming-0.6b-onnx-int4 nemotron-speech-streaming-en-0.6b-560ms-int8-2026-04-25
+# Compare models on the same audio and write compare.tsv (more ids may be given once more models are known)
+dotnet run --project tools/DemaConsulting.Speech.SttEvaluation -c Release -- evaluate --compare nemotron-3.5-asr-streaming-0.6b-onnx-int4
 ```
 
 Options:
@@ -91,6 +91,6 @@ model - is ever committed.
 ## Shared Code
 
 `WordErrorRateCalculator.cs`, `SttDataSet.cs`, `SttTranscriber.cs` and `SttEvaluationGates.cs` are compiled (linked)
-into `DemaConsulting.Speech.Onnx.NemotronStt.Tests` (and the calculator into `DemaConsulting.Speech.Sherpa.Tests`),
+into `DemaConsulting.Speech.Onnx.NemotronStt.Tests`,
 whose `Evaluation/` tests cover them. They use public library APIs only and compile for every target framework of the
 tests. `ToolPaths.cs` is linked into the same tests so that the rule confining output to `artifacts/` is tested.

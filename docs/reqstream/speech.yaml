@@ -499,7 +499,7 @@ sections:
           Natural Language Audio Tags, built on the already-shipped audio playback, model
           management, and Layer 1 tag-parsing capabilities. The library provides the mockable
           backend seam; real synthesis backends are supplied by sibling packages (for example
-          DemaConsulting.Speech.Sherpa and the DemaConsulting.Speech.Onnx.* packages);
+          DemaConsulting.Speech.Onnx.* packages);
           end-to-end behavior is proven against a test model per the fakeable engine seam.
         children:
           - Speech-Synthesis-MockableContract

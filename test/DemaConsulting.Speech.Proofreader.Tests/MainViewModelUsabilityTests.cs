@@ -349,8 +349,7 @@ public class MainViewModelUsabilityTests
         using var context = new ViewModelContext();
         var choices = context.ViewModel.SlotA.Models;
 
-        // Assert: Sherpa and ONNX models are told apart, and each entry's text is its label
-        Assert.Contains(choices, choice => choice.Label.StartsWith("[Sherpa] ", StringComparison.Ordinal));
+        // Assert: ONNX models carry the engine tag, and each entry's text is its label
         Assert.Contains(choices, choice => choice.Label.StartsWith("[ONNX] ", StringComparison.Ordinal));
         Assert.All(choices, choice => Assert.Equal(choice.Label, choice.ToString()));
         Assert.DoesNotContain(choices, choice => choice.ToString().Contains("Descriptor =", StringComparison.Ordinal));

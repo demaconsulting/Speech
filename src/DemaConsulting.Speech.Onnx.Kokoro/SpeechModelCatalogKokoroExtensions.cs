@@ -8,8 +8,8 @@ namespace DemaConsulting.Speech.Onnx.Kokoro;
 ///     production model into a <see cref="SpeechModelCatalog"/>.
 /// </summary>
 /// <remarks>
-///     Per this library's "core ships zero built-in models" decision, mirroring the sibling
-///     <c>DemaConsulting.Speech.Sherpa</c> package's <c>AddSherpaModels()</c>: call
+///     Per this library's "core ships zero built-in models" decision, mirroring
+///     <c>AddPiperModels()</c> and <c>AddNemotronSttModels()</c>: call
 ///     <see cref="AddKokoroModels"/> once, immediately after constructing a
 ///     <see cref="SpeechModelCatalog"/>, to register this package's one offline text-to-speech
 ///     model (<see cref="KokoroModels.OnnxKokoroEnglishSynthesisModel"/>).

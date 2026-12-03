@@ -52,6 +52,16 @@ If the newest version on NuGet does not contain these packages yet, build from a
 reference `src/DemaConsulting.Speech.Onnx.Piper/DemaConsulting.Speech.Onnx.Piper.csproj` from your project, and run
 the tool with `dotnet run --project src/DemaConsulting.Speech.Cli --` followed by its arguments.
 
+### Migrating from DemaConsulting.Speech.Sherpa
+
+The Sherpa model provider (the NuGet package `DemaConsulting.Speech.Sherpa`) was removed after the 0.2.0 bridge
+release; its last published version stays available on NuGet. It pinned an old ONNX Runtime whose native library
+conflicted with newer ONNX Runtime releases, and it raised licensing concerns. Use `DemaConsulting.Speech.Onnx.Kokoro`
+(`kokoro-onnx-v1_0-en`, Kokoro v1.0), `DemaConsulting.Speech.Onnx.Piper` (`piper-onnx-libritts-r-en-us-medium`) and
+`DemaConsulting.Speech.Onnx.NemotronStt` (`nemotron-3.5-asr-streaming-0.6b-onnx-int4`) instead, and replace
+`.AddSherpaModels()` with `.AddKokoroModels()`, `.AddPiperModels()` and `.AddNemotronSttModels()`. The Zipformer
+speech-to-text model has no replacement. The user guide lists the removed model ids and their replacements.
+
 ## Usage
 
 This program downloads the Piper voice on its first run (it is SHA-256 verified and reused afterwards) and speaks a

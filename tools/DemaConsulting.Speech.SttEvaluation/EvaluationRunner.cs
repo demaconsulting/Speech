@@ -119,7 +119,7 @@ internal static class EvaluationScenarios
     /// <summary>The digital silence between the utterances of the paused scenario, in seconds (long enough that each utterance should finalize).</summary>
     public const double PauseSeconds = 1.5;
 
-    /// <summary>The minimum length of the continuous scenario, in seconds (twice the 20 s maximum utterance length of the Sherpa endpoint rules).</summary>
+    /// <summary>The minimum length of the continuous scenario, in seconds (twice the 20 s maximum utterance length of the Nemotron endpoint rules).</summary>
     public const double ContinuousMinimumSeconds = 45.0;
 
     /// <summary>The attenuation of the quiet scenario, in decibels.</summary>

@@ -3,8 +3,6 @@ using DemaConsulting.Speech.Onnx.Kokoro;
 using DemaConsulting.Speech.Onnx.Kokoro.ModelManagementSubsystem;
 using DemaConsulting.Speech.Onnx.NemotronStt;
 using DemaConsulting.Speech.Onnx.NemotronStt.ModelManagementSubsystem;
-using DemaConsulting.Speech.Sherpa;
-using DemaConsulting.Speech.Sherpa.ModelManagementSubsystem;
 
 namespace DemaConsulting.Speech.ModelDownloader;
 
@@ -169,9 +167,7 @@ internal static class Program
     }
 
     /// <summary>
-    ///     The compiled-in known models this CI bootstrap tool can download, mirroring the exact
-    ///     four models the sibling <c>DemaConsulting.Speech.Sherpa</c> package's
-    ///     <see cref="SpeechModelCatalogSherpaExtensions.AddSherpaModels"/> registers, plus the
+    ///     The compiled-in known models this CI bootstrap tool can download: the
     ///     ONNX Nemotron speech-to-text model that
     ///     <see cref="SpeechModelCatalogNemotronSttExtensions.AddNemotronSttModels"/> registers and the
     ///     ONNX Kokoro synthesis model that
@@ -181,10 +177,6 @@ internal static class Program
     /// </summary>
     private static readonly IReadOnlyList<ISpeechModel> KnownModels =
     [
-        new SherpaOnnxZipformerEnRecognitionModel(),
-        new SherpaOnnxNemotronStreamingEnRecognitionModel(),
-        new SherpaOnnxVitsLibriTtsEnglishSynthesisModel(),
-        new SherpaOnnxKokoroEnglishSynthesisModel(),
         new OnnxNemotronMultilingualRecognitionModel(),
         new OnnxKokoroEnglishSynthesisModel(),
     ];

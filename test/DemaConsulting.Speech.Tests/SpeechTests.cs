@@ -366,7 +366,7 @@ public class SpeechTests
     public async Task Speech_SystemIntegration_StreamingRecognition_CapturedAudioProducesRecognitionResults()
     {
         // Arrange: a scratch installed-model directory, an available capture device, and a
-        // deterministic backend standing in for the native sherpa-onnx runtime
+        // deterministic backend standing in for the native inference runtime
         var installedModelDirectory = Path.Join(
             Path.GetTempPath(), "DemaConsulting.Speech.Tests", Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(installedModelDirectory);
@@ -496,7 +496,7 @@ public class SpeechTests
     public async Task Speech_SystemIntegration_StreamingSynthesis_TextProducesPlayedAudio()
     {
         // Arrange: a scratch installed-model directory, an available playback device, and a
-        // deterministic backend standing in for the native sherpa-onnx runtime
+        // deterministic backend standing in for the native inference runtime
         var installedModelDirectory = Path.Join(
             Path.GetTempPath(), "DemaConsulting.Speech.Tests", Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(installedModelDirectory);

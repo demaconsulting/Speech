@@ -87,8 +87,6 @@ external interfaces are its user interface and the interfaces it consumes.
 SpeechDemo has the following project dependencies:
 
 - **Speech**: the core library (see *Speech Design*)
-- **SpeechSherpa**: `AddSherpaModels()` registers the shipped sherpa-onnx models with the
-  catalog the demo composes (see *SpeechSherpa Design*)
 - **SpeechOnnxKokoro**: `AddKokoroModels()` registers the shipped Kokoro ONNX text-to-speech
   model (see *SpeechOnnxKokoro Design*)
 - **SpeechOnnxPiper**: `AddPiperModels()` registers the shipped Piper LibriTTS-R English (US) ONNX
@@ -109,25 +107,14 @@ SpeechDemo also depends on the following NuGet packages:
   overlay must never ship in a `Release` build
 - **CommunityToolkit.Mvvm** supplies the observable-property and command source generators the
   view models are built on
-- **`org.k2fsa.sherpa.onnx.runtime.win-x64`** and **`org.k2fsa.sherpa.onnx.runtime.linux-x64`**
-  supply the native speech-inference runtimes. Per the library's decision not to bundle native
-  speech runtimes, the consuming application — this demo — declares the runtime package for
-  each RID it intends to run on
 - No PortAudio runtime package is declared: `PortAudioSharp2`, referenced by the library,
   declares its native runtime packages as its own dependencies, so they restore transitively
   through the project reference
 - **Microsoft ONNX Runtime**: the raw ONNX model packages (Kokoro, Piper, Nemotron STT and Chatterbox Turbo) use
-  the managed `Microsoft.ML.OnnxRuntime` API. The demo references it directly at `1.28.0` with
-  `ExcludeAssets="native"`: the sherpa-onnx native runtime packages above ship their own ONNX Runtime library
-  (1.28.2 for sherpa-onnx 1.13.8) under the same file name as Microsoft's, only one file of that name can be in
-  the output, and sherpa's must be the one that stays (its Linux libraries are linked against the versioned
-  symbols `VERS_1.28.2`, so Microsoft's copy cannot replace it). Microsoft's managed API requires a native
-  library at least as new as itself, so the managed API is pinned to 1.28.0, the 1.28 release. The raw ONNX
-  packages require 1.28.0 or newer, so this reference raises no package-downgrade warning. The arrangement is
-  verified on `win-x64` and `linux-x64` (the demo's test project passes on both, and the CLI, built the same
-  way, runs every model family there); keep the version equal to the ONNX Runtime release bundled with the
-  sherpa-onnx native runtime packages. The doctor regression test of the CLI (see *DoctorCommand
-  Verification*) is the observable evidence that the two families coexist in a host built the same way
+  `Microsoft.ML.OnnxRuntime`. The demo does not reference it directly: the package, and with it the native
+  `onnxruntime` library, flows in transitively through the model packages, which declare it as an unpinned version
+  floor (1.32.0). The managed API and the native runtime therefore always come from the same package and stay
+  paired
 
 See *OTS Integration Design*, *Avalonia Design*, and *CommunityToolkit.Mvvm Design* for details.
 
@@ -142,8 +129,8 @@ N/A - SpeechDemo provides no safety-critical functionality requiring risk contro
 
 1. **Input**: The process entry point configures the Avalonia application host
 2. **Composition**: On framework initialization the application parses `AppLaunchOptions` and
-   constructs an `AudioDeviceFactory` and a `SpeechModelCatalog` populated through SpeechSherpa's
-   `AddSherpaModels()`, SpeechOnnxKokoro's `AddKokoroModels()`, SpeechOnnxPiper's `AddPiperModels()`,
+   constructs an `AudioDeviceFactory` and a `SpeechModelCatalog` populated through
+   SpeechOnnxKokoro's `AddKokoroModels()`, SpeechOnnxPiper's `AddPiperModels()`,
    SpeechOnnxNemotronStt's
    `AddNemotronSttModels()`, and SpeechOnnxChatterboxTurbo's `AddChatterboxTurboModels()` over one
    shared `ReferenceVoiceLibrary` (see *Launch Options and
@@ -240,7 +227,7 @@ point.
 
 `App`'s composition root threads these options through a `CatalogFactory` local function — capturing the resolved
 `SpeechModelStoreOptions` and the
-`AddSherpaModels()`/`AddKokoroModels()`/`AddPiperModels()`/`AddNemotronSttModels()`/
+`AddKokoroModels()`/`AddPiperModels()`/`AddNemotronSttModels()`/
 `AddChatterboxTurboModels()` composition — that
 `ModelCatalogService` (see *SpeechDemo ModelCatalogSubsystem Design*) calls again, with freshly resolved downloader
 options, whenever the user applies new mirror settings from the catalog panel. This is what lets the mirror be
@@ -317,10 +304,9 @@ This is the standard target for applications and tools (net10.0, the current LTS
 than the library's multi-targeted `net8.0;net9.0;net10.0;net11.0` matrix: the demo is never
 packaged for consumers, so it has no compatibility matrix to satisfy.
 
-The application runs on Windows, Linux, and macOS wherever Avalonia and the library's native
-runtimes are available. Native speech-inference runtimes are declared for `win-x64` and
-`linux-x64`; other RIDs run the application successfully but report speech features as
-unavailable, exactly as the library does.
+The application runs on Windows, Linux, and macOS wherever Avalonia and the native runtimes of the library and
+the model packages (PortAudio and ONNX Runtime) are available; on a platform where one is missing the application
+still runs and reports the affected speech features as unavailable, exactly as the library does.
 
 ### Integration Patterns
 

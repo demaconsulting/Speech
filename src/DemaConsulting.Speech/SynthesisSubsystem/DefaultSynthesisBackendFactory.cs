@@ -7,12 +7,12 @@ namespace DemaConsulting.Speech.SynthesisSubsystem;
 ///     <see cref="ISynthesisBackend"/> by asking a model to construct its own backend.
 /// </summary>
 /// <remarks>
-///     This replaces the former sherpa-onnx-coupled <c>SherpaOnnxSynthesisEngineFactory</c> now
+///     This is the neutral replacement for per-engine-family factory implementations, now
 ///     that <see cref="ISynthesisModel.CreateBackend"/> itself returns an already-loaded
 ///     <see cref="ISynthesisBackend"/>: once the model interface exposes the neutral backend type
 ///     directly, a per-engine-family factory implementation has no remaining value - this type
-///     deliberately contains zero sherpa-onnx (or any other concrete engine family) knowledge, so
-///     it keeps working unchanged no matter which sibling package supplies the loaded model.
+///     deliberately contains zero concrete engine family knowledge, so
+///     it keeps working unchanged no matter which package supplies the loaded model.
 ///     <para>
 ///     Loading failures - a missing native runtime binary, an unsupported RID, or corrupt model
 ///     files - propagate to the caller. <see cref="SpeechSynthesizerFactory"/> catches them and

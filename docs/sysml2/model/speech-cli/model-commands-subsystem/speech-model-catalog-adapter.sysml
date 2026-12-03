@@ -8,7 +8,7 @@ package SpeechCli_SpeechModelCatalogAdapter {
              * GetPreferredAudioFormat/CreateSynthesizerEngineAsync and CreateRecognizerEngineAsync unchanged to the
              * resolved model's real SpeechSynthesizerFactory/SpeechRecognizerFactory, preserving each factory's own
              * honestly-unavailable fallback contract rather than masking it. Chains AddChatterboxTurboModels after
-             * the Sherpa/Kokoro/Piper/Nemotron models, sharing one ReferenceVoiceLibrary with the voice members and
+             * the Kokoro/Piper/Nemotron models, sharing one ReferenceVoiceLibrary with the voice members and
              * passing --voices-dir as the extra reference-voice directory. */
 
         metadata info : SoftwareInfo {
@@ -26,7 +26,6 @@ package SpeechCli_SpeechModelCatalogAdapter {
         dependency SpeechModelCatalogAdapter to SpeechOnnxKokoro_SpeechModelCatalogKokoroExtensions::SpeechModelCatalogKokoroExtensions;
         dependency SpeechModelCatalogAdapter to SpeechOnnxNemotronStt_SpeechModelCatalogNemotronSttExtensions::SpeechModelCatalogNemotronSttExtensions;
         dependency SpeechModelCatalogAdapter to SpeechOnnxPiper_SpeechModelCatalogPiperExtensions::SpeechModelCatalogPiperExtensions;
-        dependency SpeechModelCatalogAdapter to SpeechSherpa_SpeechModelCatalogSherpaExtensions::SpeechModelCatalogSherpaExtensions;
         dependency SpeechModelCatalogAdapter to Speech_AudioFormat::AudioFormat;
         dependency SpeechModelCatalogAdapter to Speech_ISpeechRecognizerEngine::ISpeechRecognizerEngine;
         dependency SpeechModelCatalogAdapter to Speech_ISpeechSynthesizerEngine::ISpeechSynthesizerEngine;

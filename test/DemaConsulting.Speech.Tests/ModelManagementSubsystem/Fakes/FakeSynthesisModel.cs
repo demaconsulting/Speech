@@ -95,7 +95,7 @@ public sealed class FakeSynthesisModel : ISynthesisModel
 
     /// <summary>
     ///     Returns a fresh <see cref="FakeSynthesisEngine"/> backend, deterministic and requiring
-    ///     no native sherpa-onnx runtime and no downloaded model, so this fake works on any CI
+    ///     no native inference runtime and no downloaded model, so this fake works on any CI
     ///     runner.
     /// </summary>
     /// <inheritdoc/>

@@ -9,14 +9,14 @@ namespace DemaConsulting.Speech.RecognitionSubsystem;
 ///     <c>IModelDownloadClient</c>: it confines every native interop call behind a
 ///     seam that names no inference-engine type, so <see cref="RecognitionSession"/>'s
 ///     threading, resampling, and event-emission logic is fully unit-testable with a pure
-///     managed fake. No native sherpa-onnx runtime binary and no downloaded model are ever
+///     managed fake. No native inference runtime binary and no downloaded model are ever
 ///     required to run the recognition subsystem's tests. This seam is public, mirroring
 ///     <see cref="ModelManagementSubsystem.IRecognitionModel.CreateBackend(string)"/>'s public
 ///     visibility: a third-party recognition model implementing
 ///     <see cref="ModelManagementSubsystem.IRecognitionModel"/> must be able to implement this
 ///     interface to return its own loaded backend from <c>CreateBackend</c>, without needing any
-///     special assembly access. The sibling <c>DemaConsulting.Speech.Sherpa</c> package's
-///     <c>SherpaOnnxRecognitionEngine</c> is simply this library's own built-in implementation.
+///     special assembly access. The ONNX recognition engines of this library's own model
+///     packages are simply built-in implementations of it.
 ///     <para>
 ///     Implementations are not thread-safe: <see cref="RecognitionSession"/> calls them
 ///     from exactly one background pump thread at a time and never concurrently, which matches

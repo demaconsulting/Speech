@@ -82,7 +82,7 @@ four inputs and returns the waveform:
 The output is the raw waveform at the voice configuration's sample rate. These names were read from the input metadata
 of the loaded real graph; the stand-in graph used by the tests has the same four inputs. The engine reads every voice
 fact (the sample rate, the speaker count, the scales and the symbol table) from the `.onnx.json` configuration and never
-from the graph's own metadata, so it does not depend on the metadata that the sherpa-onnx re-packaged graph of earlier
+from the graph's own metadata, so it does not depend on the metadata that the re-packaged graph of earlier
 installs added. The vendor graph and that re-packaged graph have the same inputs and outputs, and with the noise turned
 off they produce the same waveform to within 2e-5 (less than one 16-bit sample step) for the same phoneme ids.
 
@@ -95,7 +95,7 @@ off they produce the same waveform to within 2e-5 (less than one 16-bit sample s
   at load time
 - **Inference defaults**: the noise scale, length scale and noise width come from the configuration's `inference` block
   (Piper's own defaults when it has none); the host's speed divides the length scale. The installed voice's file
-  declares 0.333, 1.0 and 0.333, the same values the Sherpa model class sets; they measured clearly more stable than
+  declares 0.333, 1.0 and 0.333; they measured clearly more stable than
   Piper's own defaults (0.667, 1.0 and 0.8) and no value tried measured clearly better (see *Piper Sampling Noise* in
   `docs/evaluation/phonemes-en/summary.md`), so a voice file that declares other scales must be overridden to these
   values
@@ -190,8 +190,8 @@ release token is the snapshot date (`20261122`), not `v1.0.0`: `rhasspy/piper-vo
 not be verified that the tag holds these exact files, so by the bundling rules the date the files were taken names the
 snapshot.
 
-**Earlier installs.** Earlier versions of this package installed the voice from the sherpa-onnx archive
-`vits-piper-en_US-libritts_r-medium.tar.bz2`, keeping only its graph (re-packaged by sherpa-onnx with added metadata)
+**Earlier installs.** Earlier versions of this package installed the voice from a re-packaged archive of the voice,
+keeping only its graph (re-packaged with added metadata)
 and its configuration (byte-identical to the vendor file). The installed layout (the graph and the configuration at the
 installed root) is unchanged and the model store's install check is manifest-based, so such an install keeps working
 with no migration; a reinstall replaces it with the vendor files, the model card and the license files.

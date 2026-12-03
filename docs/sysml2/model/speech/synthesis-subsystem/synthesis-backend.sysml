@@ -11,7 +11,7 @@ package Speech_SynthesisBackend {
              * ISpeechSynthesizerEngine contract; members unchanged. A backend may additionally implement the optional
              * IAnnotatedSynthesisBackend extension to receive a segment's annotations with its text; a backend that
              * does not is never given annotations. Concrete backends are supplied by sibling packages such as
-             * SpeechSherpa. */
+             * SpeechOnnxKokoro. */
 
         metadata info : SoftwareInfo {
             sourceFiles = ("src/DemaConsulting.Speech/SynthesisSubsystem/ISynthesisBackend.cs", "src/DemaConsulting.Speech/SynthesisSubsystem/IAnnotatedSynthesisBackend.cs", "src/DemaConsulting.Speech/SynthesisSubsystem/ISynthesisBackendFactory.cs", "src/DemaConsulting.Speech/SynthesisSubsystem/DefaultSynthesisBackendFactory.cs");

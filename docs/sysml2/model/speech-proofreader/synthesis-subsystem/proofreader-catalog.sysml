@@ -15,7 +15,6 @@ package SpeechProofreader_ProofreaderCatalog {
         dependency ProofreaderCatalog to SpeechOnnxChatterboxTurbo_SpeechModelCatalogChatterboxTurboExtensions::SpeechModelCatalogChatterboxTurboExtensions;
         dependency ProofreaderCatalog to SpeechOnnxKokoro_SpeechModelCatalogKokoroExtensions::SpeechModelCatalogKokoroExtensions;
         dependency ProofreaderCatalog to SpeechOnnxPiper_SpeechModelCatalogPiperExtensions::SpeechModelCatalogPiperExtensions;
-        dependency ProofreaderCatalog to SpeechSherpa_SpeechModelCatalogSherpaExtensions::SpeechModelCatalogSherpaExtensions;
         dependency ProofreaderCatalog to Speech_ReferenceVoiceLibrary::ReferenceVoiceLibrary;
         dependency ProofreaderCatalog to Speech_SpeechModelCatalog::SpeechModelCatalog;
         dependency ProofreaderCatalog to Speech_SpeechModelContract::SpeechModelContract;

@@ -12,7 +12,7 @@ namespace DemaConsulting.Speech.Tests.RecognitionSubsystem;
 /// <summary>
 ///     Unit tests for <see cref="RecognitionSession"/>, exercising the full capture →
 ///     resample → backend → buffered-result pipeline through a substitute capture device and a
-///     fake backend, with no microphone and no native sherpa-onnx runtime.
+///     fake backend, with no microphone and no native inference runtime.
 /// </summary>
 /// <remarks>
 ///     Every test constructs its own session directly (bypassing <see cref="SpeechRecognizerEngine"/>,
@@ -598,7 +598,7 @@ public class RecognitionSessionTests
 
     /// <summary>
     ///     Proves that a captured frame still flows through downmixing into the backend - the
-    ///     same pipeline <c>SherpaOnnxSpeechRecognizer</c> used before the Engine/Session split.
+    ///     same pipeline the recognizer used before the Engine/Session split.
     ///     Uses a device sample rate equal to the model's so the resampling step is an identity
     ///     pass-through, keeping the downmix arithmetic exactly predictable.
     /// </summary>

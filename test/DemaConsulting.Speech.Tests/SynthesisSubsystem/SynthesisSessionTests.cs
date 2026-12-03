@@ -11,7 +11,7 @@ namespace DemaConsulting.Speech.Tests.SynthesisSubsystem;
 /// <summary>
 ///     Unit tests for <see cref="SynthesisSession"/>, exercising the full chunk →
 ///     synthesize → resample → play pipeline through a fake backend and a substitute playback
-///     device, with no speakers and no native sherpa-onnx runtime, plus the state machine and
+///     device, with no speakers and no native inference runtime, plus the state machine and
 ///     overlap-rule behavior unique to the session abstraction.
 /// </summary>
 /// <remarks>
@@ -377,7 +377,7 @@ public class SynthesisSessionTests
     {
         // Arrange: a backend that signals it has started, then blocks until the test explicitly
         // releases it - simulating a native call that keeps running for a little while after
-        // cancellation is requested, exactly like the real sherpa-onnx binding, which has no
+        // cancellation is requested, exactly like a real native binding, which has no
         // in-flight cancellation primitive of its own.
         using var generateStarted = new SemaphoreSlim(0, 1);
         using var generateRelease = new SemaphoreSlim(0, 1);
@@ -2431,7 +2431,7 @@ public class SynthesisSessionTests
     ///     Test-only <see cref="ISynthesisBackend"/> whose <see cref="Generate"/> signals a
     ///     semaphore once called, then blocks until the test explicitly releases a second
     ///     semaphore - simulating a native call that keeps running for a while after the
-    ///     session's cancellation token is canceled, exactly like the real sherpa-onnx binding,
+    ///     session's cancellation token is canceled, exactly like a real native binding,
     ///     which has no in-flight cancellation primitive of its own and so cannot be interrupted
     ///     by <see cref="ISynthesisSession.StopAsync"/> or an externally canceled token.
     /// </summary>

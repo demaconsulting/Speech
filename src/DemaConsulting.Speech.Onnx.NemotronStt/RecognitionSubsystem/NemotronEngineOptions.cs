@@ -19,7 +19,7 @@ namespace DemaConsulting.Speech.Onnx.NemotronStt.RecognitionSubsystem;
 ///     <see cref="NemotronRnntNetwork"/>. Must be finite and not negative; zero is plain greedy
 ///     decoding.
 /// </param>
-/// <param name="Endpoint">The endpoint rules, or <see langword="null"/> for the Sherpa-equivalent defaults (2.4 s, 1.2 s, 20 s).</param>
+/// <param name="Endpoint">The endpoint rules, or <see langword="null"/> for the default rules (2.4 s trailing silence, 1.2 s trailing silence after speech, 20 s maximum utterance).</param>
 /// <param name="Limiter">The silence-run limiter constants, or <see langword="null"/> for the defaults.</param>
 internal sealed record NemotronEngineOptions(
     float DitherAmplitude = DitherNoise.DefaultAmplitude,

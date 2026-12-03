@@ -6,7 +6,7 @@ namespace DemaConsulting.Speech.SynthesisSubsystem;
 /// </summary>
 /// <remarks>
 ///     This is the one Layer-2/engine output type named directly in
-///     <see cref="ISynthesisSession.SynthesizeAsync"/>'s signature. It carries no sherpa-onnx
+///     <see cref="ISynthesisSession.SynthesizeAsync"/>'s signature. It carries no inference-engine
 ///     type, per this library's "engine backend stays swappable at the public API surface"
 ///     decision. The record is immutable and safe to share across threads. Validation happens
 ///     eagerly in the constructor so an invalid instance is rejected the moment it is created.

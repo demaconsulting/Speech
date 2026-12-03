@@ -58,7 +58,7 @@ dotnet run --project tools/ModelBundler -c Release -- upload --input artifacts/m
   ```
 
   Build the Piper bundle without `--source-store` unless the store holds a bundle install of it: a Piper voice installed
-  by an earlier version from the sherpa-onnx archive has a different graph, which fails its pin (by design).
+  by an earlier version, from an earlier packaging, has a different graph, which fails its pin (by design).
 
 - Hashes every copy and uses it only when it equals the compiled pin. A copy that differs from its pin always fails the
   build; it never falls through to the next source.

@@ -175,52 +175,25 @@ consumes.
 ## Dependencies
 
 SpeechCli has these project dependencies - the Speech library, and the model-package libraries whose
-registration extension methods (`AddSherpaModels()`, `AddKokoroModels()`, `AddPiperModels()`,
-`AddNemotronSttModels()`, `AddChatterboxTurboModels()`) populate the catalog the CLI composes (see *SpeechSherpa
-Design* and the other model-package designs) - and the following NuGet dependencies:
+registration extension methods (`AddKokoroModels()`, `AddPiperModels()`, `AddNemotronSttModels()`,
+`AddChatterboxTurboModels()`) populate the catalog the CLI composes (see the model-package designs) - and the
+following NuGet dependencies:
 
 - **`DemaConsulting.TestResults`** supplies the `.trx`/JUnit `.xml` self-validation result
   serialization used by `--validate --results <file>`, mirroring the reference
   `TemplateDotNetTool`'s own self-test reporting
-- No native speech-inference runtime package is declared directly by this project, but the
-  `DemaConsulting.Speech.Sherpa` project reference brings one in transitively: `Sherpa`'s own
-  `org.k2fsa.sherpa.onnx` package nuspec unconditionally depends on every RID's
-  `org.k2fsa.sherpa.onnx.runtime.*` package regardless of the consuming project's target RID, so
-  those native assets flow into this tool's build output without an explicit package reference
-  here. `DoctorCommand` probes the resulting `runtimes/<rid>/native/sherpa-onnx-c-api` asset
-  directly to report whether the bundled native inference library is resolvable. The Speech
-  library project reference separately carries `PortAudioSharp2`'s native runtime packages
-  transitively, which the self-test's `AudioDeviceFactory` probe (and `speak`'s real playback
-  path) needs
+- No native runtime package is declared directly by this project. The Speech library project reference carries
+  `PortAudioSharp2`'s native runtime packages transitively, which the self-test's `AudioDeviceFactory` probe (and
+  `speak`'s real playback path) needs, and `DoctorCommand` reports whether PortAudio is resolvable
 - **Microsoft ONNX Runtime**: the raw ONNX model packages (Kokoro, Piper, Nemotron STT and Chatterbox Turbo)
-  use the managed `Microsoft.ML.OnnxRuntime` API. This project references it directly at `1.28.0` with
-  `ExcludeAssets="native"`, so that sherpa's native library is the only `onnxruntime` in the output. Sherpa's
-  native runtime packages ship their own ONNX Runtime library (1.28.2 for sherpa-onnx 1.13.8) under the same
-  file name as Microsoft's (`onnxruntime.dll` / `libonnxruntime.so`), so a host that carries both has one
-  file of that name in `runtimes/<rid>/native/` and only one copy can be loaded. Two constraints decide which
-  one wins. First, sherpa-onnx's Linux libraries are linked against the versioned symbols of their own
-  runtime (`VERS_1.28.2`), so Microsoft's copy (`VERS_1.28.0`, `VERS_1.31.1`; any version) cannot take its place:
-  sherpa then fails with "version `VERS_1.28.2' not found". Second, Microsoft's managed API requires a native
-  library at least as new as itself (an older native file fails with an unavailable-API-version error), so the
-  managed API is pinned to 1.28.0, the 1.28 release (Microsoft published no later 1.28 patch). The
-  raw ONNX model packages themselves require `Microsoft.ML.OnnxRuntime` 1.28.0 or newer, so this lower direct
-  reference raises no package-downgrade warning, and the same floor guarantees that they compile and run
-  against the 1.28 managed API. The version has to be raised together with the sherpa-onnx native runtime
-  packages (keep it equal to the ONNX Runtime release they bundle). `DoctorCommand` probes only the
-  `sherpa-onnx-c-api` asset, so the test that initializes the managed runtime first, checks that the native
-  library in the process has the managed API's release and then runs the doctor (see *DoctorCommand
-  Verification*) is the evidence that the pairing holds on the platform it runs on; it fails on Linux when
-  Microsoft's native library is deployed instead.
-
-  The deployment is verified on `win-x64` and `linux-x64` (WSL, Ubuntu): all three raw ONNX engines
-  and the Chatterbox Turbo engine, and the three sherpa engines, synthesize or recognize. Sherpa's
-  `linux-arm64` libraries have the same `VERS_1.28.2` linkage, so the same arrangement applies there;
-  macOS has been neither run nor inspected. `win-x86` falls back to sherpa's own x86 native library under the
-  same pin (not run).
+  use `Microsoft.ML.OnnxRuntime`. This project does not reference it directly: the package, and with it the
+  native `onnxruntime` library, flows in transitively through the model packages, which declare it as an unpinned
+  version floor (1.32.0). The managed API and the native runtime therefore always come from the same package and
+  stay paired, with no native-asset exclusion or pairing rule to maintain
 
 The OTS items this tool consumes are documented in their own OTS design documents:
-`docs/design/ots/sherpa-onnx.md` (native inference runtime, via the SpeechSherpa project
-reference), `docs/design/ots/port-audio-sharp2.md` (audio device runtime, via the Speech
+`docs/design/ots/microsoft-ml-onnxruntime.md` (ONNX Runtime, via the model package project references),
+`docs/design/ots/port-audio-sharp2.md` (audio device runtime, via the Speech
 library project reference) and `docs/design/ots/test-results.md` (`DemaConsulting.TestResults`,
 used only for self-validation result serialization).
 
@@ -295,14 +268,9 @@ directory.
 
 SpeechCli targets only `net10.0`, unlike the library (`net8.0`/`net9.0`/`net10.0`/`net11.0`). This is a
 packaging constraint rather than a design element: because the tool is distributed as a .NET global
-tool it bundles a native inference runtime (`onnxruntime`/`sherpa-onnx-c-api`) per target
-framework; packing all of the library's frameworks multiplied the bundled native
-payload several-fold for no benefit, since a globally-installed tool only ever runs on one .NET
-version at a time. The packed native runtime assets are further pruned to `win-x64`, `linux-x64`,
-and `osx-arm64` only (configured in the project file), rather than every RID the transitive
-`org.k2fsa.sherpa.onnx.runtime.*` packages support (including irrelevant ones like Android),
-keeping the packed tool a manageable size instead of bundling every platform's native binaries.
-The packaging mechanism itself is not specified by this design.
+tool it bundles the native `onnxruntime` runtime per target framework; packing all of the library's frameworks
+multiplied the bundled native payload several-fold for no benefit, since a globally-installed tool only ever runs
+on one .NET version at a time. The packaging mechanism itself is not specified by this design.
 
 ### Integration Patterns
 

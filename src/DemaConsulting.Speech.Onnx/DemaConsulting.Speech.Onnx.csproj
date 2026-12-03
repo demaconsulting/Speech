@@ -14,8 +14,8 @@
     <Authors>DEMA Consulting</Authors>
     <Company>DEMA Consulting</Company>
     <Description>Generic ONNX-Runtime infrastructure shared by DemaConsulting.Speech's raw-ONNX
-      model packages (models shipped only as bare ONNX graphs, with no bundled native inference
-      engine such as sherpa-onnx). This package owns only infrastructure common to any such model
+      model packages (models shipped only as bare ONNX graphs, run directly through ONNX Runtime).
+      This package owns only infrastructure common to any such model
       - currently, GPU-then-CPU-fallback execution provider selection - and declares zero models
       itself; each concrete model family ships in its own sibling package (for example
       DemaConsulting.Speech.Onnx.Kokoro) that references this package and adds its own
@@ -65,15 +65,11 @@
          to append a GPU provider purely by name via SessionOptions.AppendExecutionProvider(string,
          Dictionary&lt;string,string&gt;?) - a generic, dynamically-loaded API that requires no
          compile-time reference to any specific provider package - falling back to the always
-         -available CPU provider when no accelerated provider is present at runtime. This mirrors
-         the sibling DemaConsulting.Speech.Sherpa package's "consuming application brings its own
-         native runtime package" convention.
-         The version is a floor, deliberately the lowest managed API the ONNX packages are built
-         and tested against (1.28.0, the ONNX Runtime that sherpa-onnx 1.13.x ships natively): a
-         consumer may reference a newer Microsoft.ML.OnnxRuntime, but the managed version must
-         never be newer than the native onnxruntime library that ends up loaded in the process
-         (see the CLI and demo projects, which keep sherpa-onnx's native copy). -->
-    <PackageReference Include="Microsoft.ML.OnnxRuntime" Version="1.28.0" />
+         -available CPU provider when no accelerated provider is present at runtime.
+         The version is a floor: the managed API and the native onnxruntime library both come from
+         this one Microsoft.ML.OnnxRuntime package, so a consumer may reference a newer
+         Microsoft.ML.OnnxRuntime, and the managed and native copies stay paired. -->
+    <PackageReference Include="Microsoft.ML.OnnxRuntime" Version="1.32.0" />
   </ItemGroup>
 
   <!-- Code Analysis Dependencies -->

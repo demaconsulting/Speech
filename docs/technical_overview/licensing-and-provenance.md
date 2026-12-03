@@ -80,5 +80,4 @@ The voices are downloaded on demand and verified by SHA-256; no model weights or
 - **Every ONNX model comes from the release.** The Kokoro, Nemotron, Chatterbox Turbo and Piper packages download only
   their `models` bundles; none falls back to Hugging Face. The Hugging Face URLs that remain in the packages are the
   original source of each vendor file, recorded in the bundle's `model.json` and `README.txt` as provenance.
-- **Sherpa models and the voice pack.** The Sherpa models download their archives from the sherpa-onnx GitHub
-  releases, and the CC0 reference-voice pack from its own GitHub release; neither is re-hosted.
+- **Voice pack.** The CC0 reference-voice pack downloads from its own GitHub release; it is not re-hosted.

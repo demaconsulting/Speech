@@ -65,22 +65,8 @@
 
   <!-- Project References -->
   <ItemGroup>
-    <!-- Keep sherpa-onnx's native onnxruntime (1.28.2) and the matching managed 1.28.0 API (see the CLI project). -->
-    <PackageReference Include="Microsoft.ML.OnnxRuntime" Version="1.28.0" ExcludeAssets="native" />
     <ProjectReference Include="..\..\src\DemaConsulting.Speech.Cli\DemaConsulting.Speech.Cli.csproj" />
     <ProjectReference Include="..\..\src\DemaConsulting.Speech\DemaConsulting.Speech.csproj" />
   </ItemGroup>
-
-  <!-- Speech Engine Native Runtime Dependencies.
-       DemaConsulting.Speech deliberately does NOT bundle a sherpa-onnx native runtime package
-       directly (see its own csproj), but org.k2fsa.sherpa.onnx's own nuspec unconditionally
-       depends on every RID's org.k2fsa.sherpa.onnx.runtime.* package regardless of the consuming
-       project's target RID, so those native assets already flow transitively into every project
-       that references DemaConsulting.Speech (including this one, via its reference to
-       DemaConsulting.Speech.Cli) without needing an explicit PackageReference here. This is the
-       same mechanism the real installed tool relies on, so it is not test-only or incidental:
-       DoctorCommand_Run_ReportsSherpaOnnxNativeLibraryResolvable exercises the real native load
-       on whichever of CI's win-x64/linux-x64/osx-arm64 runners it executes on, deterministically,
-       because every one of those RID packages is always present. -->
 
 </Project>

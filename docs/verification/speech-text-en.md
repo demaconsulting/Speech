@@ -253,7 +253,7 @@ names `THIRD-PARTY-NOTICES.md`, the model `heteronyms.bin`, the Manually Annotat
 `THIRD-PARTY-NOTICES.md` (the dependency notice, the Princeton University notice, the corpus attribution with the
 license link and the statement that its authors do not endorse the model, the model, and the CC0 1.0 dedication), and
 its `.nuspec` names the license file and declares the tagging package as a dependency whose every declaration is an
-exact-version range, and no dependency whose identifier names ONNX or sherpa. For a stable version no package is built
+exact-version range, and no dependency whose identifier names ONNX. For a stable version no package is built
 and both tests accept its absence (and reject more than one package). The tests check that the statements are present,
 not that the licensing position is correct, which is the owner's decision. That the project is packable only for a
 pre-release version while the tagging package is a pre-release is checked by the build script's pack verification (it

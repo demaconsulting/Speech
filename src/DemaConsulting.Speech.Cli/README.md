@@ -76,8 +76,8 @@ subcommand.
 
 ### Downloading from an internal mirror
 
-If a model's public download host (for example `github.com`, which serves the `models` release and the sherpa-onnx
-archives) is blocked by network policy, `--mirror-url <url>` redirects every model download to an internal mirror
+If a model's public download host (for example `github.com`, which serves the `models` release) is blocked by network
+policy, `--mirror-url <url>` redirects every model download to an internal mirror
 instead, serving the exact files from `{mirror-url}/{modelId}/{relativeInstallPath}`. A model installed from a bundle on
 the project's `models` release declares the bundle zip as its file, so the mirror serves the zip itself at
 `{mirror-url}/{modelId}/{bundle}.zip` (for example `{mirror-url}/kokoro-onnx-v1_0-en/kokoro-en-v1.0-int8-b1.zip`); copy
@@ -144,29 +144,29 @@ uses a real playback device and a real capture device to hold one conversational
 Download a recognition model, then recognize speech from a WAV file:
 
 ```bash
-speech-cli download streaming-zipformer-en-2023-06-26
-speech-cli recognize --stt-model streaming-zipformer-en-2023-06-26 --input meeting.wav
+speech-cli download nemotron-3.5-asr-streaming-0.6b-onnx-int4
+speech-cli recognize --stt-model nemotron-3.5-asr-streaming-0.6b-onnx-int4 --input meeting.wav
 ```
 
 Speak text to a WAV file, without needing a playback device:
 
 ```bash
-speech-cli download vits-piper-en_US-libritts_r-medium
-speech-cli speak --tts-model vits-piper-en_US-libritts_r-medium --text "Hello there." --output-audio hello.wav
+speech-cli download piper-onnx-libritts-r-en-us-medium
+speech-cli speak --tts-model piper-onnx-libritts-r-en-us-medium --text "Hello there." --output-audio hello.wav
 ```
 
 Speak text through a real playback device, selecting a specific device by name (see
 `list-devices` for the exact names available on the current machine):
 
 ```bash
-speech-cli speak --tts-model vits-piper-en_US-libritts_r-medium --text "Hello there." --playback-device "Speakers (Realtek)"
+speech-cli speak --tts-model piper-onnx-libritts-r-en-us-medium --text "Hello there." --playback-device "Speakers (Realtek)"
 ```
 
 Recognize speech live from the microphone, stopping automatically after five seconds of silence
 (and giving up to ten seconds to start speaking):
 
 ```bash
-speech-cli recognize --stt-model streaming-zipformer-en-2023-06-26 --mic --silence-timeout 5 --start-timeout 10
+speech-cli recognize --stt-model nemotron-3.5-asr-streaming-0.6b-onnx-int4 --mic --silence-timeout 5 --start-timeout 10
 ```
 
 ### Voice Conversation Example
@@ -176,22 +176,22 @@ person through this CLI: `speak` for a one-way statement, `ask` when a reply is 
 
 ```bash
 # Make a statement
-speech-cli speak --tts-model vits-piper-en_US-libritts_r-medium --text "Backup finished successfully."
+speech-cli speak --tts-model piper-onnx-libritts-r-en-us-medium --text "Backup finished successfully."
 
 # Ask a question and read the reply, allowing up to 20 seconds to start speaking and
 # ending the turn after 1.5 seconds of silence
-speech-cli ask --tts-model vits-piper-en_US-libritts_r-medium --stt-model streaming-zipformer-en-2023-06-26 \
+speech-cli ask --tts-model piper-onnx-libritts-r-en-us-medium --stt-model nemotron-3.5-asr-streaming-0.6b-onnx-int4 \
   --text "Do you want me to continue?" --start-timeout 20 --silence-timeout 1.5
 ```
 
 This `speak`/`ask` pairing is the intended integration pattern for an AI agent holding a two-way
 voice conversation with a person through this CLI.
 
-**Known limitation: short isolated answers.** The streaming Nemotron recognition models (the ONNX
-Nemotron 3.5 model and the Sherpa Nemotron English model) may return no text for a very short,
-one-word answer such as "yes", "no" or "okay"; the project's evaluation found this is a limitation
-of the models, not of the tool. Phrase questions so that a longer answer ("yes please", "no thank
-you") is natural, or confirm the choice another way. A better solution is planned.
+**Known limitation: short isolated answers.** The streaming Nemotron recognition model may return
+no text for a very short, one-word answer such as "yes", "no" or "okay"; the project's evaluation
+found this is a limitation of the model, not of the tool. Phrase questions so that a longer answer
+("yes please", "no thank you") is natural, or confirm the choice another way. A better solution is
+planned.
 
 See the [full user guide][link-user-guide] and [repository][link-repository] for the underlying
 library's API, model catalog, and Natural Language Audio Tag vocabulary.

@@ -55,8 +55,9 @@ text produces correct audible speech through a real model on real speakers requi
 production model (which this library deliberately does not ship by default) and audio hardware,
 so it remains a manual/local verification activity, mirroring the RecognitionSubsystem's
 identical boundary. The real, native-backed backends ship in sibling systems (for example the
-sherpa-onnx backend in the SpeechSherpa system); see *SpeechSherpa SynthesisSubsystem
-Verification*.
+ONNX Runtime backends in the SpeechOnnxKokoro, SpeechOnnxPiper and SpeechOnnxChatterboxTurbo systems);
+see *SpeechOnnxKokoro SynthesisSubsystem Verification*, *SpeechOnnxPiper SynthesisSubsystem Verification*
+and *SpeechOnnxChatterboxTurbo SynthesisSubsystem Verification*.
 
 ### Test Environment
 

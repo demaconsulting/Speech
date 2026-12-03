@@ -24,8 +24,7 @@ This document is intended for:
 
 This document covers the detailed design of the Speech system and its constituent software
 items, of the SpeechDemo application system and its constituent software items, of the
-SpeechCli command-line tool system and its constituent software items, of the SpeechSherpa
-model-provider library system and its constituent software items, of the five ONNX
+SpeechCli command-line tool system and its constituent software items, of the five ONNX
 Runtime-based sibling library systems (SpeechOnnx, SpeechOnnxKokoro, SpeechOnnxPiper,
 SpeechOnnxNemotronStt, and SpeechOnnxChatterboxTurbo) and their constituent software items, of the
 SpeechTextEn English text-analysis library system and its constituent software items, and of the
@@ -146,23 +145,6 @@ The following software items of the SpeechCli system are also covered:
   point (`Program`, including `--version`/`--help`/`--validate` priority handling), the fixed
   subcommand dispatch table, global-option parsing and per-invocation state, Ctrl+C handling, the
   CI-safe `--validate` self-check, and shared path helpers
-
-The following software items of the SpeechSherpa system are also covered:
-
-- **SpeechSherpa (System)** — A .NET library, packaged as `DemaConsulting.Speech.Sherpa`, that
-  supplies concrete sherpa-onnx-backed speech models and inference backends for the Speech
-  library. It is a sibling system to Speech, not a subsystem of it: it is separately built and
-  separately packaged, with its own dependencies. Unlike the other sibling systems it both
-  consumes Speech and extends it, by implementing Speech's `IRecognitionModel`/`ISynthesisModel`
-  extension seam; `Speech` must never depend on it
-- **ModelManagementSubsystem (Subsystem)** — The `AddSherpaModels()` catalog extension method,
-  the two recognition models and two synthesis models implementing Speech's model contract, and
-  the shared `.tar.bz2` archive-extraction and uppercase-transcript-restoration helpers they use
-- **RecognitionSubsystem (Subsystem)** — The real sherpa-onnx streaming recognition engine
-  implementing Speech's public recognition-backend seam, including its per-model post-endpoint
-  warm-up replay mitigation
-- **SynthesisSubsystem (Subsystem)** — The real sherpa-onnx offline text-to-speech engine
-  implementing Speech's public synthesis-backend seam
 
 The following software items of the five ONNX Runtime-based sibling systems are also covered.
 Each is a sibling system to Speech, not a subsystem of it, and the library must never depend on
@@ -304,10 +286,8 @@ The following OTS items are also covered:
 - **PortAudioSharp2** — managed PortAudio binding and transitive native runtime carrier
 - **System.Numerics.Tensors** — vectorized `TensorPrimitives` used by `WavFileAudioCaptureDevice`,
   `SynthesisSession`, and `WindowedSincLowpassFilter`
-- **Microsoft.ML.OnnxRuntime** — managed ONNX Runtime API used by the SpeechOnnx family of
+- **Microsoft.ML.OnnxRuntime** — managed ONNX Runtime API and native runtime used by the SpeechOnnx family of
   libraries, including the Kokoro and Piper model packages
-- **SherpaOnnx** — managed local speech-inference API used by SpeechSherpa
-- **SharpCompress** — managed `.tar.bz2` archive reader used by SpeechSherpa model installs
 - **Avalonia** — cross-platform desktop UI framework hosting the SpeechDemo application
 - **CommunityToolkit.Mvvm** — MVVM change-notification and command source generators
 - **BuildMark** — build-notes documentation tool
@@ -412,19 +392,6 @@ recognition subsystems' existing catalog-seam members, and adding only a CLI-own
 neither references nor knows
 about `SpeechCli`.
 
-A fourth, sibling system, `SpeechSherpa`, also sits alongside `Speech` in the model. It is the
-`DemaConsulting.Speech.Sherpa` library that supplies the concrete sherpa-onnx-backed models and
-inference backends this repository ships, and it is structured with three subsystems, each named
-after the `Speech` subsystem it extends: `ModelManagementSubsystem` (the `AddSherpaModels()`
-catalog extension method, the two recognition models and two synthesis models, and their shared
-archive-extraction and transcript-restoration helpers), `RecognitionSubsystem` (the real
-sherpa-onnx streaming recognition backend), and `SynthesisSubsystem` (the real sherpa-onnx
-offline text-to-speech backend). Unlike `SpeechDemo` and `SpeechCli`, `SpeechSherpa` both consumes
-`Speech` and extends it, by implementing the `IRecognitionModel`/`ISynthesisModel` seam whose
-`CreateBackend` members return `Speech`'s own engine-neutral backend interfaces. The
-dependency still runs one way only: `SpeechSherpa` references `Speech`, and `Speech` neither
-references nor knows about `SpeechSherpa`, naming no sherpa-onnx type even internally.
-
 Five further sibling systems extend `Speech` in the same way, each a separately packaged library
 that `Speech` neither references nor knows about, and two more, `SpeechTextEn` and
 `SpeechPhonemesEn`, supply the English language processing to the Kokoro and Piper packages:
@@ -493,7 +460,7 @@ that `Speech` neither references nor knows about, and two more, `SpeechTextEn` a
   and outputs rather than software items; see *Modeling Scope and Exclusions*.
 
 The command-line tool and the demo application compose these packages without any code of their own for them: both
-register every model package's catalog extension - `AddSherpaModels()`, `AddKokoroModels()`, `AddPiperModels()`,
+register every model package's catalog extension - `AddKokoroModels()`, `AddPiperModels()`,
 `AddNemotronSttModels()` and `AddChatterboxTurboModels()` - with the library's `SpeechModelCatalog` (the CLI in its
 catalog adapter, the demo in its application class), so the Piper voice is listed, downloaded and selected like every
 other model.
@@ -793,30 +760,7 @@ src/DemaConsulting.Speech.Cli/
 │       └── AudioDeviceFactoryCaptureDeviceSource.cs     — Real seam over AudioDeviceFactory
 ```
 
-The SpeechSherpa library's folder structure likewise mirrors its software structure:
-
-```text
-src/DemaConsulting.Speech.Sherpa/
-├── SpeechModelCatalogSherpaExtensions.cs                  — `AddSherpaModels()` catalog registration
-├── ModelManagementSubsystem/
-│   ├── SherpaOnnxZipformerEnRecognitionModel.cs           — Streaming Zipformer recognition model
-│   ├── SherpaOnnxNemotronStreamingEnRecognitionModel.cs   — Streaming Nemotron recognition model
-│   ├── SherpaOnnxVitsLibriTtsEnglishSynthesisModel.cs     — VITS/Piper LibriTTS synthesis model
-│   ├── SherpaOnnxKokoroEnglishSynthesisModel.cs           — Kokoro multi-voice synthesis model
-│   ├── TarBz2ArchiveExtractor.cs                          — Shared `.tar.bz2` install helper
-│   └── UppercaseTranscriptRestorer.cs                     — Casing/punctuation restoration helper
-├── RecognitionSubsystem/
-│   └── SherpaOnnxRecognitionEngine.cs                     — Real sherpa-onnx streaming backend
-└── SynthesisSubsystem/
-    └── SherpaOnnxSynthesisEngine.cs                       — Real sherpa-onnx offline-TTS backend
-```
-
-`SpeechModelCatalogSherpaExtensions.cs` sits at the library root rather than inside a subsystem
-folder because it is the package's public composition entry point in the
-`DemaConsulting.Speech.Sherpa` namespace. It belongs to the ModelManagementSubsystem for review
-and traceability purposes.
-
-The SpeechOnnxChatterboxTurbo library's folder structure also mirrors its software structure:
+The SpeechOnnxChatterboxTurbo library's folder structure mirrors its software structure:
 
 ```text
 src/DemaConsulting.Speech.Onnx.ChatterboxTurbo/
@@ -1142,9 +1086,9 @@ Each software item has corresponding artifacts in parallel directory trees:
 - Review-sets: defined in `.reviewmark.yaml`
 
 Each sibling system has its own parallel `{system}` folders in these trees - for example,
-SpeechSherpa's artifacts live under `docs/reqstream/speech-sherpa/`, `docs/design/speech-sherpa/`,
-`docs/verification/speech-sherpa/`, `src/DemaConsulting.Speech.Sherpa/`, and
-`test/DemaConsulting.Speech.Sherpa.Tests/`. SpeechSherpa's subsystems share their names with the
+SpeechOnnxKokoro's artifacts live under `docs/reqstream/speech-onnx-kokoro/`, `docs/design/speech-onnx-kokoro/`,
+`docs/verification/speech-onnx-kokoro/`, `src/DemaConsulting.Speech.Onnx.Kokoro/`, and
+`test/DemaConsulting.Speech.Onnx.Kokoro.Tests/`. SpeechOnnxKokoro's subsystems share their names with the
 Speech subsystems they extend, so each subsystem is always identified together with its system.
 
 ## Modeling Scope and Exclusions
@@ -1152,14 +1096,12 @@ Speech subsystems they extend, so each subsystem is always identified together w
 The SysML2 model intentionally follows these rules; they are not omissions:
 
 - **System-to-system dependencies are prose-only.** The dependencies between sibling systems
-  (for example SpeechSherpa, the ONNX model packages, SpeechCli and SpeechDemo all building on
+  (for example the ONNX model packages, SpeechCli and SpeechDemo all building on
   Speech, or the ONNX model packages building on SpeechOnnx) are documented in each system's
   design document and are enforced by the project files; the model's `part` ownership expresses
   only decomposition (system, subsystem, unit), not inter-system dependency.
-- **OTS parts are modeled only where integration code uses the item.** SpeechCli and SpeechDemo
-  reference `Microsoft.ML.OnnxRuntime` directly only to pin its managed API to the ONNX Runtime release that
-  sherpa-onnx's native library bundles (with the native assets excluded, so sherpa's own native
-  library is the one deployed); they contain no code that calls it, so they
+- **OTS parts are modeled only where integration code uses the item.** SpeechCli and SpeechDemo receive
+  `Microsoft.ML.OnnxRuntime` only transitively through the model packages and contain no code that calls it, so they
   carry no OnnxRuntime OTS part usage. The OTS item itself is modeled and verified under SpeechOnnx. Build-tool OTS
   items are repository-level tooling (see the note in `ots.sysml`).
 - **Non-unit source files are not modeled.** `NamespaceDoc.cs` files (documentation-only

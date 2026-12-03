@@ -8,21 +8,22 @@ synthesis model, then listens for speech and speaks a reply.
 ```csharp
 using DemaConsulting.Speech.AudioSubsystem;
 using DemaConsulting.Speech.ModelManagementSubsystem;
+using DemaConsulting.Speech.Onnx.Kokoro;
+using DemaConsulting.Speech.Onnx.NemotronStt;
 using DemaConsulting.Speech.RecognitionSubsystem;
 using DemaConsulting.Speech.SynthesisSubsystem;
-using DemaConsulting.Speech.Sherpa;
 
 // 1. Compose the per-user model store/catalog and the audio devices. None of this throws for an
 //    ordinary machine state - a missing microphone, missing speakers, or a missing native
 //    runtime all degrade to an honest "unavailable" device/engine/session instead.
-using var catalog = new SpeechModelCatalog().AddSherpaModels();
+using var catalog = new SpeechModelCatalog().AddNemotronSttModels().AddKokoroModels();
 var audioFactory = new AudioDeviceFactory();
 
 // 2. Download one recognition model and one synthesis model on first run. DownloadAsync is a
 //    safe no-op cost-wise to call every launch: skip it yourself once IsInstalled(...) is true
 //    if you want to avoid the up-front installed check on every start-up.
-const string recognitionModelId = "streaming-zipformer-en-2023-06-26";
-const string synthesisModelId = "kokoro-int8-en-v0_19";
+const string recognitionModelId = "nemotron-3.5-asr-streaming-0.6b-onnx-int4";
+const string synthesisModelId = "kokoro-onnx-v1_0-en";
 
 await catalog.DownloadAsync(recognitionModelId);
 await catalog.DownloadAsync(synthesisModelId);

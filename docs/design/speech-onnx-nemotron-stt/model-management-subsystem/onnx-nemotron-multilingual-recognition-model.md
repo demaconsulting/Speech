@@ -2,8 +2,7 @@
 
 **Purpose**: Implement the Speech library's `IRecognitionModel` extension point for NVIDIA
 Nemotron 3.5 ASR streaming (0.6B, int4 ONNX export), run directly through ONNX Runtime with no
-bundled native inference engine - unlike the sibling `DemaConsulting.Speech.Sherpa` package's
-sherpa-onnx-backed Nemotron model. It declares the model's identity, license, language
+bundled native inference engine. It declares the model's identity, license, language
 parameter, and its `models`-release bundle, and builds the recognition backend from an installed copy.
 
 **Data Model**: Holds only the optional ordered list of preferred execution provider names

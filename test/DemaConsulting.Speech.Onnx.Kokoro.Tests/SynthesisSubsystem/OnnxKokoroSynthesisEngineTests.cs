@@ -529,7 +529,7 @@ public sealed class OnnxKokoroSynthesisEngineTests
     ///     <see cref="ProductionKokoroModel.CreateBackend"/> and
     ///     <see cref="ISynthesisBackend.Generate"/> together, and that the two readings of a
     ///     heteronym sound different. Skipped (not failed) when the
-    ///     real model is not installed, matching this repository's established Sherpa
+    ///     real model is not installed, matching this repository's established
     ///     real-model-skip convention.
     /// </summary>
     [Fact]

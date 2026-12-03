@@ -94,7 +94,7 @@ sections:
                   ISpeechModel.Parameters selection through to SynthesisSession is an optional
                   argument with a null default, which keeps every call site source-compatible
                   while enabling real voice selection end-to-end for models such as
-                  SherpaOnnxKokoroEnglishSynthesisModel.
+                  OnnxKokoroEnglishSynthesisModel.
                 tests:
                   - SpeechSynthesizerFactory_LoadAsync_ParameterValuesSupplied_ForwardedToEngine
 

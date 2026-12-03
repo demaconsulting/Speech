@@ -11,8 +11,7 @@ package SpeechOnnxNemotronStt_NemotronEndpointDetector {
     }
 
     part def NemotronEndpointDetector {
-        doc /* Decides when an utterance ends on the decode clock with the sherpa-onnx online recognizer's rules and
-             * defaults: rule 2, 1200 ms of trailing silence after a token; rule 1, 2400 ms of trailing silence in
+        doc /* Decides when an utterance ends on the decode clock with the default endpoint rules: rule 2, 1200 ms of trailing silence after a token; rule 1, 2400 ms of trailing silence in
              * any case; rule 3, a 20000 ms utterance (zero disables a rule, a negative value is rejected). Decoded
              * blank frames and quiet input removed by the silence-run limiter advance the trailing silence and
              * utterance clocks; padding frames never do. Check is pure and evaluates rule 2, then rule 1, then

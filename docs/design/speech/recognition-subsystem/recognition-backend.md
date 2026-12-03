@@ -35,7 +35,7 @@ stateless; it has no fields.
   `IReadOnlyDictionary<string, object>?` parameterValues)**: Validates its arguments and
   forwards to the model's own public
   `IRecognitionModel.CreateBackend(installedModelDirectory, parameterValues)`, returning the
-  loaded backend unchanged. It replaced the former `SherpaOnnxRecognitionEngineFactory`.
+  loaded backend unchanged.
 
 **Error Handling**: Implementations are not thread-safe by contract; the session calls them from
 exactly one pump thread. Load failures surface as exceptions from `Create(...)`, which
@@ -50,8 +50,6 @@ ModelManagementSubsystem.
 **Callers**: `RecognitionSession` (backend) and `SpeechRecognizerFactory` (factory, including the
 public `LoadAsync(...)` overloads that reach `DefaultRecognitionBackendFactory`).
 
-The real sherpa-onnx `IRecognitionBackend` implementation, `SherpaOnnxRecognitionEngine` -
-including its post-endpoint warm-up replay mitigation - is no longer part of this subsystem: it
-moved, together with the concrete sherpa-onnx models that construct it, to the sibling
-`SpeechSherpa` system. See *SherpaOnnxRecognitionEngine* in *SpeechSherpa RecognitionSubsystem
-Design*.
+The real `IRecognitionBackend` implementation of each concrete model is not part of this subsystem: it lives
+with the model in its sibling `SpeechOnnx*` system, for example `OnnxNemotronRecognitionEngine` in
+`SpeechOnnxNemotronStt`. See *SpeechOnnxNemotronStt RecognitionSubsystem Design*.

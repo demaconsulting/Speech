@@ -10,7 +10,7 @@ namespace DemaConsulting.Speech.Tests.RecognitionSubsystem;
 /// <summary>
 ///     Unit tests for <see cref="SpeechRecognizerEngine"/>, proving the single-session
 ///     exclusivity lease over a fake backend and a substitute capture device, with
-///     no native sherpa-onnx runtime.
+///     no native inference runtime.
 /// </summary>
 public class SpeechRecognizerEngineTests
 {

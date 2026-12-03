@@ -12,8 +12,8 @@ namespace DemaConsulting.Speech.ModelManagementSubsystem;
 ///     This type composes the storage/download machinery with a mutable,
 ///     host-populated list of known models. This catalog ships with zero built-in models: core
 ///     has no reference to any concrete model implementation, and a host appends models via
-///     <see cref="AddModels"/> (or an extension method such as the sibling
-///     <c>DemaConsulting.Speech.Sherpa</c> package's <c>AddSherpaModels</c>) before first use.
+///     <see cref="AddModels"/> (or an extension method such as the
+///     <c>DemaConsulting.Speech.Onnx.Kokoro</c> package's <c>AddKokoroModels</c>) before first use.
 ///     <para>
 ///     <b>Builder contract</b>: <see cref="AddModels"/> must complete before any concurrent
 ///     <see cref="Enumerate"/> or <see cref="DownloadAsync"/> call begins - this type is a
@@ -76,8 +76,8 @@ public sealed class SpeechModelCatalog : IDisposable
     /// <remarks>
     ///     Never throws; composition always succeeds, consistent with this library's design. This
     ///     library core ships zero built-in models - call <see cref="AddModels"/> (or an
-    ///     extension method such as the sibling <c>DemaConsulting.Speech.Sherpa</c> package's
-    ///     <c>AddSherpaModels</c>) before using <see cref="Enumerate"/> or
+    ///     extension method such as the <c>DemaConsulting.Speech.Onnx.Kokoro</c> package's
+    ///     <c>AddKokoroModels</c>) before using <see cref="Enumerate"/> or
     ///     <see cref="DownloadAsync"/>, or this catalog enumerates to an empty list.
     /// </remarks>
     public SpeechModelCatalog(SpeechModelStoreOptions? options = null, ISpeechDiagnostics? diagnostics = null)
@@ -110,7 +110,7 @@ public sealed class SpeechModelCatalog : IDisposable
     ///     two-argument constructor call can only ever resolve to that original overload, never
     ///     this one - keeping this addition unambiguous with every pre-existing call shape while
     ///     still exposing the catalog's normal composition path (<see cref="AddModels"/> /
-    ///     <c>AddSherpaModels</c>) to a mirror, which previously only a direct
+    ///     <c>AddKokoroModels</c>) to a mirror, which previously only a direct
     ///     <see cref="SpeechModelDownloader"/> construction (bypassing the catalog's model
     ///     install-hook orchestration entirely) could reach.
     /// </remarks>
@@ -176,8 +176,8 @@ public sealed class SpeechModelCatalog : IDisposable
     ///     <see cref="DownloadAsync"/>.
     /// </exception>
     /// <remarks>
-    ///     This is the builder-style seam a host (or an extension method such as the sibling
-    ///     <c>DemaConsulting.Speech.Sherpa</c> package's <c>AddSherpaModels</c>) uses to populate
+    ///     This is the builder-style seam a host (or an extension method such as the
+    ///     <c>DemaConsulting.Speech.Onnx.Kokoro</c> package's <c>AddKokoroModels</c>) uses to populate
     ///     this catalog after construction, since core itself ships no built-in models. Per this
     ///     type's builder contract (see the type-level remarks), every <see cref="AddModels"/>
     ///     call must complete before any concurrent <see cref="Enumerate"/> or

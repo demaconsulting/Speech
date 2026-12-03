@@ -23,15 +23,14 @@ paths-ignore:
 
 query-filters:
   # Every catch clause flagged by this rule is a deliberately broad architectural boundary
-  # (native PortAudio/sherpa-onnx interop, top-level CLI command/self-test error isolation, or a
+  # (native PortAudio interop, top-level CLI command/self-test error isolation, or a
   # presentation-layer fault boundary), each already documented in-place with an "Intentionally
   # broad: ..." comment explaining why it must convert an arbitrary failure into a clean,
   # contained result instead of crashing or crossing a native/UI boundary. Verified (this
   # session) across all ~30 current occurrences in: PortAudioApi.cs, PortAudioEnvironment.cs,
   # PortAudioCaptureDevice.cs, PortAudioPlaybackDevice.cs, SpeechModelDownloader.cs,
-  # SherpaOnnxSpeechRecognizer.cs, SpeechRecognizerFactory.cs, SherpaOnnxSpeechSynthesizer.cs,
-  # SpeechSynthesizerFactory.cs, Cli/Context.cs, AskCommand.cs, DoctorCommand.cs,
-  # DownloadCommand.cs, SelfTest/Validation.cs, ModelCatalogViewModel.cs, and
+  # SpeechRecognizerFactory.cs, SpeechSynthesizerFactory.cs, Cli/Context.cs, AskCommand.cs,
+  # DoctorCommand.cs, DownloadCommand.cs, SelfTest/Validation.cs, ModelCatalogViewModel.cs, and
   # tools/ModelDownloader/Program.cs.
   - exclude:
       id: cs/catch-of-all-exceptions

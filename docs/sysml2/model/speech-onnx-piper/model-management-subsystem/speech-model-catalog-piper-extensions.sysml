@@ -5,7 +5,7 @@ package SpeechOnnxPiper_SpeechModelCatalogPiperExtensions {
         doc /* Public AddPiperModels() extension method that registers the one ONNX-Runtime-backed Piper model with a
              * SpeechModelCatalog (optionally with preferred execution provider names) and returns the same catalog
              * for chaining. Documented as a subsystem unit (no separate unit-level companion files), following the
-             * convention of SpeechSherpa's SpeechModelCatalogSherpaExtensions and SpeechOnnxKokoro's
+             * convention of SpeechOnnxKokoro's
              * SpeechModelCatalogKokoroExtensions. */
 
         metadata info : SoftwareInfo {

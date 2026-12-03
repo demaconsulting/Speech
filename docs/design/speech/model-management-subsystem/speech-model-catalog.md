@@ -7,7 +7,7 @@ storage/download machinery with the model contract.
 **Data Model**: Per instance: a mutable known-model list (`List<ISpeechModel>`), which starts
 empty for the public constructor - the library itself ships zero built-in models - and is
 populated by the host through `AddModels(...)` or an extension method layered on it (for example
-the sibling `SpeechSherpa` system's `AddSherpaModels()`, see *SpeechSherpa
+the sibling `SpeechOnnxKokoro` system's `AddKokoroModels()`, see *SpeechOnnxKokoro
 ModelManagementSubsystem Design*); a `SpeechModelStore`, a
 `SpeechModelDownloader`, and two in-memory `ConcurrentDictionary<string, byte>` sets tracking
 model ids currently downloading and model ids whose most recent attempt failed. **Store**
@@ -24,7 +24,7 @@ download, without constructing a second store.
   deterministic testing without a real network.
 - **AddModels(params ISpeechModel[] models)**: Appends the given models to this catalog's
   known-model list and returns the same catalog instance, so registrations chain fluently (for
-  example `new SpeechModelCatalog().AddSherpaModels()`). Throws `ArgumentNullException` for a null
+  example `new SpeechModelCatalog().AddKokoroModels()`). Throws `ArgumentNullException` for a null
   array. This is a builder-phase operation: a host must finish every `AddModels` call before
   sharing the catalog for concurrent `Enumerate`/`GetState`/`DownloadAsync` use, since the list
   itself is not synchronized against concurrent mutation.
@@ -50,8 +50,8 @@ behavior; the mechanisms are decided here.
 
 - **Registration (`AddModels`)**: A public `AddModels(params ISpeechModel[])` method on the catalog is the
   registration seam. It replaces the former compiled-in `KnownModels` registry so the core library carries no
-  sherpa-onnx dependency; a host, or a model package's registration extension (such as SpeechSherpa's
-  `AddSherpaModels`), populates the host-registered list through it. Returning the same catalog instance is how
+  inference-engine dependency; a host, or a model package's registration extension (such as SpeechOnnxKokoro's
+  `AddKokoroModels`), populates the host-registered list through it. Returning the same catalog instance is how
   chaining is achieved.
 - **Store exposure (`Store`)**: `SpeechRecognizerFactory` and `SpeechSynthesizerFactory` accept a
   `SpeechModelStore`; a second, independent store could silently diverge from the catalog's own (for example, a
@@ -75,6 +75,6 @@ a corruption signal).
 `ISpeechModel`, `SpeechModelDescriptor`, `ISpeechDiagnostics`.
 
 **Callers**: Hosts building a model-settings page (enumerate + download/delete actions per
-the demo-application scope). Model-supplying extension methods such as `SpeechSherpa`'s
-`AddSherpaModels()` (via `AddModels`). `SpeechRecognizerFactory`/`SpeechSynthesizerFactory`
+the demo-application scope). Model-supplying extension methods such as `SpeechOnnxKokoro`'s
+`AddKokoroModels()` (via `AddModels`). `SpeechRecognizerFactory`/`SpeechSynthesizerFactory`
 catalog-based `LoadAsync` overloads (via `Store`).

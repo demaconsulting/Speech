@@ -21,8 +21,7 @@ internal sealed record ModelChoice(SpeechModelDescriptor Descriptor)
 
     /// <summary>
     ///     Gets the display name prefixed with the engine package that implements the model
-    ///     (<c>[Sherpa]</c> or <c>[ONNX]</c>), so two implementations of the same voice family are
-    ///     told apart side by side.
+    ///     (<c>[ONNX]</c>), so the engine behind each voice family is visible at a glance.
     /// </summary>
     public string DisplayName => EngineTag(Descriptor.Model) is { Length: > 0 } tag
         ? $"{tag} {Descriptor.DisplayName}"
@@ -35,15 +34,10 @@ internal sealed record ModelChoice(SpeechModelDescriptor Descriptor)
     ///     Gets the engine tag of a model from the package its type lives in.
     /// </summary>
     /// <param name="model">The model.</param>
-    /// <returns><c>[Sherpa]</c>, <c>[ONNX]</c>, or an empty string for any other package.</returns>
+    /// <returns><c>[ONNX]</c>, or an empty string for any other package.</returns>
     public static string EngineTag(ISpeechModel model)
     {
         var ns = model.GetType().Namespace ?? string.Empty;
-        if (ns.StartsWith("DemaConsulting.Speech.Sherpa", StringComparison.Ordinal))
-        {
-            return "[Sherpa]";
-        }
-
         return ns.StartsWith("DemaConsulting.Speech.Onnx", StringComparison.Ordinal) ? "[ONNX]" : string.Empty;
     }
 

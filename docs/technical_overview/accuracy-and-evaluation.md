@@ -110,9 +110,9 @@ the blinded listening packs is still pending (source: the Phonemes.En gate summa
 
 ## Speech Recognition: Short Isolated Answers
 
-**Known limitation.** Both streaming Nemotron recognition models - the ONNX Nemotron 3.5 model and the Sherpa
-Nemotron English model - may return no text for a very short, one-word answer spoken on its own, such as "yes", "no"
-or "okay". The project's evaluation of these models found this is a limitation of the models themselves: it remained
+**Known limitation.** The streaming Nemotron recognition model, the ONNX Nemotron 3.5 model, may return no text for a
+very short, one-word answer spoken on its own, such as "yes", "no"
+or "okay". The project's evaluation of the model found this is a limitation of the model itself: it remained
 with a complete end-of-speech flush, extra leading or trailing silence and a lossless capture pipeline, and the
 560 ms chunk of the ONNX model is fixed by its export. The workarounds are to prompt for longer answers ("yes please")
 or to confirm the choice through the user interface. A better solution is planned; the user guide's

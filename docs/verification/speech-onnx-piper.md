@@ -62,7 +62,7 @@ The download descriptor has exactly one file, the zip
 with the pinned SHA-256 `5196a8aa97f9053e0bdbbc2299007d48d55f37a74e88199869daebb710d8bd0f` (so nothing comes from
 Hugging Face). A well-formed bundle whose `model.json` declares the compiled pins but whose vendor entries hold other
 bytes fails the installation with `InvalidDataException`. An installed voice (the stand-in graph and the configuration
-at the installed root, the layout both a bundle install and an earlier install from the sherpa-onnx archive leave)
+at the installed root, the layout a bundle install leaves)
 creates a backend that speaks at 22,050 Hz with the framing ids. The installation of a genuine bundle is exercised by
 the Speech library's `SpeechModelBundle` tests, and the real published bundle by the release smoke test.
 

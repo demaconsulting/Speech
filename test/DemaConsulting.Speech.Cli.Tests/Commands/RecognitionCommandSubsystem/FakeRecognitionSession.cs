@@ -25,7 +25,7 @@ namespace DemaConsulting.Speech.Cli.Tests.Commands.RecognitionCommandSubsystem;
 
 /// <summary>
 ///     Deterministic, in-memory fake <see cref="IRecognitionSession"/> used by <c>recognize</c>
-///     and <c>ask</c> command unit tests, so no test depends on a real, native sherpa-onnx engine.
+///     and <c>ask</c> command unit tests, so no test depends on a real, native inference engine.
 /// </summary>
 /// <remarks>
 ///     Results are buffered on an unbounded <see cref="Channel{T}"/> rather than raised through a

@@ -9,7 +9,7 @@ The SpeechOnnxPiper ModelManagementSubsystem is verified by deterministic tests 
   `SpeechModelCatalogPiperExtensionsTests.cs`: it registers exactly the one shipped model with the Synthesis role,
   returns the same catalog (also when given a preferred provider name) and rejects a null catalog. This subsystem's
   documents fold this extension class in as its own review unit (there is no separate unit verification file), following
-  the convention of the SpeechSherpa and SpeechOnnxKokoro systems
+  the convention of the SpeechOnnxKokoro system
 - **`OnnxPiperLibriTtsEnSynthesisModel`** (with its bundle install) and **`PiperVoiceConfig`** are verified
   by their own unit tests (see their verification documents)
 - **The units together** are verified in `ModelManagementSubsystem/ModelManagementSubsystemTests.cs` over a tiny

@@ -19,7 +19,7 @@ sections:
                   empty list without throwing.
                 justification: |
                   The core library ships no concrete, engine-backed models of its own; concrete
-                  models are supplied by separate model packages (for example SpeechSherpa) or by
+                  models are supplied by separate model packages (for example SpeechOnnxKokoro) or by
                   the host itself. A freshly constructed catalog must therefore be empty, and
                   enumeration must never throw regardless of how many models are known.
                 tests:
@@ -31,7 +31,7 @@ sections:
                   that every registered model appears in subsequent enumeration.
                 justification: |
                   The core library carries no model-engine dependency, so a host or a model
-                  package's own registration helper (such as SpeechSherpa's) must be able to
+                  package's own registration helper (such as AddKokoroModels) must be able to
                   populate the catalog with the models it supplies.
                 tests:
                   - SpeechModelCatalog_AddModels_Called_AppearsInEnumerate

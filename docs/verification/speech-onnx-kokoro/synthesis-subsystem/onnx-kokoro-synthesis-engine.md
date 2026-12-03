@@ -23,9 +23,6 @@ guarded by `Assert.Skip` and skips (rather than fails) when the real model is no
 this environment: it checks that every one of the 30 vendor files of the model's bundle exists under
 the default installed-model directory, not merely that the directory itself is non-empty, so a
 partial/interrupted real install still skips rather than failing with a misleading error. This
-mirrors this repository's established Sherpa real-model-skip convention (see, for example,
-*SpeechSherpa SynthesisSubsystem Verification* and *SherpaOnnxRecognitionEngine Verification*,
-whose own real-model tests self-skip the same way). Following that same Sherpa precedent, this
 test is intentionally **not** linked in
 `docs/reqstream/speech-onnx-kokoro/synthesis-subsystem/onnx-kokoro-synthesis-engine.yaml`, per
 `requirements-principles.md`'s "Tests MAY exist without a requirement" rule. The CI model-download bootstrap

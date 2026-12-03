@@ -12,7 +12,6 @@ using DemaConsulting.Speech.Onnx.ChatterboxTurbo.ModelManagementSubsystem;
 using DemaConsulting.Speech.Onnx.Kokoro;
 using DemaConsulting.Speech.Onnx.NemotronStt;
 using DemaConsulting.Speech.RecognitionSubsystem;
-using DemaConsulting.Speech.Sherpa;
 using DemaConsulting.Speech.SynthesisSubsystem;
 using NSubstitute;
 
@@ -119,7 +118,7 @@ public class SpeechDemoTests
     ///     them as an empty catalog.
     /// </summary>
     /// <remarks>
-    ///     The demo's composition root (<c>App.Compose</c>) registers the Sherpa, Kokoro, Piper,
+    ///     The demo's composition root (<c>App.Compose</c>) registers the Kokoro, Piper,
     ///     Nemotron STT and Chatterbox Turbo model families, so the panel must surface the real
     ///     models rather than the empty-catalog message. The test composes through
     ///     <c>App.Compose</c> itself and asserts the literal identifiers of the documented model families

@@ -29,12 +29,12 @@ cooperative-cancel-then-abandon policy is the one place a bounded wait is genuin
 and it is verified deterministically with an injectable abandon-timeout override rather than the
 real multi-second default.
 
-The real, native-backed `IRecognitionBackend` implementation, `SherpaOnnxRecognitionEngine`, is
-not part of the Speech library: it ships in the sibling SpeechSherpa library, where its
-post-endpoint warm-up outcomes (no lost or duplicated words), real-speech transcription accuracy, session-end
-`Reset()` buffered-audio fix, and `TryFlush()` trailing-audio recovery are verified directly
-against real, installed models and the real native runtime (see *SpeechSherpa
-RecognitionSubsystem Verification*). The seam is what keeps that native surface out of this
+The real, native-backed `IRecognitionBackend` implementation, `OnnxNemotronRecognitionEngine`, is
+not part of the Speech library: it ships in the sibling SpeechOnnxNemotronStt library, where its
+endpointing, silence handling, session-boundary `Reset()` and `TryFlush()` trailing-audio recovery and real-speech
+transcription accuracy are verified against the real, installed model and the real native runtime (see
+*SpeechOnnxNemotronStt RecognitionSubsystem Verification* and *SpeechOnnxNemotronStt System Verification*). The seam is
+what keeps that native surface out of this
 library entirely - all policy above it is covered here against the fake backend.
 
 #### Trailing-Audio Flush Pipeline Evidence
@@ -86,9 +86,9 @@ push-to-talk release with no trailing silence) - before resetting the backend an
 silently lost; only a canceled stop discards queued audio, and it skips the flush; a fault in either that flush or the
 subsequent reset during `StopAsync`/`DisposeAsync` is reported without escaping and teardown still completes, in which
 case the trailing flush and/or the backend's clean state cannot be guaranteed, and in rare cases restart (via a new
-session from the same engine) may not fully recover the ability to decode. Acceptance criteria for the real sherpa-onnx
-backend's warm-up replay, transcription accuracy, `Reset()`, and `TryFlush()` behavior are defined in *SpeechSherpa
-RecognitionSubsystem Verification*.
+session from the same engine) may not fully recover the ability to decode. Acceptance criteria for the real ONNX
+backend's transcription accuracy, `Reset()`, and `TryFlush()` behavior are defined in *SpeechOnnxNemotronStt
+RecognitionSubsystem Verification* and *SpeechOnnxNemotronStt System Verification*.
 
 #### Test Scenarios
 

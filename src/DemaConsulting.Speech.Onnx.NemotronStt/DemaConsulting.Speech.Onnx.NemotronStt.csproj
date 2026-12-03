@@ -15,8 +15,7 @@
     <Company>DEMA Consulting</Company>
     <Description>NVIDIA Nemotron 3.5 ASR streaming (0.6B, int4 ONNX, multilingual encoder with
       English locale selection) speech-to-text model for DemaConsulting.Speech, run directly
-      through ONNX Runtime with no bundled native inference engine (unlike
-      DemaConsulting.Speech.Sherpa's sherpa-onnx-backed models). This package owns the full
+      through ONNX Runtime with no bundled native inference engine. This package owns the full
       streaming recognition pipeline for this one model family itself - log-mel feature
       extraction, cache-aware streaming encoder inference, RNN-T greedy decoding, detokenization,
       and leading-silence mitigation - installed into a SpeechModelCatalog via the
@@ -62,7 +61,7 @@
     <!-- Managed ONNX Runtime API only - see the referenced DemaConsulting.Speech.Onnx package's
          own remarks for why this package never references an accelerated execution-provider
          package itself. -->
-    <PackageReference Include="Microsoft.ML.OnnxRuntime" Version="1.28.0" />
+    <PackageReference Include="Microsoft.ML.OnnxRuntime" Version="1.32.0" />
   </ItemGroup>
 
   <!-- Project References -->

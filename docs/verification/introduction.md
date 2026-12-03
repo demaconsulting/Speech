@@ -23,7 +23,7 @@ This document is intended for:
 ## Scope
 
 This document covers the verification design for the Speech system and its constituent software
-items, for the SpeechSherpa library system, for the SpeechOnnx, SpeechOnnxKokoro, SpeechOnnxPiper,
+items, for the SpeechOnnx, SpeechOnnxKokoro, SpeechOnnxPiper,
 SpeechOnnxNemotronStt, and SpeechOnnxChatterboxTurbo library systems, for the SpeechTextEn and
 SpeechPhonemesEn library systems, for the SpeechCli command-line tool system, and for the SpeechDemo application
 system, each with its constituent software items, specifically:
@@ -45,19 +45,6 @@ system, each with its constituent software items, specifically:
   empty-by-default, host-populated model catalog
 - **SynthesisSubsystem (Subsystem)** — Text-to-speech: the closed Natural Language Audio Tag
   vocabulary, the async Engine/Session synthesis API, and the public, mockable synthesis-backend seam
-
-The following software items of the SpeechSherpa system are also covered:
-
-- **SpeechSherpa (System)** — The sibling .NET library that supplies the shipped sherpa-onnx-backed
-  recognition and synthesis models and their native backends through the Speech library's
-  `IRecognitionModel`/`ISynthesisModel` extension seam; `Speech` must never depend on it
-- **ModelManagementSubsystem (Subsystem)** — The four shipped sherpa-onnx models, their archive
-  extraction and transcript-restoration helpers, and the `AddSherpaModels` catalog registration
-  extension
-- **RecognitionSubsystem (Subsystem)** — The real, native-backed `SherpaOnnxRecognitionEngine`
-  recognition backend
-- **SynthesisSubsystem (Subsystem)** — The real, native-backed `SherpaOnnxSynthesisEngine`
-  synthesis backend
 
 The following software items of the SpeechOnnx family of systems are also covered; each is a
 sibling system that `Speech` must never depend on:
@@ -138,10 +125,9 @@ The following software items of the SpeechDemo system are also covered:
 The following OTS items are also covered:
 
 - **PortAudioSharp2** — managed PortAudio binding and transitive native runtime carrier
-- **SherpaOnnx** — managed local speech-inference API used by SpeechSherpa
-- **SharpCompress** — managed `.tar.bz2` archive reader used by SpeechSherpa model installs
 - **System.Numerics.Tensors** — vectorized `TensorPrimitives` used by the Speech audio pipeline
-- **Microsoft.ML.OnnxRuntime** — managed ONNX Runtime API used by the SpeechOnnx libraries
+- **Microsoft.ML.OnnxRuntime** — ONNX Runtime package (managed API and native runtime, version 1.32.0) used by the
+  SpeechOnnx libraries
 - **Avalonia** — cross-platform desktop UI framework hosting the SpeechDemo application
 - **CommunityToolkit.Mvvm** — MVVM change-notification and command source generators
 - **DemaConsulting.PartOfSpeech** — English tokenizer and part-of-speech tagger used by SpeechTextEn
@@ -171,7 +157,7 @@ The following topics are explicitly excluded from this verification documentatio
 - Automated user-interface (window, layout, and interaction) testing of the SpeechDemo
   application in CI
 - Automated proof of a real, multi-hundred-megabyte model download by the SpeechDemo application
-  or the SpeechSherpa models
+  or the shipped models
 
 ## Companion Artifact Structure
 
@@ -184,10 +170,7 @@ trees. In-house items have artifacts in these parallel locations:
 - Source code: `src/{System}/.../{Item}.cs` (PascalCase for C#)
 - Tests: `test/{System}.Tests/.../{Item}Tests.cs` (PascalCase for C#)
 
-The SpeechSherpa system follows the same pattern as a sibling system: its verification design
-lives under `docs/verification/speech-sherpa/` (system document `docs/verification/speech-sherpa.md`),
-its design under `docs/design/speech-sherpa/`, its source under `src/DemaConsulting.Speech.Sherpa/`,
-and its tests under `test/DemaConsulting.Speech.Sherpa.Tests/`. The SpeechCli, SpeechDemo, SpeechOnnx,
+The SpeechCli, SpeechDemo, SpeechOnnx,
 SpeechOnnxKokoro, SpeechOnnxPiper, SpeechOnnxNemotronStt, SpeechOnnxChatterboxTurbo, SpeechTextEn, and
 SpeechPhonemesEn systems follow the
 same sibling-system pattern under their own kebab-case folders and `test/DemaConsulting.Speech.*.Tests`; the

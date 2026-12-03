@@ -22,10 +22,12 @@ sections:
                   silence, 1200 ms of trailing silence after speech, and a 20000 ms maximum
                   utterance length.
                 justification: |
-                  These match the endpoint rules of the Sherpa-based Nemotron backend, so the ONNX
-                  backend segments speech the same way and can replace it.
+                  A 2.4 s limit on silence without speech, a 1.2 s limit on silence after speech, and
+                  a 20 s utterance cap give natural-sounding utterance boundaries for conversational
+                  speech: a pause between sentences ends an utterance, while a brief pause between
+                  words does not and a long monologue is still finalized at a bounded interval.
                 tests:
-                  - NemotronEndpointDetector_Rules_Default_AreSherpaEquivalent
+                  - NemotronEndpointDetector_Rules_Default_AreTwoPointFourOnePointTwoAndTwentySeconds
                   - NemotronEndpointDetector_Check_NoFrames_ReturnsNone
 
               - id: SpeechOnnxNemotronStt-Recognition-NemotronEndpointDetector-TrailingSilenceAfterSpeech

@@ -24,7 +24,7 @@ namespace DemaConsulting.Speech.Cli.Tests.Commands.SynthesisCommandSubsystem;
 
 /// <summary>
 ///     Deterministic, in-memory fake <see cref="ISynthesisSession"/> used by <c>speak</c>/
-///     <c>ask</c> command unit tests, so no test depends on a real, native sherpa-onnx engine.
+///     <c>ask</c> command unit tests, so no test depends on a real, native inference engine.
 /// </summary>
 internal sealed class FakeSynthesisSession : ISynthesisSession
 {

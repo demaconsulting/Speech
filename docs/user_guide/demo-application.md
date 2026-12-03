@@ -70,7 +70,7 @@ The application opens with four panels, one of which embeds a fifth:
   value. The demo contains no per-model or per-parameter code; presenter selection is driven
   entirely by the library's `ISpeechModelParameter` concrete type. For the Text-to-Speech panel,
   the current value bag (including a selected voice, for a model such as
-  `SherpaOnnxKokoroEnglishSynthesisModel` that declares one) is genuinely forwarded to
+  `OnnxKokoroEnglishSynthesisModel` that declares one) is genuinely forwarded to
   `SpeechSynthesizerFactory.LoadAsync(...)` whenever it changes (triggering a cached-engine
   reload on the next Play) - selecting a different voice in the dropdown audibly changes the
   synthesized speech.
@@ -104,7 +104,7 @@ resampling) to a new timestamped `capture-{yyyyMMdd-HHmmss}-{suffix}.wav` file i
 directory. The console prints the exact path written for each session. Leave the variable unset
 for normal use - this has no effect and no overhead when disabled.
 
-The model catalog contains all eight production models (see "Recognizing Speech" and
+The model catalog contains all four production models (see "Recognizing Speech" and
 "Synthesizing Speech" above), so the Model Catalog, Text-to-Speech, and Speech-to-Text panels
 populate rows for every one of them once the library composes, each with its own installation
 state and download action. A model needing a bespoke, non-generic UI beyond the generic Model

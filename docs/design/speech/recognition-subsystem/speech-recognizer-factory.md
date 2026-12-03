@@ -63,9 +63,9 @@ sink when that sink is itself safe for concurrent use from multiple threads.
 
 **Error Handling**: Every ordinary machine state is represented as the honest unavailable engine
 plus a structural diagnostic, never as an exception, per this library's "nothing throws at
-composition" decision. A backend load failure - for example, for a sherpa-onnx-backed model from
-the sibling `SpeechSherpa` system, the missing-native-runtime case for a missing
-`org.k2fsa.sherpa.onnx.runtime.{RID}` binary or unusable model files - is caught and degraded
+composition" decision. A backend load failure - for example, for an ONNX Runtime-backed model from
+a sibling `SpeechOnnx*` system, the missing-native-runtime case for a missing
+`onnxruntime` native library or unusable model files - is caught and degraded
 identically to a missing model. A null `model`, `store`, `catalog`, or backend factory results in
 an `ArgumentNullException`: for the `string`-based overload this faults the returned task (the null
 check lives inside its `async` implementation), while for the `SpeechModelStore`-/

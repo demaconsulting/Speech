@@ -2,7 +2,9 @@ using System.Linq;
 using System.Security.Cryptography;
 using DemaConsulting.Speech.Demo.ModelCatalogSubsystem;
 using DemaConsulting.Speech.ModelManagementSubsystem;
-using DemaConsulting.Speech.Sherpa;
+using DemaConsulting.Speech.Onnx.Kokoro;
+using DemaConsulting.Speech.Onnx.NemotronStt;
+using DemaConsulting.Speech.Onnx.Piper;
 
 namespace DemaConsulting.Speech.Demo.Tests.ModelCatalogSubsystem;
 
@@ -815,15 +817,17 @@ public class ModelCatalogServiceTests
 
     /// <summary>
     ///     Proves that the adapter reports exactly what the library's catalog reports - the
-    ///     four real models the Sherpa package registers (two recognition, two synthesis) - rather than
+    ///     three real models the Kokoro, Piper and Nemotron packages register (one recognition, two
+    ///     synthesis) - rather than
     ///     inventing placeholder models to fill the panel.
     /// </summary>
     [Fact]
     public void ModelCatalogService_Enumerate_LibraryKnowsRealModels_ReturnsThem()
     {
         // Arrange: the real library catalog, whose compiled-in known-model registry now
-        // contains the four real Sherpa models
-        using var catalog = new SpeechModelCatalog(IsolatedOptions()).AddSherpaModels();
+        // contains the three real ONNX models
+        using var catalog = new SpeechModelCatalog(IsolatedOptions())
+            .AddKokoroModels().AddPiperModels().AddNemotronSttModels();
         var service = new ModelCatalogService(catalog);
 
         // Act: enumerate through the demo's seam
@@ -831,8 +835,8 @@ public class ModelCatalogServiceTests
 
         // Assert: the same models the library itself knows about are passed through unchanged,
         // preserving each model's own declared role rather than assuming they are all one role
-        Assert.Equal(4, models.Count);
-        Assert.Equal(2, models.Count(m => m.Role == SpeechModelRole.Recognition));
+        Assert.Equal(3, models.Count);
+        Assert.Equal(1, models.Count(m => m.Role == SpeechModelRole.Recognition));
         Assert.Equal(2, models.Count(m => m.Role == SpeechModelRole.Synthesis));
     }
 
@@ -882,7 +886,8 @@ public class ModelCatalogServiceTests
     public void ModelCatalogService_Enumerate_AfterAnotherAdapterFallsOutOfUse_StillWorks()
     {
         // Arrange: two adapters over one shared catalog
-        using var catalog = new SpeechModelCatalog(IsolatedOptions()).AddSherpaModels();
+        using var catalog = new SpeechModelCatalog(IsolatedOptions())
+            .AddKokoroModels().AddPiperModels().AddNemotronSttModels();
         var first = new ModelCatalogService(catalog);
         var second = new ModelCatalogService(catalog);
 
@@ -891,7 +896,7 @@ public class ModelCatalogServiceTests
         var models = second.Enumerate();
 
         // Assert: the shared catalog is still usable and reports the same known models
-        Assert.Equal(4, models.Count);
+        Assert.Equal(3, models.Count);
     }
 
     /// <summary>
