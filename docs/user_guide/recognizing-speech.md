@@ -129,7 +129,7 @@ Points worth knowing:
   still being revised, so running your own restoration on them would make the draft flicker
   while the user is still speaking.
 
-The library provides one production recognition model and four production synthesis models; the
+The library provides one production recognition model and three production synthesis models; the
 recognition model is covered here and the synthesis models under "Synthesizing Speech".
 
 The `DemaConsulting.Speech.Onnx.NemotronStt` package adds the streaming

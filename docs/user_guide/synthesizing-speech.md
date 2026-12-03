@@ -135,7 +135,7 @@ and is a safe no-op when nothing is speaking. A synthesis-engine fault or a play
 drops mid-utterance fails the awaited `SpeakAsync` task honestly rather than hanging or crashing
 the process.
 
-The library provides four production synthesis models (each also reports its license
+The library provides three production synthesis models (each also reports its license
 programmatically via `ISpeechModel.LicenseName`/`LicenseUrl`, without requiring you to parse
 this prose or `DisplayName`), all running directly on ONNX Runtime. None of them bundles its model bytes with this
 library; `SpeechModelCatalog.DownloadAsync` fetches each one only when you explicitly request it.
@@ -151,7 +151,7 @@ through `AddPiperModels()`: **`OnnxPiperLibriTtsEnSynthesisModel`**
 (`piper-onnx-libritts-r-en-us-medium`, the Piper LibriTTS-R English (US) medium voice running directly on ONNX
 Runtime, 904 speakers, 22,050 Hz, licensed **CC BY 4.0**, no audio-tag support); all 904 speakers are selectable by
 plain numeric index (`0`-`903`) through its declared `NumericParameter` named `speaker`, because LibriTTS-R has no
-published human-readable speaker names. Both are described in "Kokoro and Piper" below. The fourth synthesis model,
+published human-readable speaker names. Both are described in "Kokoro and Piper" below. The third synthesis model,
 the Chatterbox Turbo voice-cloning model, is
 described in the "Chatterbox Turbo" subsection below and in the CLI subsection "Reference voices
 (Chatterbox Turbo)".
