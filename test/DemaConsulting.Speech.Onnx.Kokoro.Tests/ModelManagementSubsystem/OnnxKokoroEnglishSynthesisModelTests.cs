@@ -74,7 +74,7 @@ public sealed class OnnxKokoroEnglishSynthesisModelTests : IDisposable
         // Act & Assert
         Assert.Equal("kokoro-onnx-v1_0-en", model.Id);
         Assert.Equal(OnnxKokoroEnglishSynthesisModel.ModelId, model.Id);
-        Assert.Equal("Kokoro ONNX v1.0 English (int8, 29 voices)", model.DisplayName);
+        Assert.Equal("Kokoro v1.0 English (int8, 29 voices)", model.DisplayName);
         Assert.Equal(SpeechModelRole.Synthesis, model.Role);
         Assert.Equal(SpeechModelAudioTagSupport.None, model.AudioTagSupport);
     }

@@ -201,7 +201,7 @@ public sealed class OnnxChatterboxTurboEnglishSynthesisModel : ISynthesisModel
     public string Id => ModelId;
 
     /// <inheritdoc/>
-    public string DisplayName => "Chatterbox Turbo English (voice cloning, ONNX, CPU)";
+    public string DisplayName => "Chatterbox Turbo English (voice cloning, CPU)";
 
     /// <inheritdoc/>
     public string LicenseName => "MIT";

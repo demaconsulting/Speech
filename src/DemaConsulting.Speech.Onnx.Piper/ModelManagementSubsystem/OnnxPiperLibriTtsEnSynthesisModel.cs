@@ -139,7 +139,7 @@ public sealed class OnnxPiperLibriTtsEnSynthesisModel : ISynthesisModel
     public string Id => ModelId;
 
     /// <inheritdoc/>
-    public string DisplayName => "Piper LibriTTS-R English (US, 904 speakers, ONNX)";
+    public string DisplayName => "Piper LibriTTS-R English (US, 904 speakers)";
 
     /// <summary>
     ///     <inheritdoc/>

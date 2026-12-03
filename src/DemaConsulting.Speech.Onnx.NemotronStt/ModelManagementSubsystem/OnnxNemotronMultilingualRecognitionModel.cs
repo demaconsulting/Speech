@@ -111,7 +111,7 @@ public sealed class OnnxNemotronMultilingualRecognitionModel : IRecognitionModel
     public string Id => ModelId;
 
     /// <inheritdoc/>
-    public string DisplayName => "NVIDIA Nemotron 3.5 ASR Streaming 0.6B (int4 ONNX, English)";
+    public string DisplayName => "NVIDIA Nemotron 3.5 ASR Streaming 0.6B (int4, English)";
 
     /// <summary>
     ///     <inheritdoc/>
