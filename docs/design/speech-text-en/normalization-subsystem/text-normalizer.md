@@ -68,7 +68,8 @@ its tokens (the next token processed is the one after it):
   token, or as an initial). The period and sentence rules decide the span, its period and the break edits
 - **4. Acronym or initialism**: `AcronymRecognizer.TryRecognize` accepts the token. A single spelled
   `Initialism` span; a dotted form uses the period and sentence rules as class `Free`; an ampersand initialism
-  is decomposed (see *Ampersand initialisms*)
+  is decomposed (see *Ampersand initialisms*); the plural of an initialism is two spans (see *Plural
+  initialisms*)
 - **4b. Mixed letters and digits**: `AlphanumericTokenRecognizer` accepts an identifier of capital letters and
   digits (`A4`, `B12`, `H2O`, `R2D2`, `MP3`: alternating runs of one to three letters and one to four digits) or
   a name joined to one to three digits by a hyphen (`COVID-19`, `Catch-22`). Each letter run is a spelled
@@ -138,6 +139,12 @@ span because the ampersand is the word `and`. The normalizer emits one spelled `
 capital letters (`A T`) and one `" and "` `Symbol` span per ampersand; a possessive tail stays outside the spans,
 glued to the last group, and a typographic apostrophe in the tail gets the usual `Apostrophe` span. Applying the
 spans gives `A T and T's`, `R and D`, `Q and A`; `AT&T’s` gives `A T and T's`.
+
+**Plural initialisms** (`SCPs`, `CDs`, `URLs`, `MPs`: the match has `Plural` set) are two adjacent `Initialism`
+spans, so that a spelled span stays letters only: the capitals (`S C P`, spelled, not padded on the right) and the
+final lower-case `s` with the replacement `'s` (not spelled, because an apostrophe is not a letter; it starts with
+an apostrophe, so `Emit` pads neither side). Applying the spans gives `S C P's`, the spoken text of the possessive
+`SCP's`, so the phonemizer needs no rule of its own and gives the voiced or `ɪz` clitic after the letter name.
 
 **Numeric rule (2a).** The rule sits before the abbreviation lexicon so that `5 ft.` reads the unit and
 `Jan. 5` leaves the number to this rule. For a match the normalizer counts a numeric fallback and an ambiguous

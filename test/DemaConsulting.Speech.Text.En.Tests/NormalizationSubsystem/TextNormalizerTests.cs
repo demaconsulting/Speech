@@ -538,6 +538,57 @@ public sealed class TextNormalizerTests
         Assert.All(aligned.Spans, span => Assert.Equal(span.Kind == NormalizationKind.Initialism, span.Spoken.Trim().All(character => character is >= 'A' and <= 'Z' or ' ')));
     }
 
+    /// <summary>
+    ///     Proves the plural of an initialism is spoken as its letters and the clitic <c>'s</c>, in two adjacent spans (the spelled
+    ///     letters, then the <c>'s</c>), and that acronyms read as words, mixed-case forms and the plural of a shouted token are left.
+    ///     Origin: Proofreader listening flags, kokoro-onnx-v1_0-en, voice=am_adam, flag K6.
+    /// </summary>
+    /// <param name="text">The text.</param>
+    /// <param name="spoken">The expected spoken form.</param>
+    [Theory]
+    [InlineData("Unlike other SCPs, most are safe.", "Unlike other S C P's, most are safe.")]
+    [InlineData("The CDs and the URLs.", "The C D's and the U R L's.")]
+    [InlineData("Seven MPs voted.", "Seven M P's voted.")]
+    [InlineData("The SCPs' files.", "The S C P's' files.")]
+    [InlineData("NASAs and PhDs stay.", "NASAs and PhDs stay.")]
+    [InlineData("ONLY SCPs COUNT HERE.", "ONLY S C P's COUNT HERE.")]
+    public void TextNormalizer_Normalize_PluralInitialisms_AreSpelledWithClitic(string text, string spoken)
+    {
+        // Act
+        var aligned = NormalizationHarness.Normalize(text);
+
+        // Assert: the spelled spans stay letters only; the clitic span is the only other initialism span
+        Assert.Equal(spoken, aligned.ApplySpokenForms());
+        Assert.All(aligned.Spans.Where(span => span.Kind == NormalizationKind.Initialism), span =>
+            Assert.True(span.Spelled ? span.Spoken.Trim().All(character => character is >= 'A' and <= 'Z' or ' ') : span.Spoken == "'s"));
+    }
+
+    /// <summary>Proves the plural of an initialism is two touching spans: the letters, not padded on the right, and the <c>'s</c>.</summary>
+    [Fact]
+    public void TextNormalizer_Normalize_PluralInitialism_EmitsStemAndClitic()
+    {
+        // Act
+        var aligned = NormalizationHarness.Normalize("other SCPs, most");
+
+        // Assert
+        Assert.Collection(
+            aligned.Spans,
+            stem =>
+            {
+                Assert.Equal(6, stem.Start);
+                Assert.Equal(3, stem.Length);
+                Assert.Equal("S C P", stem.Spoken);
+                Assert.True(stem.Spelled);
+            },
+            clitic =>
+            {
+                Assert.Equal(9, clitic.Start);
+                Assert.Equal(1, clitic.Length);
+                Assert.Equal("'s", clitic.Spoken);
+                Assert.False(clitic.Spelled);
+            });
+    }
+
     /// <summary>Proves bad arguments are rejected: null text, null collaborators, and malformed token lists.</summary>
     [Fact]
     public void TextNormalizer_NormalizeAndConstructor_InvalidArguments_Throw()

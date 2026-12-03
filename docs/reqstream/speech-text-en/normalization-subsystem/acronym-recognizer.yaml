@@ -27,7 +27,12 @@ sections:
                   itself ends with the period) and an ampersand initialism group by group joined
                   with the word and (keeping a possessive tail), and in a sentence written entirely
                   in capitals shall leave the ambiguous listed forms and the vowel-less rule alone
-                  while still speaking the unambiguous listed and dotted forms.
+                  while still speaking the unambiguous listed and dotted forms, and shall recognize
+                  the plural of a listed or vowel-less initialism (two to six capitals and one
+                  lower-case s, such as SCPs or CDs) with the stem spoken and the plural flagged,
+                  also in a sentence written entirely in capitals, while leaving the plural of an
+                  acronym read as a word (NASAs), of a Roman-numeral-shaped or mixed-case form
+                  (PhDs) and of a single letter unchanged.
                 justification: |
                   "US" is the country and "us" is a pronoun, so only the exact case tells them
                   apart; a model reads "FBI" as three letters only if it is given the letters. A
@@ -37,7 +42,10 @@ sections:
                   the sentence handling, so the recognizer must say whether it is part of the
                   token. The listed forms include initialisms with a vowel that the pronunciation
                   dictionary has as a word or a name: a listener heard "presumed KIA" as the car
-                  brand, and no rule tells KIA from NASA.
+                  brand, and no rule tells KIA from NASA. A listener heard "SCPs" as a made-up word
+                  (Proofreader listening flags, kokoro-onnx-v1_0-en, voice am_adam, flag K6): the
+                  plural of an initialism is spoken exactly when its singular is, and a lower-case
+                  s shows that the sentence is not shouted.
                 tests:
                   - AcronymRecognizer_TryRecognize_CaseVariants_AreCaseSensitive
                   - AcronymRecognizer_TryRecognize_Initialism_IsSpokenLetterByLetter
@@ -45,6 +53,8 @@ sections:
                   - AcronymRecognizer_TryRecognize_TokensThatAreNotInitialisms_AreNotRecognized
                   - AcronymRecognizer_TryRecognize_DottedLetters_AreSpelled
                   - AcronymRecognizer_TryRecognize_AmpersandForms_AreSpelledWithAnd
+                  - AcronymRecognizer_TryRecognize_PluralInitialism_IsSpelledWithPluralFlag
+                  - AcronymRecognizer_TryRecognize_PluralInShoutingSentence_IsStillRecognized
 
               - id: SpeechTextEn-Normalization-AcronymRecognizer-Lexicon
                 title: >-

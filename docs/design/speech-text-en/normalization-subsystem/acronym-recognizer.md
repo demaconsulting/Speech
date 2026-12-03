@@ -23,8 +23,9 @@ NBC, NPR, HBO, MBA, LLC, VIP, FAQ, ASAP, DIY, FYI, KIA, MIA, WIA, POW, DOA, AKA,
 dictionary has as a word or a name (`KIA` the car brand, `MIA` and `IRA` names, `POW` and `GED` words, `AKA` read as a
 word) or lacks; a reviewed list rather than a rule decides them, because no rule tells `KIA` from `NASA`. An unlisted
 capital word with a vowel that the dictionary also lacks is spelled by the phonemizer (see *WordPronouncer Design* of
-`DemaConsulting.Speech.Phonemes.En`). `AcronymMatch(Spoken, TokenEndsWithPeriod)` is the result: the letters to speak,
-and whether the token itself ends with the period of a dotted form.
+`DemaConsulting.Speech.Phonemes.En`). `AcronymMatch(Spoken, TokenEndsWithPeriod, Plural)` is the result: the letters to
+speak, whether the token itself ends with the period of a dotted form, and whether the token is the plural of an
+initialism (its last character, a lower-case `s`, is not part of `Spoken`).
 
 Fixed limits (code constants): an initialism has at least two and at most six upper-case letters, a
 rule-spelled one at most five, and a group beside an ampersand at most four.
@@ -57,7 +58,14 @@ rule-spelled one at most five, and a group beside an ampersand at most four.
    when the sentence is not all capitals, it contains none of A, E, I, O, U and it is not shaped like a Roman
    numeral (only the letters I, V, X, L, C, D, M). `NYC` and `HTTP` are spelled; `NASA`, `NATO`, a Roman-numeral
    shape such as `MMMM` and a single letter are not
-5. Anything else is not an initialism
+5. **Plural of a plain form**: a token of two to six capital ASCII letters followed by one lower-case `s` (`SCPs`,
+   `CDs`, `URLs`, `MPs`, `ATMs`, `ETAs`) is recognized exactly when the capitals are recognized by rules 3 and 4, so
+   the plural of a listed or vowel-less initialism is built in. The decision for the stem never uses the shouting
+   guard (a lower-case `s` shows that the sentence is not shouted). `Spoken` is the stem (`S C P`) and `Plural` is
+   set; the caller speaks the stem and then the clitic `'s`, exactly as for the possessive (`S C P's`), so the
+   phonemizer needs no rule of its own. The plural of an acronym read as a word (`NASAs`, `UFOs`), of a Roman-numeral
+   shape (`MCs`), of a mixed-case form (`PhDs`, which the dictionary has) and of a single letter is not recognized
+6. Anything else is not an initialism
 
 **Error Handling**: `FromTsv` throws `InvalidDataException` naming the line for a malformed table and
 `ArgumentNullException` for a null reader. `Default` throws `InvalidDataException` if the embedded resource is

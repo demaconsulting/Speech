@@ -126,7 +126,7 @@ public sealed class NormalizationSubsystemTests
         [
             "the", "cat", "Smith", "Louis", "Main", "St.", "Dr.", "Mr.", "Sr.", "No.", "No", "5", "Ave", ".", ",", ";", ":", "!", "?",
             "&", "/", "+", "=", "<", ">", "\u00A9", "\u2122", "\u2022", "\u2019", "\u2018", "'s", "n't", "'re", "\u2019d", "y\u2019all",
-            "he/she", "w/o", "N/A", "AT&T", "R&D", "FBI", "US", "us", "IT", "NYC", "NASA", "U.S.", "U.S", "p.m.", "J.", "e.g.", "etc.",
+            "he/she", "w/o", "N/A", "AT&T", "R&D", "FBI", "US", "us", "IT", "NYC", "NASA", "SCPs", "CDs", "NASAs", "U.S.", "U.S", "p.m.", "J.", "e.g.", "etc.",
             "\u200B", "\u00AD", "\uFEFF", "a\u200Bb", "\u202A", "\u200D", " ", "  ", "\t", "\n", "\r\n", "\u00A0", "\u2028",
             Tag, Tag + Tag, "\U0001F600", "e\u0301", "\uD83D", "\uDE00", "\0", "\u4F60\u597D", "(", ")", "\"",
         ];
@@ -170,8 +170,9 @@ public sealed class NormalizationSubsystemTests
                     var leftNeeds = (span.Start > 0 && char.IsLetterOrDigit(text[span.Start - 1])) || previousEndsWithLetter;
                     var rightTouches = span.End < text.Length && char.IsLetterOrDigit(text[span.End]);
 
-                    // a touching next replacement that carries the single separator on its own left side does not pad this span on its right
-                    var nextTouches = aligned.Spans.Any(next => next.Start == span.End && next.Spoken.StartsWith(' '));
+                    // a touching next replacement that carries the single separator on its own left side, or that is a clitic glued
+                    // to this span (the 's of a plural initialism), does not pad this span on its right
+                    var nextTouches = aligned.Spans.Any(next => next.Start == span.End && (next.Spoken.StartsWith(' ') || next.Spoken.StartsWith('\'')));
                     var core = span.Spoken.Trim();
                     Assert.Equal(leftNeeds && char.IsLetter(core[0]), span.Spoken.StartsWith(' '));
                     Assert.True((rightTouches && !nextTouches && char.IsLetter(core[^1])) == span.Spoken.EndsWith(' '), $"right pad of '{span.Spoken}' at {span.Start}: {context}");
@@ -551,8 +552,9 @@ public sealed class NormalizationSubsystemTests
                     var leftNeeds = (span.Start > 0 && char.IsLetterOrDigit(text[span.Start - 1])) || previousEndsWithLetter;
                     var rightTouches = span.End < text.Length && char.IsLetterOrDigit(text[span.End]);
 
-                    // a touching next replacement that carries the single separator on its own left side does not pad this span on its right
-                    var nextTouches = aligned.Spans.Any(next => next.Start == span.End && next.Spoken.StartsWith(' '));
+                    // a touching next replacement that carries the single separator on its own left side, or that is a clitic glued
+                    // to this span (the 's of a plural initialism), does not pad this span on its right
+                    var nextTouches = aligned.Spans.Any(next => next.Start == span.End && (next.Spoken.StartsWith(' ') || next.Spoken.StartsWith('\'')));
                     var core = span.Spoken.Trim();
                     Assert.Equal(leftNeeds && char.IsLetter(core[0]), span.Spoken.StartsWith(' '));
                     Assert.True((rightTouches && !nextTouches && char.IsLetter(core[^1])) == span.Spoken.EndsWith(' '), $"right pad of '{span.Spoken}' at {span.Start}: {context}");
@@ -628,7 +630,7 @@ public sealed class NormalizationSubsystemTests
             "$1,234.50", "$5 million", "5:30pm", "5:30 pm", "January 5, 2024", "12/25/2024", "50 %", "50%", "3 1/2 kg", "5 ft. tall", "the 1990s",
             "#5", "1st", "22nd", "3.5", "\u00BD", "5\u201310", "555-123-4567", "192.168.0.1", "'90s", "\u20AC5.50", "\u00A31.01", "72\u00B0F",
             "in 1999", "about 1500 people", "007", "1,000,000", "Jan. 5", "Sat. 7:30", "5 USD", "word", "and", "then", "kg", "at",
-            "Nginx", "SQL", "Polish", "polish", "GIF", "US", "FBI", "CIA", "AT&T", "R&D", "U.S.", "J.", "Ph.D", "Wi-Fi", "NASA's", "Cafe", Tag,
+            "Nginx", "SQL", "Polish", "polish", "GIF", "US", "FBI", "CIA", "SCPs", "CDs", "AT&T", "R&D", "U.S.", "J.", "Ph.D", "Wi-Fi", "NASA's", "Cafe", Tag,
         ];
         string[] separators = [" ", " ", " ", ", ", "; ", ": ", ". ", ", ", Tag, Tag + " "];
         var random = new Random(20260805);

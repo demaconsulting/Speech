@@ -12,17 +12,27 @@ namespace DemaConsulting.Speech.Text.En.NormalizationSubsystem;
 ///     a dotted form that does not (<c>U.S</c>) is only an initialism when a separate period
 ///     token follows it.
 /// </param>
-internal readonly record struct AcronymMatch(string Spoken, bool TokenEndsWithPeriod);
+/// <param name="Plural">
+///     Whether the token is the plural of an initialism (<c>SCPs</c>): the capitals are the stem, spoken
+///     as <see cref="Spoken"/>, and the final lower-case <c>s</c> is left to be spoken as <c>'s</c>, as
+///     in the possessive. The token ends one character after the stem.
+/// </param>
+internal readonly record struct AcronymMatch(string Spoken, bool TokenEndsWithPeriod, bool Plural = false);
 
 /// <summary>
 ///     Recognizes acronyms and initialisms that are spoken letter by letter: listed ones, dotted
-///     ones, ampersand ones and vowel-less all-capital tokens, case-sensitively.
+///     ones, ampersand ones and vowel-less all-capital tokens, case-sensitively, and the plural of a
+///     listed or vowel-less initialism (<c>SCPs</c>, <c>CDs</c>).
 /// </summary>
 /// <remarks>
 ///     Case matters on purpose: <c>US</c> is the country but <c>us</c> and <c>Us</c> are the
 ///     pronoun, <c>IT</c> the department but <c>It</c> the pronoun. A token that is also an English
 ///     word in capitals is left alone inside an all-capital sentence (shouting). Acronyms read as
 ///     words (<c>NASA</c>) are not listed and, because they contain a vowel, are left as written.
+///     The plural of an initialism is recognized exactly when the singular is: two to six capitals
+///     and one lower-case <c>s</c>; the lower-case <c>s</c> shows that the sentence is not shouted,
+///     so the guard does not apply. A plural of an acronym read as a word (<c>NASAs</c>) or of a
+///     mixed-case form (<c>PhDs</c>) is not recognized.
 ///     The lexicon is the embedded <c>acronyms.tsv</c>. Instances are immutable after loading and
 ///     thread-safe.
 /// </remarks>
@@ -164,6 +174,33 @@ internal sealed class AcronymRecognizer
         }
 
         // Plain upper-case tokens: listed first, then the vowel-less rule.
+        if (TryRecognizePlain(token, sentenceIsAllCapitals, out match))
+        {
+            return true;
+        }
+
+        // The plural of such an initialism (SCPs): the same decision for the stem, never shouting.
+        if (token.Length > MinimumLetters && token.Length <= MaximumLetters + 1 && token[^1] == 's'
+            && TryRecognizePlain(token[..^1], false, out match))
+        {
+            match = match with { Plural = true };
+            return true;
+        }
+
+        match = default;
+        return false;
+    }
+
+    /// <summary>
+    ///     Decides whether a token of capitals is a listed or vowel-less initialism.
+    /// </summary>
+    /// <param name="token">The token's characters.</param>
+    /// <param name="sentenceIsAllCapitals">Whether the sentence is shouted (see <see cref="TryRecognize"/>).</param>
+    /// <param name="match">The recognition when this method returns <see langword="true"/>.</param>
+    /// <returns><see langword="true"/> when the token is spoken letter by letter.</returns>
+    private bool TryRecognizePlain(ReadOnlySpan<char> token, bool sentenceIsAllCapitals, out AcronymMatch match)
+    {
+        match = default;
         if (token.Length < MinimumLetters || token.Length > MaximumLetters || !IsAllUpperAsciiLetters(token))
         {
             return false;

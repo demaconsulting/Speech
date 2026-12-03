@@ -75,7 +75,7 @@ public sealed class AcronymRecognizerTests
         Assert.True(Recognize("US", shouting: false).Found);
     }
 
-    /// <summary>Proves unlisted capitals with a vowel, Roman-numeral-shaped capitals, over-long or one-letter tokens, and malformed dotted or ampersand shapes are not initialisms.</summary>
+    /// <summary>Proves unlisted capitals with a vowel, Roman-numeral-shaped capitals, over-long or one-letter tokens, malformed dotted or ampersand shapes, and the plural of an acronym read as a word, of a Roman-numeral-shaped or mixed-case form, a single letter, an over-long stem or an all-capital plural are not initialisms.</summary>
     /// <param name="token">The token.</param>
     [Theory]
     [InlineData("NASA")]
@@ -89,6 +89,17 @@ public sealed class AcronymRecognizerTests
     [InlineData("U,S.")]
     [InlineData("a&b")]
     [InlineData("ABCDE&F")]
+    [InlineData("NASAs")]
+    [InlineData("NATOs")]
+    [InlineData("UFOs")]
+    [InlineData("IQs")]
+    [InlineData("GIs")]
+    [InlineData("MCs")]
+    [InlineData("VMs")]
+    [InlineData("PhDs")]
+    [InlineData("Ms")]
+    [InlineData("As")]
+    [InlineData("BCDFGHJs")]
     public void AcronymRecognizer_TryRecognize_TokensThatAreNotInitialisms_AreNotRecognized(string token)
     {
         // Act
@@ -132,6 +143,47 @@ public sealed class AcronymRecognizerTests
         // Assert
         Assert.True(found);
         Assert.Equal(spoken, match.Spoken);
+    }
+
+    /// <summary>Proves the plural of a listed or vowel-less initialism is recognized with the stem spoken and the plural flag set.</summary>
+    /// <param name="token">The token.</param>
+    /// <param name="spoken">The expected spoken stem.</param>
+    [Theory]
+    [InlineData("SCPs", "S C P")]
+    [InlineData("CDs", "C D")]
+    [InlineData("URLs", "U R L")]
+    [InlineData("MPs", "M P")]
+    [InlineData("IDs", "I D")]
+    [InlineData("ATMs", "A T M")]
+    [InlineData("DVDs", "D V D")]
+    [InlineData("ETAs", "E T A")]
+    [InlineData("KIAs", "K I A")]
+    [InlineData("USAs", "U S A")]
+    public void AcronymRecognizer_TryRecognize_PluralInitialism_IsSpelledWithPluralFlag(string token, string spoken)
+    {
+        // Act
+        var (found, match) = Recognize(token);
+
+        // Assert
+        Assert.True(found);
+        Assert.Equal(spoken, match.Spoken);
+        Assert.True(match.Plural);
+        Assert.False(match.TokenEndsWithPeriod);
+    }
+
+    /// <summary>Proves the lower-case plural <c>s</c> shows the sentence is not shouted, so an ambiguous listed stem is still a plural initialism, and a plain token is not a plural.</summary>
+    [Fact]
+    public void AcronymRecognizer_TryRecognize_PluralInShoutingSentence_IsStillRecognized()
+    {
+        // Act
+        var (found, match) = Recognize("USs", shouting: true);
+        var (plainFound, plain) = Recognize("SCP");
+
+        // Assert
+        Assert.True(found);
+        Assert.True(match.Plural);
+        Assert.True(plainFound);
+        Assert.False(plain.Plural);
     }
 
     /// <summary>Proves the loader builds a custom lexicon and the recognizer then uses exactly it.</summary>

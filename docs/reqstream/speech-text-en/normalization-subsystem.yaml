@@ -144,7 +144,8 @@ sections:
           - id: SpeechTextEn-Normalization-AcronymHandling
             title: >-
               The NormalizationSubsystem shall speak the initialisms of its lexicon, dotted
-              letter forms, and ampersand initialisms letter by letter, shall recognize them only
+              letter forms, and ampersand initialisms letter by letter, and the plural of a listed
+              or vowel-less initialism as its letters and the clitic 's, shall recognize them only
               in their exact capitalization, shall leave unlisted capitals that read as words and
               ordinary words unchanged, shall suspend the ambiguous forms and the vowel-less rule
               inside a sentence written entirely in capitals, shall load its lexicon from a

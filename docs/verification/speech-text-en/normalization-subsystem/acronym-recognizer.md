@@ -26,7 +26,10 @@ all-capital sentence an ambiguous form (`US`, `IT`, `AM`) and a rule-spelled for
 unambiguous listed form (`FBI`) and a dotted form (`U.S.`) are still spoken; capitals with a vowel (`NASA`),
 Roman-numeral-shaped ones (`MMMM`), a single letter, over-long tokens and malformed dotted or ampersand shapes
 are not initialisms; dotted letter forms are spoken upper-cased and spaced and report whether the token carries the
-final period; ampersand forms are spoken group by group with `and` and keep a possessive tail.
+final period; ampersand forms are spoken group by group with `and` and keep a possessive tail; the plural of a listed or
+vowel-less initialism (`SCPs`, `CDs`, `URLs`, `MPs`) is recognized with the stem spoken and the plural flag set, also in
+a shouted sentence, while the plural of an acronym read as a word (`NASAs`, `UFOs`), a Roman-numeral shape (`MCs`), a
+mixed-case form (`PhDs`), a single letter and an over-long stem is not.
 
 **Lexicon.** The loader builds a custom lexicon that the recognizer then uses exactly; malformed rows are rejected with
 an error naming the one-based line number; a null reader throws; and racing first uses of the default lexicon all give
@@ -40,14 +43,19 @@ the documented recognitions.
 `AcronymRecognizer_TryRecognize_Initialism_IsSpokenLetterByLetter` (`FBI`, `ASAP`, `NYC` and the reviewed initialisms
 that the pronunciation dictionary has as words or names, `KIA`, `MIA`, `POW`, `ETA`),
 `AcronymRecognizer_TryRecognize_ShoutingSentence_LeavesAmbiguousAndRuleSpelledForms`,
-`AcronymRecognizer_TryRecognize_TokensThatAreNotInitialisms_AreNotRecognized` (an eleven-row theory: `NASA`, two
-Roman-numeral shapes (`MMMM` among them), `A`, a six- and a seven-letter vowel-less token, `Nyc`, `U..S`, `U,S.`, `a&b`
-and `ABCDE&F`), `AcronymRecognizer_TryRecognize_DottedLetters_AreSpelled` (`U.S.`, `p.m.` and `U.S`, with the period
-flag), `AcronymRecognizer_TryRecognize_AmpersandForms_AreSpelledWithAnd` (`AT&T`, the typographic possessive `AT&T’s`
-and `A&B&C`)
+`AcronymRecognizer_TryRecognize_TokensThatAreNotInitialisms_AreNotRecognized` (a twenty-two-row theory: `NASA`, two
+Roman-numeral shapes (`MMMM` among them), `A`, a six- and a seven-letter vowel-less token, `Nyc`, `U..S`, `U,S.`, `a&b`,
+`ABCDE&F`, and the plurals that are not initialisms: `NASAs`, `NATOs`, `UFOs`, `IQs`, `GIs`, `MCs`, `VMs`, `PhDs`, `Ms`,
+`As` and a seven-letter stem), `AcronymRecognizer_TryRecognize_DottedLetters_AreSpelled` (`U.S.`, `p.m.`
+and `U.S`, with the period flag), `AcronymRecognizer_TryRecognize_AmpersandForms_AreSpelledWithAnd` (`AT&T`, the
+typographic possessive `AT&T’s` and `A&B&C`),
+`AcronymRecognizer_TryRecognize_PluralInitialism_IsSpelledWithPluralFlag` (a ten-row theory: `SCPs`, `CDs`, `URLs`,
+`MPs`, `IDs`, `ATMs`, `DVDs`, `ETAs`, `KIAs`, `USAs`: the stem is spoken and `Plural` is set),
+`AcronymRecognizer_TryRecognize_PluralInShoutingSentence_IsStillRecognized` (`USs` in a shouted sentence)
 
 With the shouting guard on, `US`, `IT`, `AM` and `NYC` are not recognized while `FBI` and `U.S.` are; with it off, `US`
-is recognized.
+is recognized. The plural is recognized even with the guard on, because its lower-case `s` shows the sentence is not
+shouted.
 
 ##### Lexicon loader and concurrent first use
 

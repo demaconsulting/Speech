@@ -38,7 +38,9 @@ sections:
                   letters separated by single spaces (never for a replace directive), shall emit an
                   ampersand initialism as one spelled span per group of capital letters and one
                   "and" symbol span per ampersand with a possessive tail outside the spans and the
-                  same spoken text as for the whole token, shall separate a spoken word from a
+                  same spoken text as for the whole token, shall emit the plural of an initialism
+                  (SCPs) as the spelled letters followed by a separate span for the clitic 's, shall
+                  separate a spoken word from a
                   touching letter or digit and two adjacent word-producing replacements with exactly
                   one space without moving any offset, and shall produce nothing for an empty text
                   or an empty token list.
@@ -52,7 +54,9 @@ sections:
                   no sound. Deciding the spelled flag once, by the shape of the spoken text, makes it
                   impossible for a rule to produce letters that are not marked or a marking that is
                   not letters, and the ampersand of "AT&T" is the word "and", so splitting the token
-                  keeps the promise of the spelled kind and the words a consumer speaks. Without the
+                  keeps the promise of the spelled kind and the words a consumer speaks. The plural
+                  "SCPs" is spoken like the possessive: the letters stay a letters-only spelled span
+                  and the clitic is a span of its own. Without the
                   separating space "50%" would speak its two words as one run.
                 tests:
                   - TextNormalizer_Normalize_SuffixPeriod_IsKeptAtSentenceEndAndConsumedMidSentence
@@ -62,6 +66,8 @@ sections:
                   - TextNormalizer_Normalize_SpelledReplacements_AreDecidedByShape
                   - TextNormalizer_Normalize_AmpersandInitialisms_AreDecomposedWithUnchangedSpokenText
                   - TextNormalizer_Normalize_AmpersandInitialismNextToReplacement_PadsExactlyOneSpace
+                  - TextNormalizer_Normalize_PluralInitialisms_AreSpelledWithClitic
+                  - TextNormalizer_Normalize_PluralInitialism_EmitsStemAndClitic
 
               - id: SpeechTextEn-Normalization-TextNormalizer-AddressesAndIdentifiers
                 title: >-

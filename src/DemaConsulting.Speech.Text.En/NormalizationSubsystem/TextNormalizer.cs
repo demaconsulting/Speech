@@ -1191,6 +1191,16 @@ internal sealed class TextNormalizer
                 return true;
             }
 
+            // The plural of an initialism is the stem spelled, then the clitic 's as for the possessive
+            // (SCPs is S C P's): two adjacent spans, so the spelled span holds letters only. The stem
+            // does not pad its right side; the 's span starts with an apostrophe and pads neither.
+            if (match.Plural)
+            {
+                Emit(token.Start, token.Length - 1, match.Spoken, NormalizationKind.Initialism, allowRightPad: false);
+                Emit(token.End - 1, 1, "'s", NormalizationKind.Initialism);
+                return true;
+            }
+
             Emit(token.Start, token.Length, match.Spoken, NormalizationKind.Initialism);
             return true;
         }

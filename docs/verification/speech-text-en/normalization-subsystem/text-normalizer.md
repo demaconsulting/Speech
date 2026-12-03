@@ -72,16 +72,19 @@ custom lexicon changes the outcome.
 `TextNormalizer_Normalize_InvisibleCharacters_AreDroppedExplicitly` (a three-row theory),
 `TextNormalizer_Normalize_SpelledReplacements_AreDecidedByShape`,
 `TextNormalizer_Normalize_AmpersandInitialisms_AreDecomposedWithUnchangedSpokenText`,
-`TextNormalizer_Normalize_AmpersandInitialismNextToReplacement_PadsExactlyOneSpace`
+`TextNormalizer_Normalize_AmpersandInitialismNextToReplacement_PadsExactlyOneSpace`,
+`TextNormalizer_Normalize_PluralInitialisms_AreSpelledWithClitic` (a six-row theory),
+`TextNormalizer_Normalize_PluralInitialism_EmitsStemAndClitic`
 
 The spans name the exact source characters: `St` (period kept) at a sentence end and `St.` mid-sentence, `Ave.`
 (consumed) and `Blvd` (kept) for the word-plus-period token shape. `5 Ft. Worth` reads `five feet. Worth` while `No. 5`
 reads both readings. In a sentence with `FBI`, `U.S.`, `Dr.`, `&`, `J.`, `5 p.m.`, `$5`, `50%` and `3 kg`, exactly
 `FBI`, `U.S.`, `J.` and `p.m.` are spelled and every spelled value is a letter sequence. `AT&T's` yields the spelled
 span `A T`, the symbol span `" and "` and the spelled span `T`, with the spoken text `A T and T's`; with a trademark
-mark directly before `AT&T` the result is `trademark A T and T` with no double space. The numeric-separation,
-multi-token and invisible-character-in-number rows (`50%`, `5 million USD`, `5–10`, a number with a zero-width space)
-are golden rows.
+mark directly before `AT&T` the result is `trademark A T and T` with no double space. `other SCPs, most` yields the
+spelled span `S C P` (offset 6, length 3) and the span `'s` that is not spelled, on the final `s` (offset 9), with the
+spoken text `other S C P's, most`. The numeric-separation, multi-token and invisible-character-in-number rows (`50%`,
+`5 million USD`, `5–10`, a number with a zero-width space) are golden rows.
 
 ##### Web addresses and identifiers
 

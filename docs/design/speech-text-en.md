@@ -614,8 +614,10 @@ pass-through items are asserted by golden rows, so a later increment changes the
   is the figures of the committed evaluation record with the limits stated there; a host that needs a specific reading
   fixes it with a `Reading` override
 - Multi-word override entries, keys with a trailing period, overrides of the unit, magnitude or meridiem token of a
-  number construct (ignored and counted), sub-word matching, and built-in rules for plural initialisms (`DVDs`) or
-  acronyms spoken as words (`NASA`), which a host overrides
+  number construct (ignored and counted), sub-word matching, and built-in rules for the plural of an identifier
+  (`MP3s`), of a mixed-case form (`PhDs`) or of an acronym spoken as a word (`NASAs`), and for acronyms spoken
+  as words (`NASA`), which a host overrides. The plural of a listed or vowel-less initialism (`SCPs`, `DVDs`) is
+  built in and is spoken as the letters and `'s`
 
 ### Retention
 

@@ -35,7 +35,7 @@ as token directives that the normalizer applies before any built-in rule. It con
 - **AbbreviationResolver**: the internal embedded abbreviation lexicon and the neighbor-based choice among
   the readings of `St.`, `Dr.`, `Sr.`, `No.` and of the month and weekday abbreviations
 - **AcronymRecognizer**: the internal embedded initialism lexicon and the case-sensitive rules for dotted,
-  ampersand and vowel-less all-capital forms
+  ampersand and vowel-less all-capital forms, and for the plural of a listed or vowel-less initialism
 
 ### Interfaces
 
@@ -77,7 +77,8 @@ Design* for the rule order and every table):
    `AbbreviationResolver` from the neighboring tokens, and the period and sentence rules decide the span
    extent and the break edits;
 4. acronyms and initialisms are recognized by `AcronymRecognizer` with the same period and sentence rules
-   for dotted forms; an ampersand initialism is emitted as spelled letter-group spans and `and` spans;
+   for dotted forms; an ampersand initialism is emitted as spelled letter-group spans and `and` spans; the plural
+   of an initialism (`SCPs`) is the spelled letters and a span for the clitic `'s`;
 4b. an identifier of capital letters and digits or a name joined to a number by a hyphen is recognized by
    `AlphanumericTokenRecognizer` (letters spelled, digits read), after the lexicons so that an entry of either
    wins;
