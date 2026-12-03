@@ -33,7 +33,7 @@ only place that knows the order of reading, dictionary, morphology, prefix and l
   reading, when `ReadingPronunciations.TryResolve` resolves the spelling under the id (source `Reading`); the reviewed
   correction of a wrong dictionary entry, when the word has one (`nobly`; source `Lexicon`); the
   dictionary's first variant (`Lexicon`), the velar comparative first for an adjective in `ng` (see *Morphology*,
-  `OrderVariants`); the reviewed addition of a word the dictionary lacks (`agave`, `aquiver`; `Lexicon`);
+  `OrderVariants`); the reviewed addition of a word the dictionary lacks (`agave`, `aquiver`, `papyrus`; `Lexicon`);
   `Morphology.TryDerive` (`Morphology`); a prefix and a remainder of at least four letters that the lexicon lists or the
   morphology derives (`Morphology`); for a word not written with a capital, a British spelling respelled by the rules
   above, alone and up to three together (fewest first), into a word the dictionary lists (`manoeuvring` is

@@ -38,7 +38,10 @@ dictionary's `quiver`). The word pronouncer consults it after the dictionary, so
 word; every row is a word the dictionary lacks. Decision: a general rule for the predicative `a-` (`a` plus a dictionary
 word) was measured and rejected: over the dictionary's own words of that shape it gives the listed pronunciation for
 only 195 of 507 (38.5 percent; `above`, `acorn`, `agave` itself and many names are not `a` plus a word), so the few such
-words a listener flags are added one by one.
+words a listener flags are added one by one. `papyrus` (`P AH0 P AY1 R AH0 S`, pa-PY-rus; the model said PAY-per-us) is
+added the same way, with a row of its own for each of `papyri`, `papyruses` and `papyrus's`, because the word
+pronouncer consults the additions by the exact word before the morphology rules, which read only the dictionary and so
+derive no form from an addition.
 
 **Key Methods**:
 

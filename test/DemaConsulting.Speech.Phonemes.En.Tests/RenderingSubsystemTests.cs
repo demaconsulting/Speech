@@ -201,6 +201,26 @@ public sealed class RenderingSubsystemTests
         Assert.Equal("wˈAt — wˈʌt?", new MisakiRenderer().Render(dashed));
     }
 
+    /// <summary>
+    ///     Proves a reviewed addition (<i>papyrus</i>, flagged by a listener as read "paper-us", and its plural, possessive
+    ///     and Latin plural) is rendered from the reviewed pronunciation by the Piper renderer.
+    ///     Origin: Proofreader listening flags, piper-onnx-libritts-r-en-us-medium, speaker 0, SCP-033, flags 1 and 3.
+    /// </summary>
+    /// <param name="text">The text.</param>
+    /// <param name="piper">The expected Piper rendering.</param>
+    [Theory]
+    [InlineData("It is written on papyrus.", "ˌɪɾ ɪz ɹˈɪɾən ˌɔn pəpˈaɪɹəs.")]
+    [InlineData("Two papyri and three papyruses.", "tˈuː pəpˈaɪɹaɪ ænd θɹˈiː pəpˈaɪɹɪsᵻz.")]
+    [InlineData("The papyrus's edge.", "ðə pəpˈaɪɹɪsᵻz ˈɛdʒ.")]
+    public void RenderingSubsystem_Phonemized_PapyrusAdditions_AreRenderedAsReviewed(string text, string piper)
+    {
+        // Act
+        var rendered = new EspeakIpaRenderer().Render(Phonemizer.Phonemize(text));
+
+        // Assert
+        Assert.Equal(piper, rendered);
+    }
+
     /// <summary>Proves the espeak-style details of the weak-form table: the flap of <i>it</i> and <i>at</i> before a vowel, <i>on the</i> and <i>for the</i> as one group, and the secondary stress of a few more words, none of which misaki's profile has.</summary>
     [Fact]
     public void WeakForms_TryGet_EspeakStyleDetails_AreForPiperOnly()
