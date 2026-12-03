@@ -198,7 +198,7 @@ public sealed class OnnxKokoroEnglishSynthesisModel : ISynthesisModel
     public string Id => ModelId;
 
     /// <inheritdoc/>
-    public string DisplayName => "Kokoro ONNX v1.0 English (int8, 29 voices)";
+    public string DisplayName => "Kokoro v1.0 English (int8, 29 voices)";
 
     /// <summary>
     ///     <inheritdoc/>

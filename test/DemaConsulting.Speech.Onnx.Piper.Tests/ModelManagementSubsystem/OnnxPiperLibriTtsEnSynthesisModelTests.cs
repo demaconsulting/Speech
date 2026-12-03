@@ -43,6 +43,7 @@ public sealed class OnnxPiperLibriTtsEnSynthesisModelTests : IDisposable
 
         // Assert
         Assert.Equal("piper-onnx-libritts-r-en-us-medium", model.Id);
+        Assert.Equal("Piper LibriTTS-R English (US, 904 speakers)", model.DisplayName);
         Assert.Equal(SpeechModelRole.Synthesis, model.Role);
         Assert.Equal(SpeechModelAudioTagSupport.None, model.AudioTagSupport);
         Assert.Equal("CC BY 4.0", model.LicenseName);

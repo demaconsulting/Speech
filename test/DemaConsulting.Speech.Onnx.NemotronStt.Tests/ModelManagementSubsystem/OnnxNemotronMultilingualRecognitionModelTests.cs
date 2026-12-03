@@ -33,7 +33,7 @@ public sealed class OnnxNemotronMultilingualRecognitionModelTests
         Assert.Equal(SpeechModelRole.Recognition, model.Role);
         Assert.Equal("OpenMDW-1.1", model.LicenseName);
         Assert.Equal(new Uri("https://openmdw.ai/license/1-1/"), model.LicenseUrl);
-        Assert.False(string.IsNullOrWhiteSpace(model.DisplayName));
+        Assert.Equal("NVIDIA Nemotron 3.5 ASR Streaming 0.6B (int4, English)", model.DisplayName);
         Assert.Equal(SpeechModelAudioTagSupport.None, model.AudioTagSupport);
         Assert.Equal(16000, model.AudioFormat.SampleRate);
         Assert.Equal(1, model.AudioFormat.ChannelCount);

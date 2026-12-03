@@ -58,7 +58,7 @@ public sealed class OnnxChatterboxTurboEnglishSynthesisModelTests : IDisposable
 
         // Assert
         Assert.Equal("chatterbox-turbo-onnx-en", model.Id);
-        Assert.Contains("English", model.DisplayName, StringComparison.Ordinal);
+        Assert.Equal("Chatterbox Turbo English (voice cloning, CPU)", model.DisplayName);
         Assert.Equal(SpeechModelRole.Synthesis, model.Role);
         Assert.Equal("MIT", model.LicenseName);
         Assert.Equal(SpeechModelAudioTagSupport.Native, model.AudioTagSupport);
