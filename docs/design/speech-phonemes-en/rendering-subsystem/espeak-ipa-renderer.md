@@ -10,8 +10,10 @@ renderer of the package for that voice.
 - The ARPAbet to IPA table (consonants, and each vowel with its unstressed, primary and secondary form), the stress
   marks `ˈ` and `ˌ`, and the word-sound rules (`EspeakWordRules`, which use the helpers of `WordShape` in the
   PhonemeStream unit: the position of the tonic vowel, the vowel count, flap and inflection-ending tests)
-- Marks: `, ; : . ! ?` pass through; `— – - ( ) [ ] { } …` become a comma (a pause); other punctuation is dropped; a run
-  of one mark is at most three symbols (an ellipsis is `...`)
+- Marks: `, ; : . ! ?` pass through; `— – - ( ) [ ] { } …` become a comma (a pause), none after a mark that already
+  paused, and a clause mark right after such a comma replaces it (the earlier piece of `RenderItems` is blank), so two
+  pause marks never follow each other; other punctuation is dropped; a run of one mark is at most three symbols (an
+  ellipsis is `...`)
 
 **Key Methods**:
 

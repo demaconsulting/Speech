@@ -34,18 +34,19 @@ The subsystem tests pass when: the inventories are the voices' own (159 Piper sy
 130,000 dictionary pronunciations, all 69 x 69 x 69 phone sequences, more than 15,000 letter-to-sound conversions and
 every weak form, mark and renderer mode render only to symbols of both tables; `Hello, world!` renders as
 `həlˈoʊ, wˈɜːld!` for Piper and `həlˈO, wˈɜɹld!` for Kokoro; quotation marks and dashes are a pause for Piper and
-Kokoro's own marks for Kokoro; an ellipsis is three dots for Piper and `…` for Kokoro; a hyphenated compound keeps every
-stress for Piper and only the first for Kokoro; an unstressed i that ends a prefix before the stressed syllable is lax
-for Piper and no prefixed or compound word has a space or a pause mark inside it in either voice; the flap, the linking
-r and the stress rules give the documented strings; function words are weak only when weak forms are enabled (on by
-default for the Piper renderer, off by default for the Kokoro renderer, which the Kokoro model package switches on; see
-*SpeechOnnxKokoro KokoroPhonemePipeline Verification*); a host IPA override is translated into the symbols of each voice
-(`bɝd` is `bɜːd` for Piper and `bɜɹd` for Kokoro, `ɹˈaɪt` is `ɹˈIt` for Kokoro, `tʃˈɛk` is `ʧˈɛk`), one that a voice
-cannot represent completely (a symbol outside its table) is replaced by the word's normal pronunciation, and every
-symbol of both tables, alone or next to a diphthong or r-colored vowel, yields only symbols of each voice; an ARPAbet
-override renders like the dictionary word with the same phones; only the seven numbers thirteen to nineteen take the
-first-syllable number stress for Piper (`routine` and `canteen` do not); and a long text is rendered as parts within the
-limit that lose nothing.
+Kokoro's own marks for Kokoro; a clause mark after a bracket or dash pause replaces it (`Wait (stop). Then go.` is
+`wˈeɪt, stˈɑːp. ðˈɛn ɡˈoʊ.`, never `,.` or `,,`); an ellipsis is three dots for Piper and `…` for Kokoro; a hyphenated
+compound keeps every stress for Piper and only the first for Kokoro; an unstressed i that ends a prefix before the
+stressed syllable is lax for Piper and no prefixed or compound word has a space or a pause mark inside it in either
+voice; the flap, the linking r and the stress rules give the documented strings; function words are weak only when weak
+forms are enabled (on by default for the Piper renderer, off by default for the Kokoro renderer, which the Kokoro model
+package switches on; see *SpeechOnnxKokoro KokoroPhonemePipeline Verification*); a host IPA override is translated into
+the symbols of each voice (`bɝd` is `bɜːd` for Piper and `bɜɹd` for Kokoro, `ɹˈaɪt` is `ɹˈIt` for Kokoro, `tʃˈɛk` is
+`ʧˈɛk`), one that a voice cannot represent completely (a symbol outside its table) is replaced by the word's normal
+pronunciation, and every symbol of both tables, alone or next to a diphthong or r-colored vowel, yields only symbols of
+each voice; an ARPAbet override renders like the dictionary word with the same phones; only the seven numbers thirteen
+to nineteen take the first-syllable number stress for Piper (`routine` and `canteen` do not); and a long text is
+rendered as parts within the limit that lose nothing.
 
 ### Test Scenarios
 
@@ -66,6 +67,7 @@ reported by name. The precondition test shows that the tables are the real ones 
 
 **Tests**: `RenderingSubsystem_Layout_WordsAndClausePunctuation_FollowTheModelConventions`,
 `RenderingSubsystem_Layout_QuotesAndDashes_AreRenderedPerModel`,
+`RenderingSubsystem_Layout_ClauseMarkAfterBracketPause_ReplacesTheComma` (a five-row theory),
 `RenderingSubsystem_Layout_Ellipsis_IsRenderedPerModel`,
 `RenderingSubsystem_Layout_HyphenBetweenTwoReplacements_IsAPauseInBothVoices`,
 `RenderingSubsystem_Analyzed_IdentifiersLettersAndInches_AreSpokenAsWords`,

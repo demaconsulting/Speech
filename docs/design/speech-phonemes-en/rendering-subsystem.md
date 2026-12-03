@@ -51,10 +51,13 @@ before a consonant and the primary stress, the end of a prefix or of the first e
 pauses after it inside one), `ɔ` before `ŋ f θ s`, the secondary stress dropped next to the primary and on a final `-y`,
 and the numbers thirteen to nineteen (and only those) stressed on the first syllable. Quotation marks, brackets and
 dashes become a comma (a pause) because the voice has no symbol for them, an ellipsis stays three dots, and the clause
-marks `, ; : . ! ?` pass through. The vowels before `r` follow the training engine (`IY` before `r` is the lax `ɪ`:
-`hˈɪɹ`; `AY` and `AW` before `r` take a schwa that carries the `r`: `aɪɚ`, `aʊɚ`; `UW` before `r` is the short vowel of
-*cure*). A hyphenated compound has one primary stress, on its first part, and a secondary stress on each later part,
-written even next to the primary one (`wˈɛlnˌoʊn`, `bˈæɾəlfˌiːld`).
+marks `, ; : . ! ?` pass through; a clause mark right after a comma made from a bracket or dash replaces it, so two
+pause marks never follow each other (`(033-D), requiring` gives `dˈiː, ɹᵻkwˈaɪɚɹɪŋ`, not `dˈiː,, ...`, and
+`(hereafter X1).` ends in `.`, not `,.`), and the replaced piece is blank, so a long text is not split between the two.
+The vowels before `r` follow the training engine (`IY` before `r` is the lax `ɪ`: `hˈɪɹ`; `AY` and `AW` before `r` take
+a schwa that carries the `r`: `aɪɚ`, `aʊɚ`; `UW` before `r` is the short vowel of *cure*). A hyphenated compound has one
+primary stress, on its first part, and a secondary stress on each later part, written even next to the primary one
+(`wˈɛlnˌoʊn`, `bˈæɾəlfˌiːld`).
 
 **Kokoro (misaki) rules.** The same textbook table in the misaki symbols (`A I O W Y ʧ ʤ ɜɹ əɹ`), the flap, `ᵻ`, `ᵊ` for
 a final syllabic `l` after a consonant or `m` and `n` after `t d s z p f`, an unstressed `IH0` as a schwa except in

@@ -61,7 +61,9 @@ sections:
               words
               separated by one space with a closing mark attached to the word before it, quotation marks and
               dashes as a pause for Piper (which has no symbol for them) and as the model's own marks for
-              Kokoro, and an ellipsis as three dots for Piper and the ellipsis mark for Kokoro; a hyphen
+              Kokoro, and an ellipsis as three dots for Piper and the ellipsis mark for Kokoro; a clause mark
+              right after a pause made from a bracket or dash replacing that pause in Piper, so two pause marks
+              never follow each other; a hyphen
               between two replaced digit groups (the groups of a phone number) as a pause in both; a pronunciation given
               as ARPAbet or as IPA shall be rendered in the same conventions as the dictionary word with the same
               sounds, and only the seven numbers thirteen to nineteen shall take the first-syllable number stress
@@ -77,6 +79,7 @@ sections:
             tests:
               - RenderingSubsystem_Layout_WordsAndClausePunctuation_FollowTheModelConventions
               - RenderingSubsystem_Layout_QuotesAndDashes_AreRenderedPerModel
+              - RenderingSubsystem_Layout_ClauseMarkAfterBracketPause_ReplacesTheComma
               - RenderingSubsystem_Layout_Ellipsis_IsRenderedPerModel
               - RenderingSubsystem_Layout_HyphenBetweenTwoReplacements_IsAPauseInBothVoices
               - RenderingSubsystem_Analyzed_IdentifiersLettersAndInches_AreSpokenAsWords

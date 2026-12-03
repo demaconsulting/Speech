@@ -221,6 +221,34 @@ public sealed class RenderingSubsystemTests
         Assert.Equal(piper, rendered);
     }
 
+    /// <summary>
+    ///     Proves a clause mark right after a comma made from a bracket or dash replaces that comma, so two pause marks never
+    ///     follow each other (<c>,,</c>, <c>,.</c>), while a bracket or dash in the middle of a clause still pauses, a
+    ///     clause mark alone is unchanged, and the blank piece of the replaced comma leaves no split point between the two.
+    ///     Origin: Proofreader listening flags, piper-onnx-libritts-r-en-us-medium, speaker 0, SCP-033, flags 4 and 7.
+    /// </summary>
+    /// <param name="text">The text.</param>
+    /// <param name="piper">The expected Piper rendering.</param>
+    [Theory]
+    [InlineData("Wait (stop), then go.", "wˈeɪt, stˈɑːp, ðˈɛn ɡˈoʊ.")]
+    [InlineData("Wait (stop). Then go.", "wˈeɪt, stˈɑːp. ðˈɛn ɡˈoʊ.")]
+    [InlineData("Wait (stop) then go.", "wˈeɪt, stˈɑːp, ðˈɛn ɡˈoʊ.")]
+    [InlineData("Wait - stop, then go!", "wˈeɪt, stˈɑːp, ðˈɛn ɡˈoʊ!")]
+    [InlineData("Wait, stop. Then go.", "wˈeɪt, stˈɑːp. ðˈɛn ɡˈoʊ.")]
+    public void RenderingSubsystem_Layout_ClauseMarkAfterBracketPause_ReplacesTheComma(string text, string piper)
+    {
+        // Act
+        var items = Phonemizer.Phonemize(text);
+        var rendered = new EspeakIpaRenderer().Render(items);
+        var pieces = new EspeakIpaRenderer().RenderItems(items.Items);
+
+        // Assert
+        Assert.Equal(piper, rendered);
+        Assert.DoesNotContain(",,", rendered, StringComparison.Ordinal);
+        Assert.DoesNotContain(",.", rendered, StringComparison.Ordinal);
+        Assert.Equal(items.Items.Count, pieces.Count);
+    }
+
     /// <summary>Proves the espeak-style details of the weak-form table: the flap of <i>it</i> and <i>at</i> before a vowel, <i>on the</i> and <i>for the</i> as one group, and the secondary stress of a few more words, none of which misaki's profile has.</summary>
     [Fact]
     public void WeakForms_TryGet_EspeakStyleDetails_AreForPiperOnly()

@@ -122,6 +122,7 @@ public sealed class EspeakIpaRenderer
         var pieces = new string[items.Count];
         var grouped = _useWeakForms ? WeakForms.GroupedWithPrevious(items) : null;
         var previousMark = false;
+        var pauseIndex = -1;
         var textStart = true;
         for (var i = 0; i < items.Count; i++)
         {
@@ -131,10 +132,26 @@ public sealed class EspeakIpaRenderer
                 case PhonemizedItemKind.Word:
                     pieces[i] = RenderWord(item, PhonemeStream.StartsWithVowel(items, i + 1), PhonemeStream.NextWordText(items, i + 1), PhonemeStream.PreviousWordText(items, i - 1), textStart);
                     previousMark = false;
+                    pauseIndex = -1;
                     textStart = false;
                     break;
                 case PhonemizedItemKind.Punctuation:
                     pieces[i] = RenderMark(item.Text, previousMark);
+                    if (pieces[i].Length > 0 && ClauseMarks.Contains(item.Text[0], StringComparison.Ordinal))
+                    {
+                        // A clause mark right after a comma made from a bracket or dash replaces it, so two pause marks never
+                        // follow each other (the blank piece also keeps a split from falling between them)
+                        if (pauseIndex >= 0)
+                        {
+                            pieces[pauseIndex] = string.Empty;
+                            pauseIndex = -1;
+                        }
+                    }
+                    else if (pieces[i].Length > 0)
+                    {
+                        pauseIndex = i;
+                    }
+
                     previousMark = pieces[i].Length > 0 || previousMark;
                     break;
                 default:
