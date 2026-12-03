@@ -315,7 +315,21 @@ jobs:
           nemotron-3.5-asr-streaming-0.6b-onnx-int4
           kokoro-onnx-v1_0-en
 
+      # Crash evidence only: if a test host dies from a native fault (for example the intermittent
+      # SIGSEGV seen once on Linux net11.0), the runtime writes a memory dump and a JSON crash report
+      # into this folder and the Upload failure diagnostics step publishes it. Nothing here changes
+      # what is built or tested, and nothing is written unless a host actually crashes.
+      - name: Prepare crash diagnostics folder
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path "${{ runner.temp }}/crash-dumps" | Out-Null
+
       - name: Test
+        env:
+          DOTNET_DbgEnableMiniDump: '1'
+          DOTNET_DbgMiniDumpType: '2'
+          DOTNET_DbgMiniDumpName: ${{ runner.temp }}/crash-dumps/%e.%p.dmp
+          DOTNET_EnableCrashReport: '1'
         run: >
           dotnet test
           --no-build
@@ -326,6 +340,24 @@ jobs:
           --report-trx
           --report-trx-filename "${{ matrix.os }}_{asm}_{tfm}_{arch}.trx"
           --results-directory artifacts
+          --diagnostic
+          --diagnostic-verbosity Information
+          --diagnostic-output-directory "${{ runner.temp }}/test-diagnostics"
+
+      # Failure-only: the normal artifact uploads below are skipped when the Test step fails, which
+      # left no evidence of a crashed test host. This keeps the test results, host diagnostic logs
+      # (the last test each host started) and any crash dumps/reports for post-mortem analysis.
+      - name: Upload failure diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: diagnostics-test-${{ matrix.os }}
+          path: |
+            artifacts/
+            ${{ runner.temp }}/crash-dumps/
+            ${{ runner.temp }}/test-diagnostics/
+          if-no-files-found: ignore
+          retention-days: 14
 
       - name: End Sonar Scanner
         env:
