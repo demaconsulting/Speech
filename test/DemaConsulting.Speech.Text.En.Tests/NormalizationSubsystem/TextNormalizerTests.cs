@@ -191,13 +191,17 @@ public sealed class TextNormalizerTests
     }
 
     /// <summary>
-    ///     Proves a lone dimension sign between measures is <i>by</i>, <i>times</i> before an arithmetic operator, and that
-    ///     an <c>x</c> that is a variable, a letter of a name or the start of a word is left alone.
+    ///     Proves a lone dimension sign between measures is <i>by</i>, <i>times</i> before an arithmetic operator, that
+    ///     an <c>x</c> that is a variable, a letter of a name or the start of a word is left alone, and that a meter before a
+    ///     word of distance (<i>300 m from the station</i>) is read as the unit.
     /// </summary>
     /// <param name="text">The text.</param>
     /// <param name="spoken">The expected spoken form.</param>
     [Theory]
     [InlineData("5 m x 5 m x 5 m.", "five meters by five meters by five meters.")]
+    [InlineData("The beacon tower stood 300 m from the station, a squat steel mast.", "The beacon tower stood three hundred meters from the station, a squat steel mast.")]
+    [InlineData("He lives 1 m from the wall.", "He lives one meter from the wall.")]
+    [InlineData("It is 2 m by 3 m.", "It is two meters by three meters.")]
     [InlineData("a 2 x 4 board", "a two by four board")]
     [InlineData("10 \u00D7 20 cm", "ten by twenty centimeters")]
     [InlineData("3 x 4 = 12", "three times four equals twelve")]

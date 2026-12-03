@@ -427,6 +427,14 @@ public sealed class NumericExpressionRecognizerTests
             ("300 m (", "three hundred|meters", true),
             ("5 m x 5 m", "five|meters", true),
             ("5 m away", "five|meters", true),
+            ("300 m from the station", "three hundred|meters", true),
+            ("1 m from the wall", "one|meter", true),
+            ("4 m upstream", "four|meters", true),
+            ("5 m to the gate", "five|meters", true),
+            ("5 m of rope", "five|meters", true),
+            ("3.5 m above the floor", "three point five|meters", true),
+            ("2 m by 3 m", "two|meters", true),
+            ("5 m north of town", "five|meters", true),
             ("3 g,", "three|grams", true),
             ("10 s)", "ten|seconds", true),
             ("2 L.", "two|liters", true),
@@ -463,7 +471,7 @@ public sealed class NumericExpressionRecognizerTests
         Assert.Equal(3, separate[1].Length);
 
         // Assert: ambiguous, word-like and single-letter units, wrong case, and a unit with no number are left alone; the number is read, nothing follows it
-        foreach (var excluded in new[] { "5 m of rope", "5 g of it", "5 l is", "5 s and", "5 A", "5 A.", "5 a day", "5 K", "5 N,", "74 W.", "5 m\nlong", "5 Kg", "5 KG", "5 MHZ", "5 Mb", "5 cm2", "5 inch", "4 in 10 cases", "4 in the morning", "2 in a row", "3 in total", "4 in\nthe box" })
+        foreach (var excluded in new[] { "5 g of it", "5 l is", "5 s and", "5 m is", "5 m and", "5 m\nfrom", "5 M from", "5 m by hand", "5 g from", "5 A", "5 A.", "5 a day", "5 K", "5 N,", "74 W.", "5 m\nlong", "5 Kg", "5 KG", "5 MHZ", "5 Mb", "5 cm2", "5 inch", "4 in 10 cases", "4 in the morning", "2 in a row", "3 in total", "4 in\nthe box" })
         {
             Assert.True(Try(excluded, 0, out var left), excluded);
             Assert.Equal(1, left.SpanCount);
@@ -471,7 +479,7 @@ public sealed class NumericExpressionRecognizerTests
             Assert.False(left.PeriodUnit);
         }
 
-        foreach (var glued in new[] { "5m", "5g", "5in the", "5Kg", "5KG" })
+        foreach (var glued in new[] { "5m", "5g", "5m from", "5in the", "5Kg", "5KG" })
         {
             Assert.False(Try(glued, 0, out _), glued);
         }

@@ -282,7 +282,11 @@ unit-in-preposition-total	3 in total	three in total	3 in total	0	0	the prepositi
 unit-m-end	5 m	five meters	5 m	0	0	a single-letter unit at the end of the text is the unit
 unit-m-bracket	300 m (~1000 ft) of rope	three hundred meters (approximately one thousand feet) of rope	300 m (~1000 ft) of rope	0	0	a letter before a bracket is the unit; a tilde before a number is approximately
 unit-m-dimensions	5 m x 5 m x 5 m.	five meters by five meters by five meters.	5 m x 5 m x 5 m.	0	0	a letter before a dimension sign and a measure is the unit; the sign is by
-unit-m-word	5 m of rope	five m of rope	5 m of rope	0	0	a letter before a word is left alone
+unit-m-word	5 m of rope	five meters of rope	5 m of rope	0	0	a letter before a word of distance or direction (of, from, to, above ...) is the unit
+unit-m-from	The tower stood 300 m from the station, a mast.	The tower stood three hundred meters from the station, a mast.	The tower stood 300 m from the station, a mast.	0	0	the meter before from is the unit (the flagged sentence)
+unit-m-by	2 m by 3 m	two meters by three meters	2 m by 3 m	0	0	by and a number after the meter: both sides are meters
+unit-m-glued	300m from	300m from	300m from	0	0	a glued letter stays ambiguous (5m is as often five million) and is left alone for the later stages
+unit-m-line-break	5 m\nfrom	five m\nfrom	5 m\nfrom	0	0	a line break after the letter ends the context: the letter is spelled
 unit-g-end	5 g	five grams	5 g	0	0	a single-letter unit at the end of the text is the unit
 unit-a-excluded	Plan A had 5 A and 5 a day.	Plan A had five A and five a day.	Plan A had 5 A and 5 a day.	0	0	the article, the grade and the ampere letter are left alone
 unit-kpa	at 205 kPa.	at two hundred five kilopascals.	at 205 kPa.	0	0	a prefixed SI unit

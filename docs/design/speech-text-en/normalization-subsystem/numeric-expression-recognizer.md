@@ -252,12 +252,17 @@ by `s` or `'s`, is a decade; `5s`, `10000s`, `1995s`, `2100s`, `00s` and `rock'9
   can stand: with their abbreviation period (`in.`, `m.`), at the end of the text, before a bracket (opening or
   closing) or a sentence or clause mark, before a dimension or rate word (`tall`, `wide`, `long`, `high`, `deep`,
   `thick`, `across`, `away`, `apart`, `per`), before `in diameter`, or before a dimension sign and another number
-  (`5 m x 5 m`), never across a line break. The preposition always has its object after it and a letter goes on with
-  its words: `10 cm (4 in) tall` is `four inches`, `300 m (~1000 ft)` is `three hundred meters (approximately one
-  thousand feet)`, `5 m x 5 m x 5 m.` is `meters` three times, `1 in wide` is `one inch`, `10in tall` is `ten inches`;
-  `4 in 10 cases`, `4 in the morning`, `2 in a row`, `3 in total`, `5 m of rope` and `5 s and` keep the word or the
-  letter. Glued, only the inch is read (`5m` is as often five million, and `5s` the plural of five). `pt` is not
-  added: after a number it is a pint or a typographic point, and the text does not say which
+  (`5 m x 5 m`), never across a line break. The meter alone also goes on with a closed list of the prepositions and
+  adverbs of a distance or direction (`from`, `to`, `of`, `above`, `below`, `beyond`, `behind`, `ahead`, `before`,
+  `past`, `off`, `up`, `down`, `out`, `under`, `over`, `north`, `south`, `east`, `west`, `upstream`, `downstream`,
+  `inland`, `offshore`) and with `by` and a number (`2 m by 3 m`), because the letter `m` has no plausible object
+  there; the list is held per written form, so another letter could get its own list. The preposition always has its
+  object after it and a letter goes on with its words: `10 cm (4 in) tall` is `four inches`, `300 m (~1000 ft)` is
+  `three hundred meters (approximately one thousand feet)`, `5 m x 5 m x 5 m.` is `meters` three times, `1 in wide`
+  is `one inch`, `10in tall` is `ten inches`, `300 m from the station` and `5 m of rope` are `meters`;
+  `4 in 10 cases`, `4 in the morning`, `2 in a row`, `3 in total`, `5 g of it`, `5 m is` and `5 s and` keep the word
+  or the letter. Glued, only the inch is read (`5m` is as often five million, and `5s` the plural of five). `pt` is
+  not added: after a number it is a pint or a typographic point, and the text does not say which
 - The optional abbreviation period of the period-bearing units uses the suffix period rules of `TextNormalizer`:
   `He is 6 ft. tall.` consumes the period, `He is 6 ft.` and `He is 6 ft. Then he left.` keep it (and force a
   break before the capitalized word), `5ft. tall` is `five feet tall`, and `5 Ft. Worth` is `five feet. Worth`

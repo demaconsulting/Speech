@@ -94,10 +94,13 @@ The unit test goes through every unit of the table for the singular for `1` and 
 and the joined forms, that exactly the period-bearing units set the period flag, and that `5 m`, `5 g`, `5 Kg` and a
 unit with no number before it are left alone; `5 in`, `1 in`, `4 in. long` and `5in` are inches (singular for one),
 while `4 in 10 cases`, `4 in the morning`, `2 in a row`, `3 in total`, `in` before a line break and `5in the` keep the
-preposition; `5 m`, `1 m.`, `300 m (`, `5 m x 5 m`, `5 m away`, `3 g,`, `10 s)`, `2 L.`, `5 l per day`, `12 V` and `1 J`
-are the strict units, and `205 kPa`, `1 kWh`, `30 psi`, `60 dB`, `3000 rpm`, `9 m/s`, `5 mA` and `3 sec.` table units,
-while `5 m of rope`, `5 g of it`, `5 l is`, `5 s and`, `5 A`, `5 A.`, `5 a day`, `5 K`, `5 N,`, `74 W.` and `5 m` before
-a line break keep the letter; the percent forms (`50%`, `50 %`, a `%` alone) are part of it. The fourth test reads
+preposition; `5 m`, `1 m.`, `300 m (`, `5 m x 5 m`, `5 m away`, `300 m from the station`, `1 m from the wall`,
+`4 m upstream`, `5 m to the gate`, `5 m of rope`, `3.5 m above the floor`, `2 m by 3 m`, `5 m north of town`, `3 g,`,
+`10 s)`, `2 L.`, `5 l per day`, `12 V` and `1 J` are the strict units, and `205 kPa`, `1 kWh`, `30 psi`, `60 dB`,
+`3000 rpm`, `9 m/s`, `5 mA` and `3 sec.` table units, while `5 g of it`, `5 l is`, `5 s and`, `5 m is`, `5 m and`,
+`5 M from`, `5 m by hand`, `5 g from`, `5 A`, `5 A.`, `5 a day`, `5 K`, `5 N,`, `74 W.`, `5 m` before a line break
+and `5 m` and a line break before `from`, and the glued `5m from`, keep the letter; the percent forms (`50%`, `50 %`,
+a `%` alone) are part of it. The fourth test reads
 `~1000 ft` as `approximately`, `one thousand` and `feet`, a lone `~` before `5` as `approximately` and leaves `~ word`
 and `~x` alone; `June 12th(` gives `twelfth` over the four characters of `12th`, `50)` gives `fifty`; `5x5`,
 `1920x1080` and `10×20` give the two numbers and `by`, while `0x10` and `2x` are left alone; `747's` and `3’s` give the
