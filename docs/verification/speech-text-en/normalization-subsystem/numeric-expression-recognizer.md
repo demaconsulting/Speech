@@ -49,11 +49,12 @@ normalizer keeps (the period after `May` or a full month name), not at the perio
 when they could be a date), mixed numbers and vulgar fractions are read as documented, and the en dash is read as `to`
 only between two numbers that are both read.
 
-**Compounds and glued letters.** The number of a hyphenated compound (`12-year-old`, `2.5-inch`, `3-D`) is one span
+**Compounds and glued letters.** The number of a hyphenated compound (`12-year-old`, `2.5-inch`) is one span
 over the digits with the hyphen and the word left as written, a four-digit integer in the year range reads like a
 year, and a number with one capital letter or `k` glued to it (`10K`, `5G`, `3D`) is read as the number and the
-spelled letter in two adjacent spans; other shapes are left to the other rules and a number with a glued letter is
-not a range endpoint.
+spelled letter in two adjacent spans; so is a plain integer followed by a hyphen and exactly one capital letter
+(`033-D`, `12-C`, `3-D`), whose second span covers the hyphen and the letter; other shapes are left to the other rules
+and a number with a glued letter is not a range endpoint.
 
 **Limits.** Every produced span has one of the documented shapes (no whitespace, a comma or colon only between two
 digits, at most two spans); oversized tokens, digit runs, fraction digits and group counts beyond the caps are left as
@@ -140,13 +141,22 @@ keep the dash and every token follows its own rule.
 
 ##### Hyphenated compounds and glued letters
 
-**Tests**: `NumericExpressionRecognizer_HyphenatedCompound_ReadsOnlyTheNumber` (a nine-row theory),
+**Tests**: `NumericExpressionRecognizer_HyphenatedCompound_ReadsOnlyTheNumber` (a fifteen-row theory),
+`NumericExpressionRecognizer_HyphenatedCapitalLetter_ReadsTheNumberAndSpellsTheLetter` (a six-row theory),
+`NumericExpressionRecognizer_HyphenatedCapitalLetter_LeavesOtherShapesAlone`,
+`TextNormalizer_Normalize_NumberHyphenCapitalLetter_IsTheNumberAndTheSpelledLetter` (an eight-row theory, with the
+bracket, comma, period and colon next to the token: `(Incident report 033-D), requiring` is `(Incident report zero three
+three D), requiring`),
 `NumericExpressionRecognizer_CapitalLetterGlued_ReadsTheNumberAndSpellsTheLetter` (a six-row theory),
 `NumericExpressionRecognizer_CapitalLetterGlued_LeavesOtherShapesAlone`
 
-`12-year-old`, `24-hour`, `2.5-inch`, `1,500-seat` and `3-D` give one `Number` span over the digits (`twelve`,
-`twenty four`, `two point five`, `one thousand five hundred`, `three`) with the hyphen as the next character, and
-`1500-word` and `2000-seat` read like years (`fifteen hundred`, `two thousand`). `10K`, `10k`, `5G`, `3D`, `12B` and
+`12-year-old`, `24-hour`, `2.5-inch` and `1,500-seat` give one `Number` span over the digits (`twelve`,
+`twenty four`, `two point five`, `one thousand five hundred`) with the hyphen as the next character, and
+`1500-word` and `2000-seat` read like years (`fifteen hundred`, `two thousand`); the same one span is the whole
+reading of `3-D-printed`, `3-D's`, `9-a-side`, `5-m`, `033-Safe`, `1.5-D` and `1,000-D`. `3-D`, `033-D`, `033-A`,
+`12-C`, `100-W` and `2000-A` give a `Number` span over the digits and an `Initialism` span over the hyphen and the
+letter (`three` and `D`, `zero three three` and `D`); `3-d`, `3-D-printed`, `3-D's`, `1.5-D`, `1,000-D` and `5-D1` give
+the one span of a compound, and `-5-D` and `5-` are not read by this rule. `10K`, `10k`, `5G`, `3D`, `12B` and
 `401K` give a `Number` span and a one-character `Initialism` span (`ten` and `K`); `10x`, `5a`, `10KB2`, `1.5M`,
 `1,000K`, `-5K` and `10Kx` are not read by this rule, and `5MB` stays the unit `five megabytes`. The range test above
 shows `2D` of `1–2D` read as `two` and `D` while the en dash stays.
@@ -159,8 +169,8 @@ Seeded generated token sequences from the numeric alphabet are recognized at eve
 is checked: inside the text, non-empty, ascending and disjoint, no whitespace, no `;`, a `,` or `:` only between two
 ASCII digits, a spoken text that matches `[A-Za-z' ]+` with no digit, at most two spans and at least one consumed token,
 and a two-token span only for a currency symbol or apostrophe token with its adjacent number or decade token (or the two
-halves of a glued meridiem token, the digits of a hyphenated compound, or the number and the glued capital letter,
-which is an `Initialism` span).
+halves of a glued meridiem token, the digits of a hyphenated compound, or the number and the glued capital letter (with
+its hyphen, when hyphenated), which is an `Initialism` span).
 
 ##### Limits, hostile tokens and non-numeric shapes
 

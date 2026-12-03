@@ -83,6 +83,29 @@ public sealed class TextNormalizerTests
     }
 
     /// <summary>
+    ///     Proves a plain integer joined by a hyphen to exactly one capital letter is spoken as the number and the letter
+    ///     whatever punctuation touches the token (a closing bracket, a comma, a period, a colon), while a lower case
+    ///     letter or a longer compound keeps the compound reading.
+    ///     Origin: Proofreader listening flags, piper-onnx-libritts-r-en-us-medium, speaker 0, SCP-033, flags 4 to 6.
+    /// </summary>
+    /// <param name="text">The text.</param>
+    /// <param name="spoken">The expected spoken form.</param>
+    [Theory]
+    [InlineData("(Incident report 033-D), requiring", "(Incident report zero three three D), requiring")]
+    [InlineData("Read document 033-A.", "Read document zero three three A.")]
+    [InlineData("Read 033-A: now", "Read zero three three A: now")]
+    [InlineData("Item 12-C is open", "Item twelve C is open")]
+    [InlineData("A 3-D model", "A three D model")]
+    [InlineData("A 3-D-printed model", "A three-D-printed model")]
+    [InlineData("Read 033-a now", "Read zero three three-a now")]
+    [InlineData("Read 033-Safe now", "Read zero three three-Safe now")]
+    public void TextNormalizer_Normalize_NumberHyphenCapitalLetter_IsTheNumberAndTheSpelledLetter(string text, string spoken)
+    {
+        // Act / Assert
+        Assert.Equal(spoken, Spoken(text));
+    }
+
+    /// <summary>
     ///     Proves a bracketed numeral that restates the number before it is dropped, for words before digits and digits
     ///     before words, capitalized or hyphenated or of several words, and only when the values match.
     /// </summary>

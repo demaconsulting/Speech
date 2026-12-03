@@ -72,7 +72,8 @@ spoken differently from how it is written:
   `10 cm (4 in) tall`, `5 m x 5 m`), dimensions (`2 x 4`, `1920x1080` with `by`), `~1000` as
   `approximately one thousand`, clock times, numeric and month-name dates, ranges, phone numbers and dotted numbers
   (`1,234` is `one thousand two hundred thirty four`, `1990s` is `nineteen nineties`), the number of a hyphenated
-  compound (`12-year-old`), and a number with a glued capital letter or `k` (`10K` is `ten K`, `5G`, `3D`)
+  compound (`12-year-old`), a plain integer joined to one capital letter by a hyphen (`033-D` is `zero three three D`,
+  `3-D` is `three D`), and a number with a glued capital letter or `k` (`10K` is `ten K`, `5G`, `3D`)
 - web addresses: a URL with an `http`, `https` or `ftp` scheme or a leading `www`, an e-mail address and a bare domain
   with a well-known top-level domain are spoken with their separators as words (`john.smith@example.com` is `john dot
   smith at example dot com`; the scheme is spelled `H T T P S`, `www` is spelled, and the two slashes after the scheme

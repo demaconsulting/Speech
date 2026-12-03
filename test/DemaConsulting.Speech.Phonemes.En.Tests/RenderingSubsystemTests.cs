@@ -566,6 +566,9 @@ public sealed class RenderingSubsystemTests
     [InlineData("It was A-1 and COVID-19.", "ˈeɪ wˈʌn ænd kˈoʊvɪd nˈaɪntiːn")]
     [InlineData("S, F, H and X.", "ˈɛs, ˈɛf, ˈeɪtʃ ænd ˈɛks")]
     [InlineData("10 cm (4 in) tall", "tˈɛn sˈɛntɪmˌiːɾɚz, fˈɔːɹ ˈɪntʃᵻz, tˈɔːl")]
+    [InlineData("Read document 033-A.", "zˈɪɹoʊ θɹˈiː θɹˈiː ˈeɪ.")]
+    [InlineData("The (Incident report 033-D), requiring distance.", "zˈɪɹoʊ θɹˈiː θɹˈiː dˈiː")]
+    [InlineData("Item 12-C is open.", "twˈɛlv sˈiː ɪz")]
     public void RenderingSubsystem_Analyzed_IdentifiersLettersAndInches_AreSpokenAsWords(string text, string piper)
     {
         // Arrange

@@ -7,7 +7,7 @@ namespace DemaConsulting.Speech.Text.En.NormalizationSubsystem;
 /// <param name="Start">The UTF-16 offset of the first covered character.</param>
 /// <param name="Length">The number of covered UTF-16 code units; positive.</param>
 /// <param name="Spoken">The spoken words: lowercase letters and single spaces (capitals only in month names, the separate spelled meridiem span <c>P M</c> or <c>A M</c>, <c>Celsius</c> and <c>Fahrenheit</c>), an apostrophe only in <c>o'clock</c>, never a digit.</param>
-/// <param name="Kind">One of <see cref="NormalizationKind.Number"/>, <see cref="NormalizationKind.Currency"/>, <see cref="NormalizationKind.DateTime"/> or <see cref="NormalizationKind.Unit"/>; the one spelled capital letter glued to a number (<c>10K</c>) is <see cref="NormalizationKind.Initialism"/>. A <c>DateTime</c> span whose spoken text is a letter sequence (the meridiem letters) is the spelled span; a glued meridiem is always its own span, never part of the words of the number.</param>
+/// <param name="Kind">One of <see cref="NormalizationKind.Number"/>, <see cref="NormalizationKind.Currency"/>, <see cref="NormalizationKind.DateTime"/> or <see cref="NormalizationKind.Unit"/>; the one spelled capital letter glued to a number (<c>10K</c>) or joined by a hyphen (<c>033-D</c>, whose span covers the hyphen and the letter) is <see cref="NormalizationKind.Initialism"/>. A <c>DateTime</c> span whose spoken text is a letter sequence (the meridiem letters) is the spelled span; a glued meridiem is always its own span, never part of the words of the number.</param>
 internal readonly record struct NumericSpan(int Start, int Length, string Spoken, NormalizationKind Kind);
 
 /// <summary>
@@ -1150,8 +1150,9 @@ internal static class NumericExpressionRecognizer
             return TryGluedWord(ref c, integerDigits, fraction, currency.Singular, currency.Plural, false, NormalizationKind.Currency, out match);
         }
 
-        // A number joined to a word by a hyphen (12-year-old, 24-hour, 2.5-inch, 3-D): the number is read and the
-        // hyphenated word is left as it is, so the phonemizer sees "twelve-year-old", one compound.
+        // A number joined to a word by a hyphen (12-year-old, 24-hour, 2.5-inch): the number is read and the
+        // hyphenated word is left as it is, so the phonemizer sees "twelve-year-old", one compound. A single capital
+        // letter after the hyphen (033-D, 12-C, 3-D) is spelled like the glued letter below.
         if (c.Sign == '\0' && rest.Length > 1 && rest[0] == '-' && IsLetter(rest[1]))
         {
             return TryHyphenatedPrefix(ref c, integerDigits, fraction, hasThousands, out match);
@@ -1181,7 +1182,9 @@ internal static class NumericExpressionRecognizer
 
     /// <summary>
     ///     Reads the number at the start of a hyphenated compound such as <c>12-year-old</c>: one span over the
-    ///     digits, nothing over the hyphen and the word after it.
+    ///     digits, nothing over the hyphen and the word after it, except that a plain integer followed by exactly a hyphen
+    ///     and one capital letter (<c>033-D</c>, <c>12-C</c>, <c>3-D</c>) is the number and a second span over the hyphen
+    ///     and the letter, spelled by its name like the glued form (<c>3D</c>).
     /// </summary>
     /// <param name="c">The scanned token, whose rest starts with a hyphen and a letter.</param>
     /// <param name="integerDigits">The integer digits.</param>
@@ -1192,14 +1195,28 @@ internal static class NumericExpressionRecognizer
     /// <remarks>
     ///     A four-digit integer in the year range is read like a year (<c>1500-word</c> is <i>fifteen hundred</i>,
     ///     <c>2000-seat</c> is <i>two thousand</i>), which is also how such a quantity is usually said; any other number
-    ///     is read as a cardinal or decimal.
+    ///     is read as a cardinal or decimal. The hyphen and the letter are consumed together, so the phonemizer does not
+    ///     rebuild the compound <i>three-D</i> from the spoken number and the left-over letter, whose unstressed letter
+    ///     was heard as <i>three-di</i> and <i>three-uh</i> (SCP-033-D, SCP-033-A). Only a capital letter that ends the
+    ///     token is spelled: <c>033-Safe</c>, <c>3-D-printed</c>, <c>3-D's</c> and a lower case letter (<c>9-a-side</c>,
+    ///     <c>5-m</c>) keep the compound reading.
     /// </remarks>
     private static bool TryHyphenatedPrefix(ref Ctx c, ReadOnlySpan<char> integerDigits, ReadOnlySpan<char> fraction, bool hasThousands, out NumericMatch match)
     {
         match = default;
         var writer = new SpokenWriter(stackalloc char[NumberVerbalizer.MaxSpokenLength]);
         var fallback = false;
-        if (fraction.IsEmpty && !hasThousands && integerDigits.Length == 4 && integerDigits[0] != '0' && IsYearRange(integerDigits))
+        var rest = c.Rest;
+        var letter = fraction.IsEmpty && !hasThousands && c.GroupCount == 1 && rest.Length == 2 && rest[1] is >= 'A' and <= 'Z';
+        if (letter)
+        {
+            if (!TryAppendInteger(ref writer, integerDigits, ref fallback))
+            {
+                match = FallbackMatch();
+                return true;
+            }
+        }
+        else if (fraction.IsEmpty && !hasThousands && integerDigits.Length == 4 && integerDigits[0] != '0' && IsYearRange(integerDigits))
         {
             NumberVerbalizer.AppendYear(ref writer, integerDigits);
         }
@@ -1211,6 +1228,11 @@ internal static class NumericExpressionRecognizer
 
         var builder = new Builder { Consumed = 1, Fallback = fallback };
         builder.Add(c.Token.Start, c.RestStart, writer.ToString(), NormalizationKind.Number);
+        if (letter)
+        {
+            builder.Add(c.Token.Start + c.RestStart, 2, rest[1].ToString(), NormalizationKind.Initialism);
+        }
+
         match = builder.ToMatch();
         return true;
     }
