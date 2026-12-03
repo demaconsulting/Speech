@@ -81,7 +81,8 @@ spoken differently from how it is written:
 - letter-digit identifiers (`A4` is `A four`, `MP3`, `H2O`, `R2D2`) and a name joined to a number by a hyphen
   (`COVID-19`, `Catch-22`, `SCP-093-T2` is `S C P zero nine three T two`), keeping a possessive on the last word
 - bracketed asides that are not meant to be read: an editorial `(?)` or `(!)`, and a numeral that restates the number
-  before it (`One (1)` is read once)
+  before it (`One (1)` is read once; so are a decimal, a number with separators and a fraction,
+  `eight point five (8.5)`)
 - invisible formatting characters such as a soft hyphen or a zero-width space, as an `en.norm` annotation with an empty
   value ("speak nothing") rather than a silent loss
 

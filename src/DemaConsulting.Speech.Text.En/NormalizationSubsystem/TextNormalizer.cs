@@ -516,14 +516,15 @@ internal sealed class TextNormalizer
 
         /// <summary>
         ///     Drops a bracketed numeral that restates the number just before it: <c>One (1)</c>, <c>twenty-five (25)</c>,
-        ///     <c>3 (three)</c>.
+        ///     <c>3 (three)</c>, <c>eight point five (8.5)</c>, <c>three thousand (3,000)</c>, <c>one half (1/2)</c>.
         /// </summary>
         /// <param name="index">The index of the opening bracket.</param>
         /// <param name="next">The index of the token after the closing bracket when this method returns <see langword="true"/>.</param>
         /// <returns>
         ///     <see langword="true"/> when the bracket, set apart by one space from a number (digits, or number words), holds
         ///     only the same number in the other form and is closed at once; the bracket, the numeral and the closing bracket
-        ///     are then dropped. A different value (<c>three (4)</c>) is left alone.
+        ///     are then dropped. A different value (<c>three (4)</c>) is left alone, and so is a bracket that restates only
+        ///     the end of a longer number (<c>twenty five (5)</c>, <c>eight point five (5)</c>).
         /// </returns>
         private bool TryDropRestatedNumber(int index, out int next)
         {
@@ -534,10 +535,10 @@ internal sealed class TextNormalizer
                 return false;
             }
 
-            // The restatement: digits, or up to four number words, touching the brackets
+            // The restatement: digits, or up to five number words, touching the brackets
             var close = index + 1;
             var expected = open.End;
-            while (close < _tokens.Length && close - index <= 4 && _tokens[close].Start <= expected + 1 && !(_tokens[close].Length == 1 && _text[_tokens[close].Start] == ')'))
+            while (close < _tokens.Length && close - index <= 6 && _tokens[close].Start <= expected + 1 && !(_tokens[close].Length == 1 && _text[_tokens[close].Start] == ')'))
             {
                 expected = _tokens[close].End;
                 close++;
@@ -569,8 +570,10 @@ internal sealed class TextNormalizer
                     break;
                 }
 
-                // The other form only: words before digits, digits before words
-                matched = TryReadNumber(first, index, out var before, out var beforeIsDigits) && beforeIsDigits != insideIsDigits && before == inside;
+                // The other form only: words before digits, digits before words; and the whole number, not the end of a
+                // longer one (twenty five (5), eight point five (5))
+                matched = TryReadNumber(first, index, out var before, out var beforeIsDigits) && beforeIsDigits != insideIsDigits && before == inside
+                    && !ContinuesANumberWord(first);
             }
 
             if (!matched)
@@ -588,23 +591,59 @@ internal sealed class TextNormalizer
         }
 
         /// <summary>
-        ///     Reads the value of a run of tokens that is one number: a single token of ASCII digits, or number words
-        ///     (<c>three</c>, <c>Twenty-five</c>, <c>one hundred and five</c>).
+        ///     Tells whether the token before a run of number words is itself part of the number, so that the run is only the
+        ///     end of a longer number.
+        /// </summary>
+        /// <param name="first">The index of the first token of the run.</param>
+        /// <returns>
+        ///     <see langword="true"/> when the token before is a number word or <c>point</c> (<c>twenty</c> before <c>five</c>,
+        ///     <c>point</c> before the digit word of a decimal), or <c>and</c> after a number word (<c>one hundred and five</c>).
+        /// </returns>
+        private readonly bool ContinuesANumberWord(int first)
+        {
+            if (first == 0 || _tokens[first].Start - _tokens[first - 1].End != 1)
+            {
+                return false;
+            }
+
+            var before = _tokens[first - 1].In(_text).ToString().ToLowerInvariant();
+            if (IsNumberWord(before))
+            {
+                return true;
+            }
+
+            return before == "and" && first >= 2 && _tokens[first - 1].Start - _tokens[first - 2].End == 1 && IsNumberWord(_tokens[first - 2].In(_text).ToString().ToLowerInvariant());
+        }
+
+        /// <summary>
+        ///     Tells whether a token's spelling is made only of number words (<c>five</c>, <c>twenty-five</c>, <c>hundred</c>,
+        ///     <c>point</c>, <c>half</c>, <c>thirds</c>).
+        /// </summary>
+        /// <param name="word">The lower-case token.</param>
+        /// <returns><see langword="true"/> when every hyphen-separated part is a number word.</returns>
+        private static bool IsNumberWord(string word) =>
+            word.Split('-').All(part => Array.IndexOf(SmallNumberWords, part) >= 0 || Array.IndexOf(TensNumberWords, part) >= 0
+                || part is "hundred" or "thousand" or "million" or "point" || FractionWords.ContainsKey(part));
+
+        /// <summary>
+        ///     Reads the value of a run of tokens that is one number: a single token of ASCII digits (a plain integer, one
+        ///     with thousands separators, a decimal or a slash fraction), or number words (<c>three</c>,
+        ///     <c>Twenty-five</c>, <c>one hundred and five</c>, <c>eight point five</c>, <c>one half</c>).
         /// </summary>
         /// <param name="first">The index of the first token.</param>
         /// <param name="end">The index after the last token.</param>
-        /// <param name="value">The value when this method returns <see langword="true"/>.</param>
+        /// <param name="value">The exact value, as a reduced numerator and denominator, when this method returns <see langword="true"/>.</param>
         /// <param name="isDigits">Whether the number is written in digits.</param>
         /// <returns><see langword="true"/> when the tokens are exactly one number.</returns>
-        private readonly bool TryReadNumber(int first, int end, out long value, out bool isDigits)
+        private readonly bool TryReadNumber(int first, int end, out (long Numerator, long Denominator) value, out bool isDigits)
         {
-            value = 0;
+            value = default;
             isDigits = false;
             var span = _tokens[first].In(_text);
-            if (end - first == 1 && span.Length <= 9 && char.IsAsciiDigit(span[0]))
+            if (end - first == 1 && char.IsAsciiDigit(span[0]))
             {
                 isDigits = true;
-                return long.TryParse(span, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out value);
+                return TryParseDigitsValue(span, out value);
             }
 
             var words = new List<string>();
@@ -616,7 +655,7 @@ internal sealed class TextNormalizer
                 }
             }
 
-            return TryParseNumberWords(words, out value);
+            return TryParseNumberWordsValue(words, out value);
         }
 
         /// <summary>
@@ -1508,6 +1547,243 @@ internal sealed class TextNormalizer
 
     /// <summary>The number words of the tens, twenty first (index 0 is twenty).</summary>
     private static readonly string[] TensNumberWords = ["twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"];
+
+    /// <summary>
+    ///     The fraction words after a whole number (<c>one half</c>, <c>three quarters</c>): the denominator and whether the
+    ///     word is the plural (which follows a numerator of two or more; the singular follows exactly one).
+    /// </summary>
+    private static readonly Dictionary<string, (int Denominator, bool Plural)> FractionWords = new()
+    {
+        ["half"] = (2, false),
+        ["halves"] = (2, true),
+        ["third"] = (3, false),
+        ["thirds"] = (3, true),
+        ["quarter"] = (4, false),
+        ["quarters"] = (4, true),
+        ["fourth"] = (4, false),
+        ["fourths"] = (4, true),
+        ["fifth"] = (5, false),
+        ["fifths"] = (5, true),
+        ["sixth"] = (6, false),
+        ["sixths"] = (6, true),
+        ["seventh"] = (7, false),
+        ["sevenths"] = (7, true),
+        ["eighth"] = (8, false),
+        ["eighths"] = (8, true),
+        ["ninth"] = (9, false),
+        ["ninths"] = (9, true),
+        ["tenth"] = (10, false),
+        ["tenths"] = (10, true),
+    };
+
+    /// <summary>The longest run of digits of one part of a restated number, so every exact value fits in a <see cref="long"/>.</summary>
+    private const int MaxRestatedDigits = 9;
+
+    /// <summary>
+    ///     Reads the exact value of a number written in digits: a plain integer, an integer with thousands separators
+    ///     (<c>3,000</c>), a decimal (<c>8.5</c>, <c>1,200.50</c>) or a slash fraction (<c>1/2</c>), each part of at most nine
+    ///     digits.
+    /// </summary>
+    /// <param name="token">The token's characters, starting with a digit.</param>
+    /// <param name="value">The reduced numerator and denominator when this method returns <see langword="true"/>.</param>
+    /// <returns><see langword="true"/> when the token is exactly one number of those shapes.</returns>
+    internal static bool TryParseDigitsValue(ReadOnlySpan<char> token, out (long Numerator, long Denominator) value)
+    {
+        value = default;
+        var slash = token.IndexOf('/');
+        if (slash >= 0)
+        {
+            // A fraction: plain integers on both sides, a denominator that is not zero
+            if (!TryParseDigitRun(token[..slash], out var top) || !TryParseDigitRun(token[(slash + 1)..], out var bottom) || bottom == 0)
+            {
+                return false;
+            }
+
+            value = ReduceValue(top, bottom);
+            return true;
+        }
+
+        var point = token.IndexOf('.');
+        var whole = point >= 0 ? token[..point] : token;
+        if (!TryParseWholeNumber(whole, out var integer))
+        {
+            return false;
+        }
+
+        if (point < 0)
+        {
+            value = (integer, 1);
+            return true;
+        }
+
+        var fraction = token[(point + 1)..];
+        if (!TryParseDigitRun(fraction, out var digits))
+        {
+            return false;
+        }
+
+        long scale = 1;
+        for (var i = 0; i < fraction.Length; i++)
+        {
+            scale *= 10;
+        }
+
+        value = ReduceValue((integer * scale) + digits, scale);
+        return true;
+    }
+
+    /// <summary>
+    ///     Reads a run of one to nine ASCII digits.
+    /// </summary>
+    /// <param name="digits">The characters.</param>
+    /// <param name="value">The value when this method returns <see langword="true"/>.</param>
+    /// <returns><see langword="true"/> when the characters are only digits.</returns>
+    private static bool TryParseDigitRun(ReadOnlySpan<char> digits, out long value)
+    {
+        value = 0;
+        if (digits.Length is 0 or > MaxRestatedDigits)
+        {
+            return false;
+        }
+
+        foreach (var character in digits)
+        {
+            if (!char.IsAsciiDigit(character))
+            {
+                return false;
+            }
+
+            value = (value * 10) + (character - '0');
+        }
+
+        return true;
+    }
+
+    /// <summary>
+    ///     Reads a whole number written in digits, plain or with comma separators between groups of three
+    ///     (<c>3,000</c>, <c>1,200,000</c>), of at most nine digits.
+    /// </summary>
+    /// <param name="text">The characters.</param>
+    /// <param name="value">The value when this method returns <see langword="true"/>.</param>
+    /// <returns><see langword="true"/> when the characters are one such number.</returns>
+    private static bool TryParseWholeNumber(ReadOnlySpan<char> text, out long value)
+    {
+        value = 0;
+        if (text.IndexOf(',') < 0)
+        {
+            return TryParseDigitRun(text, out value);
+        }
+
+        // Separators: one to three digits, then groups of exactly three
+        long total = 0;
+        var digitCount = 0;
+        var group = 0;
+        for (var i = 0; i <= text.Length; i++)
+        {
+            if (i < text.Length && char.IsAsciiDigit(text[i]))
+            {
+                group++;
+                digitCount++;
+                total = (total * 10) + (text[i] - '0');
+                continue;
+            }
+
+            var firstGroup = i == group;
+            if (group == 0 || group > 3 || (!firstGroup && group != 3) || digitCount > MaxRestatedDigits || (i < text.Length && text[i] != ','))
+            {
+                return false;
+            }
+
+            group = 0;
+        }
+
+        value = total;
+        return true;
+    }
+
+    /// <summary>
+    ///     Reduces a fraction to lowest terms.
+    /// </summary>
+    /// <param name="numerator">The numerator.</param>
+    /// <param name="denominator">The denominator, greater than zero.</param>
+    /// <returns>The reduced numerator and denominator, so equal values are equal tuples.</returns>
+    private static (long Numerator, long Denominator) ReduceValue(long numerator, long denominator)
+    {
+        var a = numerator;
+        var b = denominator;
+        while (b != 0)
+        {
+            (a, b) = (b, a % b);
+        }
+
+        return a == 0 ? (numerator, denominator) : (numerator / a, denominator / a);
+    }
+
+    /// <summary>
+    ///     Reads the exact value of a number written in words: a cardinal below a billion (see
+    ///     <see cref="TryParseNumberWords"/>), a cardinal and <c>point</c> and digit words (<c>eight point five</c>, read digit
+    ///     by digit), or a cardinal and a fraction word (<c>one half</c>, <c>three quarters</c>).
+    /// </summary>
+    /// <param name="words">The lower-case words (the parts of a hyphenated word are separate words).</param>
+    /// <param name="value">The reduced numerator and denominator when this method returns <see langword="true"/>.</param>
+    /// <returns><see langword="true"/> when the words are one well-formed number of those shapes.</returns>
+    internal static bool TryParseNumberWordsValue(IReadOnlyList<string> words, out (long Numerator, long Denominator) value)
+    {
+        value = default;
+        if (words.Count == 0)
+        {
+            return false;
+        }
+
+        // A fraction word ends the number: a numerator of one before a singular word, two or more before a plural
+        if (FractionWords.TryGetValue(words[^1], out var fraction))
+        {
+            var numerator = words.Take(words.Count - 1).ToList();
+            if (numerator.Count == 0 || !TryParseNumberWords(numerator, out var top) || top < 1 || (fraction.Plural ? top < 2 : top != 1))
+            {
+                return false;
+            }
+
+            value = ReduceValue(top, fraction.Denominator);
+            return true;
+        }
+
+        // A decimal: the whole number, point, and one to nine digit words
+        var point = words.ToList().IndexOf("point");
+        if (point < 0)
+        {
+            if (!TryParseNumberWords(words, out var whole))
+            {
+                return false;
+            }
+
+            value = (whole, 1);
+            return true;
+        }
+
+        var digitWords = words.Count - point - 1;
+        if (point == 0 || digitWords is < 1 or > MaxRestatedDigits || !TryParseNumberWords(words.Take(point).ToList(), out var integer))
+        {
+            return false;
+        }
+
+        long digits = 0;
+        long scale = 1;
+        for (var i = point + 1; i < words.Count; i++)
+        {
+            var digit = Array.IndexOf(SmallNumberWords, words[i]);
+            if (digit is < 0 or > 9)
+            {
+                return false;
+            }
+
+            digits = (digits * 10) + digit;
+            scale *= 10;
+        }
+
+        value = ReduceValue((integer * scale) + digits, scale);
+        return true;
+    }
 
     /// <summary>
     ///     Reads the value of a cardinal number written in words, below a billion.

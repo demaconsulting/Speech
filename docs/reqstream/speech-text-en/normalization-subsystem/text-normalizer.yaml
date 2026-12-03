@@ -134,7 +134,9 @@ sections:
                   word and before a colon or a number, a lone x or multiplication sign between measures as
                   "by" (or "times" before an arithmetic operator), shall drop an editorial question or
                   exclamation mark in brackets and a bracketed numeral that restates the number before it
-                  with the same value, leaving every other use of these characters unchanged,
+                  with the same value (a whole number, a decimal, a number with thousands separators or
+                  a fraction, written once in digits and once in words, compared exactly and never the end
+                  of a longer number), leaving every other use of these characters unchanged,
                   shall canonicalize a typographic apostrophe inside a clitic or a word while
                   keeping quotation marks unchanged, and shall classify each clitic from the
                   neighboring words only when classification is requested.
@@ -146,7 +148,10 @@ sections:
                   skips it, but the canonical apostrophe is needed in both. Listeners flagged "5 m x 5
                   m" read with the letter x, "June 12th(?)" read with the stray marks and "One (1)"
                   read twice: legal and technical text restates numbers and editors mark doubts, and
-                  neither is meant to be read aloud.
+                  neither is meant to be read aloud. A listener heard "eight point five (8.5)" read twice
+                  (a decimal, like a number with separators or a fraction, is restated the same way), so
+                  the comparison is exact and a bracket that repeats only the end of a longer number
+                  stays.
                 tests:
                   - TextNormalizer_Normalize_Operators_AreSpokenOnlyWhenSetApart
                   - TextNormalizer_Normalize_Marks_AreSpoken
@@ -155,6 +160,7 @@ sections:
                   - TextNormalizer_Normalize_NumberSign_IsTheWordNumberOnlyAfterAWordBeforeAColonOrNumber
                   - TextNormalizer_Normalize_EditorialMarkInBrackets_IsDropped
                   - TextNormalizer_Normalize_RestatedNumberInBrackets_IsDroppedOnlyWhenTheValuesMatch
+                  - TextNormalizer_NumberValues_DigitsAndWordsGiveTheSameExactValue
                   - TextNormalizer_Normalize_DimensionSign_IsByBetweenMeasures
                   - TextNormalizer_Normalize_Apostrophes_AreCanonicalizedOnlyInsideWords
                   - TextNormalizer_Normalize_Clitics_AreClassifiedFromContext

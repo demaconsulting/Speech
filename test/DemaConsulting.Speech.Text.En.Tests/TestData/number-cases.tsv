@@ -291,6 +291,12 @@ unit-dimensions-math	3 x 4 = 12	three times four equals twelve	3 x 4 = 12	0	0	th
 restated-words	One (1) light and twenty-five (25) men	One  light and twenty-five  men	One (1) light and twenty-five (25) men	0	0	a restated numeral in brackets is dropped
 restated-digits	3 (three) boys	three  boys	3 (three) boys	0	0	a restated number word in brackets is dropped
 restated-mismatch	three (4) girls	three (four) girls	three (4) girls	0	0	a different value is left alone
+restated-decimal	a standard eight point five (8.5) by eleven (11) inch sheet	a standard eight point five  by eleven  inch sheet	a standard eight point five (8.5) by eleven (11) inch sheet	0	0	a restated decimal and a restated whole number in brackets are dropped
+restated-decimal-digits	a sheet 8.5 (eight point five) wide	a sheet eight point five    wide	a sheet 8.5 (eight point five) wide	0	0	a decimal restated in words is dropped (the spaces inside the dropped words stay)
+restated-thousands	three thousand (3,000) here	three thousand  here	three thousand (3,000) here	0	0	a restated number with a thousands separator is dropped
+restated-fraction	one half (1/2) here	one half  here	one half (1/2) here	0	0	a restated fraction is dropped
+restated-decimal-mismatch	eight point five (8.6) here	eight point five (eight point six) here	eight point five (8.6) here	0	0	a different decimal is left alone
+restated-end-of-number	eight point five (5) here	eight point five (five) here	eight point five (5) here	0	0	a bracket that restates only the end of a longer number is left alone
 unit-case-sensitive	5 Kg	five Kg	5 Kg	0	0	units are case-sensitive
 unit-year-like	1500 kg	one thousand five hundred kilograms	1500 kg	0	0	a unit after four digits makes a quantity
 unit-no-number	kg	kg	kg	0	0	a unit alone stays

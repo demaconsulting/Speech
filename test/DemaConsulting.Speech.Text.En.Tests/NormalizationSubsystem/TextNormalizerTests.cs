@@ -120,10 +120,74 @@ public sealed class TextNormalizerTests
     [InlineData("three (4) girls", "three (four) girls")]
     [InlineData("page one (2) here", "page one (two) here")]
     [InlineData("in 2024 (one) case", "in twenty twenty four (one) case")]
+    [InlineData("a standard eight point five (8.5) by eleven (11) inch sheet", "a standard eight point five  by eleven  inch sheet")]
+    [InlineData("a sheet 8.5 (eight point five) wide", "a sheet eight point five    wide")]
+    [InlineData("eight point five (8.50) here", "eight point five  here")]
+    [InlineData("zero point two five (0.25) here", "zero point two five  here")]
+    [InlineData("ten point zero (10.0) here", "ten point zero  here")]
+    [InlineData("three thousand (3,000) here", "three thousand  here")]
+    [InlineData("one thousand two hundred (1,200) here", "one thousand two hundred  here")]
+    [InlineData("3,000 (three thousand) here", "three thousand   here")]
+    [InlineData("one half (1/2) here", "one half  here")]
+    [InlineData("three quarters (3/4) here", "three quarters  here")]
+    [InlineData("1/2 (one half) here", "one half   here")]
+    [InlineData("two thirds (4/6) here", "two thirds  here")]
+    [InlineData("eight point five (8.6) here", "eight point five (eight point six) here")]
+    [InlineData("eight point five (5) here", "eight point five (five) here")]
+    [InlineData("twenty five (5) here", "twenty five (five) here")]
+    [InlineData("one hundred and five (5) here", "one hundred and five (five) here")]
+    [InlineData("one half (1/3) here", "one half (one third) here")]
+    [InlineData("one half (0.5) here", "one half  here")]
+    [InlineData("two half (1/2) here", "two half (one half) here")]
     public void TextNormalizer_Normalize_RestatedNumberInBrackets_IsDroppedOnlyWhenTheValuesMatch(string text, string spoken)
     {
         // Act / Assert
         Assert.Equal(spoken, Spoken(text));
+    }
+
+    /// <summary>
+    ///     Proves the exact values of the numbers a restatement may hold: digits (plain, with thousands separators, decimal,
+    ///     slash fraction) and words (cardinal, point and digit words, fraction words) give the same reduced value for the
+    ///     same number, and malformed shapes give none.
+    /// </summary>
+    [Fact]
+    public void TextNormalizer_NumberValues_DigitsAndWordsGiveTheSameExactValue()
+    {
+        // Assert: the same number in the two forms is one value
+        AssertSameValue("8.5", "eight point five");
+        AssertSameValue("8.50", "eight point five");
+        AssertSameValue("0.25", "zero point two five");
+        AssertSameValue("10.0", "ten point zero");
+        AssertSameValue("3,000", "three thousand");
+        AssertSameValue("1,200", "one thousand two hundred");
+        AssertSameValue("1,200.5", "one thousand two hundred point five");
+        AssertSameValue("1/2", "one half");
+        AssertSameValue("2/4", "one half");
+        AssertSameValue("3/4", "three quarters");
+        AssertSameValue("1/3", "one third");
+        AssertSameValue("0.5", "one half");
+        AssertSameValue("105", "one hundred and five");
+
+        // Assert: other shapes have no value
+        foreach (var digits in new[] { "1,00", "1,0000", ",100", "100,", "1,,000", "1.", "1/0", "1/", "/2", "1/2/3", "1.2.3", "1234567890", "1.2345678901", "5th" })
+        {
+            Assert.False(TextNormalizer.TryParseDigitsValue(digits, out _), digits);
+        }
+
+        foreach (var words in new[] { "point five", "five point", "five point ten", "five point five five five five five five five five five five", "half", "two half", "one halves", "zero halves", "one half half" })
+        {
+            Assert.False(TextNormalizer.TryParseNumberWordsValue(words.Split(' '), out _), words);
+        }
+    }
+
+    /// <summary>Asserts a digit spelling and a word spelling have the same exact value.</summary>
+    /// <param name="digits">The digits.</param>
+    /// <param name="words">The words.</param>
+    private static void AssertSameValue(string digits, string words)
+    {
+        Assert.True(TextNormalizer.TryParseDigitsValue(digits, out var fromDigits), digits);
+        Assert.True(TextNormalizer.TryParseNumberWordsValue(words.Split(' '), out var fromWords), words);
+        Assert.Equal(fromDigits, fromWords);
     }
 
     /// <summary>

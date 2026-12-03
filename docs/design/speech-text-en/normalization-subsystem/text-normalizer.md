@@ -38,9 +38,21 @@ its tokens (the next token processed is the one after it):
   neither read nor a pause (`June 12th(?), done` is `June twelfth, done`); a bracket that holds words is left alone
 - **1d. Restated number**: an opening bracket set apart by one space from a number, holding only the same number in the
   other form and closed at once: `One (1)`, `three (3)`, `twenty-five (25)`, `one hundred and five (105)` (number words,
-  capitalized or hyphenated, up to six tokens before) or `3 (three)` (digits before words). The brackets and the
-  restatement are `Dropped`, so the number is read once, with no pause; a different value (`three (4)`) is left alone.
-  Number words are read by a small parser of cardinals below a billion that rejects an ill-formed run (`three two`)
+  capitalized or hyphenated, up to six tokens before) or `3 (three)` (digits before words). The number is a whole
+  number, a decimal (`eight point five (8.5)`, `zero point two five (0.25)`, `ten point zero (10.0)`), a number with
+  thousands separators (`three thousand (3,000)`, `one thousand two hundred (1,200)`) or a fraction (`one half (1/2)`,
+  `three quarters (3/4)`), each part of at most nine digits; the bracket holds up to five tokens. The brackets and the
+  restatement are `Dropped`, so the number is read once, with no pause; a different value (`three (4)`,
+  `eight point five (8.6)`) is left alone. Values are compared exactly, as a reduced numerator and denominator, so
+  `8.50` equals `eight point five` and `2/4` equals `one half`. The matched run must be the whole number: when the token
+  before the run is itself a number word or `point`, or `and` after a number word, the bracket is not a restatement
+  (`twenty five (5)` and `eight point five (5)` keep the bracket, which the end of the longer number would otherwise
+  match). Number words are read by a small parser of cardinals below a billion that rejects an ill-formed run
+  (`three two`), then `point` followed by one to nine digit words (read digit by digit, as the numeric rule reads a
+  decimal), or a closed list of fraction words after a numerator (`half`, `third`, `quarter`, `fourth` to `tenth`, a
+  singular after one and a plural after two or more); a restated number such as `three and a half (3.5)`, `a million`
+  or `ten percent (10%)` is not covered. A flagged listener heard "eight point five, eight point five" for
+  `eight point five (8.5)` (Proofreader listening flags, SCP-033)
 - **1e. Dimension sign**: a lone `x` or `×` with one space on each side, after a number or after a unit word (either
   table of the numeric rule) that follows a number, and before a number (`2 x 4`, `5 m x 5 m`, `10 × 20`), is `by`
   (`Symbol` span), or `times` when an arithmetic operator or relation follows the second number (`3 x 4 = 12`,

@@ -569,6 +569,7 @@ public sealed class RenderingSubsystemTests
     [InlineData("Read document 033-A.", "zˈɪɹoʊ θɹˈiː θɹˈiː ˈeɪ.")]
     [InlineData("The (Incident report 033-D), requiring distance.", "zˈɪɹoʊ θɹˈiː θɹˈiː dˈiː")]
     [InlineData("Item 12-C is open.", "twˈɛlv sˈiː ɪz")]
+    [InlineData("Use eight point five (8.5) by eleven (11) inch paper.", "jˈuːz ˈeɪt pˈɔɪnt fˈaɪv baɪ ᵻlˈɛvən ˈɪntʃ pˈeɪpɚ.")]
     public void RenderingSubsystem_Analyzed_IdentifiersLettersAndInches_AreSpokenAsWords(string text, string piper)
     {
         // Arrange
