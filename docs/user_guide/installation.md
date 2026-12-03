@@ -74,9 +74,9 @@ Replace the Sherpa models and the package reference as follows:
 - The Nemotron streaming model (`nemotron-speech-streaming-en-0.6b-560ms-int8-2026-04-25`) becomes package
   `DemaConsulting.Speech.Onnx.NemotronStt` with model `nemotron-3.5-asr-streaming-0.6b-onnx-int4`.
 - The Zipformer model (`streaming-zipformer-en-2023-06-26`) has no replacement.
+
 The Piper replacement is the LibriTTS-R voice. The Nemotron replacement selects its language through the model's
-`language` parameter, which defaults to `en-US`. The Zipformer model has no replacement: the Nemotron model is the
-one speech-to-text model.
+`language` parameter, which defaults to `en-US`. The Nemotron model is now the one speech-to-text model.
 
 In code, replace the single catalog call (and add the `using` directives of the new packages):
 
