@@ -209,7 +209,7 @@ public sealed class RenderingSubsystemTests
     /// <param name="text">The text.</param>
     /// <param name="piper">The expected Piper rendering.</param>
     [Theory]
-    [InlineData("It is written on papyrus.", "ˌɪɾ ɪz ɹˈɪɾən ˌɔn pəpˈaɪɹəs.")]
+    [InlineData("It is written on papyrus.", "ˌɪɾ ɪz ɹˈɪtən ˌɔn pəpˈaɪɹəs.")]
     [InlineData("Two papyri and three papyruses.", "tˈuː pəpˈaɪɹaɪ ænd θɹˈiː pəpˈaɪɹɪsᵻz.")]
     [InlineData("The papyrus's edge.", "ðə pəpˈaɪɹɪsᵻz ˈɛdʒ.")]
     public void RenderingSubsystem_Phonemized_PapyrusAdditions_AreRenderedAsReviewed(string text, string piper)
@@ -471,6 +471,58 @@ public sealed class RenderingSubsystemTests
         // Assert: Piper has the flap, Kokoro has it too
         Assert.Equal(piper, new EspeakIpaRenderer().Render(result));
         Assert.EndsWith(piper.EndsWith("ɾi", StringComparison.Ordinal) ? "ɾi" : "i", new MisakiRenderer().Render(result), StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    ///     Proves a <c>t</c> before an unstressed vowel and an <c>n</c> (the syllabic <c>n</c> of <i>tightening</i>,
+    ///     <i>button</i>, <i>written</i>) is the plain <c>t</c> in both voices: a flap and a schwa before the <c>n</c> is heard
+    ///     as an extra syllable (<i>tightening</i> as <i>tighter</i> plus a suffix). Both reference engines (espeak-ng, misaki) write a glottal stop or a plain <c>t</c> there.
+    ///     The flap before any other unstressed vowel stays (<i>butter</i>, <i>city</i>, <i>water</i>, <i>bottle</i>).
+    /// </summary>
+    [Theory]
+    [InlineData("tighten", "tˈaɪtən", "tˈItᵊn", false)]
+    [InlineData("tightening", "tˈaɪtənɪŋ", "tˈItənɪŋ", false)]
+    [InlineData("tightened", "tˈaɪtənd", "tˈItᵊnd", false)]
+    [InlineData("button", "bˈʌtən", "bˈʌtᵊn", false)]
+    [InlineData("written", "ɹˈɪtən", "ɹˈɪtᵊn", false)]
+    [InlineData("kitten", "kˈɪtən", "kˈɪtᵊn", false)]
+    [InlineData("brighten", "bɹˈaɪtən", "bɹˈItᵊn", false)]
+    [InlineData("frightening", "fɹˈaɪtənɪŋ", "fɹˈItənɪŋ", false)]
+    [InlineData("certain", "sˈɜːtən", "sˈɜɹtᵊn", false)]
+    [InlineData("butter", "bˈʌɾɚ", "bˈʌɾəɹ", true)]
+    [InlineData("city", "sˈɪɾi", "sˈɪɾi", true)]
+    [InlineData("water", "wˈɔːɾɚ", "wˈɔɾəɹ", true)]
+    [InlineData("bottle", "bˈɑːɾəl", "bˈɑɾᵊl", true)]
+    [InlineData("little", "lˈɪɾəl", "lˈɪɾᵊl", true)]
+    [InlineData("tighter", "tˈaɪɾɚ", "tˈIɾəɹ", true)]
+    public void RenderingSubsystem_SoundRules_TBeforeASyllabicN_IsNotAFlap(string word, string piper, string kokoro, bool flapped)
+    {
+        // Act
+        var result = Phonemizer.Phonemize(word);
+        var piperText = new EspeakIpaRenderer().Render(result);
+        var kokoroText = new MisakiRenderer().Render(result);
+
+        // Assert: the rendered strings are the reviewed ones; only the words before a syllabic n lost the flap
+        Assert.Equal(piper, piperText);
+        Assert.Equal(kokoro, kokoroText);
+        Assert.Equal(flapped, piperText.Contains('ɾ', StringComparison.Ordinal));
+        Assert.Equal(flapped, kokoroText.Contains('ɾ', StringComparison.Ordinal));
+    }
+
+    /// <summary>Proves the flagged sentence of the Kokoro listening round (<i>a tightening in the gut</i>) has no flap in either voice.</summary>
+    [Fact]
+    public void RenderingSubsystem_SoundRules_TighteningInASentence_HasNoFlapInEitherVoice()
+    {
+        // Act
+        var result = Phonemizer.Phonemize("A prickle at the back of the neck, a tightening in the gut.");
+        var piper = new EspeakIpaRenderer().Render(result);
+        var kokoro = new MisakiRenderer().Render(result);
+
+        // Assert
+        Assert.Contains("tˈaɪtənɪŋ", piper, StringComparison.Ordinal);
+        Assert.Contains("tˈItənɪŋ", kokoro, StringComparison.Ordinal);
+        Assert.DoesNotContain("ɾənɪŋ", piper, StringComparison.Ordinal);
+        Assert.DoesNotContain("ɾənɪŋ", kokoro, StringComparison.Ordinal);
     }
 
     /// <summary>
