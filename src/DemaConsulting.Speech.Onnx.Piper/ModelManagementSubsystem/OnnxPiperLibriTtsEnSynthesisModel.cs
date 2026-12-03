@@ -9,9 +9,7 @@ namespace DemaConsulting.Speech.Onnx.Piper.ModelManagementSubsystem;
 
 /// <summary>
 ///     Production <see cref="ISynthesisModel"/> for the Piper English (US) voice <c>en_US-libritts_r-medium</c>, run
-///     directly through ONNX Runtime with no bundled native inference engine and no espeak-ng, unlike the sibling
-///     <c>DemaConsulting.Speech.Sherpa</c> package's sherpa-onnx-backed <c>SherpaOnnxVitsLibriTtsEnglishSynthesisModel</c>
-///     for the same voice.
+///     directly through ONNX Runtime with no bundled native inference engine and no espeak-ng.
 /// </summary>
 /// <remarks>
 ///     <para>
@@ -39,7 +37,7 @@ namespace DemaConsulting.Speech.Onnx.Piper.ModelManagementSubsystem;
 ///     <b>Graph compatibility</b>: the engine reads the sample rate, the speaker count, the inference scales and the
 ///     symbol table from the <c>.onnx.json</c> voice configuration only, and feeds the graph through the standard Piper
 ///     input names (<c>input</c>, <c>input_lengths</c>, <c>scales</c>, <c>sid</c>); it never reads the graph's own
-///     metadata. A voice installed by an earlier version of this package from the sherpa-onnx re-packaged archive (whose
+///     metadata. A voice installed by an earlier version of this package, from an earlier packaging of the voice (whose
 ///     graph carries added metadata, with the same voice configuration) therefore keeps working unchanged, and a
 ///     reinstall moves it to the original vendor graph.
 ///     </para>

@@ -51,7 +51,7 @@ public sealed class FakeRecognitionModel : IRecognitionModel
     /// </param>
     /// <param name="sampleRate">
     ///     The engine input rate, in Hz, this model declares. Defaults to <c>16000</c>, the rate
-    ///     used by the common streaming sherpa-onnx models.
+    ///     used by common streaming recognition models.
     /// </param>
     /// <param name="normalizeText">
     ///     An optional injectable <see cref="IRecognitionModel.NormalizeText(string,bool)"/>
@@ -117,7 +117,7 @@ public sealed class FakeRecognitionModel : IRecognitionModel
 
     /// <summary>
     ///     Returns a fresh <see cref="FakeRecognitionEngine"/> backend, deterministic and
-    ///     requiring no native sherpa-onnx runtime and no downloaded model, so this fake works on
+    ///     requiring no native inference runtime and no downloaded model, so this fake works on
     ///     any CI runner.
     /// </summary>
     /// <inheritdoc/>

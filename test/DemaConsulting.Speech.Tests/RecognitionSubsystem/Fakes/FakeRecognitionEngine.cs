@@ -6,7 +6,7 @@ namespace DemaConsulting.Speech.Tests.RecognitionSubsystem.Fakes;
 ///     Deterministic <see cref="IRecognitionBackend"/> test double that records the mono samples
 ///     it was fed and yields a scripted sequence of recognition results, so the recognizer's
 ///     threading, resampling, and event-emission behavior can be verified with no native
-///     sherpa-onnx runtime and no downloaded model.
+///     inference runtime and no downloaded model.
 /// </summary>
 internal sealed class FakeRecognitionEngine : IRecognitionBackend
 {

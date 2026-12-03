@@ -8,14 +8,14 @@ namespace DemaConsulting.Speech.SynthesisSubsystem;
 ///     This seam exists for the same reason as <c>RecognitionSubsystem.IRecognitionBackend</c>: it
 ///     confines every native TTS interop call behind a seam that names no inference-engine type,
 ///     so <see cref="SynthesisSession"/>'s chunking, pipelining, and playback logic is fully
-///     unit-testable with a pure managed fake. No native sherpa-onnx runtime binary and no
+///     unit-testable with a pure managed fake. No native inference runtime binary and no
 ///     downloaded model are ever required to run the synthesis subsystem's tests. This seam is
 ///     public, mirroring <see cref="ModelManagementSubsystem.ISynthesisModel.CreateBackend(string)"/>'s
 ///     public visibility: a third-party synthesis model implementing
 ///     <see cref="ModelManagementSubsystem.ISynthesisModel"/> must be able to implement this
 ///     interface to return its own loaded backend from <c>CreateBackend</c>, without needing any
-///     special assembly access. The sibling <c>DemaConsulting.Speech.Sherpa</c> package's
-///     <c>SherpaOnnxSynthesisEngine</c> is simply this library's own built-in implementation.
+///     special assembly access. The ONNX synthesis engines of this library's own model
+///     packages are simply built-in implementations of it.
 ///     <para>
 ///     Renamed from <c>ISynthesisEngine</c> so the "engine" vocabulary is reserved for the public
 ///     Layer 3 <see cref="ISpeechSynthesizerEngine"/> contract, removing the naming collision

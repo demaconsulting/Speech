@@ -31,13 +31,14 @@ internal static class Runner
     ///     The maximum time to wait for the child process to exit before treating it as hung.
     /// </summary>
     /// <remarks>
-    ///     60 seconds is comfortably larger than this suite's slowest legitimate scenario - the
-    ///     real-model recognition integration test, which loads an already-downloaded STT model
-    ///     and runs inference against a short audio fixture (no network download occurs during
-    ///     tests) - while still failing fast if a regression ever causes the CLI to hang (for
+    ///     180 seconds is comfortably larger than this suite's slowest legitimate scenario - the
+    ///     real-model recognition integration test, which loads the already-downloaded ONNX Nemotron
+    ///     STT model and runs CPU inference over a short recording (no network download occurs during
+    ///     tests; on a loaded machine that inference runs slower than real time) - while
+    ///     still failing fast if a regression ever causes the CLI to hang (for
     ///     example, blocking on stdin it never receives).
     /// </remarks>
-    private static readonly TimeSpan ProcessExitTimeout = TimeSpan.FromSeconds(60);
+    private static readonly TimeSpan ProcessExitTimeout = TimeSpan.FromSeconds(180);
 
     /// <summary>
     ///     The maximum time to wait for a killed process tree to finish terminating after

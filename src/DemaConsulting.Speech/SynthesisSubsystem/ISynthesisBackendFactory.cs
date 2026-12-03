@@ -8,7 +8,7 @@ namespace DemaConsulting.Speech.SynthesisSubsystem;
 /// </summary>
 /// <remarks>
 ///     Separating engine construction from engine use lets <see cref="SpeechSynthesizerFactory"/>
-///     decide, without any sherpa-onnx knowledge of its own, whether a real engine could be
+///     decide, without any inference-engine knowledge of its own, whether a real engine could be
 ///     loaded, and lets tests inject a fake engine without a model directory, a native runtime, or
 ///     an inference session. It mirrors <c>RecognitionSubsystem.IRecognitionBackendFactory</c> for
 ///     exactly the same testability reason. Renamed from <c>ISynthesisEngineFactory</c> alongside

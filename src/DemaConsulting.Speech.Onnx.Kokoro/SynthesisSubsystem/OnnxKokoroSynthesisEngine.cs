@@ -8,8 +8,7 @@ namespace DemaConsulting.Speech.Onnx.Kokoro.SynthesisSubsystem;
 /// <summary>
 ///     Real, production <see cref="ISynthesisBackend"/> running Kokoro-82M v1.0's bare ONNX graph
 ///     directly through ONNX Runtime - this package's first raw-ONNX synthesis engine, with no
-///     bundled native inference engine (unlike the sibling <c>DemaConsulting.Speech.Sherpa</c>
-///     package's sherpa-onnx-backed engines).
+///     bundled native inference engine.
 /// </summary>
 /// <remarks>
 ///     <b>Inference contract</b> (confirmed directly from <c>onnx-community/Kokoro-82M-v1.0-ONNX</c>'s
@@ -25,8 +24,8 @@ namespace DemaConsulting.Speech.Onnx.Kokoro.SynthesisSubsystem;
 ///     (<c>24000</c>), confirmed the same way.
 ///     <para>
 ///     <b>Phonemization is owned entirely by this class's constructor-supplied
-///     <see cref="KokoroPhonemePipeline"/></b>, not by the ONNX graph itself (unlike sherpa-onnx,
-///     which bundles phonemization inside its own native library): English phonemization from the
+///     <see cref="KokoroPhonemePipeline"/></b>, not by the ONNX graph itself (phonemization is not
+///     bundled inside the model or a native library): English phonemization from the
 ///     CMU Pronouncing Dictionary, rendered as Kokoro's phoneme symbols. As an
 ///     <see cref="IAnnotatedSynthesisBackend"/> the engine uses the annotations of the model's English text
 ///     analysis (spoken forms of numbers and abbreviations, the chosen reading of each heteronym); without

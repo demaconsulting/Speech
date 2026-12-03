@@ -349,7 +349,7 @@ public sealed class OnnxPiperLibriTtsEnSynthesisModelTests : IDisposable
 
     /// <summary>
     ///     Proves a backend is created at the voice's 22,050 Hz from an installed directory that holds only the graph (a
-    ///     stand-in) and the configuration: the layout an earlier install from the sherpa-onnx archive left, with no model
+    ///     stand-in) and the configuration: the layout an earlier install of this voice left, with no model
     ///     card and no bundle license files, so such an install keeps working.
     /// </summary>
     [Fact]

@@ -25,7 +25,6 @@ using DemaConsulting.Speech.Onnx.Kokoro;
 using DemaConsulting.Speech.Onnx.NemotronStt;
 using DemaConsulting.Speech.Onnx.Piper;
 using DemaConsulting.Speech.RecognitionSubsystem;
-using DemaConsulting.Speech.Sherpa;
 using DemaConsulting.Speech.SynthesisSubsystem;
 using ChatterboxTurboModels = DemaConsulting.Speech.Onnx.ChatterboxTurbo.ModelManagementSubsystem;
 
@@ -84,7 +83,6 @@ internal sealed class SpeechModelCatalogAdapter : ICliModelCatalog, IDisposable
             // Every registration happens inside the try block so a failure in any of them
             // releases the catalog (and voice library) built so far.
             catalog
-                .AddSherpaModels()
                 .AddKokoroModels()
                 .AddPiperModels()
                 .AddNemotronSttModels();

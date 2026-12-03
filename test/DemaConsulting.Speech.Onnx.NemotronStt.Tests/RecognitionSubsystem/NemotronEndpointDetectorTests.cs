@@ -3,7 +3,7 @@ using DemaConsulting.Speech.Onnx.NemotronStt.RecognitionSubsystem;
 namespace DemaConsulting.Speech.Onnx.NemotronStt.Tests.RecognitionSubsystem;
 
 /// <summary>
-///     Unit tests for <see cref="NemotronEndpointDetector"/>: each Sherpa-equivalent rule, disabled
+///     Unit tests for <see cref="NemotronEndpointDetector"/>: each endpoint rule, disabled
 ///     rules, padding and removed-silence accounting, and rule validation. The detector is pure, so
 ///     the tests drive it with frame and silence events directly.
 /// </summary>
@@ -282,9 +282,9 @@ public sealed class NemotronEndpointDetectorTests
         Assert.Throws<ArgumentOutOfRangeException>(() => detector.AdvanceSilence(-1));
     }
 
-    /// <summary>Proves the default rules are the Sherpa-equivalent 2.4 s, 1.2 s and 20 s.</summary>
+    /// <summary>Proves the default rules are 2.4 s, 1.2 s and 20 s.</summary>
     [Fact]
-    public void NemotronEndpointDetector_Rules_Default_AreSherpaEquivalent()
+    public void NemotronEndpointDetector_Rules_Default_AreTwoPointFourOnePointTwoAndTwentySeconds()
     {
         // Arrange / Act: a detector with no explicit rules
         var rules = new NemotronEndpointDetector().Rules;

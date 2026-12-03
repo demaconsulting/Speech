@@ -19,7 +19,6 @@
 // SOFTWARE.
 
 using System.Globalization;
-using System.Runtime.InteropServices;
 using DemaConsulting.Speech.AudioSubsystem;
 using DemaConsulting.Speech.Cli.Cli;
 using DemaConsulting.Speech.Cli.Commands.ModelCommandsSubsystem;
@@ -38,9 +37,9 @@ namespace DemaConsulting.Speech.Cli.Commands.DeviceCommandsSubsystem;
 ///     <para>
 ///     <b>Hard failure versus informational note</b>: only the model store being writable is
 ///     treated as a hard failure (a non-zero exit code). Everything else - the native PortAudio
-///     and SherpaOnnx runtimes, and the audio device count - is reported as informational,
+///     runtime and the audio device count - is reported as informational,
 ///     consistent with this library's designed graceful-degradation philosophy: missing audio
-///     hardware or an unresolvable native inference runtime does not prevent the tool itself
+///     hardware or an unresolvable native audio runtime does not prevent the tool itself
 ///     from running, and every command that actually needs one of them (<c>devices test</c>,
 ///     and the <c>speak</c>/<c>recognize</c> commands) already reports its
 ///     own clean, specific error at the point of use. The model store, in contrast, is
@@ -49,35 +48,9 @@ namespace DemaConsulting.Speech.Cli.Commands.DeviceCommandsSubsystem;
 ///     optional external hardware or native libraries, so a doctor run that cannot even manage
 ///     models is genuinely unhealthy.
 ///     </para>
-///     <para>
-///     <b>SherpaOnnx resolvability scope</b>: this check attempts to load the native
-///     <c>sherpa-onnx-c-api</c> shared library, which only proves the native binary for the
-///     current platform/architecture is present and loadable - it does not construct a
-///     recognizer or synthesizer, which requires an installed model and is outside what a
-///     model-independent health check can verify. This is a necessary-but-not-sufficient signal,
-///     documented here rather than presented as a full inference-path verification.
-///     </para>
-///     <para>
-///     <b>Why a bare <see cref="NativeLibrary.TryLoad(string, out nint)"/> call is not enough</b>:
-///     for a framework-dependent build, NuGet copies the platform-specific native asset to
-///     <c>runtimes/&lt;rid&gt;/native/</c> under the application's base directory, not to the base
-///     directory itself. Ordinary P/Invoke resolution (used by the actual recognizer/synthesizer
-///     code paths) knows to consult that nested, RID-specific folder via the app's
-///     <c>deps.json</c>, but a bare <c>NativeLibrary.TryLoad("sherpa-onnx-c-api", ...)</c> call
-///     only searches the base directory and OS-default paths - it never finds the nested file, so
-///     it would always report the runtime as unavailable even when synthesis/recognition would
-///     actually succeed. To avoid that false negative, this check first resolves the concrete
-///     <c>runtimes/&lt;rid&gt;/native/&lt;file&gt;</c> path for the current platform/architecture
-///     and loads it directly when present, falling back to the bare-name probe for other layouts
-///     (for example self-contained or single-file publishes, where native assets are flattened
-///     into the base directory).
-///     </para>
 /// </remarks>
 internal static class DoctorCommand
 {
-    /// <summary>The native SherpaOnnx C API library name probed for resolvability.</summary>
-    private const string SherpaOnnxNativeLibraryName = "sherpa-onnx-c-api";
-
     /// <summary>
     ///     Runs the <c>doctor</c> subcommand against real, composed dependencies: an
     ///     <see cref="AudioDeviceFactory"/>, a <see cref="SpeechModelCatalogAdapter"/>, and the
@@ -156,7 +129,7 @@ internal static class DoctorCommand
     }
 
     /// <summary>
-    ///     Reports whether the PortAudio and SherpaOnnx native runtimes are resolvable.
+    ///     Reports whether the PortAudio native runtime is resolvable.
     ///     Informational only; never affects overall health.
     /// </summary>
     private static void CheckNativeRuntimes(Context context, IAudioCaptureDeviceProbe captureProbe, IAudioPlaybackDeviceProbe playbackProbe)
@@ -173,139 +146,7 @@ internal static class DoctorCommand
             ? "  [ OK ] PortAudio (audio device backend) is resolvable."
             : "  [INFO] PortAudio (audio device backend) is unavailable on this machine; audio commands will report a clean error when used.");
 
-        var sherpaOnnxAvailable = TryProbeSherpaOnnxNativeLibrary();
-        context.WriteLine(sherpaOnnxAvailable
-            ? "  [ OK ] SherpaOnnx native inference library is resolvable."
-            : "  [INFO] SherpaOnnx native inference library could not be loaded; speech synthesis/recognition commands will report a clean error when used.");
-
         context.WriteLine("");
-    }
-
-    /// <summary>
-    ///     Attempts to load the native SherpaOnnx C API shared library, never throwing. Prefers
-    ///     the concrete <c>runtimes/&lt;rid&gt;/native/&lt;file&gt;</c> path NuGet copies for a
-    ///     framework-dependent build (see the class remarks for why a bare-name probe alone would
-    ///     under-report availability), falling back to a bare-name probe for other layouts.
-    /// </summary>
-    /// <returns>
-    ///     <see langword="true"/> when the native library for the current platform/architecture
-    ///     loads successfully; otherwise <see langword="false"/>.
-    /// </returns>
-    private static bool TryProbeSherpaOnnxNativeLibrary()
-    {
-        try
-        {
-            var ridSpecificPath = ResolveSherpaOnnxNativeLibraryPath(AppContext.BaseDirectory);
-            if (ridSpecificPath is not null && NativeLibrary.TryLoad(ridSpecificPath, out var ridSpecificHandle))
-            {
-                // The probe only needs to know the library loads successfully; it does not need
-                // to keep it mapped for the rest of the process's lifetime, so free the handle
-                // immediately rather than leaking a native module reference on every doctor run.
-                NativeLibrary.Free(ridSpecificHandle);
-                return true;
-            }
-
-            if (NativeLibrary.TryLoad(SherpaOnnxNativeLibraryName, out var bareNameHandle))
-            {
-                NativeLibrary.Free(bareNameHandle);
-                return true;
-            }
-
-            return false;
-        }
-        // Intentionally broad: this CLI health probe must never crash because native-library
-        // resolution can fail through many platform-specific exception shapes that all mean the
-        // same user-facing result - report the runtime as unavailable and continue.
-        catch (Exception)
-        {
-            return false;
-        }
-    }
-
-    /// <summary>
-    ///     Resolves the on-disk path of the RID-specific SherpaOnnx native asset NuGet copies
-    ///     under <paramref name="baseDirectory"/>, when present. Internal (rather than private)
-    ///     and parameterized by <paramref name="baseDirectory"/> so tests can verify the path
-    ///     resolution logic deterministically against a fixture directory, without depending on
-    ///     the real application's base directory or any transitive NuGet native-asset dependency.
-    /// </summary>
-    /// <param name="baseDirectory">The base directory to resolve the <c>runtimes/</c> folder under.</param>
-    /// <returns>
-    ///     The full path to the native library file when the current platform/architecture is
-    ///     recognized and the file exists at the expected NuGet layout path; otherwise
-    ///     <see langword="null"/>.
-    /// </returns>
-    internal static string? ResolveSherpaOnnxNativeLibraryPath(string baseDirectory)
-    {
-        var runtimeIdentifier = ResolveRuntimeIdentifier();
-        if (runtimeIdentifier is null)
-        {
-            return null;
-        }
-
-        var candidatePath = Path.Combine(baseDirectory, "runtimes", runtimeIdentifier, "native", ResolveSherpaOnnxNativeLibraryFileName());
-        return File.Exists(candidatePath) ? candidatePath : null;
-    }
-
-    /// <summary>
-    ///     Resolves the platform-conventional native library file name for the SherpaOnnx C API
-    ///     shared library (for example <c>sherpa-onnx-c-api.dll</c> on Windows).
-    /// </summary>
-    /// <returns>The platform-conventional native library file name.</returns>
-    internal static string ResolveSherpaOnnxNativeLibraryFileName()
-    {
-        if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
-        {
-            return $"{SherpaOnnxNativeLibraryName}.dll";
-        }
-
-        if (RuntimeInformation.IsOSPlatform(OSPlatform.OSX))
-        {
-            return $"lib{SherpaOnnxNativeLibraryName}.dylib";
-        }
-
-        return $"lib{SherpaOnnxNativeLibraryName}.so";
-    }
-
-    /// <summary>
-    ///     Resolves the NuGet-style runtime identifier (for example <c>win-x64</c>) for the
-    ///     current process, matching the <c>runtimes/&lt;rid&gt;/native/</c> folder naming
-    ///     convention NuGet uses when copying platform-specific native assets.
-    /// </summary>
-    /// <returns>
-    ///     The runtime identifier when the current OS platform and process architecture are both
-    ///     recognized; otherwise <see langword="null"/>.
-    /// </returns>
-    internal static string? ResolveRuntimeIdentifier()
-    {
-        string osPart;
-        if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
-        {
-            osPart = "win";
-        }
-        else if (RuntimeInformation.IsOSPlatform(OSPlatform.OSX))
-        {
-            osPart = "osx";
-        }
-        else if (RuntimeInformation.IsOSPlatform(OSPlatform.Linux))
-        {
-            osPart = "linux";
-        }
-        else
-        {
-            return null;
-        }
-
-        var archPart = RuntimeInformation.ProcessArchitecture switch
-        {
-            Architecture.X64 => "x64",
-            Architecture.X86 => "x86",
-            Architecture.Arm64 => "arm64",
-            Architecture.Arm => "arm",
-            _ => null,
-        };
-
-        return archPart is null ? null : $"{osPart}-{archPart}";
     }
 
     /// <summary>

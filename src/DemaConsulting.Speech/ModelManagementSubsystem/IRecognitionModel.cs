@@ -20,7 +20,7 @@ namespace DemaConsulting.Speech.ModelManagementSubsystem;
 ///     <see cref="IRecognitionModel"/> to add an entirely new recognition backend - not merely
 ///     another instance of an existing model - without requiring
 ///     <c>InternalsVisibleTo</c> access to this assembly. Engine packages such as
-///     <c>DemaConsulting.Speech.Sherpa</c> are ordinary implementers of this interface; they
+///     <c>DemaConsulting.Speech.Onnx.NemotronStt</c> are ordinary implementers of this interface; they
 ///     have no special access that a third-party package lacks.
 ///     </para>
 /// </remarks>
@@ -95,10 +95,10 @@ public interface IRecognitionModel : ISpeechModel
     ///     interpretation entirely inside its own backing class, mirroring
     ///     <see cref="ISynthesisModel.ResolveSpeakerId"/>'s and
     ///     <see cref="ISynthesisModel.CapabilityProfile"/>'s "generically correct for free,
-    ///     override only for bespoke per-model behavior" default-hook pattern. Neither of today's
-    ///     two sibling-package recognition models (the Zipformer and Nemotron streaming models
-    ///     supplied by <c>DemaConsulting.Speech.Sherpa</c>) declares any
-    ///     <see cref="ISpeechModel.Parameters"/> entry, so both need zero code to keep today's
+    ///     override only for bespoke per-model behavior" default-hook pattern. Today's
+    ///     recognition model (the Nemotron streaming model supplied by
+    ///     <c>DemaConsulting.Speech.Onnx.NemotronStt</c>) declares no
+    ///     <see cref="ISpeechModel.Parameters"/> entry, so it needs zero code to keep today's
     ///     exact behavior through this default hook.
     /// </remarks>
     IRecognitionBackend CreateBackend(
@@ -114,12 +114,12 @@ public interface IRecognitionModel : ISpeechModel
     ///     the engine behaves exactly as it always has: a hard <c>Reset()</c> with no replay.
     /// </summary>
     /// <remarks>
-    ///     This member exists to fix a real, confirmed defect specific to the sibling
-    ///     <c>DemaConsulting.Speech.Sherpa</c> package's Nemotron streaming recognition model: its
+    ///     This member exists to fix a real, confirmed defect of some streaming recognition models,
+    ///     such as the Nemotron streaming model of <c>DemaConsulting.Speech.Onnx.NemotronStt</c>: the
     ///     streaming encoder has a measured ~550ms "cold" warm-up blackout immediately after
     ///     <c>Reset()</c>, during which genuinely spoken audio arriving in that window can be
-    ///     silently lost, and its endpoint detector was observed to fire as a false positive
-    ///     mid-utterance more often than the sibling Zipformer model's, making the defect
+    ///     silently lost, and the endpoint detector was observed to fire as a false positive
+    ///     mid-utterance, making the defect
     ///     reproducible on real recordings (see
     ///     <c>.agent-logs/planning-nemotron-endpoint-word-loss-warmup-replay-fix-9d4b71.md</c>
     ///     for the full evidence). Replaying a rolling buffer of the audio immediately preceding
@@ -128,8 +128,8 @@ public interface IRecognitionModel : ISpeechModel
     ///     encoder state before live audio resumes, without requiring any change to endpoint
     ///     sensitivity.
     ///     <para>
-    ///     <b>Deliberately opt-in, not a global default.</b> The same investigation found that
-    ///     forcing this feature on for the sibling Zipformer model produced a genuine regression -
+    ///     <b>Deliberately opt-in, not a global default.</b> Forcing this feature on for a model
+    ///     that has no word-loss defect can produce a genuine regression -
     ///     duplicated text (for example, "THAT THAT IS THE QUESTION") - because a replayed word's
     ///     still-forming onset can cause the underlying transducer decoder to commit a token
     ///     during the "silently suppressed" replay, which the model then treats as a distinct word

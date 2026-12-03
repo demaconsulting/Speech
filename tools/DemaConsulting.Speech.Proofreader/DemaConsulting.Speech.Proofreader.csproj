@@ -46,14 +46,6 @@
     <AvaloniaResource Include="..\..\Icon.png" Link="Assets\Icon.png" />
   </ItemGroup>
 
-  <!-- Speech Engine Native Runtime Dependencies.
-       The library does not bundle sherpa-onnx native runtime packages, so the consuming
-       application (this tool, like the Demo) adds the runtime package for each RID it runs on. -->
-  <ItemGroup>
-    <PackageReference Include="org.k2fsa.sherpa.onnx.runtime.win-x64" Version="1.13.8" />
-    <PackageReference Include="org.k2fsa.sherpa.onnx.runtime.linux-x64" Version="1.13.8" />
-  </ItemGroup>
-
   <!-- Code Analysis Dependencies -->
   <ItemGroup>
     <PackageReference Include="Microsoft.CodeAnalysis.NetAnalyzers" Version="10.0.401">
@@ -71,12 +63,7 @@
        phonemizer libraries whose output the diagnostics pane shows. The Demo project is never
        referenced: the few settings presenters the tool needs are small and are copied. -->
   <ItemGroup>
-    <!-- ONNX Runtime pairing: sherpa-onnx's native onnxruntime must stay the only one in the
-         process, so the managed API is pinned to 1.28.0 with native assets excluded (see the CLI
-         and Demo projects for the full note). -->
-    <PackageReference Include="Microsoft.ML.OnnxRuntime" Version="1.28.0" ExcludeAssets="native" />
     <ProjectReference Include="..\..\src\DemaConsulting.Speech\DemaConsulting.Speech.csproj" />
-    <ProjectReference Include="..\..\src\DemaConsulting.Speech.Sherpa\DemaConsulting.Speech.Sherpa.csproj" />
     <ProjectReference Include="..\..\src\DemaConsulting.Speech.Onnx.Kokoro\DemaConsulting.Speech.Onnx.Kokoro.csproj" />
     <ProjectReference Include="..\..\src\DemaConsulting.Speech.Onnx.Piper\DemaConsulting.Speech.Onnx.Piper.csproj" />
     <ProjectReference Include="..\..\src\DemaConsulting.Speech.Onnx.ChatterboxTurbo\DemaConsulting.Speech.Onnx.ChatterboxTurbo.csproj" />

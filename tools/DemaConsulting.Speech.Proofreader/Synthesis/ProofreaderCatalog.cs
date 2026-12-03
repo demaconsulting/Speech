@@ -3,7 +3,6 @@ using DemaConsulting.Speech.Onnx.ChatterboxTurbo;
 using DemaConsulting.Speech.Onnx.ChatterboxTurbo.ModelManagementSubsystem;
 using DemaConsulting.Speech.Onnx.Kokoro;
 using DemaConsulting.Speech.Onnx.Piper;
-using DemaConsulting.Speech.Sherpa;
 
 namespace DemaConsulting.Speech.Proofreader.Synthesis;
 
@@ -12,7 +11,7 @@ namespace DemaConsulting.Speech.Proofreader.Synthesis;
 ///     synthesis models from.
 /// </summary>
 /// <remarks>
-///     Composed exactly like the Demo's catalog minus the recognition model: Sherpa, Kokoro, Piper,
+///     Composed exactly like the Demo's catalog minus the recognition model: Kokoro, Piper,
 ///     and Chatterbox Turbo. The tool never downloads anything - it only lists what the store
 ///     already contains - so it works offline. The catalog and the voice library are a pair and are
 ///     disposed together. Not thread-safe; use from the UI thread.
@@ -49,7 +48,7 @@ internal sealed class ProofreaderCatalog : IDisposable
         ReferenceVoiceLibrary? voices = null;
         try
         {
-            catalog.AddSherpaModels().AddKokoroModels().AddPiperModels();
+            catalog.AddKokoroModels().AddPiperModels();
             voices = new ReferenceVoiceLibrary(catalog.Store, null);
             catalog.AddChatterboxTurboModels(new ChatterboxTurboModelOptions
             {

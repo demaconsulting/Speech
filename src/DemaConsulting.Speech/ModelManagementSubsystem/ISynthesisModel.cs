@@ -22,7 +22,7 @@ namespace DemaConsulting.Speech.ModelManagementSubsystem;
 ///     A public contract lets an external package implement <see cref="ISynthesisModel"/> to add
 ///     an entirely new synthesis backend - not merely another instance of an existing
 ///     model - without requiring <c>InternalsVisibleTo</c> access to this assembly. Engine
-///     packages such as <c>DemaConsulting.Speech.Sherpa</c> are ordinary implementers of this
+///     packages such as <c>DemaConsulting.Speech.Onnx.Kokoro</c> are ordinary implementers of this
 ///     interface; they have no special access that a third-party package lacks.
 ///     </para>
 /// </remarks>
@@ -116,8 +116,8 @@ public interface ISynthesisModel : ISpeechModel
     /// </param>
     /// <returns>The engine-specific speaker id to pass to <c>ISynthesisBackend.Generate</c>.</returns>
     /// <remarks>
-    ///     Added so a multi-speaker model (starting with the sibling
-    ///     <c>DemaConsulting.Speech.Sherpa</c> package's Kokoro synthesis model) can own its own string-to-int
+    ///     Added so a multi-speaker model (starting with the
+    ///     <c>DemaConsulting.Speech.Onnx.Kokoro</c> package's Kokoro synthesis model) can own its own string-to-int
     ///     voice mapping entirely inside its own backing class, mirroring
     ///     <see cref="CapabilityProfile"/>'s "generically correct for free, override only for
     ///     bespoke per-model behavior" default-hook pattern. A single-speaker model (or a model

@@ -29,8 +29,7 @@ namespace DemaConsulting.Speech.ModelManagementSubsystem;
 ///     this model - an invalid value here is a caller bug, not a compatibility gap, so it throws
 ///     <see cref="ArgumentException"/> immediately. This is a deliberate, user-approved breaking
 ///     change from this library's earlier "never throw, silently default" behavior for this
-///     specific case; the per-call runtime hooks (<c>ISynthesisModel.ResolveSpeakerId</c>,
-///     <c>SherpaOnnxSpeechSynthesizer.ResolveOverrideRatios</c>) keep their own, unrelated,
+///     specific case; the per-call runtime hook (<c>ISynthesisModel.ResolveSpeakerId</c>) keeps its own, unrelated,
 ///     unconditional never-throw contract unchanged.
 ///     </para>
 /// </remarks>

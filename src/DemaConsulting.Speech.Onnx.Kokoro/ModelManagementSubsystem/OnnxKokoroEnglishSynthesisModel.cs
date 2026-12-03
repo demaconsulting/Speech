@@ -10,18 +10,14 @@ namespace DemaConsulting.Speech.Onnx.Kokoro.ModelManagementSubsystem;
 
 /// <summary>
 ///     Real, production <see cref="ISynthesisModel"/> backing Kokoro-82M v1.0, run directly
-///     through ONNX Runtime with no bundled native inference engine, unlike the sibling
-///     <c>DemaConsulting.Speech.Sherpa</c> package's sherpa-onnx-backed
-///     <c>SherpaOnnxKokoroEnglishSynthesisModel</c> (the earlier, StyleTTS2-derived v0.19
-///     variant).
+///     through ONNX Runtime with no bundled native inference engine.
 /// </summary>
 /// <remarks>
-///     <b>Why a second, distinct Kokoro model class</b>: this is not a duplicate of the sherpa
-///     variant. v1.0 is a materially different release (upstream <c>hexgrad/Kokoro-82M</c> v1.0,
+///     <b>Phonemization</b>: Kokoro v1.0 is a materially different release from earlier Kokoro
+///     variants (upstream <c>hexgrad/Kokoro-82M</c> v1.0,
 ///     re-exported as bare ONNX by <c>onnx-community/Kokoro-82M-v1.0-ONNX</c>) with its own
 ///     tokenizer, its own per-voice style-vector file format, and - critically - no bundled
-///     phonemizer at all: the sherpa-onnx v0.19 archive bundles <c>espeak-ng-data</c> and performs
-///     phonemization entirely inside its native library, whereas this v1.0 ONNX export performs
+///     phonemizer at all: this v1.0 ONNX export performs
 ///     only the final waveform-generation forward pass, leaving text-to-phoneme conversion
 ///     entirely to the caller. This class owns that responsibility itself: its text analysis
 ///     (<see cref="TextAnalyzer"/>) and the <see cref="OnnxKokoroSynthesisEngine"/>'s English phonemization
@@ -54,9 +50,8 @@ namespace DemaConsulting.Speech.Onnx.Kokoro.ModelManagementSubsystem;
 ///     on CPU), and downloads about 71 MB less.
 ///     </para>
 ///     <para>
-///     <b>License</b>: Apache License 2.0, matching the sherpa-onnx v0.19 Kokoro variant's
-///     license family (both trace back to the same upstream <c>hexgrad/Kokoro-82M</c> model
-///     lineage).
+///     <b>License</b>: Apache License 2.0, matching the license family of the upstream
+///     <c>hexgrad/Kokoro-82M</c> model lineage.
 ///     </para>
 ///     <para>
 ///     <b>Voice subset (Stage 2)</b>: this release ships 54 named voices across multiple
@@ -227,8 +222,8 @@ public sealed class OnnxKokoroEnglishSynthesisModel : ISynthesisModel
 
     /// <inheritdoc/>
     /// <remarks>
-    ///     Declares exactly one tunable parameter: a closed-set voice/speaker selection, matching
-    ///     the sibling sherpa-onnx Kokoro model's parameter shape. See the type-level remarks for
+    ///     Declares exactly one tunable parameter: a closed-set voice/speaker selection. See the
+    ///     type-level remarks for
     ///     why only 29 of 54 upstream voices are currently declared.
     /// </remarks>
     public IReadOnlyList<ISpeechModelParameter> Parameters { get; } =
@@ -522,8 +517,7 @@ public sealed class OnnxKokoroEnglishSynthesisModel : ISynthesisModel
     /// </returns>
     /// <remarks>
     ///     Never throws: an unrecognized or missing selection degrades to this model's own
-    ///     declared default voice rather than failing synthesis, mirroring the sibling sherpa-onnx
-    ///     Kokoro model's identical contract.
+    ///     declared default voice rather than failing synthesis.
     /// </remarks>
     int ISynthesisModel.ResolveSpeakerId(IReadOnlyDictionary<string, object>? parameterValues)
     {

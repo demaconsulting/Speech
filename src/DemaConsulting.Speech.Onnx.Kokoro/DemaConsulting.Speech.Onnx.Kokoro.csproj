@@ -14,8 +14,7 @@
     <Authors>DEMA Consulting</Authors>
     <Company>DEMA Consulting</Company>
     <Description>Kokoro-82M v1.0 ONNX text-to-speech model for DemaConsulting.Speech, run
-      directly through ONNX Runtime with no bundled native inference engine (unlike
-      DemaConsulting.Speech.Sherpa's sherpa-onnx-backed models). This package owns the full
+      directly through ONNX Runtime with no bundled native inference engine. This package owns the full
       text-to-speech pipeline for this one model family itself - English text analysis (numbers,
       dates, abbreviations and heteronym readings, from DemaConsulting.Speech.Text.En), phonemization
       (from the CMU Pronouncing Dictionary, through DemaConsulting.Speech.Phonemes.En), tokenization,
@@ -84,7 +83,7 @@
     <!-- Managed ONNX Runtime API only - see the referenced DemaConsulting.Speech.Onnx package's
          own remarks for why this package never references an accelerated execution-provider
          package itself. -->
-    <PackageReference Include="Microsoft.ML.OnnxRuntime" Version="1.28.0" />
+    <PackageReference Include="Microsoft.ML.OnnxRuntime" Version="1.32.0" />
   </ItemGroup>
 
   <!-- Project References -->

@@ -57,8 +57,6 @@
        Text.En and Phonemes.En references stay explicit because the splitting test uses their
        public types directly. -->
   <ItemGroup>
-    <!-- Keep sherpa-onnx's native onnxruntime and the matching managed 1.28.0 API (see the CLI project). -->
-    <PackageReference Include="Microsoft.ML.OnnxRuntime" Version="1.28.0" ExcludeAssets="native" />
     <ProjectReference Include="..\..\tools\DemaConsulting.Speech.Proofreader\DemaConsulting.Speech.Proofreader.csproj" />
     <ProjectReference Include="..\..\src\DemaConsulting.Speech.Text.En\DemaConsulting.Speech.Text.En.csproj" />
   </ItemGroup>

@@ -20,7 +20,7 @@ namespace DemaConsulting.Speech.SynthesisSubsystem;
 ///     right now?" logic lives in one reviewable place. Per this library's "nothing throws at
 ///     composition" decision this method never throws for an ordinary machine state - a model
 ///     that is not installed, a model whose role is not synthesis, and a machine missing the
-///     sherpa-onnx native runtime all return <see cref="UnavailableSpeechSynthesizerEngine.Instance"/>
+///     native inference runtime all return <see cref="UnavailableSpeechSynthesizerEngine.Instance"/>
 ///     and are reported through the diagnostics sink. A null argument or an invalid enum value is a
 ///     programming error rather than a machine state, and still throws; so does canceling the
 ///     supplied cancellation token via <see cref="OperationCanceledException"/>.
@@ -350,7 +350,7 @@ public static class SpeechSynthesizerFactory
         }
 
         // Loading is the one step that touches the native runtime, so it is also the one step
-        // that can fail for a missing org.k2fsa.sherpa.onnx.runtime.{RID} binary or unusable
+        // that can fail for a missing native runtime binary or unusable
         // model files. Both degrade exactly like a missing model rather than crashing start-up.
         // The native load is a blocking call, so it runs on a dedicated worker rather than
         // blocking whichever thread is awaiting this method.

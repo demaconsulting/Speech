@@ -1413,29 +1413,61 @@ public class IntegrationTests
         var fixturePath = FindRepositoryTestFixturePath("crossing-the-bar-16k-mono.wav");
         Assert.True(File.Exists(fixturePath), $"Expected fixture at {fixturePath}");
 
-        // Act
-        var exitCode = Runner.Run(
-            out var output,
-            "dotnet",
-            _dllPath,
-            "recognize",
-            "--stt-model",
-            downloadedModelId,
-            "--input",
-            fixturePath);
+        // The only real speech-to-text model is the CPU-bound ONNX Nemotron model, which on a loaded
+        // machine runs slower than real time, so recognize just the opening seconds of the recording
+        // (the first line of the poem) from a trimmed copy rather than the whole 50-second recording.
+        var trimmedPath = Path.Join(Path.GetTempPath(), $"DemaConsulting.Speech.Cli.Tests-{Guid.NewGuid():N}.wav");
+        WriteWavPrefix(fixturePath, trimmedPath, seconds: 6);
 
-        // Assert
-        Assert.Equal(0, exitCode);
-        Assert.Contains("Recognition finished.", output);
+        try
+        {
+            // Act
+            var exitCode = Runner.Run(
+                out var output,
+                "dotnet",
+                _dllPath,
+                "recognize",
+                "--stt-model",
+                downloadedModelId,
+                "--input",
+                trimmedPath);
 
-        var recognizedLines = output
-            .Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries)
-            .Where(line => line != "Recognition finished." &&
-                           !line.StartsWith("Speech CLI version", StringComparison.Ordinal) &&
-                           !line.StartsWith("Copyright", StringComparison.Ordinal))
-            .ToList();
-        Assert.NotEmpty(recognizedLines);
-        Assert.Contains(recognizedLines, line => !string.IsNullOrWhiteSpace(line));
+            // Assert
+            Assert.Equal(0, exitCode);
+            Assert.Contains("Recognition finished.", output);
+
+            var recognizedLines = output
+                .Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries)
+                .Where(line => line != "Recognition finished." &&
+                               !line.StartsWith("Speech CLI version", StringComparison.Ordinal) &&
+                               !line.StartsWith("Copyright", StringComparison.Ordinal))
+                .ToList();
+            Assert.NotEmpty(recognizedLines);
+            Assert.Contains(recognizedLines, line => !string.IsNullOrWhiteSpace(line));
+        }
+        finally
+        {
+            File.Delete(trimmedPath);
+        }
+    }
+
+    /// <summary>
+    ///     Writes the first <paramref name="seconds"/> seconds of a canonical 44-byte-header
+    ///     16 kHz mono 16-bit PCM WAV file (the format of the <c>data/stt-en</c> recording) to a new file.
+    /// </summary>
+    private static void WriteWavPrefix(string sourcePath, string destinationPath, int seconds)
+    {
+        const int headerBytes = 44;
+        const int bytesPerSecond = 32000;
+        var source = File.ReadAllBytes(sourcePath);
+        var dataBytes = Math.Min(seconds * bytesPerSecond, source.Length - headerBytes);
+
+        var trimmed = new byte[headerBytes + dataBytes];
+        Array.Copy(source, trimmed, headerBytes);
+        Array.Copy(source, headerBytes, trimmed, headerBytes, dataBytes);
+        BitConverter.GetBytes(trimmed.Length - 8).CopyTo(trimmed, 4);
+        BitConverter.GetBytes(dataBytes).CopyTo(trimmed, 40);
+        File.WriteAllBytes(destinationPath, trimmed);
     }
 
     /// <summary>

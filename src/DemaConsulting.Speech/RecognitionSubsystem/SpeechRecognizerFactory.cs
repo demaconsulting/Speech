@@ -19,7 +19,7 @@ namespace DemaConsulting.Speech.RecognitionSubsystem;
 ///     recognize speech right now?" logic lives in one reviewable place. Per this library's
 ///     "nothing throws at composition" decision, these methods never fault their returned task
 ///     for an ordinary machine state - a model that is not installed, a model whose role is not
-///     recognition, and a machine missing the sherpa-onnx native runtime all return
+///     recognition, and a machine missing the native inference runtime all return
 ///     <see cref="UnavailableSpeechRecognizerEngine.Instance"/> and are reported through the
 ///     diagnostics sink. Only a null argument, an invalid parameter value, and caller
 ///     cancellation - all programming errors or explicit caller requests rather than machine
@@ -28,7 +28,7 @@ namespace DemaConsulting.Speech.RecognitionSubsystem;
 ///     Loading a model is the expensive step (it touches the native runtime and can block), so it
 ///     runs on a dedicated worker thread and is awaited by the returned <see cref="Task"/> rather
 ///     than blocking the calling thread synchronously. Nothing in this type's public signature
-///     names a sherpa-onnx type, keeping this library's "engine backend stays swappable at the
+///     names an inference-engine type, keeping this library's "engine backend stays swappable at the
 ///     public API surface" promise intact. A capture device is bound later, per session, via
 ///     <see cref="ISpeechRecognizerEngine.CreateSessionAsync"/> - not here - so one loaded engine
 ///     can be reused across many devices or many sequential sessions over its life.
@@ -387,7 +387,7 @@ public static class SpeechRecognizerFactory
         }
 
         // Loading is the one step that touches the native runtime, so it is also the one step
-        // that can fail for a missing org.k2fsa.sherpa.onnx.runtime.{RID} binary or unusable
+        // that can fail for a missing native runtime binary or unusable
         // model files. It is also the one step that genuinely blocks, so it runs on a dedicated
         // worker thread and is awaited here rather than run synchronously on the caller's thread.
         IRecognitionBackend? backend = null;

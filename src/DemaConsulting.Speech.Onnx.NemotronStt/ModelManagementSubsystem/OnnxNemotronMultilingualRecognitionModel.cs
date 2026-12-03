@@ -10,8 +10,7 @@ namespace DemaConsulting.Speech.Onnx.NemotronStt.ModelManagementSubsystem;
 /// <summary>
 ///     Production <see cref="IRecognitionModel"/> for NVIDIA Nemotron 3.5 ASR streaming (0.6B
 ///     parameters, int4-quantized ONNX export), run directly through ONNX Runtime with no bundled
-///     native inference engine, unlike the sibling <c>DemaConsulting.Speech.Sherpa</c> package's
-///     sherpa-onnx-backed Nemotron model.
+///     native inference engine.
 /// </summary>
 /// <remarks>
 ///     <b>Download provenance</b>: the files are originally published at

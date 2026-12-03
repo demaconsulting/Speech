@@ -9,7 +9,7 @@ namespace DemaConsulting.Speech.Onnx.NemotronStt;
 /// </summary>
 /// <remarks>
 ///     Per this library's "core ships zero built-in models" decision, mirroring
-///     <c>AddSherpaModels()</c> and <c>AddKokoroModels()</c>: call
+///     <c>AddKokoroModels()</c> and <c>AddPiperModels()</c>: call
 ///     <see cref="AddNemotronSttModels"/> once, immediately after constructing a
 ///     <see cref="SpeechModelCatalog"/>, to register this package's one offline speech-to-text
 ///     model (<see cref="NemotronModels.OnnxNemotronMultilingualRecognitionModel"/>).

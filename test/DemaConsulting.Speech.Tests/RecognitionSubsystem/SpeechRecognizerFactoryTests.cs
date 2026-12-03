@@ -126,7 +126,7 @@ public sealed class SpeechRecognizerFactoryTests : IDisposable
         // Arrange: an installed model and a backend factory that faults
         var diagnostics = Substitute.For<ISpeechDiagnostics>();
         var backendFactory = new FakeRecognitionEngineFactory(
-            createException: new DllNotFoundException("sherpa-onnx-c-api"));
+            createException: new DllNotFoundException("onnxruntime"));
 
         // Act: compose, capturing any exception that escapes
         ISpeechRecognizerEngine? engine = null;
@@ -363,7 +363,7 @@ public sealed class SpeechRecognizerFactoryTests : IDisposable
     ///     <see cref="Fakes.FakeRecognitionEngineFactory"/>-free <c>DefaultRecognitionBackendFactory</c>)
     ///     is exercised end to end. The model throws from within its own
     ///     <c>CreateBackend</c> override, after recording the received parameter bag, so the
-    ///     test never reaches a real native sherpa-onnx engine construction.
+    ///     test never reaches a real native inference engine construction.
     /// </summary>
     [Fact]
     public async Task SpeechRecognizerFactory_LoadAsync_WithStoreParameterValuesSupplied_ReachesModelCreateBackend()
@@ -458,7 +458,7 @@ public sealed class SpeechRecognizerFactoryTests : IDisposable
     ///     string overload → internal string+backendFactory overload → real
     ///     <c>DefaultRecognitionBackendFactory</c>) is exercised end to end. The model throws
     ///     from within its own <c>CreateBackend</c> override, after recording the received
-    ///     parameter bag, so the test never reaches a real native sherpa-onnx engine construction.
+    ///     parameter bag, so the test never reaches a real native inference engine construction.
     /// </summary>
     [Fact]
     public async Task SpeechRecognizerFactory_LoadAsync_WithCatalogParameterValuesSupplied_ReachesModelCreateBackend()
@@ -693,7 +693,7 @@ public sealed class SpeechRecognizerFactoryTests : IDisposable
     /// <summary>
     ///     Test-only recognition model whose two-argument <c>CreateBackend</c> override records
     ///     the received <c>parameterValues</c> bag into <see cref="RequestedParameterValues"/>
-    ///     and then throws, short-circuiting before any real native sherpa-onnx engine
+    ///     and then throws, short-circuiting before any real native inference engine
     ///     construction could occur. Used to prove that a <c>parameterValues</c> bag supplied to
     ///     the genuine PUBLIC store/catalog composition overloads (with no injected
     ///     <c>backendFactory</c> test seam) reaches this model through the real production
@@ -743,7 +743,7 @@ public sealed class SpeechRecognizerFactoryTests : IDisposable
         ///     Records the received <paramref name="parameterValues"/> bag into
         ///     <see cref="RequestedParameterValues"/>, then throws
         ///     <see cref="InvalidOperationException"/> to short-circuit before any real native
-        ///     sherpa-onnx engine construction could occur.
+        ///     inference engine construction could occur.
         /// </summary>
         /// <inheritdoc/>
         IRecognitionBackend IRecognitionModel.CreateBackend(
