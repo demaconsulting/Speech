@@ -6,7 +6,7 @@ License: CC BY 4.0 (LibriSpeech subset) and CC0 1.0 (poem recitation); see [ATTR
 
 The real English speech recordings and reference transcripts used to measure speech-to-text accuracy and segmentation.
 They are the evidence behind the real-model tests of `DemaConsulting.Speech.Onnx.NemotronStt` and the input of the
-evaluation tool `tools/DemaConsulting.Speech.SttEvaluation`; the Sherpa, core Speech and CLI tests use the poem
+evaluation tool `tools/DemaConsulting.Speech.SttEvaluation`; the core Speech and CLI tests use the poem
 recitation. Nothing here is legal advice.
 
 ## Rules
@@ -51,8 +51,8 @@ identical. The archive is not kept.
 ## Poem Recitation
 
 `crossing-the-bar-16k-mono.wav` is the recording the recognition tests have always used (formerly
-`test/DemaConsulting.Speech.Sherpa.Tests/TestData/` and a duplicate in `test/DemaConsulting.Speech.Tests/TestData/`; both
-copies were identical and are replaced by this single file). Its reference is the published text of the poem on one line,
+kept as separate, identical copies in the test projects, which are replaced by this single file). Its reference is
+the published text of the poem on one line,
 with its punctuation; the archaic spelling `crost` is kept.
 
 ## Consumers
@@ -61,5 +61,5 @@ with its punctuation; the archaic spelling `crost` is kept.
 | --- | --- |
 | `tools/DemaConsulting.Speech.SttEvaluation` | every file, through the manifest (repository root found by `Speech.slnx`, or `--data <dir>`) |
 | `test/DemaConsulting.Speech.Onnx.NemotronStt.Tests` | every file, copied to `TestData/stt-en/` beside the test assembly |
-| `test/DemaConsulting.Speech.Sherpa.Tests`, `test/DemaConsulting.Speech.Tests` | the poem, copied to `TestData/crossing-the-bar-16k-mono.wav` beside the test assembly |
+| `test/DemaConsulting.Speech.Tests` | the poem, copied to `TestData/crossing-the-bar-16k-mono.wav` beside the test assembly |
 | `test/DemaConsulting.Speech.Cli.Tests` | the poem, read from this folder by its repository path |

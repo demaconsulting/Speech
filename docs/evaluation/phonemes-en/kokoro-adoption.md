@@ -103,9 +103,10 @@ sentences) pins the result. Misses seen while building it, all in the text analy
 - **Real audio.** The real command line `speak` with `kokoro-onnx-v1_0-en` and the installed model wrote 24,000 Hz
   mono WAV files for the 30 listening sentences; each file is non-silent (RMS 0.06 to 0.07, durations 2.6 to 7.6
   seconds). At the time, the command line needed a local workaround for a since-fixed deployment problem: the CLI
-  project excluded the native ONNX Runtime (sherpa-onnx ships its own 1.28.2 under the same file name) while its
+  project excluded the native ONNX Runtime (an earlier engine shipped its own 1.28.2 under the same file name) while its
   managed API is 1.31.1, so a Kokoro `speak` failed with "API version [31] is not available"; the evidence was
-  produced with the 1.31.1 native library copied over the 1.28.2 one in a scratch copy of the CLI output. The CLI and
-  Demo now keep sherpa-onnx's 1.28.2 native library and pin the managed API to 1.28.0 (see `docs/design/speech-cli.md`).
+  produced with the 1.31.1 native library copied over the 1.28.2 one in a scratch copy of the CLI output. That engine
+  has since been removed, and the CLI and Demo use the one ONNX Runtime package for both the managed API and the
+  native library.
 - **Listening pack.** Generated for the owner outside the repository: 30 sentences (12 heteronyms, 18 general), three
   blinded variants each (old pipeline, new with weak forms, new with full forms).

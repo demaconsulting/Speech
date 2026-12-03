@@ -10,7 +10,7 @@
   and synthesizes expressive speech from text using a closed set of inline Natural Language
   Audio Tags.
 - **languages**: C#
-- **technologies**: .NET, PortAudioSharp2, org.k2fsa.sherpa.onnx
+- **technologies**: .NET, PortAudioSharp2, ONNX Runtime
 
 # Project Structure
 

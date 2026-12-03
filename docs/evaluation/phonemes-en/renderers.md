@@ -250,8 +250,8 @@ The second round of owner listening (Piper pack, sentences 14 to 30) found that 
 and reported four more: `He` almost silent at the start of `He whispered, "We should leave ...`, `coffee` with a clipped
 last vowel in `tea, coffee, or something stronger`, `recommends` with its first sound missing in `The committee's
 report, released on Tuesday, recommends sweeping changes`, and in general the words right after a comma. A speech
-recognizer (the library's
-Zipformer, a weak streaming model, so every number below counts as errors of a proxy, not as listening) was run over
+recognizer (a weak streaming model of the time, since removed, so every number below counts as errors of a proxy,
+not as listening) was run over
 many renderings of each variant, because the voice draws noise and one rendering proves nothing. All sets use several
 speakers and three draws per speaker; the words and counts are of the proxy's output.
 

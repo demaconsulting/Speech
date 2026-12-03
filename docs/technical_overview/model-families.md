@@ -44,6 +44,6 @@ them:
 - **Nemotron 3.5 streaming recognition** (`DemaConsulting.Speech.Onnx.NemotronStt`) is a speech-to-text model.
   Recognition has no text front end, so nothing in this document concerns it.
 
-The Sherpa-hosted models of `DemaConsulting.Speech.Sherpa` are legacy, to be removed after a bridge release that ships
-both them and the direct ONNX models; they use neither Text.En nor Phonemes.En, so the direct ONNX models on the DEMA
-English front end are the path forward.
+The Sherpa-hosted models of the former `DemaConsulting.Speech.Sherpa` package were removed in the release after the
+0.2.0 bridge release, which shipped both them and the ONNX models. They used neither Text.En nor Phonemes.En, so
+the ONNX models on the DEMA English front end are the only model providers now.
