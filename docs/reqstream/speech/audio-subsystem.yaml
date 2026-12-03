@@ -97,7 +97,7 @@ sections:
               The AudioSubsystem shall expose a validating audio-format value type.
             justification: |
               Model-driven composition needs one plain, public type that can describe "open the
-              device in roughly this format" without leaking native PortAudio or sherpa-onnx
+              device in roughly this format" without leaking native PortAudio or ONNX Runtime
               types. Keeping the type inside the AudioSubsystem lets both device composition and
               model metadata talk about audio format in the same terms.
             children:

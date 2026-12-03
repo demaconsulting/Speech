@@ -9,14 +9,13 @@ This document provides the system-level design for the SpeechOnnxKokoro library.
 SpeechOnnxKokoro is a .NET library, published as the `DemaConsulting.Speech.Onnx.Kokoro` NuGet
 package, that supplies a concrete, ONNX-Runtime-backed Kokoro-82M v1.0 text-to-speech model and
 inference engine implementing the Speech library's `ISynthesisModel`/`ISynthesisBackend`
-contracts - directly analogous in role to SpeechSherpa, but for the Kokoro v1.0 model family
-specifically, and built on top of the sibling `DemaConsulting.Speech.Onnx` package's shared
-execution-provider-selection helper rather than sherpa-onnx. It is a sibling system to Speech
-rather than a subsystem of it, for the same reasons SpeechSherpa is: it is a separately built,
+contracts, built on top of the sibling `DemaConsulting.Speech.Onnx` package's shared
+execution-provider-selection helper. It is a sibling system to Speech
+rather than a subsystem of it: it is a separately built,
 separately packaged software item with its own dependencies, and the Speech library must never
 depend on it.
 
-Unlike SpeechSherpa, this package owns its entire text-to-speech pipeline itself rather than
+This package owns its entire text-to-speech pipeline itself rather than
 delegating phonemization to a bundled native library: the real `onnx-community/Kokoro-82M-v1.0-ONNX`
 ONNX export performs only the final waveform-generation forward pass, so this package turns text
 into phoneme token ids itself, in addition to the ONNX Runtime inference engine. It does so with two
@@ -157,7 +156,7 @@ safety role.
 - **Speech must never depend on SpeechOnnxKokoro**: the dependency direction is one-way. Speech
   carries no `ProjectReference` and no ONNX Runtime package, and names no type from this system,
   so it remains independently publishable and consumable with other model providers
-- **This system owns its entire pipeline**: unlike SpeechSherpa's sherpa-onnx-backed models, this
+- **This system owns its entire pipeline**: this
   system's ONNX export performs only the waveform-generation forward pass; the conversion of text to
   token ids is this system's own responsibility, confined to `KokoroPhonemePipeline` and
   `KokoroPhonemeVocabulary`, which use the shared Text.En analysis and the Phonemes.En phonemizer and

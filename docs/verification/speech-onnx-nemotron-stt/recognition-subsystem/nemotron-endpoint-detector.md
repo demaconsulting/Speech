@@ -34,11 +34,11 @@ durations throw `ArgumentOutOfRangeException`.
 
 **Test**: `NemotronEndpointDetector_Check_NoFrames_ReturnsNone`
 
-##### The default rules match the Sherpa-based backend
+##### The default rules are 2.4 s, 1.2 s, and 20 s
 
 **Expected**: 2400 ms, 1200 ms, and 20000 ms.
 
-**Test**: `NemotronEndpointDetector_Rules_Default_AreSherpaEquivalent`
+**Test**: `NemotronEndpointDetector_Rules_Default_AreTwoPointFourOnePointTwoAndTwentySeconds`
 
 ##### Trailing silence after speech reaches the rule
 

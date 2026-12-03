@@ -63,7 +63,7 @@ utterances of 300 characters were also recognized with fewer word errors than th
 
 **Voice files and earlier installs.** `CreateBackend` reads only the graph and the configuration; the model card is
 installed for provenance. The engine takes every voice fact from the configuration and never reads the graph's own
-metadata, so the vendor graph and the sherpa-onnx re-packaged graph of earlier installs (same inputs, added metadata)
+metadata, so the vendor graph and the re-packaged graph of earlier installs (same inputs, added metadata)
 both work, and an earlier install, which holds only the graph and the configuration at the installed root, keeps
 working unchanged (see *SpeechOnnxPiper System Design*, *Voice Download*).
 

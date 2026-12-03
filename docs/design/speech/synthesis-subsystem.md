@@ -49,9 +49,9 @@ subsystem contains the following direct units:
   **ISynthesisBackendFactory** seam and its model-driven
   **DefaultSynthesisBackendFactory** implementation, which asks the model itself to construct its
   backend via `ISynthesisModel.CreateBackend`) and enforcing single-session exclusivity via a
-  fail-fast lease. The real sherpa-onnx `ISynthesisBackend` implementation,
-  `SherpaOnnxSynthesisEngine`, is not part of this subsystem: it lives in the sibling `SpeechSherpa`
-  system - see *SpeechSherpa SynthesisSubsystem Design*
+  fail-fast lease. The real `ISynthesisBackend` implementation of each concrete model, such as
+  `OnnxKokoroSynthesisEngine`, is not part of this subsystem: it lives in the sibling `SpeechOnnxKokoro`
+  system - see *SpeechOnnxKokoro SynthesisSubsystem Design*
 - **SynthesisSession**: the real `ISynthesisSession` implementation, together with the
   **PlaybackAudioResampler** that converts synthesized audio into the format a playback device
   requires
@@ -85,11 +85,11 @@ rendering strategy, and the optional text-analysis hook (`TextAnalyzer`), and
 `ISpeechDiagnostics` from the Diagnostics subsystem to report structural composition, lifecycle,
 and fault facts without ever exposing synthesized text.
 
-No member of the subsystem's public API names a sherpa-onnx type, per this library's
+No member of the subsystem's public API names an inference-engine type, per this library's
 "engine backend stays swappable at the public API surface" decision. No member of the subsystem -
-public or internal - names a sherpa-onnx type at all: `ISynthesisModel`'s public `CreateBackend`
+public or internal - names an inference-engine type at all: `ISynthesisModel`'s public `CreateBackend`
 member returns the engine-neutral, equally public `ISynthesisBackend` seam, and every concrete
-engine backend lives in a model-supplying extension such as the sibling `SpeechSherpa` system (or,
+engine backend lives in a model-supplying extension such as the sibling `SpeechOnnxKokoro` system (or,
 by design, in any third-party package implementing `ISynthesisModel`).
 
 ### Design

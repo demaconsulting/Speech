@@ -65,7 +65,7 @@ sections:
                   install state.
                 justification: |
                   Every model command starts from the list of models the catalog offers: the
-                  Sherpa, Kokoro, Piper, Nemotron STT and Chatterbox Turbo model families the tool
+                  Kokoro, Piper, Nemotron STT and Chatterbox Turbo model families the tool
                   registers, which the test asserts by model id.
                 tests:
                   - SpeechModelCatalogAdapter_Enumerate_ReturnsCompiledInKnownModels

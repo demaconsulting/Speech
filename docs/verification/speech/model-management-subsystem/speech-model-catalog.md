@@ -42,8 +42,9 @@ zip-archive model is installed through its own install hook.
 
 **Test**: `SpeechModelCatalog_AddModels_Called_AppearsInEnumerate`
 
-Registration of the four real, production sherpa-onnx models through `AddSherpaModels()` is
-verified separately by SpeechSherpa; see *SpeechSherpa ModelManagementSubsystem Verification*.
+Registration of the real, production models through the model packages' catalog extension methods (for example
+`AddKokoroModels()`) is verified separately by those packages; see *SpeechOnnxKokoro ModelManagementSubsystem
+Verification*.
 
 ##### The Store property returns the same store instance the catalog composes internally
 

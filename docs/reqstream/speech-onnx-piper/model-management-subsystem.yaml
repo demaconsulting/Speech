@@ -10,8 +10,8 @@
 #
 # Unit-level content lives in per-unit files under docs/reqstream/speech-onnx-piper/model-management-subsystem/. The
 # AddPiperModels() extension method has no separate unit file; its requirements are consolidated here at subsystem
-# level, following the convention of the sibling SpeechSherpa and SpeechOnnxKokoro systems for their catalog extension
-# methods.
+# level, following the convention of the sibling SpeechOnnxKokoro system for its catalog extension
+# method.
 #
 # Covered by the AddPiperModels_* tests in test/DemaConsulting.Speech.Onnx.Piper.Tests/SpeechModelCatalogPiperExtensionsTests.cs
 # and the ModelManagementSubsystem_* tests in

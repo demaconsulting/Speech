@@ -14,8 +14,7 @@
 # Unit-level content lives in per-unit files under
 # docs/reqstream/speech-onnx-kokoro/model-management-subsystem/. The AddKokoroModels() extension
 # method (SpeechModelCatalogKokoroExtensions) has no separate unit file; its requirements are
-# consolidated here at subsystem level, matching the sibling SpeechSherpa system's established
-# convention for its own catalog extension method.
+# consolidated here at subsystem level as the other model packages' catalog extension methods are.
 #
 # This package is covered by test/DemaConsulting.Speech.Onnx.Kokoro.Tests. The test project has no
 # separate subsystem-level test class for this subsystem: the catalog extension tests

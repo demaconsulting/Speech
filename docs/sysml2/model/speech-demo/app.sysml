@@ -42,7 +42,6 @@ package SpeechDemo_App {
         dependency App to SpeechOnnxKokoro_SpeechModelCatalogKokoroExtensions::SpeechModelCatalogKokoroExtensions;
         dependency App to SpeechOnnxNemotronStt_SpeechModelCatalogNemotronSttExtensions::SpeechModelCatalogNemotronSttExtensions;
         dependency App to SpeechOnnxPiper_SpeechModelCatalogPiperExtensions::SpeechModelCatalogPiperExtensions;
-        dependency App to SpeechSherpa_SpeechModelCatalogSherpaExtensions::SpeechModelCatalogSherpaExtensions;
         dependency App to Speech_AudioDeviceFactory::AudioDeviceFactory;
         dependency App to Speech_ReferenceVoiceLibrary::ReferenceVoiceLibrary;
         dependency App to Speech_SpeechModelCatalog::SpeechModelCatalog;

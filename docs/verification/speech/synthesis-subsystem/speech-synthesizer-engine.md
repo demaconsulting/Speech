@@ -3,7 +3,7 @@
 #### Verification Approach
 
 `SpeechSynthesizerEngine` is verified with a deterministic fake
-`ISynthesisBackend`/`ISynthesisBackendFactory` pair standing in for the real sherpa-onnx backend,
+`ISynthesisBackend`/`ISynthesisBackendFactory` pair standing in for a real ONNX Runtime backend,
 so no downloaded model and no platform-specific native speech-inference binary is ever needed. Its
 exclusivity lease is verified by driving two sequential `CreateSessionAsync` calls - the second
 before the first session is disposed, then again after - and asserting

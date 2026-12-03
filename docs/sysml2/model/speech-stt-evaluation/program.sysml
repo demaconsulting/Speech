@@ -10,7 +10,7 @@ package SpeechSttEvaluation_Program {
     part def Program {
         doc /* Entry point of the evaluation tool: parses the evaluate command (--model, --compare, --check,
              * --scenario, --engine-option, --trailing-silence, --data, --models-dir, --output), resolves the known
-             * recognition models (the ONNX Nemotron model and the Sherpa Nemotron and Zipformer models) against the
+             * recognition models (the ONNX Nemotron model) against the
              * model store, runs the evaluation, writes the reports, and applies the accuracy gates. Exit codes: 0
              * success, 1 a gate failed, 2 a usage, data or model error. */
 
@@ -27,8 +27,6 @@ package SpeechSttEvaluation_Program {
         dependency Program to SttEvaluationGates;
         dependency Program to ToolPaths;
         dependency Program to SpeechOnnxNemotronStt_OnnxNemotronMultilingualRecognitionModel::OnnxNemotronMultilingualRecognitionModel;
-        dependency Program to SpeechSherpa_SherpaOnnxNemotronStreamingEnRecognitionModel::SherpaOnnxNemotronStreamingEnRecognitionModel;
-        dependency Program to SpeechSherpa_SherpaOnnxZipformerEnRecognitionModel::SherpaOnnxZipformerEnRecognitionModel;
         dependency Program to Speech_SpeechModelContract::SpeechModelContract;
         dependency Program to Speech_SpeechModelStore::SpeechModelStore;
         dependency Program to Speech_SpeechModelStoreOptions::SpeechModelStoreOptions;

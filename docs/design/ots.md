@@ -10,17 +10,10 @@ managed PortAudio binding and brings its supported native runtime packages trans
 pipeline. The library's own source code otherwise depends primarily on the .NET Base Class
 Library; real audio I/O flows through the first OTS dependency.
 
-The SpeechOnnx family of libraries (`DemaConsulting.Speech.Onnx`, `.Onnx.Kokoro`,
+The SpeechOnnx family of libraries (`DemaConsulting.Speech.Onnx`, `.Onnx.Kokoro`, `.Onnx.Piper`,
 `.Onnx.NemotronStt`, and `.Onnx.ChatterboxTurbo`) each reference `Microsoft.ML.OnnxRuntime`, the
-managed ONNX Runtime API through which their raw ONNX models run. The Speech library does not
-reference it.
-
-The SpeechSherpa library (`DemaConsulting.Speech.Sherpa`) adds two runtime NuGet dependencies of
-its own, `org.k2fsa.sherpa.onnx` and `SharpCompress`. The first provides the managed local
-speech-inference API through which real speech recognition and synthesis flow; the second
-provides the managed BZip2-compressed tar (`.tar.bz2`) archive reader that
-`TarBz2ArchiveExtractor` uses to unpack downloaded model archives after checksum verification.
-Neither is referenced by the Speech library.
+ONNX Runtime package (managed API and native runtime) through which their raw ONNX models run. The Speech library does
+not reference it.
 
 The SpeechDemo application adds two runtime NuGet dependencies of its own, `Avalonia` and
 `CommunityToolkit.Mvvm`, which supply its user interface and its MVVM plumbing respectively.
@@ -50,7 +43,7 @@ OTS requirements are linked into the requirements tree by who uses the OTS item:
   requirement states a repository or process outcome, such as peer review or requirements
   traceability, and never names the tool, so the outcome survives a tool change.
 - Runtime OTS items (PortAudioSharp2, System.Numerics.Tensors, Microsoft.ML.OnnxRuntime,
-  SherpaOnnx, SharpCompress, Avalonia, CommunityToolkit.Mvvm, DemaConsulting.TestResults, and
+  Avalonia, CommunityToolkit.Mvvm, DemaConsulting.TestResults, and
   DemaConsulting.PartOfSpeech) are
   children of the system, subsystem, or unit requirement of the software item that uses them, so
   each is traceable to the behavior it supports.
@@ -61,9 +54,7 @@ OTS requirements are linked into the requirements tree by who uses the OTS item:
 | --- | --- |
 | PortAudioSharp2 | Managed PortAudio binding and carrier for supported native runtime packages |
 | System.Numerics.Tensors | Vectorized `TensorPrimitives` for the Speech audio pipeline |
-| Microsoft.ML.OnnxRuntime | Managed ONNX Runtime API used by the SpeechOnnx family of libraries |
-| SherpaOnnx | Managed local speech-inference API used by SpeechSherpa |
-| SharpCompress | Managed BZip2/tar archive reader for SpeechSherpa model installs |
+| Microsoft.ML.OnnxRuntime | ONNX Runtime package (managed API and native runtime) for the SpeechOnnx libraries |
 | Avalonia | Cross-platform desktop UI framework hosting the SpeechDemo application |
 | CommunityToolkit.Mvvm | MVVM change-notification and command source generators for SpeechDemo |
 | DemaConsulting.TestResults | TRX and JUnit XML serializer for SpeechCli self-validation results |

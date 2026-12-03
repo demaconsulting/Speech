@@ -75,7 +75,7 @@ golden corpora; it is not part of the package and is described under *Data Prove
 ## Dependencies
 
 SpeechPhonemesEn has two project dependencies, the Speech library and SpeechTextEn, and no NuGet dependency of its own
-beyond the build-time packages. It depends on no inference runtime (ONNX Runtime or sherpa-onnx), so any model package
+beyond the build-time packages. It depends on no inference runtime (such as ONNX Runtime), so any model package
 can use it; the package inspection test of the nuspec asserts that.
 
 - **DemaConsulting.Speech.Text.En** supplies the annotation vocabulary and the reading inventory whose reading ids the

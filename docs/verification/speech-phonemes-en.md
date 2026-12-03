@@ -164,4 +164,4 @@ single-threaded run; the identity across runtimes is shown by the same golden pa
 The `.nupkg` carries `PACKAGE-LICENSE.md` starting with `SPDX-License-Identifier: MIT AND LicenseRef-CMUdict` and naming
 `THIRD-PARTY-NOTICES.md`, the notices with the CMUdict copyright and the names of the embedded resources, and a nuspec
 that names the license file; the generated API documentation lists exactly the nine public types and nothing of the
-lexicon, letter-to-sound or reading internals; the nuspec has no ONNX or sherpa dependency.
+lexicon, letter-to-sound or reading internals; the nuspec has no ONNX dependency.

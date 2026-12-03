@@ -1,8 +1,8 @@
 ### NemotronEndpointDetector
 
 **Purpose**: Decide when an utterance ends from what the decoder produced rather than from the
-input loudness, with the trailing-silence and maximum-length rules of the sherpa-onnx online
-recognizer applied on the decode clock. "Silence" for endpointing means "the recognizer emitted
+input loudness, with trailing-silence and maximum-length rules applied on the decode clock. "Silence" for
+endpointing means "the recognizer emitted
 no token": steady background noise that never reads as quiet still yields blank frames, and a
 quiet word still yields a token, so counting decoded blank frames ends an utterance where the
 recognizer heard the speech end. The unit is pure bookkeeping: it never touches audio, ONNX
@@ -14,8 +14,7 @@ Runtime, or the model state, and it is fully deterministic.
   that ends a segment whether or not it holds speech), `TrailingSilenceAfterSpeechMs` (rule 2,
   default 1200: trailing silence after the last token that ends an utterance holding speech), and
   `MaxUtteranceMs` (rule 3, default 20000: utterance length at which an utterance ends even while
-  speech continues). The defaults equal the sherpa-onnx online recognizer defaults, so the ONNX
-  and Sherpa Nemotron backends segment speech alike. Zero disables a rule; a negative value is
+  speech continues). Zero disables a rule; a negative value is
   invalid.
 - **NemotronEndpointReason** (enumeration): `None`, `TrailingSilence` (rule 1),
   `TrailingSilenceAfterSpeech` (rule 2), and `MaxUtteranceLength` (rule 3).
@@ -28,8 +27,8 @@ Runtime, or the model state, and it is fully deterministic.
 
 **Key Methods**:
 
-- **NemotronEndpointDetector(rules, sampleRate)**: `rules` defaults to the Sherpa-equivalent
-  `NemotronEndpointRules()`, `sampleRate` to `NemotronFeatureExtractor.SampleRate` (16000).
+- **NemotronEndpointDetector(rules, sampleRate)**: `rules` defaults to `NemotronEndpointRules()` (2.4 s, 1.2 s
+  and 20 s), `sampleRate` to `NemotronFeatureExtractor.SampleRate` (16000).
   Validates both, then converts each rule to samples as `milliseconds * sampleRate / 1000` in
   64-bit arithmetic, so every later update is integer arithmetic. Postcondition: a new, empty
   segment (no speech, both clocks zero).

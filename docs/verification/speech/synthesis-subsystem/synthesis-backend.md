@@ -12,7 +12,7 @@ verified through the real session against a fake that implements it
 calls separately) and against the legacy fake.
 
 The real, native-backed `ISynthesisBackend` implementations live in sibling libraries
-(for example `SpeechSherpa`); their verification is recorded in those libraries' own verification
+(for example `SpeechOnnxKokoro`); their verification is recorded in those libraries' own verification
 documents.
 
 #### Test Environment

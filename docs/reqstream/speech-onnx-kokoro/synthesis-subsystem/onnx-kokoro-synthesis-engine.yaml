@@ -14,11 +14,9 @@
 # together with the real pipeline and are cited here where they are the evidence of the engine's own
 # behavior (empty audio, annotated and part-wise generation). OnnxKokoroSynthesisEngineTests also contains
 # Generate_RealInstalledModel_ProducesNonEmptyAudio, a skip-conditional test against the genuine
-# production model that is NOT linked to any requirement below: the CI model-download bootstrap
-# (tools/ModelDownloader) does not provision this package's model, so this test would always skip
-# in CI and could never satisfy --enforce there, mirroring the sibling SpeechSherpa package's own
-# convention of keeping its one-time real-model proof as narrative verification-doc evidence
-# rather than a linked requirement test (see
+# production model that is NOT linked to any requirement below: it skips when the model is not
+# installed locally, so it is kept as narrative verification-doc evidence rather than a linked
+# requirement test (see
 # docs/verification/speech-onnx-kokoro/synthesis-subsystem/onnx-kokoro-synthesis-engine.md).
 # Per requirements-principles.md's "Tests MAY exist without a requirement" rule this is valid: the
 # test still runs and self-reports its result whenever a developer has the real model installed

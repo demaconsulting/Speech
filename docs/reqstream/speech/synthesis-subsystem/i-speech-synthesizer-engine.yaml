@@ -32,7 +32,7 @@ sections:
                   native audio type.
                 justification: |
                   This library's "engine backend stays swappable at the public API surface"
-                  decision requires that a future non-sherpa-onnx backend can replace the current
+                  decision requires that a future backend built on a different inference runtime can replace the current
                   one without a breaking API change. Separating a Layer 3 engine (the loaded
                   model) from a Layer 5 session (bound to one device) lets a single engine host
                   exactly one in-flight session.

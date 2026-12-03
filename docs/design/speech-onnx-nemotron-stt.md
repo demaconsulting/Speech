@@ -10,11 +10,11 @@ SpeechOnnxNemotronStt is a .NET library, published as the `DemaConsulting.Speech
 NuGet package, that supplies a concrete, ONNX-Runtime-backed streaming speech-recognition model
 and inference engine for NVIDIA Nemotron 3.5 ASR streaming (0.6B parameters, int4-quantized ONNX
 export) implementing the Speech library's `IRecognitionModel`/`IRecognitionBackend` contracts. It
-is directly analogous in role to SpeechSherpa's Nemotron model, but runs the model's graphs
-directly through ONNX Runtime instead of sherpa-onnx, and is built on top of the sibling
+runs the model's graphs
+directly through ONNX Runtime and is built on top of the sibling
 `DemaConsulting.Speech.Onnx` package's shared execution-provider-selection helper. It is a
-sibling system to Speech rather than a subsystem of it, for the same reasons SpeechSherpa and
-SpeechOnnxKokoro are: it is a separately built, separately packaged software item with its own
+sibling system to Speech rather than a subsystem of it, for the same reasons SpeechOnnxKokoro
+is: it is a separately built, separately packaged software item with its own
 dependencies, and the Speech library must never depend on it. The package's `.csproj` confirms
 two project references - `DemaConsulting.Speech` (for the `IRecognitionModel`/
 `IRecognitionBackend`/`SpeechModelCatalog` contracts) and `DemaConsulting.Speech.Onnx` (for
@@ -70,9 +70,9 @@ recordings that measure this system on real speech; neither is part of the packa
   packages.
 - **D4 - decode-clock endpointing without a model reset**: an utterance ends when the recognizer
   stops producing tokens, not when the input turns quiet. A new unit, `NemotronEndpointDetector`,
-  applies the same three rules as the sherpa-onnx online recognizer with its default values - 1.2 s
+  applies three rules with the defaults 1.2 s
   of trailing silence after speech, 2.4 s of trailing silence in any case, and a 20 s maximum
-  utterance - so the ONNX and Sherpa Nemotron backends segment speech alike. Trailing silence is
+  utterance. Trailing silence is
   counted in decoded blank encoder frames (80 ms each for this model) plus the quiet input the
   `SilenceRunLimiter` removed before feature extraction, credited at the point in the stream where
   it was removed, so a pause counts its full input duration. At an endpoint the text is reported as
@@ -303,7 +303,7 @@ attenuated by 20 dB. Its options:
   on the LibriSpeech subset and at most 10% on the poem. The thresholds live in
   `SttEvaluationGates`, which the real-model system tests compile in as well, so the tool and the
   tests apply the same gates (exit code 1 when a gate fails, 2 for a usage, data, or model error)
-- `--compare` evaluates several installed models (for example the Sherpa Nemotron model) on the
+- `--compare` evaluates several installed models on the
   same audio and adds a cross word error rate between their transcripts. Comparisons run locally
   only; no output of a third-party model is ever committed
 - `--engine-option Name=Value` sets a declared parameter of the model (such as `language`) or, for
@@ -316,8 +316,8 @@ attenuated by 20 dB. Its options:
   chose the blank penalty is summarized by hand in `docs/evaluation/nemotron-stt/README.md`
 
 The word error rate calculator, the data-set loader, the streaming transcriber, and the gates are
-owned by the tool but compiled (linked) into `DemaConsulting.Speech.Onnx.NemotronStt.Tests` (and
-the calculator into `DemaConsulting.Speech.Sherpa.Tests`), so the tool and every accuracy test
+owned by the tool but compiled (linked) into `DemaConsulting.Speech.Onnx.NemotronStt.Tests`, so the tool and
+every accuracy test
 measure with one implementation. These shared sources use public library APIs only and compile for
 every target framework of the tests.
 

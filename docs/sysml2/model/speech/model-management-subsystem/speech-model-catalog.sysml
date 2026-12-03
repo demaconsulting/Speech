@@ -13,7 +13,7 @@ package Speech_SpeechModelCatalog {
 
     part def SpeechModelCatalog {
         doc /* Enumerates the models registered with it through AddModels (the library itself ships none; sibling
-             * packages such as SpeechSherpa supply them) alongside each model's current install state, and
+             * packages such as SpeechOnnxKokoro supply them) alongside each model's current install state, and
              * orchestrates downloading a known model by id through SpeechModelDownloader, layering
              * Downloading/FailedOrCorrupt tracking scoped to one catalog instance's lifetime on top of the store's
              * bare installed/not-installed state. */

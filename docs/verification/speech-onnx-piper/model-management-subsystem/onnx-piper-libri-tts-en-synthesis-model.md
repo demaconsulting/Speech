@@ -7,8 +7,7 @@
 never touch the network or the real voice. The declared facts and the speaker resolution are checked directly. The
 bundle and its three per-file pins are checked directly, the installation with a tampered bundle zip that the tests
 build with `PiperTestFixtures`, and the backend creation with a stand-in ONNX graph that has the four inputs of the
-Piper graph, written beside the trimmed copy of the real voice configuration (the layout of both a bundle install and an
-earlier install from the sherpa-onnx archive).
+Piper graph, written beside the trimmed copy of the real voice configuration (the layout of a bundle install).
 
 #### Test Environment
 

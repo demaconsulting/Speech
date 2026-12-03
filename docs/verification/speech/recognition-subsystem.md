@@ -19,11 +19,11 @@ Automated coverage **does not** include recognizing real speech. Proving that re
 real microphone produces correct text through a real model requires both a downloaded production
 model (which this library deliberately does not ship) and audio hardware, so it remains a
 manual/local verification activity. The real, native-backed `IRecognitionBackend`
-implementation, `SherpaOnnxRecognitionEngine`, is no longer part of this subsystem: it ships in the
-sibling SpeechSherpa library, and its endpoint/silence handling and accuracy against real installed models (when
-present) are verified there by `SherpaOnnxRecognitionEngineTests`/
-`SherpaOnnxRecognitionEngineAccuracyTests` (see *SpeechSherpa RecognitionSubsystem
-Verification*).
+implementation, `OnnxNemotronRecognitionEngine`, is not part of this subsystem: it ships in the
+sibling SpeechOnnxNemotronStt library, and its endpoint/silence handling and accuracy against real installed models
+(when present) are verified there by the `SpeechOnnxNemotronSttTests` system tests (word error rate gates over a
+poem recording and a LibriSpeech subset) and the unit tests of its recognition subsystem (see *SpeechOnnxNemotronStt
+RecognitionSubsystem Verification*).
 
 ### Test Environment
 

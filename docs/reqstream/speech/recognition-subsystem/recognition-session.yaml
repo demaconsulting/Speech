@@ -3,8 +3,8 @@
 #
 # Covers the streaming RecognitionSession implementation. The units it coordinates have their own
 # requirement files in this folder: recognition-backend.yaml (the IRecognitionBackend seam; the
-# concrete SherpaOnnxRecognitionEngine and its engine-specific requirements live in SpeechSherpa, see
-# docs/reqstream/speech-sherpa/recognition-subsystem/sherpa-onnx-recognition-engine.yaml),
+# concrete OnnxNemotronRecognitionEngine and its engine-specific requirements live in SpeechOnnxNemotronStt, see
+# docs/reqstream/speech-onnx-nemotron-stt/recognition-subsystem/onnx-nemotron-recognition-engine.yaml),
 # audio-frame-resampler.yaml, recognition-result-buffer.yaml, speech-recognizer-engine.yaml and
 # dedicated-worker.yaml (the cooperative-cancel-then-abandon policy).
 

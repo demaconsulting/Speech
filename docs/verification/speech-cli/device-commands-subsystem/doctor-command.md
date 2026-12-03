@@ -5,8 +5,7 @@
 `DoctorCommand` is verified through deterministic unit tests that call the injectable `Run`
 overload with fake audio probes, a `FakeCliModelCatalog` (with `FakeSpeechModel` values) reused from
 the ModelCommandsSubsystem tests, and an isolated, uniquely named temporary directory as the model
-store root. The native-library probe is verified two ways: end to end through the real load path,
-and by path resolution against a fixture directory. An out-of-process test in `IntegrationTests.cs`
+store root. An out-of-process test in `IntegrationTests.cs`
 runs the built tool against an isolated `--models-dir`.
 
 #### Test Environment
@@ -18,21 +17,11 @@ runs the built tool against an isolated `--models-dir`.
   xUnit collection, so they never run in parallel with another test that redirects the console.
 - **Test doubles**: `FakeAudioCaptureDeviceProbe`/`FakeAudioPlaybackDeviceProbe` (and throwing
   variants), `FakeCliModelCatalog`/`FakeSpeechModel`
-- **Native-library coupling**: `DoctorCommand_Run_ReportsSherpaOnnxNativeLibraryResolvable`
-  depends on the environment rather than on a fake: it passes because the `org.k2fsa.sherpa.onnx`
-  package unconditionally depends on every platform's runtime package, so the real native asset is
-  transitively copied into the test project's output on every supported runner. If the asset is
-  not packaged for the runner's platform, the test is skipped rather than failed. The test
-  `DoctorCommand_Run_RawOnnxRuntimeInitializedFirst_SherpaNativeStillResolvable` additionally depends on the test
-  project referencing the managed `Microsoft.ML.OnnxRuntime` API directly at the version pinned for the hosts
-  (1.28.0) with `ExcludeAssets="native"`, so that sherpa's native ONNX Runtime is the one deployed beside it.
 
 #### Acceptance Criteria
 
 The unit passes when a writable model store yields `HEALTHY` with exit code `0`; the store path,
-disk space, model counts and device counts appear in the output; the SherpaOnnx native library is
-reported resolvable through the real load path, also after the managed ONNX Runtime has been initialized, and its
-path resolution is correct; an unavailable
+disk space, model counts and device counts appear in the output; an unavailable
 PortAudio backend is an informational note that leaves the run healthy; an unwritable store is the
 sole `[FAIL]` and yields a non-zero exit code; throwing probes or catalogs degrade to
 "(could not be determined)" without changing the result; and a missing context, probe, catalog or
@@ -70,26 +59,6 @@ store path, an empty store path and an extra argument are rejected.
 
 **Expected**: "Input devices detected: 1" and "Output devices detected: 0".
 
-##### DoctorCommand_Run_ReportsSherpaOnnxNativeLibraryResolvable
-
-**Scenario**: A run through the real `TryProbeSherpaOnnxNativeLibrary`/`CheckNativeRuntimes` path.
-
-**Expected**: The `[ OK ]` SherpaOnnx line is present (see the native-library coupling above). The test is
-skipped, not failed, on a runner where the native asset for the platform is not packaged.
-
-##### DoctorCommand_Run_RawOnnxRuntimeInitializedFirst_SherpaNativeStillResolvable
-
-**Scenario**: The managed Microsoft ONNX Runtime (the one the Kokoro, Piper, Nemotron and Chatterbox models use) is
-initialized in the test process first, which throws if the native library deployed with the host is older than the
-managed API; then the real doctor native-library check runs.
-
-**Expected**: The native runtime reports the same ONNX Runtime release (major.minor) as the managed API the host is
-pinned to, i.e. sherpa's native library and not Microsoft's newer one is the one in the process, and the `[ OK ]`
-SherpaOnnx line is present, so the host's single native ONNX Runtime file serves both families. The test is
-skipped, not failed, on a runner where the sherpa native asset is not packaged for the platform. It is evidence
-for the platform it runs on only: it has been run on `win-x64` and `linux-x64` (and fails on Linux, as intended,
-when Microsoft's native library replaces sherpa's), while macOS is checked by the continuous integration runs.
-
 ##### DoctorCommand_Run_NullCaptureProbe_ThrowsArgumentNullException
 
 **Scenario**: The capture probe is null.
@@ -101,18 +70,6 @@ when Microsoft's native library replaces sherpa's), while macOS is checked by th
 **Scenario**: The playback probe is null.
 
 **Expected**: `ArgumentNullException`.
-
-##### DoctorCommand_ResolveSherpaOnnxNativeLibraryPath_AssetPresent_ReturnsPath
-
-**Scenario**: A fixture directory contains the runtime-specific `runtimes/<rid>/native/<file>`.
-
-**Expected**: The full path of that file is returned.
-
-##### DoctorCommand_ResolveSherpaOnnxNativeLibraryPath_AssetAbsent_ReturnsNull
-
-**Scenario**: The fixture directory has no such file.
-
-**Expected**: `null`.
 
 ##### DoctorCommand_Run_UnavailablePortAudio_ReportsInformationalNoteNotFailure
 
@@ -176,5 +133,5 @@ healthy end to end.
 #### Manual Verification
 
 Running `dotnet run --project src/DemaConsulting.Speech.Cli -- doctor` on a real development machine
-reports a checklist that matches that machine's actual native runtimes, model store, audio devices
+reports a checklist that matches that machine's actual PortAudio runtime, model store, audio devices
 and installed models. This is manual because the result depends on the host environment.

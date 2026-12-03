@@ -27,8 +27,9 @@ time; a host that needs two simultaneous sessions loads two engines. It contains
   its backend via `IRecognitionModel.CreateBackend`), the
   **AudioFrameResampler** that converts captured audio into the format a model requires, the
   **RecognitionResultBuffer** backpressure buffer, and the **DedicatedWorker** pump-thread helper.
-  The real sherpa-onnx `IRecognitionBackend` implementation, `SherpaOnnxRecognitionEngine`, is not
-  part of this subsystem: it lives in the sibling `SpeechSherpa` system - see *SpeechSherpa
+  The real `IRecognitionBackend` implementation of each concrete model, such as
+  `OnnxNemotronRecognitionEngine`, is not
+  part of this subsystem: it lives in the sibling `SpeechOnnxNemotronStt` system - see *SpeechOnnxNemotronStt
   RecognitionSubsystem Design*
 - **UnavailableSpeechRecognizerEngine**, **UnavailableRecognitionSession**, and
   **SpeechRecognizerUnavailableException**: honest fallback behavior when no model, no backend,
@@ -49,12 +50,12 @@ backend construction (`CreateBackend`) and the required input format, and `ISpee
 from the Diagnostics subsystem to report structural composition, lifecycle, and fault facts
 without ever exposing recognized text.
 
-No member of the subsystem's public API names a sherpa-onnx type, per this library's
+No member of the subsystem's public API names an inference-engine type, per this library's
 "engine backend stays swappable at the public API surface" decision. No member of the subsystem -
-public or internal - names a sherpa-onnx type at all: `IRecognitionModel`'s public
+public or internal - names an inference-engine type at all: `IRecognitionModel`'s public
 `CreateBackend` members return the engine-neutral, equally public `IRecognitionBackend` seam, and
 every concrete engine backend lives in a model-supplying extension such as the sibling
-`SpeechSherpa` system (or, by design, in any third-party package implementing
+`SpeechOnnxNemotronStt` system (or, by design, in any third-party package implementing
 `IRecognitionModel`).
 
 ### Design
@@ -198,8 +199,8 @@ FIR lowpass filter runs immediately before decimation to attenuate above-target-
 The public `IRecognitionBackend` seam, loaded through the internal
 `IRecognitionBackendFactory` seam, keeps every native inference
 call out of this subsystem entirely: `DefaultRecognitionBackendFactory` simply forwards to the
-model's own `IRecognitionModel.CreateBackend`, and the real sherpa-onnx backend
-(`SherpaOnnxRecognitionEngine`) lives in the sibling `SpeechSherpa` system (see *SpeechSherpa
+model's own `IRecognitionModel.CreateBackend`, and the real ONNX Runtime backend
+(`OnnxNemotronRecognitionEngine`) lives in the sibling `SpeechOnnxNemotronStt` system (see *SpeechOnnxNemotronStt
 RecognitionSubsystem Design*). That seam is the
 reason the whole pipeline is verifiable in CI: the session's threading, conversion, fault
 containment, and result ordering are all exercised through pure managed fakes with no model file
@@ -216,9 +217,9 @@ a diagnostics sink to a visible developer log.
 **Core ships zero built-in recognition models.** `SpeechModelCatalog` starts with an empty
 known-model list, and this subsystem names no concrete model or engine backend: a host populates
 the catalog through `SpeechModelCatalog.AddModels` (or an extension method such as the sibling
-`SpeechSherpa` system's `AddSherpaModels`). Within this repository the session is therefore proven
+`SpeechOnnxNemotronStt` system's `AddNemotronSttModels`). Within this repository the session is therefore proven
 end to end against fake models and fake backends; real-model, real-native-runtime recognition
-evidence lives with the concrete backend in *SpeechSherpa RecognitionSubsystem Design* and its
+evidence lives with the concrete backend in *SpeechOnnxNemotronStt RecognitionSubsystem Design* and its
 companion verification.
 
 #### Unit Design Documents

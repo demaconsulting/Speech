@@ -104,10 +104,10 @@ and the synthesis-backend seam are verified directly in their own unit verificat
 *playback-audio-resampler.md*, *synthesis-backend.md*); this document covers the session's use of
 them, including the semaphore-held cancellation tests through `DedicatedWorker` described above.
 
-The real, native-backed `ISynthesisBackend` implementation, `SherpaOnnxSynthesisEngine`, is not
-part of the Speech library: it ships in the sibling SpeechSherpa library, and its verification
-status - including its current lack of any automated unit test - is recorded in *SpeechSherpa
-SynthesisSubsystem Verification*. The seam is what keeps that native surface out of this library
+The real, native-backed `ISynthesisBackend` implementations, such as the engines of the SpeechOnnxKokoro,
+SpeechOnnxPiper and SpeechOnnxChatterboxTurbo libraries, are not part of the Speech library: they ship in
+sibling libraries and are verified in those libraries' own verification documents. The seam is what keeps that
+native surface out of this library
 entirely - it contains only the interop calls, with all policy above it fully covered here.
 
 #### Test Environment

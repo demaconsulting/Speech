@@ -6,7 +6,7 @@
 // Per SysML2Tools syntax, 'expose' is only valid inside a named 'view' usage (not a 'view def' definition),
 // and it - not the view definition - is what scopes the rendered diagram content.
 // View names are a flat namespace (render writes {ViewName}.svg), so the subsystem views of the sibling
-// systems carry a short system prefix (Sherpa, Kokoro, Piper, ChatterboxTurbo, Nemotron, TextEn, PhonemesEn,
+// systems carry a short system prefix (Kokoro, Piper, ChatterboxTurbo, Nemotron, TextEn, PhonemesEn,
 // PhonemesEnTools, Proofreader) to keep same-named subsystems distinct; the core Speech system and the
 // SpeechDemo, SpeechCli and SpeechOnnx systems, whose subsystem names are unique, are unprefixed.
 package SpeechDesignViews {
@@ -33,10 +33,6 @@ package SpeechDesignViews {
         expose SpeechCli_SynthesisCommandSubsystem::SynthesisCommandSubsystem;
         expose SpeechCli_RecognitionCommandSubsystem::RecognitionCommandSubsystem;
         expose SpeechCli_ConversationCommandSubsystem::ConversationCommandSubsystem;
-        expose SpeechSherpa::SpeechSherpaSystem;
-        expose SpeechSherpa_ModelManagementSubsystem::ModelManagementSubsystem;
-        expose SpeechSherpa_RecognitionSubsystem::RecognitionSubsystem;
-        expose SpeechSherpa_SynthesisSubsystem::SynthesisSubsystem;
         expose SpeechOnnx::SpeechOnnxSystem;
         expose SpeechOnnx_OnnxRuntimeSubsystem::OnnxRuntimeSubsystem;
         expose SpeechOnnxKokoro::SpeechOnnxKokoroSystem;
@@ -89,8 +85,6 @@ package SpeechDesignViews {
         expose OtsDependencies::PartOfSpeech;
         expose OtsDependencies::Avalonia;
         expose OtsDependencies::CommunityToolkitMvvm;
-        expose OtsDependencies::SherpaOnnx;
-        expose OtsDependencies::SharpCompress;
         filter not (@SysML::Documentation);
     }
 
@@ -172,22 +166,6 @@ package SpeechDesignViews {
 
     view ConversationCommandSubsystemView {
         expose SpeechCli_ConversationCommandSubsystem::ConversationCommandSubsystem;
-    }
-
-    view SpeechSherpaView {
-        expose SpeechSherpa::SpeechSherpaSystem;
-    }
-
-    view SherpaModelManagementSubsystemView {
-        expose SpeechSherpa_ModelManagementSubsystem::ModelManagementSubsystem;
-    }
-
-    view SherpaRecognitionSubsystemView {
-        expose SpeechSherpa_RecognitionSubsystem::RecognitionSubsystem;
-    }
-
-    view SherpaSynthesisSubsystemView {
-        expose SpeechSherpa_SynthesisSubsystem::SynthesisSubsystem;
     }
 
     view SpeechOnnxView {

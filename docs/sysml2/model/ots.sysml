@@ -205,27 +205,4 @@ package OtsDependencies {
             requirementFiles = ("docs/reqstream/ots/community-toolkit-mvvm.yaml");
         }
     }
-
-    part def SherpaOnnx {
-        doc /* Managed local speech-inference API and carrier for its per-platform native runtime packages, consumed
-             * by the SpeechSherpa recognition and synthesis engines behind Speech's public backend seams. */
-
-        metadata info : SoftwareInfo {
-            designFiles = ("docs/design/ots/sherpa-onnx.md");
-            verificationFiles = ("docs/verification/ots/sherpa-onnx.md");
-            requirementFiles = ("docs/reqstream/ots/sherpa-onnx.yaml");
-        }
-    }
-
-    part def SharpCompress {
-        doc /* Permissively-licensed managed archive library providing the BZip2 tar (.tar.bz2) decoder the BCL lacks,
-             * consumed by the SpeechSherpa ModelManagementSubsystem's TarBz2ArchiveExtractor to unpack downloaded
-             * sherpa-onnx model archives. */
-
-        metadata info : SoftwareInfo {
-            designFiles = ("docs/design/ots/sharp-compress.md");
-            verificationFiles = ("docs/verification/ots/sharp-compress.md");
-            requirementFiles = ("docs/reqstream/ots/sharp-compress.yaml");
-        }
-    }
 }

@@ -4,8 +4,8 @@
 # Covers the recognition-backend seam (IRecognitionBackend, IRecognitionBackendFactory and
 # DefaultRecognitionBackendFactory) that confines every speech-inference interop call so the
 # recognition pipeline is testable with pure managed fakes. The concrete
-# SherpaOnnxRecognitionEngine and its engine-specific requirements live in SpeechSherpa, see
-# docs/reqstream/speech-sherpa/recognition-subsystem/sherpa-onnx-recognition-engine.yaml.
+# OnnxNemotronRecognitionEngine and its engine-specific requirements live in SpeechOnnxNemotronStt, see
+# docs/reqstream/speech-onnx-nemotron-stt/recognition-subsystem/onnx-nemotron-recognition-engine.yaml.
 
 sections:
   - title: Speech Requirements

@@ -6,7 +6,7 @@ package Speech_RecognitionBackend {
         doc /* Internal mockable seam over one loaded speech-inference backend, together with its factory and the
              * default factory that asks a model to construct its own backend, confining every inference interop call
              * so the recognition pipeline is testable with pure managed fakes. Concrete backends are supplied by
-             * sibling packages such as SpeechSherpa. */
+             * sibling packages such as SpeechOnnxNemotronStt. */
 
         metadata info : SoftwareInfo {
             sourceFiles = ("src/DemaConsulting.Speech/RecognitionSubsystem/IRecognitionBackend.cs", "src/DemaConsulting.Speech/RecognitionSubsystem/IRecognitionBackendFactory.cs", "src/DemaConsulting.Speech/RecognitionSubsystem/DefaultRecognitionBackendFactory.cs");

@@ -2,9 +2,7 @@
 
 **Purpose**: Be this package's one real, concrete `ISynthesisModel`, backing the bare ONNX export
 `onnx-community/Kokoro-82M-v1.0-ONNX` (Kokoro-82M v1.0, upstream `hexgrad/Kokoro-82M` lineage), run
-directly through ONNX Runtime with no bundled native inference engine - unlike the sibling
-`DemaConsulting.Speech.Sherpa` package's sherpa-onnx-backed `SherpaOnnxKokoroEnglishSynthesisModel`
-(the earlier, StyleTTS2-derived v0.19 variant, bundling its own phonemizer). Text-to-phoneme conversion is
+directly through ONNX Runtime with no bundled native inference engine. Text-to-phoneme conversion is
 owned by this package, because this v1.0 ONNX export performs only the final waveform-generation forward pass:
 this class supplies the shared English text analysis (`TextAnalyzer`) and constructs the engine with the
 `KokoroPhonemePipeline` that phonemizes with the Phonemes.En library.
@@ -34,9 +32,8 @@ pinned by its zip SHA-256, with `BundleContents` as its contents.
   unsupported tags and renders pauses as real silence, so no bespoke `CapabilityProfile` override
   is needed).
 - **LicenseName / LicenseUrl**: `LicenseName = "Apache-2.0"` and `LicenseUrl` pointing at the
-  canonical `https://www.apache.org/licenses/LICENSE-2.0` full text, matching the license family
-  of the sherpa-onnx v0.19 Kokoro variant (both trace back to the same upstream
-  `hexgrad/Kokoro-82M` model lineage).
+  canonical `https://www.apache.org/licenses/LICENSE-2.0` full text, the license of the upstream
+  `hexgrad/Kokoro-82M` model lineage.
 - **DownloadDescriptor**: `SpeechModelBundle.CreateDescriptor(Bundles)` - the one zip of the bundle,
   installed at its file name in the staging directory; `ModelRelativeInstallPath =
   "onnx/model_quantized.onnx"`.

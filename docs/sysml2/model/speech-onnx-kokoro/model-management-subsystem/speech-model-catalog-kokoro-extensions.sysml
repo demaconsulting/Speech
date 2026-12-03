@@ -4,7 +4,7 @@ package SpeechOnnxKokoro_SpeechModelCatalogKokoroExtensions {
     part def SpeechModelCatalogKokoroExtensions {
         doc /* Public AddKokoroModels() extension method that registers the one ONNX-Runtime-backed Kokoro model with
              * a SpeechModelCatalog and returns the same catalog for chaining. Documented as a subsystem unit (no
-             * separate unit-level companion files), mirroring SpeechSherpa's SpeechModelCatalogSherpaExtensions
+             * separate unit-level companion files), following the model packages' extension-method
              * convention. */
 
         metadata info : SoftwareInfo {

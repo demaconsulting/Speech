@@ -934,7 +934,6 @@ sections:
         children:
           - SpeechCli-DeviceCommands-Doctor
           - SpeechCli-DeviceCommands-DoctorDiskSpace
-          - SpeechCli-DeviceCommands-DoctorNativeRuntimes
           - SpeechCli-DeviceCommands-DoctorPortAudioRuntime
           - SpeechCli-DeviceCommands-DoctorAudioDevices
           - SpeechCli-DeviceCommands-DoctorModelCounts

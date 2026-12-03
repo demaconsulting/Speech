@@ -22,9 +22,8 @@ One additional test, `Generate_RealInstalledModel_ProducesNonEmptyAudio`, exerci
 model end-to-end - through `OnnxKokoroEnglishSynthesisModel.CreateBackend` and `ISynthesisBackend.Generate`
 together - producing real, non-empty 24000 Hz audio with audible (not near-zero) samples for known English text. It
 skips (rather than fails) when the real model is not installed in the running environment (checking every one of the
-30 vendor files of its bundle, not merely a non-empty directory), mirroring this repository's established
-SpeechSherpa real-model-skip convention. The system tests (`SpeechOnnxKokoroTests`) repeat these behaviors through
-the public API only (see *SpeechOnnxKokoro System Verification*).
+30 vendor files of its bundle, not merely a non-empty directory). The system tests (`SpeechOnnxKokoroTests`)
+repeat these behaviors through the public API only (see *SpeechOnnxKokoro System Verification*).
 
 All synthesis policy above the seam - Layer 2 rendering, chunking, the session state machine, cancellation, and fault
 containment - remains fully verified in the Speech library against a fake backend (see *Speech SynthesisSubsystem

@@ -31,7 +31,7 @@ exit code `1`.
 
 **Consumed**: the library's `SpeechModelCatalog`, `SpeechModelStore`, `SpeechModelDownloaderOptions`,
 `SpeechModelDescriptor`, parameter, progress and result types, `ReferenceVoiceLibrary`,
-`SpeechSynthesizerFactory`, `SpeechRecognizerFactory`, and the `AddSherpaModels`/`AddKokoroModels`/
+`SpeechSynthesizerFactory`, `SpeechRecognizerFactory`, and the `AddKokoroModels`/
 `AddPiperModels`/`AddNemotronSttModels`/`AddChatterboxTurboModels` registration extensions; and `Context` for
 global options (`--models-dir`, `--voices-dir`, `--mirror-*`, `--no-emotions`).
 
@@ -54,7 +54,7 @@ network or model download.
 **Catalog composition**: `CliModelCatalogFactory` builds the storage options (`--models-dir` becomes the store
 root override) and the downloader options (the mirror from `--mirror-*`), and passes them, with `--voices-dir`,
 to `SpeechModelCatalogAdapter`. The adapter builds one `SpeechModelCatalog` and registers the model packages
-with `AddSherpaModels().AddKokoroModels().AddPiperModels().AddNemotronSttModels()`, because core
+with `AddKokoroModels().AddPiperModels().AddNemotronSttModels()`, because core
 `DemaConsulting.Speech` ships
 no built-in models. It then builds a `ReferenceVoiceLibrary` over the catalog's store and the same downloader
 options and registers the voice-cloning model with `AddChatterboxTurboModels`, handing it that library and the

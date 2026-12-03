@@ -271,7 +271,7 @@ sections:
                   constructor-supplied parameterValues bag once per synthesized segment.
                 justification: |
                   A model's declared voice-selection parameter (for example
-                  SherpaOnnxKokoroEnglishSynthesisModel's 11-voice ChoiceParameter) must have a real
+                  OnnxKokoroEnglishSynthesisModel's voice ChoiceParameter) must have a real
                   effect on synthesized output when a host selects a non-default voice, so the
                   speaker id is resolved from the selection for every synthesis model.
                 tests:

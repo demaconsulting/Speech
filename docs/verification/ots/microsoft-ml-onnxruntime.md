@@ -9,6 +9,9 @@ Requirements document.
 Microsoft.ML.OnnxRuntime loads and runs `.onnx` graphs for the SpeechOnnx family of libraries,
 including the CPU execution provider that the shared `OnnxExecutionProviderSelector` falls back to
 and the typed tensor input/output binding the Chatterbox Turbo and Nemotron network wrappers use.
+Every project references the single `Microsoft.ML.OnnxRuntime` 1.32.0 package, which supplies both the managed API
+and the native runtime; the version is not pinned to any other native ONNX Runtime, and the package's native
+assets are used as delivered.
 
 ### Verification Approach
 

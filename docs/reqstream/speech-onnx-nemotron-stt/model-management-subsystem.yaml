@@ -12,7 +12,7 @@
 # docs/reqstream/speech-onnx-nemotron-stt/model-management-subsystem/. The AddNemotronSttModels()
 # extension method (SpeechModelCatalogNemotronSttExtensions) has no separate unit file; its
 # requirements are consolidated here at subsystem level, matching the sibling SpeechOnnxKokoro
-# and SpeechSherpa systems' established convention for their own catalog extension methods.
+# system's established convention for its own catalog extension method.
 #
 # This package is covered by test/DemaConsulting.Speech.Onnx.NemotronStt.Tests - see per-unit files
 # under docs/reqstream/speech-onnx-nemotron-stt/model-management-subsystem/ for the full tests:

@@ -120,8 +120,7 @@ final-drain decode, and the flush) and a discard flag set only by a canceled `St
   `AudioFrameResampler`, feeds it to the backend, then polls the backend for results and writes
   them into the `RecognitionResultBuffer`. Each result's text is passed through the owning model's
   `IRecognitionModel.NormalizeText(text, isFinal)` before buffering, so a model whose raw output
-  needs casing/contraction/punctuation restoration (for example `SpeechSherpa`'s
-  `UppercaseTranscriptRestorer`) surfaces
+  needs casing/contraction/punctuation restoration surfaces
   readable text to every consumer instead of the backend's raw output; bounded at
   `MaxResultsPerFrame` (32) results per block so a faulty backend cannot livelock the pump; any
   results beyond that cap stay in the backend and are drained on the next block or at stop. As its

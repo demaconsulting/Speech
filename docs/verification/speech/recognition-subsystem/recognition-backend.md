@@ -9,9 +9,9 @@ model and no platform-specific native speech-inference binary is ever needed. Th
 configuration is verified by loading an installed model through `SpeechRecognizerFactory` and by
 asking an `IRecognitionModel` for its backend from an installed directory.
 
-The real, native-backed implementation, `SherpaOnnxRecognitionEngine`, is not part of the Speech
-library; it is verified in the sibling SpeechSherpa library (see *SpeechSherpa RecognitionSubsystem
-Verification*).
+The real, native-backed implementation, `OnnxNemotronRecognitionEngine`, is not part of the Speech
+library; it is verified in the sibling SpeechOnnxNemotronStt library (see *SpeechOnnxNemotronStt
+RecognitionSubsystem Verification*).
 
 #### Test Environment
 
