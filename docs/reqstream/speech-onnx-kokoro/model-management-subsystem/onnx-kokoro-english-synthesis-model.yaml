@@ -26,6 +26,29 @@ sections:
                 tests:
                   - OnnxKokoroEnglishSynthesisModel_Identity_DeclaresExpectedValues
 
+              - id: SpeechOnnxKokoro-Models-OnnxKokoroEnglishSynthesisModel-CapabilityProfile
+                title: >-
+                  The OnnxKokoroEnglishSynthesisModel class shall declare a capability profile that joins
+                  the clause pieces of a sentence (the core chunker splits at every comma, semicolon and
+                  colon) into one segment, with their annotations moved to their place (a piece that the
+                  core chunker cut at a dash or inside a long clause is joined as well), so that the voice
+                  speaks a sentence as one utterance, while a sentence end (including a sentence boundary an
+                  analyzer declared, even after a clause mark), a pause, silence, different parameter
+                  overrides and a joined text beyond 300 characters remain boundaries.
+                justification: |
+                  Every call of the voice pads its audio with silence at both ends (about 0.3 s before and
+                  0.5 to 0.7 s after the speech), so a clause spoken as its own utterance leaves a gap of
+                  0.8 to 1.0 s at a comma, which a listener flagged as uncomfortably long (the sentence
+                  "In 6 years, he had heard it 11 times."). The voice was trained on whole sentences with
+                  their commas, where the comma is a pause of 0.14 to 0.5 s, so the clause pieces are
+                  joined with no change to the core library.
+                tests:
+                  - OnnxKokoroEnglishSynthesisModel_CapabilityProfile_SentenceClauses_AreOneSegmentWithTheirAnnotations
+                  - OnnxKokoroEnglishSynthesisModel_CapabilityProfile_JoinsOnlyWhereNothingSetsTheClausesApart
+                  - OnnxKokoroEnglishSynthesisModel_CapabilityProfile_PauseTag_StaysABoundary
+                  - OnnxKokoroEnglishSynthesisModel_CapabilityProfile_AnalyzerSentenceBreakAfterClauseMark_StaysABoundary
+                  - OnnxKokoroEnglishSynthesisModel_CapabilityProfile_TagsAndLongSentences_KeepTheBoundariesAndTheBudget
+
               - id: SpeechOnnxKokoro-Models-OnnxKokoroEnglishSynthesisModel-License
                 title: >-
                   The OnnxKokoroEnglishSynthesisModel class shall declare

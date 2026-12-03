@@ -1,3 +1,4 @@
+using DemaConsulting.Speech.ModelManagementSubsystem;
 using DemaConsulting.Speech.Onnx.Kokoro.ModelManagementSubsystem;
 using DemaConsulting.Speech.Onnx.Kokoro.SynthesisSubsystem;
 using DemaConsulting.Speech.Phonemes.En.PhonemizerSubsystem;
@@ -8,7 +9,7 @@ namespace DemaConsulting.Speech.Onnx.Kokoro.Tests.SynthesisSubsystem;
 
 /// <summary>
 ///     Pipeline tests for the text-to-token-ids path of the Kokoro engine: the model's real English text
-///     analysis, the session's own sentence chunking, the real phonemizer and renderer and Kokoro's real
+///     analysis, the model's capability profile (a sentence is one segment), the real phonemizer and renderer and Kokoro's real
 ///     vocabulary, with no ONNX model involved. The golden corpus
 ///     (<c>TestData/kokoro-pipeline-golden.tsv</c>, 41 sentences written for this repository: 12 sentences that
 ///     each carry both readings of a heteronym such as <c>record</c> or <c>wind</c>, 18 general sentences with
@@ -50,18 +51,19 @@ public sealed class KokoroPhonemePipelineTests
 
     /// <summary>
     ///     Proves that every sentence of the golden corpus, run the way a session runs it (analyze the whole text,
-    ///     chunk with the annotations, speak each chunk), produces exactly the pinned phoneme string and token ids.
+    ///     render it through the model's capability profile, which joins the clause pieces of a sentence into one
+    ///     segment, speak each segment), produces exactly the pinned phoneme string and token ids.
     /// </summary>
     /// <param name="id">The sentence id.</param>
     /// <param name="sentence">The sentence.</param>
-    /// <param name="phonemes">The pinned phoneme string, chunks separated by <c>|</c>.</param>
-    /// <param name="tokenIds">The pinned token ids, chunks separated by <c>|</c>.</param>
+    /// <param name="phonemes">The pinned phoneme string, segments separated by <c>|</c>.</param>
+    /// <param name="tokenIds">The pinned token ids, segments separated by <c>|</c>.</param>
     [Theory]
     [MemberData(nameof(GoldenRows))]
     public void KokoroPhonemePipeline_GoldenSentence_ProducesPinnedPhonemesAndTokenIds(string id, string sentence, string phonemes, string tokenIds)
     {
         // Arrange
-        var chunks = AnalyzeAndChunk(sentence);
+        var chunks = ProfileSegments(sentence);
 
         // Act
         var actualPhonemes = string.Join(
@@ -166,11 +168,13 @@ public sealed class KokoroPhonemePipelineTests
         Assert.Throws<ArgumentNullException>(() => Pipeline.ToTokenIds(null!, null));
     }
 
-    /// <summary>Runs the model's analysis over a text and chunks it with the annotations, as the session does.</summary>
-    private static IReadOnlyList<SentenceChunk> AnalyzeAndChunk(string text)
+    /// <summary>Runs the model's analysis over a text and renders it through the model's capability profile, as the session does (the clause pieces of a sentence are one segment).</summary>
+    private static IReadOnlyList<SpeechSegment> ProfileSegments(string text)
     {
-        var analysis = new OnnxKokoroEnglishSynthesisModel().TextAnalyzer!.Analyze(text, CancellationToken.None);
-        return SentenceChunker.ChunkAligned(text, analysis.Annotations, analysis.SentenceBreaks);
+        var model = new OnnxKokoroEnglishSynthesisModel();
+        var analysis = model.TextAnalyzer!.Analyze(text, CancellationToken.None);
+        var spans = new[] { TaggedTextSpan.PlainText(text, analysis.Annotations, analysis.SentenceBreaks) };
+        return ((ISynthesisModel)model).CapabilityProfile.Render(spans, model).Segments;
     }
 
     /// <summary>Returns the annotations, or null when there are none (the session then calls the plain generation).</summary>

@@ -34,7 +34,9 @@ listening check.
 **Long text.** `RenderParts` of the renderer budgets 10 symbols of reserve below the limit, so a part has at most
 500 symbols, cuts between words, prefers a clause mark and loses no sound; every symbol of a part is one token
 or none, so a part never has more tokens than symbols. Nothing is truncated. The vocabulary's own cap of 510 is
-therefore only a last guard.
+therefore only a last guard. The model's capability profile hands the pipeline a whole sentence as one segment (the
+clause pieces the core chunker makes are joined, up to 300 characters), so the clause marks of a sentence are phoneme
+symbols inside one utterance, not the boundary between two calls.
 
 **British voices.** The renderer profile is `Us` for every voice: the phonemes are General American, so the
 British voices of the model (`bf_*`, `bm_*`) speak American pronunciations in their own voice quality. This is

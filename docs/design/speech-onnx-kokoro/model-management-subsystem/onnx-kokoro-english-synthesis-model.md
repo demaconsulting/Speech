@@ -28,9 +28,10 @@ pinned by its zip SHA-256, with `BundleContents` as its contents.
 - **Id / DisplayName / Role / Parameters / AudioTagSupport**: `Role = Synthesis`, one tunable
   `ChoiceParameter` named `voice` (29 options spanning this model's American/British English
   voices only, default `af_heart`), `AudioTagSupport = None` (Kokoro has no native inline Natural
-  Language Audio Tag concept; the default `DefaultModelCapabilityProfile` already strips
-  unsupported tags and renders pauses as real silence, so no bespoke `CapabilityProfile` override
-  is needed).
+  Language Audio Tag concept; the capability profile, below, strips unsupported tags and renders
+  pauses as real silence through the default profile).
+- **CapabilityProfile** *(explicit interface member)*: the shared `KokoroCapabilityProfile` (internal helper of this
+  unit, below).
 - **LicenseName / LicenseUrl**: `LicenseName = "Apache-2.0"` and `LicenseUrl` pointing at the
   canonical `https://www.apache.org/licenses/LICENSE-2.0` full text, the license of the upstream
   `hexgrad/Kokoro-82M` model lineage.
@@ -90,6 +91,24 @@ Adding a further English voice later is purely additive: download and verify its
 one `VoiceOrder`/`VoiceLabels` entry and one `BundleContents` file entry, and publish a new bundle revision
 (the next `-bN`) whose zip pin replaces the one in `Bundles`; no other code in this class needs to change.
 
+**KokoroCapabilityProfile (internal helper of this unit).** The model's `IModelCapabilityProfile`, the same logic as the
+Piper model's profile: the library's `DefaultModelCapabilityProfile` renders the plan (tags, pauses, parameter
+overrides, ellipsis pauses, annotations), after the spans were cut into one group per analyzer-declared sentence (a
+break inside a plain-text span, or next to a tag), each group rendered on its own, then `JoinClauses` joins every
+segment that ends in a clause mark (`,`, `;` or `:`, where the core chunker split a sentence), a dash or a word (a long
+clause the core chunker cut) to the segment after it within the same group, with one space between them and the
+annotations of the second shifted to their place, so the voice speaks a sentence as one utterance with its commas in
+place, as it was trained to. Two segments stay apart when anything sets them apart: a segment without text (a pause),
+silence after the first or before the second, different parameter overrides, a first segment that ends a sentence (`.`,
+`!`, `?` or an ellipsis), a sentence boundary the analyzer declared, or a joined text longer than `MaxJoinedLength` (300
+characters, the Piper budget; the engine still cuts what phonemizes to more than 510 symbols at the best phrase
+boundary, so no text is lost). Why: every Kokoro call pads its audio with about 0.3 s of silence before and 0.5 to 0.7 s
+after the speech, so each clause as its own utterance leaves a gap of 0.8 to 1.0 s at every comma (flagged by a listener
+at `In 6 years, he had heard it 11 times.`); in one utterance the comma is the voice's own pause of 0.14 to 0.5 s, and
+the reference pipeline of the model never cuts a text at a comma either. The silence at the start and end of every call,
+which also sits between two sentences, is not touched. It needs nothing of the core library but its public chunking and
+plan types.
+
 **Style Vectors Indexed by Utterance Length**: each voice's `.bin` file is a flattened `(rows,
 256)` float32 array, and the row selected for one utterance depends on that utterance's own
 phoneme-token count - see `OnnxKokoroSynthesisEngine`'s row-selection logic (one row per part of a long
@@ -103,10 +122,10 @@ graph produced none in a 150-sentence probe, runs at the same speed (real-time f
 on CPU), and downloads about 71 MB less.
 
 **Dependencies**: `ISynthesisModel`, `SpeechModelBundle`, `SpeechModelDownloadDescriptor`, `SpeechModelDownloadFile`,
-`ChoiceParameter`, `ChoiceParameterOption`, `OnnxExecutionProviderSelector` (the sibling SpeechOnnx
-system's shared helper), `OnnxKokoroSynthesisEngine`, `KokoroPhonemePipeline`, `KokoroPhonemeVocabulary`,
-`EnglishTextAnalyzer` and `TextEnAnnotationSelection` (Text.En), `ISynthesisBackend`, Microsoft.ML.OnnxRuntime's
-`InferenceSession`.
+`ChoiceParameter`, `ChoiceParameterOption`, `OnnxExecutionProviderSelector` (the sibling SpeechOnnx system's shared
+helper), `OnnxKokoroSynthesisEngine`, `KokoroPhonemePipeline`, `KokoroPhonemeVocabulary`, `EnglishTextAnalyzer` and
+`TextEnAnnotationSelection` (Text.En), `ISynthesisBackend`, Microsoft.ML.OnnxRuntime's `InferenceSession`; for the
+capability profile `IModelCapabilityProfile` with `DefaultModelCapabilityProfile`, `SpeechPlan` and `SpeechSegment`.
 
 **Callers**: `SpeechModelCatalogKokoroExtensions.AddKokoroModels` (registers this instance through
 `SpeechModelCatalog.AddModels`); `SpeechModelDownloader` (fetches and checksum-verifies the

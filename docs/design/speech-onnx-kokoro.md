@@ -33,7 +33,8 @@ The library consists of two subsystems:
 
 - **ModelManagementSubsystem**: the `AddKokoroModels()` catalog extension method, the
   `OnnxKokoroEnglishSynthesisModel` concrete `ISynthesisModel` implementation (with the shared English
-  text analysis it hands to the session), and the embedded-vocabulary `KokoroPhonemeVocabulary` - see
+  text analysis it hands to the session and the internal `KokoroCapabilityProfile` that speaks a sentence as one
+  segment), and the embedded-vocabulary `KokoroPhonemeVocabulary` - see
   *SpeechOnnxKokoro ModelManagementSubsystem Design*
 - **SynthesisSubsystem**: `KokoroPhonemePipeline` (text and annotations to phoneme token ids, in parts)
   and `OnnxKokoroSynthesisEngine`, the real implementation of Speech's public `ISynthesisBackend` and
