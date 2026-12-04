@@ -1198,21 +1198,32 @@ internal sealed class TextNormalizer
             // does not pad its right side; the 's span starts with an apostrophe and pads neither.
             // A prefix before a hyphen (pre-SCP) stays as written and is a word of its own: the spelled
             // span starts at the hyphen, so it is separated from the prefix by exactly one space.
+            EmitInitialism(token.Start, token.Length, match);
+            return true;
+        }
+
+        /// <summary>
+        ///     Emits the spans of a recognized initialism: the spelled letters, then the clitic <c>'s</c> of a plural.
+        /// </summary>
+        /// <param name="start">The start of the characters the match was recognized from.</param>
+        /// <param name="length">The length of those characters: the prefix, the capitals and the plural <c>s</c>.</param>
+        /// <param name="match">The recognition.</param>
+        private void EmitInitialism(int start, int length, AcronymMatch match)
+        {
             if (match.Plural || match.PrefixLength > 0)
             {
-                var stemStart = token.Start + match.PrefixLength;
-                var stemLength = token.Length - match.PrefixLength - (match.Plural ? 1 : 0);
+                var stemStart = start + match.PrefixLength;
+                var stemLength = length - match.PrefixLength - (match.Plural ? 1 : 0);
                 Emit(stemStart, stemLength, match.Spoken, NormalizationKind.Initialism, allowRightPad: !match.Plural);
                 if (match.Plural)
                 {
-                    Emit(token.End - 1, 1, "'s", NormalizationKind.Initialism);
+                    Emit(start + length - 1, 1, "'s", NormalizationKind.Initialism);
                 }
 
-                return true;
+                return;
             }
 
-            Emit(token.Start, token.Length, match.Spoken, NormalizationKind.Initialism);
-            return true;
+            Emit(start, length, match.Spoken, NormalizationKind.Initialism);
         }
 
         /// <summary>
@@ -1251,9 +1262,10 @@ internal sealed class TextNormalizer
             }
 
             // Inside a word: a mark, an ampersand between two letters, or the single slash of a word
-            // pair. One left-to-right pass keeps the spans in text order.
+            // pair. One left-to-right pass keeps the spans in text order; the sides of a pair that are
+            // initialisms (missing/KIA, DOA/POW) are spelled before and after the slash.
             var pairIndex = span.Contains('/') && IsWordPair(span, out var slash) ? slash : -1;
-            var emitted = false;
+            var emitted = pairIndex >= 0 && EmitInitialismSide(token.Start, span[..pairIndex]);
             for (var i = 0; i < span.Length; i++)
             {
                 if (MarkWords(span[i]) is { } words)
@@ -1273,7 +1285,31 @@ internal sealed class TextNormalizer
                 }
             }
 
+            if (pairIndex >= 0)
+            {
+                emitted |= EmitInitialismSide(token.Start + pairIndex + 1, span[(pairIndex + 1)..]);
+            }
+
             return emitted;
+        }
+
+        /// <summary>
+        ///     Spells one side of a slash word pair when it is an initialism, decided exactly as a token of its own: listed,
+        ///     or two to five capitals without a vowel, and not an ambiguous or unlisted capital word of a shouted sentence.
+        /// </summary>
+        /// <param name="start">The side's start in the text.</param>
+        /// <param name="side">The side's characters: two to many ASCII letters.</param>
+        /// <returns><see langword="true"/> when the side was emitted.</returns>
+        private bool EmitInitialismSide(int start, ReadOnlySpan<char> side)
+        {
+            var plainCapital = side.Length <= 6 && char.IsUpper(side[0]);
+            if (!_owner._acronyms.TryRecognize(side, plainCapital && IsSentenceAllCapitals(), out var match))
+            {
+                return false;
+            }
+
+            EmitInitialism(start, side.Length, match);
+            return true;
         }
 
         /// <summary>

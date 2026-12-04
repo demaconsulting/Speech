@@ -68,7 +68,10 @@ spoken differently from how it is written:
 - initialisms, as `en.spell` (`FBI` is `F B I`, `U.S.` is `U S`, a glued meridiem such as the `pm` of `5pm` is `P M`);
   the plural of a listed or vowel-less initialism is the letters and the clitic `'s` (`SCPs` is `S C P` as `en.spell`
   and `'s` as `en.norm`, spoken like the possessive `SCP's`; `CDs`, `URLs`, `MPs` likewise), while the plural of an
-  acronym read as a word (`NASAs`) is left
+  acronym read as a word (`NASAs`) is left; so is the initialism on either side of a slash pair of words (`missing/KIA`
+  is `missing slash K I A`, `DOA/POW`, `KIA/WIA`), each side decided as a token of its own; an acronym read as a word
+  (`NASA/ESA`), a one-letter side (`A/V`) and mixed-case words (`Yes/No`) are left, and a hyphen pair (`POW-MIA`) is not
+  split
 - en-US numbers: cardinals, thousands separators, negatives, decimals, ordinals, percentages, fractions, years and
   decades, currency (`$5.50` is `five dollars and fifty cents`), a closed list of units (`5 kg`, `72°F`, `205 kPa`; the
   units written like a word or a letter, such as `in`, `m` and `s`, only where nothing else can stand:

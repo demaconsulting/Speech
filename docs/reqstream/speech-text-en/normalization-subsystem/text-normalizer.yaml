@@ -138,7 +138,8 @@ sections:
                   the text edge sets it apart on both sides, shall speak the copyright, registered,
                   trademark, section and paragraph marks alone or touching a word (separating two
                   adjacent marks that both produce words by exactly one space), a slash only
-                  between two plain words, and a lone number sign as the word "number" only after a
+                  between two plain words (each side that is a listed or vowel-less initialism, decided as a
+                  token of its own, spelled as its letters, as in missing/KIA), and a lone number sign as the word "number" only after a
                   word and before a colon or a number, a lone x or multiplication sign between measures as
                   "by" (or "times" before an arithmetic operator), shall drop an editorial question or
                   exclamation mark in brackets and a bracketed numeral that restates the number before it
@@ -159,12 +160,16 @@ sections:
                   neither is meant to be read aloud. A listener heard "eight point five (8.5)" read twice
                   (a decimal, like a number with separators or a fraction, is restated the same way), so
                   the comparison is exact and a bracket that repeats only the end of a longer number
-                  stays.
+                  stays. A listener heard "missing/KIA" with the initialism read as a made-up word (Proofreader listening flags,
+                  kokoro-onnx-v1_0-en, voice am_adam, SCP-049 flags-4 row 2): the slash split the token before the
+                  initialism rule saw it, so each side of the pair is now decided exactly as a token of its own.
                 tests:
                   - TextNormalizer_Normalize_Operators_AreSpokenOnlyWhenSetApart
                   - TextNormalizer_Normalize_Marks_AreSpoken
                   - TextNormalizer_Normalize_AdjacentMarks_PadExactlyOneSpaceAndKeepOffsets
                   - TextNormalizer_Normalize_Slash_IsSpokenOnlyBetweenWords
+                  - TextNormalizer_Normalize_InitialismsInASlashPair_AreSpelled
+                  - TextNormalizer_Normalize_InitialismSlashPair_EmitsThreeSpans
                   - TextNormalizer_Normalize_NumberSign_IsTheWordNumberOnlyAfterAWordBeforeAColonOrNumber
                   - TextNormalizer_Normalize_EditorialMarkInBrackets_IsDropped
                   - TextNormalizer_Normalize_RestatedNumberInBrackets_IsDroppedOnlyWhenTheValuesMatch

@@ -211,7 +211,12 @@ exactly one space between them (`A™®B` becomes `A trademark registered B`).
 **Inside a word** (class `Symbol`, the span is the single character): an `&` between two letters is spoken
 `" and "` (`Johnson&Johnson`), and the only `/` of a token that is two or more ASCII letters, a slash and two or
 more ASCII letters is spoken `" slash "` (`he/she`). `km/h`, `a/b`, `24/7`, `://` and `www.` forms are left
-alone.
+alone. Each side of such a word pair is first decided by `AcronymRecognizer.TryRecognize` exactly as a token of its
+own (two to six capitals: listed, or without a vowel and not a Roman-numeral shape, with the shouting guard of the
+sentence and the plural `s`), and a side that is an initialism is emitted as its own spelled `Initialism` span, the left
+side before the slash and the right side after it (`missing/KIA` gives `missing slash K I A`, `DOA/POW` gives
+`D O A slash P O W`); a side that reads as a word (`NASA/ESA`, `Yes/No`) is left as written. A hyphen pair of
+initialisms (`POW-MIA`) is not decomposed.
 
 **Dropped characters** (kind `Dropped`, empty replacement): U+00AD (soft hyphen), U+200B (zero-width space),
 U+2060 (word joiner), U+FEFF (byte-order mark), U+200E and U+200F (direction marks), U+202A to U+202E and

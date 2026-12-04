@@ -47,7 +47,10 @@ keeps the name in one sentence while a sentence starter still ends it; a dotted 
 each ambiguous resolution is counted once.
 
 **Symbols and apostrophes.** Operators are spoken only where whitespace or a text edge sets them apart, marks are spoken
-alone or touching a word, a slash only between two plain words; typographic apostrophes become plain ones inside clitics
+alone or touching a word, a slash only between two plain words, where a side that is an initialism is spelled as a token
+of its own would be (`missing/KIA`, `KIA/WIA`, `DOA/POW`, `CEO/CFO`, `TV/PC`, the plural `PCs/MPs`; a side that reads as
+a word such as `NASA/ESA`, a mixed-case word, a one-letter side such as `A/V` and the sides of a shouted sentence that
+are ambiguous stay as written, with the slash still spoken); typographic apostrophes become plain ones inside clitics
 and elisions while quote marks stay; the clitic roles follow the documented classification and are recorded only on
 request.
 
@@ -152,11 +155,13 @@ the digits and words parsers return the same reduced value for the same number a
 `# 5 Reasons`, `Item # Title`, a `#` at the start of a line and `5 # 6` keep the sign; `a & b` becomes `a and b` but
 `a=b` and `(+)` stay; `Brand™ rocks` becomes `Brand trademark rocks`; the two replacements of `A™®B` are `" trademark"`
 and `" registered "` at offsets 1 and 2 with no double space; `he/she` becomes `he slash she` while `km/h` and `24/7`
-stay. Contractions and elisions get the plain apostrophe while a trailing `dogs’` and `‘quoted’` stay. The
-classification theory asserts exactly one clitic mark per row, on the expected token, with the documented role (`n't`
-Not, `'re` Are, `'ve` Have, `'ll` Will, `'m` Am, `'d` Would or Had, `'s` as Us, Is, Has and Possessive). When roles are
-not requested no mark is recorded but the apostrophes are still canonicalized. The remaining operator, mark, slash and
-apostrophe forms are golden rows.
+stay; `a missing/KIA b` gives the slash span (offset 9, length 1) and then the spelled span `K I A` (offset 10,
+length 3) (`TextNormalizer_Normalize_InitialismsInASlashPair_AreSpelled`, a sixteen-row theory, and
+`TextNormalizer_Normalize_InitialismSlashPair_EmitsThreeSpans`). Contractions and elisions get the plain apostrophe
+while a trailing `dogs’` and `‘quoted’` stay. The classification theory asserts exactly one clitic mark per row, on the
+expected token, with the documented role (`n't` Not, `'re` Are, `'ve` Have, `'ll` Will, `'m` Am, `'d` Would or Had, `'s`
+as Us, Is, Has and Possessive). When roles are not requested no mark is recorded but the apostrophes are still
+canonicalized. The remaining operator, mark, slash and apostrophe forms are golden rows.
 
 ##### Directives
 

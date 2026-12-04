@@ -83,7 +83,8 @@ Design* for the rule order and every table):
 4b. an identifier of capital letters and digits or a name joined to a number by a hyphen is recognized by
    `AlphanumericTokenRecognizer` (letters spelled, digits read), after the lexicons so that an entry of either
    wins; a lower-case prefix before either shape (`pre-SCP-035`) is its own word, with the hyphen gone;
-5. symbols, marks and the slash and ampersand inside a word are spoken as words;
+5. symbols, marks and the slash and ampersand inside a word are spoken as words; each side of a slash word pair
+   that is an initialism (`missing/KIA`) is first decided by `AcronymRecognizer` as a token of its own and spelled;
 6. typographic apostrophes inside a word (elisions) are canonicalized;
 7. everything else is identity, including every number the recognizer does not read.
 

@@ -56,6 +56,11 @@ slash-andor	Red and/or blue work.	Red and or blue work.	Red and/or blue work.	0	
 slash-pair	Ask he/she first.	Ask he slash she first.	Ask he/she first.	0	word pair gets padding
 slash-kmh	It runs at km/h speed.	It runs at km/h speed.	It runs at km/h speed.	0	unit slash left alone
 slash-247	Open 24/7 now.	Open 24/7 now.	Open 24/7 now.	0	digits left alone
+slash-initialism-kia	They were deemed missing/KIA.	They were deemed missing slash K I A.	They were deemed missing/KIA.	0	listed initialism after the slash is spelled
+slash-initialism-both	He was KIA/MIA that day.	He was K I A slash M I A that day.	He was KIA/MIA that day.	0	listed initialisms on both sides
+slash-initialism-vowelless	See the CD/DVD and TV/PC lists.	See the C D slash D V D and T V slash P C lists.	See the CD/DVD and TV/PC lists.	0	listed and vowel-less initialisms
+slash-initialism-word	NASA/ESA and Yes/No stay words.	NASA slash ESA and Yes slash No stay words.	NASA/ESA and Yes/No stay words.	0	acronyms read as words and mixed-case words are not spelled
+slash-initialism-shouted	THE US/IT TEAM IS HERE.	THE US slash IT TEAM IS HERE.	THE US/IT TEAM IS HERE.	0	shouting guard: ambiguous listed forms stay words
 sym-amp	Tom & Jerry ran.	Tom and Jerry ran.	Tom & Jerry ran.	0	standalone ampersand
 sym-amp-word	Johnson&Johnson ran.	Johnson and Johnson ran.	Johnson&Johnson ran.	0	ampersand between letters
 sym-amp-initialism	AT&T and R&D grew.	A T and T and R and D grew.	AT&T and R&D grew.	0	ampersand initialisms

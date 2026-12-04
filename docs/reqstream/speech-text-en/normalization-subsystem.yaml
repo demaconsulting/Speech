@@ -115,7 +115,7 @@ sections:
               The NormalizationSubsystem shall give the spoken form of the operator symbols, the
               copyright, registered, trademark, section and paragraph marks (each spoken as its
               own word, including when two of them are adjacent), a slash between two
-              plain words and an ampersand between two letters, shall speak an operator only
+              plain words (a side that is an initialism, as in missing/KIA, is spelled) and an ampersand between two letters, shall speak an operator only
               where whitespace or the text edge sets it apart, shall drop invisible
               formatting characters and standalone bullets as annotated, empty replacements while
               keeping the joiners that glue emoji sequences, and shall canonicalize a typographic
@@ -145,7 +145,8 @@ sections:
             title: >-
               The NormalizationSubsystem shall speak the initialisms of its lexicon, dotted
               letter forms, and ampersand initialisms letter by letter, and the plural of a listed
-              or vowel-less initialism as its letters and the clitic 's, shall recognize them only
+              or vowel-less initialism as its letters and the clitic 's, and an initialism on either side of
+              a slash between two words (missing/KIA, DOA/POW) as its letters, shall recognize them only
               in their exact capitalization, shall leave unlisted capitals that read as words and
               ordinary words unchanged, shall suspend the ambiguous forms and the vowel-less rule
               inside a sentence written entirely in capitals, shall load its lexicon from a

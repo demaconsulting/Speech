@@ -273,6 +273,67 @@ public sealed class TextNormalizerTests
         Assert.Equal(spoken, Spoken(text));
     }
 
+    /// <summary>
+    ///     Proves each side of a slash word pair that is an initialism is decided as a token of its own - spelled when it is
+    ///     listed or has no vowel, with the slash spoken between - and that every other pair, an acronym read as a word, a
+    ///     shouted sentence and a single letter side keep their reading.
+    ///     Origin: Proofreader listening flags, kokoro-onnx-v1_0-en, voice=am_adam, SCP-049 flags-4 row 2 (<c>missing/KIA</c>).
+    /// </summary>
+    /// <param name="text">The text.</param>
+    /// <param name="spoken">The expected spoken form.</param>
+    [Theory]
+    [InlineData("deemed missing/KIA.", "deemed missing slash K I A.")]
+    [InlineData("They were KIA/MIA.", "They were K I A slash M I A.")]
+    [InlineData("KIA/WIA counts.", "K I A slash W I A counts.")]
+    [InlineData("the DOA/POW file", "the D O A slash P O W file")]
+    [InlineData("the CEO/CFO team", "the C E O slash C F O team")]
+    [InlineData("read TV/PC news", "read T V slash P C news")]
+    [InlineData("the US/UK deal", "the U S slash U K deal")]
+    [InlineData("the PCs/MPs here", "the P C's slash M P's here")]
+    [InlineData("pick he/she or and/or either/or", "pick he slash she or and or either slash or")]
+    [InlineData("speed in km/h and kg/m", "speed in km/h and kg/m")]
+    [InlineData("an A/V cable and an I/O port", "an A/V cable and an I/O port")]
+    [InlineData("NASA/ESA agree", "NASA slash ESA agree")]
+    [InlineData("the Yes/No box", "the Yes slash No box")]
+    [InlineData("THE US/IT TEAM IS HERE", "THE US slash IT TEAM IS HERE")]
+    [InlineData("SO TV/PC IS NOT HERE", "SO T V slash P C IS NOT HERE")]
+    [InlineData("A 1/2 share", "A one half share")]
+    public void TextNormalizer_Normalize_InitialismsInASlashPair_AreSpelled(string text, string spoken)
+    {
+        // Act
+        var aligned = NormalizationHarness.Normalize(text);
+
+        // Assert: the spelled spans hold letters only, the slash is its own span
+        Assert.Equal(spoken, aligned.ApplySpokenForms());
+        Assert.All(aligned.Spans.Where(span => span.Kind == NormalizationKind.Initialism && span.Spelled), span =>
+            Assert.True(span.Spoken.Trim().All(character => character is >= 'A' and <= 'Z' or ' ')));
+    }
+
+    /// <summary>Proves a slash pair of initialisms is three spans in text order: the letters, the slash and the letters.</summary>
+    [Fact]
+    public void TextNormalizer_Normalize_InitialismSlashPair_EmitsThreeSpans()
+    {
+        // Act
+        var aligned = NormalizationHarness.Normalize("a missing/KIA b");
+
+        // Assert
+        Assert.Collection(
+            aligned.Spans,
+            slash =>
+            {
+                Assert.Equal(9, slash.Start);
+                Assert.Equal(1, slash.Length);
+                Assert.Equal("slash", slash.Spoken.Trim());
+            },
+            letters =>
+            {
+                Assert.Equal(10, letters.Start);
+                Assert.Equal(3, letters.Length);
+                Assert.Equal("K I A", letters.Spoken.Trim());
+                Assert.True(letters.Spelled);
+            });
+    }
+
     /// <summary>Proves invisible characters are dropped explicitly (one span per run) and the joiners that glue emoji are kept.</summary>
     /// <param name="text">The text.</param>
     /// <param name="spoken">The expected spoken form.</param>
