@@ -27,9 +27,9 @@ happened yet" assertions (lease not released, backend not reset, device not stop
 against a backend gated by the test, with the lease-release ordering captured by a witness. The
 cooperative-cancel-then-abandon policy is the one place a bounded wait is genuinely under test,
 and it is verified deterministically with an injectable abandon-timeout override rather than the
-real multi-second default. The one deliberate hold is a lower bound only: the slow-drain test
-delays releasing a held drain for a fixed minimum that far exceeds the injected 1 ms abandon
-timeout. That delay never ends early, so scheduler load can lengthen it but cannot fail the test.
+real multi-second default. The slow-drain test needs no delay at all: it waits on a test seam
+(`RecognitionSession.PumpStallDecisionHook`) that fires at the point teardown has decided whether to cancel
+the pump, so the check is made at the decision itself rather than inferred from elapsed time.
 
 The real, native-backed `IRecognitionBackend` implementation, `OnnxNemotronRecognitionEngine`, is
 not part of the Speech library: it ships in the sibling SpeechOnnxNemotronStt library, where its
@@ -57,12 +57,18 @@ every sample is accepted - nothing is dropped from the start of the file.
 `RecognitionSession_WavFileSource_StopAsync_SlowDrain_DeliversFlushedResult` verifies that
 `StopAsync` for a file source does not apply the 2-second abandon deadline to a slow backend,
 so the flushed trailing result is still delivered. With the worker's abandon timeout injected as
-1 ms, the test holds the drain for a fixed lower bound many times that timeout before releasing it,
-and asserts that no *pump-abandon* diagnostic (the worker reporting a call that did not honor a
-cooperative cancellation request) was reported. The stop path's own unsubscribe and
-in-flight-callback waits reuse the same injected interval and may report their own abandon
-warnings when the scheduler is loaded, so those warnings are unrelated to the drain and do not
-count as the signal.
+1 ms, the test keeps the backend blocked and waits, with no sleep, for the session's internal
+`PumpStallDecisionHook` test seam, which teardown invokes with the pump's cancellation token right
+after deciding whether to cancel it (for a file source the stall watch is skipped; for a live
+source it would have canceled the stalled pump by then). It asserts that the token was not
+canceled at that point and that the stop was still waiting, only then releases the backend, and
+as a secondary check asserts that no *pump-abandon* diagnostic (the worker reporting a call that
+did not honor a cooperative cancellation request) was reported. The check is deterministic
+because the decision is awaited rather than assumed after a delay: a regression that cancels a
+finite source's pump is caught on every run, however loaded the scheduler. The stop path's own
+unsubscribe and in-flight-callback waits reuse the same injected interval and may report their
+own abandon warnings when the scheduler is loaded, so those warnings are unrelated to the drain
+and do not count as the signal.
 `RecognitionSession_WavFileSource_BackendFaults_StartAsyncStillCompletes` feeds a 200-block file
 to a backend that faults on its first block and verifies `StartAsync` still completes (the
 pending queue is completed on a pump fault, releasing the blocked file source) with the session

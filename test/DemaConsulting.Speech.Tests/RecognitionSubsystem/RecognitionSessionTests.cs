@@ -29,13 +29,6 @@ public class RecognitionSessionTests
     private const string PumpAbandonMessageFragment = "did not honor a cooperative cancellation request";
 
     /// <summary>
-    ///     The least time a slow drain is held past the 1 ms abandon timeout before it is released:
-    ///     a lower bound only (the hold never ends early), many multiples of that timeout, so a
-    ///     stop that wrongly canceled the pump would have had its abandon deadline pass.
-    /// </summary>
-    private static readonly TimeSpan SlowDrainHold = TimeSpan.FromMilliseconds(100);
-
-    /// <summary>
     ///     Proves that starting a freshly created session subscribes to and starts the capture
     ///     device and transitions it to <see cref="RecognitionSessionState.Running"/>.
     /// </summary>
@@ -179,7 +172,8 @@ public class RecognitionSessionTests
 
     /// <summary>
     ///     Proves that stopping a finite WAV source waits for a slow backend to finish draining
-    ///     (beyond the abandon timeout) and still delivers its flushed final result.
+    ///     (beyond the abandon timeout) and still delivers its flushed final result: the pump's
+    ///     cancellation token is not canceled at the point teardown decides whether to cancel it.
     /// </summary>
     [Fact]
     public async Task RecognitionSession_WavFileSource_StopAsync_SlowDrain_DeliversFlushedResult()
@@ -201,22 +195,32 @@ public class RecognitionSessionTests
                 diagnostics: diagnostics,
                 diagnosticsCategory: "RecognitionSubsystem");
             await using var session = CreateSession(engine, new WavFileAudioCaptureDevice(path), diagnostics: diagnostics, worker: worker);
+
+            // Record whether the pump's token was canceled at the moment teardown decided whether
+            // to cancel it (a test seam; the decision is made while the backend is still blocked)
+            var decision = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            session.PumpStallDecisionHook = token => decision.TrySetResult(token.IsCancellationRequested);
             await session.StartAsync(TestContext.Current.CancellationToken);
 
-            // Act: once the pump is genuinely blocked inside the slow backend call, stop, then hold
-            // the drain well past the worker's 1 ms abandon timeout before releasing it. Were a
-            // finite source ever canceled (and thus abandoned) by StopAsync, the worker would
-            // report abandoning the pump during that hold. The stop path's own unsubscribe and
-            // in-flight-callback waits reuse the same 1 ms interval and can time out under
-            // scheduler load, so only the pump-abandon diagnostic is the signal.
+            // Act: once the pump is genuinely blocked inside the slow backend call, stop, then wait
+            // for teardown's cancel-or-not decision before releasing the drain. The backend stays
+            // blocked throughout, so the pump makes no progress: were a finite source ever canceled
+            // by StopAsync, the token would already be canceled at the decision point. No sleep or
+            // elapsed time is involved.
             await engine.AcceptSamplesEntered.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
             var stop = session.StopAsync(TestContext.Current.CancellationToken);
-            Assert.False(stop.IsCompleted);
-            await Task.Delay(SlowDrainHold, TestContext.Current.CancellationToken);
+            var canceledAtDecision = await decision.Task.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
+            var stopCompletedBeforeRelease = stop.IsCompleted;
             release.Set();
             await stop.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
 
-            // Assert: the pump was never abandoned (no pump-abandon diagnostic), and the flushed tail arrived
+            // Assert: the pump was not canceled at the decision point, the stop was still waiting
+            // on the blocked drain, the pump was never abandoned (no pump-abandon diagnostic; the
+            // stop path's own unsubscribe and in-flight-callback waits reuse the same 1 ms
+            // interval and can time out under scheduler load, so they are not the signal), and the
+            // flushed tail arrived
+            Assert.False(canceledAtDecision, "StopAsync canceled the pump of a finite source.");
+            Assert.False(stopCompletedBeforeRelease);
             Assert.False(pumpAbandoned.IsCompleted);
             var results = await CollectAsync(session.GetResultsAsync(TestContext.Current.CancellationToken));
             Assert.Equal("tail", Assert.Single(results).Result.Text);
