@@ -52,7 +52,7 @@ PortAudio runtime package is available through that dependency chain.
 
 ## ONNX Runtime
 
-The four model packages use Microsoft's `Microsoft.ML.OnnxRuntime` (1.32.0). The managed API and the native
+The four model packages use Microsoft's `Microsoft.ML.OnnxRuntime`. The managed API and the native
 runtime both come from that one package, and the version is not pinned to any other native runtime, so an
 application can reference a newer `Microsoft.ML.OnnxRuntime` directly and the packages run against it. An
 application that wants an accelerated provider (for example DirectML or CUDA) references the matching
@@ -60,10 +60,11 @@ application that wants an accelerated provider (for example DirectML or CUDA) re
 
 ## Migrating from DemaConsulting.Speech.Sherpa
 
-The Sherpa model provider, the published NuGet package `DemaConsulting.Speech.Sherpa`, was removed after the 0.2.0
-bridge release. The last published version stays available on NuGet. It was removed because it pinned an old ONNX
-Runtime whose native library conflicted with the native runtime of newer ONNX Runtime releases, and because of
-licensing concerns. Version 0.2.0 already bridged users to the ONNX Runtime based packages.
+The Sherpa model provider, the published NuGet package `DemaConsulting.Speech.Sherpa`, was removed after the bridge
+release that shipped both the Sherpa models and the ONNX Runtime based packages. The last published version stays
+available on NuGet. It was removed because it pinned an old ONNX Runtime whose native library conflicted with the
+native runtime of newer ONNX Runtime releases, and because of licensing concerns. The bridge release already moved
+users to the ONNX Runtime based packages.
 
 Replace the Sherpa models and the package reference as follows:
 

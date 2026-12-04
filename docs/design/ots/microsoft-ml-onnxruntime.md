@@ -25,8 +25,9 @@ the CPU execution provider in the base package, so the model packages need no en
 
 `DemaConsulting.Speech.Onnx`, `DemaConsulting.Speech.Onnx.Kokoro`, `DemaConsulting.Speech.Onnx.Piper`,
 `DemaConsulting.Speech.Onnx.NemotronStt`, and `DemaConsulting.Speech.Onnx.ChatterboxTurbo`
-reference `Microsoft.ML.OnnxRuntime` directly from their project files, which are the single source
-of truth for the version floor (1.32.0, the lowest release they are built and tested against). The version is not
+reference `Microsoft.ML.OnnxRuntime` directly from their project files (for example
+`src/DemaConsulting.Speech.Onnx/DemaConsulting.Speech.Onnx.csproj`), which are the single source of truth for the
+version floor (the lowest release they are built and tested against). The version is not
 pinned: it is a floor, and a consumer may reference a newer `Microsoft.ML.OnnxRuntime`. The managed API and the
 native `onnxruntime` runtime both come from that one package, so they always stay paired and no native-asset
 exclusion or pairing rule is needed. The libraries rely only on the ONNX operator sets and model format supported by

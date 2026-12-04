@@ -111,10 +111,9 @@ SpeechDemo also depends on the following NuGet packages:
   declares its native runtime packages as its own dependencies, so they restore transitively
   through the project reference
 - **Microsoft ONNX Runtime**: the raw ONNX model packages (Kokoro, Piper, Nemotron STT and Chatterbox Turbo) use
-  `Microsoft.ML.OnnxRuntime`. The demo does not reference it directly: the package, and with it the native
-  `onnxruntime` library, flows in transitively through the model packages, which declare it as an unpinned version
-  floor (1.32.0). The managed API and the native runtime therefore always come from the same package and stay
-  paired
+  `Microsoft.ML.OnnxRuntime`. The demo does not reference it directly: the package, and with it the native `onnxruntime`
+  library, flows in transitively through the model packages, which declare it as an unpinned version floor in their
+  project files. The managed API and the native runtime therefore always come from the same package and stay paired
 
 See *OTS Integration Design*, *Avalonia Design*, and *CommunityToolkit.Mvvm Design* for details.
 

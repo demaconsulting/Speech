@@ -126,8 +126,8 @@ The following OTS items are also covered:
 
 - **PortAudioSharp2** — managed PortAudio binding and transitive native runtime carrier
 - **System.Numerics.Tensors** — vectorized `TensorPrimitives` used by the Speech audio pipeline
-- **Microsoft.ML.OnnxRuntime** — ONNX Runtime package (managed API and native runtime, version 1.32.0) used by the
-  SpeechOnnx libraries
+- **Microsoft.ML.OnnxRuntime** — ONNX Runtime package (managed API and native runtime) used by the SpeechOnnx
+  libraries
 - **Avalonia** — cross-platform desktop UI framework hosting the SpeechDemo application
 - **CommunityToolkit.Mvvm** — MVVM change-notification and command source generators
 - **DemaConsulting.PartOfSpeech** — English tokenizer and part-of-speech tagger used by SpeechTextEn

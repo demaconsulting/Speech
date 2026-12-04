@@ -54,13 +54,14 @@ the tool with `dotnet run --project src/DemaConsulting.Speech.Cli --` followed b
 
 ### Migrating from DemaConsulting.Speech.Sherpa
 
-The Sherpa model provider (the NuGet package `DemaConsulting.Speech.Sherpa`) was removed after the 0.2.0 bridge
-release; its last published version stays available on NuGet. It pinned an old ONNX Runtime whose native library
-conflicted with newer ONNX Runtime releases, and it raised licensing concerns. Use `DemaConsulting.Speech.Onnx.Kokoro`
-(`kokoro-onnx-v1_0-en`, Kokoro v1.0), `DemaConsulting.Speech.Onnx.Piper` (`piper-onnx-libritts-r-en-us-medium`) and
-`DemaConsulting.Speech.Onnx.NemotronStt` (`nemotron-3.5-asr-streaming-0.6b-onnx-int4`) instead, and replace
-`.AddSherpaModels()` with `.AddKokoroModels()`, `.AddPiperModels()` and `.AddNemotronSttModels()`. The Zipformer
-speech-to-text model has no replacement. The user guide lists the removed model ids and their replacements.
+The Sherpa model provider (the NuGet package `DemaConsulting.Speech.Sherpa`) was removed after the bridge release that
+shipped both the Sherpa and the ONNX models; its last published version stays available on NuGet. It pinned an old ONNX
+Runtime whose native library conflicted with newer ONNX Runtime releases, and it raised licensing concerns. Use
+`DemaConsulting.Speech.Onnx.Kokoro` (`kokoro-onnx-v1_0-en`, Kokoro v1.0), `DemaConsulting.Speech.Onnx.Piper`
+(`piper-onnx-libritts-r-en-us-medium`) and `DemaConsulting.Speech.Onnx.NemotronStt`
+(`nemotron-3.5-asr-streaming-0.6b-onnx-int4`) instead, and replace `.AddSherpaModels()` with `.AddKokoroModels()`,
+`.AddPiperModels()` and `.AddNemotronSttModels()`. The Zipformer speech-to-text model has no replacement. The user guide
+lists the removed model ids and their replacements.
 
 ## Usage
 

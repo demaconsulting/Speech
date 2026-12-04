@@ -47,5 +47,5 @@ them:
   Recognition has no text front end, so nothing in this document concerns it.
 
 The Sherpa-hosted models of the former `DemaConsulting.Speech.Sherpa` package were removed in the release after the
-0.2.0 bridge release, which shipped both them and the ONNX models. They used neither Text.En nor Phonemes.En, so
+bridge release, which shipped both them and the ONNX models. They used neither Text.En nor Phonemes.En, so
 the ONNX models on the DEMA English front end are the only model providers now.

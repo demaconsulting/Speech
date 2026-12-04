@@ -80,23 +80,24 @@ fail, so the abbreviation, clitic and break rules cannot drift silently.
 
 ### Text Retention Evidence
 
-Version 0.1.0-beta.5 clears the tagger's per-thread working buffers (the decoder workspace and the glossary
+The version pinned in `src/DemaConsulting.Speech.Text.En/DemaConsulting.Speech.Text.En.csproj` clears the tagger's
+per-thread working buffers (the decoder workspace and the glossary
 workspace) on every public entry point, on the normal and on the exceptional path (upstream issue
 <https://github.com/demaconsulting/PartOfSpeech/issues/29>, fixed by upstream pull request
 <https://github.com/demaconsulting/PartOfSpeech/pull/30>, requirement `PartOfSpeech-Lib-NoRetention`). The evidence
-is the upstream package's own regression tests, cited here by version because the workspaces are private
-and version 0.1.0-beta.5 offers no public API or documented test hook to inspect them (its hook,
+is the upstream package's own regression tests, cited here against the pinned version because the workspaces are
+private and that version offers no public API or documented test hook to inspect them (its hook,
 `TagDecoder.CurrentThreadWorkspace`, is internal): the decoder after a long and then a shorter request, with and
 without feature groups; the decoder after an exception half way through a request; word lookups and `IsFormOf`,
 including over-long compounds; the glossary matcher; and every public `Tagger` entry point, each asserting that
 the whole of each buffer is zero, and each failing when the clearing is disabled (upstream mutation check).
 
-This repository has no test of its own over that private state, and reflection or a memory scan is not used.
-That is the remaining gap, stated here for the repository owner's approval. Managed strings that the package
-creates itself (for example the normalized copy of a non-ASCII token) and the result objects it returns are
-not cleared, by upstream's own statement; SpeechTextEn's own design keeps neither (see the *EnglishTextAnalyzer*
-design). The repository's pin of this package is a dependency policy: it is not moved below 0.1.0-beta.5, so the
-cited evidence cannot silently stop applying; no test asserts the version number (the retired version-comparison
-tests were not evidence of buffer behavior), so a change of the pin is checked by review of the evidence cited here.
-The observable side of the library's no-retention rule (a request's result and diagnostics never disclose text of
-another request) is tested by `SpeechTextEn_Analyze_AfterAnotherRequest_ResultAndDiagnosticsDiscloseNothingOfIt`.
+This repository has no test of its own over that private state, and reflection or a memory scan is not used. That is the
+remaining gap, stated here for the repository owner's approval. Managed strings that the package creates itself (for
+example the normalized copy of a non-ASCII token) and the result objects it returns are not cleared, by upstream's own
+statement; SpeechTextEn's own design keeps neither (see the *EnglishTextAnalyzer* design). The repository's pin of this
+package is a dependency policy: it is never moved below the first release that contains upstream pull request 30, so the
+cited evidence cannot silently stop applying; no test asserts the version number (the retired version-comparison tests
+were not evidence of buffer behavior), so a change of the pin is checked by review of the evidence cited here. The
+observable side of the library's no-retention rule (a request's result and diagnostics never disclose text of another
+request) is tested by `SpeechTextEn_Analyze_AfterAnotherRequest_ResultAndDiagnosticsDiscloseNothingOfIt`.

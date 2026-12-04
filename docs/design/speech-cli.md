@@ -185,11 +185,11 @@ following NuGet dependencies:
 - No native runtime package is declared directly by this project. The Speech library project reference carries
   `PortAudioSharp2`'s native runtime packages transitively, which the self-test's `AudioDeviceFactory` probe (and
   `speak`'s real playback path) needs, and `DoctorCommand` reports whether PortAudio is resolvable
-- **Microsoft ONNX Runtime**: the raw ONNX model packages (Kokoro, Piper, Nemotron STT and Chatterbox Turbo)
-  use `Microsoft.ML.OnnxRuntime`. This project does not reference it directly: the package, and with it the
-  native `onnxruntime` library, flows in transitively through the model packages, which declare it as an unpinned
-  version floor (1.32.0). The managed API and the native runtime therefore always come from the same package and
-  stay paired, with no native-asset exclusion or pairing rule to maintain
+- **Microsoft ONNX Runtime**: the raw ONNX model packages (Kokoro, Piper, Nemotron STT and Chatterbox Turbo) use
+  `Microsoft.ML.OnnxRuntime`. This project does not reference it directly: the package, and with it the native
+  `onnxruntime` library, flows in transitively through the model packages, which declare it as an unpinned version floor
+  in their project files. The managed API and the native runtime therefore always come from the same package and stay
+  paired, with no native-asset exclusion or pairing rule to maintain
 
 The OTS items this tool consumes are documented in their own OTS design documents:
 `docs/design/ots/microsoft-ml-onnxruntime.md` (ONNX Runtime, via the model package project references),
