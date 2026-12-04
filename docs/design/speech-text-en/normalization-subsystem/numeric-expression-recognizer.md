@@ -124,6 +124,7 @@ and a `,` or `:` appears only between two ASCII digits:
 | S8 | The numbers and the sign (a `Symbol`, `by`) of glued dimensions | `5x5`: `5`, `x`, `5` |
 | S9 | The number and the hyphen with its one capital letter of a hyphenated letter | `033-D`: `033`, `-D` |
 | S10 | One digit group of a telephone number (`+` joins its country code) | `+44 20 7946`: `+44`, `20`, `7946` |
+| S11 | The hyphen between two digit groups of an identifier, the word `dash` | `049-2`: `049`, `-`, `2` |
 
 A construct of several tokens becomes several spans in source order, one per token or S3/S4 pair, never
 reordered and never merged across a gap; a unit or currency word is attached to the unit token or the magnitude
@@ -302,7 +303,7 @@ four digits (or two digits for a slash date), the month and day one or two digit
 - `1/1/05`: `January first oh five`
 - `13/13/2024`, `0/5/2024`, `2/32/2024`, `1/1/00`, `5/5/5`: identity, not a date
 - `2024-13-01` and `12.25.2024`: not a date; the hyphen-group and dotted-group rules apply (`2024-13-01` is read as
-  the groups `two zero two four`, `one three` and `zero one` with the hyphens between them)
+  the groups `two zero two four`, `one three` and `zero one` with the word `dash` between them)
 
 Dates with a month name: month names are matched in Title Case only. A day token is one or two digits from 1 to
 31, without a leading zero, optionally with an ordinal suffix, directly after a month (or the period after a
@@ -361,11 +362,14 @@ month abbreviation, with no retained sentence boundary between them) or directly
   score), a 3-3-5 or 3-2-4 grouping (`123-45-6789`) and other hyphen groups (the identifier reading below), groups
   separated by spaces only (`234 567 8901` are three cardinals), `+5 10 15 20` (fewer than 8 digits), `+1 234 567 890`
   (nine digits after `+1`), versions and addresses with periods (`1.234.5678`, `192.168.0.1`)
-- Other hyphen groups (`123-45-6789`, `01-02`, `2024-13-01`): digits one by one, **one span per
-  hyphen-separated group, the hyphens left as written between the spans** (`one two three`, hyphen, `four five`,
-  hyphen, `six seven eight nine`), so a later stage can pause at the group boundary; any other hyphen shape of two
-  or more groups, not a fallback (over 64 digits in total is). A match with more than two spans is the only one that
-  carries an array
+- Other hyphen groups (`049-2`, `035-04`, `123-45-6789`, `01-02`, `2024-13-01`): an identifier, digits one by
+  one, **one span per group and the word `dash` in a span of its own over each hyphen between two groups**
+  (`049-2` is `zero four nine dash two`, `123-45-6789` is `one two three dash four five dash six seven eight nine`),
+  so the hyphen is neither lost nor turned into a pause; the same rule as the later groups of `SCP-049-2` (see
+  *AlphanumericTokenRecognizer Design*), where the hyphen between the letters and the digits is not spoken. Any other
+  hyphen shape of two or more groups is read this way, not a fallback (over 64 digits in total is); a form that has
+  another separator, a sign or a suffix (`10-20kg`, `1,000-2,000`, `1.5-2.5`, `10:30-11:30`, `-5-3`) is not read and
+  keeps its hyphen. A match with more than two spans is the only one that carries an array
 - `3.2.1`, `192.168.0.1`, `1.02.3`: `three point two point one`; `one hundred ninety two point one hundred sixty
   eight point zero point one`; `one point zero two point three`; three or more period groups: a group of one to
   three digits without a leading zero (or exactly `0`) is a cardinal, **any other group digit by digit**; at

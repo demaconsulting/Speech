@@ -360,7 +360,7 @@ date-invalid-zero	0/5/2024	0/5/2024	0/5/2024	0	0	month zero
 date-invalid-32	2/32/2024	2/32/2024	2/32/2024	0	0	day 32
 date-invalid-year-00	1/1/00	1/1/00	1/1/00	0	0	year 00 is not a year
 date-invalid-short-year	5/5/5	5/5/5	5/5/5	0	0	one-digit year
-date-iso-bad-month	2024-13-01	two zero two four-one three-zero one	2024-13-01	0	0	not a date: an identifier read digit by digit, a group at a time
+date-iso-bad-month	2024-13-01	two zero two four dash one three dash zero one	2024-13-01	0	0	not a date: an identifier read digit by digit, a group at a time, the hyphens spoken as dash
 date-dotted	12.25.2024	twelve point twenty five point two zero two four	12.25.2024	0	0	dots are never a date
 date-sentence	Due 12/25/2024. Then rest.	Due December twenty fifth twenty twenty four. Then rest.	Due 12/25/2024.¦Then rest.	0	0	date before a period
 mdate-comma	January 5, 2024	January fifth, twenty twenty four	January 5, 2024	0	0	month day, year
@@ -431,14 +431,14 @@ range-en-dash-unit	5\u201310kg	five to ten kilograms	5\u201310kg	0	0	a unit on t
 range-en-dash-percent	5\u201310%	five to ten percent	5\u201310%	0	0	a percent sign on the right endpoint
 range-en-dash-chain	1\u20132\u20133	one to two to three	1\u20132\u20133	0	0	a chain of read endpoints
 range-context	Read pages 5-10 today.	Read pages five to ten today.	Read pages 5-10 today.	0	0	range in a sentence
-range-leading-zero	01-02	zero one-zero two	01-02	0	0	a leading zero is an identifier, read a group at a time
-range-huge-group	1234567890-5	one two three four five six seven eight nine zero-five	1234567890-5	0	0	a group above nine digits is an identifier, read a group at a time
+range-leading-zero	01-02	zero one dash zero two	01-02	0	0	a leading zero is an identifier, read a group at a time, the hyphen spoken as dash
+range-huge-group	1234567890-5	one two three four five six seven eight nine zero dash five	1234567890-5	0	0	a group above nine digits is an identifier, read a group at a time, the hyphen spoken as dash
 phone-local	555-1234	five five five-one two three four	555-1234	0	0	local number: the hyphen between the groups stays, so the speaker pauses there
 phone-local-zero	555-0147	five five five-zero one four seven	555-0147	0	0	local number with a leading zero in the second group
 phone-us	555-123-4567	five five five-one two three-four five six seven	555-123-4567	0	0	phone number
 phone-1-800	1-800-555-1234	one-eight zero zero-five five five-one two three four	1-800-555-1234	0	0	toll free
 phone-1-800-zero	1-800-555-0147	one-eight zero zero-five five five-zero one four seven	1-800-555-0147	0	0	toll free with a leading zero in the last group
-phone-ssn	123-45-6789	one two three-four five-six seven eight nine	123-45-6789	0	0	identifier
+dash-ssn	123-45-6789	one two three dash four five dash six seven eight nine	123-45-6789	0	0	three, two and four digits are not a phone number: an identifier, the hyphens spoken as dash
 phone-area-code	(555) 123-4567	(five five five) one two three-four five six seven	(555) 123-4567	0	0	area code in parentheses
 phone-area-code-zero	(555) 014-7000	(five five five) zero one four-seven zero zero zero	(555) 014-7000	0	0	area code in parentheses, local number with a leading zero
 phone-parens-alone	(555) only	(five hundred fifty five) only	(555) only	0	0	parentheses alone are a cardinal
@@ -471,6 +471,18 @@ phone-not-year-range	Call 1990-1995 now.	Call nineteen ninety to nineteen ninety
 phone-not-date	Call 2024-01-15 now.	Call January fifteenth twenty twenty four now.	Call 2024-01-15 now.	0	0	a date is read before a phone number
 phone-not-range	Read pages 10-20 and 3-2.	Read pages ten to twenty and three to two.	Read pages 10-20 and 3-2.	0	0	two short groups are a range or a score
 phone-not-version	Version 1.234.5678 and 192.168.0.1.	Version one point two hundred thirty four point five six seven eight and one hundred ninety two point one hundred sixty eight point zero point one.	Version 1.234.5678 and 192.168.0.1.	0	0	dotted groups that are not 3, 3 and 4 digits stay a version or an address
+dash-049-2	049-2	zero four nine dash two	049-2	0	0	digit groups that are not a phone number, a date or a range: the hyphen is the word dash
+dash-035-04	035-04	zero three five dash zero four	035-04	0	0	a leading zero in each group
+dash-049-02	049-02	zero four nine dash zero two	049-02	0	0	a leading zero in the second group
+dash-chain	1-2-3-4	one dash two dash three dash four	1-2-3-4	0	0	every hyphen between two groups is a dash
+dash-not-phone-grouping	234-567-89012	two three four dash five six seven dash eight nine zero one two	234-567-89012	0	0	a long last group is not a phone number
+dash-context	The resulting 049-2 instance became animated.	The resulting zero four nine dash two instance became animated.	The resulting 049-2 instance became animated.	0	0	an identifier in a sentence, the listening-pack sentence
+dash-context-end	It was item 035-04.	It was item zero three five dash zero four.	It was item 035-04.	0	0	an identifier at the end of a sentence
+dash-keeps-range	Read 5-10, 1990-1995, 3-2 and 12-3456.	Read five to ten, nineteen ninety to nineteen ninety five, three to two and twelve to three thousand four hundred fifty six.	Read 5-10, 1990-1995, 3-2 and 12-3456.	0	0	ranges, year ranges and scores keep the word to
+dash-keeps-date	Dated 2024-01-15 and 12-25-2024.	Dated January fifteenth twenty twenty four and December twenty fifth twenty twenty four.	Dated 2024-01-15 and 12-25-2024.	0	0	dates keep their readings
+dash-not-read-unit	10-20kg	10-20kg	10-20kg	0	0	a unit glued to the second group: not read, left as written
+dash-not-read-thousands	1,000-2,000	1,000-2,000	1,000-2,000	0	0	groups with thousands separators: not read, left as written
+dash-not-read-spaced	1 - 2	one - two	1 - 2	0	0	a spaced hyphen is not between two groups: left as written
 dot-version	3.2.1	three point two point one	3.2.1	0	0	version
 dot-version-2	2.0.1	two point zero point one	2.0.1	0	0	version with zero
 dot-address	192.168.0.1	one hundred ninety two point one hundred sixty eight point zero point one	192.168.0.1	0	0	address

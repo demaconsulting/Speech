@@ -132,8 +132,8 @@ sections:
                 title: >-
                   The NumericExpressionRecognizer class shall read two hyphen-separated numbers as a
                   range (years as years when both are four-digit years in order), any other
-                  hyphen-separated groups digit by digit with one span per group and the hyphens left
-                  between the spans, three or more period-separated groups with
+                  hyphen-separated groups digit by digit with one span per group and the word dash in a
+                  span of its own for each hyphen between two groups, three or more period-separated groups with
                   a one-to-three-digit group without a leading zero as a cardinal and any other group
                   digit by digit, a slash form as a fraction when its numerator is below its
                   denominator and the denominator is in its documented set (reporting it as
@@ -142,13 +142,18 @@ sections:
                   both read as numbers as the word to (leaving the dash and an unread neighbor as
                   written), and shall leave every other slash or mixed-separator form unchanged.
                 justification: |
-                  Ranges, phone numbers, versions and fractions share their characters with dates
+                  Ranges, identifiers, versions and fractions share their characters with dates
                   and with ordinary text ("24/7", "10.0.0.1/24"), so each shape has a fixed rule and
                   every other form stays as written. An en dash is read as "to" only between two
                   complete numbers: "5-10" and "1,234-5,678" are ranges, while "1-2D", "1,23-5" and
-                  "5-10x" keep the dash and every token is read by its own rule.
+                  "5-10x" keep the dash and every token is read by its own rule. A hyphen between two
+                  groups of an identifier ("049-2", "035-04") is spoken as the word dash, so it is neither
+                  lost nor run together with the digits, and the hyphen is not a pause.
                 tests:
                   - NumericExpressionRecognizer_HyphenGroups_RangePhoneIdAndDate
+                  - NumericExpressionRecognizer_HyphenIdentifiers_TheHyphenBetweenGroupsIsTheWordDash
+                  - NumericExpressionRecognizer_HyphenIdentifiers_LeaveTheOtherHyphenShapesAlone
+                  - TextNormalizer_Normalize_HyphenBetweenDigitGroups_IsTheWordDash
                   - NumericExpressionRecognizer_DottedGroups_VersionAndAddress
                   - NumericExpressionRecognizer_SlashForms_FractionsDatesAndIdentity
                   - NumericExpressionRecognizer_VulgarFractionsAndMixedNumbers

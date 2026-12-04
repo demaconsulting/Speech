@@ -4,12 +4,11 @@
 
 `AlphanumericTokenRecognizer` is verified by automated unit tests in
 `test/DemaConsulting.Speech.Text.En.Tests/NormalizationSubsystem/AlphanumericTokenRecognizerTests.cs`. The unit is a
-pure
-function of one token's characters and its offset in the text, so the tests pass tokens as strings directly: no
+pure function of one token's characters and its offset in the text, so the tests pass tokens as strings directly: no
 tokenizer, no text and no other unit is involved. The tests compare the spoken texts of the returned spans, joined by a
 bar, with the documented reading, and check offsets and kinds where they matter. The sentence-level rows
-(`id-letter-digit`, `id-name-number`) are rows of the golden file run by the subsystem tests, and the rule order
-against the lexicons is verified by the `TextNormalizer` tests (see *NormalizationSubsystem Verification* and
+(`id-letter-digit`, `id-name-number`, `id-dash-*`) are rows of the golden file run by the subsystem tests, and the rule
+order against the lexicons is verified by the `TextNormalizer` tests (see *NormalizationSubsystem Verification* and
 *TextNormalizer Verification*).
 
 #### Test Environment
@@ -31,7 +30,8 @@ letter and an over-long token are not identifiers.
 **Hyphenated names.** Letters, a hyphen and one to three digits (one to four after one to three capitals) give one
 `Number` span over the hyphen and the digits, read by the identifier convention, and one to three capitals before the
 hyphen a spelled `Initialism` span; more digits, no digits, mixed letters, a leading hyphen, digits before the hyphen
-and ordinary compounds are not recognized.
+and ordinary compounds are not recognized. A later group of digits after a group that ends with a digit is separated by
+the word `dash` in a `Symbol` span over the hyphen alone; a hyphen next to a letter is not spoken.
 
 **Prefixed names.** A lower-case prefix of one to eight letters before an identifier or a hyphenated number of spelled
 capitals leaves the prefix as written and gives the spans of the tail with the first one covering the hyphen after the
@@ -65,8 +65,8 @@ fourteen-character token and the empty string return nothing.
 
 **Tests**: `AlphanumericTokenRecognizer_RecognizeHyphenatedNumber_Name_ReadsTheNumberInPlaceOfTheHyphen` (a four-row
 theory), `AlphanumericTokenRecognizer_RecognizeHyphenatedNumber_Capitals_AreSpelledThenTheNumber` (a six-row theory),
-`AlphanumericTokenRecognizer_RecognizeHyphenatedNumber_PossessiveAndLaterGroups_AreSpokenWithoutAJoint` (a six-row
-theory), `AlphanumericTokenRecognizer_RecognizeIdentifier_Possessive_IsLeftAfterTheLastWord`,
+`AlphanumericTokenRecognizer_RecognizeHyphenatedNumber_PossessiveAndLaterGroups_AreSpokenWithoutAJoint` (a
+thirteen-row theory), `AlphanumericTokenRecognizer_RecognizeIdentifier_Possessive_IsLeftAfterTheLastWord`,
 `AlphanumericTokenRecognizer_RecognizeHyphenatedNumber_OtherShapes_ReturnNull` (a fourteen-row theory)
 
 `COVID-19`, `Catch-22`, `Boeing-737` and `Scp-184` at offset 5 give one span over the hyphen and the digits, at the
@@ -75,9 +75,12 @@ hyphen's offset, read `nineteen`, `twenty two`, `seven hundred thirty seven` and
 number span over the hyphen and the digits (`one hundred eighty four`, `sixteen`, `fifty two`, `one`, `zero four nine`,
 `one two three four`). `SCP-093's` and `F-16` with a typographic possessive leave the possessive uncovered;
 `SCP-093-T2`, `SCP-093-EX`, `SCP-093-7` and `SCP-093-T2's` give `S C P|zero nine three` and then `T|two`, `E X` or
-`seven`, each group's first span covering its hyphen; `B12's` gives `B|twelve` ending before the apostrophe.
-`COVID-1234`, `SCP-12345`, `COVID-`, `COVID-1a`, `-19`, `co2-19`, `well-known`, `a-b-12`, `mid-1990s`,
-`COVID-19-related`, `COVID-19-T2`, `SCP-T2`, `SCP-093-t2` and `SCP-093--7` return nothing.
+`seven`, each group's first span covering its hyphen, except that the hyphen between two digits is the separate span
+`dash` (`SCP-093-7` gives `S C P|zero nine three|dash|seven`; `SCP-049-2`, `MK-12-3`, `ID-123-45`, `SCP-049-2-A` (no
+dash before the letter), `SCP-035-04-1` and `SCP-093-T2-5` (a dash after the digit of `T2`) read their groups apart);
+`B12's` gives `B|twelve` ending before the apostrophe. `COVID-1234`, `SCP-12345`, `COVID-`, `COVID-1a`, `-19`, `co2-19`,
+`well-known`, `a-b-12`, `mid-1990s`, `COVID-19-related`, `COVID-19-T2`, `SCP-T2`, `SCP-093-t2` and `SCP-093--7` return
+nothing.
 
 ##### Prefixed identifiers and names
 

@@ -131,7 +131,7 @@ public sealed class AlphanumericTokenRecognizerTests
     /// <summary>
     ///     Proves a possessive on an identifier is left as written after the last spoken word, and that the later groups of
     ///     an identifier after spelled capitals are spoken group by group, each taking the hyphen before it, so no hyphen is
-    ///     left between two spoken groups.
+    ///     left between a letter and a spoken group; the hyphen between two digits is the separate word <i>dash</i>.
     /// </summary>
     /// <param name="token">The token.</param>
     /// <param name="spoken">The expected spoken spans, joined by a bar.</param>
@@ -141,8 +141,15 @@ public sealed class AlphanumericTokenRecognizerTests
     [InlineData("F-16\u2019s", "F|sixteen", "F|-16")]
     [InlineData("SCP-093-T2", "S C P|zero nine three|T|two", "SCP|-093|-T|2")]
     [InlineData("SCP-093-EX", "S C P|zero nine three|E X", "SCP|-093|-EX")]
-    [InlineData("SCP-093-7", "S C P|zero nine three|seven", "SCP|-093|-7")]
+    [InlineData("SCP-093-7", "S C P|zero nine three|dash|seven", "SCP|-093|-|7")]
     [InlineData("SCP-093-T2's", "S C P|zero nine three|T|two", "SCP|-093|-T|2")]
+    [InlineData("SCP-049-2", "S C P|zero four nine|dash|two", "SCP|-049|-|2")]
+    [InlineData("MK-12-3", "M K|twelve|dash|three", "MK|-12|-|3")]
+    [InlineData("ID-123-45", "I D|one hundred twenty three|dash|forty five", "ID|-123|-|45")]
+    [InlineData("SCP-049-2-A", "S C P|zero four nine|dash|two|A", "SCP|-049|-|2|-A")]
+    [InlineData("SCP-035-04-1", "S C P|zero three five|dash|zero four|dash|one", "SCP|-035|-|04|-|1")]
+    [InlineData("SCP-093-T2-5", "S C P|zero nine three|T|two|dash|five", "SCP|-093|-T|2|-|5")]
+    [InlineData("SCP-049-2's", "S C P|zero four nine|dash|two", "SCP|-049|-|2")]
     public void AlphanumericTokenRecognizer_RecognizeHyphenatedNumber_PossessiveAndLaterGroups_AreSpokenWithoutAJoint(string token, string spoken, string covered)
     {
         // Act

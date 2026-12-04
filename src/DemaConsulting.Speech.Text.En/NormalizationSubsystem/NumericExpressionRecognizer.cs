@@ -2234,7 +2234,7 @@ internal static class NumericExpressionRecognizer
     }
 
     /// <summary>
-    ///     Reads a hyphen form: a range, a phone number or identifier (digit by digit), or a date.
+    ///     Reads a hyphen form: a range, a date, or an identifier (digit by digit, the hyphens spoken as <i>dash</i>).
     /// </summary>
     /// <param name="c">The scanned token, of shape <see cref="Shape.Hyphen"/>.</param>
     /// <param name="match">The match when this method returns <see langword="true"/>.</param>
@@ -2276,7 +2276,8 @@ internal static class NumericExpressionRecognizer
         else
         {
             // An identifier (a telephone number is read before this reader): every digit on its own, one span per
-            // hyphen-separated group so the hyphens stay between the spans (the speaker pauses between the groups)
+            // group, and the hyphen between two groups is the word dash in a span of its own (049-2 is "zero four
+            // nine dash two"), so it is neither a pause nor lost
             if (total > NumberVerbalizer.MaxSpelledDigits)
             {
                 match = FallbackMatch();
@@ -2285,6 +2286,11 @@ internal static class NumericExpressionRecognizer
 
             for (var group = 0; group < c.GroupCount; group++)
             {
+                if (group > 0)
+                {
+                    builder.Add(c.Token.Start + c.Groups[2 * group] - 1, 1, "dash", NormalizationKind.Symbol);
+                }
+
                 var digits = c.Group(group);
                 builder.Add(c.Token.Start + c.Groups[2 * group], digits.Length, NumberVerbalizer.Digits(digits), NormalizationKind.Number);
             }

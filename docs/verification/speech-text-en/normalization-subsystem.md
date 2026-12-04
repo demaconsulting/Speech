@@ -43,19 +43,22 @@ they carry most of what the unit tests no longer enumerate:
   domain, and file names that are not domains), the identifier rows (`id-*`: `A4`, `B12`, `H2O`, `MP3`, `COVID-19`,
   `Catch-22`), the Roman numeral rows (`roman-*`: a numeral after a designator noun or `World War`, a hyphen name and
   numeral, and the words, single letters and numerals that must stay), the rows of a hyphenated compound and a number
-  with a glued letter (`num-hyphen-compound-and-k`), the square-feet row (`abbr-square-feet`), dropped and invisible
+  with a glued letter (`num-hyphen-compound-and-k`), the square-feet row (`abbr-square-feet`), the telephone number row
+  (`num-phone-forms`), the hyphen between digit groups of an identifier (`id-dash-*`: `SCP-049-2`, `MK-12-3`,
+  `ID-123-45`, a possessive, a letter group), dropped and invisible
   characters, clitic and elision apostrophes, plain text that must change nothing, an audio-tag placeholder, a surrogate
   pair, CRLF and the empty and blank texts;
 - the second file is authored from the documented reading policy (see *NumericExpressionRecognizer Design*), not
   generated from the implementation, and covers every row of the policy tables (integers, signs, thousands separators
   and their invalid forms, decimals, ordinals, hash numbers, years with and without cues, decades, currency, units and
   their singular, plural and period forms, times, numeric and month-name dates, month and weekday abbreviations, ranges,
-  phone numbers, dotted numbers, fractions), the limit rows at 15, 16, 64 and 65 digits, 32 and 33 fraction digits and a
-  129-character token, every deferred form (Roman numerals outside the designator contexts, `mid-1990s`, `1e5`, `0x1F`,
-  non-ASCII digits), the hyphenated-compound and glued-letter rows (`id-*` and `range-en-dash-bad-*`) and the numeric
-  sentence-break, adjacent-span, unit-period and invisible-character rows. The month-date rows pin the sentence-boundary
-  rule (a period after `May` or a full month name ends the sentence and gives the next number no date reading) and the
-  en-dash rows pin the both-endpoints-read rule.
+  phone numbers in every layout and the groupings that are not phone numbers (`phone-*`), hyphen identifiers read with
+  the word dash and the shapes that keep their hyphen (`dash-*`), dotted numbers, fractions), the limit rows at 15, 16,
+  64 and 65 digits, 32 and 33 fraction digits and a 129-character token, every deferred form (Roman numerals outside the
+  designator contexts, `mid-1990s`, `1e5`, `0x1F`, non-ASCII digits), the hyphenated-compound and glued-letter rows
+  (`id-*` and `range-en-dash-bad-*`) and the numeric sentence-break, adjacent-span, unit-period and invisible-character
+  rows. The month-date rows pin the sentence-boundary rule (a period after `May` or a full month name ends the sentence
+  and gives the next number no date reading) and the en-dash rows pin the both-endpoints-read rule.
 
 **Override sample dictionary.** `TestData/overrides-dictionary.tsv` is the sample pronunciation dictionary and
 `TestData/overrides-cases.tsv` holds the golden rows that run against it (they are owned by the

@@ -26,7 +26,10 @@ namespace DemaConsulting.Speech.Text.En.NormalizationSubsystem;
 ///     left as written. The digits follow the identifier convention: a cardinal for one to three digits without a leading
 ///     zero, digit by digit otherwise (<c>SCP-049</c> is <i>zero four nine</i>); four digits are accepted after spelled
 ///     capitals only (<c>SCP-1234</c>, read digit by digit like <c>RTX4090</c>); four digits after any other name are
-///     left to the numeric rules, as before.
+///     left to the numeric rules, as before. A hyphen between two digits (a later group that starts with a digit after
+///     a group that ends with one: <c>SCP-049-2</c>, <c>MK-12-3</c>, <c>ID-123-45</c>) is the word <i>dash</i>, in a span
+///     over the hyphen alone, so the groups stay apart (<c>SCP-049-2</c> is <i>S C P zero four nine dash two</i>); the
+///     hyphen between letters and digits, and before a letter group (<c>SCP-093-T2</c>), is still not spoken.
 ///     </para>
 ///     <para>
 ///     A lower-case prefix before either form (<c>pre-SCP-035</c>, <c>post-SCP-4715</c>, <c>pre-WW2</c>) is a word of its
@@ -187,6 +190,9 @@ internal static class AlphanumericTokenRecognizer
             spans.Add(new NumericSpan(tokenStart, hyphen, SpelledLetters(letters), NormalizationKind.Initialism));
         }
 
+        // A hyphen between a digit and a digit is the word dash (SCP-049-2 is "zero four nine dash two"); the hyphen
+        // between letters and digits is not spoken, as before
+        var previousEndsWithDigit = false;
         var position = hyphen;
         while (position < body.Length)
         {
@@ -198,6 +204,7 @@ internal static class AlphanumericTokenRecognizer
                 return null;
             }
 
+            var dash = previousEndsWithDigit && group[0] is >= '0' and <= '9';
             if (AllDigits(group))
             {
                 // The first group is the number of the name; a later one only after spelled capitals (SCP-093-7)
@@ -206,7 +213,15 @@ internal static class AlphanumericTokenRecognizer
                     return null;
                 }
 
-                spans.Add(new NumericSpan(tokenStart + position, end - position, ReadDigits(group), NormalizationKind.Number));
+                if (dash)
+                {
+                    spans.Add(new NumericSpan(tokenStart + position, 1, "dash", NormalizationKind.Symbol));
+                    spans.Add(new NumericSpan(tokenStart + position + 1, group.Length, ReadDigits(group), NormalizationKind.Number));
+                }
+                else
+                {
+                    spans.Add(new NumericSpan(tokenStart + position, end - position, ReadDigits(group), NormalizationKind.Number));
+                }
             }
             else if (capitals && position != hyphen && (IsCapitals(group) || RecognizeIdentifier(group, tokenStart + position + 1) is not null))
             {
@@ -226,6 +241,7 @@ internal static class AlphanumericTokenRecognizer
                 return null;
             }
 
+            previousEndsWithDigit = group[^1] is >= '0' and <= '9';
             position = end;
         }
 

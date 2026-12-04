@@ -244,7 +244,9 @@ tuning-sentence figures only slightly (the held-out and word passes did not move
 4. **A hyphen between two replaced digit groups is a pause.** The text analysis reads the groups of `555-0147` one by
    one and the phonemizer keeps the hyphen between them as a pause (a comma for Piper, a dash for Kokoro) instead of a
    compound joint. Espeak-ng has no pause there, so one tuning sentence of 450 has a different word count (same word
-   count 94.89 to 94.67 percent of the sentences) with no change in the error rate.
+   count 94.89 to 94.67 percent of the sentences) with no change in the error rate. Later, this became the rule for
+   telephone numbers only: the hyphen between the digit groups of any other identifier (`049-2`, `035-04`,
+   `SCP-049-2`) is the spoken word *dash* (see the Text.En numeric design), not a pause.
 
 ### Listening Fixes 2
 
@@ -775,7 +777,9 @@ The ninth round (Kokoro v1.0, voice `am_adam`, four rows) concerned `SCP-035` in
    `WWII` are listed initialisms now, so that *pre-WWII* keeps both W letters.
 4. **`035-04` with a dash (also in the flag): left.** The text analysis reads each digit group and Phonemes.En treats
    a hyphen between two replaced groups as the boundary of a phone number: a dash for Kokoro and a comma for Piper.
-   This is documented behavior (*Listening Fixes*, item 4) and not related to K6 or K7.
+   This was documented behavior (*Listening Fixes*, item 4) and not related to K6 or K7. Later it was changed: a hyphen
+   between two digit groups that are not a telephone number is the spoken word *dash* (`035-04` is `zero three five
+   dash zero four`), so the two pipeline rows that contained `035-04` and `035-09` were regenerated.
 
 Four rows (`f01` to `f04`) of the Kokoro and the Piper pipeline goldens pin the four sentences. No existing golden row
 changed; the Text.En trainer gates pass unchanged.

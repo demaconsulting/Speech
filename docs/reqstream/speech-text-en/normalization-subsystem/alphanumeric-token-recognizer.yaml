@@ -47,7 +47,8 @@ sections:
                   that the name and the number are two words, shall spell a name of one to three
                   capitals letter by letter and leave any other name as written, shall read later
                   hyphenated groups after spelled capitals group by group (each first span taking its
-                  hyphen), shall leave a possessive 's after either shape as written, and shall not
+                  hyphen, except the hyphen between two digits, which is the word dash in a span of its
+                  own: SCP-049-2, MK-12-3 and ID-123-45 read their groups apart), shall leave a possessive 's after either shape as written, and shall not
                   recognize more digits, no digits, letters mixed into the digits, a leading hyphen,
                   digits before the hyphen or an ordinary compound word.
                 justification: |
@@ -57,7 +58,9 @@ sections:
                   B-52, A-1, SCP-184) and are spelled like the letter runs of MP3. Ordinary compounds
                   and longer digit runs (years such as "mid-1990s") belong to other rules. A listener
                   also heard "SCP-093's" end in the letter S and "SCP-093-T2" with its parts run
-                  together.
+                  together, and "SCP-049-2" with no break between its numbers: the hyphen between two
+                  digit groups is spoken as the word dash, as it is for the bare "049-2", while the
+                  hyphen between letters and digits is still not spoken.
                 tests:
                   - AlphanumericTokenRecognizer_RecognizeHyphenatedNumber_Name_ReadsTheNumberInPlaceOfTheHyphen
                   - AlphanumericTokenRecognizer_RecognizeHyphenatedNumber_Capitals_AreSpelledThenTheNumber

@@ -26,7 +26,11 @@ text order, or `null`; every span indexes the text (`tokenStart` plus the offset
   other name (`COVID`, `Catch`) is left as written (`COVID nineteen`). After spelled capitals and their number, more
   hyphenated groups may follow, each digits, one to three capitals or an identifier (`SCP-093-T2` is `S C P zero nine
   three T two`, `SCP-093-EX` ends `E X`); the first span of each group covers its hyphen, so no hyphen is left between
-  two spoken groups
+  a letter and a spoken group. A hyphen between two digits (a group that starts with a digit after a group that ends
+  with one: `SCP-049-2`, `SCP-035-04`, `MK-12-3`, `ID-123-45`, `SCP-093-T2-5`) is the word `dash`, a `Symbol` span over
+  the hyphen alone, and the digits of the group are their own `Number` span, so `SCP-049-2` is `S C P zero four nine
+  dash two` and every prefix shape reads the same way as the bare `049-2` of *NumericExpressionRecognizer Design*; the
+  hyphen between the name and its number and before a letter group (`SCP-093-T2`, `SCP-049-2-A`) is still not spoken
 - **Possessive** (`SCP-093's`, `B12's`): an `'s` (straight or typographic apostrophe) at the end of either shape is
   not covered; it stays as written after the last spoken word (`zero nine three's`), which the phonemizer reads as the
   possessive of that word (*three's*), not as the letter `S`

@@ -125,6 +125,29 @@ public sealed class TextNormalizerTests
     }
 
     /// <summary>
+    ///     Proves the hyphen between two digit groups of an identifier that is not a phone number, a date or a range is the
+    ///     word <i>dash</i>, with and without a letter prefix and with several prefix shapes, while the hyphen between letters
+    ///     and digits is not spoken and the ranges, dates and scores keep their own words.
+    ///     Origin: Proofreader listening flags, kokoro-onnx-v1_0-en, voice=am_adam, SCP-049, flags 4 and 5.
+    /// </summary>
+    /// <param name="text">The text.</param>
+    /// <param name="spoken">The expected spoken form.</param>
+    [Theory]
+    [InlineData("SCP-049-2 instances express active biological functions.", "S C P zero four nine dash two instances express active biological functions.")]
+    [InlineData("Instances of SCP-049-2, as well as SCP-049.", "Instances of S C P zero four nine dash two, as well as S C P zero four nine.")]
+    [InlineData("The resulting 049-2 instance became animated.", "The resulting zero four nine dash two instance became animated.")]
+    [InlineData("Addendum 035-04: the file.", "Addendum zero three five dash zero four: the file.")]
+    [InlineData("Part MK-12-3 and ID-123-45 and X-7-9.", "Part M K twelve dash three and I D one hundred twenty three dash forty five and X seven dash nine.")]
+    [InlineData("The code 123-45-6789 is private.", "The code one two three dash four five dash six seven eight nine is private.")]
+    [InlineData("Not pages 5-10 or 1990-1995 or 2024-01-15 or 3-2.", "Not pages five to ten or nineteen ninety to nineteen ninety five or January fifteenth twenty twenty four or three to two.")]
+    [InlineData("SCP-093-T2 and SCP-035 and 12-year-old.", "S C P zero nine three T two and S C P zero three five and twelve-year-old.")]
+    public void TextNormalizer_Normalize_HyphenBetweenDigitGroups_IsTheWordDash(string text, string spoken)
+    {
+        // Act / Assert
+        Assert.Equal(spoken, Spoken(text));
+    }
+
+    /// <summary>
     ///     Proves a bracketed numeral that restates the number before it is dropped, for words before digits and digits
     ///     before words, capitalized or hyphenated or of several words, and only when the values match.
     /// </summary>

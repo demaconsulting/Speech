@@ -433,6 +433,31 @@ public sealed class SpeechPhonemesEnTests
         Assert.DoesNotContain(',', piper);
     }
 
+    /// <summary>
+    ///     Proves the hyphen between two digit groups of an identifier that is not a phone number is the spoken word
+    ///     <i>dash</i> in both voices, with no pause mark where the hyphen was, with and without a letter prefix, and that the
+    ///     hyphen between the letters and the digits is not spoken.
+    /// </summary>
+    [Theory]
+    [InlineData("SCP-049-2 instances.", "ˈɛs sˈi pˈi zˈɪɹO fˈɔɹ nˈIn dˈæʃ tˈu ˈɪnst", "ˈɛs sˈiː pˈiː zˈɪɹoʊ fˈɔːɹ nˈaɪn dˈæʃ tˈuː ˈɪnst")]
+    [InlineData("The 049-2 instance.", "ðə zˈɪɹO fˈɔɹ nˈIn dˈæʃ tˈu ˈɪnst", "ðə zˈɪɹoʊ fˈɔːɹ nˈaɪn dˈæʃ tˈuː ˈɪnst")]
+    [InlineData("Code 035-04 now.", "kˈOd zˈɪɹO θɹˈi fˈIv dˈæʃ zˈɪɹO fˈɔɹ nˈW.", "kˈoʊd zˈɪɹoʊ θɹˈiː fˈaɪv dˈæʃ zˈɪɹoʊ fˈɔːɹ nˈaʊ.")]
+    public void SpeechPhonemesEn_Render_DigitGroupIdentifier_HasTheWordDashAndNoPause(string sentence, string kokoroExpected, string piperExpected)
+    {
+        // Act: the real text analysis, then both renderers
+        var phonemized = GoldenCorpus.RunEndToEnd(sentence);
+        var kokoro = new MisakiRenderer().Render(phonemized);
+        var piper = new EspeakIpaRenderer().Render(phonemized);
+
+        // Assert: the dash is a word, and neither voice pauses at the hyphen
+        Assert.Contains(kokoroExpected, kokoro, StringComparison.Ordinal);
+        Assert.Contains(piperExpected, piper, StringComparison.Ordinal);
+        Assert.Contains("dˈæʃ", kokoro, StringComparison.Ordinal);
+        Assert.Contains("dˈæʃ", piper, StringComparison.Ordinal);
+        Assert.DoesNotContain('\u2014', kokoro);
+        Assert.DoesNotContain(',', piper);
+    }
+
     /// <summary>Proves both renderers emit only symbols of their voice model for the whole sentence corpus, and that the rendering is non-empty for every sentence.</summary>
     [Fact]
     public void SpeechPhonemesEn_Render_SentenceCorpus_UsesOnlySymbolsOfTheVoiceModels()

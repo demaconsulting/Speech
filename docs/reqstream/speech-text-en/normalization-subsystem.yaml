@@ -191,7 +191,8 @@ sections:
               1990's (and '90s) as plural decade words, shall read two hyphen-separated numbers as
               a range, a telephone number (a local number, ten digits as 3, 3 and 4, an area code in
               brackets, a plus sign with a country code) digit by digit with its hyphens and brackets
-              kept between the digit groups, other hyphen-separated digit groups digit by digit, period-separated groups
+              kept between the digit groups, other hyphen-separated digit groups digit by digit with each
+              hyphen spoken as the word dash, period-separated groups
               as a dotted number, simple fractions, mixed numbers and the vulgar fraction
               characters as fractions and an en dash between two numbers as the word to while
               leaving a slash form that is not a fraction or a date unchanged, shall count as

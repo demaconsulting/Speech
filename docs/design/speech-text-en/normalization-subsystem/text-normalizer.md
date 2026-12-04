@@ -78,19 +78,19 @@ its tokens (the next token processed is the one after it):
   also before a comma or at the end of a sentence; a mark, a line break or a second space between the two words is not
   a context. A numeral in any other context (`Henry VIII`, `Rocky II`, `IV fluids`, a single letter such as `Vitamin C`)
   is left as written. It runs after the acronym rule, so a listed initialism wins, and before rule 4b
-- **4b. Mixed letters and digits**: `AlphanumericTokenRecognizer` accepts an identifier of capital letters and
-  digits (`A4`, `B12`, `H2O`, `R2D2`, `MP3`: alternating runs of one to three letters and one to four digits) or
-  a name joined to one to three digits by a hyphen (`COVID-19`, `Catch-22`). Each letter run is a spelled
-  `Initialism` span, each digit run a `Number` span (a cardinal for up to three digits without a leading zero,
-  digit by digit otherwise); for the hyphenated name the hyphen and the digits get one span, so the name and the
-  number are two words (`COVID nineteen`), and one to three capitals before the hyphen are spelled (`S C P one hundred
-  eighty four`), with later groups after spelled capitals spoken group by group (`SCP-093-T2` is `S C P zero nine three
-  T two`). A possessive `'s` on either shape stays as written after the last spoken word (`zero nine three's`). A
-  lower-case prefix before either shape (`pre-SCP-035`, `pre-WW2`) is a word of its own: the prefix stays as written
-  and the first span of the tail covers the hyphen (`pre S C P zero three five`). A short name joined to a Roman
-  numeral by a hyphen (`AR-II`, `MK-IV`: `RecognizeHyphenatedRoman`) is the spelled letters and the cardinal, the hyphen
-  covered by the number span (`A R two`). It runs
-  after the lexicons so that an entry of either wins
+- **4b. Mixed letters and digits**: `AlphanumericTokenRecognizer` accepts an identifier of capital letters and digits
+  (`A4`, `B12`, `H2O`, `R2D2`, `MP3`: alternating runs of one to three letters and one to four digits) or a name joined
+  to one to three digits by a hyphen (`COVID-19`, `Catch-22`). Each letter run is a spelled `Initialism` span, each
+  digit run a `Number` span (a cardinal for up to three digits without a leading zero, digit by digit otherwise); for
+  the hyphenated name the hyphen and the digits get one span, so the name and the number are two words
+  (`COVID nineteen`), and one to three capitals before the hyphen are spelled (`S C P one hundred eighty four`), with
+  later groups after spelled capitals spoken group by group (`SCP-093-T2` is `S C P zero nine three T two`), and the
+  hyphen between two digit groups the word `dash` (`SCP-049-2` is `S C P zero four nine dash two`, like the bare `049-2`
+  of rule 2a). A possessive `'s` on either shape stays as written after the last spoken word (`zero nine three's`). A
+  lower-case prefix before either shape (`pre-SCP-035`, `pre-WW2`) is a word of its own: the prefix stays as written and
+  the first span of the tail covers the hyphen (`pre S C P zero three five`). A short name joined to a Roman numeral by
+  a hyphen (`AR-II`, `MK-IV`: `RecognizeHyphenatedRoman`) is the spelled letters and the cardinal, the hyphen covered by
+  the number span (`A R two`). It runs after the lexicons so that an entry of either wins
 - **4c. Number sign**: a lone `#` set apart by a space from a word of letters before it, followed directly by a colon
   (`Item #:`) or by a number after one space (`Case # 12`), is the word `number` (`Symbol` span); a `#` at the start
   of a line or before a word is a heading mark or a hashtag and is left alone, and a sign glued to its number (`#5`)

@@ -96,6 +96,13 @@ spoken differently from how it is written:
   lower-case prefix before an initialism, an identifier or such a name is a word of its own with the hyphen gone
   (`pre-SCP-035` is `pre S C P zero three five`, `anti-SCP`, `ex-FBI`, `pre-WW2`), while `anti-NATO` and `pre-COVID-19`
   are left as written
+- digit groups joined by a hyphen that are not a telephone number, a date or a range are read digit by digit with the
+  hyphen spoken as the word `dash`: `049-2` is `zero four nine dash two`, `035-04` is `zero three five dash zero
+  four`, `123-45-6789` is `one two three dash four five dash six seven eight nine`, and the same hyphen inside an
+  identifier after letters (`SCP-049-2` is `S C P zero four nine dash two`, `MK-12-3`, `ID-123-45`) while the hyphen
+  between the letters and the first number (`SCP-049`) is not spoken. A range (`5-10`), a year range (`1990-1995`),
+  a score (`3-2`) and a date (`2024-01-15`) keep their own words, and a form that is not read at all (`10-20kg`,
+  `1,000-2,000`) keeps its hyphen as written
 - Roman numerals in the two contexts where they are numbers: a numeral from `II` to `XXXIX` (capitals, canonical form)
   after a designator noun (`class`, `level`, `type`, `phase`, `chapter`, `part`, `volume`, `act`, `scene`, `stage`,
   `tier`, `grade`, `category`, `section`, `book`, `appendix`, `article`, `mark`, in any letter case) or after
