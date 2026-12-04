@@ -11,9 +11,11 @@ namespace DemaConsulting.Speech.Onnx.Kokoro.Tests.SynthesisSubsystem;
 ///     Pipeline tests for the text-to-token-ids path of the Kokoro engine: the model's real English text
 ///     analysis, the model's capability profile (a sentence is one segment), the real phonemizer and renderer and Kokoro's real
 ///     vocabulary, with no ONNX model involved. The golden corpus
-///     (<c>TestData/kokoro-pipeline-golden.tsv</c>, 41 sentences written for this repository: 12 sentences that
+///     (<c>TestData/kokoro-pipeline-golden.tsv</c>, 45 sentences written for this repository: 12 sentences that
 ///     each carry both readings of a heteronym such as <c>record</c> or <c>wind</c>, 18 general sentences with
-///     numbers, dates, currency, abbreviations and unknown names, and 11 single-reading sentences) pins the
+///     numbers, dates, currency, abbreviations and unknown names, 11 single-reading sentences and 4 sentences
+///     from a listening review of the voice <c>am_adam</c> (<c>f01</c> to <c>f04</c>: <c>SCP-035</c>, the plural
+///     <c>SCPs</c> and the prefixed <c>pre-SCP-035</c>)) pins the
 ///     phoneme string and the token ids the engine feeds the model.
 /// </summary>
 /// <remarks>

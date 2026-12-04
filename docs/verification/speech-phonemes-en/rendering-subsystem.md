@@ -108,7 +108,8 @@ with the same phones; the groups of `555-0147`, each replaced on its own, are se
 pause nor a letter (`kˈoʊvɪd nˈaɪntiːn`); with the real text analysis `Item #: SCP-184`, `F-16`, `B-52` and `A-1` are
 spoken as the letter names and then the number as separate words
 (`ˈaɪɾəm nˈʌmbɚ: ˈɛs sˈiː pˈiː wˈʌn hˈʌndɹɪd ˈeɪɾi fˈɔːɹ`), the lone letters `S`, `F`, `H` and `X` keep their names, and
-`10 cm (4 in) tall` reads the inch.
+`10 cm (4 in) tall` reads the inch; the plural `SCPs` is the letter names and the clitic (`ˈɛs sˈiː pˈiːz`) and the
+prefix of `pre-SCP-035` is a word of its own with no dash before the letters (`pɹˈiː ˈɛs sˈiː pˈiː zˈɪɹoʊ θɹˈiː fˈaɪv`).
 
 #### Weak forms
 
