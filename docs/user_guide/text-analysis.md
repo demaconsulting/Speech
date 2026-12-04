@@ -301,7 +301,7 @@ These numbers come with limits that you should know:
   sets cover only the 162 homographs of WHD (which include the benchmark's 30 words), not the other 45 words of the
   inventory. They never gate a build, and the datasets themselves are never part of the repository.
 - **Confidence is informative.** At a confidence of 0.90 or more the reading was right for 99.3 percent of the natural
-  words (1,035 of 1,042); below 0.60 only about half were right (10 of 21 in the natural set, 30 of 53 in the other).
+  words (1,036 of 1,043); below 0.60 only about half were right (10 of 21 in the natural set, 30 of 53 in the other).
 
 ## Limitations
 

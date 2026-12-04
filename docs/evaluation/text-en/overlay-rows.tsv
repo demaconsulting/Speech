@@ -770,3 +770,6 @@ regression	reg-0533	golden-readings	-	no	-	reading.town	reading.act	reading.act	
 regression	reg-0534	golden-readings	-	no	-	recount.narrate	recount.again	recount.again	no
 regression	reg-0535	golden-readings	-	no	-	sewer.seamstress	sewer.drain	sewer.drain	no
 regression	reg-0536	golden-readings	-	no	-	nominate.adj	nominate.adj	nominate.adj	no
+regression	reg-0537	listening	-	no	-	do.verb	do.verb	doe.plural	yes
+regression	reg-0538	analyzer-test	-	no	-	do.verb	do.verb	doe.plural	yes
+regression	reg-0539	analyzer-test	-	no	-	doe.plural	doe.plural	doe.plural	no

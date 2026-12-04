@@ -60,6 +60,25 @@ a verb. The bonus is computed once from the model's header, so the decision stay
 sees it: the model and its training record are unchanged, and the evaluation (which runs the analyzer and the
 classifier) measures it. The measured effect is in `tools/DemaConsulting.Speech.Text.En.Trainer/RUN-LOG.md`.
 
+**Auxiliary cue.** A subject before an auxiliary is grammar, not vocabulary. When the tagger tags the target `AUX` and
+the token right before it is tagged `PROPN`, `NOUN` or `PRON` and is not a possessive word (*my*, *your*, *his*, *her*,
+*its*, *our*, *their*, which the tagger may also tag `PRON`), every candidate whose part-of-speech hint includes `AUX`
+(see *ReadingInventory Design*, `IsAuxiliary`) gets `round(scale * temperature * 2.2)` (`AuxiliaryCueLogOdds`, odds of
+about 9 to 1). The cue is blocked after a determiner, a numeral, an adjective, a preposition, a conjunction or a
+possessive, and at the start of a sentence, which are the places where the word is a noun or an inverted auxiliary
+(*the does*, *two does*, *of does*, *their does*), so the model keeps its reading there. It is expressed through the
+part-of-speech hint, not the word, so a future reading with an `AUX` hint is covered; today only `do.verb` has one, so
+the cue acts on the single word *does* and adds nothing for another heteronym. Decision: the listener-flagged *despite
+this, SCP-049 does have a humanoid skeletal structure* read *does* as the plural of *doe* at 0.71, and so do the same
+sentences with any other name (*Despite this, Jones does have a heart.*), while the model reads the sentences without
+the comma adverbial and those with a pronoun subject right: the training data has 394 rows of `do.verb` against 39 of
+`doe.plural`, almost all *does not* or *doesn't*, and no row with a name as the subject of *does have*. Training rows
+would need the full data audit and a retrain with a flip review, and a general part-of-speech cue was measured and lost
+development accuracy (see the noun-form cue), so the cue is a prior limited to a subject followed by an
+auxiliary-tagged word. Known residual: *Two does grazed near the fence.* is read as the verb by the model alone (the
+tagger tags the word `AUX` after a number); the cue is blocked after a numeral so it does not make that worse, and
+fixing it needs a model change.
+
 **Noun-form cue.** A reading can be a noun of its lemma and never a noun of a given form: `wind.coil` is a noun as *a
 wind* (a bend), but *wound* is only its past tense (see *ReadingInventory Design*, `CanBeNoun`). When the tagger tags
 the target `NOUN`, exactly one candidate can be a noun of the form, and another candidate is ruled out by the form
@@ -86,7 +105,7 @@ and 15 more). A candidate with a cue word within three words of the target (`Con
 reading against its verb uses and the noun uses of the drop from the eye, so the flagged *a deep muscle tear* got the
 drop at 0.72. Adding training rows was tried (a fourth synthetic round of 110 rows): it fixed the flagged words, but
 retraining the single-epoch model re-rolled other readings (*the bass player caught a bass*, *a tear in his eye*, *I
-read every night*), so the data round was not kept. All three cues, like the adjective cue, are priors that the trainer
+read every night*), so the data round was not kept. All the cues, like the adjective cue, are priors that the trainer
 never sees and that leave a confident model its reading.
 
 **Confidence.** With the candidate scores `s`, the top score `m`, and the model's `scale` and `temperature`, the

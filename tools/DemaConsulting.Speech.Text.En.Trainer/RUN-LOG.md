@@ -2243,3 +2243,55 @@ is retired and never reused. The audit record keeps both: `reg-0532` round 1 (re
 judgment staged under the id `reg-0532`). The rotation gives the new row the previous reading `-`, so the flip report
 is empty again. Rule from now on: **an overlay id is never reused for another sentence.** The counts and thresholds of
 the entry above are unchanged (the same 529 rows and sentences).
+
+## Auxiliary cue prior: `does` after a subject (2026-12-04)
+
+**Trigger.** A listener flagged, in the Kokoro flags of the SCP-049 session (row 2 of the third flag export, category
+`wrong-heteronym`):
+*X-rays indicate that despite this, SCP-049 does have a humanoid skeletal structure beneath its outer layer.* The
+analyzer read `does` as `doe.plural` (0.71): the model reads `doe.plural` after a name that follows a comma adverbial
+(*Despite this, Bob/Jones/Paris does have*, 0.61 to 0.73), and the same sentences without the comma adverbial as
+`do.verb` at only 0.63 to 0.65; a pronoun subject (*she does not*), *the device does* and *does not* are right. The
+training data has 394 rows of `do.verb` and 39 of `doe.plural`, almost all *does not* or *doesn't*, and no row with a
+name as the subject of *does have*.
+
+**Choice.** The class of error is grammar: an auxiliary-tagged word right after a subject is the verb. The fix is a
+fifth cue prior, not training rows (new rows need the full data audit, a retrain and a flip review, and the general
+part-of-speech cue experiments of the entry "Noun-form, past-time and context cues" lost development accuracy through
+tagging errors). The rule: when the tagger tags the word `AUX` and the token right before it is tagged `PROPN`, `NOUN`
+or `PRON` and is not a possessive word, every candidate whose part-of-speech hint includes `AUX` gets the prior ln 9
+(`ContextCueLogOdds`'s value, `AuxiliaryCueLogOdds`). It is blocked after a determiner, a numeral, an adjective, a
+preposition, a conjunction, a possessive and at the start of a sentence, and it is expressed through the hint, not the
+word; today only `do.verb` (`AUX|VERB`) has the hint, so it acts on one word. Nothing about the flagged sentence is in
+the code: the sentence is a row of the regression overlay, never a training row, and `train.tsv`, `dev.tsv`,
+`heteronyms.bin` and `training.json` are unchanged (`train --check` stays green).
+
+**Evidence.** The flagged sentence (now 0.79) and the family of names (*Jones*, *Paris*, *Bob* after an adverbial, with
+*Dr. Smith* and without an adverbial) read `do.verb` after the change. Disabling the prior fails exactly the four
+comma-adverbial name rows of the analyzer test (the flagged sentence, *Despite this, Jones*, *In truth, Paris* and
+*However, Bob*); the pronoun and noun subjects, *Where does it go?* and
+*Rarely does he complain.* are right without it. The noun readings stay: *The does and the stags grazed in the meadow.*,
+*The does and fawns grazed.*, *A herd of does was seen at dawn.*, *The hunters saw does in the forest.* and *Their does
+grazed near the fence.* are `doe.plural`. The evaluator mirrors the cue (`HasAuxiliaryCue` with an `IsAuxiliary`
+candidate) so `evaluate` does not stop with "cue detection no longer matches".
+
+**Known residuals, not caused by and not fixed by the cue (a model change would be needed).** *Two does grazed near the
+fence.* is read as `do.verb` at 0.60 (the tagger tags the word `AUX` after a number); *Wild does and fawns graze at
+dawn.* is read as `do.verb` at 0.61 (`AUX` after an adjective). The cue is blocked after a numeral and an adjective, so
+neither is changed.
+
+**Overlay rows.** `reg-0537` (the flagged sentence, `do.verb`, `listening`, this entry), `reg-0538` (*Despite this,
+Jones does have a heart.*, `do.verb`, `analyzer-test`) and `reg-0539` (*A herd of does was seen at dawn.*, `doe.plural`,
+`analyzer-test`). Model only, `reg-0537` and `reg-0538` are read as `doe.plural`, so the cue is what makes them right.
+
+**Gates.** `check-data` OK; `train --check` OK; `evaluate --set dev` 3,083 of 3,235 (unchanged). `evaluate --gate`:
+regression 523 of 532 (98.31 percent; 520 of 529 before, plus the three new rows, all right), natural holdout 1,123 of
+1,167, independent holdout 1,882 of 1,972, generalization 177 of 242, **PASS**; the flip report is empty on all four
+sets (the new rows have no previous reading). The record changes only in the regression rows and in the natural
+holdout's confidence bands (one right reading moved from the band 0.600 to 0.899 to 0.900 or more: 78 of 104 and 1,035
+of 1,042 became 77 of 103 and 1,036 of 1,043). The seed study (all five seeds read the three new rows right, so each
+count rose by 3: 523, 522, 521, 522, 512; mean 520.0, SD 4.53) gives 9,604 basis points for the regression set by the
+rule; the recorded threshold stays 9,601, because adding rows is a data change and not a recipe change (the rule says
+a re-derivation is for a deliberate recipe change), and 9,601 is three basis points below the rule's value. This is
+recorded here for the owner: moving it needs `EvaluationSettings.Default`, `training.json` and the record to change
+together.

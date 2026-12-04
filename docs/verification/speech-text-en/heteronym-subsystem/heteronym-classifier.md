@@ -30,6 +30,13 @@ stream, and the real fixture model for the success path. No fake of the classifi
   tagged `ADJ` after a degree adverb or coordinated with an adjective gets `minute.tiny`, while the same model keeps
   `minute.time` when the word is tagged `NOUN`, when the word before it is a degree word tagged `ADJ` or when the
   coordinated word is not an adjective; a model that prefers the time reading by twice the cue's odds keeps it
+- **Auxiliary cue**: with a model that prefers the plural of *doe* for `does` by a quarter of the cue's odds, `does`
+  tagged `AUX` right after a name, a noun or a pronoun (also after a comma adverbial) gets `do.verb`, while the same
+  model keeps `doe.plural` when the word follows a determiner, a numeral, an adjective or a possessive, when the word is
+  tagged `NOUN`, at the start of a sentence and after an adverb; a model that prefers the noun by twice the cue's odds
+  keeps it; an auxiliary-tagged word that has no reading with an `AUX` hint (`read`) is unchanged; and the embedded
+  model reads the flagged sentence and the same construction with other names and subjects as `do.verb` and a
+  free-standing plural noun as `doe.plural`
 - **Noun-form, past-time and context cues**: with a model that leans weakly toward one reading, `wound` tagged `NOUN`
   gets `wound.injury` while `wound` tagged `VERB` keeps `wind.coil` and `tear` (both readings nouns) gets no noun-form
   cue; `read` with *yesterday*, *ago* or *last night* in its clause gets `read.past` but not after an auxiliary or a
@@ -78,6 +85,29 @@ The contexts are built with explicit tags. A bias weight of a quarter of the cue
 `the very minute he came` (`very` tagged `ADJ`, `minute` tagged `NOUN`), `very minute` with `minute` tagged `NOUN` and
 `a minute and clear` with a noun after the conjunction keep `minute.time`. A bias of twice the cue's odds keeps
 `minute.time` for `very minute` (`ADV ADJ`).
+
+##### Auxiliary cue
+
+**Tests**: `HeteronymClassifier_Classify_AuxiliaryCue_DecidesAWeaklyContestedAuxiliary`,
+`HeteronymClassifier_Classify_AuxiliaryCueAgainstAConfidentModel_ModelWins`,
+`HeteronymClassifier_Classify_AuxiliaryCueOnAWordWithoutAnAuxiliaryReading_ChangesNothing`,
+`EnglishTextAnalyzer_Analyze_DoesAfterASubject_IsTheVerbAndAFreeStandingNounStaysThePlural`,
+`EnglishTextAnalyzer_Analyze_OtherHeteronymAfterASubject_KeepsItsReading`
+
+The contexts are built with explicit tags and a bias weight of a quarter of the cue's odds for `doe.plural`:
+`despite this , Jones does have a heart` (`PROPN AUX`), `Bob does have a car`, `She does not agree`,
+`The system does work`, `He does it daily` and `Who does that` give `do.verb`; `The does and the stags grazed`,
+`A herd of does was seen`, `Two does grazed near the fence` (`AUX` after `NUM`), `Wild does grazed` (after `ADJ`),
+`Their does grazed` and `Her does grazed` (possessives tagged `PRON`), `Bob does have a car` with `does` tagged `NOUN`,
+`does she agree` (first word) and `Where does it go` (after an adverb) keep `doe.plural`. A bias of twice the cue's odds
+keeps `doe.plural` for `Bob does have`. For `read` tagged `AUX` after a name the test holds, but the model's
+`read.present` is kept because no reading of it has an `AUX` hint. The analyzer test runs the embedded model and the
+real tagger: the flagged sentence (a name after a comma adverbial), the same construction with other names,
+`She does not agree.`, `The system does work.`, `He does it daily.`, `Where does it go?`, `Rarely does he complain.` and
+`Who does that?` give `do.verb`; `The does and the stags grazed in the meadow.`, `The does and fawns grazed.`,
+`A herd of does was seen at dawn.` and `The hunters saw does in the forest.` give `doe.plural`; the wind in
+`The wind blew across the field.` stays `wind.air`. `Two does grazed near the fence.` is a known failure of the model
+alone and is not asserted.
 
 ##### Noun-form, past-time and context cues
 

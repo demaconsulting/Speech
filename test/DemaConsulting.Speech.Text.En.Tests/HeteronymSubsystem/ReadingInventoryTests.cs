@@ -404,4 +404,30 @@ public sealed class ReadingInventoryTests
         Assert.False(Adjective("close.verb"));
         Assert.False(Adjective("record.noun"));
     }
+
+    /// <summary>
+    ///     Proves the inventory tells an auxiliary reading from the others by its part-of-speech hint: <c>AUX|VERB</c> marks
+    ///     an auxiliary (<c>do.verb</c>), a noun hint (<c>doe.plural</c>) or a hint without <c>AUX</c> does not, and a
+    ///     hand-built table is read by the same rule.
+    /// </summary>
+    [Fact]
+    public void ReadingInventory_IsAuxiliary_ReadsThePartOfSpeechHint()
+    {
+        // Arrange
+        var inventory = ReadingInventory.Default;
+        var built = Parse(
+            "reading_id\tlemma\tpos_hint\tdescription\tstatus\nmay.aux\tmay\tAUX\tcan\tactive\nmay.noun\tmay\tNOUN\tthe month\tactive\n",
+            "form\treading_id\tkind\nmay\tmay.aux\textension\nmay\tmay.noun\textension\n");
+
+        // Act
+        bool Auxiliary(ReadingInventory source, string id) => source.TryGetReadingIndex(id, out var index) && source.IsAuxiliary(index);
+
+        // Assert
+        Assert.True(Auxiliary(inventory, "do.verb"));
+        Assert.False(Auxiliary(inventory, "doe.plural"));
+        Assert.False(Auxiliary(inventory, "minute.tiny"));
+        Assert.False(Auxiliary(inventory, "record.verb"));
+        Assert.True(Auxiliary(built, "may.aux"));
+        Assert.False(Auxiliary(built, "may.noun"));
+    }
 }

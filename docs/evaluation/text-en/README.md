@@ -71,7 +71,7 @@ seed 7) is reported and does not decide.
 
 | Gate set | Rows | Clusters | Correct | Accuracy | 95 % interval | Threshold | Pass |
 | --- | ---: | ---: | ---: | ---: | --- | ---: | --- |
-| `regression` | 529 | 529 | 520 | 98.30% | 97.16% to 99.24% | 96.01% | yes |
+| `regression` | 532 | 532 | 523 | 98.31% | 97.18% to 99.25% | 96.01% | yes |
 | `holdout-natural` | 1,167 | 266 | 1,123 | 96.23% | 94.32% to 97.98% | 95.20% | yes |
 | `holdout-independent` | 1,972 | 1,972 | 1,882 | 95.44% | 94.47% to 96.30% | 94.83% | yes |
 | `generalization` | 242 | 64 | 177 | 73.14% | 67.05% to 79.10% | 69.02% | yes |
@@ -93,7 +93,7 @@ rule was fixed in `RUN-LOG.md` before the seed study ran, and the study was run 
 
 | Gate set | Seeds 1 to 5 (correct) | Mean | Sample SD | Threshold |
 | --- | --- | ---: | ---: | ---: |
-| `regression` (529) | 520, 519, 518, 519, 509 | 517.0 | 4.53 | 9,601 bp |
+| `regression` (532) | 523, 522, 521, 522, 512 | 520.0 | 4.53 | 9,601 bp |
 | `holdout-natural` (1,167) | 1,123, 1,114, 1,129, 1,132, 1,129 | 1,125.4 | 7.16 | 9,520 bp |
 | `holdout-independent` (1,972) | 1,882, 1,912, 1,914, 1,905, 1,886 | 1,899.8 | 14.87 | 9,483 bp |
 | `generalization` (242) | 177, 182, 182, 182, 169 | 178.4 | 5.68 | 6,902 bp |
@@ -102,7 +102,11 @@ The thresholds live in `EvaluationSettings.Default` of the trainer and in `train
 the two differ. The regression overlay is not selected only for the shipped model's correct answers: it holds 8 `forced`
 rows of the readings golden (the shipped model's misses) and the present fork of the ambiguous golden, which the shipped
 model reads wrong. The regression counts are those after the ungrammatical `nominate.adj` sentence of `reg-0532` was
-replaced (by `reg-0536`); before that the seed study gave 9,603 basis points (see `RUN-LOG.md`). Re-deriving the
+replaced (by `reg-0536`); before that the seed study gave 9,603 basis points (see `RUN-LOG.md`). The table shows the
+study after the three rows `reg-0537` to `reg-0539` were added with the auxiliary cue (all five seeds read them right,
+so every count rose by 3): the rule now gives 9,604 basis points for 532 rows, while the recorded threshold stays
+9,601, because adding rows is a data change and not a recipe change (a difference of three basis points, which keeps the
+gate no stricter than before; see `RUN-LOG.md`). Re-deriving the
 thresholds is a deliberate recipe change: run `evaluate --seeds` once, log it before anything else, and update the code
 and the record.
 
@@ -142,7 +146,7 @@ are percentages of the words of the set.
   holdout (mean 96.43) and 95.44 to 97.06 percent on the independent holdout (mean 96.34). The shipped model is seed 1,
   chosen before any holdout was evaluated, not the best seed.
 - **Confidence.** On the natural holdout the reading was right for 99.33 percent of the words at a confidence of 0.90 or
-  more (1,035 of 1,042), for 75.00 percent between 0.60 and 0.90 (78 of 104) and for 47.62 percent below 0.60 (10 of
+  more (1,036 of 1,043), for 74.76 percent between 0.60 and 0.90 (77 of 103) and for 47.62 percent below 0.60 (10 of
   21).
 - **Weakest readings** (at least five words), natural holdout: `live.adj` 3 of 5, `read.past` 11 of 17,
   `analysis.plural` 4 of 6, `august.month` 4 of 6, `reading.act` 21 of 29, `row.line` 6 of 8, `use.habitual` 6 of 8.
@@ -186,23 +190,23 @@ README, "Evaluation Overlays"): the **regression overlay** (`regression.tsv`: ow
 golden test targets and selected training and development rows, each marked as seen or unseen in training) and the
 **generalization set** (`generalization.tsv`: 242 rows written blind by another model family, frozen before any model
 output on it existed, and checked new against the training and development data). Both are gate sets of the statistical
-gate (see "Quality Gate"). The regression overlay has 529 rows since the cleanup after PR B: the ambiguous golden *I
-read every night before bed.* was forked into a present and a past sentence, and 9 formerly forced readings-golden rows
-were added.
+gate (see "Quality Gate"). The regression overlay has 532 rows (529 since the cleanup after PR B, plus three rows of the
+auxiliary cue): the ambiguous golden *I read every night before bed.* was forked into a present and a past sentence, and
+9 formerly forced readings-golden rows were added.
 
 Each overlay is measured twice with the same shipped model on the same path:
 
 - **with the cue priors**: the analyzer's reading, as for the data sets;
-- **model only**: the reading the model's own weights choose for the same features without the four hand-written cue
-  priors (adjective, noun-form, past-time and context cues). This is computed by the evaluation with the classifier's
-  own scoring; the classifier and the model are unchanged.
+- **model only**: the reading the model's own weights choose for the same features without the five hand-written cue
+  priors (adjective, auxiliary, noun-form, past-time and context cues). This is computed by the evaluation with the
+  classifier's own scoring; the classifier and the model are unchanged.
 
 Intervals are 95 percent percentile intervals of the clustered bootstrap (10,000 resamples, seed 7). A generalization
 row resamples with its family (the cue or template family it was written from), a regression row alone. The cue effect
 is the paired difference of the two accuracies. Every generalization row marked `cue_unsolvable=yes` is verified: none
-of the adjective, past-time or context cue tests may fire on it, the noun-form prior may not be added to any of its
-candidates (whether or not it changes the reading), and both readings must agree; otherwise the evaluation stops with a
-data error.
+of the adjective, auxiliary, past-time or context cue tests may fire on it, the noun-form prior may not be added to any
+of its candidates (whether or not it changes the reading), and both readings must agree; otherwise the evaluation stops
+with a data error.
 
 ### Baseline of the Shipped Model (PR A)
 

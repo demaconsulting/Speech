@@ -156,6 +156,9 @@ public sealed class ReadingInventory
     /// <summary>Whether each reading's part-of-speech hint (by table index) includes <c>ADJ</c>.</summary>
     private readonly bool[] _adjective;
 
+    /// <summary>Whether each reading's part-of-speech hint (by table index) includes <c>AUX</c>.</summary>
+    private readonly bool[] _auxiliary;
+
     /// <summary>Whether each reading's part-of-speech hint (by table index) includes <c>NOUN</c>.</summary>
     private readonly bool[] _noun;
 
@@ -206,18 +209,19 @@ public sealed class ReadingInventory
     /// <param name="ids">The reading ids, unique, in table order.</param>
     /// <param name="active">Whether each reading is active.</param>
     /// <param name="adjective">Whether each reading's part-of-speech hint includes <c>ADJ</c>.</param>
+    /// <param name="auxiliary">Whether each reading's part-of-speech hint includes <c>AUX</c>.</param>
     /// <param name="noun">Whether each reading's part-of-speech hint includes <c>NOUN</c>.</param>
 
     /// <param name="lemmas">The lemma of each reading.</param>
     /// <param name="forms">The distinct forms in order of first appearance.</param>
     /// <param name="candidateLists">For each form, its candidate reading indexes in table order.</param>
-    private ReadingInventory(int version, string[] ids, bool[] active, bool[] adjective, bool[] noun, string[] lemmas, string[] forms, List<int>[] candidateLists)
+    private ReadingInventory(int version, string[] ids, bool[] active, bool[] adjective, bool[] auxiliary, bool[] noun, string[] lemmas, string[] forms, List<int>[] candidateLists)
     {
         _version = version;
         _ids = ids;
         _active = active;
         _adjective = adjective;
-        _noun = noun;
+        _auxiliary = auxiliary; _noun = noun;
 
         _lemmas = lemmas;
         _forms = forms;
@@ -436,6 +440,13 @@ public sealed class ReadingInventory
     internal bool IsAdjective(int readingIndex) => _adjective[readingIndex];
 
     /// <summary>
+    ///     Tells whether a reading is an auxiliary use of its lemma.
+    /// </summary>
+    /// <param name="readingIndex">The reading's table index.</param>
+    /// <returns><see langword="true"/> when the reading's part-of-speech hint in <c>readings.tsv</c> includes <c>AUX</c> (<c>do.verb</c>).</returns>
+    internal bool IsAuxiliary(int readingIndex) => _auxiliary[readingIndex];
+
+    /// <summary>
     ///     Tells whether a form can be a noun under a reading.
     /// </summary>
     /// <param name="formIndex">The form's index.</param>
@@ -523,6 +534,7 @@ public sealed class ReadingInventory
         var ids = new List<string>();
         var active = new List<bool>();
         var adjective = new List<bool>();
+        var auxiliary = new List<bool>();
         var noun = new List<bool>();
 
         var lemmas = new List<string>();
@@ -555,6 +567,7 @@ public sealed class ReadingInventory
             ids.Add(id);
             active.Add(status.SequenceEqual("active"));
             adjective.Add(HasTag(fields[2], "ADJ"));
+            auxiliary.Add(HasTag(fields[2], "AUX"));
             noun.Add(HasTag(fields[2], "NOUN"));
 
             lemmas.Add(fields[1].ToString());
@@ -605,7 +618,7 @@ public sealed class ReadingInventory
             list.Add(readingIndex);
         });
 
-        return new ReadingInventory(version, [.. ids], [.. active], [.. adjective], [.. noun], [.. lemmas], [.. formNames], [.. candidateLists]);
+        return new ReadingInventory(version, [.. ids], [.. active], [.. adjective], [.. auxiliary], [.. noun], [.. lemmas], [.. formNames], [.. candidateLists]);
     }
 
     /// <summary>

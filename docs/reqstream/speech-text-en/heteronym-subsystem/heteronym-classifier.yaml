@@ -71,6 +71,30 @@ sections:
                   - HeteronymClassifier_Classify_AdjectiveCue_DecidesAWeaklyContestedAdjective
                   - HeteronymClassifier_Classify_AdjectiveCueAgainstAConfidentModel_ModelWins
 
+              - id: SpeechTextEn-Heteronym-HeteronymClassifier-AuxiliaryCue
+                title: >-
+                  The HeteronymClassifier class shall add a fixed prior worth odds of about 9 to 1 to
+                  the score of every candidate reading whose part-of-speech hint includes AUX when the
+                  tagger tags the word AUX and the token right before it is tagged PROPN, NOUN or PRON
+                  and is not a possessive word, and shall add nothing otherwise (after a determiner,
+                  numeral, adjective, preposition, conjunction or possessive, at the start of a
+                  sentence or when the word is not tagged AUX), so that a weakly contested auxiliary
+                  reading wins after a subject and a confident model keeps its reading.
+                justification: |
+                  A subject before an auxiliary is grammar, not vocabulary: a listener flagged "despite
+                  this, SCP-049 does have a humanoid skeletal structure", where does was read as the
+                  plural of doe, because the training data has almost no row with a name as the subject
+                  after a comma adverbial. The cue is expressed through the part-of-speech hint, not
+                  the word, and is blocked where the word is a noun (the does, two does, of does, their
+                  does), so the plural of doe keeps the model's reading there; a prior rather than a
+                  rule leaves the model the last word when it is confident, and nothing is trained.
+                tests:
+                  - HeteronymClassifier_Classify_AuxiliaryCue_DecidesAWeaklyContestedAuxiliary
+                  - HeteronymClassifier_Classify_AuxiliaryCueAgainstAConfidentModel_ModelWins
+                  - HeteronymClassifier_Classify_AuxiliaryCueOnAWordWithoutAnAuxiliaryReading_ChangesNothing
+                  - EnglishTextAnalyzer_Analyze_DoesAfterASubject_IsTheVerbAndAFreeStandingNounStaysThePlural
+                  - EnglishTextAnalyzer_Analyze_OtherHeteronymAfterASubject_KeepsItsReading
+
               - id: SpeechTextEn-Heteronym-HeteronymClassifier-FormTenseAndContextCues
                 title: >-
                   The HeteronymClassifier class shall add a prior worth odds of about 2.7 to 1 to the

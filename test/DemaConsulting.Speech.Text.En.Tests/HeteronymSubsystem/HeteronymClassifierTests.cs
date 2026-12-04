@@ -508,6 +508,82 @@ public sealed class HeteronymClassifierTests
     }
 
     /// <summary>
+    ///     Proves the auxiliary cue: <i>does</i> tagged as an auxiliary right after a subject (a name, a noun or a pronoun)
+    ///     gets the verb reading when the model leans weakly toward the plural of <i>doe</i>, while the same model keeps the
+    ///     noun reading when the word is not tagged as an auxiliary, follows a determiner, a numeral, an adjective, a
+    ///     preposition, a conjunction, a possessive or nothing, or when no cue applies.
+    /// </summary>
+    /// <param name="sentence">The space-separated tokens.</param>
+    /// <param name="tags">The tag of each token.</param>
+    /// <param name="expected">The reading the classifier must choose for <c>does</c>.</param>
+    [Theory]
+    [InlineData("despite this , Jones does have a heart", "SCONJ PRON PUNCT PROPN AUX VERB DET NOUN", "do.verb")]
+    [InlineData("Bob does have a car", "PROPN AUX VERB DET NOUN", "do.verb")]
+    [InlineData("She does not agree", "PRON AUX PART VERB", "do.verb")]
+    [InlineData("The system does work", "DET NOUN AUX VERB", "do.verb")]
+    [InlineData("He does it daily", "PRON AUX PRON ADV", "do.verb")]
+    [InlineData("Who does that", "PRON AUX PRON", "do.verb")]
+    [InlineData("The does and the stags grazed", "DET NOUN CCONJ DET NOUN VERB", "doe.plural")]
+    [InlineData("A herd of does was seen", "DET NOUN ADP NOUN AUX VERB", "doe.plural")]
+    [InlineData("Two does grazed near the fence", "NUM AUX VERB ADP DET NOUN", "doe.plural")]
+    [InlineData("Wild does grazed", "ADJ AUX VERB", "doe.plural")]
+    [InlineData("Their does grazed", "PRON AUX VERB", "doe.plural")]
+    [InlineData("Her does grazed", "PRON AUX VERB", "doe.plural")]
+    [InlineData("Bob does have a car", "PROPN NOUN VERB DET NOUN", "doe.plural")]
+    [InlineData("does she agree", "AUX PRON VERB", "doe.plural")]
+    [InlineData("Where does it go", "ADV AUX PRON VERB", "doe.plural")]
+    public void HeteronymClassifier_Classify_AuxiliaryCue_DecidesAWeaklyContestedAuxiliary(string sentence, string tags, string expected)
+    {
+        // Arrange: a model that prefers the noun reading by a small margin (a quarter of the cue's odds)
+        var inventory = ReadingInventory.Default;
+        var (context, target, form) = PrepareTagged(inventory, sentence, tags.Split(' '), "does");
+        var margin = (short)(Scale * HeteronymClassifier.AuxiliaryCueLogOdds / 4);
+        var (_, classifier) = Create([BiasWeight(inventory, "doe.plural", margin)]);
+
+        // Act
+        var prediction = classifier.Classify(context, target, form);
+
+        // Assert
+        Assert.Equal(expected, inventory.ReadingIdAt(prediction.ReadingIndex));
+    }
+
+    /// <summary>Proves the auxiliary cue is a prior, not a rule: a model that is sure of the noun reading keeps it.</summary>
+    [Fact]
+    public void HeteronymClassifier_Classify_AuxiliaryCueAgainstAConfidentModel_ModelWins()
+    {
+        // Arrange: the noun reading is preferred by twice the cue's odds
+        var inventory = ReadingInventory.Default;
+        var (context, target, form) = PrepareTagged(inventory, "Bob does have", ["PROPN", "AUX", "VERB"], "does");
+        var margin = (short)(Scale * HeteronymClassifier.AuxiliaryCueLogOdds * 2);
+        var (_, classifier) = Create([BiasWeight(inventory, "doe.plural", margin)]);
+
+        // Act
+        var prediction = classifier.Classify(context, target, form);
+
+        // Assert
+        Assert.Equal("doe.plural", inventory.ReadingIdAt(prediction.ReadingIndex));
+    }
+
+    /// <summary>Proves the auxiliary cue never changes another heteronym: a subject before an auxiliary-tagged <i>read</i> adds nothing, since no reading of it has an auxiliary hint.</summary>
+    [Fact]
+    public void HeteronymClassifier_Classify_AuxiliaryCueOnAWordWithoutAnAuxiliaryReading_ChangesNothing()
+    {
+        // Arrange: a model that prefers the present reading by a small margin
+        var inventory = ReadingInventory.Default;
+        var (context, target, form) = PrepareTagged(inventory, "Bob read it", ["PROPN", "AUX", "PRON"], "read");
+        var margin = (short)(Scale * HeteronymClassifier.AuxiliaryCueLogOdds / 4);
+        var (_, classifier) = Create([BiasWeight(inventory, "read.present", margin)]);
+
+        // Act
+        var cue = HeteronymClassifier.HasAuxiliaryCue(context, target);
+        var prediction = classifier.Classify(context, target, form);
+
+        // Assert: the tag test is the word's tag and its subject, so it holds, yet no candidate gets the prior
+        Assert.True(cue);
+        Assert.Equal("read.present", inventory.ReadingIdAt(prediction.ReadingIndex));
+    }
+
+    /// <summary>
     ///     Builds a tagged context from a sentence of space-separated tokens and finds the target word.
     /// </summary>
     /// <param name="inventory">The inventory.</param>

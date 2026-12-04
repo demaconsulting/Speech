@@ -1129,10 +1129,10 @@ regression	discount.verb	1	1	10000	1
 regression	discourse.noun	1	1	10000	1
 regression	discourse.verb	1	1	10000	1
 regression	dive.past	2	2	10000	2
-regression	do.verb	2	2	10000	2
+regression	do.verb	4	4	10000	4
 regression	document.noun	1	1	10000	1
 regression	document.verb	1	1	10000	1
-regression	doe.plural	2	2	10000	0
+regression	doe.plural	3	3	10000	0
 regression	dove.bird	2	2	10000	2
 regression	duplicate.adj-noun	1	1	10000	1
 regression	duplicate.verb	1	1	10000	1
