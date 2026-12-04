@@ -561,6 +561,39 @@ public sealed class PhonemizerSubsystemTests
     }
 
     /// <summary>
+    ///     Proves the reviewed additions of <i>besmirch</i> (a word the dictionary lacks, which the letter-to-sound model
+    ///     stresses on its prefix) read be-SMIRCH in the word and its three other forms, from the lexicon step of the
+    ///     priority list, while the dictionary's own be- words keep their listed pronunciation and a pronouncer with no
+    ///     additions still falls back to the letter-to-sound model.
+    ///     Origin: Proofreader listening flags, kokoro-onnx-v1_0-en, voice am_adam, SCP-049, flags-3 row 9.
+    /// </summary>
+    [Fact]
+    public void WordPronouncer_Pronounce_BesmirchAdditions_StressTheRootAndLeaveListedBeWordsAlone()
+    {
+        // Arrange
+        var added = new WordPronouncer(CmuLexicon.Default, ReadingPronunciations.Default, LetterToSound.Default);
+        var none = new WordPronouncer(CmuLexicon.Default, ReadingPronunciations.Default, LetterToSound.Default, additions: LexiconCorrections.Parse(new StringReader("word\tarpabet\tnote\n")));
+
+        // Act
+        var forms = new[] { "besmirch", "Besmirch", "besmirched", "besmirches", "besmirching" }.Select(w => added.Pronounce(w, null)!).ToArray();
+        var guessed = none.Pronounce("besmirch", null);
+        var listed = new[] { "beseech", "bespoke", "bedraggled", "bestow", "betray", "bemoan" };
+
+        // Assert: the root carries the primary stress in every form, from the reviewed table
+        Assert.Equal(["B IH0 S M ER1 CH", "B IH0 S M ER1 CH", "B IH0 S M ER1 CH T", "B IH0 S M ER1 CH IH0 Z", "B IH0 S M ER1 CH IH0 NG"], forms.Select(w => w.Pronunciation.ToString()));
+        Assert.All(forms, w => Assert.Equal(PronunciationSource.Lexicon, w.Source));
+        Assert.Equal(PronunciationSource.LetterToSound, guessed!.Source);
+
+        // Assert: the dictionary's own be- words are the dictionary's (an addition never shadows one)
+        foreach (var word in listed)
+        {
+            var pronounced = added.Pronounce(word, null)!;
+            Assert.Equal(CmuLexicon.Default.Lookup(word)[0].ToString(), pronounced.Pronunciation.ToString());
+            Assert.Equal(PronunciationSource.Lexicon, pronounced.Source);
+        }
+    }
+
+    /// <summary>
     ///     Proves a word the dictionary lacks that is written as two to five capitals with a vowel is spelled by the letter
     ///     names (each letter keeping its stressed vowel), while the same letters in lower case or title case, letters of
     ///     Roman numerals only, a dictionary word written in capitals (<i>NASA</i>) and a reviewed addition (<i>COVID</i>) are

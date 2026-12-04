@@ -27,13 +27,17 @@ all of them); `stronger` is `S T R AO1 NG G ER0` (the dictionary lists it with a
 with the source lexicon where the dictionary lists `N AA1 B L IY0`, which a pronouncer built without corrections still
 returns; `mic` is `M AY1 K` in any case and its forms `mics`, `mic's`, `mic’s` and `mic'd` end `K S` and `K T` from the
 additions, while `mick`, `Mick`, `mickey`, `Mickey's`, `mike`, `microphone`, `microwave` and `mice` are the
-dictionary's; `agave` is `AH0 G AA1 V IY0` and `aquiver` `AH0 K W IH1 V ER0` from the additions (source lexicon), as are
-`papyrus` (`P AH0 P AY1 R AH0 S`), `papyri` (`... R AY2`) and the possessive and plural (`... S IH0 Z`), each by its own
-row, which a pronouncer built without additions guesses with the letter-to-sound model; the British spellings
-`manoeuvring`, `manoeuvre`, `analyse`, `civilisation`, `oesophagus`, `paediatric`, `calibre` and `anaemia` are the
-dictionary pronunciations of their American spellings (source morphology), and the same words written with a capital are
-left to the letter-to-sound model; `Rhinemouth` is `R AY1 N M AH0 TH` and `Tynemouth` ends in `M AH0 TH` (source
-morphology), `Portsmouth` is the dictionary's, and the lower-case `loudmouth` keeps the full vowel.
+dictionary's; `besmirch` is `B IH0 S M ER1 CH` (the root stressed, not the prefix) and its forms `besmirched`
+(`... CH T`), `besmirches` (`... CH IH0 Z`) and `besmirching` (`... CH IH0 NG`) come from the additions, which a
+pronouncer without additions guesses with the letter-to-sound model, while the dictionary's `beseech`, `bespoke`,
+`bedraggled`, `bestow`, `betray` and `bemoan` are the dictionary's; `agave` is `AH0 G AA1 V IY0` and `aquiver`
+`AH0 K W IH1 V ER0` from the additions (source lexicon), as are `papyrus` (`P AH0 P AY1 R AH0 S`), `papyri`
+(`... R AY2`) and the possessive and plural (`... S IH0 Z`), each by its own row, which a pronouncer built without
+additions guesses with the letter-to-sound model; the British spellings `manoeuvring`, `manoeuvre`, `analyse`,
+`civilisation`, `oesophagus`, `paediatric`, `calibre` and `anaemia` are the dictionary pronunciations of their American
+spellings (source morphology), and the same words written with a capital are left to the letter-to-sound model;
+`Rhinemouth` is `R AY1 N M AH0 TH` and `Tynemouth` ends in `M AH0 TH` (source morphology), `Portsmouth` is the
+dictionary's, and the lower-case `loudmouth` keeps the full vowel.
 
 #### Test Scenarios
 

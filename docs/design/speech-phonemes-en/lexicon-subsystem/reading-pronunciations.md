@@ -50,6 +50,16 @@ pronouncer consults the additions by the exact word before the morphology rules,
 derive no form from an addition. The same holds for the forms of the corrected `mic`: `mics` and `mic's` (`M AY1 K S`)
 and `mic'd` (`M AY1 K T`) are rows of their own.
 
+`besmirch` (`B IH0 S M ER1 CH`, be-SMIRCH; the model stresses the prefix, `B EH1 S M ER0 CH`) is added the same way with
+its three other forms (`besmirched`, `besmirches`, `besmirching`). It is the same kind of error as many unlisted words
+in `be-` before a consonant (`bedim`, `bestir`, `betroth`, `benumb`, `bewail`...), where the letter-to-sound model
+stresses the prefix, or garbles it, and the dictionary's own `be-` words stress the root. Decision: a productive `be-`
+rule (the prefix unstressed before a dictionary word of at least four letters) was measured on the dictionary's own
+`be-` words and agrees with the listed pronunciation for only 82 of 154 (53 percent; many are names, and many remainders
+are not the same word, as in `behave` and `have`), so it is not adopted, as for `a-`. The other unlisted words are not
+added speculatively: only a word a listener flags is reviewed and added, and the family is recorded in the renderer
+evaluation as a candidate for a later round.
+
 **Key Methods**:
 
 - **Parse(readings, overrides)**: builds the tables from text; throws `FormatException` naming the file and line for a

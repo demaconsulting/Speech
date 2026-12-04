@@ -172,6 +172,7 @@ public sealed partial class LexiconSubsystemTests
         Assert.Contains("agave", additions.Keys);
         Assert.Contains("aquiver", additions.Keys);
         Assert.Contains("papyrus", additions.Keys);
+        Assert.Contains("besmirch", additions.Keys);
         Assert.All(
             additions,
             pair =>

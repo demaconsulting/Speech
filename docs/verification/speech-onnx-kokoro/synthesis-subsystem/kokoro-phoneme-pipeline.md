@@ -8,12 +8,12 @@ text-to-token path for real and need no ONNX model: the model's own English text
 `EnglishTextAnalyzer`), the model's capability profile (the clause pieces of a sentence are joined into one segment, as
 a session renders them), the real phonemizer and
 renderer of Phonemes.En and Kokoro's real vocabulary. The main evidence is the golden corpus
-`TestData/kokoro-pipeline-golden.tsv`: 46 sentences written for this repository (12 sentences that each carry both
+`TestData/kokoro-pipeline-golden.tsv`: 47 sentences written for this repository (12 sentences that each carry both
 readings of a heteronym such as `record` or `wind`, 18 general sentences with numbers, dates, currency,
 abbreviations and unknown names, 11 single-reading sentences, 4 sentences from a listening review of this model
 (`f01` to `f04`, voice `am_adam`, Proofreader flags K4 to K7: `SCP-035` at the end of a clause and at the end of a
-sentence, the plural `SCPs` and the prefixed `pre-SCP-035`), and 1 sentence from a second review of the same voice
-(`g07`, flags-3 row 10: `mic`)), with the phoneme string and the token ids that the
+sentence, the plural `SCPs` and the prefixed `pre-SCP-035`), and 2 sentences from a second review of the same voice
+(`g06` and `g07`, flags-3 rows 9 and 10: `besmirch` and `mic`)), with the phoneme string and the token ids that the
 engine feeds the model for each segment. The golden records the text analysis's actual decisions, not an ideal: three
 heteronym sentences of the first draft (`read`, `lead` and `content` twice in one sentence) were replaced because the
 classifier labels both occurrences alike, which is a known weakness of the analysis and not of the pipeline. For a
@@ -37,7 +37,7 @@ failing test (the tools README says so).
 
 #### Acceptance Criteria
 
-Every one of the 46 golden sentences produces exactly its pinned phoneme string and token ids, one part per segment, and
+Every one of the 47 golden sentences produces exactly its pinned phoneme string and token ids, one part per segment, and
 every golden sentence is one segment (a sentence with commas is one utterance, its clause marks inside it, and the token
 ids of a former clause start are joined by the space id); in each of the 12 heteronym sentences the token ids differ
 from the ids of the same text spoken with default readings; the function words of
@@ -50,7 +50,7 @@ empty text and an emoji produce no part; and a null text is rejected with `Argum
 
 ##### Golden corpus
 
-**Test**: `KokoroPhonemePipeline_GoldenSentence_ProducesPinnedPhonemesAndTokenIds` (a `[Theory]` over the 46 rows)
+**Test**: `KokoroPhonemePipeline_GoldenSentence_ProducesPinnedPhonemesAndTokenIds` (a `[Theory]` over the 47 rows)
 
 Each sentence is analyzed and rendered through the model's capability profile as a session does, and each segment is
 phonemized and tokenized; the phoneme string and the token ids are compared with the pinned ones. Fifteen sentences
@@ -66,7 +66,9 @@ letters and the clitic, which gives the same sound as the possessive, and `f04` 
 followed by the letters and the number, with no dash.
 
 The rows `g07` and the other `g` rows come from a second listening review of the voice `am_adam` (the SCP-049 flags),
-each added in the commit that fixed its root cause, with the phonemes reviewed against the rule: `g07`
+each added in the commit that fixed its root cause, with the phonemes reviewed against the rule: `g06`
+(`You may laugh at my efforts ... do not besmirch the good name ...`) pins `besmirch` with the stress on its root (the
+sound of be-SMIRCH, as the reference lexicon of misaki has it) and not on its prefix, and `g07`
 (`(Away from mic) We're done here.`) pins `mic` read like *mike* (the long vowel of *mike*, the diphthong of *time*) and
 not like the name *Mick* (the short vowel) that the dictionary lists.
 

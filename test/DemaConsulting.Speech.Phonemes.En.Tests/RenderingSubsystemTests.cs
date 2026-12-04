@@ -222,10 +222,12 @@ public sealed class RenderingSubsystemTests
     }
 
     /// <summary>
-    ///     Proves the clipped common word <i>mic</i> (flagged by a listener as read "mick", the name the dictionary lists)
-    ///     has the vowel of <i>mike</i> in both voices, in the word, its plural and its possessive, and that the name
-    ///     <i>Mick</i> and the longer words are unchanged.
-    ///     Origin: Proofreader listening flags, kokoro-onnx-v1_0-en, voice am_adam, SCP-049, flags-3 row 10.
+    ///     Proves the reviewed lexicon rows for two words a listener flagged are rendered as reviewed by both voices: the
+    ///     clipped word <i>mic</i> (read "mick", the name the dictionary lists) has the vowel of <i>mike</i> in the word, its
+    ///     plural and its possessive, and <i>besmirch</i> (a word the dictionary lacks, stressed on its prefix by the
+    ///     letter-to-sound model) is stressed on its root in all its forms; the name <i>Mick</i>, the longer words and the
+    ///     dictionary's own be- words are unchanged.
+    ///     Origin: Proofreader listening flags, kokoro-onnx-v1_0-en, voice am_adam, SCP-049, flags-3 rows 9 and 10.
     /// </summary>
     /// <param name="text">The text.</param>
     /// <param name="piper">The expected Piper rendering.</param>
@@ -236,7 +238,10 @@ public sealed class RenderingSubsystemTests
     [InlineData("Two mics and the mic's cable.", "tˈuː mˈaɪks ænd ðə mˈaɪks kˈeɪbəl.", "tˈu mˈIks ənd ðə mˈIks kˈAbᵊl.")]
     [InlineData("Mick, Mickey and mike.", "mˈɪk, mˈɪki ænd mˈaɪk.", "mˈɪk, mˈɪki ənd mˈIk.")]
     [InlineData("A microphone and a micro chip.", "ɐ mˈaɪkɹəfˌoʊn ænd ɐ mˈaɪkɹoʊ tʃˈɪp.", "ə mˈIkɹəfˌOn ənd ə mˈIkɹˌO ʧˈɪp.")]
-    public void RenderingSubsystem_Phonemized_ClippedWordMic_IsRenderedLikeMike(string text, string piper, string kokoro)
+    [InlineData("Do not besmirch the good name.", "dˈuː nˌɑːt bɪsmˈɜːtʃ ðə ɡˈʊd nˈeɪm.", "dˈu nˈɑt bəsmˈɜɹʧ ðə ɡˈʊd nˈAm.")]
+    [InlineData("They besmirched it, besmirches it and keep besmirching it.", "ðˌeɪ bɪsmˈɜːtʃt ɪt, bɪsmˈɜːtʃᵻz ɪɾ ænd kˈiːp bɪsmˈɜːtʃɪŋ ɪt.", "ðˈA bəsmˈɜɹʧt ˈɪt, bəsmˈɜɹʧᵻz ˈɪt ənd kˈip bəsmˈɜɹʧɪŋ ˈɪt.")]
+    [InlineData("Beseech, bespoke, bestow and betray.", "bɪsˈiːtʃ, bʊspˈoʊk, bɪstˈoʊ ænd bᵻtɹˈeɪ.", "bəsˈiʧ, bʊspˈOk, bəstˈO ənd bətɹˈA.")]
+    public void RenderingSubsystem_Phonemized_FlaggedWordRows_AreRenderedAsReviewed(string text, string piper, string kokoro)
     {
         // Act
         var result = Phonemizer.Phonemize(text);
