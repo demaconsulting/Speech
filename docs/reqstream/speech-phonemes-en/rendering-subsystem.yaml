@@ -49,8 +49,9 @@ sections:
             title: >-
               The RenderingSubsystem shall apply the conventions of each voice model: the stress mark before
               the vowel it belongs to, the model's own vowel and diphthong symbols, the flap between a
-              stressed and an unstressed vowel (also before a final -y that the dictionary stresses secondarily,
-              but not before a syllabic n as in tightening, button and written, which keep a plain t),
+              stressed and a reduced unstressed vowel (also before a final -y that the dictionary stresses secondarily,
+              but not before a syllabic n as in tightening, button and written, nor before an unstressed full
+              vowel as in orangutan and cortex, which keep a plain t),
               the linking r of the espeak-style text, the vowels of the espeak-style text before r (the vowel of
               near before r written with a lax i, the schwa after ay and aw before r, the vowel of cure before r
               for u), the unstressed i that ends a prefix or the first element of a compound before the
@@ -91,6 +92,9 @@ sections:
               - RenderingSubsystem_SoundRules_FlapLinkingRAndStress_FollowTheModelConventions
               - RenderingSubsystem_SoundRules_TBeforeAFinalSecondaryStressedY_IsFlapped
               - RenderingSubsystem_SoundRules_TBeforeASyllabicN_IsNotAFlap
+              - RenderingSubsystem_SoundRules_TBeforeAnUnreducedVowel_IsNotAFlap
+              - RenderingSubsystem_SoundRules_TBeforeAReducedVowel_KeepsTheFlap
+              - RenderingSubsystem_SoundRules_OrangutanInASentence_HasThePlainT
               - RenderingSubsystem_SoundRules_TighteningInASentence_HasNoFlapInEitherVoice
               - RenderingSubsystem_SoundRules_UnstressedIBeforeTheStressInsideAWord_IsLaxWithoutAWordBreak
               - RenderingSubsystem_Layout_PrefixedWordInASentence_IsOneWordBetweenItsNeighbors

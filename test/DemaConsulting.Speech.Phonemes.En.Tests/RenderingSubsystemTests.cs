@@ -542,6 +542,95 @@ public sealed class RenderingSubsystemTests
         Assert.Equal(flapped, kokoroText.Contains('ɾ', StringComparison.Ordinal));
     }
 
+    /// <summary>
+    ///     Proves a <c>t</c> before an unstressed vowel that is a full, unreduced vowel (<c>aa ae ao aw ay eh oy uh</c>; the
+    ///     dictionary writes the secondary stress of such a syllable as unstressed) is the plain <c>t</c> in both voices
+    ///     (<i>orangutan</i>, flagged by a listener as read with a <c>d</c>; <i>cortex</i>, <i>vortex</i>, <i>portent</i>,
+    ///     <i>futon</i>), while the flap before a reduced vowel stays (<i>butter</i>, <i>city</i>, <i>water</i>,
+    ///     <i>Saturday</i>, <i>auto</i>, <i>quality</i>, <i>party</i>) and no word with a <c>t</c> before a stressed vowel
+    ///     (<i>attain</i>, <i>intact</i>, <i>latex</i>, <i>photon</i>) has a flap, as before.
+    ///     Origin: Proofreader listening flags, kokoro-onnx-v1_0-en, voice am_adam, SCP-049, flags-3 row 6.
+    /// </summary>
+    /// <param name="word">The word.</param>
+    /// <param name="piper">The expected Piper rendering.</param>
+    /// <param name="kokoro">The expected Kokoro rendering.</param>
+    [Theory]
+    [InlineData("orangutan", "ɔːɹˈæŋᵻtæn", "ɔɹˈæŋətæn")]
+    [InlineData("orangutans", "ɔːɹˈæŋᵻtænz", "ɔɹˈæŋətænz")]
+    [InlineData("cortex", "kˈɔːɹtɛks", "kˈɔɹtɛks")]
+    [InlineData("vortex", "vˈɔːɹtɛks", "vˈɔɹtɛks")]
+    [InlineData("portent", "pˈɔːɹtɛnt", "pˈɔɹtɛnt")]
+    [InlineData("postmortem", "poʊstmˈɔːɹtɛm", "pOstmˈɔɹtɛm")]
+    [InlineData("futon", "fˈuːtɑːn", "fˈutɑn")]
+    [InlineData("retardation", "ɹᵻtɑːɹdˈeɪʃən", "ɹətɑɹdˈAʃən")]
+    [InlineData("attain", "ɐtˈeɪn", "ətˈAn")]
+    [InlineData("intact", "ɪntˈækt", "ɪntˈækt")]
+    [InlineData("latex", "lˈeɪtɛks", "lˈAtˌɛks")]
+    [InlineData("photon", "fˈoʊtɑːn", "fˈOtˌɑn")]
+    public void RenderingSubsystem_SoundRules_TBeforeAnUnreducedVowel_IsNotAFlap(string word, string piper, string kokoro)
+    {
+        // Act
+        var result = Phonemizer.Phonemize(word);
+
+        // Assert: the plain t, in the reviewed strings of both voices
+        Assert.Equal(piper, new EspeakIpaRenderer().Render(result));
+        Assert.Equal(kokoro, new MisakiRenderer().Render(result));
+        Assert.DoesNotContain("ɾ", new EspeakIpaRenderer().Render(result), StringComparison.Ordinal);
+        Assert.DoesNotContain("ɾ", new MisakiRenderer().Render(result), StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    ///     Proves the flap before a reduced unstressed vowel is unchanged in both voices (the counter-examples of
+    ///     <see cref="RenderingSubsystem_SoundRules_TBeforeAnUnreducedVowel_IsNotAFlap"/>).
+    /// </summary>
+    /// <param name="word">The word.</param>
+    /// <param name="piper">The expected Piper rendering.</param>
+    /// <param name="kokoro">The expected Kokoro rendering.</param>
+    [Theory]
+    [InlineData("butter", "bˈʌɾɚ", "bˈʌɾəɹ")]
+    [InlineData("city", "sˈɪɾi", "sˈɪɾi")]
+    [InlineData("water", "wˈɔːɾɚ", "wˈɔɾəɹ")]
+    [InlineData("Saturday", "sˈæɾɚdi", "sˈæɾəɹdi")]
+    [InlineData("auto", "ˈɔːɾoʊ", "ˈɔɾO")]
+    [InlineData("quality", "kwˈɑːlᵻɾi", "kwˈɑləɾi")]
+    [InlineData("party", "pˈɑːɹɾi", "pˈɑɹɾi")]
+    [InlineData("hospital", "hˈɑːspɪɾəl", "hˈɑspˌɪɾᵊl")]
+    [InlineData("computer", "kəmpjˈuːɾɚ", "kəmpjˈuɾəɹ")]
+    [InlineData("matter", "mˈæɾɚ", "mˈæɾəɹ")]
+    public void RenderingSubsystem_SoundRules_TBeforeAReducedVowel_KeepsTheFlap(string word, string piper, string kokoro)
+    {
+        // Act
+        var result = Phonemizer.Phonemize(word);
+
+        // Assert
+        Assert.Equal(piper, new EspeakIpaRenderer().Render(result));
+        Assert.Equal(kokoro, new MisakiRenderer().Render(result));
+        Assert.Contains("ɾ", new EspeakIpaRenderer().Render(result), StringComparison.Ordinal);
+        Assert.Contains("ɾ", new MisakiRenderer().Render(result), StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    ///     Proves the flagged sentence of the Kokoro listening round (<i>the orangutan</i>) has the plain <c>t</c> in the
+    ///     word and unchanged text around it, in both voices.
+    ///     Origin: Proofreader listening flags, kokoro-onnx-v1_0-en, voice am_adam, SCP-049, flags-3 row 6.
+    /// </summary>
+    [Fact]
+    public void RenderingSubsystem_SoundRules_OrangutanInASentence_HasThePlainT()
+    {
+        // Act
+        var result = Phonemizer.Phonemize("The orangutan was in the cortex of the city.");
+        var piper = new EspeakIpaRenderer().Render(result);
+        var kokoro = new MisakiRenderer().Render(result);
+
+        // Assert
+        Assert.Contains("ɔːɹˈæŋᵻtæn", piper, StringComparison.Ordinal);
+        Assert.Contains("ɔɹˈæŋətæn", kokoro, StringComparison.Ordinal);
+        Assert.DoesNotContain("ᵻɾæn", piper, StringComparison.Ordinal);
+        Assert.DoesNotContain("əɾæn", kokoro, StringComparison.Ordinal);
+        Assert.Contains("sˈɪɾi", piper, StringComparison.Ordinal);
+        Assert.Contains("sˈɪɾi", kokoro, StringComparison.Ordinal);
+    }
+
     /// <summary>Proves the flagged sentence of the Kokoro listening round (<i>a tightening in the gut</i>) has no flap in either voice.</summary>
     [Fact]
     public void RenderingSubsystem_SoundRules_TighteningInASentence_HasNoFlapInEitherVoice()
