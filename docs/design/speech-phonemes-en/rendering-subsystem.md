@@ -68,15 +68,29 @@ stress, on its first part, and a secondary stress on each later part, written ev
 `bˈæɾəlfˌiːld`).
 
 **Kokoro (misaki) rules.** The same textbook table in the misaki symbols (`A I O W Y ʧ ʤ ɜɹ əɹ`), the flap (the same
-test as for Piper, so not before a syllabic `n`), `ᵻ`, `ᵊ` for
-a final syllabic `l` after a consonant or `m` and `n` after `t d s z p f`, an unstressed `IH0` as a schwa except in
-`-ing`, `-ic`, `-ive`, `-age` and `-ish`, an unstressed prefix `IY0` as a schwa, no secondary stress right before the
-primary and none on a final `-y`. Kokoro keeps its own quotation marks, brackets and ellipsis (`“ ” ( ) …`), writes a
-dash between spaces, and keeps the stress only on the first part of a hyphenated compound or on the root after a prefix
-(the pronunciation already carries one primary stress and secondary stresses on the other elements, so the renderer
-changes nothing; the item's element starts say where each later element starts). A hyphen between two replaced digit
-groups (`555-0147`) is a pause item: a dash for Kokoro, a comma for Piper, so the speaker pauses after the group as a
-person reading a phone number does.
+test as for Piper, so not before a syllabic `n` or an unreduced vowel), `ᵻ`, `ᵊ` for a final syllabic `l` after a
+consonant or `m` and `n` after `t d s z p f`, an unstressed `IH0` as a schwa except in `-ing`, `-ic`, `-ive`, `-age` and
+`-ish`, an unstressed prefix `IY0` before the stress as a schwa except before another vowel and in the `P R IY0` that
+starts a word (below), no secondary stress right before the primary and none on a final `-y`. Kokoro keeps its own
+quotation marks, brackets and ellipsis (`“ ” ( ) …`), writes a dash between spaces, and keeps the stress only on the
+first part of a hyphenated compound or on the root after a prefix (the pronunciation already carries one primary stress
+and secondary stresses on the other elements, so the renderer changes nothing; the item's element starts say where each
+later element starts). A hyphen between two replaced digit groups (`555-0147`) is a pause item: a dash for Kokoro, a
+comma for Piper, so the speaker pauses after the group as a person reading a phone number does.
+
+**The unstressed `IY0` in Kokoro.** An unstressed `IY0` before the primary stress was always a schwa (*re-*, *de-*). It
+is now the tense `i` in two places: before another vowel (the hiatus of *create* `kɹiˈAt`, *react*, *physiology*
+`fˌɪziˈɑləʤi`, *radiation*, *geography*, *reanimating*, *reorientation*, *deodorant*, *curiosity*, *piano*), and in the
+`P R IY0` that starts a word before a consonant (*preheat*, *prepare*, *pretend*, *present* as a verb, *pre-digestion*
+`pɹidIʤˈɛsʧən`). In the lexicon of the reference engine (misaki, measured locally, not committed) an unstressed `IY0`
+directly before a vowel is the tense `i` in 107 of the 114 words that have one before the stress, and the initial `pre-`
+before a consonant in 51 of 60; before a consonant in *re-*, *de-* and *be-* the lexicon is mixed (192 `i` and 121
+schwa, 26 and 12, 0 and 7), so those keep the schwa (*relate*, *rebuild*, *deny*, *begin*). Over the 36,329 dictionary
+words that the lexicon lists the first rule agrees with it for 226 more words and for none fewer, both together for 273
+more and 8 fewer (*precarious*, *precession*, *preclinical*, *preservative*, *preserver*, *pretender*, *pretoria*,
+*praetorian*); widening the second rule to every initial `IY0` gained 99 words net but made 134 worse, so it was not
+adopted. The Piper renderer is unchanged: it writes the lax `ɪ` there, never a schwa, which is what espeak-ng itself
+writes (*physiology* `fˌɪzɪˈɑːlɪdʒi`).
 
 **Weak forms.** In running speech the small function words are unstressed and often reduced, and the Piper voice was
 trained on text where they are. About sixty words have a weak form in one of three classes: a reduced vowel (`the` is

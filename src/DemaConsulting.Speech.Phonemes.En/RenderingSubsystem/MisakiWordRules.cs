@@ -136,7 +136,7 @@ internal static class MisakiWordRules
             "ER" => stress > 0 ? "ɜɹ" : "əɹ",
             "EY" => "A",
             "IH" => stress > 0 ? "ɪ" : UnstressedIh(phones, index),
-            "IY" => IyBeforeStress(ordinal, tonic, stress) ? "ə" : "i",
+            "IY" => IyBeforeStress(phones, index, ordinal, tonic, stress) ? "ə" : "i",
             "OW" => "O",
             "OY" => "Y",
             "UH" => "ʊ",
@@ -146,12 +146,25 @@ internal static class MisakiWordRules
 
     /// <summary>
     ///     Tests whether an unstressed <c>IY</c> stands in a prefix before the stress (<i>re-</i>, <i>de-</i>), where it is a schwa.
+    ///     It is not a schwa before another vowel (the hiatus of <i>create</i>, <i>react</i>, <i>physiology</i>,
+    ///     <i>reanimating</i>), nor in the <i>pre-</i> that starts a word (<i>preheat</i>, <i>pretend</i>,
+    ///     <i>pre-digestion</i>): there it keeps its tense <c>i</c>.
     /// </summary>
+    /// <remarks>
+    ///     The two exceptions follow the reference lexicon of misaki (measured locally, not committed): an unstressed
+    ///     <c>IY</c> directly before a vowel is a tense <c>i</c> in 107 of the 114 words that have one before the stress, and
+    ///     the initial <c>P R IY0</c> before a consonant in 51 of 60; before a consonant in <i>re-</i>, <i>de-</i> and
+    ///     <i>be-</i> the lexicon is mixed, so those stay a schwa. Widening the second exception to every initial
+    ///     <c>IY</c> was measured and rejected (134 words got worse).
+    /// </remarks>
+    /// <param name="phones">The phones of the word.</param>
+    /// <param name="index">The index of the vowel.</param>
     /// <param name="ordinal">The vowel ordinal.</param>
     /// <param name="tonic">The ordinal of the primary-stressed vowel.</param>
     /// <param name="stress">The stress digit.</param>
     /// <returns><see langword="true"/> for a prefix vowel.</returns>
-    private static bool IyBeforeStress(int ordinal, int tonic, int stress) => stress == 0 && tonic > ordinal;
+    private static bool IyBeforeStress(ReadOnlySpan<Phone> phones, int index, int ordinal, int tonic, int stress) =>
+        stress == 0 && tonic > ordinal && !IsVowelAt(phones, index + 1) && !(index == 2 && SymbolAt(phones, 0) == "P" && SymbolAt(phones, 1) == "R");
 
     /// <summary>
     ///     Gets the symbols of an unstressed <c>AH</c>.

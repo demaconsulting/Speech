@@ -11,7 +11,7 @@ package SpeechPhonemesEn_MisakiRenderer {
 
     part def MisakiRenderer {
         doc /* The public renderer of a phonemized text as the misaki symbol string that Kokoro reads: the ARPAbet to
-             * misaki table, the sound rules of that phonemizer (flap, syllabic consonants, schwa environments, stress
+             * misaki table, the sound rules of that phonemizer (flap, syllabic consonants, schwa and tense-i environments, stress
              * only on the first part of a compound), the model's own quotation marks and ellipsis, full forms by
              * default and weak forms on request, and RenderParts for Kokoro's token limit. */
 

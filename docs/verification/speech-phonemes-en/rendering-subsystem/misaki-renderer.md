@@ -28,6 +28,10 @@ profile 99 are rejected with argument errors.
 
 **Test**: `MisakiRenderer_Render_Sentences_RenderTheReviewedPhonemeStrings`
 
+One row changed with the rule for the unstressed `IY0` before the stress: `s083` (`She will present a present.`) has the
+verb with the tense `i` of the initial *pre-* (the phonemes and the id of that vowel changed, as the reference lexicon
+of misaki has it for the verb), and no other row of the 150 changed.
+
 ##### Invalid arguments
 
 **Test**: `MisakiRenderer_Render_InvalidArguments_AreRejected`

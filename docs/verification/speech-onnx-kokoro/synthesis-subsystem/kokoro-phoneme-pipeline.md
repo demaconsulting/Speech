@@ -7,7 +7,7 @@
 text-to-token path for real and need no ONNX model: the model's own English text analysis (the real
 `EnglishTextAnalyzer`), the model's capability profile (the clause pieces of a sentence are joined into one segment, as
 a session renders them), the real phonemizer and renderer of Phonemes.En and Kokoro's real vocabulary. The main evidence
-is the golden corpus `TestData/kokoro-pipeline-golden.tsv`: 49 sentences written for this repository (12 sentences that
+is the golden corpus `TestData/kokoro-pipeline-golden.tsv`: 50 sentences written for this repository (12 sentences that
 each carry both readings of a heteronym such as `record` or `wind`, 18 general sentences with numbers, dates, currency,
 abbreviations and unknown names, 11 single-reading sentences, 4 sentences from a listening review of this model (`f01`
 to `f04`, voice `am_adam`, Proofreader flags K4 to K7: `SCP-035` at the end of a clause and at the end of a sentence,
@@ -36,7 +36,7 @@ failing test (the tools README says so).
 
 #### Acceptance Criteria
 
-Every one of the 49 golden sentences produces exactly its pinned phoneme string and token ids, one part per segment, and
+Every one of the 50 golden sentences produces exactly its pinned phoneme string and token ids, one part per segment, and
 every golden sentence is one segment (a sentence with commas is one utterance, its clause marks inside it, and the token
 ids of a former clause start are joined by the space id); in each of the 12 heteronym sentences the token ids differ
 from the ids of the same text spoken with default readings; the function words of
@@ -49,7 +49,7 @@ empty text and an emoji produce no part; and a null text is rejected with `Argum
 
 ##### Golden corpus
 
-**Test**: `KokoroPhonemePipeline_GoldenSentence_ProducesPinnedPhonemesAndTokenIds` (a `[Theory]` over the 49 rows)
+**Test**: `KokoroPhonemePipeline_GoldenSentence_ProducesPinnedPhonemesAndTokenIds` (a `[Theory]` over the 50 rows)
 
 Each sentence is analyzed and rendered through the model's capability profile as a session does, and each segment is
 phonemized and tokenized; the phoneme string and the token ids are compared with the pinned ones. Fifteen sentences
@@ -67,13 +67,18 @@ followed by the letters and the number, with no dash.
 The rows `g07` and the other `g` rows come from a second listening review of the voice `am_adam` (the SCP-049 flags),
 each added in the commit that fixed its root cause, with the phonemes reviewed against the rule: `g03`
 (`SCP-049 expressed noted gratitude ... between the orangutan and common human physiology.`, flags-3 row 6) pins
-`orangutan` with a plain *t*, not a flap (the flap stays in `noted` and `gratitude`, before reduced vowels), and `g04`
+`orangutan` with a plain *t*, not a flap (the flap stays in `noted` and `gratitude`, before reduced vowels) and
+`physiology` with the tense `i` before the vowel, not a schwa (flag 3 row 3 has the same word in a sentence that holds
+the identifier `SCP-049-2`, left out because the reading of that identifier is on hold), and `g04`
 (`This action seemingly had the effect of reanimating the bovine ...`, flags-3 rows 7 and 8) pins `reanimating` with the
-plain *-ing* of *animating* and without the extra final G sound that the dictionary entry of the stem has, and `g06`
+plain *-ing* of *animating* and without the extra final G sound that the dictionary entry of the stem has, and
+`reanimating` and `reorientation` with the tense `i` of the hiatus (not a schwa), and `g06`
 (`You may laugh at my efforts ... do not besmirch the good name ...`) pins `besmirch` with the stress on its root (the
 sound of be-SMIRCH, as the reference lexicon of misaki has it) and not on its prefix, and `g07`
 (`(Away from mic) We're done here.`) pins `mic` read like *mike* (the long vowel of *mike*, the diphthong of *time*) and
-not like the name *Mick* (the short vowel) that the dictionary lists.
+not like the name *Mick* (the short vowel) that the dictionary lists, and `g10`
+(`... assumed to be a "pre-digestion" action.` with curly quotes, flags-4 row 3) pins the tense `i` of the initial
+*pre-* (the quotes are not a factor; the same word without them has the same phonemes).
 
 ##### Heteronym readings reach the model
 
