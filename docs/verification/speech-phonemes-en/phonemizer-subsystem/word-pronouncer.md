@@ -47,6 +47,8 @@ dictionary's, and the lower-case `loudmouth` keeps the full vowel.
 `WordPronouncer_Pronounce_ComparativeInNg_TakesTheVariantWithTheVelarStop`,
 `WordPronouncer_Pronounce_LexiconCorrection_BeatsTheDictionaryEntry`,
 `WordPronouncer_Pronounce_LexiconAddition_PronouncesAWordTheDictionaryLacks`,
+`WordPronouncer_Pronounce_ClippedWordMic_IsReadLikeMikeInEveryForm`,
+`WordPronouncer_Pronounce_BesmirchAdditions_StressTheRootAndLeaveListedBeWordsAlone`,
 `WordPronouncer_Pronounce_BritishSpelling_IsTheAmericanDictionaryWord`,
 `WordPronouncer_Pronounce_PlaceNameInMouth_HasTheReducedLastElement`,
 `WordPronouncer_Pronounce_UnknownCapitals_AreSpelledByTheLetterNames`
@@ -56,7 +58,16 @@ the letter-to-sound model, `NASA` is the dictionary's `N AE1 S AH0` and `COVID` 
 
 ##### Productive prefix
 
-**Test**: `WordPronouncer_Pronounce_ProductivePrefix_IsPrefixPlusKnownWord`
+**Tests**: `WordPronouncer_Pronounce_ProductivePrefix_IsPrefixPlusKnownWord`,
+`WordPronouncer_Pronounce_PrefixedWord_UsesTheCorrectedStem`
+
+A corrected dictionary entry is corrected wherever the word is the stem of a prefixed word: the dictionary lists
+`animating` as `AE2 N AH0 M EY1 T IH0 NG G`, the correction is `AE2 N AH0 M EY1 T IH0 NG`, and `reanimating`, the same
+stem under another prefix and `re-animating` end like the corrected word, while a pronouncer built without corrections
+still gives `reanimating` the extra final G; the words built from an uncorrected stem (`animated`, `finger`, `hunger`,
+`building` and `following` under a prefix) are exactly the prefix and the dictionary's entry (or the dictionary's own
+entry when it lists the word), a stem that really ends in `NG G` keeps it, and `nobly` is still the corrected
+`N OW1 B L IY0`.
 
 ##### Diacritics, compounds and non-words
 

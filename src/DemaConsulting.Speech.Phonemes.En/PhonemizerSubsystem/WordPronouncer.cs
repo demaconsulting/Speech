@@ -440,7 +440,7 @@ internal sealed class WordPronouncer
             }
 
             var remainder = word[prefix.Length..];
-            var listed = _lexicon.Lookup(remainder);
+            var listed = ListedOrCorrected(remainder);
             if (listed.Count > 0)
             {
                 return phones.Append(listed[0].Phones);
@@ -460,7 +460,7 @@ internal sealed class WordPronouncer
                 continue;
             }
 
-            var listed = _lexicon.Lookup(word[form.Length..]);
+            var listed = ListedOrCorrected(word[form.Length..]);
             if (listed.Count > 0 && KeepsItsStress(listed[0]))
             {
                 return phones.Append(listed[0].Phones);
@@ -469,6 +469,20 @@ internal sealed class WordPronouncer
 
         return null;
     }
+
+    /// <summary>
+    ///     Gets the pronunciations of a word the dictionary lists, with its reviewed correction in place of them when it has
+    ///     one: a corrected entry is corrected wherever the word is used as a stem of a longer word (<c>animating</c> inside
+    ///     <c>reanimating</c>), not only when it is read on its own.
+    /// </summary>
+    /// <remarks>
+    ///     The morphology rules (<see cref="Morphology.TryDerive"/>) read the dictionary alone, so a suffixed form of a
+    ///     corrected word is not derived from the correction; such a form is a reviewed addition of its own.
+    /// </remarks>
+    /// <param name="word">The normalized word.</param>
+    /// <returns>The corrected pronunciation alone, else the dictionary's variants (empty when the dictionary lacks the word).</returns>
+    private IReadOnlyList<Pronunciation> ListedOrCorrected(string word) =>
+        _corrections.TryGet(word, out var corrected) ? [corrected] : _lexicon.Lookup(word);
 
     /// <summary>
     ///     Tells whether a root keeps its primary stress after a combining form: it has at least
@@ -539,7 +553,7 @@ internal sealed class WordPronouncer
                     respelled = applicable[index].Pattern.Replace(respelled, applicable[index].Replacement);
                 }
 
-                var listed = respelled == word ? [] : _lexicon.Lookup(respelled);
+                var listed = respelled == word ? [] : ListedOrCorrected(respelled);
                 if (listed.Count > 0)
                 {
                     return Morphology.OrderVariants(respelled, listed, _lexicon)[0];
@@ -622,7 +636,7 @@ internal sealed class WordPronouncer
         // wifi); when every part is a word the sounds are those of the parts (re-sign is not resign), and the closed
         // spelling is consulted only for its stress pattern
         var joined = word.Replace("-", string.Empty, StringComparison.Ordinal);
-        var listed = _lexicon.Lookup(joined);
+        var listed = ListedOrCorrected(joined);
         if (listed.Count > 0 && !parts.All(_lexicon.Contains))
         {
             return new PronouncedWord(listed[0], PronunciationSource.Lexicon);

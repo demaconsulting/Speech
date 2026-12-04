@@ -22,7 +22,8 @@ sections:
                   for the comparative of an adjective in ng, whose dictionary entry lists it with and without
                   the stop), else from the reviewed addition of a word the dictionary lacks (agave, papyrus, besmirch, mics), else from
                   the morphology rules of a known stem, else from a productive prefix and a known remainder of
-                  at least four letters (never splitting a word the dictionary lists), else, for a word not
+                  at least four letters, the remainder being the reviewed correction of a wrong dictionary entry when it has one
+                  (reanimating is built from the corrected animating), never splitting a word the dictionary lists), else, for a word not
                   written with a capital, from the dictionary word its British spelling stands for (manoeuvring
                   as maneuvering), else, for a word written with a capital that ends in -mouth, as an English
                   place name with the reduced last element (Rhinemouth), else from the letter-to-sound model, and
@@ -43,7 +44,7 @@ sections:
                   remainder keeps a real word that merely begins like a prefix from being split. The
                   compound and diacritic rules are what make "well-known", "state-of-the-art" and "café"
                   sound like the words they are. The dictionary is wrong about a few words (it lists
-                  "nobly" with the vowel of "knobbly", and "mic", the clipped microphone, as the name "Mick"), so a
+                  "nobly" with the vowel of "knobbly", "animating" with a final G sound that the word does not have, and "mic", the clipped microphone, as the name "Mick"), so a
                   short reviewed table of corrections speaks the word the writer meant, and a short table of
                   additions speaks the few missing words a listener flagged (agave, papyrus, besmirch) and the forms of a
                   corrected word that the morphology cannot derive from a correction (mics, mic's, mic'd). The dictionary is American, so a British spelling it lacks would
@@ -60,6 +61,7 @@ sections:
                   - WordPronouncer_Pronounce_LexiconCorrection_BeatsTheDictionaryEntry
                   - WordPronouncer_Pronounce_ComparativeInNg_TakesTheVariantWithTheVelarStop
                   - WordPronouncer_Pronounce_ProductivePrefix_IsPrefixPlusKnownWord
+                  - WordPronouncer_Pronounce_PrefixedWord_UsesTheCorrectedStem
                   - WordPronouncer_Pronounce_DiacriticsCompoundsAndNonWords_FollowTheDocumentedRules
                   - WordPronouncer_Pronounce_LexiconAddition_PronouncesAWordTheDictionaryLacks
                   - WordPronouncer_Pronounce_ClippedWordMic_IsReadLikeMikeInEveryForm

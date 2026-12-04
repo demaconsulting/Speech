@@ -529,6 +529,47 @@ public sealed class PhonemizerSubsystemTests
     }
 
     /// <summary>
+    ///     Proves a reviewed correction applies wherever the corrected word is a stem the pronouncer builds a longer word
+    ///     from, not only when it is read on its own: the dictionary lists <i>animating</i> with a final <c>G</c> sound (the
+    ///     only <i>-ing</i> word of the dictionary that has it), the correction removes it, and <i>reanimating</i>, the same
+    ///     stem under another prefix and the hyphenated <i>re-animating</i>, which are built from that entry, lose it too; a
+    ///     pronouncer with no corrections still has the dictionary's <c>G</c> in all of them. Prefixed words of an uncorrected
+    ///     stem, including a stem that really has <c>NG G</c> (<i>finger</i>), and the earlier correction (<i>nobly</i>) are
+    ///     unchanged.
+    ///     Origin: Proofreader listening flags, kokoro-onnx-v1_0-en, voice am_adam, SCP-049, flags-3 row 7.
+    /// </summary>
+    [Fact]
+    public void WordPronouncer_Pronounce_PrefixedWord_UsesTheCorrectedStem()
+    {
+        // Arrange
+        var corrected = new WordPronouncer(CmuLexicon.Default, ReadingPronunciations.Default, LetterToSound.Default);
+        var uncorrected = new WordPronouncer(CmuLexicon.Default, ReadingPronunciations.Default, LetterToSound.Default, LexiconCorrections.Parse(new StringReader("word\tarpabet\tnote\n")));
+        string Pron(WordPronouncer pronouncer, string word) => pronouncer.Pronounce(word, null)!.Pronunciation.ToString();
+
+        // Act
+        var listed = CmuLexicon.Default.Lookup("animating")[0].ToString();
+
+        // Assert: the dictionary entry is the one with the extra G, and the corrected word and its prefixed forms do not have it
+        Assert.Equal("AE2 N AH0 M EY1 T IH0 NG G", listed);
+        Assert.Equal("AE2 N AH0 M EY1 T IH0 NG", Pron(corrected, "animating"));
+        Assert.Equal("R IY0 AE2 N AH0 M EY1 T IH0 NG", Pron(corrected, "reanimating"));
+        Assert.Equal("AH0 N AE2 N AH0 M EY1 T IH0 NG", Pron(corrected, "un" + "animating"));
+        Assert.EndsWith("AE2 N AH0 M EY1 T IH0 NG", Pron(corrected, "re-animating"), StringComparison.Ordinal);
+        Assert.EndsWith("NG G", Pron(uncorrected, "reanimating"), StringComparison.Ordinal);
+
+        // Assert: a word built from an uncorrected dictionary stem is exactly the prefix and the dictionary's entry of the stem
+        foreach (var (written, prefix, stem) in new[] { ("un", "AH0 N", "animated"), ("un", "AH0 N", "finger"), ("re", "R IY0", "hunger"), ("re", "R IY0", "building"), ("un", "AH0 N", "following") })
+        {
+            var word = written + stem;
+            var expected = CmuLexicon.Default.Contains(word) ? CmuLexicon.Default.Lookup(word)[0].ToString() : $"{prefix} {CmuLexicon.Default.Lookup(stem)[0]}";
+            Assert.Equal(expected, Pron(corrected, word));
+        }
+
+        Assert.EndsWith("NG G ER0", Pron(corrected, "re" + "hunger"), StringComparison.Ordinal);
+        Assert.Equal("N OW1 B L IY0", Pron(corrected, "nobly"));
+    }
+
+    /// <summary>
     ///     Proves the clipped common word <i>mic</i>, which the dictionary lists as the name <i>Mick</i>, is read like
     ///     <i>mike</i> in every form (the correction for the word, the additions for the forms the morphology cannot derive
     ///     from a correction, the case of the first letter free), and that the name <i>Mick</i>, <i>Mickey</i>, the headword
