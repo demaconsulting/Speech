@@ -200,27 +200,38 @@ public class RecognitionSessionTests
             // to cancel it (a test seam; the decision is made while the backend is still blocked)
             var decision = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
             session.PumpStallDecisionHook = token => decision.TrySetResult(token.IsCancellationRequested);
-            await session.StartAsync(TestContext.Current.CancellationToken);
 
-            // Act: once the pump is genuinely blocked inside the slow backend call, stop, then wait
-            // for teardown's cancel-or-not decision before releasing the drain. The backend stays
-            // blocked throughout, so the pump makes no progress: were a finite source ever canceled
-            // by StopAsync, the token would already be canceled at the decision point. No sleep or
-            // elapsed time is involved.
-            await engine.AcceptSamplesEntered.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
-            var stop = session.StopAsync(TestContext.Current.CancellationToken);
-            var canceledAtDecision = await decision.Task.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
-            var stopCompletedBeforeRelease = stop.IsCompleted;
-            release.Set();
-            await stop.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
+            try
+            {
+                await session.StartAsync(TestContext.Current.CancellationToken);
 
-            // Assert: the pump was not canceled at the decision point, the stop was still waiting
-            // on the blocked drain, the pump was never abandoned (no pump-abandon diagnostic; the
-            // stop path's own unsubscribe and in-flight-callback waits reuse the same 1 ms
-            // interval and can time out under scheduler load, so they are not the signal), and the
-            // flushed tail arrived
-            Assert.False(canceledAtDecision, "StopAsync canceled the pump of a finite source.");
-            Assert.False(stopCompletedBeforeRelease);
+                // Act: once the pump is genuinely blocked inside the slow backend call, stop, then
+                // wait for teardown's cancel-or-not decision before releasing the drain. The
+                // backend stays blocked throughout, so the pump makes no progress: were a finite
+                // source ever canceled by StopAsync, the token would already be canceled at the
+                // decision point. No sleep or elapsed time is involved.
+                await engine.AcceptSamplesEntered.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
+                var stop = session.StopAsync(TestContext.Current.CancellationToken);
+                var canceledAtDecision = await decision.Task.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
+
+                // Assert (before the release): the pump was not canceled at the decision point and
+                // the stop was still waiting on the blocked drain
+                Assert.False(canceledAtDecision, "StopAsync canceled the pump of a finite source.");
+                Assert.False(stop.IsCompleted);
+
+                release.Set();
+                await stop.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
+            }
+            finally
+            {
+                // Always release the blocked backend, even when a wait times out or an assertion
+                // fails above: disposing the session waits for the pump to exit
+                release.Set();
+            }
+
+            // Assert: the pump was never abandoned (no pump-abandon diagnostic; the stop path's own
+            // unsubscribe and in-flight-callback waits reuse the same 1 ms interval and can time
+            // out under scheduler load, so they are not the signal), and the flushed tail arrived
             Assert.False(pumpAbandoned.IsCompleted);
             var results = await CollectAsync(session.GetResultsAsync(TestContext.Current.CancellationToken));
             Assert.Equal("tail", Assert.Single(results).Result.Text);
