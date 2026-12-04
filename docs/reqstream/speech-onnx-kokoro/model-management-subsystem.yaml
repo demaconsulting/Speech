@@ -67,6 +67,7 @@ sections:
               class (OnnxKokoroEnglishSynthesisModel) with a stable identity, a declared
               license, a download of one checksum-verified bundle from the project's models release
               whose every extracted file is checked against its own pin, a preferred audio format,
+              a capability profile that speaks a sentence as one utterance,
               and the ability to construct its synthesis engine from the installed files.
             justification: |
               The Speech library defines the synthesis-model contract but ships no concrete
@@ -77,6 +78,7 @@ sections:
             children:
               - SpeechOnnxKokoro-Models-OnnxKokoroEnglishSynthesisModel-Identity
               - SpeechOnnxKokoro-Models-OnnxKokoroEnglishSynthesisModel-License
+              - SpeechOnnxKokoro-Models-OnnxKokoroEnglishSynthesisModel-CapabilityProfile
               - SpeechOnnxKokoro-Models-OnnxKokoroEnglishSynthesisModel-DownloadDescriptor
               - SpeechOnnxKokoro-Models-OnnxKokoroEnglishSynthesisModel-BundleContents
               - SpeechOnnxKokoro-Models-OnnxKokoroEnglishSynthesisModel-DownloadIntegrity

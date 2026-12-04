@@ -6,6 +6,7 @@ using DemaConsulting.Speech.Onnx.Kokoro.ModelManagementSubsystem;
 using DemaConsulting.Speech.Onnx.Kokoro.SynthesisSubsystem;
 using DemaConsulting.Speech.Onnx.OnnxRuntimeSubsystem;
 using DemaConsulting.Speech.SynthesisSubsystem;
+using DemaConsulting.Speech.Text.En.AnalysisSubsystem;
 using Microsoft.ML.OnnxRuntime;
 
 namespace DemaConsulting.Speech.Onnx.Kokoro.Tests.ModelManagementSubsystem;
@@ -244,6 +245,196 @@ public sealed class OnnxKokoroEnglishSynthesisModelTests : IDisposable
         var readings = result.Annotations.Where(annotation => annotation.Kind == "en.reading").Select(annotation => annotation.Value).ToList();
         Assert.Equal(2, readings.Count);
         Assert.NotEqual(readings[0], readings[1]);
+    }
+
+    /// <summary>
+    ///     Proves the model declares a capability profile of its own (not the library's default) that speaks a sentence as one
+    ///     segment: the clause pieces the core chunker makes (one per comma, semicolon and colon) are joined with one space, the
+    ///     text-analysis annotations move with their clause and still cover the same words, and a sentence end stays a boundary;
+    ///     the library's default profile on the same spans gives the clause pieces separately (the flagged sentence
+    ///     <c>In 6 years, he had heard it 11 times.</c> would leave a gap of about 0.9 s at its comma).
+    /// </summary>
+    [Fact]
+    public void OnnxKokoroEnglishSynthesisModel_CapabilityProfile_SentenceClauses_AreOneSegmentWithTheirAnnotations()
+    {
+        // Arrange
+        var model = new OnnxKokoroEnglishSynthesisModel();
+        var profile = ((ISynthesisModel)model).CapabilityProfile;
+        var analyzer = model.TextAnalyzer!;
+
+        // Act: the flagged sentence (two numbers, one comma), then clauses with an abbreviation, then a second sentence
+        const string text = "In 6 years, he had heard it 11 times. Wait for 5 minutes, then ask Dr. Smith; he will know.";
+        var analysis = analyzer.Analyze(text, CancellationToken.None);
+        IReadOnlyList<TaggedTextSpan> spans = [TaggedTextSpan.PlainText(text, analysis.Annotations, analysis.SentenceBreaks)];
+        var plan = profile.Render(spans, model);
+        var defaultPlan = DefaultModelCapabilityProfile.Instance.Render(spans, model);
+
+        // Assert: the profile is not the default; two sentence segments (the default profile has one per clause), commas kept in place, the same words in the same order
+        Assert.NotSame(DefaultModelCapabilityProfile.Instance, profile);
+        Assert.Equal(["In 6 years, he had heard it 11 times.", "Wait for 5 minutes, then ask Dr. Smith; he will know."], plan.Segments.Select(s => s.Text));
+        Assert.True(defaultPlan.Segments.Count >= 4);
+        Assert.Equal(string.Join(' ', defaultPlan.Segments.Select(s => s.Text)), string.Join(' ', plan.Segments.Select(s => s.Text)));
+
+        // Assert: every annotation of the joined segments covers the very text the same annotation covered in its clause piece
+        var covered = defaultPlan.Segments.SelectMany(s => s.Annotations.Select(a => (a.Kind, a.Value, Text: s.Text.Substring(a.Start, a.Length))));
+        var joinedCovered = plan.Segments.SelectMany(s => s.Annotations.Select(a => (a.Kind, a.Value, Text: s.Text.Substring(a.Start, a.Length))));
+        Assert.NotEmpty(covered);
+        Assert.Equal(covered, joinedCovered);
+        Assert.Contains(plan.Segments[0].Annotations, a => plan.Segments[0].Text.Substring(a.Start, a.Length) == "11");
+    }
+
+    /// <summary>
+    ///     Proves what keeps two pieces apart: a pause between them, a different set of parameter overrides, silence after the
+    ///     first, a first piece that ends a sentence, a joined text beyond the utterance budget, and nothing at all to join; and that
+    ///     a piece that ends in a clause mark, a dash or a word (a long clause the core chunker cut) is joined to the next.
+    /// </summary>
+    [Fact]
+    public void OnnxKokoroEnglishSynthesisModel_CapabilityProfile_JoinsOnlyWhereNothingSetsTheClausesApart()
+    {
+        // Arrange
+        var slow = new Dictionary<string, object> { ["speed"] = 0.8 };
+        var slowToo = new Dictionary<string, object> { ["speed"] = 0.8 };
+        var fast = new Dictionary<string, object> { ["speed"] = 1.2 };
+        var longClause = new string('a', (KokoroCapabilityProfile.MaxJoinedLength / 2) + 10);
+
+        // Act and assert: joined, with the silences and overrides of the pair
+        var joined = Assert.Single(KokoroCapabilityProfile.JoinClauses([
+            new SpeechSegment("One,", 7, 0, slow),
+            new SpeechSegment("two;", 0, 0, slowToo),
+            new SpeechSegment("three:", 0, 0, slow),
+            new SpeechSegment("four.", 0, 9, slow),
+        ]));
+        Assert.Equal("One, two; three: four.", joined.Text);
+        Assert.Equal(7, joined.PreSilenceMs);
+        Assert.Equal(9, joined.PostSilenceMs);
+        Assert.Same(slow, joined.ParameterOverrides);
+
+        // Assert: a piece cut at a dash (a double hyphen, a spaced hyphen or an em dash) or inside a clause is the start of the same utterance
+        Assert.Equal("the task before us -- that from these dead we take devotion", Assert.Single(KokoroCapabilityProfile.JoinClauses([
+            new SpeechSegment("the task before us --", 0, 0, null),
+            new SpeechSegment("that from these dead", 0, 0, null),
+            new SpeechSegment("we take devotion", 0, 0, null),
+        ])).Text);
+        Assert.Equal("the task before us - that from these dead", Assert.Single(KokoroCapabilityProfile.JoinClauses([
+            new SpeechSegment("the task before us -", 0, 0, null),
+            new SpeechSegment("that from these dead", 0, 0, null),
+        ])).Text);
+        Assert.Single(KokoroCapabilityProfile.JoinClauses([new SpeechSegment("the task before us \u2014", 0, 0, null), new SpeechSegment("that from these dead", 0, 0, null)]));
+        Assert.Equal("the task before us- that from these dead", Assert.Single(KokoroCapabilityProfile.JoinClauses([
+            new SpeechSegment("the task before us-", 0, 0, null),
+            new SpeechSegment("that from these dead", 0, 0, null),
+        ])).Text);
+        Assert.Single(KokoroCapabilityProfile.JoinClauses([new SpeechSegment("the task before us\u2013", 0, 0, null), new SpeechSegment("that from these dead", 0, 0, null)]));
+        Assert.Single(KokoroCapabilityProfile.JoinClauses([new SpeechSegment("the task before us\u2012", 0, 0, null), new SpeechSegment("that from these dead", 0, 0, null)]));
+        Assert.Single(KokoroCapabilityProfile.JoinClauses([new SpeechSegment("the task before us\u2015", 0, 0, null), new SpeechSegment("that from these dead", 0, 0, null)]));
+
+        // Assert: kept apart
+        Assert.Equal(2, KokoroCapabilityProfile.JoinClauses([new SpeechSegment("One,", 0, 0, slow), new SpeechSegment("two.", 0, 0, fast)]).Count);
+        Assert.Equal(2, KokoroCapabilityProfile.JoinClauses([new SpeechSegment("One,", 0, 0, slow), new SpeechSegment("two.", 0, 0, null)]).Count);
+        Assert.Equal(2, KokoroCapabilityProfile.JoinClauses([new SpeechSegment("One,", 0, 300, null), new SpeechSegment("two.", 0, 0, null)]).Count);
+        Assert.Equal(2, KokoroCapabilityProfile.JoinClauses([new SpeechSegment("One,", 0, 0, null), new SpeechSegment("two.", 300, 0, null)]).Count);
+        Assert.Equal(2, KokoroCapabilityProfile.JoinClauses([new SpeechSegment("One.", 0, 0, null), new SpeechSegment("Two.", 0, 0, null)]).Count);
+        Assert.Equal(2, KokoroCapabilityProfile.JoinClauses([new SpeechSegment("Is it?", 0, 0, null), new SpeechSegment("Two", 0, 0, null)]).Count);
+        Assert.Equal(2, KokoroCapabilityProfile.JoinClauses([new SpeechSegment("One,", 0, 0, null), new SpeechSegment(string.Empty, 0, 300, null)]).Count);
+        Assert.Equal(2, KokoroCapabilityProfile.JoinClauses([new SpeechSegment(longClause + ",", 0, 0, null), new SpeechSegment(longClause + ".", 0, 0, null)]).Count);
+        Assert.Empty(KokoroCapabilityProfile.JoinClauses([]));
+        Assert.Throws<ArgumentNullException>(() => KokoroCapabilityProfile.JoinClauses(null!));
+    }
+
+    /// <summary>
+    ///     Proves a pause tag stays a boundary through the whole profile (the silence is its own segment, the clause before and after
+    ///     it are not joined across it) and that invalid arguments are rejected.
+    /// </summary>
+    [Fact]
+    public void OnnxKokoroEnglishSynthesisModel_CapabilityProfile_PauseTag_StaysABoundary()
+    {
+        // Arrange
+        var model = new OnnxKokoroEnglishSynthesisModel();
+        var profile = ((ISynthesisModel)model).CapabilityProfile;
+        IReadOnlyList<TaggedTextSpan> spans =
+        [
+            TaggedTextSpan.PlainText("Wait here, please,"),
+            TaggedTextSpan.TagSpan(NaturalLanguageAudioTag.ShortPause),
+            TaggedTextSpan.PlainText("then go, quickly."),
+        ];
+
+        // Act
+        var plan = profile.Render(spans, model);
+
+        // Assert: text, silence, text; the clauses on either side are joined within themselves only
+        Assert.Equal(3, plan.Segments.Count);
+        Assert.Equal("Wait here, please,", plan.Segments[0].Text);
+        Assert.Equal(string.Empty, plan.Segments[1].Text);
+        Assert.Equal(DefaultModelCapabilityProfile.ShortPauseMilliseconds, plan.Segments[1].PostSilenceMs);
+        Assert.Equal("then go, quickly.", plan.Segments[2].Text);
+        Assert.Throws<ArgumentNullException>(() => profile.Render(null!, model));
+        Assert.Throws<ArgumentNullException>(() => profile.Render(spans, null!));
+    }
+
+    /// <summary>
+    ///     Proves an analyzer sentence boundary stays a boundary even when the sentence before it ends in a clause mark: the sentence
+    ///     <c>Consider this:</c> is not joined to the paragraph that follows it, while the clause pieces inside each sentence still
+    ///     join, and the annotations of both sentences stay on their own words.
+    /// </summary>
+    [Fact]
+    public void OnnxKokoroEnglishSynthesisModel_CapabilityProfile_AnalyzerSentenceBreakAfterClauseMark_StaysABoundary()
+    {
+        // Arrange
+        var model = new OnnxKokoroEnglishSynthesisModel();
+        var profile = ((ISynthesisModel)model).CapabilityProfile;
+        const string text = "Consider 5 options:\n\nShould we pick 7, or wait?";
+        var analysis = model.TextAnalyzer!.Analyze(text, CancellationToken.None);
+        IReadOnlyList<TaggedTextSpan> spans = [TaggedTextSpan.PlainText(text, analysis.Annotations, analysis.SentenceBreaks)];
+
+        // Act
+        var plan = profile.Render(spans, model);
+        var defaultPlan = DefaultModelCapabilityProfile.Instance.Render(spans, model);
+
+        // Assert: the analyzer put a break between the two sentences, the profile kept it, and joined the clauses of the second
+        Assert.NotNull(analysis.SentenceBreaks);
+        Assert.Contains(21, analysis.SentenceBreaks);
+        Assert.Equal(["Consider 5 options:", "Should we pick 7, or wait?"], plan.Segments.Select(s => s.Text));
+        Assert.Equal(3, defaultPlan.Segments.Count);
+
+        // Assert: the replacements (the two numbers) stay on their own words in their own sentence, and every word's part of
+        // speech stays inside its sentence
+        var covered = plan.Segments.Select(s => s.Annotations.Where(a => a.Kind != TextEnAnnotations.PartOfSpeech).Select(a => s.Text.Substring(a.Start, a.Length)).ToArray()).ToArray();
+        Assert.Equal(["5"], covered[0]);
+        Assert.Equal(["7"], covered[1]);
+        Assert.All(plan.Segments, s => Assert.All(s.Annotations, a => Assert.InRange(a.Start + a.Length, 1, s.Text.Length)));
+    }
+
+    /// <summary>
+    ///     Proves an analyzer break that falls right after a tag (where no text holds it) is kept too, that a stripped tag inside a
+    ///     sentence does not separate its clauses, and that a long sentence is still delivered in budget-sized segments.
+    /// </summary>
+    [Fact]
+    public void OnnxKokoroEnglishSynthesisModel_CapabilityProfile_TagsAndLongSentences_KeepTheBoundariesAndTheBudget()
+    {
+        // Arrange
+        var model = new OnnxKokoroEnglishSynthesisModel();
+        var profile = ((ISynthesisModel)model).CapabilityProfile;
+        var withBreak = TaggedTextSpan.TagSpan(NaturalLanguageAudioTag.Excited) with { SentenceBreaks = [1] };
+        IReadOnlyList<TaggedTextSpan> spans =
+        [
+            TaggedTextSpan.PlainText("First we wait,", [], []),
+            withBreak,
+            TaggedTextSpan.PlainText("Then we go, quickly.", [], []),
+            TaggedTextSpan.TagSpan(NaturalLanguageAudioTag.Excited),
+            TaggedTextSpan.PlainText(" and, again.", [], []),
+        ];
+        var longSentence = string.Join(", ", Enumerable.Repeat("one clause of some length", 12)) + ".";
+        IReadOnlyList<TaggedTextSpan> longSpans = [TaggedTextSpan.PlainText(longSentence, [], [])];
+
+        // Act
+        var plan = profile.Render(spans, model);
+        var longPlan = profile.Render(longSpans, model);
+
+        // Assert: the break after the first tag is kept (the stripped tag adds no text); the second tag sits mid-sentence and joins
+        Assert.Equal(["First we wait,", "Then we go, quickly. and, again."], plan.Segments.Select(s => s.Text));
+        Assert.True(longPlan.Segments.Count > 1);
+        Assert.All(longPlan.Segments, s => Assert.True(s.Text.Length <= KokoroCapabilityProfile.MaxJoinedLength));
+        Assert.Equal(longSentence, string.Join(' ', longPlan.Segments.Select(s => s.Text)));
     }
 
     /// <summary>

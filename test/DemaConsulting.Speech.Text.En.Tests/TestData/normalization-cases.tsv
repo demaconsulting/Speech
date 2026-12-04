@@ -150,6 +150,12 @@ apos-leading-cause	tea \u2019cause	tea 'cause	tea \u2019cause	0	leading elision 
 drop-token-no-other-rule	AT&T\u200B	AT&T	AT&T\u200B	0	a token with an invisible character gets no other rule
 drop-zwnj-kept	a\u200Cb	a\u200Cb	a\u200Cb	0	the non-joiner is not dropped
 acr-shouting-per-sentence	The US team won. LET US GO NOW.	The U S team won. LET US GO NOW.	The US team won.¦LET US GO NOW.	0	the shouting guard applies per sentence
+acr-plural	Unlike other SCPs, the CDs, URLs and MPs differ.	Unlike other S C P's, the C D's, U R L's and M P's differ.	Unlike other SCPs, the CDs, URLs and MPs differ.	0	the plural of a listed or vowel-less initialism is the letters and 's, as for the possessive
+acr-plural-word	NASAs and NATOs and PhDs stay.	NASAs and NATOs and PhDs stay.	NASAs and NATOs and PhDs stay.	0	the plural of an acronym read as a word or of a mixed-case form is left
+acr-plural-shouting	ONLY SCPs COUNT HERE.	ONLY S C P's COUNT HERE.	ONLY SCPs COUNT HERE.	0	the lower-case s shows the sentence is not shouted
+acr-prefixed	Near pre-SCP-035 rates, the anti-SCP group and the ex-FBI agent.	Near pre S C P zero three five rates, the anti S C P group and the ex F B I agent.	Near pre-SCP-035 rates, the anti-SCP group and the ex-FBI agent.	0	a lower-case prefix before an initialism or identifier is its own word, the hyphen goes
+acr-prefixed-word	The anti-NATO and post-NASA, non-ASCII and T-SQL stay.	The anti-NATO and post-NASA, non-ASCII and T-SQL stay.	The anti-NATO and post-NASA, non-ASCII and T-SQL stay.	0	a prefix before an acronym read as a word, and an all-capital prefix, change nothing
+acr-wwii	Before pre-WW2 and pre-WWII, the WWI and WWII veterans left.	Before pre W W two and pre W W I I, the W W I and W W I I veterans left.	Before pre-WW2 and pre-WWII, the WWI and WWII veterans left.	0	the world wars are listed initialisms
 acr-dotted-army	He lives in the U.S. Army camp.	He lives in the U S Army camp.	He lives in the U.S. Army camp.	0	a capitalized noun after a dotted initialism does not end the sentence
 addr-dr-after-title	Dr. Smith lives on Maple Dr. He likes it.	Doctor Smith lives on Maple Drive. He likes it.	Dr. Smith lives on Maple Dr.¦He likes it.	0	prefix title and suffix in one text
 plain-text	The quick brown fox jumps over the lazy dog. It was fun, wasn't it?	The quick brown fox jumps over the lazy dog. It was fun, wasn't it?	The quick brown fox jumps over the lazy dog.¦It was fun, wasn't it?	0	a text with nothing to normalize is unchanged

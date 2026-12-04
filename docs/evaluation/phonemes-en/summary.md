@@ -150,7 +150,8 @@ homophones, so the figures show only that the new path is not less intelligible 
   in 90.6 percent of the renderings as its own utterance and 97.5 percent inside its sentence, with no significant
   change of the total word error rate (6.78 and 6.63 percent). The Piper model therefore speaks a sentence as one
   utterance (its capability profile joins the clause pieces; no change of the core contract was needed), see "Listening
-  Fixes 2" in [renderers.md](renderers.md). Kokoro's chunking is unchanged.
+  Fixes 2" in [renderers.md](renderers.md). Kokoro first kept the core chunking, and then got the same joining after a
+  listener flagged its comma pause (see "Listening Fixes 8" in [renderers.md](renderers.md)).
 
 ## Piper Sampling Noise
 

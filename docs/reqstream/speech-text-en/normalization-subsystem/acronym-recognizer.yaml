@@ -27,7 +27,17 @@ sections:
                   itself ends with the period) and an ampersand initialism group by group joined
                   with the word and (keeping a possessive tail), and in a sentence written entirely
                   in capitals shall leave the ambiguous listed forms and the vowel-less rule alone
-                  while still speaking the unambiguous listed and dotted forms.
+                  while still speaking the unambiguous listed and dotted forms, and shall recognize
+                  the plural of a listed or vowel-less initialism (two to six capitals and one
+                  lower-case s, such as SCPs or CDs) with the stem spoken and the plural flagged,
+                  also in a sentence written entirely in capitals, while leaving the plural of an
+                  acronym read as a word (NASAs), of a Roman-numeral-shaped or mixed-case form
+                  (PhDs) and of a single letter unchanged, and shall recognize a lower-case prefix of
+                  one to eight letters before a hyphen and such an initialism or its plural (pre-SCP,
+                  anti-SCPs, ex-FBI, non-US) with the prefix length reported, never applying the
+                  shouting guard to the tail, while leaving a prefix before an acronym read as a word
+                  (anti-NATO, post-NASA), a prefix that is all capitals or has no lower-case letter, and
+                  a longer hyphenated chain unchanged.
                 justification: |
                   "US" is the country and "us" is a pronoun, so only the exact case tells them
                   apart; a model reads "FBI" as three letters only if it is given the letters. A
@@ -37,7 +47,13 @@ sections:
                   the sentence handling, so the recognizer must say whether it is part of the
                   token. The listed forms include initialisms with a vowel that the pronunciation
                   dictionary has as a word or a name: a listener heard "presumed KIA" as the car
-                  brand, and no rule tells KIA from NASA.
+                  brand, and no rule tells KIA from NASA. A listener heard "SCPs" as a made-up word
+                  (Proofreader listening flags, kokoro-onnx-v1_0-en, voice am_adam, flag K6): the
+                  plural of an initialism is spoken exactly when its singular is, and a lower-case
+                  s shows that the sentence is not shouted. A listener heard "pre-SCP" as the prefix
+                  run into a made-up word with a pause (flag K7): a prefix is a word of its own, and
+                  the tail is read by the rules that already read it alone. The world wars are listed
+                  because "pre-WWII" would otherwise lose its second W.
                 tests:
                   - AcronymRecognizer_TryRecognize_CaseVariants_AreCaseSensitive
                   - AcronymRecognizer_TryRecognize_Initialism_IsSpokenLetterByLetter
@@ -45,6 +61,10 @@ sections:
                   - AcronymRecognizer_TryRecognize_TokensThatAreNotInitialisms_AreNotRecognized
                   - AcronymRecognizer_TryRecognize_DottedLetters_AreSpelled
                   - AcronymRecognizer_TryRecognize_AmpersandForms_AreSpelledWithAnd
+                  - AcronymRecognizer_TryRecognize_PluralInitialism_IsSpelledWithPluralFlag
+                  - AcronymRecognizer_TryRecognize_PluralInShoutingSentence_IsStillRecognized
+                  - AcronymRecognizer_TryRecognize_PrefixedInitialism_IsTheTailSpokenAfterTheWord
+                  - AcronymRecognizer_TryRecognize_PrefixedInitialismInShoutingSentence_IsStillRecognized
 
               - id: SpeechTextEn-Normalization-AcronymRecognizer-Lexicon
                 title: >-

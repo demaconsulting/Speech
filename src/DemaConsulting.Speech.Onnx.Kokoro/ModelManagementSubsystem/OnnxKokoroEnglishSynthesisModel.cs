@@ -241,13 +241,21 @@ public sealed class OnnxKokoroEnglishSynthesisModel : ISynthesisModel
 
     /// <inheritdoc/>
     /// <remarks>
-    ///     Kokoro has no native inline Natural Language Audio Tag support - the library's own
-    ///     default capability profile already strips unsupported tags to plain narration and
+    ///     Kokoro has no native inline Natural Language Audio Tag support: the profile (see
+    ///     <see cref="ISynthesisModel.CapabilityProfile"/>) strips unsupported tags to plain narration and
     ///     renders pauses as real inserted silence for a model declaring
-    ///     <see cref="SpeechModelAudioTagSupport.None"/>, so this class needs no bespoke
-    ///     <see cref="ISynthesisModel.CapabilityProfile"/> override.
+    ///     <see cref="SpeechModelAudioTagSupport.None"/>.
     /// </remarks>
     public SpeechModelAudioTagSupport AudioTagSupport => SpeechModelAudioTagSupport.None;
+
+    /// <inheritdoc/>
+    /// <remarks>
+    ///     The library's default profile followed by one change: the clause pieces of a sentence (the core chunker splits
+    ///     at every comma, semicolon and colon) are joined again, so the voice speaks a sentence as one utterance with its
+    ///     commas, as it was trained to, and the voice's own padding of every call does not stack up into a long gap at a
+    ///     comma; see <see cref="KokoroCapabilityProfile"/> for the reasons and the limits.
+    /// </remarks>
+    IModelCapabilityProfile ISynthesisModel.CapabilityProfile => KokoroCapabilityProfile.Instance;
 
     /// <summary>
     ///     The name of the <c>models</c>-release bundle that carries this model's unmodified vendor

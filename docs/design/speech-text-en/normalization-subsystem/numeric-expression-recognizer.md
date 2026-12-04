@@ -120,6 +120,7 @@ and a `,` or `:` appears only between two ASCII digits:
 | S6 | The part of a token before glued brackets or a possessive | `12th(`: `12th` |
 | S7 | The tilde and the number of a glued approximation (a unit may follow) | `~1000`: `~`, `1000` |
 | S8 | The numbers and the sign (a `Symbol`, `by`) of glued dimensions | `5x5`: `5`, `x`, `5` |
+| S9 | The number and the hyphen with its one capital letter of a hyphenated letter | `033-D`: `033`, `-D` |
 
 A construct of several tokens becomes several spans in source order, one per token or S3/S4 pair, never
 reordered and never merged across a gap; a unit or currency word is attached to the unit token or the magnitude
@@ -251,12 +252,17 @@ by `s` or `'s`, is a decade; `5s`, `10000s`, `1995s`, `2100s`, `00s` and `rock'9
   can stand: with their abbreviation period (`in.`, `m.`), at the end of the text, before a bracket (opening or
   closing) or a sentence or clause mark, before a dimension or rate word (`tall`, `wide`, `long`, `high`, `deep`,
   `thick`, `across`, `away`, `apart`, `per`), before `in diameter`, or before a dimension sign and another number
-  (`5 m x 5 m`), never across a line break. The preposition always has its object after it and a letter goes on with
-  its words: `10 cm (4 in) tall` is `four inches`, `300 m (~1000 ft)` is `three hundred meters (approximately one
-  thousand feet)`, `5 m x 5 m x 5 m.` is `meters` three times, `1 in wide` is `one inch`, `10in tall` is `ten inches`;
-  `4 in 10 cases`, `4 in the morning`, `2 in a row`, `3 in total`, `5 m of rope` and `5 s and` keep the word or the
-  letter. Glued, only the inch is read (`5m` is as often five million, and `5s` the plural of five). `pt` is not
-  added: after a number it is a pint or a typographic point, and the text does not say which
+  (`5 m x 5 m`), never across a line break. The meter alone also goes on with a closed list of the prepositions and
+  adverbs of a distance or direction (`from`, `to`, `of`, `above`, `below`, `beyond`, `behind`, `ahead`, `before`,
+  `past`, `off`, `up`, `down`, `out`, `under`, `over`, `north`, `south`, `east`, `west`, `upstream`, `downstream`,
+  `inland`, `offshore`) and with `by` and a number (`2 m by 3 m`), because the letter `m` has no plausible object
+  there; the list is held per written form, so another letter could get its own list. The preposition always has its
+  object after it and a letter goes on with its words: `10 cm (4 in) tall` is `four inches`, `300 m (~1000 ft)` is
+  `three hundred meters (approximately one thousand feet)`, `5 m x 5 m x 5 m.` is `meters` three times, `1 in wide`
+  is `one inch`, `10in tall` is `ten inches`, `300 m from the station` and `5 m of rope` are `meters`;
+  `4 in 10 cases`, `4 in the morning`, `2 in a row`, `3 in total`, `5 g of it`, `5 m is` and `5 s and` keep the word
+  or the letter. Glued, only the inch is read (`5m` is as often five million, and `5s` the plural of five). `pt` is
+  not added: after a number it is a pint or a typographic point, and the text does not say which
 - The optional abbreviation period of the period-bearing units uses the suffix period rules of `TextNormalizer`:
   `He is 6 ft. tall.` consumes the period, `He is 6 ft.` and `He is 6 ft. Then he left.` keep it (and force a
   break before the capitalized word), `5ft. tall` is `five feet tall`, and `5 Ft. Worth` is `five feet. Worth`
@@ -348,8 +354,14 @@ month abbreviation, with no retained sentence boundary between them) or directly
 `0x1F`, `1_000`; bare `1.5M`; `5'10"`; decimal-comma locales;
 markup; a token that contains an invisible character (the normalizer drops the invisible
 character and the number is not read). A number with a capital letter glued to it (`10K`, `5G`, `3D`) is read as
-the number and the spelled letter, and `10k` as `ten K`; the number of a hyphenated compound is read and the rest
-left as written (`12-year-old` gives `twelve-year-old`, `2.5-inch`, `3-D` gives `three-D`; a four-digit integer in
+the number and the spelled letter, and `10k` as `ten K`; a plain integer joined to exactly one capital letter by a
+hyphen (`033-D`, `12-C`, `3-D`) is read the same way, as the number and the spelled letter, the hyphen being consumed
+with the letter (`3-D` gives `three D`, the same as `3D`), because the phonemizer would otherwise rebuild the compound
+`three-D` from the spoken number and the left-over letter and give the letter a weak vowel (`033-A` was heard as
+"zero three three-uh"); a lower case letter (`033-a`, `9-a-side`, `5-m` are ambiguous with the article and the units),
+a longer word (`033-Safe`) and a longer compound (`3-D-printed`, `3-D's`) keep the compound reading. The number of any
+other hyphenated compound is read and the rest left as written (`12-year-old` gives `twelve-year-old`, `2.5-inch`; a
+four-digit integer in
 the year range is read like a year, `1500-word` as `fifteen hundred`); names joined to a number by a hyphen
 (`F-16`, `COVID-19`) and identifiers such as `Q3` and `A4` are read by rule 4b of the text normalizer, and URLs and
 e-mail addresses by its rule 1b. A glued capital letter is not a complete number, so a range endpoint such as the

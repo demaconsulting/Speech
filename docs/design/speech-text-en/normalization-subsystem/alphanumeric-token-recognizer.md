@@ -29,6 +29,13 @@ text order, or `null`; every span indexes the text (`tokenStart` plus the offset
 - **Possessive** (`SCP-093's`, `B12's`): an `'s` (straight or typographic apostrophe) at the end of either shape is
   not covered; it stays as written after the last spoken word (`zero nine three's`), which the phonemizer reads as the
   possessive of that word (*three's*), not as the letter `S`
+- **Prefixed form** (`pre-SCP-035`, `post-SCP-4715`, `pre-WW2`, `anti-A-1`): a prefix of one to eight ASCII letters with
+  at least one lower-case letter (so `pre`, `Pre` and `iPhone`, but not the `T` of `T-SQL` or `PRE`), a hyphen and a
+  tail that is an identifier or a hyphenated number whose name is spelled capitals. The prefix is not covered: it stays
+  as written and is a word of its own. The spans are those of the tail, the first one widened to cover the hyphen after
+  the prefix (as the later groups of a hyphenated name do), so `pre-SCP-035` is `pre S C P zero three five` and no
+  hyphen is left for the phonemizer to read as a dash with a pause. A tail whose name is not spelled capitals
+  (`pre-COVID-19`, `pre-Catch-22`) and a lower-case tail are left to the other rules
 
 **Key Methods**:
 
@@ -37,6 +44,9 @@ text order, or `null`; every span indexes the text (`tokenStart` plus the offset
 - **RecognizeHyphenatedNumber(token, tokenStart)**: splits at the first hyphen, checks the letters before it
   and the digits after it, and returns the spelled span of one to three capitals (if they are) and the span of the
   hyphen and the digits
+- **RecognizePrefixed(token, tokenStart)**: checks the prefix (through `AcronymRecognizer.IsPrefix`) and a capital
+  first letter of the tail, reads the tail with the two methods above (the first must give a spelled span), and
+  widens the first span of the tail to cover the hyphen
 
 **Error Handling**: none. A token of any content is simply not recognized: lower case, a leading digit, a
 single letter, digits only, more than four digits in a run, an over-long token and every other shape return

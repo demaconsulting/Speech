@@ -72,21 +72,25 @@ custom lexicon changes the outcome.
 `TextNormalizer_Normalize_InvisibleCharacters_AreDroppedExplicitly` (a three-row theory),
 `TextNormalizer_Normalize_SpelledReplacements_AreDecidedByShape`,
 `TextNormalizer_Normalize_AmpersandInitialisms_AreDecomposedWithUnchangedSpokenText`,
-`TextNormalizer_Normalize_AmpersandInitialismNextToReplacement_PadsExactlyOneSpace`
+`TextNormalizer_Normalize_AmpersandInitialismNextToReplacement_PadsExactlyOneSpace`,
+`TextNormalizer_Normalize_PluralInitialisms_AreSpelledWithClitic` (a six-row theory),
+`TextNormalizer_Normalize_PluralInitialism_EmitsStemAndClitic`
 
 The spans name the exact source characters: `St` (period kept) at a sentence end and `St.` mid-sentence, `Ave.`
 (consumed) and `Blvd` (kept) for the word-plus-period token shape. `5 Ft. Worth` reads `five feet. Worth` while `No. 5`
 reads both readings. In a sentence with `FBI`, `U.S.`, `Dr.`, `&`, `J.`, `5 p.m.`, `$5`, `50%` and `3 kg`, exactly
 `FBI`, `U.S.`, `J.` and `p.m.` are spelled and every spelled value is a letter sequence. `AT&T's` yields the spelled
 span `A T`, the symbol span `" and "` and the spelled span `T`, with the spoken text `A T and T's`; with a trademark
-mark directly before `AT&T` the result is `trademark A T and T` with no double space. The numeric-separation,
-multi-token and invisible-character-in-number rows (`50%`, `5 million USD`, `5–10`, a number with a zero-width space)
-are golden rows.
+mark directly before `AT&T` the result is `trademark A T and T` with no double space. `other SCPs, most` yields the
+spelled span `S C P` (offset 6, length 3) and the span `'s` that is not spelled, on the final `s` (offset 9), with the
+spoken text `other S C P's, most`. The numeric-separation, multi-token and invisible-character-in-number rows (`50%`,
+`5 million USD`, `5–10`, a number with a zero-width space) are golden rows.
 
 ##### Web addresses and identifiers
 
 **Tests**: `TextNormalizer_Normalize_WebAddresses_AreSpokenAsTheirPieces` (a five-row theory),
-`TextNormalizer_Normalize_LettersAndDigits_AreSpelledAndRead` (a three-row theory)
+`TextNormalizer_Normalize_LettersAndDigits_AreSpelledAndRead` (a three-row theory),
+`TextNormalizer_Normalize_PrefixBeforeInitialismOrIdentifier_IsItsOwnWord` (a seven-row theory)
 
 `Visit https://www.example.com/docs?id=7 today.` becomes
 `Visit H T T P S:W W W dot example dot com slash docs question mark id equals 7 today.` (the colon after the scheme
@@ -95,7 +99,11 @@ stays, the two slashes are dropped); `Mail john.smith@example.com, now.` becomes
 `report.pdf` and `Node.js` have no span. `A4`, `B12`, `H2O` and `MP3` are read `A four`, `B twelve`, `H two O` and
 `M P three`, `COVID-19` and `Catch-22` become `COVID nineteen` and `Catch twenty two`, `SCP-184` and `F-16` become
 `S C P one hundred eighty four` and `F sixteen`, and `COVID19` is left alone; every spelled span is a letter sequence
-and every other span is not. The remaining address and identifier rows are golden rows.
+and every other span is not. A lower-case prefix is a word of its own: `Near pre-SCP-035 rates.` becomes
+`Near pre S C P zero three five rates.`, `anti-SCP`, `ex-FBI`, `non-US` and `pro-EU` become `anti S C P`, `ex F B I`,
+`non U S` and `pro E U`, `pre-WW2` and `pre-WWII` become `pre W W two` and `pre W W I I`, `pre-SCPs` becomes
+`pre S C P's`; `anti-NATO`, `post-NASA`, `pre-COVID-19`, `non-ASCII`, `T-SQL` and the shouted `PRE-SCP-035` are left
+as written, and no span of these rows holds a hyphen. The remaining address and identifier rows are golden rows.
 
 ##### Period and sentence rules
 
@@ -123,14 +131,21 @@ shouting rows (`The US team won. LET US GO NOW.`) are golden rows.
 `TextNormalizer_Normalize_Slash_IsSpokenOnlyBetweenWords` (a three-row theory),
 `TextNormalizer_Normalize_NumberSign_IsTheWordNumberOnlyAfterAWordBeforeAColonOrNumber` (a seven-row theory),
 `TextNormalizer_Normalize_EditorialMarkInBrackets_IsDropped` (a six-row theory),
-`TextNormalizer_Normalize_RestatedNumberInBrackets_IsDroppedOnlyWhenTheValuesMatch` (an eight-row theory),
+`TextNormalizer_Normalize_RestatedNumberInBrackets_IsDroppedOnlyWhenTheValuesMatch` (a 27-row theory),
+`TextNormalizer_NumberValues_DigitsAndWordsGiveTheSameExactValue`,
+`TextNormalizer_Normalize_NumberHyphenCapitalLetter_IsTheNumberAndTheSpelledLetter` (an eight-row theory),
 `TextNormalizer_Normalize_DimensionSign_IsByBetweenMeasures` (an eight-row theory),
 `TextNormalizer_Normalize_Apostrophes_AreCanonicalizedOnlyInsideWords` (a four-row theory),
 `TextNormalizer_Normalize_Clitics_AreClassifiedFromContext` (one row per role plus negatives),
 `TextNormalizer_Normalize_CliticsNotRequested_RecordsNoCliticsButStillCanonicalizes`
 
 Examples: `Date:  June 12th(?), done` becomes `Date:  June twelfth, done` and `(!)` is dropped while `(not?)` stays;
-`One (1) wrist` becomes `One  wrist` and `3 (three) boys` `three  boys` while `three (4) girls` keeps both;
+`One (1) wrist` becomes `One  wrist` and `3 (three) boys` `three  boys` while `three (4) girls` keeps both; a restated
+decimal, number with separators or fraction is dropped the same way (`eight point five (8.5) by eleven (11) inch`
+becomes `eight point five  by eleven  inch`, `three thousand (3,000)`, `one half (1/2)`, `8.5 (eight point five)`; the
+value is compared exactly, so `8.50` and `2/4` match `eight point five` and `one half`) while `eight point five (8.6)`
+and the end of a longer number (`twenty five (5)`, `eight point five (5)`, `one hundred and five (5)`) keep the bracket;
+the digits and words parsers return the same reduced value for the same number and none for a malformed shape;
 `5 m x 5 m x 5 m.` becomes `five meters by five meters by five meters.` and `3 x 4 = 12`
 `three times four equals twelve` while `Let x = 5.`, `Malcolm X`, `X-ray` and `5 cats x 3` keep the letter;
 `Item #: SCP-184` becomes `Item number: S C P one hundred eighty four` and `Case # 12` `Case number twelve`, while

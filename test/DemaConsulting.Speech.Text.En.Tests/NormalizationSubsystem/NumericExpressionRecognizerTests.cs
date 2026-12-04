@@ -427,6 +427,14 @@ public sealed class NumericExpressionRecognizerTests
             ("300 m (", "three hundred|meters", true),
             ("5 m x 5 m", "five|meters", true),
             ("5 m away", "five|meters", true),
+            ("300 m from the station", "three hundred|meters", true),
+            ("1 m from the wall", "one|meter", true),
+            ("4 m upstream", "four|meters", true),
+            ("5 m to the gate", "five|meters", true),
+            ("5 m of rope", "five|meters", true),
+            ("3.5 m above the floor", "three point five|meters", true),
+            ("2 m by 3 m", "two|meters", true),
+            ("5 m north of town", "five|meters", true),
             ("3 g,", "three|grams", true),
             ("10 s)", "ten|seconds", true),
             ("2 L.", "two|liters", true),
@@ -463,7 +471,7 @@ public sealed class NumericExpressionRecognizerTests
         Assert.Equal(3, separate[1].Length);
 
         // Assert: ambiguous, word-like and single-letter units, wrong case, and a unit with no number are left alone; the number is read, nothing follows it
-        foreach (var excluded in new[] { "5 m of rope", "5 g of it", "5 l is", "5 s and", "5 A", "5 A.", "5 a day", "5 K", "5 N,", "74 W.", "5 m\nlong", "5 Kg", "5 KG", "5 MHZ", "5 Mb", "5 cm2", "5 inch", "4 in 10 cases", "4 in the morning", "2 in a row", "3 in total", "4 in\nthe box" })
+        foreach (var excluded in new[] { "5 g of it", "5 l is", "5 s and", "5 m is", "5 m and", "5 m\nfrom", "5 M from", "5 m by hand", "5 g from", "5 A", "5 A.", "5 a day", "5 K", "5 N,", "74 W.", "5 m\nlong", "5 Kg", "5 KG", "5 MHZ", "5 Mb", "5 cm2", "5 inch", "4 in 10 cases", "4 in the morning", "2 in a row", "3 in total", "4 in\nthe box" })
         {
             Assert.True(Try(excluded, 0, out var left), excluded);
             Assert.Equal(1, left.SpanCount);
@@ -471,7 +479,7 @@ public sealed class NumericExpressionRecognizerTests
             Assert.False(left.PeriodUnit);
         }
 
-        foreach (var glued in new[] { "5m", "5g", "5in the", "5Kg", "5KG" })
+        foreach (var glued in new[] { "5m", "5g", "5m from", "5in the", "5Kg", "5KG" })
         {
             Assert.False(Try(glued, 0, out _), glued);
         }
@@ -824,8 +832,10 @@ public sealed class NumericExpressionRecognizerTests
             Assert.False(TryToken(identity, out _), identity);
         }
 
-        // Assert: a number joined to a hyphenated letter is read as the number; the hyphen and the letter stay as written
-        Assert.Equal("five", SpokenAt("5-D", 0));
+        // Assert: a number joined to a hyphenated capital letter is the number and the spelled letter; the lower case
+        // letter and the longer compound stay as written
+        Assert.Equal("five|D", SpokenAt("5-D", 0));
+        Assert.Equal("five", SpokenAt("5-d", 0));
 
         // Assert: the area code in parentheses is per token, the rest of the number one span per hyphen group
         Assert.Equal("five five five", SpokenAt("(555) 123-4567", 1));
@@ -966,7 +976,7 @@ public sealed class NumericExpressionRecognizerTests
             "1st", "22nd", "1990s", "90s", "'", "\u2019", "90s'", "'90s", "\u2013", "%", "50%", "kg", "5kg", "ft.", "ft", "lbs", "lbs.", "mph", "\u00B0F", "72\u00B0F",
             "million", "billion", "thousand", "$5M", "5M", "January", "Jan.", "Jan", "May", "May.", "Dec", "2024", "1999", "1066", "#5", "#", "(", ")", ",", ".", ";", ":", "-", "/",
             "007", "1e5", "0x1F", "5\u00B2", "\uFF15", "\u200B", "\uD835\uDFD9", "\uD83D", "e\u0301", "AD", "in", "about", new string('1', 17), new string('1', 70), new string('1', 130), "1.2.3.4.5.6.7.8.9",
-            "10K", "10k", "3D", "12-year-old", "2.5-inch", "1500-word", "5-D", "5-", "5-1",
+            "10K", "10k", "3D", "12-year-old", "2.5-inch", "1500-word", "5-D", "12-C", "5-", "5-1",
             "~5", "~", "~$5", "5x5", "1920x1080", "0x10", "5\u00D72", "3's", "747's", "12th(", "5)", "50(", "m", "s", "x", "in",
         ];
         string[] gaps = ["", " ", " ", "\u00A0", "\u202F", "  ", "\t", "\n"];
@@ -1038,14 +1048,15 @@ public sealed class NumericExpressionRecognizerTests
                         var isHyphenNumber = match.SpanCount == 1 && span.Kind == NormalizationKind.Number && span.Start == own.Start && text[span.Start + span.Length] == '-';
                         var isHyphenGroup = match.SpanCount >= 2 && span.Kind == NormalizationKind.Number && span.Start >= own.Start && span.Start + span.Length <= own.Start + own.Length
                             && ((span.Start + span.Length < own.Start + own.Length && text[span.Start + span.Length] == '-') || (span.Start > own.Start && text[span.Start - 1] == '-'));
-                        var isLetterNumber = s == 0 && match.SpanCount == 2 && span.Kind == NormalizationKind.Number && span.Start == own.Start && match[1].Start == span.Start + span.Length && match[1].Length == 1;
+                        var isLetterNumber = s == 0 && match.SpanCount == 2 && span.Kind == NormalizationKind.Number && span.Start == own.Start && match[1].Start == span.Start + span.Length && match[1].Length is 1 or 2;
                         var isGluedLetter = s == 1 && match.SpanCount == 2 && span.Kind == NormalizationKind.Initialism && span.Length == 1 && span.Start + span.Length == own.Start + own.Length && span.Spoken.Length == 1 && span.Spoken[0] is >= 'A' and <= 'Z';
+                        var isHyphenLetter = s == 1 && match.SpanCount == 2 && span.Kind == NormalizationKind.Initialism && span.Length == 2 && text[span.Start] == '-' && span.Start + span.Length == own.Start + own.Length && span.Spoken.Length == 1 && span.Spoken[0] is >= 'A' and <= 'Z';
                         var ownText = text.AsSpan(own.Start, own.Length);
                         var isBeforeBrackets = ownText[^1] is '(' or ')' or '[' or ']' or '{' or '}' && span.Start + span.Length < own.Start + own.Length;
                         var isApproximation = ownText[0] is '~' && (span.Spoken == "approximately" || span.Start > own.Start);
                         var isDimension = ownText.ContainsAny('x', '\u00D7') && (span.Spoken == "by" || span.Kind == NormalizationKind.Number);
                         var isPossessive = ownText.EndsWith("'s", StringComparison.Ordinal) && span.Start == own.Start && span.Start + span.Length == own.Start + own.Length - 2;
-                        Assert.True(isTimePart || isMeridiemPart || isHyphenNumber || isHyphenGroup || isLetterNumber || isGluedLetter || isBeforeBrackets || isApproximation || isDimension || isPossessive, $"{context}: sub-token span '{covered}'");
+                        Assert.True(isTimePart || isMeridiemPart || isHyphenNumber || isHyphenGroup || isLetterNumber || isGluedLetter || isHyphenLetter || isBeforeBrackets || isApproximation || isDimension || isPossessive, $"{context}: sub-token span '{covered}'");
                     }
                     else
                     {
@@ -1183,7 +1194,13 @@ public sealed class NumericExpressionRecognizerTests
     [InlineData("1500-word", "fifteen hundred", 4)]
     [InlineData("2000-seat", "two thousand", 4)]
     [InlineData("1000-year-old", "one thousand", 4)]
-    [InlineData("3-D", "three", 1)]
+    [InlineData("3-D-printed", "three", 1)]
+    [InlineData("3-D's", "three", 1)]
+    [InlineData("9-a-side", "nine", 1)]
+    [InlineData("5-m", "five", 1)]
+    [InlineData("033-Safe", "zero three three", 3)]
+    [InlineData("1.5-D", "one point five", 3)]
+    [InlineData("1,000-D", "one thousand", 5)]
     public void NumericExpressionRecognizer_HyphenatedCompound_ReadsOnlyTheNumber(string text, string spoken, int digits)
     {
         // Act
@@ -1199,6 +1216,60 @@ public sealed class NumericExpressionRecognizerTests
         Assert.Equal('-', text[match[0].Length]);
         Assert.Equal(1, match.TokensConsumed);
         Assert.False(match.Fallback);
+    }
+
+    /// <summary>
+    ///     Proves a plain integer joined to exactly one capital letter by a hyphen (<c>033-D</c>, <c>12-C</c>, <c>3-D</c>)
+    ///     is the number and the spelled letter, like the glued form (<c>3D</c>): the second span covers the hyphen and the
+    ///     letter, so the phonemizer cannot rebuild the compound <i>three-D</i> from the number and the left-over letter.
+    ///     Origin: Proofreader listening flags, piper-onnx-libritts-r-en-us-medium, speaker 0, SCP-033, flags 4 to 6.
+    /// </summary>
+    /// <param name="text">The token.</param>
+    /// <param name="number">The expected words of the number.</param>
+    /// <param name="digits">The length of the digits (the first span).</param>
+    /// <param name="letter">The expected spelled letter.</param>
+    [Theory]
+    [InlineData("3-D", "three", 1, "D")]
+    [InlineData("033-D", "zero three three", 3, "D")]
+    [InlineData("033-A", "zero three three", 3, "A")]
+    [InlineData("12-C", "twelve", 2, "C")]
+    [InlineData("100-W", "one hundred", 3, "W")]
+    [InlineData("2000-A", "two thousand", 4, "A")]
+    public void NumericExpressionRecognizer_HyphenatedCapitalLetter_ReadsTheNumberAndSpellsTheLetter(string text, string number, int digits, string letter)
+    {
+        // Act
+        var recognized = TryToken(text, out var match);
+
+        // Assert
+        Assert.True(recognized);
+        Assert.Equal(2, match.SpanCount);
+        Assert.Equal(number, match[0].Spoken);
+        Assert.Equal(NormalizationKind.Number, match[0].Kind);
+        Assert.Equal((0, digits), (match[0].Start, match[0].Length));
+        Assert.Equal(letter, match[1].Spoken);
+        Assert.Equal(NormalizationKind.Initialism, match[1].Kind);
+        Assert.Equal((digits, 2), (match[1].Start, match[1].Length));
+        Assert.Equal('-', text[match[1].Start]);
+        Assert.Equal(1, match.TokensConsumed);
+        Assert.False(match.Fallback);
+    }
+
+    /// <summary>Proves the hyphenated-letter rule stays narrow: a lower case letter, a longer word, a second element, a possessive, a fraction, separators and a sign keep the compound reading or are left alone.</summary>
+    [Fact]
+    public void NumericExpressionRecognizer_HyphenatedCapitalLetter_LeavesOtherShapesAlone()
+    {
+        // Assert: the letter is spelled only as a capital that ends the token after a plain unsigned integer
+        foreach (var text in new[] { "3-d", "033-Safe", "3-D-printed", "3-D's", "9-a-side", "1.5-D", "1,000-D", "5-D1" })
+        {
+            Assert.True(TryToken(text, out var match), text);
+            Assert.Equal(1, match.SpanCount);
+            Assert.Equal(NormalizationKind.Number, match[0].Kind);
+        }
+
+        foreach (var identity in new[] { "-5-D", "5-" })
+        {
+            Assert.False(TryToken(identity, out _), identity);
+        }
     }
 
     /// <summary>Proves a number with one capital letter (or <c>k</c>) glued to it is read as the number and the spelled letter, in two adjacent spans of one token.</summary>

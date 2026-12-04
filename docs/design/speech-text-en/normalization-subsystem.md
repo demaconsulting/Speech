@@ -28,14 +28,15 @@ as token directives that the normalizer applies before any built-in rule. It con
 - **WebAddressRecognizer**: the internal, stateless recognizer of URLs, e-mail addresses and bare domains
   inside one token; it says how the scheme, a leading `www` and each separator are spoken
 - **AlphanumericTokenRecognizer**: the internal, stateless recognizer of identifiers of capital letters and
-  digits (`A4`, `H2O`, `MP3`) and of a name joined to a number by a hyphen (`COVID-19`)
+  digits (`A4`, `H2O`, `MP3`) and of a name joined to a number by a hyphen (`COVID-19`), also after a lower-case
+  prefix (`pre-SCP-035`)
 - **NumberVerbalizer**: the internal, stateless builder of the English words of a number (cardinals,
   ordinals, years, decades, decimals, digit sequences, fractions, clock times and dates) over a bounded stack
   buffer
 - **AbbreviationResolver**: the internal embedded abbreviation lexicon and the neighbor-based choice among
   the readings of `St.`, `Dr.`, `Sr.`, `No.` and of the month and weekday abbreviations
 - **AcronymRecognizer**: the internal embedded initialism lexicon and the case-sensitive rules for dotted,
-  ampersand and vowel-less all-capital forms
+  ampersand and vowel-less all-capital forms, and for the plural of a listed or vowel-less initialism
 
 ### Interfaces
 
@@ -77,10 +78,11 @@ Design* for the rule order and every table):
    `AbbreviationResolver` from the neighboring tokens, and the period and sentence rules decide the span
    extent and the break edits;
 4. acronyms and initialisms are recognized by `AcronymRecognizer` with the same period and sentence rules
-   for dotted forms; an ampersand initialism is emitted as spelled letter-group spans and `and` spans;
+   for dotted forms; an ampersand initialism is emitted as spelled letter-group spans and `and` spans; the plural
+   of an initialism (`SCPs`) is the spelled letters and a span for the clitic `'s`;
 4b. an identifier of capital letters and digits or a name joined to a number by a hyphen is recognized by
    `AlphanumericTokenRecognizer` (letters spelled, digits read), after the lexicons so that an entry of either
-   wins;
+   wins; a lower-case prefix before either shape (`pre-SCP-035`) is its own word, with the hyphen gone;
 5. symbols, marks and the slash and ampersand inside a word are spoken as words;
 6. typographic apostrophes inside a word (elisions) are canonicalized;
 7. everything else is identity, including every number the recognizer does not read.

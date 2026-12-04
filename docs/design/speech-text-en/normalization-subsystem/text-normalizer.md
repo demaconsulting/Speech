@@ -38,9 +38,21 @@ its tokens (the next token processed is the one after it):
   neither read nor a pause (`June 12th(?), done` is `June twelfth, done`); a bracket that holds words is left alone
 - **1d. Restated number**: an opening bracket set apart by one space from a number, holding only the same number in the
   other form and closed at once: `One (1)`, `three (3)`, `twenty-five (25)`, `one hundred and five (105)` (number words,
-  capitalized or hyphenated, up to six tokens before) or `3 (three)` (digits before words). The brackets and the
-  restatement are `Dropped`, so the number is read once, with no pause; a different value (`three (4)`) is left alone.
-  Number words are read by a small parser of cardinals below a billion that rejects an ill-formed run (`three two`)
+  capitalized or hyphenated, up to six tokens before) or `3 (three)` (digits before words). The number is a whole
+  number, a decimal (`eight point five (8.5)`, `zero point two five (0.25)`, `ten point zero (10.0)`), a number with
+  thousands separators (`three thousand (3,000)`, `one thousand two hundred (1,200)`) or a fraction (`one half (1/2)`,
+  `three quarters (3/4)`), each part of at most nine digits; the bracket holds up to five tokens. The brackets and the
+  restatement are `Dropped`, so the number is read once, with no pause; a different value (`three (4)`,
+  `eight point five (8.6)`) is left alone. Values are compared exactly, as a reduced numerator and denominator, so
+  `8.50` equals `eight point five` and `2/4` equals `one half`. The matched run must be the whole number: when the token
+  before the run is itself a number word or `point`, or `and` after a number word, the bracket is not a restatement
+  (`twenty five (5)` and `eight point five (5)` keep the bracket, which the end of the longer number would otherwise
+  match). Number words are read by a small parser of cardinals below a billion that rejects an ill-formed run
+  (`three two`), then `point` followed by one to nine digit words (read digit by digit, as the numeric rule reads a
+  decimal), or a closed list of fraction words after a numerator (`half`, `third`, `quarter`, `fourth` to `tenth`, a
+  singular after one and a plural after two or more); a restated number such as `three and a half (3.5)`, `a million`
+  or `ten percent (10%)` is not covered. A flagged listener heard "eight point five, eight point five" for
+  `eight point five (8.5)` (Proofreader listening flags, SCP-033)
 - **1e. Dimension sign**: a lone `x` or `×` with one space on each side, after a number or after a unit word (either
   table of the numeric rule) that follows a number, and before a number (`2 x 4`, `5 m x 5 m`, `10 × 20`), is `by`
   (`Symbol` span), or `times` when an arithmetic operator or relation follows the second number (`3 x 4 = 12`,
@@ -56,7 +68,9 @@ its tokens (the next token processed is the one after it):
   token, or as an initial). The period and sentence rules decide the span, its period and the break edits
 - **4. Acronym or initialism**: `AcronymRecognizer.TryRecognize` accepts the token. A single spelled
   `Initialism` span; a dotted form uses the period and sentence rules as class `Free`; an ampersand initialism
-  is decomposed (see *Ampersand initialisms*)
+  is decomposed (see *Ampersand initialisms*); the plural of an initialism is two spans (see *Plural
+  initialisms*); a lower-case prefix before an initialism (`pre-SCP`, `ex-FBI`) stays as written and the spelled span
+  starts at the hyphen, so the prefix and the letters are separated by exactly one space (`pre S C P`)
 - **4b. Mixed letters and digits**: `AlphanumericTokenRecognizer` accepts an identifier of capital letters and
   digits (`A4`, `B12`, `H2O`, `R2D2`, `MP3`: alternating runs of one to three letters and one to four digits) or
   a name joined to one to three digits by a hyphen (`COVID-19`, `Catch-22`). Each letter run is a spelled
@@ -64,7 +78,9 @@ its tokens (the next token processed is the one after it):
   digit by digit otherwise); for the hyphenated name the hyphen and the digits get one span, so the name and the
   number are two words (`COVID nineteen`), and one to three capitals before the hyphen are spelled (`S C P one hundred
   eighty four`), with later groups after spelled capitals spoken group by group (`SCP-093-T2` is `S C P zero nine three
-  T two`). A possessive `'s` on either shape stays as written after the last spoken word (`zero nine three's`). It runs
+  T two`). A possessive `'s` on either shape stays as written after the last spoken word (`zero nine three's`). A
+  lower-case prefix before either shape (`pre-SCP-035`, `pre-WW2`) is a word of its own: the prefix stays as written
+  and the first span of the tail covers the hyphen (`pre S C P zero three five`). It runs
   after the lexicons so that an entry of either wins
 - **4c. Number sign**: a lone `#` set apart by a space from a word of letters before it, followed directly by a colon
   (`Item #:`) or by a number after one space (`Case # 12`), is the word `number` (`Symbol` span); a `#` at the start
@@ -126,6 +142,12 @@ span because the ampersand is the word `and`. The normalizer emits one spelled `
 capital letters (`A T`) and one `" and "` `Symbol` span per ampersand; a possessive tail stays outside the spans,
 glued to the last group, and a typographic apostrophe in the tail gets the usual `Apostrophe` span. Applying the
 spans gives `A T and T's`, `R and D`, `Q and A`; `AT&T’s` gives `A T and T's`.
+
+**Plural initialisms** (`SCPs`, `CDs`, `URLs`, `MPs`: the match has `Plural` set) are two adjacent `Initialism`
+spans, so that a spelled span stays letters only: the capitals (`S C P`, spelled, not padded on the right) and the
+final lower-case `s` with the replacement `'s` (not spelled, because an apostrophe is not a letter; it starts with
+an apostrophe, so `Emit` pads neither side). Applying the spans gives `S C P's`, the spoken text of the possessive
+`SCP's`, so the phonemizer needs no rule of its own and gives the voiced or `ɪz` clitic after the letter name.
 
 **Numeric rule (2a).** The rule sits before the abbreviation lexicon so that `5 ft.` reads the unit and
 `Jan. 5` leaves the number to this rule. For a match the normalizer counts a numeric fallback and an ambiguous

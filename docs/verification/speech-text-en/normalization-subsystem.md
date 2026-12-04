@@ -33,17 +33,17 @@ for the numeric file, the number of numeric fallbacks. Together they are the mai
 they carry most of what the unit tests no longer enumerate:
 
 - the first file covers every kind of non-numeric rule: titles, ranks and their guards, name, address and business
-  suffixes, `St.` and `Dr.` and `Sr.` and `No.` both ways (including the documented wrong-by-default `Wall St.
-  Journal` and the counted `Go see Jones St. Smith`), the credential rows (`cred-*`), Latin abbreviations, the
-  abbreviation lexicon rows, the sentence-break rows (a sentence-final abbreviation ends its sentence and keeps its
-  period, a title or `St.` before a name does not), operators, marks and adjacent marks, slash forms, ampersand and
-  dotted initialisms, case pairs such as `US` and `us`, the shouting rows (`acr-shouting-per-sentence`), the web
-  address rows (`web-*`: a URL, an e-mail address, a `www` address, a bare domain, and file names that are not
-  domains), the identifier rows (`id-*`: `A4`, `B12`, `H2O`, `MP3`, `COVID-19`, `Catch-22`), the rows of a hyphenated
-  compound and a number with a glued letter (`num-hyphen-compound-and-k`), the square-feet row (`abbr-square-feet`),
-  dropped and
-  invisible characters, clitic and elision apostrophes, plain text that must change nothing, an audio-tag
-  placeholder, a surrogate pair, CRLF and the empty and blank texts;
+  suffixes, `St.` and `Dr.` and `Sr.` and `No.` both ways (including the documented wrong-by-default `Wall St. Journal`
+  and the counted `Go see Jones St. Smith`), the credential rows (`cred-*`), Latin abbreviations, the abbreviation
+  lexicon rows, the sentence-break rows (a sentence-final abbreviation ends its sentence and keeps its period, a title
+  or `St.` before a name does not), operators, marks and adjacent marks, slash forms, ampersand and dotted initialisms,
+  plural initialisms (`acr-plural*`), prefixed initialisms (`acr-prefixed*`, `acr-wwii`), case pairs such as `US` and
+  `us`, the shouting rows (`acr-shouting-per-sentence`), the web address rows (`web-*`: a URL, an e-mail address, a
+  `www` address, a bare domain, and file names that are not domains), the identifier rows (`id-*`: `A4`, `B12`, `H2O`,
+  `MP3`, `COVID-19`, `Catch-22`), the rows of a hyphenated compound and a number with a glued letter
+  (`num-hyphen-compound-and-k`), the square-feet row (`abbr-square-feet`), dropped and invisible characters, clitic and
+  elision apostrophes, plain text that must change nothing, an audio-tag placeholder, a surrogate pair, CRLF and the
+  empty and blank texts;
 - the second file is authored from the documented reading policy (see *NumericExpressionRecognizer Design*), not
   generated from the implementation, and covers every row of the policy tables (integers, signs, thousands separators
   and their invalid forms, decimals, ordinals, hash numbers, years with and without cues, decades, currency, units and

@@ -28,9 +28,11 @@ Both packages share the text analysis and the pronunciation stage. They differ i
 
 - **Renderer**: Piper takes espeak-style IPA, and Kokoro takes the symbols of its own vocabulary.
 - **Framing**: each backend frames the phonemes for its voice graph in its own way.
-- **Chunking**: the Piper model has its own capability profile, which joins the clause pieces that the core chunker
-  splits at commas, semicolons and colons, so it speaks a whole sentence as one utterance; the voice swallows the first
-  word of a very short utterance. Kokoro keeps the library's default chunking, so each clause is its own utterance.
+- **Chunking**: the Piper and Kokoro models each have their own capability profile, which joins the clause pieces that
+  the core chunker splits at commas, semicolons and colons, so each speaks a whole sentence as one utterance. The Piper
+  voice swallows the first word of a very short utterance; a Kokoro call pads its audio with about 0.3 s of silence
+  before and 0.5 to 0.7 s after the speech, so clauses spoken as separate utterances leave a gap of 0.8 to 1.0 s at a
+  comma, far longer than the voice's own comma pause.
 
 The two packages, and the two front-end packages they depend on, are published only in pre-release versions.
 

@@ -7,7 +7,7 @@ namespace DemaConsulting.Speech.Text.En.NormalizationSubsystem;
 /// <param name="Start">The UTF-16 offset of the first covered character.</param>
 /// <param name="Length">The number of covered UTF-16 code units; positive.</param>
 /// <param name="Spoken">The spoken words: lowercase letters and single spaces (capitals only in month names, the separate spelled meridiem span <c>P M</c> or <c>A M</c>, <c>Celsius</c> and <c>Fahrenheit</c>), an apostrophe only in <c>o'clock</c>, never a digit.</param>
-/// <param name="Kind">One of <see cref="NormalizationKind.Number"/>, <see cref="NormalizationKind.Currency"/>, <see cref="NormalizationKind.DateTime"/> or <see cref="NormalizationKind.Unit"/>; the one spelled capital letter glued to a number (<c>10K</c>) is <see cref="NormalizationKind.Initialism"/>. A <c>DateTime</c> span whose spoken text is a letter sequence (the meridiem letters) is the spelled span; a glued meridiem is always its own span, never part of the words of the number.</param>
+/// <param name="Kind">One of <see cref="NormalizationKind.Number"/>, <see cref="NormalizationKind.Currency"/>, <see cref="NormalizationKind.DateTime"/> or <see cref="NormalizationKind.Unit"/>; the one spelled capital letter glued to a number (<c>10K</c>) or joined by a hyphen (<c>033-D</c>, whose span covers the hyphen and the letter) is <see cref="NormalizationKind.Initialism"/>. A <c>DateTime</c> span whose spoken text is a letter sequence (the meridiem letters) is the spelled span; a glued meridiem is always its own span, never part of the words of the number.</param>
 internal readonly record struct NumericSpan(int Start, int Length, string Spoken, NormalizationKind Kind);
 
 /// <summary>
@@ -290,6 +290,21 @@ internal static class NumericExpressionRecognizer
     ///     (<c>4 in tall</c>, <c>5 m away</c>, <c>3 m per second</c>).
     /// </summary>
     private static readonly string[] DimensionWords = ["tall", "wide", "long", "high", "deep", "thick", "across", "away", "apart", "per"];
+
+    /// <summary>
+    ///     The words after a number and the meter (<c>300 m from the station</c>, <c>4 m upstream</c>, <c>5 m of rope</c>)
+    ///     that make the <c>m</c> the unit: a closed list of the prepositions and adverbs of a distance, a direction or a
+    ///     position, and the compass points. The letter <c>m</c> is not a plausible object before any of them. Keyed by the
+    ///     written form, so another letter unit can be added with one line; only <c>m</c> has a list today.
+    /// </summary>
+    private static readonly Dictionary<string, string[]> ContinuationWords = new(StringComparer.Ordinal)
+    {
+        ["m"] =
+        [
+            "from", "to", "of", "above", "below", "beyond", "behind", "ahead", "before", "past", "off", "up", "down", "out",
+            "under", "over", "north", "south", "east", "west", "upstream", "downstream", "inland", "offshore",
+        ],
+    };
 
     /// <summary>The currencies, by symbol and code.</summary>
     private static readonly CurrencyEntry[] CurrencyTable =
@@ -1150,8 +1165,9 @@ internal static class NumericExpressionRecognizer
             return TryGluedWord(ref c, integerDigits, fraction, currency.Singular, currency.Plural, false, NormalizationKind.Currency, out match);
         }
 
-        // A number joined to a word by a hyphen (12-year-old, 24-hour, 2.5-inch, 3-D): the number is read and the
-        // hyphenated word is left as it is, so the phonemizer sees "twelve-year-old", one compound.
+        // A number joined to a word by a hyphen (12-year-old, 24-hour, 2.5-inch): the number is read and the
+        // hyphenated word is left as it is, so the phonemizer sees "twelve-year-old", one compound. A single capital
+        // letter after the hyphen (033-D, 12-C, 3-D) is spelled like the glued letter below.
         if (c.Sign == '\0' && rest.Length > 1 && rest[0] == '-' && IsLetter(rest[1]))
         {
             return TryHyphenatedPrefix(ref c, integerDigits, fraction, hasThousands, out match);
@@ -1181,7 +1197,9 @@ internal static class NumericExpressionRecognizer
 
     /// <summary>
     ///     Reads the number at the start of a hyphenated compound such as <c>12-year-old</c>: one span over the
-    ///     digits, nothing over the hyphen and the word after it.
+    ///     digits, nothing over the hyphen and the word after it, except that a plain integer followed by exactly a hyphen
+    ///     and one capital letter (<c>033-D</c>, <c>12-C</c>, <c>3-D</c>) is the number and a second span over the hyphen
+    ///     and the letter, spelled by its name like the glued form (<c>3D</c>).
     /// </summary>
     /// <param name="c">The scanned token, whose rest starts with a hyphen and a letter.</param>
     /// <param name="integerDigits">The integer digits.</param>
@@ -1192,14 +1210,28 @@ internal static class NumericExpressionRecognizer
     /// <remarks>
     ///     A four-digit integer in the year range is read like a year (<c>1500-word</c> is <i>fifteen hundred</i>,
     ///     <c>2000-seat</c> is <i>two thousand</i>), which is also how such a quantity is usually said; any other number
-    ///     is read as a cardinal or decimal.
+    ///     is read as a cardinal or decimal. The hyphen and the letter are consumed together, so the phonemizer does not
+    ///     rebuild the compound <i>three-D</i> from the spoken number and the left-over letter, whose unstressed letter
+    ///     was heard as <i>three-di</i> and <i>three-uh</i> (SCP-033-D, SCP-033-A). Only a capital letter that ends the
+    ///     token is spelled: <c>033-Safe</c>, <c>3-D-printed</c>, <c>3-D's</c> and a lower case letter (<c>9-a-side</c>,
+    ///     <c>5-m</c>) keep the compound reading.
     /// </remarks>
     private static bool TryHyphenatedPrefix(ref Ctx c, ReadOnlySpan<char> integerDigits, ReadOnlySpan<char> fraction, bool hasThousands, out NumericMatch match)
     {
         match = default;
         var writer = new SpokenWriter(stackalloc char[NumberVerbalizer.MaxSpokenLength]);
         var fallback = false;
-        if (fraction.IsEmpty && !hasThousands && integerDigits.Length == 4 && integerDigits[0] != '0' && IsYearRange(integerDigits))
+        var rest = c.Rest;
+        var letter = fraction.IsEmpty && !hasThousands && c.GroupCount == 1 && rest.Length == 2 && rest[1] is >= 'A' and <= 'Z';
+        if (letter)
+        {
+            if (!TryAppendInteger(ref writer, integerDigits, ref fallback))
+            {
+                match = FallbackMatch();
+                return true;
+            }
+        }
+        else if (fraction.IsEmpty && !hasThousands && integerDigits.Length == 4 && integerDigits[0] != '0' && IsYearRange(integerDigits))
         {
             NumberVerbalizer.AppendYear(ref writer, integerDigits);
         }
@@ -1211,6 +1243,11 @@ internal static class NumericExpressionRecognizer
 
         var builder = new Builder { Consumed = 1, Fallback = fallback };
         builder.Add(c.Token.Start, c.RestStart, writer.ToString(), NormalizationKind.Number);
+        if (letter)
+        {
+            builder.Add(c.Token.Start + c.RestStart, 2, rest[1].ToString(), NormalizationKind.Initialism);
+        }
+
         match = builder.ToMatch();
         return true;
     }
@@ -2648,14 +2685,18 @@ internal static class NumericExpressionRecognizer
     ///     <see langword="true"/> for a form of <see cref="StrictUnitTable"/> written with its period (<c>in.</c>, <c>m.</c>),
     ///     or at the end of the text, or followed by a bracket, a sentence or clause mark, a dimension or rate word
     ///     (<c>tall</c>, <c>wide</c>, <c>long</c>, <c>high</c>, <c>deep</c>, <c>thick</c>, <c>across</c>, <c>away</c>,
-    ///     <c>apart</c>, <c>per</c>), <c>in diameter</c>, or a dimension sign and a number (<c>5 m x 5 m</c>);
-    ///     <see langword="false"/> otherwise.
+    ///     <c>apart</c>, <c>per</c>), <c>in diameter</c>, a dimension sign and a number (<c>5 m x 5 m</c>), or, for the
+    ///     meter only, a word of <see cref="ContinuationWords"/> (<c>300 m from</c>, <c>5 m of rope</c>) or <c>by</c> and a
+    ///     number (<c>2 m by 3 m</c>); <see langword="false"/> otherwise.
     /// </returns>
     /// <remarks>
     ///     The preposition after a number always has its object after it (<i>4 in 10 cases</i>, <i>4 in the morning</i>,
     ///     <i>2 in a row</i>, <i>3 in total</i>), and a letter after a number goes on with the words it belongs to
     ///     (<i>5 m tall</i> is the unit, <i>part 5 s of the list</i> is not), so a form with nothing after it, or only a
-    ///     bracket, a mark, a dimension or another measure, is the unit. A line break after it is not the end of the text: a
+    ///     bracket, a mark, a dimension or another measure, is the unit. The meter alone also goes on with a closed list of
+    ///     prepositions and adverbs of a distance or direction (<i>300 m from the station</i>, <i>5 m of rope</i>): the letter
+    ///     <c>m</c> has no plausible object there, unlike the letters <c>g</c>, <c>l</c> and <c>s</c>, which keep the rule
+    ///     above. A line break after it is not the end of the text: a
     ///     wrapped line may go on with the object.
     /// </remarks>
     private static bool TryGetStrictUnitAt(string text, ReadOnlySpan<NormalizationToken> tokens, int index, ReadOnlySpan<char> word, out UnitEntry unit)
@@ -2703,6 +2744,22 @@ internal static class NumericExpressionRecognizer
         if (followingWord[0] is '(' or ')' or '[' or ']' or '{' or '}' or '.' or ',' or ';' or ':' or '!' or '?' || IsOneOf(followingWord, DimensionWords, ignoreCase: true))
         {
             return true;
+        }
+
+        // A word of a distance or a direction after the meter: 300 m from the station, 4 m upstream, 5 m of rope
+        if (ContinuationWords.TryGetValue(unit.Written, out var continuations) && IsOneOf(followingWord, continuations, ignoreCase: true))
+        {
+            return true;
+        }
+
+        // 2 m by 3 m: a number after by
+        if (unit.Written == "m" && followingWord.Equals("by", StringComparison.OrdinalIgnoreCase) && after + 1 < tokens.Length)
+        {
+            var byOperand = ValidToken(text, tokens, after + 1);
+            if (IsDigit(text[byOperand.Start]) && !text.AsSpan(following.End, byOperand.Start - following.End).ContainsAny('\n', '\r'))
+            {
+                return true;
+            }
         }
 
         // Another measure after a dimension sign: 5 m x 5 m

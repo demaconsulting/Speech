@@ -9,7 +9,8 @@ package SpeechOnnxKokoro_OnnxKokoroEnglishSynthesisModel {
              * (Apache-2.0), run directly through ONNX Runtime with no bundled native inference engine. Declares 29
              * American/British English voices as a ChoiceParameter (the British voices speak American phonemes),
              * supplies the shared English text analysis (SpeechTextEn: normalization and heteronym readings) to the
-             * session, downloads one SHA-256-pinned bundle from the project's models release (Bundles) whose 30 pinned
+             * session, declares the capability profile that joins the clause pieces of a sentence into one segment
+             * (KokoroCapabilityProfile), downloads one SHA-256-pinned bundle from the project's models release (Bundles) whose 30 pinned
              * vendor files (the ONNX graph plus every voice's style-vector file) its InstallAsync extracts and verifies
              * through SpeechModelBundle, builds its ONNX Runtime session through the sibling SpeechOnnx system's
              * OnnxExecutionProviderSelector (supplying OnnxKokoroSynthesisEngine.RunProbeInference as the
@@ -17,7 +18,7 @@ package SpeechOnnxKokoro_OnnxKokoroEnglishSynthesisModel {
              * mapping via ISynthesisModel.ResolveSpeakerId. */
 
         metadata info : SoftwareInfo {
-            sourceFiles = ("src/DemaConsulting.Speech.Onnx.Kokoro/ModelManagementSubsystem/OnnxKokoroEnglishSynthesisModel.cs");
+            sourceFiles = ("src/DemaConsulting.Speech.Onnx.Kokoro/ModelManagementSubsystem/OnnxKokoroEnglishSynthesisModel.cs", "src/DemaConsulting.Speech.Onnx.Kokoro/ModelManagementSubsystem/KokoroCapabilityProfile.cs");
             testFiles = ("test/DemaConsulting.Speech.Onnx.Kokoro.Tests/ModelManagementSubsystem/OnnxKokoroEnglishSynthesisModelTests.cs");
             designFiles = ("docs/design/speech-onnx-kokoro/model-management-subsystem/onnx-kokoro-english-synthesis-model.md");
             verificationFiles = ("docs/verification/speech-onnx-kokoro/model-management-subsystem/onnx-kokoro-english-synthesis-model.md");

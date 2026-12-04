@@ -282,7 +282,11 @@ unit-in-preposition-total	3 in total	three in total	3 in total	0	0	the prepositi
 unit-m-end	5 m	five meters	5 m	0	0	a single-letter unit at the end of the text is the unit
 unit-m-bracket	300 m (~1000 ft) of rope	three hundred meters (approximately one thousand feet) of rope	300 m (~1000 ft) of rope	0	0	a letter before a bracket is the unit; a tilde before a number is approximately
 unit-m-dimensions	5 m x 5 m x 5 m.	five meters by five meters by five meters.	5 m x 5 m x 5 m.	0	0	a letter before a dimension sign and a measure is the unit; the sign is by
-unit-m-word	5 m of rope	five m of rope	5 m of rope	0	0	a letter before a word is left alone
+unit-m-word	5 m of rope	five meters of rope	5 m of rope	0	0	a letter before a word of distance or direction (of, from, to, above ...) is the unit
+unit-m-from	The tower stood 300 m from the station, a mast.	The tower stood three hundred meters from the station, a mast.	The tower stood 300 m from the station, a mast.	0	0	the meter before from is the unit (the flagged sentence)
+unit-m-by	2 m by 3 m	two meters by three meters	2 m by 3 m	0	0	by and a number after the meter: both sides are meters
+unit-m-glued	300m from	300m from	300m from	0	0	a glued letter stays ambiguous (5m is as often five million) and is left alone for the later stages
+unit-m-line-break	5 m\nfrom	five m\nfrom	5 m\nfrom	0	0	a line break after the letter ends the context: the letter is spelled
 unit-g-end	5 g	five grams	5 g	0	0	a single-letter unit at the end of the text is the unit
 unit-a-excluded	Plan A had 5 A and 5 a day.	Plan A had five A and five a day.	Plan A had 5 A and 5 a day.	0	0	the article, the grade and the ampere letter are left alone
 unit-kpa	at 205 kPa.	at two hundred five kilopascals.	at 205 kPa.	0	0	a prefixed SI unit
@@ -291,6 +295,12 @@ unit-dimensions-math	3 x 4 = 12	three times four equals twelve	3 x 4 = 12	0	0	th
 restated-words	One (1) light and twenty-five (25) men	One  light and twenty-five  men	One (1) light and twenty-five (25) men	0	0	a restated numeral in brackets is dropped
 restated-digits	3 (three) boys	three  boys	3 (three) boys	0	0	a restated number word in brackets is dropped
 restated-mismatch	three (4) girls	three (four) girls	three (4) girls	0	0	a different value is left alone
+restated-decimal	a standard eight point five (8.5) by eleven (11) inch sheet	a standard eight point five  by eleven  inch sheet	a standard eight point five (8.5) by eleven (11) inch sheet	0	0	a restated decimal and a restated whole number in brackets are dropped
+restated-decimal-digits	a sheet 8.5 (eight point five) wide	a sheet eight point five    wide	a sheet 8.5 (eight point five) wide	0	0	a decimal restated in words is dropped (the spaces inside the dropped words stay)
+restated-thousands	three thousand (3,000) here	three thousand  here	three thousand (3,000) here	0	0	a restated number with a thousands separator is dropped
+restated-fraction	one half (1/2) here	one half  here	one half (1/2) here	0	0	a restated fraction is dropped
+restated-decimal-mismatch	eight point five (8.6) here	eight point five (eight point six) here	eight point five (8.6) here	0	0	a different decimal is left alone
+restated-end-of-number	eight point five (5) here	eight point five (five) here	eight point five (5) here	0	0	a bracket that restates only the end of a longer number is left alone
 unit-case-sensitive	5 Kg	five Kg	5 Kg	0	0	units are case-sensitive
 unit-year-like	1500 kg	one thousand five hundred kilograms	1500 kg	0	0	a unit after four digits makes a quantity
 unit-no-number	kg	kg	kg	0	0	a unit alone stays
@@ -485,7 +495,12 @@ lim-fraction-33	0.123456789012345678901234567890123	0.12345678901234567890123456
 lim-fraction-32	0.12345678901234567890123456789012	zero point one two three four five six seven eight nine zero one two three four five six seven eight nine zero one two three four five six seven eight nine zero one two	0.12345678901234567890123456789012	0	0	32 fraction digits
 lim-ordinal-16	1234567890123456th	1234567890123456th	1234567890123456th	0	1	ordinal beyond 15 digits
 id-hyphen-compound	5-year-old	five-year-old	5-year-old	0	0	the number of a hyphenated compound is read, the compound is left as written
-id-3d	3-D	three-D	3-D	0	0	a number and a hyphenated letter
+id-3d	3-D	three D	3-D	0	0	a number and a hyphenated capital letter: the letter is spelled, like 3D
+id-033-d	(Incident report 033-D), requiring	(Incident report zero three three D), requiring	(Incident report 033-D), requiring	0	0	a plain integer and a hyphenated capital letter inside brackets: the hyphen is consumed with the letter
+id-033-a	Read document 033-A.	Read document zero three three A.	Read document 033-A.	0	0	a hyphenated capital letter at the end of a sentence
+id-12-c	Item 12-C	Item twelve C	Item 12-C	0	0	the letter after a number and a hyphen is spelled
+id-hyphen-letter-compound	3-D-printed	three-D-printed	3-D-printed	0	0	a longer hyphenated compound keeps the compound reading
+id-hyphen-letter-lower	033-a	zero three three-a	033-a	0	0	a lower case letter after the hyphen is ambiguous with the article and the units: the compound reading
 id-f16	F-16	F sixteen	F-16	0	0	the letter of a name joined to a number by a hyphen is spelled and the number read as a word of its own
 id-seven-eleven	7-Eleven	seven-Eleven	7-Eleven	0	0	the number of a hyphenated name is read
 id-mid-1990s	mid-1990s	mid-1990s	mid-1990s	0	0	deferred

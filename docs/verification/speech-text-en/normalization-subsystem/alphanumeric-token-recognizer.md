@@ -33,6 +33,11 @@ letter and an over-long token are not identifiers.
 hyphen a spelled `Initialism` span; more digits, no digits, mixed letters, a leading hyphen, digits before the hyphen
 and ordinary compounds are not recognized.
 
+**Prefixed names.** A lower-case prefix of one to eight letters before an identifier or a hyphenated number of spelled
+capitals leaves the prefix as written and gives the spans of the tail with the first one covering the hyphen after the
+prefix; an all-capital, over-long or missing prefix, a name that is not spelled capitals and a lower-case tail are not
+recognized.
+
 #### Test Scenarios
 
 ##### Identifiers
@@ -63,3 +68,16 @@ number span over the hyphen and the digits (`one hundred eighty four`, `sixteen`
 `seven`, each group's first span covering its hyphen; `B12's` gives `B|twelve` ending before the apostrophe.
 `COVID-1234`, `SCP-12345`, `COVID-`, `COVID-1a`, `-19`, `co2-19`, `well-known`, `a-b-12`, `mid-1990s`,
 `COVID-19-related`, `COVID-19-T2`, `SCP-T2`, `SCP-093-t2` and `SCP-093--7` return nothing.
+
+##### Prefixed identifiers and names
+
+**Tests**: `AlphanumericTokenRecognizer_RecognizePrefixed_PrefixBeforeSpelledCapitals_IsItsOwnWord` (an eleven-row
+theory), `AlphanumericTokenRecognizer_RecognizePrefixed_TokenStart_OffsetsTheSpans`,
+`AlphanumericTokenRecognizer_RecognizePrefixed_OtherShapes_ReturnNull` (a sixteen-row theory)
+
+`pre-SCP-035`, `Pre-SCP-035`, `anti-SCP-4715`, `post-SCP-1234`, `pre-SCP-093-EX`, `pre-SCP-035-D`, `pre-SCP-035's`,
+`pre-WW2`, `post-MP3`, `non-A-1` and `iPhone-X2` give the spans of the tail, the first one covering the hyphen after the
+prefix (`pre-SCP-035` covers `-SCP` and `-035` and reads `S C P|zero three five`; `pre-WW2` covers `-WW` and `2`); at
+offset 20 `pre-SCP-035` gives spans at 23 and 27, each of length 4. `pre-COVID-19`, `pre-Catch-22`, `PRE-SCP-035`,
+`T-SQL`, `pre-scp-035`, `-SCP-035`, `pre-`, `pre--SCP-035`, a nine-letter prefix, a prefix with a digit, `pre-SCP-`,
+`pre-SCP`, a five-digit number, `pre-1990`, and the unprefixed `SCP-035` and `MP3` return nothing.

@@ -192,4 +192,78 @@ public sealed class AlphanumericTokenRecognizerTests
         // Assert
         Assert.Null(spans);
     }
+
+    /// <summary>
+    ///     Proves a lower-case prefix before an identifier or a hyphenated number of spelled capitals stays as written and is
+    ///     a word of its own: the first spoken span of the tail takes the hyphen, so no hyphen is left between the prefix
+    ///     and the spelled letters.
+    ///     Origin: Proofreader listening flags, kokoro-onnx-v1_0-en, voice=am_adam, flag K7.
+    /// </summary>
+    /// <param name="token">The token.</param>
+    /// <param name="spoken">The expected spoken spans, joined by a bar.</param>
+    /// <param name="covered">The expected covered source characters, joined by a bar.</param>
+    [Theory]
+    [InlineData("pre-SCP-035", "S C P|zero three five", "-SCP|-035")]
+    [InlineData("Pre-SCP-035", "S C P|zero three five", "-SCP|-035")]
+    [InlineData("anti-SCP-4715", "S C P|four seven one five", "-SCP|-4715")]
+    [InlineData("post-SCP-1234", "S C P|one two three four", "-SCP|-1234")]
+    [InlineData("pre-SCP-093-EX", "S C P|zero nine three|E X", "-SCP|-093|-EX")]
+    [InlineData("pre-SCP-035-D", "S C P|zero three five|D", "-SCP|-035|-D")]
+    [InlineData("pre-SCP-035's", "S C P|zero three five", "-SCP|-035")]
+    [InlineData("pre-WW2", "W W|two", "-WW|2")]
+    [InlineData("post-MP3", "M P|three", "-MP|3")]
+    [InlineData("non-A-1", "A|one", "-A|-1")]
+    [InlineData("iPhone-X2", "X|two", "-X|2")]
+    public void AlphanumericTokenRecognizer_RecognizePrefixed_PrefixBeforeSpelledCapitals_IsItsOwnWord(string token, string spoken, string covered)
+    {
+        // Act
+        var spans = AlphanumericTokenRecognizer.RecognizePrefixed(token, 0);
+
+        // Assert
+        Assert.NotNull(spans);
+        Assert.Equal(spoken, string.Join('|', spans.Select(span => span.Spoken)));
+        Assert.Equal(covered, string.Join('|', spans.Select(span => token.Substring(span.Start, span.Length))));
+        Assert.True(spans[0].Start > 0);
+    }
+
+    /// <summary>Proves the prefix and the spans index the text from the token's start offset.</summary>
+    [Fact]
+    public void AlphanumericTokenRecognizer_RecognizePrefixed_TokenStart_OffsetsTheSpans()
+    {
+        // Act
+        var spans = AlphanumericTokenRecognizer.RecognizePrefixed("pre-SCP-035", 20);
+
+        // Assert
+        Assert.NotNull(spans);
+        Assert.Equal((23, 4), (spans[0].Start, spans[0].Length));
+        Assert.Equal((27, 4), (spans[1].Start, spans[1].Length));
+    }
+
+    /// <summary>Proves other shapes are not a prefixed identifier: an all-capital or over-long prefix, a name that is not spelled capitals, a lower-case or missing tail and the shapes the other recognizers own.</summary>
+    /// <param name="token">The token.</param>
+    [Theory]
+    [InlineData("pre-COVID-19")]
+    [InlineData("pre-Catch-22")]
+    [InlineData("PRE-SCP-035")]
+    [InlineData("T-SQL")]
+    [InlineData("pre-scp-035")]
+    [InlineData("-SCP-035")]
+    [InlineData("pre-")]
+    [InlineData("pre--SCP-035")]
+    [InlineData("interstate-SCP-035")]
+    [InlineData("pre2-SCP-035")]
+    [InlineData("pre-SCP-")]
+    [InlineData("pre-SCP")]
+    [InlineData("pre-SCP-12345")]
+    [InlineData("pre-1990")]
+    [InlineData("SCP-035")]
+    [InlineData("MP3")]
+    public void AlphanumericTokenRecognizer_RecognizePrefixed_OtherShapes_ReturnNull(string token)
+    {
+        // Act
+        var spans = AlphanumericTokenRecognizer.RecognizePrefixed(token, 0);
+
+        // Assert
+        Assert.Null(spans);
+    }
 }

@@ -65,22 +65,30 @@ spoken differently from how it is written:
 - abbreviations (`Dr.` is `Doctor`, `St.` is `Saint` or `Street` from the words around it, `Jan.` is `January`)
 - symbols (`&` is `and`, the copyright sign is `copyright`) and typographic apostrophes in contractions (which are
   canonicalized to the plain `'`)
-- initialisms, as `en.spell` (`FBI` is `F B I`, `U.S.` is `U S`, a glued meridiem such as the `pm` of `5pm` is `P M`)
+- initialisms, as `en.spell` (`FBI` is `F B I`, `U.S.` is `U S`, a glued meridiem such as the `pm` of `5pm` is `P M`);
+  the plural of a listed or vowel-less initialism is the letters and the clitic `'s` (`SCPs` is `S C P` as `en.spell`
+  and `'s` as `en.norm`, spoken like the possessive `SCP's`; `CDs`, `URLs`, `MPs` likewise), while the plural of an
+  acronym read as a word (`NASAs`) is left
 - en-US numbers: cardinals, thousands separators, negatives, decimals, ordinals, percentages, fractions, years and
   decades, currency (`$5.50` is `five dollars and fifty cents`), a closed list of units (`5 kg`, `72°F`, `205 kPa`; the
   units written like a word or a letter, such as `in`, `m` and `s`, only where nothing else can stand:
-  `10 cm (4 in) tall`, `5 m x 5 m`), dimensions (`2 x 4`, `1920x1080` with `by`), `~1000` as
+  `10 cm (4 in) tall`, `5 m x 5 m`, `300 m from the station`), dimensions (`2 x 4`, `1920x1080` with `by`), `~1000` as
   `approximately one thousand`, clock times, numeric and month-name dates, ranges, phone numbers and dotted numbers
   (`1,234` is `one thousand two hundred thirty four`, `1990s` is `nineteen nineties`), the number of a hyphenated
-  compound (`12-year-old`), and a number with a glued capital letter or `k` (`10K` is `ten K`, `5G`, `3D`)
+  compound (`12-year-old`), a plain integer joined to one capital letter by a hyphen (`033-D` is `zero three three D`,
+  `3-D` is `three D`), and a number with a glued capital letter or `k` (`10K` is `ten K`, `5G`, `3D`)
 - web addresses: a URL with an `http`, `https` or `ftp` scheme or a leading `www`, an e-mail address and a bare domain
   with a well-known top-level domain are spoken with their separators as words (`john.smith@example.com` is `john dot
   smith at example dot com`; the scheme is spelled `H T T P S`, `www` is spelled, and the two slashes after the scheme
   are dropped); the words inside an address are left for the phonemizer
 - letter-digit identifiers (`A4` is `A four`, `MP3`, `H2O`, `R2D2`) and a name joined to a number by a hyphen
-  (`COVID-19`, `Catch-22`, `SCP-093-T2` is `S C P zero nine three T two`), keeping a possessive on the last word
+  (`COVID-19`, `Catch-22`, `SCP-093-T2` is `S C P zero nine three T two`), keeping a possessive on the last word; a
+  lower-case prefix before an initialism, an identifier or such a name is a word of its own with the hyphen gone
+  (`pre-SCP-035` is `pre S C P zero three five`, `anti-SCP`, `ex-FBI`, `pre-WW2`), while `anti-NATO` and `pre-COVID-19`
+  are left as written
 - bracketed asides that are not meant to be read: an editorial `(?)` or `(!)`, and a numeral that restates the number
-  before it (`One (1)` is read once)
+  before it (`One (1)` is read once; so are a decimal, a number with separators and a fraction,
+  `eight point five (8.5)`)
 - invisible formatting characters such as a soft hyphen or a zero-width space, as an `en.norm` annotation with an empty
   value ("speak nothing") rather than a silent loss
 

@@ -490,8 +490,10 @@ public sealed class PhonemizerSubsystemTests
 
     /// <summary>
     ///     Proves the reviewed additions pronounce words the dictionary lacks that the letter-to-sound model gets wrong
-    ///     (<i>agave</i> a-GAH-vee, <i>aquiver</i> with the vowel of <i>quiver</i>), from the lexicon step of the priority
-    ///     list, and that a pronouncer with no additions falls back to the letter-to-sound model for them.
+    ///     (<i>agave</i> a-GAH-vee, <i>aquiver</i> with the vowel of <i>quiver</i>, <i>papyrus</i> pa-PY-rus and its
+    ///     plural, possessive and Latin plural, which the morphology does not derive from an addition), from the lexicon
+    ///     step of the priority list, and that a pronouncer with no additions falls back to the letter-to-sound model for
+    ///     them.
     /// </summary>
     [Fact]
     public void WordPronouncer_Pronounce_LexiconAddition_PronouncesAWordTheDictionaryLacks()
@@ -504,12 +506,26 @@ public sealed class PhonemizerSubsystemTests
         var agave = added.Pronounce("agave", null);
         var aquiver = added.Pronounce("aquiver", null);
         var guessed = none.Pronounce("agave", null);
+        var papyrus = added.Pronounce("papyrus", null);
+        var papyri = added.Pronounce("papyri", null);
+        var papyruses = added.Pronounce("papyruses", null);
+        var possessive = added.Pronounce("papyrus's", null);
+        var papyrusGuessed = none.Pronounce("papyrus", null);
 
         // Assert
         Assert.Equal("AH0 G AA1 V IY0", agave!.Pronunciation.ToString());
         Assert.Equal(PronunciationSource.Lexicon, agave.Source);
         Assert.Equal("AH0 K W IH1 V ER0", aquiver!.Pronunciation.ToString());
         Assert.Equal(PronunciationSource.LetterToSound, guessed!.Source);
+        Assert.Equal("P AH0 P AY1 R AH0 S", papyrus!.Pronunciation.ToString());
+        Assert.Equal(PronunciationSource.Lexicon, papyrus.Source);
+        Assert.Equal("P AH0 P AY1 R AY2", papyri!.Pronunciation.ToString());
+        Assert.Equal(PronunciationSource.Lexicon, papyri.Source);
+        Assert.Equal("P AH0 P AY1 R AH0 S IH0 Z", papyruses!.Pronunciation.ToString());
+        Assert.Equal(PronunciationSource.Lexicon, papyruses.Source);
+        Assert.Equal("P AH0 P AY1 R AH0 S IH0 Z", possessive!.Pronunciation.ToString());
+        Assert.Equal(PronunciationSource.Lexicon, possessive.Source);
+        Assert.Equal(PronunciationSource.LetterToSound, papyrusGuessed!.Source);
     }
 
     /// <summary>

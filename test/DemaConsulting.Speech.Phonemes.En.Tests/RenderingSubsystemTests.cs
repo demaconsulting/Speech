@@ -186,7 +186,7 @@ public sealed class RenderingSubsystemTests
         Assert.Equal("həlˈO, wˈɜɹld!", kokoro);
     }
 
-    /// <summary>Proves the layout of quotation marks and dashes: Piper has no symbol for them and pauses, Kokoro keeps its own marks.</summary>
+    /// <summary>Proves the layout of quotation marks and dashes: Piper has no symbol for them, so a dash is a pause and a quotation mark is silent, and Kokoro keeps its own marks.</summary>
     [Fact]
     public void RenderingSubsystem_Layout_QuotesAndDashes_AreRenderedPerModel()
     {
@@ -199,6 +199,54 @@ public sealed class RenderingSubsystemTests
         Assert.Equal("“jˈɛs,” ʃˈi sˈɛd.", new MisakiRenderer().Render(quoted));
         Assert.Equal("wˈeɪt, wˌʌt?", new EspeakIpaRenderer().Render(dashed));
         Assert.Equal("wˈAt — wˈʌt?", new MisakiRenderer().Render(dashed));
+    }
+
+    /// <summary>
+    ///     Proves a reviewed addition (<i>papyrus</i>, flagged by a listener as read "paper-us", and its plural, possessive
+    ///     and Latin plural) is rendered from the reviewed pronunciation by the Piper renderer.
+    ///     Origin: Proofreader listening flags, piper-onnx-libritts-r-en-us-medium, speaker 0, SCP-033, flags 1 and 3.
+    /// </summary>
+    /// <param name="text">The text.</param>
+    /// <param name="piper">The expected Piper rendering.</param>
+    [Theory]
+    [InlineData("It is written on papyrus.", "ˌɪɾ ɪz ɹˈɪtən ˌɔn pəpˈaɪɹəs.")]
+    [InlineData("Two papyri and three papyruses.", "tˈuː pəpˈaɪɹaɪ ænd θɹˈiː pəpˈaɪɹɪsᵻz.")]
+    [InlineData("The papyrus's edge.", "ðə pəpˈaɪɹɪsᵻz ˈɛdʒ.")]
+    public void RenderingSubsystem_Phonemized_PapyrusAdditions_AreRenderedAsReviewed(string text, string piper)
+    {
+        // Act
+        var rendered = new EspeakIpaRenderer().Render(Phonemizer.Phonemize(text));
+
+        // Assert
+        Assert.Equal(piper, rendered);
+    }
+
+    /// <summary>
+    ///     Proves a clause mark right after a comma made from a bracket or dash replaces that comma, so two pause marks never
+    ///     follow each other (<c>,,</c>, <c>,.</c>), while a bracket or dash in the middle of a clause still pauses, a
+    ///     clause mark alone is unchanged, and the blank piece of the replaced comma leaves no split point between the two.
+    ///     Origin: Proofreader listening flags, piper-onnx-libritts-r-en-us-medium, speaker 0, SCP-033, flags 4 and 7.
+    /// </summary>
+    /// <param name="text">The text.</param>
+    /// <param name="piper">The expected Piper rendering.</param>
+    [Theory]
+    [InlineData("Wait (stop), then go.", "wˈeɪt, stˈɑːp, ðˈɛn ɡˈoʊ.")]
+    [InlineData("Wait (stop). Then go.", "wˈeɪt, stˈɑːp. ðˈɛn ɡˈoʊ.")]
+    [InlineData("Wait (stop) then go.", "wˈeɪt, stˈɑːp, ðˈɛn ɡˈoʊ.")]
+    [InlineData("Wait - stop, then go!", "wˈeɪt, stˈɑːp, ðˈɛn ɡˈoʊ!")]
+    [InlineData("Wait, stop. Then go.", "wˈeɪt, stˈɑːp. ðˈɛn ɡˈoʊ.")]
+    public void RenderingSubsystem_Layout_ClauseMarkAfterBracketPause_ReplacesTheComma(string text, string piper)
+    {
+        // Act
+        var items = Phonemizer.Phonemize(text);
+        var rendered = new EspeakIpaRenderer().Render(items);
+        var pieces = new EspeakIpaRenderer().RenderItems(items.Items);
+
+        // Assert
+        Assert.Equal(piper, rendered);
+        Assert.DoesNotContain(",,", rendered, StringComparison.Ordinal);
+        Assert.DoesNotContain(",.", rendered, StringComparison.Ordinal);
+        Assert.Equal(items.Items.Count, pieces.Count);
     }
 
     /// <summary>Proves the espeak-style details of the weak-form table: the flap of <i>it</i> and <i>at</i> before a vowel, <i>on the</i> and <i>for the</i> as one group, and the secondary stress of a few more words, none of which misaki's profile has.</summary>
@@ -426,6 +474,58 @@ public sealed class RenderingSubsystemTests
     }
 
     /// <summary>
+    ///     Proves a <c>t</c> before an unstressed vowel and an <c>n</c> (the syllabic <c>n</c> of <i>tightening</i>,
+    ///     <i>button</i>, <i>written</i>) is the plain <c>t</c> in both voices: a flap and a schwa before the <c>n</c> is heard
+    ///     as an extra syllable (<i>tightening</i> as <i>tighter</i> plus a suffix). Both reference engines (espeak-ng, misaki) write a glottal stop or a plain <c>t</c> there.
+    ///     The flap before any other unstressed vowel stays (<i>butter</i>, <i>city</i>, <i>water</i>, <i>bottle</i>).
+    /// </summary>
+    [Theory]
+    [InlineData("tighten", "tˈaɪtən", "tˈItᵊn", false)]
+    [InlineData("tightening", "tˈaɪtənɪŋ", "tˈItənɪŋ", false)]
+    [InlineData("tightened", "tˈaɪtənd", "tˈItᵊnd", false)]
+    [InlineData("button", "bˈʌtən", "bˈʌtᵊn", false)]
+    [InlineData("written", "ɹˈɪtən", "ɹˈɪtᵊn", false)]
+    [InlineData("kitten", "kˈɪtən", "kˈɪtᵊn", false)]
+    [InlineData("brighten", "bɹˈaɪtən", "bɹˈItᵊn", false)]
+    [InlineData("frightening", "fɹˈaɪtənɪŋ", "fɹˈItənɪŋ", false)]
+    [InlineData("certain", "sˈɜːtən", "sˈɜɹtᵊn", false)]
+    [InlineData("butter", "bˈʌɾɚ", "bˈʌɾəɹ", true)]
+    [InlineData("city", "sˈɪɾi", "sˈɪɾi", true)]
+    [InlineData("water", "wˈɔːɾɚ", "wˈɔɾəɹ", true)]
+    [InlineData("bottle", "bˈɑːɾəl", "bˈɑɾᵊl", true)]
+    [InlineData("little", "lˈɪɾəl", "lˈɪɾᵊl", true)]
+    [InlineData("tighter", "tˈaɪɾɚ", "tˈIɾəɹ", true)]
+    public void RenderingSubsystem_SoundRules_TBeforeASyllabicN_IsNotAFlap(string word, string piper, string kokoro, bool flapped)
+    {
+        // Act
+        var result = Phonemizer.Phonemize(word);
+        var piperText = new EspeakIpaRenderer().Render(result);
+        var kokoroText = new MisakiRenderer().Render(result);
+
+        // Assert: the rendered strings are the reviewed ones; only the words before a syllabic n lost the flap
+        Assert.Equal(piper, piperText);
+        Assert.Equal(kokoro, kokoroText);
+        Assert.Equal(flapped, piperText.Contains('ɾ', StringComparison.Ordinal));
+        Assert.Equal(flapped, kokoroText.Contains('ɾ', StringComparison.Ordinal));
+    }
+
+    /// <summary>Proves the flagged sentence of the Kokoro listening round (<i>a tightening in the gut</i>) has no flap in either voice.</summary>
+    [Fact]
+    public void RenderingSubsystem_SoundRules_TighteningInASentence_HasNoFlapInEitherVoice()
+    {
+        // Act
+        var result = Phonemizer.Phonemize("A prickle at the back of the neck, a tightening in the gut.");
+        var piper = new EspeakIpaRenderer().Render(result);
+        var kokoro = new MisakiRenderer().Render(result);
+
+        // Assert
+        Assert.Contains("tˈaɪtənɪŋ", piper, StringComparison.Ordinal);
+        Assert.Contains("tˈItənɪŋ", kokoro, StringComparison.Ordinal);
+        Assert.DoesNotContain("ɾənɪŋ", piper, StringComparison.Ordinal);
+        Assert.DoesNotContain("ɾənɪŋ", kokoro, StringComparison.Ordinal);
+    }
+
+    /// <summary>
     ///     Proves a prefix or the first element of a compound that ends in an unstressed <c>i</c> before the stressed
     ///     syllable stays joined to the rest of its word in both voices (no space and no pause mark inside the word),
     ///     and that for Piper that <c>i</c> is lax (<c>ɪ</c>, <c>ᵻ</c> after <c>r</c>): the voice reads the tense <c>i</c>
@@ -546,6 +646,12 @@ public sealed class RenderingSubsystemTests
     [InlineData("It was A-1 and COVID-19.", "ˈeɪ wˈʌn ænd kˈoʊvɪd nˈaɪntiːn")]
     [InlineData("S, F, H and X.", "ˈɛs, ˈɛf, ˈeɪtʃ ænd ˈɛks")]
     [InlineData("10 cm (4 in) tall", "tˈɛn sˈɛntɪmˌiːɾɚz, fˈɔːɹ ˈɪntʃᵻz, tˈɔːl")]
+    [InlineData("Read document 033-A.", "zˈɪɹoʊ θɹˈiː θɹˈiː ˈeɪ.")]
+    [InlineData("The (Incident report 033-D), requiring distance.", "zˈɪɹoʊ θɹˈiː θɹˈiː dˈiː")]
+    [InlineData("Item 12-C is open.", "twˈɛlv sˈiː ɪz")]
+    [InlineData("Use eight point five (8.5) by eleven (11) inch paper.", "jˈuːz ˈeɪt pˈɔɪnt fˈaɪv baɪ ᵻlˈɛvən ˈɪntʃ pˈeɪpɚ.")]
+    [InlineData("Unlike other SCPs, most are safe.", "ˈɛs sˈiː pˈiːz")]
+    [InlineData("Near pre-SCP-035 rates.", "pɹˈiː ˈɛs sˈiː pˈiː zˈɪɹoʊ θɹˈiː fˈaɪv")]
     public void RenderingSubsystem_Analyzed_IdentifiersLettersAndInches_AreSpokenAsWords(string text, string piper)
     {
         // Arrange

@@ -83,6 +83,29 @@ public sealed class TextNormalizerTests
     }
 
     /// <summary>
+    ///     Proves a plain integer joined by a hyphen to exactly one capital letter is spoken as the number and the letter
+    ///     whatever punctuation touches the token (a closing bracket, a comma, a period, a colon), while a lower case
+    ///     letter or a longer compound keeps the compound reading.
+    ///     Origin: Proofreader listening flags, piper-onnx-libritts-r-en-us-medium, speaker 0, SCP-033, flags 4 to 6.
+    /// </summary>
+    /// <param name="text">The text.</param>
+    /// <param name="spoken">The expected spoken form.</param>
+    [Theory]
+    [InlineData("(Incident report 033-D), requiring", "(Incident report zero three three D), requiring")]
+    [InlineData("Read document 033-A.", "Read document zero three three A.")]
+    [InlineData("Read 033-A: now", "Read zero three three A: now")]
+    [InlineData("Item 12-C is open", "Item twelve C is open")]
+    [InlineData("A 3-D model", "A three D model")]
+    [InlineData("A 3-D-printed model", "A three-D-printed model")]
+    [InlineData("Read 033-a now", "Read zero three three-a now")]
+    [InlineData("Read 033-Safe now", "Read zero three three-Safe now")]
+    public void TextNormalizer_Normalize_NumberHyphenCapitalLetter_IsTheNumberAndTheSpelledLetter(string text, string spoken)
+    {
+        // Act / Assert
+        Assert.Equal(spoken, Spoken(text));
+    }
+
+    /// <summary>
     ///     Proves a bracketed numeral that restates the number before it is dropped, for words before digits and digits
     ///     before words, capitalized or hyphenated or of several words, and only when the values match.
     /// </summary>
@@ -97,6 +120,25 @@ public sealed class TextNormalizerTests
     [InlineData("three (4) girls", "three (four) girls")]
     [InlineData("page one (2) here", "page one (two) here")]
     [InlineData("in 2024 (one) case", "in twenty twenty four (one) case")]
+    [InlineData("a standard eight point five (8.5) by eleven (11) inch sheet", "a standard eight point five  by eleven  inch sheet")]
+    [InlineData("a sheet 8.5 (eight point five) wide", "a sheet eight point five    wide")]
+    [InlineData("eight point five (8.50) here", "eight point five  here")]
+    [InlineData("zero point two five (0.25) here", "zero point two five  here")]
+    [InlineData("ten point zero (10.0) here", "ten point zero  here")]
+    [InlineData("three thousand (3,000) here", "three thousand  here")]
+    [InlineData("one thousand two hundred (1,200) here", "one thousand two hundred  here")]
+    [InlineData("3,000 (three thousand) here", "three thousand   here")]
+    [InlineData("one half (1/2) here", "one half  here")]
+    [InlineData("three quarters (3/4) here", "three quarters  here")]
+    [InlineData("1/2 (one half) here", "one half   here")]
+    [InlineData("two thirds (4/6) here", "two thirds  here")]
+    [InlineData("eight point five (8.6) here", "eight point five (eight point six) here")]
+    [InlineData("eight point five (5) here", "eight point five (five) here")]
+    [InlineData("twenty five (5) here", "twenty five (five) here")]
+    [InlineData("one hundred and five (5) here", "one hundred and five (five) here")]
+    [InlineData("one half (1/3) here", "one half (one third) here")]
+    [InlineData("one half (0.5) here", "one half  here")]
+    [InlineData("two half (1/2) here", "two half (one half) here")]
     public void TextNormalizer_Normalize_RestatedNumberInBrackets_IsDroppedOnlyWhenTheValuesMatch(string text, string spoken)
     {
         // Act / Assert
@@ -104,13 +146,62 @@ public sealed class TextNormalizerTests
     }
 
     /// <summary>
-    ///     Proves a lone dimension sign between measures is <i>by</i>, <i>times</i> before an arithmetic operator, and that
-    ///     an <c>x</c> that is a variable, a letter of a name or the start of a word is left alone.
+    ///     Proves the exact values of the numbers a restatement may hold: digits (plain, with thousands separators, decimal,
+    ///     slash fraction) and words (cardinal, point and digit words, fraction words) give the same reduced value for the
+    ///     same number, and malformed shapes give none.
+    /// </summary>
+    [Fact]
+    public void TextNormalizer_NumberValues_DigitsAndWordsGiveTheSameExactValue()
+    {
+        // Assert: the same number in the two forms is one value
+        AssertSameValue("8.5", "eight point five");
+        AssertSameValue("8.50", "eight point five");
+        AssertSameValue("0.25", "zero point two five");
+        AssertSameValue("10.0", "ten point zero");
+        AssertSameValue("3,000", "three thousand");
+        AssertSameValue("1,200", "one thousand two hundred");
+        AssertSameValue("1,200.5", "one thousand two hundred point five");
+        AssertSameValue("1/2", "one half");
+        AssertSameValue("2/4", "one half");
+        AssertSameValue("3/4", "three quarters");
+        AssertSameValue("1/3", "one third");
+        AssertSameValue("0.5", "one half");
+        AssertSameValue("105", "one hundred and five");
+
+        // Assert: other shapes have no value
+        foreach (var digits in new[] { "1,00", "1,0000", ",100", "100,", "1,,000", "1.", "1/0", "1/", "/2", "1/2/3", "1.2.3", "1234567890", "1.2345678901", "5th" })
+        {
+            Assert.False(TextNormalizer.TryParseDigitsValue(digits, out _), digits);
+        }
+
+        foreach (var words in new[] { "point five", "five point", "five point ten", "five point five five five five five five five five five five", "half", "two half", "one halves", "zero halves", "one half half" })
+        {
+            Assert.False(TextNormalizer.TryParseNumberWordsValue(words.Split(' '), out _), words);
+        }
+    }
+
+    /// <summary>Asserts a digit spelling and a word spelling have the same exact value.</summary>
+    /// <param name="digits">The digits.</param>
+    /// <param name="words">The words.</param>
+    private static void AssertSameValue(string digits, string words)
+    {
+        Assert.True(TextNormalizer.TryParseDigitsValue(digits, out var fromDigits), digits);
+        Assert.True(TextNormalizer.TryParseNumberWordsValue(words.Split(' '), out var fromWords), words);
+        Assert.Equal(fromDigits, fromWords);
+    }
+
+    /// <summary>
+    ///     Proves a lone dimension sign between measures is <i>by</i>, <i>times</i> before an arithmetic operator, that
+    ///     an <c>x</c> that is a variable, a letter of a name or the start of a word is left alone, and that a meter before a
+    ///     word of distance (<i>300 m from the station</i>) is read as the unit.
     /// </summary>
     /// <param name="text">The text.</param>
     /// <param name="spoken">The expected spoken form.</param>
     [Theory]
     [InlineData("5 m x 5 m x 5 m.", "five meters by five meters by five meters.")]
+    [InlineData("The beacon tower stood 300 m from the station, a squat steel mast.", "The beacon tower stood three hundred meters from the station, a squat steel mast.")]
+    [InlineData("He lives 1 m from the wall.", "He lives one meter from the wall.")]
+    [InlineData("It is 2 m by 3 m.", "It is two meters by three meters.")]
     [InlineData("a 2 x 4 board", "a two by four board")]
     [InlineData("10 \u00D7 20 cm", "ten by twenty centimeters")]
     [InlineData("3 x 4 = 12", "three times four equals twelve")]
@@ -445,6 +536,82 @@ public sealed class TextNormalizerTests
         // Assert
         Assert.Equal(spoken, aligned.ApplySpokenForms());
         Assert.All(aligned.Spans, span => Assert.Equal(span.Kind == NormalizationKind.Initialism, span.Spoken.Trim().All(character => character is >= 'A' and <= 'Z' or ' ')));
+    }
+
+    /// <summary>
+    ///     Proves the plural of an initialism is spoken as its letters and the clitic <c>'s</c>, in two adjacent spans (the spelled
+    ///     letters, then the <c>'s</c>), and that acronyms read as words, mixed-case forms and the plural of a shouted token are left.
+    ///     Origin: Proofreader listening flags, kokoro-onnx-v1_0-en, voice=am_adam, flag K6.
+    /// </summary>
+    /// <param name="text">The text.</param>
+    /// <param name="spoken">The expected spoken form.</param>
+    [Theory]
+    [InlineData("Unlike other SCPs, most are safe.", "Unlike other S C P's, most are safe.")]
+    [InlineData("The CDs and the URLs.", "The C D's and the U R L's.")]
+    [InlineData("Seven MPs voted.", "Seven M P's voted.")]
+    [InlineData("The SCPs' files.", "The S C P's' files.")]
+    [InlineData("NASAs and PhDs stay.", "NASAs and PhDs stay.")]
+    [InlineData("ONLY SCPs COUNT HERE.", "ONLY S C P's COUNT HERE.")]
+    public void TextNormalizer_Normalize_PluralInitialisms_AreSpelledWithClitic(string text, string spoken)
+    {
+        // Act
+        var aligned = NormalizationHarness.Normalize(text);
+
+        // Assert: the spelled spans stay letters only; the clitic span is the only other initialism span
+        Assert.Equal(spoken, aligned.ApplySpokenForms());
+        Assert.All(aligned.Spans.Where(span => span.Kind == NormalizationKind.Initialism), span =>
+            Assert.True(span.Spelled ? span.Spoken.Trim().All(character => character is >= 'A' and <= 'Z' or ' ') : span.Spoken == "'s"));
+    }
+
+    /// <summary>Proves the plural of an initialism is two touching spans: the letters, not padded on the right, and the <c>'s</c>.</summary>
+    [Fact]
+    public void TextNormalizer_Normalize_PluralInitialism_EmitsStemAndClitic()
+    {
+        // Act
+        var aligned = NormalizationHarness.Normalize("other SCPs, most");
+
+        // Assert
+        Assert.Collection(
+            aligned.Spans,
+            stem =>
+            {
+                Assert.Equal(6, stem.Start);
+                Assert.Equal(3, stem.Length);
+                Assert.Equal("S C P", stem.Spoken);
+                Assert.True(stem.Spelled);
+            },
+            clitic =>
+            {
+                Assert.Equal(9, clitic.Start);
+                Assert.Equal(1, clitic.Length);
+                Assert.Equal("'s", clitic.Spoken);
+                Assert.False(clitic.Spelled);
+            });
+    }
+
+    /// <summary>
+    ///     Proves a lower-case prefix before an initialism or an identifier is a word of its own and the hyphen goes, while an
+    ///     acronym read as a word, a mixed-case name and an all-capital prefix are left as written.
+    ///     Origin: Proofreader listening flags, kokoro-onnx-v1_0-en, voice=am_adam, flag K7.
+    /// </summary>
+    /// <param name="text">The text.</param>
+    /// <param name="spoken">The expected spoken form.</param>
+    [Theory]
+    [InlineData("Near pre-SCP-035 rates.", "Near pre S C P zero three five rates.")]
+    [InlineData("The anti-SCP group and the ex-FBI agent.", "The anti S C P group and the ex F B I agent.")]
+    [InlineData("A non-US firm and pro-EU votes.", "A non U S firm and pro E U votes.")]
+    [InlineData("After pre-SCP-4715 and post-SCP-035-D.", "After pre S C P four seven one five and post S C P zero three five D.")]
+    [InlineData("Before pre-WW2 and pre-WWII, the pre-SCPs.", "Before pre W W two and pre W W I I, the pre S C P's.")]
+    [InlineData("The anti-NATO and post-NASA, pre-COVID-19, non-ASCII, T-SQL.", "The anti-NATO and post-NASA, pre-COVID-19, non-ASCII, T-SQL.")]
+    [InlineData("NEAR PRE-SCP-035 RATES.", "NEAR PRE-SCP-035 RATES.")]
+    public void TextNormalizer_Normalize_PrefixBeforeInitialismOrIdentifier_IsItsOwnWord(string text, string spoken)
+    {
+        // Act
+        var aligned = NormalizationHarness.Normalize(text);
+
+        // Assert: the prefix and its letters are never inside a span, and no span is left with a hyphen between two spoken words
+        Assert.Equal(spoken, aligned.ApplySpokenForms());
+        Assert.All(aligned.Spans, span => Assert.DoesNotContain("-", span.Spoken, StringComparison.Ordinal));
     }
 
     /// <summary>Proves bad arguments are rejected: null text, null collaborators, and malformed token lists.</summary>

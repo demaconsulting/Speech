@@ -4,7 +4,8 @@
 
 `OnnxKokoroEnglishSynthesisModel` is verified by automated unit tests in
 `test/DemaConsulting.Speech.Onnx.Kokoro.Tests/ModelManagementSubsystem/OnnxKokoroEnglishSynthesisModelTests.cs`,
-proving its declared catalog metadata, its `models`-release bundle and the bundle's 30 pinned vendor files,
+proving its declared catalog metadata, its capability profile (the clause pieces of a sentence are one segment),
+its `models`-release bundle and the bundle's 30 pinned vendor files,
 the rejection of a bundle whose extracted files do not match their pins, speaker-id resolution, and
 `CreateBackend` wiring - the latter against a tiny, hand-built ONNX test fixture
 (`TestData/fake-kokoro-model.onnx`, whose single node forwards its `style` input straight through
@@ -24,7 +25,9 @@ clearly shows which declared order assumption broke.
 #### Acceptance Criteria
 
 The model declares its stable `Id`/`DisplayName`/`Role = Synthesis`/`AudioTagSupport = None`, and
-`LicenseName = "Apache-2.0"` with its canonical `LicenseUrl`; its one voice `ChoiceParameter`
+`LicenseName = "Apache-2.0"` with its canonical `LicenseUrl`; its capability profile is its own (not the library's
+default) and speaks a sentence as one segment, with the sentence end, a pause, silence, different overrides, an analyzer
+sentence boundary and a joined text beyond 300 characters as boundaries; its one voice `ChoiceParameter`
 declares exactly 29 options in the confirmed order with `"af_heart"` as the default; its
 `DownloadDescriptor` declares exactly one file, the `kokoro-en-v1.0-int8-b1.zip` asset on the project's
 `models` release at its pinned SHA-256; the bundle's contents declare exactly 30 vendor files (the ONNX model
@@ -49,6 +52,28 @@ styled audio is produced.
 ##### The model declares its expected, stable catalog identity
 
 **Test**: `OnnxKokoroEnglishSynthesisModel_Identity_DeclaresExpectedValues`
+
+##### The model declares a capability profile that speaks a sentence as one utterance
+
+**Tests**: `OnnxKokoroEnglishSynthesisModel_CapabilityProfile_SentenceClauses_AreOneSegmentWithTheirAnnotations`,
+`OnnxKokoroEnglishSynthesisModel_CapabilityProfile_JoinsOnlyWhereNothingSetsTheClausesApart`,
+`OnnxKokoroEnglishSynthesisModel_CapabilityProfile_PauseTag_StaysABoundary`,
+`OnnxKokoroEnglishSynthesisModel_CapabilityProfile_AnalyzerSentenceBreakAfterClauseMark_StaysABoundary`,
+`OnnxKokoroEnglishSynthesisModel_CapabilityProfile_TagsAndLongSentences_KeepTheBoundariesAndTheBudget`
+
+The profile is not the library's default one. `In 6 years, he had heard it 11 times. Wait for 5 minutes, then ask Dr.
+Smith; he will know.` becomes two segments (one per sentence, commas kept, the words and their order as in the default
+plan, which has one segment per clause), and every annotation covers the very text it covered in its clause piece (the
+number `11` among them). The join function keeps segments apart for a different set of parameter overrides, silence on
+either side, a first piece that ends a sentence, an empty text and a joined text beyond 300 characters, joins four
+pieces ending in `,`, `;`, `:` into one with the first one's leading silence, the last one's trailing silence and the
+shared overrides, and joins pieces cut at a dash (`--`, a spaced or attached hyphen, an en or em dash) or inside a long
+clause into one text. A pause tag stays its own segment with the clauses on each side joined within themselves only; a
+null argument is rejected. `Consider 5 options:` followed by a paragraph break and `Should we pick 7, or wait?` stays
+two segments (an analyzer sentence boundary after a clause mark is kept, each number's replacement stays in its own
+sentence, and every part-of-speech annotation stays inside its segment); an analyzer break next to a tag is kept, a
+stripped tag inside a sentence does not separate its clauses, and a long sentence of twelve clauses arrives in segments
+of at most 300 characters that read back as the same text.
 
 ##### The model declares its Apache-2.0 license
 

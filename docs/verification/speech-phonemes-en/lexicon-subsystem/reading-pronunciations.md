@@ -45,5 +45,5 @@ repeated word is rejected with a format error, a null table with `ArgumentNullEx
 
 **Test**: `ReadingPronunciations_LexiconAdditions_ShippedTable_AddsOnlyWordsTheDictionaryLacks`
 
-The shipped additions table holds `agave` and `aquiver`; every row has a pronunciation and names a word the dictionary
-does not list.
+The shipped additions table holds `agave`, `aquiver` and `papyrus` with its forms; every row has a pronunciation and
+names a word the dictionary does not list.

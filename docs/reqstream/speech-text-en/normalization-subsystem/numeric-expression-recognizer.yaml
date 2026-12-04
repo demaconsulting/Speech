@@ -72,7 +72,8 @@ sections:
                   period, shall read a unit written like a word or a letter (in, m, g, s, l, L, V, J)
                   after a number only with its period, at the end of the text or before a bracket, a
                   sentence or clause mark, a dimension or rate word, "in diameter" or a dimension sign
-                  and a number, shall read two integers glued by a dimension sign with "by" between
+                  and a number (and, for the meter alone, before a word of a closed list of distance
+                  and direction words such as from, to, of or above, or "by" and a number), shall read two integers glued by a dimension sign with "by" between
                   them, shall read a tilde before a number as "approximately" and the number as if the
                   tilde were not there, and shall leave an unlisted or ambiguous letter (A, K, N, W)
                   and an unknown unit unchanged.
@@ -85,8 +86,11 @@ sections:
                   ("Kg") is not the unit. The period flag lets the normalizer apply the abbreviation
                   period rules to "ft.". "in" is the preposition before its object ("4 in 10 cases",
                   "4 in the morning") but the inch where no object can follow ("10 cm (4 in) tall");
-                  the same holds for a letter after a number ("5 m x 5 m" against "5 m of rope"). A
-                  listener flagged "300 m (~1000 ft)" read as letters and digits and "205 kPa" read as
+                  the same holds for a letter after a number ("5 m x 5 m" against "5 g of it"), but
+                  the meter has no plausible object after a distance or direction word, so it is
+                  read there ("300 m from the station", "5 m of rope"). A
+                  listener flagged "300 m (~1000 ft)" read as letters and digits, "300 m from the
+                  station" read as "three hundred em" and "205 kPa" read as
                   a word, so the common SI units with their prefixes are listed, while A, K, N and W
                   collide with the article, the thousand and the compass points.
                 tests:
@@ -187,9 +191,13 @@ sections:
               - id: SpeechTextEn-Normalization-NumericExpressionRecognizer-CompoundsAndLetters
                 title: >-
                   The NumericExpressionRecognizer class shall read the number at the start of a
-                  hyphenated compound (12-year-old, 24-hour, 2.5-inch, 3-D) as one span over the
+                  hyphenated compound (12-year-old, 24-hour, 2.5-inch) as one span over the
                   digits only, leaving the hyphen and the word as written, reading a four-digit
                   integer in the year range like a year (1500-word is fifteen hundred), shall read a
+                  plain integer joined by a hyphen to exactly one capital letter (033-D, 12-C, 3-D)
+                  as the number and, in a second span over the hyphen and the letter, the spelled
+                  letter, leaving a lower-case letter, a longer word or compound (033-Safe, 3-D-printed),
+                  a fraction, thousands separators and a sign to the compound reading, shall read a
                   number with one capital letter or a lower-case k glued to it (10K, 5G, 3D, 401K) as
                   the number and the spelled letter in two adjacent spans, shall leave a lower-case
                   letter other than k, a second letter, a fraction, thousands separators and a sign
@@ -201,10 +209,16 @@ sections:
                   cannot read them. The number is read and the rest is left to the phonemizer: the
                   hyphenated word stays one word ("twelve-year-old") and the letter is spelled, which
                   is how the written form is read aloud whatever the letter stands for (thousand,
-                  generation, dimensions). A glued letter is not a complete number, so "1-2D" keeps
+                  generation, dimensions). A listener heard the letter of "033-D" and "033-A" as a
+                  weak "di" and "uh" because the phonemizer rebuilt the compound "three-D" from the
+                  number and the left-over letter, so the letter and its hyphen are read with the
+                  number, as the glued "3D" is. A glued letter is not a complete number, so "1-2D" keeps
                   its dash instead of being read as a range.
                 tests:
                   - NumericExpressionRecognizer_HyphenatedCompound_ReadsOnlyTheNumber
+                  - NumericExpressionRecognizer_HyphenatedCapitalLetter_ReadsTheNumberAndSpellsTheLetter
+                  - NumericExpressionRecognizer_HyphenatedCapitalLetter_LeavesOtherShapesAlone
+                  - TextNormalizer_Normalize_NumberHyphenCapitalLetter_IsTheNumberAndTheSpelledLetter
                   - NumericExpressionRecognizer_CapitalLetterGlued_ReadsTheNumberAndSpellsTheLetter
                   - NumericExpressionRecognizer_CapitalLetterGlued_LeavesOtherShapesAlone
                   - NumericExpressionRecognizer_EnDashRange_RequiresBothEndpointsRead

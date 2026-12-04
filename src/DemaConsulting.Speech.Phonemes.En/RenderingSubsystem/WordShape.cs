@@ -70,7 +70,9 @@ internal static class WordShape
 
     /// <summary>
     ///     Tests whether a <c>t</c> is flapped: between a vowel (or the <c>r</c> after it) and an unstressed vowel, as in
-    ///     <i>city</i>, <i>water</i>, <i>quality</i> and <i>party</i>.
+    ///     <i>city</i>, <i>water</i>, <i>quality</i> and <i>party</i>. A <c>t</c> before an unstressed <c>ah</c> or <c>ih</c>
+    ///     and an <c>n</c> (the syllabic <c>n</c> of <i>tightening</i>, <i>button</i>, <i>written</i>) is not flapped: both
+    ///     reference engines write a plain <c>t</c> (or a glottal stop), never a flap.
     /// </summary>
     /// <param name="phones">The phones of the word.</param>
     /// <param name="index">The index of the consonant.</param>
@@ -87,6 +89,12 @@ internal static class WordShape
         // A secondary stress on the final -y is not realized (see EspeakWordRules), so the t before it is flapped as before an unstressed vowel (ability, identity)
         var finalY = next.Stress == 2 && next.BaseSymbol == "IY" && index + 2 == phones.Length;
         if (!next.IsVowel || (next.Stress != 0 && !finalY))
+        {
+            return false;
+        }
+
+        // A syllabic n (T AH0 N, T IH0 N) keeps the plain t: a flap and a schwa before the n is heard as an extra syllable (tighter plus a suffix)
+        if (next.Stress == 0 && next.BaseSymbol is "AH" or "IH" && SymbolAt(phones, index + 2) == "N")
         {
             return false;
         }
