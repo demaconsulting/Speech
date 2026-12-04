@@ -52,9 +52,10 @@ for `-ing`, `-ic`, `-age`; an `IY0` after a consonant and before a consonant and
 or of the first element of a compound, is lax, `ᵻ` after `r` and `ɪ` otherwise: `sˌɛmɪsˈɜːkəl`, `mˌʌltɪkˈʌlɚd`, because
 the voice reads the tense `i` as the end of a word and pauses after it inside one), `ɔ` before `ŋ f θ s`, the secondary
 stress dropped next to the primary and on a final `-y`, and the numbers thirteen to nineteen (and only those) stressed
-on the first syllable. Quotation marks, brackets and dashes become a comma (a pause) because the voice has no symbol for
-them, an ellipsis stays three dots, and the clause marks `, ; : . ! ?` pass through; a clause mark right after a comma
-made from a bracket or dash replaces it, so two pause marks never follow each other (`(033-D), requiring` gives
+on the first syllable. Brackets and dashes become a comma (a pause) because the voice has no symbol for them, quotation
+marks have no sound and are left out (a pause at every scare quote would cut `to "leap" from` into `to, leap, from`), an
+ellipsis stays three dots, and the clause marks `, ; : . ! ?` pass through; a clause mark right after a comma made from
+a bracket or dash replaces it, so two pause marks never follow each other (`(033-D), requiring` gives
 `dˈiː, ɹᵻkwˈaɪɚɹɪŋ`, not `dˈiː,, ...`, and `(hereafter X1).` ends in `.`, not `,.`), and the replaced piece is blank, so
 a long text is not split between the two. The vowels before `r` follow the training engine (`IY` before `r` is the lax
 `ɪ`: `hˈɪɹ`; `AY` and `AW` before `r` take a schwa that carries the `r`: `aɪɚ`, `aʊɚ`; `UW` before `r` is the short

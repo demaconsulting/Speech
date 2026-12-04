@@ -61,7 +61,8 @@ a statement about phone classes and positions:
 - A secondary stress next to the primary one is not realized (stress clash); a secondary stress on a final `-y` is not
   realized; only the seven numbers thirteen to nineteen are stressed on the first syllable (words that merely end in the
   sounds of `-teen`, such as `routine` and `canteen`, keep the stress of their dictionary pronunciation).
-- A `t` between a vowel (or the `r` after it) and an unstressed vowel is a flap `ɾ`; `n` before `k` or `g` is `ŋ`.
+- A `t` between a vowel (or the `r` after it) and an unstressed vowel is a flap `ɾ`, except before an unstressed vowel
+  and `n` (`tightening`, `button`, `written`: *Listening Fixes 8*); `n` before `k` or `g` is `ŋ`.
 - An `r`-colored vowel before another vowel gets a linking `ɹ` (also across a word boundary: `ɚ` or `ɜː` before a
   vowel-initial word); `ʊɹ` before a vowel is doubled.
 - The unstressed short vowels: the lax `ᵻ` for the endings `-ed` and `-es`, the open `ɐ` for a word-initial `AH0`, the
@@ -77,7 +78,8 @@ stress.
 
 **Layout.** One space between words; a closing mark (`, ; : . ! ?`, `)`) attaches to the word before it; Kokoro's
 opening marks (`“`, `(`) attach to the word after them and its dash stands between spaces. Piper has no symbol for
-quotation marks, brackets and dashes and pauses with a comma instead (never two pause marks in a row). An ellipsis is
+brackets and dashes and pauses with a comma instead (never two pause marks in a row); quotation marks have no
+sound and are left out. An ellipsis is
 three dots for Piper and `…` for Kokoro.
 
 **Weak forms (D11).** About sixty function words are rendered as running speech says them. The authored table has three
@@ -324,7 +326,8 @@ segment as a text start.
    core: the model's `CapabilityProfile` (a public member of `ISynthesisModel`) wraps the library's default profile and
    joins the clause pieces (`PiperCapabilityProfile`, see *SpeechOnnxPiper Design*), within the core chunker's own
    200-character budget and with the engine's 256-symbol limit still cutting what is longer. The change is one line (the
-   profile property) to revert. Kokoro's chunking is unchanged; it was not part of this experiment.
+   profile property) to revert. Kokoro's chunking was unchanged in this experiment; *Listening Fixes 8* later gave
+   Kokoro the same joining.
 
 Evidence is in the experiment sets kept outside the repository; none of the recognizer output or audio is committed. The
 Phonemes.En goldens changed in 59 lines of the Piper golden (the first word of the sentence, in every case); the Piper
@@ -576,6 +579,206 @@ Durations and energies are of the voice with the noise off.
 the 60 held-out sentences or the two word passes changes (90.89 and 92.49 percent stress-free word match, 2.69 and 2.15
 percent PER, before and after); the measurement corpora have no unknown all-capital word and no hyphenated combining
 form. The Piper and Kokoro goldens did not change.
+
+### Listening Fixes 7
+
+The seventh round (Piper LibriTTS-R, speaker 0, an SCP-033 article) flagged eight rows. The proofreader's phoneme column
+was reproduced exactly with the library's own analyzer options and renderer before anything was changed, and the voice
+was run directly through ONNX Runtime with Piper's own framing to measure durations and silent gaps (10 ms frames; a gap
+is a frame more than about 30 dB below the 95th-percentile frame; 16 to 20 draws averaged with the voice's noise on, or
+the noise off for a deterministic figure).
+
+1. ***papyrus* read as "paper-us" (flags 1 and 3).** The word is not in the dictionary; the letter-to-sound model said
+   `pˈeɪpjɚɹəs`. The related forms were wrong too (*papyri*, *papyrus's*). An addition is looked up by its exact word
+   before the morphology, and the morphology derives only from dictionary words, so one row does not cover the other
+   forms. Four reviewed additions (`data/phonemes-en/lexicon-additions.tsv`): *papyrus* `pəpˈaɪɹəs`, *papyri*
+   `pəpˈaɪɹaɪ`, *papyruses* and *papyrus's* `pəpˈaɪɹɪsᵻz`, which is also what espeak-ng says. No lexicon image or
+   heteronym data depends on the additions table, so no gate moves.
+2. ***check-out* with a pause (flag 2): the voice's own behavior, kept.** The phonemes are as designed: the compound
+   `tʃˈɛkˌaʊt` takes its secondary stress from the closed word `checkout`. Measured in a carrier sentence (20 draws,
+   noise on):
+
+   | `check-out` as | Voiced span | Gaps of 60 ms or more per draw |
+   | --- | --- | --- |
+   | `tʃˈɛkˌaʊt` (current) | 2.226 s | 0.65 |
+   | `tʃˈɛkˈaʊt` | 2.054 s | 0.10 |
+   | `tʃˈɛkaʊt` (no mark) | 1.968 s | 0.05 |
+
+   A second carrier (16 draws) gave 2.103 s and 0.81 gaps with the mark against 1.858 s and 0.19 without it; with the
+   noise off the mark adds 0.20 s (2.043 s against 1.846 s) and the longest gap is 90 ms against 40 ms. The effect is
+   the voice's response to a secondary stress before `aʊt`, not a front-end error: of 11 other hyphenated `-out`
+   compounds the form with the mark is 0.09 to 0.20 s longer in seven (*work-out* +0.17 s, *knock-out* +0.12 s,
+   *lock-out* +0.12 s, *take-out* +0.19 s, *walk-out* +0.20 s with a 90 ms gap, *break-out* +0.13 s, *hand-out* +0.09
+   s), but not in *drop-out*, *print-out* or *time-out*, and the `-up` and `-in` compounds barely move (*check-up* +0.08
+   s, *back-up* +0.13 s, *log-in* 0). The two compounds that must not change (`wˈɛlnˌoʊn`, `bˈæɾəlfˌiːld`) show no gap
+   and a lengthening of 0.04 and 0.05 s. A rule that dropped the mark would be a guess on mixed evidence that changes
+   other compounds, and there is no word-level hook (the corrections table replaces dictionary words, but *check-out*
+   is composed and `CompoundStress` would demote a corrected digit again). Decision: recorded as the voice's behavior,
+   as for *live*. The narrow option, if the owner wants it anyway, is no secondary stress on a final `aʊt` element after
+   a stop; it changes every such compound and needs its own rows.
+3. ***033-D* and *033-A* with the letter lost or read as "ah" (flags 4 to 6).** The numeric rule read only the digits of
+   a number joined to a word by a hyphen and left `-D` as written, so the phonemizer rebuilt the dictionary compound
+   *three-D* from the spoken number and the letter: `θɹˈiːdi` (a short unstressed `i`, glued) and, for `A`, the article
+   schwa `θɹˈiːə`. The glued form (`3D`, `10K`, `12B`) already read number plus letter name, so the hyphenated form was
+   the missing sibling. A plain unsigned integer followed by exactly a hyphen and one capital letter is now the number
+   plus a second span over the hyphen and the letter, spelled: `θɹˈiː dˈiː`, `θɹˈiː ˈeɪ`. This reverses a documented
+   behavior (*3-D* was *three-D*; it is now *three D*, as *3D* already was). Lower case letters and longer words or
+   compounds (`033-a`, `033-Safe`, *3-D-printed*, *9-a-side*, *A-list*) keep the compound reading. The generic cause
+   (any compound that ends in a single capital letter renders the letter weak: *Plan-B* `plˈænbi`, *Type-A*
+   `tˈaɪpə`, *vitamin-D*) is not changed; offered as a follow-up decision.
+4. ***eight point five (8.5)* read twice (flags 7 and 8).** The restatement rule dropped a bracketed number only for a
+   whole number of one digit token against one cardinal in words. It now compares exact values (a reduced fraction) and
+   reads decimals (*8.5*, *0.25*, *10.0* against `point` and digit words), thousands separators (*3,000*) and slash
+   fractions (*1/2* against a closed list of fraction words). The matched run must be the whole number: a bracket that
+   repeats only the end of a longer number (*twenty five (5)*, *eight point five (5)*) is no longer taken for a
+   restatement, and the bracket may now hold up to five tokens (`zero point two five` is four). The dropped words leave
+   the extra spaces of every dropped token, as before.
+5. **Doubled pause marks, `,,` and `,.` (flags 4 and 7).** The Piper renderer turned a bracket or dash into a comma
+   unless the previous mark already paused, but a clause mark right after such a comma was passed through, so `),`
+   became `,,` and `).` became `,.`. This contradicted the stated rule (never two pause marks in a row). It is audibly
+   harmless in this voice (20 draws): a sentence end `wˈʌn,.` 4.192 s against `wˈʌn.` 4.180 s; mid-sentence `,,`
+   5.229 s, `,` 5.333 s, no mark 5.097 s; at the end of a part 2.435 s, 2.590 s and 2.687 s. It was fixed for
+   consistency: a clause mark replaces the comma made from the bracket or dash, and the replaced piece is blank, so a
+   long text is not split between the two. Kokoro keeps its own marks.
+6. **Correction: quotation marks are silent in Piper.** The renderer documentation said quotation marks become a comma
+   like brackets and dashes. The code and its test never did that (`PauseMarks` has no quotation mark, and
+   `"Yes," she said.` renders `jˈɛs, ʃiː sˈɛd.`); the prose and the code were written together in the first commit of
+   the project and never reconciled. The behavior is the right one (a pause at every scare quote would cut `to "leap"
+   from` into three phrases) and is pinned by the test, so the documentation was corrected, in the design, verification
+   and requirement text of the rendering subsystem, in the layout paragraph above and in the test's summary.
+
+Report-only findings: an opening bracket at the very start of a text renders a leading `, `. The sentence splitter
+cuts a multi-sentence quotation after its inner period (`Fred said "Hey you.` and `Pick up the wrench."`); a lowercase
+`she` after a closing quote correctly stays in the sentence, and the quotation marks are silent, so the audio does not
+change.
+
+**Measured effect on the gates.** No Phonemes.En, Piper or Kokoro golden changed. The Text.En trainer gates pass
+unchanged: the heteronym features do not use the normalization, and the evaluation record is current with no flips.
+
+### Listening Fixes 8
+
+The eighth round (Kokoro v1.0, voice `am_adam`, three rows) was measured through the library's own path
+(`SpeechSynthesizerFactory`, the session's analyzer and chunker, the model's capability profile, the engine) on the
+real model. Kokoro is deterministic, so one run per sentence is exact; gaps are 10 ms frames more than 30 dB below the
+95th-percentile frame.
+
+1. **K1: a comma pause that is too long.** The `|` of the phoneme column separates backend calls, so the sentence
+   *In 6 years, he had heard it 11 times.* reached the engine as two segments. The cause is not the 510-token limit
+   (the sentence is about 40 tokens): the core chunker splits every sentence at each `,` `;` and `:`, and Kokoro had
+   declared no capability profile, so each clause was its own utterance. The library inserts no silence between them.
+   The gap is the voice's own padding of every call: about 0.27 to 0.32 s of leading and 0.51 to 0.74 s of trailing
+   silence, so two utterances back to back leave 0.8 to 1.0 s. Measured:
+
+   | Sentence | Clause = utterance | One utterance |
+   | --- | --- | --- |
+   | In 6 years, he had heard it 11 times. | 4.125 s, gap 880 ms | 3.275 s, comma gap 140 ms |
+   | A prickle at the back of the neck, a tightening in the gut. | 4.275 s, gap 880 ms | 3.625 s, gap 270 ms |
+   | Well, I think so. | 2.750 s, gap 700 ms | 1.850 s, no gap of 60 ms |
+   | However, the results were clear. | 3.375 s, gap 790 ms | 2.400 s, no gap |
+   | Please close the door, because ... | 4.800 s, gap 890 ms | 3.900 s, none |
+   | First, we mix the flour; then, we add ... one at a time. | 9.900 s, five gaps of 650 to 880 ms | 5.575 s, 390 ms |
+   | A 183-character clause run (four segments) | 12.925 s, gaps 850 to 1000 ms | 10.875 s, comma pauses 270 to 510 ms |
+
+   The reference pipeline of the model never cuts at a comma either (it cuts at 510 phoneme characters and prefers the
+   sentence marks), so the voice was trained on whole sentences with the comma as a symbol. The fix is the Piper
+   solution (*Listening Fixes 2*): `KokoroCapabilityProfile`, an internal helper of the model with the same logic as
+   `PiperCapabilityProfile` and the same 300-character budget, joins the clause pieces of a sentence. Sentence ends,
+   ellipses, tags, pauses, analyzer sentence breaks and different overrides stay boundaries, and the engine still
+   splits what phonemizes to more than 510 tokens. Fifteen rows of the Kokoro pipeline golden became one part each;
+   the new phoneme string and token ids are the old parts joined by a space (id 16) in every row, so no sound
+   changed (a lost text-start mark on the former clause starts was expected and did not happen). The Piper pause in
+   its flag 4 is a different cause: that sentence has 331 characters, over the join budget, so the profile cuts it.
+   Decisions: the 300-character budget is the one tuning knob (no recognizer evidence separates 300 from 500); the
+   join logic is copied, not shared, because sharing needs a public type in the core library, which is the owner's
+   decision.
+2. **K2: *300 m from the station* read "three hundred em".** The meter is a strict unit (a letter-like written form
+   that is read only where nothing but a unit can stand: before a mark or a bracket, a dimension word, a rate word and
+   the like); *from* was not such a word. It now goes on with a closed list for the meter alone (*from*, *to*, *of*,
+   *above*, *below*, *beyond*, *behind*, *ahead*, *before*, *past*, *off*, *up*, *down*, *out*, *under*, *over*, the
+   compass points, *upstream*, *downstream*, *inland*, *offshore*) and with *by* and a number (*2 m by 3 m*), kept in a
+   per-unit table. This reverses the documented exclusion *5 m of rope*, which is now *five meters of rope*. In the
+   repository's corpora the two spaced `digit m` forms are both meters. Glued *5m*, the other letters (*5 g of it*,
+   *5 l is*, *5 s and*), *5 M*, *5 m is* and a line break after the `m` are unchanged.
+3. **K3: *tightening* heard as if it had *tighter* inside (`tˈIɾənɪŋ`).** `WordShape.IsFlap`, shared by both renderers,
+   flapped a
+   `t` before any unstressed vowel, so the dictionary phones `T AH0 N` gave a flap, a schwa and an `n`. Piper had the
+   same defect (`tˈaɪɾənɪŋ`); it was only not flagged there. The reference engines agree on what to write:
+   - espeak-ng (the Piper voice's training text) writes a glottal stop, never a flap: `tˈaɪʔn̩ɪŋ`, `bˈʌʔn̩`, `ɹˈɪʔn̩`,
+     `kˈɪʔn̩`, and a plain `t` in the others (*important*, *Newton*, *Britain*, *whitening*, *mutiny*, *botany*). In 40
+     words it never flaps a `t` before an unstressed vowel and `n`, and it keeps the flap in *city*, *butter*,
+     *water*, *bottle*, *little* and *tighter*.
+   - misaki (the reference of Kokoro) writes `tˈIʔnɪŋ`, `bˈʌʔn` and a plain `t` in `lˈItənɪŋ` (*lightening*); its
+     last step rewrites `ʔ` to `t`, so the model sees `tˈItnɪŋ`, a plain `t`. Of 101 corpus words that misaki's
+     gold and silver lists contain with such a flap here, 96 have a glottal stop (45) or a plain `t` (51) and five
+     have a flap; all 15 whose `n` starts the next syllable (*mutiny*, *botany*, *scrutiny*) have a plain `t`.
+   - A scan of the 22,581 distinct words of the Text.En corpora found 132 words (546 tokens) whose rendering had a flap
+     before `ən`, `ᵊn` or `ɪn`; the most frequent are *important* (83), *certain* (63), *written* (45), *Latin*
+     (26), *button* (18) and *certainly* (17).
+
+   `IsFlap` now returns false before an unstressed `AH` or `IH` followed by `N`; the `t` is then the plain consonant in
+   both renderers (`tˈItənɪŋ` for Kokoro, `tˈaɪtənɪŋ` for Piper). The flap stays before the other unstressed vowels
+   (*butter*, *city*, *water*, *bottle*, *little*, *tighter*, *ability*). The glottal stop of the `-ten` set is
+   lexical (it is plain `t` in *important*), so it is not a rule. The recognizer proxy could not judge this flag: it
+   heard *tightening* correctly with the old phonemes for two voices, so listening is the acceptance test. No golden
+   contained a flap before an `n`; the only changed expectation is the Piper test row `written` (`ɹˈɪɾən` to
+   `ɹˈɪtən`). The `measure-oracle` figures were not recomputed (its reference output is not in the repository).
+
+Follow-ups that are reported and not changed: the glued *300m* reads digit by digit ("three zero zero em"), which is
+wrong under either reading; the other strict letters (*100 g of sugar*, *3 l of water*, *10 s later*) read as letters,
+and the per-unit table takes each with one line; the voice's own 0.3 s and 0.6 s padding still leaves about 0.9 s
+between **sentences** (trimming the boundary silence belongs in the engine and needs its own measurement); the
+reference pipeline writes a flap as `T` where `MisakiRenderer` writes `ɾ` (both are in Kokoro's vocabulary), which
+touches every flap word and many goldens; and a glottal stop for the `-ten` set in Piper is a lexical decision for a
+listening round.
+
+### Listening Fixes 9
+
+The ninth round (Kokoro v1.0, voice `am_adam`, four rows) concerned `SCP-035` in two sentences, *SCPs* and
+*pre-SCP-035*.
+
+1. **K4 and K5: a pause between `three` and `five` of `SCP-035` in one sentence but not in the other.** The phonemes
+   of the two rows are identical (`ˈɛs sˈi pˈi zˈɪɹO θɹˈi fˈIv`), so there is no front-end change to make. The
+   difference was the chunking: the first sentence was cut at its five commas into six utterances and `SCP-035` was
+   spoken at the start of a 63-character fragment (the K1 mechanism), the second has no comma. Measured:
+
+   | Rendering | Silence before `five` | Dip below -20 dB | After `SCP-035` |
+   | --- | --- | --- | --- |
+   | Sentence 1 as shipped (the sixth fragment) | 50 ms | about 130 ms | 410 ms pause, then *automatically* |
+   | Sentence 1 as one utterance | 70 ms | about 130 ms | 60 ms, no pause |
+   | Sentence 2 (the flag) | 60 ms | about 140 ms | sentence end |
+
+   In eight further carrier sentences with `SCP-035` at the end the silence before `five` was 50 to 70 ms in every
+   one, 0.60 to 0.68 s before the end of the speech, split or joined. The gap is the voice's own rendering of
+   `θɹˈi fˈIv`, invariant to the chunking; it is the same class as *live* and *check-out*. What the chunking did
+   change is the rhythm around the identifier (a clipped, fast `SCP-035` and a 410 ms pause), and the join of
+   *Listening Fixes 8* removes that: the 161-character sentence is one segment now. Decision: no setting changed; the
+   two sentences are pinned as rows of the pipeline goldens (identical `SCP-035` phonemes), and the proofreader
+   should listen again after the join.
+2. **K6: *SCPs* read as one made-up word.** The initialism rule accepts only tokens of all capitals, so `SCPs` was not
+   one and
+   the letter-to-sound model guessed (`ssˈipiˌɛs`); the possessive `SCP's` already worked, because the tokenizer splits
+   it into `SCP` and `'s`. The plural of an initialism is now recognized exactly where the singular is (a listed
+   initialism or a vowel-less one of at most five capitals): two to six capitals and a lower-case `s`, with the
+   letters spelled and the `s` a separate `'s` span, so the spoken text is that of the possessive (`ˈɛs sˈi pˈiz`) and
+   Phonemes.En needs no change. The lower-case `s` shows the sentence is not shouted, so the shouting guard does not
+   apply. The plurals of acronyms read as words (*NASAs*), of Roman-numeral shapes and of mixed-case forms (*PhDs*)
+   stay as written. This reverses a documented limit of the text analysis (no built-in rule for plural initialisms).
+   The plurals of the listed initialisms (*CDs*, *PCs*, *TVs*, *DVDs*, *IDs*, *URLs*) now sound like the possessive and
+   the singular (`sˈi dˈiz`, not `sidˈiz`); no golden contained one. The same plural `s` after an identifier or a
+   hyphenated number (*MP3s*, *SCP-035s*) is still read as the letter `S` and is a possible follow-up.
+3. **K7: *pre-SCP-035* read as a made-up word with a dash.** The whole token was one hyphenated compound:
+   Phonemes.En ran `pre-SCP` together and spoke the hyphen before the digits as a dash. A prefix of one to eight
+   letters with a lower-case letter is now a word of its own when it precedes an identifier or a hyphenated number
+   (*pre-SCP-035*, *pre-WW2*) or an initialism the rule above recognizes (*anti-SCP*, *ex-FBI*, *non-US*); the first
+   span of the tail covers the hyphen, so the result is `pɹˈi ˈɛs sˈi pˈi zˈɪɹO θɹˈi fˈIv` with no dash. Acronyms read
+   as words (*anti-NATO*, *post-NASA*), mixed-case names and all-capital prefixes (*T-SQL*) are unchanged. `WWI` and
+   `WWII` are listed initialisms now, so that *pre-WWII* keeps both W letters.
+4. **`035-04` with a dash (also in the flag): left.** The text analysis reads each digit group and Phonemes.En treats
+   a hyphen between two replaced groups as the boundary of a phone number: a dash for Kokoro and a comma for Piper.
+   This is documented behavior (*Listening Fixes*, item 4) and not related to K6 or K7.
+
+Four rows (`f01` to `f04`) of the Kokoro and the Piper pipeline goldens pin the four sentences. No existing golden row
+changed; the Text.En trainer gates pass unchanged.
 
 ## Residual Classes
 

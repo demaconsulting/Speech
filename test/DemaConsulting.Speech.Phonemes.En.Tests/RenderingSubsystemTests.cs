@@ -186,7 +186,7 @@ public sealed class RenderingSubsystemTests
         Assert.Equal("həlˈO, wˈɜɹld!", kokoro);
     }
 
-    /// <summary>Proves the layout of quotation marks and dashes: Piper has no symbol for them and pauses, Kokoro keeps its own marks.</summary>
+    /// <summary>Proves the layout of quotation marks and dashes: Piper has no symbol for them, so a dash is a pause and a quotation mark is silent, and Kokoro keeps its own marks.</summary>
     [Fact]
     public void RenderingSubsystem_Layout_QuotesAndDashes_AreRenderedPerModel()
     {

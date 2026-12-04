@@ -47,8 +47,9 @@ listening kept the weak forms on for Kokoro, and found the new pipeline preferab
 (the first word of an utterance, see *Listening Fixes 2* in [renderers.md](renderers.md)) was checked for Kokoro too:
 over 90 sentences that start with 50 different function words and pronouns and three voices, the recognizer proxy heard
 the first word in 97.8, 87.8 and 98.9 percent of the renderings as shipped and in 98.9, 87.8 and 100 percent with a
-secondary stress on it, so Kokoro's rendering and its chunking were left as they are. **This is a judgment from
-measurement, not from listening: the owner's blinded listening is the final check.**
+secondary stress on it, so Kokoro's rendering and its chunking were left as they are at that time (the chunking was
+changed later: each sentence is now one utterance, see *Listening Fixes 8* in [renderers.md](renderers.md)). **This is a
+judgment from measurement, not from listening: the owner's blinded listening is the final check.**
 
 ## Old Lexicon Against the New Pipeline
 
