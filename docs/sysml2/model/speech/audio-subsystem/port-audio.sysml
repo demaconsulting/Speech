@@ -1,6 +1,5 @@
 package Speech_PortAudio {
     private import SoftwareItemMetadata::*;
-    private import OtsDependencies::*;
     private import Speech_IPortAudioApi::*;
     private import Speech_IPortAudioStream::*;
     private import Speech_PortAudioApi::*;
@@ -28,6 +27,5 @@ package Speech_PortAudio {
         part portAudioHostApiInfo : PortAudioHostApiInfo;
         part portAudioHostApiType : PortAudioHostApiType;
         part portAudioNativeMethods : PortAudioNativeMethods;
-        part portAudioSharp2 : PortAudioSharp2;
     }
 }

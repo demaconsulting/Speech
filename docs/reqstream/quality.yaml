@@ -73,10 +73,11 @@ sections:
         title: The repository shall report its quality-gate status.
         tags: [quality]
         justification: |
-          Code quality visibility requires the quality-gate outcome to be captured in the
-          release documentation. Satisfied by its children: verification evidence is carried by
-          their tests.
+          Code quality visibility requires the static analysis of each build to be submitted and
+          the quality-gate outcome to be captured in the release documentation. Satisfied by its
+          children: verification evidence is carried by their tests.
         children:
+          - Speech-OTS-SonarScanner-Analysis
           - Speech-OTS-SonarMark
 
       - id: Speech-Quality-PeerReview
@@ -103,6 +104,16 @@ sections:
           by their tests.
         children:
           - Speech-OTS-Pandoc
+
+      - id: Speech-Quality-DiagramRendering
+        title: The repository shall render the diagrams and pictures of its documentation.
+        tags: [quality]
+        justification: |
+          The compliance documents explain the design with diagrams authored as text, so the
+          diagrams must be drawn from their sources on every documentation build. Satisfied by
+          its children: verification evidence is carried by their tests.
+        children:
+          - Speech-OTS-CanvasNet-PandocFilter
 
       - id: Speech-Quality-PdfGeneration
         title: The repository shall render its documentation as PDF.
@@ -161,3 +172,37 @@ sections:
           Satisfied by its children: verification evidence is carried by their tests.
         children:
           - Speech-OTS-SysML2Tools-Render
+
+      - id: Speech-Quality-YamlLinting
+        title: The repository shall lint its YAML files.
+        tags: [quality]
+        justification: |
+          Workflows, requirements, and tool configuration are YAML, so malformed or inconsistently
+          formatted YAML must fail the CI lint gate before it is consumed. Fixable formatting
+          problems are repaired locally by the auto-fix step before a change is pushed; CI only
+          lints. Satisfied by its children: verification evidence is carried by their tests.
+        children:
+          - Speech-OTS-YamlLint-Lint
+          - Speech-OTS-YamlLint-Fix
+
+      - id: Speech-Quality-MarkdownLinting
+        title: The repository shall lint its Markdown files.
+        tags: [quality]
+        justification: |
+          The documentation compiled into the release documents must keep a consistent structure
+          and formatting, so Markdown findings fail the CI lint gate. Fixable formatting problems
+          are repaired locally by the auto-fix step before a change is pushed; CI only lints.
+          Satisfied by its children: verification evidence is carried by their tests.
+        children:
+          - Speech-OTS-LintMark-Lint
+          - Speech-OTS-LintMark-Fix
+
+      - id: Speech-Quality-SpellChecking
+        title: The repository shall spell-check its documentation, configuration, and source files.
+        tags: [quality]
+        justification: |
+          Spelling errors in the release documents and in the code undermine reviewer confidence,
+          so misspelled words fail the CI lint gate. Satisfied by its children: verification
+          evidence is carried by their tests.
+        children:
+          - Speech-OTS-TextLint-SpellCheck

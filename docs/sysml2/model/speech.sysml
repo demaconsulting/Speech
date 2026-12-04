@@ -29,6 +29,7 @@ package Speech {
         part modelManagementSubsystem : ModelManagementSubsystem;
         part recognitionSubsystem : RecognitionSubsystem;
         part synthesisSubsystem : SynthesisSubsystem;
+        part portAudioSharp2 : PortAudioSharp2;
         part systemNumericsTensors : SystemNumericsTensors;
     }
 }

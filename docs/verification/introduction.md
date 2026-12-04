@@ -179,10 +179,12 @@ trainer tool of SpeechTextEn keeps its source in `tools/DemaConsulting.Speech.Te
 (`tools/DemaConsulting.Speech.Phonemes.En.Tools/`) is non-shipped evidence tooling without a test project of its own,
 whose `--check` commands and the golden-corpus tests of SpeechPhonemesEn are its verification.
 
-OTS items have parallel artifacts in:
+Runtime OTS items have parallel artifacts in:
 
 - Requirements: `docs/reqstream/ots/{ots-name}.yaml` (kebab-case)
 - Verification: `docs/verification/ots/{ots-name}.md` (kebab-case)
+
+OTS tools have the same artifacts under `docs/reqstream/ots/tools/` and `docs/verification/ots/tools/`.
 
 Review-sets: defined in `.reviewmark.yaml`
 

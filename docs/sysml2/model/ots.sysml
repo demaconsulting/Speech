@@ -1,18 +1,11 @@
-// Off-the-shelf (OTS) items used by the systems of this repository, one part def per item,
+// Runtime off-the-shelf (OTS) items shipped with the systems of this repository, one part def per item,
 // matching docs/design/ots/{ots-name}.md. OTS items have no local integration code, so they
-// carry design, verification and requirements locations only.
+// carry design, verification and requirements locations only. The OTS tools that build, test and
+// document the repository are in tools.sysml.
 package OtsDependencies {
     private import SoftwareItemMetadata::*;
 
-    doc /* Off-the-shelf (OTS) dependencies used by the Speech repository's systems. */
-
-    comment buildToolNote
-    /*
-     * The build-tool OTS parts below (BuildMark, FileAssert, Pandoc, ReqStream, ReviewMark, SarifMark, SonarMark,
-     * SysML2Tools, VersionMark, WeasyPrint and xUnit) are repository-level process tooling shared by every package;
-     * they are not linked into any shipped assembly, so they have no part usage inside a software-system part def.
-     * Their requirements are grouped under the Quality-* requirements in docs/reqstream/quality.yaml.
-     */
+    doc /* Runtime off-the-shelf (OTS) dependencies shipped with the Speech repository's systems. */
 
     part def PortAudioSharp2 {
         doc /* Managed PortAudio binding and carrier for the supported transitive native runtime packages consumed by
@@ -33,120 +26,6 @@ package OtsDependencies {
             designFiles = ("docs/design/ots/system-numerics-tensors.md");
             verificationFiles = ("docs/verification/ots/system-numerics-tensors.md");
             requirementFiles = ("docs/reqstream/ots/system-numerics-tensors.yaml");
-        }
-    }
-
-    part def BuildMark {
-        doc /* Build-tool OTS item: generates build-notes documentation from GitHub Actions workflow-run metadata. */
-
-        metadata info : SoftwareInfo {
-            designFiles = ("docs/design/ots/buildmark.md");
-            verificationFiles = ("docs/verification/ots/buildmark.md");
-            requirementFiles = ("docs/reqstream/ots/buildmark.yaml");
-        }
-    }
-
-    part def FileAssert {
-        doc /* Build-tool OTS item: asserts that generated HTML and PDF documents exist and contain the expected
-             * content. */
-
-        metadata info : SoftwareInfo {
-            designFiles = ("docs/design/ots/fileassert.md");
-            verificationFiles = ("docs/verification/ots/fileassert.md");
-            requirementFiles = ("docs/reqstream/ots/fileassert.yaml");
-        }
-    }
-
-    part def Pandoc {
-        doc /* Build-tool OTS item: converts Markdown documentation to HTML in the documentation build pipeline. */
-
-        metadata info : SoftwareInfo {
-            designFiles = ("docs/design/ots/pandoc.md");
-            verificationFiles = ("docs/verification/ots/pandoc.md");
-            requirementFiles = ("docs/reqstream/ots/pandoc.yaml");
-        }
-    }
-
-    part def ReqStream {
-        doc /* Build-tool OTS item: lints requirements files and enforces that every requirement is linked to passing
-             * test evidence. */
-
-        metadata info : SoftwareInfo {
-            designFiles = ("docs/design/ots/reqstream.md");
-            verificationFiles = ("docs/verification/ots/reqstream.md");
-            requirementFiles = ("docs/reqstream/ots/reqstream.yaml");
-        }
-    }
-
-    part def ReviewMark {
-        doc /* Build-tool OTS item: generates review plans and reports and enforces review currency for the
-             * repository's review-sets. */
-
-        metadata info : SoftwareInfo {
-            designFiles = ("docs/design/ots/reviewmark.md");
-            verificationFiles = ("docs/verification/ots/reviewmark.md");
-            requirementFiles = ("docs/reqstream/ots/reviewmark.yaml");
-        }
-    }
-
-    part def SarifMark {
-        doc /* Build-tool OTS item: converts CodeQL SARIF scan results into a markdown report. */
-
-        metadata info : SoftwareInfo {
-            designFiles = ("docs/design/ots/sarifmark.md");
-            verificationFiles = ("docs/verification/ots/sarifmark.md");
-            requirementFiles = ("docs/reqstream/ots/sarifmark.yaml");
-        }
-    }
-
-    part def SonarMark {
-        doc /* Build-tool OTS item: retrieves SonarCloud quality-gate data and renders it as a markdown report. */
-
-        metadata info : SoftwareInfo {
-            designFiles = ("docs/design/ots/sonarmark.md");
-            verificationFiles = ("docs/verification/ots/sonarmark.md");
-            requirementFiles = ("docs/reqstream/ots/sonarmark.yaml");
-        }
-    }
-
-    part def SysML2Tools {
-        doc /* Build-tool OTS item: lints and renders the repository's SysML2 architecture model. */
-
-        metadata info : SoftwareInfo {
-            designFiles = ("docs/design/ots/sysml2tools.md");
-            verificationFiles = ("docs/verification/ots/sysml2tools.md");
-            requirementFiles = ("docs/reqstream/ots/sysml2tools.yaml");
-        }
-    }
-
-    part def VersionMark {
-        doc /* Build-tool OTS item: captures and publishes the versions of the dotnet tools used in the pipeline. */
-
-        metadata info : SoftwareInfo {
-            designFiles = ("docs/design/ots/versionmark.md");
-            verificationFiles = ("docs/verification/ots/versionmark.md");
-            requirementFiles = ("docs/reqstream/ots/versionmark.yaml");
-        }
-    }
-
-    part def WeasyPrint {
-        doc /* Build-tool OTS item: converts generated HTML documents to PDF. */
-
-        metadata info : SoftwareInfo {
-            designFiles = ("docs/design/ots/weasyprint.md");
-            verificationFiles = ("docs/verification/ots/weasyprint.md");
-            requirementFiles = ("docs/reqstream/ots/weasyprint.yaml");
-        }
-    }
-
-    part def XUnit {
-        doc /* Build-tool OTS item: the xUnit v3 unit-testing framework and Visual Studio runner used by the test
-             * projects. */
-
-        metadata info : SoftwareInfo {
-            designFiles = ("docs/design/ots/xunit.md");
-            verificationFiles = ("docs/verification/ots/xunit.md");
-            requirementFiles = ("docs/reqstream/ots/xunit.yaml");
         }
     }
 
