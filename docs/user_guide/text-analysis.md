@@ -68,7 +68,10 @@ spoken differently from how it is written:
 - initialisms, as `en.spell` (`FBI` is `F B I`, `U.S.` is `U S`, a glued meridiem such as the `pm` of `5pm` is `P M`);
   the plural of a listed or vowel-less initialism is the letters and the clitic `'s` (`SCPs` is `S C P` as `en.spell`
   and `'s` as `en.norm`, spoken like the possessive `SCP's`; `CDs`, `URLs`, `MPs` likewise), while the plural of an
-  acronym read as a word (`NASAs`) is left
+  acronym read as a word (`NASAs`) is left; so is the initialism on either side of a slash pair of words (`missing/KIA`
+  is `missing slash K I A`, `DOA/POW`, `KIA/WIA`), each side decided as a token of its own; an acronym read as a word
+  (`NASA/ESA`), a one-letter side (`A/V`) and mixed-case words (`Yes/No`) are left, and a hyphen pair (`POW-MIA`) is not
+  split
 - en-US numbers: cardinals, thousands separators, negatives, decimals, ordinals, percentages, fractions, years and
   decades, currency (`$5.50` is `five dollars and fifty cents`), a closed list of units (`5 kg`, `72°F`, `205 kPa`; the
   units written like a word or a letter, such as `in`, `m` and `s`, only where nothing else can stand:
@@ -77,6 +80,13 @@ spoken differently from how it is written:
   (`1,234` is `one thousand two hundred thirty four`, `1990s` is `nineteen nineties`), the number of a hyphenated
   compound (`12-year-old`), a plain integer joined to one capital letter by a hyphen (`033-D` is `zero three three D`,
   `3-D` is `three D`), and a number with a glued capital letter or `k` (`10K` is `ten K`, `5G`, `3D`)
+- telephone numbers, each digit by digit with its hyphens and brackets kept as pauses: a local number (`567-8901`),
+  ten digits as 3, 3 and 4 with hyphens or periods and an optional country prefix 1 (`234-567-8901`,
+  `1-234-567-8901`, `234.567.8901`), the same with the area code in brackets (`(234) 567-8901`, `(234)-567-8901`,
+  `1-(234)-567-8901`), and an international number (`+1 234 567 8901`, `+44 20 7946 0958`, `+33 1 23 45 67 89`: the
+  plus sign is `plus`, 8 to 15 digits). A date, a year range (`1990-1995`), a range or score (`10-20`), another
+  grouping and a version (`1.234.5678`) are not telephone numbers. Spaces and periods between the groups are not
+  pauses
 - web addresses: a URL with an `http`, `https` or `ftp` scheme or a leading `www`, an e-mail address and a bare domain
   with a well-known top-level domain are spoken with their separators as words (`john.smith@example.com` is `john dot
   smith at example dot com`; the scheme is spelled `H T T P S`, `www` is spelled, and the two slashes after the scheme
@@ -86,6 +96,22 @@ spoken differently from how it is written:
   lower-case prefix before an initialism, an identifier or such a name is a word of its own with the hyphen gone
   (`pre-SCP-035` is `pre S C P zero three five`, `anti-SCP`, `ex-FBI`, `pre-WW2`), while `anti-NATO` and `pre-COVID-19`
   are left as written
+- digit groups joined by a hyphen that are not a telephone number, a date or a range are read digit by digit with the
+  hyphen spoken as the word `dash`: `049-2` is `zero four nine dash two`, `035-04` is `zero three five dash zero
+  four`, `123-45-6789` is `one two three dash four five dash six seven eight nine`, and the same hyphen inside an
+  identifier after letters (`SCP-049-2` is `S C P zero four nine dash two`, `MK-12-3`, `ID-123-45`) while the hyphen
+  between the letters and the first number (`SCP-049`) is not spoken. A range (`5-10`), a year range (`1990-1995`),
+  a score (`3-2`) and a date (`2024-01-15`) keep their own words, and a form that is not read at all (`10-20kg`,
+  `1,000-2,000`) keeps its hyphen as written
+- Roman numerals in the two contexts where they are numbers: a numeral from `II` to `XXXIX` (capitals, canonical form)
+  after a designator noun (`class`, `level`, `type`, `phase`, `chapter`, `part`, `volume`, `act`, `scene`, `stage`,
+  `tier`, `grade`, `category`, `section`, `book`, `appendix`, `article`, `mark`, in any letter case) or after
+  `World War` is its cardinal (`Class III` is `Class three`, `Chapter IV` is `Chapter four`, `World War II` is
+  `World War two`, and the single `I` only in `World War I`), and a short name joined to such a numeral by a hyphen
+  (`AR-II` is `A R two`, `MK-IV`) is its spelled letters and the cardinal. A single letter (`Vitamin C`, `Type D`,
+  `Level V`, `Chapter I`, `Malcolm X`), a word or initialism made of numeral letters (`MIX`, `CIVIL`, `DID`, `MD`), a
+  numeral above 39 (`Class XL`) and a numeral with no such word before it (`Henry VIII`, `Rocky II`, `IV fluids`) are
+  left as written
 - bracketed asides that are not meant to be read: an editorial `(?)` or `(!)`, and a numeral that restates the number
   before it (`One (1)` is read once; so are a decimal, a number with separators and a fraction,
   `eight point five (8.5)`)
@@ -289,18 +315,20 @@ These numbers come with limits that you should know:
   sets cover only the 162 homographs of WHD (which include the benchmark's 30 words), not the other 45 words of the
   inventory. They never gate a build, and the datasets themselves are never part of the repository.
 - **Confidence is informative.** At a confidence of 0.90 or more the reading was right for 99.3 percent of the natural
-  words (1,035 of 1,042); below 0.60 only about half were right (10 of 21 in the natural set, 30 of 53 in the other).
+  words (1,036 of 1,043); below 0.60 only about half were right (10 of 21 in the natural set, 30 of 53 in the other).
 
 ## Limitations
 
 - **US English only.** The lexicons, the spelling of the spoken forms and the number conventions are those of written US
   English: a comma separates thousands, the period is the decimal point and a numeric date is month first. Text in other
   conventions (`1,23`) is left as written and counted.
-- **Not read yet; passed through unchanged.** Roman numerals (`World War II`), names before a number (`mid-1990s`),
-  prefix currency codes (`USD 5`), `h:mm:ss` times, ratios, `1.5M`, feet and inches written with primes (`5'10"`), the
-  ampere, kelvin, newton and watt letters (`5 A`, `300 K`, `5 N`, `60 W`), non-ASCII digits, file names and
-  dotted names such as `report.pdf` or `Node.js`, a domain with a top-level domain outside the short list, and markup
-  (the address of a Markdown link is spoken after its text). A backend must be ready to receive digits.
+- **Not read yet; passed through unchanged.** Roman numerals other than a numeral from `II` to `XXXIX` after a
+  designator noun or `World War` or behind a short name and a hyphen (see *What gets annotated*): `Henry VIII`,
+  `Elizabeth II`, `Rocky II`, `Super Bowl LVII`, `IV fluids`, `Class XL`, `Chapter I`, names before a number
+  (`mid-1990s`), prefix currency codes (`USD 5`), `h:mm:ss` times, ratios, `1.5M`, feet and inches written with primes
+  (`5'10"`), the ampere, kelvin, newton and watt letters (`5 A`, `300 K`, `5 N`, `60 W`), non-ASCII digits, file names
+  and dotted names such as `report.pdf` or `Node.js`, a domain with a top-level domain outside the short list, and
+  markup (the address of a Markdown link is spoken after its text). A backend must be ready to receive digits.
 - **Number limits.** A cardinal has at most 15 digits; 16 to 64 digits are read digit by digit; longer runs, tokens over
   128 characters and decimals with more than 32 fraction digits are left as written. Each case is counted as a numeric
   fallback.

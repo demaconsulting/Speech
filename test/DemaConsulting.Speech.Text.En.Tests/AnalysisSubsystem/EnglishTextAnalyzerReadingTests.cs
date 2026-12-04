@@ -106,6 +106,60 @@ public sealed class EnglishTextAnalyzerReadingTests
         Assert.Contains(labeled, candidates);
         Assert.Contains(reading.Value, candidates);
     }
+
+    /// <summary>
+    ///     Proves the embedded model reads <i>does</i> after a subject as the verb and not as the plural of <i>doe</i>
+    ///     (the listener-flagged <i>despite this, SCP-049 does have</i> was read as the deer), and keeps the noun reading
+    ///     where the word is a noun. Each sentence of the first group is the verb, each of the second the plural noun.
+    /// </summary>
+    /// <param name="text">The sentence.</param>
+    /// <param name="expected">The reading of <i>does</i> that the sentence must get.</param>
+    [Theory]
+    [InlineData("X-rays indicate that despite this, SCP-049 does have a humanoid skeletal structure beneath its outer layer.", "do.verb")]
+    [InlineData("Despite this, Jones does have a heart.", "do.verb")]
+    [InlineData("Bob does have a car.", "do.verb")]
+    [InlineData("In truth, Paris does have a charm.", "do.verb")]
+    [InlineData("However, Bob does have a car.", "do.verb")]
+    [InlineData("Dr. Smith does have a car.", "do.verb")]
+    [InlineData("She does not agree.", "do.verb")]
+    [InlineData("The system does work.", "do.verb")]
+    [InlineData("He does it daily.", "do.verb")]
+    [InlineData("Where does it go?", "do.verb")]
+    [InlineData("Rarely does he complain.", "do.verb")]
+    [InlineData("Who does that?", "do.verb")]
+    [InlineData("The does and the stags grazed in the meadow.", "doe.plural")]
+    [InlineData("The does and fawns grazed.", "doe.plural")]
+    [InlineData("A herd of does was seen at dawn.", "doe.plural")]
+    [InlineData("The hunters saw does in the forest.", "doe.plural")]
+    public void EnglishTextAnalyzer_Analyze_DoesAfterASubject_IsTheVerbAndAFreeStandingNounStaysThePlural(string text, string expected)
+    {
+        // Arrange
+        var analyzer = new EnglishTextAnalyzer();
+        var start = text.IndexOf("does", StringComparison.Ordinal);
+
+        // Act
+        var result = analyzer.Analyze(text, TestContext.Current.CancellationToken);
+
+        // Assert
+        var reading = Assert.Single(Readings(result.Annotations), annotation => annotation.Start == start);
+        Assert.Equal(expected, reading.Id);
+    }
+
+    /// <summary>Proves the auxiliary cue changes only <i>does</i>: another heteronym after a subject keeps its reading.</summary>
+    [Fact]
+    public void EnglishTextAnalyzer_Analyze_OtherHeteronymAfterASubject_KeepsItsReading()
+    {
+        // Arrange
+        var analyzer = new EnglishTextAnalyzer();
+
+        // Act
+        var result = analyzer.Analyze("The wind blew across the field.", TestContext.Current.CancellationToken);
+
+        // Assert
+        var reading = Assert.Single(Readings(result.Annotations));
+        Assert.Equal("wind.air", reading.Id);
+    }
+
     /// <summary>Proves an analyzer given no model source emits no classified readings, also when only normalization and readings are selected.</summary>
     [Fact]
     public void EnglishTextAnalyzer_Analyze_NoModelSource_EmitsNoReadings()

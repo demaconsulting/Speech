@@ -13,8 +13,8 @@ package SpeechTextEn_TextNormalizer {
              * also produce pronunciation marks; the abbreviation rules' sentence-break edits are still made for the
              * directive's token), numeric expressions (through the NumericExpressionRecognizer), abbreviations,
              * initialisms (marked as spelled letter sequences, with ampersand initialisms decomposed into letter and
-             * "and" spans), web addresses (through the WebAddressRecognizer), identifiers of letters and digits
-             * (through the AlphanumericTokenRecognizer), symbols and marks, typographic apostrophes and invisible
+             * "and" spans and the initialism on either side of a slash word pair spelled), web addresses (through the WebAddressRecognizer), identifiers of letters and digits
+             * (through the AlphanumericTokenRecognizer), a Roman numeral after a designator noun or World War, symbols and marks, typographic apostrophes and invisible
              * format characters, optionally classifying clitics. It decides which sentence breaks a consumed period
              * forces or suppresses (including keeping a name suffix together with its credentials and a date
              * together), applies the abbreviation period rules to units such as ft., counts ambiguous readings,

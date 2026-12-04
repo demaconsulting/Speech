@@ -4,12 +4,11 @@
 
 `AlphanumericTokenRecognizer` is verified by automated unit tests in
 `test/DemaConsulting.Speech.Text.En.Tests/NormalizationSubsystem/AlphanumericTokenRecognizerTests.cs`. The unit is a
-pure
-function of one token's characters and its offset in the text, so the tests pass tokens as strings directly: no
+pure function of one token's characters and its offset in the text, so the tests pass tokens as strings directly: no
 tokenizer, no text and no other unit is involved. The tests compare the spoken texts of the returned spans, joined by a
 bar, with the documented reading, and check offsets and kinds where they matter. The sentence-level rows
-(`id-letter-digit`, `id-name-number`) are rows of the golden file run by the subsystem tests, and the rule order
-against the lexicons is verified by the `TextNormalizer` tests (see *NormalizationSubsystem Verification* and
+(`id-letter-digit`, `id-name-number`, `id-dash-*`) are rows of the golden file run by the subsystem tests, and the rule
+order against the lexicons is verified by the `TextNormalizer` tests (see *NormalizationSubsystem Verification* and
 *TextNormalizer Verification*).
 
 #### Test Environment
@@ -31,11 +30,22 @@ letter and an over-long token are not identifiers.
 **Hyphenated names.** Letters, a hyphen and one to three digits (one to four after one to three capitals) give one
 `Number` span over the hyphen and the digits, read by the identifier convention, and one to three capitals before the
 hyphen a spelled `Initialism` span; more digits, no digits, mixed letters, a leading hyphen, digits before the hyphen
-and ordinary compounds are not recognized.
+and ordinary compounds are not recognized. A later group of digits after a group that ends with a digit is separated by
+the word `dash` in a `Symbol` span over the hyphen alone; a hyphen next to a letter is not spoken.
 
 **Prefixed names.** A lower-case prefix of one to eight letters before an identifier or a hyphenated number of spelled
 capitals leaves the prefix as written and gives the spans of the tail with the first one covering the hyphen after the
 prefix; an all-capital, over-long or missing prefix, a name that is not spelled capitals and a lower-case tail are not
+recognized.
+
+**Roman numerals.** Every canonical numeral from I to XXXIX is read with its value (the expected numeral of each value
+comes from an independent subtractive table); over every string of one to five numeral letters (19,607 strings) exactly
+the canonical numerals of up to five letters are accepted, so `MIX`, `DID`, `MI`, `DC`, `CD`, `MD`, `CV`, `LCD`, `XL`
+and `LVII` never are, nor lower or mixed case, `IIII`, `VX`, `XXXX`, a digit, a space, a period or a Unicode numeral.
+The designator nouns are matched whole and in any letter case (`class`, `Class`, `CLASS`) while `Classes`, `Class's`,
+`Subclass`, `the` and the empty string are not designators. A short name and a numeral joined by a hyphen are the
+spelled letters and the cardinal, the number span starting at the hyphen, and a name of numeral letters only, a
+single-letter or large or non-canonical or lower-case numeral, a name of four capitals and a longer chain are not
 recognized.
 
 #### Test Scenarios
@@ -55,8 +65,8 @@ fourteen-character token and the empty string return nothing.
 
 **Tests**: `AlphanumericTokenRecognizer_RecognizeHyphenatedNumber_Name_ReadsTheNumberInPlaceOfTheHyphen` (a four-row
 theory), `AlphanumericTokenRecognizer_RecognizeHyphenatedNumber_Capitals_AreSpelledThenTheNumber` (a six-row theory),
-`AlphanumericTokenRecognizer_RecognizeHyphenatedNumber_PossessiveAndLaterGroups_AreSpokenWithoutAJoint` (a six-row
-theory), `AlphanumericTokenRecognizer_RecognizeIdentifier_Possessive_IsLeftAfterTheLastWord`,
+`AlphanumericTokenRecognizer_RecognizeHyphenatedNumber_PossessiveAndLaterGroups_AreSpokenWithoutAJoint` (a
+thirteen-row theory), `AlphanumericTokenRecognizer_RecognizeIdentifier_Possessive_IsLeftAfterTheLastWord`,
 `AlphanumericTokenRecognizer_RecognizeHyphenatedNumber_OtherShapes_ReturnNull` (a fourteen-row theory)
 
 `COVID-19`, `Catch-22`, `Boeing-737` and `Scp-184` at offset 5 give one span over the hyphen and the digits, at the
@@ -65,9 +75,12 @@ hyphen's offset, read `nineteen`, `twenty two`, `seven hundred thirty seven` and
 number span over the hyphen and the digits (`one hundred eighty four`, `sixteen`, `fifty two`, `one`, `zero four nine`,
 `one two three four`). `SCP-093's` and `F-16` with a typographic possessive leave the possessive uncovered;
 `SCP-093-T2`, `SCP-093-EX`, `SCP-093-7` and `SCP-093-T2's` give `S C P|zero nine three` and then `T|two`, `E X` or
-`seven`, each group's first span covering its hyphen; `B12's` gives `B|twelve` ending before the apostrophe.
-`COVID-1234`, `SCP-12345`, `COVID-`, `COVID-1a`, `-19`, `co2-19`, `well-known`, `a-b-12`, `mid-1990s`,
-`COVID-19-related`, `COVID-19-T2`, `SCP-T2`, `SCP-093-t2` and `SCP-093--7` return nothing.
+`seven`, each group's first span covering its hyphen, except that the hyphen between two digits is the separate span
+`dash` (`SCP-093-7` gives `S C P|zero nine three|dash|seven`; `SCP-049-2`, `MK-12-3`, `ID-123-45`, `SCP-049-2-A` (no
+dash before the letter), `SCP-035-04-1` and `SCP-093-T2-5` (a dash after the digit of `T2`) read their groups apart);
+`B12's` gives `B|twelve` ending before the apostrophe. `COVID-1234`, `SCP-12345`, `COVID-`, `COVID-1a`, `-19`, `co2-19`,
+`well-known`, `a-b-12`, `mid-1990s`, `COVID-19-related`, `COVID-19-T2`, `SCP-T2`, `SCP-093-t2` and `SCP-093--7` return
+nothing.
 
 ##### Prefixed identifiers and names
 
@@ -81,3 +94,20 @@ prefix (`pre-SCP-035` covers `-SCP` and `-035` and reads `S C P|zero three five`
 offset 20 `pre-SCP-035` gives spans at 23 and 27, each of length 4. `pre-COVID-19`, `pre-Catch-22`, `PRE-SCP-035`,
 `T-SQL`, `pre-scp-035`, `-SCP-035`, `pre-`, `pre--SCP-035`, a nine-letter prefix, a prefix with a digit, `pre-SCP-`,
 `pre-SCP`, a five-digit number, `pre-1990`, and the unprefixed `SCP-035` and `MP3` return nothing.
+
+##### Roman numerals
+
+**Tests**: `AlphanumericTokenRecognizer_TryReadRomanNumeral_CanonicalNumerals_GiveTheirValue` (the 39 values),
+`AlphanumericTokenRecognizer_TryReadRomanNumeral_EveryNumeralLetterString_IsReadExactlyWhenCanonicalFrom1To39` (all
+19,607 strings of one to five numeral letters: exactly the 35 canonical numerals of up to five letters are accepted),
+`AlphanumericTokenRecognizer_TryReadRomanNumeral_OtherTokens_AreNotRead` (a twenty-one-row theory),
+`AlphanumericTokenRecognizer_IsRomanDesignator_MatchesTheClosedClassOfSingularNouns` (a fifteen-row theory),
+`AlphanumericTokenRecognizer_RecognizeHyphenatedRoman_NameAndNumeral_AreLettersAndCardinal` (a six-row theory) and
+`AlphanumericTokenRecognizer_RecognizeHyphenatedRoman_OtherShapes_ReturnNull` (a twenty-nine-row theory)
+
+`AR-II`, `MK-IV`, `SU-XXVII`, `F-IV`, `ABC-XXXIX` and `AR-II's` at offset 7 give the spelled letters and then the
+cardinal (`A R|two`, `M K|four`, `S U|twenty seven`, `F|four`, `A B C|thirty nine`), the number span starting at the
+hyphen. `CD-II`, `X-II`, `XM-VII`, `ID-III` (a name of numeral letters only), `AR-I`, `AR-V`, `AR-X` (a single letter),
+`AR-XL`, `AR-LVII` (above 39), `AR-IIII`, `AR-ii`, `Ar-II`, `ar-II`, `ABCD-II`, `AR-II-B`, `AR-II-III`, `A1-II`, `AR-`,
+`-II`, `AR--II`, `AR-II2`, `T-SQL`, `CD-ROM`, `AC-DC`, `WI-FI`, `SCP-035`, `pre-SCP`, `II` and the empty string return
+nothing.

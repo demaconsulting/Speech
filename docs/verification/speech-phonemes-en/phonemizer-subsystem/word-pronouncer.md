@@ -25,13 +25,19 @@ the lexicon; `unfollowed` is `AH0 N F AA1 L OW0 D` from the morphology; `Zorblax
 all of them); `stronger` is `S T R AO1 NG G ER0` (the dictionary lists it with and without the `G`) and `singer` is
 `S IH1 NG ER0`; and a word with characters outside the Latin alphabet has no pronunciation; `nobly` is `N OW1 B L IY0`
 with the source lexicon where the dictionary lists `N AA1 B L IY0`, which a pronouncer built without corrections still
-returns; `agave` is `AH0 G AA1 V IY0` and `aquiver` `AH0 K W IH1 V ER0` from the additions (source lexicon), as are
-`papyrus` (`P AH0 P AY1 R AH0 S`), `papyri` (`... R AY2`) and the possessive and plural (`... S IH0 Z`), each by its own
-row, which a pronouncer built without additions guesses with the letter-to-sound model; the British spellings
-`manoeuvring`, `manoeuvre`, `analyse`, `civilisation`, `oesophagus`, `paediatric`, `calibre` and `anaemia` are the
-dictionary pronunciations of their American spellings (source morphology), and the same words written with a capital are
-left to the letter-to-sound model; `Rhinemouth` is `R AY1 N M AH0 TH` and `Tynemouth` ends in `M AH0 TH` (source
-morphology), `Portsmouth` is the dictionary's, and the lower-case `loudmouth` keeps the full vowel.
+returns; `mic` is `M AY1 K` in any case and its forms `mics`, `mic's`, `mic’s` and `mic'd` end `K S` and `K T` from the
+additions, while `mick`, `Mick`, `mickey`, `Mickey's`, `mike`, `microphone`, `microwave` and `mice` are the
+dictionary's; `besmirch` is `B IH0 S M ER1 CH` (the root stressed, not the prefix) and its forms `besmirched`
+(`... CH T`), `besmirches` (`... CH IH0 Z`) and `besmirching` (`... CH IH0 NG`) come from the additions, which a
+pronouncer without additions guesses with the letter-to-sound model, while the dictionary's `beseech`, `bespoke`,
+`bedraggled`, `bestow`, `betray` and `bemoan` are the dictionary's; `agave` is `AH0 G AA1 V IY0` and `aquiver`
+`AH0 K W IH1 V ER0` from the additions (source lexicon), as are `papyrus` (`P AH0 P AY1 R AH0 S`), `papyri`
+(`... R AY2`) and the possessive and plural (`... S IH0 Z`), each by its own row, which a pronouncer built without
+additions guesses with the letter-to-sound model; the British spellings `manoeuvring`, `manoeuvre`, `analyse`,
+`civilisation`, `oesophagus`, `paediatric`, `calibre` and `anaemia` are the dictionary pronunciations of their American
+spellings (source morphology), and the same words written with a capital are left to the letter-to-sound model;
+`Rhinemouth` is `R AY1 N M AH0 TH` and `Tynemouth` ends in `M AH0 TH` (source morphology), `Portsmouth` is the
+dictionary's, and the lower-case `loudmouth` keeps the full vowel.
 
 #### Test Scenarios
 
@@ -41,6 +47,8 @@ morphology), `Portsmouth` is the dictionary's, and the lower-case `loudmouth` ke
 `WordPronouncer_Pronounce_ComparativeInNg_TakesTheVariantWithTheVelarStop`,
 `WordPronouncer_Pronounce_LexiconCorrection_BeatsTheDictionaryEntry`,
 `WordPronouncer_Pronounce_LexiconAddition_PronouncesAWordTheDictionaryLacks`,
+`WordPronouncer_Pronounce_ClippedWordMic_IsReadLikeMikeInEveryForm`,
+`WordPronouncer_Pronounce_BesmirchAdditions_StressTheRootAndLeaveListedBeWordsAlone`,
 `WordPronouncer_Pronounce_BritishSpelling_IsTheAmericanDictionaryWord`,
 `WordPronouncer_Pronounce_PlaceNameInMouth_HasTheReducedLastElement`,
 `WordPronouncer_Pronounce_UnknownCapitals_AreSpelledByTheLetterNames`
@@ -50,7 +58,16 @@ the letter-to-sound model, `NASA` is the dictionary's `N AE1 S AH0` and `COVID` 
 
 ##### Productive prefix
 
-**Test**: `WordPronouncer_Pronounce_ProductivePrefix_IsPrefixPlusKnownWord`
+**Tests**: `WordPronouncer_Pronounce_ProductivePrefix_IsPrefixPlusKnownWord`,
+`WordPronouncer_Pronounce_PrefixedWord_UsesTheCorrectedStem`
+
+A corrected dictionary entry is corrected wherever the word is the stem of a prefixed word: the dictionary lists
+`animating` as `AE2 N AH0 M EY1 T IH0 NG G`, the correction is `AE2 N AH0 M EY1 T IH0 NG`, and `reanimating`, the same
+stem under another prefix and `re-animating` end like the corrected word, while a pronouncer built without corrections
+still gives `reanimating` the extra final G; the words built from an uncorrected stem (`animated`, `finger`, `hunger`,
+`building` and `following` under a prefix) are exactly the prefix and the dictionary's entry (or the dictionary's own
+entry when it lists the word), a stem that really ends in `NG G` keeps it, and `nobly` is still the corrected
+`N OW1 B L IY0`.
 
 ##### Diacritics, compounds and non-words
 

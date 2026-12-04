@@ -47,7 +47,7 @@ sections:
                   table), every shipped row of which shall be a word the dictionary does not list.
                 justification: |
                   The lexicon is the dictionary's own content, so a wrong entry would be spoken wrong for good
-                  (the dictionary lists "nobly" with the vowel of "knobbly"). A reviewed, tiny table with a
+                  (the dictionary lists "nobly" with the vowel of "knobbly" and "mic" as the name "Mick"). A reviewed, tiny table with a
                   reason on every row fixes the word without touching the pinned dictionary image, and the
                   last check keeps a row from outliving the entry it corrects. The additions speak the few
                   words the dictionary lacks whose letter-to-sound guess a listener flagged (agave); an

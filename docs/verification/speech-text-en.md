@@ -39,9 +39,8 @@ relays the tagger's decisions, so the tests assert structure, offsets and wiring
 tagger assigns with full confidence. The curated heteronym sentences are clear cases written independently of any
 labeled data set: they show that the shipped model is wired into the default analyzer, not its accuracy, which is
 claimed only as the committed evaluation record states it. A phoneme string is verified only for its syntax. The
-documented limitations (Roman numerals, prefix currency codes, multi-word override entries, dotted names that are not
-web addresses) are pinned by golden
-rows and unit tests.
+documented limitations (Roman numerals outside the designator contexts and regnal numerals, prefix currency codes,
+multi-word override entries, dotted names that are not web addresses) are pinned by golden rows and unit tests.
 
 ## Test Environment
 

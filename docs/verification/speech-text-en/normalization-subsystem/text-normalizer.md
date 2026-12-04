@@ -40,6 +40,11 @@ clitic, abbreviation and acronym rules can take the token, an identifier of capi
 letters spelled and its digits read, a name joined to a number by a hyphen has its number read, and a file name or a
 dotted name with an unknown ending is left as written.
 
+**Roman numerals.** A canonical numeral of 2 to 39 is read as its cardinal after a designator noun (one space away, any
+letter case) or `World War` and as the letters and the cardinal after a short name and a hyphen; every other numeral,
+a single letter and every word made of numeral letters is left as written, proven over every string of one to four
+numeral letters.
+
 **Periods and breaks.** A suffix abbreviation keeps its period at a sentence end and consumes it mid-sentence in both
 token shapes, and forces a break only before a capitalized next word; a prefix title consumes its period and removes
 the tokenizer break after it; the word reading of `No.` adds a break but no span; a name suffix before a credential
@@ -47,7 +52,10 @@ keeps the name in one sentence while a sentence starter still ends it; a dotted 
 each ambiguous resolution is counted once.
 
 **Symbols and apostrophes.** Operators are spoken only where whitespace or a text edge sets them apart, marks are spoken
-alone or touching a word, a slash only between two plain words; typographic apostrophes become plain ones inside clitics
+alone or touching a word, a slash only between two plain words, where a side that is an initialism is spelled as a token
+of its own would be (`missing/KIA`, `KIA/WIA`, `DOA/POW`, `CEO/CFO`, `TV/PC`, the plural `PCs/MPs`; a side that reads as
+a word such as `NASA/ESA`, a mixed-case word, a one-letter side such as `A/V` and the sides of a shouted sentence that
+are ambiguous stay as written, with the slash still spoken); typographic apostrophes become plain ones inside clitics
 and elisions while quote marks stay; the clitic roles follow the documented classification and are recorded only on
 request.
 
@@ -105,6 +113,35 @@ and every other span is not. A lower-case prefix is a word of its own: `Near pre
 `pre S C P's`; `anti-NATO`, `post-NASA`, `pre-COVID-19`, `non-ASCII`, `T-SQL` and the shouted `PRE-SCP-035` are left
 as written, and no span of these rows holds a hyphen. The remaining address and identifier rows are golden rows.
 
+##### Roman numerals
+
+**Tests**: `TextNormalizer_Normalize_RomanNumeralInAContext_IsReadAsACardinal` (a sixteen-row theory),
+`TextNormalizer_Normalize_RomanNumeralWithoutItsContext_IsLeftAsWritten` (a sixteen-row theory),
+`TextNormalizer_Normalize_EveryValueAfterEveryDesignator_IsItsCardinal`,
+`TextNormalizer_Normalize_RomanNumeral_IsOneNumberSpan`,
+`TextNormalizer_Normalize_HyphenatedRomanNumeral_IsLettersThenNumber`,
+`TextNormalizer_Normalize_NumeralLettersWithoutAContext_AreNeverChanged` and
+`TextNormalizer_Normalize_NumeralLettersAfterADesignator_AreReadExactlyWhenCanonicalFrom2To39`
+
+`within a Class III harness`, `Type II diabetes`, `Level XX`, `Chapter IV: Part VII, Act II, Scene III.`,
+`Section IX of Article XXXIX`, `Mark II tank`, `CLASS III`, `World War II`, `World War I` and `World War III` read the
+cardinal after the designator (`Class three`, `Level twenty`, `Article thirty nine`, `World War one`), also before a
+mark and at the end of a sentence, and `AR-II`, `MK-IV` and `SU-XXVII` become `A R two`, `M K four` and
+`S U twenty seven` with no hyphen left; a single `Number` span covers the numeral and the spelled span of a name holds
+letters only. These stay as written: a single letter (`Vitamin C`, `Type D`, `Chapter I`, `Level V`, `Malcolm X`,
+`Generation X`), the words and initialisms made of numeral letters (`MIX`, `CIVIL`, `DID`, `LIVID`, `MI`, `DC`, `MD`,
+`CV`, `XL`, also as the word after `Class`), a numeral above 39 or not canonical (`Class XL`, `Level LVII`,
+`Class IIII`, `Class VX`, `Class XXXX`), a numeral with no designator (`Henry VIII`, `Rocky II`, `Louis XIV`,
+`Elizabeth II`, `Super Bowl LVII`, `IV fluids`), a plural or possessive designator (`Classes III`), a lower-case or
+mixed-case numeral (`Class iii`, `Class Iii`), a numeral that a comma, a period, a hyphen, a line break or a second
+space separates from the designator, `CD-II`, `V-neck`, `X-ray`, `T-SQL`, `AC-DC`, `WI-FI` and the hyphen names whose
+numeral is a single letter, above 39 or not in capitals. The listed `CD`, `LCD` and `WWII` keep their own spelling
+(`C D`, `L C D`, `W W I I`). The independent checks: every value from 2 to 39 with a two-letter-or-longer numeral after
+each of the 18 designators in three letter cases reads the cardinal of an independent reference of the number words;
+over every string of one to four numeral letters (2,800) alone and after `Henry` or a plain word nothing changes but a
+listed initialism, and after `Class` exactly the canonical numerals from 2 to 39 of two or more letters are read. The
+golden rows `roman-*` and the three `id-roman-*` rows of the number cases pin the same contexts.
+
 ##### Period and sentence rules
 
 **Tests**: `TextNormalizer_Normalize_PrefixTitle_ConsumesPeriodAndSuppressesTokenizerBreak`,
@@ -152,11 +189,13 @@ the digits and words parsers return the same reduced value for the same number a
 `# 5 Reasons`, `Item # Title`, a `#` at the start of a line and `5 # 6` keep the sign; `a & b` becomes `a and b` but
 `a=b` and `(+)` stay; `Brand™ rocks` becomes `Brand trademark rocks`; the two replacements of `A™®B` are `" trademark"`
 and `" registered "` at offsets 1 and 2 with no double space; `he/she` becomes `he slash she` while `km/h` and `24/7`
-stay. Contractions and elisions get the plain apostrophe while a trailing `dogs’` and `‘quoted’` stay. The
-classification theory asserts exactly one clitic mark per row, on the expected token, with the documented role (`n't`
-Not, `'re` Are, `'ve` Have, `'ll` Will, `'m` Am, `'d` Would or Had, `'s` as Us, Is, Has and Possessive). When roles are
-not requested no mark is recorded but the apostrophes are still canonicalized. The remaining operator, mark, slash and
-apostrophe forms are golden rows.
+stay; `a missing/KIA b` gives the slash span (offset 9, length 1) and then the spelled span `K I A` (offset 10,
+length 3) (`TextNormalizer_Normalize_InitialismsInASlashPair_AreSpelled`, a sixteen-row theory, and
+`TextNormalizer_Normalize_InitialismSlashPair_EmitsThreeSpans`). Contractions and elisions get the plain apostrophe
+while a trailing `dogs’` and `‘quoted’` stay. The classification theory asserts exactly one clitic mark per row, on the
+expected token, with the documented role (`n't` Not, `'re` Are, `'ve` Have, `'ll` Will, `'m` Am, `'d` Would or Had, `'s`
+as Us, Is, Has and Possessive). When roles are not requested no mark is recorded but the apostrophes are still
+canonicalized. The remaining operator, mark, slash and apostrophe forms are golden rows.
 
 ##### Directives
 

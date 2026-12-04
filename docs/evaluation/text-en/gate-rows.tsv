@@ -3909,3 +3909,6 @@ regression	reg-0533	reading.town	reading.act	reading.act
 regression	reg-0534	recount.narrate	recount.again	recount.again
 regression	reg-0535	sewer.seamstress	sewer.drain	sewer.drain
 regression	reg-0536	nominate.adj	-	nominate.adj
+regression	reg-0537	do.verb	-	do.verb
+regression	reg-0538	do.verb	-	do.verb
+regression	reg-0539	doe.plural	-	doe.plural

@@ -66,6 +66,12 @@ analyzer scores every row, so the parity tests compare two real code paths. Noth
   cue; with a third reading of `lead` that is a noun of another lemma only, a marked row whose target is tagged as a
   noun gets the noun-form prior without a change of reading (shipped and model-only both `lead.noun`, cue fired) and
   throws `InvalidDataException` naming it with `noun-form cue`, while the same row unmarked is evaluated.
+- **Auxiliary cue**: with the form `does` (the plural of `doe` first, an auxiliary reading with its own role),
+  `She does not agree.` is cue-fired and its shipped reading is the auxiliary while the model-only reading is the plural
+  of `doe` (the slice `all` counts 1 cue-fired and 1 changed), `A herd of does was seen.` is not cue-fired and has equal
+  readings, and a generalization row marked `cue_unsolvable=yes` on the first sentence throws `InvalidDataException`
+  naming it with `auxiliary cue`. When the form's readings have no auxiliary hint, the same sentence tagged with an
+  auxiliary is not cue-fired (no prior is added), and a row marked `cue_unsolvable=yes` is evaluated, not refused.
 
 #### Test Scenarios
 
@@ -146,15 +152,19 @@ and one per row. The committed data is covered by the subsystem test
 `HeteronymEvaluator_EvaluateOverlay_CueFires_CountsFiredRowsApartFromChangedRows`,
 `HeteronymEvaluator_EvaluateOverlay_CueUnsolvableViolation_ThrowsNamingRowsAndReasons`,
 `HeteronymEvaluator_EvaluateOverlay_CueUnsolvableNounFormCueWithoutChange_ThrowsNamingTheCue`,
+`HeteronymEvaluator_EvaluateOverlay_AuxiliaryCue_FiresAfterASubjectAndIsNamedWhenUnsolvable`,
+`HeteronymEvaluator_EvaluateOverlay_AuxiliaryTaggedWordWithoutAuxiliaryReading_IsNotACue`,
 `HeteronymEvaluator_EvaluateOverlay_RepeatedId_ThrowsInvalidDataException`
 
 The fixture model evaluates overlays written into the fixture folder (one row labeled against its trained pattern, so it
 is wrong both ways), and the results, slices and messages listed in the acceptance criteria are compared. The default
 fixture has no reading that a cue prior acts on; a second fixture makes `lead.noun` the adjective reading, so the
-adjective cue acts on two rows, but the fixture model's own weights are larger than the prior and no reading changes.
-A third fixture adds to `lead` a reading that is a noun of another lemma only, so the noun-form prior acts on a target
-tagged as a noun without changing its reading.
-A model-only reading that differs from the shipped one is therefore not produced by a fixture; the committed-data test
-of the subsystem checks the record of the real overlays, whose cue rows do differ (the regression overlay has rows
-whose reading a cue prior changes), and the evaluator's own consistency stop covers the rows on which no cue is
-detected.
+adjective cue acts on two rows, but the fixture model's own weights are larger than the prior and no reading changes. A
+third fixture adds to `lead` a reading that is a noun of another lemma only, so the noun-form prior acts on a target
+tagged as a noun without changing its reading. A fourth fixture adds the form `does` with the plural of `doe` listed
+first and an auxiliary reading with a role of its own, which the model has no weight for, so the model alone takes the
+first candidate and the auxiliary cue moves the shipped reading: this is the one fixture in which the two readings
+differ. A model-only reading that differs from the shipped one is therefore not produced by the other fixtures; the
+committed-data test of the subsystem checks the record of the real overlays, whose cue rows do differ (the regression
+overlay has rows whose reading a cue prior changes), and the evaluator's own consistency stop covers the rows on which
+no cue is detected.

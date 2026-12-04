@@ -69,9 +69,11 @@ and reading occurs once.
   character that is not an ASCII letter is rejected as soon as it is met; otherwise the folded hash is probed in the
   table and the folded characters are compared with the stored form. Only a whole tokenizer token can match, and a
   hyphenated compound never does because `-` is not a letter
-- **GetCandidates(formIndex)**, **ReadingIdAt**, **FormAt**, **IsActive**, **IsAdjective**, **TryGetReadingIndex**,
+- **GetCandidates(formIndex)**, **ReadingIdAt**, **FormAt**, **IsActive**, **IsAdjective**, **IsAuxiliary**,
+  **TryGetReadingIndex**,
   **LabelSalt**, **RoleSalt**, **FormCount** and **ReadingCount** (internal): the index-based accessors of the
-  classifier (which reads `IsAdjective` for its adjective cue), the override validation and the tests; the candidates
+  classifier (which reads `IsAdjective` for its adjective cue and `IsAuxiliary`, whether the reading's hint includes
+  `AUX`, for its auxiliary cue), the override validation and the tests; the candidates
   are returned as a span over the shared array, in table order
 - **CanBeNoun(formIndex, readingIndex)**, **IsNounOfItsLemma** and **IsPastTense** (internal): the part-of-speech facts
   of the noun-form and past-time cues of the classifier. `IsNounOfItsLemma` is whether the reading's hint includes

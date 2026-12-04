@@ -41,37 +41,56 @@ the tests are the real ones: a trimmed copy of the voice's configuration (CC BY 
 Kokoro's own tokenizer file.
 
 **Piper (espeak-style) rules.** The textbook ARPAbet to IPA mapping, with the stress mark before the vowel it belongs
-to, one symbol per sound (`tʃ`, `oʊ`, `ɜː`), the flap `ɾ` for a `t` between a vowel or `r` and an unstressed vowel (a
-final `-y` that the dictionary stresses secondarily counts as unstressed: *ability*, *identity*; a `t` before an
-unstressed `AH` or `IH` and an `n`, a syllabic `n`, stays a plain `t`: *tightening*, *button*, *written*, because a flap
-and a schwa before the `n` is heard as an extra syllable (*tightening* as *tighter* plus a suffix) and both reference
-engines write a glottal stop or a plain `t`), `ŋ` before `k` or `g` of the same compound element (`vine-clad` keeps its
-`n`), a linking `ɹ` after a word-final `ɚ` or `ɜː` before a vowel-initial word, the unstressed `AH0`, `IH0` and `IY0` by
-environment (`ᵻ` for `-ed` after `t` or `d` and `-es` after a sibilant, `ɐ` word-initially, `ɛ` for `ex-` and `en-`, `ɪ`
-for `-ing`, `-ic`, `-age`; an `IY0` after a consonant and before a consonant and the primary stress, the end of a prefix
-or of the first element of a compound, is lax, `ᵻ` after `r` and `ɪ` otherwise: `sˌɛmɪsˈɜːkəl`, `mˌʌltɪkˈʌlɚd`, because
-the voice reads the tense `i` as the end of a word and pauses after it inside one), `ɔ` before `ŋ f θ s`, the secondary
-stress dropped next to the primary and on a final `-y`, and the numbers thirteen to nineteen (and only those) stressed
-on the first syllable. Brackets and dashes become a comma (a pause) because the voice has no symbol for them, quotation
-marks have no sound and are left out (a pause at every scare quote would cut `to "leap" from` into `to, leap, from`), an
-ellipsis stays three dots, and the clause marks `, ; : . ! ?` pass through; a clause mark right after a comma made from
-a bracket or dash replaces it, so two pause marks never follow each other (`(033-D), requiring` gives
-`dˈiː, ɹᵻkwˈaɪɚɹɪŋ`, not `dˈiː,, ...`, and `(hereafter X1).` ends in `.`, not `,.`), and the replaced piece is blank, so
-a long text is not split between the two. The vowels before `r` follow the training engine (`IY` before `r` is the lax
-`ɪ`: `hˈɪɹ`; `AY` and `AW` before `r` take a schwa that carries the `r`: `aɪɚ`, `aʊɚ`; `UW` before `r` is the short
-vowel of *cure*). A hyphenated compound has one primary stress, on its first part, and a secondary stress on each later
-part, written even next to the primary one (`wˈɛlnˌoʊn`, `bˈæɾəlfˌiːld`).
+to, one symbol per sound (`tʃ`, `oʊ`, `ɜː`), the flap `ɾ` for a `t` between a vowel or `r` and a reduced unstressed
+vowel (a final `-y` that the dictionary stresses secondarily counts as unstressed: *ability*, *identity*; a `t` before
+an unstressed `AH` or `IH` and an `n`, a syllabic `n`, stays a plain `t`: *tightening*, *button*, *written*, because a
+flap and a schwa before the `n` is heard as an extra syllable (*tightening* as *tighter* plus a suffix) and both
+reference engines write a glottal stop or a plain `t`; a `t` before an unstressed full vowel, `AA`, `AE`, `AO`, `AW`,
+`AY`, `EH`, `OY` or `UH`, also stays a plain `t`: the dictionary writes the secondary stress of such a syllable as
+unstressed, as in *orangutan* (`AO0 R AE1 NG AH0 T AE0 N`, which a flap made sound like it had a `d`), *cortex*,
+*vortex*, *portent* and *futon*, and both reference engines write a plain `t` there; the flap stays before `AH`, `IH`,
+`ER`, `IY`, `OW`, `UW` and `EY`: *butter*, *city*, *Saturday*, *auto*, *quality*, *party*), `ŋ` before `k` or `g` of the
+same compound element (`vine-clad` keeps its `n`), a linking `ɹ` after a word-final `ɚ` or `ɜː` before a vowel-initial
+word, the unstressed `AH0`, `IH0` and `IY0` by environment (`ᵻ` for `-ed` after `t` or `d` and `-es` after a sibilant,
+`ɐ` word-initially, `ɛ` for `ex-` and `en-`, `ɪ` for `-ing`, `-ic`, `-age`; an `IY0` after a consonant and before a
+consonant and the primary stress, the end of a prefix or of the first element of a compound, is lax, `ᵻ` after `r` and
+`ɪ` otherwise: `sˌɛmɪsˈɜːkəl`, `mˌʌltɪkˈʌlɚd`, because the voice reads the tense `i` as the end of a word and pauses
+after it inside one), `ɔ` before `ŋ f θ s`, the secondary stress dropped next to the primary and on a final `-y`, and
+the numbers thirteen to nineteen (and only those) stressed on the first syllable. Brackets and dashes become a comma (a
+pause) because the voice has no symbol for them, quotation marks have no sound and are left out (a pause at every scare
+quote would cut `to "leap" from` into `to, leap, from`), an ellipsis stays three dots, and the clause marks
+`, ; : . ! ?` pass through; a clause mark right after a comma made from a bracket or dash replaces it, so two pause
+marks never follow each other (`(033-D), requiring` gives `dˈiː, ɹᵻkwˈaɪɚɹɪŋ`, not `dˈiː,, ...`, and `(hereafter X1).`
+ends in `.`, not `,.`), and the replaced piece is blank, so a long text is not split between the two. The vowels before
+`r` follow the training engine (`IY` before `r` is the lax `ɪ`: `hˈɪɹ`; `AY` and `AW` before `r` take a schwa that
+carries the `r`: `aɪɚ`, `aʊɚ`; `UW` before `r` is the short vowel of *cure*). A hyphenated compound has one primary
+stress, on its first part, and a secondary stress on each later part, written even next to the primary one (`wˈɛlnˌoʊn`,
+`bˈæɾəlfˌiːld`).
 
 **Kokoro (misaki) rules.** The same textbook table in the misaki symbols (`A I O W Y ʧ ʤ ɜɹ əɹ`), the flap (the same
-test as for Piper, so not before a syllabic `n`), `ᵻ`, `ᵊ` for
-a final syllabic `l` after a consonant or `m` and `n` after `t d s z p f`, an unstressed `IH0` as a schwa except in
-`-ing`, `-ic`, `-ive`, `-age` and `-ish`, an unstressed prefix `IY0` as a schwa, no secondary stress right before the
-primary and none on a final `-y`. Kokoro keeps its own quotation marks, brackets and ellipsis (`“ ” ( ) …`), writes a
-dash between spaces, and keeps the stress only on the first part of a hyphenated compound or on the root after a prefix
-(the pronunciation already carries one primary stress and secondary stresses on the other elements, so the renderer
-changes nothing; the item's element starts say where each later element starts). A hyphen between two replaced digit
-groups (`555-0147`) is a pause item: a dash for Kokoro, a comma for Piper, so the speaker pauses after the group as a
-person reading a phone number does.
+test as for Piper, so not before a syllabic `n` or an unreduced vowel), `ᵻ`, `ᵊ` for a final syllabic `l` after a
+consonant or `m` and `n` after `t d s z p f`, an unstressed `IH0` as a schwa except in `-ing`, `-ic`, `-ive`, `-age` and
+`-ish`, an unstressed prefix `IY0` before the stress as a schwa except before another vowel and in the `P R IY0` that
+starts a word (below), no secondary stress right before the primary and none on a final `-y`. Kokoro keeps its own
+quotation marks, brackets and ellipsis (`“ ” ( ) …`), writes a dash between spaces, and keeps the stress only on the
+first part of a hyphenated compound or on the root after a prefix (the pronunciation already carries one primary stress
+and secondary stresses on the other elements, so the renderer changes nothing; the item's element starts say where each
+later element starts). A hyphen between two replaced digit groups (`555-0147`) is a pause item: a dash for Kokoro, a
+comma for Piper, so the speaker pauses after the group as a person reading a phone number does.
+
+**The unstressed `IY0` in Kokoro.** An unstressed `IY0` before the primary stress was always a schwa (*re-*, *de-*). It
+is now the tense `i` in two places: before another vowel (the hiatus of *create* `kɹiˈAt`, *react*, *physiology*
+`fˌɪziˈɑləʤi`, *radiation*, *geography*, *reanimating*, *reorientation*, *deodorant*, *curiosity*, *piano*), and in the
+`P R IY0` that starts a word before a consonant (*preheat*, *prepare*, *pretend*, *present* as a verb, *pre-digestion*
+`pɹidIʤˈɛsʧən`). In the lexicon of the reference engine (misaki, measured locally, not committed) an unstressed `IY0`
+directly before a vowel is the tense `i` in 107 of the 114 words that have one before the stress, and the initial `pre-`
+before a consonant in 51 of 60; before a consonant in *re-*, *de-* and *be-* the lexicon is mixed (192 `i` and 121
+schwa, 26 and 12, 0 and 7), so those keep the schwa (*relate*, *rebuild*, *deny*, *begin*). Over the 36,329 dictionary
+words that the lexicon lists the first rule agrees with it for 226 more words and for none fewer, both together for 273
+more and 8 fewer (*precarious*, *precession*, *preclinical*, *preservative*, *preserver*, *pretender*, *pretoria*,
+*praetorian*); widening the second rule to every initial `IY0` gained 99 words net but made 134 worse, so it was not
+adopted. The Piper renderer is unchanged: it writes the lax `ɪ` there, never a schwa, which is what espeak-ng itself
+writes (*physiology* `fˌɪzɪˈɑːlɪdʒi`).
 
 **Weak forms.** In running speech the small function words are unstressed and often reduced, and the Piper voice was
 trained on text where they are. About sixty words have a weak form in one of three classes: a reduced vowel (`the` is

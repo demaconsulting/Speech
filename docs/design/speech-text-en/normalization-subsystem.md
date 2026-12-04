@@ -80,10 +80,15 @@ Design* for the rule order and every table):
 4. acronyms and initialisms are recognized by `AcronymRecognizer` with the same period and sentence rules
    for dotted forms; an ampersand initialism is emitted as spelled letter-group spans and `and` spans; the plural
    of an initialism (`SCPs`) is the spelled letters and a span for the clitic `'s`;
+4a. a Roman numeral from 2 to 39 after a designator noun or `World War` is read as its cardinal by the context rule
+   of the normalizer (`Class III`), and a short name joined to one by a hyphen (`AR-II`) by
+   `AlphanumericTokenRecognizer`;
 4b. an identifier of capital letters and digits or a name joined to a number by a hyphen is recognized by
    `AlphanumericTokenRecognizer` (letters spelled, digits read), after the lexicons so that an entry of either
-   wins; a lower-case prefix before either shape (`pre-SCP-035`) is its own word, with the hyphen gone;
-5. symbols, marks and the slash and ampersand inside a word are spoken as words;
+   wins; a lower-case prefix before either shape (`pre-SCP-035`) is its own word, with the hyphen gone; a hyphen
+   between two digit groups (`SCP-049-2`, as the bare `049-2` of rule 2a) is the spoken word `dash`;
+5. symbols, marks and the slash and ampersand inside a word are spoken as words; each side of a slash word pair
+   that is an initialism (`missing/KIA`) is first decided by `AcronymRecognizer` as a token of its own and spelled;
 6. typographic apostrophes inside a word (elisions) are canonicalized;
 7. everything else is identity, including every number the recognizer does not read.
 

@@ -69,10 +69,15 @@ internal static class WordShape
         index >= 0 && index < phones.Length && phones[index].IsVowel;
 
     /// <summary>
-    ///     Tests whether a <c>t</c> is flapped: between a vowel (or the <c>r</c> after it) and an unstressed vowel, as in
-    ///     <i>city</i>, <i>water</i>, <i>quality</i> and <i>party</i>. A <c>t</c> before an unstressed <c>ah</c> or <c>ih</c>
-    ///     and an <c>n</c> (the syllabic <c>n</c> of <i>tightening</i>, <i>button</i>, <i>written</i>) is not flapped: both
-    ///     reference engines write a plain <c>t</c> (or a glottal stop), never a flap.
+    ///     Tests whether a <c>t</c> is flapped: between a vowel (or the <c>r</c> after it) and a <em>reduced</em> unstressed
+    ///     vowel, as in <i>city</i>, <i>water</i>, <i>quality</i> and <i>party</i>. A <c>t</c> before an unstressed <c>ah</c> or
+    ///     <c>ih</c> and an <c>n</c> (the syllabic <c>n</c> of <i>tightening</i>, <i>button</i>, <i>written</i>) is not flapped: both
+    ///     reference engines write a plain <c>t</c> (or a glottal stop), never a flap. Nor is a <c>t</c> before an
+    ///     unstressed vowel that is not reduced (<c>aa</c>, <c>ae</c>, <c>ao</c>, <c>aw</c>, <c>ay</c>, <c>eh</c>, <c>oy</c>,
+    ///     <c>uh</c>): the dictionary writes the secondary stress of such a syllable as unstressed
+    ///     (<i>orangutan</i> is <c>AO0 R AE1 NG AH0 T AE0 N</c>, <i>cortex</i>, <i>vortex</i>, <i>portent</i>, <i>futon</i>), and a
+    ///     full vowel keeps its plain <c>t</c> in both reference engines, where a flap makes <i>orangutan</i> sound as if
+    ///     it had a <c>d</c>.
     /// </summary>
     /// <param name="phones">The phones of the word.</param>
     /// <param name="index">The index of the consonant.</param>
@@ -89,6 +94,12 @@ internal static class WordShape
         // A secondary stress on the final -y is not realized (see EspeakWordRules), so the t before it is flapped as before an unstressed vowel (ability, identity)
         var finalY = next.Stress == 2 && next.BaseSymbol == "IY" && index + 2 == phones.Length;
         if (!next.IsVowel || (next.Stress != 0 && !finalY))
+        {
+            return false;
+        }
+
+        // An unstressed vowel that is a full vowel in the dictionary (a secondary stress written as unstressed) keeps the plain t (orangutan, cortex, futon)
+        if (next.Stress == 0 && next.BaseSymbol is "AA" or "AE" or "AO" or "AW" or "AY" or "EH" or "OY" or "UH")
         {
             return false;
         }

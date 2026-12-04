@@ -16,10 +16,13 @@ package SpeechTextEn_NumericExpressionRecognizer {
     part def NumericExpressionRecognizer {
         doc /* Internal, stateless, regular-expression-free recognizer of the numeric expressions of en-US English
              * text: numbers, ordinals, decimals, fractions, years and decades, currency, percent, units, times, dates
-             * and digit groups, plus the number of a hyphenated compound (12-year-old) and a number with a capital
+             * and digit groups (a telephone number digit by digit with its separators kept between the digit groups, any
+             * other hyphen-separated identifier digit by digit with each hyphen spoken as the word dash), plus the
+             * number of a hyphenated compound (12-year-old) and a number with a capital
              * letter glued to it (10K). It classifies whole tokens by shape with bounded look-behind and look-ahead,
              * decomposes a construct into one span per token (or a currency symbol or apostrophe with its adjacent
-             * token) so that no span contains whitespace, reports readings chosen by default as ambiguous and numbers
+             * token, or one span per digit group of a telephone number) so that no span contains whitespace, reports
+             * readings chosen by default as ambiguous and numbers
              * left as written because of a documented limit as numeric fallbacks, and builds its words with the
              * NumberVerbalizer. */
 

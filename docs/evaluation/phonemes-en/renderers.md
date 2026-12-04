@@ -62,7 +62,8 @@ a statement about phone classes and positions:
   realized; only the seven numbers thirteen to nineteen are stressed on the first syllable (words that merely end in the
   sounds of `-teen`, such as `routine` and `canteen`, keep the stress of their dictionary pronunciation).
 - A `t` between a vowel (or the `r` after it) and an unstressed vowel is a flap `ɾ`, except before an unstressed vowel
-  and `n` (`tightening`, `button`, `written`: *Listening Fixes 8*); `n` before `k` or `g` is `ŋ`.
+  and `n` (`tightening`, `button`, `written`: *Listening Fixes 8*) and before an unreduced vowel that the dictionary
+  writes as unstressed (`orangutan`, `cortex`, `futon`: *Listening Fixes 10*); `n` before `k` or `g` is `ŋ`.
 - An `r`-colored vowel before another vowel gets a linking `ɹ` (also across a word boundary: `ɚ` or `ɜː` before a
   vowel-initial word); `ʊɹ` before a vowel is doubled.
 - The unstressed short vowels: the lax `ᵻ` for the endings `-ed` and `-es`, the open `ɐ` for a word-initial `AH0`, the
@@ -73,7 +74,8 @@ a statement about phone classes and positions:
 **Kokoro (`MisakiRenderer`).** The same textbook table with Kokoro's symbols, and the rules the misaki output shows: the
 flap, the lax `ᵻ` of `-ed`/`-es`, the superscript schwa `ᵊ` for a syllabic `l` at the end of a word after a consonant
 and for a syllabic `n` after `t d s z p f`, a plain schwa for a reduced `i` except before `ŋ` and in
-`-ic`/`-ive`/`-age`/`-ish`, a schwa for the prefix `IY0` (re-, de-), and no secondary stress right before the primary
+`-ic`/`-ive`/`-age`/`-ish`, a schwa for an unstressed prefix `IY0` before a consonant (re-, de-, be-; but the tense `i`
+before another vowel and in an initial pre-, *Listening Fixes 10*), and no secondary stress right before the primary
 stress.
 
 **Layout.** One space between words; a closing mark (`, ; : . ! ?`, `)`) attaches to the word before it; Kokoro's
@@ -244,7 +246,9 @@ tuning-sentence figures only slightly (the held-out and word passes did not move
 4. **A hyphen between two replaced digit groups is a pause.** The text analysis reads the groups of `555-0147` one by
    one and the phonemizer keeps the hyphen between them as a pause (a comma for Piper, a dash for Kokoro) instead of a
    compound joint. Espeak-ng has no pause there, so one tuning sentence of 450 has a different word count (same word
-   count 94.89 to 94.67 percent of the sentences) with no change in the error rate.
+   count 94.89 to 94.67 percent of the sentences) with no change in the error rate. Later, this became the rule for
+   telephone numbers only: the hyphen between the digit groups of any other identifier (`049-2`, `035-04`,
+   `SCP-049-2`) is the spoken word *dash* (see the Text.En numeric design), not a pause.
 
 ### Listening Fixes 2
 
@@ -775,10 +779,210 @@ The ninth round (Kokoro v1.0, voice `am_adam`, four rows) concerned `SCP-035` in
    `WWII` are listed initialisms now, so that *pre-WWII* keeps both W letters.
 4. **`035-04` with a dash (also in the flag): left.** The text analysis reads each digit group and Phonemes.En treats
    a hyphen between two replaced groups as the boundary of a phone number: a dash for Kokoro and a comma for Piper.
-   This is documented behavior (*Listening Fixes*, item 4) and not related to K6 or K7.
+   This was documented behavior (*Listening Fixes*, item 4) and not related to K6 or K7. Later it was changed: a hyphen
+   between two digit groups that are not a telephone number is the spoken word *dash* (`035-04` is `zero three five
+   dash zero four`), so the two pipeline rows that contained `035-04` and `035-09` were regenerated.
 
 Four rows (`f01` to `f04`) of the Kokoro and the Piper pipeline goldens pin the four sentences. No existing golden row
 changed; the Text.En trainer gates pass unchanged.
+
+### Listening Fixes 10
+
+The tenth round (Kokoro v1.0, voice `am_adam`, an SCP-049 article) flagged 13 rows in two files, ten in the first and
+three in the second. The flag files are git-ignored and not part of the repository. Every row was first reproduced
+exactly (the phoneme column equals what the library's own analyzer options and the Kokoro renderer give) and the
+cause was verified in code and data before anything was changed; each fix is its own commit with its own tests,
+goldens, requirement, design and verification text. Reference engines were used as local oracles only (misaki's gold
+lexicon, 36,329 words of the dictionary that it lists, and espeak-ng); no output of them is committed. Nothing in
+this round was judged by the recognizer proxy: the fixes are checked against the code, the data and the oracles, and
+the listener's next pass is the acceptance test.
+
+| Flag | Text | Cause | Change |
+| --- | --- | --- | --- |
+| 1 | `Class III` | no Roman numeral reading | item 5 |
+| 2 | `does have` after a name | heteronym model | item 7 |
+| 3 | `physiology` | hiatus schwa (Kokoro) | item 3 |
+| 4 | `SCP-049-2` | no boundary between digit groups | item 8 |
+| 5 | `049-2` | accidental pause only | item 8 |
+| 6 | `orangutan` | flap before a full vowel | item 2 |
+| 7 | `reanimating` | hiatus schwa and a dictionary error | items 1 and 3 |
+| 8 | `reorientation` | hiatus schwa (Kokoro) | item 3 |
+| 9 | `besmirch` | letter-to-sound guess | item 4 |
+| 10 | `mic` | dictionary lists the name | item 4 |
+| 11 | `AR-II` | no Roman numeral reading | item 5 |
+| 12 | `missing/KIA` | slash pair never reached the initialism rule | item 6 |
+| 13 | `pre-digestion` | prefix schwa (Kokoro) | item 3 |
+
+1. **A corrected dictionary entry is corrected wherever the word is a stem (flag 7).** The dictionary lists
+   *animating* as `AE2 N AH0 M EY1 T IH0 NG G`, the only word of the whole dictionary that ends in `IH0 NG G` (a
+   transcription error). *reanimating* is not listed, so the pronouncer builds it from the productive prefix and the
+   dictionary entry of the rest, and that stem lookup bypassed the reviewed corrections table, which only a word read
+   on its own consulted. General rule: a corrected entry is corrected everywhere the word is used as a stem that the
+   pronouncer builds a longer word from. One correction row (*animating*) and one helper (`ListedOrCorrected`) that the
+   prefix path, the combining-form path, the British respelling and the closed spelling of a compound all use. Limit:
+   the morphology rules that add a suffix read the dictionary alone and are unchanged, so a suffixed form of a
+   corrected word is an addition (as for *mic* below). Locked in by tests on the corrected stem under several
+   prefixes (an uncorrected pronouncer still has the `g`, which proves the path), counters (a stem that really ends in
+   `NG G` keeps it, *nobly* stays corrected, the test that every dictionary word is pronounced as listed except the
+   corrections picks the row up) and the Kokoro and Piper pipeline goldens.
+2. **A `t` is flapped only before a reduced unstressed vowel (flag 6).** The dictionary writes the secondary stress of
+   the last syllable of *orangutan* as unstressed (`AO0 R AE1 NG AH0 T AE0 N`), and the shared flap rule flapped a
+   `t` before every unstressed vowel, full vowels included, so Kokoro said `ɔɹˈæŋəɾæn` (a *d*). An unstressed `AA`,
+   `AE`, `AO`, `AW`, `AY`, `EH`, `OY` or `UH` is a full vowel, in the dictionary almost always a secondary stress
+   written as 0, and keeps a plain `t`; `AH`, `IH`, `ER`, `IY`, `OW`, `UW` and `EY` are unchanged (*auto*, *potato*
+   still flap). The oracles agree: espeak-ng writes a plain `t` in *orangutan* and misaki's lexicon has no flap in
+   *vortex*, *cortex*, *futon*, *photon* or *latex*. Of the words of misaki's lexicon exactly 13 change, each only in
+   the `t` and each in agreement with the oracles: *orangutan*, *cortex*, *vortex*, *portent*, *postmortem*, *futon*,
+   *latexes*, *antimatter*, *sparta*, *retardation*, *mouton*, *conservatory* and *catanzaro*. Over the 2,034
+   sentences of the repository's corpora (all goldens, renderer corpora and normalization cases) no row changes. The
+   rule is in the shared renderer, so Piper changes for the same 13 words; the flap before an unstressed vowel and
+   `n` (*Listening Fixes 8*) and every flap listed there (*butter*, *city*, *water*, *bottle*, *little*) are
+   unchanged and pinned as counters. A narrow alternative, a correction row for *orangutan* alone, was rejected: the
+   class is audible and the rule is evidence-backed.
+3. **Kokoro keeps the tense `i` of an unstressed `IY` before a vowel and in an initial *pre-* (flags 3, 7, 8, 13).** The
+   Kokoro renderer turned every unstressed `IY` before the primary stress into a schwa, whatever followed. Before
+   another vowel (`IY0 AA1` in *physiology*, `IY0 AE2` in *reanimating*, `IY0 AO2` and `IY0 EH0` in *reorientation*) the
+   schwa runs into the next vowel and the syllable is lost; the initial *pre-* (`P R IY0`) loses its vowel the same way.
+   Two rules: (a) an unstressed `IY` directly before a vowel is `i`; (b) the `IY0` of a word-initial `P R` is `i`.
+   Before a consonant the `IY` of *re-*, *de-* and *be-* keeps the schwa, because the reference lexicon is mixed there
+   (as measured, 192 `i` against 121 schwa for *re-*, 26 against 12 for *de-* and 0 against 7 for *be-*). Measured
+   against misaki's lexicon: an unstressed `IY` before a vowel is `i` in 107 of 114 words with the stress later in the
+   word, and the initial *pre-* before a consonant in 51 of 60. Over the 36,329 words the stress-free agreement goes
+   from 74.62 to 75.25 percent with rule (a) (226 words better, none worse) and to 75.35 percent with (a) and (b) (273
+   better, 8 worse: *praetorian*, *precarious*, *precession*, *preclinical*, *preservative*, *preserver*, *pretender*,
+   *pretoria*). Widening (b) to every initial `IY` gained 99 net words but made 134 worse and was rejected. Results in
+   Kokoro: `fˌɪziˈɑləʤi`, `ɹiˌænəmˈAɾɪŋ`, `ɹiˌɔɹiɛntˈAʃən` and `pɹidIʤˈɛsʧən` for *physiology*, *reanimating*,
+   *reorientation* and *pre-digestion*; the verb *present* also changes (`pɹəzˈɛnt` to `pɹizˈɛnt`, as misaki writes
+   *presented*), the one row of the reviewed Kokoro golden of Phonemes.En that moved (`s083`). **The curly quotes of
+   flag 13 are not a factor**: the output is identical with straight quotes, with none and bare, and a test pins that.
+   Known limits and follow-ups: Piper is unchanged, because its renderer already writes the lax `ɪ` for a hiatus `IY0`
+   (`fˌɪzɪˈɑːlədʒi`, which is espeak-ng's own output), never a schwa; but Piper's *pre-* stays lax (`ᵻ`) where espeak-ng
+   writes a tense `iː` (*pre-digestion*), which no listener has flagged and is a possible follow-up; and the 8 *pre-*
+   words above agree less with misaki than before, a measured cost of rule (b). Locked in by positive tests
+   (*physiology*, *create*, *react*, *radiation*, *geography*, *reanimating*, *reorientation*, *preheat*, *prepare*,
+   *pretend*, *pre-digestion*), counters that keep the schwa (*relate*, *rebuild*, *deny*, *decide*, *begin*, *delete*,
+   *believe*, *prevent*, *predict*) and unchanged words (*reality*, *happy*), the unchanged Piper text, and the golden
+   rows.
+4. **Two narrow data fixes: *mic* (flag 10) and *besmirch* (flag 9).** Both are reviewed data rows, not rules,
+   because nothing in the spelling separates them from their neighbors.
+   - *mic*: the dictionary lists it only as the name *Mick* (`M IH1 K`). The corrections table gets `M AY1 K` (a
+     wrong dictionary entry, as for *nobly*); the forms that the morphology cannot derive from a correction, *mics*,
+     *mic's* and *mic'd*, are additions, because the morphology reads the dictionary only. The lookup ignores case, so
+     *Mic* and *MIC* follow; *Mick*, *Mickey* and *mike* are headwords of their own and are unchanged (and pinned).
+   - *besmirch*: not in the dictionary, so the letter-to-sound model put the primary stress on *be-*
+     (`bˈɛsməɹʧ`). Reviewed additions for the word and its three other forms (*besmirched*, *besmirches*,
+     *besmirching*, which an addition does not derive): `bəsmˈɜɹʧ`, which is misaki's own entry. **Systematic
+     finding, not fixed**: the letter-to-sound model also stresses *be-* (or garbles it) in most of the 22 unlisted
+     *be-* words that were probed (*bedew*, *bedim*, *begrime*, *benumb*, *bestir*, *bestrew*, *betroth*, *besmear*,
+     *bejewel*, *bewail*), where the dictionary's own *be-* words stress the root. A productive *be-* prefix rule
+     matched the listed pronunciation for only 82 of 154 dictionary words (53 percent; many are names or not the same
+     word, as *behave* and *have*), after the *a-* prefix rule had been rejected at 38.5 percent, so no rule is
+     adopted and no speculative list is added. Candidates for a later round, once a listener flags them or after
+     review: *bewail*, *bestir*, *betroth*, *betrothed*, *benumb*, *bedim*, *befog* and *begrime*. Neither lexicon image
+     nor heteronym data depends on these tables, so no gate moves. Locked in by tests of the forms, counters (the
+     dictionary's own *beseech*, *bespoke*, *bedraggled*, *bestow*, *betray*, *bemoan*; *microphone*, *microwave*) and
+     the pipeline goldens.
+5. **Roman numerals after a designator noun, in *World War* and after capitals and a hyphen (flags 1 and 11).** The
+   text analysis had no Roman numeral reading at all (documented as deferred), so *III* went to the letter-to-sound
+   model (`iˈii`), and *AR-II* was one hyphenated compound that no rule matched (`ˈɑɹˌii`). A numeral is read as its
+   cardinal only where it cannot be a word: a token of two or more capitals that is a strictly canonical numeral of
+   value 2 to 39 (so *MIX*, *CIVIL*, *DID*, *LIVID*, *MI*, *DC*, *CD*, *MD*, *XL* and *LCD* never match), when the word
+   one space before it is a singular designator noun of a closed list (*class*, *level*, *type*, *phase*, *chapter*,
+   *part*, *volume*, *act*, *scene*, *stage*, *tier*, *grade*, *category*, *section*, *book*, *appendix*, *article*,
+   *mark*; any letter case) or the words *World War* (the only place a single *I* counts); and after one to three
+   capitals and a hyphen when at least one of the capitals is not a numeral letter (*AR-II*, *MK-IV*): the letters
+   are spelled and the cardinal follows, no hyphen is left. Kokoro: `klˈæs θɹˈi` and `ˈA ˈɑɹ tˈu`. This reverses a
+   documented deferral (the *Known Gaps* of the summary, the user guide, two identity rows of the number golden,
+   which now read *World War two* and *Chapter four*). Deliberately **unchanged** (each pinned as a counter): single
+   letters (*Vitamin C*, *Type D*, *Level V*, *Chapter I*, *Malcolm X*), regnal and name numerals (*Henry VIII*,
+   *Elizabeth II*, *Pope John Paul II*, *Rocky II*, *Super Bowl LVII*, *Jr. III*, which still reads as `iˈii`), a
+   context-free *IV*, values above 39, lower and mixed case, a plural designator (*Classes III*), and names such as
+   *CD-ROM*, *AC-DC*, *WI-FI*, *X-ray* and *CD-II*. Reading the regnal forms needs a name list (*Rocky II* is
+   "two", *Elizabeth II* is "the second"), so they are a follow-up decision, as are the designators that the closed
+   list leaves out (*Title IX*, *Step II*, *Group III*, *Schedule II*) and the abbreviated *Vol. II* and *Ch. IV*.
+   Two deviations from the plan, both pinned: a numeral at the end of a sentence (*Class III.*) is read, and
+   *XM-VII* is not (a name made only of numeral letters is no name). An exhaustive test checks every string of one to
+   four numeral letters (nothing changes without a designator) and the reader against all 19,607 strings of one to
+   five numeral letters (exactly the 39 canonical numerals are accepted).
+6. **An initialism on either side of a slash pair is spelled (flag 12).** *KIA* is in the initialism table and a lone
+   *KIA* is spelled, but the tokenizer keeps *missing/KIA* as one token and the only rule for a slash pair emitted
+   the slash alone, so neither side reached the initialism rule: the dictionary word *KIA* was read `kˈiəɹ` (the
+   trailing `ɹ` is the dictionary's own `K IY1 ER0`). Each side of a slash pair of two or more letters is now decided
+   by the initialism rule exactly as a token of its own (listed, or two to five capitals without a vowel; the
+   shouting guard of the sentence; the plural `s`) and is emitted as its own spelled span, the slash keeping its own
+   span: `slˈæʃ kˈA ˈI ˈA`. It also reaches *KIA/MIA*, *KIA/WIA*, *DOA/POW*, *CEO/CFO* and *TV/PC*. No table was
+   added (Text.En has no pronunciation lexicon, so the initialism table stays the one source). Unchanged and pinned:
+   *he/she*, *and/or*, *either/or*, *km/h*, *A/V*, *I/O*, *NASA/ESA*, *1/2* and a shouted *US/IT* sentence.
+   **Not done**: the hyphen pair (*POW-MIA*, *KIA-MIA*) still reads as before (`kˈiəɹmˌiə`). A hyphen between two
+   capital groups is also *CD-ROM*, *AC-DC* and *WI-FI*, and it interacts with the prefix rule (*pre-SCP*), so it
+   needs its own decision.
+7. **An auxiliary after a subject is the auxiliary reading (flag 2).** In *Despite this, SCP-049 does have ...* the
+   word *does* was read as the plural of *doe* (0.71), as `dˈOz`. The tagger said *auxiliary* (correct); the model
+   did not follow, because the training data has 394 rows of *do* as a verb against 39 of *doe* as a plural, almost
+   all *does not* or *doesn't*, and none with a name as the subject of *does have*: after a comma adverbial any name
+   gave 0.61 to 0.73 for the noun, while the same sentences without the adverbial, and pronoun subjects, were right.
+   General rule: a word that the tagger tags `AUX` directly after a subject (a proper noun, a noun or a
+   non-possessive pronoun) gets the context prior (ln 9, the fifth cue prior of the classifier) on every reading
+   whose part-of-speech hint includes `AUX`. It is blocked after a determiner, number, adjective, preposition,
+   conjunction or possessive and at the start of a sentence, where the word is a noun (*the does*, *two does*,
+   *of does*, *their does*). It is expressed through the hint, not the word, but today only *do* as a verb has the
+   hint, so the cue acts on one word by construction. The model, the training data and the training record are
+   unchanged (`train --check` stays green); the sentence is never a training row. It is regression overlay row
+   `reg-0537` (origin `listening`), with an analyzer-test positive (`reg-0538`) and counter (`reg-0539`); in the
+   model-only column the first two are the plural, so the cue is what makes them right. Gates: regression 523 of 532
+   (98.31 percent), 0 fixed and 0 broken on all four gate sets, dev unchanged at 3,083 of 3,235, one right natural
+   holdout reading moved to the highest confidence band. **Known residuals, not fixed and not claimed**: *Two does
+   grazed near the fence.* (read as the verb at 0.60; the tagger says `AUX` after a number) and *Wild does and
+   fawns graze at dawn.* (the verb at 0.61, after an adjective); the cue is blocked there on purpose, and fixing
+   them is a model or training decision. **Decision for the owner**: the seed study of the recipe now gives 9,604
+   basis points for the 532 regression rows (all five seeds read the three new rows right), while the recorded
+   threshold stays 9,601, because adding rows is a data change and not a recipe change (three basis points more
+   lenient than the rule). Moving it means changing the trainer's default, `training.json` and the record together.
+8. **Telephone numbers are a class; the hyphen between other digit groups is the word *dash* (flags 4 and 5, and
+   an owner decision).** The investigation of `SCP-049-2` and `049-2` found two readers that gave the same digit-group
+   boundary different results: the numeric reader left the hyphen of `049-2` between two spans, and Phonemes.En turned
+   a hyphen between two replacements into a pause mark (a dash for Kokoro, a comma for Piper); the letters-and-digits
+   reader gave each later group of `SCP-049-2` a span that started at its hyphen, so no boundary was left and the
+   groups ran together. It was a text analysis inconsistency, not a rendering one (both voices behave alike). The
+   owner wanted the spoken word *dash* in both (*zero four nine dash two*, with no dash between the letters and the
+   first number), which **reverses the documented behavior** that a hyphen between replaced digit groups is a pause
+   (*Listening Fixes*, item 4, and *Listening Fixes 9*, item 4). Two changes, in this order:
+   - A **telephone number is its own class**, recognized first, in closed layouts checked by length and grouping: the
+     local `567-8901`; ten digits as 3, 3 and 4 with all hyphens or all periods and an optional country prefix 1; the
+     same with the area code in brackets; and an international number (a plus sign, a country code of one to three
+     digits without a leading zero, at least two more groups separated by spaces, hyphens or periods, 8 to 15 digits
+     in all; `+1` needs exactly 3, 3 and 4). Each group is read digit by digit in a span of its own and the plus sign
+     is spoken *plus*; the hyphens, brackets and spaces between the spans stay as written, so Phonemes.En pauses at a
+     hyphen between two replaced groups and at a bracket, as before. The old reader of an area code by look-behind is
+     removed.
+   - A hyphen with a digit on both sides that is not part of a telephone number, a date or a range is the word
+     *dash*, in a span of its own, and each group is its own number span: `049-2`, `035-04`, `123-45-6789`, `1-2-3-4`
+     and, after letters, `SCP-049-2`, `MK-12-3`, `SCP-035-04-1`. Kokoro: `... zˈɪɹO fˈɔɹ nˈIn dˈæʃ tˈu`. The hyphen
+     between the letters and the first number (`SCP-049`) and before a letter group (`SCP-093-T2`, `SCP-049-2-A`) is
+     still not spoken. Unchanged and pinned: ranges (`5-10`), year ranges (`1990-1995`), scores (`3-2`), the
+     range-looking `12-3456` (still read as a range, a follow-up decision), dates, `12-year-old`, `033-D`, `SCP-184`.
+
+   Known limits (each is tested): spaces and periods are **not pauses inside a phone number**. The only pause sources
+   are a hyphen between two replaced groups and a bracket, because a bare period between two spans would end the
+   sentence and a pause mark in a spoken text would break the documented convention that it holds letters and spaces
+   only, so `+44 20 7946 0958` and `234.567.8901` run on (this only partly matches a request for short pauses at
+   spaces). A dotted number of exactly 3, 3 and 4 digits is a phone number, so a version number of that shape
+   (`123.456.7890`) is read as one; other dotted shapes keep the version and address reading. An international number
+   other than `+1` takes any grouping of 8 to 15 digits, and a following digit group after a space is absorbed
+   (`+44 20 7946 0958 5`); `+1` is exact, so a number after it is not. A number must start a word (`$555-1234` is not
+   a phone number and reads as digit groups with a *dash*), and `(234)567-8901` inserts nothing after the bracket
+   (both renderers pause there). Other short digit-group shapes also get the *dash* (`5-3-1`). Two earlier notes of
+   this document were amended to point here.
+
+**Measured effect on the goldens and gates.** The Kokoro and Piper pipeline goldens grew from 45 to 57 sentences (12 new
+rows: the flagged sentences `g01` to `g11` and one phone-number row `h01`; the `g` rows are sorted), and exactly two
+existing rows per file were regenerated, `f03` and `f04` (`035-04` and `035-09`, where only the hyphen pause became
+*dash*). The Phonemes.En goldens changed in one Kokoro row (`s083`, item 3); its sentence, readings, Piper and compound
+goldens are unchanged. The number and normalization golden rows gained the cases above and changed in six (the two
+Roman numeral identity rows and four rows where the hyphen became *dash*). The Text.En trainer gates pass (`check-data`,
+`train --check`, `evaluate --check --gate`) with the flips and the threshold decision of item 7. The `does` sentence is
+an overlay row, not a pipeline row (it pins the model's reading, not the phonemes). Not measured by listening: the
+owner's pass over these 13 rows is the acceptance test.
 
 ## Residual Classes
 

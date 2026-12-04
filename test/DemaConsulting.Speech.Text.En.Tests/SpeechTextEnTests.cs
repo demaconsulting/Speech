@@ -572,7 +572,7 @@ public sealed class SpeechTextEnTests
         }
     }
 
-    /// <summary>Proves web addresses are spoken as their pieces (scheme letters and www spelled, separators as words, slashes dropped), identifiers of letters and digits have their letters spelled and digits read, file names stay as written, and the text itself is never rewritten.</summary>
+    /// <summary>Proves web addresses are spoken as their pieces (scheme letters and www spelled, separators as words, slashes dropped), identifiers of letters and digits have their letters spelled and digits read, a Roman numeral after a designator noun or World War or behind a hyphenated name reads as its cardinal, file names stay as written, and the text itself is never rewritten.</summary>
     [Fact]
     public void SpeechTextEn_Analyze_WebAddressesAndIdentifiers_AreSpokenAsPiecesWithoutChangingText()
     {
@@ -583,6 +583,7 @@ public sealed class SpeechTextEnTests
             ("Mail john.smith@example.com, now.", "Mail john dot smith at example dot com, now."),
             ("Open report.pdf or Node.js now.", "Open report.pdf or Node.js now."),
             ("Paper A4, vitamin B12 and COVID-19 hit the 12-year-old, 10K runner.", "Paper A four, vitamin B twelve and COVID nineteen hit the twelve-year-old, ten K runner."),
+            ("In a Class III harness near AR-II sites after World War II, Henry VIII and Vitamin C.", "In a Class three harness near A R two sites after World War two, Henry VIII and Vitamin C."),
         ];
         var analyzer = new EnglishTextAnalyzer(new EnglishTextAnalyzerOptions { Annotations = TextEnAnnotationSelection.Normalization });
 

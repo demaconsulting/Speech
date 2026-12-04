@@ -590,8 +590,8 @@ public sealed class NumericExpressionRecognizerTests
             Assert.False(Try(notDate, 0, out _), notDate);
         }
 
-        // The invalid date is read as an identifier, one span per hyphen-separated group
-        Assert.Equal("two zero two four|one three|zero one", SpokenAt("2024-13-01", 0));
+        // The invalid date is read as an identifier, one span per group with the word dash for each hyphen
+        Assert.Equal("two zero two four|dash|one three|dash|zero one", SpokenAt("2024-13-01", 0));
     }
 
     /// <summary>Proves a date written with a month name is read one token at a time: the day as an ordinal, the year by the year policy, the month and comma untouched.</summary>
@@ -786,8 +786,8 @@ public sealed class NumericExpressionRecognizerTests
     [Fact]
     public void NumericExpressionRecognizer_HyphenGroups_RangePhoneIdAndDate()
     {
-        // Arrange: (text, spoken words of each span joined by a bar); a range or date is one span, a phone number or
-        // identifier one span per hyphen-separated group so the speaker can pause between the groups
+        // Arrange: (text, spoken words of each span joined by a bar); a range or date is one span, a phone number one span per
+        // group and an identifier one span per group and one per hyphen (the word dash)
         (string Text, string Spoken)[] cases =
         [
             ("5-10", "five to ten"),
@@ -800,9 +800,9 @@ public sealed class NumericExpressionRecognizerTests
             ("555-0147", "five five five|zero one four seven"),
             ("555-123-4567", "five five five|one two three|four five six seven"),
             ("1-800-555-1234", "one|eight zero zero|five five five|one two three four"),
-            ("123-45-6789", "one two three|four five|six seven eight nine"),
-            ("01-02", "zero one|zero two"),
-            ("1234567890-5", "one two three four five six seven eight nine zero|five"),
+            ("123-45-6789", "one two three|dash|four five|dash|six seven eight nine"),
+            ("01-02", "zero one|dash|zero two"),
+            ("1234567890-5", "one two three four five six seven eight nine zero|dash|five"),
             ("2024-12-25", "December twenty fifth twenty twenty four"),
         ];
 
@@ -820,9 +820,9 @@ public sealed class NumericExpressionRecognizerTests
         Assert.Equal((0, 3), (phone[0].Start, phone[0].Length));
         Assert.Equal((4, 4), (phone[1].Start, phone[1].Length));
 
-        // Assert: seven groups (63 digits) are read digit by digit, one span per group; eight groups (72 digits) are a fallback; signs, symbols and letters make the token identity
+        // Assert: seven groups (63 digits) are read digit by digit, one span per group and one per hyphen; eight groups (72 digits) are a fallback; signs, symbols and letters make the token identity
         Assert.True(Try(string.Join('-', Enumerable.Repeat(new string('1', 9), 7)), 0, out var spelled));
-        Assert.Equal(7, spelled.SpanCount);
+        Assert.Equal(13, spelled.SpanCount);
         Assert.False(spelled.Fallback);
         Assert.True(Try(string.Join('-', Enumerable.Repeat(new string('1', 9), 8)), 0, out var tooMany));
         Assert.True(tooMany.Fallback);
@@ -837,10 +837,201 @@ public sealed class NumericExpressionRecognizerTests
         Assert.Equal("five|D", SpokenAt("5-D", 0));
         Assert.Equal("five", SpokenAt("5-d", 0));
 
-        // Assert: the area code in parentheses is per token, the rest of the number one span per hyphen group
-        Assert.Equal("five five five", SpokenAt("(555) 123-4567", 1));
-        Assert.Equal("one two three|four five six seven", SpokenAt("(555) 123-4567", 3));
+        // Assert: the area code in brackets is part of the phone number that starts at its bracket: one span per group
+        Assert.Equal("five five five|one two three|four five six seven", SpokenAt("(555) 123-4567", 0));
         Assert.Equal("five hundred fifty five", SpokenAt("(555) only", 1));
+        Assert.Null(SpokenAt("(555) only", 0));
+    }
+
+    /// <summary>
+    ///     Proves every telephone layout is read digit by digit, one span per group, with the tokens it covers: the local
+    ///     number, three, three and four digits with hyphens or periods, an optional country prefix <c>1</c>, a bracketed
+    ///     area code joined by a space, a hyphen or nothing, and an international number with a plus sign.
+    /// </summary>
+    /// <param name="text">The text.</param>
+    /// <param name="index">The index of the first token of the number.</param>
+    /// <param name="consumed">The number of tokens the number covers.</param>
+    /// <param name="spoken">The spoken words of each span joined by a bar.</param>
+    [Theory]
+    [InlineData("Call 567-8901 now.", 1, 1, "five six seven|eight nine zero one")]
+    [InlineData("Call 234-567-8901 now.", 1, 1, "two three four|five six seven|eight nine zero one")]
+    [InlineData("Call 1-234-567-8901 now.", 1, 1, "one|two three four|five six seven|eight nine zero one")]
+    [InlineData("Call 1 800-555-0147 now.", 1, 2, "one|eight zero zero|five five five|zero one four seven")]
+    [InlineData("Call 234.567.8901 now.", 1, 1, "two three four five six seven eight nine zero one")]
+    [InlineData("Call 1-(234)-567-8901 now.", 1, 1, "one|two three four|five six seven|eight nine zero one")]
+    [InlineData("Call (234)-567-8901 now.", 1, 2, "two three four|five six seven|eight nine zero one")]
+    [InlineData("Call (234)567-8901 now.", 1, 2, "two three four|five six seven|eight nine zero one")]
+    [InlineData("Call (234) 567-8901 now.", 1, 4, "two three four|five six seven|eight nine zero one")]
+    [InlineData("Call 1 (234) 567-8901 now.", 1, 5, "one|two three four|five six seven|eight nine zero one")]
+    [InlineData("Call (234) 567 8901 now.", 1, 5, "two three four|five six seven|eight nine zero one")]
+    [InlineData("Call (234) 567.8901 now.", 1, 4, "two three four|five six seven eight nine zero one")]
+    [InlineData("Call +1 234 567 8901 now.", 1, 4, "plus one|two three four|five six seven|eight nine zero one")]
+    [InlineData("Call +1-234-567-8901 now.", 1, 1, "plus one|two three four|five six seven|eight nine zero one")]
+    [InlineData("Call +1 (234) 567-8901 now.", 1, 5, "plus one|two three four|five six seven|eight nine zero one")]
+    [InlineData("Call +1.234.567.8901 now.", 1, 1, "plus one two three four five six seven eight nine zero one")]
+    [InlineData("Call +44 20 7946 0958 now.", 1, 4, "plus four four|two zero|seven nine four six|zero nine five eight")]
+    [InlineData("Call +33 1 23 45 67 89 now.", 1, 6, "plus three three|one|two three|four five|six seven|eight nine")]
+    [InlineData("Call +44 (20) 7946-0958 now.", 1, 5, "plus four four|two zero|seven nine four six|zero nine five eight")]
+    [InlineData("Call +49 30 123456 now.", 1, 3, "plus four nine|three zero|one two three four five six")]
+    public void NumericExpressionRecognizer_PhoneNumbers_AreReadDigitByDigitOneSpanPerGroup(string text, int index, int consumed, string spoken)
+    {
+        // Act
+        var recognized = Try(text, index, out var match);
+
+        // Assert: the whole number is one match; the separators between the spans are not covered, except the period
+        Assert.True(recognized, text);
+        Assert.Equal(spoken, SpokenAt(text, index));
+        Assert.Equal(consumed, match.TokensConsumed);
+        Assert.False(match.Fallback);
+        Assert.False(match.Ambiguous);
+        for (var s = 0; s < match.SpanCount; s++)
+        {
+            Assert.Equal(NormalizationKind.Number, match[s].Kind);
+            Assert.DoesNotContain(text.Substring(match[s].Start, match[s].Length), character => character is ' ' or '-' or '(' or ')');
+        }
+    }
+
+    /// <summary>
+    ///     Proves what is not a telephone number: a year range, a date, a range or a score, an identifier of another
+    ///     grouping, groups with spaces only, a short plus-number, a plus-number that is not ten digits after <c>+1</c>,
+    ///     and a version. Each keeps the reading of its own shape.
+    /// </summary>
+    /// <param name="text">The text.</param>
+    /// <param name="index">The index of the token.</param>
+    /// <param name="spoken">The spoken words of each span joined by a bar; <see langword="null"/> when the token is not numeric.</param>
+    [Theory]
+    [InlineData("1990-1995", 0, "nineteen ninety to nineteen ninety five")]
+    [InlineData("2024-01-15", 0, "January fifteenth twenty twenty four")]
+    [InlineData("10-20", 0, "ten to twenty")]
+    [InlineData("3-2", 0, "three to two")]
+    [InlineData("12-3456", 0, "twelve to three thousand four hundred fifty six")]
+    [InlineData("234 567 8901", 0, "two hundred thirty four")]
+    [InlineData("1 234 567 8901", 0, "one")]
+    [InlineData("+1 234 567 890", 0, "plus one")]
+    [InlineData("+5 10 15 20", 0, "plus five")]
+    [InlineData("+1 234 567 8901 3", 3, "eight thousand nine hundred one")]
+    [InlineData("(234) only", 0, null)]
+    [InlineData("(234) 567-890", 0, null)]
+    [InlineData("(234 567-8901", 0, null)]
+    [InlineData("A234-567-8901", 0, null)]
+    [InlineData("1.234.5678", 0, "one point two hundred thirty four point five six seven eight")]
+    [InlineData("192.168.0.1", 0, "one hundred ninety two point one hundred sixty eight point zero point one")]
+    public void NumericExpressionRecognizer_PhoneNumbers_LeaveOtherShapesToTheirOwnReaders(string text, int index, string? spoken)
+    {
+        // Act
+        var actual = SpokenAt(text, index);
+
+        // Assert
+        Assert.Equal(spoken, actual);
+    }
+
+    /// <summary>
+    ///     Proves a telephone number needs a start of its own and an end of a token: a symbol or letter before it, a
+    ///     suffix or a longer hyphen chain after it keep it from being one, and a number after it is not a group of it.
+    /// </summary>
+    [Fact]
+    public void NumericExpressionRecognizer_PhoneNumbers_NeedAWordStartAndATokenEnd()
+    {
+        // Assert: nothing that glues to the number makes it a phone number
+        Assert.Null(SpokenAt("A234-567-8901", 0));
+        Assert.Equal("five five five|one two three four", SpokenAt("'555-1234'", 1));
+        Assert.Equal("five five five|one two three four", SpokenAt("(555-1234)", 1));
+        Assert.Equal(1, TryMatch("(555-1234)", 1).TokensConsumed);
+        Assert.False(Try("555-1234x", 0, out _));
+        Assert.False(Try("555-1234-5", 0, out var chain) && chain.SpanCount == 2);
+        Assert.False(Try("#555-1234", 0, out _));
+
+        // Assert: closing brackets that end the last token stay with it, as written
+        var bracketed = TryMatch("(Call (555) 123-4567)", 2);
+        Assert.Equal(4, bracketed.TokensConsumed);
+        Assert.Equal(("five five five", "one two three", "four five six seven"), (bracketed[0].Spoken, bracketed[1].Spoken, bracketed[2].Spoken));
+
+        // Assert: a number after the phone number is not part of it
+        var local = TryMatch("Call 567-8901 5 times", 1);
+        Assert.Equal(1, local.TokensConsumed);
+        Assert.Equal(2, local.SpanCount);
+        var international = TryMatch("+1 234 567 8901 3", 0);
+        Assert.Equal(4, international.TokensConsumed);
+    }
+
+    /// <summary>
+    ///     Proves digit groups joined by hyphens that are not a phone number, a date or a range are an identifier read digit by
+    ///     digit, and the hyphen between two groups is the word <i>dash</i> in a span of its own (the hyphen was a pause or
+    ///     lost before): a leading zero, a three-two-four or three-three-five grouping, a chain, a long group.
+    /// </summary>
+    /// <param name="text">The token.</param>
+    /// <param name="spoken">The spoken words of each span joined by a bar.</param>
+    [Theory]
+    [InlineData("049-2", "zero four nine|dash|two")]
+    [InlineData("049-02", "zero four nine|dash|zero two")]
+    [InlineData("035-04", "zero three five|dash|zero four")]
+    [InlineData("123-45-6789", "one two three|dash|four five|dash|six seven eight nine")]
+    [InlineData("1-2-3-4", "one|dash|two|dash|three|dash|four")]
+    [InlineData("234-567-89012", "two three four|dash|five six seven|dash|eight nine zero one two")]
+    [InlineData("1234567890-5", "one two three four five six seven eight nine zero|dash|five")]
+    public void NumericExpressionRecognizer_HyphenIdentifiers_TheHyphenBetweenGroupsIsTheWordDash(string text, string spoken)
+    {
+        // Act
+        var recognized = Try(text, 0, out var match);
+
+        // Assert: every second span is the dash over exactly one hyphen
+        Assert.True(recognized, text);
+        Assert.Equal(spoken, SpokenAt(text, 0));
+        Assert.False(match.Fallback);
+        for (var s = 0; s < match.SpanCount; s++)
+        {
+            var covered = text.Substring(match[s].Start, match[s].Length);
+            if (s % 2 == 1)
+            {
+                Assert.Equal(("-", "dash", NormalizationKind.Symbol), (covered, match[s].Spoken, match[s].Kind));
+            }
+            else
+            {
+                Assert.Equal(NormalizationKind.Number, match[s].Kind);
+                Assert.DoesNotContain('-', covered);
+            }
+        }
+    }
+
+    /// <summary>
+    ///     Proves the hyphens of the shapes that already had a reading are not changed: a range, a score, a year range and a
+    ///     date keep their own words, and the forms that are not read (a unit or percent glued to the second group, groups
+    ///     with thousands separators or decimals, a signed or spaced form) keep their hyphen as written.
+    /// </summary>
+    /// <param name="text">The text.</param>
+    /// <param name="index">The index of the token.</param>
+    /// <param name="spoken">The spoken words of each span joined by a bar; <see langword="null"/> when the token is not read.</param>
+    [Theory]
+    [InlineData("5-10", 0, "five to ten")]
+    [InlineData("3-2", 0, "three to two")]
+    [InlineData("1990-1995", 0, "nineteen ninety to nineteen ninety five")]
+    [InlineData("2024-01-15", 0, "January fifteenth twenty twenty four")]
+    [InlineData("12-25-2024", 0, "December twenty fifth twenty twenty four")]
+    [InlineData("12-3456", 0, "twelve to three thousand four hundred fifty six")]
+    [InlineData("10-20kg", 0, null)]
+    [InlineData("1,000-2,000", 0, null)]
+    [InlineData("1.5-2.5", 0, null)]
+    [InlineData("10:30-11:30", 0, null)]
+    [InlineData("-5-3", 0, null)]
+    [InlineData("1 - 2", 1, null)]
+    [InlineData("12-year-old", 0, "twelve")]
+    [InlineData("033-D", 0, "zero three three|D")]
+    public void NumericExpressionRecognizer_HyphenIdentifiers_LeaveTheOtherHyphenShapesAlone(string text, int index, string? spoken)
+    {
+        // Act / Assert
+        Assert.Equal(spoken, SpokenAt(text, index));
+    }
+
+    /// <summary>
+    ///     Runs the recognizer at a token and returns the match, failing the test when the token is not recognized.
+    /// </summary>
+    /// <param name="text">The text.</param>
+    /// <param name="index">The token index.</param>
+    /// <returns>The match.</returns>
+    private static NumericMatch TryMatch(string text, int index)
+    {
+        Assert.True(Try(text, index, out var match), text);
+        return match;
     }
 
     /// <summary>Proves dotted groups: versions and addresses, the cardinal and digit-by-digit group rules, and the eight-group cap.</summary>
@@ -961,6 +1152,56 @@ public sealed class NumericExpressionRecognizerTests
     }
 
     /// <summary>
+    ///     Tells whether a match is the digit groups of a phone number or identifier: two or more number spans that each
+    ///     cover digits only (with a plus sign or periods), with only hyphens, brackets and single spaces between them, or
+    ///     separated by the span of a hyphen spoken as <i>dash</i>.
+    /// </summary>
+    /// <param name="text">The text.</param>
+    /// <param name="match">The match.</param>
+    /// <returns><see langword="true"/> for the one-span-per-group reading.</returns>
+    private static bool IsDigitGroupsMatch(string text, NumericMatch match)
+    {
+        if (match.SpanCount < 2)
+        {
+            return false;
+        }
+
+        for (var s = 0; s < match.SpanCount; s++)
+        {
+            var span = match[s];
+            if (s > 0)
+            {
+                var gap = text.Substring(match[s - 1].Start + match[s - 1].Length, span.Start - (match[s - 1].Start + match[s - 1].Length));
+                if (gap.Any(character => character is not ('-' or '(' or ')' or ' ' or '\u00A0' or '\u202F')))
+                {
+                    return false;
+                }
+            }
+
+            if (IsDash(text, span))
+            {
+                continue;
+            }
+
+            if (span.Kind != NormalizationKind.Number || text.Substring(span.Start, span.Length).Any(character => !(character is >= '0' and <= '9' or '.' or '+')))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /// <summary>
+    ///     Tells whether a span is the word <i>dash</i> over exactly one hyphen.
+    /// </summary>
+    /// <param name="text">The text.</param>
+    /// <param name="span">The span.</param>
+    /// <returns><see langword="true"/> for the span of a hyphen between two digit groups.</returns>
+    private static bool IsDash(string text, NumericSpan span) =>
+        span.Kind == NormalizationKind.Symbol && span.Spoken == "dash" && span.Length == 1 && text[span.Start] == '-';
+
+    /// <summary>
     ///     Proves over generated token streams that every match has only the documented shapes: whitespace-free spans of one
     ///     token or two adjacent tokens, <c>,</c> and <c>:</c> only between digits, no <c>;</c>, spoken words from the closed shape,
     ///     ascending disjoint spans inside the consumed tokens.
@@ -978,6 +1219,7 @@ public sealed class NumericExpressionRecognizerTests
             "007", "1e5", "0x1F", "5\u00B2", "\uFF15", "\u200B", "\uD835\uDFD9", "\uD83D", "e\u0301", "AD", "in", "about", new string('1', 17), new string('1', 70), new string('1', 130), "1.2.3.4.5.6.7.8.9",
             "10K", "10k", "3D", "12-year-old", "2.5-inch", "1500-word", "5-D", "12-C", "5-", "5-1",
             "~5", "~", "~$5", "5x5", "1920x1080", "0x10", "5\u00D72", "3's", "747's", "12th(", "5)", "50(", "m", "s", "x", "in",
+            "234-567-8901", "567-8901", "1-(234)-567-8901", "234.567.8901", "234)-567-8901", "+1", "+44", "+1-234-567-8901", "20", "7946", "0958", "8901", "567-8901)", "(234)", "049-2", "123-45-6789", "035-04", "1-2-3",
         ];
         string[] gaps = ["", " ", " ", "\u00A0", "\u202F", "  ", "\t", "\n"];
         var random = new Random(20260802);
@@ -1008,7 +1250,8 @@ public sealed class NumericExpressionRecognizerTests
 
                 // Assert: the consumed tokens exist and the match is non-empty
                 var context = $"'{text.Replace("\n", "\\n").Replace("\t", "\\t")}' token {index}";
-                Assert.InRange(match.TokensConsumed, 1, 3);
+                var groupsMatch = IsDigitGroupsMatch(text, match);
+                Assert.InRange(match.TokensConsumed, 1, groupsMatch ? 24 : 3);
                 Assert.True(index + match.TokensConsumed <= tokens.Length, context);
                 Assert.True(match.SpanCount > 0 || match.Fallback, context);
                 var lastEnd = tokens[index].Start;
@@ -1039,7 +1282,12 @@ public sealed class NumericExpressionRecognizerTests
                     // brackets, the tilde and the number of an approximation (which may take a unit after it), the numbers
                     // and the sign of glued dimensions, and the number before a possessive
                     var coveredTokens = tokens.Count(token => token.Start >= span.Start && token.Start + token.Length <= span.Start + span.Length);
-                    if (coveredTokens == 0)
+                    if (groupsMatch)
+                    {
+                        // The groups of a phone number or identifier: only digits (and a plus sign or period) in each span
+                        Assert.All(covered, character => Assert.True(character is >= '0' and <= '9' or '.' or '+' || IsDash(text, span), $"{context}: group span '{covered}'"));
+                    }
+                    else if (coveredTokens == 0)
                     {
                         var own = tokens[index];
                         Assert.True(match.TokensConsumed == 1 || text[own.Start] == '~', context);
@@ -1072,7 +1320,7 @@ public sealed class NumericExpressionRecognizerTests
                     Assert.Matches(SpokenShape, span.Spoken);
                     Assert.True(span.Spoken.Length <= NumberVerbalizer.MaxSpokenLength, context);
                     Assert.True(span.Kind is NormalizationKind.Number or NormalizationKind.Currency or NormalizationKind.DateTime or NormalizationKind.Unit or NormalizationKind.Initialism
-                        || (span.Kind == NormalizationKind.Symbol && span.Spoken == "by"), context);
+                        || (span.Kind == NormalizationKind.Symbol && span.Spoken is "by" or "dash"), context);
                 }
             }
         }

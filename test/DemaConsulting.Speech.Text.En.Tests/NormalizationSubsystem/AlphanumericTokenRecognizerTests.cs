@@ -131,7 +131,7 @@ public sealed class AlphanumericTokenRecognizerTests
     /// <summary>
     ///     Proves a possessive on an identifier is left as written after the last spoken word, and that the later groups of
     ///     an identifier after spelled capitals are spoken group by group, each taking the hyphen before it, so no hyphen is
-    ///     left between two spoken groups.
+    ///     left between a letter and a spoken group; the hyphen between two digits is the separate word <i>dash</i>.
     /// </summary>
     /// <param name="token">The token.</param>
     /// <param name="spoken">The expected spoken spans, joined by a bar.</param>
@@ -141,8 +141,15 @@ public sealed class AlphanumericTokenRecognizerTests
     [InlineData("F-16\u2019s", "F|sixteen", "F|-16")]
     [InlineData("SCP-093-T2", "S C P|zero nine three|T|two", "SCP|-093|-T|2")]
     [InlineData("SCP-093-EX", "S C P|zero nine three|E X", "SCP|-093|-EX")]
-    [InlineData("SCP-093-7", "S C P|zero nine three|seven", "SCP|-093|-7")]
+    [InlineData("SCP-093-7", "S C P|zero nine three|dash|seven", "SCP|-093|-|7")]
     [InlineData("SCP-093-T2's", "S C P|zero nine three|T|two", "SCP|-093|-T|2")]
+    [InlineData("SCP-049-2", "S C P|zero four nine|dash|two", "SCP|-049|-|2")]
+    [InlineData("MK-12-3", "M K|twelve|dash|three", "MK|-12|-|3")]
+    [InlineData("ID-123-45", "I D|one hundred twenty three|dash|forty five", "ID|-123|-|45")]
+    [InlineData("SCP-049-2-A", "S C P|zero four nine|dash|two|A", "SCP|-049|-|2|-A")]
+    [InlineData("SCP-035-04-1", "S C P|zero three five|dash|zero four|dash|one", "SCP|-035|-|04|-|1")]
+    [InlineData("SCP-093-T2-5", "S C P|zero nine three|T|two|dash|five", "SCP|-093|-T|2|-|5")]
+    [InlineData("SCP-049-2's", "S C P|zero four nine|dash|two", "SCP|-049|-|2")]
     public void AlphanumericTokenRecognizer_RecognizeHyphenatedNumber_PossessiveAndLaterGroups_AreSpokenWithoutAJoint(string token, string spoken, string covered)
     {
         // Act
@@ -265,5 +272,189 @@ public sealed class AlphanumericTokenRecognizerTests
 
         // Assert
         Assert.Null(spans);
+    }
+
+    /// <summary>Proves the numerals from 1 to 39 are read in their canonical form, each value from the independent subtractive table.</summary>
+    [Fact]
+    public void AlphanumericTokenRecognizer_TryReadRomanNumeral_CanonicalNumerals_GiveTheirValue()
+    {
+        // Act / Assert
+        for (var value = 1; value <= 39; value++)
+        {
+            Assert.True(AlphanumericTokenRecognizer.TryReadRomanNumeral(RomanReference(value), out var read), RomanReference(value));
+            Assert.Equal(value, read);
+        }
+    }
+
+    /// <summary>
+    ///     Proves nothing but a canonical numeral from 1 to 39 is read: over every string of one to five numeral letters (19,607
+    ///     strings), exactly the 39 canonical numerals are accepted, so a word that only has numeral letters (<c>MIX</c>,
+    ///     <c>DID</c>, <c>MI</c>, <c>DC</c>, <c>CD</c>, <c>MD</c>, <c>CV</c>, <c>LCD</c>, <c>XL</c>) never is.
+    /// </summary>
+    [Fact]
+    public void AlphanumericTokenRecognizer_TryReadRomanNumeral_EveryNumeralLetterString_IsReadExactlyWhenCanonicalFrom1To39()
+    {
+        // Arrange
+        var canonical = Enumerable.Range(1, 39).Select(RomanReference).ToHashSet();
+        var current = new List<string> { string.Empty };
+        var accepted = 0;
+        var total = 0;
+
+        // Act
+        for (var length = 1; length <= 5; length++)
+        {
+            current = [.. current.SelectMany(prefix => new[] { "I", "V", "X", "L", "C", "D", "M" }.Select(letter => prefix + letter))];
+            foreach (var token in current)
+            {
+                total++;
+                var read = AlphanumericTokenRecognizer.TryReadRomanNumeral(token, out _);
+                Assert.Equal(canonical.Contains(token), read);
+                accepted += read ? 1 : 0;
+            }
+        }
+
+        // Assert
+        Assert.Equal(7 + 49 + 343 + 2401 + 16807, total);
+        Assert.Equal(canonical.Count(numeral => numeral.Length <= 5), accepted);
+    }
+
+    /// <summary>Proves tokens that are not numerals in capitals are not read: lower and mixed case, digits, other letters, spaces, and the empty token.</summary>
+    /// <param name="token">The token.</param>
+    [Theory]
+    [InlineData("")]
+    [InlineData("i")]
+    [InlineData("iv")]
+    [InlineData("Iv")]
+    [InlineData("iV")]
+    [InlineData("XIv")]
+    [InlineData("IV ")]
+    [InlineData(" IV")]
+    [InlineData("I V")]
+    [InlineData("IV.")]
+    [InlineData("4")]
+    [InlineData("\u2163")]
+    [InlineData("MIX")]
+    [InlineData("CIVIL")]
+    [InlineData("LIVID")]
+    [InlineData("DID")]
+    [InlineData("XL")]
+    [InlineData("LVII")]
+    [InlineData("XXXX")]
+    [InlineData("IIII")]
+    [InlineData("VX")]
+    public void AlphanumericTokenRecognizer_TryReadRomanNumeral_OtherTokens_AreNotRead(string token)
+    {
+        // Act / Assert
+        Assert.False(AlphanumericTokenRecognizer.TryReadRomanNumeral(token, out var value));
+        Assert.Equal(0, value);
+    }
+
+    /// <summary>Proves the designator nouns are matched in any letter case, whole, and nothing else is a designator.</summary>
+    /// <param name="word">The word.</param>
+    /// <param name="expected">Whether the word is a designator.</param>
+    [Theory]
+    [InlineData("class", true)]
+    [InlineData("Class", true)]
+    [InlineData("CLASS", true)]
+    [InlineData("Type", true)]
+    [InlineData("chapter", true)]
+    [InlineData("Appendix", true)]
+    [InlineData("Mark", true)]
+    [InlineData("Classes", false)]
+    [InlineData("Class's", false)]
+    [InlineData("Subclass", false)]
+    [InlineData("the", false)]
+    [InlineData("Henry", false)]
+    [InlineData("World", false)]
+    [InlineData("", false)]
+    public void AlphanumericTokenRecognizer_IsRomanDesignator_MatchesTheClosedClassOfSingularNouns(string word, bool expected)
+    {
+        // Act / Assert
+        Assert.Equal(expected, AlphanumericTokenRecognizer.IsRomanDesignator(word));
+    }
+
+    /// <summary>Proves a short name and a numeral joined by a hyphen are the spelled letters and the cardinal, the second span starting at the hyphen.</summary>
+    /// <param name="token">The token.</param>
+    /// <param name="spoken">The expected spoken texts of the spans, joined by a bar.</param>
+    [Theory]
+    [InlineData("AR-II", "A R|two")]
+    [InlineData("MK-IV", "M K|four")]
+    [InlineData("SU-XXVII", "S U|twenty seven")]
+    [InlineData("F-IV", "F|four")]
+    [InlineData("ABC-XXXIX", "A B C|thirty nine")]
+    [InlineData("AR-II's", "A R|two")]
+    public void AlphanumericTokenRecognizer_RecognizeHyphenatedRoman_NameAndNumeral_AreLettersAndCardinal(string token, string spoken)
+    {
+        // Act
+        var spans = AlphanumericTokenRecognizer.RecognizeHyphenatedRoman(token, 7);
+
+        // Assert
+        Assert.Equal(spoken, Spoken(spans));
+        Assert.NotNull(spans);
+        var hyphen = token.IndexOf('-');
+        Assert.Equal((7, hyphen, NormalizationKind.Initialism), (spans[0].Start, spans[0].Length, spans[0].Kind));
+        Assert.Equal(7 + hyphen, spans[1].Start);
+        Assert.Equal(NormalizationKind.Number, spans[1].Kind);
+        Assert.Equal(token.Length - hyphen - (token.EndsWith("'s", StringComparison.Ordinal) ? 2 : 0), spans[1].Length);
+    }
+
+    /// <summary>Proves the shapes that are not a name and a numeral are left: a name of numeral letters only, a single-letter or large numeral, a non-canonical one, lower case, and other shapes.</summary>
+    /// <param name="token">The token.</param>
+    [Theory]
+    [InlineData("CD-II")]
+    [InlineData("X-II")]
+    [InlineData("XM-VII")]
+    [InlineData("ID-III")]
+    [InlineData("AR-I")]
+    [InlineData("AR-V")]
+    [InlineData("AR-X")]
+    [InlineData("AR-XL")]
+    [InlineData("AR-LVII")]
+    [InlineData("AR-IIII")]
+    [InlineData("AR-ii")]
+    [InlineData("Ar-II")]
+    [InlineData("ar-II")]
+    [InlineData("ABCD-II")]
+    [InlineData("AR-II-B")]
+    [InlineData("AR-II-III")]
+    [InlineData("A1-II")]
+    [InlineData("AR-")]
+    [InlineData("-II")]
+    [InlineData("AR--II")]
+    [InlineData("AR-II2")]
+    [InlineData("T-SQL")]
+    [InlineData("CD-ROM")]
+    [InlineData("AC-DC")]
+    [InlineData("WI-FI")]
+    [InlineData("SCP-035")]
+    [InlineData("pre-SCP")]
+    [InlineData("II")]
+    [InlineData("")]
+    public void AlphanumericTokenRecognizer_RecognizeHyphenatedRoman_OtherShapes_ReturnNull(string token)
+    {
+        // Act
+        var spans = AlphanumericTokenRecognizer.RecognizeHyphenatedRoman(token, 0);
+
+        // Assert
+        Assert.Null(spans);
+    }
+
+    /// <summary>Writes a value from 1 to 39 as a Roman numeral, by an independent method (the subtractive table).</summary>
+    /// <param name="value">The value.</param>
+    /// <returns>The numeral.</returns>
+    private static string RomanReference(int value)
+    {
+        var table = new (int Value, string Numeral)[] { (10, "X"), (9, "IX"), (5, "V"), (4, "IV"), (1, "I") };
+        var result = new System.Text.StringBuilder();
+        foreach (var (unit, numeral) in table)
+        {
+            while (value >= unit)
+            {
+                result.Append(numeral);
+                value -= unit;
+            }
+        }
+
+        return result.ToString();
     }
 }

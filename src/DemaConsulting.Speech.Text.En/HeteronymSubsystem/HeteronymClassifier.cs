@@ -60,6 +60,19 @@ internal readonly record struct HeteronymPrediction(int ReadingIndex, double Con
 ///     re-rolled other readings, so the evidence is a prior instead.
 ///     </para>
 ///     <para>
+///     <b>Auxiliary cue.</b> When the tagger tags the word <c>AUX</c> and the word right before it is a subject-like word
+///     (<c>PROPN</c>, <c>NOUN</c> or a <c>PRON</c> that is not a possessive: <i>she does not</i>, <i>the system does work</i>,
+///     <i>Jones does have</i>), every candidate whose part-of-speech hint includes <c>AUX</c> gets a prior of
+///     <see cref="AuxiliaryCueLogOdds"/> (the flagged <i>Despite this, SCP-049 does have a humanoid skeletal structure</i>
+///     read <i>does</i> as the plural of <i>doe</i> at 0.71). The model has too few rows with a subject, such as a name,
+///     that is far from the start of a sentence and follows a comma adverbial, so it reads the noun; a subject before an
+///     auxiliary is grammar, not vocabulary. The cue is blocked after a determiner, a numeral, an adjective, a
+///     preposition or a possessive (<i>the does</i>, <i>two does</i>, <i>of does</i>, <i>their does</i>), where the word is a
+///     noun, and it is expressed through the part-of-speech hint, so it covers a future auxiliary reading as well. Today
+///     only <c>do.verb</c> has an <c>AUX</c> hint, so it acts on one word. It is a prior like the others: a strong
+///     contrary verdict of the model still wins.
+///     </para>
+///     <para>
 ///     <b>Confidence.</b> With scores <c>s</c> and the top score <c>m</c>, the confidence is
 ///     <c>1 / sum(exp((s - m) / (scale * temperature)))</c> over the candidates, clamped to [0, 1]. Only this
 ///     reported number uses <see cref="Math.Exp(double)"/>; it can differ in the last bits between platforms,
@@ -75,6 +88,9 @@ internal sealed class HeteronymClassifier
     /// <summary>The prior log-odds the adjective cue adds to an adjective reading (ln 9: odds of about 9 to 1).</summary>
     internal const double AdjectiveCueLogOdds = 2.2;
 
+    /// <summary>The prior log-odds the auxiliary cue adds to an auxiliary reading (ln 9: odds of about 9 to 1).</summary>
+    internal const double AuxiliaryCueLogOdds = 2.2;
+
     /// <summary>The prior log-odds the noun-form cue adds to the one reading that can be a noun (1: odds of about 2.7 to 1).</summary>
     internal const double NounFormCueLogOdds = 1.0;
 
@@ -86,6 +102,16 @@ internal sealed class HeteronymClassifier
 
     /// <summary>The tag code of <c>AUX</c>.</summary>
     private static readonly byte AuxiliaryTag = HeteronymContext.UposCode("AUX");
+
+    /// <summary>The tag code of <c>PROPN</c>.</summary>
+    private static readonly byte ProperNounTag = HeteronymContext.UposCode("PROPN");
+
+    /// <summary>The tag code of <c>PRON</c>.</summary>
+    private static readonly byte PronounTag = HeteronymContext.UposCode("PRON");
+
+    /// <summary>The hashes of the possessive words that the tagger may tag <c>PRON</c> but that stand before a noun, not before a verb.</summary>
+    private static readonly HashSet<uint> PossessiveWords =
+        [.. new[] { "my", "your", "his", "her", "its", "our", "their" }.Select(word => FeatureHashing.Fnv1a(word))];
 
     /// <summary>The tag code of <c>PART</c>.</summary>
     private static readonly byte ParticleTag = HeteronymContext.UposCode("PART");
@@ -157,6 +183,9 @@ internal sealed class HeteronymClassifier
     /// <summary>The integer score the adjective cue adds to an adjective reading: <see cref="AdjectiveCueLogOdds"/> on the model's scale.</summary>
     private readonly int _adjectiveCueBonus;
 
+    /// <summary>The integer score the auxiliary cue adds: <see cref="AuxiliaryCueLogOdds"/> on the model's scale.</summary>
+    private readonly int _auxiliaryCueBonus;
+
     /// <summary>The integer score the noun-form cue adds: <see cref="NounFormCueLogOdds"/> on the model's scale.</summary>
     private readonly int _nounFormCueBonus;
 
@@ -207,6 +236,7 @@ internal sealed class HeteronymClassifier
         _model = model;
         _classified = classified;
         _adjectiveCueBonus = (int)Math.Round((double)model.Scale * model.Temperature * AdjectiveCueLogOdds, MidpointRounding.AwayFromZero);
+        _auxiliaryCueBonus = (int)Math.Round((double)model.Scale * model.Temperature * AuxiliaryCueLogOdds, MidpointRounding.AwayFromZero);
         _nounFormCueBonus = (int)Math.Round((double)model.Scale * model.Temperature * NounFormCueLogOdds, MidpointRounding.AwayFromZero);
         _pastTimeCueBonus = (int)Math.Round((double)model.Scale * model.Temperature * PastTimeCueLogOdds, MidpointRounding.AwayFromZero);
         _contextCueBonus = (int)Math.Round((double)model.Scale * model.Temperature * ContextCueLogOdds, MidpointRounding.AwayFromZero);
@@ -252,6 +282,7 @@ internal sealed class HeteronymClassifier
         var cue = HasAdjectiveCue(sentence, target);
         var noun = OnlyNounOfTheForm(sentence[target].Upos, formIndex, candidates);
         var past = HasPastTimeCue(sentence, target);
+        var auxiliary = HasAuxiliaryCue(sentence, target);
         Span<int> scores = stackalloc int[candidates.Length];
         var best = 0;
         for (var c = 0; c < candidates.Length; c++)
@@ -270,6 +301,11 @@ internal sealed class HeteronymClassifier
             if (past && Inventory.IsPastTense(candidates[c]))
             {
                 score += _pastTimeCueBonus;
+            }
+
+            if (auxiliary && Inventory.IsAuxiliary(candidates[c]))
+            {
+                score += _auxiliaryCueBonus;
             }
 
             if (HasContextCue(sentence, target, Inventory.ReadingIdAt(candidates[c])))
@@ -387,6 +423,33 @@ internal sealed class HeteronymClassifier
 
         return ruledOut ? found : -1;
     }
+
+    /// <summary>
+    ///     Tells whether a word that the tagger reads as an auxiliary follows a subject.
+    /// </summary>
+    /// <param name="sentence">The tokens of the sentence.</param>
+    /// <param name="target">The index of the word.</param>
+    /// <returns>
+    ///     <see langword="true"/> when the tagger tags the word <c>AUX</c> and the token right before it is tagged
+    ///     <c>PROPN</c>, <c>NOUN</c> or <c>PRON</c> and is not a possessive word (<i>her</i>, <i>their</i>).
+    /// </returns>
+    /// <remarks>
+    ///     A determiner, numeral, adjective, preposition or any other tag before the word does not fire the cue, so a noun
+    ///     use (<i>the does</i>, <i>two does</i>, <i>of does</i>) keeps the model's reading. Both signals must agree, the
+    ///     tag and the subject before it, so the cue does not depend on the word.
+    /// </remarks>
+    internal static bool HasAuxiliaryCue(ReadOnlySpan<ContextToken> sentence, int target)
+    {
+        if (sentence[target].Upos != AuxiliaryTag || target == 0)
+        {
+            return false;
+        }
+
+        var previous = sentence[target - 1];
+        return (previous.Upos == ProperNounTag || previous.Upos == NounTag || previous.Upos == PronounTag)
+            && !PossessiveWords.Contains(previous.LowerHash);
+    }
+
     /// <summary>
     ///     Tells whether a cue word of a reading stands near the word.
     /// </summary>

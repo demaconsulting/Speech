@@ -621,6 +621,87 @@ public sealed class HeteronymEvaluatorTests
         Assert.Equal(1, overlay.Slices.Single(static slice => slice.Name == "origin:data-row").CueFired);
     }
 
+    /// <summary>
+    ///     Proves the evaluator mirrors the auxiliary cue: a name or pronoun before a word that the tagger tags as an
+    ///     auxiliary counts as a cue acting on a row whose word has a reading with an auxiliary hint, a noun use after a
+    ///     preposition does not, the cue changes a reading the model alone has not chosen, and a row marked as not solvable by
+    ///     the curated cues is refused naming <c>auxiliary cue</c>.
+    /// </summary>
+    [Fact]
+    public void HeteronymEvaluator_EvaluateOverlay_AuxiliaryCue_FiresAfterASubjectAndIsNamedWhenUnsolvable()
+    {
+        // Arrange: the form does with the plural of doe listed first and a role of its own for the auxiliary, so the model,
+        // which has no weight for either, ties and takes the first candidate, and the cue prior moves the shipped reading
+        using var fixture = new TrainingFixture();
+        fixture.Write(
+            "readings.tsv",
+            fixture.Read("readings.tsv")
+                + string.Join('\t', "doe.plural", "doe", "NOUN", "Plural of doe, the female deer.", "active") + "\n"
+                + string.Join('\t', "do.aux", "do", "AUX|VERB", "The auxiliary does.", "active") + "\n");
+        fixture.Write(
+            "forms.tsv",
+            fixture.Read("forms.tsv") + string.Join('\t', "does", "doe.plural", "extension") + "\n" + string.Join('\t', "does", "do.aux", "extension") + "\n");
+        var (evaluator, image) = Prepare(fixture);
+        const string Verb = "She does not agree.";
+        const string Noun = "A herd of does was seen.";
+        fixture.Write(
+            "regression.tsv",
+            "id\tlemma\treading_id\tsentence\tstart\tend\torigin\tref\tseen_in_training\tlicense\n"
+                + string.Join('\t', "reg-0001", "do", "do.aux", Verb, "4", "8", "listening", "RUN-LOG.md:1", "no", "CC0-1.0") + "\n"
+                + string.Join('\t', "reg-0002", "doe", "doe.plural", Noun, "10", "14", "listening", "RUN-LOG.md:1", "no", "CC0-1.0") + "\n");
+        fixture.Write(
+            "generalization.tsv",
+            "id\tlemma\treading_id\tsentence\tstart\tend\tkind\tfamily\tcue_forms\tcue_unsolvable\tsource\tlicense\n"
+                + string.Join('\t', "gen-0001", "do", "do.aux", Verb, "4", "8", "novel-construction", "do:aux", "-", "yes", "generalization", "CC0-1.0") + "\n");
+        var regression = EvaluationOverlay.Load(fixture.Root, EvaluationOverlay.Regression);
+        var generalization = EvaluationOverlay.Load(fixture.Root, EvaluationOverlay.Generalization);
+
+        // Act
+        var overlay = evaluator.EvaluateOverlay("regression", regression, image);
+        var exception = Assert.Throws<InvalidDataException>(() => evaluator.EvaluateOverlay("generalization", generalization, image));
+
+        // Assert: the cue acts on the subject row and moves it to the auxiliary, and not on the noun after a preposition
+        Assert.Equal(new[] { true, false }, overlay.Rows.Select(static row => row.CueFired));
+        Assert.Equal("do.aux", overlay.Rows[0].Shipped);
+        Assert.Equal("doe.plural", overlay.Rows[0].ModelOnly);
+        Assert.Equal(overlay.Rows[1].Shipped, overlay.Rows[1].ModelOnly);
+        Assert.Equal(1, overlay.Slices[0].CueFired);
+        Assert.Equal(1, overlay.Slices[0].Changed);
+        Assert.Contains("gen-0001 (auxiliary cue)", exception.Message);
+    }
+
+    /// <summary>
+    ///     Proves the auxiliary cue is named only when a candidate of the row has an auxiliary hint, as in the classifier:
+    ///     an auxiliary-tagged word whose readings have none is no cue acting on the row, so a row marked as not solvable by
+    ///     the curated cues is evaluated, not refused.
+    /// </summary>
+    [Fact]
+    public void HeteronymEvaluator_EvaluateOverlay_AuxiliaryTaggedWordWithoutAuxiliaryReading_IsNotACue()
+    {
+        // Arrange: the form does has two readings with no auxiliary hint, and the tagger tags does auxiliary after She
+        using var fixture = new TrainingFixture();
+        fixture.Write(
+            "readings.tsv",
+            fixture.Read("readings.tsv")
+                + string.Join('\t', "doe.plural", "doe", "NOUN", "Plural of doe, the female deer.", "active") + "\n"
+                + string.Join('\t', "doe.verb", "doe", "VERB", "A verb use.", "active") + "\n");
+        fixture.Write(
+            "forms.tsv",
+            fixture.Read("forms.tsv") + string.Join('\t', "does", "doe.plural", "extension") + "\n" + string.Join('\t', "does", "doe.verb", "extension") + "\n");
+        var (evaluator, image) = Prepare(fixture);
+        fixture.Write(
+            "generalization.tsv",
+            "id\tlemma\treading_id\tsentence\tstart\tend\tkind\tfamily\tcue_forms\tcue_unsolvable\tsource\tlicense\n"
+                + string.Join('\t', "gen-0001", "doe", "doe.verb", "She does not agree.", "4", "8", "novel-construction", "doe:verb", "-", "yes", "generalization", "CC0-1.0") + "\n");
+        var rows = EvaluationOverlay.Load(fixture.Root, EvaluationOverlay.Generalization);
+
+        // Act
+        var overlay = evaluator.EvaluateOverlay("generalization", rows, image);
+
+        // Assert: no prior is added, so the row is not refused and no cue is reported as acting
+        Assert.False(overlay.Rows[0].CueFired);
+    }
+
     /// <summary>Proves an overlay whose row id repeats is refused.</summary>
     [Fact]
     public void HeteronymEvaluator_EvaluateOverlay_RepeatedId_ThrowsInvalidDataException()

@@ -77,7 +77,11 @@ rule-spelled one at most five, a group beside an ampersand at most four, and a p
    mixed-case name (`Wi-Fi`, `X-Men`), a longer hyphenated chain (`anti-SCP-related`) and an all-capital prefix
    (`T-SQL`, `PRE-SCP`) are not recognized. A prefix before an identifier or a hyphenated number (`pre-SCP-035`,
    `pre-WW2`) is read by `AlphanumericTokenRecognizer.RecognizePrefixed`, which uses the same prefix test
-7. Anything else is not an initialism
+7. **Side of a slash word pair**: `TextNormalizer` asks for each side of a pair of two or more ASCII letters on
+   either side of one slash (`missing/KIA`, `KIA/WIA`, `DOA/POW`) the same question as for a token of its own, so
+   rules 3 to 5 apply to the side with the shouting guard of its sentence; the tokenizer keeps the pair as one token,
+   so without this the pair never reached the recognizer. No API changes: the caller passes the side's characters
+8. Anything else is not an initialism
 
 **Error Handling**: `FromTsv` throws `InvalidDataException` naming the line for a malformed table and
 `ArgumentNullException` for a null reader. `Default` throws `InvalidDataException` if the embedded resource is
@@ -87,4 +91,4 @@ the ASCII letters, simply is not recognized.
 
 **Dependencies**: the framework only (resource loading and string handling).
 
-**Callers**: `TextNormalizer` (rule 4), and the tests.
+**Callers**: `TextNormalizer` (rule 4, and rule 5 for the sides of a slash word pair), and the tests.

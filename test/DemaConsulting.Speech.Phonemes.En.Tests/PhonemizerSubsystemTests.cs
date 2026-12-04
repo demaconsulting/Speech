@@ -529,6 +529,112 @@ public sealed class PhonemizerSubsystemTests
     }
 
     /// <summary>
+    ///     Proves a reviewed correction applies wherever the corrected word is a stem the pronouncer builds a longer word
+    ///     from, not only when it is read on its own: the dictionary lists <i>animating</i> with a final <c>G</c> sound (the
+    ///     only <i>-ing</i> word of the dictionary that has it), the correction removes it, and <i>reanimating</i>, the same
+    ///     stem under another prefix and the hyphenated <i>re-animating</i>, which are built from that entry, lose it too; a
+    ///     pronouncer with no corrections still has the dictionary's <c>G</c> in all of them. Prefixed words of an uncorrected
+    ///     stem, including a stem that really has <c>NG G</c> (<i>finger</i>), and the earlier correction (<i>nobly</i>) are
+    ///     unchanged.
+    ///     Origin: Proofreader listening flags, kokoro-onnx-v1_0-en, voice am_adam, SCP-049, flags-3 row 7.
+    /// </summary>
+    [Fact]
+    public void WordPronouncer_Pronounce_PrefixedWord_UsesTheCorrectedStem()
+    {
+        // Arrange
+        var corrected = new WordPronouncer(CmuLexicon.Default, ReadingPronunciations.Default, LetterToSound.Default);
+        var uncorrected = new WordPronouncer(CmuLexicon.Default, ReadingPronunciations.Default, LetterToSound.Default, LexiconCorrections.Parse(new StringReader("word\tarpabet\tnote\n")));
+        string Pron(WordPronouncer pronouncer, string word) => pronouncer.Pronounce(word, null)!.Pronunciation.ToString();
+
+        // Act
+        var listed = CmuLexicon.Default.Lookup("animating")[0].ToString();
+
+        // Assert: the dictionary entry is the one with the extra G, and the corrected word and its prefixed forms do not have it
+        Assert.Equal("AE2 N AH0 M EY1 T IH0 NG G", listed);
+        Assert.Equal("AE2 N AH0 M EY1 T IH0 NG", Pron(corrected, "animating"));
+        Assert.Equal("R IY0 AE2 N AH0 M EY1 T IH0 NG", Pron(corrected, "reanimating"));
+        Assert.Equal("AH0 N AE2 N AH0 M EY1 T IH0 NG", Pron(corrected, "un" + "animating"));
+        Assert.EndsWith("AE2 N AH0 M EY1 T IH0 NG", Pron(corrected, "re-animating"), StringComparison.Ordinal);
+        Assert.EndsWith("NG G", Pron(uncorrected, "reanimating"), StringComparison.Ordinal);
+
+        // Assert: a word built from an uncorrected dictionary stem is exactly the prefix and the dictionary's entry of the stem
+        foreach (var (written, prefix, stem) in new[] { ("un", "AH0 N", "animated"), ("un", "AH0 N", "finger"), ("re", "R IY0", "hunger"), ("re", "R IY0", "building"), ("un", "AH0 N", "following") })
+        {
+            var word = written + stem;
+            var expected = CmuLexicon.Default.Contains(word) ? CmuLexicon.Default.Lookup(word)[0].ToString() : $"{prefix} {CmuLexicon.Default.Lookup(stem)[0]}";
+            Assert.Equal(expected, Pron(corrected, word));
+        }
+
+        Assert.EndsWith("NG G ER0", Pron(corrected, "re" + "hunger"), StringComparison.Ordinal);
+        Assert.Equal("N OW1 B L IY0", Pron(corrected, "nobly"));
+    }
+
+    /// <summary>
+    ///     Proves the clipped common word <i>mic</i>, which the dictionary lists as the name <i>Mick</i>, is read like
+    ///     <i>mike</i> in every form (the correction for the word, the additions for the forms the morphology cannot derive
+    ///     from a correction, the case of the first letter free), and that the name <i>Mick</i>, <i>Mickey</i>, the headword
+    ///     <i>mike</i> and the words that merely begin with the letters are unchanged.
+    ///     Origin: Proofreader listening flags, kokoro-onnx-v1_0-en, voice am_adam, SCP-049, flags-3 row 10.
+    /// </summary>
+    [Fact]
+    public void WordPronouncer_Pronounce_ClippedWordMic_IsReadLikeMikeInEveryForm()
+    {
+        // Arrange
+        var pronouncer = new WordPronouncer(CmuLexicon.Default, ReadingPronunciations.Default, LetterToSound.Default);
+
+        // Act
+        var forms = new[] { "mic", "Mic", "MIC", "mics", "mic's", "mic\u2019s", "mic'd" }.Select(w => pronouncer.Pronounce(w, null)!.Pronunciation.ToString()).ToArray();
+        var controls = new[] { "mick", "Mick", "mickey", "Mickey's", "mike", "microphone", "microwave", "mice" }.Select(w => pronouncer.Pronounce(w, null)!.Pronunciation.ToString()).ToArray();
+
+        // Assert: the common word, in every form, has the vowel of mike
+        Assert.Equal(["M AY1 K", "M AY1 K", "M AY1 K", "M AY1 K S", "M AY1 K S", "M AY1 K S", "M AY1 K T"], forms);
+
+        // Assert: the controls keep their dictionary pronunciations (the name and the others are distinct headwords)
+        Assert.Equal(CmuLexicon.Default.Lookup("mick")[0].ToString(), controls[0]);
+        Assert.Equal("M IH1 K", controls[0]);
+        Assert.Equal("M IH1 K", controls[1]);
+        Assert.Equal("M IH1 K IY0", controls[2]);
+        Assert.Equal("M IH1 K IY0 Z", controls[3]);
+        Assert.Equal("M AY1 K", controls[4]);
+        Assert.Equal(CmuLexicon.Default.Lookup("microphone")[0].ToString(), controls[5]);
+        Assert.Equal(CmuLexicon.Default.Lookup("microwave")[0].ToString(), controls[6]);
+        Assert.Equal(CmuLexicon.Default.Lookup("mice")[0].ToString(), controls[7]);
+    }
+
+    /// <summary>
+    ///     Proves the reviewed additions of <i>besmirch</i> (a word the dictionary lacks, which the letter-to-sound model
+    ///     stresses on its prefix) read be-SMIRCH in the word and its three other forms, from the lexicon step of the
+    ///     priority list, while the dictionary's own be- words keep their listed pronunciation and a pronouncer with no
+    ///     additions still falls back to the letter-to-sound model.
+    ///     Origin: Proofreader listening flags, kokoro-onnx-v1_0-en, voice am_adam, SCP-049, flags-3 row 9.
+    /// </summary>
+    [Fact]
+    public void WordPronouncer_Pronounce_BesmirchAdditions_StressTheRootAndLeaveListedBeWordsAlone()
+    {
+        // Arrange
+        var added = new WordPronouncer(CmuLexicon.Default, ReadingPronunciations.Default, LetterToSound.Default);
+        var none = new WordPronouncer(CmuLexicon.Default, ReadingPronunciations.Default, LetterToSound.Default, additions: LexiconCorrections.Parse(new StringReader("word\tarpabet\tnote\n")));
+
+        // Act
+        var forms = new[] { "besmirch", "Besmirch", "besmirched", "besmirches", "besmirching" }.Select(w => added.Pronounce(w, null)!).ToArray();
+        var guessed = none.Pronounce("besmirch", null);
+        var listed = new[] { "beseech", "bespoke", "bedraggled", "bestow", "betray", "bemoan" };
+
+        // Assert: the root carries the primary stress in every form, from the reviewed table
+        Assert.Equal(["B IH0 S M ER1 CH", "B IH0 S M ER1 CH", "B IH0 S M ER1 CH T", "B IH0 S M ER1 CH IH0 Z", "B IH0 S M ER1 CH IH0 NG"], forms.Select(w => w.Pronunciation.ToString()));
+        Assert.All(forms, w => Assert.Equal(PronunciationSource.Lexicon, w.Source));
+        Assert.Equal(PronunciationSource.LetterToSound, guessed!.Source);
+
+        // Assert: the dictionary's own be- words are the dictionary's (an addition never shadows one)
+        foreach (var word in listed)
+        {
+            var pronounced = added.Pronounce(word, null)!;
+            Assert.Equal(CmuLexicon.Default.Lookup(word)[0].ToString(), pronounced.Pronunciation.ToString());
+            Assert.Equal(PronunciationSource.Lexicon, pronounced.Source);
+        }
+    }
+
+    /// <summary>
     ///     Proves a word the dictionary lacks that is written as two to five capitals with a vowel is spelled by the letter
     ///     names (each letter keeping its stressed vowel), while the same letters in lower case or title case, letters of
     ///     Roman numerals only, a dictionary word written in capitals (<i>NASA</i>) and a reviewed addition (<i>COVID</i>) are

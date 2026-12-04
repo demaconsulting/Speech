@@ -394,6 +394,10 @@ public sealed class SpeechPhonemesEnTests
     [InlineData("Please call 555-0147 before noon.", "fˈIv fˈIv fˈIv — zˈɪɹO wˈʌn fˈɔɹ sˈɛvən", "fˈaɪv fˈaɪv fˈaɪv, zˈɪɹoʊ wˈʌn fˈɔːɹ sˈɛvən")]
     [InlineData("Call (555) 014-7000 today.", "(fˈIv fˈIv fˈIv) zˈɪɹO wˈʌn fˈɔɹ — sˈɛvən zˈɪɹO zˈɪɹO zˈɪɹO", "fˈaɪv fˈaɪv fˈaɪv, zˈɪɹoʊ wˈʌn fˈɔːɹ, sˈɛvən zˈɪɹoʊ zˈɪɹoʊ zˈɪɹoʊ")]
     [InlineData("Call 1-800-555-0147.", "wˈʌn — ˈAt zˈɪɹO zˈɪɹO — fˈIv fˈIv fˈIv — zˈɪɹO wˈʌn fˈɔɹ sˈɛvən.", "wˈʌn, ˈeɪt zˈɪɹoʊ zˈɪɹoʊ, fˈaɪv fˈaɪv fˈaɪv, zˈɪɹoʊ wˈʌn fˈɔːɹ sˈɛvən.")]
+    [InlineData("Call 1-(234)-567-8901 now.", "wˈʌn — (tˈu θɹˈi fˈɔɹ) — fˈIv sˈɪks sˈɛvən — ˈAt nˈIn zˈɪɹO wˈʌn nˈW.", "wˈʌn, tˈuː θɹˈiː fˈɔːɹ, fˈaɪv sˈɪks sˈɛvən, ˈeɪt nˈaɪn zˈɪɹoʊ wˈʌn nˈaʊ.")]
+    [InlineData("Call (234)-567-8901 now.", "(tˈu θɹˈi fˈɔɹ) — fˈIv sˈɪks sˈɛvən — ˈAt nˈIn zˈɪɹO wˈʌn nˈW.", "kˈɔːl, tˈuː θɹˈiː fˈɔːɹ, fˈaɪv sˈɪks sˈɛvən, ˈeɪt nˈaɪn zˈɪɹoʊ wˈʌn nˈaʊ.")]
+    [InlineData("Call +1 (234) 567-8901 now.", "plˈʌs wˈʌn (tˈu θɹˈi fˈɔɹ) fˈIv sˈɪks sˈɛvən — ˈAt nˈIn zˈɪɹO wˈʌn nˈW.", "plˈʌs wˈʌn, tˈuː θɹˈiː fˈɔːɹ, fˈaɪv sˈɪks sˈɛvən, ˈeɪt nˈaɪn zˈɪɹoʊ wˈʌn nˈaʊ.")]
+    [InlineData("Call +1-234-567-8901 now.", "plˈʌs wˈʌn — tˈu θɹˈi fˈɔɹ — fˈIv sˈɪks sˈɛvən — ˈAt nˈIn zˈɪɹO wˈʌn nˈW.", "plˈʌs wˈʌn, tˈuː θɹˈiː fˈɔːɹ, fˈaɪv sˈɪks sˈɛvən, ˈeɪt nˈaɪn zˈɪɹoʊ wˈʌn nˈaʊ.")]
     public void SpeechPhonemesEn_Render_PhoneNumber_PausesBetweenItsDigitGroups(string sentence, string kokoroExpected, string piperExpected)
     {
         // Act: the real text analysis (one span per digit group), then both renderers
@@ -405,6 +409,53 @@ public sealed class SpeechPhonemesEnTests
         Assert.Contains(kokoroExpected, kokoro, StringComparison.Ordinal);
         Assert.Contains(piperExpected, piper, StringComparison.Ordinal);
         Assert.DoesNotContain(phonemized.Items, i => i.Kind == PhonemizedItemKind.Word && i.Text.Contains('-', StringComparison.Ordinal));
+    }
+
+    /// <summary>
+    ///     Proves the groups of a phone number that are separated by spaces or periods are one run of digits in both voices:
+    ///     a bare period between two spans would end a sentence and a space is no mark, so those layouts have no pause
+    ///     inside them (only the pauses of their hyphens and brackets).
+    /// </summary>
+    [Theory]
+    [InlineData("Call +44 20 7946 0958 now.", "plˈʌs fˈɔɹ fˈɔɹ tˈu zˈɪɹO sˈɛvən nˈIn fˈɔɹ sˈɪks zˈɪɹO nˈIn fˈIv ˈAt nˈW.", "plˈʌs fˈɔːɹ fˈɔːɹ tˈuː zˈɪɹoʊ sˈɛvən nˈaɪn fˈɔːɹ sˈɪks zˈɪɹoʊ nˈaɪn fˈaɪv ˈeɪt nˈaʊ.")]
+    [InlineData("Call 234.567.8901 now.", "tˈu θɹˈi fˈɔɹ fˈIv sˈɪks sˈɛvən ˈAt nˈIn zˈɪɹO wˈʌn nˈW.", "tˈuː θɹˈiː fˈɔːɹ fˈaɪv sˈɪks sˈɛvən ˈeɪt nˈaɪn zˈɪɹoʊ wˈʌn nˈaʊ.")]
+    public void SpeechPhonemesEn_Render_PhoneNumber_SpaceAndPeriodGroupsAreNotPaused(string sentence, string kokoroExpected, string piperExpected)
+    {
+        // Act: the real text analysis, then both renderers
+        var phonemized = GoldenCorpus.RunEndToEnd(sentence);
+        var kokoro = new MisakiRenderer().Render(phonemized);
+        var piper = new EspeakIpaRenderer().Render(phonemized);
+
+        // Assert: the digits run on, with no pause mark inside the number
+        Assert.Contains(kokoroExpected, kokoro, StringComparison.Ordinal);
+        Assert.Contains(piperExpected, piper, StringComparison.Ordinal);
+        Assert.DoesNotContain('\u2014', kokoro);
+        Assert.DoesNotContain(',', piper);
+    }
+
+    /// <summary>
+    ///     Proves the hyphen between two digit groups of an identifier that is not a phone number is the spoken word
+    ///     <i>dash</i> in both voices, with no pause mark where the hyphen was, with and without a letter prefix, and that the
+    ///     hyphen between the letters and the digits is not spoken.
+    /// </summary>
+    [Theory]
+    [InlineData("SCP-049-2 instances.", "ˈɛs sˈi pˈi zˈɪɹO fˈɔɹ nˈIn dˈæʃ tˈu ˈɪnst", "ˈɛs sˈiː pˈiː zˈɪɹoʊ fˈɔːɹ nˈaɪn dˈæʃ tˈuː ˈɪnst")]
+    [InlineData("The 049-2 instance.", "ðə zˈɪɹO fˈɔɹ nˈIn dˈæʃ tˈu ˈɪnst", "ðə zˈɪɹoʊ fˈɔːɹ nˈaɪn dˈæʃ tˈuː ˈɪnst")]
+    [InlineData("Code 035-04 now.", "kˈOd zˈɪɹO θɹˈi fˈIv dˈæʃ zˈɪɹO fˈɔɹ nˈW.", "kˈoʊd zˈɪɹoʊ θɹˈiː fˈaɪv dˈæʃ zˈɪɹoʊ fˈɔːɹ nˈaʊ.")]
+    public void SpeechPhonemesEn_Render_DigitGroupIdentifier_HasTheWordDashAndNoPause(string sentence, string kokoroExpected, string piperExpected)
+    {
+        // Act: the real text analysis, then both renderers
+        var phonemized = GoldenCorpus.RunEndToEnd(sentence);
+        var kokoro = new MisakiRenderer().Render(phonemized);
+        var piper = new EspeakIpaRenderer().Render(phonemized);
+
+        // Assert: the dash is a word, and neither voice pauses at the hyphen
+        Assert.Contains(kokoroExpected, kokoro, StringComparison.Ordinal);
+        Assert.Contains(piperExpected, piper, StringComparison.Ordinal);
+        Assert.Contains("dˈæʃ", kokoro, StringComparison.Ordinal);
+        Assert.Contains("dˈæʃ", piper, StringComparison.Ordinal);
+        Assert.DoesNotContain('\u2014', kokoro);
+        Assert.DoesNotContain(',', piper);
     }
 
     /// <summary>Proves both renderers emit only symbols of their voice model for the whole sentence corpus, and that the rendering is non-empty for every sentence.</summary>

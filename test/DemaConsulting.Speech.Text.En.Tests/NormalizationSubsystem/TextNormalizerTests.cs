@@ -106,6 +106,48 @@ public sealed class TextNormalizerTests
     }
 
     /// <summary>
+    ///     Proves a telephone number is read digit by digit in a sentence, in every layout, with its hyphens, brackets and
+    ///     spaces kept as written, a leading plus sign spoken <i>plus</i>, and the words and numbers around it unchanged;
+    ///     a year range, a date, a range and a number with another grouping are not telephone numbers.
+    /// </summary>
+    /// <param name="text">The text.</param>
+    /// <param name="spoken">The expected spoken form.</param>
+    [Theory]
+    [InlineData("Call 1-(234)-567-8901 now.", "Call one-(two three four)-five six seven-eight nine zero one now.")]
+    [InlineData("Phone: (234) 567-8901 or 567-8901.", "Phone: (two three four) five six seven-eight nine zero one or five six seven-eight nine zero one.")]
+    [InlineData("Dial +1 234 567 8901, 3 times.", "Dial plus one two three four five six seven eight nine zero one, three times.")]
+    [InlineData("Dial +44 20 7946 0958 (UK) or 234.567.8901.", "Dial plus four four two zero seven nine four six zero nine five eight (U K) or two three four five six seven eight nine zero one.")]
+    [InlineData("In 1990-1995 on 2024-01-15, pages 10-20, score 3-2 and 234 567 8901.", "In nineteen ninety to nineteen ninety five on January fifteenth twenty twenty four, pages ten to twenty, score three to two and two hundred thirty four five hundred sixty seven eight thousand nine hundred one.")]
+    public void TextNormalizer_Normalize_PhoneNumbers_AreReadDigitByDigitWithTheirSeparatorsKept(string text, string spoken)
+    {
+        // Act / Assert
+        Assert.Equal(spoken, Spoken(text));
+    }
+
+    /// <summary>
+    ///     Proves the hyphen between two digit groups of an identifier that is not a phone number, a date or a range is the
+    ///     word <i>dash</i>, with and without a letter prefix and with several prefix shapes, while the hyphen between letters
+    ///     and digits is not spoken and the ranges, dates and scores keep their own words.
+    ///     Origin: Proofreader listening flags, kokoro-onnx-v1_0-en, voice=am_adam, SCP-049, flags 4 and 5.
+    /// </summary>
+    /// <param name="text">The text.</param>
+    /// <param name="spoken">The expected spoken form.</param>
+    [Theory]
+    [InlineData("SCP-049-2 instances express active biological functions.", "S C P zero four nine dash two instances express active biological functions.")]
+    [InlineData("Instances of SCP-049-2, as well as SCP-049.", "Instances of S C P zero four nine dash two, as well as S C P zero four nine.")]
+    [InlineData("The resulting 049-2 instance became animated.", "The resulting zero four nine dash two instance became animated.")]
+    [InlineData("Addendum 035-04: the file.", "Addendum zero three five dash zero four: the file.")]
+    [InlineData("Part MK-12-3 and ID-123-45 and X-7-9.", "Part M K twelve dash three and I D one hundred twenty three dash forty five and X seven dash nine.")]
+    [InlineData("The code 123-45-6789 is private.", "The code one two three dash four five dash six seven eight nine is private.")]
+    [InlineData("Not pages 5-10 or 1990-1995 or 2024-01-15 or 3-2.", "Not pages five to ten or nineteen ninety to nineteen ninety five or January fifteenth twenty twenty four or three to two.")]
+    [InlineData("SCP-093-T2 and SCP-035 and 12-year-old.", "S C P zero nine three T two and S C P zero three five and twelve-year-old.")]
+    public void TextNormalizer_Normalize_HyphenBetweenDigitGroups_IsTheWordDash(string text, string spoken)
+    {
+        // Act / Assert
+        Assert.Equal(spoken, Spoken(text));
+    }
+
+    /// <summary>
     ///     Proves a bracketed numeral that restates the number before it is dropped, for words before digits and digits
     ///     before words, capitalized or hyphenated or of several words, and only when the values match.
     /// </summary>
@@ -271,6 +313,298 @@ public sealed class TextNormalizerTests
     {
         // Act / Assert
         Assert.Equal(spoken, Spoken(text));
+    }
+
+    /// <summary>
+    ///     Proves each side of a slash word pair that is an initialism is decided as a token of its own - spelled when it is
+    ///     listed or has no vowel, with the slash spoken between - and that every other pair, an acronym read as a word, a
+    ///     shouted sentence and a single letter side keep their reading.
+    ///     Origin: Proofreader listening flags, kokoro-onnx-v1_0-en, voice=am_adam, SCP-049 flags-4 row 2 (<c>missing/KIA</c>).
+    /// </summary>
+    /// <param name="text">The text.</param>
+    /// <param name="spoken">The expected spoken form.</param>
+    [Theory]
+    [InlineData("deemed missing/KIA.", "deemed missing slash K I A.")]
+    [InlineData("They were KIA/MIA.", "They were K I A slash M I A.")]
+    [InlineData("KIA/WIA counts.", "K I A slash W I A counts.")]
+    [InlineData("the DOA/POW file", "the D O A slash P O W file")]
+    [InlineData("the CEO/CFO team", "the C E O slash C F O team")]
+    [InlineData("read TV/PC news", "read T V slash P C news")]
+    [InlineData("the US/UK deal", "the U S slash U K deal")]
+    [InlineData("the PCs/MPs here", "the P C's slash M P's here")]
+    [InlineData("pick he/she or and/or either/or", "pick he slash she or and or either slash or")]
+    [InlineData("speed in km/h and kg/m", "speed in km/h and kg/m")]
+    [InlineData("an A/V cable and an I/O port", "an A/V cable and an I/O port")]
+    [InlineData("NASA/ESA agree", "NASA slash ESA agree")]
+    [InlineData("the Yes/No box", "the Yes slash No box")]
+    [InlineData("THE US/IT TEAM IS HERE", "THE US slash IT TEAM IS HERE")]
+    [InlineData("SO TV/PC IS NOT HERE", "SO T V slash P C IS NOT HERE")]
+    [InlineData("A 1/2 share", "A one half share")]
+    public void TextNormalizer_Normalize_InitialismsInASlashPair_AreSpelled(string text, string spoken)
+    {
+        // Act
+        var aligned = NormalizationHarness.Normalize(text);
+
+        // Assert: the spelled spans hold letters only, the slash is its own span
+        Assert.Equal(spoken, aligned.ApplySpokenForms());
+        Assert.All(aligned.Spans.Where(span => span.Kind == NormalizationKind.Initialism && span.Spelled), span =>
+            Assert.True(span.Spoken.Trim().All(character => character is >= 'A' and <= 'Z' or ' ')));
+    }
+
+    /// <summary>Proves a slash pair of initialisms is three spans in text order: the letters, the slash and the letters.</summary>
+    [Fact]
+    public void TextNormalizer_Normalize_InitialismSlashPair_EmitsThreeSpans()
+    {
+        // Act
+        var aligned = NormalizationHarness.Normalize("a missing/KIA b");
+
+        // Assert
+        Assert.Collection(
+            aligned.Spans,
+            slash =>
+            {
+                Assert.Equal(9, slash.Start);
+                Assert.Equal(1, slash.Length);
+                Assert.Equal("slash", slash.Spoken.Trim());
+            },
+            letters =>
+            {
+                Assert.Equal(10, letters.Start);
+                Assert.Equal(3, letters.Length);
+                Assert.Equal("K I A", letters.Spoken.Trim());
+                Assert.True(letters.Spelled);
+            });
+    }
+
+    /// <summary>
+    ///     Proves a Roman numeral from 2 to 39 after a designator noun or <c>World War</c> is read as its cardinal, in the
+    ///     contexts where a numeral is the number of a member of a series, with the designator in any case, before a mark and
+    ///     at the end of a sentence, and in a name joined to it by a hyphen.
+    ///     Origin: Proofreader listening flags, kokoro-onnx-v1_0-en, voice=am_adam, SCP-049 flags-3 row 1 (<c>Class III</c>)
+    ///     and flags-4 row 1 (<c>AR-II</c>).
+    /// </summary>
+    /// <param name="text">The text.</param>
+    /// <param name="spoken">The expected spoken form.</param>
+    [Theory]
+    [InlineData("within a Class III harness", "within a Class three harness")]
+    [InlineData("a Type II diabetes", "a Type two diabetes")]
+    [InlineData("class II and Level XX", "class two and Level twenty")]
+    [InlineData("Chapter IV: Part VII, Act II, Scene III.", "Chapter four: Part seven, Act two, Scene three.")]
+    [InlineData("Section IX of Article XXXIX and Book XIV", "Section nine of Article thirty nine and Book fourteen")]
+    [InlineData("Phase II, Stage III, Tier IV, Grade V", "Phase two, Stage three, Tier four, Grade V")]
+    [InlineData("Appendix VI and Volume XXIV and Category XIX", "Appendix six and Volume twenty four and Category nineteen")]
+    [InlineData("Mark II tank", "Mark two tank")]
+    [InlineData("CLASS III", "CLASS three")]
+    [InlineData("World War II and World War I and World War III", "World War two and World War one and World War three")]
+    [InlineData("world war ii and world war II", "world war ii and world war two")]
+    [InlineData("in AR-II sites and MK-IV tanks", "in A R two sites and M K four tanks")]
+    [InlineData("the XM-VII and AR-II's range", "the XM-VII and A R two's range")]
+    [InlineData("the SU-XXVII and F-IV", "the S U twenty seven and F four")]
+    public void TextNormalizer_Normalize_RomanNumeralInAContext_IsReadAsACardinal(string text, string spoken)
+    {
+        // Act
+        var aligned = NormalizationHarness.Normalize(text);
+
+        // Assert: the numeral span is a number, the spelled span of a name holds letters only
+        Assert.Equal(spoken, aligned.ApplySpokenForms());
+        Assert.All(aligned.Spans.Where(span => span.Kind == NormalizationKind.Number), span => Assert.False(span.Spelled));
+        Assert.All(aligned.Spans.Where(span => span.Spelled), span => Assert.All(span.Spoken.Trim(), character => Assert.True(character is >= 'A' and <= 'Z' or ' ')));
+    }
+
+    /// <summary>
+    ///     Proves a Roman numeral is read in no other case: a single letter (<c>Vitamin C</c>, <c>Type D</c>, <c>Chapter I</c>,
+    ///     <c>Malcolm X</c>), a word or initialism made of numeral letters (<c>MIX</c>, <c>CIVIL</c>, <c>DID</c>, <c>LIVID</c>,
+    ///     <c>MI</c>, <c>DC</c>, <c>CD</c>, <c>MD</c>, <c>CV</c>, <c>LCD</c>, <c>XL</c>), a numeral above 39 or in a
+    ///     non-canonical form, a numeral without a designator (<c>Henry VIII</c>, <c>Rocky II</c>, <c>IV fluids</c>), a plural
+    ///     or other word before it, a lower-case or mixed-case numeral, a mark or a line break between the two, and a hyphen
+    ///     name of numeral letters only.
+    /// </summary>
+    /// <param name="text">The text, which must be left as written.</param>
+    [Theory]
+    [InlineData("Vitamin C and Type D and Chapter I and Malcolm X and Generation X")]
+    [InlineData("Level V and Act V and Phase X and Class L and Class C and Class D and Class M")]
+    [InlineData("a DID patient, a MIX tape, a CIVIL case, LIVID, MI, DC, MD, CV, XL")]
+    [InlineData("Class MIX and Class CIVIL and Class DID and Class LIVID and Class MI and Class DC and Class MD")]
+    [InlineData("Class CV and Class XL and Class XC and Class MMMM")]
+    [InlineData("Class XL, Level LVII, Chapter CDXL")]
+    [InlineData("Class IIII, Class VX, Class IXX, Class XXXX, Class IL, Class IC, Class VV")]
+    [InlineData("Henry VIII, Rocky II, Louis XIV, Elizabeth II, John Paul II, Super Bowl LVII")]
+    [InlineData("IV fluids and an IV drip and VII sins")]
+    [InlineData("the Classes III and the Class's III and two Classes III")]
+    [InlineData("Class iii and Class Iii and Class iII and chapter Iv")]
+    [InlineData("Class\nIII and Class  III and Class - III and Class, III and Class. III")]
+    [InlineData("the CD-II disc and X-ray and V-neck and T-SQL and CD-ROM and AC-DC and WI-FI")]
+    [InlineData("the AR-XL and AR-I and AR-V and AR-LVII and AR-CDXL and Ar-II and AR-ii and AR-IIII")]
+    [InlineData("the ABCD-II and AR-II-B and -II")]
+    [InlineData("The Class of the Part and the Level of the Mark")]
+    public void TextNormalizer_Normalize_RomanNumeralWithoutItsContext_IsLeftAsWritten(string text)
+    {
+        // Act / Assert
+        Assert.Equal(text, Spoken(text));
+    }
+
+    /// <summary>
+    ///     Proves the cardinal of a Roman numeral after a designator is the cardinal of its value for every value from 2 to 39 written with two or more letters
+    ///     and every designator noun, in capitals and with the designator capitalized, lower case or shouted, with the
+    ///     expected words from an independent reference.
+    /// </summary>
+    [Fact]
+    public void TextNormalizer_Normalize_EveryValueAfterEveryDesignator_IsItsCardinal()
+    {
+        // Arrange
+        var designators = new[]
+        {
+            "class", "level", "type", "phase", "chapter", "part", "volume", "act", "scene", "stage", "tier", "grade",
+            "category", "section", "book", "appendix", "article", "mark",
+        };
+
+        // Act / Assert
+        for (var value = 2; value <= 39; value++)
+        {
+            var numeral = RomanReference(value);
+            if (numeral.Length < 2)
+            {
+                continue;
+            }
+
+            foreach (var designator in designators)
+            {
+                foreach (var word in new[] { designator, char.ToUpperInvariant(designator[0]) + designator[1..], designator.ToUpperInvariant() })
+                {
+                    Assert.Equal($"{word} {ReferenceNumberWords.Cardinal((ulong)value)}", Spoken($"{word} {numeral}"));
+                }
+            }
+        }
+    }
+
+    /// <summary>Proves the spans of a read numeral: one number span, no ambiguity.</summary>
+    [Fact]
+    public void TextNormalizer_Normalize_RomanNumeral_IsOneNumberSpan()
+    {
+        // Act
+        var aligned = NormalizationHarness.Normalize("a Class III harness");
+
+        // Assert
+        var span = Assert.Single(aligned.Spans);
+        Assert.Equal((8, 3, "three", NormalizationKind.Number), (span.Start, span.Length, span.Spoken.Trim(), span.Kind));
+        Assert.Equal(0, aligned.AmbiguousCount);
+    }
+
+    /// <summary>Proves a hyphen name and numeral are two spans: the spelled letters, then the hyphen with the numeral, so no hyphen is left.</summary>
+    [Fact]
+    public void TextNormalizer_Normalize_HyphenatedRomanNumeral_IsLettersThenNumber()
+    {
+        // Act
+        var aligned = NormalizationHarness.Normalize("in AR-II sites");
+
+        // Assert
+        Assert.Collection(
+            aligned.Spans,
+            letters =>
+            {
+                Assert.Equal((3, 2, "A R", NormalizationKind.Initialism), (letters.Start, letters.Length, letters.Spoken.Trim(), letters.Kind));
+                Assert.True(letters.Spelled);
+            },
+            number =>
+            {
+                Assert.Equal((5, 3, "two", NormalizationKind.Number), (number.Start, number.Length, number.Spoken.Trim(), number.Kind));
+                Assert.False(number.Spelled);
+            });
+    }
+
+    /// <summary>
+    ///     Proves the rule never changes a text that has no designator-and-numeral or hyphen-name-and-numeral pair, over every
+    ///     token made only of the numeral letters up to four letters long (the numerals and the words that look like
+    ///     them): such a token alone, or after a word that is not a designator, is left as written.
+    /// </summary>
+    [Fact]
+    public void TextNormalizer_Normalize_NumeralLettersWithoutAContext_AreNeverChanged()
+    {
+        // Arrange
+        var tokens = NumeralLetterTokens(4).ToList();
+
+        // Act / Assert
+        Assert.Equal(7 + 49 + 343 + 2401, tokens.Count);
+        foreach (var token in tokens)
+        {
+            // A listed initialism made of numeral letters (ID, CD, LCD) may be spelled by its own rule; never read as a number
+            AssertWrittenOrSpelled($"Henry {token}", "Henry ", token);
+            AssertWrittenOrSpelled($"They went to the {token} is here", "They went to the ", token, " is here");
+        }
+    }
+
+    /// <summary>
+    ///     Proves exactly the canonical numerals from 2 to 39 are read after a designator, over every token made only of the
+    ///     numeral letters up to four letters long (and the longer numerals), against the independent reference conversion of
+    ///     the values: nothing else, and no value that is not a numeral, changes.
+    /// </summary>
+    [Fact]
+    public void TextNormalizer_Normalize_NumeralLettersAfterADesignator_AreReadExactlyWhenCanonicalFrom2To39()
+    {
+        // Arrange
+        var canonical = Enumerable.Range(2, 38).Where(value => RomanReference(value).Length >= 2).ToDictionary(RomanReference, value => value);
+
+        // Act / Assert
+        foreach (var token in NumeralLetterTokens(4).Where(token => token.Length >= 2).Concat(canonical.Keys).Distinct())
+        {
+            if (canonical.TryGetValue(token, out var value))
+            {
+                Assert.Equal($"Class {ReferenceNumberWords.Cardinal((ulong)value)}", Spoken($"Class {token}"));
+            }
+            else
+            {
+                AssertWrittenOrSpelled($"Class {token}", "Class ", token);
+            }
+        }
+    }
+
+    /// <summary>Asserts a text is spoken as written, or with the token spelled by its letters (a listed initialism such as <c>ID</c>).</summary>
+    /// <param name="text">The text.</param>
+    /// <param name="before">The text before the token.</param>
+    /// <param name="token">The token.</param>
+    /// <param name="after">The text after the token.</param>
+    private static void AssertWrittenOrSpelled(string text, string before, string token, string after = "")
+    {
+        var spoken = Spoken(text);
+        Assert.True(spoken == text || spoken == before + string.Join(' ', token.ToCharArray()) + after, $"'{text}' was spoken '{spoken}'");
+    }
+
+    /// <summary>The seven letters of the Roman numerals.</summary>
+    private static readonly string[] NumeralLetters = ["I", "V", "X", "L", "C", "D", "M"];
+
+    /// <summary>Gets every string of one to <paramref name="length"/> numeral letters.</summary>
+    /// <param name="length">The longest length.</param>
+    /// <returns>The strings, shortest first.</returns>
+    private static IEnumerable<string> NumeralLetterTokens(int length)
+    {
+        var current = new List<string> { string.Empty };
+        for (var i = 0; i < length; i++)
+        {
+            current = [.. current.SelectMany(prefix => NumeralLetters.Select(letter => prefix + letter))];
+            foreach (var token in current)
+            {
+                yield return token;
+            }
+        }
+    }
+
+    /// <summary>Writes a value from 1 to 39 as a Roman numeral, by an independent method (the subtractive table).</summary>
+    /// <param name="value">The value.</param>
+    /// <returns>The numeral.</returns>
+    private static string RomanReference(int value)
+    {
+        var table = new (int Value, string Numeral)[] { (10, "X"), (9, "IX"), (5, "V"), (4, "IV"), (1, "I") };
+        var result = new System.Text.StringBuilder();
+        foreach (var (unit, numeral) in table)
+        {
+            while (value >= unit)
+            {
+                result.Append(numeral);
+                value -= unit;
+            }
+        }
+
+        return result.ToString();
     }
 
     /// <summary>Proves invisible characters are dropped explicitly (one span per run) and the joiners that glue emoji are kept.</summary>

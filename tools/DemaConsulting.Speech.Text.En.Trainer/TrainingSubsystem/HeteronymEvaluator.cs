@@ -431,15 +431,15 @@ internal sealed class HeteronymEvaluator
     ///     available). It is an evaluation-only computation: the classifier, the model and the analyzer are not changed.
     ///     </para>
     ///     <para>
-    ///     <b>Cue detection.</b> A row's cue fires when one of the classifier's four priors is added to at least one
-    ///     candidate: the adjective cue, the noun-form cue, the past-time cue or a context cue. The noun-form test is
+    ///     <b>Cue detection.</b> A row's cue fires when one of the classifier's five priors is added to at least one
+    ///     candidate: the adjective cue, the auxiliary cue, the noun-form cue, the past-time cue or a context cue. The noun-form test is
     ///     private to the classifier and is mirrored here from the same inventory facts; a row where no cue fires must
     ///     get the same reading from the classifier and from the model alone, and a difference stops the evaluation,
     ///     so the mirror cannot drift silently.
     ///     </para>
     ///     <para>
     ///     <b>Cue-unsolvable rows.</b> A row marked as not solvable by the curated cues must be a single runtime token
-    ///     on which neither the adjective, the past-time nor any context cue test fires, on which the noun-form prior is
+    ///     on which neither the adjective, the auxiliary, the past-time nor any context cue test fires, on which the noun-form prior is
     ///     not added to any candidate (whether or not it would change the reading), and on which the classifier and the
     ///     model alone choose the same reading; any other row is a data error naming the cue.
     ///     </para>
@@ -522,7 +522,8 @@ internal sealed class HeteronymEvaluator
 
     /// <summary>
     ///     Names the cue test that fires on an aligned row: the adjective, past-time or context cue test whatever the
-    ///     row's candidates, or the noun-form cue when the classifier adds its prior to a candidate.
+    ///     row's candidates, the auxiliary cue when a candidate has an auxiliary hint, or the noun-form cue when the
+    ///     classifier adds its prior to a candidate.
     /// </summary>
     /// <remarks>
     ///     The noun-form cue is reported whether or not it changes the reading, so a row marked as not solvable by the
@@ -536,6 +537,11 @@ internal sealed class HeteronymEvaluator
         if (HeteronymClassifier.HasAdjectiveCue(context, row.Target))
         {
             return "adjective cue";
+        }
+
+        if (HeteronymClassifier.HasAuxiliaryCue(context, row.Target) && row.Candidates.Any(_corpus.Inventory.IsAuxiliary))
+        {
+            return "auxiliary cue";
         }
 
         if (HeteronymClassifier.HasPastTimeCue(context, row.Target))
@@ -553,7 +559,7 @@ internal sealed class HeteronymEvaluator
     }
 
     /// <summary>
-    ///     Tells whether one of the classifier's four cue priors is added to at least one candidate of an aligned row.
+    ///     Tells whether one of the classifier's five cue priors is added to at least one candidate of an aligned row.
     /// </summary>
     /// <param name="row">The aligned prepared row.</param>
     /// <returns><see langword="true"/> when a prior is added to a candidate.</returns>
@@ -567,6 +573,11 @@ internal sealed class HeteronymEvaluator
         }
 
         if (HeteronymClassifier.HasPastTimeCue(context, row.Target) && row.Candidates.Any(inventory.IsPastTense))
+        {
+            return true;
+        }
+
+        if (HeteronymClassifier.HasAuxiliaryCue(context, row.Target) && row.Candidates.Any(inventory.IsAuxiliary))
         {
             return true;
         }

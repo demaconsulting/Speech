@@ -222,6 +222,39 @@ public sealed class RenderingSubsystemTests
     }
 
     /// <summary>
+    ///     Proves the reviewed lexicon rows for three words a listener flagged are rendered as reviewed by both voices: the
+    ///     clipped word <i>mic</i> (read "mick", the name the dictionary lists) has the vowel of <i>mike</i> in the word, its
+    ///     plural and its possessive, and <i>besmirch</i> (a word the dictionary lacks, stressed on its prefix by the
+    ///     letter-to-sound model) is stressed on its root in all its forms; <i>animating</i>, which the dictionary lists with
+    ///     a final <c>G</c> sound, ends in the plain <i>-ing</i> also inside <i>reanimating</i> and <i>re-animating</i>, which
+    ///     are built from it; the name <i>Mick</i>, the longer words and the dictionary's own be- words are unchanged.
+    ///     Origin: Proofreader listening flags, kokoro-onnx-v1_0-en, voice am_adam, SCP-049, flags-3 rows 7, 9 and 10.
+    /// </summary>
+    /// <param name="text">The text.</param>
+    /// <param name="piper">The expected Piper rendering.</param>
+    /// <param name="kokoro">The expected Kokoro rendering.</param>
+    [Theory]
+    [InlineData("(Away from mic) We're done here.", ", ɐwˈeɪ fɹʌm mˈaɪk, wˈɪɹ dˈʌn hˈɪɹ.", "(əwˈA fɹˈʌm mˈIk) wˈiɹ dˈʌn hˈiɹ.")]
+    [InlineData("Mic drop!", "mˈaɪk dɹˈɑːp!", "mˈIk dɹˈɑp!")]
+    [InlineData("Two mics and the mic's cable.", "tˈuː mˈaɪks ænd ðə mˈaɪks kˈeɪbəl.", "tˈu mˈIks ənd ðə mˈIks kˈAbᵊl.")]
+    [InlineData("Mick, Mickey and mike.", "mˈɪk, mˈɪki ænd mˈaɪk.", "mˈɪk, mˈɪki ənd mˈIk.")]
+    [InlineData("A microphone and a micro chip.", "ɐ mˈaɪkɹəfˌoʊn ænd ɐ mˈaɪkɹoʊ tʃˈɪp.", "ə mˈIkɹəfˌOn ənd ə mˈIkɹˌO ʧˈɪp.")]
+    [InlineData("Do not besmirch the good name.", "dˈuː nˌɑːt bɪsmˈɜːtʃ ðə ɡˈʊd nˈeɪm.", "dˈu nˈɑt bəsmˈɜɹʧ ðə ɡˈʊd nˈAm.")]
+    [InlineData("They besmirched it, besmirches it and keep besmirching it.", "ðˌeɪ bɪsmˈɜːtʃt ɪt, bɪsmˈɜːtʃᵻz ɪɾ ænd kˈiːp bɪsmˈɜːtʃɪŋ ɪt.", "ðˈA bəsmˈɜɹʧt ˈɪt, bəsmˈɜɹʧᵻz ˈɪt ənd kˈip bəsmˈɜɹʧɪŋ ˈɪt.")]
+    [InlineData("The animating spirit is reanimating the bovine.", "ðɪ ˌænəmˈeɪɾɪŋ spˈɪɹət ɪz ɹɪˌænəmˈeɪɾɪŋ ðə bˈoʊvaɪn.", "ðə ˌænəmˈAɾɪŋ spˈɪɹət ˈɪz ɹiˌænəmˈAɾɪŋ ðə bˈOvˌIn.")]
+    [InlineData("Nobly, they re-animating it and the finger.", "nˈoʊbli, ðeɪ ɹɪˌænəmˈeɪɾɪŋ ɪɾ ænd ðə fˈɪŋɡɚ.", "nˈObli, ðˈA ɹiˌænəmˈAɾɪŋ ˈɪt ənd ðə fˈɪŋɡəɹ.")]
+    [InlineData("Beseech, bespoke, bestow and betray.", "bɪsˈiːtʃ, bʊspˈoʊk, bɪstˈoʊ ænd bᵻtɹˈeɪ.", "bəsˈiʧ, bʊspˈOk, bəstˈO ənd bətɹˈA.")]
+    public void RenderingSubsystem_Phonemized_FlaggedWordRows_AreRenderedAsReviewed(string text, string piper, string kokoro)
+    {
+        // Act
+        var result = Phonemizer.Phonemize(text);
+
+        // Assert
+        Assert.Equal(piper, new EspeakIpaRenderer().Render(result));
+        Assert.Equal(kokoro, new MisakiRenderer().Render(result));
+    }
+
+    /// <summary>
     ///     Proves a clause mark right after a comma made from a bracket or dash replaces that comma, so two pause marks never
     ///     follow each other (<c>,,</c>, <c>,.</c>), while a bracket or dash in the middle of a clause still pauses, a
     ///     clause mark alone is unchanged, and the blank piece of the replaced comma leaves no split point between the two.
@@ -509,6 +542,95 @@ public sealed class RenderingSubsystemTests
         Assert.Equal(flapped, kokoroText.Contains('ɾ', StringComparison.Ordinal));
     }
 
+    /// <summary>
+    ///     Proves a <c>t</c> before an unstressed vowel that is a full, unreduced vowel (<c>aa ae ao aw ay eh oy uh</c>; the
+    ///     dictionary writes the secondary stress of such a syllable as unstressed) is the plain <c>t</c> in both voices
+    ///     (<i>orangutan</i>, flagged by a listener as read with a <c>d</c>; <i>cortex</i>, <i>vortex</i>, <i>portent</i>,
+    ///     <i>futon</i>), while the flap before a reduced vowel stays (<i>butter</i>, <i>city</i>, <i>water</i>,
+    ///     <i>Saturday</i>, <i>auto</i>, <i>quality</i>, <i>party</i>) and no word with a <c>t</c> before a stressed vowel
+    ///     (<i>attain</i>, <i>intact</i>, <i>latex</i>, <i>photon</i>) has a flap, as before.
+    ///     Origin: Proofreader listening flags, kokoro-onnx-v1_0-en, voice am_adam, SCP-049, flags-3 row 6.
+    /// </summary>
+    /// <param name="word">The word.</param>
+    /// <param name="piper">The expected Piper rendering.</param>
+    /// <param name="kokoro">The expected Kokoro rendering.</param>
+    [Theory]
+    [InlineData("orangutan", "ɔːɹˈæŋᵻtæn", "ɔɹˈæŋətæn")]
+    [InlineData("orangutans", "ɔːɹˈæŋᵻtænz", "ɔɹˈæŋətænz")]
+    [InlineData("cortex", "kˈɔːɹtɛks", "kˈɔɹtɛks")]
+    [InlineData("vortex", "vˈɔːɹtɛks", "vˈɔɹtɛks")]
+    [InlineData("portent", "pˈɔːɹtɛnt", "pˈɔɹtɛnt")]
+    [InlineData("postmortem", "poʊstmˈɔːɹtɛm", "pOstmˈɔɹtɛm")]
+    [InlineData("futon", "fˈuːtɑːn", "fˈutɑn")]
+    [InlineData("retardation", "ɹᵻtɑːɹdˈeɪʃən", "ɹətɑɹdˈAʃən")]
+    [InlineData("attain", "ɐtˈeɪn", "ətˈAn")]
+    [InlineData("intact", "ɪntˈækt", "ɪntˈækt")]
+    [InlineData("latex", "lˈeɪtɛks", "lˈAtˌɛks")]
+    [InlineData("photon", "fˈoʊtɑːn", "fˈOtˌɑn")]
+    public void RenderingSubsystem_SoundRules_TBeforeAnUnreducedVowel_IsNotAFlap(string word, string piper, string kokoro)
+    {
+        // Act
+        var result = Phonemizer.Phonemize(word);
+
+        // Assert: the plain t, in the reviewed strings of both voices
+        Assert.Equal(piper, new EspeakIpaRenderer().Render(result));
+        Assert.Equal(kokoro, new MisakiRenderer().Render(result));
+        Assert.DoesNotContain("ɾ", new EspeakIpaRenderer().Render(result), StringComparison.Ordinal);
+        Assert.DoesNotContain("ɾ", new MisakiRenderer().Render(result), StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    ///     Proves the flap before a reduced unstressed vowel is unchanged in both voices (the counter-examples of
+    ///     <see cref="RenderingSubsystem_SoundRules_TBeforeAnUnreducedVowel_IsNotAFlap"/>).
+    /// </summary>
+    /// <param name="word">The word.</param>
+    /// <param name="piper">The expected Piper rendering.</param>
+    /// <param name="kokoro">The expected Kokoro rendering.</param>
+    [Theory]
+    [InlineData("butter", "bˈʌɾɚ", "bˈʌɾəɹ")]
+    [InlineData("city", "sˈɪɾi", "sˈɪɾi")]
+    [InlineData("water", "wˈɔːɾɚ", "wˈɔɾəɹ")]
+    [InlineData("Saturday", "sˈæɾɚdi", "sˈæɾəɹdi")]
+    [InlineData("auto", "ˈɔːɾoʊ", "ˈɔɾO")]
+    [InlineData("quality", "kwˈɑːlᵻɾi", "kwˈɑləɾi")]
+    [InlineData("party", "pˈɑːɹɾi", "pˈɑɹɾi")]
+    [InlineData("hospital", "hˈɑːspɪɾəl", "hˈɑspˌɪɾᵊl")]
+    [InlineData("computer", "kəmpjˈuːɾɚ", "kəmpjˈuɾəɹ")]
+    [InlineData("matter", "mˈæɾɚ", "mˈæɾəɹ")]
+    public void RenderingSubsystem_SoundRules_TBeforeAReducedVowel_KeepsTheFlap(string word, string piper, string kokoro)
+    {
+        // Act
+        var result = Phonemizer.Phonemize(word);
+
+        // Assert
+        Assert.Equal(piper, new EspeakIpaRenderer().Render(result));
+        Assert.Equal(kokoro, new MisakiRenderer().Render(result));
+        Assert.Contains("ɾ", new EspeakIpaRenderer().Render(result), StringComparison.Ordinal);
+        Assert.Contains("ɾ", new MisakiRenderer().Render(result), StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    ///     Proves the flagged sentence of the Kokoro listening round (<i>the orangutan</i>) has the plain <c>t</c> in the
+    ///     word and unchanged text around it, in both voices.
+    ///     Origin: Proofreader listening flags, kokoro-onnx-v1_0-en, voice am_adam, SCP-049, flags-3 row 6.
+    /// </summary>
+    [Fact]
+    public void RenderingSubsystem_SoundRules_OrangutanInASentence_HasThePlainT()
+    {
+        // Act
+        var result = Phonemizer.Phonemize("The orangutan was in the cortex of the city.");
+        var piper = new EspeakIpaRenderer().Render(result);
+        var kokoro = new MisakiRenderer().Render(result);
+
+        // Assert
+        Assert.Contains("ɔːɹˈæŋᵻtæn", piper, StringComparison.Ordinal);
+        Assert.Contains("ɔɹˈæŋətæn", kokoro, StringComparison.Ordinal);
+        Assert.DoesNotContain("ᵻɾæn", piper, StringComparison.Ordinal);
+        Assert.DoesNotContain("əɾæn", kokoro, StringComparison.Ordinal);
+        Assert.Contains("sˈɪɾi", piper, StringComparison.Ordinal);
+        Assert.Contains("sˈɪɾi", kokoro, StringComparison.Ordinal);
+    }
+
     /// <summary>Proves the flagged sentence of the Kokoro listening round (<i>a tightening in the gut</i>) has no flap in either voice.</summary>
     [Fact]
     public void RenderingSubsystem_SoundRules_TighteningInASentence_HasNoFlapInEitherVoice()
@@ -523,6 +645,112 @@ public sealed class RenderingSubsystemTests
         Assert.Contains("tˈItənɪŋ", kokoro, StringComparison.Ordinal);
         Assert.DoesNotContain("ɾənɪŋ", piper, StringComparison.Ordinal);
         Assert.DoesNotContain("ɾənɪŋ", kokoro, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    ///     Proves the Kokoro renderer keeps the tense <c>i</c> for an unstressed <c>IY</c> that stands before another vowel
+    ///     (the hiatus of <i>create</i>, <i>react</i>, <i>physiology</i>, <i>radiation</i>, <i>reanimating</i>,
+    ///     <i>reorientation</i>) and for the <i>pre-</i> that starts a word before a consonant (<i>preheat</i>, <i>pretend</i>,
+    ///     <i>pre-digestion</i>), where it was a schwa, and that the Piper rendering of each word is unchanged (it never
+    ///     had a schwa there).
+    ///     Origin: Proofreader listening flags, kokoro-onnx-v1_0-en, voice am_adam, SCP-049, flags-3 rows 3, 7 and 8 and
+    ///     flags-4 row 3.
+    /// </summary>
+    /// <param name="word">The word.</param>
+    /// <param name="kokoro">The expected Kokoro rendering.</param>
+    /// <param name="piper">The expected Piper rendering.</param>
+    [Theory]
+    [InlineData("physiology", "fˌɪziˈɑləʤi", "fˌɪzɪˈɑːlɪdʒi")]
+    [InlineData("create", "kɹiˈAt", "kɹɪˈeɪt")]
+    [InlineData("creation", "kɹiˈAʃən", "kɹɪˈeɪʃən")]
+    [InlineData("recreation", "ɹˌɛkɹiˈAʃən", "ɹˌɛkɹɪˈeɪʃən")]
+    [InlineData("react", "ɹiˈækt", "ɹɪˈækt")]
+    [InlineData("radiation", "ɹˌAdiˈAʃən", "ɹˌeɪdɪˈeɪʃən")]
+    [InlineData("geography", "ʤiˈɑɡɹəfi", "dʒɪˈɑːɡɹəfi")]
+    [InlineData("reanimating", "ɹiˌænəmˈAɾɪŋ", "ɹɪˌænəmˈeɪɾɪŋ")]
+    [InlineData("reorientation", "ɹiˌɔɹiɛntˈAʃən", "ɹɪˌɔːɹɪɛntˈeɪʃən")]
+    [InlineData("reenter", "ɹiˈɪntəɹ", "ɹɪˈɪntɚ")]
+    [InlineData("deodorant", "diˈOdəɹənt", "dɪˈoʊdɚɹənt")]
+    [InlineData("curiosity", "kjˌʊɹiˈɑsəɾi", "kjˌʊɹɹɪˈɑːsᵻɾi")]
+    [InlineData("piano", "piˈænO", "pɪˈænoʊ")]
+    [InlineData("preheat", "pɹihˈit", "pɹᵻhˈiːt")]
+    [InlineData("prepare", "pɹipˈɛɹ", "pɹᵻpˈɛɹ")]
+    [InlineData("pretend", "pɹitˈɛnd", "pɹᵻtˈɛnd")]
+    [InlineData("presented", "pɹizˈɛntᵻd", "pɹᵻzˈɛntᵻd")]
+    [InlineData("pre-digestion", "pɹidIʤˈɛsʧən", "pɹᵻdaɪdʒˈɛstʃən")]
+    [InlineData("predigestion", "pɹidIʤˈɛsʧən", "pɹᵻdaɪdʒˈɛstʃən")]
+    public void RenderingSubsystem_SoundRules_UnstressedIyBeforeAVowelOrInInitialPre_IsATenseIForKokoro(string word, string kokoro, string piper)
+    {
+        // Act
+        var result = Phonemizer.Phonemize(word);
+        var kokoroText = new MisakiRenderer().Render(result);
+
+        // Assert: the tense i in the reviewed Kokoro string, the Piper string as before
+        Assert.Equal(kokoro, kokoroText);
+        Assert.Equal(piper, new EspeakIpaRenderer().Render(result));
+        Assert.Contains("i", kokoroText, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    ///     Proves the unstressed <c>IY</c> before a consonant in a prefix that is not the initial <i>pre-</i> (<i>re-</i>,
+    ///     <i>de-</i>, <i>be-</i>) and the other reduced <c>i</c> forms are unchanged: the schwa stays in <i>relate</i>,
+    ///     <i>rebuild</i>, <i>deny</i>, <i>begin</i>, <i>delete</i>, the <c>IH0</c> words <i>prevent</i> and <i>predict</i>
+    ///     are not the initial <i>pre-</i> of the rule, a stressed or later <c>i</c> (<i>reality</i>, <i>happy</i>,
+    ///     <i>region</i>, <i>preview</i>) is as before, and so is the Piper text.
+    /// </summary>
+    /// <param name="word">The word.</param>
+    /// <param name="piper">The expected Piper rendering.</param>
+    /// <param name="kokoro">The expected Kokoro rendering.</param>
+    [Theory]
+    [InlineData("relate", "ɹᵻlˈeɪt", "ɹəlˈAt")]
+    [InlineData("rebuild", "ɹᵻbˈɪld", "ɹəbˈɪld")]
+    [InlineData("deny", "dɪnˈaɪ", "dənˈI")]
+    [InlineData("decide", "dɪsˈaɪd", "dɪsˈId")]
+    [InlineData("begin", "bɪɡˈɪn", "bəɡˈɪn")]
+    [InlineData("delete", "dᵻlˈiːt", "dəlˈit")]
+    [InlineData("believe", "bᵻlˈiːv", "bəlˈiv")]
+    [InlineData("prevent", "pɹᵻvˈɛnt", "pɹəvˈɛnt")]
+    [InlineData("predict", "pɹᵻdˈɪkt", "pɹədˈɪkt")]
+    [InlineData("reality", "ɹɪˈælᵻɾi", "ɹiˈæləɾi")]
+    [InlineData("semicircle", "sˌɛmɪsˈɜːkəl", "sˌɛməsˈɜɹkᵊl")]
+    [InlineData("happy", "hˈæpi", "hˈæpi")]
+    [InlineData("region", "ɹˈiːdʒən", "ɹˈiʤən")]
+    [InlineData("preview", "pɹˈiːvjuː", "pɹˈivjˌu")]
+    public void RenderingSubsystem_SoundRules_UnstressedIyBeforeAConsonantAndOtherIForms_KeepTheirRendering(string word, string piper, string kokoro)
+    {
+        // Act
+        var result = Phonemizer.Phonemize(word);
+
+        // Assert
+        Assert.Equal(kokoro, new MisakiRenderer().Render(result));
+        Assert.Equal(piper, new EspeakIpaRenderer().Render(result));
+    }
+
+    /// <summary>
+    ///     Proves curly quotes are not a factor of the <i>pre-digestion</i> rendering (a listener flagged it in quotes): the
+    ///     word has the same phonemes in curly quotes, in straight quotes, in none and bare, and that is the tense <i>pre-</i>.
+    ///     Origin: Proofreader listening flags, kokoro-onnx-v1_0-en, voice am_adam, SCP-049, flags-4 row 3.
+    /// </summary>
+    [Fact]
+    public void RenderingSubsystem_SoundRules_PreDigestionInQuotes_HasTheSamePhonemesAsBare()
+    {
+        // Arrange
+        const char open = '\u201c';
+        const char close = '\u201d';
+        var sentences = new[]
+        {
+            $"It is a {open}pre-digestion{close} action.",
+            "It is a \"pre-digestion\" action.",
+            "It is a pre-digestion action.",
+        };
+
+        // Act
+        var rendered = sentences.Select(s => new MisakiRenderer().Render(Phonemizer.Phonemize(s)).Replace(open.ToString(), string.Empty, StringComparison.Ordinal).Replace(close.ToString(), string.Empty, StringComparison.Ordinal)).ToArray();
+
+        // Assert: identical once the quote marks of the first form are set aside, with the tense i of pre-
+        Assert.All(rendered, text => Assert.Contains("pɹidIʤˈɛsʧən", text, StringComparison.Ordinal));
+        Assert.Equal(rendered[0], rendered[2]);
+        Assert.Equal(rendered[1].Replace("\"", string.Empty, StringComparison.Ordinal), rendered[2]);
     }
 
     /// <summary>

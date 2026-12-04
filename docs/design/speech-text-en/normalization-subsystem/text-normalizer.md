@@ -71,17 +71,26 @@ its tokens (the next token processed is the one after it):
   is decomposed (see *Ampersand initialisms*); the plural of an initialism is two spans (see *Plural
   initialisms*); a lower-case prefix before an initialism (`pre-SCP`, `ex-FBI`) stays as written and the spelled span
   starts at the hyphen, so the prefix and the letters are separated by exactly one space (`pre S C P`)
-- **4b. Mixed letters and digits**: `AlphanumericTokenRecognizer` accepts an identifier of capital letters and
-  digits (`A4`, `B12`, `H2O`, `R2D2`, `MP3`: alternating runs of one to three letters and one to four digits) or
-  a name joined to one to three digits by a hyphen (`COVID-19`, `Catch-22`). Each letter run is a spelled
-  `Initialism` span, each digit run a `Number` span (a cardinal for up to three digits without a leading zero,
-  digit by digit otherwise); for the hyphenated name the hyphen and the digits get one span, so the name and the
-  number are two words (`COVID nineteen`), and one to three capitals before the hyphen are spelled (`S C P one hundred
-  eighty four`), with later groups after spelled capitals spoken group by group (`SCP-093-T2` is `S C P zero nine three
-  T two`). A possessive `'s` on either shape stays as written after the last spoken word (`zero nine three's`). A
-  lower-case prefix before either shape (`pre-SCP-035`, `pre-WW2`) is a word of its own: the prefix stays as written
-  and the first span of the tail covers the hyphen (`pre S C P zero three five`). It runs
-  after the lexicons so that an entry of either wins
+- **4a. Roman numeral**: `AlphanumericTokenRecognizer.TryReadRomanNumeral` reads the token as a canonical numeral
+  of 2 to 39 (a single letter only as the `I` of `World War I`); the word before it, one space away, must be a
+  designator noun (`AlphanumericTokenRecognizer.IsRomanDesignator`: `class`, `level`, `type`, ... in any letter case) or
+  `World War`. One `Number` span with the cardinal (`Class III` is `Class three`, `World War II` is `World War two`),
+  also before a comma or at the end of a sentence; a mark, a line break or a second space between the two words is not
+  a context. A numeral in any other context (`Henry VIII`, `Rocky II`, `IV fluids`, a single letter such as `Vitamin C`)
+  is left as written. It runs after the acronym rule, so a listed initialism wins, and before rule 4b
+- **4b. Mixed letters and digits**: `AlphanumericTokenRecognizer` accepts an identifier of capital letters and digits
+  (`A4`, `B12`, `H2O`, `R2D2`, `MP3`: alternating runs of one to three letters and one to four digits) or a name joined
+  to one to three digits by a hyphen (`COVID-19`, `Catch-22`). Each letter run is a spelled `Initialism` span, each
+  digit run a `Number` span (a cardinal for up to three digits without a leading zero, digit by digit otherwise); for
+  the hyphenated name the hyphen and the digits get one span, so the name and the number are two words
+  (`COVID nineteen`), and one to three capitals before the hyphen are spelled (`S C P one hundred eighty four`), with
+  later groups after spelled capitals spoken group by group (`SCP-093-T2` is `S C P zero nine three T two`), and the
+  hyphen between two digit groups the word `dash` (`SCP-049-2` is `S C P zero four nine dash two`, like the bare `049-2`
+  of rule 2a). A possessive `'s` on either shape stays as written after the last spoken word (`zero nine three's`). A
+  lower-case prefix before either shape (`pre-SCP-035`, `pre-WW2`) is a word of its own: the prefix stays as written and
+  the first span of the tail covers the hyphen (`pre S C P zero three five`). A short name joined to a Roman numeral by
+  a hyphen (`AR-II`, `MK-IV`: `RecognizeHyphenatedRoman`) is the spelled letters and the cardinal, the hyphen covered by
+  the number span (`A R two`). It runs after the lexicons so that an entry of either wins
 - **4c. Number sign**: a lone `#` set apart by a space from a word of letters before it, followed directly by a colon
   (`Item #:`) or by a number after one space (`Case # 12`), is the word `number` (`Symbol` span); a `#` at the start
   of a line or before a word is a heading mark or a hashtag and is left alone, and a sign glued to its number (`#5`)
@@ -211,7 +220,12 @@ exactly one space between them (`A™®B` becomes `A trademark registered B`).
 **Inside a word** (class `Symbol`, the span is the single character): an `&` between two letters is spoken
 `" and "` (`Johnson&Johnson`), and the only `/` of a token that is two or more ASCII letters, a slash and two or
 more ASCII letters is spoken `" slash "` (`he/she`). `km/h`, `a/b`, `24/7`, `://` and `www.` forms are left
-alone.
+alone. Each side of such a word pair is first decided by `AcronymRecognizer.TryRecognize` exactly as a token of its
+own (two to six capitals: listed, or without a vowel and not a Roman-numeral shape, with the shouting guard of the
+sentence and the plural `s`), and a side that is an initialism is emitted as its own spelled `Initialism` span, the left
+side before the slash and the right side after it (`missing/KIA` gives `missing slash K I A`, `DOA/POW` gives
+`D O A slash P O W`); a side that reads as a word (`NASA/ESA`, `Yes/No`) is left as written. A hyphen pair of
+initialisms (`POW-MIA`) is not decomposed.
 
 **Dropped characters** (kind `Dropped`, empty replacement): U+00AD (soft hyphen), U+200B (zero-width space),
 U+2060 (word joiner), U+FEFF (byte-order mark), U+200E and U+200F (direction marks), U+202A to U+202E and

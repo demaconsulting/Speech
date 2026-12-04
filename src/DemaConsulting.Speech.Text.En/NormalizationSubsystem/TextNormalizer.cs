@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 
 namespace DemaConsulting.Speech.Text.En.NormalizationSubsystem;
@@ -22,8 +23,11 @@ namespace DemaConsulting.Speech.Text.En.NormalizationSubsystem;
 ///     by <see cref="NumericExpressionRecognizer"/> (en-US only), which also reads the number of a
 ///     hyphenated compound (<c>12-year-old</c>) and a number with a capital letter glued to it (<c>10K</c>);
 ///     URLs, e-mail addresses and bare domains are read by <see cref="WebAddressRecognizer"/> and
-///     identifiers such as <c>A4</c> or <c>COVID-19</c> by <see cref="AlphanumericTokenRecognizer"/>.
-///     Markup, Roman numerals and the hyphen policy are deliberately not handled yet and pass
+///     identifiers such as <c>A4</c> or <c>COVID-19</c> by <see cref="AlphanumericTokenRecognizer"/>, which also
+///     reads a Roman numeral from 2 to 39 after a designator noun (<c>Class III</c>) or <c>World War</c> and in a
+///     name joined to it by a hyphen (<c>AR-II</c>); every other Roman numeral (a regnal number such as
+///     <c>Henry VIII</c>, a single letter) passes through unchanged.
+///     Markup and the hyphen policy are deliberately not handled yet and pass
 ///     through untouched. An instance keeps no per-request state and is thread-safe.
 /// </remarks>
 internal sealed class TextNormalizer
@@ -416,10 +420,17 @@ internal sealed class TextNormalizer
                 return next;
             }
 
+            // Rule 4a: a Roman numeral after a designator noun (Class III, Chapter IV) or after World War is its cardinal.
+            if (TryApplyRomanNumeral(index, span))
+            {
+                return index + 1;
+            }
+
             // Rule 4b: identifiers and names that mix letters and digits (A4, H2O, MP3, COVID-19), after the lexicons
             // so an entry of either wins; a lower-case prefix before one of them (pre-SCP-035, pre-WW2) is its own word.
             if ((AlphanumericTokenRecognizer.RecognizeIdentifier(span, token.Start)
                 ?? AlphanumericTokenRecognizer.RecognizeHyphenatedNumber(span, token.Start)
+                ?? AlphanumericTokenRecognizer.RecognizeHyphenatedRoman(span, token.Start)
                 ?? AlphanumericTokenRecognizer.RecognizePrefixed(span, token.Start)) is { } mixedSpans)
             {
                 EmitSpans(mixedSpans);
@@ -443,6 +454,46 @@ internal sealed class TextNormalizer
             EmitElisionApostrophes(index, span);
             return index + 1;
         }
+
+        /// <summary>
+        ///     Reads a Roman numeral as its cardinal when the word before it says it is a number: a designator noun one
+        ///     space before (<c>Class III</c>, <c>Chapter IV</c>), or <c>World War</c> before it (<c>World War II</c>,
+        ///     <c>World War I</c>, the only place a single letter is a numeral).
+        /// </summary>
+        /// <param name="index">The token's index.</param>
+        /// <param name="span">The token's characters.</param>
+        /// <returns><see langword="true"/> when the numeral was emitted as a number.</returns>
+        private bool TryApplyRomanNumeral(int index, ReadOnlySpan<char> span)
+        {
+            if (index == 0 || !AlphanumericTokenRecognizer.TryReadRomanNumeral(span, out var value) || !TouchesBySpace(index - 1, index))
+            {
+                return false;
+            }
+
+            var before = _tokens[index - 1].In(_text);
+            var worldWar = before.Equals("War", StringComparison.OrdinalIgnoreCase)
+                && index >= 2 && TouchesBySpace(index - 2, index - 1) && _tokens[index - 2].In(_text).Equals("World", StringComparison.OrdinalIgnoreCase);
+
+            // A single letter is a numeral only as the I of World War I; every other letter is a letter (Vitamin C, Type D)
+            var readable = span.Length >= 2 ? worldWar || AlphanumericTokenRecognizer.IsRomanDesignator(before) : worldWar && value == 1;
+            if (!readable)
+            {
+                return false;
+            }
+
+            var token = _tokens[index];
+            Emit(token.Start, token.Length, NumberVerbalizer.Cardinal(value.ToString(CultureInfo.InvariantCulture)), NormalizationKind.Number);
+            return true;
+        }
+
+        /// <summary>
+        ///     Tells whether the second token follows the first with exactly one space between them (no mark, no line break).
+        /// </summary>
+        /// <param name="first">The index of the first token.</param>
+        /// <param name="second">The index of the second token.</param>
+        /// <returns><see langword="true"/> when one space character separates the two tokens.</returns>
+        private readonly bool TouchesBySpace(int first, int second) =>
+            _tokens[first].End + 1 == _tokens[second].Start && _text[_tokens[first].End] == ' ';
 
         /// <summary>
         ///     Drops an editorial mark: <c>(?)</c>, <c>(!)</c>, <c>(?!)</c> and the like, the bracket either its own token or
@@ -1198,21 +1249,32 @@ internal sealed class TextNormalizer
             // does not pad its right side; the 's span starts with an apostrophe and pads neither.
             // A prefix before a hyphen (pre-SCP) stays as written and is a word of its own: the spelled
             // span starts at the hyphen, so it is separated from the prefix by exactly one space.
+            EmitInitialism(token.Start, token.Length, match);
+            return true;
+        }
+
+        /// <summary>
+        ///     Emits the spans of a recognized initialism: the spelled letters, then the clitic <c>'s</c> of a plural.
+        /// </summary>
+        /// <param name="start">The start of the characters the match was recognized from.</param>
+        /// <param name="length">The length of those characters: the prefix, the capitals and the plural <c>s</c>.</param>
+        /// <param name="match">The recognition.</param>
+        private void EmitInitialism(int start, int length, AcronymMatch match)
+        {
             if (match.Plural || match.PrefixLength > 0)
             {
-                var stemStart = token.Start + match.PrefixLength;
-                var stemLength = token.Length - match.PrefixLength - (match.Plural ? 1 : 0);
+                var stemStart = start + match.PrefixLength;
+                var stemLength = length - match.PrefixLength - (match.Plural ? 1 : 0);
                 Emit(stemStart, stemLength, match.Spoken, NormalizationKind.Initialism, allowRightPad: !match.Plural);
                 if (match.Plural)
                 {
-                    Emit(token.End - 1, 1, "'s", NormalizationKind.Initialism);
+                    Emit(start + length - 1, 1, "'s", NormalizationKind.Initialism);
                 }
 
-                return true;
+                return;
             }
 
-            Emit(token.Start, token.Length, match.Spoken, NormalizationKind.Initialism);
-            return true;
+            Emit(start, length, match.Spoken, NormalizationKind.Initialism);
         }
 
         /// <summary>
@@ -1251,9 +1313,10 @@ internal sealed class TextNormalizer
             }
 
             // Inside a word: a mark, an ampersand between two letters, or the single slash of a word
-            // pair. One left-to-right pass keeps the spans in text order.
+            // pair. One left-to-right pass keeps the spans in text order; the sides of a pair that are
+            // initialisms (missing/KIA, DOA/POW) are spelled before and after the slash.
             var pairIndex = span.Contains('/') && IsWordPair(span, out var slash) ? slash : -1;
-            var emitted = false;
+            var emitted = pairIndex >= 0 && EmitInitialismSide(token.Start, span[..pairIndex]);
             for (var i = 0; i < span.Length; i++)
             {
                 if (MarkWords(span[i]) is { } words)
@@ -1273,7 +1336,31 @@ internal sealed class TextNormalizer
                 }
             }
 
+            if (pairIndex >= 0)
+            {
+                emitted |= EmitInitialismSide(token.Start + pairIndex + 1, span[(pairIndex + 1)..]);
+            }
+
             return emitted;
+        }
+
+        /// <summary>
+        ///     Spells one side of a slash word pair when it is an initialism, decided exactly as a token of its own: listed,
+        ///     or two to five capitals without a vowel, and not an ambiguous or unlisted capital word of a shouted sentence.
+        /// </summary>
+        /// <param name="start">The side's start in the text.</param>
+        /// <param name="side">The side's characters: two to many ASCII letters.</param>
+        /// <returns><see langword="true"/> when the side was emitted.</returns>
+        private bool EmitInitialismSide(int start, ReadOnlySpan<char> side)
+        {
+            var plainCapital = side.Length <= 6 && char.IsUpper(side[0]);
+            if (!_owner._acronyms.TryRecognize(side, plainCapital && IsSentenceAllCapitals(), out var match))
+            {
+                return false;
+            }
+
+            EmitInitialism(start, side.Length, match);
+            return true;
         }
 
         /// <summary>

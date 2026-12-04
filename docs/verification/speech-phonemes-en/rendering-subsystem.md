@@ -77,6 +77,12 @@ reported by name. The precondition test shows that the tables are the real ones 
 `RenderingSubsystem_SoundRules_FlapLinkingRAndStress_FollowTheModelConventions`,
 `RenderingSubsystem_SoundRules_TBeforeAFinalSecondaryStressedY_IsFlapped`,
 `RenderingSubsystem_SoundRules_TBeforeASyllabicN_IsNotAFlap` (a 15-row theory),
+`RenderingSubsystem_SoundRules_TBeforeAnUnreducedVowel_IsNotAFlap` (a 12-row theory),
+`RenderingSubsystem_SoundRules_TBeforeAReducedVowel_KeepsTheFlap` (a 10-row theory),
+`RenderingSubsystem_SoundRules_UnstressedIyBeforeAVowelOrInInitialPre_IsATenseIForKokoro` (a 19-row theory),
+`RenderingSubsystem_SoundRules_UnstressedIyBeforeAConsonantAndOtherIForms_KeepTheirRendering` (a 14-row theory),
+`RenderingSubsystem_SoundRules_PreDigestionInQuotes_HasTheSamePhonemesAsBare`,
+`RenderingSubsystem_SoundRules_OrangutanInASentence_HasThePlainT`,
 `RenderingSubsystem_SoundRules_TighteningInASentence_HasNoFlapInEitherVoice`,
 `RenderingSubsystem_SoundRules_UnstressedIBeforeTheStressInsideAWord_IsLaxWithoutAWordBreak`,
 `RenderingSubsystem_Layout_PrefixedWordInASentence_IsOneWordBetweenItsNeighbors`,
@@ -89,27 +95,32 @@ Short texts are rendered by both renderers and compared with the documented stri
 `ability`, `identity` and `reality` (the flap before a final `-y` that the dictionary stresses secondarily), `tighten`,
 `tightening`, `button`, `written`, `kitten` and `certain` (a plain `t` before a syllabic `n`, no flap, in both voices;
 the sentence *a tightening in the gut* has no `ɾən`) against `butter`, `bottle`, `little` and `tighter` (flapped),
-`number is` (linking r for Piper only), `nobody` (no secondary stress next to the primary for Piper, kept for Kokoro),
-the prefixed and compound words `semicircle`, `semi-circle`, `semicolon`, `multicolored`, `multimedia`, `anticlimax`,
-`anti-war`, `anymore` and `rebuild` (the unstressed i before the stressed syllable is lax for Piper, `sˌɛmɪsˈɜːkəl`, and
-neither voice has a space or a pause mark inside the word) against `happiness`, `everybody` and `email` (the tense `i`
-after the primary stress and at the start of a word), and the sentence of the owner's listening test, in which
-`semicircle` is one word between `the` and `above` in both voices; `vine-clad` (`vˈaɪnklˌæd`) and `sun-glasses` keep the
-`n` of their first element before the velar stop of the next, while `sunken` and `ink` keep the velar nasal;
-`a well-known author` and `a battle-field and twenty-one self-evident ones` (one primary stress, the later parts
-secondary, next to the primary or not); the compound golden (`compounds-golden.tsv`: `co-operate`, `non-fiction`,
-`re-enter`, `pre-war`, `anti-war`, `ex-wife`, `self-evident`, `battle-field`, `well-known`, `e-mail` with the stress of
-the design, and `free-range`, `tea-room`, `blue-ribbon` with their long vowels kept across the joint, next to `here`,
-`near`, `poor` and `inspire` inside one word); the vowels before `r` (`here`, `ear`, `inspire`, `firing`, `poor`,
-`square`, `north`, `start`, `nurse`) as the espeak-ng en-us voice renders them; the numbers `thirteen` to `nineteen` and
-their neighbors `routine`, `canteen`, `thirteenth`; ARPAbet and IPA overrides of `record` against the dictionary words
-with the same phones; the groups of `555-0147`, each replaced on its own, are separated by a pause
-(`fˈaɪv fˈaɪv fˈaɪv, zˈɪɹoʊ wˈʌn fˈɔːɹ sˈɛvən` for Piper, a dash for Kokoro) while the hyphen of `COVID-19` is neither a
-pause nor a letter (`kˈoʊvɪd nˈaɪntiːn`); with the real text analysis `Item #: SCP-184`, `F-16`, `B-52` and `A-1` are
-spoken as the letter names and then the number as separate words
-(`ˈaɪɾəm nˈʌmbɚ: ˈɛs sˈiː pˈiː wˈʌn hˈʌndɹɪd ˈeɪɾi fˈɔːɹ`), the lone letters `S`, `F`, `H` and `X` keep their names, and
-`10 cm (4 in) tall` reads the inch; the plural `SCPs` is the letter names and the clitic (`ˈɛs sˈiː pˈiːz`) and the
-prefix of `pre-SCP-035` is a word of its own with no dash before the letters (`pɹˈiː ˈɛs sˈiː pˈiː zˈɪɹoʊ θɹˈiː fˈaɪv`).
+`orangutan`, `orangutans`, `cortex`, `vortex`, `portent`, `postmortem`, `futon` and `retardation` (a plain `t` before an
+unstressed full vowel, in both voices; the reference lexicon of misaki has no flap in `vortex`, `cortex` or `futon`
+either) against `Saturday`, `auto`, `quality`, `party`, `hospital`, `computer` and `matter` (flapped before a reduced
+vowel) and `attain`, `intact`, `latex` and `photon` (a `t` before a stressed vowel, never flapped), the sentence *The
+orangutan was in the cortex of the city* (the plain `t` in two words, the flap in the third), `number is` (linking r for
+Piper only), `nobody` (no secondary stress next to the primary for Piper, kept for Kokoro), the prefixed and compound
+words `semicircle`, `semi-circle`, `semicolon`, `multicolored`, `multimedia`, `anticlimax`, `anti-war`, `anymore` and
+`rebuild` (the unstressed i before the stressed syllable is lax for Piper, `sˌɛmɪsˈɜːkəl`, and neither voice has a space
+or a pause mark inside the word) against `happiness`, `everybody` and `email` (the tense `i` after the primary stress
+and at the start of a word), and the sentence of the owner's listening test, in which `semicircle` is one word between
+`the` and `above` in both voices; `vine-clad` (`vˈaɪnklˌæd`) and `sun-glasses` keep the `n` of their first element
+before the velar stop of the next, while `sunken` and `ink` keep the velar nasal; `a well-known author` and
+`a battle-field and twenty-one self-evident ones` (one primary stress, the later parts secondary, next to the primary or
+not); the compound golden (`compounds-golden.tsv`: `co-operate`, `non-fiction`, `re-enter`, `pre-war`, `anti-war`,
+`ex-wife`, `self-evident`, `battle-field`, `well-known`, `e-mail` with the stress of the design, and `free-range`,
+`tea-room`, `blue-ribbon` with their long vowels kept across the joint, next to `here`, `near`, `poor` and `inspire`
+inside one word); the vowels before `r` (`here`, `ear`, `inspire`, `firing`, `poor`, `square`, `north`, `start`,
+`nurse`) as the espeak-ng en-us voice renders them; the numbers `thirteen` to `nineteen` and their neighbors `routine`,
+`canteen`, `thirteenth`; ARPAbet and IPA overrides of `record` against the dictionary words with the same phones; the
+groups of `555-0147`, each replaced on its own, are separated by a pause (`fˈaɪv fˈaɪv fˈaɪv, zˈɪɹoʊ wˈʌn fˈɔːɹ sˈɛvən`
+for Piper, a dash for Kokoro) while the hyphen of `COVID-19` is neither a pause nor a letter (`kˈoʊvɪd nˈaɪntiːn`); with
+the real text analysis `Item #: SCP-184`, `F-16`, `B-52` and `A-1` are spoken as the letter names and then the number as
+separate words (`ˈaɪɾəm nˈʌmbɚ: ˈɛs sˈiː pˈiː wˈʌn hˈʌndɹɪd ˈeɪɾi fˈɔːɹ`), the lone letters `S`, `F`, `H` and `X` keep
+their names, and `10 cm (4 in) tall` reads the inch; the plural `SCPs` is the letter names and the clitic
+(`ˈɛs sˈiː pˈiːz`) and the prefix of `pre-SCP-035` is a word of its own with no dash before the letters
+(`pɹˈiː ˈɛs sˈiː pˈiː zˈɪɹoʊ θɹˈiː fˈaɪv`).
 
 #### Weak forms
 

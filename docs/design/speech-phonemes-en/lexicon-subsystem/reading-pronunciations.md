@@ -21,13 +21,26 @@ The lemma of a reading id is the text before its first period, and spellings are
 
 *The lexicon corrections* are the embedded resource `lexicon-corrections.tsv` (the file
 `data/phonemes-en/lexicon-corrections.tsv`): `word`, `arpabet` and a note giving the reason, for the dictionary entries
-that are transcription errors (`nobly`, which the dictionary lists with the vowel of *knobbly*, and `novelly`).
+that are transcription errors (`nobly`, which the dictionary lists with the vowel of *knobbly*, `novelly`, `animating`,
+which it lists with a final `G` sound that no other *-ing* word of the dictionary has, and `mic`, which it lists as
+`M IH1 K`, the name *Mick*, while the clipped word for a microphone is read like *mike*, `M AY1 K`).
 `LexiconCorrections` (a helper of this unit, with `Parse(table)`, `Default`, `TryGet(word, out pronunciation)` and
 `Entries`) parses them; a word that is not lower-case letters and apostrophes, a phone that is not ARPAbet, a wrong
 column count and a repeated word are a `FormatException`. The word pronouncer consults the table before the dictionary,
 so a correction replaces every variant the dictionary lists, and the dictionary image and its pins stay untouched. The
+word pronouncer also uses the correction when the word is the stem of a longer word that it builds (`reanimating` from
+`animating`: general rule, a corrected dictionary entry is corrected wherever the word is a stem), which is how the
+extra `G` of the dictionary entry reached `reanimating` (a listener heard it); the morphology rules, which add a suffix
+to a dictionary stem, read the dictionary alone, so a suffixed form of a corrected word is a reviewed addition. The
 table was found by comparing every dictionary word that is a stem plus a neutral suffix (`-ly`, `-ness`, `-ful`,
-`-less`, `-ment`, `-ish`) with the entry of its stem and reading the 137 disagreements; two were errors.
+`-less`, `-ment`, `-ish`) with the entry of its stem and reading the 137 disagreements; two were errors. `animating` was
+found by a listener through `reanimating`; it is the only word ending in *-ing* with a final `G` sound among the
+dictionary's words, which a scan of every entry ending in `IH0 NG G` confirms. `mic` was found by a listener. It is a
+clipped common word that the dictionary lists only as the name that is spelled the same (`mic` for *Mick*), and it is
+corrected word by word, because nothing in the spelling tells the two apart (a narrow, reviewed fix, not a rule). The
+lookup ignores case, so `Mic` and `MIC` follow the correction, while `Mick`, `Mickey` and `mike` are headwords of their
+own and stay unchanged. A correction replaces only the word itself: the morphology rules read the dictionary, so the
+forms `mics`, `mic's` and `mic'd` are additions (below).
 
 *The lexicon additions* are the embedded resource `lexicon-additions.tsv` (the file
 `data/phonemes-en/lexicon-additions.tsv`), in the same format and read by the same parser
@@ -41,7 +54,18 @@ only 195 of 507 (38.5 percent; `above`, `acorn`, `agave` itself and many names a
 words a listener flags are added one by one. `papyrus` (`P AH0 P AY1 R AH0 S`, pa-PY-rus; the model said PAY-per-us) is
 added the same way, with a row of its own for each of `papyri`, `papyruses` and `papyrus's`, because the word
 pronouncer consults the additions by the exact word before the morphology rules, which read only the dictionary and so
-derive no form from an addition.
+derive no form from an addition. The same holds for the forms of the corrected `mic`: `mics` and `mic's` (`M AY1 K S`)
+and `mic'd` (`M AY1 K T`) are rows of their own.
+
+`besmirch` (`B IH0 S M ER1 CH`, be-SMIRCH; the model stresses the prefix, `B EH1 S M ER0 CH`) is added the same way with
+its three other forms (`besmirched`, `besmirches`, `besmirching`). It is the same kind of error as many unlisted words
+in `be-` before a consonant (`bedim`, `bestir`, `betroth`, `benumb`, `bewail`...), where the letter-to-sound model
+stresses the prefix, or garbles it, and the dictionary's own `be-` words stress the root. Decision: a productive `be-`
+rule (the prefix unstressed before a dictionary word of at least four letters) was measured on the dictionary's own
+`be-` words and agrees with the listed pronunciation for only 82 of 154 (53 percent; many are names, and many remainders
+are not the same word, as in `behave` and `have`), so it is not adopted, as for `a-`. The other unlisted words are not
+added speculatively: only a word a listener flags is reviewed and added, and the family is recorded in the renderer
+evaluation as a candidate for a later round.
 
 **Key Methods**:
 

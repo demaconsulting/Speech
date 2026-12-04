@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace DemaConsulting.Speech.Text.En.NormalizationSubsystem;
 
 /// <summary>
@@ -24,7 +26,10 @@ namespace DemaConsulting.Speech.Text.En.NormalizationSubsystem;
 ///     left as written. The digits follow the identifier convention: a cardinal for one to three digits without a leading
 ///     zero, digit by digit otherwise (<c>SCP-049</c> is <i>zero four nine</i>); four digits are accepted after spelled
 ///     capitals only (<c>SCP-1234</c>, read digit by digit like <c>RTX4090</c>); four digits after any other name are
-///     left to the numeric rules, as before.
+///     left to the numeric rules, as before. A hyphen between two digits (a later group that starts with a digit after
+///     a group that ends with one: <c>SCP-049-2</c>, <c>MK-12-3</c>, <c>ID-123-45</c>) is the word <i>dash</i>, in a span
+///     over the hyphen alone, so the groups stay apart (<c>SCP-049-2</c> is <i>S C P zero four nine dash two</i>); the
+///     hyphen between letters and digits, and before a letter group (<c>SCP-093-T2</c>), is still not spoken.
 ///     </para>
 ///     <para>
 ///     A lower-case prefix before either form (<c>pre-SCP-035</c>, <c>post-SCP-4715</c>, <c>pre-WW2</c>) is a word of its
@@ -32,6 +37,15 @@ namespace DemaConsulting.Speech.Text.En.NormalizationSubsystem;
 ///     <c>pre-SCP-035</c> is <i>pre S C P zero three five</i> (not a hyphenated compound with a pause before the number).
 ///     A prefix has one to eight letters with at least one lower-case letter; a tail whose name is not spelled capitals
 ///     (<c>pre-COVID-19</c>) is left to the other rules.
+///     </para>
+///     <para>
+///     A Roman numeral is read as a cardinal in two contexts only. A short name joined to a numeral by a hyphen
+///     (<c>AR-II</c>, <c>MK-IV</c>: one to three capitals, at least one of them not a numeral letter, a hyphen and a
+///     canonical numeral of two or more letters, value 2 to 39) is the spelled letters and the cardinal
+///     (<i>A R two</i>), like the digits of <c>SCP-184</c>. The numeral itself is read by
+///     <see cref="TryReadRomanNumeral"/>, which accepts only the canonical form and only 1 to 39, so a word that has
+///     only numeral letters (<c>MIX</c>, <c>CIVIL</c>, <c>DID</c>, <c>LCD</c>, <c>MD</c>) never matches; the context of
+///     a numeral after a designator noun (<see cref="IsRomanDesignator"/>) is decided by the caller.
 ///     </para>
 ///     The class is stateless and thread-safe. Every span has only capital letters or letters, single spaces and no digit,
 ///     comma, colon, semicolon or whitespace.
@@ -49,6 +63,25 @@ internal static class AlphanumericTokenRecognizer
 
     /// <summary>The most digits that are read as a cardinal; longer runs are read digit by digit.</summary>
     private const int MaxCardinalRun = 3;
+
+    /// <summary>The most tens (<c>X</c>) of a Roman numeral that is read: XXXIX is 39.</summary>
+    private const int MaxRomanTens = 3;
+
+    /// <summary>The fewest letters of a Roman numeral read after a hyphen: a single letter is never a numeral there.</summary>
+    private const int MinRomanLetters = 2;
+
+    /// <summary>The Roman numerals of the units, I to IX, at the index of their value (index 0 is no units).</summary>
+    private static readonly string[] RomanUnits = ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX"];
+
+    /// <summary>
+    ///     The singular nouns that number a member of a series, so that a numeral after one of them is its number
+    ///     (<c>Class III</c>, <c>Chapter IV</c>): a closed class of the nouns of divisions, grades and versions.
+    /// </summary>
+    private static readonly string[] RomanDesignators =
+    [
+        "class", "level", "type", "phase", "chapter", "part", "volume", "act", "scene", "stage", "tier", "grade",
+        "category", "section", "book", "appendix", "article", "mark",
+    ];
 
     /// <summary>
     ///     Finds the spans of a token that is an identifier of capital letters and digits.
@@ -157,6 +190,9 @@ internal static class AlphanumericTokenRecognizer
             spans.Add(new NumericSpan(tokenStart, hyphen, SpelledLetters(letters), NormalizationKind.Initialism));
         }
 
+        // A hyphen between a digit and a digit is the word dash (SCP-049-2 is "zero four nine dash two"); the hyphen
+        // between letters and digits is not spoken, as before
+        var previousEndsWithDigit = false;
         var position = hyphen;
         while (position < body.Length)
         {
@@ -168,6 +204,7 @@ internal static class AlphanumericTokenRecognizer
                 return null;
             }
 
+            var dash = previousEndsWithDigit && group[0] is >= '0' and <= '9';
             if (AllDigits(group))
             {
                 // The first group is the number of the name; a later one only after spelled capitals (SCP-093-7)
@@ -176,7 +213,15 @@ internal static class AlphanumericTokenRecognizer
                     return null;
                 }
 
-                spans.Add(new NumericSpan(tokenStart + position, end - position, ReadDigits(group), NormalizationKind.Number));
+                if (dash)
+                {
+                    spans.Add(new NumericSpan(tokenStart + position, 1, "dash", NormalizationKind.Symbol));
+                    spans.Add(new NumericSpan(tokenStart + position + 1, group.Length, ReadDigits(group), NormalizationKind.Number));
+                }
+                else
+                {
+                    spans.Add(new NumericSpan(tokenStart + position, end - position, ReadDigits(group), NormalizationKind.Number));
+                }
             }
             else if (capitals && position != hyphen && (IsCapitals(group) || RecognizeIdentifier(group, tokenStart + position + 1) is not null))
             {
@@ -196,6 +241,7 @@ internal static class AlphanumericTokenRecognizer
                 return null;
             }
 
+            previousEndsWithDigit = group[^1] is >= '0' and <= '9';
             position = end;
         }
 
@@ -245,6 +291,105 @@ internal static class AlphanumericTokenRecognizer
         }
 
         return result;
+    }
+
+    /// <summary>
+    ///     Reads a Roman numeral written in capitals, strictly in its canonical form, from I (1) to XXXIX (39).
+    /// </summary>
+    /// <param name="token">The token's characters.</param>
+    /// <param name="value">The value, 1 to 39, when this method returns <see langword="true"/>.</param>
+    /// <returns>
+    ///     <see langword="true"/> for the canonical numerals (up to three <c>X</c> and one of <c>I</c> to <c>IX</c>:
+    ///     <c>II</c>, <c>IV</c>, <c>XIV</c>, <c>XXXIX</c>); <see langword="false"/> for everything else, lower or mixed
+    ///     case, a non-canonical order (<c>IIII</c>, <c>VX</c>, <c>IXX</c>), a value above 39 (<c>XL</c>, <c>LVII</c>) and a
+    ///     word that only has the letters of a numeral (<c>MIX</c>, <c>CIVIL</c>, <c>DID</c>, <c>LIVID</c>, <c>MI</c>, <c>DC</c>,
+    ///     <c>CD</c>, <c>MD</c>, <c>CV</c>, <c>LCD</c>).
+    /// </returns>
+    internal static bool TryReadRomanNumeral(ReadOnlySpan<char> token, out int value)
+    {
+        value = 0;
+        var tens = 0;
+        while (tens < token.Length && tens < MaxRomanTens && token[tens] == 'X')
+        {
+            tens++;
+        }
+
+        var rest = token[tens..];
+        for (var unit = 0; unit < RomanUnits.Length; unit++)
+        {
+            if (rest.SequenceEqual(RomanUnits[unit]) && (tens > 0 || unit > 0))
+            {
+                value = (tens * 10) + unit;
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    ///     Tells whether a word is a designator noun: a noun that numbers one member of a series, so that a Roman numeral
+    ///     after it is its number (<c>Class III</c>, <c>Type II</c>, <c>Chapter IV</c>).
+    /// </summary>
+    /// <param name="word">The word's characters, in any letter case.</param>
+    /// <returns><see langword="true"/> for a word of the closed class of singular designator nouns.</returns>
+    internal static bool IsRomanDesignator(ReadOnlySpan<char> word)
+    {
+        foreach (var designator in RomanDesignators)
+        {
+            if (word.Equals(designator, StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    ///     Finds the spans of a token that is a short name joined to a Roman numeral by a hyphen (<c>AR-II</c>, <c>MK-IV</c>).
+    /// </summary>
+    /// <param name="token">The token's characters.</param>
+    /// <param name="tokenStart">The offset of the token in the text; the spans index the text.</param>
+    /// <returns>
+    ///     The two spans in text order - the spelled letters, then the hyphen with the numeral read as a cardinal - or
+    ///     <see langword="null"/> when the token is not one to three capitals with at least one letter that is not a
+    ///     numeral letter (so <c>CD-II</c> and <c>X-II</c> are left), a hyphen and a canonical Roman numeral of two or more
+    ///     letters with a value of 2 to 39, optionally followed by a possessive <c>'s</c>, which is left as written.
+    /// </returns>
+    internal static IReadOnlyList<NumericSpan>? RecognizeHyphenatedRoman(ReadOnlySpan<char> token, int tokenStart)
+    {
+        var body = WithoutPossessive(token);
+        var hyphen = body.IndexOf('-');
+        if (hyphen is < 1 or > MaxLetterRun || hyphen + 1 >= body.Length)
+        {
+            return null;
+        }
+
+        // The name: capitals, not only the letters of a numeral
+        var letters = body[..hyphen];
+        var onlyNumeralLetters = true;
+        foreach (var character in letters)
+        {
+            if (character is not (>= 'A' and <= 'Z'))
+            {
+                return null;
+            }
+
+            onlyNumeralLetters &= character is 'I' or 'V' or 'X' or 'L' or 'C' or 'D' or 'M';
+        }
+
+        var numeral = body[(hyphen + 1)..];
+        if (onlyNumeralLetters || numeral.Length < MinRomanLetters || !TryReadRomanNumeral(numeral, out var value) || value < 2)
+        {
+            return null;
+        }
+
+        return
+        [
+            new NumericSpan(tokenStart, hyphen, SpelledLetters(letters), NormalizationKind.Initialism),
+            new NumericSpan(tokenStart + hyphen, body.Length - hyphen, NumberVerbalizer.Cardinal(value.ToString(CultureInfo.InvariantCulture)), NormalizationKind.Number),
+        ];
     }
 
     /// <summary>

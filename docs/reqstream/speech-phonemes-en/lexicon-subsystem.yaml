@@ -59,7 +59,7 @@ sections:
               that the correction and nothing else replaces the dictionary's pronunciation of a word.
             justification: |
               The dictionary is the only pronunciation source, so its few wrong entries (it lists "nobly" with
-              the vowel of "knobbly") are spoken wrong unless something corrects them. The table is data with a
+              the vowel of "knobbly" and "mic" as the name "Mick") are spoken wrong unless something corrects them. The table is data with a
               reason per row, the dictionary image and its pins stay untouched, and the phonemizer's full
               dictionary test proves that these rows are the only exceptions.
             children:

@@ -528,3 +528,6 @@ reg-0533	reading	reading.town	We took the train to Reading, England.	21	28	golde
 reg-0534	recount	recount.narrate	He will recount the story of his trip.	8	15	golden-readings	readings-golden.tsv:330	no	CC0-1.0
 reg-0535	sewer	sewer.seamstress	The sewer stitched the dress by hand.	4	9	golden-readings	readings-golden.tsv:362	no	CC0-1.0
 reg-0536	nominate	nominate.adj	The nominate subspecies lives farther north than the others.	4	12	golden-readings	readings-golden.tsv:265	no	CC0-1.0
+reg-0537	do	do.verb	X-rays indicate that despite this, SCP-049 does have a humanoid skeletal structure beneath its outer layer.	43	47	listening	RUN-LOG.md:2251	no	CC0-1.0
+reg-0538	do	do.verb	Despite this, Jones does have a heart.	20	24	analyzer-test	EnglishTextAnalyzerReadingTests.cs:119	no	CC0-1.0
+reg-0539	doe	doe.plural	A herd of does was seen at dawn.	10	14	analyzer-test	EnglishTextAnalyzerReadingTests.cs:132	no	CC0-1.0

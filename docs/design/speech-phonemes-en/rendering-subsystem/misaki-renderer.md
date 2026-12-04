@@ -26,11 +26,12 @@ for that voice.
 - **RenderItems(items)** and **RenderPronunciation(pronunciation)** (internal): the item-level and pronunciation-level
   renderings used by the splitter and the coverage tests
 
-**Rules.** The sound rules are listed in *RenderingSubsystem Design*: the flap (not before a syllabic `n`), `ᵻ`, `ᵊ` for
-a final syllabic `l`, `m` or `n`, an unstressed `IH0` as a schwa except in `-ing`, `-ic`, `-ive`, `-age` and `-ish`, an
-unstressed prefix `IY0` as a schwa, no secondary stress right before the primary and none on a final `-y`. The agreement
-with misaki is measured locally (the phone error rate is a few percent on the tuning sentences and lower with weak
-forms) and recorded as aggregate numbers only.
+**Rules.** The sound rules are listed in *RenderingSubsystem Design*: the flap (not before a syllabic `n` or an
+unreduced vowel), `ᵻ`, `ᵊ` for a final syllabic `l`, `m` or `n`, an unstressed `IH0` as a schwa except in `-ing`, `-ic`,
+`-ive`, `-age` and `-ish`, an unstressed prefix `IY0` before the stress as a schwa except before another vowel and in
+the `P R IY0` that starts a word (below), no secondary stress right before the primary and none on a final `-y`. The
+agreement with misaki is measured locally (the phone error rate is a few percent on the tuning sentences and lower with
+weak forms) and recorded as aggregate numbers only.
 
 **Error Handling**: as for `EspeakIpaRenderer`: `ArgumentNullException` for a null text, `ArgumentOutOfRangeException`
 for a limit below 16 and for an undefined profile.

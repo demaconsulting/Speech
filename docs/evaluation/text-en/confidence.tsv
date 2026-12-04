@@ -8,14 +8,14 @@ holdout-independent	0.600-0.899	187	137	7326	0
 holdout-independent	>=0.900	1732	1715	9902	0
 holdout-independent	none	0	0	0	0
 holdout-natural	<0.600	21	10	4762	0
-holdout-natural	0.600-0.899	104	78	7500	0
-holdout-natural	>=0.900	1042	1035	9933	0
+holdout-natural	0.600-0.899	103	77	7476	0
+holdout-natural	>=0.900	1043	1036	9933	0
 holdout-natural	none	0	0	0	0
 generalization	<0.600	32	17	5313	0
 generalization	0.600-0.899	94	64	6809	0
 generalization	>=0.900	116	96	8276	0
 generalization	none	0	0	0	0
 regression	<0.600	11	10	9091	0
-regression	0.600-0.899	55	49	8909	0
+regression	0.600-0.899	58	52	8966	0
 regression	>=0.900	463	461	9957	0
 regression	none	0	0	0	0
