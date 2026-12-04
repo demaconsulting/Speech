@@ -217,7 +217,9 @@ outputs are outside the repository.
 - Text analysis (`Text.En`) reads URLs, e-mail addresses and bare domains (the scheme is spelled, `www` is spelled, the
   separators are spoken). Markdown marks are dropped silently by the phonemizer and need no handling, but a Markdown
   link `[text](url)` still speaks the address after the text, file names (`report.pdf`, `Node.js`) are not read as
-  addresses and Roman numerals are not read.
+  addresses. Roman numerals are read only after a designator noun or *World War* and after capitals and a hyphen
+  (`Class III`, `AR-II`); regnal and name numerals (`Henry VIII`) are not read (see *Listening Fixes 10* in
+  `renderers.md`).
 - The classifier sometimes labels both occurrences of a same-part-of-speech heteronym alike (`read ... read`,
   `lead ... lead`, `content ... content`); the 10 forced rows of the readings golden record the other misses.
 - Piper isolated-word agreement with espeak-ng (78.70%) is below the 85% target. The difference is the
