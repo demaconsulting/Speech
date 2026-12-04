@@ -43,7 +43,8 @@
 ├── test/
 │   └── DemaConsulting.Speech*.Tests/
 └── tools/
-```n
+```
+
 # Language and Spelling (ALL Agents)
 
 Always use **US English** spelling in all output (code, comments, documentation,
