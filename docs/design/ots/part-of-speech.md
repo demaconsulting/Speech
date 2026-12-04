@@ -64,11 +64,12 @@ version (NuGet warning NU5104).
 
 ### Text Retention
 
-`DemaConsulting.PartOfSpeech` 0.1.0-beta.4 and earlier kept the characters of the tokens they decoded in
+Releases of `DemaConsulting.PartOfSpeech` before the upstream fix kept the characters of the tokens they decoded in
 thread-static working buffers that were never cleared, so words analyzed on a thread remained recoverable
 from the process memory after the request had returned (upstream issue
-<https://github.com/demaconsulting/PartOfSpeech/issues/29>). Version 0.1.0-beta.5, the version pinned in
-`DemaConsulting.Speech.Text.En.csproj`, clears the decoder and glossary workspaces in a `finally` block on every
+<https://github.com/demaconsulting/PartOfSpeech/issues/29>). The version pinned in
+`src/DemaConsulting.Speech.Text.En/DemaConsulting.Speech.Text.En.csproj` contains the fix: it clears the decoder and
+glossary workspaces in a `finally` block on every
 public entry point (upstream pull request <https://github.com/demaconsulting/PartOfSpeech/pull/30>), so the
 core `ITextAnalyzer` no-retention contract can be met. Managed strings that the package itself creates (for
 example the normalized copy of a non-ASCII token) and the result objects it returns are not cleared; SpeechTextEn

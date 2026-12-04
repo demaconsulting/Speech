@@ -347,4 +347,9 @@ package SpeechDesignViews {
     view SpeechSttEvaluationView {
         expose SpeechSttEvaluation::SpeechSttEvaluationSystem;
     }
+
+    view ToolchainView : InterconnectionView {
+        expose OtsTools::Toolchain;
+        filter not (@SysML::Documentation);
+    }
 }

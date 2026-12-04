@@ -281,7 +281,7 @@ subsystem of it, and the library must never depend on it:
   (Kokoro), the internal `WeakForms` function-word table and the internal `PhonemeStream` layout and long-text
   splitting that both renderers share
 
-The following OTS items are also covered:
+The following runtime OTS items are also covered:
 
 - **PortAudioSharp2** — managed PortAudio binding and transitive native runtime carrier
 - **System.Numerics.Tensors** — vectorized `TensorPrimitives` used by `WavFileAudioCaptureDevice`,
@@ -290,21 +290,29 @@ The following OTS items are also covered:
   libraries, including the Kokoro and Piper model packages
 - **Avalonia** — cross-platform desktop UI framework hosting the SpeechDemo application
 - **CommunityToolkit.Mvvm** — MVVM change-notification and command source generators
+- **TestResults** (`DemaConsulting.TestResults`) — TRX and JUnit serializer used by SpeechCli's
+  `--validate --results` self-validation output
+- **PartOfSpeech** (`DemaConsulting.PartOfSpeech`) — pre-release English tokenizer and
+  part-of-speech tagger, with its own embedded model, used by SpeechTextEn
+
+The following OTS tools, which build, test and document the repository but never ship, are also covered:
+
 - **BuildMark** — build-notes documentation tool
+- **CanvasNet** — Pandoc-filter diagram rendering tool
 - **FileAssert** — document assertion tool
+- **LintMark** — Markdown lint and auto-fix tool
 - **Pandoc** — Markdown-to-HTML conversion tool
 - **ReqStream** — requirements traceability tool
 - **ReviewMark** — file review enforcement tool
 - **SarifMark** — SARIF report conversion tool
 - **SonarMark** — SonarCloud quality report tool
+- **SonarScanner** — SonarCloud analysis submission tool
 - **SysML2Tools** — architecture model lint and diagram rendering tool
-- **TestResults** (`DemaConsulting.TestResults`) — TRX and JUnit serializer used by SpeechCli's
-  `--validate --results` self-validation output
-- **PartOfSpeech** (`DemaConsulting.PartOfSpeech`) — pre-release English tokenizer and
-  part-of-speech tagger, with its own embedded model, used by SpeechTextEn
+- **TextLint** — spell-checking tool
 - **VersionMark** — tool-version documentation tool
 - **WeasyPrint** — HTML-to-PDF conversion tool
 - **xUnit** — unit-testing framework
+- **YamlLint** — YAML lint and auto-fix tool
 
 Version applicability: This design applies to all versions of the Speech.
 
@@ -1102,8 +1110,9 @@ The SysML2 model intentionally follows these rules; they are not omissions:
   only decomposition (system, subsystem, unit), not inter-system dependency.
 - **OTS parts are modeled only where integration code uses the item.** SpeechCli and SpeechDemo receive
   `Microsoft.ML.OnnxRuntime` only transitively through the model packages and contain no code that calls it, so they
-  carry no OnnxRuntime OTS part usage. The OTS item itself is modeled and verified under SpeechOnnx. Build-tool OTS
-  items are repository-level tooling (see the note in `ots.sysml`).
+  carry no OnnxRuntime OTS part usage. The OTS item itself is modeled and verified under SpeechOnnx. OTS tools
+  (build, test, documentation and compliance tooling) never ship, so they are parts of the `Toolchain` in
+  `tools.sysml`, never of a system.
 - **Non-unit source files are not modeled.** `NamespaceDoc.cs` files (documentation-only
   namespace holders) and Avalonia `*.axaml.cs` view code-behind files contain no independent
   behavior and are covered by the view-model or panel unit they accompany. The trainer's `Program.cs`

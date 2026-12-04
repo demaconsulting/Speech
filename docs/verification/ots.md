@@ -26,7 +26,7 @@ is the OTS requirements' own tests and pipeline output.
 
 ## OTS Items
 
-The verification approach for each OTS item:
+The verification approach for each runtime OTS item (`docs/verification/ots/{ots-name}.md`):
 
 - **PortAudioSharp2**: Deterministic integration tests for managed binding use; manual/local hardware I/O verification
 - **System.Numerics.Tensors**: Deterministic tests over the audio math that calls `TensorPrimitives`
@@ -37,14 +37,22 @@ The verification approach for each OTS item:
   self-validation
 - **DemaConsulting.PartOfSpeech**: Deterministic integration tests of the real tokenizer and shared tagger through the
   members SpeechTextEn uses, including an API-presence check
+
+The verification approach for each OTS tool (`docs/verification/ots/tools/{tool-name}.md`):
+
 - **BuildMark**: Self-validation CLI suite plus pipeline evidence via build-notes document
+- **CanvasNet**: Self-validation CLI suite plus pipeline evidence via the Pandoc filter in every document
 - **FileAssert**: Self-validation CLI suite plus transitive evidence from document assertions
+- **LintMark**: Self-validation CLI suite plus pipeline evidence via the `lint.ps1` merge gate
 - **Pandoc**: Pipeline evidence: FileAssert assertions on each generated HTML document
 - **ReqStream**: Self-validation CLI suite plus pipeline evidence via enforce traceability
 - **ReviewMark**: Self-validation CLI suite plus pipeline evidence via review plan/report
 - **SarifMark**: Self-validation CLI suite plus pipeline evidence via SARIF markdown report
 - **SonarMark**: Self-validation CLI suite plus pipeline evidence via SonarCloud report
+- **SonarScanner**: FileAssert check of the submitted analysis task (the tool has no self-validation)
 - **SysML2Tools**: Self-validation CLI suite plus pipeline evidence via lint and rendered SVGs
+- **TextLint**: Self-validation CLI suite plus pipeline evidence via the `lint.ps1` merge gate
 - **VersionMark**: Self-validation CLI suite plus pipeline evidence via version data
 - **WeasyPrint**: Pipeline evidence: FileAssert assertions on each generated PDF document
 - **xUnit**: Self-validation via discovery, execution, and TRX reporting of tests
+- **YamlLint**: Self-validation CLI suite plus pipeline evidence via the `lint.ps1` merge gate

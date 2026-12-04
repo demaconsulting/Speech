@@ -126,8 +126,8 @@ The following OTS items are also covered:
 
 - **PortAudioSharp2** — managed PortAudio binding and transitive native runtime carrier
 - **System.Numerics.Tensors** — vectorized `TensorPrimitives` used by the Speech audio pipeline
-- **Microsoft.ML.OnnxRuntime** — ONNX Runtime package (managed API and native runtime, version 1.32.0) used by the
-  SpeechOnnx libraries
+- **Microsoft.ML.OnnxRuntime** — ONNX Runtime package (managed API and native runtime) used by the SpeechOnnx
+  libraries
 - **Avalonia** — cross-platform desktop UI framework hosting the SpeechDemo application
 - **CommunityToolkit.Mvvm** — MVVM change-notification and command source generators
 - **DemaConsulting.PartOfSpeech** — English tokenizer and part-of-speech tagger used by SpeechTextEn
@@ -179,10 +179,12 @@ trainer tool of SpeechTextEn keeps its source in `tools/DemaConsulting.Speech.Te
 (`tools/DemaConsulting.Speech.Phonemes.En.Tools/`) is non-shipped evidence tooling without a test project of its own,
 whose `--check` commands and the golden-corpus tests of SpeechPhonemesEn are its verification.
 
-OTS items have parallel artifacts in:
+Runtime OTS items have parallel artifacts in:
 
 - Requirements: `docs/reqstream/ots/{ots-name}.yaml` (kebab-case)
 - Verification: `docs/verification/ots/{ots-name}.md` (kebab-case)
+
+OTS tools have the same artifacts under `docs/reqstream/ots/tools/` and `docs/verification/ots/tools/`.
 
 Review-sets: defined in `.reviewmark.yaml`
 

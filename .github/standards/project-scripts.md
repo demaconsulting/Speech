@@ -22,6 +22,8 @@ switches, valid `-Check` names, and examples for a repository is the output of
 - **`-Changed [-Base <ref>]`** limits the run to what the files changed since the merge-base with
   `origin/main` (else `main`), plus uncommitted and untracked files, affect.
 - **`-DryRun`** prints the selection (what would run or be skipped) and runs nothing.
+- **`build.ps1 -Property Name=Value`** (repeatable, any scope) forwards an MSBuild property to every `dotnet build`
+  and `dotnet test`, for example `pwsh ./build.ps1 -Changed -Property Version=0.0.0-run.123`.
 - **`build.ps1 -Project <names>`** exists only in multi-project repositories and builds and tests
   what the named projects affect. **`lint.ps1`/`fix.ps1 -Check <names>`** run only the named
   checks or fixers, in full; combined with `-Changed` they are limited to changed inputs. A `-Check`
@@ -98,17 +100,17 @@ VSTest runs `dotnet test <path> --logger trx`; both write results to `artifacts/
 
 - **The three scripts belong to the project.** Extend them as the project grows: add checks,
   fixers, steps, tool versions, and optional focus parameters at the `[PROJECT-SPECIFIC]` blocks.
-- **`scripts/ProjectScripts.psm1` is shared verbatim.** It holds the logic common to every
-  repository (usage text, argument validation, changed-file discovery, project graph). It is
-  delivered by the Agents release zip, which is extracted into the repository root and so places
-  the module at `scripts/ProjectScripts.psm1`. Never edit it in a consuming repository; update it
-  only by extracting a newer release. If it must change for every
-  repository, change it in the Agents repository (`src/scripts/ProjectScripts.psm1`) instead.
+- **`scripts/ProjectScripts.psm1` is shared verbatim.** It holds the logic common to every repository (usage text,
+  argument validation, changed-file discovery, project graph). It is delivered by the Agents release zip, extracted into
+  the repository root. Never edit it in a consuming repository; update it only by extracting a newer release. If it must
+  change for every repository, change it in the Agents repository (`src/scripts/ProjectScripts.psm1`) instead.
 - **Repository-specific behavior** (extra checks or fixers, runtime-read maps, alias maps, project roots,
   input filters) goes in the `[PROJECT-SPECIFIC]` blocks of the scripts, never in the module.
 - **`-All` must keep doing the full job.** Adding a check or fixer means `-All` runs it; it must
   also appear in the usage text and be a valid `-Check` name.
 - **Never remove or weaken a check** (or a test step) to make lint or tests pass.
+- **A tool used in its own pipeline runs its fresh build** in scripts and CI, after its tests and `--validate`
+  pass; never pin its own release in `.config/dotnet-tools.json`.
 - **Keep the usage text accurate and short** (about 25 lines or fewer). Update it whenever
   switches, checks, or fixers change.
 - **`-DryRun` must reflect the real selection.** Whatever `-Changed`, `-Check`, or (where it exists) `-Project`

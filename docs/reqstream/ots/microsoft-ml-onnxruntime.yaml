@@ -2,8 +2,9 @@
 # Microsoft.ML.OnnxRuntime OTS Software Requirements
 #
 # Requirements for the Microsoft.ML.OnnxRuntime ONNX inference package. Every SpeechOnnx project references
-# Microsoft.ML.OnnxRuntime 1.32.0 (unpinned: no other native ONNX Runtime constrains the version), and that one
-# package supplies both the managed API and the native runtime the requirements below exercise.
+# Microsoft.ML.OnnxRuntime as a version floor in its project file (unpinned: no other native ONNX Runtime
+# constrains the version), and that one package supplies both the managed API and the native runtime the
+# requirements below exercise.
 
 sections:
   - title: OTS Software Requirements

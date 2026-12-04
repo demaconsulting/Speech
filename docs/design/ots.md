@@ -29,10 +29,13 @@ The SpeechTextEn library (`DemaConsulting.Speech.Text.En`) adds one runtime NuGe
 own model. It is pinned to one exact version and used only through the internal `PartOfSpeechAdapter`
 unit. It is not referenced by the Speech library.
 
-All remaining OTS items listed below are build-time and quality-pipeline tools, not runtime
-library dependencies. Each OTS item provides one stage of the documentation,
-requirements-traceability, testing, and quality-reporting pipeline invoked by `build.ps1`,
-`lint.ps1`, and the CI workflow.
+The remaining OTS items are **OTS tools**: they build, test, document, and check the repository but
+never ship. Each one provides a stage of the documentation, requirements-traceability, testing,
+linting, and quality-reporting pipeline invoked by `build.ps1`, `lint.ps1`, `fix.ps1`, and the
+`.github/workflows/build.yaml` CI workflow. They are the parts of the `Toolchain` in
+`docs/sysml2/model/tools.sysml`:
+
+![OTS Tools](ToolchainView.svg)
 
 ## Requirements Structure
 
@@ -48,7 +51,7 @@ OTS requirements are linked into the requirements tree by who uses the OTS item:
   children of the system, subsystem, or unit requirement of the software item that uses them, so
   each is traceable to the behavior it supports.
 
-## OTS Items
+## Runtime OTS Items
 
 | OTS Item | Purpose |
 | --- | --- |
@@ -59,18 +62,33 @@ OTS requirements are linked into the requirements tree by who uses the OTS item:
 | CommunityToolkit.Mvvm | MVVM change-notification and command source generators for SpeechDemo |
 | DemaConsulting.TestResults | TRX and JUnit XML serializer for SpeechCli self-validation results |
 | DemaConsulting.PartOfSpeech | English tokenizer and part-of-speech tagger for SpeechTextEn |
+
+Each runtime item's individual design document records its Purpose, Features Used, and Integration
+Pattern. Each runtime item's requirements and verification evidence are recorded in
+`docs/reqstream/ots/{ots-name}.yaml` and `docs/verification/ots/{ots-name}.md` respectively.
+
+## OTS Tools
+
+| OTS Tool | Purpose |
+| --- | --- |
 | BuildMark | Generates build-notes documentation from GitHub Actions metadata |
+| CanvasNet | Renders the diagrams and pictures of the documents through its Pandoc filter |
 | FileAssert | Validates generated documents against acceptance criteria |
+| LintMark | Lints and auto-fixes Markdown files |
 | Pandoc | Converts Markdown documentation to HTML |
 | ReqStream | Enforces requirements-to-test traceability |
 | ReviewMark | Enforces file review coverage and currency |
 | SarifMark | Converts CodeQL SARIF results into a markdown report |
 | SonarMark | Generates a SonarCloud quality report |
+| SonarScanner | Submits the static analysis and coverage of the build to SonarCloud |
 | SysML2Tools | Validates the SysML2 architecture model and renders its views to SVG |
+| TextLint | Spell-checks documentation, configuration, and source files |
 | VersionMark | Captures and publishes tool-version information |
 | WeasyPrint | Converts HTML documentation to PDF |
 | xUnit | Discovers and executes unit and integration tests |
+| YamlLint | Lints and auto-fixes YAML files |
 
-Each item's individual design document records its Purpose, Features Used, and Integration
-Pattern. Each item's requirements and verification evidence are recorded in
-`docs/reqstream/ots/{ots-name}.yaml` and `docs/verification/ots/{ots-name}.md` respectively.
+Each tool's individual design document (`docs/design/ots/tools/{tool-name}.md`) records its
+Purpose, Features Used, and Integration Pattern. Each tool's requirements and verification evidence
+are recorded in `docs/reqstream/ots/tools/{tool-name}.yaml` and
+`docs/verification/ots/tools/{tool-name}.md` respectively.

@@ -59,7 +59,8 @@ SpeechOnnx has one NuGet dependency:
 - **Microsoft.ML.OnnxRuntime** supplies the ONNX Runtime package (managed API and native runtime) this
   package's one unit
   builds `InferenceSession`/`SessionOptions` instances against, including the CPU execution
-  provider built into the base package. The reference is a version floor (1.32.0), not a pin: the native runtime
+  provider built into the base package. The reference in
+  `src/DemaConsulting.Speech.Onnx/DemaConsulting.Speech.Onnx.csproj` is a version floor, not a pin: the native runtime
   comes from the same package, so a consumer may reference a newer release. This package deliberately
   references only the base
   package, never an accelerated provider package such as `Microsoft.ML.OnnxRuntime.Gpu` or
