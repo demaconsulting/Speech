@@ -222,6 +222,31 @@ public sealed class RenderingSubsystemTests
     }
 
     /// <summary>
+    ///     Proves the clipped common word <i>mic</i> (flagged by a listener as read "mick", the name the dictionary lists)
+    ///     has the vowel of <i>mike</i> in both voices, in the word, its plural and its possessive, and that the name
+    ///     <i>Mick</i> and the longer words are unchanged.
+    ///     Origin: Proofreader listening flags, kokoro-onnx-v1_0-en, voice am_adam, SCP-049, flags-3 row 10.
+    /// </summary>
+    /// <param name="text">The text.</param>
+    /// <param name="piper">The expected Piper rendering.</param>
+    /// <param name="kokoro">The expected Kokoro rendering.</param>
+    [Theory]
+    [InlineData("(Away from mic) We're done here.", ", ɐwˈeɪ fɹʌm mˈaɪk, wˈɪɹ dˈʌn hˈɪɹ.", "(əwˈA fɹˈʌm mˈIk) wˈiɹ dˈʌn hˈiɹ.")]
+    [InlineData("Mic drop!", "mˈaɪk dɹˈɑːp!", "mˈIk dɹˈɑp!")]
+    [InlineData("Two mics and the mic's cable.", "tˈuː mˈaɪks ænd ðə mˈaɪks kˈeɪbəl.", "tˈu mˈIks ənd ðə mˈIks kˈAbᵊl.")]
+    [InlineData("Mick, Mickey and mike.", "mˈɪk, mˈɪki ænd mˈaɪk.", "mˈɪk, mˈɪki ənd mˈIk.")]
+    [InlineData("A microphone and a micro chip.", "ɐ mˈaɪkɹəfˌoʊn ænd ɐ mˈaɪkɹoʊ tʃˈɪp.", "ə mˈIkɹəfˌOn ənd ə mˈIkɹˌO ʧˈɪp.")]
+    public void RenderingSubsystem_Phonemized_ClippedWordMic_IsRenderedLikeMike(string text, string piper, string kokoro)
+    {
+        // Act
+        var result = Phonemizer.Phonemize(text);
+
+        // Assert
+        Assert.Equal(piper, new EspeakIpaRenderer().Render(result));
+        Assert.Equal(kokoro, new MisakiRenderer().Render(result));
+    }
+
+    /// <summary>
     ///     Proves a clause mark right after a comma made from a bracket or dash replaces that comma, so two pause marks never
     ///     follow each other (<c>,,</c>, <c>,.</c>), while a bracket or dash in the middle of a clause still pauses, a
     ///     clause mark alone is unchanged, and the blank piece of the replaced comma leaves no split point between the two.

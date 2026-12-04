@@ -529,6 +529,38 @@ public sealed class PhonemizerSubsystemTests
     }
 
     /// <summary>
+    ///     Proves the clipped common word <i>mic</i>, which the dictionary lists as the name <i>Mick</i>, is read like
+    ///     <i>mike</i> in every form (the correction for the word, the additions for the forms the morphology cannot derive
+    ///     from a correction, the case of the first letter free), and that the name <i>Mick</i>, <i>Mickey</i>, the headword
+    ///     <i>mike</i> and the words that merely begin with the letters are unchanged.
+    ///     Origin: Proofreader listening flags, kokoro-onnx-v1_0-en, voice am_adam, SCP-049, flags-3 row 10.
+    /// </summary>
+    [Fact]
+    public void WordPronouncer_Pronounce_ClippedWordMic_IsReadLikeMikeInEveryForm()
+    {
+        // Arrange
+        var pronouncer = new WordPronouncer(CmuLexicon.Default, ReadingPronunciations.Default, LetterToSound.Default);
+
+        // Act
+        var forms = new[] { "mic", "Mic", "MIC", "mics", "mic's", "mic\u2019s", "mic'd" }.Select(w => pronouncer.Pronounce(w, null)!.Pronunciation.ToString()).ToArray();
+        var controls = new[] { "mick", "Mick", "mickey", "Mickey's", "mike", "microphone", "microwave", "mice" }.Select(w => pronouncer.Pronounce(w, null)!.Pronunciation.ToString()).ToArray();
+
+        // Assert: the common word, in every form, has the vowel of mike
+        Assert.Equal(["M AY1 K", "M AY1 K", "M AY1 K", "M AY1 K S", "M AY1 K S", "M AY1 K S", "M AY1 K T"], forms);
+
+        // Assert: the controls keep their dictionary pronunciations (the name and the others are distinct headwords)
+        Assert.Equal(CmuLexicon.Default.Lookup("mick")[0].ToString(), controls[0]);
+        Assert.Equal("M IH1 K", controls[0]);
+        Assert.Equal("M IH1 K", controls[1]);
+        Assert.Equal("M IH1 K IY0", controls[2]);
+        Assert.Equal("M IH1 K IY0 Z", controls[3]);
+        Assert.Equal("M AY1 K", controls[4]);
+        Assert.Equal(CmuLexicon.Default.Lookup("microphone")[0].ToString(), controls[5]);
+        Assert.Equal(CmuLexicon.Default.Lookup("microwave")[0].ToString(), controls[6]);
+        Assert.Equal(CmuLexicon.Default.Lookup("mice")[0].ToString(), controls[7]);
+    }
+
+    /// <summary>
     ///     Proves a word the dictionary lacks that is written as two to five capitals with a vowel is spelled by the letter
     ///     names (each letter keeping its stressed vowel), while the same letters in lower case or title case, letters of
     ///     Roman numerals only, a dictionary word written in capitals (<i>NASA</i>) and a reviewed addition (<i>COVID</i>) are

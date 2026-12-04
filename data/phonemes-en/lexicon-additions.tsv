@@ -6,6 +6,9 @@ hvac	EY1 CH V AE2 K	not in CMUdict; read H-vac, the letter name and then a word,
 iso	AY1 S OW0	not in CMUdict; the standards body and the camera setting are read EYE-so, which an unknown word written in capitals would otherwise be spelled as
 jpeg	JH EY1 P EH2 G	not in CMUdict; read JAY-peg, which an unknown word written in capitals would otherwise be spelled as
 lidar	L AY1 D AA2 R	not in CMUdict; read like radar, which an unknown word written in capitals would otherwise be spelled as
+mic'd	M AY1 K T	not in CMUdict; the verb form of the clipped microphone (mic'd up), read like miked; the morphology reads the dictionary, whose mic is corrected only as the word itself
+mic's	M AY1 K S	not in CMUdict; the possessive of mic, read like mikes; the morphology reads the dictionary, whose mic is corrected only as the word itself
+mics	M AY1 K S	not in CMUdict; the plural of mic, read like mikes; the morphology reads the dictionary, whose mic is corrected only as the word itself
 papyri	P AH0 P AY1 R AY2	not in CMUdict; the letter-to-sound model says pa-PIR-ee; the plural of papyrus, read pa-PY-rye
 papyrus	P AH0 P AY1 R AH0 S	not in CMUdict; the letter-to-sound model says PAY-per-us; the writing material is read pa-PY-rus
 papyrus's	P AH0 P AY1 R AH0 S IH0 Z	not in CMUdict; the possessive of papyrus, read like the plural; the morphology rules do not derive a form from an addition

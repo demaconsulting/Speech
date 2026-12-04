@@ -31,9 +31,9 @@ only place that knows the order of reading, dictionary, morphology, prefix and l
 - **Pronounce(word, readingId)**: folds the word (lower case, straight apostrophes, diacritics removed, `ß` as `ss`; any
   other character makes the result `null`); a word with a hyphen is a compound; otherwise the sources in order: the
   reading, when `ReadingPronunciations.TryResolve` resolves the spelling under the id (source `Reading`); the reviewed
-  correction of a wrong dictionary entry, when the word has one (`nobly`; source `Lexicon`); the
-  dictionary's first variant (`Lexicon`), the velar comparative first for an adjective in `ng` (see *Morphology*,
-  `OrderVariants`); the reviewed addition of a word the dictionary lacks (`agave`, `aquiver`, `papyrus`; `Lexicon`);
+  correction of a wrong dictionary entry, when the word has one (`nobly`, `mic`; source `Lexicon`); the dictionary's
+  first variant (`Lexicon`), the velar comparative first for an adjective in `ng` (see *Morphology*, `OrderVariants`);
+  the reviewed addition of a word the dictionary lacks (`agave`, `aquiver`, `papyrus`, `mics`; `Lexicon`);
   `Morphology.TryDerive` (`Morphology`); a prefix and a remainder of at least four letters that the lexicon lists or the
   morphology derives (`Morphology`); for a word not written with a capital, a British spelling respelled by the rules
   above, alone and up to three together (fewest first), into a word the dictionary lists (`manoeuvring` is
@@ -48,13 +48,12 @@ only place that knows the order of reading, dictionary, morphology, prefix and l
   common ones are reviewed additions (`covid`, `hvac`, `iso`, `jpeg`, `lidar`, `uefa`). A word with no vowel never gets
   here (the text analysis spells it), a dictionary word written in capitals (`NASA`, `NATO`, `SCUBA`, `LASER`) is read
   from the dictionary, and a capital word the dictionary has as another word (`KIA`) is the text analysis's reviewed
-  list. A word written with a
-  capital may be a name, whose letters are not a spelling convention, so it is not respelled (the rules' wrong
-  respellings of dictionary words are names: `Kraemer` is not `Kremer`); and the dictionary lists every English place
-  name in `-mouth` it has with the reduced `M AH0 TH` (`Dartmouth`, `Falmouth`, `Monmouth`, `Plymouth`, `Portsmouth`,
-  `Weymouth`) and its common nouns with the full vowel (`cottonmouth`, `frogmouth`), while the letter-to-sound model
-  gives an unknown place name the full `AW` that the voice reads as two words. The measurements behind both rules are
-  in `docs/evaluation/phonemes-en/renderers.md`
+  list. A word written with a capital may be a name, whose letters are not a spelling convention, so it is not respelled
+  (the rules' wrong respellings of dictionary words are names: `Kraemer` is not `Kremer`); and the dictionary lists
+  every English place name in `-mouth` it has with the reduced `M AH0 TH` (`Dartmouth`, `Falmouth`, `Monmouth`,
+  `Plymouth`, `Portsmouth`, `Weymouth`) and its common nouns with the full vowel (`cottonmouth`, `frogmouth`), while the
+  letter-to-sound model gives an unknown place name the full `AW` that the voice reads as two words. The measurements
+  behind both rules are in `docs/evaluation/phonemes-en/renderers.md`
 - **PronounceCompound**: the closed spelling of the dictionary when a part is not a word of its own (`wi-fi`); otherwise
   each part by the simple rules (a function word in a later part unstressed, the source the highest of the parts; a
   productive prefix (`re pre un dis mis non anti semi inter ex de`) with the sound and the weak stress it has as a

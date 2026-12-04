@@ -39,11 +39,11 @@ is not ARPAbet, or with a repeated reading id is rejected with a format error.
 
 A good table parses and looks a word up; a row with two columns, an upper-case word, a phone that is not ARPAbet or a
 repeated word is rejected with a format error, a null table with `ArgumentNullException`; every row of the shipped table
-(`nobly`, `novelly`) names a word the dictionary lists with a pronunciation that differs from the correction.
+(`nobly`, `novelly`, `mic`) names a word the dictionary lists with a pronunciation that differs from the correction.
 
 ##### Lexicon additions
 
 **Test**: `ReadingPronunciations_LexiconAdditions_ShippedTable_AddsOnlyWordsTheDictionaryLacks`
 
-The shipped additions table holds `agave`, `aquiver` and `papyrus` with its forms; every row has a pronunciation and
-names a word the dictionary does not list.
+The shipped additions table holds `agave`, `aquiver`, `papyrus` with its forms and the forms of `mic`; every row has a
+pronunciation and names a word the dictionary does not list.

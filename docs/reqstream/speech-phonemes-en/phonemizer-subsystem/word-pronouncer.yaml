@@ -18,9 +18,9 @@ sections:
                 title: >-
                   The WordPronouncer class shall pronounce a word from the reading when the reading table
                   resolves it, else from the reviewed correction of a wrong dictionary entry when the word
-                  has one (nobly), else from the dictionary's first variant (the variant with the velar stop first
+                  has one (nobly, mic), else from the dictionary's first variant (the variant with the velar stop first
                   for the comparative of an adjective in ng, whose dictionary entry lists it with and without
-                  the stop), else from the reviewed addition of a word the dictionary lacks (agave, papyrus), else from
+                  the stop), else from the reviewed addition of a word the dictionary lacks (agave, papyrus, mics), else from
                   the morphology rules of a known stem, else from a productive prefix and a known remainder of
                   at least four letters (never splitting a word the dictionary lists), else, for a word not
                   written with a capital, from the dictionary word its British spelling stands for (manoeuvring
@@ -43,9 +43,10 @@ sections:
                   remainder keeps a real word that merely begins like a prefix from being split. The
                   compound and diacritic rules are what make "well-known", "state-of-the-art" and "café"
                   sound like the words they are. The dictionary is wrong about a few words (it lists
-                  "nobly" with the vowel of "knobbly"), so a short reviewed table of corrections speaks the
-                  word the writer meant, and a short table of additions speaks the few missing words a
-                  listener flagged (agave, papyrus). The dictionary is American, so a British spelling it lacks would
+                  "nobly" with the vowel of "knobbly", and "mic", the clipped microphone, as the name "Mick"), so a
+                  short reviewed table of corrections speaks the word the writer meant, and a short table of
+                  additions speaks the few missing words a listener flagged (agave, papyrus) and the forms of a
+                  corrected word that the morphology cannot derive from a correction (mics, mic's, mic'd). The dictionary is American, so a British spelling it lacks would
                   be guessed letter by letter (manoeuvring with the vowels of the letters o, e and u); the two spellings sound the
                   same, and a name is left alone because its letters are not a spelling convention. The
                   dictionary reduces every English place name in -mouth it lists (Portsmouth), while the
@@ -61,6 +62,7 @@ sections:
                   - WordPronouncer_Pronounce_ProductivePrefix_IsPrefixPlusKnownWord
                   - WordPronouncer_Pronounce_DiacriticsCompoundsAndNonWords_FollowTheDocumentedRules
                   - WordPronouncer_Pronounce_LexiconAddition_PronouncesAWordTheDictionaryLacks
+                  - WordPronouncer_Pronounce_ClippedWordMic_IsReadLikeMikeInEveryForm
                   - WordPronouncer_Pronounce_BritishSpelling_IsTheAmericanDictionaryWord
                   - WordPronouncer_Pronounce_PlaceNameInMouth_HasTheReducedLastElement
                   - WordPronouncer_Pronounce_UnknownCapitals_AreSpelledByTheLetterNames

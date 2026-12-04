@@ -25,7 +25,9 @@ the lexicon; `unfollowed` is `AH0 N F AA1 L OW0 D` from the morphology; `Zorblax
 all of them); `stronger` is `S T R AO1 NG G ER0` (the dictionary lists it with and without the `G`) and `singer` is
 `S IH1 NG ER0`; and a word with characters outside the Latin alphabet has no pronunciation; `nobly` is `N OW1 B L IY0`
 with the source lexicon where the dictionary lists `N AA1 B L IY0`, which a pronouncer built without corrections still
-returns; `agave` is `AH0 G AA1 V IY0` and `aquiver` `AH0 K W IH1 V ER0` from the additions (source lexicon), as are
+returns; `mic` is `M AY1 K` in any case and its forms `mics`, `mic's`, `mic’s` and `mic'd` end `K S` and `K T` from the
+additions, while `mick`, `Mick`, `mickey`, `Mickey's`, `mike`, `microphone`, `microwave` and `mice` are the
+dictionary's; `agave` is `AH0 G AA1 V IY0` and `aquiver` `AH0 K W IH1 V ER0` from the additions (source lexicon), as are
 `papyrus` (`P AH0 P AY1 R AH0 S`), `papyri` (`... R AY2`) and the possessive and plural (`... S IH0 Z`), each by its own
 row, which a pronouncer built without additions guesses with the letter-to-sound model; the British spellings
 `manoeuvring`, `manoeuvre`, `analyse`, `civilisation`, `oesophagus`, `paediatric`, `calibre` and `anaemia` are the
