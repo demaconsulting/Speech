@@ -27,7 +27,9 @@ happened yet" assertions (lease not released, backend not reset, device not stop
 against a backend gated by the test, with the lease-release ordering captured by a witness. The
 cooperative-cancel-then-abandon policy is the one place a bounded wait is genuinely under test,
 and it is verified deterministically with an injectable abandon-timeout override rather than the
-real multi-second default.
+real multi-second default. The one deliberate hold is a lower bound only: the slow-drain test
+delays releasing a held drain for a fixed minimum that far exceeds the injected 1 ms abandon
+timeout. That delay never ends early, so scheduler load can lengthen it but cannot fail the test.
 
 The real, native-backed `IRecognitionBackend` implementation, `OnnxNemotronRecognitionEngine`, is
 not part of the Speech library: it ships in the sibling SpeechOnnxNemotronStt library, where its
@@ -54,7 +56,13 @@ with teardown and the subsequent engine reset both still completing.
 every sample is accepted - nothing is dropped from the start of the file.
 `RecognitionSession_WavFileSource_StopAsync_SlowDrain_DeliversFlushedResult` verifies that
 `StopAsync` for a file source does not apply the 2-second abandon deadline to a slow backend,
-so the flushed trailing result is still delivered.
+so the flushed trailing result is still delivered. With the worker's abandon timeout injected as
+1 ms, the test holds the drain for a fixed lower bound many times that timeout before releasing it,
+and asserts that no *pump-abandon* diagnostic (the worker reporting a call that did not honor a
+cooperative cancellation request) was reported. The stop path's own unsubscribe and
+in-flight-callback waits reuse the same injected interval and may report their own abandon
+warnings when the scheduler is loaded, so those warnings are unrelated to the drain and do not
+count as the signal.
 `RecognitionSession_WavFileSource_BackendFaults_StartAsyncStillCompletes` feeds a 200-block file
 to a backend that faults on its first block and verifies `StartAsync` still completes (the
 pending queue is completed on a pump fault, releasing the blocked file source) with the session
@@ -178,7 +186,11 @@ A capture callback blocked inside the session past the abandon interval does not
 the session reaches `Stopped` and a `Warning` names the still-running callback. A device whose
 unsubscribe blocks (a fake standing in for a decorator dispatching to a stuck handler) does not
 hang the stop either: the unsubscribe is abandoned with a `Warning`, the block captured before the
-stop is still recognized, and the device is stopped. A canceled stop
+stop is still recognized, and the device is stopped. That test issues the stop only once the pump
+is inside the backend call (`AcceptSamplesEntered`), so the stop's stall detector cannot race a
+pump thread that has not yet run, and it waits on a signal from the fake device for the device stop
+(a watchdog-bounded wait, since a starved pump the stall detector abandons defers that stop until it
+exits) before asserting it happened exactly once. A canceled stop
 while the device's `Start()` never returns reaches `Stopped` and can be disposed with a `Warning`;
 the device is stopped only after its start is released.
 

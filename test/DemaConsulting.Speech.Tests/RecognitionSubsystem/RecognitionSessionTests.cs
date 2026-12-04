@@ -22,6 +22,20 @@ namespace DemaConsulting.Speech.Tests.RecognitionSubsystem;
 public class RecognitionSessionTests
 {
     /// <summary>
+    ///     The text unique to the diagnostic a <see cref="DedicatedWorker"/> reports when it
+    ///     abandons a call that ignored a cooperative cancellation request (the pump), as opposed
+    ///     to the stop path's unsubscribe and in-flight-callback abandon warnings.
+    /// </summary>
+    private const string PumpAbandonMessageFragment = "did not honor a cooperative cancellation request";
+
+    /// <summary>
+    ///     The least time a slow drain is held past the 1 ms abandon timeout before it is released:
+    ///     a lower bound only (the hold never ends early), many multiples of that timeout, so a
+    ///     stop that wrongly canceled the pump would have had its abandon deadline pass.
+    /// </summary>
+    private static readonly TimeSpan SlowDrainHold = TimeSpan.FromMilliseconds(100);
+
+    /// <summary>
     ///     Proves that starting a freshly created session subscribes to and starts the capture
     ///     device and transitions it to <see cref="RecognitionSessionState.Running"/>.
     /// </summary>
@@ -181,7 +195,7 @@ public class RecognitionSessionTests
             var engine = new FakeRecognitionEngine(
                 scriptedFlushResult: new SpeechRecognitionResult("tail", IsFinal: true),
                 acceptSamplesBlock: release);
-            var diagnostics = CreateAbandonSignalDiagnostics(out var abandoned);
+            var diagnostics = CreateAbandonSignalDiagnostics(out var pumpAbandoned, PumpAbandonMessageFragment);
             var worker = new DedicatedWorker(
                 abandonTimeout: TimeSpan.FromMilliseconds(1),
                 diagnostics: diagnostics,
@@ -189,17 +203,21 @@ public class RecognitionSessionTests
             await using var session = CreateSession(engine, new WavFileAudioCaptureDevice(path), diagnostics: diagnostics, worker: worker);
             await session.StartAsync(TestContext.Current.CancellationToken);
 
-            // Act: once the pump is genuinely blocked inside the slow backend call, stop. The
-            // worker's abandon timeout is a mere 1 ms, so were a finite source ever canceled
-            // (and thus abandoned) by StopAsync, that would be reported immediately.
+            // Act: once the pump is genuinely blocked inside the slow backend call, stop, then hold
+            // the drain well past the worker's 1 ms abandon timeout before releasing it. Were a
+            // finite source ever canceled (and thus abandoned) by StopAsync, the worker would
+            // report abandoning the pump during that hold. The stop path's own unsubscribe and
+            // in-flight-callback waits reuse the same 1 ms interval and can time out under
+            // scheduler load, so only the pump-abandon diagnostic is the signal.
             await engine.AcceptSamplesEntered.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
             var stop = session.StopAsync(TestContext.Current.CancellationToken);
             Assert.False(stop.IsCompleted);
+            await Task.Delay(SlowDrainHold, TestContext.Current.CancellationToken);
             release.Set();
             await stop.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
 
-            // Assert: the drain was never abandoned (no abandon diagnostic), and the flushed tail arrived
-            Assert.False(abandoned.IsCompleted);
+            // Assert: the pump was never abandoned (no pump-abandon diagnostic), and the flushed tail arrived
+            Assert.False(pumpAbandoned.IsCompleted);
             var results = await CollectAsync(session.GetResultsAsync(TestContext.Current.CancellationToken));
             Assert.Equal("tail", Assert.Single(results).Result.Text);
         }
@@ -1675,14 +1693,20 @@ public class RecognitionSessionTests
 
         try
         {
-            // Act: stop while the unsubscribe cannot return
+            // Act: once the pump is genuinely inside the backend call with the captured block
+            // (so the stop's stall detector cannot race a pump thread that has not yet run),
+            // stop while the unsubscribe cannot return
+            await engine.AcceptSamplesEntered.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
             await session.StopAsync(TestContext.Current.CancellationToken)
                 .WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
 
             // Assert: the session converged, the block captured before the stop was recognized,
-            // and the abandoned unsubscribe was reported
+            // and the abandoned unsubscribe was reported. Should the stop's stall detector
+            // legitimately abandon a pump starved of CPU, the device stop is deferred until that
+            // pump exits, so wait (signal-driven; the limit is a hang watchdog only) for it.
             Assert.Equal(RecognitionSessionState.Stopped, session.State);
             Assert.Equal(1, engine.AcceptSamplesCallCount);
+            await device.Stopped.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
             Assert.Equal(1, device.StopCallCount);
             diagnostics.Received().Report(
                 SpeechDiagnosticLevel.Warning,
@@ -1745,15 +1769,22 @@ public class RecognitionSessionTests
 
     /// <summary>
     ///     Creates a diagnostics sink whose <paramref name="abandoned"/> task completes the moment
-    ///     a dedicated worker reports abandoning a stuck call - a deterministic signal in place of
-    ///     sleeping for the abandon timeout.
+    ///     a diagnostic containing <paramref name="messageFragment"/> is reported - a deterministic
+    ///     signal in place of sleeping for the abandon timeout.
     /// </summary>
-    private static ISpeechDiagnostics CreateAbandonSignalDiagnostics(out Task abandoned)
+    /// <param name="abandoned">The task that completes when a matching diagnostic is reported.</param>
+    /// <param name="messageFragment">
+    ///     The case-insensitive text a diagnostic must contain to complete the signal. The default
+    ///     matches any abandonment report, including the stop-path unsubscribe and in-flight
+    ///     callback waits; pass <see cref="PumpAbandonMessageFragment"/> to match only the
+    ///     worker abandoning a call that ignored cancellation.
+    /// </param>
+    private static ISpeechDiagnostics CreateAbandonSignalDiagnostics(out Task abandoned, string messageFragment = "abandon")
     {
         var signal = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var diagnostics = Substitute.For<ISpeechDiagnostics>();
         diagnostics
-            .When(d => d.Report(Arg.Any<SpeechDiagnosticLevel>(), Arg.Any<string>(), Arg.Is<string>(m => m.Contains("abandon", StringComparison.OrdinalIgnoreCase))))
+            .When(d => d.Report(Arg.Any<SpeechDiagnosticLevel>(), Arg.Any<string>(), Arg.Is<string>(m => m.Contains(messageFragment, StringComparison.OrdinalIgnoreCase))))
             .Do(_ => signal.TrySetResult());
         abandoned = signal.Task;
         return diagnostics;
