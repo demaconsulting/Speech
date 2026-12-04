@@ -188,6 +188,7 @@ sections:
                   - HeteronymEvaluator_EvaluateOverlay_NoCueFires_ReportsSlicesWithEqualModelOnly
                   - HeteronymEvaluator_EvaluateOverlay_CueFires_CountsFiredRowsApartFromChangedRows
                   - HeteronymEvaluator_EvaluateOverlay_AuxiliaryCue_FiresAfterASubjectAndIsNamedWhenUnsolvable
+                  - HeteronymEvaluator_EvaluateOverlay_AuxiliaryTaggedWordWithoutAuxiliaryReading_IsNotACue
                   - HeteronymEvaluator_EvaluateOverlay_RepeatedId_ThrowsInvalidDataException
 
               - id: SpeechTextEn-Training-HeteronymEvaluator-CueUnsolvableCheck
@@ -206,3 +207,4 @@ sections:
                   - HeteronymEvaluator_EvaluateOverlay_CueUnsolvableViolation_ThrowsNamingRowsAndReasons
                   - HeteronymEvaluator_EvaluateOverlay_CueUnsolvableNounFormCueWithoutChange_ThrowsNamingTheCue
                   - HeteronymEvaluator_EvaluateOverlay_AuxiliaryCue_FiresAfterASubjectAndIsNamedWhenUnsolvable
+                  - HeteronymEvaluator_EvaluateOverlay_AuxiliaryTaggedWordWithoutAuxiliaryReading_IsNotACue

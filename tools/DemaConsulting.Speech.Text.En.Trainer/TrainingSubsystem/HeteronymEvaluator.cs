@@ -522,7 +522,8 @@ internal sealed class HeteronymEvaluator
 
     /// <summary>
     ///     Names the cue test that fires on an aligned row: the adjective, past-time or context cue test whatever the
-    ///     row's candidates, or the noun-form cue when the classifier adds its prior to a candidate.
+    ///     row's candidates, the auxiliary cue when a candidate has an auxiliary hint, or the noun-form cue when the
+    ///     classifier adds its prior to a candidate.
     /// </summary>
     /// <remarks>
     ///     The noun-form cue is reported whether or not it changes the reading, so a row marked as not solvable by the
@@ -538,7 +539,7 @@ internal sealed class HeteronymEvaluator
             return "adjective cue";
         }
 
-        if (HeteronymClassifier.HasAuxiliaryCue(context, row.Target))
+        if (HeteronymClassifier.HasAuxiliaryCue(context, row.Target) && row.Candidates.Any(_corpus.Inventory.IsAuxiliary))
         {
             return "auxiliary cue";
         }
