@@ -89,7 +89,8 @@ spoken text `other S C P's, most`. The numeric-separation, multi-token and invis
 ##### Web addresses and identifiers
 
 **Tests**: `TextNormalizer_Normalize_WebAddresses_AreSpokenAsTheirPieces` (a five-row theory),
-`TextNormalizer_Normalize_LettersAndDigits_AreSpelledAndRead` (a three-row theory)
+`TextNormalizer_Normalize_LettersAndDigits_AreSpelledAndRead` (a three-row theory),
+`TextNormalizer_Normalize_PrefixBeforeInitialismOrIdentifier_IsItsOwnWord` (a seven-row theory)
 
 `Visit https://www.example.com/docs?id=7 today.` becomes
 `Visit H T T P S:W W W dot example dot com slash docs question mark id equals 7 today.` (the colon after the scheme
@@ -98,7 +99,11 @@ stays, the two slashes are dropped); `Mail john.smith@example.com, now.` becomes
 `report.pdf` and `Node.js` have no span. `A4`, `B12`, `H2O` and `MP3` are read `A four`, `B twelve`, `H two O` and
 `M P three`, `COVID-19` and `Catch-22` become `COVID nineteen` and `Catch twenty two`, `SCP-184` and `F-16` become
 `S C P one hundred eighty four` and `F sixteen`, and `COVID19` is left alone; every spelled span is a letter sequence
-and every other span is not. The remaining address and identifier rows are golden rows.
+and every other span is not. A lower-case prefix is a word of its own: `Near pre-SCP-035 rates.` becomes
+`Near pre S C P zero three five rates.`, `anti-SCP`, `ex-FBI`, `non-US` and `pro-EU` become `anti S C P`, `ex F B I`,
+`non U S` and `pro E U`, `pre-WW2` and `pre-WWII` become `pre W W two` and `pre W W I I`, `pre-SCPs` becomes
+`pre S C P's`; `anti-NATO`, `post-NASA`, `pre-COVID-19`, `non-ASCII`, `T-SQL` and the shouted `PRE-SCP-035` are left
+as written, and no span of these rows holds a hyphen. The remaining address and identifier rows are golden rows.
 
 ##### Period and sentence rules
 

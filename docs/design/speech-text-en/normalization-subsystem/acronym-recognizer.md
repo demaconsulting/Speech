@@ -18,17 +18,19 @@ line has three columns:
 
 The listed forms are US, USA, UK, EU, UN, UAE, FBI, CIA, NSA, IRS, DOJ, TV, PC, CEO, CFO, CTO, HR, PR, ID, IT, AI, ML,
 API, URL, HTML, CSS, SQL, PDF, CPU, GPU, USB, LED, LCD, DVD, CD, GPS, ATM, SUV, DNA, RNA, HIV, MRI, AM, PM, BBC, CNN,
-NBC, NPR, HBO, MBA, LLC, VIP, FAQ, ASAP, DIY, FYI, KIA, MIA, WIA, POW, DOA, AKA, GED, IRA, ETA, ICU, IED and EOD; `US`,
-`IT`, `AM` and `POW` are marked ambiguous. The last twelve are initialisms with a vowel that the pronunciation
-dictionary has as a word or a name (`KIA` the car brand, `MIA` and `IRA` names, `POW` and `GED` words, `AKA` read as a
-word) or lacks; a reviewed list rather than a rule decides them, because no rule tells `KIA` from `NASA`. An unlisted
-capital word with a vowel that the dictionary also lacks is spelled by the phonemizer (see *WordPronouncer Design* of
-`DemaConsulting.Speech.Phonemes.En`). `AcronymMatch(Spoken, TokenEndsWithPeriod, Plural)` is the result: the letters to
-speak, whether the token itself ends with the period of a dotted form, and whether the token is the plural of an
-initialism (its last character, a lower-case `s`, is not part of `Spoken`).
+NBC, NPR, HBO, MBA, LLC, VIP, FAQ, ASAP, DIY, FYI, KIA, MIA, WIA, POW, DOA, AKA, GED, IRA, ETA, ICU, IED, EOD, WWI and
+WWII; `US`, `IT`, `AM` and `POW` are marked ambiguous. The last fourteen are initialisms with a vowel that the
+pronunciation dictionary has as a word or a name (`KIA` the car brand, `MIA` and `IRA` names, `POW` and `GED` words,
+`AKA` read as a word) or lacks; a reviewed list rather than a rule decides them, because no rule tells `KIA` from
+`NASA`. An unlisted capital word with a vowel that the dictionary also lacks is spelled by the phonemizer (see
+*WordPronouncer Design* of `DemaConsulting.Speech.Phonemes.En`).
+`AcronymMatch(Spoken, TokenEndsWithPeriod, Plural, PrefixLength)` is the result: the letters to speak, whether the token
+itself ends with the period of a dotted form, whether the token is the plural of an initialism (its last character, a
+lower-case `s`, is not part of `Spoken`), and how many leading characters are a lower-case prefix that stays as written
+(`3` for `pre-SCP`; the initialism then starts at the hyphen).
 
 Fixed limits (code constants): an initialism has at least two and at most six upper-case letters, a
-rule-spelled one at most five, and a group beside an ampersand at most four.
+rule-spelled one at most five, a group beside an ampersand at most four, and a prefix at most eight.
 
 **Key Methods**:
 
@@ -65,7 +67,17 @@ rule-spelled one at most five, and a group beside an ampersand at most four.
    set; the caller speaks the stem and then the clitic `'s`, exactly as for the possessive (`S C P's`), so the
    phonemizer needs no rule of its own. The plural of an acronym read as a word (`NASAs`, `UFOs`), of a Roman-numeral
    shape (`MCs`), of a mixed-case form (`PhDs`, which the dictionary has) and of a single letter is not recognized
-6. Anything else is not an initialism
+6. **Prefixed form** (`pre-SCP`, `anti-SCPs`, `ex-FBI`, `non-US`, `post-NSA`, `co-CEO`, `pre-WWII`): a prefix of one to
+   eight ASCII letters with at least one lower-case letter (`pre`, `Pre`, `ex`; not an all-capital `T`), a hyphen and
+   a tail that rules 3 to 5 recognize, with the shouting guard off for the tail (a lower-case prefix shows the
+   sentence is not shouted). `PrefixLength` is the length of the prefix; the prefix stays as written, a word of its
+   own, and the caller starts the initialism's span at the hyphen, so the spoken text is `pre S C P`, not a
+   hyphenated compound whose capitals the phonemizer would run into a made-up word and whose hyphen before a number
+   it would speak as a dash with a pause. An acronym read as a word (`anti-NATO`, `post-NASA`, `non-ASCII`), a
+   mixed-case name (`Wi-Fi`, `X-Men`), a longer hyphenated chain (`anti-SCP-related`) and an all-capital prefix
+   (`T-SQL`, `PRE-SCP`) are not recognized. A prefix before an identifier or a hyphenated number (`pre-SCP-035`,
+   `pre-WW2`) is read by `AlphanumericTokenRecognizer.RecognizePrefixed`, which uses the same prefix test
+7. Anything else is not an initialism
 
 **Error Handling**: `FromTsv` throws `InvalidDataException` naming the line for a malformed table and
 `ArgumentNullException` for a null reader. `Default` throws `InvalidDataException` if the embedded resource is

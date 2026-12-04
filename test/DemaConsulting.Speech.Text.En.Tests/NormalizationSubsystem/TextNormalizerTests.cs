@@ -589,6 +589,31 @@ public sealed class TextNormalizerTests
             });
     }
 
+    /// <summary>
+    ///     Proves a lower-case prefix before an initialism or an identifier is a word of its own and the hyphen goes, while an
+    ///     acronym read as a word, a mixed-case name and an all-capital prefix are left as written.
+    ///     Origin: Proofreader listening flags, kokoro-onnx-v1_0-en, voice=am_adam, flag K7.
+    /// </summary>
+    /// <param name="text">The text.</param>
+    /// <param name="spoken">The expected spoken form.</param>
+    [Theory]
+    [InlineData("Near pre-SCP-035 rates.", "Near pre S C P zero three five rates.")]
+    [InlineData("The anti-SCP group and the ex-FBI agent.", "The anti S C P group and the ex F B I agent.")]
+    [InlineData("A non-US firm and pro-EU votes.", "A non U S firm and pro E U votes.")]
+    [InlineData("After pre-SCP-4715 and post-SCP-035-D.", "After pre S C P four seven one five and post S C P zero three five D.")]
+    [InlineData("Before pre-WW2 and pre-WWII, the pre-SCPs.", "Before pre W W two and pre W W I I, the pre S C P's.")]
+    [InlineData("The anti-NATO and post-NASA, pre-COVID-19, non-ASCII, T-SQL.", "The anti-NATO and post-NASA, pre-COVID-19, non-ASCII, T-SQL.")]
+    [InlineData("NEAR PRE-SCP-035 RATES.", "NEAR PRE-SCP-035 RATES.")]
+    public void TextNormalizer_Normalize_PrefixBeforeInitialismOrIdentifier_IsItsOwnWord(string text, string spoken)
+    {
+        // Act
+        var aligned = NormalizationHarness.Normalize(text);
+
+        // Assert: the prefix and its letters are never inside a span, and no span is left with a hyphen between two spoken words
+        Assert.Equal(spoken, aligned.ApplySpokenForms());
+        Assert.All(aligned.Spans, span => Assert.DoesNotContain("-", span.Spoken, StringComparison.Ordinal));
+    }
+
     /// <summary>Proves bad arguments are rejected: null text, null collaborators, and malformed token lists.</summary>
     [Fact]
     public void TextNormalizer_NormalizeAndConstructor_InvalidArguments_Throw()

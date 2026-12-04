@@ -417,8 +417,10 @@ internal sealed class TextNormalizer
             }
 
             // Rule 4b: identifiers and names that mix letters and digits (A4, H2O, MP3, COVID-19), after the lexicons
-            // so an entry of either wins.
-            if ((AlphanumericTokenRecognizer.RecognizeIdentifier(span, token.Start) ?? AlphanumericTokenRecognizer.RecognizeHyphenatedNumber(span, token.Start)) is { } mixedSpans)
+            // so an entry of either wins; a lower-case prefix before one of them (pre-SCP-035, pre-WW2) is its own word.
+            if ((AlphanumericTokenRecognizer.RecognizeIdentifier(span, token.Start)
+                ?? AlphanumericTokenRecognizer.RecognizeHyphenatedNumber(span, token.Start)
+                ?? AlphanumericTokenRecognizer.RecognizePrefixed(span, token.Start)) is { } mixedSpans)
             {
                 EmitSpans(mixedSpans);
                 return index + 1;
@@ -1194,10 +1196,18 @@ internal sealed class TextNormalizer
             // The plural of an initialism is the stem spelled, then the clitic 's as for the possessive
             // (SCPs is S C P's): two adjacent spans, so the spelled span holds letters only. The stem
             // does not pad its right side; the 's span starts with an apostrophe and pads neither.
-            if (match.Plural)
+            // A prefix before a hyphen (pre-SCP) stays as written and is a word of its own: the spelled
+            // span starts at the hyphen, so it is separated from the prefix by exactly one space.
+            if (match.Plural || match.PrefixLength > 0)
             {
-                Emit(token.Start, token.Length - 1, match.Spoken, NormalizationKind.Initialism, allowRightPad: false);
-                Emit(token.End - 1, 1, "'s", NormalizationKind.Initialism);
+                var stemStart = token.Start + match.PrefixLength;
+                var stemLength = token.Length - match.PrefixLength - (match.Plural ? 1 : 0);
+                Emit(stemStart, stemLength, match.Spoken, NormalizationKind.Initialism, allowRightPad: !match.Plural);
+                if (match.Plural)
+                {
+                    Emit(token.End - 1, 1, "'s", NormalizationKind.Initialism);
+                }
+
                 return true;
             }
 

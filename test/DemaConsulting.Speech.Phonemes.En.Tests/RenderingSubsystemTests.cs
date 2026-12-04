@@ -651,6 +651,7 @@ public sealed class RenderingSubsystemTests
     [InlineData("Item 12-C is open.", "twˈɛlv sˈiː ɪz")]
     [InlineData("Use eight point five (8.5) by eleven (11) inch paper.", "jˈuːz ˈeɪt pˈɔɪnt fˈaɪv baɪ ᵻlˈɛvən ˈɪntʃ pˈeɪpɚ.")]
     [InlineData("Unlike other SCPs, most are safe.", "ˈɛs sˈiː pˈiːz")]
+    [InlineData("Near pre-SCP-035 rates.", "pɹˈiː ˈɛs sˈiː pˈiː zˈɪɹoʊ θɹˈiː fˈaɪv")]
     public void RenderingSubsystem_Analyzed_IdentifiersLettersAndInches_AreSpokenAsWords(string text, string piper)
     {
         // Arrange

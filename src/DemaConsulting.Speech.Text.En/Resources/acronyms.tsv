@@ -12,7 +12,7 @@
 # Acronyms spoken as words (NASA, NATO) are deliberately not listed. The initialisms that the pronunciation
 # dictionary has as a word or a name (KIA as the car brand, MIA and IRA as names, POW and GED as words, AKA read as a
 # word) are listed so the dictionary's word is not read for them; the casualty and status initialisms (KIA, MIA, WIA, POW,
-# DOA) and the common ones with a vowel that the dictionary lacks (ETA, ICU, IED, EOD) are listed with them.
+# DOA) and the common ones with a vowel that the dictionary lacks (ETA, ICU, IED, EOD, WWI, WWII) are listed with them.
 form	spoken	ambiguous
 US	U S	yes
 USA	U S A	no
@@ -82,3 +82,5 @@ ETA	E T A	no
 ICU	I C U	no
 IED	I E D	no
 EOD	E O D	no
+WWI	W W I	no
+WWII	W W I I	no

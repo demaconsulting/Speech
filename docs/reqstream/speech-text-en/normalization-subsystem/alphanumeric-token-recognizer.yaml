@@ -62,3 +62,26 @@ sections:
                   - AlphanumericTokenRecognizer_RecognizeHyphenatedNumber_PossessiveAndLaterGroups_AreSpokenWithoutAJoint
                   - AlphanumericTokenRecognizer_RecognizeIdentifier_Possessive_IsLeftAfterTheLastWord
                   - AlphanumericTokenRecognizer_RecognizeHyphenatedNumber_OtherShapes_ReturnNull
+
+              - id: SpeechTextEn-Normalization-AlphanumericTokenRecognizer-PrefixedNames
+                title: >-
+                  The AlphanumericTokenRecognizer class shall recognize a prefix of one to eight ASCII
+                  letters with at least one lower-case letter, a hyphen and an identifier or a
+                  hyphenated number whose name is spelled capitals (pre-SCP-035, post-SCP-4715,
+                  pre-WW2), shall leave the prefix as written and give the spans of the tail with the
+                  first span covering the hyphen after the prefix, so the prefix is a word of its own
+                  and no hyphen is left before the spelled letters, with the spans at the token's
+                  offset in the text, and shall not recognize an all-capital, over-long or missing
+                  prefix, a name that is not spelled capitals (pre-COVID-19), a lower-case tail or a
+                  token without a prefix.
+                justification: |
+                  A listener heard "pre-SCP-035" with its letters run together as a made-up word and
+                  a pause before the number (Proofreader listening flags, kokoro-onnx-v1_0-en, voice am_adam, flag
+                  K7): the whole token was one hyphenated compound whose capitals were run together
+                  as a word. The prefix is an ordinary word and the tail is the identifier that
+                  the plain forms already read, so the two are spoken as separate words. An
+                  all-capital prefix such as the T of "T-SQL" is a name, not a prefix.
+                tests:
+                  - AlphanumericTokenRecognizer_RecognizePrefixed_PrefixBeforeSpelledCapitals_IsItsOwnWord
+                  - AlphanumericTokenRecognizer_RecognizePrefixed_TokenStart_OffsetsTheSpans
+                  - AlphanumericTokenRecognizer_RecognizePrefixed_OtherShapes_ReturnNull

@@ -41,21 +41,29 @@ the documented recognitions.
 
 **Tests**: `AcronymRecognizer_TryRecognize_CaseVariants_AreCaseSensitive` (a five-row theory),
 `AcronymRecognizer_TryRecognize_Initialism_IsSpokenLetterByLetter` (`FBI`, `ASAP`, `NYC` and the reviewed initialisms
-that the pronunciation dictionary has as words or names, `KIA`, `MIA`, `POW`, `ETA`),
+that the pronunciation dictionary has as words or names, `KIA`, `MIA`, `POW`, `ETA`, and `WWI` and `WWII`),
 `AcronymRecognizer_TryRecognize_ShoutingSentence_LeavesAmbiguousAndRuleSpelledForms`,
-`AcronymRecognizer_TryRecognize_TokensThatAreNotInitialisms_AreNotRecognized` (a twenty-two-row theory: `NASA`, two
+`AcronymRecognizer_TryRecognize_TokensThatAreNotInitialisms_AreNotRecognized` (a thirty-eight-row theory: `NASA`, two
 Roman-numeral shapes (`MMMM` among them), `A`, a six- and a seven-letter vowel-less token, `Nyc`, `U..S`, `U,S.`, `a&b`,
 `ABCDE&F`, and the plurals that are not initialisms: `NASAs`, `NATOs`, `UFOs`, `IQs`, `GIs`, `MCs`, `VMs`, `PhDs`, `Ms`,
-`As` and a seven-letter stem), `AcronymRecognizer_TryRecognize_DottedLetters_AreSpelled` (`U.S.`, `p.m.`
-and `U.S`, with the period flag), `AcronymRecognizer_TryRecognize_AmpersandForms_AreSpelledWithAnd` (`AT&T`, the
-typographic possessive `AT&T’s` and `A&B&C`),
+`As` and a seven-letter stem, and the prefixed shapes below), `AcronymRecognizer_TryRecognize_DottedLetters_AreSpelled`
+(`U.S.`, `p.m.` and `U.S`, with the period flag), `AcronymRecognizer_TryRecognize_AmpersandForms_AreSpelledWithAnd`
+(`AT&T`, the typographic possessive `AT&T’s` and `A&B&C`),
 `AcronymRecognizer_TryRecognize_PluralInitialism_IsSpelledWithPluralFlag` (a ten-row theory: `SCPs`, `CDs`, `URLs`,
 `MPs`, `IDs`, `ATMs`, `DVDs`, `ETAs`, `KIAs`, `USAs`: the stem is spoken and `Plural` is set),
-`AcronymRecognizer_TryRecognize_PluralInShoutingSentence_IsStillRecognized` (`USs` in a shouted sentence)
+`AcronymRecognizer_TryRecognize_PluralInShoutingSentence_IsStillRecognized` (`USs` in a shouted sentence),
+`AcronymRecognizer_TryRecognize_PrefixedInitialism_IsTheTailSpokenAfterTheWord` (a nine-row theory: `anti-SCP`,
+`pre-SCPs`, `ex-FBI`, `non-US`, `post-NSA`, `co-CEO`, `Pro-EU`, `pre-WWII` and `post-WWI`, with the spoken tail, the
+prefix length and the plural flag),
+`AcronymRecognizer_TryRecognize_PrefixedInitialismInShoutingSentence_IsStillRecognized` (`non-US` in a shouted sentence)
 
 With the shouting guard on, `US`, `IT`, `AM` and `NYC` are not recognized while `FBI` and `U.S.` are; with it off, `US`
-is recognized. The plural is recognized even with the guard on, because its lower-case `s` shows the sentence is not
-shouted.
+is recognized. The plural and the prefixed form are recognized even with the guard on, because the lower-case `s` or
+prefix shows the sentence is not shouted. `WWI` and `WWII` are listed (`W W I`, `W W I I`). A prefix before an acronym
+read as a word (`anti-NATO`, `post-NASA`, `non-ASCII`, `pre-COVID`), a mixed-case name (`Wi-Fi`, `X-Men`, `e-mail`), an
+all-capital prefix (`T-SQL`, `PRE-SCP`), a missing or doubled prefix (`-SCP`, `pre-`, `pre--SCP`), a longer chain
+(`pre-SCP-035`, `pre-SCP-related`), a nine-letter prefix and a prefix with a digit are not initialisms (the same
+theory as the other non-initialisms, thirty-eight rows).
 
 ##### Lexicon loader and concurrent first use
 

@@ -4,8 +4,9 @@ package SpeechTextEn_AcronymRecognizer {
     part def AcronymRecognizer {
         doc /* Internal recognizer of acronyms and initialisms: loads the embedded, self-authored acronyms lexicon
              * with strict validation and decides, case-sensitively, whether a token is spoken letter by letter
-             * (listed forms, dotted forms, ampersand forms and short all-capital tokens without a vowel, and the
-             * plural of a listed or vowel-less initialism such as SCPs), guarding
+             * (listed forms, dotted forms, ampersand forms and short all-capital tokens without a vowel, the
+             * plural of a listed or vowel-less initialism such as SCPs, and either after a lower-case prefix such as
+             * pre-SCP), guarding
              * against all-capital shouting. */
 
         metadata info : SoftwareInfo {

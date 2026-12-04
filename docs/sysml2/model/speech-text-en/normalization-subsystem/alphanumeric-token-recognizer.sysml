@@ -3,12 +3,14 @@ package SpeechTextEn_AlphanumericTokenRecognizer {
     private import SpeechTextEn_NormalizationAlignment::*;
     private import SpeechTextEn_NumberVerbalizer::*;
     private import SpeechTextEn_NumericExpressionRecognizer::*;
+    private import SpeechTextEn_AcronymRecognizer::*;
 
     part def AlphanumericTokenRecognizer {
         doc /* Internal, stateless recognizer of tokens that mix letters and digits in the way of identifiers and
              * names: alternating runs of capital letters (spelled) and digits (read as a cardinal up to three digits
              * without a leading zero, digit by digit otherwise) such as A4, H2O and MP3, and a name joined to one to
-             * three digits by a hyphen (COVID-19, Catch-22), of which only the number is read. It leaves a word of
+             * three digits by a hyphen (COVID-19, Catch-22), of which only the number is read, also after a
+             * lower-case prefix that stays a word of its own (pre-SCP-035). It leaves a word of
              * four or more capital letters before digits and every other shape alone, and the work per token is
              * bounded. */
 
@@ -25,5 +27,7 @@ package SpeechTextEn_AlphanumericTokenRecognizer {
         dependency AlphanumericTokenRecognizer to NormalizationAlignment;
         dependency AlphanumericTokenRecognizer to NumberVerbalizer;
         dependency AlphanumericTokenRecognizer to NumericExpressionRecognizer;
+        // Shares the test of a lower-case prefix before a hyphen.
+        dependency AlphanumericTokenRecognizer to AcronymRecognizer;
     }
 }

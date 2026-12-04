@@ -77,7 +77,8 @@ sections:
                   words between them left as written) before any clitic, abbreviation or acronym
                   rule can take the token, shall speak an identifier of capital letters and digits
                   with its letters spelled and its digits read and a name joined to a number by a
-                  hyphen with only the number read, and shall leave a file name, a dotted name with
+                  hyphen with only the number read, a lower-case prefix before an initialism or such
+                  an identifier (pre-SCP-035, anti-SCP) as a word of its own with the hyphen gone, and shall leave a file name, a dotted name with
                   an unknown ending and a capital word of four or more letters before digits as
                   written.
                 justification: |
@@ -90,6 +91,7 @@ sections:
                 tests:
                   - TextNormalizer_Normalize_WebAddresses_AreSpokenAsTheirPieces
                   - TextNormalizer_Normalize_LettersAndDigits_AreSpelledAndRead
+                  - TextNormalizer_Normalize_PrefixBeforeInitialismOrIdentifier_IsItsOwnWord
 
               - id: SpeechTextEn-Normalization-TextNormalizer-PeriodsAndBreaks
                 title: >-

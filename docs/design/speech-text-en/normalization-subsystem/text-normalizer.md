@@ -69,7 +69,8 @@ its tokens (the next token processed is the one after it):
 - **4. Acronym or initialism**: `AcronymRecognizer.TryRecognize` accepts the token. A single spelled
   `Initialism` span; a dotted form uses the period and sentence rules as class `Free`; an ampersand initialism
   is decomposed (see *Ampersand initialisms*); the plural of an initialism is two spans (see *Plural
-  initialisms*)
+  initialisms*); a lower-case prefix before an initialism (`pre-SCP`, `ex-FBI`) stays as written and the spelled span
+  starts at the hyphen, so the prefix and the letters are separated by exactly one space (`pre S C P`)
 - **4b. Mixed letters and digits**: `AlphanumericTokenRecognizer` accepts an identifier of capital letters and
   digits (`A4`, `B12`, `H2O`, `R2D2`, `MP3`: alternating runs of one to three letters and one to four digits) or
   a name joined to one to three digits by a hyphen (`COVID-19`, `Catch-22`). Each letter run is a spelled
@@ -77,7 +78,9 @@ its tokens (the next token processed is the one after it):
   digit by digit otherwise); for the hyphenated name the hyphen and the digits get one span, so the name and the
   number are two words (`COVID nineteen`), and one to three capitals before the hyphen are spelled (`S C P one hundred
   eighty four`), with later groups after spelled capitals spoken group by group (`SCP-093-T2` is `S C P zero nine three
-  T two`). A possessive `'s` on either shape stays as written after the last spoken word (`zero nine three's`). It runs
+  T two`). A possessive `'s` on either shape stays as written after the last spoken word (`zero nine three's`). A
+  lower-case prefix before either shape (`pre-SCP-035`, `pre-WW2`) is a word of its own: the prefix stays as written
+  and the first span of the tail covers the hyphen (`pre S C P zero three five`). It runs
   after the lexicons so that an entry of either wins
 - **4c. Number sign**: a lone `#` set apart by a space from a word of letters before it, followed directly by a colon
   (`Item #:`) or by a number after one space (`Case # 12`), is the word `number` (`Symbol` span); a `#` at the start

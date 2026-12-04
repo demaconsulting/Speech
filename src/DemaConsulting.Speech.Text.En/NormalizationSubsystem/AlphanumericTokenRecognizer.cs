@@ -26,6 +26,13 @@ namespace DemaConsulting.Speech.Text.En.NormalizationSubsystem;
 ///     capitals only (<c>SCP-1234</c>, read digit by digit like <c>RTX4090</c>); four digits after any other name are
 ///     left to the numeric rules, as before.
 ///     </para>
+///     <para>
+///     A lower-case prefix before either form (<c>pre-SCP-035</c>, <c>post-SCP-4715</c>, <c>pre-WW2</c>) is a word of its
+///     own: it stays as written and the hyphen is replaced together with the first spelled letters of the tail, so
+///     <c>pre-SCP-035</c> is <i>pre S C P zero three five</i> (not a hyphenated compound with a pause before the number).
+///     A prefix has one to eight letters with at least one lower-case letter; a tail whose name is not spelled capitals
+///     (<c>pre-COVID-19</c>) is left to the other rules.
+///     </para>
 ///     The class is stateless and thread-safe. Every span has only capital letters or letters, single spaces and no digit,
 ///     comma, colon, semicolon or whitespace.
 /// </remarks>
@@ -193,6 +200,51 @@ internal static class AlphanumericTokenRecognizer
         }
 
         return spans;
+    }
+
+    /// <summary>
+    ///     Finds the spans of a token that is a lower-case prefix, a hyphen and an identifier or a hyphenated number
+    ///     whose name is spelled capitals (<c>pre-SCP-035</c>, <c>anti-SCP-4715</c>, <c>pre-WW2</c>, <c>post-MP3</c>).
+    /// </summary>
+    /// <param name="token">The token's characters.</param>
+    /// <param name="tokenStart">The offset of the token in the text; the spans index the text.</param>
+    /// <returns>
+    ///     The spans of the tail in text order, the first one widened to cover the hyphen after the prefix, which stays as
+    ///     written and is a word of its own (<c>pre S C P zero three five</c>); or <see langword="null"/> when the token is
+    ///     not of that form: the prefix is one to eight ASCII letters with at least one lower-case letter (so an
+    ///     all-capital prefix such as <c>T</c> of <c>T-SQL</c> is not one), and the tail is an identifier or a hyphenated
+    ///     number whose name is spelled capitals (a name such as <c>COVID</c> or <c>Catch</c> is left as written).
+    /// </returns>
+    internal static IReadOnlyList<NumericSpan>? RecognizePrefixed(ReadOnlySpan<char> token, int tokenStart)
+    {
+        var hyphen = token.IndexOf('-');
+        if (hyphen < 1 || hyphen + 1 >= token.Length || !AcronymRecognizer.IsPrefix(token[..hyphen]))
+        {
+            return null;
+        }
+
+        var tail = token[(hyphen + 1)..];
+        if (tail[0] is not (>= 'A' and <= 'Z'))
+        {
+            return null;
+        }
+
+        // The tail as the recognizers read it alone; a hyphenated number counts only when its name is spelled capitals
+        var tailStart = tokenStart + hyphen + 1;
+        var spans = RecognizeIdentifier(tail, tailStart) ?? RecognizeHyphenatedNumber(tail, tailStart);
+        if (spans is null || spans[0].Kind != NormalizationKind.Initialism)
+        {
+            return null;
+        }
+
+        // The first span takes the hyphen, as the later groups of a hyphenated name do
+        var result = new List<NumericSpan>(spans.Count) { spans[0] with { Start = spans[0].Start - 1, Length = spans[0].Length + 1 } };
+        for (var i = 1; i < spans.Count; i++)
+        {
+            result.Add(spans[i]);
+        }
+
+        return result;
     }
 
     /// <summary>

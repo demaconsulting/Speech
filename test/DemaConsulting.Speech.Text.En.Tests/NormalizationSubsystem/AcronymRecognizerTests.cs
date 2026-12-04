@@ -50,6 +50,8 @@ public sealed class AcronymRecognizerTests
     [InlineData("MIA", "M I A")]
     [InlineData("POW", "P O W")]
     [InlineData("ETA", "E T A")]
+    [InlineData("WWI", "W W I")]
+    [InlineData("WWII", "W W I I")]
     public void AcronymRecognizer_TryRecognize_Initialism_IsSpokenLetterByLetter(string token, string spoken)
     {
         // Act
@@ -75,7 +77,7 @@ public sealed class AcronymRecognizerTests
         Assert.True(Recognize("US", shouting: false).Found);
     }
 
-    /// <summary>Proves unlisted capitals with a vowel, Roman-numeral-shaped capitals, over-long or one-letter tokens, malformed dotted or ampersand shapes, and the plural of an acronym read as a word, of a Roman-numeral-shaped or mixed-case form, a single letter, an over-long stem or an all-capital plural are not initialisms.</summary>
+    /// <summary>Proves unlisted capitals with a vowel, Roman-numeral-shaped capitals, over-long or one-letter tokens, malformed dotted or ampersand shapes, the plural of an acronym read as a word, of a Roman-numeral-shaped or mixed-case form, a single letter or an over-long stem, and a prefix before an acronym read as a word, a mixed-case name, an all-capital, missing or over-long prefix, or a longer hyphenated chain are not initialisms.</summary>
     /// <param name="token">The token.</param>
     [Theory]
     [InlineData("NASA")]
@@ -100,6 +102,22 @@ public sealed class AcronymRecognizerTests
     [InlineData("Ms")]
     [InlineData("As")]
     [InlineData("BCDFGHJs")]
+    [InlineData("anti-NATO")]
+    [InlineData("post-NASA")]
+    [InlineData("non-ASCII")]
+    [InlineData("pre-COVID")]
+    [InlineData("Wi-Fi")]
+    [InlineData("X-Men")]
+    [InlineData("e-mail")]
+    [InlineData("T-SQL")]
+    [InlineData("PRE-SCP")]
+    [InlineData("-SCP")]
+    [InlineData("pre-")]
+    [InlineData("pre--SCP")]
+    [InlineData("pre-SCP-035")]
+    [InlineData("pre-SCP-related")]
+    [InlineData("interstate-SCP")]
+    [InlineData("pre2-SCP")]
     public void AcronymRecognizer_TryRecognize_TokensThatAreNotInitialisms_AreNotRecognized(string token)
     {
         // Act
@@ -184,6 +202,45 @@ public sealed class AcronymRecognizerTests
         Assert.True(match.Plural);
         Assert.True(plainFound);
         Assert.False(plain.Plural);
+    }
+
+    /// <summary>Proves a lower-case prefix before a listed or vowel-less initialism (or its plural) is recognized with the tail spoken and the prefix length set.</summary>
+    /// <param name="token">The token.</param>
+    /// <param name="spoken">The expected spoken tail.</param>
+    /// <param name="prefixLength">The expected number of characters left as written before the hyphen.</param>
+    /// <param name="plural">Whether the tail is a plural.</param>
+    [Theory]
+    [InlineData("anti-SCP", "S C P", 4, false)]
+    [InlineData("pre-SCPs", "S C P", 3, true)]
+    [InlineData("ex-FBI", "F B I", 2, false)]
+    [InlineData("non-US", "U S", 3, false)]
+    [InlineData("post-NSA", "N S A", 4, false)]
+    [InlineData("co-CEO", "C E O", 2, false)]
+    [InlineData("Pro-EU", "E U", 3, false)]
+    [InlineData("pre-WWII", "W W I I", 3, false)]
+    [InlineData("post-WWI", "W W I", 4, false)]
+    public void AcronymRecognizer_TryRecognize_PrefixedInitialism_IsTheTailSpokenAfterTheWord(string token, string spoken, int prefixLength, bool plural)
+    {
+        // Act
+        var (found, match) = Recognize(token);
+
+        // Assert
+        Assert.True(found);
+        Assert.Equal(spoken, match.Spoken);
+        Assert.Equal(prefixLength, match.PrefixLength);
+        Assert.Equal(plural, match.Plural);
+    }
+
+    /// <summary>Proves the prefixed initialism is recognized in a shouted sentence, because the lower-case prefix shows it is not shouted.</summary>
+    [Fact]
+    public void AcronymRecognizer_TryRecognize_PrefixedInitialismInShoutingSentence_IsStillRecognized()
+    {
+        // Act
+        var (found, match) = Recognize("non-US", shouting: true);
+
+        // Assert
+        Assert.True(found);
+        Assert.Equal(3, match.PrefixLength);
     }
 
     /// <summary>Proves the loader builds a custom lexicon and the recognizer then uses exactly it.</summary>
