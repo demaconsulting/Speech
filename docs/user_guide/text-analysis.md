@@ -89,6 +89,15 @@ spoken differently from how it is written:
   lower-case prefix before an initialism, an identifier or such a name is a word of its own with the hyphen gone
   (`pre-SCP-035` is `pre S C P zero three five`, `anti-SCP`, `ex-FBI`, `pre-WW2`), while `anti-NATO` and `pre-COVID-19`
   are left as written
+- Roman numerals in the two contexts where they are numbers: a numeral from `II` to `XXXIX` (capitals, canonical form)
+  after a designator noun (`class`, `level`, `type`, `phase`, `chapter`, `part`, `volume`, `act`, `scene`, `stage`,
+  `tier`, `grade`, `category`, `section`, `book`, `appendix`, `article`, `mark`, in any letter case) or after
+  `World War` is its cardinal (`Class III` is `Class three`, `Chapter IV` is `Chapter four`, `World War II` is
+  `World War two`, and the single `I` only in `World War I`), and a short name joined to such a numeral by a hyphen
+  (`AR-II` is `A R two`, `MK-IV`) is its spelled letters and the cardinal. A single letter (`Vitamin C`, `Type D`,
+  `Level V`, `Chapter I`, `Malcolm X`), a word or initialism made of numeral letters (`MIX`, `CIVIL`, `DID`, `MD`), a
+  numeral above 39 (`Class XL`) and a numeral with no such word before it (`Henry VIII`, `Rocky II`, `IV fluids`) are
+  left as written
 - bracketed asides that are not meant to be read: an editorial `(?)` or `(!)`, and a numeral that restates the number
   before it (`One (1)` is read once; so are a decimal, a number with separators and a fraction,
   `eight point five (8.5)`)
@@ -299,11 +308,13 @@ These numbers come with limits that you should know:
 - **US English only.** The lexicons, the spelling of the spoken forms and the number conventions are those of written US
   English: a comma separates thousands, the period is the decimal point and a numeric date is month first. Text in other
   conventions (`1,23`) is left as written and counted.
-- **Not read yet; passed through unchanged.** Roman numerals (`World War II`), names before a number (`mid-1990s`),
-  prefix currency codes (`USD 5`), `h:mm:ss` times, ratios, `1.5M`, feet and inches written with primes (`5'10"`), the
-  ampere, kelvin, newton and watt letters (`5 A`, `300 K`, `5 N`, `60 W`), non-ASCII digits, file names and
-  dotted names such as `report.pdf` or `Node.js`, a domain with a top-level domain outside the short list, and markup
-  (the address of a Markdown link is spoken after its text). A backend must be ready to receive digits.
+- **Not read yet; passed through unchanged.** Roman numerals other than a numeral from `II` to `XXXIX` after a
+  designator noun or `World War` or behind a short name and a hyphen (see *What gets annotated*): `Henry VIII`,
+  `Elizabeth II`, `Rocky II`, `Super Bowl LVII`, `IV fluids`, `Class XL`, `Chapter I`, names before a number
+  (`mid-1990s`), prefix currency codes (`USD 5`), `h:mm:ss` times, ratios, `1.5M`, feet and inches written with primes
+  (`5'10"`), the ampere, kelvin, newton and watt letters (`5 A`, `300 K`, `5 N`, `60 W`), non-ASCII digits, file names
+  and dotted names such as `report.pdf` or `Node.js`, a domain with a top-level domain outside the short list, and
+  markup (the address of a Markdown link is spoken after its text). A backend must be ready to receive digits.
 - **Number limits.** A cardinal has at most 15 digits; 16 to 64 digits are read digit by digit; longer runs, tokens over
   128 characters and decimals with more than 32 fraction digits are left as written. Each case is counted as a numeric
   fallback.

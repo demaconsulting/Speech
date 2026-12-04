@@ -3,7 +3,8 @@
 **Purpose**: Decide whether one token is an identifier or name that mixes letters and digits and say how each
 part is spoken, so that `A4` is read `A four` (not the article `A` and a number) and `COVID-19` is read
 `COVID nineteen` (not a pause and `one nine`). It serves two shapes that no other rule reads: an identifier of
-capital letters and digits, and a name joined to a number by a hyphen.
+capital letters and digits, and a name joined to a number by a hyphen. It also holds the strict Roman numeral reading
+(see *Roman numeral* below).
 
 **Data Model**: both methods return the spans (`NumericSpan`: start, length, spoken text, kind) of one token in
 text order, or `null`; every span indexes the text (`tokenStart` plus the offset in the token).
@@ -37,6 +38,20 @@ text order, or `null`; every span indexes the text (`tokenStart` plus the offset
   hyphen is left for the phonemizer to read as a dash with a pause. A tail whose name is not spelled capitals
   (`pre-COVID-19`, `pre-Catch-22`) and a lower-case tail are left to the other rules
 
+- **Roman numeral** (`TryReadRomanNumeral`, `IsRomanDesignator`, `RecognizeHyphenatedRoman`): a numeral of capitals in
+  its canonical form only - up to three `X` and one of `I`, `II`, `III`, `IV`, `V`, `VI`, `VII`, `VIII` or `IX` - so
+  its value is 1 to 39 (`XXXIX`). Nothing else is a numeral: not lower or mixed case, not a non-canonical order
+  (`IIII`, `VX`, `IXX`), not a value above 39 (`XL`, `LVII`), and so not a word or an initialism that only has numeral
+  letters (`MIX`, `DID`, `MI`, `DC`, `CD`, `MD`, `CV`, `LCD`; `CIVIL` and `LIVID` also have other letters). A designator
+  is one of the singular nouns `class`, `level`, `type`, `phase`, `chapter`, `part`, `volume`, `act`, `scene`, `stage`,
+  `tier`, `grade`, `category`, `section`, `book`, `appendix`, `article`, `mark` in any letter case: the nouns that
+  number a member of a series. The unit only reads the numeral and knows the class of nouns; whether a numeral stands
+  after a designator is decided by `TextNormalizer`. A **hyphenated Roman name** (`AR-II`, `MK-IV`, `SU-XXVII`, with
+  an optional possessive `'s` left as written) is one to three capitals of which at least one is not a numeral letter
+  (so `CD-II` and `X-II` are left), a hyphen and a canonical numeral of two or more letters with a value of 2 to
+  39: the spelled `Initialism` span of the letters, then a `Number` span from the hyphen over the numeral, read as the
+  cardinal (`AR-II` is `A R two`); a single letter, a value above 39 or lower case is left to the other rules
+
 **Key Methods**:
 
 - **RecognizeIdentifier(token, tokenStart)**: a first pass checks that the token is alternating runs within
@@ -44,6 +59,10 @@ text order, or `null`; every span indexes the text (`tokenStart` plus the offset
 - **RecognizeHyphenatedNumber(token, tokenStart)**: splits at the first hyphen, checks the letters before it
   and the digits after it, and returns the spelled span of one to three capitals (if they are) and the span of the
   hyphen and the digits
+- **RecognizeHyphenatedRoman(token, tokenStart)**: the same split for a Roman numeral after the hyphen: the name
+  must be capitals with a letter that is not a numeral letter, the numeral two or more letters of value 2 to 39
+- **TryReadRomanNumeral(token, out value)**: counts up to three leading `X` and compares the rest with the nine unit
+  numerals; **IsRomanDesignator(word)**: a case-insensitive whole-word comparison with the closed list
 - **RecognizePrefixed(token, tokenStart)**: checks the prefix (through `AcronymRecognizer.IsPrefix`) and a capital
   first letter of the tail, reads the tail with the two methods above (the first must give a spelled span), and
   widens the first span of the tail to cover the hyphen
@@ -56,5 +75,5 @@ length.
 **Dependencies**: `NumberVerbalizer` (cardinal and digit-by-digit words), `NumericSpan` and `NormalizationKind`
 of the same subsystem.
 
-**Callers**: `TextNormalizer` (rule 4b, after the abbreviation and acronym lexicons so that an entry of either
-wins), and the tests.
+**Callers**: `TextNormalizer` (rule 4a for a numeral after a designator, rule 4b, after the abbreviation and acronym
+lexicons so that an entry of either wins), and the tests.

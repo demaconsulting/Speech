@@ -327,6 +327,29 @@ sections:
               - NormalizationSubsystem_GoldenFile_NumberCases_EveryRow_MatchesExpectedSpokenTextSentencesAndCounts
               - NormalizationSubsystem_AlignmentContract_RandomNumericText_SatisfiesAllInvariants
 
+          - id: SpeechTextEn-Normalization-RomanNumerals
+            title: >-
+              The NormalizationSubsystem shall speak a canonical Roman numeral from II to XXXIX
+              as its cardinal when a designator noun (class, level, type, phase, chapter, part,
+              volume, act, scene, stage, tier, grade, category, section, book, appendix, article,
+              mark) or World War stands one space before it, and a short name joined to such a
+              numeral by a hyphen (AR-II) as its spelled letters and the cardinal, and shall leave
+              every other Roman numeral as written: a single letter, a word or initialism that only
+              has numeral letters, a numeral above 39 or in a non-canonical form, a numeral with no
+              designator before it and a regnal or name numeral (Henry VIII).
+            justification: |
+              A listener heard "Class III" as three letters and "AR-II" as one made-up word. A
+              numeral is clearly a number only after a word that numbers a member of a series, while
+              the same letters are words and initialisms elsewhere (MIX, DID, CD, MD, Vitamin C) and a
+              regnal number would need a list of names to be read as an ordinal, so the rule is
+              limited to the contexts where it cannot be wrong and strict about the numeral itself.
+            children:
+              - SpeechTextEn-Normalization-AlphanumericTokenRecognizer-RomanNumerals
+              - SpeechTextEn-Normalization-TextNormalizer-RomanNumerals
+            tests:
+              - NormalizationSubsystem_GoldenFile_EveryRow_MatchesExpectedSpokenTextSentencesAndAmbiguity
+              - NormalizationSubsystem_GoldenFile_NumberCases_EveryRow_MatchesExpectedSpokenTextSentencesAndCounts
+
           - id: SpeechTextEn-Normalization-TokenDirectives
             title: >-
               The NormalizationSubsystem shall accept, with the tokens of a text, user directives

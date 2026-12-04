@@ -187,7 +187,9 @@ sections:
           The library shall annotate web addresses (URLs, e-mail addresses and bare domains with a known
           top-level domain) with the spoken form of their pieces, and identifiers of capital letters and
           digits and names joined to a number by a hyphen with their spelled letters and read numbers,
-          shall leave file names and other dotted names unchanged, and shall never rewrite the text.
+          shall read a Roman numeral from II to XXXIX after a designator noun (Class III) or World War,
+          or behind a short name and a hyphen (AR-II), as its cardinal and leave every other Roman
+          numeral as written, shall leave file names and other dotted names unchanged, and shall never rewrite the text.
         tags: [system]
         justification: |
           A phoneme-driven model has no reading for "john.smith@example.com", "https://example.com/docs"
@@ -197,6 +199,7 @@ sections:
           "report.pdf" or "Node.js" is not an address and must not be reworded.
         children:
           - SpeechTextEn-Normalization-AddressAndIdentifierReading
+          - SpeechTextEn-Normalization-RomanNumerals
         tests:
           - SpeechTextEn_Analyze_WebAddressesAndIdentifiers_AreSpokenAsPiecesWithoutChangingText
 

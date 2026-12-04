@@ -24,7 +24,7 @@ phonemes themselves are never mocked.
 
 Below the system level, `OnnxKokoroEnglishSynthesisModel`'s identity, `models`-release bundle (30 pinned vendor files),
 speaker-id resolution and text analysis are verified deterministically with no network access (see *SpeechOnnxKokoro
-ModelManagementSubsystem Verification*), `KokoroPhonemePipeline` against a golden corpus of 51 sentences, and
+ModelManagementSubsystem Verification*), `KokoroPhonemePipeline` against a golden corpus of 53 sentences, and
 `OnnxKokoroSynthesisEngine` against the same fixture graph (see *SpeechOnnxKokoro SynthesisSubsystem Verification*).
 
 Automated coverage **does not** extend to the audible quality of speech from the real ~88 MiB production model,

@@ -348,7 +348,8 @@ month abbreviation, with no retained sentence boundary between them) or directly
 - `½ ⅓ ⅔ ¼ ¾ ⅛ ⅜ ⅝ ⅞`, `5½`: `one half`, `one third`, `two thirds`, `one quarter`, `three quarters`, `one eighth`,
   `three eighths`, `five eighths`, `seven eighths`; `five and one half`
 
-**Left as written (identity, asserted by golden rows).** Roman numerals (`Henry VIII`, `World War II`);
+**Left as written (identity, asserted by golden rows).** Roman numerals (the recognizer reads none; the normalizer reads
+a numeral of 2 to 39 after a designator noun or `World War`, see *TextNormalizer Design*, and leaves `Henry VIII`);
 `mid-1990s` (a name before the number); `US$5` and `USD 5`; `h:mm:ss` and ratios
 (`3:2`); non-ASCII digits and digits with combining marks, emoji or surrogate pairs next to them; `1e5`,
 `0x1F`, `1_000`; bare `1.5M`; `5'10"`; decimal-comma locales;

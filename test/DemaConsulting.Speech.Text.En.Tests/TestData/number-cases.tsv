@@ -505,9 +505,9 @@ id-f16	F-16	F sixteen	F-16	0	0	the letter of a name joined to a number by a hyph
 id-seven-eleven	7-Eleven	seven-Eleven	7-Eleven	0	0	the number of a hyphenated name is read
 id-mid-1990s	mid-1990s	mid-1990s	mid-1990s	0	0	deferred
 id-20-something	20-something	twenty-something	20-something	0	0	the number of a hyphenated compound is read
-id-roman-henry	Henry VIII ruled.	Henry VIII ruled.	Henry VIII ruled.	0	0	Roman numerals are deferred
-id-roman-war	World War II ended.	World War II ended.	World War II ended.	0	0	Roman numerals are deferred
-id-roman-chapter	Chapter IV begins.	Chapter IV begins.	Chapter IV begins.	0	0	Roman numerals are deferred
+id-roman-henry	Henry VIII ruled.	Henry VIII ruled.	Henry VIII ruled.	0	0	a regnal Roman numeral is left as written (reading it as an ordinal needs a list of names)
+id-roman-war	World War II ended.	World War two ended.	World War II ended.	0	0	a Roman numeral after World War is its cardinal
+id-roman-chapter	Chapter IV begins.	Chapter four begins.	Chapter IV begins.	0	0	a Roman numeral after a designator noun is its cardinal
 id-q3	Q3 2024	Q three twenty twenty four	Q3 2024	1	0	a quarter label is an identifier: the letter is spelled and the digit read; the year is read
 id-exp	1e5	1e5	1e5	0	0	exponent form is deferred
 id-hex	0x1F	0x1F	0x1F	0	0	hexadecimal is deferred

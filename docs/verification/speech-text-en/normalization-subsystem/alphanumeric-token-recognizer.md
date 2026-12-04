@@ -38,6 +38,16 @@ capitals leaves the prefix as written and gives the spans of the tail with the f
 prefix; an all-capital, over-long or missing prefix, a name that is not spelled capitals and a lower-case tail are not
 recognized.
 
+**Roman numerals.** Every canonical numeral from I to XXXIX is read with its value (the expected numeral of each value
+comes from an independent subtractive table); over every string of one to five numeral letters (19,607 strings) exactly
+the canonical numerals of up to five letters are accepted, so `MIX`, `DID`, `MI`, `DC`, `CD`, `MD`, `CV`, `LCD`, `XL`
+and `LVII` never are, nor lower or mixed case, `IIII`, `VX`, `XXXX`, a digit, a space, a period or a Unicode numeral.
+The designator nouns are matched whole and in any letter case (`class`, `Class`, `CLASS`) while `Classes`, `Class's`,
+`Subclass`, `the` and the empty string are not designators. A short name and a numeral joined by a hyphen are the
+spelled letters and the cardinal, the number span starting at the hyphen, and a name of numeral letters only, a
+single-letter or large or non-canonical or lower-case numeral, a name of four capitals and a longer chain are not
+recognized.
+
 #### Test Scenarios
 
 ##### Identifiers
@@ -81,3 +91,20 @@ prefix (`pre-SCP-035` covers `-SCP` and `-035` and reads `S C P|zero three five`
 offset 20 `pre-SCP-035` gives spans at 23 and 27, each of length 4. `pre-COVID-19`, `pre-Catch-22`, `PRE-SCP-035`,
 `T-SQL`, `pre-scp-035`, `-SCP-035`, `pre-`, `pre--SCP-035`, a nine-letter prefix, a prefix with a digit, `pre-SCP-`,
 `pre-SCP`, a five-digit number, `pre-1990`, and the unprefixed `SCP-035` and `MP3` return nothing.
+
+##### Roman numerals
+
+**Tests**: `AlphanumericTokenRecognizer_TryReadRomanNumeral_CanonicalNumerals_GiveTheirValue` (the 39 values),
+`AlphanumericTokenRecognizer_TryReadRomanNumeral_EveryNumeralLetterString_IsReadExactlyWhenCanonicalFrom1To39` (all
+19,607 strings of one to five numeral letters: exactly the 35 canonical numerals of up to five letters are accepted),
+`AlphanumericTokenRecognizer_TryReadRomanNumeral_OtherTokens_AreNotRead` (a twenty-one-row theory),
+`AlphanumericTokenRecognizer_IsRomanDesignator_MatchesTheClosedClassOfSingularNouns` (a fifteen-row theory),
+`AlphanumericTokenRecognizer_RecognizeHyphenatedRoman_NameAndNumeral_AreLettersAndCardinal` (a six-row theory) and
+`AlphanumericTokenRecognizer_RecognizeHyphenatedRoman_OtherShapes_ReturnNull` (a twenty-nine-row theory)
+
+`AR-II`, `MK-IV`, `SU-XXVII`, `F-IV`, `ABC-XXXIX` and `AR-II's` at offset 7 give the spelled letters and then the
+cardinal (`A R|two`, `M K|four`, `S U|twenty seven`, `F|four`, `A B C|thirty nine`), the number span starting at the
+hyphen. `CD-II`, `X-II`, `XM-VII`, `ID-III` (a name of numeral letters only), `AR-I`, `AR-V`, `AR-X` (a single letter),
+`AR-XL`, `AR-LVII` (above 39), `AR-IIII`, `AR-ii`, `Ar-II`, `ar-II`, `ABCD-II`, `AR-II-B`, `AR-II-III`, `A1-II`, `AR-`,
+`-II`, `AR--II`, `AR-II2`, `T-SQL`, `CD-ROM`, `AC-DC`, `WI-FI`, `SCP-035`, `pre-SCP`, `II` and the empty string return
+nothing.
