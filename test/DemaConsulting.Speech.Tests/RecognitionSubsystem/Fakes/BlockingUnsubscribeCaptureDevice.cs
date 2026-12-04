@@ -15,6 +15,9 @@ internal sealed class BlockingUnsubscribeCaptureDevice : IAudioCaptureDevice
     /// <summary>The subscribed handlers.</summary>
     private EventHandler<AudioCaptureFrameEventArgs>? _frameCaptured;
 
+    /// <summary>Completed the first time <see cref="Stop"/> is called.</summary>
+    private readonly TaskCompletionSource _stopped = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
     /// <summary>
     ///     Initializes a new instance of the <see cref="BlockingUnsubscribeCaptureDevice"/> class.
     /// </summary>
@@ -23,6 +26,12 @@ internal sealed class BlockingUnsubscribeCaptureDevice : IAudioCaptureDevice
 
     /// <summary>Gets the number of times <see cref="Stop"/> was called.</summary>
     public int StopCallCount { get; private set; }
+
+    /// <summary>
+    ///     Gets a task that completes once <see cref="Stop"/> has been called, letting a test wait
+    ///     for the (possibly deferred) device stop without polling or sleeping.
+    /// </summary>
+    public Task Stopped => _stopped.Task;
 
     /// <inheritdoc/>
     public bool IsAvailable => true;
@@ -51,7 +60,11 @@ internal sealed class BlockingUnsubscribeCaptureDevice : IAudioCaptureDevice
     }
 
     /// <inheritdoc/>
-    public void Stop() => StopCallCount++;
+    public void Stop()
+    {
+        StopCallCount++;
+        _stopped.TrySetResult();
+    }
 
     /// <summary>Raises one captured block to the current subscribers.</summary>
     /// <param name="samples">The samples to raise.</param>

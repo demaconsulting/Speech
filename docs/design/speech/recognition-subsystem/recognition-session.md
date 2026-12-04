@@ -73,7 +73,9 @@ final-drain decode, and the flush) and a discard flag set only by a canceled `St
   pump keeps making progress, checking the progress counter once per `DedicatedWorker` abandon
   interval; only an interval with no progress at all (a backend call that never returns) cancels
   the pump token, which starts the worker's abandon deadline (the pump loop itself never observes
-  this token). A file source's pump is never canceled. A fixed deadline measured from the stop -
+  this token). A file source's pump is never canceled. (Teardown calls an internal, test-only
+  `PumpStallDecisionHook` with the pump token right after this decision, so a test can observe it
+  directly; it is `null` in production.) A fixed deadline measured from the stop -
   the earlier design - let a caller observe the stop as complete while the pump was still decoding
   queued audio, losing the final result.
 

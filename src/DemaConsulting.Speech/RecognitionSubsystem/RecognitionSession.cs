@@ -346,6 +346,23 @@ internal sealed class RecognitionSession : IRecognitionSession
         }
     }
 
+    /// <summary>
+    ///     A test seam invoked once per teardown, at the point where teardown has decided whether to
+    ///     cancel the pump, with the pump's cancellation token; <see langword="null"/> (the default)
+    ///     outside tests.
+    /// </summary>
+    /// <remarks>
+    ///     The hook runs on the teardown task, immediately after the stall watch finished (or was
+    ///     skipped, as it always is for a finite file source) and before teardown awaits the pump.
+    ///     A graceful stop of a finite source must reach this point with the token not canceled; a
+    ///     live source's token is canceled here only if the pump made no progress for a whole abandon
+    ///     interval. It lets a test synchronize with that decision directly rather than infer it from
+    ///     elapsed time. It is not invoked when the session never started a pump. Set it before
+    ///     <see cref="StartAsync"/>; an exception it throws is reported as a diagnostic, never
+    ///     allowed to disturb teardown.
+    /// </remarks>
+    internal Action<CancellationToken>? PumpStallDecisionHook { get; set; }
+
     /// <inheritdoc/>
     public event EventHandler<SessionStateChangedEventArgs>? StateChanged;
 
@@ -854,6 +871,12 @@ internal sealed class RecognitionSession : IRecognitionSession
                 await CancelPumpWhenStalledAsync(pumpTask, pumpCts).ConfigureAwait(false);
             }
 
+            // pumpCts is only disposed further below, so reading its token here is always safe.
+            if (pumpCts is not null)
+            {
+                NotifyPumpStallDecision(pumpCts.Token);
+            }
+
             var abandoned = false;
             if (pumpTask is not null)
             {
@@ -983,6 +1006,31 @@ internal sealed class RecognitionSession : IRecognitionSession
             }
 
             lastProgress = progress;
+        }
+    }
+
+    /// <summary>
+    ///     Invokes <see cref="PumpStallDecisionHook"/>, if any, containing any failure it throws.
+    /// </summary>
+    /// <param name="pumpToken">The pump's cancellation token as of the stall decision.</param>
+    private void NotifyPumpStallDecision(CancellationToken pumpToken)
+    {
+        var hook = PumpStallDecisionHook;
+        if (hook is null)
+        {
+            return;
+        }
+
+        try
+        {
+            hook(pumpToken);
+        }
+        catch (Exception ex)
+        {
+            _diagnostics.Report(
+                SpeechDiagnosticLevel.Error,
+                DiagnosticsCategory,
+                $"The pump stall decision hook failed: {ex.Message}");
         }
     }
 
