@@ -81,7 +81,8 @@ Design* for the rule order and every table):
    for dotted forms; an ampersand initialism is emitted as spelled letter-group spans and `and` spans; the plural
    of an initialism (`SCPs`) is the spelled letters and a span for the clitic `'s`;
 4a. a Roman numeral from 2 to 39 after a designator noun or `World War` is read as its cardinal by the context rule
-   of the normalizer (`Class III`), and a short name joined to one by a hyphen (`AR-II`) by `AlphanumericTokenRecognizer`;
+   of the normalizer (`Class III`), and a short name joined to one by a hyphen (`AR-II`) by
+   `AlphanumericTokenRecognizer`;
 4b. an identifier of capital letters and digits or a name joined to a number by a hyphen is recognized by
    `AlphanumericTokenRecognizer` (letters spelled, digits read), after the lexicons so that an entry of either
    wins; a lower-case prefix before either shape (`pre-SCP-035`) is its own word, with the hyphen gone;
