@@ -136,6 +136,18 @@ internal static class NumericExpressionRecognizer
     /// <summary>The largest number of digit groups (digits separated by one punctuation character) in one number.</summary>
     internal const int MaxGroups = 8;
 
+    /// <summary>The most digits of a country code after the plus sign of an international telephone number.</summary>
+    private const int MaxCountryCodeDigits = 3;
+
+    /// <summary>The fewest digits, country code included, of an international telephone number.</summary>
+    private const int MinInternationalDigits = 8;
+
+    /// <summary>The most digits, country code included, of an international telephone number (the limit of E.164).</summary>
+    private const int MaxInternationalDigits = 15;
+
+    /// <summary>The most tokens that one telephone number covers: a group, its brackets and its separators.</summary>
+    private const int MaxPhoneTokens = 3 * MaxGroups;
+
     /// <summary>The longest neighbor token that is examined as a word (unit, month, cue word).</summary>
     private const int MaxWordLength = 16;
 
@@ -561,6 +573,13 @@ internal static class NumericExpressionRecognizer
         if (token.Length > 1 && IsBracket(span[^1]) && ParsePrefix(span, true, out _, out _, out _) >= 0)
         {
             return TryWithoutTrailingBrackets(text, tokens, index, out match);
+        }
+
+        // A telephone number, in one token or several (the opening bracket of an area code and the groups of an
+        // international number are tokens of their own), is its own class and is read before the numeric shapes.
+        if (token.Length <= MaxTokenLength && TryPhone(text, tokens, index, out match))
+        {
+            return true;
         }
 
         // Single-character tokens that start an expression of their own.
@@ -1372,14 +1391,6 @@ internal static class NumericExpressionRecognizer
         var isPlainInteger = c.GroupCount == 1 && c.Sign == '\0';
         var builder = new Builder { Consumed = 1 };
 
-        // An area code in parentheses, followed by a seven-digit local number, is read digit by digit.
-        if (isPlainInteger && length == 3 && IsAreaCode(ref c))
-        {
-            builder.Add(token.Start, token.Length, NumberVerbalizer.Digits(integerDigits), NormalizationKind.Number);
-            match = builder.ToMatch();
-            return true;
-        }
-
         // A day of the month: next to a month name.
         if (isPlainInteger && length is 1 or 2 && integerDigits[0] != '0' && IsDayValue(integerDigits) && ((EndsWithMonth(ref c, c.Index - 1) && !IsRetainedBreakBefore(ref c, c.Index)) || NextIsMonth(ref c)))
         {
@@ -1775,35 +1786,6 @@ internal static class NumericExpressionRecognizer
 
         var token = ValidToken(c.Text, c.Tokens, index);
         return token.Length == value.Length && c.Text.AsSpan(token.Start, token.Length).SequenceEqual(value);
-    }
-
-    /// <summary>
-    ///     Tells whether a three-digit number sits in parentheses directly before a seven-digit
-    ///     <c>ddd-dddd</c> local number: <c>(555) 123-4567</c>.
-    /// </summary>
-    /// <param name="c">The scanned number token.</param>
-    /// <returns><see langword="true"/> for an area code.</returns>
-    private static bool IsAreaCode(ref Ctx c)
-    {
-        var index = c.Index;
-        if (index < 1 || index + 2 >= c.Tokens.Length)
-        {
-            return false;
-        }
-
-        var open = ValidToken(c.Text, c.Tokens, index - 1);
-        var close = ValidToken(c.Text, c.Tokens, index + 1);
-        var local = ValidToken(c.Text, c.Tokens, index + 2);
-        if (open.Length != 1 || c.Text[open.Start] != '(' || open.End != c.Token.Start
-            || close.Length != 1 || c.Text[close.Start] != ')' || close.Start != c.Token.End
-            || local.Length != 8 || (local.Start != close.End && !(local.Start == close.End + 1 && IsGapCharacter(c.Text[close.End]))))
-        {
-            return false;
-        }
-
-        var text = c.Text.AsSpan(local.Start, 8);
-        return IsDigit(text[0]) && IsDigit(text[1]) && IsDigit(text[2]) && text[3] == '-'
-            && IsDigit(text[4]) && IsDigit(text[5]) && IsDigit(text[6]) && IsDigit(text[7]);
     }
 
     /// <summary>
@@ -2293,8 +2275,8 @@ internal static class NumericExpressionRecognizer
         }
         else
         {
-            // A phone number or identifier: every digit on its own, one span per hyphen-separated group so the
-            // hyphens stay between the spans (a speaker pauses between the groups of 555-0147, as in 555, 0147)
+            // An identifier (a telephone number is read before this reader): every digit on its own, one span per
+            // hyphen-separated group so the hyphens stay between the spans (the speaker pauses between the groups)
             if (total > NumberVerbalizer.MaxSpelledDigits)
             {
                 match = FallbackMatch();
@@ -2353,6 +2335,281 @@ internal static class NumericExpressionRecognizer
         }
 
         spoken = writer.ToString();
+        return true;
+    }
+
+    /// <summary>
+    ///     Reads a telephone number: digit groups in one of the fixed layouts below, over one token or several. Each group
+    ///     is read digit by digit as a span of its own; the hyphens, brackets and spaces between the groups are left as
+    ///     written, so a later stage can pause where a speaker pauses (a hyphen between two spans, a bracket).
+    /// </summary>
+    /// <param name="text">The text.</param>
+    /// <param name="tokens">The tokens.</param>
+    /// <param name="index">The index of the first token of the candidate: a digit, <c>+</c> or <c>(</c>.</param>
+    /// <param name="match">The match when this method returns <see langword="true"/>.</param>
+    /// <returns><see langword="true"/> when the tokens from <paramref name="index"/> start a telephone number.</returns>
+    /// <remarks>
+    ///     <para>
+    ///     The layouts (see <see cref="IsPhoneShape"/>) are a local number <c>567-8901</c>; a ten-digit number as 3, 3, 4
+    ///     groups with all hyphens or all periods (<c>234-567-8901</c>, <c>234.567.8901</c>) and an optional country
+    ///     prefix <c>1</c> (<c>1-234-567-8901</c>); the same with the area code in brackets, joined to the rest by a hyphen,
+    ///     a space or nothing (<c>(234) 567-8901</c>, <c>(234)-567-8901</c>, <c>1-(234)-567-8901</c>); and an international
+    ///     number, a plus sign and a country code of one to three digits followed by at least two groups of digits
+    ///     separated by spaces, hyphens or periods (<c>+44 20 7946 0958</c>), 8 to 15 digits in all, where <c>+1</c> is
+    ///     the North American plan and needs its 3, 3, 4 groups. Everything else that looks like digit groups (a date, a
+    ///     range, a score, a number with a different grouping) is left to the readers of those shapes.
+    ///     </para>
+    ///     <para>
+    ///     The scan reads the groups as far as the layout characters continue, then takes the longest run of them that is a
+    ///     layout and ends at the end of a token (or only closing brackets before the end of one), so a number that is
+    ///     followed by another number (<c>567-8901 5 times</c>) is not extended by it. It reads each character a constant
+    ///     number of times and looks at no more than <see cref="MaxPhoneTokens"/> tokens.
+    ///     </para>
+    /// </remarks>
+    private static bool TryPhone(string text, ReadOnlySpan<NormalizationToken> tokens, int index, out NumericMatch match)
+    {
+        match = default;
+        var token = ValidToken(text, tokens, index);
+        var first = text[token.Start];
+        if (!(IsDigit(first) || first is '+' or '('))
+        {
+            return false;
+        }
+
+        // The number starts a word: nothing but a space, an opening bracket or a quote before it ($555-1234, A234-567-8901)
+        if (token.Start > 0 && !(char.IsWhiteSpace(text[token.Start - 1]) || text[token.Start - 1] is '(' or '[' or '{' or '"' or '\'' or '\u201C' or '\u2018'))
+        {
+            return false;
+        }
+
+        Span<int> groups = stackalloc int[2 * MaxGroups];
+        Span<char> separators = stackalloc char[MaxGroups + 1];
+        var groupCount = ScanPhoneGroups(text, token.Start, groups, separators, out var plus, out var bracketed);
+        for (var count = groupCount; count >= 2; count--)
+        {
+            var bracket = bracketed < count ? bracketed : -1;
+            if (!IsPhoneShape(text, groups, separators, count, plus, bracket))
+            {
+                continue;
+            }
+
+            // The run must end at the end of a token, or before closing brackets that end one
+            var end = groups[2 * (count - 1)] + groups[(2 * (count - 1)) + 1];
+            var last = index;
+            var limit = Math.Min(tokens.Length, index + MaxPhoneTokens);
+            while (last < limit && ValidToken(text, tokens, last).End < end)
+            {
+                last++;
+            }
+
+            if (last >= limit)
+            {
+                continue;
+            }
+
+            var lastEnd = ValidToken(text, tokens, last).End;
+            if (lastEnd != end && !AllBrackets(text.AsSpan(end, lastEnd - end)))
+            {
+                continue;
+            }
+
+            var builder = new Builder { Consumed = last - index + 1 };
+            AddPhoneSpans(ref builder, text, groups, separators, count, plus, bracket);
+            match = builder.ToMatch();
+            return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    ///     Scans the digit groups of a telephone number candidate: an optional plus sign, then groups of digits, each
+    ///     optionally in brackets, separated by one hyphen, period or space (or by nothing after a closing bracket).
+    /// </summary>
+    /// <param name="text">The text.</param>
+    /// <param name="start">The offset of the first character.</param>
+    /// <param name="groups">Receives the start and length of the digits of each group, two integers per group.</param>
+    /// <param name="separators">Receives the separator before each group (<c>'\0'</c> before the first, and where there is none).</param>
+    /// <param name="plus">Whether the candidate starts with a plus sign.</param>
+    /// <param name="bracketed">The index of the group that is in brackets, or -1; a second bracketed group ends the scan before it.</param>
+    /// <returns>The number of groups scanned, at most <see cref="MaxGroups"/>.</returns>
+    private static int ScanPhoneGroups(string text, int start, Span<int> groups, Span<char> separators, out bool plus, out int bracketed)
+    {
+        plus = text[start] == '+';
+        bracketed = -1;
+        var position = plus ? start + 1 : start;
+        var count = 0;
+        separators[0] = '\0';
+        while (count < MaxGroups)
+        {
+            var opens = position < text.Length && text[position] == '(';
+            var digitsStart = opens ? position + 1 : position;
+            var digitsEnd = digitsStart;
+            while (digitsEnd < text.Length && IsDigit(text[digitsEnd]))
+            {
+                digitsEnd++;
+            }
+
+            if (digitsEnd == digitsStart || (opens && (bracketed >= 0 || digitsEnd >= text.Length || text[digitsEnd] != ')')))
+            {
+                break;
+            }
+
+            groups[2 * count] = digitsStart;
+            groups[(2 * count) + 1] = digitsEnd - digitsStart;
+            if (opens)
+            {
+                bracketed = count;
+            }
+
+            count++;
+            position = opens ? digitsEnd + 1 : digitsEnd;
+
+            // The separator before the next group: a hyphen, period or space with a digit or bracket after it, or nothing after a bracket
+            if (position + 1 < text.Length && (text[position] is '-' or '.' || IsGapCharacter(text[position])) && (IsDigit(text[position + 1]) || text[position + 1] == '('))
+            {
+                separators[count] = text[position];
+                position++;
+            }
+            else if (opens && position < text.Length && IsDigit(text[position]))
+            {
+                separators[count] = '\0';
+            }
+            else
+            {
+                break;
+            }
+        }
+
+        return count;
+    }
+
+    /// <summary>
+    ///     Tells whether the first digit groups of a scan are one of the layouts of a telephone number.
+    /// </summary>
+    /// <param name="text">The text.</param>
+    /// <param name="groups">The start and length of the digits of each group, two integers per group.</param>
+    /// <param name="separators">The separator before each group.</param>
+    /// <param name="count">The number of groups to judge.</param>
+    /// <param name="plus">Whether the number starts with a plus sign.</param>
+    /// <param name="bracketed">The index of the group in brackets, or -1.</param>
+    /// <returns><see langword="true"/> when the groups are a layout of <see cref="TryPhone"/>.</returns>
+    private static bool IsPhoneShape(string text, ReadOnlySpan<int> groups, ReadOnlySpan<char> separators, int count, bool plus, int bracketed)
+    {
+        // A country prefix of exactly "1" in the first group
+        var firstIsOne = groups[1] == 1 && text[groups[0]] == '1';
+
+        if (plus)
+        {
+            // A country code of one to three digits without a leading zero, then at least two more groups (an area code
+            // may be in brackets), 8 to 15 digits in all; +1 is the North American plan, ten digits as 3, 3, 4
+            if (bracketed is 0 or > 1 || count < 3 || groups[1] > MaxCountryCodeDigits || text[groups[0]] == '0')
+            {
+                return false;
+            }
+
+            var total = 0;
+            for (var group = 0; group < count; group++)
+            {
+                total += groups[(2 * group) + 1];
+            }
+
+            if (total is < MinInternationalDigits or > MaxInternationalDigits)
+            {
+                return false;
+            }
+
+            return !firstIsOne || (count == 4 && groups[3] == 3 && groups[5] == 3 && groups[7] == 4);
+        }
+
+        if (count == 2)
+        {
+            // The local number 567-8901
+            return bracketed < 0 && groups[1] == 3 && groups[3] == 4 && separators[1] == '-';
+        }
+
+        if (count is not (3 or 4))
+        {
+            return false;
+        }
+
+        // The area code, the exchange and the line (3, 3, 4 digits) after an optional country prefix 1
+        var area = count - 3;
+        if (groups[(2 * area) + 1] != 3 || groups[(2 * area) + 3] != 3 || groups[(2 * area) + 5] != 4 || (count == 4 && !firstIsOne))
+        {
+            return false;
+        }
+
+        if (bracketed >= 0)
+        {
+            // Brackets around the area code only; joined to the exchange by a space, a hyphen or nothing; a hyphen,
+            // space or period before the line (a period is no pause, so a bracketed area code needs no more)
+            return bracketed == area
+                && separators[area + 1] is '\0' or ' ' or '-'
+                && separators[area + 2] is '-' or ' ' or '.'
+                && (count == 3 || separators[1] is '-' or ' ');
+        }
+
+        // All hyphens or all periods; the country prefix may also be followed by a space (1 800-555-0147)
+        var separator = separators[area + 1];
+        return separator is '-' or '.' && separators[area + 2] == separator
+            && (count == 3 || separators[1] == separator || separators[1] == ' ');
+    }
+
+    /// <summary>
+    ///     Adds the spans of a telephone number: one per digit group, digit by digit; the plus sign of an international
+    ///     number is spoken <i>plus</i> in the span of the country code. Groups joined by a period are one span, since a
+    ///     bare period between two spans would be read as the end of a sentence.
+    /// </summary>
+    /// <param name="builder">The collector of the spans.</param>
+    /// <param name="text">The text.</param>
+    /// <param name="groups">The start and length of the digits of each group, two integers per group.</param>
+    /// <param name="separators">The separator before each group.</param>
+    /// <param name="count">The number of groups.</param>
+    /// <param name="plus">Whether the number starts with a plus sign.</param>
+    /// <param name="bracketed">The index of the group in brackets, or -1; a group in brackets never joins another.</param>
+    private static void AddPhoneSpans(ref Builder builder, string text, ReadOnlySpan<int> groups, ReadOnlySpan<char> separators, int count, bool plus, int bracketed)
+    {
+        var group = 0;
+        while (group < count)
+        {
+            var start = groups[2 * group];
+            var end = start + groups[(2 * group) + 1];
+            var spoken = new System.Text.StringBuilder();
+            if (plus && group == 0)
+            {
+                spoken.Append("plus ");
+                start--;
+            }
+
+            spoken.Append(NumberVerbalizer.Digits(text.AsSpan(groups[2 * group], groups[(2 * group) + 1])));
+            while (group + 1 < count && separators[group + 1] == '.' && group != bracketed && group + 1 != bracketed)
+            {
+                group++;
+                end = groups[2 * group] + groups[(2 * group) + 1];
+                spoken.Append(' ').Append(NumberVerbalizer.Digits(text.AsSpan(groups[2 * group], groups[(2 * group) + 1])));
+            }
+
+            builder.Add(start, end - start, spoken.ToString(), NormalizationKind.Number);
+            group++;
+        }
+    }
+
+    /// <summary>
+    ///     Tells whether every character of a text is a round, square or curly bracket.
+    /// </summary>
+    /// <param name="characters">The characters; may be empty.</param>
+    /// <returns><see langword="true"/> for brackets only (and for no characters).</returns>
+    private static bool AllBrackets(ReadOnlySpan<char> characters)
+    {
+        foreach (var character in characters)
+        {
+            if (!IsBracket(character))
+            {
+                return false;
+            }
+        }
+
         return true;
     }
 

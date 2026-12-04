@@ -189,7 +189,9 @@ sections:
               era, as a cardinal after a quantity cue or before a unit, a currency or a counted
               noun, and otherwise by a documented default, shall read the decades 1990s, 90s and
               1990's (and '90s) as plural decade words, shall read two hyphen-separated numbers as
-              a range, other hyphen-separated digit groups digit by digit, period-separated groups
+              a range, a telephone number (a local number, ten digits as 3, 3 and 4, an area code in
+              brackets, a plus sign with a country code) digit by digit with its hyphens and brackets
+              kept between the digit groups, other hyphen-separated digit groups digit by digit, period-separated groups
               as a dotted number, simple fractions, mixed numbers and the vulgar fraction
               characters as fractions and an en dash between two numbers as the word to while
               leaving a slash form that is not a fraction or a date unchanged, shall count as
@@ -210,7 +212,7 @@ sections:
               "mid-1990s", digits of another script) stays as written instead of being guessed. "In 1999" is
               "nineteen ninety nine" and "about 1500 people" is "one thousand five hundred", so the
               closed, documented cue lists make the reading predictable, and a decade is spoken as a
-              word such as "nineties". "5-10" is a range, "555-1234" is read digit by digit and
+              word such as "nineties". "5-10" is a range, "555-1234" is read digit by digit as a phone number and
               "1/2" is "one half", while "24/7" and "10.0.0.1/24" are not fractions. The counts are
               the evidence a host needs to know how often the normalization guessed, so each default
               counts once and a clear reading never does. Reading millions of digits aloud or
@@ -225,6 +227,7 @@ sections:
               - SpeechTextEn-Normalization-NumberVerbalizer-Safety
               - SpeechTextEn-Normalization-NumericExpressionRecognizer-Numbers
               - SpeechTextEn-Normalization-NumericExpressionRecognizer-DigitGroups
+              - SpeechTextEn-Normalization-NumericExpressionRecognizer-PhoneNumbers
               - SpeechTextEn-Normalization-NumericExpressionRecognizer-Limits
               - SpeechTextEn-Normalization-TextNormalizer-Spans
               - SpeechTextEn-Normalization-TextNormalizer-PeriodsAndBreaks

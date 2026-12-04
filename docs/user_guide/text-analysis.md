@@ -80,6 +80,13 @@ spoken differently from how it is written:
   (`1,234` is `one thousand two hundred thirty four`, `1990s` is `nineteen nineties`), the number of a hyphenated
   compound (`12-year-old`), a plain integer joined to one capital letter by a hyphen (`033-D` is `zero three three D`,
   `3-D` is `three D`), and a number with a glued capital letter or `k` (`10K` is `ten K`, `5G`, `3D`)
+- telephone numbers, each digit by digit with its hyphens and brackets kept as pauses: a local number (`567-8901`),
+  ten digits as 3, 3 and 4 with hyphens or periods and an optional country prefix 1 (`234-567-8901`,
+  `1-234-567-8901`, `234.567.8901`), the same with the area code in brackets (`(234) 567-8901`, `(234)-567-8901`,
+  `1-(234)-567-8901`), and an international number (`+1 234 567 8901`, `+44 20 7946 0958`, `+33 1 23 45 67 89`: the
+  plus sign is `plus`, 8 to 15 digits). A date, a year range (`1990-1995`), a range or score (`10-20`), another
+  grouping and a version (`1.234.5678`) are not telephone numbers. Spaces and periods between the groups are not
+  pauses
 - web addresses: a URL with an `http`, `https` or `ftp` scheme or a leading `www`, an e-mail address and a bare domain
   with a well-known top-level domain are spoken with their separators as words (`john.smith@example.com` is `john dot
   smith at example dot com`; the scheme is spelled `H T T P S`, `www` is spelled, and the two slashes after the scheme

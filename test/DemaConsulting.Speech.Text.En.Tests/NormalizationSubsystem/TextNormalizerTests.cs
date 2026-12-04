@@ -106,6 +106,25 @@ public sealed class TextNormalizerTests
     }
 
     /// <summary>
+    ///     Proves a telephone number is read digit by digit in a sentence, in every layout, with its hyphens, brackets and
+    ///     spaces kept as written, a leading plus sign spoken <i>plus</i>, and the words and numbers around it unchanged;
+    ///     a year range, a date, a range and a number with another grouping are not telephone numbers.
+    /// </summary>
+    /// <param name="text">The text.</param>
+    /// <param name="spoken">The expected spoken form.</param>
+    [Theory]
+    [InlineData("Call 1-(234)-567-8901 now.", "Call one-(two three four)-five six seven-eight nine zero one now.")]
+    [InlineData("Phone: (234) 567-8901 or 567-8901.", "Phone: (two three four) five six seven-eight nine zero one or five six seven-eight nine zero one.")]
+    [InlineData("Dial +1 234 567 8901, 3 times.", "Dial plus one two three four five six seven eight nine zero one, three times.")]
+    [InlineData("Dial +44 20 7946 0958 (UK) or 234.567.8901.", "Dial plus four four two zero seven nine four six zero nine five eight (U K) or two three four five six seven eight nine zero one.")]
+    [InlineData("In 1990-1995 on 2024-01-15, pages 10-20, score 3-2 and 234 567 8901.", "In nineteen ninety to nineteen ninety five on January fifteenth twenty twenty four, pages ten to twenty, score three to two and two hundred thirty four five hundred sixty seven eight thousand nine hundred one.")]
+    public void TextNormalizer_Normalize_PhoneNumbers_AreReadDigitByDigitWithTheirSeparatorsKept(string text, string spoken)
+    {
+        // Act / Assert
+        Assert.Equal(spoken, Spoken(text));
+    }
+
+    /// <summary>
     ///     Proves a bracketed numeral that restates the number before it is dropped, for words before digits and digits
     ///     before words, capitalized or hyphenated or of several words, and only when the values match.
     /// </summary>

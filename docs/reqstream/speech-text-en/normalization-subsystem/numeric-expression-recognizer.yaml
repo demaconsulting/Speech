@@ -154,6 +154,36 @@ sections:
                   - NumericExpressionRecognizer_VulgarFractionsAndMixedNumbers
                   - NumericExpressionRecognizer_EnDashRange_RequiresBothEndpointsRead
 
+              - id: SpeechTextEn-Normalization-NumericExpressionRecognizer-PhoneNumbers
+                title: >-
+                  The NumericExpressionRecognizer class shall recognize a telephone number as a class of
+                  its own, before the digit-group shapes, in these layouts only: a local number of three
+                  and four digits with a hyphen, ten digits as three, three and four with all hyphens or
+                  all periods, optionally after the country prefix 1, the same with the area code in
+                  brackets joined to the rest by a space, a hyphen or nothing, and an international
+                  number of a plus sign, a country code of one to three digits and at least two more
+                  groups of 8 to 15 digits in all (the North American code 1 needing exactly three,
+                  three and four digits), over as many tokens as the number takes, shall read each
+                  group digit by digit in a span of its own (the plus sign as plus, groups joined by a
+                  period in one span) and leave the hyphens, brackets and spaces between the spans as
+                  written, and shall not read a year range, a date, a range, a score, another
+                  grouping, groups separated by spaces only, a version, an address or a number glued
+                  to other characters as a telephone number.
+                justification: |
+                  A listener expects a phone number as its digits, grouped as the speaker groups them:
+                  "five five five", a pause, "zero one four seven". The separators left between the
+                  spans give the later stages the pause (a hyphen between two replaced groups, a
+                  bracket), while a bare period between two spans would end a sentence, so the groups
+                  of a dotted number are one span. Digit groups that merely look like a phone number (a
+                  year range, a date, a score, a version) keep their own readings, so the layouts are
+                  closed and checked by length and grouping, a plus sign needs 8 to 15 digits (the
+                  limit of E.164), and the digits after +1 must be the ten of the North American plan.
+                tests:
+                  - NumericExpressionRecognizer_PhoneNumbers_AreReadDigitByDigitOneSpanPerGroup
+                  - NumericExpressionRecognizer_PhoneNumbers_LeaveOtherShapesToTheirOwnReaders
+                  - NumericExpressionRecognizer_PhoneNumbers_NeedAWordStartAndATokenEnd
+                  - TextNormalizer_Normalize_PhoneNumbers_AreReadDigitByDigitWithTheirSeparatorsKept
+
               - id: SpeechTextEn-Normalization-NumericExpressionRecognizer-Limits
                 title: >-
                   The NumericExpressionRecognizer class shall produce spans of one token, of a

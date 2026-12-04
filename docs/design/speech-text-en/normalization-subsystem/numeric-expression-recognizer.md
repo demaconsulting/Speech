@@ -29,6 +29,8 @@ limits below and two internal value types:
 - Fraction digits of a decimal: 32; more is left as written, fallback
 - Ordinal: 15 digits; more is left as written, fallback
 - Digit-by-digit total of a hyphen or dotted group number: 64 digits; more is left as written, fallback
+- Telephone number: at most 8 groups, 8 to 15 digits when it starts with a plus sign, and at most 24 tokens
+  examined; anything beyond is not a telephone number (the other readers then see the token)
 - Neighbor token examined as a word (unit, month, cue word): 16 characters; a longer neighbor is never a cue
 - Look-behind and look-ahead: at most 3 tokens, each a constant-time test
 - Spoken value: 1,024 characters; the writer throws rather than truncates
@@ -121,6 +123,7 @@ and a `,` or `:` appears only between two ASCII digits:
 | S7 | The tilde and the number of a glued approximation (a unit may follow) | `~1000`: `~`, `1000` |
 | S8 | The numbers and the sign (a `Symbol`, `by`) of glued dimensions | `5x5`: `5`, `x`, `5` |
 | S9 | The number and the hyphen with its one capital letter of a hyphenated letter | `033-D`: `033`, `-D` |
+| S10 | One digit group of a telephone number (`+` joins its country code) | `+44 20 7946`: `+44`, `20`, `7946` |
 
 A construct of several tokens becomes several spans in source order, one per token or S3/S4 pair, never
 reordered and never merged across a gap; a unit or currency word is attached to the unit token or the magnitude
@@ -134,7 +137,9 @@ and en-US. Every entry below is a golden row of the subsystem tests, as are the 
 follow the conventions of *SpeechTextEn System Design*, *Spoken-Text Conventions*. Only the ASCII digits `0-9`
 make a number; full-width, Arabic-Indic, mathematical and superscript digits are never numbers (identity).
 
-**Shape classification.** A token that starts like a number is scanned once, left to right, into a sign
+**Shape classification.** A telephone number is recognized first, before the shape of any token is considered (see
+*Digit groups, ranges, phone numbers, fractions*). Any other token that starts like a number is scanned once, left to
+right, into a sign
 (`-`, `+` or U+2212), an optional currency symbol or `#`, up to eight digit groups with the separator before
 each (`,` `.` `:` `/` `-`; a separator continues the number only when a digit follows it) and the text after
 the digits. A character outside this alphabet or a suffix that is not in the tables makes the token
@@ -145,7 +150,7 @@ separators decide the shape, and the shape decides the reader, in this order:
    commas do): the plain-number readers below;
 2. commas and periods only but not a valid en-US number (`1,23`, `1.234,5`, `12,34,567`, `1,2,3`): left as
    written, **fallback**;
-3. a colon: a time; slashes: a fraction or a date; hyphens: a range, phone number, identifier or date; three
+3. a colon: a time; slashes: a fraction or a date; hyphens: a range, identifier or date; three
    or more periods: a dotted number; any other mixture of separators (`10.0.0.1/24`): identity.
 
 **Integers, decimals, ordinals, digit sequences.**
@@ -328,11 +333,39 @@ month abbreviation, with no retained sentence boundary between them) or directly
   number follows its own policy (`1990–2000` counts one ambiguous reading); both neighbors must themselves be
   read as numbers (`1,234–5,678`, `5:30–6:30`, `5–10kg` read; `1–2D`, `1,23–5`, `5–25:99`, `5–10x` keep the dash
   and every token is read on its own); `5 – 10` and a dash between letters are identity
-- `555-1234`, `1-800-555-1234`, `123-45-6789`, `01-02`, `(555) 123-4567`: digits one by one, **one span per
-  hyphen-separated group, the hyphens left as written between the spans** (`five five five`, hyphen, `one two three
-  four`), so a later stage can pause at the group boundary as a speaker does; the area code in adjacent parentheses is
-  also digit by digit, in its own token; any other hyphen shape of two or more groups, not a fallback (over 64 digits in
-  total is). A match with more than two spans is the only one that carries an array
+- **Telephone numbers** are their own class and are read before any other digit-group shape, digit by digit (`zero`
+  for 0, as every digit sequence of the unit), **one span per group** with the separators between the spans left as
+  written, so a later stage pauses where a speaker pauses: at a hyphen between two spans and at a bracket. A number
+  is one of these layouts, over one token or several (a bracket and the groups of an international number are
+  tokens of their own), and ends at the end of a token (or before closing brackets that end one), starts a word (a
+  space, an opening bracket or quote or the start of the text before it) and is not extended by a number after it
+  (`567-8901 5 times` is the local number and `5`):
+  - the **local number** `567-8901` (3 and 4 digits, a hyphen; a period would be a decimal);
+  - **ten digits as 3, 3 and 4** with all hyphens or all periods (`234-567-8901`, `234.567.8901`) and an optional
+    country prefix `1` before them, joined by the same separator or a space (`1-234-567-8901`, `1 800-555-0147`);
+  - the same with the **area code in brackets** (`(234) 567-8901`, `(234)-567-8901`, `(234)567-8901`,
+    `1-(234)-567-8901`, `1 (234) 567-8901`, `(234) 567 8901`): the bracket joins the exchange by a space, a hyphen or
+    nothing, and the exchange joins the line by a hyphen, a space or a period; a bracketed area code needs no hyphen
+    to be a telephone number (`(555) 014-7000` stays one, with the exchange `014`);
+  - an **international number**: a plus sign, a country code of 1 to 3 digits without a leading zero, then at least
+    two groups of digits separated by spaces, hyphens or periods (an area code may be in brackets), 8 to 15 digits in
+    all (the limit of E.164): `+44 20 7946 0958`, `+33 1 23 45 67 89`, `+49 30 123456`; the plus sign is spoken
+    `plus` in the span of the country code (`plus four four`); `+1` is the North American plan, so it needs its ten
+    digits as 3, 3 and 4 (`+1 234 567 8901`, `+1-234-567-8901`, `+1 (234) 567-8901`) and a number after them is not
+    another group.
+
+  Groups joined by a period are one span (a bare period between two spans would be read as the end of a sentence),
+  so a dotted number has no pause inside it, and neither has a group separated only by a space: the pause comes from
+  a hyphen between two spans or from a bracket. Everything else that looks like digit groups is not a telephone
+  number and is read by its own shape: `1990-1995` (years), `2024-01-15` (a date), `10-20` and `3-2` (a range or a
+  score), a 3-3-5 or 3-2-4 grouping (`123-45-6789`) and other hyphen groups (the identifier reading below), groups
+  separated by spaces only (`234 567 8901` are three cardinals), `+5 10 15 20` (fewer than 8 digits), `+1 234 567 890`
+  (nine digits after `+1`), versions and addresses with periods (`1.234.5678`, `192.168.0.1`)
+- Other hyphen groups (`123-45-6789`, `01-02`, `2024-13-01`): digits one by one, **one span per
+  hyphen-separated group, the hyphens left as written between the spans** (`one two three`, hyphen, `four five`,
+  hyphen, `six seven eight nine`), so a later stage can pause at the group boundary; any other hyphen shape of two
+  or more groups, not a fallback (over 64 digits in total is). A match with more than two spans is the only one that
+  carries an array
 - `3.2.1`, `192.168.0.1`, `1.02.3`: `three point two point one`; `one hundred ninety two point one hundred sixty
   eight point zero point one`; `one point zero two point three`; three or more period groups: a group of one to
   three digits without a leading zero (or exactly `0`) is a cardinal, **any other group digit by digit**; at
@@ -378,8 +411,10 @@ digit by digit because of a limit or a non-en-US shape. A token that is not nume
 - **TryRecognize(text, tokens, index, out match)**: a null text throws `ArgumentNullException`, an index outside
   `tokens` throws `ArgumentOutOfRangeException`, a token that is empty or outside the text throws
   `ArgumentException`. Otherwise it decides in constant work per token whether the token starts an expression:
-  single-character tokens (currency symbol, apostrophe before a decade, en dash between two number tokens,
-  vulgar fraction) first, then a token that does not start like a number returns false, a token over 128
+  a telephone number (the token starts with a digit, `+` or `(`; see *Digit groups, ranges, phone numbers,
+  fractions*) is read first, over as many tokens as it covers, then single-character tokens (currency symbol,
+  apostrophe before a decade, en dash between two number tokens,
+  vulgar fraction), then a token that does not start like a number returns false, a token over 128
   characters is a fallback and is never scanned, and any other token is scanned once, classified by shape (see
   *Shape classification*) and routed to its reader. The caps are enforced before `NumberVerbalizer` builds the
   spoken value, so the verbalizer never throws for recognizer input. Postcondition: `TokensConsumed` is at least

@@ -444,6 +444,33 @@ phone-area-code-zero	(555) 014-7000	(five five five) zero one four-seven zero ze
 phone-parens-alone	(555) only	(five hundred fifty five) only	(555) only	0	0	parentheses alone are a cardinal
 phone-context	Call 555-1234 now.	Call five five five-one two three four now.	Call 555-1234 now.	0	0	phone number in a sentence
 phone-context-zero	Please call 555-0147 before noon.	Please call five five five-zero one four seven before noon.	Please call 555-0147 before noon.	0	0	phone number in a sentence, the listening-pack sentence
+phone-ten-hyphen	234-567-8901	two three four-five six seven-eight nine zero one	234-567-8901	0	0	three, three and four digits with hyphens: a phone number, a pause at each hyphen
+phone-ten-dots	234.567.8901	two three four five six seven eight nine zero one	234.567.8901	0	0	three, three and four digits with periods: a phone number, one span (a bare period would end the sentence)
+phone-prefix-bracket	1-(234)-567-8901	one-(two three four)-five six seven-eight nine zero one	1-(234)-567-8901	0	0	country prefix, bracketed area code and hyphens in one token
+phone-bracket-hyphen	(234)-567-8901	(two three four)-five six seven-eight nine zero one	(234)-567-8901	0	0	bracketed area code and a hyphen; the bracket is a token of its own
+phone-bracket-glued	(234)567-8901	(two three four)five six seven-eight nine zero one	(234)567-8901	0	0	bracketed area code with nothing after the bracket
+phone-bracket-space	(234) 567-8901	(two three four) five six seven-eight nine zero one	(234) 567-8901	0	0	bracketed area code and a space
+phone-prefix-space-bracket	1 (234) 567-8901	one (two three four) five six seven-eight nine zero one	1 (234) 567-8901	0	0	country prefix 1, a space and a bracketed area code
+phone-prefix-space-hyphens	1 800-555-0147	one eight zero zero-five five five-zero one four seven	1 800-555-0147	0	0	country prefix 1 and a space before hyphenated groups
+phone-bracket-spaces	(234) 567 8901	(two three four) five six seven eight nine zero one	(234) 567 8901	0	0	a bracketed area code needs no hyphen: the spaces between the groups are not a pause
+phone-plus-spaces	+1 234 567 8901	plus one two three four five six seven eight nine zero one	+1 234 567 8901	0	0	plus sign and country code 1 with three, three and four digits separated by spaces
+phone-plus-hyphens	+1-234-567-8901	plus one-two three four-five six seven-eight nine zero one	+1-234-567-8901	0	0	plus sign and country code 1 with hyphens
+phone-plus-bracket	+1 (234) 567-8901	plus one (two three four) five six seven-eight nine zero one	+1 (234) 567-8901	0	0	plus sign, country code and a bracketed area code
+phone-plus-dots	+1.234.567.8901	plus one two three four five six seven eight nine zero one	+1.234.567.8901	0	0	plus sign and country code 1 with periods: one span
+phone-plus-uk	+44 20 7946 0958	plus four four two zero seven nine four six zero nine five eight	+44 20 7946 0958	0	0	a country code of two digits and any grouping of 8 to 15 digits
+phone-plus-fr	+33 1 23 45 67 89	plus three three one two three four five six seven eight nine	+33 1 23 45 67 89	0	0	international number of one-digit and two-digit groups
+phone-plus-context	Dial +44 20 7946 0958, then press 1.	Dial plus four four two zero seven nine four six zero nine five eight, then press one.	Dial +44 20 7946 0958, then press 1.	0	0	international number in a sentence, the comma stays
+phone-local-then-number	Call 567-8901 5 times.	Call five six seven-eight nine zero one five times.	Call 567-8901 5 times.	0	0	a number after a phone number is not another group of it
+phone-plus-then-number	Call +1 234 567 8901 3 times.	Call plus one two three four five six seven eight nine zero one three times.	Call +1 234 567 8901 3 times.	0	0	the North American plan has ten digits, so a number after them is not another group
+phone-two-in-sentence	Call 555-1234, then 555-5678.	Call five five five-one two three four, then five five five-five six seven eight.	Call 555-1234, then 555-5678.	0	0	two phone numbers in a sentence
+phone-bracketed-text	(Call (555) 123-4567)	(Call (five five five) one two three-four five six seven)	(Call (555) 123-4567)	0	0	a phone number inside a bracketed phrase, with its closing bracket
+phone-not-spaces-only	234 567 8901	two hundred thirty four five hundred sixty seven eight thousand nine hundred one	234 567 8901	0	0	groups separated by spaces only are not a phone number (no plus sign, no bracket)
+phone-not-short-nanp	+1 234 567 890	plus one two hundred thirty four five hundred sixty seven eight hundred ninety	+1 234 567 890	0	0	+1 needs ten digits as 3, 3 and 4: nine digits are not a phone number
+phone-not-short-intl	+5 10 15 20	plus five ten fifteen twenty	+5 10 15 20	0	0	fewer than eight digits after a plus sign: signed numbers
+phone-not-year-range	Call 1990-1995 now.	Call nineteen ninety to nineteen ninety five now.	Call 1990-1995 now.	0	0	two four-digit groups are a year range, not a phone number
+phone-not-date	Call 2024-01-15 now.	Call January fifteenth twenty twenty four now.	Call 2024-01-15 now.	0	0	a date is read before a phone number
+phone-not-range	Read pages 10-20 and 3-2.	Read pages ten to twenty and three to two.	Read pages 10-20 and 3-2.	0	0	two short groups are a range or a score
+phone-not-version	Version 1.234.5678 and 192.168.0.1.	Version one point two hundred thirty four point five six seven eight and one hundred ninety two point one hundred sixty eight point zero point one.	Version 1.234.5678 and 192.168.0.1.	0	0	dotted groups that are not 3, 3 and 4 digits stay a version or an address
 dot-version	3.2.1	three point two point one	3.2.1	0	0	version
 dot-version-2	2.0.1	two point zero point one	2.0.1	0	0	version with zero
 dot-address	192.168.0.1	one hundred ninety two point one hundred sixty eight point zero point one	192.168.0.1	0	0	address

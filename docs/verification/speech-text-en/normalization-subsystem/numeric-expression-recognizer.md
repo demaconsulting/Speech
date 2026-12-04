@@ -45,9 +45,10 @@ be exchanged; a date with a month name is read per token with the month and the 
 a month is a date part; only a Title Case month name is a month; and the date context stops at a sentence boundary the
 normalizer keeps (the period after `May` or a full month name), not at the period of a month abbreviation.
 
-**Digit groups.** Ranges, hyphen-separated identifiers and phone numbers, dotted numbers, slash fractions (ambiguous
+**Digit groups.** Ranges, hyphen-separated identifiers, dotted numbers, slash fractions (ambiguous
 when they could be a date), mixed numbers and vulgar fractions are read as documented, and the en dash is read as `to`
-only between two numbers that are both read.
+only between two numbers that are both read. **Phone numbers** are a class of their own, read before the other shapes
+and digit by digit, one span per group, over the several tokens a bracket or an international number takes.
 
 **Compounds and glued letters.** The number of a hyphenated compound (`12-year-old`, `2.5-inch`) is one span
 over the digits with the hyphen and the word left as written, a four-digit integer in the year range reads like a
@@ -133,14 +134,32 @@ is `five`), while `Jan. 5` and `Dec. 25 people` keep the date, and a blank line 
 `NumericExpressionRecognizer_VulgarFractionsAndMixedNumbers`,
 `NumericExpressionRecognizer_EnDashRange_RequiresBothEndpointsRead`
 
-Hyphen groups read ranges (`5-10`, `1990-2000`), phone numbers and identifiers (`555-1234`, `1-800-555-1234`, one span
-per group with the hyphens left between the spans, which the phonemizer turns into a pause) and the leading-zero and
+Hyphen groups read ranges (`5-10`, `1990-2000`) and identifiers (`123-45-6789`, one span per group with the hyphens
+left between the spans, which the phonemizer turns into a pause) and the leading-zero and
 size rules; dotted groups read versions and addresses (`3.2.1`, `192.168.0.1`) with the cardinal and digit-by-digit
 group rules and the eight-group cap; slash forms read fractions (`7/16` ambiguous, `3/32` not), dates, and leave `24/7`
 and `9/11` alone; vulgar fractions are read alone, glued (`5½`) and after a whole number (`3 ½`, `3 1/2`). The en dash
 is read as `to` only when both neighbors are read as numbers (`5–10`, `1,234–5,678`, `5:30–6:30`, `5–10kg`, every dash
 of `1–2–3`); `1–2D` (its `2D` is a number with a glued letter, not a complete number), `1,23–5`, `5–25:99` and `5–10x`
 keep the dash and every token follows its own rule.
+
+##### Phone numbers
+
+**Tests**: `NumericExpressionRecognizer_PhoneNumbers_AreReadDigitByDigitOneSpanPerGroup` (a twenty-row theory),
+`NumericExpressionRecognizer_PhoneNumbers_LeaveOtherShapesToTheirOwnReaders` (a sixteen-row theory),
+`NumericExpressionRecognizer_PhoneNumbers_NeedAWordStartAndATokenEnd`,
+`TextNormalizer_Normalize_PhoneNumbers_AreReadDigitByDigitWithTheirSeparatorsKept` (a five-row theory), the `phone-*`
+rows of `number-cases.tsv` and the `num-phone-forms` row of `normalization-cases.tsv`
+
+The local number, three, three and four digits with hyphens or periods (with or without the country prefix `1`), the
+same with a bracketed area code joined by a space, a hyphen or nothing, and the international numbers with a plus
+sign (`+1 234 567 8901`, `+1-234-567-8901`, `+1 (234) 567-8901`, `+44 20 7946 0958`, `+33 1 23 45 67 89`) are each one
+match that covers all the tokens of the number, with one span per group read digit by digit (the plus sign in the
+span of the country code, a period-joined run of groups one span) and the hyphens, brackets and spaces left as written
+between the spans. A year range, a date, a range or a score, a grouping that is not one of the layouts, groups with
+spaces only, a plus-number of fewer than eight digits or of nine digits after `+1`, a version and an address, a number
+glued to a letter or symbol, and a number after the phone number are not read as a phone number (or not extended by
+it); the closing brackets of a bracketed phrase stay with the last token.
 
 ##### Hyphenated compounds and glued letters
 
@@ -170,10 +189,12 @@ shows `2D` of `1–2D` read as `two` and `D` while the en dash stays.
 
 Seeded generated token sequences from the numeric alphabet are recognized at every index and every span of every match
 is checked: inside the text, non-empty, ascending and disjoint, no whitespace, no `;`, a `,` or `:` only between two
-ASCII digits, a spoken text that matches `[A-Za-z' ]+` with no digit, at most two spans and at least one consumed token,
-and a two-token span only for a currency symbol or apostrophe token with its adjacent number or decade token (or the two
-halves of a glued meridiem token, the digits of a hyphenated compound, or the number and the glued capital letter (with
-its hyphen, when hyphenated), which is an `Initialism` span).
+ASCII digits, a spoken text that matches `[A-Za-z' ]+` with no digit, at most two spans (the digit groups of a phone
+number or identifier, one span per group, are the exception and are checked as digits, periods or a plus sign only, with
+only hyphens, brackets and single spaces between them) and at least one consumed token, and a two-token span only for a
+currency symbol or apostrophe token with its adjacent number or decade token (or the two halves of a glued meridiem
+token, the digits of a hyphenated compound, or the number and the glued capital letter (with its hyphen, when
+hyphenated), which is an `Initialism` span).
 
 ##### Limits, hostile tokens and non-numeric shapes
 
