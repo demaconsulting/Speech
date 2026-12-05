@@ -1001,6 +1001,7 @@ and nothing of their output is committed. The listener's next pass is the accept
 | 5-2 | `tsunamis` | plural of a listed word ending in a vowel letter blocked by the `is` guard | item 3 |
 | 5-5 | `vehicle` | CMUdict lists the `h` first | item 5 |
 | 7-4 | `VTOL` | an acronym read as a word was spelled | item 6 |
+| 7-8 | `succubi` | Latin plural the dictionary lacks, guessed with the stress on the second syllable | item 7 |
 | 7-6 | `AICs` | plural of an initialism guessed as a word | item 4 |
 | 7-7 | `AIC` | correct (spelled); locked in with 7-6 | item 4 |
 
@@ -1102,6 +1103,21 @@ and nothing of their output is committed. The listener's next pass is the accept
    earlier round refused). Locked in by a pronouncer test (the forms, a pronouncer without the additions that still
    spells `VTOL` and guesses `eVTOL`, counters `VSTOL`, `USGS` spelled and `STOL`, `TOL` listed), renderings of both
    voices and row `i06` of the Kokoro and Piper pipeline goldens. No existing golden row changed.
+
+7. **`succubi` and `incubi` are reviewed additions (flags-7 row 8).** Neither `succubus` nor `succubi` is in CMUdict
+   (the hypothesis that `succubus` is listed was wrong). The letter-to-sound model reads the singular right
+   (`S AH1 K Y AH0 B AH0 S`) but guessed the plural as `S UW0 K UW1 B IY0`, with the stress on the second syllable, and
+   `incubi` as `IH2 NG K UW1 B IY0`; the listener expected the start of the word to sound like *succubus*. **A narrow,
+   reviewed fix:** `succubi` (`S AH1 K Y AH0 B AY2`; Kokoro `sˈʌkjəbˌI`) and `incubi` (`IH1 N K Y AH0 B AY2`), with the
+   final `AY2` that the dictionary writes in *stimuli* and *nuclei*. A derivation rule `-us` to `-i` was measured in the
+   planning of this round and rejected: of the 940 `-us` words of the dictionary only 57 have a listed `-i` word, and
+   those are mostly names (`campus`/`campi`, `marcus`/`marci`; only *fungi*, *cacti*, *alumni*,
+   *stimuli*, *nuclei* and *magi* are Latin plurals), so the English `-i` plural is not productive; *papyri*
+   stays an addition for the same reason. The stress of the singular `incubus` (the model guesses it on the second
+   syllable, `IH2 N K Y UW1 B AH0 S`, where the standard is the first) is observed but not changed: no listener flagged
+   it. Locked in by a pronouncer test (the two plurals in any case, the model's guess without the additions, the
+   singulars and the dictionary's own Latin plurals unchanged), renderings of both voices and row `i10` of the Kokoro
+   and Piper pipeline goldens. No existing golden row changed.
 
 ## Residual Classes
 

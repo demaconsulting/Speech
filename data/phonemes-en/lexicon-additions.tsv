@@ -10,6 +10,7 @@ evtol	IY2 V IY1 T AA2 L	not in CMUdict; electric vertical takeoff and landing, r
 evtol's	IY2 V IY1 T AA2 L Z	not in CMUdict; the possessive of evtol; the morphology reads the dictionary, so a form of an addition is an addition
 evtols	IY2 V IY1 T AA2 L Z	not in CMUdict; the plural of evtol, a mixed-case word that the initialism rule does not reach; the morphology reads the dictionary, so a form of an addition is an addition
 hvac	EY1 CH V AE2 K	not in CMUdict; read H-vac, the letter name and then a word, which an unknown word written in capitals would otherwise be spelled as
+incubi	IH1 N K Y AH0 B AY2	not in CMUdict; the Latin plural of incubus, read like stimuli and nuclei in the dictionary (final AY2); the letter-to-sound model says in-KOO-bee (IH2 NG K UW1 B IY0)
 iso	AY1 S OW0	not in CMUdict; the standards body and the camera setting are read EYE-so, which an unknown word written in capitals would otherwise be spelled as
 jpeg	JH EY1 P EH2 G	not in CMUdict; read JAY-peg, which an unknown word written in capitals would otherwise be spelled as
 lidar	L AY1 D AA2 R	not in CMUdict; read like radar, which an unknown word written in capitals would otherwise be spelled as
@@ -20,5 +21,6 @@ papyri	P AH0 P AY1 R AY2	not in CMUdict; the letter-to-sound model says pa-PIR-e
 papyrus	P AH0 P AY1 R AH0 S	not in CMUdict; the letter-to-sound model says PAY-per-us; the writing material is read pa-PY-rus
 papyrus's	P AH0 P AY1 R AH0 S IH0 Z	not in CMUdict; the possessive of papyrus, read like the plural; the morphology rules do not derive a form from an addition
 papyruses	P AH0 P AY1 R AH0 S IH0 Z	not in CMUdict; the plural of papyrus, read pa-PY-rus-es
+succubi	S AH1 K Y AH0 B AY2	not in CMUdict; the Latin plural of succubus, read like stimuli and nuclei in the dictionary (final AY2) and with the start of the singular (SUCK-yuh-bus), where the letter-to-sound model says suh-KOO-bee
 uefa	Y UW0 EY1 F AH0	not in CMUdict; the football body is read you-AY-fa, which an unknown word written in capitals would otherwise be spelled as
 vtol	V IY1 T AA2 L	not in CMUdict; vertical takeoff and landing, read VEE-tol (the aircraft kind), which an unknown word written in capitals would otherwise be spelled as

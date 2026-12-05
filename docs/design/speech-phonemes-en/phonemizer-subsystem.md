@@ -100,7 +100,8 @@ reason), embedded by link and consulted by the word pronouncer before the dictio
 stay untouched. The phonemizer's test over every word of the dictionary proves that these rows are the only words that
 are not pronounced as the dictionary lists them. `data/phonemes-en/lexicon-additions.tsv` holds, in the same format, the
 few reviewed additions of words the dictionary lacks (`agave`, `aquiver`, `papyrus` and `besmirch`, each with its three
-other forms, `mics`, `mic's` and `mic'd`, and the acronyms read as words `vtol` and `evtol`), consulted after the
+other forms, `mics`, `mic's` and `mic'd`, the acronyms read as words `vtol` and `evtol`, and the Latin plurals `succubi`
+and `incubi`), consulted after the
 dictionary.
 
 **Words the dictionary lacks.** Before the letter-to-sound model, a word not written with a capital is tried as a

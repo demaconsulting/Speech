@@ -48,5 +48,5 @@ variant).
 **Test**: `ReadingPronunciations_LexiconAdditions_ShippedTable_AddsOnlyWordsTheDictionaryLacks`
 
 The shipped additions table holds `agave`, `aquiver`, `papyrus` and `besmirch` with their forms, the forms of `mic` and
-the acronyms read as words `vtol` and `evtol` (and the two forms of `evtol`); every row has a pronunciation and names a
-word the dictionary does not list.
+the acronyms read as words `vtol` and `evtol` (and the two forms of `evtol`) and the Latin plurals `succubi` and
+`incubi`; every row has a pronunciation and names a word the dictionary does not list.

@@ -90,6 +90,17 @@ list is what an earlier round refused), and `STOL` is listed by the dictionary a
 `VTOL` come from the initialism rule (the stem's decision plus the ending), so only the mixed-case forms `evtols` and
 `evtol's` are rows of their own, because the morphology reads the dictionary alone.
 
+`succubi` (`S AH1 K Y AH0 B AY2`, SUCK-yuh-by) and `incubi` (`IH1 N K Y AH0 B AY2`) are added as Latin plurals. Neither
+the plural nor the singular `succubus` is in the dictionary; the letter-to-sound model reads `succubus` right
+(`S AH1 K Y AH0 B AH0 S`) but guessed the plural as `S UW0 K UW1 B IY0` (stress on the second syllable, and *incubi* as
+`IH2 NG K UW1 B IY0`), which a listener heard as wrong at the start of the word. The final `AY2` is the dictionary's own
+spelling of the Latin `-i` plural (*stimuli*, *nuclei*). A derivation rule `-us` to `-i` was measured and rejected: of
+the 940 `-us` words of the dictionary only 57 have a listed `-i` word, and those are mostly names (`campus`/`campi`,
+`marcus`/`marci`; only *fungi*, *cacti*, *alumni*, *stimuli*, *nuclei* and *magi* are Latin
+plurals), so the English `-i` plural is not productive; `papyri` stays an addition for the same reason. The stress of
+the singular `incubus` is observed but not changed: the model guesses it on the second syllable
+(`IH2 N K Y UW1 B AH0 S`, where the standard is the first syllable), and no listener flagged it.
+
 **Key Methods**:
 
 - **Parse(readings, overrides)**: builds the tables from text; throws `FormatException` naming the file and line for a

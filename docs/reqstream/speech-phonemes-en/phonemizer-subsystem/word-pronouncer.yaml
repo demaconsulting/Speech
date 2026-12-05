@@ -47,7 +47,7 @@ sections:
                   sound like the words they are. The dictionary is wrong about a few words (it lists
                   "nobly" with the vowel of "knobbly", "animating" with a final G sound that the word does not have, "mic", the clipped microphone, as the name "Mick", and "vehicle" with an h that American speech does not have), so a
                   short reviewed table of corrections speaks the word the writer meant, and a short table of
-                  additions speaks the few missing words a listener flagged (agave, papyrus, besmirch, vtol) and the forms of a
+                  additions speaks the few missing words a listener flagged (agave, papyrus, besmirch, vtol, succubi) and the forms of a
                   corrected word that the morphology cannot derive from a correction (mics, mic's, mic'd). The dictionary is American, so a British spelling it lacks would
                   be guessed letter by letter (manoeuvring with the vowels of the letters o, e and u); the two spellings sound the
                   same, and a name is left alone because its letters are not a spelling convention. The
@@ -68,6 +68,7 @@ sections:
                   - WordPronouncer_Pronounce_ClippedWordMic_IsReadLikeMikeInEveryForm
                   - WordPronouncer_Pronounce_VehicleCorrections_DropTheHInEveryFormAndLeaveRelatedWordsAlone
                   - WordPronouncer_Pronounce_VtolAdditions_AreReadLikeAWordInEveryForm
+                  - WordPronouncer_Pronounce_LatinPluralAdditions_AreStressedOnTheFirstSyllable
                   - WordPronouncer_Pronounce_BesmirchAdditions_StressTheRootAndLeaveListedBeWordsAlone
                   - WordPronouncer_Pronounce_PluralOfAWordEndingInAVowelLetter_IsTheStemWithThePluralEnding
                   - WordPronouncer_Pronounce_PluralAndPossessiveOfAnInitialism_AreTheStemWithTheEnding

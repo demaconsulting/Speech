@@ -680,6 +680,52 @@ public sealed class PhonemizerSubsystemTests
     }
 
     /// <summary>
+    ///     Proves the reviewed additions <i>succubi</i> and <i>incubi</i> (Latin plurals the dictionary lacks, which the
+    ///     letter-to-sound model stressed after the first syllable, suh-KOO-bee) are read SUCK-yuh-by and IN-cue-by with the final
+    ///     <c>AY2</c> that the dictionary writes in <i>stimuli</i> and <i>nuclei</i>, from the lexicon step of the priority list,
+    ///     in any case of the first letter, while a pronouncer with no additions guesses them, and the singulars (which the
+    ///     dictionary lacks too and which the model already read right for <i>succubus</i>), and the dictionary's own Latin
+    ///     plurals (<i>cacti</i>, <i>fungi</i>, <i>alumni</i>, <i>stimuli</i>, <i>nuclei</i>) and the addition <i>papyri</i> are unchanged.
+    ///     Origin: Proofreader listening flags, kokoro-onnx-v1_0-en, voice am_adam, flags-7 row 8.
+    /// </summary>
+    [Fact]
+    public void WordPronouncer_Pronounce_LatinPluralAdditions_AreStressedOnTheFirstSyllable()
+    {
+        // Arrange
+        var added = new WordPronouncer(CmuLexicon.Default, ReadingPronunciations.Default, LetterToSound.Default);
+        var none = new WordPronouncer(CmuLexicon.Default, ReadingPronunciations.Default, LetterToSound.Default, additions: LexiconCorrections.Parse(new StringReader("word\tarpabet\tnote\n")));
+
+        // Act
+        var succubi = new[] { "succubi", "Succubi" }.Select(w => added.Pronounce(w, null)!).ToArray();
+        var incubi = added.Pronounce("incubi", null)!;
+        var guessed = new[] { "succubi", "incubi" }.Select(w => none.Pronounce(w, null)!).ToArray();
+        var singulars = new[] { "succubus", "incubus" }.Select(w => added.Pronounce(w, null)!).ToArray();
+        var listed = new[] { "cacti", "fungi", "alumni", "stimuli", "nuclei", "papyri" };
+
+        // Assert: the first syllable is stressed and the ending is the dictionary's own -i, from the reviewed table
+        Assert.All(succubi, w => Assert.Equal("S AH1 K Y AH0 B AY2", w.Pronunciation.ToString()));
+        Assert.All(succubi, w => Assert.Equal(PronunciationSource.Lexicon, w.Source));
+        Assert.Equal("IH1 N K Y AH0 B AY2", incubi.Pronunciation.ToString());
+        Assert.Equal(PronunciationSource.Lexicon, incubi.Source);
+
+        // Assert: without the additions the model guesses the stress on the second syllable
+        Assert.All(guessed, w => Assert.Equal(PronunciationSource.LetterToSound, w.Source));
+        Assert.Equal("S UW0 K UW1 B IY0", guessed[0].Pronunciation.ToString());
+
+        // Assert: the singulars are unchanged (the model's guess; the stress of incubus is recorded in the design text, not changed)
+        Assert.All(singulars, w => Assert.Equal(PronunciationSource.LetterToSound, w.Source));
+        Assert.Equal("S AH1 K Y AH0 B AH0 S", singulars[0].Pronunciation.ToString());
+
+        // Assert: the dictionary's own Latin plurals and the earlier addition are unchanged
+        foreach (var word in listed.Take(5))
+        {
+            Assert.Equal(CmuLexicon.Default.Lookup(word)[0].ToString(), added.Pronounce(word, null)!.Pronunciation.ToString());
+        }
+
+        Assert.Equal("P AH0 P AY1 R AY2", added.Pronounce("papyri", null)!.Pronunciation.ToString());
+    }
+
+    /// <summary>
     ///     Proves the reviewed additions of <i>besmirch</i> (a word the dictionary lacks, which the letter-to-sound model
     ///     stresses on its prefix) read be-SMIRCH in the word and its three other forms, from the lexicon step of the
     ///     priority list, while the dictionary's own be- words keep their listed pronunciation and a pronouncer with no
