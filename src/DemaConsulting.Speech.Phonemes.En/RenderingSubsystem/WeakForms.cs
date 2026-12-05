@@ -23,6 +23,11 @@ namespace DemaConsulting.Speech.Phonemes.En.RenderingSubsystem;
 ///     vowel of the function word blurs the <c>s</c> or <c>z</c> that tells the readings apart.
 ///     </para>
 ///     <para>
+///     A word whose weak form has a reduced vowel and that can end a phrase (<i>to</i>, <i>has</i>, <i>than</i>) keeps
+///     its full dictionary form, with its stress, when it is stranded: a clause mark or a closing mark follows it, or
+///     the text ends (<i>he did not even try to.</i>). The reduced <c>tə</c> alone is heard as <i>tuh</i>.
+///     </para>
+///     <para>
 ///     A few words have a second form before a vowel (<i>the</i> is <c>ðɪ</c> in <i>the apple</i>, <i>to</i> is
 ///     <c>tʊ</c> in <i>to eat</i>). The table does not know the sense of a word, so it holds only words whose
 ///     unstressed use is by far the most common.
@@ -38,6 +43,18 @@ internal static class WeakForms
 
     /// <summary>The modal spellings of the table that are also main verbs (<i>to will</i>, <i>to can</i>), stressed when the text analysis tags them as verbs.</summary>
     private static readonly HashSet<string> MainVerbModals = new(["will", "can"], StringComparer.Ordinal);
+
+    /// <summary>
+    ///     The words whose weak form has a reduced vowel (<c>tə</c>, <c>hɐz</c>, <c>ðɐn</c>) where the dictionary form has a full one, and
+    ///     that can end a phrase (<i>he did not even try to.</i>, <i>yes, she has.</i>, <i>taller than.</i>): stranded, they are spoken in the
+    ///     full dictionary form, because a lone reduced vowel is heard as another word.
+    /// </summary>
+    /// <remarks>
+    ///     The articles and <i>an</i> have a reduced vowel too but are never stranded as function words (they need a noun); the other
+    ///     words of the table keep a full vowel in the weak form and differ from the dictionary form only by the missing stress mark,
+    ///     so they are left as they are (stressing every stranded pronoun or auxiliary would move the prosody of the whole text).
+    /// </remarks>
+    private static readonly HashSet<string> StrandedFullForm = new(["to", "has", "than"], StringComparer.Ordinal);
 
     /// <summary>The words that keep their dictionary vowels but carry a secondary instead of a primary stress.</summary>
     private static readonly HashSet<string> Demoted = new(
@@ -184,6 +201,7 @@ internal static class WeakForms
     /// <param name="nextStartsWithVowel">Whether the next word starts with a vowel.</param>
     /// <param name="nextWord">The next word as spoken (any case), or <see langword="null"/> when there is none or it is not a word.</param>
     /// <param name="previousWord">The word immediately before it (any case), or <see langword="null"/> when there is none or it is not a word.</param>
+    /// <param name="stranded">Whether nothing follows the word in its phrase (a clause or closing mark comes next, or the text ends); <i>to</i>, <i>has</i> and <i>than</i> then keep their full dictionary form.</param>
     /// <param name="espeakStyle">Whether the entries that mirror the espeak-style voices' training text (stress of a few more words, the flap of <i>it</i> and <i>at</i>) apply; misaki's profile does not use them.</param>
     /// <param name="form">Receives the explicit weak form; empty when the word is only demoted.</param>
     /// <param name="demoted">Receives whether the word keeps its dictionary vowels with a secondary stress.</param>
@@ -191,9 +209,10 @@ internal static class WeakForms
     /// <remarks>
     ///     A word with a reduced form (<i>to</i>, <i>a</i>, <i>the</i>, <i>and</i>, <i>of</i>, ...) keeps its full dictionary form right after a
     ///     voicing-alternating word (<i>close to</i>, <i>a house to</i>): the reduced vowel of the function word would
-    ///     blur the final <c>s</c> or <c>z</c> of the word before it that tells the readings apart, so the table does not apply.
+    ///     blur the final <c>s</c> or <c>z</c> of the word before it that tells the readings apart, so the table does not apply. A stranded
+    ///     <i>to</i>, <i>has</i> or <i>than</i> (see <see cref="StrandedFullForm"/>) is not in the table either: it is spoken in its dictionary form.
     /// </remarks>
-    public static bool TryGet(string word, bool nextStartsWithVowel, string? nextWord, string? previousWord, bool espeakStyle, out string form, out bool demoted)
+    public static bool TryGet(string word, bool nextStartsWithVowel, string? nextWord, string? previousWord, bool stranded, bool espeakStyle, out string form, out bool demoted)
     {
         var key = word.ToLowerInvariant();
         demoted = Demoted.Contains(key) || (espeakStyle && EspeakDemoted.Contains(key));
@@ -201,6 +220,14 @@ internal static class WeakForms
         {
             // The full form: after a word whose last consonant carries the difference between its readings
             if (previousWord is not null && VoicingAlternations.Value.Contains(previousWord.ToLowerInvariant()))
+            {
+                form = string.Empty;
+                demoted = false;
+                return false;
+            }
+
+            // The full form: a stranded word whose weak form has a reduced vowel (he did not even try to.)
+            if (stranded && StrandedFullForm.Contains(key))
             {
                 form = string.Empty;
                 demoted = false;

@@ -130,7 +130,7 @@ public sealed class EspeakIpaRenderer
             switch (item.Kind)
             {
                 case PhonemizedItemKind.Word:
-                    pieces[i] = RenderWord(item, PhonemeStream.StartsWithVowel(items, i + 1), PhonemeStream.NextWordText(items, i + 1), PhonemeStream.PreviousWordText(items, i - 1), textStart);
+                    pieces[i] = RenderWord(item, PhonemeStream.StartsWithVowel(items, i + 1), PhonemeStream.NextWordText(items, i + 1), PhonemeStream.PreviousWordText(items, i - 1), PhonemeStream.IsStranded(items, i + 1), textStart);
                     previousMark = false;
                     pauseIndex = -1;
                     textStart = false;
@@ -190,9 +190,10 @@ public sealed class EspeakIpaRenderer
     /// <param name="nextStartsWithVowel">Whether the next word starts with a vowel.</param>
     /// <param name="nextWord">The text of the next word, or <see langword="null"/>.</param>
     /// <param name="previousWord">The text of the word immediately before it, or <see langword="null"/>.</param>
+    /// <param name="stranded">Whether a clause or closing mark follows the word, or the text ends.</param>
     /// <param name="textStart">Whether the word is the first word of the text (the first word of an utterance of the voice).</param>
     /// <returns>The IPA symbols.</returns>
-    private string RenderWord(PhonemizedItem item, bool nextStartsWithVowel, string? nextWord, string? previousWord, bool textStart)
+    private string RenderWord(PhonemizedItem item, bool nextStartsWithVowel, string? nextWord, string? previousWord, bool stranded, bool textStart)
     {
         if (item.IpaOverride is not null)
         {
@@ -212,7 +213,7 @@ public sealed class EspeakIpaRenderer
 
         var demoted = false;
         var weak = string.Empty;
-        var known = _useWeakForms && item.Source == PronunciationSource.Lexicon && !WeakForms.IsContentUse(item) && WeakForms.TryGet(item.Text, nextStartsWithVowel, nextWord, previousWord, espeakStyle: true, out weak, out demoted);
+        var known = _useWeakForms && item.Source == PronunciationSource.Lexicon && !WeakForms.IsContentUse(item) && WeakForms.TryGet(item.Text, nextStartsWithVowel, nextWord, previousWord, stranded, espeakStyle: true, out weak, out demoted);
 
         // The first word of the text (of an utterance) gets a secondary stress on a full-vowel weak form: the voice swallows an unmarked one there
         if (known && weak.Length > 0 && textStart)

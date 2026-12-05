@@ -141,6 +141,8 @@ public sealed class TextNormalizerTests
     [InlineData("The code 123-45-6789 is private.", "The code one two three dash four five dash six seven eight nine is private.")]
     [InlineData("Not pages 5-10 or 1990-1995 or 2024-01-15 or 3-2.", "Not pages five to ten or nineteen ninety to nineteen ninety five or January fifteenth twenty twenty four or three to two.")]
     [InlineData("SCP-093-T2 and SCP-035 and 12-year-old.", "S C P zero nine three T two and S C P zero three five and twelve-year-old.")]
+    [InlineData("Agent O5-2 and B12-3, MK12-3-4 and O5-2's rank.", "Agent O five dash two and B twelve dash three, M K twelve dash three dash four and O five dash two's rank.")]
+    [InlineData("The R2-D2 and A4-sized sheet, pages 5-10, 1990-1995.", "The R2-D2 and A4-sized sheet, pages five to ten, nineteen ninety to nineteen ninety five.")]
     public void TextNormalizer_Normalize_HyphenBetweenDigitGroups_IsTheWordDash(string text, string spoken)
     {
         // Act / Assert
@@ -934,7 +936,7 @@ public sealed class TextNormalizerTests
     [InlineData("Near pre-SCP-035 rates.", "Near pre S C P zero three five rates.")]
     [InlineData("The anti-SCP group and the ex-FBI agent.", "The anti S C P group and the ex F B I agent.")]
     [InlineData("A non-US firm and pro-EU votes.", "A non U S firm and pro E U votes.")]
-    [InlineData("After pre-SCP-4715 and post-SCP-035-D.", "After pre S C P four seven one five and post S C P zero three five D.")]
+    [InlineData("After pre-SCP-4715 and post-SCP-035-D.", "After pre S C P forty seven fifteen and post S C P zero three five D.")]
     [InlineData("Before pre-WW2 and pre-WWII, the pre-SCPs.", "Before pre W W two and pre W W I I, the pre S C P's.")]
     [InlineData("The anti-NATO and post-NASA, pre-COVID-19, non-ASCII, T-SQL.", "The anti-NATO and post-NASA, pre-COVID-19, non-ASCII, T-SQL.")]
     [InlineData("NEAR PRE-SCP-035 RATES.", "NEAR PRE-SCP-035 RATES.")]

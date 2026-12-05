@@ -227,8 +227,17 @@ public sealed class RenderingSubsystemTests
     ///     plural and its possessive, and <i>besmirch</i> (a word the dictionary lacks, stressed on its prefix by the
     ///     letter-to-sound model) is stressed on its root in all its forms; <i>animating</i>, which the dictionary lists with
     ///     a final <c>G</c> sound, ends in the plain <i>-ing</i> also inside <i>reanimating</i> and <i>re-animating</i>, which
-    ///     are built from it; the name <i>Mick</i>, the longer words and the dictionary's own be- words are unchanged.
-    ///     Origin: Proofreader listening flags, kokoro-onnx-v1_0-en, voice am_adam, SCP-049, flags-3 rows 7, 9 and 10.
+    ///     are built from it; the name <i>Mick</i>, the longer words and the dictionary's own be- words are unchanged. The
+    ///     plural of a listed word that ends in a vowel letter (<i>tsunamis</i>, <i>yetis</i>, <i>yogis</i>), which the
+    ///     letter-to-sound model guessed, is the stem with the plural ending, and the listed <i>taxis</i> and <i>menus</i> are
+    ///     the dictionary's own. The plural and the possessive of an unlisted initialism (<i>AICs</i>, <i>AIC's</i>, <i>GIFs</i>),
+    ///     which the letter-to-sound model guessed as words, are the letter names of the stem and the ending. The noun
+    ///     <i>vehicle</i> and its forms have no <c>h</c> (the reviewed corrections), and <i>vehicular</i> keeps it. The
+    ///     acronym read as a word <i>VTOL</i> and its plural, and <i>eVTOL</i>, are read VEE-tol, not spelled. The Latin plurals
+    ///     <i>succubi</i> and <i>incubi</i> end in the dictionary's own <c>-i</c> and are stressed on the first syllable. The
+    ///     name <i>Zhu</i> and its possessive are read with <c>dʒ</c>, while <i>Zhou</i> is unchanged.
+    ///     Origin: Proofreader listening flags, kokoro-onnx-v1_0-en, voice am_adam, SCP-049, flags-3 rows 7, 9 and 10, and
+    ///     flags-5 rows 2 and 5 and flags-7 rows 6 and 7.
     /// </summary>
     /// <param name="text">The text.</param>
     /// <param name="piper">The expected Piper rendering.</param>
@@ -244,6 +253,19 @@ public sealed class RenderingSubsystemTests
     [InlineData("The animating spirit is reanimating the bovine.", "ðɪ ˌænəmˈeɪɾɪŋ spˈɪɹət ɪz ɹɪˌænəmˈeɪɾɪŋ ðə bˈoʊvaɪn.", "ðə ˌænəmˈAɾɪŋ spˈɪɹət ˈɪz ɹiˌænəmˈAɾɪŋ ðə bˈOvˌIn.")]
     [InlineData("Nobly, they re-animating it and the finger.", "nˈoʊbli, ðeɪ ɹɪˌænəmˈeɪɾɪŋ ɪɾ ænd ðə fˈɪŋɡɚ.", "nˈObli, ðˈA ɹiˌænəmˈAɾɪŋ ˈɪt ənd ðə fˈɪŋɡəɹ.")]
     [InlineData("Beseech, bespoke, bestow and betray.", "bɪsˈiːtʃ, bʊspˈoʊk, bɪstˈoʊ ænd bᵻtɹˈeɪ.", "bəsˈiʧ, bʊspˈOk, bəstˈO ənd bətɹˈA.")]
+    [InlineData("Two yetis and three yogis.", "tˈuː jˈɛɾiz ænd θɹˈiː jˈoʊɡiz.", "tˈu jˈɛɾiz ənd θɹˈi jˈOɡiz.")]
+    [InlineData("The taxis and the menus.", "ðə tˈæksiz ænd ðə mˈɛnjuːz.", "ðə tˈæksiz ənd ðə mˈɛnjuz.")]
+    [InlineData("Two vehicles and the vehicle's wheels, the vehicles' owners.", "tˈuː vˈiːɪkəlz ænd ðə vˈiːɪkəlz wˈiːlz, ðə vˈiːɪkəlz ˈoʊnɚz.", "tˈu vˈiəkəlz ənd ðə vˈiəkəlz wˈilz, ðə vˈiəkəlz ˈOnəɹz.")]
+    [InlineData("A vehicular accident.", "ɐ vɪhˈɪkjəlɚɹ ˈæksədənt.", "ə vəhˈɪkjələɹ ˈæksədᵊnt.")]
+    [InlineData("The eVTOLs and VTOLs landed.", "ðɪ ivˈiːtɑːlz ænd vˈiːtɑːlz lˈændᵻd.", "ðə ivˈitˌɑlz ənd vˈitˌɑlz lˈændᵻd.")]
+    [InlineData("Two incubi and a succubus.", "tˈuː ˈɪŋkjəbˌaɪ ænd ɐ sˈʌkjəbəs.", "tˈu ˈɪnkjəbˌI ənd ə sˈʌkjəbəs.")]
+    [InlineData("What succubi do anywhere, dummy.", "wˌʌt sˈʌkjəbˌaɪ dˈuː ˈɛniwˌɛɹ, dˈʌmi.", "wˈʌt sˈʌkjəbˌI dˈu ˈɛniwˌɛɹ, dˈʌmi.")]
+    [InlineData("Dr. Zhu said so.", "dɹˈaɪv. dʒˈuː sˈɛd sˌoʊ.", "dɹˈIv. ʤˈu sˈɛd sˈO.")]
+    [InlineData("Zhou and Zhu's lab.", "ʒˈuː ænd dʒˈuːz lˈæb.", "ʒˈu ənd ʤˈuz lˈæb.")]
+    [InlineData("Most AICs cannot perceive.", "mˈoʊst ˈeɪˈaɪsˈiːz kˈænɑːt pɚsˈiːv.", "mˈOst ˈAˈIsˈiz kˈænɑt pəɹsˈiv.")]
+    [InlineData("An unshackled AIC would be quite bad.", "ɐn ʌnʃˈækəld ˈeɪˈaɪsˈiː wʊd biː kwˈaɪt bˈæd.", "ˈæn ənʃˈækəld ˈAˈIsˈi wˈʊd bˈi kwˈIt bˈæd.")]
+    [InlineData("The GIFs and the AIC's logo.", "ðə dʒˈiːˈaɪˈɛfs ænd ðɪ ˈeɪˈaɪsˈiːz lˈoʊɡoʊ.", "ðə ʤˈiˈIˈɛfs ənd ðə ˈAˈIsˈiz lˈOɡO.")]
+    [InlineData("The earthquakes and tsunamis came.", "ðɪ ˈɜːθkweɪks ænd tsuːnˈɑːmiz kˈeɪm.", "ðə ˈɜɹθkwˌAks ənd tsunˈɑmiz kˈAm.")]
     public void RenderingSubsystem_Phonemized_FlaggedWordRows_AreRenderedAsReviewed(string text, string piper, string kokoro)
     {
         // Act
@@ -280,6 +302,225 @@ public sealed class RenderingSubsystemTests
         Assert.DoesNotContain(",,", rendered, StringComparison.Ordinal);
         Assert.DoesNotContain(",.", rendered, StringComparison.Ordinal);
         Assert.Equal(items.Items.Count, pieces.Count);
+    }
+
+    /// <summary>
+    ///     Proves a stranded <i>to</i>, <i>has</i> or <i>than</i> (a clause mark or a closing mark follows, or the text ends)
+    ///     is spoken in its full dictionary form with its stress in both voices, where the reduced form (<c>tə</c>, heard
+    ///     as "tuh") was written before; the same words before another word, the other words of the table when stranded,
+    ///     an opening bracket and a straight quote after the word are unchanged.
+    ///     Origin: Proofreader listening flags, kokoro-onnx-v1_0-en, voice am_adam, SCP-049, flags-5 row 1
+    ///     (<i>try to.</i> read "tuh").
+    /// </summary>
+    /// <param name="text">The text.</param>
+    /// <param name="piper">The expected Piper rendering.</param>
+    /// <param name="kokoro">The expected Kokoro rendering (weak forms switched on, as the Kokoro pipeline has them).</param>
+    [Theory]
+    [InlineData("They didn't even try to.", "ðˌeɪ dˈɪdənt ˈiːvɪn tɹˈaɪ tˈuː.", "ðA dˈɪdᵊnt ˈivən tɹˈI tˈu.")]
+    [InlineData("I want to, but I can't.", "ˌaɪ wˈɑːnt tˈuː, bˌʌt aɪ kˈænt.", "ˌI wˈɑnt tˈu, bˌʌt ˌI kˈænt.")]
+    [InlineData("Yes, she has.", "jˈɛs, ʃiː hˈæz.", "jˈɛs, ʃi hˈæz.")]
+    [InlineData("He is taller than.", "hˌiː ɪz tˈɔːlɚ ðˈæn.", "hi ɪz tˈɔləɹ ðˈæn.")]
+    [InlineData("Who are you talking to?", "hˌuː ɑːɹ juː tˈɔːkɪŋ tˈuː?", "hˌu ɑɹ ju tˈɔkɪŋ tˈu?")]
+    [InlineData("I want to! I want to…", "ˌaɪ wˈɑːnt tˈuː! aɪ wˈɑːnt tˈuː,", "ˌI wˈɑnt tˈu! ˌI wˈɑnt tˈu…")]
+    [InlineData("\"I want to.\"", "ˌaɪ wˈɑːnt tˈuː.", "“ˌI wˈɑnt tˈu.”")]
+    [InlineData("I want to go.", "ˌaɪ wˈɑːnt tə ɡˈoʊ.", "ˌI wˈɑnt tə ɡˈO.")]
+    [InlineData("I want to eat.", "ˌaɪ wˈɑːnt tʊ ˈiːt.", "ˌI wˈɑnt tʊ ˈit.")]
+    [InlineData("We are going to the store.", "wˌiː ɑːɹ ɡˈoʊɪŋ tə ðə stˈɔːɹ.", "wi ɑɹ ɡˈOɪŋ tə ðə stˈɔɹ.")]
+    [InlineData("I wanted to (go) home.", "ˌaɪ wˈɔːntᵻd tə, ɡˈoʊ, hˈoʊm.", "ˌI wˈɔntᵻd tə (ɡˈO) hˈOm.")]
+    [InlineData("They didn't even try to]", "ðˌeɪ dˈɪdənt ˈiːvɪn tɹˈaɪ tˈuː,", "ðA dˈɪdᵊnt ˈivən tɹˈI tˈu")]
+    [InlineData("They didn't even try to}", "ðˌeɪ dˈɪdənt ˈiːvɪn tɹˈaɪ tˈuː,", "ðA dˈɪdᵊnt ˈivən tɹˈI tˈu")]
+    [InlineData("They didn't even try to’", "ðˌeɪ dˈɪdənt ˈiːvɪn tɹˈaɪ tˈuː", "ðA dˈɪdᵊnt ˈivən tɹˈI tˈu")]
+    [InlineData("«I want to»", "ˌaɪ wˈɑːnt tˈuː", "“ˌI wˈɑnt tˈu”")]
+    public void RenderingSubsystem_WeakForms_StrandedReducedWord_KeepsItsFullForm(string text, string piper, string kokoro)
+    {
+        // Act
+        var result = Phonemizer.Phonemize(text);
+
+        // Assert
+        Assert.Equal(piper, new EspeakIpaRenderer().Render(result));
+        Assert.Equal(kokoro, new MisakiRenderer(MisakiProfile.Us, useWeakForms: true).Render(result));
+    }
+
+    /// <summary>
+    ///     Proves only the words whose weak form has a reduced vowel are changed when stranded: a stranded word of the
+    ///     table with a full vowel in its weak form (<i>of</i>, <i>at</i>, <i>for</i>, <i>from</i>, <i>can</i>, <i>was</i>,
+    ///     <i>it</i>, <i>him</i>) renders exactly as the same word before another word, the articles are not touched, and
+    ///     the word before a clause mark of a text of two sentences is stranded at its own mark.
+    /// </summary>
+    [Fact]
+    public void RenderingSubsystem_WeakForms_StrandedFullVowelWord_IsUnchanged()
+    {
+        // Arrange
+        var piper = new EspeakIpaRenderer();
+        var kokoro = new MisakiRenderer(MisakiProfile.Us, useWeakForms: true);
+
+        // Act, Assert: the weak form of each is the same stranded and not (the form of the word followed by a word, with the mark appended)
+        foreach (var word in new[] { "of", "at", "for", "from", "can", "was", "it", "him", "the" })
+        {
+            var stranded = Phonemizer.Phonemize($"Tell me what {word}.");
+            var strandedPiper = piper.Render(stranded);
+            var strandedKokoro = kokoro.Render(stranded);
+            var inline = Phonemizer.Phonemize($"Tell me what {word} cat.");
+            var inlinePiper = piper.Render(inline);
+            var inlineKokoro = kokoro.Render(inline);
+            Assert.StartsWith(strandedPiper.TrimEnd('.'), inlinePiper, StringComparison.Ordinal);
+            Assert.StartsWith(strandedKokoro.TrimEnd('.'), inlineKokoro, StringComparison.Ordinal);
+        }
+    }
+
+    /// <summary>Proves <see cref="PhonemeStream.IsStranded"/> is true at the end of the items and before a clause mark, a dash or a closing mark (including a square or curly bracket and a closing single quote), and false before a word, an opening mark, a straight quote or a hyphen.</summary>
+    [Fact]
+    public void PhonemeStream_IsStranded_ClauseAndClosingMarksAndTheEnd_StrandTheWord()
+    {
+        // Arrange
+        var items = Phonemizer.Phonemize("try to. try to, try to (go) try to “go” try to — go").Items;
+        var toIndexes = items.Select((item, index) => (item, index)).Where(x => x.item.Text == "to").Select(x => x.index).ToList();
+
+        // Assert: before . , a bracket, a quote and a dash: only the bracket does not strand; the end strands
+        Assert.Equal([true, true, false, false, true], toIndexes.Select(i => PhonemeStream.IsStranded(items, i + 1)));
+        Assert.True(PhonemeStream.IsStranded(items, items.Count));
+    }
+
+    /// <summary>
+    ///     Proves every closing mark the tokenizer passes through strands the word before it (<c>) ] } ” ’ »</c> as well
+    ///     as the clause marks and dashes), and the opening marks, the straight quotes and the hyphen do not: a closing
+    ///     mark added to the tokenizer is not forgotten by the stranding rule. Origin: pull request review of the stranded
+    ///     weak form (<i>try to]</i> and <i>try to}</i> kept the reduced form).
+    /// </summary>
+    /// <param name="mark">The mark after the word <i>to</i>.</param>
+    /// <param name="stranded">Whether the mark strands the word.</param>
+    [Theory]
+    [InlineData(".", true)]
+    [InlineData(",", true)]
+    [InlineData(";", true)]
+    [InlineData(":", true)]
+    [InlineData("!", true)]
+    [InlineData("?", true)]
+    [InlineData("…", true)]
+    [InlineData("—", true)]
+    [InlineData("–", true)]
+    [InlineData(")", true)]
+    [InlineData("]", true)]
+    [InlineData("}", true)]
+    [InlineData("”", true)]
+    [InlineData("’", true)]
+    [InlineData("»", true)]
+    [InlineData("(", false)]
+    [InlineData("[", false)]
+    [InlineData("{", false)]
+    [InlineData("“", false)]
+    [InlineData("‘", false)]
+    [InlineData("«", false)]
+    [InlineData("\"", false)]
+    [InlineData("'", false)]
+    [InlineData("-", false)]
+    public void PhonemeStream_IsStranded_EachTokenizerPunctuationMark_IsClassified(string mark, bool stranded)
+    {
+        // Arrange
+        var items = Phonemizer.Phonemize($"try to {mark} go").Items;
+        var toIndex = items.Select((item, index) => (item, index)).First(x => x.item.Text == "to").index;
+
+        // Act, Assert
+        Assert.Equal(PhonemizedItemKind.Punctuation, items[toIndex + 1].Kind);
+        Assert.Equal(stranded, PhonemeStream.IsStranded(items, toIndex + 1));
+    }
+
+    /// <summary>Proves every punctuation mark of the tokenizer is covered by <see cref="PhonemeStream_IsStranded_EachTokenizerPunctuationMark_IsClassified"/>.</summary>
+    [Fact]
+    public void PhonemeStream_IsStranded_TokenizerPunctuationMarks_AreAllClassifiedByTheTheory()
+    {
+        // Arrange: the marks of the theory above
+        const string classified = ".,;:!?…—–)]}”’»([{“‘«\"'-";
+
+        // Assert: nothing the tokenizer passes through is missing there (a mark added to the tokenizer needs a row)
+        Assert.All(WordTokenizer.PunctuationMarks, mark => Assert.True(classified.Contains(mark, StringComparison.Ordinal), $"'{mark}' is not classified"));
+    }
+
+    /// <summary>Proves the weak-form table withholds the reduced form of <i>to</i>, <i>has</i> and <i>than</i> only when the word is stranded, and for no other word.</summary>
+    [Fact]
+    public void WeakForms_TryGet_Stranded_WithholdsOnlyTheReducedForms()
+    {
+        // Act
+        var strandedTo = WeakForms.TryGet("to", nextStartsWithVowel: false, nextWord: null, previousWord: "try", stranded: true, espeakStyle: false, out var toForm, out var toDemoted);
+        var strandedHas = WeakForms.TryGet("Has", nextStartsWithVowel: false, nextWord: null, previousWord: "she", stranded: true, espeakStyle: true, out var hasForm, out _);
+        var strandedThan = WeakForms.TryGet("than", nextStartsWithVowel: false, nextWord: null, previousWord: "taller", stranded: true, espeakStyle: false, out var thanForm, out _);
+        var plainTo = WeakForms.TryGet("to", nextStartsWithVowel: false, nextWord: null, previousWord: "try", stranded: false, espeakStyle: false, out var plainForm, out _);
+        var strandedOf = WeakForms.TryGet("of", nextStartsWithVowel: false, nextWord: null, previousWord: "all", stranded: true, espeakStyle: false, out var ofForm, out _);
+        var strandedBut = WeakForms.TryGet("but", nextStartsWithVowel: false, nextWord: null, previousWord: null, stranded: true, espeakStyle: false, out var butForm, out var butDemoted);
+
+        // Assert: the three words are not in the table when stranded, so the caller uses the dictionary form
+        Assert.False(strandedTo);
+        Assert.Empty(toForm);
+        Assert.False(toDemoted);
+        Assert.False(strandedHas);
+        Assert.Empty(hasForm);
+        Assert.False(strandedThan);
+        Assert.Empty(thanForm);
+
+        // Assert: the same word before another word, a full-vowel word and a demoted word are unchanged
+        Assert.True(plainTo);
+        Assert.Equal("tə", plainForm);
+        Assert.True(strandedOf);
+        Assert.Equal("ʌv", ofForm);
+        Assert.True(strandedBut);
+        Assert.Empty(butForm);
+        Assert.True(butDemoted);
+    }
+
+    /// <summary>
+    ///     Proves an unstressed <c>IH</c> directly before another vowel is the lax <c>ɪ</c> in the Kokoro rendering, where it
+    ///     was a schwa that the voice heard as another word (<i>beyond</i> read as <i>bond</i>), and that the Piper
+    ///     rendering, which wrote the lax <c>ɪ</c> already, is unchanged; the words that have the hiatus vowel as <c>IY0</c>
+    ///     or <c>AH0</c> (<i>create</i>, <i>react</i>, <i>idea</i>, <i>quiet</i>), the lax <c>ɪ</c> of <i>-ing</i>, <i>-ic</i>
+    ///     and <i>-ive</i>, and the reduced <c>ə</c> of <i>damaged</i> and <i>exit</i> do not change. Measured over every
+    ///     dictionary pronunciation before and after the rule: exactly seven words (eight variants) differ, only in the
+    ///     Kokoro rendering (<i>beyond</i>, <i>vitiate</i>, <i>snappiest</i>, <i>semiautomatic</i>, and the names
+    ///     <i>Apia</i> and two more names).
+    ///     Origin: Proofreader listening flags, kokoro-onnx-v1_0-en, voice am_adam, flags-5 row 4.
+    /// </summary>
+    /// <param name="word">The word.</param>
+    /// <param name="piper">The expected Piper rendering.</param>
+    /// <param name="kokoro">The expected Kokoro rendering.</param>
+    [Theory]
+    [InlineData("beyond", "bɪˈɑːnd", "bɪˈɑnd")]
+    [InlineData("vitiate", "vˈiːʃɪˌeɪt", "vˈiʃɪˌAt")]
+    [InlineData("snappiest", "snˈæpɪˌɛst", "snˈæpɪˌɛst")]
+    [InlineData("semiautomatic", "sˌɛmɪˌɔːɾəmˈæɾɪk", "sˌɛmiˌɔɾəmˈæɾɪk")]
+    [InlineData("create", "kɹɪˈeɪt", "kɹiˈAt")]
+    [InlineData("react", "ɹɪˈækt", "ɹiˈækt")]
+    [InlineData("geometry", "dʒɪˈɑːmᵻtɹi", "ʤiˈɑmətɹi")]
+    [InlineData("physiology", "fˌɪzɪˈɑːlɪdʒi", "fˌɪziˈɑləʤi")]
+    [InlineData("idea", "aɪdˈiːə", "Idˈiə")]
+    [InlineData("quiet", "kwˈaɪət", "kwˈIət")]
+    [InlineData("exit", "ˈɛɡzɪt", "ˈɛɡzət")]
+    [InlineData("damaged", "dˈæmədʒd", "dˈæməʤd")]
+    [InlineData("English", "ˈɪŋɡlɪʃ", "ˈɪŋɡlɪʃ")]
+    [InlineData("magic", "mˈædʒɪk", "mˈæʤɪk")]
+    [InlineData("active", "ˈæktɪv", "ˈæktɪv")]
+    [InlineData("reanimating", "ɹɪˌænəmˈeɪɾɪŋ", "ɹiˌænəmˈAɾɪŋ")]
+    public void RenderingSubsystem_SoundRules_UnstressedIhBeforeAVowel_IsTheLaxIInKokoro(string word, string piper, string kokoro)
+    {
+        // Act
+        var result = Phonemizer.Phonemize(word);
+
+        // Assert
+        Assert.Equal(piper, new EspeakIpaRenderer().Render(result));
+        Assert.Equal(kokoro, new MisakiRenderer().Render(result));
+    }
+
+    /// <summary>
+    ///     Proves the flagged sentence renders <i>beyond</i> with the lax <c>ɪ</c> before the stressed vowel in both voices
+    ///     (the Kokoro rendering is not the <c>bəˈɑnd</c> that was read as <i>bond</i>).
+    /// </summary>
+    [Fact]
+    public void RenderingSubsystem_Phonemized_BeyondInASentence_HasTheLaxIBeforeTheStress()
+    {
+        // Arrange
+        var result = Phonemizer.Phonemize("The radio was damaged beyond repair.");
+
+        // Assert
+        Assert.Equal("ðə ɹˈeɪdɪˌoʊ wʌz dˈæmədʒd bɪˈɑːnd ɹᵻpˈɛɹ.", new EspeakIpaRenderer().Render(result));
+        Assert.Equal("ðə ɹˈAdiˌO wˈɑz dˈæməʤd bɪˈɑnd ɹəpˈɛɹ.", new MisakiRenderer().Render(result));
     }
 
     /// <summary>Proves the espeak-style details of the weak-form table: the flap of <i>it</i> and <i>at</i> before a vowel, <i>on the</i> and <i>for the</i> as one group, and the secondary stress of a few more words, none of which misaki's profile has.</summary>
@@ -1126,10 +1367,10 @@ public sealed class RenderingSubsystemTests
     public void WeakForms_TryGet_ListedWords_GiveTheirFormByFollowingSound()
     {
         // Act
-        var article = WeakForms.TryGet("The", nextStartsWithVowel: false, nextWord: null, previousWord: null, espeakStyle: false, out var beforeConsonant, out var articleDemoted);
-        var beforeVowelFound = WeakForms.TryGet("the", nextStartsWithVowel: true, nextWord: null, previousWord: null, espeakStyle: false, out var beforeVowel, out _);
-        var demotedWord = WeakForms.TryGet("but", nextStartsWithVowel: false, nextWord: null, previousWord: null, espeakStyle: false, out var butForm, out var butDemoted);
-        var ordinary = WeakForms.TryGet("cat", nextStartsWithVowel: false, nextWord: null, previousWord: null, espeakStyle: false, out var catForm, out var catDemoted);
+        var article = WeakForms.TryGet("The", nextStartsWithVowel: false, nextWord: null, previousWord: null, stranded: false, espeakStyle: false, out var beforeConsonant, out var articleDemoted);
+        var beforeVowelFound = WeakForms.TryGet("the", nextStartsWithVowel: true, nextWord: null, previousWord: null, stranded: false, espeakStyle: false, out var beforeVowel, out _);
+        var demotedWord = WeakForms.TryGet("but", nextStartsWithVowel: false, nextWord: null, previousWord: null, stranded: false, espeakStyle: false, out var butForm, out var butDemoted);
+        var ordinary = WeakForms.TryGet("cat", nextStartsWithVowel: false, nextWord: null, previousWord: null, stranded: false, espeakStyle: false, out var catForm, out var catDemoted);
 
         // Assert: the article is reduced, differently before a vowel; "but" only loses its primary stress; "cat" is not in the table
         Assert.True(article);
@@ -1156,9 +1397,9 @@ public sealed class RenderingSubsystemTests
     {
         // Act
         var words = WeakForms.VoicingAlternatingWords;
-        var afterClose = WeakForms.TryGet("to", nextStartsWithVowel: false, nextWord: null, previousWord: "Close", espeakStyle: false, out var fullForm, out var fullDemoted);
-        var afterGo = WeakForms.TryGet("to", nextStartsWithVowel: false, nextWord: null, previousWord: "go", espeakStyle: false, out var weakForm, out _);
-        var demotedAfterClose = WeakForms.TryGet("but", nextStartsWithVowel: false, nextWord: null, previousWord: "close", espeakStyle: false, out _, out var butDemoted);
+        var afterClose = WeakForms.TryGet("to", nextStartsWithVowel: false, nextWord: null, previousWord: "Close", stranded: false, espeakStyle: false, out var fullForm, out var fullDemoted);
+        var afterGo = WeakForms.TryGet("to", nextStartsWithVowel: false, nextWord: null, previousWord: "go", stranded: false, espeakStyle: false, out var weakForm, out _);
+        var demotedAfterClose = WeakForms.TryGet("but", nextStartsWithVowel: false, nextWord: null, previousWord: "close", stranded: false, espeakStyle: false, out _, out var butDemoted);
 
         // Assert: heteronyms of the reading table (close, use, house, mouth, ...) and words with dictionary variants (abuse, excuse, diffuse)
         Assert.All(new[] { "close", "use", "house", "excuse", "abuse", "diffuse", "misuse", "reuse", "versus" }, word => Assert.Contains(word, words));

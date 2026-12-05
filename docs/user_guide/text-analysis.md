@@ -68,10 +68,12 @@ spoken differently from how it is written:
 - initialisms, as `en.spell` (`FBI` is `F B I`, `U.S.` is `U S`, a glued meridiem such as the `pm` of `5pm` is `P M`);
   the plural of a listed or vowel-less initialism is the letters and the clitic `'s` (`SCPs` is `S C P` as `en.spell`
   and `'s` as `en.norm`, spoken like the possessive `SCP's`; `CDs`, `URLs`, `MPs` likewise), while the plural of an
-  acronym read as a word (`NASAs`) is left; so is the initialism on either side of a slash pair of words (`missing/KIA`
-  is `missing slash K I A`, `DOA/POW`, `KIA/WIA`), each side decided as a token of its own; an acronym read as a word
-  (`NASA/ESA`), a one-letter side (`A/V`) and mixed-case words (`Yes/No`) are left, and a hyphen pair (`POW-MIA`) is not
-  split
+  acronym read as a word (`NASAs`) is left; the plural or possessive of an initialism with a vowel that is not listed
+  (`AICs`, `AIC's`, `GIFs`, `UAVs`) is left by the text analysis and the phonemizer speaks it like the stem, the letter
+  names and the ending (`AICs` is `A I Cs`), so a stem that is a reviewed word keeps that word in the plural; so is the
+  initialism on either side of a slash pair of words (`missing/KIA` is `missing slash K I A`, `DOA/POW`, `KIA/WIA`),
+  each side decided as a token of its own; an acronym read as a word (`NASA/ESA`), a one-letter side (`A/V`) and
+  mixed-case words (`Yes/No`) are left, and a hyphen pair (`POW-MIA`) is not split
 - en-US numbers: cardinals, thousands separators, negatives, decimals, ordinals, percentages, fractions, years and
   decades, currency (`$5.50` is `five dollars and fifty cents`), a closed list of units (`5 kg`, `72°F`, `205 kPa`; the
   units written like a word or a letter, such as `in`, `m` and `s`, only where nothing else can stand:
@@ -92,14 +94,19 @@ spoken differently from how it is written:
   smith at example dot com`; the scheme is spelled `H T T P S`, `www` is spelled, and the two slashes after the scheme
   are dropped); the words inside an address are left for the phonemizer
 - letter-digit identifiers (`A4` is `A four`, `MP3`, `H2O`, `R2D2`) and a name joined to a number by a hyphen
-  (`COVID-19`, `Catch-22`, `SCP-093-T2` is `S C P zero nine three T two`), keeping a possessive on the last word; a
-  lower-case prefix before an initialism, an identifier or such a name is a word of its own with the hyphen gone
+  (`COVID-19`, `Catch-22`, `SCP-093-T2` is `S C P zero nine three T two`), keeping a possessive on the last word; the
+  four digits of such an identifier are read as a year is, the way a person says a product or file number (`SCP-2639`
+  is `S C P twenty six thirty nine`, `SCP-4715` is `forty seven fifteen`, `SCP-2000` is `two thousand`, `SCP-3008` is
+  `three thousand eight`, `SCP-1001` is `ten oh one`, `RTX4090` is `R T X forty ninety`), while three digits stay a
+  cardinal (`SCP-579`) and a leading zero stays digit by digit (`SCP-049`, `SCP-0123`); a lower-case prefix before an
+  initialism, an identifier or such a name is a word of its own with the hyphen gone
   (`pre-SCP-035` is `pre S C P zero three five`, `anti-SCP`, `ex-FBI`, `pre-WW2`), while `anti-NATO` and `pre-COVID-19`
   are left as written
 - digit groups joined by a hyphen that are not a telephone number, a date or a range are read digit by digit with the
   hyphen spoken as the word `dash`: `049-2` is `zero four nine dash two`, `035-04` is `zero three five dash zero
   four`, `123-45-6789` is `one two three dash four five dash six seven eight nine`, and the same hyphen inside an
-  identifier after letters (`SCP-049-2` is `S C P zero four nine dash two`, `MK-12-3`, `ID-123-45`) while the hyphen
+  identifier after letters (`SCP-049-2` is `S C P zero four nine dash two`, `MK-12-3`, `ID-123-45`) and after an
+  identifier of letters and digits (`O5-2` is `O five dash two`, `B12-3`) while the hyphen
   between the letters and the first number (`SCP-049`) is not spoken. A range (`5-10`), a year range (`1990-1995`),
   a score (`3-2`) and a date (`2024-01-15`) keep their own words, and a form that is not read at all (`10-20kg`,
   `1,000-2,000`) keeps its hyphen as written
@@ -333,7 +340,11 @@ These numbers come with limits that you should know:
   128 characters and decimals with more than 32 fraction digits are left as written. Each case is counted as a numeric
   fallback.
 - **Ambiguous numbers use documented defaults.** A bare `1999` is a year and a bare `1066` a quantity, `3/4/2024` is
-  March fourth and `7/16` a fraction; each default is counted so you can see how often the analysis had to guess.
+  March fourth and `7/16` a fraction; each default is counted so you can see how often the analysis had to guess. A
+  four-digit number after `about`, `around`, `approximately` or `roughly` is decided by what follows it, like a bare one
+  (`around 1989,` is `around nineteen eighty nine`, `around 1989 people` is a quantity). A number from 2100 to 2999 is
+  a year only after a year cue word such as `in`, `by` or `since`, or before an era, and only when no quantity follows
+  it (`in 2134` is `in twenty one thirty four`, `in 2500 words` and a bare `2134` are cardinals).
 - **One sentence at a time.** The reading model sees only its own sentence, and a heteronym that is not in the inventory
   gets no reading.
 - **Retained text.** The analyzer keeps no reference to analyzed text. The tagger it uses keeps the characters of the

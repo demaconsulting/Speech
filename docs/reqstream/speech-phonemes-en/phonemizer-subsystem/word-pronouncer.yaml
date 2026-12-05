@@ -26,7 +26,8 @@ sections:
                   (reanimating is built from the corrected animating), never splitting a word the dictionary lists), else, for a word not
                   written with a capital, from the dictionary word its British spelling stands for (manoeuvring
                   as maneuvering), else, for a word written with a capital that ends in -mouth, as an English
-                  place name with the reduced last element (Rhinemouth), else from the letter-to-sound model, and
+                  place name with the reduced last element (Rhinemouth), else, for a word not written with a
+                  capital, as the plural of a listed word that ends in i or u (tsunamis, yetis), else, for the plural or possessive of an initialism, as the stem is spoken with the ending (AICs, AIC's), else from the letter-to-sound model, and
                   report the source of its answer; shall fold diacritics before the lookup; shall pronounce
                   a hyphenated compound part by part with the stress of one word: the stress pattern of the
                   closed dictionary spelling when it has exactly the same sounds (wherever its primary stress
@@ -44,9 +45,9 @@ sections:
                   remainder keeps a real word that merely begins like a prefix from being split. The
                   compound and diacritic rules are what make "well-known", "state-of-the-art" and "café"
                   sound like the words they are. The dictionary is wrong about a few words (it lists
-                  "nobly" with the vowel of "knobbly", "animating" with a final G sound that the word does not have, and "mic", the clipped microphone, as the name "Mick"), so a
+                  "nobly" with the vowel of "knobbly", "animating" with a final G sound that the word does not have, "mic", the clipped microphone, as the name "Mick", "vehicle" with an h that American speech does not have, and the name "Zhu" with a voiced fricative where English approximates the pinyin zh with the affricate in "Joe"), so a
                   short reviewed table of corrections speaks the word the writer meant, and a short table of
-                  additions speaks the few missing words a listener flagged (agave, papyrus, besmirch) and the forms of a
+                  additions speaks the few missing words a listener flagged (agave, papyrus, besmirch, vtol, succubi) and the forms of a
                   corrected word that the morphology cannot derive from a correction (mics, mic's, mic'd). The dictionary is American, so a British spelling it lacks would
                   be guessed letter by letter (manoeuvring with the vowels of the letters o, e and u); the two spellings sound the
                   same, and a name is left alone because its letters are not a spelling convention. The
@@ -65,7 +66,13 @@ sections:
                   - WordPronouncer_Pronounce_DiacriticsCompoundsAndNonWords_FollowTheDocumentedRules
                   - WordPronouncer_Pronounce_LexiconAddition_PronouncesAWordTheDictionaryLacks
                   - WordPronouncer_Pronounce_ClippedWordMic_IsReadLikeMikeInEveryForm
+                  - WordPronouncer_Pronounce_VehicleCorrections_DropTheHInEveryFormAndLeaveRelatedWordsAlone
+                  - WordPronouncer_Pronounce_VtolAdditions_AreReadLikeAWordInEveryForm
+                  - WordPronouncer_Pronounce_LatinPluralAdditions_AreStressedOnTheFirstSyllable
+                  - WordPronouncer_Pronounce_NameZhu_IsReadWithTheEnglishApproximationOfPinyinZh
                   - WordPronouncer_Pronounce_BesmirchAdditions_StressTheRootAndLeaveListedBeWordsAlone
+                  - WordPronouncer_Pronounce_PluralOfAWordEndingInAVowelLetter_IsTheStemWithThePluralEnding
+                  - WordPronouncer_Pronounce_PluralAndPossessiveOfAnInitialism_AreTheStemWithTheEnding
                   - WordPronouncer_Pronounce_BritishSpelling_IsTheAmericanDictionaryWord
                   - WordPronouncer_Pronounce_PlaceNameInMouth_HasTheReducedLastElement
                   - WordPronouncer_Pronounce_UnknownCapitals_AreSpelledByTheLetterNames

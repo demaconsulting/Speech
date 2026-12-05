@@ -55,6 +55,9 @@ words:
   # Project-specific technical terms and tool names
   - adpcm
   - alsa
+  # A word such as about or around that approximates a number (the Text.En year and quantity rule)
+  - approximator
+  - approximators
   - aoede
   - argmax
   # The ARPAbet phoneme notation (a pronunciation scheme of the Text.En overrides)
@@ -154,6 +157,8 @@ words:
   - phonemizes
   - polyphase
   - portaudio
+  # An adjective that follows the noun or pronoun it modifies (everyone present; the Text.En heteronym cue)
+  - postnominal
   - precheck
   # Unicode precomposed characters (a letter with its accent as one code point), as opposed to decomposed text
   - precomposed
@@ -509,12 +514,17 @@ overrides:
       {src/DemaConsulting.Speech.Phonemes.En/**,test/DemaConsulting.Speech.Phonemes.En.Tests/**,tools/DemaConsulting.Speech.Phonemes.En.Tools/**,docs/design/speech-phonemes-en.md,docs/design/speech-phonemes-en/**,docs/verification/speech-phonemes-en.md,docs/verification/speech-phonemes-en/**,docs/reqstream/speech-phonemes-en.yaml,docs/reqstream/speech-phonemes-en/**,docs/evaluation/phonemes-en/**,data/phonemes-en/**,.textlint.yaml}
     words:
       - aeiouaeiouaeiou
+      - aics
       - bokeh
       - cmul
       - djembe
       - espeakng
+      - evtol
+      - evtol's
+      - evtols
       - fluffernutter
       - iest
+      - incubi
       - ization
       - kombucha
       - papyruses
@@ -528,9 +538,15 @@ overrides:
       - straße
       - undoubling
       - unstresses
+      - vstol
+      - vtols
       - xiomara
       - xyzzy
       - ying
+      - zhang
+      - zhao
+      - zhou
+      - zhus
       - zorblax
       - zzxqvk
     ignoreRegExpList:

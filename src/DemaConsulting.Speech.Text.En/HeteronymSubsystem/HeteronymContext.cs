@@ -98,6 +98,9 @@ internal static class HeteronymContext
     /// <summary>The class code of a position outside the sentence.</summary>
     internal const byte ClassOutside = 255;
 
+    /// <summary>The shape code of a token with an initial capital and no other capital (<i>Mobile</i>).</summary>
+    internal const byte ShapeInitialCapital = 6;
+
     /// <summary>The longest normalized form of a function word, in code units; longer tokens skip the word lists.</summary>
     private const int MaxFunctionWordLength = 12;
 

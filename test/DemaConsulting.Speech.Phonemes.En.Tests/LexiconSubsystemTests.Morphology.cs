@@ -55,6 +55,92 @@ public sealed partial class LexiconSubsystemTests
         Assert.Null(derivation);
     }
 
+    /// <summary>Proves the regular plural of a listed word that ends in the vowel letter <c>i</c> or <c>u</c> is its stem with the plural ending, which <see cref="Morphology.TryDerive"/> refuses because of its <c>is</c> and <c>us</c> guard.</summary>
+    [Theory]
+    [InlineData("tsunamis", "tsunami")]
+    [InlineData("yetis", "yeti")]
+    [InlineData("yogis", "yogi")]
+    [InlineData("delis", "deli")]
+    [InlineData("origamis", "origami")]
+    [InlineData("emus", "emu")]
+    [InlineData("tofus", "tofu")]
+    [InlineData("gnus", "gnu")]
+    public void Morphology_TryDeriveVowelFinalPlural_ListedStem_IsTheStemWithThePluralEnding(string word, string stem)
+    {
+        // Act
+        var found = Morphology.TryDeriveVowelFinalPlural(word, CmuLexicon.Default, out var derivation);
+        var refused = Morphology.TryDerive(word, CmuLexicon.Default, out _);
+
+        // Assert: the plural of every variant of the stem, the guard of the general rule unchanged
+        Assert.True(found);
+        Assert.Equal(stem, derivation!.Stem);
+        Assert.Equal(SuffixKind.PluralS, derivation.Kind);
+        Assert.Equal(CmuLexicon.Default.Lookup(stem).Select(s => Morphology.Apply(s, SuffixKind.PluralS).ToString()), derivation.Pronunciations.Select(p => p.ToString()));
+        Assert.False(refused);
+    }
+
+    /// <summary>Proves the rule needs a listed stem that ends in <c>i</c> or <c>u</c> and a word that ends in <c>is</c> or <c>us</c>: <i>analysis</i>, <i>virus</i>, <i>status</i>, <i>campus</i> (no listed stem), <i>glass</i> and <i>cats</i> (other endings) are not derived.</summary>
+    [Theory]
+    [InlineData("analysis")]
+    [InlineData("virus")]
+    [InlineData("status")]
+    [InlineData("campus")]
+    [InlineData("bonus")]
+    [InlineData("glass")]
+    [InlineData("cats")]
+    [InlineData("xyzzy")]
+    [InlineData("is")]
+    [InlineData("us")]
+    [InlineData("")]
+    public void Morphology_TryDeriveVowelFinalPlural_OtherWords_AreNotDerived(string word)
+    {
+        // Act
+        var found = Morphology.TryDeriveVowelFinalPlural(word, CmuLexicon.Default, out var derivation);
+
+        // Assert
+        Assert.False(found);
+        Assert.Null(derivation);
+    }
+
+    /// <summary>
+    ///     Proves the evidence behind the vowel-final plural rule: over every lexicon entry that ends in <c>is</c> or <c>us</c> and has
+    ///     a listed stem that ends in <c>i</c> or <c>u</c>, the entries that are the plural of the stem by the sound rule are a
+    ///     minority (many are names, which are listed and so never derived), and the plurals the rule gives for the common
+    ///     words that the dictionary does list (<i>taxis</i>, <i>skis</i>, <i>gurus</i>, <i>menus</i>) are the dictionary's own. Measured: 64 of 179
+    ///     <c>-is</c> words and 12 of 40 <c>-us</c> words.
+    /// </summary>
+    [Fact]
+    public void Morphology_TryDeriveVowelFinalPlural_ListedPlurals_AgreeWithTheDictionaryWhereItListsRealPlurals()
+    {
+        // Arrange
+        var lexicon = CmuLexicon.Default;
+        var counts = new Dictionary<string, (int Compared, int Same)>();
+
+        // Act
+        foreach (var suffix in new[] { "is", "us" })
+        {
+            var compared = 0;
+            var same = 0;
+            foreach (var entry in lexicon.Entries().Where(e => e.Word.Length >= 3 && e.Word.EndsWith(suffix, StringComparison.Ordinal) && lexicon.Contains(e.Word[..^1])))
+            {
+                compared++;
+                var derived = lexicon.Lookup(entry.Word[..^1]).Select(s => Morphology.Apply(s, SuffixKind.PluralS).ToString()).ToList();
+                same += entry.Pronunciations.Any(p => derived.Contains(p.ToString())) ? 1 : 0;
+            }
+
+            counts[suffix] = (compared, same);
+        }
+
+        // Assert: the measured populations (a change of the pinned dictionary changes them on purpose)
+        Assert.Equal((179, 64), counts["is"]);
+        Assert.Equal((40, 12), counts["us"]);
+        foreach (var plural in new[] { "taxis", "skis", "wikis", "safaris", "gurus", "haikus", "menus" })
+        {
+            Assert.True(Morphology.TryDeriveVowelFinalPlural(plural, lexicon, out var derivation), plural);
+            Assert.Contains(lexicon.Lookup(plural).Select(p => p.ToString()), listed => derivation.Pronunciations.Any(p => p.ToString() == listed));
+        }
+    }
+
     /// <summary>Proves the ending of a lemma's pronunciation is chosen by the lemma's last phone, and a clitic by whether its host ends in a vowel (the sound rules reading forms reuse).</summary>
     [Theory]
     [InlineData("K AE1 T", "PluralS", "K AE1 T S")]

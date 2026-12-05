@@ -385,12 +385,75 @@ internal static class NumberVerbalizer
     }
 
     /// <summary>
-    ///     Appends the year-style words of a four-digit number.
+    ///     Appends the year-style words of a four-digit number in the range of the years the recognizers read, 1000 to
+    ///     2099; any other four-digit number is appended as its cardinal.
     /// </summary>
     /// <param name="writer">The writer.</param>
     /// <param name="digits">Exactly four ASCII digits.</param>
     /// <exception cref="ArgumentException"><paramref name="digits"/> is not exactly four ASCII digits.</exception>
-    internal static void AppendYear(ref SpokenWriter writer, ReadOnlySpan<char> digits)
+    internal static void AppendYear(ref SpokenWriter writer, ReadOnlySpan<char> digits) =>
+        AppendYearCore(ref writer, digits, extended: false);
+
+    /// <summary>
+    ///     Appends the year-style words of any four-digit number from 1000 to 9999, by the same convention as
+    ///     <see cref="AppendYear"/>: the first two digits as a number, then the last two (<c>2639</c> is <i>twenty six
+    ///     thirty nine</i>, <c>4715</c> is <i>forty seven fifteen</i>, <c>1900</c> is <i>nineteen hundred</i>,
+    ///     <c>1001</c> is <i>ten oh one</i>); a whole thousand and a thousand plus one to nine from 2000 up (<c>2000</c>,
+    ///     <c>3008</c>) are their cardinal (<i>two thousand</i>, <i>three thousand eight</i>), which both readings speak
+    ///     alike; a value below 1000 is its cardinal.
+    /// </summary>
+    /// <param name="writer">The writer.</param>
+    /// <param name="digits">Exactly four ASCII digits.</param>
+    /// <exception cref="ArgumentException"><paramref name="digits"/> is not exactly four ASCII digits.</exception>
+    internal static void AppendYearStyle(ref SpokenWriter writer, ReadOnlySpan<char> digits) =>
+        AppendYearCore(ref writer, digits, extended: true);
+
+    /// <summary>
+    ///     Returns the year-style words of any four-digit number, as <see cref="AppendYearStyle"/> appends them.
+    /// </summary>
+    /// <param name="digits">Exactly four ASCII digits.</param>
+    /// <returns>For example <c>twenty six thirty nine</c>.</returns>
+    /// <exception cref="ArgumentException"><paramref name="digits"/> is not exactly four ASCII digits.</exception>
+    internal static string YearStyle(ReadOnlySpan<char> digits)
+    {
+        var writer = new SpokenWriter(stackalloc char[MaxSpokenLength]);
+        AppendYearStyle(ref writer, digits);
+        return writer.ToString();
+    }
+
+    /// <summary>
+    ///     Tells whether the year-style words of a four-digit value differ from its cardinal words, for any value that
+    ///     <see cref="AppendYearStyle"/> reads in year style.
+    /// </summary>
+    /// <param name="value">The value, 0 to 9999.</param>
+    /// <returns>
+    ///     <see langword="false"/> for values below 1000, for a whole thousand and for 2001 to 2009 and its likes
+    ///     (<c>3008</c>), which both readings speak alike; otherwise <see langword="true"/>.
+    /// </returns>
+    internal static bool IsYearStyleDifferent(int value) =>
+        value is >= 1000 and <= 9999 && value % 1000 != 0 && !(value >= 2000 && value % 1000 < 10);
+
+    /// <summary>
+    ///     Tells whether the year-style words of a four-digit value differ from its cardinal words, in the range of
+    ///     the years the recognizers read, 1000 to 2099.
+    /// </summary>
+    /// <param name="value">The value, 0 to 9999.</param>
+    /// <returns>
+    ///     <see langword="false"/> for values outside 1000 to 2099 and for the values both readings
+    ///     speak alike (<c>1000</c>, <c>2000</c> and <c>2001</c> to <c>2009</c>); otherwise <see langword="true"/>.
+    /// </returns>
+    internal static bool IsYearReadingDifferent(int value) =>
+        value <= 2099 && IsYearStyleDifferent(value);
+
+    /// <summary>
+    ///     Appends the year-style words of a four-digit number: the one implementation behind
+    ///     <see cref="AppendYear"/> and <see cref="AppendYearStyle"/>.
+    /// </summary>
+    /// <param name="writer">The writer.</param>
+    /// <param name="digits">Exactly four ASCII digits.</param>
+    /// <param name="extended"><see langword="true"/> to read every value from 1000 to 9999 in year style, <see langword="false"/> only 1000 to 2099.</param>
+    /// <exception cref="ArgumentException"><paramref name="digits"/> is not exactly four ASCII digits.</exception>
+    private static void AppendYearCore(ref SpokenWriter writer, ReadOnlySpan<char> digits, bool extended)
     {
         RequireDigits(digits);
         if (digits.Length != 4)
@@ -399,7 +462,7 @@ internal static class NumberVerbalizer
         }
 
         var value = ParseSmall(digits);
-        if (!IsYearReadingDifferent(value))
+        if (!(extended ? IsYearStyleDifferent(value) : IsYearReadingDifferent(value)))
         {
             AppendCardinal(ref writer, digits);
             return;
@@ -421,17 +484,6 @@ internal static class NumberVerbalizer
             AppendUnderThousand(ref writer, low);
         }
     }
-
-    /// <summary>
-    ///     Tells whether the year-style words of a four-digit value differ from its cardinal words.
-    /// </summary>
-    /// <param name="value">The value, 0 to 9999.</param>
-    /// <returns>
-    ///     <see langword="false"/> for values outside 1000 to 2099 and for the values both readings
-    ///     speak alike (<c>1000</c>, <c>2000</c> and <c>2001</c> to <c>2009</c>); otherwise <see langword="true"/>.
-    /// </returns>
-    internal static bool IsYearReadingDifferent(int value) =>
-        value is >= 1000 and <= 2099 && value % 1000 != 0 && value is not (>= 2001 and <= 2009);
 
     /// <summary>
     ///     Appends the words of a decade written as digits, without its <c>s</c>.

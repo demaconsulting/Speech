@@ -73,6 +73,43 @@ internal readonly record struct HeteronymPrediction(int ReadingIndex, double Con
 ///     contrary verdict of the model still wins.
 ///     </para>
 ///     <para>
+///     <b>Postnominal adjective cue.</b> A singular indefinite pronoun (<i>everyone</i>, <i>anyone</i>, <i>someone</i>,
+///     <i>nobody</i>, <i>everything</i> ...) takes a third-person-singular verb, so the <em>base form</em> of a word that
+///     directly follows it cannot be a present-tense verb: <i>everyone present</i> is the adjective (<i>everyone who is
+///     here</i>), the verb would be <i>presents</i>. The tagger and the model read the verb (the flagged <i>in order to kill
+///     everyone present</i> got the verb reading at 0.79). When the word right after such a pronoun is the base form of the
+///     lemma of a candidate (<see cref="ReadingInventory.IsBaseForm"/>), every candidate whose part-of-speech hint includes
+///     <c>ADJ</c> gets a prior of <see cref="PostnominalCueLogOdds"/> (odds of 20 to 1: a violated agreement is a hard
+///     constraint, larger than the grammatical cues of the other priors). The cue is blocked where the base form is
+///     grammatical: when an object or a complement starts right after the word (a determiner, a numeral, a noun, an
+///     adjective or a pronoun: <i>let everyone present their ideas</i>, <i>I told everyone present the news</i>), after an
+///     auxiliary or a modal before the pronoun (<i>does anyone live here</i>, <i>will everyone present the plan</i>), and
+///     after a verb that takes a bare infinitive after its object (<i>let</i>, <i>make</i>, <i>help</i>, <i>see</i>, <i>hear</i>
+///     ...). It is expressed through the part-of-speech hint, so it covers every adjective and verb heteronym after such a
+///     pronoun (<i>anyone close</i>, <i>everyone content</i>), not one word. After a plural noun (<i>the members present
+///     voted</i>) the verb is grammatical, so the cue does not apply there; that construction stays with the model.
+///     </para>
+///     <para>
+///     <b>Unit-modifier cue.</b> A capitalized word directly before a capitalized noun for a military formation (<i>task
+///     force</i>, <i>infantry</i>, <i>command</i>, <i>division</i>, <i>brigade</i>, <i>battalion</i>, <i>regiment</i>,
+///     <i>squadron</i>, <i>platoon</i>, <i>unit</i>) modifies it. When the word could also be read as a proper name because
+///     it is capitalized (a candidate whose part-of-speech hint includes <c>PROPN</c>: the city <i>Mobile</i>, the month
+///     <i>August</i>), every candidate whose hint includes <c>ADJ</c> gets a prior of <see cref="UnitModifierCueLogOdds"/>
+///     (odds of 20 to 1; the flagged <i>a member of Mobile Task Force
+///     Omega-2</i> got the city at 0.89 because the tagger tags the capitalized run as proper nouns). This cue is
+///     <b>narrow on purpose</b>: a general rule that a capitalized <i>Mobile</i> without a place frame is the adjective was
+///     tested and rejected, because the training, development, holdout and overlay data have city rows with no locative
+///     preposition and no <i>Alabama</i> or <i>Bay</i> (<i>downtown Mobile</i>, <i>left Mobile at dawn</i>), and city
+///     phrases such as <i>Mobile Bay</i>, <i>Mobile County</i> and <i>Mobile Police Department</i> look structurally like
+///     <i>Mobile Task Force</i>. Only a formation noun right after the word is a reliable signal, and the cue looks at the
+///     words after the target only (it is not symmetric like the context cue), so <i>the infantry left for Mobile</i> is
+///     not touched. A preposition before the word does not matter (<i>a member of Mobile Task Force</i>, <i>assigned to
+///     Mobile Infantry</i>). The proper-name condition keeps the cue off a capitalized word that has no proper-name reading
+///     to correct (<i>the Content Division</i> is a division about content, not a satisfied one); a city that names a
+///     formation (<i>the Mobile Division</i> of a police force) is read as the adjective, which is the known cost of a
+///     narrow structural cue.
+///     </para>
+///     <para>
 ///     <b>Confidence.</b> With scores <c>s</c> and the top score <c>m</c>, the confidence is
 ///     <c>1 / sum(exp((s - m) / (scale * temperature)))</c> over the candidates, clamped to [0, 1]. Only this
 ///     reported number uses <see cref="Math.Exp(double)"/>; it can differ in the last bits between platforms,
@@ -90,6 +127,19 @@ internal sealed class HeteronymClassifier
 
     /// <summary>The prior log-odds the auxiliary cue adds to an auxiliary reading (ln 9: odds of about 9 to 1).</summary>
     internal const double AuxiliaryCueLogOdds = 2.2;
+
+    /// <summary>
+    ///     The prior log-odds the postnominal adjective cue adds to an adjective reading (ln 20: odds of about 20 to 1). Larger
+    ///     than the other grammatical priors because a base form after a singular indefinite pronoun breaks subject-verb agreement.
+    /// </summary>
+    internal const double PostnominalCueLogOdds = 3.0;
+
+    /// <summary>
+    ///     The prior log-odds the unit-modifier cue adds to an adjective reading (ln 20: odds of about 20 to 1). A ln 9 prior left
+    ///     the flagged sentence with the city at 0.53, because the model is confident (0.89 to 0.90) of the city reading when the
+    ///     tagger tags the capitalized run as proper nouns.
+    /// </summary>
+    internal const double UnitModifierCueLogOdds = 3.0;
 
     /// <summary>The prior log-odds the noun-form cue adds to the one reading that can be a noun (1: odds of about 2.7 to 1).</summary>
     internal const double NounFormCueLogOdds = 1.0;
@@ -118,6 +168,54 @@ internal sealed class HeteronymClassifier
 
     /// <summary>The tag code of <c>SCONJ</c>.</summary>
     private static readonly byte SubordinatingConjunctionTag = HeteronymContext.UposCode("SCONJ");
+
+    /// <summary>The tag code of <c>DET</c>.</summary>
+    private static readonly byte DeterminerTag = HeteronymContext.UposCode("DET");
+
+    /// <summary>The tag code of <c>NUM</c>.</summary>
+    private static readonly byte NumeralTag = HeteronymContext.UposCode("NUM");
+
+    /// <summary>
+    ///     The hashes of the singular indefinite pronouns that take a third-person-singular verb and that a postnominal
+    ///     adjective can follow (<i>everyone present</i>). A closed class of grammar words.
+    /// </summary>
+    private static readonly HashSet<uint> IndefinitePronouns =
+    [
+        .. new[]
+        {
+            "everyone", "everybody", "anyone", "anybody", "someone", "somebody", "nobody",
+            "everything", "anything", "something", "nothing",
+        }.Select(word => FeatureHashing.Fnv1a(word)),
+    ];
+
+    /// <summary>
+    ///     The hashes of the verbs that take a bare infinitive after their object (<i>let everyone present their ideas</i>,
+    ///     <i>made everyone sign</i>, <i>helped anyone live</i>, <i>saw someone read</i>): after one of them a base form
+    ///     directly behind the pronoun is a verb. The auxiliary verbs and modals are found by their word class instead.
+    /// </summary>
+    private static readonly HashSet<uint> BareInfinitiveVerbs =
+    [
+        .. new[]
+        {
+            "let", "lets", "make", "makes", "made", "making", "help", "helps", "helped", "helping",
+            "see", "sees", "saw", "hear", "hears", "heard", "watch", "watches", "watched", "feel", "feels", "felt",
+        }.Select(word => FeatureHashing.Fnv1a(word)),
+    ];
+
+    /// <summary>The hashes of the single-word nouns of a military formation that a capitalized word modifies (<i>Mobile Infantry</i>).</summary>
+    private static readonly HashSet<uint> FormationNouns =
+    [
+        .. new[]
+        {
+            "infantry", "command", "division", "brigade", "battalion", "regiment", "squadron", "platoon", "unit", "units",
+        }.Select(word => FeatureHashing.Fnv1a(word)),
+    ];
+
+    /// <summary>The hash of <i>task</i>, the first word of <i>task force</i>.</summary>
+    private static readonly uint TaskHash = FeatureHashing.Fnv1a("task");
+
+    /// <summary>The hashes of <i>force</i> and <i>forces</i>, the second word of <i>task force</i>.</summary>
+    private static readonly HashSet<uint> ForceWords = [FeatureHashing.Fnv1a("force"), FeatureHashing.Fnv1a("forces")];
 
     /// <summary>The surface hash of a semicolon, which ends a clause.</summary>
     private static readonly uint SemicolonHash = FeatureHashing.Fnv1a(";");
@@ -186,6 +284,12 @@ internal sealed class HeteronymClassifier
     /// <summary>The integer score the auxiliary cue adds: <see cref="AuxiliaryCueLogOdds"/> on the model's scale.</summary>
     private readonly int _auxiliaryCueBonus;
 
+    /// <summary>The integer score the postnominal adjective cue adds: <see cref="PostnominalCueLogOdds"/> on the model's scale.</summary>
+    private readonly int _postnominalCueBonus;
+
+    /// <summary>The integer score the unit-modifier cue adds: <see cref="UnitModifierCueLogOdds"/> on the model's scale.</summary>
+    private readonly int _unitModifierCueBonus;
+
     /// <summary>The integer score the noun-form cue adds: <see cref="NounFormCueLogOdds"/> on the model's scale.</summary>
     private readonly int _nounFormCueBonus;
 
@@ -237,6 +341,8 @@ internal sealed class HeteronymClassifier
         _classified = classified;
         _adjectiveCueBonus = (int)Math.Round((double)model.Scale * model.Temperature * AdjectiveCueLogOdds, MidpointRounding.AwayFromZero);
         _auxiliaryCueBonus = (int)Math.Round((double)model.Scale * model.Temperature * AuxiliaryCueLogOdds, MidpointRounding.AwayFromZero);
+        _postnominalCueBonus = (int)Math.Round((double)model.Scale * model.Temperature * PostnominalCueLogOdds, MidpointRounding.AwayFromZero);
+        _unitModifierCueBonus = (int)Math.Round((double)model.Scale * model.Temperature * UnitModifierCueLogOdds, MidpointRounding.AwayFromZero);
         _nounFormCueBonus = (int)Math.Round((double)model.Scale * model.Temperature * NounFormCueLogOdds, MidpointRounding.AwayFromZero);
         _pastTimeCueBonus = (int)Math.Round((double)model.Scale * model.Temperature * PastTimeCueLogOdds, MidpointRounding.AwayFromZero);
         _contextCueBonus = (int)Math.Round((double)model.Scale * model.Temperature * ContextCueLogOdds, MidpointRounding.AwayFromZero);
@@ -283,6 +389,8 @@ internal sealed class HeteronymClassifier
         var noun = OnlyNounOfTheForm(sentence[target].Upos, formIndex, candidates);
         var past = HasPastTimeCue(sentence, target);
         var auxiliary = HasAuxiliaryCue(sentence, target);
+        var postnominal = HasPostnominalCue(sentence, target);
+        var unitModifier = HasUnitModifierCue(sentence, target) && AnyProperNoun(candidates);
         Span<int> scores = stackalloc int[candidates.Length];
         var best = 0;
         for (var c = 0; c < candidates.Length; c++)
@@ -306,6 +414,16 @@ internal sealed class HeteronymClassifier
             if (auxiliary && Inventory.IsAuxiliary(candidates[c]))
             {
                 score += _auxiliaryCueBonus;
+            }
+
+            if (postnominal && Inventory.IsAdjective(candidates[c]) && Inventory.IsBaseForm(formIndex, candidates[c]))
+            {
+                score += _postnominalCueBonus;
+            }
+
+            if (unitModifier && Inventory.IsAdjective(candidates[c]))
+            {
+                score += _unitModifierCueBonus;
             }
 
             if (HasContextCue(sentence, target, Inventory.ReadingIdAt(candidates[c])))
@@ -448,6 +566,108 @@ internal sealed class HeteronymClassifier
         var previous = sentence[target - 1];
         return (previous.Upos == ProperNounTag || previous.Upos == NounTag || previous.Upos == PronounTag)
             && !PossessiveWords.Contains(previous.LowerHash);
+    }
+
+    /// <summary>
+    ///     Tells whether a word right after a singular indefinite pronoun is a postnominal adjective: the base form of a word
+    ///     cannot be a present-tense verb there.
+    /// </summary>
+    /// <param name="sentence">The tokens of the sentence.</param>
+    /// <param name="target">The index of the word.</param>
+    /// <returns>
+    ///     <see langword="true"/> when the token right before the word is a singular indefinite pronoun (<i>everyone</i>,
+    ///     <i>anyone</i>, <i>nobody</i>, <i>something</i> ...), the word before that pronoun is not an auxiliary, a modal or a
+    ///     verb that takes a bare infinitive after its object, and the token after the word does not start an object or a
+    ///     complement (a determiner, a numeral, a noun, a proper noun, an adjective or a pronoun).
+    /// </returns>
+    /// <remarks>
+    ///     The structure only; whether a candidate gets the prior also depends on the candidate being an adjective reading
+    ///     and the form being its lemma (<see cref="ReadingInventory.IsBaseForm"/>), which the caller tests per candidate.
+    ///     The cue does not look at the word's own tag, which the tagger gets wrong exactly here. A comma between the
+    ///     pronoun and the word (<i>Everyone, present the findings</i>) is a token of its own, so it does not fire.
+    /// </remarks>
+    internal static bool HasPostnominalCue(ReadOnlySpan<ContextToken> sentence, int target)
+    {
+        if (target < 1 || !IndefinitePronouns.Contains(sentence[target - 1].LowerHash))
+        {
+            return false;
+        }
+
+        // An inverted question or a causative (does anyone live here, let everyone present): the base form is a verb
+        if (target >= 2)
+        {
+            var before = sentence[target - 2];
+            if (before.Upos == AuxiliaryTag || before.Class is HeteronymContext.ClassAux or HeteronymContext.ClassModal
+                || BareInfinitiveVerbs.Contains(before.LowerHash))
+            {
+                return false;
+            }
+        }
+
+        // An object or a complement right after the word (let everyone present their ideas): the base form is a verb
+        if (target + 1 < sentence.Length)
+        {
+            var next = sentence[target + 1];
+            if (next.Upos == DeterminerTag || next.Upos == NumeralTag || next.Upos == NounTag || next.Upos == ProperNounTag
+                || next.Upos == AdjectiveTag || next.Upos == PronounTag
+                || next.Class is HeteronymContext.ClassDet or HeteronymContext.ClassPron or HeteronymContext.ClassNum)
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /// <summary>
+    ///     Tells whether any candidate reading is a proper-name use of its lemma (a city, a month, a team).
+    /// </summary>
+    /// <param name="candidates">The candidate readings of the form.</param>
+    /// <returns><see langword="true"/> when the part-of-speech hint of a candidate includes <c>PROPN</c>.</returns>
+    private bool AnyProperNoun(ReadOnlySpan<int> candidates)
+    {
+        foreach (var candidate in candidates)
+        {
+            if (Inventory.IsProperNoun(candidate))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    ///     Tells whether a capitalized word modifies a capitalized noun for a military formation right after it.
+    /// </summary>
+    /// <param name="sentence">The tokens of the sentence.</param>
+    /// <param name="target">The index of the word.</param>
+    /// <returns>
+    ///     <see langword="true"/> when the word has an initial capital and the next token is a capitalized formation noun
+    ///     (<i>infantry</i>, <i>command</i>, <i>division</i>, <i>brigade</i>, <i>battalion</i>, <i>regiment</i>,
+    ///     <i>squadron</i>, <i>platoon</i>, <i>unit</i>), or the next two tokens are a capitalized <i>task force</i>. Whether a
+    ///     candidate gets the prior also depends on the form having a proper-name reading and the candidate being an
+    ///     adjective reading, which the caller tests.
+    /// </returns>
+    /// <remarks>
+    ///     Directional: only the words after the target count, so a formation noun before a name (<i>The Infantry left for
+    ///     Mobile</i>) does nothing. The tag of the word is not consulted: the tagger tags the capitalized run as proper
+    ///     nouns, and this is exactly the case. The cue is narrow by design (see the class remarks).
+    /// </remarks>
+    internal static bool HasUnitModifierCue(ReadOnlySpan<ContextToken> sentence, int target)
+    {
+        if (sentence[target].Shape != HeteronymContext.ShapeInitialCapital
+            || target + 1 >= sentence.Length
+            || sentence[target + 1].Shape != HeteronymContext.ShapeInitialCapital)
+        {
+            return false;
+        }
+
+        var next = sentence[target + 1].LowerHash;
+        return FormationNouns.Contains(next)
+            || (next == TaskHash && target + 2 < sentence.Length
+                && sentence[target + 2].Shape == HeteronymContext.ShapeInitialCapital
+                && ForceWords.Contains(sentence[target + 2].LowerHash));
     }
 
     /// <summary>

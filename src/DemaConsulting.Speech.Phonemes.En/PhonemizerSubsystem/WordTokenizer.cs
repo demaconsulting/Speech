@@ -60,7 +60,7 @@ internal readonly record struct Token(TokenKind Kind, int Start, int End)
 internal static class WordTokenizer
 {
     /// <summary>The punctuation marks the phonemizer passes through; the apostrophes are here for the quote case.</summary>
-    private const string PunctuationMarks = ".,;:!?\u2026\u2014\u2013-()[]{}\"\u201C\u201D\u2018\u2019'\u00AB\u00BB";
+    internal const string PunctuationMarks = ".,;:!?\u2026\u2014\u2013-()[]{}\"\u201C\u201D\u2018\u2019'\u00AB\u00BB";
 
     /// <summary>The contraction endings (without the apostrophe) recognized as a clitic token.</summary>
     private static readonly string[] CliticEndings = ["s", "d", "ll", "ve", "re", "m"];

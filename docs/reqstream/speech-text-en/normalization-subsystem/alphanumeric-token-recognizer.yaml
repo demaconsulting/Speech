@@ -24,8 +24,10 @@ sections:
                   The AlphanumericTokenRecognizer class shall recognize a token of ASCII capital
                   letters and digits that starts with letters and alternates runs of one to three
                   letters and one to four digits, shall give each letter run as spelled letters and
-                  each digit run as a cardinal when it has at most three digits and no leading zero
-                  and digit by digit otherwise, with adjacent spans that cover the token at its
+                  each digit run as a cardinal when it has at most three digits and no leading zero,
+                  in the year-style reading of the number verbalizer when it has four digits and no
+                  leading zero (RTX4090 as forty ninety, M1911 as nineteen eleven) and digit by digit
+                  otherwise, with adjacent spans that cover the token at its
                   offset in the text, and shall not recognize a word of four or more capitals before
                   digits, a run of more than four digits, lower case, a leading digit, a token
                   without digits, a single letter or a token of more than twelve characters.
@@ -33,7 +35,12 @@ sections:
                   "A4" read as the article and a number, or "H2O" read as one word, is wrong, and a
                   model has no reading for the letter and digit mix. Short runs keep the rule to
                   real identifiers (paper sizes, vitamins, chemical formulas, product names) and
-                  leave an ordinary shouted word such as "COVID19" alone.
+                  leave an ordinary shouted word such as "COVID19" alone. A listener heard "SCP-2000"
+                  as "two zero zero zero" (Proofreader listening flags, kokoro-onnx-v1_0-en, voice
+                  am_adam, flags-5 row 6) and the owner decided that the four digits of an identifier
+                  are read as a year is, the way a person says a product or file number (RTX4090 is
+                  "forty ninety"); one implementation is shared with the year reading, so the
+                  convention is the same.
                 tests:
                   - AlphanumericTokenRecognizer_RecognizeIdentifier_SpellsLettersAndReadsDigits
                   - AlphanumericTokenRecognizer_RecognizeIdentifier_SpansCoverTheTokenAtItsOffset
@@ -43,14 +50,18 @@ sections:
                 title: >-
                   The AlphanumericTokenRecognizer class shall recognize a name of ASCII letters
                   joined by a hyphen to one to three digits (one to four after one to three capitals),
-                  shall give the hyphen and the digits one span read by the identifier convention so
+                  shall give the hyphen and the digits one span read by the identifier convention (four
+                  digits in year style: SCP-2639 as twenty six thirty nine, SCP-2000 as two thousand) so
                   that the name and the number are two words, shall spell a name of one to three
                   capitals letter by letter and leave any other name as written, shall read later
                   hyphenated groups after spelled capitals group by group (each first span taking its
                   hyphen, except the hyphen between two digits, which is the word dash in a span of its
-                  own: SCP-049-2, MK-12-3 and ID-123-45 read their groups apart), shall leave a possessive 's after either shape as written, and shall not
+                  own: SCP-049-2, MK-12-3 and ID-123-45 read their groups apart; a name that is itself
+                  an identifier of letters and digits followed by digit groups only reads the same way,
+                  O5-2 as O five dash two), shall leave a possessive 's after either shape as written, and shall not
                   recognize more digits, no digits, letters mixed into the digits, a leading hyphen,
-                  digits before the hyphen or an ordinary compound word.
+                  digits before the hyphen, an ordinary compound word or an identifier name followed by
+                  a group of letters (R2-D2, A4-sized).
                 justification: |
                   "COVID-19" read as the name, a pause and "one nine" is wrong, and so is one
                   hyphenated word: the listener heard "SCP-184" as "S-C-P-one" run together, with the
@@ -60,7 +71,11 @@ sections:
                   also heard "SCP-093's" end in the letter S and "SCP-093-T2" with its parts run
                   together, and "SCP-049-2" with no break between its numbers: the hyphen between two
                   digit groups is spoken as the word dash, as it is for the bare "049-2", while the
-                  hyphen between letters and digits is still not spoken.
+                  hyphen between letters and digits is still not spoken. A listener heard "O5-2" as "O
+                  five", a pause and "two" (Proofreader listening flags, kokoro-onnx-v1_0-en, voice
+                  am_adam, flags-7 row 1): a name with a digit in it was not read as an identifier name
+                  before a hyphen, so nothing was normalized; it is the same dash between two digit
+                  groups, and the groups R2-D2 and A4-sized, which are not numbers, are left alone.
                 tests:
                   - AlphanumericTokenRecognizer_RecognizeHyphenatedNumber_Name_ReadsTheNumberInPlaceOfTheHyphen
                   - AlphanumericTokenRecognizer_RecognizeHyphenatedNumber_Capitals_AreSpelledThenTheNumber

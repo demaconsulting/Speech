@@ -239,7 +239,7 @@ internal sealed class WordPronouncer
 
         // A word written with a capital is treated as a name by the rules that read the spelling of an unknown word
         var capitalized = word.Length > 0 && char.IsUpper(word[0]);
-        return normalized.Contains('-') ? PronounceCompound(normalized, capitalized) : PronounceSimple(normalized, readingId, capitalized, IsInitialismShape(word));
+        return normalized.Contains('-') ? PronounceCompound(normalized, capitalized) : PronounceSimple(normalized, readingId, capitalized, IsInitialismShape(word), InitialismStem(word));
     }
 
     /// <summary>
@@ -276,8 +276,9 @@ internal sealed class WordPronouncer
     /// <param name="readingId">The reading id, or <see langword="null"/>.</param>
     /// <param name="capitalized">Whether the word was written with a capital letter (a name, or the first word of a sentence).</param>
     /// <param name="initialism">Whether the word was written like an initialism (see <see cref="IsInitialismShape"/>).</param>
+    /// <param name="initialismStem">The normalized stem when the word was written as an initialism with a lower-case plural or possessive ending (see <see cref="InitialismStem"/>), otherwise <see langword="null"/>.</param>
     /// <returns>The pronounced word.</returns>
-    private PronouncedWord PronounceSimple(string word, string? readingId, bool capitalized, bool initialism = false)
+    private PronouncedWord PronounceSimple(string word, string? readingId, bool capitalized, bool initialism = false, string? initialismStem = null)
     {
         // The reading the text analysis chose, when the table can resolve this spelling under it
         if (readingId is not null && _readings.TryResolve(word, readingId, out var read) && read is not null)
@@ -332,6 +333,19 @@ internal sealed class WordPronouncer
             return new PronouncedWord(placeName, PronunciationSource.Morphology);
         }
 
+        // The plural of a listed word that ends in a vowel letter, which the plural guard of the morphology refuses (tsunamis, yetis, emus); not for a name
+        if (!capitalized && Morphology.TryDeriveVowelFinalPlural(word, _lexicon, out var vowelPlural))
+        {
+            return new PronouncedWord(vowelPlural.Pronunciations[0], PronunciationSource.Morphology);
+        }
+
+        // The plural or possessive of an initialism (AICs, AIC's, AICs'): the stem as it is spoken (a reviewed word, else the letter names) and the ending
+        if (initialismStem is not null)
+        {
+            var stem = PronounceSimple(initialismStem, null, capitalized: true, initialism: true);
+            return new PronouncedWord(Morphology.Apply(stem.Pronunciation, SuffixKind.PluralS), stem.Source);
+        }
+
         // An initialism the dictionary lacks (USGS, NBER, ASPCA): spelled by the letter names, not guessed as a word
         if (initialism)
         {
@@ -380,6 +394,34 @@ internal sealed class WordPronouncer
         }
 
         return vowel && !roman;
+    }
+
+    /// <summary>
+    ///     Finds the stem of a word written as an initialism with a lower-case plural or possessive ending.
+    /// </summary>
+    /// <param name="word">The word as written.</param>
+    /// <returns>
+    ///     The normalized (lower-case) stem for <c>AICs</c>, <c>AIC's</c>, <c>AIC’s</c>, <c>AICs'</c> and <c>AICs’</c> when the
+    ///     stem has the shape of an initialism (see <see cref="IsInitialismShape"/>); otherwise <see langword="null"/>
+    ///     (<c>Is</c>, <c>As</c>, <c>Its</c>, <c>PCs</c> and <c>CDs</c> without a vowel, <c>IDs</c> of Roman numeral letters only,
+    ///     <c>PhDs</c> in other case patterns).
+    /// </returns>
+    /// <remarks>
+    ///     The plural and the possessive of an initialism are spoken like the stem, so the decision for <c>AIC</c> (the letter
+    ///     names), <c>VTOL</c> (a reviewed word) or any other initialism is made once for the stem. The endings are the
+    ///     same sounds (a plural, a possessive, a plural possessive).
+    /// </remarks>
+    private static string? InitialismStem(string word)
+    {
+        foreach (var ending in new[] { "'s", "\u2019s", "s'", "s\u2019", "s" })
+        {
+            if (word.Length > ending.Length && word.EndsWith(ending, StringComparison.Ordinal) && IsInitialismShape(word[..^ending.Length]))
+            {
+                return word[..^ending.Length].ToLowerInvariant();
+            }
+        }
+
+        return null;
     }
 
     /// <summary>

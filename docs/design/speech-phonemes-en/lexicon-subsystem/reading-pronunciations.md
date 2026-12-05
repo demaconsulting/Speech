@@ -23,7 +23,10 @@ The lemma of a reading id is the text before its first period, and spellings are
 `data/phonemes-en/lexicon-corrections.tsv`): `word`, `arpabet` and a note giving the reason, for the dictionary entries
 that are transcription errors (`nobly`, which the dictionary lists with the vowel of *knobbly*, `novelly`, `animating`,
 which it lists with a final `G` sound that no other *-ing* word of the dictionary has, and `mic`, which it lists as
-`M IH1 K`, the name *Mick*, while the clipped word for a microphone is read like *mike*, `M AY1 K`).
+`M IH1 K`, the name *Mick*, while the clipped word for a microphone is read like *mike*, `M AY1 K`, and `vehicle` with
+its three other forms `vehicles`, `vehicle's` and `vehicles'`, which it lists with an `h` first (`V IY1 HH IH0 K AH0 L`;
+the plural possessive with a wrong vowel as well, `V EH1 HH IH0 K AH0 L Z`) while American speech has no `h` in the
+noun, and `zhu`, the name *Zhu*, which it lists as `ZH UW1` where the English approximation of the pinyin is `JH UW1`).
 `LexiconCorrections` (a helper of this unit, with `Parse(table)`, `Default`, `TryGet(word, out pronunciation)` and
 `Entries`) parses them; a word that is not lower-case letters and apostrophes, a phone that is not ARPAbet, a wrong
 column count and a repeated word are a `FormatException`. The word pronouncer consults the table before the dictionary,
@@ -41,6 +44,27 @@ corrected word by word, because nothing in the spelling tells the two apart (a n
 lookup ignores case, so `Mic` and `MIC` follow the correction, while `Mick`, `Mickey` and `mike` are headwords of their
 own and stay unchanged. A correction replaces only the word itself: the morphology rules read the dictionary, so the
 forms `mics`, `mic's` and `mic'd` are additions (below).
+
+`vehicle` was found by a listener (the *h* of *the vehicle* was heard). The dictionary lists `vehicle` and `vehicles`
+with `V IY1 HH IH0 K AH0 L` first and `V IY1 IH0 K AH0 L` second, the possessive `vehicle's` only with the `h`, and the
+plural possessive `vehicles'` as `V EH1 HH IH0 K AH0 L Z`, which has a wrong vowel as well. The word pronouncer takes
+the first variant and no rule can choose the second: of all the words of the dictionary with a non-initial `HH`,
+`vehicle` and `vehicles` are the only ones whose variants differ exactly by that `h` (*vehement* differs in stress too),
+so a rule would act on exactly two spellings. It is therefore a narrow, reviewed fix: four rows (`vehicle`, `vehicle's`,
+`vehicles`, `vehicles'`), each with the dictionary's own second variant (`V IY1 IH0 K AH0 L`, with `Z` for the plural
+and the possessives), because a correction replaces every variant and the morphology reads the dictionary alone, so the
+possessives are rows of their own. The adjective *vehicular* (`V IY0 HH IH1 K Y AH0 L ER0`) keeps its `h`, and so do
+*vehement* and the other words with a non-initial `h`. A shipped row may therefore be a pronunciation the dictionary
+lists as a later variant, as long as it differs from the first, which is the one the pronouncer would take.
+
+`zhu` was a decision of the owner after a listener flagged *Zhu* (`ʒˈu`, a voiced fricative, from the dictionary's
+`ZH UW1`). The standard English approximation of the Mandarin pinyin *zh* is `JH` (the BBC pronunciation guides render
+*Zhou* as *Joe*), so the correction is `JH UW1` (`dʒˈu`). It is a narrow, reviewed fix for one name, not a pinyin rule:
+no general rule can choose between `ZH`, `JH` and `Z` for a Chinese name, and the other dictionary names with the pinyin
+*zh* (*Zhou*, *Zhao*, *Zhang*) are left as they are until a listener flags them. The table has lower-case words only,
+so it cannot hold the name alone: the correction also applies to the lower-case word and to any case of it, which is
+harmless because `zhu` is only a name. The possessive `zhu's` and the plural `zhus` are additions (the morphology reads
+the dictionary alone, and a plural of a capitalized word that ends in `us` is guessed by the letter-to-sound model).
 
 *The lexicon additions* are the embedded resource `lexicon-additions.tsv` (the file
 `data/phonemes-en/lexicon-additions.tsv`), in the same format and read by the same parser
@@ -66,6 +90,25 @@ rule (the prefix unstressed before a dictionary word of at least four letters) w
 are not the same word, as in `behave` and `have`), so it is not adopted, as for `a-`. The other unlisted words are not
 added speculatively: only a word a listener flags is reviewed and added, and the family is recorded in the renderer
 evaluation as a candidate for a later round.
+
+`vtol` (`V IY1 T AA2 L`, VEE-tol) and `evtol` (`IY2 V IY1 T AA2 L`) are added as acronyms read as words (the same class
+as `covid`, `hvac`, `iso`, `jpeg`, `lidar` and `uefa`: an unlisted word written in capitals with a vowel is otherwise
+spelled by the letter names, and `eVTOL`, in mixed case, was guessed by the letter-to-sound model). A listener heard
+`VTOL` spelled. This is a narrow, reviewed fix: `STOL` and `VSTOL` are left out (no listener evidence; a speculative
+list is what an earlier round refused), and `STOL` is listed by the dictionary anyway. The plural and the possessive of
+`VTOL` come from the initialism rule (the stem's decision plus the ending), so only the mixed-case forms `evtols` and
+`evtol's` are rows of their own, because the morphology reads the dictionary alone.
+
+`succubi` (`S AH1 K Y AH0 B AY2`, SUCK-yuh-by) and `incubi` (`IH1 N K Y AH0 B AY2`) are added as Latin plurals. Neither
+the plural nor the singular `succubus` is in the dictionary; the letter-to-sound model reads `succubus` right
+(`S AH1 K Y AH0 B AH0 S`) but guessed the plural as `S UW0 K UW1 B IY0` (stress on the second syllable, and *incubi* as
+`IH2 NG K UW1 B IY0`), which a listener heard as wrong at the start of the word. The final `AY2` is the dictionary's own
+spelling of the Latin `-i` plural (*stimuli*, *nuclei*). A derivation rule `-us` to `-i` was measured and rejected: of
+the 940 `-us` words of the dictionary only 57 have a listed `-i` word, and those are mostly names (`campus`/`campi`,
+`marcus`/`marci`; only *fungi*, *cacti*, *alumni*, *stimuli*, *nuclei* and *magi* are Latin
+plurals), so the English `-i` plural is not productive; `papyri` stays an addition for the same reason. The stress of
+the singular `incubus` is observed but not changed: the model guesses it on the second syllable
+(`IH2 N K Y UW1 B AH0 S`, where the standard is the first syllable), and no listener flagged it.
 
 **Key Methods**:
 

@@ -68,6 +68,8 @@ sections:
               - SpeechTextEn-Heteronym-HeteronymClassifier-Decision
               - SpeechTextEn-Heteronym-HeteronymClassifier-AdjectiveCue
               - SpeechTextEn-Heteronym-HeteronymClassifier-AuxiliaryCue
+              - SpeechTextEn-Heteronym-HeteronymClassifier-PostnominalCue
+              - SpeechTextEn-Heteronym-HeteronymClassifier-UnitModifierCue
               - SpeechTextEn-Heteronym-HeteronymClassifier-FormTenseAndContextCues
               - SpeechTextEn-Heteronym-HeteronymClassifier-ThreadSafetyAndCancellation
               - SpeechTextEn-Heteronym-HeteronymFeatureExtractor-DeterministicFeatures

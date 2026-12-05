@@ -75,6 +75,12 @@ and reading occurs once.
   classifier (which reads `IsAdjective` for its adjective cue and `IsAuxiliary`, whether the reading's hint includes
   `AUX`, for its auxiliary cue), the override validation and the tests; the candidates
   are returned as a span over the shared array, in table order
+ - **IsBaseForm(formIndex, readingIndex)** (internal): whether the form's text is the lemma of the reading (`present`
+  for `present.verb`, not `presents`); with `IsAdjective` it decides which candidates get the postnominal cue of the
+  classifier, which only a base form can violate the agreement of
+ - **IsProperNoun(readingIndex)** (internal): whether the reading's hint includes `PROPN` (`mobile.city`,
+  `august.month`); the unit-modifier cue of the classifier applies only to a form that has such a reading, because the
+  capital letter that the cue corrects is what invites it
 - **CanBeNoun(formIndex, readingIndex)**, **IsNounOfItsLemma** and **IsPastTense** (internal): the part-of-speech facts
   of the noun-form and past-time cues of the classifier. `IsNounOfItsLemma` is whether the reading's hint includes
   `NOUN`; `CanBeNoun` is that, and the form is the lemma itself or a form of it in `-s`, `-ing` or `-er` (a form of

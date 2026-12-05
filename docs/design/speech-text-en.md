@@ -326,8 +326,9 @@ month and weekday abbreviations (`Jan. 5`); the complete policy, every row and i
   numeric date unless the first part can only be a day. A number written with other conventions (`1,23`, `1.234,5`) is
   left as written and counted as a numeric fallback
 - **Years versus quantities**: a four-digit number from 1000 to 2099 is a year after a year cue and a quantity after a
-  quantity cue or before a counted noun; with no cue it is a year (from 1100) or a cardinal (1000 to 1099), and the
-  choice is counted as an ambiguous reading
+  quantity cue (not an approximator such as `about` or `around`, which leaves the decision to what follows) or before a
+  counted noun; with no cue it is a year (from 1100) or a cardinal (1000 to 1099), and the
+  choice is counted as an ambiguous reading; a number from 2100 to 2999 is a year only on a strong year cue (`in 2134`)
 - **Limits**: a cardinal has at most 15 digits; 16 to 64 digits are read digit by digit and counted as a fallback; more
   than 64 digits, a token over 128 characters or a decimal with more than 32 fraction digits is left as written and
   counted

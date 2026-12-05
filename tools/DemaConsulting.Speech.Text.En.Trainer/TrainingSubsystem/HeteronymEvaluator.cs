@@ -431,15 +431,15 @@ internal sealed class HeteronymEvaluator
     ///     available). It is an evaluation-only computation: the classifier, the model and the analyzer are not changed.
     ///     </para>
     ///     <para>
-    ///     <b>Cue detection.</b> A row's cue fires when one of the classifier's five priors is added to at least one
-    ///     candidate: the adjective cue, the auxiliary cue, the noun-form cue, the past-time cue or a context cue. The noun-form test is
+    ///     <b>Cue detection.</b> A row's cue fires when one of the classifier's seven priors is added to at least one
+    ///     candidate: the adjective cue, the auxiliary cue, the postnominal cue, the unit-modifier cue, the noun-form cue, the past-time cue or a context cue. The noun-form test is
     ///     private to the classifier and is mirrored here from the same inventory facts; a row where no cue fires must
     ///     get the same reading from the classifier and from the model alone, and a difference stops the evaluation,
     ///     so the mirror cannot drift silently.
     ///     </para>
     ///     <para>
     ///     <b>Cue-unsolvable rows.</b> A row marked as not solvable by the curated cues must be a single runtime token
-    ///     on which neither the adjective, the auxiliary, the past-time nor any context cue test fires, on which the noun-form prior is
+    ///     on which neither the adjective, the auxiliary, the postnominal, the unit-modifier, the past-time nor any context cue test fires, on which the noun-form prior is
     ///     not added to any candidate (whether or not it would change the reading), and on which the classifier and the
     ///     model alone choose the same reading; any other row is a data error naming the cue.
     ///     </para>
@@ -544,6 +544,16 @@ internal sealed class HeteronymEvaluator
             return "auxiliary cue";
         }
 
+        if (PostnominalCueApplies(row))
+        {
+            return "postnominal cue";
+        }
+
+        if (UnitModifierCueApplies(row))
+        {
+            return "unit-modifier cue";
+        }
+
         if (HeteronymClassifier.HasPastTimeCue(context, row.Target))
         {
             return "past-time cue";
@@ -559,7 +569,7 @@ internal sealed class HeteronymEvaluator
     }
 
     /// <summary>
-    ///     Tells whether one of the classifier's five cue priors is added to at least one candidate of an aligned row.
+    ///     Tells whether one of the classifier's seven cue priors is added to at least one candidate of an aligned row.
     /// </summary>
     /// <param name="row">The aligned prepared row.</param>
     /// <returns><see langword="true"/> when a prior is added to a candidate.</returns>
@@ -582,8 +592,47 @@ internal sealed class HeteronymEvaluator
             return true;
         }
 
+        if (PostnominalCueApplies(row))
+        {
+            return true;
+        }
+
+        if (UnitModifierCueApplies(row))
+        {
+            return true;
+        }
+
         return row.Candidates.Any(candidate => HeteronymClassifier.HasContextCue(row.Context!, row.Target, inventory.ReadingIdAt(candidate)))
             || NounFormCueApplies(row);
+    }
+
+    /// <summary>
+    ///     Mirrors the classifier's postnominal adjective cue: the word follows a singular indefinite pronoun in a position
+    ///     where the base form cannot be a verb, and a candidate is an adjective reading whose lemma is the form itself.
+    /// </summary>
+    /// <param name="row">The aligned prepared row.</param>
+    /// <returns><see langword="true"/> when the classifier adds the postnominal prior to a candidate.</returns>
+    private bool PostnominalCueApplies(PreparedRow row)
+    {
+        var inventory = _corpus.Inventory;
+        ReadOnlySpan<ContextToken> context = row.Context!;
+        return HeteronymClassifier.HasPostnominalCue(context, row.Target)
+            && row.Candidates.Any(candidate => inventory.IsAdjective(candidate) && inventory.IsBaseForm(row.FormIndex, candidate));
+    }
+
+    /// <summary>
+    ///     Mirrors the classifier's unit-modifier cue: a capitalized word before a capitalized formation noun, whose form has
+    ///     a proper-name reading, and a candidate that is an adjective reading.
+    /// </summary>
+    /// <param name="row">The aligned prepared row.</param>
+    /// <returns><see langword="true"/> when the classifier adds the unit-modifier prior to a candidate.</returns>
+    private bool UnitModifierCueApplies(PreparedRow row)
+    {
+        var inventory = _corpus.Inventory;
+        ReadOnlySpan<ContextToken> context = row.Context!;
+        return HeteronymClassifier.HasUnitModifierCue(context, row.Target)
+            && row.Candidates.Any(inventory.IsProperNoun)
+            && row.Candidates.Any(inventory.IsAdjective);
     }
 
     /// <summary>

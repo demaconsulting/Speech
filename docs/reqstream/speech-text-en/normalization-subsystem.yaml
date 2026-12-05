@@ -186,8 +186,10 @@ sections:
               letters of the address and identifier requirement), a non-ASCII digit and the other
               documented unsupported forms unchanged without counting them, shall read a four-digit
               number from 1000 to 2099 as a year after a year cue, a month, a date context or an
-              era, as a cardinal after a quantity cue or before a unit, a currency or a counted
-              noun, and otherwise by a documented default, shall read the decades 1990s, 90s and
+              era, as a cardinal after a quantity cue (not an approximator such as about or
+              around) or before a unit, a currency or a counted
+              noun, and otherwise by a documented default (a number from 2100 to 2999 is a year in year
+              style only after a year cue with no quantity after it or before an era), shall read the decades 1990s, 90s and
               1990's (and '90s) as plural decade words, shall read two hyphen-separated numbers as
               a range, a telephone number (a local number, ten digits as 3, 3 and 4, an area code in
               brackets, a plus sign with a country code) digit by digit with its hyphens and brackets
@@ -211,7 +213,7 @@ sections:
               parser, a leading zero marks an identifier that is read digit by digit, and a number
               the library cannot read safely (a hexadecimal literal, a name before a number such as
               "mid-1990s", digits of another script) stays as written instead of being guessed. "In 1999" is
-              "nineteen ninety nine" and "about 1500 people" is "one thousand five hundred", so the
+              "nineteen ninety nine" and "about 1500 people" is "one thousand five hundred" (a counted noun after the number makes it a quantity), so the
               closed, documented cue lists make the reading predictable, and a decade is spoken as a
               word such as "nineties". "5-10" is a range, "555-1234" is read digit by digit as a phone number and
               "1/2" is "one half", while "24/7" and "10.0.0.1/24" are not fractions. The counts are

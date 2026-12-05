@@ -31,7 +31,9 @@ exposes (`Cardinal`, `Ordinal`, `Decade`, `Digits`, `Fraction`, `MonthName`) are
 every scale boundary (with the skipped empty groups) equal the reference, with no hyphen, comma or `and`; the ordinal
 words of every value from 0 to 9999 equal the reference and end the way the written suffix (`st`, `nd`, `rd`, `th`,
 including 11, 12 and 13) says for 1 to 1000; the year words of every four-digit value from 1000 to 2099 equal the
-reference (1000, 2000 and 2001 to 2009 equal to the cardinal) and the decade words match the documented table; the
+reference (1000, 2000 and 2001 to 2009 equal to the cardinal), the year-style words of every four-digit value from 1000
+to 9999 equal the reference (equal to the year reading up to 2099, and a whole thousand and a thousand plus one to nine
+from 2000 up equal to the cardinal) and the decade words match the documented table; the
 decimal words keep every fraction digit including zeros, omit an empty integer part and spell every digit of a digit
 sequence; the fraction words are right for every denominator class; the clock words of every hour 0 to 23 and every
 minute 00 to 59 equal the reference, including `o'clock`, `hundred` and `oh`; and the month names, day ordinals and
@@ -58,11 +60,17 @@ are skipped and that `zero` is spoken only for a value of zero.
 ##### Ordinals, years and decades
 
 **Tests**: `NumberVerbalizer_Ordinal_EveryValueFrom0To9999_MatchesReference`,
-`NumberVerbalizer_Year_EveryYearFrom1000To2099_MatchesReference`, `NumberVerbalizer_Decade_Forms_AreSpoken`
+`NumberVerbalizer_Year_EveryYearFrom1000To2099_MatchesReference`,
+`NumberVerbalizer_YearStyle_EveryValueFrom1000To9999_MatchesReferenceAndTheYearReading`,
+`NumberVerbalizer_Decade_Forms_AreSpoken`
 
 The ordinal test compares all words (`first`, `eleventh`, `twenty first`, `one hundredth`, `zeroth`) and asserts that
 the suffix a number requires agrees with the ordinal word's ending for every number from 1 to 1000. Every year from 1000
-to 2099 equals the reference, and `IsYearReadingDifferent` is false exactly for 1000, 2000 and 2001 to 2009. The decade
+to 2099 equals the reference, and `IsYearReadingDifferent` is false exactly for 1000, 2000 and 2001 to 2009. Every
+four-digit value from 1000 to 9999 in `YearStyle` equals the reference (and the year reading up to 2099); spot values
+are `2639` (`twenty six thirty nine`), `4715` (`forty seven fifteen`), `2000`, `3008` (`three thousand eight`), `1001`
+(`ten oh one`), `1900` and `2100` (`twenty one hundred`), `0999` stays a cardinal and a five-digit string throws. The
+decade
 test asserts `nineties`, `nineteen nineties`, `nineteen hundreds`, `two thousands`, `tens` and `twenties`.
 
 ##### Decimals, digit sequences and fractions

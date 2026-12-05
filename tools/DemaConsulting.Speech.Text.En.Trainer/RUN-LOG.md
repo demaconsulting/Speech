@@ -2295,3 +2295,158 @@ rule; the recorded threshold stays 9,601, because adding rows is a data change a
 a re-derivation is for a deliberate recipe change), and 9,601 is three basis points below the rule's value. This is
 recorded here for the owner: moving it needs `EvaluationSettings.Default`, `training.json` and the record to change
 together.
+
+## Postnominal adjective cue prior: `everyone present` (2026-12-05)
+
+**Trigger.** A listener flagged, in the Kokoro flags of the SCP-2639 session (row 7 of the fifth flag export, category
+`wrong-heteronym`):
+*SCP-2639 SCP-2639 were being dispatched to survivor communities and installations for groups that opposed the
+Foundation in order to kill everyone present.* The analyzer read `present` as the verb (0.79) and the voice said the
+verb, not "everyone who is here". The tagger tags the word `VERB` after the pronoun in 9 of 11 probes, and the model
+reads the verb at 0.51 to 0.95 after *everyone*, *everybody*, *anyone*, *someone*, *nobody* and *everything*; the same
+word after *those*, *all* or a plural noun is read right or is a different case.
+
+**Choice.** The class of error is grammar: a singular indefinite pronoun takes a third-person-singular verb, so the base
+form of a word right after it cannot be a present-tense verb (*everyone present*; the verb would be *presents*). The fix
+is a sixth cue prior, not training rows (new rows need the full data audit, a retrain and a flip review, and the general
+part-of-speech experiments lost development accuracy through tagging errors). The rule: when the token right before the
+word is one of *everyone*, *everybody*, *anyone*, *anybody*, *someone*, *somebody*, *nobody*, *everything*, *anything*,
+*something* and *nothing* (a closed class of grammar words), and the word is the base form of the lemma of a candidate
+(`ReadingInventory.IsBaseForm`), every candidate whose part-of-speech hint includes `ADJ` gets the prior
+`PostnominalCueLogOdds` = ln 20 = 3.0. A violated agreement is a hard constraint, so the value is larger than the ln 9
+of the other grammatical priors; it was not tuned on the flagged sentence (the model's margin for the flagged sentences
+is at most ln(0.945/0.055) = 2.8, and the gate does not move between 2.2 and 3.0). The cue is blocked where the base
+form is grammatical: when the next token starts an object or a complement (a determiner, numeral, noun, proper noun,
+adjective or pronoun: *Let everyone present their ideas.*, *I told everyone present the news.*), when an auxiliary or a
+modal stands before the pronoun (*Does anyone live here?*, *Will everyone present the report?*, *Why would anyone
+abstract money?*) and when a verb that takes a bare infinitive stands before it (*let*, *make*, *help*, *see*, *hear*,
+*watch*, *feel*). It is expressed through the hint, not the word, so it acts on every adjective and verb heteronym after
+such a pronoun (*anyone close*, *everyone content*, *someone articulate*), and it does not look at the word's own tag,
+which the tagger gets wrong exactly here. Nothing about the flagged sentence is in the code: the sentence is a row of
+the regression overlay, never a training row, and `train.tsv`, `dev.tsv`, `heteronyms.bin` and `training.json` are
+unchanged (`train --check` stays green). The evaluator mirrors the cue (`HasPostnominalCue` with an adjective candidate
+that is the base form), so `evaluate` does not stop with "cue detection no longer matches".
+
+**Evidence.** Over the sentences of every data file (train, development, both holdouts, the generalization set and the
+overlay) 39 rows have a pronoun of the class directly before the target. The cue acts (a candidate with an adjective
+hint that is the base form, and no blocking word) on 5 of them, all with an adjective gold reading: *someone articulate*
+(2 training rows), *anything close at hand* (training), *Nothing animate had passed* (development) and the independent
+holdout row *Everyone present signed the attendance sheet.* (`present.adj-noun`, read as the verb before). The other 34
+are blocked by a modal or an auxiliary (*Why would anyone abstract money*, *how could anyone suspect the truth*, *Why
+would anyone use Comic Sans*, *Does anyone object*), are inflected forms (*Nobody used to*, *Hardly anyone lives*) or
+have no adjective reading (*Nobody implemented*), so no verb row is moved. The probes of the class (*Everyone/
+Anyone/Someone/Nobody/Everybody/Everything present ...*, *I want everyone present.*, the flagged sentence) read
+`present.adj-noun` after the change (the model alone read the verb at 0.51 to 0.95 where the tagger said `VERB`), and
+the controls keep the verb: *Let everyone present their ideas.*, *I told everyone present the news.*, *Did anyone
+present a plan?*, *Will everyone present the report?*, *Everyone, present the findings.*, *Everyone presents well.*, *He
+will present the plan.*, *They present the findings.* The flagged sentence is read as `present.adj-noun` at 0.84 (0.79
+verb before).
+
+**Known residual, not changed by the cue.** After a plural noun the same words stay ambiguous and are read by the model
+(*The members present voted.* is read as the verb at 0.63; *The members present the plan.* is the verb), and *those
+present*, *all present* are read by the tagger. A relative pronoun after the word (*everybody present who knew*) blocks
+the cue, so the model decides there.
+
+**Overlay rows.** `reg-0540` (the flagged sentence, `present.adj-noun`, `listening`, this entry), `reg-0541` (*Everyone
+present agreed.*, `present.adj-noun`, `analyzer-test`) and the controls `reg-0542` (*Let everyone present their ideas.*,
+`present.verb`, `analyzer-test`) and `reg-0543` (*Everyone presents well.*, `present.verb`, `analyzer-test`). Model
+only, `reg-0538` (*Despite this, Jones does have a heart.*, from the auxiliary cue), `reg-0540` and `reg-0541` are read
+wrong, so the cues are what make them right.
+
+**Gates.** `check-data` OK; `train --check` OK (`train.tsv`, `dev.tsv`, `heteronyms.bin` and `training.json` are
+unchanged); `evaluate --gate`: regression 527 of 536 (98.32 percent; 523 of 532 before, plus the four new rows, all
+right), natural holdout 1,123 of 1,167, independent holdout 1,883 of 1,972 (1,882 before), generalization 177 of 242,
+**PASS**. The flip report has one row: `hind-1488` (independent holdout, *Everyone present signed the attendance
+sheet.*, gold `present.adj-noun`) `present.verb -> present.adj-noun`, `fixed`; there is no `broken` row, and the other
+three sets have no flip. The record changes in the regression and independent-holdout figures, their confidence bands
+and the seed study. The seed study (every seed reads the four new regression rows right, so each regression count rose
+by 4: 527, 526, 525, 526, 516; mean 524.0, SD 4.53; the independent holdout is 1,883, 1,912, 1,914, 1,905, 1,886, mean
+1,900.0, SD 14.58, because only seed 1 reads the fixed row right) gives 9,607 basis points for the regression set and
+9,487 for the independent holdout by the rule; the recorded thresholds stay 9,601 and 9,483, because adding rows and a
+cue prior is a data and code change and not a recipe change (the rule says a re-derivation is for a deliberate recipe
+change), and both recorded values are below the rule's. This is recorded here for the owner: moving them needs
+`EvaluationSettings.Default`, `training.json` and the record to change together.
+
+## Unit-modifier cue prior: `Mobile Task Force`, and the recorded residual `affects` (2026-12-05)
+
+**Trigger.** Two listener flags of the same session (fifth and sixth flag exports of the Kokoro voice `am_adam`). Row 8
+of the fifth export, category `wrong-heteronym`, note "should be mobile as in moveable": *The guy being interrogated is
+a member of Mobile Task Force Omega-2 ("Secret Keepers"), Samuel Ross.* The tagger tags the capitalized run
+`Mobile/PROPN Task/PROPN Force/PROPN Omega-2/PROPN` (at the start of a sentence it says `ADJ` and the model is right)
+and the model reads `mobile.city` at 0.89. Row 1 of the sixth export, category `mispronounced-word`: *The area SCP-610
+affects is close to Lake Baikal in Southern Siberia.* (`affects` read like *affectation*).
+
+**Choice for Mobile: a narrow cue, and why not a general rule.** The candidate general rule, "a capitalized *Mobile*
+with no place context is the adjective", was tested against the data and rejected (the planning measurement): 10 of the
+52 `mobile.city` rows of the training, development, holdout and overlay data have no locative preposition before and no
+*Alabama*, *Bay*, *County* or *River* after (*downtown Mobile*, *left Mobile at dawn*, *Mobile has*,
+*Mobile hosts*), so a "place frame required" prior
+would push those toward `mobile.movable`, and *Mobile Bay*, *Mobile County* and *Mobile Police Department* are city
+phrases that look structurally like *Mobile Task Force*. Only a formation noun right after the word is a reliable
+signal. The rule is therefore **narrow on purpose**, and it is a seventh cue prior, not training rows: a capitalized
+word directly before a capitalized noun for a military formation (*Task Force* or *Task Forces*, *Infantry*, *Command*,
+*Division*, *Brigade*, *Battalion*, *Regiment*, *Squadron*, *Platoon*, *Unit*, *Units*) modifies it. When the word could
+also be read as a proper name because it is capitalized (a candidate whose part-of-speech hint includes `PROPN`: the
+city *Mobile*, the month *August*), every candidate whose hint includes `ADJ` gets the prior `UnitModifierCueLogOdds`
+= ln 20 = 3.0. It looks at the words after the target only, so *The infantry left for Mobile.* is untouched, it does not
+look at the tag of the word, and it does not look at a preposition before the word (the flagged sentence has *of*, and
+*assigned to Mobile Task Force* is the same case). The proper-name condition was added after a first version without
+it moved *The Content Division published the report.* from the noun reading to `content.satisfied` (a division about
+content is not a satisfied one): without a proper-name reading the capital letter has nothing to correct. Constant: a
+prior of ln 9 left the flagged sentence with the city at 0.53 (the model is confident of the city at 0.89 to 0.90 when
+the tagger says `PROPN`), so the cue is as large as the postnominal one (ln 20), which reads the flagged sentence as
+`mobile.movable` at 0.65. This is the one place where the size was set by the flagged sentence; the cue applies only
+to the closed formation phrases above, and the data has no row that it could harm (see Evidence).
+
+**Evidence.** Over every data file (train, development, both holdouts, the generalization set, the overlay) there is no
+capitalized heteronym directly before one of these nouns except one training row (a letter signature ending *Vice
+President, Research Division*; `research.noun`, which has no adjective reading, so the cue adds nothing), and none of
+the 57 capitalized *Mobile* rows is followed by one. The gates cannot therefore show the cue helping or hurting beyond
+the new rows; the evidence is the unit tests and the probe: before and after the change *She lives in Mobile, Alabama.*,
+*He flew to Mobile.*, *They left Mobile at dawn.*, *We drove through downtown Mobile.*, *Mobile Bay is a large
+estuary.*, *Mobile County is in Alabama.*, *Mobile Police Department responded.*, *The infantry left for Mobile.*, *The
+Infantry Division left Mobile.*, *A mobile phone rang.* and *Mobile devices are popular.* have the same reading, and
+*Mobile Infantry arrived in the port of Mobile.* reads the unit as `mobile.movable` and the port as `mobile.city`. Known
+cost, by construction: a city that names a formation (*the Mobile Division of a police force*) is read as the adjective.
+The sentences read `mobile.movable` after the change: the flagged one (0.65, city 0.89 before), *He was assigned to
+Mobile Task Force Omega-2.* (0.64, city 0.90) and the unit phrases that the tagger already tags `ADJ` (*Mobile Command*,
+*Mobile Infantry*, *Mobile Unit*, 0.98 to 1.00).
+
+**Known residual: `affects` is not fixed, recorded as a failing overlay row.** *The area SCP-610 affects is close to
+Lake Baikal in Southern Siberia.* reads `affect.psych` at 1.00. The tags are
+`The/DET area/NOUN SCP-610/PROPN affects/NOUN is/VERB close/ADJ`: the part-of-speech tagger (an external package) tags
+the verb of an object-gap relative clause as a plural noun, and the model trusts the tag at about 1.0. The same
+construction with another subject (*The area the virus affects is ...*) is `NOUN` at 1.00 too; with a pronoun subject
+the tagger says `VERB` and the model still reads the noun at 0.70 to 0.80 (*The town it affects is small.*); a main
+clause (*SCP-610 affects the area.*) is right (`affect.verb` 0.90). No cue prior can fix it: a margin of at least
+ln(0.995/0.005) = 5.3 is out of reach of the ln 9 and ln 20 priors, this repository already records that a hard
+constraint on noun and verb tags lost development accuracy, and a data fix would need per-lemma training rows (the
+construction does not generalize across lemmas), a full audit, a retrain and a flip review for one construction. The
+optional nominative-pronoun-subject cue (*it*, *you*, *we*, *they*, *he*, *she*, *who* before a word with a verb hint)
+would fix only the `VERB`-tagged variants and not the flagged sentence, and it does not come out of the postnominal
+mechanism (that one acts on adjective hints and base forms, this one would act on verb hints), so it was not
+implemented. The flagged sentence is recorded as the overlay row `reg-0548` (`affect.verb`, origin `listening`), which
+the model reads wrong, like the forced rows of the readings golden: the miss is visible in the committed record, the
+regression gate has slack for it, and a later tagger or model fix flips the row to `fixed` in the flip report.
+
+**Overlay rows.** `reg-0544` (the flagged sentence, `mobile.movable`, `listening`, this entry), `reg-0545` (*He was
+assigned to Mobile Task Force Omega-2.*, `mobile.movable`, `analyzer-test`), the controls `reg-0546` (*They left Mobile
+at dawn.*, `mobile.city`, `analyzer-test`) and `reg-0547` (*The infantry left for Mobile.*, `mobile.city`,
+`analyzer-test`), and the known residual `reg-0548` (*The area SCP-610 affects is close to Lake Baikal in Southern
+Siberia.*, `affect.verb`, `listening`, this entry). Model only, `reg-0544` and `reg-0545` are read as `mobile.city`, so
+the cue is what makes them right.
+
+**Gates.** `check-data` OK; `train --check` OK (`train.tsv`, `dev.tsv`, `heteronyms.bin` and `training.json` are
+unchanged); `evaluate --gate`: regression 531 of 541 (98.15 percent; 527 of 536 before, plus the five new rows, four
+right and the known miss `reg-0548` wrong), natural holdout 1,123 of 1,167, independent holdout 1,883 of 1,972,
+generalization 177 of 242, **PASS**; the flip report has no new row (the new rows have no previous reading, the
+`hind-1488` flip of the entry above stays). The regression overlay with the cue priors reads 531 of 541 and the model
+alone 521 of 541 (the cues fire on 43 rows and change 10); the `listening` slice reads 10 of 11 with the cues and 4 of
+11 without. **Decision for the owner.** The seed study (the counts of the seeds 1 to 5 rose by 4, 4, 3, 4 and 3: 531,
+530, 528, 530, 519; mean 527.6, SD 4.93) gives 9,570 basis points for the regression set by the rule, **below** the
+recorded 9,601: this is the first time the gate is stricter than the rule. The shipped seed passes with 531 (98.15
+percent), but seed 5 with 519 of 541 (95.93 percent) would not pass 96.01 percent, so the invariant "every seed of the
+recipe passes" now holds for three of the four gate sets. The cause is the one known miss `reg-0548` that the overlay
+holds on purpose. The threshold is not changed here: adding rows is a data change and not a recipe change, and moving it
+needs `EvaluationSettings.Default`, `training.json` and the record to change together (and the tests that pin it); the
+owner may either accept the stricter regression threshold or re-derive it (9,570) in a separate change.

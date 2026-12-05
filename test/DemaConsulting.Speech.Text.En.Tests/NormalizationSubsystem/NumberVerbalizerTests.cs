@@ -112,6 +112,42 @@ public sealed class NumberVerbalizerTests
         Assert.False(NumberVerbalizer.IsYearReadingDifferent(2100));
     }
 
+    /// <summary>
+    ///     Proves the year-style reading of any four-digit number, the one that an identifier uses (SCP-2639), is the
+    ///     reference's year words for every value from 1000 to 9999, equals the year reading in 1000 to 2099, speaks a
+    ///     whole thousand and a thousand plus one to nine from 2000 up as their cardinal, and leaves a value below 1000
+    ///     as a cardinal.
+    /// </summary>
+    [Fact]
+    public void NumberVerbalizer_YearStyle_EveryValueFrom1000To9999_MatchesReferenceAndTheYearReading()
+    {
+        // Act / Assert
+        for (var value = 1000UL; value <= 9999; value++)
+        {
+            var digits = value.ToString(CultureInfo.InvariantCulture);
+            var style = NumberVerbalizer.YearStyle(digits);
+            Assert.True(ReferenceNumberWords.Year(value) == style, $"value {value}");
+            if (value <= 2099)
+            {
+                Assert.Equal(NormalizationHarness.Year(digits), style);
+            }
+        }
+
+        Assert.Equal("twenty six thirty nine", NumberVerbalizer.YearStyle("2639"));
+        Assert.Equal("forty seven fifteen", NumberVerbalizer.YearStyle("4715"));
+        Assert.Equal("two thousand", NumberVerbalizer.YearStyle("2000"));
+        Assert.Equal("three thousand eight", NumberVerbalizer.YearStyle("3008"));
+        Assert.Equal("ten oh one", NumberVerbalizer.YearStyle("1001"));
+        Assert.Equal("nineteen hundred", NumberVerbalizer.YearStyle("1900"));
+        Assert.Equal("twenty one hundred", NumberVerbalizer.YearStyle("2100"));
+        Assert.Equal("nine hundred ninety nine", NumberVerbalizer.YearStyle("0999"));
+        Assert.True(NumberVerbalizer.IsYearStyleDifferent(2639));
+        Assert.False(NumberVerbalizer.IsYearStyleDifferent(3008));
+        Assert.False(NumberVerbalizer.IsYearStyleDifferent(5000));
+        Assert.False(NumberVerbalizer.IsYearStyleDifferent(999));
+        Assert.Throws<ArgumentException>(() => NumberVerbalizer.YearStyle("12345"));
+    }
+
     /// <summary>Proves the decade forms: two-digit decades, century decades, tens and the thousands.</summary>
     [Fact]
     public void NumberVerbalizer_Decade_Forms_AreSpoken()

@@ -547,6 +547,141 @@ public sealed class HeteronymClassifierTests
         Assert.Equal(expected, inventory.ReadingIdAt(prediction.ReadingIndex));
     }
 
+    /// <summary>
+    ///     Proves the postnominal adjective cue: the base form of <i>present</i> right after a singular indefinite pronoun gets
+    ///     the adjective reading when the model leans weakly toward the verb, while the same model keeps the verb reading
+    ///     where the base form is grammatical (an object or complement right after the word, an inverted question or a
+    ///     causative before the pronoun, a comma after the pronoun, a plural noun, an inflected form) or the pronoun is not
+    ///     an indefinite one.
+    /// </summary>
+    /// <param name="sentence">The space-separated tokens.</param>
+    /// <param name="tags">The tag of each token.</param>
+    /// <param name="word">The target word.</param>
+    /// <param name="expected">The reading the classifier must choose for the target.</param>
+    [Theory]
+    [InlineData("in order to kill everyone present .", "ADP NOUN PART VERB PRON VERB PUNCT", "present", "present.adj-noun")]
+    [InlineData("Everyone present agreed", "PRON VERB VERB", "present", "present.adj-noun")]
+    [InlineData("Anyone present could see", "PRON VERB AUX VERB", "present", "present.adj-noun")]
+    [InlineData("Nobody present knew the answer", "PRON VERB VERB DET NOUN", "present", "present.adj-noun")]
+    [InlineData("Everyone present at the meeting agreed", "PRON VERB ADP DET NOUN VERB", "present", "present.adj-noun")]
+    [InlineData("We thank everybody present for coming", "PRON VERB PRON ADJ ADP VERB", "present", "present.adj-noun")]
+    [InlineData("Everything present was destroyed", "PRON VERB AUX VERB", "present", "present.adj-noun")]
+    [InlineData("Something present moved", "PRON VERB VERB", "present", "present.adj-noun")]
+    [InlineData("Let everyone present their ideas", "VERB PRON VERB DET NOUN", "present", "present.verb")]
+    [InlineData("I told everyone present the news", "PRON VERB PRON VERB DET NOUN", "present", "present.verb")]
+    [InlineData("Everyone present a gift to the winner", "PRON VERB DET NOUN ADP DET NOUN", "present", "present.verb")]
+    [InlineData("They asked everyone present twelve questions", "PRON VERB PRON VERB NUM NOUN", "present", "present.verb")]
+    [InlineData("She told everyone present them", "PRON VERB PRON VERB PRON", "present", "present.verb")]
+    [InlineData("Did anyone present a plan", "AUX PRON VERB DET NOUN", "present", "present.verb")]
+    [InlineData("Does anyone present at the meeting know", "AUX PRON VERB ADP DET NOUN VERB", "present", "present.verb")]
+    [InlineData("Will everyone present the report", "AUX PRON VERB DET NOUN", "present", "present.verb")]
+    [InlineData("They made everyone present at the meeting sign", "PRON VERB PRON VERB ADP DET NOUN VERB", "present", "present.verb")]
+    [InlineData("Everyone , present the findings", "PRON PUNCT VERB DET NOUN", "present", "present.verb")]
+    [InlineData("The members present voted", "DET NOUN VERB VERB", "present", "present.verb")]
+    [InlineData("They present the findings", "PRON VERB DET NOUN", "present", "present.verb")]
+    [InlineData("Everyone presents well", "PRON VERB ADV", "presents", "present.verb")]
+    [InlineData("Those present agreed", "PRON VERB VERB", "present", "present.verb")]
+    public void HeteronymClassifier_Classify_PostnominalCue_DecidesTheBaseFormAfterASingularIndefinitePronoun(string sentence, string tags, string word, string expected)
+    {
+        // Arrange: a model that prefers the verb reading by a small margin (a quarter of the cue's odds)
+        var inventory = ReadingInventory.Default;
+        var (context, target, form) = PrepareTagged(inventory, sentence, tags.Split(' '), word);
+        var margin = (short)(Scale * HeteronymClassifier.PostnominalCueLogOdds / 4);
+        var (_, classifier) = Create([BiasWeight(inventory, "present.verb", margin)]);
+
+        // Act
+        var prediction = classifier.Classify(context, target, form);
+
+        // Assert
+        Assert.Equal(expected, inventory.ReadingIdAt(prediction.ReadingIndex));
+    }
+
+    /// <summary>
+    ///     Proves the postnominal cue is a class rule over the part-of-speech hint, not a rule for one word: the base form of
+    ///     another adjective and verb heteronym after an indefinite pronoun gets the adjective reading too, an inverted
+    ///     question keeps the verb, and a form with no adjective reading (<i>record</i>) is unchanged.
+    /// </summary>
+    /// <param name="sentence">The space-separated tokens.</param>
+    /// <param name="tags">The tag of each token.</param>
+    /// <param name="word">The target word.</param>
+    /// <param name="leaning">The reading the model prefers by a small margin.</param>
+    /// <param name="expected">The reading the classifier must choose.</param>
+    [Theory]
+    [InlineData("Anyone close agreed", "PRON ADJ VERB", "close", "close.verb", "close.adj-noun")]
+    [InlineData("Someone live at the club", "PRON ADJ ADP DET NOUN", "live", "live.verb", "live.adj")]
+    [InlineData("Does anyone live here", "AUX PRON VERB ADV", "live", "live.verb", "live.verb")]
+    [InlineData("Everyone record agreed", "PRON VERB VERB", "record", "record.verb", "record.verb")]
+    public void HeteronymClassifier_Classify_PostnominalCue_ActsThroughTheAdjectiveHintOfAnyHeteronym(string sentence, string tags, string word, string leaning, string expected)
+    {
+        // Arrange
+        var inventory = ReadingInventory.Default;
+        var (context, target, form) = PrepareTagged(inventory, sentence, tags.Split(' '), word);
+        var margin = (short)(Scale * HeteronymClassifier.PostnominalCueLogOdds / 4);
+        var (_, classifier) = Create([BiasWeight(inventory, leaning, margin)]);
+
+        // Act
+        var prediction = classifier.Classify(context, target, form);
+
+        // Assert
+        Assert.Equal(expected, inventory.ReadingIdAt(prediction.ReadingIndex));
+    }
+
+    /// <summary>Proves the postnominal cue is a prior, not a rule: a model that is sure of the verb reading keeps it.</summary>
+    [Fact]
+    public void HeteronymClassifier_Classify_PostnominalCueAgainstAConfidentModel_ModelWins()
+    {
+        // Arrange: the verb reading is preferred by twice the cue's odds
+        var inventory = ReadingInventory.Default;
+        var (context, target, form) = PrepareTagged(inventory, "Everyone present agreed", ["PRON", "VERB", "VERB"], "present");
+        var margin = (short)(Scale * HeteronymClassifier.PostnominalCueLogOdds * 2);
+        var (_, classifier) = Create([BiasWeight(inventory, "present.verb", margin)]);
+
+        // Act
+        var prediction = classifier.Classify(context, target, form);
+
+        // Assert
+        Assert.Equal("present.verb", inventory.ReadingIdAt(prediction.ReadingIndex));
+    }
+
+    /// <summary>
+    ///     Proves the structure test of the postnominal cue alone: the pronoun class, the blocking words before the pronoun and
+    ///     the object starters after the word, with the first token of the sentence and the end of the sentence as edges.
+    /// </summary>
+    /// <param name="sentence">The space-separated tokens.</param>
+    /// <param name="tags">The tag of each token.</param>
+    /// <param name="expected">Whether the cue holds for the token <c>present</c>.</param>
+    [Theory]
+    [InlineData("present", "VERB", false)]
+    [InlineData("everyone present", "PRON VERB", true)]
+    [InlineData("Everyone present .", "PRON VERB PUNCT", true)]
+    [InlineData("everybody present today", "PRON VERB ADV", true)]
+    [InlineData("anybody present who knew", "PRON VERB PRON VERB", false)]
+    [InlineData("she present", "PRON VERB", false)]
+    [InlineData("everyone really present", "PRON ADV VERB", false)]
+    [InlineData("can everyone present", "AUX PRON VERB", false)]
+    [InlineData("could everyone present", "AUX PRON VERB", false)]
+    [InlineData("help everyone present", "VERB PRON VERB", false)]
+    [InlineData("see everyone present", "VERB PRON VERB", false)]
+    [InlineData("kill everyone present", "VERB PRON VERB", true)]
+    [InlineData("everyone present their ideas", "PRON VERB DET NOUN", false)]
+    [InlineData("everyone present three ideas", "PRON VERB NUM NOUN", false)]
+    [InlineData("everyone present ideas", "PRON VERB NOUN", false)]
+    [InlineData("everyone present Bob", "PRON VERB PROPN", false)]
+    [InlineData("everyone present them", "PRON VERB PRON", false)]
+    [InlineData("everyone present at dawn", "PRON VERB ADP NOUN", true)]
+    [InlineData("everyone present to speak", "PRON VERB PART VERB", true)]
+    public void HeteronymClassifier_HasPostnominalCue_Structure_FiresOnlyWhereTheBaseFormCannotBeAVerb(string sentence, string tags, bool expected)
+    {
+        // Arrange
+        var (context, target, _) = PrepareTagged(ReadingInventory.Default, sentence, tags.Split(' '), "present");
+
+        // Act
+        var cue = HeteronymClassifier.HasPostnominalCue(context, target);
+
+        // Assert
+        Assert.Equal(expected, cue);
+    }
+
     /// <summary>Proves the auxiliary cue is a prior, not a rule: a model that is sure of the noun reading keeps it.</summary>
     [Fact]
     public void HeteronymClassifier_Classify_AuxiliaryCueAgainstAConfidentModel_ModelWins()
@@ -581,6 +716,129 @@ public sealed class HeteronymClassifierTests
         // Assert: the tag test is the word's tag and its subject, so it holds, yet no candidate gets the prior
         Assert.True(cue);
         Assert.Equal("read.present", inventory.ReadingIdAt(prediction.ReadingIndex));
+    }
+
+    /// <summary>
+    ///     Proves the unit-modifier cue: a capitalized word that can also be read as a proper name (<i>Mobile</i>, <i>August</i>)
+    ///     gets the adjective reading when it stands right before a capitalized formation noun (<i>Task Force</i>,
+    ///     <i>Infantry</i>, <i>Command</i>, <i>Division</i>, <i>Brigade</i>) and the model leans weakly toward the proper
+    ///     name, while the same model keeps the proper name for the city phrases (<i>Mobile Bay</i>, <i>Mobile County</i>,
+    ///     <i>Mobile Police Department</i>), after a preposition of place, before a formation noun that is not capitalized, with
+    ///     a lower-case target, with a formation noun before the word, and for a word with no proper-name reading
+    ///     (<i>Content Division</i>).
+    /// </summary>
+    /// <param name="sentence">The space-separated tokens.</param>
+    /// <param name="tags">The tag of each token.</param>
+    /// <param name="word">The target word.</param>
+    /// <param name="leaning">The reading the model prefers by a small margin.</param>
+    /// <param name="expected">The reading the classifier must choose.</param>
+    [Theory]
+    [InlineData("a member of Mobile Task Force Omega-2", "DET NOUN ADP PROPN PROPN PROPN PROPN", "Mobile", "mobile.city", "mobile.movable")]
+    [InlineData("assigned to Mobile Infantry", "VERB ADP PROPN PROPN", "Mobile", "mobile.city", "mobile.movable")]
+    [InlineData("Mobile Task Forces arrived", "PROPN PROPN PROPN VERB", "Mobile", "mobile.city", "mobile.movable")]
+    [InlineData("the Mobile Command ordered", "DET PROPN PROPN VERB", "Mobile", "mobile.city", "mobile.movable")]
+    [InlineData("the Mobile Division moved", "DET PROPN PROPN VERB", "Mobile", "mobile.city", "mobile.movable")]
+    [InlineData("the Mobile Units moved", "DET PROPN PROPN VERB", "Mobile", "mobile.city", "mobile.movable")]
+    [InlineData("the August Brigade formed", "DET PROPN PROPN VERB", "August", "august.month", "august.majestic")]
+    [InlineData("a member of Mobile Bay Command", "DET NOUN ADP PROPN PROPN PROPN", "Mobile", "mobile.city", "mobile.city")]
+    [InlineData("a member of Mobile County", "DET NOUN ADP PROPN PROPN", "Mobile", "mobile.city", "mobile.city")]
+    [InlineData("Mobile Police Department responded", "PROPN PROPN PROPN VERB", "Mobile", "mobile.city", "mobile.city")]
+    [InlineData("Mobile Team Alpha", "PROPN PROPN PROPN", "Mobile", "mobile.city", "mobile.city")]
+    [InlineData("Mobile Task Group", "PROPN PROPN PROPN", "Mobile", "mobile.city", "mobile.city")]
+    [InlineData("Mobile Task", "PROPN PROPN", "Mobile", "mobile.city", "mobile.city")]
+    [InlineData("Mobile infantry arrived", "PROPN NOUN VERB", "Mobile", "mobile.city", "mobile.city")]
+    [InlineData("a mobile Infantry unit", "DET ADJ PROPN NOUN", "mobile", "mobile.city", "mobile.city")]
+    [InlineData("the Infantry left Mobile", "DET PROPN VERB PROPN", "Mobile", "mobile.city", "mobile.city")]
+    [InlineData("the Infantry Division left Mobile", "DET PROPN PROPN VERB PROPN", "Mobile", "mobile.city", "mobile.city")]
+    [InlineData("lives in Mobile", "VERB ADP PROPN", "Mobile", "mobile.city", "mobile.city")]
+    [InlineData("downtown Mobile", "ADJ PROPN", "Mobile", "mobile.city", "mobile.city")]
+    [InlineData("MOBILE Infantry arrived", "PROPN PROPN VERB", "MOBILE", "mobile.city", "mobile.city")]
+    [InlineData("the Content Division published", "DET PROPN PROPN VERB", "Content", "content.noun", "content.noun")]
+    public void HeteronymClassifier_Classify_UnitModifierCue_PrefersTheAdjectiveOverAProperNameBeforeAFormationNoun(string sentence, string tags, string word, string leaning, string expected)
+    {
+        // Arrange: a model that prefers one reading by a small margin (a quarter of the cue's odds)
+        var inventory = ReadingInventory.Default;
+        var (context, target, form) = PrepareTagged(inventory, sentence, tags.Split(' '), word);
+        var margin = (short)(Scale * HeteronymClassifier.UnitModifierCueLogOdds / 4);
+        var (_, classifier) = Create([BiasWeight(inventory, leaning, margin)]);
+
+        // Act
+        var prediction = classifier.Classify(context, target, form);
+
+        // Assert
+        Assert.Equal(expected, inventory.ReadingIdAt(prediction.ReadingIndex));
+    }
+
+    /// <summary>Proves the unit-modifier cue is a prior, not a rule: a model that is sure of the city keeps it.</summary>
+    [Fact]
+    public void HeteronymClassifier_Classify_UnitModifierCueAgainstAConfidentModel_ModelWins()
+    {
+        // Arrange: the city reading is preferred by twice the cue's odds
+        var inventory = ReadingInventory.Default;
+        var (context, target, form) = PrepareTagged(inventory, "a member of Mobile Task Force", ["DET", "NOUN", "ADP", "PROPN", "PROPN", "PROPN"], "Mobile");
+        var margin = (short)(Scale * HeteronymClassifier.UnitModifierCueLogOdds * 2);
+        var (_, classifier) = Create([BiasWeight(inventory, "mobile.city", margin)]);
+
+        // Act
+        var prediction = classifier.Classify(context, target, form);
+
+        // Assert
+        Assert.Equal("mobile.city", inventory.ReadingIdAt(prediction.ReadingIndex));
+    }
+
+    /// <summary>
+    ///     Proves the structure test of the unit-modifier cue alone: a capitalized word directly before a capitalized formation
+    ///     noun or a capitalized <i>Task Force</i>, and nothing else.
+    /// </summary>
+    /// <param name="sentence">The space-separated tokens.</param>
+    /// <param name="expected">Whether the cue holds for the token <c>Mobile</c>.</param>
+    [Theory]
+    [InlineData("Mobile Task Force Omega-2", true)]
+    [InlineData("Mobile Task Forces", true)]
+    [InlineData("Mobile Infantry", true)]
+    [InlineData("Mobile Command", true)]
+    [InlineData("Mobile Division", true)]
+    [InlineData("Mobile Brigade", true)]
+    [InlineData("Mobile Battalion", true)]
+    [InlineData("Mobile Regiment", true)]
+    [InlineData("Mobile Squadron", true)]
+    [InlineData("Mobile Platoon", true)]
+    [InlineData("Mobile Unit", true)]
+    [InlineData("Mobile Units", true)]
+    [InlineData("Mobile Bay", false)]
+    [InlineData("Mobile County", false)]
+    [InlineData("Mobile Team", false)]
+    [InlineData("Mobile Task", false)]
+    [InlineData("Mobile Task Group", false)]
+    [InlineData("Mobile task force", false)]
+    [InlineData("Mobile infantry", false)]
+    [InlineData("Mobile", false)]
+    [InlineData("MOBILE Infantry", false)]
+    public void HeteronymClassifier_HasUnitModifierCue_Structure_FiresOnlyBeforeACapitalizedFormationNoun(string sentence, bool expected)
+    {
+        // Arrange: the tags are not consulted by the cue
+        var parts = sentence.Split(' ');
+        var (context, _, _) = PrepareTagged(ReadingInventory.Default, sentence, parts.Select(static _ => "PROPN").ToArray(), parts[0]);
+
+        // Act
+        var cue = HeteronymClassifier.HasUnitModifierCue(context, 0);
+
+        // Assert
+        Assert.Equal(expected, cue);
+    }
+
+    /// <summary>Proves the unit-modifier cue never reads a word before the formation noun, only after it: a formation noun before the word fires nothing.</summary>
+    [Fact]
+    public void HeteronymClassifier_HasUnitModifierCue_FormationNounBeforeTheWord_DoesNotFire()
+    {
+        // Arrange
+        var (context, target, _) = PrepareTagged(ReadingInventory.Default, "The Infantry left Mobile", ["DET", "PROPN", "VERB", "PROPN"], "Mobile");
+
+        // Act
+        var cue = HeteronymClassifier.HasUnitModifierCue(context, target);
+
+        // Assert
+        Assert.False(cue);
     }
 
     /// <summary>

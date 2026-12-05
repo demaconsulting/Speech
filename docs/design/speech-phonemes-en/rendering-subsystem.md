@@ -69,7 +69,8 @@ stress, on its first part, and a secondary stress on each later part, written ev
 
 **Kokoro (misaki) rules.** The same textbook table in the misaki symbols (`A I O W Y ʧ ʤ ɜɹ əɹ`), the flap (the same
 test as for Piper, so not before a syllabic `n` or an unreduced vowel), `ᵻ`, `ᵊ` for a final syllabic `l` after a
-consonant or `m` and `n` after `t d s z p f`, an unstressed `IH0` as a schwa except in `-ing`, `-ic`, `-ive`, `-age` and
+consonant or `m` and `n` after `t d s z p f`, an unstressed `IH0` as a schwa except before another vowel (the hiatus of
+*beyond*, below) and in `-ing`, `-ic`, `-ive`, `-age` and
 `-ish`, an unstressed prefix `IY0` before the stress as a schwa except before another vowel and in the `P R IY0` that
 starts a word (below), no secondary stress right before the primary and none on a final `-y`. Kokoro keeps its own
 quotation marks, brackets and ellipsis (`“ ” ( ) …`), writes a dash between spaces, and keeps the stress only on the
@@ -92,6 +93,17 @@ more and 8 fewer (*precarious*, *precession*, *preclinical*, *preservative*, *pr
 adopted. The Piper renderer is unchanged: it writes the lax `ɪ` there, never a schwa, which is what espeak-ng itself
 writes (*physiology* `fˌɪzɪˈɑːlɪdʒi`).
 
+**The unstressed `IH0` before a vowel in Kokoro.** An unstressed `IH0` was a schwa except in `-ing`, `-ic`, `-ive`,
+`-age` and `-ish`, which is wrong directly before another vowel: *beyond* (`B IH0 AA1 N D`) was `bəˈɑnd`, a schwa
+followed by the vowel of *bond*, which a listener heard as "bond". It is now the full lax `ɪ` there (`bɪˈɑnd`), the same
+statement as for the unstressed `IY0` above. The dictionary writes the hiatus vowel as `IY0` almost everywhere, so the
+rule reaches only seven words of the dictionary (eight pronunciations): *beyond*, *vitiate*, *snappiest*,
+*semiautomatic* and three names (*Apia* and two more), measured by rendering every dictionary pronunciation before
+and after the rule (no other word differs, and the Piper rendering, which wrote the lax `ɪ` already, is unchanged:
+`bɪˈɑːnd`). The lax `ɪ` is the symbol the rest of the table uses for the unstressed `IH` (*-ing*, *-ic*); the tense
+`i` of the `IY0` rule was not taken, because the vowel is the dictionary's `IH`. The reference lexicon of misaki is not
+installed on every machine and the symbol was not compared with it.
+
 **Weak forms.** In running speech the small function words are unstressed and often reduced, and the Piper voice was
 trained on text where they are. About sixty words have a weak form in one of three classes: a reduced vowel (`the` is
 `ðə`, before a vowel `ðɪ`), the full vowel without the stress mark (`and` is `ænd`) or the full form with a secondary
@@ -108,15 +120,23 @@ KokoroPhonemePipeline Design*, where the pipeline's `UseWeakForms` constant is `
 described here is the renderer's, not the one Kokoro speech uses). A word with a reduced form keeps its full dictionary
 form right after a word whose readings differ only by the voicing of the final consonant (`close to`, `a house to`,
 `the use of`; the set is derived from the reading table and the lexicon, see *WeakForms*), because the reduced vowel
-blurs the `s` or `z` that tells the readings apart. In the Kokoro rendering a weak form that is a single bare full vowel
-(`I`) carries a secondary stress mark (`ˌI`, as misaki writes it), because the model drops a lone unmarked diphthong
-symbol after a pause. In the Piper rendering the first word of the rendered text, which is the first word of an
-utterance of the voice (the session speaks every segment as its own text, and a part of a long text is another), keeps
-an unmarked full-vowel weak form but with a secondary stress mark before its vowel (`He whispered` is `hˌiː wˈɪspɚd`),
-because the voice swallows an unmarked weak form at the start of an utterance (`should`, `could`, `my` were recognized
-in none of 24 renderings and in 24, 19 and 16 with the mark); a reduced form, `the` and `for` are unchanged, and a word
-after a comma inside the text is not first. The Kokoro model does not have this problem (its first words were recognized
-as often with and without the mark), so its rendering is unchanged.
+blurs the `s` or `z` that tells the readings apart. A stranded `to`, `has` or `than` (a clause mark, a dash or a closing
+mark follows, or the text ends) is spoken in its full dictionary form with its stress in both renderers
+(`didn't even try to.` is `tɹˈI tˈu.`, not the reduced `tɹˈI tə.`, which the voice reads as "tuh"): the reduced vowel
+alone is heard as another word. The rule acts on exactly these three words, the only ones of the table whose weak form
+has a reduced vowel where the dictionary form has a full one and that can end a phrase (the articles and `an` need a
+noun); the other words of the table (`of`, `at`, `for`, `from`, `can`, `was`, pronouns and auxiliaries) keep a full
+vowel in the weak form and differ from the dictionary form only by the missing stress mark, so a stranded one is not
+misheard and is left as it was, because stressing every stranded pronoun or auxiliary would move the prosody of the
+whole text. In the Kokoro rendering a weak form that is a single bare full vowel (`I`) carries a secondary stress mark
+(`ˌI`, as misaki writes it), because the model drops a lone unmarked diphthong symbol after a pause. In the Piper
+rendering the first word of the rendered text, which is the first word of an utterance of the voice (the session speaks
+every segment as its own text, and a part of a long text is another), keeps an unmarked full-vowel weak form but with a
+secondary stress mark before its vowel (`He whispered` is `hˌiː wˈɪspɚd`), because the voice swallows an unmarked weak
+form at the start of an utterance (`should`, `could`, `my` were recognized in none of 24 renderings and in 24, 19 and 16
+with the mark); a reduced form, `the` and `for` are unchanged, and a word after a comma inside the text is not first.
+The Kokoro model does not have this problem (its first words were recognized as often with and without the mark), so its
+rendering is unchanged.
 
 **Layout and parts.** Both renderers join the rendered pieces of the items with one space between words, a closing mark
 attached to the word before and an opening mark attached to the word after (`PhonemeStream.Join`). `RenderParts` renders

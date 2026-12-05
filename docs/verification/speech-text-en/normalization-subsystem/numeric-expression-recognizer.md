@@ -73,7 +73,10 @@ neither recognized nor flagged.
 `NumericExpressionRecognizer_Decades_AreRecognizedOnlyForTensAndHundreds`,
 `NumericExpressionRecognizer_ApostropheDecade_SpansBothAdjacentTokens`,
 `NumericExpressionRecognizer_Year_CueTable_DecidesYearOrCardinal`,
-`NumericExpressionRecognizer_Year_NoCue_UsesDefaultAndIsCountedAmbiguous`
+`NumericExpressionRecognizer_Year_NoCue_UsesDefaultAndIsCountedAmbiguous`,
+`NumericExpressionRecognizer_Year_Approximator_LeavesTheDecisionToTheFollowingContext`,
+`NumericExpressionRecognizer_Year_Possessive_GetsTheDecisionOfTheBareNumber`,
+`NumericExpressionRecognizer_Year_AboveRange_IsAYearOnlyOnAStrongCue`
 
 The theory covers an integer, a signed number, a decimal and a thousands number. The grouping test accepts `1,234` and
 `1,000,000` and flags `1,23`, `12,34,567` and `1.234,5` as fallbacks; the leading-zero test reads `007` digit by digit.
@@ -81,7 +84,17 @@ The theory covers an integer, a signed number, a decimal and a thousands number.
 `1995s` are not; `'90s` gives one span from the apostrophe to the `s` over two tokens, while `rock'90s` is not a decade.
 The cue table runs every year cue, a month, a date context, an era, every quantity cue, unit, percent sign, currency,
 magnitude word and counted noun; `1999` and `1100` read as years and `1066` as a cardinal, each counted ambiguous once,
-while `2000` to `2009` and `1000` are never counted.
+while `2000` to `2009` and `1000` are never counted. The approximator test shows that `about`, `around`, `approximately`
+and `roughly` leave the decision to what follows (`about 1999`, `approximately 1850` and `Right around 1989,` read as
+years and are counted; `around 1066` stays a cardinal; `about 1500 people`, `around 1989 people`,
+`approximately 1200 meters`, `about 1999 %` and `roughly 1999 million` are cardinals and not counted) while `over` and
+`nearly` still decide a quantity and `in` and `by` a year. The possessive test reads `the 1989's hit` as a year
+(counted) and `the 1989's votes` as a cardinal, and leaves `the 2000's` and `the 1990's` decades, `3's` and `747's`
+cardinals, `2134's` a cardinal and `1,989's` unread. The above-range test reads `in 2134`, `by 2500`, `since 2134`,
+`until 2200`, `year 2999`, `2134 AD`, `in 2105` and `in 2100` as year-style words (`twenty one thirty four`,
+`twenty five hundred`, `twenty one oh five`) and never counts them, while `in 2500 words`, `in 2134 %`,
+`in 2134 million`, `2134 apples`, a bare `2134`, `around 2134`, `about 2134`, `over 2134`, `in 3456`, `in 3000`,
+`in 2,134`, `in -2134` and `in 2134.5` stay cardinals.
 
 ##### Currency and units
 

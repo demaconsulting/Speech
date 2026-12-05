@@ -75,8 +75,8 @@ a statement about phone classes and positions:
 flap, the lax `ᵻ` of `-ed`/`-es`, the superscript schwa `ᵊ` for a syllabic `l` at the end of a word after a consonant
 and for a syllabic `n` after `t d s z p f`, a plain schwa for a reduced `i` except before `ŋ` and in
 `-ic`/`-ive`/`-age`/`-ish`, a schwa for an unstressed prefix `IY0` before a consonant (re-, de-, be-; but the tense `i`
-before another vowel and in an initial pre-, *Listening Fixes 10*), and no secondary stress right before the primary
-stress.
+before another vowel and in an initial pre-, *Listening Fixes 10*; an unstressed `IH` before another vowel is the lax
+`ɪ`, *Listening Fixes 11*), and no secondary stress right before the primary stress.
 
 **Layout.** One space between words; a closing mark (`, ; : . ! ?`, `)`) attaches to the word before it; Kokoro's
 opening marks (`“`, `(`) attach to the word after them and its dash stands between spaces. Piper has no symbol for
@@ -92,7 +92,9 @@ with a secondary instead of a primary stress (`but`, `not`, `how`, `so`, `up`, `
 function words followed by the article form one group without a space (`of the`, `in the`, `with the`, `for the`,
 `was a`). Piper's profile adds a few details of its own training text (see "Refinement After the First End-to-End
 Audio"): the flap of `it` and `at` before a vowel, `on the` without a mark, and a secondary stress for `made`, `put`,
-`which`, `what`, `between` and a few more.
+`which`, `what`, `between` and a few more. A function word whose weak form has a reduced vowel where the dictionary
+form has a full one (`to`, `has`, `than`) keeps its full form, with its stress, when it is stranded before a clause
+mark, a dash, a closing mark or the end of the text (`didn't even try to.`; *Listening Fixes 11*, item 1).
 
 Kokoro's default is the full dictionary form (owner decision). The measurement shows that the reference text of Kokoro
 treats function words exactly like the Piper text does (unstressed or demoted), so
@@ -983,6 +985,216 @@ Roman numeral identity rows and four rows where the hyphen became *dash*). The T
 `train --check`, `evaluate --check --gate`) with the flips and the threshold decision of item 7. The `does` sentence is
 an overlay row, not a pipeline row (it pins the model's reading, not the phonemes). Not measured by listening: the
 owner's pass over these 13 rows is the acceptance test.
+
+### Listening Fixes 11
+
+The eleventh round (Kokoro v1.0, voice `am_adam`, three more files of SCP articles: 17 rows) was triaged by actual
+cause. This section records the fixes made in Phonemes.En (the rendering rules and the lexicon tables), the flags that
+turned out to be behavior of the voice (item 9), the decision on the identifier digits (item 10) and where the fixes of
+Text.En are recorded (item 11). Every row was first reproduced exactly (the phoneme column equals what
+the library's own analyzer options and the Kokoro renderer give) and each fix is its own commit with its own tests,
+goldens, requirement, design and verification text. The reference engines (espeak-ng and misaki's lexicon) are not
+installed on every machine; where a rule below says it was checked against them it was a local oracle comparison only
+and nothing of their output is committed. The listener's next pass is the acceptance test.
+
+| Flag (file, row) | Text | Cause | Change |
+| --- | --- | --- | --- |
+| 5-1 | `try to.` | reduced `to` stranded before the final mark | item 1 |
+| 5-4 | `beyond` | unstressed `IH` before a vowel is a schwa (Kokoro) | item 2 |
+| 5-2 | `tsunamis` | plural of a listed word ending in a vowel letter blocked by the `is` guard | item 3 |
+| 5-5 | `vehicle` | CMUdict lists the `h` first | item 5 |
+| 7-4 | `VTOL` | an acronym read as a word was spelled | item 6 |
+| 7-3 | `Zhu` | the dictionary lists the pinyin *zh* as `ZH` | item 8 |
+| 7-8 | `succubi` | Latin plural the dictionary lacks, guessed with the stress on the second syllable | item 7 |
+| 7-6 | `AICs` | plural of an initialism guessed as a word | item 4 |
+| 7-7 | `AIC` | correct (spelled); locked in with 7-6 | item 4 |
+| 5-3, 7-2 | `Nine.`, `“Morning.”` | a tail artifact of the voice `am_adam` on a one-word line | item 9 |
+| 5-6 | `SCP-2000` | four digits of an identifier read digit by digit (Text.En) | item 10 |
+| 7-1, 7-5, 5-7, 5-8, 6-1 | `O5-2` and four more | Text.En | item 11 |
+
+1. **A stranded `to`, `has` or `than` keeps its full form (flags-5 row 1).** `didn't even try to.` is `tɹˈI tə.` in
+   Kokoro and `tɹˈaɪ tə.` in Piper: the shared weak-form table decides from the next word only and has no notion of a
+   word at the end of its phrase, so the reduced `tə` stood alone before the final period and was heard as "tuh".
+   General rule: a function word of the table whose weak form has a reduced vowel where the dictionary form has a full
+   one is spoken in its dictionary form, with its stress, when it is stranded (a clause mark, a dash or a closing mark
+   follows, or the text ends). Over the whole table the words whose weak form differs from the dictionary form in vowel
+   quality are `to`, `has`, `than`, `an`, `a`, `the`, `your` and `because`; only `to`, `has` and `than` can end a phrase
+   (`she has.`, `taller than.`), so the rule acts on exactly those three. All other words of the table keep a full vowel
+   in the weak form and differ from the dictionary form only by the missing stress mark, so a stranded one is not
+   misheard as another vowel; stressing every stranded pronoun or auxiliary would move the prosody (an object pronoun at
+   the end of a clause is normally unaccented) and change many goldens for no flagged evidence, so they are deliberately
+   left alone. A straight quote and an opening mark do not strand the word (`to (go)` keeps `tə`). Checked against a
+   local espeak-ng (not committed): it writes a stranded `to` with its full vowel (`tuː`, without a stress mark) and a
+   stranded `has` as `hˈæz`, but keeps the reduced `ðɐn` for a stranded `than`; the rule gives the dictionary stress to
+   all three in both voices, a deliberate simplification (one rule, no listener evidence for a difference, and a
+   stranded `than` is rare). Locked in by unit tests of both renderers (the flagged class, `has` and `than`, `to` before
+   `!`, `…`, `?`, `]`, `}` and a closing quote; counters: `to go`, `to eat`, `going to the store`, `to (go)`, and
+   stranded `of`, `at`, `for`, `from`, `can`, `was`, `it`, `him`, `the`) and by row `i01` of the Kokoro and Piper
+   pipeline goldens. No existing golden row changed.
+
+2. **An unstressed `IH` before another vowel is the lax `ɪ` in Kokoro (flags-5 row 4).** The dictionary has `beyond` as
+   `B IH0 AA1 N D`; the Kokoro rule reduced every unstressed `IH` that is not before `NG`, a final `K`, `V`, `JH` or
+   `SH`, an inflection ending or a word-initial `K`, `G`, `N` to a schwa, so `beyond` was `bəˈɑnd` and the voice said
+   "bond". The same fault of the unstressed `IY` was fixed earlier (*Listening Fixes 10*, item 3); the lax `IH` was not
+   covered. Rule: an unstressed `IH` directly before another vowel (hiatus) is the full lax `ɪ`: `bɪˈɑnd`. The
+   dictionary writes the hiatus vowel as `IY0` almost everywhere, so the rule is tiny: rendering every dictionary
+   pronunciation before and after (133,971 of them) differs in exactly eight pronunciations of seven words (*beyond*,
+   *vitiate*, *snappiest*, *semiautomatic*, and three names such as *Apia*), only in Kokoro. The Piper
+   rendering already wrote the lax `ɪ` (`bɪˈɑːnd`) and is unchanged; a local espeak-ng writes *beyond* with a glide
+   (`bᵻjˈɔnd`), which is not adopted. The symbol is the lax `ɪ` the rest of the table uses (the tense `i` was not chosen
+   because the vowel is the dictionary's `IH`); the misaki lexicon was not available to compare the symbol. Locked in by
+   a unit test of those words with counters (*create*, *react*, *geometry*, *physiology*, *idea*, *quiet*, *exit*,
+   *damaged*, *English*, *magic*, *active*, *reanimating*) and row `i03` of the Kokoro and Piper pipeline goldens. No
+   existing golden row changed (the Phonemes.En sentence, renderer and compound goldens are unchanged).
+
+3. **The plural of a listed word that ends in a vowel letter is derived (flags-5 row 2).** The dictionary lists
+   `tsunami` (`T S UW0 N AA1 M IY0` and a variant) but not `tsunamis`; the plural guard of `Morphology.TryDerive` (no
+   plural on a word that ends in `ss`, `us` or `is`, for *glass*, *virus*, *analysis*) refused it, so the
+   letter-to-sound model guessed `T S UW1 N AH0 M IH0 S`, the vowel of *sun* in the second syllable. The guard is
+   audited by `measure-morphology` and its test gate and stays; a separate path, `TryDeriveVowelFinalPlural`, takes a
+   lower-case word that ends in `is` or `us` whose stem (the word without its `s`) is a listed word: it is the stem with
+   the plural ending (`tsunamis`, `yetis`, `yogis`, `delis`, `origamis`, `emus`, `tofus`, `gnus`; the apostrophe form
+   `tsunami's` was derived already). Measured over the dictionary's own words that end in `is` or `us` and have a listed
+   stem ending in `i` or `u`: the rule reproduces 64 of 179 `-is` words and 12 of 40 `-us` words (`taxis`, `skis`,
+   `safaris`, `wikis`, `gurus`, `haikus`, `menus`), and the others are mostly names (*Willis*, *Alexis*) that
+   are listed and so never derived, plus a few common words with their own entries (*basis*, *this*), so the rule is
+   applied only to a word that the dictionary and the additions lack and that is not written with a capital. A
+   capitalized plural at the start of a sentence stays on the letter-to-sound path (the pronouncer cannot tell it from a
+   name). `-us` words are part of the same rule; restricting it to `-is`, the flagged class, remains possible if a later
+   measurement shows a regression. `measure-morphology` is unchanged. Locked in by unit tests of the derivation and of
+   the pronouncer (the plurals, the listed words that must not change: *taxis*, *menus*, *Willis*, *Paris*, *Alexis*,
+   *bonus*, *status*, *gurus*, *basis*, *analysis*, *virus*, *campus*, *glass*, and the capitalized form), renderings of
+   both voices, and row `i02` of the Kokoro and Piper pipeline goldens. No existing golden row changed.
+
+4. **The plural and the possessive of an initialism are spoken like the stem (flags-7 rows 6 and 7).** `AIC` is not
+   listed and has a vowel, so the pronouncer spells it by the letter names (row 7, correct). `AICs`, `AIC's` and `AICs'`
+   are not all capitals, so they fell through to the letter-to-sound model (`EY1 IH0 K S`, `EY1 K S`): a nonsense word
+   in the sentence *most AICs cannot perceive*. The same fault hit `GIFs` (`G IH1 F S` while `GIF` is spelled), `UAVs`
+   (`Y UW1 AE0 V Z`) and `USGS's`. Text.En cannot decide it (it handles only vowel-less or listed stems), so it is
+   decided in the phonemizer: a word of two to five capitals with a vowel (the existing initialism shape, not only
+   Roman numeral letters) followed by a lower-case `s`, `'s`, `’s` or `s'` is the pronunciation of the stem, taken by
+   the same priority list (a reviewed word, else the letter names), plus the ending by `Morphology.Apply` (`Z` after
+   `C`, `IH0 Z` after `S`), with the stem's source. The branch comes after the morphology, prefix, British spelling and
+   place-name steps (so a stem that is a word keeps its morphology: `NASAs`, `LEGOs`, `UFOs`, `OKs`, `ABCs`, `CEOs`) and
+   before the initialism and letter-to-sound steps; the stem's decision is reused, not re-implemented, so a later
+   reviewed word (an acronym read as a word) carries its plural by construction. Measured by rendering the probe
+   words before and after: only `AICs`, `AIC's`, `AIC’s`, `AICs'`, `GIFs`, `UAVs`, `USGS's` and `USGSs` changed; one
+   capital (`Is`, `As`, `Its`), no vowel or Roman numeral letters only (`PCs`, `CDs`, `IDs`), other case patterns
+   (`PhDs`, `iOS`), the shouted `AICS` and the lower-case `aics` are identical. Locked in by a pronouncer test (the
+   plural equals the stem and the ending, the controls keep their source), renderings of both voices and rows `i08`
+   and `i09` (flags-7 rows 6 and 7) of the Kokoro and Piper pipeline goldens. No existing golden row changed.
+
+5. **`vehicle` has no `h` (flags-5 row 5).** CMUdict lists `vehicle` and `vehicles` as `V IY1 HH IH0 K AH0 L` first and
+   `V IY1 IH0 K AH0 L` second, `vehicle's` only with the `h`, and `vehicles'` as `V EH1 HH IH0 K AH0 L Z` (a wrong vowel
+   as well); the pronouncer takes the first variant, so the listener heard *vee-hi-cle*. No principled preference rule
+   exists: of all the words of the dictionary with a non-initial `HH`, `vehicle` and `vehicles` are the only ones whose
+   variants differ exactly by that `h` (*vehement* differs in stress too), so a rule would act on exactly two spellings.
+   **A narrow, reviewed correction, not a rule:** four rows of `lexicon-corrections.tsv` (`vehicle`, `vehicle's`,
+   `vehicles`, `vehicles'`) with the dictionary's own second variant (American speech drops the `h`; the adjective
+   *vehicular* keeps it). A correction replaces every variant and the morphology reads the dictionary alone, hence the
+   two possessive rows. The shipped-table test now requires that a row differs from the first variant the dictionary
+   lists (the one the pronouncer would take) instead of from every variant, because the correction of `vehicle` is the
+   dictionary's second variant. Counters (unchanged): *vehicular*, *vehement*, *vehemently*, *behemoth*, *prohibit*, and
+   the test over every dictionary word, which lists the four rows among the words that are not pronounced as listed.
+   Locked in by a pronouncer test, renderings of both voices (Kokoro `vˈiəkᵊl`) and row `i04` of the Kokoro and Piper
+   pipeline goldens. No existing golden row changed.
+
+6. **`VTOL` is read as a word (flags-7 row 4).** `VTOL` has a vowel, so the text analysis leaves it, and the pronouncer
+   spelled it (*V T O L*) because the initialism shape rule applies to an unlisted word written in capitals and no
+   reviewed word reading existed. The mechanism for an acronym read as a word is the additions table (`covid`, `hvac`,
+   `iso`, `jpeg`, `lidar`, `uefa`), so `vtol` (`V IY1 T AA2 L`, VEE-tol; Kokoro `vˈitˌɑl`) and `evtol`
+   (`IY2 V IY1 T AA2 L`, with `evtols` and `evtol's`, because the morphology reads the dictionary alone and the
+   mixed-case form is not an initialism shape) are added. **A narrow, reviewed fix:** the plural and the possessive of
+   `VTOL` come free from item 4 (the stem's own decision plus the ending), which is why item 4 precedes this one; `STOL`
+   is listed by the dictionary already and `VSTOL` is left out (no listener evidence; a speculative list is what an
+   earlier round refused). Locked in by a pronouncer test (the forms, a pronouncer without the additions that still
+   spells `VTOL` and guesses `eVTOL`, counters `VSTOL`, `USGS` spelled and `STOL`, `TOL` listed), renderings of both
+   voices and row `i06` of the Kokoro and Piper pipeline goldens. No existing golden row changed.
+
+7. **`succubi` and `incubi` are reviewed additions (flags-7 row 8).** Neither `succubus` nor `succubi` is in CMUdict
+   (the hypothesis that `succubus` is listed was wrong). The letter-to-sound model reads the singular right
+   (`S AH1 K Y AH0 B AH0 S`) but guessed the plural as `S UW0 K UW1 B IY0`, with the stress on the second syllable, and
+   `incubi` as `IH2 NG K UW1 B IY0`; the listener expected the start of the word to sound like *succubus*. **A narrow,
+   reviewed fix:** `succubi` (`S AH1 K Y AH0 B AY2`; Kokoro `sˈʌkjəbˌI`) and `incubi` (`IH1 N K Y AH0 B AY2`), with the
+   final `AY2` that the dictionary writes in *stimuli* and *nuclei*. A derivation rule `-us` to `-i` was measured in the
+   planning of this round and rejected: of the 940 `-us` words of the dictionary only 57 have a listed `-i` word, and
+   those are mostly names (`campus`/`campi`, `marcus`/`marci`; only *fungi*, *cacti*, *alumni*,
+   *stimuli*, *nuclei* and *magi* are Latin plurals), so the English `-i` plural is not productive; *papyri*
+   stays an addition for the same reason. The stress of the singular `incubus` (the model guesses it on the second
+   syllable, `IH2 N K Y UW1 B AH0 S`, where the standard is the first) is observed but not changed: no listener flagged
+   it. Locked in by a pronouncer test (the two plurals in any case, the model's guess without the additions, the
+   singulars and the dictionary's own Latin plurals unchanged), renderings of both voices and row `i10` of the Kokoro
+   and Piper pipeline goldens. No existing golden row changed.
+
+8. **`Zhu` is read with `JH` (flags-7 row 3, an owner decision).** CMUdict lists the name as `ZH UW1`, a single variant
+   from its name list (Kokoro `ʒˈu`); the triage first recorded it as report-only, because a rule cannot choose between
+   `ZH` (the dictionary's value for the pinyin), `JH` and `Z` for a Chinese name. The owner then decided on the standard
+   English approximation of the Mandarin pinyin *zh*, which is `JH` (the BBC pronunciation guides render *Zhou* as
+   *Joe*): `zhu` is corrected to `JH UW1` (Kokoro `ʤˈu`). **A narrow, reviewed fix, not a pinyin rule:** the other
+   dictionary names with the pinyin *zh* (*Zhou*, *Zhao*, *Zhang*) are unchanged until a listener flags them. The table
+   has lower-case words only and cannot hold the capitalized name alone, so the lower-case word and every case of the
+   letters follow (`zhu` is only a name); this limitation is accepted and recorded. The possessive `zhu's` and the
+   plural `zhus` are additions (the morphology reads the dictionary alone; a capitalized plural that ends in `us` is
+   guessed by the letter-to-sound model). Locked in by a pronouncer test (any case, the forms, a pronouncer without the
+   table that keeps `ZH`, the other `zh` names unchanged), renderings of both voices and row `i11` of the Kokoro and
+   Piper pipeline goldens. No existing golden row changed.
+
+9. **A one-word line has a tail artifact in `am_adam`: voice behavior, nothing changed (flags-5 row 3, flags-7 row 2).**
+   `Nine.` was heard as "nine-t" and `“Morning.”` as "morning-t". The phonemes are right (`nˈIn.` and `“mˈɔɹnɪŋ.”`), so
+   the front end is not at fault, and an engine run of the real Kokoro graph (the int8 model, with the production style
+   row, which is the token count; a scratch program outside the repository, not committed) found where the sound comes
+   from. For `Nine.`, `Morning.`, `Mine.`, `Running.` and `Eight.` the waveform of `am_adam` ends, after the voiced
+   part, with a noise-like high-frequency burst of 60 to 90 ms, 25 to 30 dB below the speech peak, which is a plausible
+   *t*. The burst is absent for `Seven.`, `Ten.`, `Fine.` and `Yes.` and for every longer sentence tried
+   (`The answer is nine.`, `I counted nine.`, `Nine times nine is eighty-one.`). Four findings exclude a front-end or
+   engine cause: (a) the last sample is exactly zero and about half a second of silence follows the call, so there is no
+   abrupt cut and no missing end padding; (b) the burst is present without the final period (`Nine`, `Nine!`, `Nine,`),
+   so it is not the `.` token; (c) it belongs to the voice: the same graph with `am_michael` and `af_heart` has no burst
+   on `Nine.`, `Morning.`, `Mine.` and `Running.` (only the legitimate *t* of `Eight.`), while `bf_emma` has a different
+   noisy tail; (d) forcing a longer style row (15, 30, 60 and 120 instead of the token count) moves the burst but does
+   not remove it, so the style lookup mirrored from the reference pipeline is not the cause. **Decision: no change.** An
+   end trim or a fade would be a hack for one voice and unaudited; the engine stays as it is. For the listener: a line
+   of one short word in `am_adam` carries a tail artifact, the other voices do not. An envelope and spectral analysis is
+   evidence, not hearing: the Proofreader could not confirm the artifact perceptually, and the owner's next pass is the
+   acceptance test.
+
+10. **The four digits of an identifier are read in year style (flags-5 row 6, a Text.En change on an owner decision).**
+    `SCP-2000` was read digit by digit, because `AlphanumericTokenRecognizer` reads a run of one to three digits without
+    a leading zero as a cardinal and every other run digit by digit (`SCP-579` is *five hundred seventy nine*, `SCP-049`
+    is *zero four nine*, and `SCP-2000`, `SCP-2639` and `SCP-9999` were all digit by digit). The triage put four options
+    to the owner: keep it (an identifier is a designation), the cardinal for any four digits
+    (`twenty-six hundred thirty-nine` is awkward), year-style pairs, or a hybrid. The owner decided that a person says
+    `SCP-2639` as *twenty six thirty nine* and `SCP-2000` as *two thousand*, so the outcome is **year style for every
+    four-digit group of an identifier that has no leading zero**: `SCP-2639` is *twenty six thirty nine*, `SCP-4715`
+    *forty seven fifteen*, `SCP-1900` *nineteen hundred*, `SCP-1001` *ten oh one*, `SCP-9999` *ninety nine ninety nine*;
+    the shared year verbalizer's convention for a thousand plus one to nine from 2000 up, and for a whole thousand, is
+    the cardinal (`SCP-2000` is *two thousand*, `SCP-3008` *three thousand eight*, `SCP-1000` *one thousand*). It
+    applies to every identifier digit run, not only `SCP` (`RTX4090` is *R T X forty ninety*, `M1911` *M nineteen
+    eleven*). Unchanged: a run of three digits (a cardinal), a leading zero (`SCP-049`, `SCP-0123`: digit by digit), a
+    group of five or more digits (not an identifier group: the token is left as written), and the digit-only hyphen
+    groups (`049-2`). The effect on the goldens is one changed row of the Kokoro and Piper pipeline goldens (`f03`,
+    `SCP-4715`, reviewed with a word diff), plus the new row `i12` (the flagged sentence, Kokoro
+    `ˈɛs sˈi pˈi tˈu θˈWzᵊnd`). The design and the tests are in the Text.En components (`alphanumeric-token-recognizer`,
+    `number-verbalizer`).
+
+11. **The other flags are Text.En changes, recorded with their own components.** `O5-2` (flags-7 row 1) was left as
+    written because the name before the hyphen has a digit; an identifier name before a hyphen and digit groups now says
+    *dash* (`O five dash two`; row `i05`). `around 1989,` (flags-7 row 5) was a cardinal because *around* was a quantity
+    cue; an approximator no longer decides year or quantity, the possessive of a year is a year, and a year cue makes a
+    four-digit number from 2100 to 2999 a year (a policy extension, its own commit; row `i07`). `everyone present`
+    (flags-5 row 7) and `Mobile Task Force` (flags-5 row 8) are wrong heteronym readings fixed by two cue priors of the
+    heteronym classifier (the postnominal adjective cue, and a deliberately narrow unit-modifier cue), recorded with
+    their evidence, flips and gates in the trainer's `RUN-LOG.md` and the `heteronym-classifier` design. `affects`
+    (flags-6 row
+    1) is **not fixed**: the part-of-speech tagger tags the verb of an object-gap relative clause as a plural noun and
+    the model trusts the tag at 1.00, which no cue prior can overcome; it is recorded as a known residual in the run log
+    and as a failing row of the regression overlay.
+
+**Measured effect on the goldens and gates (this round).** The Kokoro and Piper pipeline goldens grew from 57 to 69
+sentences (rows `i01` to `i12`; one existing row, `f03`, changed because of item 10) and the Phonemes.En sentence,
+readings, renderer, letter-to-sound and compound goldens pass unchanged. The Text.En
+evaluation record changed for the two heteronym cues (regression overlay 531 of 541 with the known miss, independent
+holdout 1,883 of 1,972 with one fixed row, no broken row); the thresholds of the statistical gate are unchanged.
 
 ## Residual Classes
 

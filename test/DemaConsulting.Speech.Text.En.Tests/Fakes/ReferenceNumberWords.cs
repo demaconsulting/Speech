@@ -171,13 +171,13 @@ internal static class ReferenceNumberWords
     }
 
     /// <summary>
-    ///     Gets the year-style words of a four-digit value from 1000 to 2099.
+    ///     Gets the year-style words of a four-digit value from 1000 to 9999.
     /// </summary>
     /// <param name="value">The year.</param>
-    /// <returns>For example <c>nineteen oh five</c>; the cardinal for 1000, 2000 and 2001 to 2009.</returns>
+    /// <returns>For example <c>nineteen oh five</c>; the cardinal for a whole thousand and for 2001 to 2009 and its likes (3008).</returns>
     internal static string Year(ulong value)
     {
-        if (value % 1000 == 0 || (value >= 2001 && value <= 2009))
+        if (value % 1000 == 0 || (value >= 2000 && value % 1000 < 10))
         {
             return Cardinal(value);
         }

@@ -22,6 +22,12 @@ voice, or reports that it cannot be represented completely.
   an opening mark gets a space before it and none after; a standalone mark (a dash) stands between spaces
 - **StartsWithVowel(items, index)**, **NextWordText(items, index)**: what the next word is, which some weak forms depend
   on
+- **IsStranded(items, index)**: whether nothing in the same phrase follows the word before `index`: there is no item
+  there, or it is a punctuation item whose first character is a clause mark (`, ; : . ! ? …`), a dash (`— –`) or a
+  closing mark (`) ] } ” ’ »`); an opening mark (`( [ { “ ‘ «`), a straight quote, a hyphen and any other
+  item do not strand the word. The rule is every punctuation mark of `WordTokenizer.PunctuationMarks` except those
+  non-stranding ones, so a mark added to the tokenizer strands by default and a test lists them all. A stranded `to`,
+  `has` or `than` is spoken in its full form (see *WeakForms*)
 - **Split(items, pieces, maxSymbols, render)**: with the budget `maxSymbols` minus the reserve, takes as many items as
   fit; when that is not all of the rest, the part ends at the best phrase boundary among them: after the last clause
   mark when the part holds at least a fifth of the budget, otherwise before the last conjunction or relative word

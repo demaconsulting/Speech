@@ -26,7 +26,9 @@ sections:
                   billion and trillion), of an ordinal (replacing only the last word of the
                   cardinal, with the ordinal suffix the last digits require), of a year from 1000 to
                   2099 as two pairs (every other four-digit number and the years that both readings
-                  speak alike as the cardinal) and of a decade as a plural word, of a decimal (the
+                  speak alike as the cardinal), of any four-digit number from 1000 to 9999 in the same
+                  year style on request (a whole thousand and a thousand plus one to nine from 2000 up
+                  as the cardinal) and of a decade as a plural word, of a decimal (the
                   integer part, the word point and the fraction digits one by one with zeros kept)
                   and a digit sequence as one word per digit, of a fraction (half, quarter and
                   hundredth, singular for a numerator of one and plural otherwise), of a clock time
@@ -47,6 +49,7 @@ sections:
                   - NumberVerbalizer_Cardinal_ScaleBoundaries_UseCorrectScaleWords
                   - NumberVerbalizer_Ordinal_EveryValueFrom0To9999_MatchesReference
                   - NumberVerbalizer_Year_EveryYearFrom1000To2099_MatchesReference
+                  - NumberVerbalizer_YearStyle_EveryValueFrom1000To9999_MatchesReferenceAndTheYearReading
                   - NumberVerbalizer_Decade_Forms_AreSpoken
                   - NumberVerbalizer_Decimal_FractionDigitsAreSpelledIncludingZeros
                   - NumberVerbalizer_Fraction_SingularPluralAndSpecialDenominators

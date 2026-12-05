@@ -25,7 +25,8 @@ sections:
                   espeak style, and shall withhold the reduced form of a listed word right after a word whose
                   readings differ only by the voicing of the final consonant (close to, a house to), and shall
                   mark an unmarked full-vowel form with a secondary stress when it is the first word of a text
-                  (not the reduced forms, the, for or a form that has a mark).
+                  (not the reduced forms, the, for or a form that has a mark), and shall withhold the reduced
+                  form of to, has and than when the word is stranded (nothing follows it in its phrase).
                 justification: |
                   The table records which function words are weak and how, from the standard description of
                   English weak forms, and which classes the measurement against the training text of the
@@ -37,6 +38,7 @@ sections:
                   - WeakForms_TryGet_EspeakStyleDetails_AreForPiperOnly
                   - WeakForms_VoicingAlternatingWords_AreDerivedFromTheReadingTableAndTheLexicon
                   - WeakForms_AtTextStart_MarksOnlyAnUnmarkedFullVowelForm
+                  - WeakForms_TryGet_Stranded_WithholdsOnlyTheReducedForms
 
               - id: SpeechPhonemesEn-Rendering-WeakForms-ContentUseAndGroups
                 title: >-

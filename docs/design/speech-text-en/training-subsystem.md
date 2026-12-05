@@ -78,10 +78,10 @@ error.
 scores the row's own features with the loaded weights through `AveragedPerceptronTrainer.Decide`, which calls
 `HeteronymClassifier.ScoreCandidate` and applies the runtime's tie rule, and adds no prior. The classifier, its priors,
 the model and `training.json` are unchanged, and no hook was added to the library. The library's internal cue tests
-(`HasAdjectiveCue`, `HasAuxiliaryCue`, `HasPastTimeCue`, `HasContextCue`) are called directly; the noun-form test is
-private to the classifier and is mirrored from the inventory facts it uses (`CanBeNoun`, `IsNounOfItsLemma`) only to
-count the rows a cue acts on. A row on which no cue is detected must get the same reading with and without the priors,
-and the evaluation stops otherwise, so the mirror cannot drift silently.
+(`HasAdjectiveCue`, `HasAuxiliaryCue`, `HasPostnominalCue`, `HasUnitModifierCue`, `HasPastTimeCue`, `HasContextCue`) are
+called directly; the noun-form test is private to the classifier and is mirrored from the inventory facts it uses
+(`CanBeNoun`, `IsNounOfItsLemma`) only to count the rows a cue acts on. A row on which no cue is detected must get the
+same reading with and without the priors, and the evaluation stops otherwise, so the mirror cannot drift silently.
 
 **Unit collaboration.** `TrainingCorpus` is the only unit that opens a training file, `ModelSelection` the only one that
 makes a development-set choice and builds a model, `HeteronymEvaluator` the only one that opens a holdout file, and

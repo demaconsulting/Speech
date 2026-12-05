@@ -29,7 +29,7 @@ recorded per file and per row. Nothing here is legal advice.
 | [extension-candidates.tsv](extension-candidates.tsv) | 60 | the ranked proposal of heteronyms that inventory v1 did not cover (natural frequency, class Y/R/S) | CC0-1.0 |
 | [extension-decisions.tsv](extension-decisions.tsv) | 60 | the decision per candidate (add or defer) with the CMUdict evidence | CC0-1.0 |
 | [leakage-report.tsv](leakage-report.tsv) | 96 | per evaluation set and split: exact, near-duplicate and 5-gram overlap counts | CC0-1.0 |
-| [regression.tsv](regression.tsv) | 532 | evaluation overlay and gate set: owner-flagged sentences, analyzer and golden test sentences and selected training and development rows, each referenced and marked seen or unseen in training (see "Evaluation Overlays") | per row |
+| [regression.tsv](regression.tsv) | 541 | evaluation overlay and gate set: owner-flagged sentences, analyzer and golden test sentences and selected training and development rows, each referenced and marked seen or unseen in training (see "Evaluation Overlays") | per row |
 | [generalization.tsv](generalization.tsv) | 242 | the blind generalization test set: 13 target words, 64 families, 135 `novel-vocabulary` and 107 `novel-construction` rows, 80 rows the curated cues cannot solve (see "Evaluation Overlays") | CC0-1.0 |
 | [cluster-sources.tsv](cluster-sources.tsv) | 336 | the public-domain corpus: every candidate Project Gutenberg book with its US public-domain basis, mirror URL and, for the 280 used books, the SHA-256 and size of its normalized body; 45 development and holdout books excluded and 11 domain candidates rejected, each with the reason; for every domain book, the publication year and its evidence (see "Public-Domain Corpus") | CC0-1.0 |
 | [cluster-removals.tsv](cluster-removals.tsv) | 6 | the corpus sentences the leakage audit removed, by book, paragraph, sentence and SHA-256 (no text) | CC0-1.0 |
@@ -200,15 +200,15 @@ findings). The protocol and the pre-registered use of both are in the trainer's 
 subsystem (PR A)". Since the cleanup after PR B both are gate sets of the trainer's statistical quality gate, with the
 two holdouts (`evaluate --gate`; thresholds and figures in `docs/evaluation/text-en/README.md`).
 
-### Regression overlay: 532 rows
+### Regression overlay: 541 rows
 
 `regression.tsv` (`id lemma reading_id sentence start end origin ref seen_in_training license`) collects the sentences the
 model has to keep getting right. Every row refers to where it comes from (`origin` and `ref`):
 
 | Origin | Rows | Seen in training | Reference |
 | --- | ---: | ---: | --- |
-| `listening` | 8 | 0 | the owner's listening flags and their controls: *grey and very minute and clear*, *The difference was extremely minute*, *a knife wound or a deep muscle tear* (two targets), *Yesterday I read the whole book*, *The tape wound onto the spool*, *A tear ran down her cheek*, *despite this, SCP-049 does have a humanoid skeletal structure* (`do.verb`, `reg-0537`) (`RUN-LOG.md:<line>` or `<Name>Tests.cs:<line>`) |
-| `analyzer-test` | 13 | 0 | the analyzer tests that assert a reading with the embedded model (`<Name>Tests.cs:<line>`) |
+| `listening` | 11 | 0 | the owner's listening flags and their controls: *grey and very minute and clear*, *The difference was extremely minute*, *a knife wound or a deep muscle tear* (two targets), *Yesterday I read the whole book*, *The tape wound onto the spool*, *A tear ran down her cheek*, *despite this, SCP-049 does have a humanoid skeletal structure* (`do.verb`, `reg-0537`), *in order to kill everyone present* (`present.adj-noun`, `reg-0540`), *a member of Mobile Task Force Omega-2* (`mobile.movable`, `reg-0544`), *The area SCP-610 affects is close to ...* (`affect.verb`, a known miss of the model, `reg-0548`) (`RUN-LOG.md:<line>` or `<Name>Tests.cs:<line>`) |
+| `analyzer-test` | 19 | 0 | the analyzer tests that assert a reading with the embedded model (`<Name>Tests.cs:<line>`) |
 | `golden-pipeline` | 38 | 0 | the heteronym targets of the Piper pipeline golden sentences (the Kokoro golden has the same sentences), labeled from the reviewed expected phonemes (`piper-pipeline-golden.tsv:<id>`) |
 | `golden-sentences` | 61 | 0 | the heteronym targets of the sentence golden whose expected phonemes match the reviewed readings golden of exactly one candidate, plus six inflected forms labeled from their phonemes and sentence (`sentences-golden.tsv:<id>`) |
 | `golden-readings` | 391 | 6 | the end-to-end rows of the readings golden, one per reading, and the 9 rows that were `forced` (the shipped model's misses, so the suite is not selected only for its correct answers; the ungrammatical one, `nominate.adj`, got a new sentence that the model reads right; `readings-golden.tsv:<line>`); 3 rows are already in the overlay as listening or analyzer rows |
@@ -250,6 +250,26 @@ structure beneath its outer layer.* (`do.verb`, read as the plural of *doe* at 0
 analyzer-test positive of the same construction (*Despite this, Jones does have a heart.*, `reg-0538`) and an analyzer-test
 counter-example that must keep the noun reading (*A herd of does was seen at dawn.*, `doe.plural`, `reg-0539`). None of
 them is in training or may ever be.
+
+**Rows added with the postnominal adjective cue (2026-12-05).** `reg-0540` to `reg-0543` are not in the blind screen
+either: the listening flag *SCP-2639 SCP-2639 were being dispatched ... in order to kill everyone present.*
+(`present.adj-noun`, read as the verb at 0.79 before the cue, `reg-0540`), an unflagged analyzer-test positive of the same
+construction (*Everyone present agreed.*, `reg-0541`) and two analyzer-test controls that must keep the verb
+(*Let everyone present their ideas.*, an object follows, `reg-0542`; *Everyone presents well.*, the inflected form,
+`reg-0543`). None of them is in training or may ever be.
+
+**Rows added with the unit-modifier cue (2026-12-05).** `reg-0544` to `reg-0547` are not in the blind screen either: the
+listening flag *The guy being interrogated is a member of Mobile Task Force Omega-2 ("Secret Keepers"), Samuel Ross.*
+(`mobile.movable`, read as the city at 0.89 before the cue, `reg-0544`), an unflagged analyzer-test positive of the same
+construction (*He was assigned to Mobile Task Force Omega-2.*, `reg-0545`) and two analyzer-test controls that must keep
+the city (*They left Mobile at dawn.*, `reg-0546`; *The infantry left for Mobile.*, `reg-0547`). None of them is in
+training or may ever be.
+
+**A known residual recorded in the same change (2026-12-05).** `reg-0548` is not a unit-modifier row: no cue prior applies
+to it. It is the listening flag *The area SCP-610 affects is close to Lake Baikal in Southern Siberia.* (`affect.verb`),
+a **known miss** of the shipped model, which reads `affect.psych` at 1.00 because the tagger tags the verb as a plural
+noun; no cue prior can fix it (see the trainer's `RUN-LOG.md`). The row stays in the overlay so the miss is visible in the
+committed record and a later tagger or model fix shows as a `fixed` flip. It is not in training and may never be.
 
 ### Generalization set (written blind)
 

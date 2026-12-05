@@ -22,8 +22,8 @@ order against the lexicons is verified by the `TextNormalizer` tests (see *Norma
 
 **Identifiers.** A token of capital letters and digits that starts with letters and alternates runs of one to three
 letters and one to four digits is read with each letter run spelled and each digit run as a cardinal (up to three
-digits, no leading zero) or digit by digit; the spans are adjacent, cover the token and index the text through the
-token offset.
+digits, no leading zero), in year style (four digits, no leading zero) or digit by digit (a leading zero); the spans
+are adjacent, cover the token and index the text through the token offset.
 A word of four or more capitals before digits, more than four digits, lower case, a leading digit, no digits, a single
 letter and an over-long token are not identifiers.
 
@@ -31,7 +31,9 @@ letter and an over-long token are not identifiers.
 `Number` span over the hyphen and the digits, read by the identifier convention, and one to three capitals before the
 hyphen a spelled `Initialism` span; more digits, no digits, mixed letters, a leading hyphen, digits before the hyphen
 and ordinary compounds are not recognized. A later group of digits after a group that ends with a digit is separated by
-the word `dash` in a `Symbol` span over the hyphen alone; a hyphen next to a letter is not spoken.
+the word `dash` in a `Symbol` span over the hyphen alone; a hyphen next to a letter is not spoken. A name that is itself
+an identifier of letters and digits (`O5-2`) is spoken as that identifier, then the same `dash` and digits; a later
+group of letters or an identifier is not recognized.
 
 **Prefixed names.** A lower-case prefix of one to eight letters before an identifier or a hyphenated number of spelled
 capitals leaves the prefix as written and gives the spans of the tail with the first one covering the hyphen after the
@@ -52,35 +54,47 @@ recognized.
 
 ##### Identifiers
 
-**Tests**: `AlphanumericTokenRecognizer_RecognizeIdentifier_SpellsLettersAndReadsDigits` (an eight-row theory),
+**Tests**: `AlphanumericTokenRecognizer_RecognizeIdentifier_SpellsLettersAndReadsDigits` (a sixteen-row theory),
 `AlphanumericTokenRecognizer_RecognizeIdentifier_SpansCoverTheTokenAtItsOffset`,
 `AlphanumericTokenRecognizer_RecognizeIdentifier_OtherShapes_ReturnNull` (a ten-row theory)
 
 `A4`, `B12`, `H2O`, `R2D2` and `MP3` give `A|four`, `B|twelve`, `H|two|O`, `R|two|D|two` and `M P|three`; `A100` reads
-`one hundred`, `A007` and `RTX4090` read their digits one by one. `MP3` at offset 7 gives an `Initialism` span at 7 of
+`one hundred`, `A007` reads its digits one by one, and four digits are read in year style: `RTX4090` is `forty ninety`,
+`M1911` `nineteen eleven`, `A2000` `two thousand`, `B3008` `three thousand eight`, `C2639` `twenty six thirty nine`,
+`D1001` `ten oh one`, `E1900` `nineteen hundred`, while a leading zero (`F0123`) stays digit by digit and three digits
+(`G579`) a cardinal. `MP3` at offset 7 gives an `Initialism` span at 7 of
 length 2 and a `Number` span at 9 of length 1. `COVID19`, `A12345`, `a4`, `A4b`, `4A`, `AB`, `A`, `A4-B`, a
 fourteen-character token and the empty string return nothing.
 
 ##### Hyphenated names
 
 **Tests**: `AlphanumericTokenRecognizer_RecognizeHyphenatedNumber_Name_ReadsTheNumberInPlaceOfTheHyphen` (a four-row
-theory), `AlphanumericTokenRecognizer_RecognizeHyphenatedNumber_Capitals_AreSpelledThenTheNumber` (a six-row theory),
-`AlphanumericTokenRecognizer_RecognizeHyphenatedNumber_PossessiveAndLaterGroups_AreSpokenWithoutAJoint` (a
-thirteen-row theory), `AlphanumericTokenRecognizer_RecognizeIdentifier_Possessive_IsLeftAfterTheLastWord`,
-`AlphanumericTokenRecognizer_RecognizeHyphenatedNumber_OtherShapes_ReturnNull` (a fourteen-row theory)
+theory), `AlphanumericTokenRecognizer_RecognizeHyphenatedNumber_Capitals_AreSpelledThenTheNumber` (a seventeen-row
+theory), `AlphanumericTokenRecognizer_RecognizeHyphenatedNumber_PossessiveAndLaterGroups_AreSpokenWithoutAJoint` (a
+twenty-three-row theory), `AlphanumericTokenRecognizer_RecognizeIdentifier_Possessive_IsLeftAfterTheLastWord`,
+`AlphanumericTokenRecognizer_RecognizeHyphenatedNumber_OtherShapes_ReturnNull` (a twenty-eight-row theory)
 
 `COVID-19`, `Catch-22`, `Boeing-737` and `Scp-184` at offset 5 give one span over the hyphen and the digits, at the
 hyphen's offset, read `nineteen`, `twenty two`, `seven hundred thirty seven` and `one hundred eighty four`. `SCP-184`,
 `F-16`, `B-52`, `A-1`, `SCP-049` and `SCP-1234` give a spelled span over the capitals (`S C P`, `F`, `B`, `A`) and a
 number span over the hyphen and the digits (`one hundred eighty four`, `sixteen`, `fifty two`, `one`, `zero four nine`,
-`one two three four`). `SCP-093's` and `F-16` with a typographic possessive leave the possessive uncovered;
-`SCP-093-T2`, `SCP-093-EX`, `SCP-093-7` and `SCP-093-T2's` give `S C P|zero nine three` and then `T|two`, `E X` or
-`seven`, each group's first span covering its hyphen, except that the hyphen between two digits is the separate span
-`dash` (`SCP-093-7` gives `S C P|zero nine three|dash|seven`; `SCP-049-2`, `MK-12-3`, `ID-123-45`, `SCP-049-2-A` (no
-dash before the letter), `SCP-035-04-1` and `SCP-093-T2-5` (a dash after the digit of `T2`) read their groups apart);
-`B12's` gives `B|twelve` ending before the apostrophe. `COVID-1234`, `SCP-12345`, `COVID-`, `COVID-1a`, `-19`, `co2-19`,
-`well-known`, `a-b-12`, `mid-1990s`, `COVID-19-related`, `COVID-19-T2`, `SCP-T2`, `SCP-093-t2` and `SCP-093--7` return
-nothing.
+`twelve thirty four`); four digits are read in year style (`SCP-2000` `two thousand`, `SCP-3008` `three thousand eight`,
+`SCP-2639` `twenty six thirty nine`, `SCP-4715` `forty seven fifteen`, `SCP-1001` `ten oh one`, `SCP-1900`
+`nineteen hundred`, `SCP-1000` `one thousand`, `SCP-9999` `ninety nine ninety nine`), a leading zero (`SCP-0123`) digit
+by digit and three digits (`SCP-579`, `SCP-999`) a cardinal; five digits (`SCP-12345`) are not recognized. `SCP-093's`
+and `F-16` with a typographic possessive leave the possessive uncovered; `SCP-093-T2`, `SCP-093-EX`, `SCP-093-7` and
+`SCP-093-T2's` give `S C P|zero nine three` and then `T|two`, `E X` or `seven`, each group's first span covering its
+hyphen, except that the hyphen between two digits is the separate span `dash` (`SCP-093-7` gives
+`S C P|zero nine three|dash|seven`; `SCP-049-2`, `MK-12-3`, `ID-123-45`, `SCP-049-2-A` (no dash before the letter),
+`SCP-035-04-1` and `SCP-093-T2-5` (a dash after the digit of `T2`) read their groups apart); `B12's` gives `B|twelve`
+ending before the apostrophe. `O5-2`, `O5-10`, `B12-3`, `MK12-3-4`, `O5-007`, `O5-2's` (straight and typographic) and
+`A1B2-3` read a name that is itself an identifier of letters and digits (`O|five`) and then the word `dash` over the
+hyphen after its last digit and each later digit group (`O|five|dash|two`, `M K|twelve|dash|three|dash|four`,
+`dash|zero zero seven`). `COVID-1234`, `SCP-12345`, `COVID-`, `COVID-1a`, `-19`, `co2-19`, `well-known`, `a-b-12`,
+`mid-1990s`, `COVID-19-related`, `COVID-19-T2`, `SCP-T2`, `SCP-093-t2` and `SCP-093--7` return nothing, and so do the
+counters of the identifier-name rule: `R2-D2`, `A1-B2`, `A1-B`, `O5-2-A` (a later group of letters or an identifier),
+`O5-`, `O5-12345`, `MP3-player`, `A4-sized`, `o5-2`, `O5a-2`, and the digit groups with no letters before them (`5-10`,
+`1990-1995`, `555-1234`, `12-year-old`).
 
 ##### Prefixed identifiers and names
 

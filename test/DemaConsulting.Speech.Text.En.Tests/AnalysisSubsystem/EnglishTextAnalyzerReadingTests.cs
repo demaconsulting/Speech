@@ -145,6 +145,92 @@ public sealed class EnglishTextAnalyzerReadingTests
         Assert.Equal(expected, reading.Id);
     }
 
+    /// <summary>
+    ///     Proves the embedded model reads the base form of <i>present</i> right after a singular indefinite pronoun as the
+    ///     adjective (the listener-flagged <i>in order to kill everyone present</i> was read as the verb), and keeps the verb
+    ///     where the base form is grammatical: with an object or complement after the word, after an inverted question or a
+    ///     causative, after a comma, in the third person, and after a plural noun or a pronoun that is not an indefinite one.
+    ///     The rule is a class rule over the adjective hint, so <i>close</i> and <i>content</i> after such a pronoun are adjectives too, while <i>does anyone live</i> keeps the verb.
+    /// </summary>
+    /// <param name="text">The sentence.</param>
+    /// <param name="word">The heteronym in it.</param>
+    /// <param name="expected">The reading of the word that the sentence must get.</param>
+    [Theory]
+    [InlineData("SCP-2639 SCP-2639 were being dispatched to survivor communities and installations for groups that opposed the Foundation in order to kill everyone present.", "present", "present.adj-noun")]
+    [InlineData("Everyone present agreed.", "present", "present.adj-noun")]
+    [InlineData("Anyone present could see.", "present", "present.adj-noun")]
+    [InlineData("Someone present spoke.", "present", "present.adj-noun")]
+    [InlineData("Everyone present at the meeting agreed.", "present", "present.adj-noun")]
+    [InlineData("I want everyone present.", "present", "present.adj-noun")]
+    [InlineData("Nobody present knew the answer.", "present", "present.adj-noun")]
+    [InlineData("Everybody present signed the form.", "present", "present.adj-noun")]
+    [InlineData("Everything present was destroyed.", "present", "present.adj-noun")]
+    [InlineData("The gift is present.", "present", "present.adj-noun")]
+    [InlineData("Let everyone present their ideas.", "present", "present.verb")]
+    [InlineData("I told everyone present the news.", "present", "present.verb")]
+    [InlineData("Did anyone present a plan?", "present", "present.verb")]
+    [InlineData("Will everyone present the report?", "present", "present.verb")]
+    [InlineData("Everyone, present the findings.", "present", "present.verb")]
+    [InlineData("Everyone presents well.", "presents", "present.verb")]
+    [InlineData("He will present the plan.", "present", "present.verb")]
+    [InlineData("They present the findings.", "present", "present.verb")]
+    [InlineData("Anyone close to him knew.", "close", "close.adj-noun")]
+    [InlineData("Everyone content with the plan left.", "content", "content.satisfied")]
+    [InlineData("Does anyone live in this house?", "live", "live.verb")]
+    public void EnglishTextAnalyzer_Analyze_HeteronymAfterAnIndefinitePronoun_IsTheAdjectiveAndAVerbStaysTheVerb(string text, string word, string expected)
+    {
+        // Arrange
+        var analyzer = new EnglishTextAnalyzer();
+        var start = text.IndexOf(word, StringComparison.Ordinal);
+
+        // Act
+        var result = analyzer.Analyze(text, TestContext.Current.CancellationToken);
+
+        // Assert
+        var reading = Assert.Single(Readings(result.Annotations), annotation => annotation.Start == start);
+        Assert.Equal(expected, reading.Id);
+    }
+
+    /// <summary>
+    ///     Proves the embedded model reads <i>Mobile</i> before a capitalized formation noun as the adjective (the
+    ///     listener-flagged <i>a member of Mobile Task Force Omega-2</i> was read as the city) and keeps the city everywhere
+    ///     else, including the phrases that look like it (<i>Mobile Bay</i>), after a preposition of place, with a formation
+    ///     noun before the name, and for a word that has no proper-name reading (<i>Content Division</i>).
+    /// </summary>
+    /// <param name="text">The sentence.</param>
+    /// <param name="word">The heteronym in it.</param>
+    /// <param name="expected">The reading the sentence must get.</param>
+    [Theory]
+    [InlineData("The guy being interrogated is a member of Mobile Task Force Omega-2 (\"Secret Keepers\"), Samuel Ross.", "Mobile", "mobile.movable")]
+    [InlineData("He was assigned to Mobile Task Force Omega-2.", "Mobile", "mobile.movable")]
+    [InlineData("Mobile Infantry arrived in the port of Mobile.", "Mobile", "mobile.movable")]
+    [InlineData("A member of the Mobile Infantry spoke.", "Mobile", "mobile.movable")]
+    [InlineData("Mobile Command ordered a retreat.", "Mobile", "mobile.movable")]
+    [InlineData("She lives in Mobile, Alabama.", "Mobile", "mobile.city")]
+    [InlineData("He flew to Mobile.", "Mobile", "mobile.city")]
+    [InlineData("They left Mobile at dawn.", "Mobile", "mobile.city")]
+    [InlineData("We drove through downtown Mobile.", "Mobile", "mobile.city")]
+    [InlineData("Mobile Bay is a large estuary.", "Mobile", "mobile.city")]
+    [InlineData("The infantry left for Mobile.", "Mobile", "mobile.city")]
+    [InlineData("The Infantry Division left Mobile.", "Mobile", "mobile.city")]
+    [InlineData("A mobile phone rang.", "mobile", "mobile.movable")]
+    [InlineData("Mobile devices are popular.", "Mobile", "mobile.movable")]
+    [InlineData("The Content Division published the report.", "Content", "content.noun")]
+    public void EnglishTextAnalyzer_Analyze_CapitalizedWordBeforeAFormationNoun_IsTheAdjectiveAndACityStaysTheCity(string text, string word, string expected)
+    {
+        // Arrange
+        var analyzer = new EnglishTextAnalyzer();
+        var start = text.IndexOf(word, StringComparison.Ordinal);
+
+        // Act
+        var result = analyzer.Analyze(text, TestContext.Current.CancellationToken);
+
+        // Assert: the reading is the grammatical one and the model is more sure of it than of all the others together
+        var reading = Assert.Single(Readings(result.Annotations), annotation => annotation.Start == start);
+        Assert.Equal(expected, reading.Id);
+        Assert.InRange(reading.Confidence, 0.5, 1.0);
+    }
+
     /// <summary>Proves the auxiliary cue changes only <i>does</i>: another heteronym after a subject keeps its reading.</summary>
     [Fact]
     public void EnglishTextAnalyzer_Analyze_OtherHeteronymAfterASubject_KeepsItsReading()

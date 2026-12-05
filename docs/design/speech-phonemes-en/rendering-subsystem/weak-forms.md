@@ -22,11 +22,17 @@ part of speech the text analysis gave the word tells a content use of the same s
 
 **Key Methods**:
 
-- **TryGet(word, nextStartsWithVowel, nextWord, previousWord, espeakStyle, out form, out demoted)**: finds a word (any
-  case); the form is chosen by the sound that follows, the espeak-style details apply only when `espeakStyle` is true,
-  and a word that is only demoted has an empty form and `demoted` true; a word that is not in the table returns `false`.
-  A word with an explicit form returns `false` as well when `previousWord` is a voicing-alternating word (see below), so
-  the caller uses its dictionary form
+- **TryGet(word, nextStartsWithVowel, nextWord, previousWord, stranded, espeakStyle, out form, out demoted)**: finds a
+  word (any case); the form is chosen by the sound that follows, the espeak-style details apply only when `espeakStyle`
+  is true, and a word that is only demoted has an empty form and `demoted` true; a word that is not in the table returns
+  `false`. A word with an explicit form returns `false` as well when `previousWord` is a voicing-alternating word (see
+  below), so the caller uses its dictionary form, and so do `to`, `has` and `than` when `stranded` is true (nothing
+  follows them in their phrase: a clause mark, a dash or a closing mark comes next, or the text ends; see
+  `PhonemeStream.IsStranded`), because the reduced vowel (`tə`, `hɐz`, `ðɐn`) alone is heard as another word (`try to.`
+  as "tuh"). These are the only table words whose weak form has a reduced vowel where the dictionary form has a full one
+  and that can end a phrase; the articles and `an` never end one, and the other words keep a full vowel in the weak
+  form, so a stranded one is left as it is (stressing every stranded pronoun or auxiliary would move the prosody of the
+  whole text)
 - **VoicingAlternatingWords**: the spellings whose pronunciations differ only by the voicing of the final consonant
   (`close` `kloʊz`/`kloʊs`, `use`, `house`, `excuse`, `abuse`, `diffuse` ...), derived at first use, not listed by hand:
   the reading table's lemmas whose readings differ so, and the dictionary spellings with two variants that differ so (a
