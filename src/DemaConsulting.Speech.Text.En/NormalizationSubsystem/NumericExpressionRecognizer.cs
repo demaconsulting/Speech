@@ -169,10 +169,14 @@ internal static class NumericExpressionRecognizer
         "in", "since", "until", "till", "by", "during", "circa", "before", "after", "year",
     ];
 
-    /// <summary>The words directly before a four-digit number that make it a quantity.</summary>
+    /// <summary>
+    ///     The words directly before a four-digit number that make it a quantity. An approximator (<c>about</c>,
+    ///     <c>around</c>, <c>approximately</c>, <c>roughly</c>) is not one: it approximates a date as readily as a count
+    ///     (<c>around 1989</c>, <c>around 1989 people</c>), so what follows the number decides.
+    /// </summary>
     private static readonly string[] QuantityCues =
     [
-        "about", "around", "over", "under", "nearly", "approximately", "roughly", "exactly", "only", "just",
+        "over", "under", "nearly", "exactly", "only", "just",
         "almost", "than", "all", "some", "another", "these", "those", "many", "few", "total",
     ];
 
@@ -1162,19 +1166,30 @@ internal static class NumericExpressionRecognizer
             return TryDimensions(ref c, integerDigits, rest[1..], out match);
         }
 
-        // A possessive on a number (3's, the 747's wings): the number is read and the 's is left to the word it ends.
+        // A possessive on a number (3's, the 747's wings): the number is read and the 's is left to the word it ends. A plain
+        // four-digit integer in the year range that is not a decade gets the year-or-cardinal decision of the bare number
+        // (1989's biggest hit is nineteen eighty nine's, 1989's votes a cardinal).
         if (unsignedInteger && c.GroupCount == 1 && rest.Length == 2 && rest[1] == 's' && rest[0] is '\'' or '\u2019')
         {
             var writer = new SpokenWriter(stackalloc char[NumberVerbalizer.MaxSpokenLength]);
             var fallback = false;
-            if (!TryAppendInteger(ref writer, integerDigits, ref fallback))
+            var builder = new Builder { Consumed = 1 };
+            var kind = NormalizationKind.Number;
+            if (!hasThousands && integerDigits.Length == 4 && integerDigits[0] != '0' && IsYearRange(integerDigits))
+            {
+                var decision = DecideYear(ref c, YearValue(integerDigits));
+                AppendYearOrCardinal(ref writer, integerDigits, decision);
+                kind = decision.AsYear && decision.FromDate ? NormalizationKind.DateTime : NormalizationKind.Number;
+                builder.Ambiguous = decision.Ambiguous && NumberVerbalizer.IsYearReadingDifferent(YearValue(integerDigits));
+            }
+            else if (!TryAppendInteger(ref writer, integerDigits, ref fallback))
             {
                 match = FallbackMatch();
                 return true;
             }
 
-            var builder = new Builder { Consumed = 1, Fallback = fallback };
-            builder.Add(c.Token.Start, c.RestStart, writer.ToString(), NormalizationKind.Number);
+            builder.Fallback = fallback;
+            builder.Add(c.Token.Start, c.RestStart, writer.ToString(), kind);
             match = builder.ToMatch();
             return true;
         }
@@ -1405,19 +1420,10 @@ internal static class NumericExpressionRecognizer
         var kind = NormalizationKind.Number;
         if (isPlainInteger && length == 4 && integerDigits[0] != '0' && IsYearRange(integerDigits))
         {
-            var yearValue = (integerDigits[0] - '0') * 1000 + ((integerDigits[1] - '0') * 100) + ((integerDigits[2] - '0') * 10) + (integerDigits[3] - '0');
-            var decision = DecideYear(ref c, yearValue);
-            if (decision.AsYear)
-            {
-                NumberVerbalizer.AppendYear(ref writer, integerDigits);
-                kind = decision.FromDate ? NormalizationKind.DateTime : NormalizationKind.Number;
-            }
-            else
-            {
-                NumberVerbalizer.AppendCardinal(ref writer, integerDigits);
-            }
-
-            builder.Ambiguous = decision.Ambiguous && NumberVerbalizer.IsYearReadingDifferent(yearValue);
+            var decision = DecideYear(ref c, YearValue(integerDigits));
+            AppendYearOrCardinal(ref writer, integerDigits, decision);
+            kind = decision.AsYear && decision.FromDate ? NormalizationKind.DateTime : NormalizationKind.Number;
+            builder.Ambiguous = decision.Ambiguous && NumberVerbalizer.IsYearReadingDifferent(YearValue(integerDigits));
         }
         else if (!TryAppendNumber(ref writer, c.Sign, integerDigits, fraction, ref fallback))
         {
@@ -1536,6 +1542,33 @@ internal static class NumericExpressionRecognizer
     /// <param name="Ambiguous">Whether the decision fell back to the default (no cue either way).</param>
     /// <param name="FromDate">Whether a date context supplied the reading.</param>
     private readonly record struct YearDecision(bool AsYear, bool Ambiguous, bool FromDate);
+
+    /// <summary>
+    ///     Appends the words of a four-digit integer in 1000 to 2099 as a year or as a cardinal, by a decision of
+    ///     <see cref="DecideYear"/>.
+    /// </summary>
+    /// <param name="writer">The writer.</param>
+    /// <param name="integerDigits">Exactly four digits, first not zero, in the year range.</param>
+    /// <param name="decision">The decision for the number.</param>
+    private static void AppendYearOrCardinal(ref SpokenWriter writer, ReadOnlySpan<char> integerDigits, YearDecision decision)
+    {
+        if (decision.AsYear)
+        {
+            NumberVerbalizer.AppendYear(ref writer, integerDigits);
+        }
+        else
+        {
+            NumberVerbalizer.AppendCardinal(ref writer, integerDigits);
+        }
+    }
+
+    /// <summary>
+    ///     Gets the value of four digits.
+    /// </summary>
+    /// <param name="digits">Exactly four ASCII digits.</param>
+    /// <returns>The value, 0 to 9999.</returns>
+    private static int YearValue(ReadOnlySpan<char> digits) =>
+        ((digits[0] - '0') * 1000) + ((digits[1] - '0') * 100) + ((digits[2] - '0') * 10) + (digits[3] - '0');
 
     /// <summary>
     ///     Decides whether a four-digit integer in 1000 to 2099 is a year or a quantity, from the

@@ -237,8 +237,6 @@ public sealed class NumericExpressionRecognizerTests
             ("in 1066", 1, "ten sixty six"),
             ("1066 AD", 0, "ten sixty six"),
             ("1999 BCE", 0, "nineteen ninety nine"),
-            ("about 1999", 1, "one thousand nine hundred ninety nine"),
-            ("around 1999", 1, "one thousand nine hundred ninety nine"),
             ("over 1999", 1, "one thousand nine hundred ninety nine"),
             ("nearly 1999", 1, "one thousand nine hundred ninety nine"),
             ("only 1999", 1, "one thousand nine hundred ninety nine"),
@@ -260,6 +258,82 @@ public sealed class NumericExpressionRecognizerTests
             Assert.Equal(spoken, string.Join('|', Enumerable.Range(0, match.SpanCount).Select(i => match[i].Spoken)));
             Assert.False(match.Ambiguous, text);
         }
+    }
+
+    /// <summary>
+    ///     Proves an approximator (about, around, approximately, roughly) does not decide between a year and a quantity:
+    ///     what follows the number does. With no counted noun, unit, percent sign or magnitude after it the number gets
+    ///     the default (a year from 1100, counted as a guess where the readings differ); with one it is a cardinal; the
+    ///     quantifiers (over, under, nearly, only, than) still decide a quantity and the year cues still decide a year.
+    ///     Origin: Proofreader listening flags, kokoro-onnx-v1_0-en, voice=am_adam, flags-7 row 5 (<c>right around 1989</c>).
+    /// </summary>
+    [Fact]
+    public void NumericExpressionRecognizer_Year_Approximator_LeavesTheDecisionToTheFollowingContext()
+    {
+        // Arrange: (text, index of the number, expected words, expected ambiguity)
+        (string Text, int Index, string Spoken, bool Ambiguous)[] cases =
+        [
+            ("about 1999", 1, "nineteen ninety nine", true),
+            ("around 1999", 1, "nineteen ninety nine", true),
+            ("approximately 1850", 1, "eighteen fifty", true),
+            ("roughly 1500", 1, "fifteen hundred", true),
+            ("Right around 1989,", 2, "nineteen eighty nine", true),
+            ("around 1066", 1, "one thousand sixty six", true),
+            ("about 2000", 1, "two thousand", false),
+            ("about 1500 people", 1, "one thousand five hundred", false),
+            ("around 1989 people", 1, "one thousand nine hundred eighty nine", false),
+            ("approximately 1200 meters", 1, "one thousand two hundred", false),
+            ("about 1999 %", 1, "one thousand nine hundred ninety nine", false),
+            ("roughly 1999 million", 1, "one thousand nine hundred ninety nine", false),
+            ("over 1989", 1, "one thousand nine hundred eighty nine", false),
+            ("nearly 1989", 1, "one thousand nine hundred eighty nine", false),
+            ("in 1989", 1, "nineteen eighty nine", false),
+            ("by 1989", 1, "nineteen eighty nine", false),
+        ];
+
+        // Act / Assert
+        foreach (var (text, index, spoken, ambiguous) in cases)
+        {
+            Assert.True(Try(text, index, out var match), text);
+            Assert.Equal(spoken, match[0].Spoken);
+            Assert.Equal(ambiguous, match.Ambiguous);
+        }
+    }
+
+    /// <summary>
+    ///     Proves the possessive of a plain four-digit number in the year range that is not a decade gets the same
+    ///     year-or-cardinal decision as the bare number (<c>1989's</c> is a year unless a counted noun follows), and that
+    ///     a short number, a number with separators, a number above the year range and a decade keep their reading.
+    /// </summary>
+    [Fact]
+    public void NumericExpressionRecognizer_Year_Possessive_GetsTheDecisionOfTheBareNumber()
+    {
+        // Arrange: (text, index of the number, expected words, expected ambiguity)
+        (string Text, int Index, string Spoken, bool Ambiguous)[] cases =
+        [
+            ("the 1989's hit", 1, "nineteen eighty nine", true),
+            ("the 1989\u2019s hit", 1, "nineteen eighty nine", true),
+            ("the 1989's votes", 1, "one thousand nine hundred eighty nine", false),
+            ("in 1989's", 1, "nineteen eighty nine", false),
+            ("over 1989's", 1, "one thousand nine hundred eighty nine", false),
+            ("the 1066's end", 1, "one thousand sixty six", true),
+            ("the 2000's", 1, "two thousands", false),
+            ("the 1990's", 1, "nineteen nineties", false),
+            ("the 3's", 1, "three", false),
+            ("the 747's wings", 1, "seven hundred forty seven", false),
+            ("the 2134's", 1, "two thousand one hundred thirty four", false),
+        ];
+
+        // Act / Assert
+        foreach (var (text, index, spoken, ambiguous) in cases)
+        {
+            Assert.True(Try(text, index, out var match), text);
+            Assert.Equal(spoken, match[0].Spoken);
+            Assert.Equal(ambiguous, match.Ambiguous);
+        }
+
+        // Assert: a possessive on a number with separators is not read by this rule, as before
+        Assert.False(Try("the 1,989's", 1, out _));
     }
 
     /// <summary>Proves a four-digit number with no cue reads as a year from 1100 and as a cardinal below, and the guess is counted only where the readings differ.</summary>

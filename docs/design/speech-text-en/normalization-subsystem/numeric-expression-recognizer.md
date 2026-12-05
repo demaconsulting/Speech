@@ -52,8 +52,10 @@ scan.
   that period and suppresses the tokenizer's break after it. A full name and `May` have no lexicon row, so the
   period after them ends the sentence and the next number has no date context (`May. 5 people`)
 - **Year cues** (previous token, ignoring case): in, since, until, till, by, during, circa, before, after, year
-- **Quantity cues** (previous token, ignoring case): about, around, over, under, nearly, approximately,
-  roughly, exactly, only, just, almost, than, all, some, another, these, those, many, few, total
+- **Quantity cues** (previous token, ignoring case): over, under, nearly, exactly, only, just, almost, than, all,
+  some, another, these, those, many, few, total. The approximators `about`, `around`, `approximately` and `roughly`
+  are **not** cues: they approximate a date as readily as a count (`around 1989`, `around 1989 people`), so what
+  follows the number decides
 - **Quantity nouns** (next token, ignoring case): people, persons, users, items, words, steps, times, days,
   hours, minutes, seconds, dollars, euros, pounds, miles, feet, meters, kilometers, units, pieces, copies,
   cases, points, votes, members, students, employees, customers, participants, visitors, calories, years
@@ -197,8 +199,16 @@ matching case wins:
 - The previous token is a quantity cue, or the next token is a unit, percent sign, currency code or symbol,
   magnitude word or quantity noun: **Cardinal** (`about 1500 people`, `1500 kg` read `one thousand five hundred
   ...`; `2024%` is `two thousand twenty four percent`)
-- No cue, 1100 to 2099: **Year**, counted **ambiguous** (`1999` is `nineteen ninety nine`)
+- No cue, 1100 to 2099: **Year**, counted **ambiguous** (`1999` is `nineteen ninety nine`); this includes a number
+  after an approximator (`about 1999` is `about nineteen ninety nine`, `Right around 1989,` is `Right around nineteen
+  eighty nine,`), while a counted noun, unit, percent sign, currency or magnitude after it still makes a quantity
+  (`about 1500 people`, `around 1989 people`, `about 1200 meters`)
 - No cue, 1000 to 1099: **Cardinal**, counted ambiguous (`1066` is `one thousand sixty six`)
+
+A **possessive** on such a number (`1989's biggest hit`) gets the same decision as the bare number, with the same
+cues and nouns after the `'s` token (`1989's votes` is a cardinal), and the span covers the digits only; a decade
+(`1990's`, `1500's`), a number with separators (`1,989's`, not read by this rule), a short number (`3's`,
+`747's`) and a number above the year range keep their reading.
 
 Year words: `1905` `nineteen oh five`; `1900` `nineteen hundred`; `2010` `twenty ten`; `2099` `twenty ninety nine`.
 The years 1000 and 2000 to 2009 read as their cardinals either way (`two thousand five`), so they are **never

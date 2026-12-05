@@ -33,10 +33,12 @@ sections:
                   followed by s or 's (an apostrophe token directly before such a decade as one span
                   covering both tokens), and shall read an unsigned four-digit number from 1000 to
                   2099 as a year after a year cue word, a month or a date context, or before an era,
-                  as a cardinal after a quantity cue word or before a unit, a percent sign, a
+                  as a cardinal after a quantity cue word (not an approximator such as about or
+                  around, which leaves the decision to what follows) or before a unit, a percent sign, a
                   currency, a magnitude word or a counted noun, and otherwise as a year (from 1100)
                   or a cardinal (1000 to 1099), reporting that last choice as ambiguous only when
-                  the year and cardinal readings differ.
+                  the year and cardinal readings differ, and shall give the possessive of such a
+                  plain year-range number that is not a decade the same decision as the bare number.
                 justification: |
                   The grouping rule is what separates "1,234" from "1,23" (not en-US, left as
                   written) and a decimal period from a thousands comma, and a leading zero marks an
@@ -46,7 +48,11 @@ sections:
                   apostrophe is not left behind. "In 1999" and "about 1500 people" are decided by
                   the words around the number, the closed cue lists make the decision predictable,
                   and where no cue exists the default must be documented and counted, while a number
-                  whose two readings are the same (2000) is never a guess.
+                  whose two readings are the same (2000) is never a guess. A listener heard "right
+                  around 1989" as a cardinal (Proofreader listening flags, kokoro-onnx-v1_0-en, voice
+                  am_adam, flags-7 row 5): an approximator approximates a date as readily as a count
+                  ("around 1989", "around 1989 people"), so it is not a quantity cue and the words after
+                  the number decide; "1989's" is the possessive of a year as much as "1989".
                 tests:
                   - NumericExpressionRecognizer_PlainNumbers_AreReadByShape
                   - NumericExpressionRecognizer_ThousandsSeparators_MustBeExactlyGrouped
@@ -56,6 +62,8 @@ sections:
                   - NumericExpressionRecognizer_ApostropheDecade_SpansBothAdjacentTokens
                   - NumericExpressionRecognizer_Year_CueTable_DecidesYearOrCardinal
                   - NumericExpressionRecognizer_Year_NoCue_UsesDefaultAndIsCountedAmbiguous
+                  - NumericExpressionRecognizer_Year_Approximator_LeavesTheDecisionToTheFollowingContext
+                  - NumericExpressionRecognizer_Year_Possessive_GetsTheDecisionOfTheBareNumber
 
               - id: SpeechTextEn-Normalization-NumericExpressionRecognizer-CurrencyAndUnits
                 title: >-

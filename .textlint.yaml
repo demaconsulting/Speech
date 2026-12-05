@@ -55,6 +55,9 @@ words:
   # Project-specific technical terms and tool names
   - adpcm
   - alsa
+  # A word such as about or around that approximates a number (the Text.En year and quantity rule)
+  - approximator
+  - approximators
   - aoede
   - argmax
   # The ARPAbet phoneme notation (a pronunciation scheme of the Text.En overrides)
