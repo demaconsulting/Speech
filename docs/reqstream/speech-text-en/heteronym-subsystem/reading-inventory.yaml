@@ -81,7 +81,8 @@ sections:
                   under every culture, shall return an empty list for a word that is not a form (an
                   empty word, a hyphenated compound, a word with a non-ASCII letter), shall compare
                   reading ids ordinally, shall throw ArgumentNullException for a null argument,
-                  shall tell whether a reading's part-of-speech hint includes ADJ or AUX, and shall expose
+                  shall tell whether a reading's part-of-speech hint includes ADJ or AUX, shall tell whether a
+                  form is the lemma of a reading, and shall expose
                   its reading ids and candidate lists only as read-only collections that no caller
                   can change.
                 justification: |
@@ -100,3 +101,4 @@ sections:
                   - ReadingInventory_ReadingIdsAndCandidates_AreReadOnly
                   - ReadingInventory_IsAdjective_ReadsThePartOfSpeechHint
                   - ReadingInventory_IsAuxiliary_ReadsThePartOfSpeechHint
+                  - ReadingInventory_IsBaseForm_IsTrueOnlyForTheLemmaItself

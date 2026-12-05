@@ -430,4 +430,25 @@ public sealed class ReadingInventoryTests
         Assert.True(Auxiliary(built, "may.aux"));
         Assert.False(Auxiliary(built, "may.noun"));
     }
+
+    /// <summary>Proves a form is the base form of a reading exactly when its text is the reading's lemma, never for an inflected form or a form of another lemma.</summary>
+    [Fact]
+    public void ReadingInventory_IsBaseForm_IsTrueOnlyForTheLemmaItself()
+    {
+        // Arrange
+        var inventory = ReadingInventory.Default;
+
+        // Act
+        bool Base(string form, string id) =>
+            inventory.TryFindForm(form, out var formIndex) && inventory.TryGetReadingIndex(id, out var index) && inventory.IsBaseForm(formIndex, index);
+
+        // Assert
+        Assert.True(Base("present", "present.verb"));
+        Assert.True(Base("present", "present.adj-noun"));
+        Assert.False(Base("presents", "present.verb"));
+        Assert.False(Base("presents", "present.adj-noun"));
+        Assert.True(Base("close", "close.adj-noun"));
+        Assert.False(Base("wound", "wind.coil"));
+        Assert.True(Base("wound", "wound.injury"));
+    }
 }

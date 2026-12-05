@@ -23,7 +23,7 @@ dev	harvest-tech-terms	8	7	8750	7
 dev	harvest-tech-terms-llm	3	3	10000	1
 dev	synthetic	1286	1213	9432	1132
 dev	synthetic-v2	648	603	9306	556
-holdout-independent	independent-holdout	1972	1882	9544	1799
+holdout-independent	independent-holdout	1972	1883	9549	1799
 holdout-natural	harvest-compound	43	42	9767	42
 holdout-natural	harvest-compound-2	36	36	10000	36
 holdout-natural	harvest-compound-2-llm	12	12	10000	5
@@ -47,11 +47,11 @@ generalization	generalization/novel-construction/cue-solvable	81	56	6914	51
 generalization	generalization/novel-construction/cue-unsolvable	26	21	8077	16
 generalization	generalization/novel-vocabulary/cue-solvable	81	56	6914	53
 generalization	generalization/novel-vocabulary/cue-unsolvable	54	44	8148	37
-regression	regression/analyzer-test/unseen	13	13	10000	10
+regression	regression/analyzer-test/unseen	16	16	10000	12
 regression	regression/data-row/seen	19	19	10000	16
 regression	regression/data-row/unseen	2	2	10000	2
 regression	regression/golden-pipeline/unseen	38	37	9737	32
 regression	regression/golden-readings/seen	6	6	10000	6
 regression	regression/golden-readings/unseen	385	377	9792	351
 regression	regression/golden-sentences/unseen	61	61	10000	53
-regression	regression/listening/unseen	8	8	10000	6
+regression	regression/listening/unseen	9	9	10000	6

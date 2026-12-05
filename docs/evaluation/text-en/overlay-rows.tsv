@@ -773,3 +773,7 @@ regression	reg-0536	golden-readings	-	no	-	nominate.adj	nominate.adj	nominate.ad
 regression	reg-0537	listening	-	no	-	do.verb	do.verb	doe.plural	yes
 regression	reg-0538	analyzer-test	-	no	-	do.verb	do.verb	doe.plural	yes
 regression	reg-0539	analyzer-test	-	no	-	doe.plural	doe.plural	doe.plural	no
+regression	reg-0540	listening	-	no	-	present.adj-noun	present.adj-noun	present.verb	yes
+regression	reg-0541	analyzer-test	-	no	-	present.adj-noun	present.adj-noun	present.verb	yes
+regression	reg-0542	analyzer-test	-	no	-	present.verb	present.verb	present.verb	no
+regression	reg-0543	analyzer-test	-	no	-	present.verb	present.verb	present.verb	no

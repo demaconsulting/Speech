@@ -2295,3 +2295,74 @@ rule; the recorded threshold stays 9,601, because adding rows is a data change a
 a re-derivation is for a deliberate recipe change), and 9,601 is three basis points below the rule's value. This is
 recorded here for the owner: moving it needs `EvaluationSettings.Default`, `training.json` and the record to change
 together.
+
+## Postnominal adjective cue prior: `everyone present` (2026-12-05)
+
+**Trigger.** A listener flagged, in the Kokoro flags of the SCP-2639 session (row 7 of the fifth flag export, category
+`wrong-heteronym`):
+*SCP-2639 SCP-2639 were being dispatched to survivor communities and installations for groups that opposed the
+Foundation in order to kill everyone present.* The analyzer read `present` as the verb (0.79) and the voice said the
+verb, not "everyone who is here". The tagger tags the word `VERB` after the pronoun in 9 of 11 probes, and the model
+reads the verb at 0.51 to 0.95 after *everyone*, *everybody*, *anyone*, *someone*, *nobody* and *everything*; the same
+word after *those*, *all* or a plural noun is read right or is a different case.
+
+**Choice.** The class of error is grammar: a singular indefinite pronoun takes a third-person-singular verb, so the base
+form of a word right after it cannot be a present-tense verb (*everyone present*; the verb would be *presents*). The fix
+is a sixth cue prior, not training rows (new rows need the full data audit, a retrain and a flip review, and the general
+part-of-speech experiments lost development accuracy through tagging errors). The rule: when the token right before the
+word is one of *everyone*, *everybody*, *anyone*, *anybody*, *someone*, *somebody*, *nobody*, *everything*, *anything*,
+*something* and *nothing* (a closed class of grammar words), and the word is the base form of the lemma of a candidate
+(`ReadingInventory.IsBaseForm`), every candidate whose part-of-speech hint includes `ADJ` gets the prior
+`PostnominalCueLogOdds` = ln 20 = 3.0. A violated agreement is a hard constraint, so the value is larger than the ln 9
+of the other grammatical priors; it was not tuned on the flagged sentence (the model's margin for the flagged sentences
+is at most ln(0.945/0.055) = 2.8, and the gate does not move between 2.2 and 3.0). The cue is blocked where the base
+form is grammatical: when the next token starts an object or a complement (a determiner, numeral, noun, proper noun,
+adjective or pronoun: *Let everyone present their ideas.*, *I told everyone present the news.*), when an auxiliary or a
+modal stands before the pronoun (*Does anyone live here?*, *Will everyone present the report?*, *Why would anyone
+abstract money?*) and when a verb that takes a bare infinitive stands before it (*let*, *make*, *help*, *see*, *hear*,
+*watch*, *feel*). It is expressed through the hint, not the word, so it acts on every adjective and verb heteronym after
+such a pronoun (*anyone close*, *everyone content*, *someone articulate*), and it does not look at the word's own tag,
+which the tagger gets wrong exactly here. Nothing about the flagged sentence is in the code: the sentence is a row of
+the regression overlay, never a training row, and `train.tsv`, `dev.tsv`, `heteronyms.bin` and `training.json` are
+unchanged (`train --check` stays green). The evaluator mirrors the cue (`HasPostnominalCue` with an adjective candidate
+that is the base form), so `evaluate` does not stop with "cue detection no longer matches".
+
+**Evidence.** Over the sentences of every data file (train, development, both holdouts, the generalization set and the
+overlay) 39 rows have a pronoun of the class directly before the target. The cue acts (a candidate with an adjective
+hint that is the base form, and no blocking word) on 5 of them, all with an adjective gold reading: *someone articulate*
+(2 training rows), *anything close at hand* (training), *Nothing animate had passed* (development) and the independent
+holdout row *Everyone present signed the attendance sheet.* (`present.adj-noun`, read as the verb before). The other 34
+are blocked by a modal or an auxiliary (*Why would anyone abstract money*, *how could anyone suspect the truth*, *Why
+would anyone use Comic Sans*, *Does anyone object*), are inflected forms (*Nobody used to*, *Hardly anyone lives*) or
+have no adjective reading (*Nobody implemented*), so no verb row is moved. The probes of the class (*Everyone/
+Anyone/Someone/Nobody/Everybody/Everything present ...*, *I want everyone present.*, the flagged sentence) read
+`present.adj-noun` after the change (the model alone read the verb at 0.51 to 0.95 where the tagger said `VERB`), and
+the controls keep the verb: *Let everyone present their ideas.*, *I told everyone present the news.*, *Did anyone
+present a plan?*, *Will everyone present the report?*, *Everyone, present the findings.*, *Everyone presents well.*, *He
+will present the plan.*, *They present the findings.* The flagged sentence is read as `present.adj-noun` at 0.84 (0.79
+verb before).
+
+**Known residual, not changed by the cue.** After a plural noun the same words stay ambiguous and are read by the model
+(*The members present voted.* is read as the verb at 0.63; *The members present the plan.* is the verb), and *those
+present*, *all present* are read by the tagger. A relative pronoun after the word (*everybody present who knew*) blocks
+the cue, so the model decides there.
+
+**Overlay rows.** `reg-0540` (the flagged sentence, `present.adj-noun`, `listening`, this entry), `reg-0541` (*Everyone
+present agreed.*, `present.adj-noun`, `analyzer-test`) and the controls `reg-0542` (*Let everyone present their ideas.*,
+`present.verb`, `analyzer-test`) and `reg-0543` (*Everyone presents well.*, `present.verb`, `analyzer-test`). Model
+only, `reg-0538` (*Despite this, Jones does have a heart.*, from the auxiliary cue), `reg-0540` and `reg-0541` are read
+wrong, so the cues are what make them right.
+
+**Gates.** `check-data` OK; `train --check` OK (`train.tsv`, `dev.tsv`, `heteronyms.bin` and `training.json` are
+unchanged); `evaluate --gate`: regression 527 of 536 (98.32 percent; 523 of 532 before, plus the four new rows, all
+right), natural holdout 1,123 of 1,167, independent holdout 1,883 of 1,972 (1,882 before), generalization 177 of 242,
+**PASS**. The flip report has one row: `hind-1488` (independent holdout, *Everyone present signed the attendance
+sheet.*, gold `present.adj-noun`) `present.verb -> present.adj-noun`, `fixed`; there is no `broken` row, and the other
+three sets have no flip. The record changes in the regression and independent-holdout figures, their confidence bands
+and the seed study. The seed study (every seed reads the four new regression rows right, so each regression count rose
+by 4: 527, 526, 525, 526, 516; mean 524.0, SD 4.53; the independent holdout is 1,883, 1,912, 1,914, 1,905, 1,886, mean
+1,900.0, SD 14.58, because only seed 1 reads the fixed row right) gives 9,607 basis points for the regression set and
+9,487 for the independent holdout by the rule; the recorded thresholds stay 9,601 and 9,483, because adding rows and a
+cue prior is a data and code change and not a recipe change (the rule says a re-derivation is for a deliberate recipe
+change), and both recorded values are below the rule's. This is recorded here for the owner: moving them needs
+`EvaluationSettings.Default`, `training.json` and the record to change together.

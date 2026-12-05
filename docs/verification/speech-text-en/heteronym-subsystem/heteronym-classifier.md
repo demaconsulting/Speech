@@ -37,6 +37,18 @@ stream, and the real fixture model for the success path. No fake of the classifi
   keeps it; an auxiliary-tagged word that has no reading with an `AUX` hint (`read`) is unchanged; and the embedded
   model reads the flagged sentence and the same construction with other names and subjects as `do.verb` and a
   free-standing plural noun as `doe.plural`
+- **Postnominal adjective cue**: with a model that prefers the verb reading of `present` by a quarter of the cue's odds,
+  the base form right after a singular indefinite pronoun (`kill everyone present .`, `Everyone present agreed`,
+  `Anyone`, `Nobody`, `Everybody` and `Everything present`) gets `present.adj-noun`, while the same model keeps
+  `present.verb` when an object or a complement starts right after the word (a determiner, a numeral or a pronoun),
+  after an auxiliary or a modal before the pronoun (`Did anyone present a plan`, `Will everyone present the report`),
+  after a verb that takes a bare infinitive (`Let everyone present their ideas`, `They made everyone present ... sign`),
+  after a comma, for the inflected form `presents`, after a plural noun and after a pronoun that is not an indefinite
+  one (`Those present`); the cue acts through the adjective hint of any heteronym (`close` after `Anyone` gets
+  `close.adj-noun`, `live` after `Someone` gets `live.adj`, `live` in `Does anyone live here` keeps `live.verb`) and
+  changes nothing for a form with no adjective reading (`record`); a model that prefers the verb by twice the cue's odds
+  keeps it; and the embedded model reads the flagged sentence, `Everyone present agreed.` and the other positives as
+  `present.adj-noun` and the controls as `present.verb`
 - **Noun-form, past-time and context cues**: with a model that leans weakly toward one reading, `wound` tagged `NOUN`
   gets `wound.injury` while `wound` tagged `VERB` keeps `wind.coil` and `tear` (both readings nouns) gets no noun-form
   cue; `read` with *yesterday*, *ago* or *last night* in its clause gets `read.past` but not after an auxiliary or a
@@ -108,6 +120,29 @@ real tagger: the flagged sentence (a name after a comma adverbial), the same con
 `A herd of does was seen at dawn.` and `The hunters saw does in the forest.` give `doe.plural`; the wind in
 `The wind blew across the field.` stays `wind.air`. `Two does grazed near the fence.` is a known failure of the model
 alone and is not asserted.
+
+##### Postnominal adjective cue
+
+**Tests**: `HeteronymClassifier_Classify_PostnominalCue_DecidesTheBaseFormAfterASingularIndefinitePronoun`,
+`HeteronymClassifier_Classify_PostnominalCue_ActsThroughTheAdjectiveHintOfAnyHeteronym`,
+`HeteronymClassifier_Classify_PostnominalCueAgainstAConfidentModel_ModelWins`,
+`HeteronymClassifier_HasPostnominalCue_Structure_FiresOnlyWhereTheBaseFormCannotBeAVerb`,
+`EnglishTextAnalyzer_Analyze_HeteronymAfterAnIndefinitePronoun_IsTheAdjectiveAndAVerbStaysTheVerb`
+
+The contexts are built with explicit tags and a bias weight of a quarter of the cue's odds for `present.verb`. The
+positive group has the base form after `everyone`, `anyone`, `nobody`, `everybody`, `everything` and `something`, with
+an adverbial, a verb, an auxiliary or the end of the sentence after the word. The controls are the cases where the base
+form is a verb (an object or complement after the word, an inverted question, a causative, a comma, a plural noun, a
+third-person form, a pronoun that is not indefinite) and a model that is sure of the verb. The structure test alone is
+checked for the first token of a sentence, the end of a sentence and each blocking class. The analyzer test runs the
+embedded model and the real tagger: the flagged sentence, `Everyone present agreed.`, `Anyone present could see.`,
+`Someone present spoke.`, `Everyone present at the meeting agreed.`, `I want everyone present.`,
+`Nobody present knew the answer.`, `Everybody present signed the form.` and `Everything present was destroyed.` give
+`present.adj-noun`, as do `Anyone close to him knew.` (`close.adj-noun`) and `Everyone content with the plan left.`
+(`content.satisfied`); `Let everyone present their ideas.`, `I told everyone present the news.`,
+`Did anyone present a plan?`, `Will everyone present the report?`, `Everyone, present the findings.`,
+`Everyone presents well.`, `He will present the plan.`, `They present the findings.` and
+`Does anyone live in this house?` give the verb.
 
 ##### Noun-form, past-time and context cues
 

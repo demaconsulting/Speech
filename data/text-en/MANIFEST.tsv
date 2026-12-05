@@ -1,7 +1,7 @@
 # Checksums of the files of data/text-en/, verified by the check-data command of the Text.En trainer; MANIFEST.tsv itself and the local caches external/ and work/ are not listed
 # columns = file, sha256, bytes, rows (lines minus the header for .tsv files, lines for all other files)
 ATTRIBUTION.md	841bf1862cbf3017dd1090243835c262d3a5a438a12eb2411c47abf0b83e1e0c	2698	39
-README.md	10f2994f7bbb410d579370e59660f47e31428d9cc2b0ebb284959f723b03c1a3	55386	524
+README.md	70ad29815f20486f71bab71761d271477b780d93294db447085d2d48e57ed3c8	56087	531
 audit/adjudication.tsv	143c53f1e124b2d5e3d7fe16f2a761f13117cea12238412f80b7ce2aa198e6ec	9952	85
 audit/audit-summary.md	2c5067b5d599a458a0b84da5c4332c5e51a3c8abec30ca522f0b501e93e1db2e	9312	121
 audit/consistency-fixes.tsv	ce8e67110b396db315f93a56975b9b97d1c96fcb1d444530524eeb46e68b4c00	3072	27
@@ -42,7 +42,7 @@ prompts/labeling-natural-v2.md	56ad97fee929bd8592b9425f9d89a6801ff106f513c24cdb8
 prompts/review-regression.md	f545668cbdddc67411485ff1c064fa9c7d7824819d8fa7c116bfafaa2c05cacb	6824	90
 prompts/review-synthetic-v4.md	2defe59b2baad6a0821a0b2217ffea792e6ffff1cb4ae578c24232858ecbf3bc	5412	78
 readings.tsv	b8f7bbc3394322f53b76ef5107138535a9c8775b39c6030a744b0a203d63da8e	34956	395
-regression.tsv	acab5a0aa35b1b54c7871928ba08a89bd2e0e6b011023a416aea3b26b59d38dd	66744	532
+regression.tsv	8dd208afcdff632907fc03fd82367d3974c1ba34518c1df1abc0d56742868035	67364	536
 synthetic-provenance.tsv	7a6046134adc513670efeac9a52334b78aeec6fe854a258f0dd6d48e99596e99	755409	14998
 train.tsv	6213c5709bf777c8a30e2d2ab50e7e465934da5593a1a7b2382da2c9ef6b309f	2929339	19865
 whd-mapping.tsv	65e3a5df5e7efde532bf116f3d7c637169295c4ecd902d4546af723054b30c5e	8410	326

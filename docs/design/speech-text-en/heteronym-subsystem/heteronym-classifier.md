@@ -79,6 +79,29 @@ auxiliary-tagged word. Known residual: *Two does grazed near the fence.* is read
 tagger tags the word `AUX` after a number); the cue is blocked after a numeral so it does not make that worse, and
 fixing it needs a model change.
 
+**Postnominal adjective cue.** A singular indefinite pronoun takes a third-person-singular verb, so the base form of a
+word directly after it cannot be a present-tense verb: *everyone present* is the adjective (*everyone who is here*), the
+verb would be *presents*. When the token right before the target is one of *everyone*, *everybody*, *anyone*, *anybody*,
+*someone*, *somebody*, *nobody*, *everything*, *anything*, *something* and *nothing* (a closed class of grammar words),
+every candidate whose part-of-speech hint includes `ADJ` and whose form is the lemma itself (see *ReadingInventory
+Design*, `IsAdjective` and `IsBaseForm`; *presents* never qualifies) gets `round(scale * temperature * 3.0)`
+(`PostnominalCueLogOdds`, odds of about 20 to 1). The value is larger than the ln 9 of the other grammatical priors
+because a violated agreement is a hard constraint; it was chosen by that argument and the gate, not by the flagged
+sentence (the model's margin on the flagged sentences is at most ln(0.945/0.055) = 2.8). `HasPostnominalCue` holds the
+structure only and is blocked where the base form is grammatical: when the next token starts an object or a complement
+(a determiner, a numeral, a noun, a proper noun, an adjective or a pronoun: *let everyone present their ideas*, *I told
+everyone present the news*), when an auxiliary or a modal stands before the pronoun (*does anyone live here*, *will
+everyone present the report*, *why would anyone abstract money*) and when a verb that takes a bare infinitive after its
+object stands before it (*let*, *make*, *help*, *see*, *hear*, *watch*, *feel* and their forms). The cue does not look
+at the target's own tag, which the tagger gets wrong exactly here (it tags *everyone present* `VERB` in most probes),
+and it is expressed through the hint, so it covers every adjective and verb heteronym after such a pronoun (*anyone
+close*, *everyone content*, *someone articulate*), not one word. Decision: the listener-flagged *in order to kill
+everyone present* read the verb at 0.79, and so did the same construction after *anyone*, *someone*, *nobody*,
+*everybody* and *everything* (0.51 to 0.95); a data fix would need per-lemma rows and the full audit and retrain. Known
+residuals: after a plural noun (*the members present voted*) the verb is grammatical and the cue does not apply, so the
+model decides (0.63 verb); a relative pronoun after the word (*everybody present who knew*) blocks the cue, because the
+pronoun class cannot tell it from an object pronoun.
+
 **Noun-form cue.** A reading can be a noun of its lemma and never a noun of a given form: `wind.coil` is a noun as *a
 wind* (a bend), but *wound* is only its past tense (see *ReadingInventory Design*, `CanBeNoun`). When the tagger tags
 the target `NOUN`, exactly one candidate can be a noun of the form, and another candidate is ruled out by the form

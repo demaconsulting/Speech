@@ -24,7 +24,8 @@ package SpeechTextEn_HeteronymEvaluator {
              * derives a threshold from seed counts (the floor of the mean minus two sample standard deviations), and
              * classifies flips as fixed, broken or changed. Also evaluates caller-supplied rows with caller-supplied
              * clustering (the external sets and the overlays) and reports a clustered interval of the accuracy itself
-             * for them and for a gate set. Mirrors the classifier's five cue priors (adjective, auxiliary, noun-form,
+             * for them and for a gate set. Mirrors the classifier's six cue priors (adjective, auxiliary, postnominal,
+             * noun-form,
              * past-time and context cues) to count the overlay rows a cue acts on. Also holds the SetEvaluation,
              * RowReading, GroupTally, BootstrapInterval,
              * ClusterStats, ParityCounts, SeedSetCount, SeedResult, GateSetVerdict and GateVerdict result records. */

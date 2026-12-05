@@ -157,6 +157,8 @@ words:
   - phonemizes
   - polyphase
   - portaudio
+  # An adjective that follows the noun or pronoun it modifies (everyone present; the Text.En heteronym cue)
+  - postnominal
   - precheck
   # Unicode precomposed characters (a letter with its accent as one code point), as opposed to decomposed text
   - precomposed

@@ -470,6 +470,17 @@ public sealed class ReadingInventory
     }
 
     /// <summary>
+    ///     Tells whether a form is the base form of a reading's lemma.
+    /// </summary>
+    /// <param name="formIndex">The form's index.</param>
+    /// <param name="readingIndex">The reading's table index.</param>
+    /// <returns>
+    ///     <see langword="true"/> when the form's text is the lemma of the reading (<c>present</c> for <c>present.verb</c>),
+    ///     and not an inflected form (<c>presents</c>, <c>presented</c>, <c>presenting</c>).
+    /// </returns>
+    internal bool IsBaseForm(int formIndex, int readingIndex) => _forms[formIndex] == _lemmas[readingIndex];
+
+    /// <summary>
     ///     Tells whether a reading is a noun use of its lemma in some form.
     /// </summary>
     /// <param name="readingIndex">The reading's table index.</param>

@@ -72,6 +72,9 @@ analyzer scores every row, so the parity tests compare two real code paths. Noth
   readings, and a generalization row marked `cue_unsolvable=yes` on the first sentence throws `InvalidDataException`
   naming it with `auxiliary cue`. When the form's readings have no auxiliary hint, the same sentence tagged with an
   auxiliary is not cue-fired (no prior is added), and a row marked `cue_unsolvable=yes` is evaluated, not refused.
+- **Postnominal cue**: with a fixture whose `lead.noun` is the adjective reading, `They thanked everyone lead today.` is
+  cue-fired and `They asked everyone lead the team.` (a determiner after the word) is not, and a generalization row
+  marked `cue_unsolvable=yes` on the first sentence throws `InvalidDataException` naming it with `postnominal cue`.
 
 #### Test Scenarios
 
@@ -154,6 +157,7 @@ and one per row. The committed data is covered by the subsystem test
 `HeteronymEvaluator_EvaluateOverlay_CueUnsolvableNounFormCueWithoutChange_ThrowsNamingTheCue`,
 `HeteronymEvaluator_EvaluateOverlay_AuxiliaryCue_FiresAfterASubjectAndIsNamedWhenUnsolvable`,
 `HeteronymEvaluator_EvaluateOverlay_AuxiliaryTaggedWordWithoutAuxiliaryReading_IsNotACue`,
+`HeteronymEvaluator_EvaluateOverlay_PostnominalCue_FiresAfterAnIndefinitePronounAndIsNamedWhenUnsolvable`,
 `HeteronymEvaluator_EvaluateOverlay_RepeatedId_ThrowsInvalidDataException`
 
 The fixture model evaluates overlays written into the fixture folder (one row labeled against its trained pattern, so it

@@ -702,6 +702,34 @@ public sealed class HeteronymEvaluatorTests
         Assert.False(overlay.Rows[0].CueFired);
     }
 
+    /// <summary>
+    ///     Proves the evaluator mirrors the postnominal cue: the base form of a word with an adjective reading right after a
+    ///     singular indefinite pronoun counts as a cue acting on the row, the same word before an object does not, and a row
+    ///     marked as not solvable by the curated cues is refused naming <c>postnominal cue</c>.
+    /// </summary>
+    [Fact]
+    public void HeteronymEvaluator_EvaluateOverlay_PostnominalCue_FiresAfterAnIndefinitePronounAndIsNamedWhenUnsolvable()
+    {
+        // Arrange: lead.noun is the adjective reading and lead is its own base form
+        using var fixture = new TrainingFixture("VERB", "ADJ");
+        var (evaluator, image) = Prepare(fixture);
+        const string After = "They thanked everyone lead today.";
+        const string BeforeObject = "They asked everyone lead the team.";
+        fixture.WriteRegression(("reg-0001", "lead.noun", After, "listening", "no"), ("reg-0002", "lead.verb", BeforeObject, "listening", "no"));
+        var regression = EvaluationOverlay.Load(fixture.Root, EvaluationOverlay.Regression);
+        fixture.WriteGeneralization(("gen-0001", "lead.noun", After, "novel-vocabulary", "lead:metal", "yes"));
+        var marked = EvaluationOverlay.Load(fixture.Root, EvaluationOverlay.Generalization);
+
+        // Act
+        var overlay = evaluator.EvaluateOverlay("regression", regression, image);
+        var exception = Assert.Throws<InvalidDataException>(() => evaluator.EvaluateOverlay("generalization", marked, image));
+
+        // Assert: the cue acts on the first row only, and the marked row is refused naming the cue
+        Assert.Equal(new[] { true, false }, overlay.Rows.Select(static row => row.CueFired));
+        Assert.Equal(1, overlay.Slices[0].CueFired);
+        Assert.Contains("gen-0001 (postnominal cue)", exception.Message);
+    }
+
     /// <summary>Proves an overlay whose row id repeats is refused.</summary>
     [Fact]
     public void HeteronymEvaluator_EvaluateOverlay_RepeatedId_ThrowsInvalidDataException()

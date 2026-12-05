@@ -145,6 +145,52 @@ public sealed class EnglishTextAnalyzerReadingTests
         Assert.Equal(expected, reading.Id);
     }
 
+    /// <summary>
+    ///     Proves the embedded model reads the base form of <i>present</i> right after a singular indefinite pronoun as the
+    ///     adjective (the listener-flagged <i>in order to kill everyone present</i> was read as the verb), and keeps the verb
+    ///     where the base form is grammatical: with an object or complement after the word, after an inverted question or a
+    ///     causative, after a comma, in the third person, and after a plural noun or a pronoun that is not an indefinite one.
+    ///     The rule is a class rule over the adjective hint, so <i>close</i> and <i>content</i> after such a pronoun are adjectives too, while <i>does anyone live</i> keeps the verb.
+    /// </summary>
+    /// <param name="text">The sentence.</param>
+    /// <param name="word">The heteronym in it.</param>
+    /// <param name="expected">The reading of the word that the sentence must get.</param>
+    [Theory]
+    [InlineData("SCP-2639 SCP-2639 were being dispatched to survivor communities and installations for groups that opposed the Foundation in order to kill everyone present.", "present", "present.adj-noun")]
+    [InlineData("Everyone present agreed.", "present", "present.adj-noun")]
+    [InlineData("Anyone present could see.", "present", "present.adj-noun")]
+    [InlineData("Someone present spoke.", "present", "present.adj-noun")]
+    [InlineData("Everyone present at the meeting agreed.", "present", "present.adj-noun")]
+    [InlineData("I want everyone present.", "present", "present.adj-noun")]
+    [InlineData("Nobody present knew the answer.", "present", "present.adj-noun")]
+    [InlineData("Everybody present signed the form.", "present", "present.adj-noun")]
+    [InlineData("Everything present was destroyed.", "present", "present.adj-noun")]
+    [InlineData("The gift is present.", "present", "present.adj-noun")]
+    [InlineData("Let everyone present their ideas.", "present", "present.verb")]
+    [InlineData("I told everyone present the news.", "present", "present.verb")]
+    [InlineData("Did anyone present a plan?", "present", "present.verb")]
+    [InlineData("Will everyone present the report?", "present", "present.verb")]
+    [InlineData("Everyone, present the findings.", "present", "present.verb")]
+    [InlineData("Everyone presents well.", "presents", "present.verb")]
+    [InlineData("He will present the plan.", "present", "present.verb")]
+    [InlineData("They present the findings.", "present", "present.verb")]
+    [InlineData("Anyone close to him knew.", "close", "close.adj-noun")]
+    [InlineData("Everyone content with the plan left.", "content", "content.satisfied")]
+    [InlineData("Does anyone live in this house?", "live", "live.verb")]
+    public void EnglishTextAnalyzer_Analyze_HeteronymAfterAnIndefinitePronoun_IsTheAdjectiveAndAVerbStaysTheVerb(string text, string word, string expected)
+    {
+        // Arrange
+        var analyzer = new EnglishTextAnalyzer();
+        var start = text.IndexOf(word, StringComparison.Ordinal);
+
+        // Act
+        var result = analyzer.Analyze(text, TestContext.Current.CancellationToken);
+
+        // Assert
+        var reading = Assert.Single(Readings(result.Annotations), annotation => annotation.Start == start);
+        Assert.Equal(expected, reading.Id);
+    }
+
     /// <summary>Proves the auxiliary cue changes only <i>does</i>: another heteronym after a subject keeps its reading.</summary>
     [Fact]
     public void EnglishTextAnalyzer_Analyze_OtherHeteronymAfterASubject_KeepsItsReading()

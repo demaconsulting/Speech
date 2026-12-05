@@ -438,7 +438,6 @@ holdout-independent	learned.adj	5	4	8000	4
 holdout-independent	mobile.city	5	4	8000	3
 holdout-independent	offset.noun	5	4	8000	4
 holdout-independent	polish.shine	5	4	8000	3
-holdout-independent	present.adj-noun	5	4	8000	4
 holdout-independent	primer.textbook	5	4	8000	0
 holdout-independent	produce.noun	5	4	8000	2
 holdout-independent	putt.verb	5	4	8000	0
@@ -707,6 +706,7 @@ holdout-independent	precipitate.adj-noun	5	5	10000	5
 holdout-independent	precipitate.verb	5	5	10000	5
 holdout-independent	predicate.noun	5	5	10000	5
 holdout-independent	predicate.verb	5	5	10000	5
+holdout-independent	present.adj-noun	5	5	10000	4
 holdout-independent	present.verb	5	5	10000	5
 holdout-independent	proceeds.noun	5	5	10000	5
 holdout-independent	proceeds.verb	5	5	10000	5
@@ -1280,8 +1280,8 @@ regression	precipitate.adj-noun	1	1	10000	1
 regression	precipitate.verb	1	1	10000	1
 regression	predicate.noun	1	1	10000	1
 regression	predicate.verb	1	1	10000	1
-regression	present.adj-noun	2	2	10000	2
-regression	present.verb	2	2	10000	2
+regression	present.adj-noun	4	4	10000	2
+regression	present.verb	4	4	10000	4
 regression	primer.paint	1	1	10000	1
 regression	primer.textbook	1	1	10000	0
 regression	proceeds.noun	1	1	10000	1
