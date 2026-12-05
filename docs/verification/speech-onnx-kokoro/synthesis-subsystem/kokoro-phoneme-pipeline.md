@@ -7,14 +7,15 @@
 text-to-token path for real and need no ONNX model: the model's own English text analysis (the real
 `EnglishTextAnalyzer`), the model's capability profile (the clause pieces of a sentence are joined into one segment, as
 a session renders them), the real phonemizer and renderer of Phonemes.En and Kokoro's real vocabulary. The main evidence
-is the golden corpus `TestData/kokoro-pipeline-golden.tsv`: 57 sentences written for this repository (12 sentences that
+is the golden corpus `TestData/kokoro-pipeline-golden.tsv`: 58 sentences written for this repository (12 sentences that
 each carry both readings of a heteronym such as `record` or `wind`, 18 general sentences with numbers, dates, currency,
 abbreviations and unknown names, 11 single-reading sentences, 4 sentences from a listening review of this model (`f01`
 to `f04`, voice `am_adam`, Proofreader flags K4 to K7: `SCP-035` at the end of a clause and at the end of a sentence,
 the plural `SCPs` and the prefixed `pre-SCP-035`), and 11 sentences from a second review of the same voice (the `g`
 rows, SCP-049 flags-3 and flags-4: `Class III`, `orangutan`, `reanimating`, `besmirch`, `mic`, `AR-II`, `missing/KIA`,
 `pre-digestion` and the identifiers `SCP-049-2` (`g02`, `g05`) and `049-2` (`g11`), whose hyphen between two digit
-groups is the word dash) and 1 sentence with three telephone number layouts (`h01`)), with the phoneme string and the
+groups is the word dash) and 1 sentence with three telephone number layouts (`h01`) and the `i` rows of a third review
+(`i01`: the stranded `to`)), with the phoneme string and the
 token ids that the engine feeds the model for each segment. The golden records the text analysis's actual decisions, not
 an ideal: three heteronym sentences of the first draft (`read`, `lead` and `content` twice in one sentence) were
 replaced because the classifier labels both occurrences alike, which is a known weakness of the analysis and not of the
@@ -52,7 +53,7 @@ empty text and an emoji produce no part; and a null text is rejected with `Argum
 
 ##### Golden corpus
 
-**Test**: `KokoroPhonemePipeline_GoldenSentence_ProducesPinnedPhonemesAndTokenIds` (a `[Theory]` over the 57 rows)
+**Test**: `KokoroPhonemePipeline_GoldenSentence_ProducesPinnedPhonemesAndTokenIds` (a `[Theory]` over the 58 rows)
 
 Each sentence is analyzed and rendered through the model's capability profile as a session does, and each segment is
 phonemized and tokenized; the phoneme string and the token ids are compared with the pinned ones. Fifteen sentences
@@ -88,6 +89,11 @@ not like the name *Mick* (the short vowel) that the dictionary lists, and `g09`
 slash as the letters `K I A` (spelled as a token of its own would be) with the word *slash* before it, and `g10`
 (`... assumed to be a "pre-digestion" action.` with curly quotes, flags-4 row 3) pins the tense `i` of the initial
 *pre-* (the quotes are not a factor; the same word without them has the same phonemes).
+
+The `i` rows come from a third listening review of the same voice (flags-5 to flags-7), each added in the commit that
+fixed its root cause: `i01` (`But those infiltrators … they didn't even take anything, didn't even try to.`, flags-5
+row 1) pins the stranded `to` before the final period in its full form (the vowel of *too*, with a stress mark), not the
+reduced vowel that the voice read as "tuh".
 
 ##### Heteronym readings reach the model
 

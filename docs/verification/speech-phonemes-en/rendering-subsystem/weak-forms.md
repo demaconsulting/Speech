@@ -26,6 +26,8 @@ form of the first word of a text gets a secondary stress mark before its first f
 full-vowel form (not `the`, `for`, a reduced form or a form that has a mark). A word tagged `NOUN` or `PROPN`, and
 `will` or `can` tagged `VERB`, is a content use; the auxiliary, `have` and `was` tagged `VERB` and an untagged word are
 not. The group `of a` has the forms `əv` and `ə`; `was a`, `of the` and a marked `ˌʌv` keep their forms.
+A stranded `to`, `has` and `than` (`stranded: true`) are not in the table (the caller uses the dictionary form), the
+same word with `stranded: false` is (`tə`), and a stranded `of` keeps `ʌv` and a stranded `but` stays demoted.
 
 #### Test Scenarios
 
@@ -40,6 +42,10 @@ not. The group `of a` has the forms `əv` and `ə`; `was a`, `of the` and a mark
 ##### Espeak-style details
 
 **Test**: `WeakForms_TryGet_EspeakStyleDetails_AreForPiperOnly`
+
+##### Stranded words
+
+**Test**: `WeakForms_TryGet_Stranded_WithholdsOnlyTheReducedForms`
 
 ##### Form at the start of a text
 

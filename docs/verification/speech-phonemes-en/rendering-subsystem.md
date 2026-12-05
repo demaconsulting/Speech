@@ -129,7 +129,15 @@ their names, and `10 cm (4 in) tall` reads the inch; the plural `SCPs` is the le
 `RenderingSubsystem_WeakForms_FirstWordOfTheText_HasASecondaryStressOnItsFullVowel`,
 `RenderingSubsystem_WeakForms_FirstWordOfEveryPart_HasASecondaryStressAndOnlyPiperHasIt`,
 `RenderingSubsystem_WeakForms_ContentUseOfAFunctionWord_IsStressed`,
-`RenderingSubsystem_WeakForms_OfAGroup_HasReducedVowels`
+`RenderingSubsystem_WeakForms_OfAGroup_HasReducedVowels`,
+`RenderingSubsystem_WeakForms_StrandedReducedWord_KeepsItsFullForm`,
+`RenderingSubsystem_WeakForms_StrandedFullVowelWord_IsUnchanged`
+
+A stranded `to`, `has` or `than` is rendered in its full dictionary form in both voices (`They didn't even try to.` ends
+`tɹˈaɪ tˈuː.` for Piper and `tɹˈI tˈu.` for Kokoro; `Yes, she has.` ends `hˈæz.`; `Who are you talking to?`, `to!`,
+`to…` and `to.”` the same), while `I want to go.` keeps `tə`, `I want to eat.` keeps `tʊ`, `to (go)` (an opening
+bracket) and a mid-sentence `to` keep `tə`, and a stranded `of`, `at`, `for`, `from`, `can`, `was`, `it`, `him` and
+`the` render exactly as before a word.
 
 `a cup of the tea` renders `ɐ kˈʌp ʌvðə tˈiː` for Piper with weak forms and `ɐ kˈʌp ˈʌv ðə tˈiː` without; the stress of
 `of` stays for Kokoro by default and goes when weak forms are enabled. Every word of the table, alone, before a

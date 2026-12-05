@@ -26,6 +26,13 @@ contain every word of the whole; an empty sequence gives no part.
 
 **Test**: `PhonemeStream_Join_WordsAndMarks_AreSpacedByTheSharedLayout`
 
+##### Stranded words
+
+**Test**: `PhonemeStream_IsStranded_ClauseAndClosingMarksAndTheEnd_StrandTheWord`
+
+In `try to. try to, try to (go) try to “go” try to — go` the word `to` is stranded before the period, the comma and the
+dash, and is not before the opening bracket or the opening quote; the end of the items strands too.
+
 ##### Splitting
 
 **Tests**: `PhonemeStream_Split_ItemsBeyondTheLimit_AreCutAtClauseMarksWithoutLoss`,

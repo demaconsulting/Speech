@@ -108,15 +108,23 @@ KokoroPhonemePipeline Design*, where the pipeline's `UseWeakForms` constant is `
 described here is the renderer's, not the one Kokoro speech uses). A word with a reduced form keeps its full dictionary
 form right after a word whose readings differ only by the voicing of the final consonant (`close to`, `a house to`,
 `the use of`; the set is derived from the reading table and the lexicon, see *WeakForms*), because the reduced vowel
-blurs the `s` or `z` that tells the readings apart. In the Kokoro rendering a weak form that is a single bare full vowel
-(`I`) carries a secondary stress mark (`ˌI`, as misaki writes it), because the model drops a lone unmarked diphthong
-symbol after a pause. In the Piper rendering the first word of the rendered text, which is the first word of an
-utterance of the voice (the session speaks every segment as its own text, and a part of a long text is another), keeps
-an unmarked full-vowel weak form but with a secondary stress mark before its vowel (`He whispered` is `hˌiː wˈɪspɚd`),
-because the voice swallows an unmarked weak form at the start of an utterance (`should`, `could`, `my` were recognized
-in none of 24 renderings and in 24, 19 and 16 with the mark); a reduced form, `the` and `for` are unchanged, and a word
-after a comma inside the text is not first. The Kokoro model does not have this problem (its first words were recognized
-as often with and without the mark), so its rendering is unchanged.
+blurs the `s` or `z` that tells the readings apart. A stranded `to`, `has` or `than` (a clause mark, a dash or a closing
+mark follows, or the text ends) is spoken in its full dictionary form with its stress in both renderers
+(`didn't even try to.` is `tɹˈI tˈu.`, not the reduced `tɹˈI tə.`, which the voice reads as "tuh"): the reduced vowel
+alone is heard as another word. The rule acts on exactly these three words, the only ones of the table whose weak form
+has a reduced vowel where the dictionary form has a full one and that can end a phrase (the articles and `an` need a
+noun); the other words of the table (`of`, `at`, `for`, `from`, `can`, `was`, pronouns and auxiliaries) keep a full
+vowel in the weak form and differ from the dictionary form only by the missing stress mark, so a stranded one is not
+misheard and is left as it was, because stressing every stranded pronoun or auxiliary would move the prosody of the
+whole text. In the Kokoro rendering a weak form that is a single bare full vowel (`I`) carries a secondary stress mark
+(`ˌI`, as misaki writes it), because the model drops a lone unmarked diphthong symbol after a pause. In the Piper
+rendering the first word of the rendered text, which is the first word of an utterance of the voice (the session speaks
+every segment as its own text, and a part of a long text is another), keeps an unmarked full-vowel weak form but with a
+secondary stress mark before its vowel (`He whispered` is `hˌiː wˈɪspɚd`), because the voice swallows an unmarked weak
+form at the start of an utterance (`should`, `could`, `my` were recognized in none of 24 renderings and in 24, 19 and 16
+with the mark); a reduced form, `the` and `for` are unchanged, and a word after a comma inside the text is not first.
+The Kokoro model does not have this problem (its first words were recognized as often with and without the mark), so its
+rendering is unchanged.
 
 **Layout and parts.** Both renderers join the rendered pieces of the items with one space between words, a closing mark
 attached to the word before and an opening mark attached to the word after (`PhonemeStream.Join`). `RenderParts` renders

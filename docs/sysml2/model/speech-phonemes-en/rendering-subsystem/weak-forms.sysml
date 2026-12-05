@@ -8,7 +8,7 @@ package SpeechPhonemesEn_WeakForms {
     part def WeakForms {
         doc /* Internal table of the small English function words that are unstressed in running speech: their reduced
              * forms before a consonant and before a vowel, the words that only lose their primary stress, the details
-             * that only the espeak-style voice has, and the grouping of a function word with the article after it. */
+             * that only the espeak-style voice has, the full form of a stranded to, has or than, and the grouping of a function word with the article after it. */
 
         metadata info : SoftwareInfo {
             sourceFiles = ("src/DemaConsulting.Speech.Phonemes.En/RenderingSubsystem/WeakForms.cs");

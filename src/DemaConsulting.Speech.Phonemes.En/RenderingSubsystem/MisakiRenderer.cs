@@ -127,7 +127,7 @@ public sealed class MisakiRenderer
             switch (item.Kind)
             {
                 case PhonemizedItemKind.Word:
-                    pieces[i] = RenderWord(item, PhonemeStream.StartsWithVowel(items, i + 1), PhonemeStream.PreviousWordText(items, i - 1));
+                    pieces[i] = RenderWord(item, PhonemeStream.StartsWithVowel(items, i + 1), PhonemeStream.PreviousWordText(items, i - 1), PhonemeStream.IsStranded(items, i + 1));
                     break;
                 case PhonemizedItemKind.Punctuation:
                     pieces[i] = RenderMark(item.Text, ref quoteOpen);
@@ -158,8 +158,9 @@ public sealed class MisakiRenderer
     /// <param name="item">The word item.</param>
     /// <param name="nextStartsWithVowel">Whether the next word starts with a vowel.</param>
     /// <param name="previousWord">The text of the word immediately before it, or <see langword="null"/>.</param>
+    /// <param name="stranded">Whether a clause or closing mark follows the word, or the text ends.</param>
     /// <returns>The symbols.</returns>
-    private string RenderWord(PhonemizedItem item, bool nextStartsWithVowel, string? previousWord)
+    private string RenderWord(PhonemizedItem item, bool nextStartsWithVowel, string? previousWord, bool stranded)
     {
         if (item.IpaOverride is not null)
         {
@@ -179,7 +180,7 @@ public sealed class MisakiRenderer
 
         var demoted = false;
         var weak = string.Empty;
-        var known = _useWeakForms && item.Source == PronunciationSource.Lexicon && !WeakForms.IsContentUse(item) && WeakForms.TryGet(item.Text, nextStartsWithVowel, nextWord: null, previousWord, espeakStyle: false, out weak, out demoted);
+        var known = _useWeakForms && item.Source == PronunciationSource.Lexicon && !WeakForms.IsContentUse(item) && WeakForms.TryGet(item.Text, nextStartsWithVowel, nextWord: null, previousWord, stranded, espeakStyle: false, out weak, out demoted);
         if (known && weak.Length > 0)
         {
             return ToMisaki(weak);

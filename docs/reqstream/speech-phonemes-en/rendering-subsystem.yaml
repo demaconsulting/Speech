@@ -114,7 +114,9 @@ sections:
               with a secondary stress, in the Piper rendering unless weak forms are switched off, and shall
               render it in its full dictionary form in the Kokoro rendering unless weak forms are switched on;
               shall keep a function word in its full form right after a word whose readings differ only by the
-              voicing of the final consonant; shall never render a table entry to nothing or without a
+              voicing of the final consonant; shall render a stranded to, has or than (a clause mark, a
+              dash or a closing mark follows, or the text ends) in its full dictionary form in both
+              renderings; shall never render a table entry to nothing or without a
               vowel, a lone bare full vowel (the pronoun I) of the Kokoro rendering carrying a stress mark; and
               shall give the first word of a rendered text (and of each part of a long text) in the Piper
               rendering a secondary stress mark on an unmarked full-vowel weak form; shall render a listed
@@ -127,7 +129,9 @@ sections:
               a function word blurs the final s or z of a word such as close, and the Kokoro model drops a
               lone unmarked diphthong symbol after a pause, so both are guarded. The Piper voice swallows an
               unmarked weak form at the start of an utterance (the recognizer proxy hears the first word in
-              73 percent of renderings without the mark and 86 percent with it).
+              73 percent of renderings without the mark and 86 percent with it). A reduced vowel with
+              nothing after it is heard as another word (a listener heard the stranded to of "try to." as
+              "tuh"), so a stranded to, has and than keep their full form.
             children:
               - SpeechPhonemesEn-Rendering-WeakForms-FunctionWords
               - SpeechPhonemesEn-Rendering-WeakForms-ContentUseAndGroups
@@ -138,6 +142,8 @@ sections:
               - RenderingSubsystem_WeakForms_EveryEntry_RendersAVowelNucleusInBothVoices
               - RenderingSubsystem_WeakForms_FirstWordOfTheText_HasASecondaryStressOnItsFullVowel
               - RenderingSubsystem_WeakForms_FirstWordOfEveryPart_HasASecondaryStressAndOnlyPiperHasIt
+              - RenderingSubsystem_WeakForms_StrandedReducedWord_KeepsItsFullForm
+              - RenderingSubsystem_WeakForms_StrandedFullVowelWord_IsUnchanged
 
           - id: SpeechPhonemesEn-Rendering-Parts
             title: >-

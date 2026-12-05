@@ -984,6 +984,40 @@ Roman numeral identity rows and four rows where the hyphen became *dash*). The T
 an overlay row, not a pipeline row (it pins the model's reading, not the phonemes). Not measured by listening: the
 owner's pass over these 13 rows is the acceptance test.
 
+### Listening Fixes 11
+
+The eleventh round (Kokoro v1.0, voice `am_adam`, three more files of SCP articles: 17 rows) was triaged by actual
+cause. This section records the fixes made in Phonemes.En (the rendering rules and the lexicon tables); the fixes of
+Text.En are recorded with their own components. Every row was first reproduced exactly (the phoneme column equals what
+the library's own analyzer options and the Kokoro renderer give) and each fix is its own commit with its own tests,
+goldens, requirement, design and verification text. The reference engines (espeak-ng and misaki's lexicon) are not
+installed on every machine; where a rule below says it was checked against them it was a local oracle comparison only
+and nothing of their output is committed. The listener's next pass is the acceptance test.
+
+| Flag (file, row) | Text | Cause | Change |
+| --- | --- | --- | --- |
+| 5-1 | `try to.` | reduced `to` stranded before the final mark | item 1 |
+
+1. **A stranded `to`, `has` or `than` keeps its full form (flags-5 row 1).** `didn't even try to.` is `tɹˈI tə.` in
+   Kokoro and `tɹˈaɪ tə.` in Piper: the shared weak-form table decides from the next word only and has no notion of a
+   word at the end of its phrase, so the reduced `tə` stood alone before the final period and was heard as "tuh".
+   General rule: a function word of the table whose weak form has a reduced vowel where the dictionary form has a full
+   one is spoken in its dictionary form, with its stress, when it is stranded (a clause mark, a dash or a closing mark
+   follows, or the text ends). Over the whole table the words whose weak form differs from the dictionary form in vowel
+   quality are `to`, `has`, `than`, `an`, `a`, `the`, `your` and `because`; only `to`, `has` and `than` can end a phrase
+   (`she has.`, `taller than.`), so the rule acts on exactly those three. All other words of the table keep a full vowel
+   in the weak form and differ from the dictionary form only by the missing stress mark, so a stranded one is not
+   misheard as another vowel; stressing every stranded pronoun or auxiliary would move the prosody (an object pronoun at
+   the end of a clause is normally unaccented) and change many goldens for no flagged evidence, so they are deliberately
+   left alone. A straight quote and an opening mark do not strand the word (`to (go)` keeps `tə`). Checked against a
+   local espeak-ng (not committed): it writes a stranded `to` with its full vowel (`tuː`, without a stress mark) and a
+   stranded `has` as `hˈæz`, but keeps the reduced `ðɐn` for a stranded `than`; the rule gives the dictionary stress to
+   all three in both voices, a deliberate simplification (one rule, no listener evidence for a difference, and a
+   stranded `than` is rare). Locked in by unit tests of both renderers (the flagged class, `has` and
+   `than`, `to` before `!`, `…`, `?` and a closing quote; counters: `to go`, `to eat`, `going to the store`, `to (go)`,
+   and stranded `of`, `at`, `for`, `from`, `can`, `was`, `it`, `him`, `the`) and by row `i01` of the Kokoro and Piper
+   pipeline goldens. No existing golden row changed.
+
 ## Residual Classes
 
 The largest disagreements that remain are idiosyncrasies of the two engines, not renderer faults, and no phone-only rule

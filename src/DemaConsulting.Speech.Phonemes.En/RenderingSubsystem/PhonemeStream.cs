@@ -18,6 +18,9 @@ internal static class PhonemeStream
     /// <summary>The marks after which a long text is preferably split.</summary>
     private const string ClauseMarks = ",;:.!?—…";
 
+    /// <summary>The marks that end the phrase of the word before them: the clause marks, the dashes and the closing marks.</summary>
+    private const string StrandingMarks = ",;:.!?…—–)”»";
+
     /// <summary>The words that start a clause: a long text may be split before one of them.</summary>
     private static readonly HashSet<string> Conjunctions = new(
         [
@@ -92,6 +95,28 @@ internal static class PhonemeStream
 
         var item = items[index];
         return item.Kind == PhonemizedItemKind.Word && item.Pronunciation.Count > 0 && item.Pronunciation[0].IsVowel;
+    }
+
+    /// <summary>
+    ///     Gets whether nothing in the same phrase follows a word: the text ends, or a clause mark or a closing mark comes
+    ///     next (a function word in that place is stranded, as <i>to</i> is in <i>he did not even try to.</i>).
+    /// </summary>
+    /// <param name="items">The items.</param>
+    /// <param name="index">The index of the item after the word in question.</param>
+    /// <returns>
+    ///     <see langword="true"/> when there is no item at <paramref name="index"/> or it is a punctuation item whose first
+    ///     character is a clause mark (<c>. , ; : ! ? …</c>), a dash (<c>— –</c>) or a closing mark (<c>) ” »</c>); an
+    ///     opening mark, a straight quote and any other item do not strand the word.
+    /// </returns>
+    public static bool IsStranded(IReadOnlyList<PhonemizedItem> items, int index)
+    {
+        if (index >= items.Count)
+        {
+            return true;
+        }
+
+        var item = items[index];
+        return item.Kind == PhonemizedItemKind.Punctuation && item.Text.Length > 0 && StrandingMarks.Contains(item.Text[0], StringComparison.Ordinal);
     }
 
     /// <summary>

@@ -9,15 +9,15 @@ of the voice (a trimmed copy of its configuration); no ONNX graph is involved. F
 
 - the renderer's own Piper golden (`piper-ipa-golden.tsv`, linked from the Phonemes.En tests): 150 sentences, every
   symbol of which must be in the voice's table and encode to the ids pinned there;
-- the pipeline golden (`TestData/piper-pipeline-golden.tsv`): the 57 sentences of the Kokoro pipeline corpus (the same
+- the pipeline golden (`TestData/piper-pipeline-golden.tsv`): the 58 sentences of the Kokoro pipeline corpus (the same
   sentences; 12 of which carry both readings of a heteronym such as `record` or `wind`, four (`f01` to `f04`) the
   flagged `SCP-035`, `SCPs` and `pre-SCP-035` sentences of a Kokoro listening review, and the `g` rows the sentences of
   a second Kokoro review (`g01`: `Class III`, `g03`: `orangutan`, `g04`: `reanimating`, `g06`: `besmirch`, `g07`: `mic`,
-  `g08`: `AR-II`, `g09`: `missing/KIA`, `g10`: `pre-digestion`, `g02` and `g05`: `SCP-049-2`, `g11`: `049-2`) and `h01`:
-  three telephone number layouts, pinned here too because the Text.En normalization and the Phonemes.En lexicon are
-  shared), run the way a session runs them (analyze, chunk with the annotations, speak each chunk) and pinned with their
-  phoneme string and framed ids. A change in this golden means the audio changes, so it is reviewed by listening and not
-  only by reading;
+  `g08`: `AR-II`, `g09`: `missing/KIA`, `g10`: `pre-digestion`, `g02` and `g05`: `SCP-049-2`, `g11`: `049-2`), the `i`
+  rows of a third review (`i01`: the stranded `to`) and `h01`: three telephone number layouts, pinned here too because
+  the Text.En normalization and the Phonemes.En lexicon are shared), run the way a session runs them (analyze, chunk
+  with the annotations, speak each chunk) and pinned with their phoneme string and framed ids. A change in this golden
+  means the audio changes, so it is reviewed by listening and not only by reading;
 - the Gettysburg golden (`TestData/piper-gettysburg-golden.tsv`): five sentences of the Gettysburg Address that a
   listening review of the voice flagged (*battle-field* heard as two words, *here* heard as *he*, *nobly* heard as
   *knobbly*, and a pause inside *the last full measure of | devotion* of a sentence of more than 400 characters), run
