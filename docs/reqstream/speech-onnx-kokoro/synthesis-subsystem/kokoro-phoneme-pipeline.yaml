@@ -11,7 +11,7 @@
 # Covered by the KokoroPhonemePipeline_* tests in test/DemaConsulting.Speech.Onnx.Kokoro.Tests/
 # SynthesisSubsystem/KokoroPhonemePipelineTests.cs, which run the model's real text analysis, the
 # session's own sentence chunking, the real phonemizer and renderer and Kokoro's real vocabulary
-# (no ONNX model involved), with the golden corpus TestData/kokoro-pipeline-golden.tsv (66 sentences
+# (no ONNX model involved), with the golden corpus TestData/kokoro-pipeline-golden.tsv (67 sentences
 # written for this repository).
 
 sections:
@@ -23,11 +23,11 @@ sections:
             requirements:
               - id: SpeechOnnxKokoro-Synthesis-KokoroPhonemePipeline-PhonemeTokenIds
                 title: >-
-                  The KokoroPhonemePipeline class shall convert each of the 66 sentences of the golden
+                  The KokoroPhonemePipeline class shall convert each of the 67 sentences of the golden
                   corpus, analyzed and chunked the way a session does, to exactly its reviewed phoneme
                   string and token ids, covering numbers, dates, currency, abbreviations, unknown names,
-                  heteronyms, telephone numbers, the dash between the digit groups of SCP-049-2 and
-                  049-2 and the identifier SCP-035 with its plural and its prefixed form.
+                  heteronyms, telephone numbers, the dash between the digit groups of SCP-049-2, 049-2
+                  and O5-2 and the identifier SCP-035 with its plural and its prefixed form.
                 justification: |
                   The golden is the regression baseline of what the model hears: a change in a phoneme
                   string or a token id is a change in the audio, so each line is generated, reviewed and

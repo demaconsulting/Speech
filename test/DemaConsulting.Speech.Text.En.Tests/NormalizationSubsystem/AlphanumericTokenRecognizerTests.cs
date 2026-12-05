@@ -131,7 +131,10 @@ public sealed class AlphanumericTokenRecognizerTests
     /// <summary>
     ///     Proves a possessive on an identifier is left as written after the last spoken word, and that the later groups of
     ///     an identifier after spelled capitals are spoken group by group, each taking the hyphen before it, so no hyphen is
-    ///     left between a letter and a spoken group; the hyphen between two digits is the separate word <i>dash</i>.
+    ///     left between a letter and a spoken group; the hyphen between two digits is the separate word <i>dash</i>,
+    ///     also after the last digit of a name that is itself an identifier of letters and digits (<c>O5-2</c> is
+    ///     <i>O five dash two</i>, <c>MK12-3-4</c>) when every later group is digits.
+    ///     Origin of <c>O5-2</c>: Proofreader listening flags, kokoro-onnx-v1_0-en, voice=am_adam, flags-7 row 1.
     /// </summary>
     /// <param name="token">The token.</param>
     /// <param name="spoken">The expected spoken spans, joined by a bar.</param>
@@ -150,6 +153,14 @@ public sealed class AlphanumericTokenRecognizerTests
     [InlineData("SCP-035-04-1", "S C P|zero three five|dash|zero four|dash|one", "SCP|-035|-|04|-|1")]
     [InlineData("SCP-093-T2-5", "S C P|zero nine three|T|two|dash|five", "SCP|-093|-T|2|-|5")]
     [InlineData("SCP-049-2's", "S C P|zero four nine|dash|two", "SCP|-049|-|2")]
+    [InlineData("O5-2", "O|five|dash|two", "O|5|-|2")]
+    [InlineData("O5-10", "O|five|dash|ten", "O|5|-|10")]
+    [InlineData("B12-3", "B|twelve|dash|three", "B|12|-|3")]
+    [InlineData("MK12-3-4", "M K|twelve|dash|three|dash|four", "MK|12|-|3|-|4")]
+    [InlineData("O5-007", "O|five|dash|zero zero seven", "O|5|-|007")]
+    [InlineData("O5-2's", "O|five|dash|two", "O|5|-|2")]
+    [InlineData("O5-2\u2019s", "O|five|dash|two", "O|5|-|2")]
+    [InlineData("A1B2-3", "A|one|B|two|dash|three", "A|1|B|2|-|3")]
     public void AlphanumericTokenRecognizer_RecognizeHyphenatedNumber_PossessiveAndLaterGroups_AreSpokenWithoutAJoint(string token, string spoken, string covered)
     {
         // Act
@@ -174,7 +185,13 @@ public sealed class AlphanumericTokenRecognizerTests
         Assert.Equal(3, spans[^1].Start + spans[^1].Length);
     }
 
-    /// <summary>Proves other hyphenated shapes are left alone: four digits, no digits, letters mixed into the digits, a leading hyphen, digits before the hyphen and ordinary compounds.</summary>
+    /// <summary>
+    ///     Proves other hyphenated shapes are left alone: four digits, no digits, letters mixed into the digits, a leading
+    ///     hyphen, digits before the hyphen and ordinary compounds; and, for a name that is an identifier of letters and
+    ///     digits, a later group of letters or an identifier (<c>R2-D2</c>, <c>A4-sized</c>, <c>MP3-player</c>), an empty
+    ///     or longer digit group, a lower-case name, and the digit groups with no letters before them (a range, a year
+    ///     range, a telephone number, <c>12-year-old</c>).
+    /// </summary>
     /// <param name="token">The token.</param>
     [Theory]
     [InlineData("COVID-1234")]
@@ -191,6 +208,20 @@ public sealed class AlphanumericTokenRecognizerTests
     [InlineData("SCP-T2")]
     [InlineData("SCP-093-t2")]
     [InlineData("SCP-093--7")]
+    [InlineData("R2-D2")]
+    [InlineData("A1-B2")]
+    [InlineData("A1-B")]
+    [InlineData("O5-2-A")]
+    [InlineData("O5-")]
+    [InlineData("O5-12345")]
+    [InlineData("MP3-player")]
+    [InlineData("A4-sized")]
+    [InlineData("5-10")]
+    [InlineData("1990-1995")]
+    [InlineData("555-1234")]
+    [InlineData("12-year-old")]
+    [InlineData("o5-2")]
+    [InlineData("O5a-2")]
     public void AlphanumericTokenRecognizer_RecognizeHyphenatedNumber_OtherShapes_ReturnNull(string token)
     {
         // Act

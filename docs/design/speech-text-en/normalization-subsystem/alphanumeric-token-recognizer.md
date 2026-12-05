@@ -30,7 +30,12 @@ text order, or `null`; every span indexes the text (`tokenStart` plus the offset
   with one: `SCP-049-2`, `SCP-035-04`, `MK-12-3`, `ID-123-45`, `SCP-093-T2-5`) is the word `dash`, a `Symbol` span over
   the hyphen alone, and the digits of the group are their own `Number` span, so `SCP-049-2` is `S C P zero four nine
   dash two` and every prefix shape reads the same way as the bare `049-2` of *NumericExpressionRecognizer Design*; the
-  hyphen between the name and its number and before a letter group (`SCP-093-T2`, `SCP-049-2-A`) is still not spoken
+  hyphen between the name and its number and before a letter group (`SCP-093-T2`, `SCP-049-2-A`) is still not spoken.
+  The name before the hyphen may itself be an identifier of letters and digits (`O5-2`, `B12-3`, `MK12-3-4`): its
+  letter and digit runs are spoken as for an identifier, every later group must be digits, and the hyphen after its
+  last digit is the word `dash` (`O5-2` is `O five dash two`, like `SCP-049-2`); a later group of letters or an
+  identifier (`R2-D2`, `A4-sized`, `MP3-player`) leaves the whole token to the other rules, as before, and so do
+  groups of digits with no letters before them (`5-10`, `1990-1995`, `555-1234`, `12-year-old`)
 - **Possessive** (`SCP-093's`, `B12's`): an `'s` (straight or typographic apostrophe) at the end of either shape is
   not covered; it stays as written after the last spoken word (`zero nine three's`), which the phonemizer reads as the
   possessive of that word (*three's*), not as the letter `S`

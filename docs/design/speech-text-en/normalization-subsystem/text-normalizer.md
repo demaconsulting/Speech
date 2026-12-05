@@ -86,11 +86,12 @@ its tokens (the next token processed is the one after it):
   (`COVID nineteen`), and one to three capitals before the hyphen are spelled (`S C P one hundred eighty four`), with
   later groups after spelled capitals spoken group by group (`SCP-093-T2` is `S C P zero nine three T two`), and the
   hyphen between two digit groups the word `dash` (`SCP-049-2` is `S C P zero four nine dash two`, like the bare `049-2`
-  of rule 2a). A possessive `'s` on either shape stays as written after the last spoken word (`zero nine three's`). A
-  lower-case prefix before either shape (`pre-SCP-035`, `pre-WW2`) is a word of its own: the prefix stays as written and
-  the first span of the tail covers the hyphen (`pre S C P zero three five`). A short name joined to a Roman numeral by
-  a hyphen (`AR-II`, `MK-IV`: `RecognizeHyphenatedRoman`) is the spelled letters and the cardinal, the hyphen covered by
-  the number span (`A R two`). It runs after the lexicons so that an entry of either wins
+  of rule 2a; the same for a name that is an identifier of letters and digits, `O5-2` is `O five dash two`). A
+  possessive `'s` on either shape stays as written after the last spoken word (`zero nine three's`). A lower-case prefix
+  before either shape (`pre-SCP-035`, `pre-WW2`) is a word of its own: the prefix stays as written and the first span of
+  the tail covers the hyphen (`pre S C P zero three five`). A short name joined to a Roman numeral by a hyphen (`AR-II`,
+  `MK-IV`: `RecognizeHyphenatedRoman`) is the spelled letters and the cardinal, the hyphen covered by the number span
+  (`A R two`). It runs after the lexicons so that an entry of either wins
 - **4c. Number sign**: a lone `#` set apart by a space from a word of letters before it, followed directly by a colon
   (`Item #:`) or by a number after one space (`Case # 12`), is the word `number` (`Symbol` span); a `#` at the start
   of a line or before a word is a heading mark or a hashtag and is left alone, and a sign glued to its number (`#5`)

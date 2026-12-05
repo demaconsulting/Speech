@@ -48,9 +48,12 @@ sections:
                   capitals letter by letter and leave any other name as written, shall read later
                   hyphenated groups after spelled capitals group by group (each first span taking its
                   hyphen, except the hyphen between two digits, which is the word dash in a span of its
-                  own: SCP-049-2, MK-12-3 and ID-123-45 read their groups apart), shall leave a possessive 's after either shape as written, and shall not
+                  own: SCP-049-2, MK-12-3 and ID-123-45 read their groups apart; a name that is itself
+                  an identifier of letters and digits followed by digit groups only reads the same way,
+                  O5-2 as O five dash two), shall leave a possessive 's after either shape as written, and shall not
                   recognize more digits, no digits, letters mixed into the digits, a leading hyphen,
-                  digits before the hyphen or an ordinary compound word.
+                  digits before the hyphen, an ordinary compound word or an identifier name followed by
+                  a group of letters (R2-D2, A4-sized).
                 justification: |
                   "COVID-19" read as the name, a pause and "one nine" is wrong, and so is one
                   hyphenated word: the listener heard "SCP-184" as "S-C-P-one" run together, with the
@@ -60,7 +63,11 @@ sections:
                   also heard "SCP-093's" end in the letter S and "SCP-093-T2" with its parts run
                   together, and "SCP-049-2" with no break between its numbers: the hyphen between two
                   digit groups is spoken as the word dash, as it is for the bare "049-2", while the
-                  hyphen between letters and digits is still not spoken.
+                  hyphen between letters and digits is still not spoken. A listener heard "O5-2" as "O
+                  five", a pause and "two" (Proofreader listening flags, kokoro-onnx-v1_0-en, voice
+                  am_adam, flags-7 row 1): a name with a digit in it was not read as an identifier name
+                  before a hyphen, so nothing was normalized; it is the same dash between two digit
+                  groups, and the groups R2-D2 and A4-sized, which are not numbers, are left alone.
                 tests:
                   - AlphanumericTokenRecognizer_RecognizeHyphenatedNumber_Name_ReadsTheNumberInPlaceOfTheHyphen
                   - AlphanumericTokenRecognizer_RecognizeHyphenatedNumber_Capitals_AreSpelledThenTheNumber

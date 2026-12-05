@@ -101,7 +101,8 @@ spoken differently from how it is written:
 - digit groups joined by a hyphen that are not a telephone number, a date or a range are read digit by digit with the
   hyphen spoken as the word `dash`: `049-2` is `zero four nine dash two`, `035-04` is `zero three five dash zero
   four`, `123-45-6789` is `one two three dash four five dash six seven eight nine`, and the same hyphen inside an
-  identifier after letters (`SCP-049-2` is `S C P zero four nine dash two`, `MK-12-3`, `ID-123-45`) while the hyphen
+  identifier after letters (`SCP-049-2` is `S C P zero four nine dash two`, `MK-12-3`, `ID-123-45`) and after an
+  identifier of letters and digits (`O5-2` is `O five dash two`, `B12-3`) while the hyphen
   between the letters and the first number (`SCP-049`) is not spoken. A range (`5-10`), a year range (`1990-1995`),
   a score (`3-2`) and a date (`2024-01-15`) keep their own words, and a form that is not read at all (`10-20kg`,
   `1,000-2,000`) keeps its hyphen as written

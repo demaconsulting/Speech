@@ -29,7 +29,11 @@ namespace DemaConsulting.Speech.Text.En.NormalizationSubsystem;
 ///     left to the numeric rules, as before. A hyphen between two digits (a later group that starts with a digit after
 ///     a group that ends with one: <c>SCP-049-2</c>, <c>MK-12-3</c>, <c>ID-123-45</c>) is the word <i>dash</i>, in a span
 ///     over the hyphen alone, so the groups stay apart (<c>SCP-049-2</c> is <i>S C P zero four nine dash two</i>); the
-///     hyphen between letters and digits, and before a letter group (<c>SCP-093-T2</c>), is still not spoken.
+///     hyphen between letters and digits, and before a letter group (<c>SCP-093-T2</c>), is still not spoken. The name
+///     may itself be an identifier of letters and digits (<c>O5-2</c>, <c>B12-3</c>, <c>MK12-3-4</c>); then every later
+///     group must be digits, and the hyphen after its last digit is the word <i>dash</i> as well (<c>O5-2</c> is
+///     <i>O five dash two</i>). A later group that is letters or an identifier (<c>R2-D2</c>, <c>A4-sized</c>,
+///     <c>MP3-player</c>) leaves the token alone.
 ///     </para>
 ///     <para>
 ///     A lower-case prefix before either form (<c>pre-SCP-035</c>, <c>post-SCP-4715</c>, <c>pre-WW2</c>) is a word of its
@@ -155,7 +159,8 @@ internal static class AlphanumericTokenRecognizer
     /// <param name="token">The token's characters.</param>
     /// <param name="tokenStart">The offset of the token in the text; the spans index the text.</param>
     /// <returns>
-    ///     The spans in text order: the spelled letters when the name is one to three capitals, then each hyphen with the
+    ///     The spans in text order: the spelled letters when the name is one to three capitals (or the spans of an
+    ///     identifier name such as <c>O5</c>, then only digit groups follow), then each hyphen with the
     ///     group after it (digits read as a number, an identifier such as <c>T2</c> spelled and read); or
     ///     <see langword="null"/> when the token is not of the form letters, hyphen, one to three digits (one to four after
     ///     spelled capitals), optionally more hyphenated groups after spelled capitals, and optionally a possessive
@@ -170,29 +175,41 @@ internal static class AlphanumericTokenRecognizer
             return null;
         }
 
-        // Letters before the first hyphen
+        // The name before the first hyphen: letters, or an identifier of letters and digits (O5-2, B12-3, MK12-3)
         var letters = body[..hyphen];
+        var identifierName = RecognizeIdentifier(letters, tokenStart);
         var capitals = letters.Length <= MaxLetterRun;
-        foreach (var character in letters)
+        if (identifierName is null)
         {
-            if (!(character is >= 'a' and <= 'z' or >= 'A' and <= 'Z'))
+            foreach (var character in letters)
             {
-                return null;
-            }
+                if (!(character is >= 'a' and <= 'z' or >= 'A' and <= 'Z'))
+                {
+                    return null;
+                }
 
-            capitals &= character is >= 'A' and <= 'Z';
+                capitals &= character is >= 'A' and <= 'Z';
+            }
+        }
+        else
+        {
+            capitals = true;
         }
 
         // The spelled letters of an identifier, then each group in place of its hyphen: separate words, no joint
         var spans = new List<NumericSpan>(4);
-        if (capitals)
+        if (identifierName is not null)
+        {
+            spans.AddRange(identifierName);
+        }
+        else if (capitals)
         {
             spans.Add(new NumericSpan(tokenStart, hyphen, SpelledLetters(letters), NormalizationKind.Initialism));
         }
 
-        // A hyphen between a digit and a digit is the word dash (SCP-049-2 is "zero four nine dash two"); the hyphen
-        // between letters and digits is not spoken, as before
-        var previousEndsWithDigit = false;
+        // A hyphen between a digit and a digit is the word dash (SCP-049-2 is "zero four nine dash two", O5-2 is
+        // "O five dash two"); the hyphen between letters and digits is not spoken, as before
+        var previousEndsWithDigit = identifierName is not null && letters[^1] is >= '0' and <= '9';
         var position = hyphen;
         while (position < body.Length)
         {
@@ -223,7 +240,7 @@ internal static class AlphanumericTokenRecognizer
                     spans.Add(new NumericSpan(tokenStart + position, end - position, ReadDigits(group), NormalizationKind.Number));
                 }
             }
-            else if (capitals && position != hyphen && (IsCapitals(group) || RecognizeIdentifier(group, tokenStart + position + 1) is not null))
+            else if (identifierName is null && capitals && position != hyphen && (IsCapitals(group) || RecognizeIdentifier(group, tokenStart + position + 1) is not null))
             {
                 // A later identifier group (SCP-093-T2, SCP-093-EX): its letters and digits, the first span taking the hyphen
                 var groupSpans = IsCapitals(group)
