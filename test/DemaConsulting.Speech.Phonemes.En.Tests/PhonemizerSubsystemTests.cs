@@ -635,6 +635,50 @@ public sealed class PhonemizerSubsystemTests
     }
 
     /// <summary>
+    ///     Proves a word that ends in <c>is</c> or <c>us</c>, that the dictionary and the additions lack and whose stem the dictionary
+    ///     lists with a final <c>i</c> or <c>u</c>, is the plural of that stem (<i>tsunamis</i>, <i>yetis</i>, <i>emus</i>), from
+    ///     the morphology step of the priority list, where the letter-to-sound model guessed a nonsense word; and that it is
+    ///     not applied to a capitalized word (a name), to a word whose stem is not listed (<i>analysis</i>, <i>virus</i>,
+    ///     <i>campus</i>) or to a word the dictionary lists (<i>taxis</i>, <i>menus</i>, <i>Willis</i>, <i>Paris</i>, <i>bonus</i>,
+    ///     <i>status</i>, <i>gurus</i>, which keep their own pronunciation).
+    ///     Origin: Proofreader listening flags, kokoro-onnx-v1_0-en, voice am_adam, flags-5 row 2.
+    /// </summary>
+    [Fact]
+    public void WordPronouncer_Pronounce_PluralOfAWordEndingInAVowelLetter_IsTheStemWithThePluralEnding()
+    {
+        // Arrange
+        var pronouncer = new WordPronouncer(CmuLexicon.Default, ReadingPronunciations.Default, LetterToSound.Default);
+
+        // Act
+        var stems = new[] { ("tsunamis", "tsunami"), ("yetis", "yeti"), ("yogis", "yogi"), ("delis", "deli"), ("emus", "emu"), ("tofus", "tofu") };
+        var derived = stems.Select(s => pronouncer.Pronounce(s.Item1, null)!).ToArray();
+        var possessive = pronouncer.Pronounce("tsunami\u2019s", null)!;
+        var capitalized = pronouncer.Pronounce("Tsunamis", null)!;
+        var listed = new[] { "taxis", "menus", "Willis", "Paris", "bonus", "status", "gurus", "Alexis", "basis", "analysis", "virus", "campus", "glass" };
+
+        // Assert: the stem with the plural ending Z (a vowel before it), from the morphology step
+        for (var i = 0; i < stems.Length; i++)
+        {
+            Assert.Equal(PronunciationSource.Morphology, derived[i].Source);
+            Assert.Equal(CmuLexicon.Default.Lookup(stems[i].Item2)[0] + " Z", derived[i].Pronunciation.ToString());
+        }
+
+        // Assert: the apostrophe path was already right and agrees with the bare plural
+        Assert.Equal(derived[0].Pronunciation.ToString(), possessive.Pronunciation.ToString());
+
+        // Assert: a capitalized word is a name and stays on the old path (the letter-to-sound guess)
+        Assert.Equal(PronunciationSource.LetterToSound, capitalized.Source);
+
+        // Assert: a word the dictionary lists keeps its own pronunciation and source
+        foreach (var word in listed)
+        {
+            var pronounced = pronouncer.Pronounce(word, null)!;
+            Assert.Equal(PronunciationSource.Lexicon, pronounced.Source);
+            Assert.Equal(CmuLexicon.Default.Lookup(word.ToLowerInvariant())[0].ToString(), pronounced.Pronunciation.ToString());
+        }
+    }
+
+    /// <summary>
     ///     Proves a word the dictionary lacks that is written as two to five capitals with a vowel is spelled by the letter
     ///     names (each letter keeping its stressed vowel), while the same letters in lower case or title case, letters of
     ///     Roman numerals only, a dictionary word written in capitals (<i>NASA</i>) and a reviewed addition (<i>COVID</i>) are

@@ -227,8 +227,12 @@ public sealed class RenderingSubsystemTests
     ///     plural and its possessive, and <i>besmirch</i> (a word the dictionary lacks, stressed on its prefix by the
     ///     letter-to-sound model) is stressed on its root in all its forms; <i>animating</i>, which the dictionary lists with
     ///     a final <c>G</c> sound, ends in the plain <i>-ing</i> also inside <i>reanimating</i> and <i>re-animating</i>, which
-    ///     are built from it; the name <i>Mick</i>, the longer words and the dictionary's own be- words are unchanged.
-    ///     Origin: Proofreader listening flags, kokoro-onnx-v1_0-en, voice am_adam, SCP-049, flags-3 rows 7, 9 and 10.
+    ///     are built from it; the name <i>Mick</i>, the longer words and the dictionary's own be- words are unchanged. The
+    ///     plural of a listed word that ends in a vowel letter (<i>tsunamis</i>, <i>yetis</i>, <i>yogis</i>), which the
+    ///     letter-to-sound model guessed, is the stem with the plural ending, and the listed <i>taxis</i> and <i>menus</i> are
+    ///     the dictionary's own.
+    ///     Origin: Proofreader listening flags, kokoro-onnx-v1_0-en, voice am_adam, SCP-049, flags-3 rows 7, 9 and 10, and
+    ///     flags-5 row 2.
     /// </summary>
     /// <param name="text">The text.</param>
     /// <param name="piper">The expected Piper rendering.</param>
@@ -244,6 +248,9 @@ public sealed class RenderingSubsystemTests
     [InlineData("The animating spirit is reanimating the bovine.", "ðɪ ˌænəmˈeɪɾɪŋ spˈɪɹət ɪz ɹɪˌænəmˈeɪɾɪŋ ðə bˈoʊvaɪn.", "ðə ˌænəmˈAɾɪŋ spˈɪɹət ˈɪz ɹiˌænəmˈAɾɪŋ ðə bˈOvˌIn.")]
     [InlineData("Nobly, they re-animating it and the finger.", "nˈoʊbli, ðeɪ ɹɪˌænəmˈeɪɾɪŋ ɪɾ ænd ðə fˈɪŋɡɚ.", "nˈObli, ðˈA ɹiˌænəmˈAɾɪŋ ˈɪt ənd ðə fˈɪŋɡəɹ.")]
     [InlineData("Beseech, bespoke, bestow and betray.", "bɪsˈiːtʃ, bʊspˈoʊk, bɪstˈoʊ ænd bᵻtɹˈeɪ.", "bəsˈiʧ, bʊspˈOk, bəstˈO ənd bətɹˈA.")]
+    [InlineData("Two yetis and three yogis.", "tˈuː jˈɛɾiz ænd θɹˈiː jˈoʊɡiz.", "tˈu jˈɛɾiz ənd θɹˈi jˈOɡiz.")]
+    [InlineData("The taxis and the menus.", "ðə tˈæksiz ænd ðə mˈɛnjuːz.", "ðə tˈæksiz ənd ðə mˈɛnjuz.")]
+    [InlineData("The earthquakes and tsunamis came.", "ðɪ ˈɜːθkweɪks ænd tsuːnˈɑːmiz kˈeɪm.", "ðə ˈɜɹθkwˌAks ənd tsunˈɑmiz kˈAm.")]
     public void RenderingSubsystem_Phonemized_FlaggedWordRows_AreRenderedAsReviewed(string text, string piper, string kokoro)
     {
         // Act

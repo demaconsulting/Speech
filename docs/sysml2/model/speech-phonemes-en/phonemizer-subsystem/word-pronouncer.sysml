@@ -10,7 +10,8 @@ package SpeechPhonemesEn_WordPronouncer {
     part def WordPronouncer {
         doc /* Internal pronunciation of one word by the priority list: the reading the text analysis chose, the
              * reviewed correction of a wrong dictionary entry, the dictionary's first variant, the morphology
-             * derivation from a known stem, a productive prefix plus a known word, and the letter-to-sound model,
+             * derivation from a known stem, a productive prefix plus a known word, the plural of a listed word that
+             * ends in i or u, and the letter-to-sound model,
              * reporting the source of the answer; folds diacritics, pronounces hyphenated compounds part by part with
              * the stress of one word (the closed dictionary spelling's pattern when it has the same sounds; otherwise
              * one primary stress on the first element, or on the root after a productive prefix such as re-, non- or

@@ -998,6 +998,7 @@ and nothing of their output is committed. The listener's next pass is the accept
 | --- | --- | --- | --- |
 | 5-1 | `try to.` | reduced `to` stranded before the final mark | item 1 |
 | 5-4 | `beyond` | unstressed `IH` before a vowel is a schwa (Kokoro) | item 2 |
+| 5-2 | `tsunamis` | plural of a listed word ending in a vowel letter blocked by the `is` guard | item 3 |
 
 1. **A stranded `to`, `has` or `than` keeps its full form (flags-5 row 1).** `didn't even try to.` is `tɹˈI tə.` in
    Kokoro and `tɹˈaɪ tə.` in Piper: the shared weak-form table decides from the next word only and has no notion of a
@@ -1033,6 +1034,25 @@ and nothing of their output is committed. The listener's next pass is the accept
    a unit test of those words with counters (*create*, *react*, *geometry*, *physiology*, *idea*, *quiet*, *exit*,
    *damaged*, *English*, *magic*, *active*, *reanimating*) and row `i03` of the Kokoro and Piper pipeline goldens. No
    existing golden row changed (the Phonemes.En sentence, renderer and compound goldens are unchanged).
+
+3. **The plural of a listed word that ends in a vowel letter is derived (flags-5 row 2).** The dictionary lists
+   `tsunami` (`T S UW0 N AA1 M IY0` and a variant) but not `tsunamis`; the plural guard of `Morphology.TryDerive` (no
+   plural on a word that ends in `ss`, `us` or `is`, for *glass*, *virus*, *analysis*) refused it, so the
+   letter-to-sound model guessed `T S UW1 N AH0 M IH0 S`, the vowel of *sun* in the second syllable. The guard is
+   audited by `measure-morphology` and its test gate and stays; a separate path, `TryDeriveVowelFinalPlural`, takes a
+   lower-case word that ends in `is` or `us` whose stem (the word without its `s`) is a listed word: it is the stem with
+   the plural ending (`tsunamis`, `yetis`, `yogis`, `delis`, `origamis`, `emus`, `tofus`, `gnus`; the apostrophe form
+   `tsunami's` was derived already). Measured over the dictionary's own words that end in `is` or `us` and have a listed
+   stem ending in `i` or `u`: the rule reproduces 64 of 179 `-is` words and 12 of 40 `-us` words (`taxis`, `skis`,
+   `safaris`, `wikis`, `gurus`, `haikus`, `menus`), and the others are mostly names (*Willis*, *Alexis*) that
+   are listed and so never derived, plus a few common words with their own entries (*basis*, *this*), so the rule is
+   applied only to a word that the dictionary and the additions lack and that is not written with a capital. A
+   capitalized plural at the start of a sentence stays on the letter-to-sound path (the pronouncer cannot tell it from a
+   name). `-us` words are part of the same rule; restricting it to `-is`, the flagged class, remains possible if a later
+   measurement shows a regression. `measure-morphology` is unchanged. Locked in by unit tests of the derivation and of
+   the pronouncer (the plurals, the listed words that must not change: *taxis*, *menus*, *Willis*, *Paris*, *Alexis*,
+   *bonus*, *status*, *gurus*, *basis*, *analysis*, *virus*, *campus*, *glass*, and the capitalized form), renderings of
+   both voices, and row `i02` of the Kokoro and Piper pipeline goldens. No existing golden row changed.
 
 ## Residual Classes
 

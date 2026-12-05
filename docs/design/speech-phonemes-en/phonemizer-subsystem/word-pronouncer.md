@@ -42,6 +42,9 @@ only place that knows the order of reading, dictionary, morphology, prefix and l
   together (fewest first), into a word the dictionary lists (`manoeuvring` is `maneuvering`, `analyse` is `analyze`;
   `Morphology`); for a word written with a capital, an English place name in `-mouth` after at least two letters, whose
   first element is pronounced as a word of its own and whose `-mouth` is `M AH0 TH` (`Rhinemouth`; `Morphology`); for a
+  word not written with a capital, the plural of a listed word that ends in `i` or `u`, which the plural guard of the
+  morphology refuses (`tsunamis`, `yetis`, `emus`: the stem and the plural ending, by
+  `Morphology.TryDeriveVowelFinalPlural`; `Morphology`); for a
   word written as two to five capitals with a vowel and not only letters of Roman numerals, its letters by their names,
   each with its primary stress (`USGS` is `Y UW1 EH1 S JH IY1 EH1 S`; `Spelled`); the letter-to-sound converter
   (`LetterToSound`). An unknown word written that way is far more often an initialism than a word: of the 739 such

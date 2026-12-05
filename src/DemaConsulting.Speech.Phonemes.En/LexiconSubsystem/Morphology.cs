@@ -262,6 +262,51 @@ internal static class Morphology
     }
 
     /// <summary>
+    ///     Derives the regular plural of a listed word that ends in the vowel letter <c>i</c> or <c>u</c>, which
+    ///     <see cref="TryDerive"/> refuses because of its <c>is</c> and <c>us</c> guard.
+    /// </summary>
+    /// <remarks>
+    ///     <para>
+    ///     The guard of the plural ending exists for <c>analysis</c>, <c>virus</c> and <c>glass</c>, which are not plurals, and
+    ///     the measurement of the tools project audits it, so it stays. A lower-case word that ends in <c>is</c> or <c>us</c>
+    ///     whose stem (the word without its <c>s</c>) is a listed word ending in <c>i</c> or <c>u</c> is the plural of that stem
+    ///     (<c>tsunamis</c>, <c>yetis</c>, <c>yogis</c>, <c>delis</c>, <c>emus</c>, <c>tofus</c>): the dictionary lists the stem but
+    ///     rarely the plural. Over the dictionary's own words (see the design text), the rule reproduces 64 of the 179 listed
+    ///     <c>-is</c> words that have a listed <c>-i</c> stem (<c>taxis</c>, <c>skis</c>, <c>wikis</c>, <c>nazis</c>) and
+    ///     12 of the 40 <c>-us</c> words that have a listed <c>-u</c> stem (<c>gurus</c>, <c>haikus</c>, <c>menus</c>); the others
+    ///     are mostly names (<c>Willis</c>, <c>Alexis</c>), which are listed and never reach a derivation.
+    ///     </para>
+    ///     <para>
+    ///     Only the dictionary's own entries are stems, not derived or corrected ones, and the caller applies the rule to a word
+    ///     written in lower case only (a capitalized word is a name).
+    ///     </para>
+    /// </remarks>
+    /// <param name="word">The lower-case word.</param>
+    /// <param name="lexicon">The lexicon that supplies the stem.</param>
+    /// <param name="derivation">Receives the plural of the stem, or <see langword="null"/>.</param>
+    /// <returns><see langword="true"/> when the word is the plural of a listed word that ends in <c>i</c> or <c>u</c>.</returns>
+    public static bool TryDeriveVowelFinalPlural(string word, CmuLexicon lexicon, [NotNullWhen(true)] out Derivation? derivation)
+    {
+        ArgumentNullException.ThrowIfNull(word);
+        ArgumentNullException.ThrowIfNull(lexicon);
+        derivation = null;
+        if (word.Length < MinStemLength + 1 || !(word.EndsWith("is", StringComparison.Ordinal) || word.EndsWith("us", StringComparison.Ordinal)))
+        {
+            return false;
+        }
+
+        var stem = word[..^1];
+        var stems = Resolve(stem, lexicon, 0);
+        if (stems.Count == 0)
+        {
+            return false;
+        }
+
+        derivation = Build(stem, SuffixKind.PluralS, stems, adverbIly: false);
+        return true;
+    }
+
+    /// <summary>
     ///     Applies a possessive or past/plural ending to the stem pronunciations of the stem found by a candidate stem.
     /// </summary>
     /// <param name="word">The lower-case word.</param>

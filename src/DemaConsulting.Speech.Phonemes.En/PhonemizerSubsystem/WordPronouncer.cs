@@ -332,6 +332,12 @@ internal sealed class WordPronouncer
             return new PronouncedWord(placeName, PronunciationSource.Morphology);
         }
 
+        // The plural of a listed word that ends in a vowel letter, which the plural guard of the morphology refuses (tsunamis, yetis, emus); not for a name
+        if (!capitalized && Morphology.TryDeriveVowelFinalPlural(word, _lexicon, out var vowelPlural))
+        {
+            return new PronouncedWord(vowelPlural.Pronunciations[0], PronunciationSource.Morphology);
+        }
+
         // An initialism the dictionary lacks (USGS, NBER, ASPCA): spelled by the letter names, not guessed as a word
         if (initialism)
         {

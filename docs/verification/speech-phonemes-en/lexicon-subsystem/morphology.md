@@ -34,6 +34,20 @@ dictionary order.
 **Tests**: `Morphology_TryDerive_RegularForm_DerivesFromStem` (a seventeen-row theory),
 `Morphology_TryDerive_NoKnownStem_ReturnsFalse` (a four-row theory)
 
+##### Plural of a listed word that ends in a vowel letter
+
+**Tests**: `Morphology_TryDeriveVowelFinalPlural_ListedStem_IsTheStemWithThePluralEnding` (an eight-row theory),
+`Morphology_TryDeriveVowelFinalPlural_OtherWords_AreNotDerived` (an eleven-row theory),
+`Morphology_TryDeriveVowelFinalPlural_ListedPlurals_AgreeWithTheDictionaryWhereItListsRealPlurals`
+
+`tsunamis`, `yetis`, `yogis`, `delis`, `origamis`, `emus`, `tofus` and `gnus` are the plural of their listed stem (every
+variant of the stem with the plural ending), while the general `TryDerive` still refuses them (its `is` and `us` guard
+is unchanged); `analysis`, `virus`, `status`, `campus`, `bonus` (no listed stem), `glass`, `cats` (another ending),
+`is`, `us` and the empty string are not derived. The measurement over the dictionary's own words that end in `is` or
+`us` and have a listed stem that ends in `i` or `u` is pinned: 64 of 179 `-is` words and 12 of 40 `-us` words are
+reproduced, and every one of `taxis`, `skis`, `wikis`, `safaris`, `gurus`, `haikus` and `menus` agrees with the
+dictionary's own entry.
+
 ##### Sound of the ending
 
 **Tests**: `Morphology_Apply_EndingByLastPhone` (a twelve-row theory), `Morphology_AppendClitic_ByHostLastPhone` (a

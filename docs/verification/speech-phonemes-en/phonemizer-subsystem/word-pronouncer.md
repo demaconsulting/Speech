@@ -37,7 +37,12 @@ additions guesses with the letter-to-sound model; the British spellings `manoeuv
 `civilisation`, `oesophagus`, `paediatric`, `calibre` and `anaemia` are the dictionary pronunciations of their American
 spellings (source morphology), and the same words written with a capital are left to the letter-to-sound model;
 `Rhinemouth` is `R AY1 N M AH0 TH` and `Tynemouth` ends in `M AH0 TH` (source morphology), `Portsmouth` is the
-dictionary's, and the lower-case `loudmouth` keeps the full vowel.
+dictionary's, and the lower-case `loudmouth` keeps the full vowel; `tsunamis`, `yetis`, `yogis`, `delis`, `emus` and
+`tofus`, which the dictionary lacks and whose stem it lists with a final `i` or `u`, are the stem with the plural ending
+`Z` (source morphology: `tsunamis` is `T S UW0 N AA1 M IY0 Z`, not the letter-to-sound guess `T S UW1 N AH0 M IH0 S`),
+while the capitalized `Tsunamis` stays on the letter-to-sound path and the listed `taxis`, `menus`, `Willis`, `Paris`,
+`Alexis`, `bonus`, `status`, `gurus`, `basis`, `analysis`, `virus`, `campus` and `glass` keep the dictionary's
+pronunciation.
 
 #### Test Scenarios
 
@@ -49,6 +54,7 @@ dictionary's, and the lower-case `loudmouth` keeps the full vowel.
 `WordPronouncer_Pronounce_LexiconAddition_PronouncesAWordTheDictionaryLacks`,
 `WordPronouncer_Pronounce_ClippedWordMic_IsReadLikeMikeInEveryForm`,
 `WordPronouncer_Pronounce_BesmirchAdditions_StressTheRootAndLeaveListedBeWordsAlone`,
+`WordPronouncer_Pronounce_PluralOfAWordEndingInAVowelLetter_IsTheStemWithThePluralEnding`,
 `WordPronouncer_Pronounce_BritishSpelling_IsTheAmericanDictionaryWord`,
 `WordPronouncer_Pronounce_PlaceNameInMouth_HasTheReducedLastElement`,
 `WordPronouncer_Pronounce_UnknownCapitals_AreSpelledByTheLetterNames`
