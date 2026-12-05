@@ -73,7 +73,6 @@ sections:
                   - WordPronouncer_Pronounce_BesmirchAdditions_StressTheRootAndLeaveListedBeWordsAlone
                   - WordPronouncer_Pronounce_PluralOfAWordEndingInAVowelLetter_IsTheStemWithThePluralEnding
                   - WordPronouncer_Pronounce_PluralAndPossessiveOfAnInitialism_AreTheStemWithTheEnding
-                  - WordPronouncer_Pronounce_PluralAndPossessiveOfAnInitialism_AreTheStemWithTheEnding
                   - WordPronouncer_Pronounce_BritishSpelling_IsTheAmericanDictionaryWord
                   - WordPronouncer_Pronounce_PlaceNameInMouth_HasTheReducedLastElement
                   - WordPronouncer_Pronounce_UnknownCapitals_AreSpelledByTheLetterNames

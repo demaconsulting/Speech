@@ -258,15 +258,18 @@ construction (*Everyone present agreed.*, `reg-0541`) and two analyzer-test cont
 (*Let everyone present their ideas.*, an object follows, `reg-0542`; *Everyone presents well.*, the inflected form,
 `reg-0543`). None of them is in training or may ever be.
 
-**Rows added with the unit-modifier cue (2026-12-05).** `reg-0544` to `reg-0548` are not in the blind screen either: the
+**Rows added with the unit-modifier cue (2026-12-05).** `reg-0544` to `reg-0547` are not in the blind screen either: the
 listening flag *The guy being interrogated is a member of Mobile Task Force Omega-2 ("Secret Keepers"), Samuel Ross.*
 (`mobile.movable`, read as the city at 0.89 before the cue, `reg-0544`), an unflagged analyzer-test positive of the same
-construction (*He was assigned to Mobile Task Force Omega-2.*, `reg-0545`), two analyzer-test controls that must keep the
-city (*They left Mobile at dawn.*, `reg-0546`; *The infantry left for Mobile.*, `reg-0547`) and the listening flag *The area
-SCP-610 affects is close to Lake Baikal in Southern Siberia.* (`affect.verb`, `reg-0548`). The last one is a **known miss**:
-the shipped model reads `affect.psych` at 1.00 because the tagger tags the verb as a plural noun, no cue prior can fix it
-(see the trainer's `RUN-LOG.md`), and the row stays in the overlay so the miss is visible in the committed record and a
-later tagger or model fix shows as a `fixed` flip. None of them is in training or may ever be.
+construction (*He was assigned to Mobile Task Force Omega-2.*, `reg-0545`) and two analyzer-test controls that must keep
+the city (*They left Mobile at dawn.*, `reg-0546`; *The infantry left for Mobile.*, `reg-0547`). None of them is in
+training or may ever be.
+
+**A known residual recorded in the same change (2026-12-05).** `reg-0548` is not a unit-modifier row: no cue prior applies
+to it. It is the listening flag *The area SCP-610 affects is close to Lake Baikal in Southern Siberia.* (`affect.verb`),
+a **known miss** of the shipped model, which reads `affect.psych` at 1.00 because the tagger tags the verb as a plural
+noun; no cue prior can fix it (see the trainer's `RUN-LOG.md`). The row stays in the overlay so the miss is visible in the
+committed record and a later tagger or model fix shows as a `fixed` flip. It is not in training and may never be.
 
 ### Generalization set (written blind)
 

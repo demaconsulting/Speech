@@ -107,17 +107,18 @@ model reads wrong. The regression counts are those after the ungrammatical `nomi
 replaced (by `reg-0536`); before that the seed study gave 9,603 basis points (see `RUN-LOG.md`). The table shows the
 study after the three rows `reg-0537` to `reg-0539` were added with the auxiliary cue (all five seeds read them right,
 so every count rose by 3) and the four rows `reg-0540` to `reg-0543` were added with the postnominal adjective cue (all
-five seeds read them right, so every count rose by 4), and the five rows `reg-0544` to `reg-0548` were added with the
-unit-modifier cue and the known miss of `affects` (the shipped seed 1 reads `reg-0548` wrong and the other four right;
-the counts of the seeds 1 to 5 rose by 4, 4, 3, 4 and 3): the rule now gives 9,570 basis points for 541 rows on the
-regression set and 9,487 on the independent holdout (the postnominal cue fixed one of its rows for seed 1 only), while
-the recorded thresholds stay 9,601 and 9,483, because adding rows and a cue prior are data and code changes and not a
-recipe change. **The regression threshold is now above the rule's value** (9,601 against 9,570), the first time the gate
-is stricter than the rule: the shipped seed 1 passes with 531 of 541 (98.15 percent), but seed 5 with 519 of 541 (95.93
-percent) would not pass 96.01 percent, so "every seed passes" holds for the three other sets only. The known miss is the
-cause; moving the threshold to 9,570 needs `EvaluationSettings.Default`, `training.json` and the record to change
-together and is left to the owner (see `RUN-LOG.md`). Re-deriving the thresholds is a deliberate recipe change: run
-`evaluate --seeds` once, log it before anything else, and update the code and the record.
+five seeds read them right, so every count rose by 4), the four rows `reg-0544` to `reg-0547` were added with the
+unit-modifier cue, and the row `reg-0548` was added separately as the known miss of `affects`, which no cue applies to
+(the shipped seed 1 reads `reg-0548` wrong and the other four right; the counts of the seeds 1 to 5 rose by 4, 4, 3, 4
+and 3): the rule now gives 9,570 basis points for 541 rows on the regression set and 9,487 on the independent holdout
+(the postnominal cue fixed one of its rows for seed 1 only), while the recorded thresholds stay 9,601 and 9,483, because
+adding rows and a cue prior are data and code changes and not a recipe change. **The regression threshold is now above
+the rule's value** (9,601 against 9,570), the first time the gate is stricter than the rule: the shipped seed 1 passes
+with 531 of 541 (98.15 percent), but seed 5 with 519 of 541 (95.93 percent) would not pass 96.01 percent, so "every seed
+passes" holds for the three other sets only. The known miss is the cause; moving the threshold to 9,570 needs
+`EvaluationSettings.Default`, `training.json` and the record to change together and is left to the owner (see
+`RUN-LOG.md`). Re-deriving the thresholds is a deliberate recipe change: run `evaluate --seeds` once, log it before
+anything else, and update the code and the record.
 
 ### Flip Report
 
@@ -200,7 +201,8 @@ golden test targets and selected training and development rows, each marked as s
 **generalization set** (`generalization.tsv`: 242 rows written blind by another model family, frozen before any model
 output on it existed, and checked new against the training and development data). Both are gate sets of the statistical
 gate (see "Quality Gate"). The regression overlay has 541 rows (529 since the cleanup after PR B, plus three rows of the
-auxiliary cue, four of the postnominal adjective cue and five of the unit-modifier cue and the known miss of `affects`):
+auxiliary cue, four of the postnominal adjective cue, four of the unit-modifier cue and the known miss of `affects`,
+which no cue applies to):
 the ambiguous golden *I read every night before bed.* was forked into a present and a past sentence, and 9 formerly
 forced readings-golden rows were added.
 
