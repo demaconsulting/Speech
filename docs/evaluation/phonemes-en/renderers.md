@@ -1222,6 +1222,7 @@ pipeline goldens got the rows `j01` onward. The listener's next pass is the acce
 | 2-8 | `malevolence` | not in the dictionary; `malevolent` is | item 3 |
 | 3-1 | `endurable` | not in the dictionary; `endure` is | item 3 |
 | 3-2 | `hideousness` | not in the dictionary; `hideous` is | item 3 |
+| 2-7 | `whereon` | not in the dictionary; fourteen siblings are | item 4 |
 
 1. **Eleven narrow, single-entry fixes (a decision, not a rule).** Seven dictionary entries are corrected (`legit`,
    `figuratively`, `evacuate`, `gravest`, `alchemist`, `espy`, `immeasurable`) and four words added (`erasure`,
@@ -1274,6 +1275,19 @@ pipeline goldens got the rows `j01` onward. The listener's next pass is the acce
    (`overridable`, `unworthiness`, the double `L` of a compound that ends in a word in `l` plus `less`). The flagged
    `endurable` takes the first variant of `endure`, which has the *y* glide (`ɛndjˈʊɹəbᵊl`), a standard American
    variant.
+
+4. **Archaic compounds of `here`, `there` and `where` (a closed class).** `whereon` is not in the dictionary, which
+   lists fourteen compounds of this class (`hereby`, `herein`, `thereafter`, `thereon`, `whereupon`, ...) and lacks many
+   more (`whereof`, `hereon`, `hereof`, `whereto`, `thereat`, `therefrom`, `therewith`, `hereunto`, ...); the
+   letter-to-sound model guessed `whereon` as `W IH1 R IY0 AH0 N`. The adverb (reduced: `HH IH0 R`, `DH EH0 R`,
+   `W EH0 R`) plus one of the prepositions `after at by for from in into of on to unto upon with under` with its primary
+   stress reproduces the sounds of all fourteen listed compounds, the primary stress on the preposition in thirteen and
+   the whole pronunciation in seven (the others differ in the stress digit of the adverb vowel or in `AO`/`AA`,
+   `TH`/`DH`); `whereon` is now `W EH0 R AA1 N` (`wɛɹˈɑn`). It comes after the dictionary, the morphology and the
+   prefixes, so a listed word is never touched; it is not a compound splitter (`therefore`, `whereas`, `wherever`,
+   `hereditary`, `heretic`, `therapy` and `hereford` are untouched), and it applies to a word with a capital as well,
+   since no name has the shape and a sentence may start with it. Over the 29,388 spellings of the text corpora four
+   change (`hereto`, `hereunder`, `therefor`, `thereunder`) and over the 124,926 dictionary words none.
 
 ## Residual Classes
 

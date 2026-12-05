@@ -24,7 +24,10 @@ sections:
                   the morphology rules of a known stem (a stem that is a reviewed correction or addition counts: espied from the
                   corrected espy, obelisks; and a regular stress-neutral ending: hideousness, endurable, malevolence), else from a productive prefix and a known remainder of
                   at least four letters, the remainder being the reviewed correction of a wrong dictionary entry when it has one
-                  (reanimating is built from the corrected animating), never splitting a word the dictionary lists), else, for a word not
+                  (reanimating is built from the corrected animating), never splitting a word the dictionary lists), else, for a word
+                  that is here, there or where followed by one of the prepositions after, at, by, for, from, in, into, of, on, to, unto,
+                  upon, with or under (whereon, hereof, therewith), as the adverb with a reduced vowel and the preposition with its
+                  primary stress, else, for a word not
                   written with a capital, from the dictionary word its British spelling stands for (manoeuvring
                   as maneuvering), else, for a word written with a capital that ends in -mouth, as an English
                   place name with the reduced last element (Rhinemouth), else, for a word not written with a
@@ -60,7 +63,9 @@ sections:
                   words with a pause. An unknown word of two to five capitals with a vowel is nearly
                   always an initialism (USGS), which the model guesses as a nonsense word. A listener heard
                   "bio-mechanical" with the stress on bio: a combining form before a long root leaves the
-                  root its stress in the dictionary.
+                  root its stress in the dictionary. The dictionary lists fourteen archaic compounds of here, there and where
+                  with a preposition (hereby, thereon, whereupon) and lacks many of the same closed class (whereon, hereof,
+                  therewith), which the letter-to-sound model stressed on the adverb with a vowel for the o of whereon.
                 tests:
                   - WordPronouncer_Pronounce_ByPriority_ReportsTheSourceUsed
                   - WordPronouncer_Pronounce_LexiconCorrection_BeatsTheDictionaryEntry
@@ -79,6 +84,7 @@ sections:
                   - WordPronouncer_Pronounce_SingleWordAdditions_AreReadAsReviewedAndRelatedWordsAreUnchanged
                   - WordPronouncer_Pronounce_FormsOfReviewedStems_AreDerivedFromTheStem
                   - WordPronouncer_Pronounce_DerivationalEndings_ReadTheStemWithItsStressPlusTheEnding
+                  - WordPronouncer_Pronounce_ArchaicCompounds_AreTheAdverbPlusTheStressedPreposition
                   - WordPronouncer_Pronounce_PluralOfAWordEndingInAVowelLetter_IsTheStemWithThePluralEnding
                   - WordPronouncer_Pronounce_PluralAndPossessiveOfAnInitialism_AreTheStemWithTheEnding
                   - WordPronouncer_Pronounce_BritishSpelling_IsTheAmericanDictionaryWord

@@ -31,7 +31,8 @@ internal sealed record PronouncedWord(Pronunciation Pronunciation, Pronunciation
 ///     (<c>well-known</c>: <c>W EH1 L N OW2 N</c>).
 ///     A word with a diacritic is looked up without it (<c>café</c> as <c>cafe</c>). A word the lexicon and the
 ///     inflection rules do not know is tried as a productive prefix (<c>un</c>, <c>re</c>, <c>over</c> ...) plus a
-///     known word (<c>unfollowed</c>) before it is handed to the letter-to-sound fallback.
+///     known word (<c>unfollowed</c>), then as an archaic compound of <i>here</i>, <i>there</i> or <i>where</i> and a preposition
+///     (<c>whereon</c>), before it is handed to the letter-to-sound fallback.
 ///     </para>
 ///     <para>Stateless apart from its immutable collaborators; thread-safe.</para>
 /// </remarks>
@@ -159,6 +160,24 @@ internal sealed class WordPronouncer
 
     /// <summary>The most British-spelling rules combined in one respelling.</summary>
     private const int MaxSpellingRules = 3;
+
+    /// <summary>
+    ///     The adverbs of the archaic compounds (<i>hereby</i>, <i>thereon</i>, <i>whereupon</i>) with their reduced sound
+    ///     as a first element: the vowel of the adverb is unstressed, the stress is on the preposition.
+    /// </summary>
+    private static readonly (string Adverb, Pronunciation Sound)[] ArchaicAdverbs =
+    [
+        ("where", Pronunciation.Parse("W EH0 R")),
+        ("there", Pronunciation.Parse("DH EH0 R")),
+        ("here", Pronunciation.Parse("HH IH0 R")),
+    ];
+
+    /// <summary>
+    ///     The prepositions that the dictionary's own archaic compounds end in (<i>hereafter</i>, <i>thereby</i>, <i>wherein</i>,
+    ///     <i>thereof</i>, <i>thereon</i>, <i>thereto</i>, <i>thereupon</i>, <i>herewith</i>): a closed grammatical class, so a compound
+    ///     with another word (<i>therefore</i>, <i>whereas</i>, <i>hereditary</i>) is not one of them.
+    /// </summary>
+    private static readonly string[] ArchaicPrepositions = ["after", "at", "by", "for", "from", "in", "into", "of", "on", "to", "unto", "upon", "with", "under"];
 
     /// <summary>The shortest first element of a place name in <c>-mouth</c>.</summary>
     private const int MinPlaceNameStem = 2;
@@ -316,6 +335,13 @@ internal sealed class WordPronouncer
         if (prefixed is not null)
         {
             return new PronouncedWord(prefixed, PronunciationSource.Morphology);
+        }
+
+        // An archaic adverb compound the dictionary lacks (whereon, hereof, therewith): here, there or where plus a preposition; no name has this shape, so a capital (the start of a sentence) does not matter
+        var archaic = TryArchaicCompound(word);
+        if (archaic is not null)
+        {
+            return new PronouncedWord(archaic, PronunciationSource.Morphology);
         }
 
         // A British spelling of a dictionary word (manoeuvring, analyse, civilisation); not for a name, whose letters
@@ -510,6 +536,89 @@ internal sealed class WordPronouncer
         }
 
         return null;
+    }
+
+    /// <summary>
+    ///     Pronounces a word that is <i>here</i>, <i>there</i> or <i>where</i> joined to a preposition (<i>whereon</i>, <i>hereof</i>,
+    ///     <i>therewith</i>, <i>thereat</i>) as the adverb with a reduced vowel followed by the preposition with its primary stress.
+    /// </summary>
+    /// <remarks>
+    ///     <para>
+    ///     The dictionary lists fourteen of these compounds (<i>hereafter</i>, <i>hereby</i>, <i>herein</i>, <i>herewith</i>,
+    ///     <i>thereafter</i>, <i>thereby</i>, <i>therein</i>, <i>thereof</i>, <i>thereon</i>, <i>thereto</i>, <i>thereupon</i>,
+    ///     <i>whereby</i>, <i>wherein</i> and <i>whereupon</i>) and lacks many of the same pattern (<i>whereon</i>, <i>whereof</i>,
+    ///     <i>hereon</i>, <i>hereof</i>, <i>whereto</i>, <i>therefrom</i>, <i>therewith</i>, <i>thereat</i>), which the letter-to-sound
+    ///     model guessed (<i>whereon</i> as <c>W IH1 R IY0 AH0 N</c>, with the stress on the adverb and a vowel for the <i>o</i>).
+    ///     The listed compounds have the adverb with a reduced vowel (<c>EH0</c>, <c>IH0</c>; <c>EH1</c> or <c>EH2</c> in five) and the
+    ///     preposition with its primary stress (<i>whereby</i> <c>W EH0 R B AY1</c>, <i>thereafter</i> <c>DH EH0 R AE1 F T ER0</c>), which is
+    ///     the pronunciation given here. The preposition is the variant of the word that has a primary stress (the dictionary
+    ///     lists <i>in</i> first without one), or its first variant with its first vowel stressed.
+    ///     </para>
+    ///     <para>
+    ///     The rule is a closed class of English grammar and not a compound splitter: the word must be exactly one of the three
+    ///     adverbs followed by one of <see cref="ArchaicPrepositions"/>, so <i>therefore</i>, <i>whereas</i>, <i>wherever</i>,
+    ///     <i>hereditary</i>, <i>heretic</i> and <i>therapy</i> are not touched. It comes after the dictionary, the morphology and the
+    ///     prefixes, so a listed compound is never replaced. No name has this shape, so the case of the first letter (the start of a
+    ///     sentence) does not matter.
+    ///     </para>
+    /// </remarks>
+    /// <param name="word">The normalized word (lower case).</param>
+    /// <returns>The pronunciation, or <see langword="null"/> when the word is not such a compound.</returns>
+    internal Pronunciation? TryArchaicCompound(string word)
+    {
+        ArgumentNullException.ThrowIfNull(word);
+        foreach (var (adverb, sound) in ArchaicAdverbs)
+        {
+            if (word.Length <= adverb.Length || !word.StartsWith(adverb, StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            // The rest must be one of the prepositions of the closed class, and a word the tables know
+            var preposition = word[adverb.Length..];
+            if (Array.IndexOf(ArchaicPrepositions, preposition) < 0)
+            {
+                continue;
+            }
+
+            var variants = ListedOrCorrectedOrAdded(preposition);
+            if (variants.Count == 0)
+            {
+                continue;
+            }
+
+            return sound.Append(StressedVariant(variants).Phones);
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    ///     Gets the variant of a word that carries a primary stress, or the first variant with a primary stress put on its first vowel.
+    /// </summary>
+    /// <param name="variants">The variants of the word; not empty.</param>
+    /// <returns>A pronunciation with exactly the primary stress that a stressed word has.</returns>
+    private static Pronunciation StressedVariant(IReadOnlyList<Pronunciation> variants)
+    {
+        foreach (var variant in variants)
+        {
+            if (variant.Phones.ToArray().Any(phone => phone.IsVowel && phone.Stress == 1))
+            {
+                return variant;
+            }
+        }
+
+        var phones = variants[0].Phones.ToArray();
+        for (var i = 0; i < phones.Length; i++)
+        {
+            if (phones[i].IsVowel)
+            {
+                phones[i] = phones[i].WithStress(1);
+                break;
+            }
+        }
+
+        return new Pronunciation(phones);
     }
 
     /// <summary>

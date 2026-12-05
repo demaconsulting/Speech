@@ -1030,6 +1030,88 @@ public sealed class PhonemizerSubsystemTests
     }
 
     /// <summary>
+    ///     Proves a word that is <i>here</i>, <i>there</i> or <i>where</i> joined to one of the prepositions of the dictionary's own
+    ///     archaic compounds and that the dictionary lacks (<i>whereon</i>, <i>whereof</i>, <i>hereon</i>, <i>hereof</i>, <i>whereto</i>,
+    ///     <i>thereat</i>, <i>therefrom</i>, <i>therewith</i>, <i>hereunto</i>, <i>thereunder</i>) is the adverb with a reduced vowel and the
+    ///     preposition with its primary stress, from the morphology step of the priority list, in any case of the first letter, where
+    ///     the letter-to-sound model guessed (<i>whereon</i> as <c>W IH1 R IY0 AH0 N</c>); that the rule reproduces the sounds of
+    ///     all fourteen compounds that the dictionary lists, and their primary stress on the preposition in thirteen
+    ///     (<i>thereto</i> has it on the adverb), exactly in seven; and that a listed compound, the other words that begin with the same
+    ///     letters (<i>therefore</i>, <i>whereas</i>, <i>wherever</i>, <i>hereditary</i>, <i>heretic</i>, <i>heresy</i>, <i>therapy</i>,
+    ///     <i>hereford</i>) and a compound with a word outside the class (<i>where</i> plus <i>onto</i>) are not changed.
+    ///     Origin: Proofreader listening flags, kokoro-onnx-v1_0-en, voice am_adam, flags-2 row 7.
+    /// </summary>
+    [Fact]
+    public void WordPronouncer_Pronounce_ArchaicCompounds_AreTheAdverbPlusTheStressedPreposition()
+    {
+        // Arrange
+        var pronouncer = new WordPronouncer(CmuLexicon.Default, ReadingPronunciations.Default, LetterToSound.Default);
+        var expected = new (string Word, string Pronunciation)[]
+        {
+            ("whereon", "W EH0 R AA1 N"),
+            ("Whereon", "W EH0 R AA1 N"),
+            ("whereof", "W EH0 R AH1 V"),
+            ("hereon", "HH IH0 R AA1 N"),
+            ("hereof", "HH IH0 R AH1 V"),
+            ("whereto", "W EH0 R T UW1"),
+            ("thereat", "DH EH0 R AE1 T"),
+            ("therefrom", "DH EH0 R F R AH1 M"),
+            ("therewith", "DH EH0 R W IH1 DH"),
+            ("hereunto", "HH IH0 R AH1 N T UW0"),
+            ("thereunder", "DH EH0 R AH1 N D ER0"),
+            ("whereunto", "W EH0 R AH1 N T UW0"),
+        };
+        var listed = new[]
+        {
+            "hereafter", "hereby", "herein", "herewith", "thereafter", "thereby", "therein", "thereof", "thereon", "thereto", "thereupon",
+            "whereby", "wherein", "whereupon",
+        };
+        var unchanged = new[] { "where", "there", "here", "whereas", "wherever", "therefore", "hereditary", "heretic", "heresy", "therapy", "hereford", "thereabouts", "Thereon" };
+
+        // Act / Assert: the adverb with a reduced vowel and the stressed preposition, from the morphology step
+        foreach (var (word, pronunciation) in expected)
+        {
+            var pronounced = pronouncer.Pronounce(word, null)!;
+            Assert.Equal(pronunciation, pronounced.Pronunciation.ToString());
+            Assert.Equal(PronunciationSource.Morphology, pronounced.Source);
+        }
+
+        // Assert: the rule reproduces the dictionary's own compounds (the sounds of all, the stress of the preposition in 13, the whole pronunciation in 7)
+        static string Sounds(Pronunciation p) => string.Join(' ', p.Phones.ToArray().Select(phone => phone.BaseSymbol switch { "AO" => "AA", "TH" => "DH", var other => other }));
+        var sameSounds = 0;
+        var stressedPreposition = 0;
+        var exact = 0;
+        foreach (var word in listed)
+        {
+            var rule = pronouncer.TryArchaicCompound(word)!;
+            var dictionary = CmuLexicon.Default.Lookup(word);
+            sameSounds += dictionary.Any(variant => Sounds(variant) == Sounds(rule)) ? 1 : 0;
+            stressedPreposition += dictionary.Any(variant => LastPrimaryIndex(variant) == LastPrimaryIndex(rule)) ? 1 : 0;
+            exact += dictionary.Any(variant => variant.Equals(rule)) ? 1 : 0;
+        }
+
+        Assert.Equal(14, sameSounds);
+        Assert.Equal(13, stressedPreposition);
+        Assert.Equal(7, exact);
+
+        // Assert: a listed word and the words that merely begin with the same letters are the dictionary's, and a word outside the class is the model's
+        foreach (var word in unchanged)
+        {
+            var pronounced = pronouncer.Pronounce(word, null)!;
+            Assert.Equal(CmuLexicon.Default.Lookup(word)[0].ToString(), pronounced.Pronunciation.ToString());
+            Assert.Equal(PronunciationSource.Lexicon, pronounced.Source);
+        }
+
+        Assert.Equal(PronunciationSource.LetterToSound, pronouncer.Pronounce("where" + "onto", null)!.Source);
+    }
+
+    /// <summary>Gets the index of the last primary-stressed vowel of a pronunciation, or -1.</summary>
+    /// <param name="pronunciation">The pronunciation.</param>
+    /// <returns>The index.</returns>
+    private static int LastPrimaryIndex(Pronunciation pronunciation) =>
+        Array.FindLastIndex(pronunciation.Phones.ToArray(), phone => phone.IsVowel && phone.Stress == 1);
+
+    /// <summary>
     ///     Proves a word that ends in <c>is</c> or <c>us</c>, that the dictionary and the additions lack and whose stem the dictionary
     ///     lists with a final <c>i</c> or <c>u</c>, is the plural of that stem (<i>tsunamis</i>, <i>yetis</i>, <i>emus</i>), from
     ///     the morphology step of the priority list, where the letter-to-sound model guessed a nonsense word; and that it is
