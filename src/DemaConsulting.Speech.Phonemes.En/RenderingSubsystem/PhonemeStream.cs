@@ -18,8 +18,13 @@ internal static class PhonemeStream
     /// <summary>The marks after which a long text is preferably split.</summary>
     private const string ClauseMarks = ",;:.!?—…";
 
-    /// <summary>The marks that end the phrase of the word before them: the clause marks, the dashes and the closing marks.</summary>
-    private const string StrandingMarks = ",;:.!?…—–)”»";
+    /// <summary>
+    ///     The punctuation marks that do not end the phrase of the word before them: the opening marks (<c>“ ‘ « ( [ {</c>), the
+    ///     straight quotes (their direction is not known to the helper) and the hyphen (a joiner). Every other mark the
+    ///     tokenizer passes through (<see cref="WordTokenizer.PunctuationMarks"/>) is a clause mark, a dash or a closing
+    ///     mark and strands the word, so a mark added to the tokenizer cannot be forgotten here without a test failing.
+    /// </summary>
+    private const string NonStrandingMarks = "-\"'\u201C\u2018\u00AB([{";
 
     /// <summary>The words that start a clause: a long text may be split before one of them.</summary>
     private static readonly HashSet<string> Conjunctions = new(
@@ -105,8 +110,8 @@ internal static class PhonemeStream
     /// <param name="index">The index of the item after the word in question.</param>
     /// <returns>
     ///     <see langword="true"/> when there is no item at <paramref name="index"/> or it is a punctuation item whose first
-    ///     character is a clause mark (<c>. , ; : ! ? …</c>), a dash (<c>— –</c>) or a closing mark (<c>) ” »</c>); an
-    ///     opening mark, a straight quote and any other item do not strand the word.
+    ///     character is a clause mark (<c>. , ; : ! ? …</c>), a dash (<c>— –</c>) or a closing mark (<c>) ] } ” ’ »</c>); an
+    ///     opening mark, a straight quote, a hyphen and any other item do not strand the word.
     /// </returns>
     public static bool IsStranded(IReadOnlyList<PhonemizedItem> items, int index)
     {
@@ -116,7 +121,13 @@ internal static class PhonemeStream
         }
 
         var item = items[index];
-        return item.Kind == PhonemizedItemKind.Punctuation && item.Text.Length > 0 && StrandingMarks.Contains(item.Text[0], StringComparison.Ordinal);
+        if (item.Kind != PhonemizedItemKind.Punctuation || item.Text.Length == 0)
+        {
+            return false;
+        }
+
+        var mark = item.Text[0];
+        return WordTokenizer.PunctuationMarks.Contains(mark, StringComparison.Ordinal) && !NonStrandingMarks.Contains(mark, StringComparison.Ordinal);
     }
 
     /// <summary>

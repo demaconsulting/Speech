@@ -37,3 +37,5 @@ sections:
                   - PhonemeStream_Split_ItemsBeyondTheLimit_AreCutAtClauseMarksWithoutLoss
                   - PhonemeStream_Split_TextWithoutMarks_IsCutBeforeAConjunctionNeverAfterAFunctionWord
                   - PhonemeStream_IsStranded_ClauseAndClosingMarksAndTheEnd_StrandTheWord
+                  - PhonemeStream_IsStranded_EachTokenizerPunctuationMark_IsClassified
+                  - PhonemeStream_IsStranded_TokenizerPunctuationMarks_AreAllClassifiedByTheTheory

@@ -327,6 +327,10 @@ public sealed class RenderingSubsystemTests
     [InlineData("I want to eat.", "ˌaɪ wˈɑːnt tʊ ˈiːt.", "ˌI wˈɑnt tʊ ˈit.")]
     [InlineData("We are going to the store.", "wˌiː ɑːɹ ɡˈoʊɪŋ tə ðə stˈɔːɹ.", "wi ɑɹ ɡˈOɪŋ tə ðə stˈɔɹ.")]
     [InlineData("I wanted to (go) home.", "ˌaɪ wˈɔːntᵻd tə, ɡˈoʊ, hˈoʊm.", "ˌI wˈɔntᵻd tə (ɡˈO) hˈOm.")]
+    [InlineData("They didn't even try to]", "ðˌeɪ dˈɪdənt ˈiːvɪn tɹˈaɪ tˈuː,", "ðA dˈɪdᵊnt ˈivən tɹˈI tˈu")]
+    [InlineData("They didn't even try to}", "ðˌeɪ dˈɪdənt ˈiːvɪn tɹˈaɪ tˈuː,", "ðA dˈɪdᵊnt ˈivən tɹˈI tˈu")]
+    [InlineData("They didn't even try to’", "ðˌeɪ dˈɪdənt ˈiːvɪn tɹˈaɪ tˈuː", "ðA dˈɪdᵊnt ˈivən tɹˈI tˈu")]
+    [InlineData("«I want to»", "ˌaɪ wˈɑːnt tˈuː", "“ˌI wˈɑnt tˈu”")]
     public void RenderingSubsystem_WeakForms_StrandedReducedWord_KeepsItsFullForm(string text, string piper, string kokoro)
     {
         // Act
@@ -364,7 +368,7 @@ public sealed class RenderingSubsystemTests
         }
     }
 
-    /// <summary>Proves <see cref="PhonemeStream.IsStranded"/> is true at the end of the items and before a clause mark, a dash or a closing mark, and false before a word, an opening mark or a straight quote.</summary>
+    /// <summary>Proves <see cref="PhonemeStream.IsStranded"/> is true at the end of the items and before a clause mark, a dash or a closing mark (including a square or curly bracket and a closing single quote), and false before a word, an opening mark, a straight quote or a hyphen.</summary>
     [Fact]
     public void PhonemeStream_IsStranded_ClauseAndClosingMarksAndTheEnd_StrandTheWord()
     {
@@ -375,6 +379,61 @@ public sealed class RenderingSubsystemTests
         // Assert: before . , a bracket, a quote and a dash: only the bracket does not strand; the end strands
         Assert.Equal([true, true, false, false, true], toIndexes.Select(i => PhonemeStream.IsStranded(items, i + 1)));
         Assert.True(PhonemeStream.IsStranded(items, items.Count));
+    }
+
+    /// <summary>
+    ///     Proves every closing mark the tokenizer passes through strands the word before it (<c>) ] } ” ’ »</c> as well
+    ///     as the clause marks and dashes), and the opening marks, the straight quotes and the hyphen do not: a closing
+    ///     mark added to the tokenizer is not forgotten by the stranding rule. Origin: pull request review of the stranded
+    ///     weak form (<i>try to]</i> and <i>try to}</i> kept the reduced form).
+    /// </summary>
+    /// <param name="mark">The mark after the word <i>to</i>.</param>
+    /// <param name="stranded">Whether the mark strands the word.</param>
+    [Theory]
+    [InlineData(".", true)]
+    [InlineData(",", true)]
+    [InlineData(";", true)]
+    [InlineData(":", true)]
+    [InlineData("!", true)]
+    [InlineData("?", true)]
+    [InlineData("…", true)]
+    [InlineData("—", true)]
+    [InlineData("–", true)]
+    [InlineData(")", true)]
+    [InlineData("]", true)]
+    [InlineData("}", true)]
+    [InlineData("”", true)]
+    [InlineData("’", true)]
+    [InlineData("»", true)]
+    [InlineData("(", false)]
+    [InlineData("[", false)]
+    [InlineData("{", false)]
+    [InlineData("“", false)]
+    [InlineData("‘", false)]
+    [InlineData("«", false)]
+    [InlineData("\"", false)]
+    [InlineData("'", false)]
+    [InlineData("-", false)]
+    public void PhonemeStream_IsStranded_EachTokenizerPunctuationMark_IsClassified(string mark, bool stranded)
+    {
+        // Arrange
+        var items = Phonemizer.Phonemize($"try to {mark} go").Items;
+        var toIndex = items.Select((item, index) => (item, index)).First(x => x.item.Text == "to").index;
+
+        // Act, Assert
+        Assert.Equal(PhonemizedItemKind.Punctuation, items[toIndex + 1].Kind);
+        Assert.Equal(stranded, PhonemeStream.IsStranded(items, toIndex + 1));
+    }
+
+    /// <summary>Proves every punctuation mark of the tokenizer is covered by <see cref="PhonemeStream_IsStranded_EachTokenizerPunctuationMark_IsClassified"/>.</summary>
+    [Fact]
+    public void PhonemeStream_IsStranded_TokenizerPunctuationMarks_AreAllClassifiedByTheTheory()
+    {
+        // Arrange: the marks of the theory above
+        const string classified = ".,;:!?…—–)]}”’»([{“‘«\"'-";
+
+        // Assert: nothing the tokenizer passes through is missing there (a mark added to the tokenizer needs a row)
+        Assert.All(WordTokenizer.PunctuationMarks, mark => Assert.True(classified.Contains(mark, StringComparison.Ordinal), $"'{mark}' is not classified"));
     }
 
     /// <summary>Proves the weak-form table withholds the reduced form of <i>to</i>, <i>has</i> and <i>than</i> only when the word is stranded, and for no other word.</summary>

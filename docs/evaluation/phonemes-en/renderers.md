@@ -1027,9 +1027,9 @@ and nothing of their output is committed. The listener's next pass is the accept
    local espeak-ng (not committed): it writes a stranded `to` with its full vowel (`tuː`, without a stress mark) and a
    stranded `has` as `hˈæz`, but keeps the reduced `ðɐn` for a stranded `than`; the rule gives the dictionary stress to
    all three in both voices, a deliberate simplification (one rule, no listener evidence for a difference, and a
-   stranded `than` is rare). Locked in by unit tests of both renderers (the flagged class, `has` and
-   `than`, `to` before `!`, `…`, `?` and a closing quote; counters: `to go`, `to eat`, `going to the store`, `to (go)`,
-   and stranded `of`, `at`, `for`, `from`, `can`, `was`, `it`, `him`, `the`) and by row `i01` of the Kokoro and Piper
+   stranded `than` is rare). Locked in by unit tests of both renderers (the flagged class, `has` and `than`, `to` before
+   `!`, `…`, `?`, `]`, `}` and a closing quote; counters: `to go`, `to eat`, `going to the store`, `to (go)`, and
+   stranded `of`, `at`, `for`, `from`, `can`, `was`, `it`, `him`, `the`) and by row `i01` of the Kokoro and Piper
    pipeline goldens. No existing golden row changed.
 
 2. **An unstressed `IH` before another vowel is the lax `ɪ` in Kokoro (flags-5 row 4).** The dictionary has `beyond` as
