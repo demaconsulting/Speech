@@ -81,7 +81,8 @@ its tokens (the next token processed is the one after it):
 - **4b. Mixed letters and digits**: `AlphanumericTokenRecognizer` accepts an identifier of capital letters and digits
   (`A4`, `B12`, `H2O`, `R2D2`, `MP3`: alternating runs of one to three letters and one to four digits) or a name joined
   to one to three digits by a hyphen (`COVID-19`, `Catch-22`). Each letter run is a spelled `Initialism` span, each
-  digit run a `Number` span (a cardinal for up to three digits without a leading zero, digit by digit otherwise); for
+  digit run a `Number` span (a cardinal for up to three digits without a leading zero, year style for four digits
+  such as `RTX4090` or `SCP-2639`, digit by digit with a leading zero); for
   the hyphenated name the hyphen and the digits get one span, so the name and the number are two words
   (`COVID nineteen`), and one to three capitals before the hyphen are spelled (`S C P one hundred eighty four`), with
   later groups after spelled capitals spoken group by group (`SCP-093-T2` is `S C P zero nine three T two`), and the

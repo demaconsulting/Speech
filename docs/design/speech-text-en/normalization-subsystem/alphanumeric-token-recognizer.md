@@ -13,29 +13,35 @@ text order, or `null`; every span indexes the text (`tokenStart` plus the offset
   starts with a capital letter and alternates runs of one to three capital letters and one to four digits, with
   at least one digit run. Each letter run is one `Initialism` span with the letters separated by single spaces
   (`M P`); each digit run is one `Number` span, read as a cardinal when it has at most three digits and no
-  leading zero (`B12` gives `B twelve`, `A100` gives `A one hundred`) and digit by digit otherwise (`A007` gives
-  `A zero zero seven`, `RTX4090` gives `R T X four zero nine zero`). A word of four or more capital letters
+  leading zero (`B12` gives `B twelve`, `A100` gives `A one hundred`), in year style when it has four digits and
+  no leading zero (`RTX4090` gives `R T X forty ninety`, `M1911` gives `M nineteen eleven`: the reading of
+  `NumberVerbalizer.YearStyle`, one implementation with the year reading, so `A2000` is `A two thousand` and
+  `B3008` is `B three thousand eight`) and digit by digit otherwise (a leading zero: `A007` gives
+  `A zero zero seven`). A word of four or more capital letters
   before digits (`COVID19`) is not an identifier
-- **Hyphenated name** (`SCP-184`, `F-16`, `COVID-19`, `Catch-22`, `Boeing-737`): ASCII letters, a hyphen and one
-  to three ASCII digits (one to four after one to three capitals), at most 16 characters in all. The hyphen and the
-  digits get one `Number` span read by the identifier convention (a cardinal for up to three digits without a
-  leading zero, digit by digit otherwise), so the name and the number are two words: neither one hyphenated
-  compound (which ran the letters into the number, `S-C-P-one`) nor a pause. One to three capitals are an
-  identifier's letter run and get a spelled `Initialism` span (`SCP-184` is `S C P one hundred eighty four`, `A-1`
-  is `A one`, not the article; `SCP-049` is `S C P zero four nine`, `SCP-1234` reads its digits one by one); any
-  other name (`COVID`, `Catch`) is left as written (`COVID nineteen`). After spelled capitals and their number, more
-  hyphenated groups may follow, each digits, one to three capitals or an identifier (`SCP-093-T2` is `S C P zero nine
-  three T two`, `SCP-093-EX` ends `E X`); the first span of each group covers its hyphen, so no hyphen is left between
-  a letter and a spoken group. A hyphen between two digits (a group that starts with a digit after a group that ends
-  with one: `SCP-049-2`, `SCP-035-04`, `MK-12-3`, `ID-123-45`, `SCP-093-T2-5`) is the word `dash`, a `Symbol` span over
-  the hyphen alone, and the digits of the group are their own `Number` span, so `SCP-049-2` is `S C P zero four nine
-  dash two` and every prefix shape reads the same way as the bare `049-2` of *NumericExpressionRecognizer Design*; the
-  hyphen between the name and its number and before a letter group (`SCP-093-T2`, `SCP-049-2-A`) is still not spoken.
-  The name before the hyphen may itself be an identifier of letters and digits (`O5-2`, `B12-3`, `MK12-3-4`): its
-  letter and digit runs are spoken as for an identifier, every later group must be digits, and the hyphen after its
-  last digit is the word `dash` (`O5-2` is `O five dash two`, like `SCP-049-2`); a later group of letters or an
-  identifier (`R2-D2`, `A4-sized`, `MP3-player`) leaves the whole token to the other rules, as before, and so do
-  groups of digits with no letters before them (`5-10`, `1990-1995`, `555-1234`, `12-year-old`)
+- **Hyphenated name** (`SCP-184`, `F-16`, `COVID-19`, `Catch-22`, `Boeing-737`): ASCII letters, a hyphen and one to
+  three ASCII digits (one to four after one to three capitals), at most 16 characters in all. The hyphen and the digits
+  get one `Number` span read by the identifier convention (a cardinal for up to three digits without a leading zero,
+  year style for four digits, digit by digit with a leading zero), so the name and the number are two words: neither one
+  hyphenated compound (which ran the letters into the number, `S-C-P-one`) nor a pause. One to three capitals are an
+  identifier's letter run and get a spelled `Initialism` span (`SCP-184` is `S C P one hundred eighty four`, `A-1` is
+  `A one`, not the article; `SCP-049` is `S C P zero four nine`; `SCP-2639` is `S C P twenty six thirty nine`,
+  `SCP-4715` `forty seven fifteen`, `SCP-2000` `two thousand`, `SCP-3008` `three thousand eight`, `SCP-1001`
+  `ten oh one`, `SCP-1900` `nineteen hundred`: the four digits are read as a year is, the way a person says such a
+  number, while a group of three digits stays a cardinal and a leading zero stays digit by digit); any other name
+  (`COVID`, `Catch`) is left as written (`COVID nineteen`). After spelled capitals and their number, more hyphenated
+  groups may follow, each digits, one to three capitals or an identifier (`SCP-093-T2` is `S C P zero nine three T two`,
+  `SCP-093-EX` ends `E X`); the first span of each group covers its hyphen, so no hyphen is left between a letter and a
+  spoken group. A hyphen between two digits (a group that starts with a digit after a group that ends with one:
+  `SCP-049-2`, `SCP-035-04`, `MK-12-3`, `ID-123-45`, `SCP-093-T2-5`) is the word `dash`, a `Symbol` span over the hyphen
+  alone, and the digits of the group are their own `Number` span, so `SCP-049-2` is `S C P zero four nine dash two` and
+  every prefix shape reads the same way as the bare `049-2` of *NumericExpressionRecognizer Design*; the hyphen between
+  the name and its number and before a letter group (`SCP-093-T2`, `SCP-049-2-A`) is still not spoken. The name before
+  the hyphen may itself be an identifier of letters and digits (`O5-2`, `B12-3`, `MK12-3-4`): its letter and digit runs
+  are spoken as for an identifier, every later group must be digits, and the hyphen after its last digit is the word
+  `dash` (`O5-2` is `O five dash two`, like `SCP-049-2`); a later group of letters or an identifier (`R2-D2`,
+  `A4-sized`, `MP3-player`) leaves the whole token to the other rules, as before, and so do groups of digits with no
+  letters before them (`5-10`, `1990-1995`, `555-1234`, `12-year-old`)
 - **Possessive** (`SCP-093's`, `B12's`): an `'s` (straight or typographic apostrophe) at the end of either shape is
   not covered; it stays as written after the last spoken word (`zero nine three's`), which the phonemizer reads as the
   possessive of that word (*three's*), not as the letter `S`

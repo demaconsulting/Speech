@@ -12,8 +12,11 @@ namespace DemaConsulting.Speech.Text.En.NormalizationSubsystem;
 ///     <para>
 ///     An identifier is a token of ASCII capital letters and digits that starts with letters and alternates runs of one
 ///     to three letters and one to four digits. Each letter run is spelled; each digit run is read as a cardinal when it
-///     has at most three digits and no leading zero (<c>B12</c> is <i>B twelve</i>, <c>A100</c> is <i>A one hundred</i>)
-///     and digit by digit otherwise (<c>RTX4090</c> is <i>R T X four zero nine zero</i>). A word of four or more capital
+///     has at most three digits and no leading zero (<c>B12</c> is <i>B twelve</i>, <c>A100</c> is <i>A one hundred</i>),
+///     in year style when it has four digits and no leading zero (<c>RTX4090</c> is <i>R T X forty ninety</i>,
+///     <c>M1911</c> is <i>M nineteen eleven</i>; the reading is the year verbalizer's, see
+///     <see cref="NumberVerbalizer.AppendYearStyle"/>) and digit by digit otherwise (a leading zero: <c>A007</c> is
+///     <i>A zero zero seven</i>). A word of four or more capital
 ///     letters before digits (<c>COVID19</c>) is not an identifier and is left alone.
 ///     </para>
 ///     <para>
@@ -24,8 +27,10 @@ namespace DemaConsulting.Speech.Text.En.NormalizationSubsystem;
 ///     and are spelled, each by its name, like the letter runs of <c>MP3</c> (<c>SCP-184</c> is <i>S C P one hundred eighty
 ///     four</i>, <c>A-1</c> is <i>A one</i>, not the article); any other name (<c>COVID</c>, <c>Catch</c>, <c>Boeing</c>) is
 ///     left as written. The digits follow the identifier convention: a cardinal for one to three digits without a leading
-///     zero, digit by digit otherwise (<c>SCP-049</c> is <i>zero four nine</i>); four digits are accepted after spelled
-///     capitals only (<c>SCP-1234</c>, read digit by digit like <c>RTX4090</c>); four digits after any other name are
+///     zero, digit by digit with a leading zero (<c>SCP-049</c> is <i>zero four nine</i>); four digits are accepted after
+///     spelled capitals only and are read in year style (<c>SCP-2639</c> is <i>S C P twenty six thirty nine</i>,
+///     <c>SCP-4715</c> is <i>forty seven fifteen</i>, <c>SCP-2000</c> is <i>two thousand</i>, <c>SCP-3008</c> is
+///     <i>three thousand eight</i>, <c>SCP-1001</c> is <i>ten oh one</i>); four digits after any other name are
 ///     left to the numeric rules, as before. A hyphen between two digits (a later group that starts with a digit after
 ///     a group that ends with one: <c>SCP-049-2</c>, <c>MK-12-3</c>, <c>ID-123-45</c>) is the word <i>dash</i>, in a span
 ///     over the hyphen alone, so the groups stay apart (<c>SCP-049-2</c> is <i>S C P zero four nine dash two</i>); the
@@ -65,7 +70,7 @@ internal static class AlphanumericTokenRecognizer
     /// <summary>The most digits in one run of an identifier or after a hyphen.</summary>
     private const int MaxDigitRun = 4;
 
-    /// <summary>The most digits that are read as a cardinal; longer runs are read digit by digit.</summary>
+    /// <summary>The most digits that are read as a cardinal; a run of four digits is read in year style, a longer one is not recognized.</summary>
     private const int MaxCardinalRun = 3;
 
     /// <summary>The most tens (<c>X</c>) of a Roman numeral that is read: XXXIX is 39.</summary>
@@ -458,14 +463,23 @@ internal static class AlphanumericTokenRecognizer
         return !group.IsEmpty;
     }
     /// <summary>
-    ///     Reads a run of digits: as a cardinal when it is short and has no leading zero, digit by digit otherwise.
+    ///     Reads a run of digits by the identifier convention: four digits without a leading zero in year style (the
+    ///     year verbalizer's reading, <c>2639</c> is <i>twenty six thirty nine</i>), a cardinal when it has at most
+    ///     three digits and no leading zero, digit by digit otherwise (a leading zero).
     /// </summary>
     /// <param name="digits">The ASCII digits.</param>
     /// <returns>The spoken words.</returns>
-    private static string ReadDigits(ReadOnlySpan<char> digits) =>
-        digits.Length <= MaxCardinalRun && (digits.Length == 1 || digits[0] != '0')
+    private static string ReadDigits(ReadOnlySpan<char> digits)
+    {
+        if (digits.Length == MaxDigitRun && digits[0] != '0')
+        {
+            return NumberVerbalizer.YearStyle(digits);
+        }
+
+        return digits.Length <= MaxCardinalRun && (digits.Length == 1 || digits[0] != '0')
             ? NumberVerbalizer.Cardinal(digits)
             : NumberVerbalizer.Digits(digits);
+    }
 
     /// <summary>
     ///     Writes capital letters as a spelled sequence separated by single spaces.

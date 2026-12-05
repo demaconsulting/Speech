@@ -24,8 +24,10 @@ sections:
                   The AlphanumericTokenRecognizer class shall recognize a token of ASCII capital
                   letters and digits that starts with letters and alternates runs of one to three
                   letters and one to four digits, shall give each letter run as spelled letters and
-                  each digit run as a cardinal when it has at most three digits and no leading zero
-                  and digit by digit otherwise, with adjacent spans that cover the token at its
+                  each digit run as a cardinal when it has at most three digits and no leading zero,
+                  in the year-style reading of the number verbalizer when it has four digits and no
+                  leading zero (RTX4090 as forty ninety, M1911 as nineteen eleven) and digit by digit
+                  otherwise, with adjacent spans that cover the token at its
                   offset in the text, and shall not recognize a word of four or more capitals before
                   digits, a run of more than four digits, lower case, a leading digit, a token
                   without digits, a single letter or a token of more than twelve characters.
@@ -33,7 +35,12 @@ sections:
                   "A4" read as the article and a number, or "H2O" read as one word, is wrong, and a
                   model has no reading for the letter and digit mix. Short runs keep the rule to
                   real identifiers (paper sizes, vitamins, chemical formulas, product names) and
-                  leave an ordinary shouted word such as "COVID19" alone.
+                  leave an ordinary shouted word such as "COVID19" alone. A listener heard "SCP-2000"
+                  as "two zero zero zero" (Proofreader listening flags, kokoro-onnx-v1_0-en, voice
+                  am_adam, flags-5 row 6) and the owner decided that the four digits of an identifier
+                  are read as a year is, the way a person says a product or file number (RTX4090 is
+                  "forty ninety"); one implementation is shared with the year reading, so the
+                  convention is the same.
                 tests:
                   - AlphanumericTokenRecognizer_RecognizeIdentifier_SpellsLettersAndReadsDigits
                   - AlphanumericTokenRecognizer_RecognizeIdentifier_SpansCoverTheTokenAtItsOffset
@@ -43,7 +50,8 @@ sections:
                 title: >-
                   The AlphanumericTokenRecognizer class shall recognize a name of ASCII letters
                   joined by a hyphen to one to three digits (one to four after one to three capitals),
-                  shall give the hyphen and the digits one span read by the identifier convention so
+                  shall give the hyphen and the digits one span read by the identifier convention (four
+                  digits in year style: SCP-2639 as twenty six thirty nine, SCP-2000 as two thousand) so
                   that the name and the number are two words, shall spell a name of one to three
                   capitals letter by letter and leave any other name as written, shall read later
                   hyphenated groups after spelled capitals group by group (each first span taking its

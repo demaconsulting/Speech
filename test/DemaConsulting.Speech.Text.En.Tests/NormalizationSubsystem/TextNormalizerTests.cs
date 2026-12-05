@@ -936,7 +936,7 @@ public sealed class TextNormalizerTests
     [InlineData("Near pre-SCP-035 rates.", "Near pre S C P zero three five rates.")]
     [InlineData("The anti-SCP group and the ex-FBI agent.", "The anti S C P group and the ex F B I agent.")]
     [InlineData("A non-US firm and pro-EU votes.", "A non U S firm and pro E U votes.")]
-    [InlineData("After pre-SCP-4715 and post-SCP-035-D.", "After pre S C P four seven one five and post S C P zero three five D.")]
+    [InlineData("After pre-SCP-4715 and post-SCP-035-D.", "After pre S C P forty seven fifteen and post S C P zero three five D.")]
     [InlineData("Before pre-WW2 and pre-WWII, the pre-SCPs.", "Before pre W W two and pre W W I I, the pre S C P's.")]
     [InlineData("The anti-NATO and post-NASA, pre-COVID-19, non-ASCII, T-SQL.", "The anti-NATO and post-NASA, pre-COVID-19, non-ASCII, T-SQL.")]
     [InlineData("NEAR PRE-SCP-035 RATES.", "NEAR PRE-SCP-035 RATES.")]

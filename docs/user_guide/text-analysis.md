@@ -94,8 +94,12 @@ spoken differently from how it is written:
   smith at example dot com`; the scheme is spelled `H T T P S`, `www` is spelled, and the two slashes after the scheme
   are dropped); the words inside an address are left for the phonemizer
 - letter-digit identifiers (`A4` is `A four`, `MP3`, `H2O`, `R2D2`) and a name joined to a number by a hyphen
-  (`COVID-19`, `Catch-22`, `SCP-093-T2` is `S C P zero nine three T two`), keeping a possessive on the last word; a
-  lower-case prefix before an initialism, an identifier or such a name is a word of its own with the hyphen gone
+  (`COVID-19`, `Catch-22`, `SCP-093-T2` is `S C P zero nine three T two`), keeping a possessive on the last word; the
+  four digits of such an identifier are read as a year is, the way a person says a product or file number (`SCP-2639`
+  is `S C P twenty six thirty nine`, `SCP-4715` is `forty seven fifteen`, `SCP-2000` is `two thousand`, `SCP-3008` is
+  `three thousand eight`, `SCP-1001` is `ten oh one`, `RTX4090` is `R T X forty ninety`), while three digits stay a
+  cardinal (`SCP-579`) and a leading zero stays digit by digit (`SCP-049`, `SCP-0123`); a lower-case prefix before an
+  initialism, an identifier or such a name is a word of its own with the hyphen gone
   (`pre-SCP-035` is `pre S C P zero three five`, `anti-SCP`, `ex-FBI`, `pre-WW2`), while `anti-NATO` and `pre-COVID-19`
   are left as written
 - digit groups joined by a hyphen that are not a telephone number, a date or a range are read digit by digit with the

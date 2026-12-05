@@ -55,7 +55,13 @@ remainder), each non-zero group as hundreds and a below-100 part, followed by it
   100 (or `ten` to `twenty`), then the last two: `hundred` for `00`, `oh` and the digit for `01` to `09`, the
   number otherwise (`nineteen ninety nine`, `nineteen oh five`, `nineteen hundred`, `ten sixty six`, `twenty
   twenty four`). The values both readings speak alike (1000, 2000, 2001 to 2009) are read as the cardinal
-  (`two thousand five`), as is any other four-digit value
+  (`two thousand five`), as is any other four-digit value. The **year-style reading of any four-digit value**
+  (`AppendYearStyle`, `YearStyle`; used by `AlphanumericTokenRecognizer` for the four digits of an identifier such as
+  `SCP-2639`) is the same two pairs for every value from
+  1000 to 9999 (`twenty six thirty nine`, `forty seven fifteen`, `nineteen hundred`, `ten oh one`, `twenty one
+  hundred`); a whole thousand and a thousand plus one to nine from 2000 up (`two thousand`, `three thousand eight`)
+  are the cardinal, as 2000 and 2001 to 2009 are; a value below 1000 is its cardinal. One implementation serves
+  both: `AppendYear` is the same code limited to 1000 to 2099
 - **Decade**: two digits ending in zero (tens digit 1 to 9): the plural decade word (`nineties`). Four digits
   ending in zero (1000 to 2099): the year pair with `hundreds` for `00`, `thousands` for a multiple of 1000,
   otherwise the plural decade word (`nineteen nineties`, `nineteen hundreds`, `two thousands`, `twenty tens`)
@@ -87,6 +93,9 @@ remainder), each non-zero group as hundreds and a below-100 part, followed by it
 - **IsYearReadingDifferent(value)**: whether the year reading of a value (0 to 9999) differs from its
   cardinal; false outside 1000 to 2099 and for 1000, 2000 and 2001 to 2009, so a year that reads the same
   either way is never counted as an ambiguous reading
+- **YearStyle(digits)**, **AppendYearStyle**, **IsYearStyleDifferent(value)**: the year-style reading of any four
+  digits from 1000 to 9999 and whether it differs from the cardinal (false below 1000, for a whole thousand and for
+  2001 to 2009 and its likes from 2000 up)
 
 **Algorithm.** Every method validates its input first (non-empty, characters `0` to `9` only, never
 `char.IsDigit`, which accepts other scripts), then walks the digits with `char` arithmetic over a fixed number
