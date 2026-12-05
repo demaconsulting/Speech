@@ -75,8 +75,8 @@ a statement about phone classes and positions:
 flap, the lax `ᵻ` of `-ed`/`-es`, the superscript schwa `ᵊ` for a syllabic `l` at the end of a word after a consonant
 and for a syllabic `n` after `t d s z p f`, a plain schwa for a reduced `i` except before `ŋ` and in
 `-ic`/`-ive`/`-age`/`-ish`, a schwa for an unstressed prefix `IY0` before a consonant (re-, de-, be-; but the tense `i`
-before another vowel and in an initial pre-, *Listening Fixes 10*), and no secondary stress right before the primary
-stress.
+before another vowel and in an initial pre-, *Listening Fixes 10*; an unstressed `IH` before another vowel is the lax
+`ɪ`, *Listening Fixes 11*), and no secondary stress right before the primary stress.
 
 **Layout.** One space between words; a closing mark (`, ; : . ! ?`, `)`) attaches to the word before it; Kokoro's
 opening marks (`“`, `(`) attach to the word after them and its dash stands between spaces. Piper has no symbol for
@@ -92,7 +92,9 @@ with a secondary instead of a primary stress (`but`, `not`, `how`, `so`, `up`, `
 function words followed by the article form one group without a space (`of the`, `in the`, `with the`, `for the`,
 `was a`). Piper's profile adds a few details of its own training text (see "Refinement After the First End-to-End
 Audio"): the flap of `it` and `at` before a vowel, `on the` without a mark, and a secondary stress for `made`, `put`,
-`which`, `what`, `between` and a few more.
+`which`, `what`, `between` and a few more. A function word whose weak form has a reduced vowel where the dictionary
+form has a full one (`to`, `has`, `than`) keeps its full form, with its stress, when it is stranded before a clause
+mark, a dash, a closing mark or the end of the text (`didn't even try to.`; *Listening Fixes 11*, item 1).
 
 Kokoro's default is the full dictionary form (owner decision). The measurement shows that the reference text of Kokoro
 treats function words exactly like the Piper text does (unstressed or demoted), so
@@ -987,8 +989,9 @@ owner's pass over these 13 rows is the acceptance test.
 ### Listening Fixes 11
 
 The eleventh round (Kokoro v1.0, voice `am_adam`, three more files of SCP articles: 17 rows) was triaged by actual
-cause. This section records the fixes made in Phonemes.En (the rendering rules and the lexicon tables); the fixes of
-Text.En are recorded with their own components. Every row was first reproduced exactly (the phoneme column equals what
+cause. This section records the fixes made in Phonemes.En (the rendering rules and the lexicon tables), the flags that
+turned out to be behavior of the voice (item 9), the decision on the identifier digits (item 10) and where the fixes of
+Text.En are recorded (item 11). Every row was first reproduced exactly (the phoneme column equals what
 the library's own analyzer options and the Kokoro renderer give) and each fix is its own commit with its own tests,
 goldens, requirement, design and verification text. The reference engines (espeak-ng and misaki's lexicon) are not
 installed on every machine; where a rule below says it was checked against them it was a local oracle comparison only
@@ -1005,6 +1008,9 @@ and nothing of their output is committed. The listener's next pass is the accept
 | 7-8 | `succubi` | Latin plural the dictionary lacks, guessed with the stress on the second syllable | item 7 |
 | 7-6 | `AICs` | plural of an initialism guessed as a word | item 4 |
 | 7-7 | `AIC` | correct (spelled); locked in with 7-6 | item 4 |
+| 5-3, 7-2 | `Nine.`, `“Morning.”` | a tail artifact of the voice `am_adam` on a one-word line | item 9 |
+| 5-6 | `SCP-2000` | four digits of an identifier read digit by digit (Text.En) | item 10 |
+| 7-1, 7-5, 5-7, 5-8, 6-1 | `O5-2` and four more | Text.En | item 11 |
 
 1. **A stranded `to`, `has` or `than` keeps its full form (flags-5 row 1).** `didn't even try to.` is `tɹˈI tə.` in
    Kokoro and `tɹˈaɪ tə.` in Piper: the shared weak-form table decides from the next word only and has no notion of a
@@ -1132,6 +1138,63 @@ and nothing of their output is committed. The listener's next pass is the accept
    guessed by the letter-to-sound model). Locked in by a pronouncer test (any case, the forms, a pronouncer without the
    table that keeps `ZH`, the other `zh` names unchanged), renderings of both voices and row `i11` of the Kokoro and
    Piper pipeline goldens. No existing golden row changed.
+
+9. **A one-word line has a tail artifact in `am_adam`: voice behavior, nothing changed (flags-5 row 3, flags-7 row 2).**
+   `Nine.` was heard as "nine-t" and `“Morning.”` as "morning-t". The phonemes are right (`nˈIn.` and `“mˈɔɹnɪŋ.”`), so
+   the front end is not at fault, and an engine run of the real Kokoro graph (the int8 model, with the production style
+   row, which is the token count; a scratch program outside the repository, not committed) found where the sound comes
+   from. For `Nine.`, `Morning.`, `Mine.`, `Running.` and `Eight.` the waveform of `am_adam` ends, after the voiced
+   part, with a noise-like high-frequency burst of 60 to 90 ms, 25 to 30 dB below the speech peak, which is a plausible
+   *t*. The burst is absent for `Seven.`, `Ten.`, `Fine.` and `Yes.` and for every longer sentence tried
+   (`The answer is nine.`, `I counted nine.`, `Nine times nine is eighty-one.`). Four findings exclude a front-end or
+   engine cause: (a) the last sample is exactly zero and about half a second of silence follows the call, so there is no
+   abrupt cut and no missing end padding; (b) the burst is present without the final period (`Nine`, `Nine!`, `Nine,`),
+   so it is not the `.` token; (c) it belongs to the voice: the same graph with `am_michael` and `af_heart` has no burst
+   on `Nine.`, `Morning.`, `Mine.` and `Running.` (only the legitimate *t* of `Eight.`), while `bf_emma` has a different
+   noisy tail; (d) forcing a longer style row (15, 30, 60 and 120 instead of the token count) moves the burst but does
+   not remove it, so the style lookup mirrored from the reference pipeline is not the cause. **Decision: no change.** An
+   end trim or a fade would be a hack for one voice and unaudited; the engine stays as it is. For the listener: a line
+   of one short word in `am_adam` carries a tail artifact, the other voices do not. An envelope and spectral analysis is
+   evidence, not hearing: the Proofreader could not confirm the artifact perceptually, and the owner's next pass is the
+   acceptance test.
+
+10. **The four digits of an identifier are read in year style (flags-5 row 6, a Text.En change on an owner decision).**
+    `SCP-2000` was read digit by digit, because `AlphanumericTokenRecognizer` reads a run of one to three digits without
+    a leading zero as a cardinal and every other run digit by digit (`SCP-579` is *five hundred seventy nine*, `SCP-049`
+    is *zero four nine*, and `SCP-2000`, `SCP-2639` and `SCP-9999` were all digit by digit). The triage put four options
+    to the owner: keep it (an identifier is a designation), the cardinal for any four digits
+    (`twenty-six hundred thirty-nine` is awkward), year-style pairs, or a hybrid. The owner decided that a person says
+    `SCP-2639` as *twenty six thirty nine* and `SCP-2000` as *two thousand*, so the outcome is **year style for every
+    four-digit group of an identifier that has no leading zero**: `SCP-2639` is *twenty six thirty nine*, `SCP-4715`
+    *forty seven fifteen*, `SCP-1900` *nineteen hundred*, `SCP-1001` *ten oh one*, `SCP-9999` *ninety nine ninety nine*;
+    the shared year verbalizer's convention for a thousand plus one to nine from 2000 up, and for a whole thousand, is
+    the cardinal (`SCP-2000` is *two thousand*, `SCP-3008` *three thousand eight*, `SCP-1000` *one thousand*). It
+    applies to every identifier digit run, not only `SCP` (`RTX4090` is *R T X forty ninety*, `M1911` *M nineteen
+    eleven*). Unchanged: a run of three digits (a cardinal), a leading zero (`SCP-049`, `SCP-0123`: digit by digit), a
+    group of five or more digits (not an identifier group: the token is left as written), and the digit-only hyphen
+    groups (`049-2`). The effect on the goldens is one changed row of the Kokoro and Piper pipeline goldens (`f03`,
+    `SCP-4715`, reviewed with a word diff), plus the new row `i12` (the flagged sentence, Kokoro
+    `ˈɛs sˈi pˈi tˈu θˈWzᵊnd`). The design and the tests are in the Text.En components (`alphanumeric-token-recognizer`,
+    `number-verbalizer`).
+
+11. **The other flags are Text.En changes, recorded with their own components.** `O5-2` (flags-7 row 1) was left as
+    written because the name before the hyphen has a digit; an identifier name before a hyphen and digit groups now says
+    *dash* (`O five dash two`; row `i05`). `around 1989,` (flags-7 row 5) was a cardinal because *around* was a quantity
+    cue; an approximator no longer decides year or quantity, the possessive of a year is a year, and a year cue makes a
+    four-digit number from 2100 to 2999 a year (a policy extension, its own commit; row `i07`). `everyone present`
+    (flags-5 row 7) and `Mobile Task Force` (flags-5 row 8) are wrong heteronym readings fixed by two cue priors of the
+    heteronym classifier (the postnominal adjective cue, and a deliberately narrow unit-modifier cue), recorded with
+    their evidence, flips and gates in the trainer's `RUN-LOG.md` and the `heteronym-classifier` design. `affects`
+    (flags-6 row
+    1) is **not fixed**: the part-of-speech tagger tags the verb of an object-gap relative clause as a plural noun and
+    the model trusts the tag at 1.00, which no cue prior can overcome; it is recorded as a known residual in the run log
+    and as a failing row of the regression overlay.
+
+**Measured effect on the goldens and gates (this round).** The Kokoro and Piper pipeline goldens grew from 57 to 69
+sentences (rows `i01` to `i12`; one existing row, `f03`, changed because of item 10) and the Phonemes.En sentence,
+readings, renderer, letter-to-sound and compound goldens pass unchanged. The Text.En
+evaluation record changed for the two heteronym cues (regression overlay 531 of 541 with the known miss, independent
+holdout 1,883 of 1,972 with one fixed row, no broken row); the thresholds of the statistical gate are unchanged.
 
 ## Residual Classes
 
