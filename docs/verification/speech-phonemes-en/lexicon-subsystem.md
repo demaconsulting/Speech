@@ -54,7 +54,12 @@ overrides, none is unlisted or stale in the gap list, and the gap list is empty.
 
 #### Morphology agrees with the dictionary
 
-**Test**: `LexiconSubsystem_Morphology_Audit_RegularEndings_AgreeWithLexiconAtLeast98Percent`
+**Tests**: `LexiconSubsystem_Morphology_Audit_RegularEndings_AgreeWithLexiconAtLeast98Percent`,
+`LexiconSubsystem_Morphology_Audit_DerivationalEndings_AgreeWithLexiconAboveTheirFloors`
 
 The audit derives every dictionary entry that is a known stem plus a regular ending from the stem and compares the
-result with the entry; the gate is a class agreement of at least 98 percent for each of the four endings.
+result with the entry; the gate is a class agreement of at least 98 percent for each of the four endings. For the
+derivational endings the gate is a floor of exact agreement and of the number of comparable entries for each ending
+(`-ness` 83.2 percent of 351, `-less` 86.8 of 159, `-ment` 95.8 of 189, `-able` 98.3 of 236, `-ence` 100 of 96 and
+`-ance` 100 of 46 are the measured values; the floors are 80, 85, 93, 97, 99 and 99 percent), and the endings that were
+measured and rejected (`-ful`, `-ible`) give no derivation.

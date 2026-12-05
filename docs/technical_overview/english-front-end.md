@@ -81,7 +81,8 @@ these sources in order and uses the first that answers:
 4. **Lexicon additions.** A small reviewed table of words the dictionary lacks whose automatic pronunciation a listener
    flagged. An addition never shadows a dictionary word.
 5. **Morphology.** Rules that derive a word from a known one: inflections (`-s`, `-ed`, `-ing`, `-er`, `-est`, `-ly`),
-   productive prefixes (`un-`, `re-`, `over-`) and hyphenated compounds with one primary stress.
+   stress-neutral derived forms (`-ness`, `-less`, `-ment`, `-able`, `-ence`, `-ance`), the forms of a corrected or
+   added word, productive prefixes (`un-`, `re-`, `over-`) and hyphenated compounds with one primary stress.
 6. **Letter-to-sound.** A trained model for any word that nothing above knows.
 
 A host pronunciation override comes before all of these, because it replaces the word entirely. The corrections and

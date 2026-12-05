@@ -25,9 +25,13 @@ sections:
                   a word has no derivation when no known stem and ending produce it; and shall derive the
                   regular plural of a listed word that ends in the vowel letter i or u (tsunamis from
                   tsunami) as a separate path from the guarded plural rule, which refuses the words that end
-                  in is or us; and shall derive a form from the stems of a lookup that the caller supplies (the
+                  in is or us; shall derive a form from the stems of a lookup that the caller supplies (the
                   pronouncer's reviewed corrections, dictionary and reviewed additions, so that espied follows the
-                  corrected espy and obelisks the added obelisk) with the same rules as from the dictionary alone.
+                  corrected espy and obelisks the added obelisk) with the same rules as from the dictionary alone; and shall derive,
+                  after the inflections and from a stem of at least three letters, the stress-neutral forms in -ness, -less,
+                  -ment and -able (hideousness, endurable: the stem keeps its stress and takes N AH0 S, L AH0 S, M AH0 N T or
+                  AH0 B AH0 L, with y for i, the dropped silent e and the doubled consonant) and the nouns in -ence and -ance of a stem
+                  in -ent and -ant that ends in a reduced vowel and N T (malevolence), and shall not derive the endings -ful and -ible.
                 justification: |
                   The ending of an English inflection is decided by the last sound of the stem, so it can be
                   derived exactly instead of guessed. A word that no stem explains must be reported as
@@ -39,11 +43,17 @@ sections:
                   (espied from espy, alchemists from alchemist) was a reviewed row of its own as long as the
                   stems were the dictionary's alone, as the forms of mic and zhu were; reading the reviewed
                   stems makes the form follow the stem, while the measurement of the rules still reads the
-                  dictionary alone.
+                  dictionary alone. The derived forms in -ness, -less, -ment, -able, -ence and -ance are
+                  right for 83 to 100 percent of the dictionary's own words of that shape and 18 to 83
+                  percentage points more often than the letter-to-sound model on held-out words (hideousness was guessed
+                  with the vowel of "how"); -ful gains one word of ten and -ible loses to the model, so they
+                  are not derived.
                 tests:
                   - Morphology_TryDerive_RegularForm_DerivesFromStem
                   - Morphology_TryDerive_NoKnownStem_ReturnsFalse
                   - Morphology_TryDerive_StemLookup_ReadsTheStemsFromTheLookup
+                  - Morphology_TryDerive_DerivationalEnding_KeepsTheStemAndAddsTheEnding
+                  - Morphology_TryDerive_DerivationalEnding_RefusesShortStemsUnknownStemsAndStressedEndings
                   - Morphology_Apply_EndingByLastPhone
                   - Morphology_OrderVariants_ComparativeInNg_StartsWithTheVelarStop
                   - Morphology_AppendClitic_ByHostLastPhone

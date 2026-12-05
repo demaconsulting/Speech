@@ -969,6 +969,67 @@ public sealed class PhonemizerSubsystemTests
     }
 
     /// <summary>
+    ///     Proves a word that the dictionary and the tables lack and that is a known stem plus a stress-neutral ending
+    ///     (<i>hideousness</i>, <i>endurable</i>, <i>malevolence</i>, and the unflagged <i>detestable</i>, <i>unendurable</i>,
+    ///     <i>unutterable</i>, <i>fearlessness</i>, <i>deniable</i>, <i>swimmable</i>) is read as the stem with its stress and the sound of
+    ///     the ending, from the morphology step of the priority list, in any case of the first letter, where the letter-to-sound
+    ///     model guessed (<i>hideousness</i> as <c>HH IH1 D AW0 S N AH0 S</c>); that every word of this shape that the
+    ///     dictionary lists (<i>business</i>, <i>witness</i>, <i>harness</i>, <i>kindness</i>, <i>table</i>, <i>cable</i>,
+    ///     <i>unable</i>, <i>honest</i>, <i>interest</i>, <i>forest</i>, <i>harvest</i>, <i>comment</i>, <i>augment</i>,
+    ///     <i>violence</i>, <i>silence</i>, <i>excellence</i>, <i>reliable</i>, <i>preferable</i>, <i>admirable</i>,
+    ///     <i>desirable</i>, <i>ablest</i>, <i>noblest</i>, <i>unless</i>) is the dictionary's and never derived; the inflection paths (<i>doing</i>,
+    ///     <i>walkers</i>, <i>unfollowed</i>) are unchanged; and that a word with no known stem (<c>zorblax</c> plus <c>ness</c>) still goes to the model.
+    ///     Origin: Proofreader listening flags, kokoro-onnx-v1_0-en, voice am_adam, flags-2 row 8, flags-3 rows 1 and 2.
+    /// </summary>
+    [Fact]
+    public void WordPronouncer_Pronounce_DerivationalEndings_ReadTheStemWithItsStressPlusTheEnding()
+    {
+        // Arrange
+        var pronouncer = new WordPronouncer(CmuLexicon.Default, ReadingPronunciations.Default, LetterToSound.Default);
+        var expected = new (string Word, string Pronunciation)[]
+        {
+            ("hideousness", "HH IH1 D IY0 AH0 S N AH0 S"),
+            ("Hideousness", "HH IH1 D IY0 AH0 S N AH0 S"),
+            ("endurable", "EH0 N D Y UH1 R AH0 B AH0 L"),
+            ("malevolence", "M AH0 L EH1 V AH0 L AH0 N S"),
+            ("detestable", "D IH0 T EH1 S T AH0 B AH0 L"),
+            ("unendurable", "AH0 N EH0 N D Y UH1 R AH0 B AH0 L"),
+            ("unutterable", "AH0 N AH1 T ER0 AH0 B AH0 L"),
+            ("fearlessness", "F IH1 R L AH0 S N AH0 S"),
+            ("deniable", "D IH0 N AY1 AH0 B AH0 L"),
+            ("swimmable", "S W IH1 M AH0 B AH0 L"),
+            ("merriment", "M EH1 R IY0 M AH0 N T"),
+        };
+        var listed = new[]
+        {
+            "business", "witness", "harness", "fitness", "awareness", "kindness", "brightness", "happiness", "unless", "table", "cable", "unable", "honest",
+            "interest", "forest", "harvest", "comment", "augment", "violence", "silence", "excellence", "defiance", "existence", "reliable", "preferable",
+            "admirable", "desirable", "regrettable", "workable", "careless", "ablest", "noblest", "doing", "walkers",
+        };
+
+        // Act / Assert: the stem's stress is kept and the word comes from the morphology step
+        foreach (var (word, pronunciation) in expected)
+        {
+            var pronounced = pronouncer.Pronounce(word, null)!;
+            Assert.Equal(pronunciation, pronounced.Pronunciation.ToString());
+            Assert.Equal(PronunciationSource.Morphology, pronounced.Source);
+            Assert.Single(pronounced.Pronunciation.Phones.ToArray(), phone => phone.Stress == 1);
+        }
+
+        // Assert: a listed word is the dictionary's, whatever stem and ending it seems to have
+        foreach (var word in listed)
+        {
+            var pronounced = pronouncer.Pronounce(word, null)!;
+            Assert.Equal(CmuLexicon.Default.Lookup(word)[0].ToString(), pronounced.Pronunciation.ToString());
+            Assert.Equal(PronunciationSource.Lexicon, pronounced.Source);
+        }
+
+        // Assert: a word with no known stem is still the model's guess, and the inflected prefix form is unchanged
+        Assert.Equal(PronunciationSource.LetterToSound, pronouncer.Pronounce("zorblax" + "ness", null)!.Source);
+        Assert.Equal("AH0 N F AA1 L OW0 D", pronouncer.Pronounce("unfollowed", null)!.Pronunciation.ToString());
+    }
+
+    /// <summary>
     ///     Proves a word that ends in <c>is</c> or <c>us</c>, that the dictionary and the additions lack and whose stem the dictionary
     ///     lists with a final <c>i</c> or <c>u</c>, is the plural of that stem (<i>tsunamis</i>, <i>yetis</i>, <i>emus</i>), from
     ///     the morphology step of the priority list, where the letter-to-sound model guessed a nonsense word; and that it is

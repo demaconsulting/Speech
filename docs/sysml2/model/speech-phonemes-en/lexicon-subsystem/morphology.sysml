@@ -12,6 +12,12 @@ package SpeechPhonemesEn_Morphology {
         enum ComparativeEr;
         enum SuperlativeEst;
         enum AdverbLy;
+        enum NounNess;
+        enum AdjectiveLess;
+        enum NounMent;
+        enum AdjectiveAble;
+        enum NounEnce;
+        enum NounAnce;
         enum ContractionD;
         enum ContractionLl;
         enum ContractionVe;
@@ -22,7 +28,7 @@ package SpeechPhonemesEn_Morphology {
 
     part def Morphology {
         doc /* Internal sound rules for regular word endings: chooses the sound of a plural, past tense, -ing,
-             * comparative, superlative, -ly, possessive or contraction ending by the last phone of the stem, attaches
+             * comparative, superlative, -ly, -ness, -less, -ment, -able, -ence, -ance, possessive or contraction ending by the last phone of the stem, attaches
              * clitics to a host pronunciation, and derives the pronunciation of a word that is a known stem plus a
              * regular ending, including the regular plural of a listed word that ends in i or u (tsunamis), from the
              * dictionary alone or from the stems of a caller's lookup (the pronouncer's reviewed corrections and additions)

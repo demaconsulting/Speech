@@ -132,7 +132,11 @@ last syllable and the glide before it, `j04` (flags-1 row 5) `erasure` as *ih-RA
 with the ending of *measurable*. The three rows of the second commit pin the forms of the reviewed stems: `j11` (flags-2
 row 3) `alchemists` with the *k* sound (the plural is derived from the corrected `alchemist`), `j12` (flags-3 row 3)
 `espied` as *ih-SPY-d* (derived from the corrected `espy`, not from the name) and `j13` (flags-3 row 7) `obelisks`
-(derived from the added `obelisk`, stressed on the first syllable).
+(derived from the added `obelisk`, stressed on the first syllable). The three rows of the third commit pin the
+stress-neutral derived forms: `j14` (flags-2 row 8) `malevolence` as the stem `malevolent` with *-ence* (the vowels and
+the stress of *malevolent*, not the model's guess), `j15` (flags-3 row 1) `endurable` as `endure` plus *-able* (stressed
+on the second syllable; the stem's first variant has the *y* glide of the verb itself) and `j16` (flags-3 row 2)
+`hideousness` as `hideous` plus *-ness* (the vowels of *hideous*, not those of *how*).
 
 ##### Heteronym readings reach the model
 

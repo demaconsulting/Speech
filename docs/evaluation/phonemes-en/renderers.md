@@ -1219,6 +1219,9 @@ pipeline goldens got the rows `j01` onward. The listener's next pass is the acce
 | 2-3 | `alchemists` | the plural was derived from the dictionary's stem, not the corrected one | item 2 |
 | 3-3 | `espied` | derived from the dictionary's `espy`, which lists only the name | item 1, item 2 |
 | 3-7 | `obelisks` | `obelisk` is not in the dictionary | item 1, item 2 |
+| 2-8 | `malevolence` | not in the dictionary; `malevolent` is | item 3 |
+| 3-1 | `endurable` | not in the dictionary; `endure` is | item 3 |
+| 3-2 | `hideousness` | not in the dictionary; `hideous` is | item 3 |
 
 1. **Eleven narrow, single-entry fixes (a decision, not a rule).** Seven dictionary entries are corrected (`legit`,
    `figuratively`, `evacuate`, `gravest`, `alchemist`, `espy`, `immeasurable`) and four words added (`erasure`,
@@ -1244,6 +1247,33 @@ pipeline goldens got the rows `j01` onward. The listener's next pass is the acce
    `evtol's`, `papyruses`, `papyrus's`, `zhu's`) the derived pronunciation equals the row's, so the rows are removed;
    `mic'd` (the derivation would be the contraction `M AY1 K AH0 D`) and `zhus` (the plural rule refuses a capitalized
    word that ends in `us`) stay as rows.
+
+3. **Stress-neutral derived forms for unlisted words (a rule, measured ending by ending).** `malevolence`, `endurable`
+   and `hideousness` are not in the dictionary but their stems are, and the letter-to-sound model guessed them
+   (`hideousness` with the vowel of *how*); `detestable`, `unutterable` and `fearlessness` are the same class. The
+   morphology now derives `-ness`, `-less`, `-ment`, `-able` and the nouns in `-ence` and `-ance` (of a stem in `-ent`
+   and `-ant`) from the stem, with its stress. Each ending was measured twice. Against the dictionary itself
+   (`measure-morphology`, exact agreement of the derived and the listed pronunciation): `-ness` 292 of 351 (83.2
+   percent), `-less` 138 of 159 (86.8), `-ment` 181 of 189 (95.8), `-able` 232 of 236 (98.3), `-ence` 96 of 96 and
+   `-ance` 46 of 46. Against the letter-to-sound model on its held-out words (the stem-family test split of
+   `benchmark-lts`, the model trained on the training part only, a derivation or a guess counted right when it equals a
+   listed variant): `-ness` 31 of 39 against 20, `-less` 8 of 11 against 6, `-ment` 18 of 18 against 10, `-able` 20 of
+   22 against 11, `-ence` 6 of 10 against 3 and `-ance` 6 of 6 against 1 (the inflections of the same split: plural
+   1,288 of 1,407 against 874, past 397 of 435 against 278, `-ing` 399 of 434 against 312). Adopted: all six, which
+   clear the model by 18 to 83 points. Not adopted: `-ful` (8 of 10 against 7 of 10 on the held-out words, so a rule
+   gains one word and adds the risk of the words whose stem changes, `beautiful`, `merciful`) and `-ible` (61 percent
+   derived against 81 percent for the model on its training words in the planning measurement, one word right only by
+   the rule and seven only by the model). An inflection always wins (the endings come after the inflections), a stem
+   needs three letters (`unless`, `bless`), the `y` stem is tried before an `i` stem (72 of the 82 dictionary words that
+   end in `ness` after an `i` have only a `y` stem, and a stem in `i` is mostly a name) and a listed word is never
+   derived (`business`, `witness`, `harness`, `table`, `cable`, `unable`, `honest`, `interest`, `forest`, `harvest` and
+   the others are the dictionary's). Corpus effect, before and after over 29,388 distinct spellings of the repository's
+   text corpora: 44 differ, 29 only in the source (the pronunciation is the model's, now by the rule) and 15 in the
+   pronunciation, twelve of them right where the model was wrong (`malevolence`, `findable`, `loveable`, `moveable`,
+   `merriment`, `dutifulness`, ...) and three differences of a reduced vowel or of the stress of a dictionary stem
+   (`overridable`, `unworthiness`, the double `L` of a compound that ends in a word in `l` plus `less`). The flagged
+   `endurable` takes the first variant of `endure`, which has the *y* glide (`ɛndjˈʊɹəbᵊl`), a standard American
+   variant.
 
 ## Residual Classes
 

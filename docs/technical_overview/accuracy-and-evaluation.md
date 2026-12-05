@@ -102,7 +102,9 @@ the blinded listening packs is still pending (source: the Phonemes.En gate summa
   secondary stress on a weak function word that starts an utterance, which espeak-ng does not write, because the voice
   swallowed that word without it.
 - **Morphology.** The suffix rules agree with the lexicon's own inflected entries for 97.38 to 99.59 percent of the
-  words, depending on the ending.
+  words, depending on the ending. The derived forms (`-ness`, `-less`, `-ment`, `-able`, `-ence`, `-ance`) agree exactly
+  with the lexicon's own words for 83 to 100 percent of the entries and beat the held-out letter-to-sound model on the
+  same words (for example 20 of 22 `-able` words against 11); `-ful` and `-ible` gain too little and are not derived.
 - **Unknown words.** The trained letter-to-sound model has a phoneme error rate of 11.59 percent on held-out
   dictionary words, against 25.53 percent for a rules baseline.
 - **Readings golden.** The real analyzer chooses the intended reading in 386 of the 395 sentences of the readings

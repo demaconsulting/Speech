@@ -51,9 +51,18 @@ corrected `espy` (a pronouncer without corrections has `EH1 S P IY0 D`, the faul
 `obelisks` and `obelisk's` (`AA1 B AH0 L IH2 S K S`), `servitors` and `erasures` from the added stems (source
 morphology; the letter-to-sound model without the additions), while the listed `espy's`, `spy`, `spied`, `spies`,
 `graveyard`, `gravely`, `graves`, `legitimate`, `legitimize`, `evacuated`, `evacuee`, `evaluated`, `alchemy`,
-`espionage` and `espresso` are read as listed (never derived) and `alchemical`, `espial`, `erasable`,
-`servitude` and `legitimately` are the same with and without the tables; the seven narrow, single-entry corrections
-`legit` (`L AH0 JH IH1 T`), `figuratively` (`F IH1 G Y ER0 AH0 T IH0 V L IY0`), `evacuate` (`IH0 V AE1 K Y UW0 EY2 T`),
+`espionage` and `espresso` are read as listed (never derived) and `alchemical`, `espial`, `erasable`, `servitude` and
+`legitimately` are the same with and without the tables; `hideousness`, `endurable`, `malevolence`, `detestable`,
+`unendurable`, `unutterable`, `fearlessness`, `deniable`, `swimmable` and `merriment`, which the dictionary lacks, are
+the stem with its primary stress and the ending (`hideousness` is `HH IH1 D IY0 AH0 S N AH0 S`, `endurable`
+`EH0 N D Y UH1 R AH0 B AH0 L`, `malevolence` `M AH0 L EH1 V AH0 L AH0 N S`; source morphology, one primary stress) in
+any case of the first letter, where `hideousness` was guessed as `HH IH1 D AW0 S N AH0 S`, while 34 listed words of the
+same shapes (`business`, `witness`, `harness`, `fitness`, `awareness`, `kindness`, `brightness`, `happiness`, `unless`,
+`table`, `cable`, `unable`, `honest`, `interest`, `forest`, `harvest`, `comment`, `augment`, `violence`, `silence`,
+`excellence`, `defiance`, `existence`, `reliable`, `preferable`, `admirable`, `desirable`, `regrettable`, `workable`,
+`careless`, `ablest`, `noblest`, `doing`, `walkers`) are the dictionary's, `unfollowed` is unchanged and a made-up stem
+plus `ness` still goes to the letter-to-sound model; the seven narrow, single-entry corrections `legit`
+(`L AH0 JH IH1 T`), `figuratively` (`F IH1 G Y ER0 AH0 T IH0 V L IY0`), `evacuate` (`IH0 V AE1 K Y UW0 EY2 T`),
 `gravest` (`G R EY1 V AH0 S T`), `alchemist` (`AE1 L K AH0 M IH0 S T`), `espy` (`IH0 S P AY1`) and `immeasurable`
 (`IH0 M EH1 ZH ER0 AH0 B AH0 L`) are read as corrected in any case of the first letter (source lexicon), a pronouncer
 without corrections has the dictionary's first variants (`L EH1 JH IH0 T`, `G R AE1 V AH0 S T`, `EH1 S P IY0` and so
@@ -99,6 +108,7 @@ and the lower-case `aics` keep the source they had, and the shouted `AICS` is st
 `WordPronouncer_Pronounce_SingleEntryCorrections_AreReadAsCorrectedAndRelatedWordsAreUnchanged`,
 `WordPronouncer_Pronounce_SingleWordAdditions_AreReadAsReviewedAndRelatedWordsAreUnchanged`,
 `WordPronouncer_Pronounce_FormsOfReviewedStems_AreDerivedFromTheStem`,
+`WordPronouncer_Pronounce_DerivationalEndings_ReadTheStemWithItsStressPlusTheEnding`,
 `WordPronouncer_Pronounce_PluralOfAWordEndingInAVowelLetter_IsTheStemWithThePluralEnding`,
 `WordPronouncer_Pronounce_PluralAndPossessiveOfAnInitialism_AreTheStemWithTheEnding`,
 `WordPronouncer_Pronounce_BritishSpelling_IsTheAmericanDictionaryWord`,
@@ -113,6 +123,14 @@ the letter-to-sound model, `NASA` is the dictionary's `N AE1 S AH0` and `COVID` 
 **Tests**: `WordPronouncer_Pronounce_ProductivePrefix_IsPrefixPlusKnownWord`,
 `WordPronouncer_Pronounce_PrefixedWord_UsesTheCorrectedStem`
 
+A corrected dictionary entry is corrected wherever the word is the stem of a prefixed word: the dictionary lists
+`animating` as `AE2 N AH0 M EY1 T IH0 NG G`, the correction is `AE2 N AH0 M EY1 T IH0 NG`, and `reanimating`, the same
+stem under another prefix and `re-animating` end like the corrected word, while a pronouncer built without corrections
+still gives `reanimating` the extra final G; the words built from an uncorrected stem (`animated`, `finger`, `hunger`,
+`building` and `following` under a prefix) are exactly the prefix and the dictionary's entry (or the dictionary's own
+entry when it lists the word), a stem that really ends in `NG G` keeps it, and `nobly` is still the corrected
+`N OW1 B L IY0`.
+
 ##### Forms of reviewed stems
 
 **Test**: `WordPronouncer_Pronounce_FormsOfReviewedStems_AreDerivedFromTheStem`
@@ -125,13 +143,23 @@ their case) before and after the change: exactly one differs, `Alchemists` (the 
 corrections) still passes, so no listed word is derived. The initialism plurals and possessives of the added acronyms
 (`VTOLs`, `VTOL's`) take the stem's sound as before, now with the source morphology.
 
-A corrected dictionary entry is corrected wherever the word is the stem of a prefixed word: the dictionary lists
-`animating` as `AE2 N AH0 M EY1 T IH0 NG G`, the correction is `AE2 N AH0 M EY1 T IH0 NG`, and `reanimating`, the same
-stem under another prefix and `re-animating` end like the corrected word, while a pronouncer built without corrections
-still gives `reanimating` the extra final G; the words built from an uncorrected stem (`animated`, `finger`, `hunger`,
-`building` and `following` under a prefix) are exactly the prefix and the dictionary's entry (or the dictionary's own
-entry when it lists the word), a stem that really ends in `NG G` keeps it, and `nobly` is still the corrected
-`N OW1 B L IY0`.
+##### Derivational endings
+
+**Test**: `WordPronouncer_Pronounce_DerivationalEndings_ReadTheStemWithItsStressPlusTheEnding`
+
+An unlisted word that is a known stem plus `-ness`, `-less`, `-ment`, `-able`, `-ence` or `-ance` is the stem with its
+stress and the ending (the examples are in the acceptance criteria). Measured on the same 29,388 spellings before and
+after the change: 44 differ (the rest of the corpus, including every listed word, is untouched); in 29 of them the
+pronunciation is the letter-to-sound model's own and only the source is now `Morphology`, and 15 change. Of the 15,
+twelve are read right where the model was wrong: `malevolence` (`M AE2 L AH0 V OW1 ...` is now `M AH0 L EH1 V ...`),
+`findable` (`F IH1 N D` is now `F AY1 N D`), `loveable` and `moveable` (the stem vowels), `merriment` (`M EH1 R AH0 ...`
+is now `... R IY0 ...`), `dutifulness` (the stress of the listed `dutiful`: `D UW0 T IY1 ...` is now `D UW1 T IY0 ...`),
+a hyphenated word in `able` after `reference`, a word in `able` after a brand name, `unexceptionable` and others; three
+are changes of the reduced vowel or of the stress of a dictionary stem: `overridable` (the stem `override` has the noun
+stress in the dictionary, `OW1 V ER0 R AY2 D`, which its own forms `overrides` and `overriding` share, so the derived
+word follows it where the prefix rule had given `OW2 V ER0 R AY1 D ...`), `unworthiness` (`N IH0 S` is now `N AH0 S`,
+the more common vowel of the dictionary) and a compound that ends in a word in `l` plus `less`, which now has `L L` as
+the dictionary has in `soulless`. Not adopted, so unchanged: the words in `-ful` (`mirthful`).
 
 ##### Diacritics, compounds and non-words
 
