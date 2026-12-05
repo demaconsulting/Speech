@@ -987,6 +987,7 @@ regression	moderate.adj-noun	1	0	0	0
 regression	reading.town	1	0	0	0
 regression	recount.narrate	1	0	0	0
 regression	sewer.seamstress	1	0	0	0
+regression	affect.verb	2	1	5000	1
 regression	read.present	3	2	6667	0
 regression	bass.music	4	3	7500	0
 regression	absent.adj	1	1	10000	1
@@ -1002,7 +1003,6 @@ regression	address.verb	1	1	10000	1
 regression	advocate.noun	1	1	10000	1
 regression	advocate.verb	1	1	10000	0
 regression	affect.psych	1	1	10000	1
-regression	affect.verb	1	1	10000	1
 regression	affiliate.noun	1	1	10000	1
 regression	affiliate.verb	1	1	10000	1
 regression	age.verb	1	1	10000	1
@@ -1236,8 +1236,8 @@ regression	minute.time	4	4	10000	4
 regression	minute.tiny	13	13	10000	10
 regression	misuse.noun	1	1	10000	1
 regression	misuse.verb	1	1	10000	1
-regression	mobile.city	1	1	10000	1
-regression	mobile.movable	1	1	10000	1
+regression	mobile.city	3	3	10000	3
+regression	mobile.movable	3	3	10000	1
 regression	mobile.sculpture	1	1	10000	0
 regression	moderate.verb	1	1	10000	1
 regression	mope.verb	1	1	10000	1

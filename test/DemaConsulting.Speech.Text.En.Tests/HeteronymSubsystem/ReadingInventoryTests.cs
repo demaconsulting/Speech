@@ -431,6 +431,29 @@ public sealed class ReadingInventoryTests
         Assert.False(Auxiliary(built, "may.noun"));
     }
 
+    /// <summary>Proves a reading is a proper-name use exactly when its part-of-speech hint includes PROPN.</summary>
+    [Fact]
+    public void ReadingInventory_IsProperNoun_ReadsThePartOfSpeechHint()
+    {
+        // Arrange
+        var inventory = ReadingInventory.Default;
+        var built = Parse(
+            "reading_id\tlemma\tpos_hint\tdescription\tstatus\nmay.name\tmay\tPROPN|NOUN\ta name\tactive\nmay.aux\tmay\tAUX\tcan\tactive\n",
+            "form\treading_id\tkind\nmay\tmay.name\textension\nmay\tmay.aux\textension\n");
+
+        // Act
+        bool Proper(ReadingInventory source, string id) => source.TryGetReadingIndex(id, out var index) && source.IsProperNoun(index);
+
+        // Assert
+        Assert.True(Proper(inventory, "mobile.city"));
+        Assert.True(Proper(inventory, "august.month"));
+        Assert.False(Proper(inventory, "mobile.movable"));
+        Assert.False(Proper(inventory, "august.majestic"));
+        Assert.False(Proper(inventory, "present.verb"));
+        Assert.True(Proper(built, "may.name"));
+        Assert.False(Proper(built, "may.aux"));
+    }
+
     /// <summary>Proves a form is the base form of a reading exactly when its text is the reading's lemma, never for an inflected form or a form of another lemma.</summary>
     [Fact]
     public void ReadingInventory_IsBaseForm_IsTrueOnlyForTheLemmaItself()

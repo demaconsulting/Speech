@@ -190,13 +190,14 @@ sections:
                   - HeteronymEvaluator_EvaluateOverlay_AuxiliaryCue_FiresAfterASubjectAndIsNamedWhenUnsolvable
                   - HeteronymEvaluator_EvaluateOverlay_AuxiliaryTaggedWordWithoutAuxiliaryReading_IsNotACue
                   - HeteronymEvaluator_EvaluateOverlay_PostnominalCue_FiresAfterAnIndefinitePronounAndIsNamedWhenUnsolvable
+                  - HeteronymEvaluator_EvaluateOverlay_UnitModifierCue_FiresBeforeAFormationNounAndIsNamedWhenUnsolvable
                   - HeteronymEvaluator_EvaluateOverlay_RepeatedId_ThrowsInvalidDataException
 
               - id: SpeechTextEn-Training-HeteronymEvaluator-CueUnsolvableCheck
                 title: >-
                   The HeteronymEvaluator class shall stop the evaluation of an overlay with a data error that
                   names, with the reason, every row marked as not solvable by the curated cues that is not one
-                  runtime token, on which the adjective, the auxiliary, the postnominal, the past-time or a context cue test fires, on which the
+                  runtime token, on which the adjective, the auxiliary, the postnominal, the unit-modifier, the past-time or a context cue test fires, on which the
                   noun-form prior is added to a candidate whether or not it changes the reading, or whose reading
                   differs with and without the cue priors, and shall not name a row without that mark.
                 justification: |
@@ -210,3 +211,4 @@ sections:
                   - HeteronymEvaluator_EvaluateOverlay_AuxiliaryCue_FiresAfterASubjectAndIsNamedWhenUnsolvable
                   - HeteronymEvaluator_EvaluateOverlay_AuxiliaryTaggedWordWithoutAuxiliaryReading_IsNotACue
                   - HeteronymEvaluator_EvaluateOverlay_PostnominalCue_FiresAfterAnIndefinitePronounAndIsNamedWhenUnsolvable
+                  - HeteronymEvaluator_EvaluateOverlay_UnitModifierCue_FiresBeforeAFormationNounAndIsNamedWhenUnsolvable

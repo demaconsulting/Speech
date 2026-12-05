@@ -71,7 +71,7 @@ seed 7) is reported and does not decide.
 
 | Gate set | Rows | Clusters | Correct | Accuracy | 95 % interval | Threshold | Pass |
 | --- | ---: | ---: | ---: | ---: | --- | ---: | --- |
-| `regression` | 536 | 536 | 527 | 98.32% | 97.20% to 99.25% | 96.01% | yes |
+| `regression` | 541 | 541 | 531 | 98.15% | 96.86% to 99.26% | 96.01% | yes |
 | `holdout-natural` | 1,167 | 266 | 1,123 | 96.23% | 94.32% to 97.98% | 95.20% | yes |
 | `holdout-independent` | 1,972 | 1,972 | 1,883 | 95.49% | 94.57% to 96.35% | 94.83% | yes |
 | `generalization` | 242 | 64 | 177 | 73.14% | 67.05% to 79.10% | 69.02% | yes |
@@ -80,7 +80,7 @@ The `regression` set is the regression overlay: goldens, analyzer tests, listeni
 **Verdict: pass.** The model is the one of the first record of the statistical gate; the flip report has one row, the
 independent holdout row `hind-1488` (*Everyone present signed the attendance sheet.*, labeled `present.adj-noun`), which
 the postnominal adjective cue now reads right (`fixed`, no `broken` row). The new regression rows `reg-0540` to
-`reg-0543` have no previous reading, and the ungrammatical readings-golden sentence of `reg-0532` was replaced after
+`reg-0548` have no previous reading, and the ungrammatical readings-golden sentence of `reg-0532` was replaced after
 review under the new id `reg-0536`, because an id is never reused for another sentence.
 
 ### How the Thresholds Were Derived
@@ -95,7 +95,7 @@ rule was fixed in `RUN-LOG.md` before the seed study ran, and the study was run 
 
 | Gate set | Seeds 1 to 5 (correct) | Mean | Sample SD | Threshold |
 | --- | --- | ---: | ---: | ---: |
-| `regression` (536) | 527, 526, 525, 526, 516 | 524.0 | 4.53 | 9,601 bp |
+| `regression` (541) | 531, 530, 528, 530, 519 | 527.6 | 4.93 | 9,601 bp |
 | `holdout-natural` (1,167) | 1,123, 1,114, 1,129, 1,132, 1,129 | 1,125.4 | 7.16 | 9,520 bp |
 | `holdout-independent` (1,972) | 1,883, 1,912, 1,914, 1,905, 1,886 | 1,900.0 | 14.58 | 9,483 bp |
 | `generalization` (242) | 177, 182, 182, 182, 169 | 178.4 | 5.68 | 6,902 bp |
@@ -107,12 +107,17 @@ model reads wrong. The regression counts are those after the ungrammatical `nomi
 replaced (by `reg-0536`); before that the seed study gave 9,603 basis points (see `RUN-LOG.md`). The table shows the
 study after the three rows `reg-0537` to `reg-0539` were added with the auxiliary cue (all five seeds read them right,
 so every count rose by 3) and the four rows `reg-0540` to `reg-0543` were added with the postnominal adjective cue (all
-five seeds read them right, so every count rose by 4): the rule now gives 9,607 basis points for 536 rows on the
-regression set and 9,487 on the independent holdout (the cue fixed one of its rows for seed 1 only), while the recorded
-thresholds stay 9,601 and 9,483, because adding rows and a cue prior are data and code changes and not a recipe change
-(a difference of a few basis points, which keeps the gate no stricter than before; see `RUN-LOG.md`). Re-deriving the
-thresholds is a deliberate recipe change: run `evaluate --seeds` once, log it before anything else, and update the code
-and the record.
+five seeds read them right, so every count rose by 4), and the five rows `reg-0544` to `reg-0548` were added with the
+unit-modifier cue and the known miss of `affects` (the shipped seed 1 reads `reg-0548` wrong and the other four right;
+the counts of the seeds 1 to 5 rose by 4, 4, 3, 4 and 3): the rule now gives 9,570 basis points for 541 rows on the
+regression set and 9,487 on the independent holdout (the postnominal cue fixed one of its rows for seed 1 only), while
+the recorded thresholds stay 9,601 and 9,483, because adding rows and a cue prior are data and code changes and not a
+recipe change. **The regression threshold is now above the rule's value** (9,601 against 9,570), the first time the gate
+is stricter than the rule: the shipped seed 1 passes with 531 of 541 (98.15 percent), but seed 5 with 519 of 541 (95.93
+percent) would not pass 96.01 percent, so "every seed passes" holds for the three other sets only. The known miss is the
+cause; moving the threshold to 9,570 needs `EvaluationSettings.Default`, `training.json` and the record to change
+together and is left to the owner (see `RUN-LOG.md`). Re-deriving the thresholds is a deliberate recipe change: run
+`evaluate --seeds` once, log it before anything else, and update the code and the record.
 
 ### Flip Report
 
@@ -194,23 +199,24 @@ README, "Evaluation Overlays"): the **regression overlay** (`regression.tsv`: ow
 golden test targets and selected training and development rows, each marked as seen or unseen in training) and the
 **generalization set** (`generalization.tsv`: 242 rows written blind by another model family, frozen before any model
 output on it existed, and checked new against the training and development data). Both are gate sets of the statistical
-gate (see "Quality Gate"). The regression overlay has 536 rows (529 since the cleanup after PR B, plus three rows of the
-auxiliary cue and four of the postnominal adjective cue): the ambiguous golden *I read every night before bed.* was
-forked into a present and a past sentence, and 9 formerly forced readings-golden rows were added.
+gate (see "Quality Gate"). The regression overlay has 541 rows (529 since the cleanup after PR B, plus three rows of the
+auxiliary cue, four of the postnominal adjective cue and five of the unit-modifier cue and the known miss of `affects`):
+the ambiguous golden *I read every night before bed.* was forked into a present and a past sentence, and 9 formerly
+forced readings-golden rows were added.
 
 Each overlay is measured twice with the same shipped model on the same path:
 
 - **with the cue priors**: the analyzer's reading, as for the data sets;
-- **model only**: the reading the model's own weights choose for the same features without the six hand-written cue
-  priors (adjective, auxiliary, postnominal, noun-form, past-time and context cues). This is computed by the evaluation
-  with the classifier's own scoring; the classifier and the model are unchanged.
+- **model only**: the reading the model's own weights choose for the same features without the seven hand-written cue
+  priors (adjective, auxiliary, postnominal, unit-modifier, noun-form, past-time and context cues). This is computed by
+  the evaluation with the classifier's own scoring; the classifier and the model are unchanged.
 
 Intervals are 95 percent percentile intervals of the clustered bootstrap (10,000 resamples, seed 7). A generalization
 row resamples with its family (the cue or template family it was written from), a regression row alone. The cue effect
 is the paired difference of the two accuracies. Every generalization row marked `cue_unsolvable=yes` is verified: none
-of the adjective, auxiliary, postnominal, past-time or context cue tests may fire on it, the noun-form prior may not be
-added to any of its candidates (whether or not it changes the reading), and both readings must agree; otherwise the
-evaluation stops with a data error.
+of the adjective, auxiliary, postnominal, unit-modifier, past-time or context cue tests may fire on it, the noun-form
+prior may not be added to any of its candidates (whether or not it changes the reading), and both readings must agree;
+otherwise the evaluation stops with a data error.
 
 ### Baseline of the Shipped Model (PR A)
 

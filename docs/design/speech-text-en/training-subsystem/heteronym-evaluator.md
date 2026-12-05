@@ -68,7 +68,7 @@ leave it null, so the committed record is byte for byte unchanged and the seed s
 cluster the overlay gives it, and adds, per row:
 
 - the **shipped** reading: the analyzer's, with the classifier's curated cue priors (the adjective, auxiliary,
-  postnominal, noun-form, past-time and context cues);
+  postnominal, unit-modifier, noun-form, past-time and context cues);
 - the **model-only** reading: the candidate with the highest integer score of the row's own features over the loaded
   weights, through `AveragedPerceptronTrainer.Decide` (the classifier's `ScoreCandidate` and its tie rule) and no
   prior, on the same path: a row the analyzer leaves without a reading has none, and a row whose target is not one
@@ -76,8 +76,9 @@ cluster the overlay gives it, and adds, per row:
 - whether a **cue fires**: a prior is added to at least one candidate (the adjective cue with an adjective candidate,
   the auxiliary cue with a candidate whose hint includes `AUX`, the postnominal cue with an adjective candidate that is
   the base form of its lemma (mirrored as `PostnominalCueApplies` from `HasPostnominalCue` and the inventory facts
-  `IsAdjective` and `IsBaseForm`), the past-time cue with a past-tense candidate, a
-  context cue for a candidate, or the noun-form cue).
+  `IsAdjective` and `IsBaseForm`), the unit-modifier cue with an adjective candidate when the form also has a
+  proper-name candidate (mirrored as `UnitModifierCueApplies` from `HasUnitModifierCue` and `IsProperNoun`), the
+  past-time cue with a past-tense candidate, a context cue for a candidate, or the noun-form cue).
 
 The noun-form test is private to the classifier, so it is mirrored from the inventory facts it reads (`CanBeNoun`,
 `IsNounOfItsLemma`); the other tests are the classifier's own internal methods. For an aligned row on which no cue
@@ -89,7 +90,8 @@ model-only (the model-only counts in the place of the baseline), and the counts 
 rows whose two readings differ. The model, the classifier and the analyzer are not changed by any of this.
 
 **Cue-unsolvable rows.** A row marked `cue_unsolvable=yes` must be one runtime token on which none of `HasAdjectiveCue`,
-`HasAuxiliaryCue`, `HasPostnominalCue`, `HasPastTimeCue` and `HasContextCue` (for any candidate) fires, to whose
+`HasAuxiliaryCue`, `HasPostnominalCue`, `HasUnitModifierCue`, `HasPastTimeCue` and `HasContextCue` (for any candidate)
+fires, to whose
 candidates the mirrored noun-form test adds no prior (checked on its own, whether or not the prior changes the reading),
 and whose shipped and model-only readings agree. Every row that fails is collected with its reason (the cue test that
 fires, `noun-form cue`, a changed reading, or "not one runtime token"), and the evaluation then stops with one

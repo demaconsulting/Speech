@@ -40,10 +40,10 @@ every heteronym in its sentence. The choice is an annotation (`en.reading`, for 
 
 The model is a candidate-restricted averaged perceptron. It scores only the readings that the inventory allows for the
 written form, using hashed features of the word, its neighbors and their parts of speech. The weights are integers, and
-a temperature chosen on the development set turns the scores into calibrated confidences. Six hand-written cue priors
-(adjective, auxiliary, postnominal, noun-form, past-time and context cues) add a fixed bonus to a reading in
-constructions that listening found the model getting wrong. The inventory holds 395 readings of 207 words; a heteronym
-outside it gets no reading, and the model sees one sentence at a time.
+a temperature chosen on the development set turns the scores into calibrated confidences. Seven hand-written cue priors
+(adjective, auxiliary, postnominal, unit-modifier, noun-form, past-time and context cues) add a fixed bonus to a reading
+in constructions that listening found the model getting wrong. The inventory holds 395 readings of 207 words; a
+heteronym outside it gets no reading, and the model sees one sentence at a time.
 
 Training is deterministic: one thread, integer arithmetic, a fixed random generator and ordinal sorting. The trainer
 (`tools/DemaConsulting.Speech.Text.En.Trainer`) reads only the training, development, inventory and form files, so the

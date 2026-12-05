@@ -162,6 +162,9 @@ public sealed class ReadingInventory
     /// <summary>Whether each reading's part-of-speech hint (by table index) includes <c>NOUN</c>.</summary>
     private readonly bool[] _noun;
 
+    /// <summary>Whether each reading's part-of-speech hint (by table index) includes <c>PROPN</c>.</summary>
+    private readonly bool[] _properNoun;
+
 
     /// <summary>The lemma of each reading (by table index).</summary>
     private readonly string[] _lemmas;
@@ -211,17 +214,18 @@ public sealed class ReadingInventory
     /// <param name="adjective">Whether each reading's part-of-speech hint includes <c>ADJ</c>.</param>
     /// <param name="auxiliary">Whether each reading's part-of-speech hint includes <c>AUX</c>.</param>
     /// <param name="noun">Whether each reading's part-of-speech hint includes <c>NOUN</c>.</param>
-
+    /// <param name="properNoun">Whether each reading's part-of-speech hint includes <c>PROPN</c>.</param>
     /// <param name="lemmas">The lemma of each reading.</param>
     /// <param name="forms">The distinct forms in order of first appearance.</param>
     /// <param name="candidateLists">For each form, its candidate reading indexes in table order.</param>
-    private ReadingInventory(int version, string[] ids, bool[] active, bool[] adjective, bool[] auxiliary, bool[] noun, string[] lemmas, string[] forms, List<int>[] candidateLists)
+    private ReadingInventory(int version, string[] ids, bool[] active, bool[] adjective, bool[] auxiliary, bool[] noun, bool[] properNoun, string[] lemmas, string[] forms, List<int>[] candidateLists)
     {
         _version = version;
         _ids = ids;
         _active = active;
         _adjective = adjective;
         _auxiliary = auxiliary; _noun = noun;
+        _properNoun = properNoun;
 
         _lemmas = lemmas;
         _forms = forms;
@@ -447,6 +451,13 @@ public sealed class ReadingInventory
     internal bool IsAuxiliary(int readingIndex) => _auxiliary[readingIndex];
 
     /// <summary>
+    ///     Tells whether a reading is a proper-name use of its lemma.
+    /// </summary>
+    /// <param name="readingIndex">The reading's table index.</param>
+    /// <returns><see langword="true"/> when the reading's part-of-speech hint in <c>readings.tsv</c> includes <c>PROPN</c> (<c>mobile.city</c>, <c>august.month</c>).</returns>
+    internal bool IsProperNoun(int readingIndex) => _properNoun[readingIndex];
+
+    /// <summary>
     ///     Tells whether a form can be a noun under a reading.
     /// </summary>
     /// <param name="formIndex">The form's index.</param>
@@ -547,7 +558,7 @@ public sealed class ReadingInventory
         var adjective = new List<bool>();
         var auxiliary = new List<bool>();
         var noun = new List<bool>();
-
+        var properNoun = new List<bool>();
         var lemmas = new List<string>();
         var indexById = new Dictionary<string, int>(StringComparer.Ordinal);
         var buffer = new char[MaxLineLength];
@@ -580,6 +591,7 @@ public sealed class ReadingInventory
             adjective.Add(HasTag(fields[2], "ADJ"));
             auxiliary.Add(HasTag(fields[2], "AUX"));
             noun.Add(HasTag(fields[2], "NOUN"));
+            properNoun.Add(HasTag(fields[2], "PROPN"));
 
             lemmas.Add(fields[1].ToString());
         });
@@ -629,7 +641,7 @@ public sealed class ReadingInventory
             list.Add(readingIndex);
         });
 
-        return new ReadingInventory(version, [.. ids], [.. active], [.. adjective], [.. auxiliary], [.. noun], [.. lemmas], [.. formNames], [.. candidateLists]);
+        return new ReadingInventory(version, [.. ids], [.. active], [.. adjective], [.. auxiliary], [.. noun], [.. properNoun], [.. lemmas], [.. formNames], [.. candidateLists]);
     }
 
     /// <summary>

@@ -22,7 +22,7 @@ the tagger for free (source: the Text.En evaluation record, [REF-3]).
 
   | Gate set | Rows | Model | 95 percent interval | Threshold |
   | --- | ---: | ---: | --- | ---: |
-  | Regression overlay (goldens, analyzer tests, listening flags) | 536 | 98.32% | 97.20% to 99.25% | 96.01% |
+  | Regression overlay (goldens, analyzer tests, listening flags) | 541 | 98.15% | 96.86% to 99.26% | 96.01% |
   | Natural holdout | 1,167 | 96.23% | 94.32% to 97.98% | 95.20% |
   | Independent holdout | 1,972 | 95.49% | 94.57% to 96.35% | 94.83% |
   | Generalization set | 242 | 73.14% | 67.05% to 79.10% | 69.02% |
@@ -53,8 +53,8 @@ cover only part of the inventory and follow their own labeling, so they are info
 Two further sets measure the flagged sentences and unseen words and constructions (source: [REF-3]). Both are gate sets,
 and nothing is trained on either:
 
-- **The regression overlay** (536 sentences: listening flags, analyzer and golden test targets, the readings-golden
-  sentences the model gets wrong, and selected training and development rows) is read correctly in 527 cases with the
+- **The regression overlay** (541 sentences: listening flags, analyzer and golden test targets, the readings-golden
+  sentences the model gets wrong, and selected training and development rows) is read correctly in 531 cases with the
   cue priors. Its golden *I read every night before bed.* allowed both readings, so it was split into a present and a
   past sentence; the model reads the present one, *Nowadays I read every night before bed.*, as past.
 - **The generalization set** (242 sentences written blind by another model family around cue words and constructions

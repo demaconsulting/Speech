@@ -3916,3 +3916,8 @@ regression	reg-0540	present.adj-noun	-	present.adj-noun
 regression	reg-0541	present.adj-noun	-	present.adj-noun
 regression	reg-0542	present.verb	-	present.verb
 regression	reg-0543	present.verb	-	present.verb
+regression	reg-0544	mobile.movable	-	mobile.movable
+regression	reg-0545	mobile.movable	-	mobile.movable
+regression	reg-0546	mobile.city	-	mobile.city
+regression	reg-0547	mobile.city	-	mobile.city
+regression	reg-0548	affect.verb	-	affect.psych

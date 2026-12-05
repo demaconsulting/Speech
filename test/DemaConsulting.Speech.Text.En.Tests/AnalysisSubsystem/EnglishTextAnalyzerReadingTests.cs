@@ -191,6 +191,46 @@ public sealed class EnglishTextAnalyzerReadingTests
         Assert.Equal(expected, reading.Id);
     }
 
+    /// <summary>
+    ///     Proves the embedded model reads <i>Mobile</i> before a capitalized formation noun as the adjective (the
+    ///     listener-flagged <i>a member of Mobile Task Force Omega-2</i> was read as the city) and keeps the city everywhere
+    ///     else, including the phrases that look like it (<i>Mobile Bay</i>), after a preposition of place, with a formation
+    ///     noun before the name, and for a word that has no proper-name reading (<i>Content Division</i>).
+    /// </summary>
+    /// <param name="text">The sentence.</param>
+    /// <param name="word">The heteronym in it.</param>
+    /// <param name="expected">The reading the sentence must get.</param>
+    [Theory]
+    [InlineData("The guy being interrogated is a member of Mobile Task Force Omega-2 (\"Secret Keepers\"), Samuel Ross.", "Mobile", "mobile.movable")]
+    [InlineData("He was assigned to Mobile Task Force Omega-2.", "Mobile", "mobile.movable")]
+    [InlineData("Mobile Infantry arrived in the port of Mobile.", "Mobile", "mobile.movable")]
+    [InlineData("A member of the Mobile Infantry spoke.", "Mobile", "mobile.movable")]
+    [InlineData("Mobile Command ordered a retreat.", "Mobile", "mobile.movable")]
+    [InlineData("She lives in Mobile, Alabama.", "Mobile", "mobile.city")]
+    [InlineData("He flew to Mobile.", "Mobile", "mobile.city")]
+    [InlineData("They left Mobile at dawn.", "Mobile", "mobile.city")]
+    [InlineData("We drove through downtown Mobile.", "Mobile", "mobile.city")]
+    [InlineData("Mobile Bay is a large estuary.", "Mobile", "mobile.city")]
+    [InlineData("The infantry left for Mobile.", "Mobile", "mobile.city")]
+    [InlineData("The Infantry Division left Mobile.", "Mobile", "mobile.city")]
+    [InlineData("A mobile phone rang.", "mobile", "mobile.movable")]
+    [InlineData("Mobile devices are popular.", "Mobile", "mobile.movable")]
+    [InlineData("The Content Division published the report.", "Content", "content.noun")]
+    public void EnglishTextAnalyzer_Analyze_CapitalizedWordBeforeAFormationNoun_IsTheAdjectiveAndACityStaysTheCity(string text, string word, string expected)
+    {
+        // Arrange
+        var analyzer = new EnglishTextAnalyzer();
+        var start = text.IndexOf(word, StringComparison.Ordinal);
+
+        // Act
+        var result = analyzer.Analyze(text, TestContext.Current.CancellationToken);
+
+        // Assert: the reading is the grammatical one and the model is more sure of it than of all the others together
+        var reading = Assert.Single(Readings(result.Annotations), annotation => annotation.Start == start);
+        Assert.Equal(expected, reading.Id);
+        Assert.InRange(reading.Confidence, 0.5, 1.0);
+    }
+
     /// <summary>Proves the auxiliary cue changes only <i>does</i>: another heteronym after a subject keeps its reading.</summary>
     [Fact]
     public void EnglishTextAnalyzer_Analyze_OtherHeteronymAfterASubject_KeepsItsReading()

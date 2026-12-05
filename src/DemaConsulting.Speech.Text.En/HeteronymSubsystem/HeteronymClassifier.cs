@@ -90,6 +90,26 @@ internal readonly record struct HeteronymPrediction(int ReadingIndex, double Con
 ///     voted</i>) the verb is grammatical, so the cue does not apply there; that construction stays with the model.
 ///     </para>
 ///     <para>
+///     <b>Unit-modifier cue.</b> A capitalized word directly before a capitalized noun for a military formation (<i>task
+///     force</i>, <i>infantry</i>, <i>command</i>, <i>division</i>, <i>brigade</i>, <i>battalion</i>, <i>regiment</i>,
+///     <i>squadron</i>, <i>platoon</i>, <i>unit</i>) modifies it. When the word could also be read as a proper name because
+///     it is capitalized (a candidate whose part-of-speech hint includes <c>PROPN</c>: the city <i>Mobile</i>, the month
+///     <i>August</i>), every candidate whose hint includes <c>ADJ</c> gets a prior of <see cref="UnitModifierCueLogOdds"/>
+///     (odds of 20 to 1; the flagged <i>a member of Mobile Task Force
+///     Omega-2</i> got the city at 0.89 because the tagger tags the capitalized run as proper nouns). This cue is
+///     <b>narrow on purpose</b>: a general rule that a capitalized <i>Mobile</i> without a place frame is the adjective was
+///     tested and rejected, because the training, development, holdout and overlay data have city rows with no locative
+///     preposition and no <i>Alabama</i> or <i>Bay</i> (<i>downtown Mobile</i>, <i>left Mobile at dawn</i>), and city
+///     phrases such as <i>Mobile Bay</i>, <i>Mobile County</i> and <i>Mobile Police Department</i> look structurally like
+///     <i>Mobile Task Force</i>. Only a formation noun right after the word is a reliable signal, and the cue looks at the
+///     words after the target only (it is not symmetric like the context cue), so <i>the infantry left for Mobile</i> is
+///     not touched. A preposition before the word does not matter (<i>a member of Mobile Task Force</i>, <i>assigned to
+///     Mobile Infantry</i>). The proper-name condition keeps the cue off a capitalized word that has no proper-name reading
+///     to correct (<i>the Content Division</i> is a division about content, not a satisfied one); a city that names a
+///     formation (<i>the Mobile Division</i> of a police force) is read as the adjective, which is the known cost of a
+///     narrow structural cue.
+///     </para>
+///     <para>
 ///     <b>Confidence.</b> With scores <c>s</c> and the top score <c>m</c>, the confidence is
 ///     <c>1 / sum(exp((s - m) / (scale * temperature)))</c> over the candidates, clamped to [0, 1]. Only this
 ///     reported number uses <see cref="Math.Exp(double)"/>; it can differ in the last bits between platforms,
@@ -113,6 +133,13 @@ internal sealed class HeteronymClassifier
     ///     than the other grammatical priors because a base form after a singular indefinite pronoun breaks subject-verb agreement.
     /// </summary>
     internal const double PostnominalCueLogOdds = 3.0;
+
+    /// <summary>
+    ///     The prior log-odds the unit-modifier cue adds to an adjective reading (ln 20: odds of about 20 to 1). A ln 9 prior left
+    ///     the flagged sentence with the city at 0.53, because the model is confident (0.89 to 0.90) of the city reading when the
+    ///     tagger tags the capitalized run as proper nouns.
+    /// </summary>
+    internal const double UnitModifierCueLogOdds = 3.0;
 
     /// <summary>The prior log-odds the noun-form cue adds to the one reading that can be a noun (1: odds of about 2.7 to 1).</summary>
     internal const double NounFormCueLogOdds = 1.0;
@@ -174,6 +201,21 @@ internal sealed class HeteronymClassifier
             "see", "sees", "saw", "hear", "hears", "heard", "watch", "watches", "watched", "feel", "feels", "felt",
         }.Select(word => FeatureHashing.Fnv1a(word)),
     ];
+
+    /// <summary>The hashes of the single-word nouns of a military formation that a capitalized word modifies (<i>Mobile Infantry</i>).</summary>
+    private static readonly HashSet<uint> FormationNouns =
+    [
+        .. new[]
+        {
+            "infantry", "command", "division", "brigade", "battalion", "regiment", "squadron", "platoon", "unit", "units",
+        }.Select(word => FeatureHashing.Fnv1a(word)),
+    ];
+
+    /// <summary>The hash of <i>task</i>, the first word of <i>task force</i>.</summary>
+    private static readonly uint TaskHash = FeatureHashing.Fnv1a("task");
+
+    /// <summary>The hashes of <i>force</i> and <i>forces</i>, the second word of <i>task force</i>.</summary>
+    private static readonly HashSet<uint> ForceWords = [FeatureHashing.Fnv1a("force"), FeatureHashing.Fnv1a("forces")];
 
     /// <summary>The surface hash of a semicolon, which ends a clause.</summary>
     private static readonly uint SemicolonHash = FeatureHashing.Fnv1a(";");
@@ -245,6 +287,9 @@ internal sealed class HeteronymClassifier
     /// <summary>The integer score the postnominal adjective cue adds: <see cref="PostnominalCueLogOdds"/> on the model's scale.</summary>
     private readonly int _postnominalCueBonus;
 
+    /// <summary>The integer score the unit-modifier cue adds: <see cref="UnitModifierCueLogOdds"/> on the model's scale.</summary>
+    private readonly int _unitModifierCueBonus;
+
     /// <summary>The integer score the noun-form cue adds: <see cref="NounFormCueLogOdds"/> on the model's scale.</summary>
     private readonly int _nounFormCueBonus;
 
@@ -297,6 +342,7 @@ internal sealed class HeteronymClassifier
         _adjectiveCueBonus = (int)Math.Round((double)model.Scale * model.Temperature * AdjectiveCueLogOdds, MidpointRounding.AwayFromZero);
         _auxiliaryCueBonus = (int)Math.Round((double)model.Scale * model.Temperature * AuxiliaryCueLogOdds, MidpointRounding.AwayFromZero);
         _postnominalCueBonus = (int)Math.Round((double)model.Scale * model.Temperature * PostnominalCueLogOdds, MidpointRounding.AwayFromZero);
+        _unitModifierCueBonus = (int)Math.Round((double)model.Scale * model.Temperature * UnitModifierCueLogOdds, MidpointRounding.AwayFromZero);
         _nounFormCueBonus = (int)Math.Round((double)model.Scale * model.Temperature * NounFormCueLogOdds, MidpointRounding.AwayFromZero);
         _pastTimeCueBonus = (int)Math.Round((double)model.Scale * model.Temperature * PastTimeCueLogOdds, MidpointRounding.AwayFromZero);
         _contextCueBonus = (int)Math.Round((double)model.Scale * model.Temperature * ContextCueLogOdds, MidpointRounding.AwayFromZero);
@@ -344,6 +390,7 @@ internal sealed class HeteronymClassifier
         var past = HasPastTimeCue(sentence, target);
         var auxiliary = HasAuxiliaryCue(sentence, target);
         var postnominal = HasPostnominalCue(sentence, target);
+        var unitModifier = HasUnitModifierCue(sentence, target) && AnyProperNoun(candidates);
         Span<int> scores = stackalloc int[candidates.Length];
         var best = 0;
         for (var c = 0; c < candidates.Length; c++)
@@ -372,6 +419,11 @@ internal sealed class HeteronymClassifier
             if (postnominal && Inventory.IsAdjective(candidates[c]) && Inventory.IsBaseForm(formIndex, candidates[c]))
             {
                 score += _postnominalCueBonus;
+            }
+
+            if (unitModifier && Inventory.IsAdjective(candidates[c]))
+            {
+                score += _unitModifierCueBonus;
             }
 
             if (HasContextCue(sentence, target, Inventory.ReadingIdAt(candidates[c])))
@@ -565,6 +617,57 @@ internal sealed class HeteronymClassifier
         }
 
         return true;
+    }
+
+    /// <summary>
+    ///     Tells whether any candidate reading is a proper-name use of its lemma (a city, a month, a team).
+    /// </summary>
+    /// <param name="candidates">The candidate readings of the form.</param>
+    /// <returns><see langword="true"/> when the part-of-speech hint of a candidate includes <c>PROPN</c>.</returns>
+    private bool AnyProperNoun(ReadOnlySpan<int> candidates)
+    {
+        foreach (var candidate in candidates)
+        {
+            if (Inventory.IsProperNoun(candidate))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    ///     Tells whether a capitalized word modifies a capitalized noun for a military formation right after it.
+    /// </summary>
+    /// <param name="sentence">The tokens of the sentence.</param>
+    /// <param name="target">The index of the word.</param>
+    /// <returns>
+    ///     <see langword="true"/> when the word has an initial capital and the next token is a capitalized formation noun
+    ///     (<i>infantry</i>, <i>command</i>, <i>division</i>, <i>brigade</i>, <i>battalion</i>, <i>regiment</i>,
+    ///     <i>squadron</i>, <i>platoon</i>, <i>unit</i>), or the next two tokens are a capitalized <i>task force</i>. Whether a
+    ///     candidate gets the prior also depends on the form having a proper-name reading and the candidate being an
+    ///     adjective reading, which the caller tests.
+    /// </returns>
+    /// <remarks>
+    ///     Directional: only the words after the target count, so a formation noun before a name (<i>The Infantry left for
+    ///     Mobile</i>) does nothing. The tag of the word is not consulted: the tagger tags the capitalized run as proper
+    ///     nouns, and this is exactly the case. The cue is narrow by design (see the class remarks).
+    /// </remarks>
+    internal static bool HasUnitModifierCue(ReadOnlySpan<ContextToken> sentence, int target)
+    {
+        if (sentence[target].Shape != HeteronymContext.ShapeInitialCapital
+            || target + 1 >= sentence.Length
+            || sentence[target + 1].Shape != HeteronymContext.ShapeInitialCapital)
+        {
+            return false;
+        }
+
+        var next = sentence[target + 1].LowerHash;
+        return FormationNouns.Contains(next)
+            || (next == TaskHash && target + 2 < sentence.Length
+                && sentence[target + 2].Shape == HeteronymContext.ShapeInitialCapital
+                && ForceWords.Contains(sentence[target + 2].LowerHash));
     }
 
     /// <summary>

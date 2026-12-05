@@ -535,3 +535,8 @@ reg-0540	present	present.adj-noun	SCP-2639 SCP-2639 were being dispatched to sur
 reg-0541	present	present.adj-noun	Everyone present agreed.	9	16	analyzer-test	EnglishTextAnalyzerReadingTests.cs:160	no	CC0-1.0
 reg-0542	present	present.verb	Let everyone present their ideas.	13	20	analyzer-test	EnglishTextAnalyzerReadingTests.cs:169	no	CC0-1.0
 reg-0543	present	present.verb	Everyone presents well.	9	17	analyzer-test	EnglishTextAnalyzerReadingTests.cs:174	no	CC0-1.0
+reg-0544	mobile	mobile.movable	The guy being interrogated is a member of Mobile Task Force Omega-2 ("Secret Keepers"), Samuel Ross.	42	48	listening	RUN-LOG.md:2373	no	CC0-1.0
+reg-0545	mobile	mobile.movable	He was assigned to Mobile Task Force Omega-2.	19	25	analyzer-test	EnglishTextAnalyzerReadingTests.cs:205	no	CC0-1.0
+reg-0546	mobile	mobile.city	They left Mobile at dawn.	10	16	analyzer-test	EnglishTextAnalyzerReadingTests.cs:211	no	CC0-1.0
+reg-0547	mobile	mobile.city	The infantry left for Mobile.	22	28	analyzer-test	EnglishTextAnalyzerReadingTests.cs:214	no	CC0-1.0
+reg-0548	affect	affect.verb	The area SCP-610 affects is close to Lake Baikal in Southern Siberia.	17	24	listening	RUN-LOG.md:2415	no	CC0-1.0

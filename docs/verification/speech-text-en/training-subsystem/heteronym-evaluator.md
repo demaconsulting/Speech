@@ -75,6 +75,10 @@ analyzer scores every row, so the parity tests compare two real code paths. Noth
 - **Postnominal cue**: with a fixture whose `lead.noun` is the adjective reading, `They thanked everyone lead today.` is
   cue-fired and `They asked everyone lead the team.` (a determiner after the word) is not, and a generalization row
   marked `cue_unsolvable=yes` on the first sentence throws `InvalidDataException` naming it with `postnominal cue`.
+- **Unit-modifier cue**: with a fixture whose `lead.verb` has the hint `PROPN` and `lead.noun` the hint `ADJ`,
+  `They joined Lead Infantry today.` is cue-fired and `They joined Lead Bay today.` is not, a generalization row marked
+  `cue_unsolvable=yes` on the first sentence throws `InvalidDataException` naming it with `unit-modifier cue`, and with
+  no proper-name hint in the fixture the same sentence is not cue-fired.
 
 #### Test Scenarios
 
@@ -158,6 +162,7 @@ and one per row. The committed data is covered by the subsystem test
 `HeteronymEvaluator_EvaluateOverlay_AuxiliaryCue_FiresAfterASubjectAndIsNamedWhenUnsolvable`,
 `HeteronymEvaluator_EvaluateOverlay_AuxiliaryTaggedWordWithoutAuxiliaryReading_IsNotACue`,
 `HeteronymEvaluator_EvaluateOverlay_PostnominalCue_FiresAfterAnIndefinitePronounAndIsNamedWhenUnsolvable`,
+`HeteronymEvaluator_EvaluateOverlay_UnitModifierCue_FiresBeforeAFormationNounAndIsNamedWhenUnsolvable`,
 `HeteronymEvaluator_EvaluateOverlay_RepeatedId_ThrowsInvalidDataException`
 
 The fixture model evaluates overlays written into the fixture folder (one row labeled against its trained pattern, so it

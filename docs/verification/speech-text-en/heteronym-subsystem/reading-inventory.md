@@ -80,15 +80,17 @@ are each rejected as having too many rows.
 `ReadingInventory_PublicLookups_NullArgument_ThrowsArgumentNullException`,
 `ReadingInventory_ReadingIdsAndCandidates_AreReadOnly`,
 `ReadingInventory_IsAdjective_ReadsThePartOfSpeechHint`, `ReadingInventory_IsAuxiliary_ReadsThePartOfSpeechHint`,
-`ReadingInventory_IsBaseForm_IsTrueOnlyForTheLemmaItself`
+`ReadingInventory_IsBaseForm_IsTrueOnlyForTheLemmaItself`, `ReadingInventory_IsProperNoun_ReadsThePartOfSpeechHint`
 
 `READ` gives `read.past` then `read.present` and `record` gives `record.noun` then `record.verb`, the order of the rows
-of the forms table. The empty text, an unknown word, a word with a leading space and the Kelvin sign have no
-candidates. Under `tr-TR`, `RECORD` is found and a word with the dotted capital I is not. `Contains` accepts the exact
-id and rejects another case and an unknown id. A null argument throws. The public id and candidate collections are
-read-only through a cast and throw `NotSupportedException` when written. `minute.tiny` (`ADJ`), `close.adj-noun`
-(`ADJ|NOUN`) and `content.satisfied` (`ADJ|NOUN|VERB`) are adjective readings; `minute.time`, `close.verb` and
-`record.noun` are not. `do.verb` (`AUX|VERB`) is an auxiliary reading, `doe.plural` (`NOUN`) is not, and in a hand-built
-table a reading with the hint `AUX` is and one with `NOUN` is not. A form is the base form of a reading when its
-text is the reading's lemma: `present` for `present.verb` and `present.adj-noun` and `close` for `close.adj-noun`, but
-not `presents` and not `wound` for `wind.coil`.
+of the forms table. The empty text, an unknown word, a word with a leading space and the Kelvin sign have no candidates.
+Under `tr-TR`, `RECORD` is found and a word with the dotted capital I is not. `Contains` accepts the exact id and
+rejects another case and an unknown id. A null argument throws. The public id and candidate collections are read-only
+through a cast and throw `NotSupportedException` when written. `minute.tiny` (`ADJ`), `close.adj-noun` (`ADJ|NOUN`) and
+`content.satisfied` (`ADJ|NOUN|VERB`) are adjective readings; `minute.time`, `close.verb` and `record.noun` are not.
+`do.verb` (`AUX|VERB`) is an auxiliary reading, `doe.plural` (`NOUN`) is not, and in a hand-built table a reading with
+the hint `AUX` is and one with `NOUN` is not. A form is the base form of a reading when its text is the reading's lemma:
+`present` for `present.verb` and `present.adj-noun` and `close` for `close.adj-noun`, but not `presents` and not `wound`
+for `wind.coil`. A reading is a proper-name use when its hint includes `PROPN`: `mobile.city` and `august.month` are,
+`mobile.movable` and `august.majestic` are not, and in a hand-built table a reading with the hint `PROPN|NOUN` is and
+one with `AUX` is not.

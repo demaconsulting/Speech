@@ -49,6 +49,16 @@ stream, and the real fixture model for the success path. No fake of the classifi
   changes nothing for a form with no adjective reading (`record`); a model that prefers the verb by twice the cue's odds
   keeps it; and the embedded model reads the flagged sentence, `Everyone present agreed.` and the other positives as
   `present.adj-noun` and the controls as `present.verb`
+- **Unit-modifier cue**: with a model that prefers the city reading of *Mobile* by a quarter of the cue's odds, a
+  capitalized *Mobile* right before a capitalized *Task Force*, *Task Forces*, *Infantry*, *Command* or *Division* gets
+  `mobile.movable` (also after *of* and *to*), and *August* before *Brigade* gets `august.majestic` over the month,
+  while the same model keeps the city for *Mobile Bay Command*, *Mobile County*, *Mobile Police Department*, *Mobile
+  Team Alpha*, *Mobile Task Group*, a lone *Mobile Task*, a lower-case formation noun, a lower-case or all-capital
+  target, a formation noun before the word (*the Infantry left Mobile*), *lives in Mobile* and *downtown Mobile*, and
+  keeps `content.noun` for *the Content Division*, a word without a proper-name reading; a model that prefers the city
+  by twice the cue's odds keeps it; the structure test alone holds for each formation noun and for `Task Force` and
+  `Task Forces` and fails for the others; the embedded model reads the flagged sentence and *He was assigned to Mobile
+  Task Force Omega-2.* as `mobile.movable` and the city sentences as `mobile.city`
 - **Noun-form, past-time and context cues**: with a model that leans weakly toward one reading, `wound` tagged `NOUN`
   gets `wound.injury` while `wound` tagged `VERB` keeps `wind.coil` and `tear` (both readings nouns) gets no noun-form
   cue; `read` with *yesterday*, *ago* or *last night* in its clause gets `read.past` but not after an auxiliary or a
@@ -143,6 +153,29 @@ embedded model and the real tagger: the flagged sentence, `Everyone present agre
 `Did anyone present a plan?`, `Will everyone present the report?`, `Everyone, present the findings.`,
 `Everyone presents well.`, `He will present the plan.`, `They present the findings.` and
 `Does anyone live in this house?` give the verb.
+
+##### Unit-modifier cue
+
+**Tests**: `HeteronymClassifier_Classify_UnitModifierCue_PrefersTheAdjectiveOverAProperNameBeforeAFormationNoun`,
+`HeteronymClassifier_Classify_UnitModifierCueAgainstAConfidentModel_ModelWins`,
+`HeteronymClassifier_HasUnitModifierCue_Structure_FiresOnlyBeforeACapitalizedFormationNoun`,
+`HeteronymClassifier_HasUnitModifierCue_FormationNounBeforeTheWord_DoesNotFire`,
+`EnglishTextAnalyzer_Analyze_CapitalizedWordBeforeAFormationNoun_IsTheAdjectiveAndACityStaysTheCity`
+
+The contexts are built with explicit tags and a bias weight of a quarter of the cue's odds for the reading the model
+leans to. The positive group has *Mobile* before *Task Force Omega-2*, *Task Forces*, *Infantry*, *Command*, *Division*
+and *Units* (after a preposition, a determiner or nothing) and *August* before *Brigade*. The controls are the cases the
+cue is narrow against: city phrases (*Mobile Bay Command*, *Mobile County*, *Mobile Police Department*), second words
+that are not in the closed list (*Team*, *Task Group*, a lone *Task*), a formation noun that is not capitalized, a
+lower-case and an all-capital target, a formation noun before the word, a city after a preposition of place or after
+*downtown*, and *the Content Division*, whose word has no proper-name reading. The structure test alone is checked for
+each formation noun and the cases above, and a model that is sure of the city keeps it. The analyzer test runs the
+embedded model and the real tagger: the flagged sentence, *He was assigned to Mobile Task Force Omega-2.*, *Mobile
+Infantry arrived in the port of Mobile.* (the unit, the first word), *A member of the Mobile Infantry spoke.* and
+*Mobile Command ordered a retreat.* give `mobile.movable`, as do *A mobile phone rang.* and *Mobile devices are
+popular.*; *She lives in Mobile, Alabama.*, *He flew to Mobile.*, *They left Mobile at dawn.*, *We drove through
+downtown Mobile.*, *Mobile Bay is a large estuary.*, *The infantry left for Mobile.* and *The Infantry Division left
+Mobile.* give `mobile.city`, and *The Content Division published the report.* gives `content.noun`.
 
 ##### Noun-form, past-time and context cues
 

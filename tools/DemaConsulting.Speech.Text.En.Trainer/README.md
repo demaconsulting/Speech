@@ -133,7 +133,7 @@ clearly worse model fails:
 | `generalization` | 242 | 69.02% | 73.14% |
 | `holdout-independent` | 1,972 | 94.83% | 95.49% |
 | `holdout-natural` | 1,167 | 95.20% | 96.23% |
-| `regression` | 536 | 96.01% | 98.32% |
+| `regression` | 541 | 96.01% | 98.15% |
 
 To change the recipe or the data: run `evaluate --gate --model <candidate>` and review every `broken` flip of a
 `listening` or golden row; to re-derive the thresholds after a deliberate recipe change, run `evaluate --seeds` once,

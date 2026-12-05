@@ -16,12 +16,14 @@ package SpeechTextEn_HeteronymClassifier {
              * only the form's candidate readings with the sparse perceptron model (so a reading that is not a
              * candidate can never win), breaks exact ties by inventory row order, and reports a
              * temperature-calibrated confidence; a form with one candidate is returned with confidence 1 without
-             * touching the model. The decision uses integers only. Six fixed, hand-written priors (adjective,
-             * auxiliary, postnominal, noun-form, past-time and context cues) add a bonus to a reading in constructions that listening
+             * touching the model. The decision uses integers only. Seven fixed, hand-written priors (adjective,
+             * auxiliary, postnominal, unit-modifier, noun-form, past-time and context cues) add a bonus to a reading in constructions that listening
              * found the model getting wrong; the auxiliary cue adds it to a reading whose part-of-speech hint includes
              * AUX when the tagger tags the word AUX after a subject (a proper noun, a noun or a non-possessive
-             * pronoun), and the postnominal cue adds it to an adjective reading whose lemma is the form when the word
-             * follows a singular indefinite pronoun (everyone present). It also holds the lazy, once-only model provider
+             * pronoun), the postnominal cue adds it to an adjective reading whose lemma is the form when the word
+             * follows a singular indefinite pronoun (everyone present), and the unit-modifier cue adds it to an
+             * adjective reading of a capitalized word that has a proper-name reading when the word stands before a
+             * capitalized formation noun (Mobile Task Force). It also holds the lazy, once-only model provider
              * that opens and loads the model on first use and records a missing, invalid or incompatible model as a
              * cached status instead of throwing. */
 

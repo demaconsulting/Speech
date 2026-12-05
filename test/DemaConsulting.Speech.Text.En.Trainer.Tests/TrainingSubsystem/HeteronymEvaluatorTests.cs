@@ -730,6 +730,52 @@ public sealed class HeteronymEvaluatorTests
         Assert.Contains("gen-0001 (postnominal cue)", exception.Message);
     }
 
+    /// <summary>
+    ///     Proves the evaluator mirrors the unit-modifier cue: a capitalized word before a capitalized formation noun counts as a
+    ///     cue acting on a row only when the word's form has a proper-name reading and an adjective reading, a city phrase does not,
+    ///     and a row marked as not solvable by the curated cues is refused naming <c>unit-modifier cue</c>.
+    /// </summary>
+    [Fact]
+    public void HeteronymEvaluator_EvaluateOverlay_UnitModifierCue_FiresBeforeAFormationNounAndIsNamedWhenUnsolvable()
+    {
+        // Arrange: lead.verb has the proper-name hint and lead.noun the adjective hint; the rows are written by hand because
+        // the target is capitalized
+        using var fixture = new TrainingFixture("PROPN", "ADJ");
+        var (evaluator, image) = Prepare(fixture);
+        const string Unit = "They joined Lead Infantry today.";
+        const string City = "They joined Lead Bay today.";
+        fixture.Write(
+            "regression.tsv",
+            "id\tlemma\treading_id\tsentence\tstart\tend\torigin\tref\tseen_in_training\tlicense\n"
+                + string.Join('\t', "reg-0001", "lead", "lead.noun", Unit, "12", "16", "listening", "RUN-LOG.md:1", "no", "CC0-1.0") + "\n"
+                + string.Join('\t', "reg-0002", "lead", "lead.verb", City, "12", "16", "listening", "RUN-LOG.md:1", "no", "CC0-1.0") + "\n");
+        fixture.Write(
+            "generalization.tsv",
+            "id\tlemma\treading_id\tsentence\tstart\tend\tkind\tfamily\tcue_forms\tcue_unsolvable\tsource\tlicense\n"
+                + string.Join('\t', "gen-0001", "lead", "lead.noun", Unit, "12", "16", "novel-construction", "lead:unit", "-", "yes", "generalization", "CC0-1.0") + "\n");
+        var regression = EvaluationOverlay.Load(fixture.Root, EvaluationOverlay.Regression);
+        var generalization = EvaluationOverlay.Load(fixture.Root, EvaluationOverlay.Generalization);
+
+        // Act
+        var overlay = evaluator.EvaluateOverlay("regression", regression, image);
+        var exception = Assert.Throws<InvalidDataException>(() => evaluator.EvaluateOverlay("generalization", generalization, image));
+
+        // Assert: the cue acts on the formation phrase only, and the marked row is refused naming the cue
+        Assert.Equal(new[] { true, false }, overlay.Rows.Select(static row => row.CueFired));
+        Assert.Contains("gen-0001 (unit-modifier cue)", exception.Message);
+
+        // Assert: with no proper-name reading among the candidates the same phrase is no cue
+        using var plain = new TrainingFixture("VERB", "ADJ");
+        var (plainEvaluator, plainImage) = Prepare(plain);
+        plain.Write(
+            "regression.tsv",
+            "id\tlemma\treading_id\tsentence\tstart\tend\torigin\tref\tseen_in_training\tlicense\n"
+                + string.Join('\t', "reg-0001", "lead", "lead.noun", Unit, "12", "16", "listening", "RUN-LOG.md:1", "no", "CC0-1.0") + "\n");
+        var plainRows = EvaluationOverlay.Load(plain.Root, EvaluationOverlay.Regression);
+        var plainOverlay = plainEvaluator.EvaluateOverlay("regression", plainRows, plainImage);
+        Assert.False(plainOverlay.Rows[0].CueFired);
+    }
+
     /// <summary>Proves an overlay whose row id repeats is refused.</summary>
     [Fact]
     public void HeteronymEvaluator_EvaluateOverlay_RepeatedId_ThrowsInvalidDataException()

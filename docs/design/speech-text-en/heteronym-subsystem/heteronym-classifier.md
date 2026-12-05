@@ -102,6 +102,28 @@ residuals: after a plural noun (*the members present voted*) the verb is grammat
 model decides (0.63 verb); a relative pronoun after the word (*everybody present who knew*) blocks the cue, because the
 pronoun class cannot tell it from an object pronoun.
 
+**Unit-modifier cue.** A capitalized word directly before a capitalized noun for a military formation (*Task Force* or
+*Task Forces*, *Infantry*, *Command*, *Division*, *Brigade*, *Battalion*, *Regiment*, *Squadron*, *Platoon*, *Unit*,
+*Units*) modifies it. When the word could also be read as a proper name because it is capitalized (a candidate whose
+part-of-speech hint includes `PROPN`: the city *Mobile*, the month *August*; see *ReadingInventory Design*,
+`IsProperNoun`), every candidate whose hint includes `ADJ` gets `round(scale * temperature * 3.0)`
+(`UnitModifierCueLogOdds`, odds of about 20 to 1). `HasUnitModifierCue` holds the structure only (the initial-capital
+shape of the word and of the next token, and the next token in the closed list or *task* and *force*), looks at the
+words after the target only, does not look at the tag of the word and does not look at a preposition before it. **The
+cue is narrow on purpose.** A general rule ("a capitalized *Mobile* with no place frame is the adjective") was tested
+and rejected: by the planning measurement 10 of the 52 `mobile.city` rows of the training, development, holdout and
+overlay data have no locative preposition before and no *Alabama*, *Bay*, *County* or *River* after (*downtown Mobile*,
+*left Mobile at dawn*), so such a prior would push them toward `mobile.movable`, and *Mobile Bay*, *Mobile County* and
+*Mobile Police Department* are city phrases that look structurally like *Mobile Task Force*; those, and every phrase
+whose second word is not in the list, are untouched. The proper-name condition was added after the first version moved
+*The Content Division published the report.* from the noun to `content.satisfied`: a word without a proper-name reading
+has nothing the capital letter misleads. The size is ln 20 because ln 9 left the flagged *a member of Mobile Task Force
+Omega-2* with the city at 0.53 (the tagger tags the capitalized run `PROPN` and the model is then 0.89 to 0.90 sure of
+the city); this is the one constant in the classifier that the flagged sentence set, and the cue applies only to the
+closed formation phrases. Known cost: a city that names a formation (*the Mobile Division of a police force*) is read as
+the adjective. Decision: the listener-flagged *a member of Mobile Task Force Omega-2 ("Secret Keepers"), Samuel Ross.*
+read the city; at the start of a sentence the tagger says `ADJ` and the model is right already.
+
 **Noun-form cue.** A reading can be a noun of its lemma and never a noun of a given form: `wind.coil` is a noun as *a
 wind* (a bend), but *wound* is only its past tense (see *ReadingInventory Design*, `CanBeNoun`). When the tagger tags
 the target `NOUN`, exactly one candidate can be a noun of the form, and another candidate is ruled out by the form
