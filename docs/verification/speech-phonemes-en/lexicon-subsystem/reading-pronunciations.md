@@ -39,9 +39,10 @@ is not ARPAbet, or with a repeated reading id is rejected with a format error.
 
 A good table parses and looks a word up; a row with two columns, an upper-case word, a phone that is not ARPAbet or a
 repeated word is rejected with a format error, a null table with `ArgumentNullException`; every row of the shipped table
-(`nobly`, `novelly`, `animating`, `mic`, `vehicle`, `vehicle's`, `vehicles`, `vehicles'`, `zhu`) names a word the
-dictionary lists with a first variant that differs from the correction (the correction of `vehicle` is the dictionary's
-own second variant).
+(`nobly`, `novelly`, `animating`, `mic`, `vehicle`, `vehicle's`, `vehicles`, `vehicles'`, `zhu` and the seven narrow
+single-entry corrections `legit`, `figuratively`, `evacuate`, `gravest`, `alchemist`, `espy` and `immeasurable`) names a
+word the dictionary lists with a first variant that differs from the correction (the correction of `vehicle` is the
+dictionary's own second variant).
 
 ##### Lexicon additions
 
@@ -49,4 +50,5 @@ own second variant).
 
 The shipped additions table holds `agave`, `aquiver`, `papyrus` and `besmirch` with their forms, the forms of `mic` and
 the acronyms read as words `vtol` and `evtol` (and the two forms of `evtol`) and the Latin plurals `succubi` and
-`incubi`; every row has a pronunciation and names a word the dictionary does not list.
+`incubi`, and the four narrow, single-word additions `erasure`, `servitor`, `gibbous` and `obelisk`; every row has a
+pronunciation and names a word the dictionary does not list.

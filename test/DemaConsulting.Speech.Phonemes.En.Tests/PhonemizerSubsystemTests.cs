@@ -802,6 +802,95 @@ public sealed class PhonemizerSubsystemTests
     }
 
     /// <summary>
+    ///     Proves the seven reviewed corrections of single wrong dictionary entries (<i>legit</i> and <i>alchemist</i>, whose first
+    ///     variant is the wrong one, <i>espy</i>, listed as a name, and <i>evacuate</i>, <i>figuratively</i>, <i>gravest</i> and
+    ///     <i>immeasurable</i>, whose vowel or stress disagrees with their own stems and forms) are read as corrected, from the
+    ///     lexicon step of the priority list and in any case of the first letter, while a pronouncer with no corrections has the
+    ///     dictionary's entries, and the words that are spelled alike or are forms of the same stems (<i>espionage</i>,
+    ///     <i>spied</i>, <i>graveyard</i>, <i>gravely</i>, <i>legitimate</i>, <i>evacuated</i>, <i>evaluate</i>,
+    ///     <i>measurable</i>, <i>alchemy</i>) are the dictionary's own. These are narrow, single-entry fixes, not rules.
+    ///     Origin: Proofreader listening flags, kokoro-onnx-v1_0-en, voice am_adam, flags-1 rows 1, 2 and 4, flags-2 rows 2 and 6,
+    ///     flags-3 rows 3 and 5.
+    /// </summary>
+    [Fact]
+    public void WordPronouncer_Pronounce_SingleEntryCorrections_AreReadAsCorrectedAndRelatedWordsAreUnchanged()
+    {
+        // Arrange
+        var corrected = new WordPronouncer(CmuLexicon.Default, ReadingPronunciations.Default, LetterToSound.Default);
+        var uncorrected = new WordPronouncer(CmuLexicon.Default, ReadingPronunciations.Default, LetterToSound.Default, LexiconCorrections.Parse(new StringReader("word\tarpabet\tnote\n")));
+        var expected = new Dictionary<string, (string Corrected, string Dictionary)>
+        {
+            ["legit"] = ("L AH0 JH IH1 T", "L EH1 JH IH0 T"),
+            ["figuratively"] = ("F IH1 G Y ER0 AH0 T IH0 V L IY0", "F IH0 G Y UH1 R AH0 T IH0 V L IY0"),
+            ["evacuate"] = ("IH0 V AE1 K Y UW0 EY2 T", "IH0 V AE1 K Y AH0 EY2 T"),
+            ["gravest"] = ("G R EY1 V AH0 S T", "G R AE1 V AH0 S T"),
+            ["alchemist"] = ("AE1 L K AH0 M IH0 S T", "AE1 L CH AH0 M IH0 S T"),
+            ["espy"] = ("IH0 S P AY1", "EH1 S P IY0"),
+            ["immeasurable"] = ("IH0 M EH1 ZH ER0 AH0 B AH0 L", "IH2 M EH1 ZH ER0 AE2 B AH0 L"),
+        };
+        var controls = new[] { "espionage", "espresso", "spy", "spied", "graveyard", "gravely", "graves", "gravity", "legitimate", "evacuated", "evacuee", "evaluate", "measurable", "figurative", "alchemy" };
+
+        // Act / Assert: each word and its capitalized form are read as corrected, from the lexicon step
+        foreach (var (word, pair) in expected)
+        {
+            var upper = char.ToUpperInvariant(word[0]) + word[1..];
+            Assert.Equal(pair.Corrected, corrected.Pronounce(word, null)!.Pronunciation.ToString());
+            Assert.Equal(pair.Corrected, corrected.Pronounce(upper, null)!.Pronunciation.ToString());
+            Assert.Equal(PronunciationSource.Lexicon, corrected.Pronounce(word, null)!.Source);
+
+            // Assert: without the correction the dictionary's first variant is read (the fault that was heard)
+            Assert.Equal(pair.Dictionary, uncorrected.Pronounce(word, null)!.Pronunciation.ToString());
+        }
+
+        // Assert: the related words are the dictionary's own
+        foreach (var word in controls)
+        {
+            Assert.Equal(CmuLexicon.Default.Lookup(word)[0].ToString(), corrected.Pronounce(word, null)!.Pronunciation.ToString());
+        }
+    }
+
+    /// <summary>
+    ///     Proves the four reviewed additions of single words the dictionary lacks (<i>erasure</i>, <i>servitor</i>,
+    ///     <i>gibbous</i> and <i>obelisk</i>) are read as reviewed from the lexicon step of the priority list, in any case of the
+    ///     first letter, while a pronouncer with no additions still falls back to the letter-to-sound model (the guesses that were
+    ///     heard), and the dictionary's own related words (<i>erase</i>, <i>erasers</i>, <i>servitude</i>, <i>gibbon</i>) are
+    ///     unchanged. These are narrow, single-entry additions, not rules.
+    ///     Origin: Proofreader listening flags, kokoro-onnx-v1_0-en, voice am_adam, flags-1 row 5, flags-2 row 1, flags-3 rows 4,
+    ///     6 and 7.
+    /// </summary>
+    [Fact]
+    public void WordPronouncer_Pronounce_SingleWordAdditions_AreReadAsReviewedAndRelatedWordsAreUnchanged()
+    {
+        // Arrange
+        var added = new WordPronouncer(CmuLexicon.Default, ReadingPronunciations.Default, LetterToSound.Default);
+        var none = new WordPronouncer(CmuLexicon.Default, ReadingPronunciations.Default, LetterToSound.Default, additions: LexiconCorrections.Parse(new StringReader("word\tarpabet\tnote\n")));
+        var expected = new Dictionary<string, (string Added, string Guessed)>
+        {
+            ["erasure"] = ("IH0 R EY1 SH ER0", "EH1 R AH0 S UH0 R"),
+            ["servitor"] = ("S ER1 V AH0 T ER0", "S ER0 V AY1 T ER0"),
+            ["gibbous"] = ("G IH1 B AH0 S", "G IH0 B UW1 S"),
+            ["obelisk"] = ("AA1 B AH0 L IH2 S K", "OW1 B AH0 L IH0 S K"),
+        };
+
+        // Act / Assert: each word and its capitalized form are read as reviewed, from the lexicon step; without the additions the model guesses
+        foreach (var (word, pair) in expected)
+        {
+            var upper = char.ToUpperInvariant(word[0]) + word[1..];
+            Assert.Equal(pair.Added, added.Pronounce(word, null)!.Pronunciation.ToString());
+            Assert.Equal(pair.Added, added.Pronounce(upper, null)!.Pronunciation.ToString());
+            Assert.Equal(PronunciationSource.Lexicon, added.Pronounce(word, null)!.Source);
+            Assert.Equal(pair.Guessed, none.Pronounce(word, null)!.Pronunciation.ToString());
+            Assert.Equal(PronunciationSource.LetterToSound, none.Pronounce(word, null)!.Source);
+        }
+
+        // Assert: the dictionary's related words are the dictionary's own (an addition never shadows one)
+        foreach (var word in new[] { "erase", "erasers", "erasing", "servitude", "gibbon", "obedient" })
+        {
+            Assert.Equal(CmuLexicon.Default.Lookup(word)[0].ToString(), added.Pronounce(word, null)!.Pronunciation.ToString());
+        }
+    }
+
+    /// <summary>
     ///     Proves a word that ends in <c>is</c> or <c>us</c>, that the dictionary and the additions lack and whose stem the dictionary
     ///     lists with a final <c>i</c> or <c>u</c>, is the plural of that stem (<i>tsunamis</i>, <i>yetis</i>, <i>emus</i>), from
     ///     the morphology step of the priority list, where the letter-to-sound model guessed a nonsense word; and that it is

@@ -43,18 +43,29 @@ model and `cacti`, `fungi`, `alumni`, `stimuli`, `nuclei` and `papyri` are uncha
 (the root stressed, not the prefix) and its forms `besmirched` (`... CH T`), `besmirches` (`... CH IH0 Z`) and
 `besmirching` (`... CH IH0 NG`) come from the additions, which a pronouncer without additions guesses with the
 letter-to-sound model, while the dictionary's `beseech`, `bespoke`, `bedraggled`, `bestow`, `betray` and `bemoan` are
-the dictionary's; `agave` is `AH0 G AA1 V IY0` and `aquiver` `AH0 K W IH1 V ER0` from the additions (source lexicon), as
-are `papyrus` (`P AH0 P AY1 R AH0 S`), `papyri` (`... R AY2`) and the possessive and plural (`... S IH0 Z`), each by its
-own row, which a pronouncer built without additions guesses with the letter-to-sound model; the British spellings
-`manoeuvring`, `manoeuvre`, `analyse`, `civilisation`, `oesophagus`, `paediatric`, `calibre` and `anaemia` are the
-dictionary pronunciations of their American spellings (source morphology), and the same words written with a capital are
-left to the letter-to-sound model; `Rhinemouth` is `R AY1 N M AH0 TH` and `Tynemouth` ends in `M AH0 TH` (source
-morphology), `Portsmouth` is the dictionary's, and the lower-case `loudmouth` keeps the full vowel; `tsunamis`, `yetis`,
-`yogis`, `delis`, `emus` and `tofus`, which the dictionary lacks and whose stem it lists with a final `i` or `u`, are
-the stem with the plural ending `Z` (source morphology: `tsunamis` is `T S UW0 N AA1 M IY0 Z`, not the letter-to-sound
-guess `T S UW1 N AH0 M IH0 S`), while the capitalized `Tsunamis` stays on the letter-to-sound path and the listed
-`taxis`, `menus`, `Willis`, `Paris`, `Alexis`, `bonus`, `status`, `gurus`, `basis`, `analysis`, `virus`, `campus` and
-`glass` keep the dictionary's pronunciation. `AICs`, `AIC's`, `AIC’s`, `AICs'` and `AICs’` are the letter names of `AIC`
+the dictionary's; the seven narrow, single-entry corrections `legit` (`L AH0 JH IH1 T`), `figuratively`
+(`F IH1 G Y ER0 AH0 T IH0 V L IY0`), `evacuate` (`IH0 V AE1 K Y UW0 EY2 T`), `gravest` (`G R EY1 V AH0 S T`),
+`alchemist` (`AE1 L K AH0 M IH0 S T`), `espy` (`IH0 S P AY1`) and `immeasurable` (`IH0 M EH1 ZH ER0 AH0 B AH0 L`) are
+read as corrected in any case of the first letter (source lexicon), a pronouncer without corrections has the
+dictionary's first variants (`L EH1 JH IH0 T`, `G R AE1 V AH0 S T`, `EH1 S P IY0` and so on), and the related words
+`espionage`, `espresso`, `spy`, `spied`, `graveyard`, `gravely`, `graves`, `gravity`, `legitimate`, `evacuated`,
+`evacuee`, `evaluate`, `measurable`, `figurative` and `alchemy` are the dictionary's; the four narrow, single-word
+additions `erasure` (`IH0 R EY1 SH ER0`), `servitor` (`S ER1 V AH0 T ER0`), `gibbous` (`G IH1 B AH0 S`) and `obelisk`
+(`AA1 B AH0 L IH2 S K`) are read as reviewed (source lexicon), a pronouncer without additions guesses them with the
+letter-to-sound model (`EH1 R AH0 S UH0 R`, `S ER0 V AY1 T ER0`, `G IH0 B UW1 S`, `OW1 B AH0 L IH0 S K`), and the
+dictionary's `erase`, `erasers`, `erasing`, `servitude`, `gibbon` and `obedient` are unchanged; `agave` is
+`AH0 G AA1 V IY0` and `aquiver` `AH0 K W IH1 V ER0` from the additions (source lexicon), as are `papyrus`
+(`P AH0 P AY1 R AH0 S`), `papyri` (`... R AY2`) and the possessive and plural (`... S IH0 Z`), each by its own row,
+which a pronouncer built without additions guesses with the letter-to-sound model; the British spellings `manoeuvring`,
+`manoeuvre`, `analyse`, `civilisation`, `oesophagus`, `paediatric`, `calibre` and `anaemia` are the dictionary
+pronunciations of their American spellings (source morphology), and the same words written with a capital are left to
+the letter-to-sound model; `Rhinemouth` is `R AY1 N M AH0 TH` and `Tynemouth` ends in `M AH0 TH` (source morphology),
+`Portsmouth` is the dictionary's, and the lower-case `loudmouth` keeps the full vowel; `tsunamis`, `yetis`, `yogis`,
+`delis`, `emus` and `tofus`, which the dictionary lacks and whose stem it lists with a final `i` or `u`, are the stem
+with the plural ending `Z` (source morphology: `tsunamis` is `T S UW0 N AA1 M IY0 Z`, not the letter-to-sound guess
+`T S UW1 N AH0 M IH0 S`), while the capitalized `Tsunamis` stays on the letter-to-sound path and the listed `taxis`,
+`menus`, `Willis`, `Paris`, `Alexis`, `bonus`, `status`, `gurus`, `basis`, `analysis`, `virus`, `campus` and `glass`
+keep the dictionary's pronunciation. `AICs`, `AIC's`, `AIC’s`, `AICs'` and `AICs’` are the letter names of `AIC`
 (`EY1 AY1 S IY1`) and `Z` with the source spelled, `USGSs` and `USGS's` end in `IH0 Z`, and `GIFs` and `UAVs` are their
 stems and the ending (spelled, where they were letter-to-sound guesses); `Is`, `As`, `Its`, `PCs`, `CDs`, `IDs`, `AIs`,
 `NASAs`, `LEGOs`, `UFOs`, `OKs`, `ABCs`, `CEOs`, `PhDs`, `iOS` and the lower-case `aics` keep the source they had, and
@@ -74,6 +85,8 @@ the shouted `AICS` is still the four letter names.
 `WordPronouncer_Pronounce_LatinPluralAdditions_AreStressedOnTheFirstSyllable`,
 `WordPronouncer_Pronounce_NameZhu_IsReadWithTheEnglishApproximationOfPinyinZh`,
 `WordPronouncer_Pronounce_BesmirchAdditions_StressTheRootAndLeaveListedBeWordsAlone`,
+`WordPronouncer_Pronounce_SingleEntryCorrections_AreReadAsCorrectedAndRelatedWordsAreUnchanged`,
+`WordPronouncer_Pronounce_SingleWordAdditions_AreReadAsReviewedAndRelatedWordsAreUnchanged`,
 `WordPronouncer_Pronounce_PluralOfAWordEndingInAVowelLetter_IsTheStemWithThePluralEnding`,
 `WordPronouncer_Pronounce_PluralAndPossessiveOfAnInitialism_AreTheStemWithTheEnding`,
 `WordPronouncer_Pronounce_BritishSpelling_IsTheAmericanDictionaryWord`,
