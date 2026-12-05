@@ -386,6 +386,62 @@ public sealed class RenderingSubsystemTests
         Assert.True(butDemoted);
     }
 
+    /// <summary>
+    ///     Proves an unstressed <c>IH</c> directly before another vowel is the lax <c>ɪ</c> in the Kokoro rendering, where it
+    ///     was a schwa that the voice heard as another word (<i>beyond</i> read as <i>bond</i>), and that the Piper
+    ///     rendering, which wrote the lax <c>ɪ</c> already, is unchanged; the words that have the hiatus vowel as <c>IY0</c>
+    ///     or <c>AH0</c> (<i>create</i>, <i>react</i>, <i>idea</i>, <i>quiet</i>), the lax <c>ɪ</c> of <i>-ing</i>, <i>-ic</i>
+    ///     and <i>-ive</i>, and the reduced <c>ə</c> of <i>damaged</i> and <i>exit</i> do not change. Measured over every
+    ///     dictionary pronunciation before and after the rule: exactly seven words (eight variants) differ, only in the
+    ///     Kokoro rendering (<i>beyond</i>, <i>vitiate</i>, <i>snappiest</i>, <i>semiautomatic</i>, and the names
+    ///     <i>Apia</i> and two more names).
+    ///     Origin: Proofreader listening flags, kokoro-onnx-v1_0-en, voice am_adam, flags-5 row 4.
+    /// </summary>
+    /// <param name="word">The word.</param>
+    /// <param name="piper">The expected Piper rendering.</param>
+    /// <param name="kokoro">The expected Kokoro rendering.</param>
+    [Theory]
+    [InlineData("beyond", "bɪˈɑːnd", "bɪˈɑnd")]
+    [InlineData("vitiate", "vˈiːʃɪˌeɪt", "vˈiʃɪˌAt")]
+    [InlineData("snappiest", "snˈæpɪˌɛst", "snˈæpɪˌɛst")]
+    [InlineData("semiautomatic", "sˌɛmɪˌɔːɾəmˈæɾɪk", "sˌɛmiˌɔɾəmˈæɾɪk")]
+    [InlineData("create", "kɹɪˈeɪt", "kɹiˈAt")]
+    [InlineData("react", "ɹɪˈækt", "ɹiˈækt")]
+    [InlineData("geometry", "dʒɪˈɑːmᵻtɹi", "ʤiˈɑmətɹi")]
+    [InlineData("physiology", "fˌɪzɪˈɑːlɪdʒi", "fˌɪziˈɑləʤi")]
+    [InlineData("idea", "aɪdˈiːə", "Idˈiə")]
+    [InlineData("quiet", "kwˈaɪət", "kwˈIət")]
+    [InlineData("exit", "ˈɛɡzɪt", "ˈɛɡzət")]
+    [InlineData("damaged", "dˈæmədʒd", "dˈæməʤd")]
+    [InlineData("English", "ˈɪŋɡlɪʃ", "ˈɪŋɡlɪʃ")]
+    [InlineData("magic", "mˈædʒɪk", "mˈæʤɪk")]
+    [InlineData("active", "ˈæktɪv", "ˈæktɪv")]
+    [InlineData("reanimating", "ɹɪˌænəmˈeɪɾɪŋ", "ɹiˌænəmˈAɾɪŋ")]
+    public void RenderingSubsystem_SoundRules_UnstressedIhBeforeAVowel_IsTheLaxIInKokoro(string word, string piper, string kokoro)
+    {
+        // Act
+        var result = Phonemizer.Phonemize(word);
+
+        // Assert
+        Assert.Equal(piper, new EspeakIpaRenderer().Render(result));
+        Assert.Equal(kokoro, new MisakiRenderer().Render(result));
+    }
+
+    /// <summary>
+    ///     Proves the flagged sentence renders <i>beyond</i> with the lax <c>ɪ</c> before the stressed vowel in both voices
+    ///     (the Kokoro rendering is not the <c>bəˈɑnd</c> that was read as <i>bond</i>).
+    /// </summary>
+    [Fact]
+    public void RenderingSubsystem_Phonemized_BeyondInASentence_HasTheLaxIBeforeTheStress()
+    {
+        // Arrange
+        var result = Phonemizer.Phonemize("The radio was damaged beyond repair.");
+
+        // Assert
+        Assert.Equal("ðə ɹˈeɪdɪˌoʊ wʌz dˈæmədʒd bɪˈɑːnd ɹᵻpˈɛɹ.", new EspeakIpaRenderer().Render(result));
+        Assert.Equal("ðə ɹˈAdiˌO wˈɑz dˈæməʤd bɪˈɑnd ɹəpˈɛɹ.", new MisakiRenderer().Render(result));
+    }
+
     /// <summary>Proves the espeak-style details of the weak-form table: the flap of <i>it</i> and <i>at</i> before a vowel, <i>on the</i> and <i>for the</i> as one group, and the secondary stress of a few more words, none of which misaki's profile has.</summary>
     [Fact]
     public void WeakForms_TryGet_EspeakStyleDetails_AreForPiperOnly()

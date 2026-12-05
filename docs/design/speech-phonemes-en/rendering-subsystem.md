@@ -69,7 +69,8 @@ stress, on its first part, and a secondary stress on each later part, written ev
 
 **Kokoro (misaki) rules.** The same textbook table in the misaki symbols (`A I O W Y ʧ ʤ ɜɹ əɹ`), the flap (the same
 test as for Piper, so not before a syllabic `n` or an unreduced vowel), `ᵻ`, `ᵊ` for a final syllabic `l` after a
-consonant or `m` and `n` after `t d s z p f`, an unstressed `IH0` as a schwa except in `-ing`, `-ic`, `-ive`, `-age` and
+consonant or `m` and `n` after `t d s z p f`, an unstressed `IH0` as a schwa except before another vowel (the hiatus of
+*beyond*, below) and in `-ing`, `-ic`, `-ive`, `-age` and
 `-ish`, an unstressed prefix `IY0` before the stress as a schwa except before another vowel and in the `P R IY0` that
 starts a word (below), no secondary stress right before the primary and none on a final `-y`. Kokoro keeps its own
 quotation marks, brackets and ellipsis (`“ ” ( ) …`), writes a dash between spaces, and keeps the stress only on the
@@ -91,6 +92,17 @@ more and 8 fewer (*precarious*, *precession*, *preclinical*, *preservative*, *pr
 *praetorian*); widening the second rule to every initial `IY0` gained 99 words net but made 134 worse, so it was not
 adopted. The Piper renderer is unchanged: it writes the lax `ɪ` there, never a schwa, which is what espeak-ng itself
 writes (*physiology* `fˌɪzɪˈɑːlɪdʒi`).
+
+**The unstressed `IH0` before a vowel in Kokoro.** An unstressed `IH0` was a schwa except in `-ing`, `-ic`, `-ive`,
+`-age` and `-ish`, which is wrong directly before another vowel: *beyond* (`B IH0 AA1 N D`) was `bəˈɑnd`, a schwa
+followed by the vowel of *bond*, which a listener heard as "bond". It is now the full lax `ɪ` there (`bɪˈɑnd`), the same
+statement as for the unstressed `IY0` above. The dictionary writes the hiatus vowel as `IY0` almost everywhere, so the
+rule reaches only seven words of the dictionary (eight pronunciations): *beyond*, *vitiate*, *snappiest*,
+*semiautomatic* and three names (*Apia* and two more), measured by rendering every dictionary pronunciation before
+and after the rule (no other word differs, and the Piper rendering, which wrote the lax `ɪ` already, is unchanged:
+`bɪˈɑːnd`). The lax `ɪ` is the symbol the rest of the table uses for the unstressed `IH` (*-ing*, *-ic*); the tense
+`i` of the `IY0` rule was not taken, because the vowel is the dictionary's `IH`. The reference lexicon of misaki is not
+installed on every machine and the symbol was not compared with it.
 
 **Weak forms.** In running speech the small function words are unstressed and often reduced, and the Piper voice was
 trained on text where they are. About sixty words have a weak form in one of three classes: a reduced vowel (`the` is

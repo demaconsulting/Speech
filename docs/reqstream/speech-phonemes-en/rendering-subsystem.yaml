@@ -56,7 +56,8 @@ sections:
               near before r written with a lax i, the schwa after ay and aw before r, the vowel of cure before r
               for u), the unstressed IY before the stress that is a schwa for Kokoro except before another
               vowel (create, physiology) and in the initial pre- (preheat, pre-digestion), where it is a tense
-              i, the unstressed i that ends a prefix or the first element of a compound before the
+              i, the unstressed IH before another vowel (beyond) that is the lax i and not a schwa for
+              Kokoro, the unstressed i that ends a prefix or the first element of a compound before the
               stressed syllable written lax in the espeak-style text (the voice reads the tense i as the end of
               a word), the stress of
               hyphenated compounds (the first part primary and each later part secondary, in both models), the
@@ -98,6 +99,8 @@ sections:
               - RenderingSubsystem_SoundRules_TBeforeAReducedVowel_KeepsTheFlap
               - RenderingSubsystem_SoundRules_UnstressedIyBeforeAVowelOrInInitialPre_IsATenseIForKokoro
               - RenderingSubsystem_SoundRules_UnstressedIyBeforeAConsonantAndOtherIForms_KeepTheirRendering
+              - RenderingSubsystem_SoundRules_UnstressedIhBeforeAVowel_IsTheLaxIInKokoro
+              - RenderingSubsystem_Phonemized_BeyondInASentence_HasTheLaxIBeforeTheStress
               - RenderingSubsystem_SoundRules_PreDigestionInQuotes_HasTheSamePhonemesAsBare
               - RenderingSubsystem_SoundRules_OrangutanInASentence_HasThePlainT
               - RenderingSubsystem_SoundRules_TighteningInASentence_HasNoFlapInEitherVoice

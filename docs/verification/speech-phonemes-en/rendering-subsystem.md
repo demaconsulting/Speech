@@ -81,6 +81,8 @@ reported by name. The precondition test shows that the tables are the real ones 
 `RenderingSubsystem_SoundRules_TBeforeAReducedVowel_KeepsTheFlap` (a 10-row theory),
 `RenderingSubsystem_SoundRules_UnstressedIyBeforeAVowelOrInInitialPre_IsATenseIForKokoro` (a 19-row theory),
 `RenderingSubsystem_SoundRules_UnstressedIyBeforeAConsonantAndOtherIForms_KeepTheirRendering` (a 14-row theory),
+`RenderingSubsystem_SoundRules_UnstressedIhBeforeAVowel_IsTheLaxIInKokoro` (a 16-row theory),
+`RenderingSubsystem_Phonemized_BeyondInASentence_HasTheLaxIBeforeTheStress`,
 `RenderingSubsystem_SoundRules_PreDigestionInQuotes_HasTheSamePhonemesAsBare`,
 `RenderingSubsystem_SoundRules_OrangutanInASentence_HasThePlainT`,
 `RenderingSubsystem_SoundRules_TighteningInASentence_HasNoFlapInEitherVoice`,
@@ -91,22 +93,28 @@ reported by name. The precondition test shows that the tables are the real ones 
 `RenderingSubsystem_ArpabetOverrides_RenderLikeTheDictionaryWordWithTheSamePhones`,
 `RenderingSubsystem_IpaOverrides_AreTranslatedIntoTheSymbolsOfEachVoice`
 
-Short texts are rendered by both renderers and compared with the documented strings: `city` and `water` (flap),
-`ability`, `identity` and `reality` (the flap before a final `-y` that the dictionary stresses secondarily), `tighten`,
-`tightening`, `button`, `written`, `kitten` and `certain` (a plain `t` before a syllabic `n`, no flap, in both voices;
-the sentence *a tightening in the gut* has no `ɾən`) against `butter`, `bottle`, `little` and `tighter` (flapped),
-`orangutan`, `orangutans`, `cortex`, `vortex`, `portent`, `postmortem`, `futon` and `retardation` (a plain `t` before an
-unstressed full vowel, in both voices; the reference lexicon of misaki has no flap in `vortex`, `cortex` or `futon`
-either) against `Saturday`, `auto`, `quality`, `party`, `hospital`, `computer` and `matter` (flapped before a reduced
-vowel) and `attain`, `intact`, `latex` and `photon` (a `t` before a stressed vowel, never flapped), the sentence *The
-orangutan was in the cortex of the city* (the plain `t` in two words, the flap in the third), `number is` (linking r for
-Piper only), `nobody` (no secondary stress next to the primary for Piper, kept for Kokoro), the prefixed and compound
-words `semicircle`, `semi-circle`, `semicolon`, `multicolored`, `multimedia`, `anticlimax`, `anti-war`, `anymore` and
-`rebuild` (the unstressed i before the stressed syllable is lax for Piper, `sˌɛmɪsˈɜːkəl`, and neither voice has a space
-or a pause mark inside the word) against `happiness`, `everybody` and `email` (the tense `i` after the primary stress
-and at the start of a word), and the sentence of the owner's listening test, in which `semicircle` is one word between
-`the` and `above` in both voices; `vine-clad` (`vˈaɪnklˌæd`) and `sun-glasses` keep the `n` of their first element
-before the velar stop of the next, while `sunken` and `ink` keep the velar nasal; `a well-known author` and
+Short texts are rendered by both renderers and compared with the documented strings: `beyond` (Kokoro `bɪˈɑnd`, with the
+lax `ɪ` before the vowel and not a schwa; Piper `bɪˈɑːnd`, unchanged), `vitiate`, `snappiest` and `semiautomatic`,
+against `create`, `react`, `geometry`, `physiology`, `idea` and `quiet` (the hiatus vowel is `IY0` or `AH0`, unchanged),
+`exit` and `damaged` (a reduced `ə` before a consonant), and `English`, `magic`, `active` and `reanimating` (the lax `ɪ`
+of `-ing`, `-ic`, `-ive`, unchanged), and the sentence *The radio was damaged beyond repair.*; rendering every
+dictionary pronunciation before and after the rule, only eight pronunciations of seven words (`beyond`, `vitiate`,
+`snappiest`, `semiautomatic`, `Apia` and two more names) differ, all in the Kokoro rendering. Then: `city` and `water`
+(flap), `ability`, `identity` and `reality` (the flap before a final `-y` that the dictionary stresses secondarily),
+`tighten`, `tightening`, `button`, `written`, `kitten` and `certain` (a plain `t` before a syllabic `n`, no flap, in
+both voices; the sentence *a tightening in the gut* has no `ɾən`) against `butter`, `bottle`, `little` and `tighter`
+(flapped), `orangutan`, `orangutans`, `cortex`, `vortex`, `portent`, `postmortem`, `futon` and `retardation` (a plain
+`t` before an unstressed full vowel, in both voices; the reference lexicon of misaki has no flap in `vortex`, `cortex`
+or `futon` either) against `Saturday`, `auto`, `quality`, `party`, `hospital`, `computer` and `matter` (flapped before a
+reduced vowel) and `attain`, `intact`, `latex` and `photon` (a `t` before a stressed vowel, never flapped), the sentence
+*The orangutan was in the cortex of the city* (the plain `t` in two words, the flap in the third), `number is` (linking
+r for Piper only), `nobody` (no secondary stress next to the primary for Piper, kept for Kokoro), the prefixed and
+compound words `semicircle`, `semi-circle`, `semicolon`, `multicolored`, `multimedia`, `anticlimax`, `anti-war`,
+`anymore` and `rebuild` (the unstressed i before the stressed syllable is lax for Piper, `sˌɛmɪsˈɜːkəl`, and neither
+voice has a space or a pause mark inside the word) against `happiness`, `everybody` and `email` (the tense `i` after the
+primary stress and at the start of a word), and the sentence of the owner's listening test, in which `semicircle` is one
+word between `the` and `above` in both voices; `vine-clad` (`vˈaɪnklˌæd`) and `sun-glasses` keep the `n` of their first
+element before the velar stop of the next, while `sunken` and `ink` keep the velar nasal; `a well-known author` and
 `a battle-field and twenty-one self-evident ones` (one primary stress, the later parts secondary, next to the primary or
 not); the compound golden (`compounds-golden.tsv`: `co-operate`, `non-fiction`, `re-enter`, `pre-war`, `anti-war`,
 `ex-wife`, `self-evident`, `battle-field`, `well-known`, `e-mail` with the stress of the design, and `free-range`,

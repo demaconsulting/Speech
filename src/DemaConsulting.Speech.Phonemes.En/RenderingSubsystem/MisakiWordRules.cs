@@ -230,6 +230,14 @@ internal static class MisakiWordRules
     /// <summary>
     ///     Gets the symbols of an unstressed <c>IH</c>.
     /// </summary>
+    /// <remarks>
+    ///     An unstressed <c>IH</c> directly before another vowel (the hiatus of <i>beyond</i>, <i>vitiate</i>) is the full
+    ///     lax <c>ɪ</c>, not a schwa: a schwa followed by a vowel is heard as the schwa vowel pair of another word
+    ///     (<i>beyond</i> read as <i>bond</i>). It is the same statement as for the unstressed <c>IY</c>
+    ///     (<see cref="IyBeforeStress"/>); the dictionary writes the hiatus vowel as <c>IY0</c> almost everywhere, so
+    ///     only seven words are affected. The lax symbol is the one the rest of the table uses (<i>-ing</i>, <i>-ic</i>) and
+    ///     what the Piper renderer writes for the same word.
+    /// </remarks>
     /// <param name="phones">The phones.</param>
     /// <param name="index">The index of the vowel.</param>
     /// <returns>The symbols.</returns>
@@ -238,8 +246,8 @@ internal static class MisakiWordRules
         var next = SymbolAt(phones, index + 1);
         var nextIsFinal = index + 2 == phones.Length;
 
-        // -ing, -ic, -ive, -age and -ish keep the plain lax i, and so does an i before a velar nasal inside the word
-        if (next == "NG" || (nextIsFinal && next is "K" or "V" or "JH" or "SH"))
+        // Before another vowel (hiatus) the lax i is kept, and so it is in -ing, -ic, -ive, -age and -ish, and before a velar nasal inside the word
+        if (IsVowelAt(phones, index + 1) || next == "NG" || (nextIsFinal && next is "K" or "V" or "JH" or "SH"))
         {
             return "ɪ";
         }

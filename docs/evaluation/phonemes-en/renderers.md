@@ -997,6 +997,7 @@ and nothing of their output is committed. The listener's next pass is the accept
 | Flag (file, row) | Text | Cause | Change |
 | --- | --- | --- | --- |
 | 5-1 | `try to.` | reduced `to` stranded before the final mark | item 1 |
+| 5-4 | `beyond` | unstressed `IH` before a vowel is a schwa (Kokoro) | item 2 |
 
 1. **A stranded `to`, `has` or `than` keeps its full form (flags-5 row 1).** `didn't even try to.` is `tɹˈI tə.` in
    Kokoro and `tɹˈaɪ tə.` in Piper: the shared weak-form table decides from the next word only and has no notion of a
@@ -1017,6 +1018,21 @@ and nothing of their output is committed. The listener's next pass is the accept
    `than`, `to` before `!`, `…`, `?` and a closing quote; counters: `to go`, `to eat`, `going to the store`, `to (go)`,
    and stranded `of`, `at`, `for`, `from`, `can`, `was`, `it`, `him`, `the`) and by row `i01` of the Kokoro and Piper
    pipeline goldens. No existing golden row changed.
+
+2. **An unstressed `IH` before another vowel is the lax `ɪ` in Kokoro (flags-5 row 4).** The dictionary has `beyond` as
+   `B IH0 AA1 N D`; the Kokoro rule reduced every unstressed `IH` that is not before `NG`, a final `K`, `V`, `JH` or
+   `SH`, an inflection ending or a word-initial `K`, `G`, `N` to a schwa, so `beyond` was `bəˈɑnd` and the voice said
+   "bond". The same fault of the unstressed `IY` was fixed earlier (*Listening Fixes 10*, item 3); the lax `IH` was not
+   covered. Rule: an unstressed `IH` directly before another vowel (hiatus) is the full lax `ɪ`: `bɪˈɑnd`. The
+   dictionary writes the hiatus vowel as `IY0` almost everywhere, so the rule is tiny: rendering every dictionary
+   pronunciation before and after (133,971 of them) differs in exactly eight pronunciations of seven words (*beyond*,
+   *vitiate*, *snappiest*, *semiautomatic*, and three names such as *Apia*), only in Kokoro. The Piper
+   rendering already wrote the lax `ɪ` (`bɪˈɑːnd`) and is unchanged; a local espeak-ng writes *beyond* with a glide
+   (`bᵻjˈɔnd`), which is not adopted. The symbol is the lax `ɪ` the rest of the table uses (the tense `i` was not chosen
+   because the vowel is the dictionary's `IH`); the misaki lexicon was not available to compare the symbol. Locked in by
+   a unit test of those words with counters (*create*, *react*, *geometry*, *physiology*, *idea*, *quiet*, *exit*,
+   *damaged*, *English*, *magic*, *active*, *reanimating*) and row `i03` of the Kokoro and Piper pipeline goldens. No
+   existing golden row changed (the Phonemes.En sentence, renderer and compound goldens are unchanged).
 
 ## Residual Classes
 
