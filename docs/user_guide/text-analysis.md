@@ -342,7 +342,9 @@ These numbers come with limits that you should know:
 - **Ambiguous numbers use documented defaults.** A bare `1999` is a year and a bare `1066` a quantity, `3/4/2024` is
   March fourth and `7/16` a fraction; each default is counted so you can see how often the analysis had to guess. A
   four-digit number after `about`, `around`, `approximately` or `roughly` is decided by what follows it, like a bare one
-  (`around 1989,` is `around nineteen eighty nine`, `around 1989 people` is a quantity).
+  (`around 1989,` is `around nineteen eighty nine`, `around 1989 people` is a quantity). A number from 2100 to 2999 is
+  a year only after a year cue word such as `in`, `by` or `since`, or before an era, and only when no quantity follows
+  it (`in 2134` is `in twenty one thirty four`, `in 2500 words` and a bare `2134` are cardinals).
 - **One sentence at a time.** The reading model sees only its own sentence, and a heteronym that is not in the inventory
   gets no reading.
 - **Retained text.** The analyzer keeps no reference to analyzed text. The tagger it uses keeps the characters of the

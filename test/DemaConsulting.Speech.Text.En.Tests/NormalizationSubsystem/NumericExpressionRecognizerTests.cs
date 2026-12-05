@@ -336,6 +336,56 @@ public sealed class NumericExpressionRecognizerTests
         Assert.False(Try("the 1,989's", 1, out _));
     }
 
+    /// <summary>
+    ///     Proves a four-digit number from 2100 to 2999, above the range of the years, is read in year style only on a
+    ///     strong year cue (a year cue word before it with no quantity after it, or an era after it), never counted as a
+    ///     guess, and is a cardinal with no cue, with a quantity cue or approximator, with a quantity after it, above 2999
+    ///     or in a separator or sign form.
+    ///     Origin: Proofreader listening flags, kokoro-onnx-v1_0-en, voice=am_adam, flags-7 row 5 (the cues of the listener's list).
+    /// </summary>
+    [Fact]
+    public void NumericExpressionRecognizer_Year_AboveRange_IsAYearOnlyOnAStrongCue()
+    {
+        // Arrange: (text, index of the number, expected words)
+        (string Text, int Index, string Spoken)[] cases =
+        [
+            ("in 2134", 1, "twenty one thirty four"),
+            ("In 2134", 1, "twenty one thirty four"),
+            ("by 2500", 1, "twenty five hundred"),
+            ("since 2134", 1, "twenty one thirty four"),
+            ("until 2200", 1, "twenty two hundred"),
+            ("year 2999", 1, "twenty nine ninety nine"),
+            ("2134 AD", 0, "twenty one thirty four"),
+            ("in 2105", 1, "twenty one oh five"),
+            ("in 2100", 1, "twenty one hundred"),
+            ("in 2500 words", 1, "two thousand five hundred"),
+            ("in 2134 %", 1, "two thousand one hundred thirty four"),
+            ("in 2134 million", 1, "two thousand one hundred thirty four"),
+            ("2134 apples", 0, "two thousand one hundred thirty four"),
+            ("2134", 0, "two thousand one hundred thirty four"),
+            ("around 2134", 1, "two thousand one hundred thirty four"),
+            ("about 2134", 1, "two thousand one hundred thirty four"),
+            ("over 2134", 1, "two thousand one hundred thirty four"),
+            ("in 3456", 1, "three thousand four hundred fifty six"),
+            ("in 3000", 1, "three thousand"),
+            ("in 2000", 1, "two thousand"),
+            ("in 2099", 1, "twenty ninety nine"),
+        ];
+
+        // Act / Assert: never counted as a guess
+        foreach (var (text, index, spoken) in cases)
+        {
+            Assert.True(Try(text, index, out var match), text);
+            Assert.Equal(spoken, match[0].Spoken);
+            Assert.False(match.Ambiguous, text);
+        }
+
+        // Assert: separators, a sign and a decimal are not a year
+        Assert.Equal("two thousand one hundred thirty four", SpokenAt("in 2,134", 1));
+        Assert.Equal("minus two thousand one hundred thirty four", SpokenAt("in -2134", 1));
+        Assert.Equal("two thousand one hundred thirty four point five", SpokenAt("in 2134.5", 1));
+    }
+
     /// <summary>Proves a four-digit number with no cue reads as a year from 1100 and as a cardinal below, and the guess is counted only where the readings differ.</summary>
     [Fact]
     public void NumericExpressionRecognizer_Year_NoCue_UsesDefaultAndIsCountedAmbiguous()

@@ -57,7 +57,8 @@ remainder), each non-zero group as hundreds and a below-100 part, followed by it
   twenty four`). The values both readings speak alike (1000, 2000, 2001 to 2009) are read as the cardinal
   (`two thousand five`), as is any other four-digit value. The **year-style reading of any four-digit value**
   (`AppendYearStyle`, `YearStyle`; used by `AlphanumericTokenRecognizer` for the four digits of an identifier such as
-  `SCP-2639`) is the same two pairs for every value from
+  `SCP-2639` and by `NumericExpressionRecognizer` for a number from 2100 to 2999 after a strong year cue such as
+  `in 2134`) is the same two pairs for every value from
   1000 to 9999 (`twenty six thirty nine`, `forty seven fifteen`, `nineteen hundred`, `ten oh one`, `twenty one
   hundred`); a whole thousand and a thousand plus one to nine from 2000 up (`two thousand`, `three thousand eight`)
   are the cardinal, as 2000 and 2001 to 2009 are; a value below 1000 is its cardinal. One implementation serves

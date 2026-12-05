@@ -190,7 +190,8 @@ separators decide the shape, and the shape decides the reader, in this order:
   number that is a lone `0` is a hexadecimal prefix (`0x10`) and is left alone
 
 **Years and decades (policy Y1).** The policy applies to an unsigned, separator-free, decimal-free four-digit
-integer from 1000 to 2099; everything else is a cardinal (`2100` is `two thousand one hundred`). The first
+integer from 1000 to 2099; everything else is a cardinal (`2100` is `two thousand one hundred`), except that a
+number from 2100 to 2999 is a year on a **strong year cue** (below). The first
 matching case wins:
 
 - The previous token is a year cue or a month (or the period after a month **abbreviation**), a date context
@@ -209,6 +210,16 @@ A **possessive** on such a number (`1989's biggest hit`) gets the same decision 
 cues and nouns after the `'s` token (`1989's votes` is a cardinal), and the span covers the digits only; a decade
 (`1990's`, `1500's`), a number with separators (`1,989's`, not read by this rule), a short number (`3's`,
 `747's`) and a number above the year range keep their reading.
+
+A **strong year cue above the range**: an unsigned, separator-free, decimal-free four-digit integer from 2100 to 2999
+is read in year style (`NumberVerbalizer.AppendYearStyle`, the same pairs as the years: `in 2134` is `in twenty one
+thirty four`, `by 2500` is `by twenty five hundred`, `until 2200` `twenty two hundred`, `2134 AD`) only when the
+previous token is a year cue word (`in since until till by during circa before after year`, any letter case) with no
+quantity after the number (a percent sign, unit, currency, magnitude word or counted noun: `in 2500 words` is a
+count) or the next token is an era. It is never counted ambiguous. It is a policy extension of the years 1000 to
+2099, for a future date a listener expects as a year; with no cue (`2134 apples`, `2134`), after an approximator or a
+quantity cue (`around 2134`, `over 2134`), above 2999, with separators (`2,134`) or a sign, the number stays a
+cardinal, and a date context, a range (`2134-2140`) and a decade (`2100s`) above 2099 are unchanged.
 
 Year words: `1905` `nineteen oh five`; `1900` `nineteen hundred`; `2010` `twenty ten`; `2099` `twenty ninety nine`.
 The years 1000 and 2000 to 2009 read as their cardinals either way (`two thousand five`), so they are **never

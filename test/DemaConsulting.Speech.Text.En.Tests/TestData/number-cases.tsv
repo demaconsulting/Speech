@@ -78,6 +78,11 @@ year-possessive-1989	The 1989's biggest hit.	The nineteen eighty nine's biggest 
 year-possessive-quantity	The 1989's votes.	The one thousand nine hundred eighty nine's votes.	The 1989's votes.	0	0	a counted noun after the possessive makes it a quantity
 year-possessive-counters	3's, the 747's wings, 1,989's and 2134's.	three's, the seven hundred forty seven's wings, 1,989's and two thousand one hundred thirty four's.	3's, the 747's wings, 1,989's and 2134's.	0	0	a short number and a number above the year range keep the cardinal; a number with separators is not read by the possessive rule, as before
 year-range-1914-1917	Between 1914-1917 it ended.	Between nineteen fourteen to nineteen seventeen it ended.	Between 1914-1917 it ended.	0	0	a year range reads each end as a year, not counted as a guess
+year-above-in-2134	In 2134, it ended.	In twenty one thirty four, it ended.	In 2134, it ended.	0	0	above the year range (2100 to 2999) a strong year cue makes a year, never counted as a guess
+year-above-by-2500	It ends by 2500.	It ends by twenty five hundred.	It ends by 2500.	0	0	a year cue before: the pairs of the year reading
+year-above-era	2134 AD	twenty one thirty four AD	2134 AD	0	0	an era after the number is a strong cue
+year-above-counted	In 2500 words, in 2134 %.	In two thousand five hundred words, in two thousand one hundred thirty four percent.	In 2500 words, in 2134 %.	0	0	a quantity after the number outweighs the year cue
+year-above-no-cue	2134 apples and around 2134 and 3456.	two thousand one hundred thirty four apples and around two thousand one hundred thirty four and three thousand four hundred fifty six.	2134 apples and around 2134 and 3456.	0	0	no strong cue (none, an approximator) or above 2999: a cardinal
 sign-minus	-5	minus five	-5	0	0	glued minus
 sign-unicode-minus	\u22127	minus seven	\u22127	0	0	the minus sign U+2212
 sign-plus	+3	plus three	+3	0	0	glued plus

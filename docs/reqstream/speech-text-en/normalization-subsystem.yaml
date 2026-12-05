@@ -188,7 +188,8 @@ sections:
               number from 1000 to 2099 as a year after a year cue, a month, a date context or an
               era, as a cardinal after a quantity cue (not an approximator such as about or
               around) or before a unit, a currency or a counted
-              noun, and otherwise by a documented default, shall read the decades 1990s, 90s and
+              noun, and otherwise by a documented default (a number from 2100 to 2999 is a year in year
+              style only after a year cue with no quantity after it or before an era), shall read the decades 1990s, 90s and
               1990's (and '90s) as plural decade words, shall read two hyphen-separated numbers as
               a range, a telephone number (a local number, ten digits as 3, 3 and 4, an area code in
               brackets, a plus sign with a country code) digit by digit with its hyphens and brackets

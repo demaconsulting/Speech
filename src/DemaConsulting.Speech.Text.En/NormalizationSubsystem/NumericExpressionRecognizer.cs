@@ -1425,6 +1425,11 @@ internal static class NumericExpressionRecognizer
             kind = decision.AsYear && decision.FromDate ? NormalizationKind.DateTime : NormalizationKind.Number;
             builder.Ambiguous = decision.Ambiguous && NumberVerbalizer.IsYearReadingDifferent(YearValue(integerDigits));
         }
+        else if (isPlainInteger && length == 4 && integerDigits[0] == '2' && integerDigits[1] != '0' && IsCuedYearAboveRange(ref c))
+        {
+            // 2100 to 2999 is a year only on a strong year cue (in 2134), in the year style of the verbalizer
+            NumberVerbalizer.AppendYearStyle(ref writer, integerDigits);
+        }
         else if (!TryAppendNumber(ref writer, c.Sign, integerDigits, fraction, ref fallback))
         {
             match = FallbackMatch();
@@ -1612,18 +1617,54 @@ internal static class NumericExpressionRecognizer
             }
         }
 
-        if (nextIsPresent
-            && ((next.Length == 1 && next[0] == '%')
-                || TryGetUnit(next, out _, out _)
-                || TryGetCurrencySuffix(next, out _)
-                || IsOneOf(next, MagnitudeWords)
-                || IsOneOf(next, QuantityNouns, ignoreCase: true)))
+        if (nextIsPresent && IsQuantityFollower(next))
         {
             return new YearDecision(false, false, false);
         }
 
         // No cue: 1100 to 2099 is a year, 1000 to 1099 a cardinal, and the guess is counted.
         return new YearDecision(value >= 1100, true, false);
+    }
+
+    /// <summary>
+    ///     Tells whether the token after a four-digit number makes it a quantity: a percent sign, a unit, a currency
+    ///     code or symbol, a magnitude word or a counted noun.
+    /// </summary>
+    /// <param name="next">The next token's characters.</param>
+    /// <returns><see langword="true"/> for a token that follows a quantity.</returns>
+    private static bool IsQuantityFollower(ReadOnlySpan<char> next) =>
+        (next.Length == 1 && next[0] == '%')
+        || TryGetUnit(next, out _, out _)
+        || TryGetCurrencySuffix(next, out _)
+        || IsOneOf(next, MagnitudeWords)
+        || IsOneOf(next, QuantityNouns, ignoreCase: true);
+
+    /// <summary>
+    ///     Tells whether a four-digit integer above the year range (2100 to 2999) is a year because a strong year cue
+    ///     asks for it: a year cue word directly before it with no quantity after it (<c>in 2134</c>, <c>by 2500</c>,
+    ///     but <c>in 2500 words</c> is a count), or an era after it. Nothing else makes such a number a year, so with no
+    ///     cue it stays a cardinal and is never counted as a guess.
+    /// </summary>
+    /// <param name="c">The scanned number token.</param>
+    /// <returns><see langword="true"/> when the number is read in year style.</returns>
+    private static bool IsCuedYearAboveRange(ref Ctx c)
+    {
+        var next = NextWord(ref c, out var nextIsPresent);
+        if (nextIsPresent && IsOneOf(next, EraWords))
+        {
+            return true;
+        }
+
+        var previousIndex = c.Index - 1;
+        if (previousIndex < 0)
+        {
+            return false;
+        }
+
+        var previous = ValidToken(c.Text, c.Tokens, previousIndex);
+        return previous.Length <= MaxWordLength
+            && IsOneOf(c.Text.AsSpan(previous.Start, previous.Length), YearCues, ignoreCase: true)
+            && !(nextIsPresent && IsQuantityFollower(next));
     }
 
     /// <summary>
