@@ -231,9 +231,10 @@ public sealed class RenderingSubsystemTests
     ///     plural of a listed word that ends in a vowel letter (<i>tsunamis</i>, <i>yetis</i>, <i>yogis</i>), which the
     ///     letter-to-sound model guessed, is the stem with the plural ending, and the listed <i>taxis</i> and <i>menus</i> are
     ///     the dictionary's own. The plural and the possessive of an unlisted initialism (<i>AICs</i>, <i>AIC's</i>, <i>GIFs</i>),
-    ///     which the letter-to-sound model guessed as words, are the letter names of the stem and the ending.
+    ///     which the letter-to-sound model guessed as words, are the letter names of the stem and the ending. The noun
+    ///     <i>vehicle</i> and its forms have no <c>h</c> (the reviewed corrections), and <i>vehicular</i> keeps it.
     ///     Origin: Proofreader listening flags, kokoro-onnx-v1_0-en, voice am_adam, SCP-049, flags-3 rows 7, 9 and 10, and
-    ///     flags-5 row 2 and flags-7 rows 6 and 7.
+    ///     flags-5 rows 2 and 5 and flags-7 rows 6 and 7.
     /// </summary>
     /// <param name="text">The text.</param>
     /// <param name="piper">The expected Piper rendering.</param>
@@ -251,6 +252,8 @@ public sealed class RenderingSubsystemTests
     [InlineData("Beseech, bespoke, bestow and betray.", "bɪsˈiːtʃ, bʊspˈoʊk, bɪstˈoʊ ænd bᵻtɹˈeɪ.", "bəsˈiʧ, bʊspˈOk, bəstˈO ənd bətɹˈA.")]
     [InlineData("Two yetis and three yogis.", "tˈuː jˈɛɾiz ænd θɹˈiː jˈoʊɡiz.", "tˈu jˈɛɾiz ənd θɹˈi jˈOɡiz.")]
     [InlineData("The taxis and the menus.", "ðə tˈæksiz ænd ðə mˈɛnjuːz.", "ðə tˈæksiz ənd ðə mˈɛnjuz.")]
+    [InlineData("Two vehicles and the vehicle's wheels, the vehicles' owners.", "tˈuː vˈiːɪkəlz ænd ðə vˈiːɪkəlz wˈiːlz, ðə vˈiːɪkəlz ˈoʊnɚz.", "tˈu vˈiəkəlz ənd ðə vˈiəkəlz wˈilz, ðə vˈiəkəlz ˈOnəɹz.")]
+    [InlineData("A vehicular accident.", "ɐ vɪhˈɪkjəlɚɹ ˈæksədənt.", "ə vəhˈɪkjələɹ ˈæksədᵊnt.")]
     [InlineData("Most AICs cannot perceive.", "mˈoʊst ˈeɪˈaɪsˈiːz kˈænɑːt pɚsˈiːv.", "mˈOst ˈAˈIsˈiz kˈænɑt pəɹsˈiv.")]
     [InlineData("An unshackled AIC would be quite bad.", "ɐn ʌnʃˈækəld ˈeɪˈaɪsˈiː wʊd biː kwˈaɪt bˈæd.", "ˈæn ənʃˈækəld ˈAˈIsˈi wˈʊd bˈi kwˈIt bˈæd.")]
     [InlineData("The GIFs and the AIC's logo.", "ðə dʒˈiːˈaɪˈɛfs ænd ðɪ ˈeɪˈaɪsˈiːz lˈoʊɡoʊ.", "ðə ʤˈiˈIˈɛfs ənd ðə ˈAˈIsˈiz lˈOɡO.")]

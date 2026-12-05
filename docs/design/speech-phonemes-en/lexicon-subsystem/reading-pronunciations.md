@@ -23,7 +23,10 @@ The lemma of a reading id is the text before its first period, and spellings are
 `data/phonemes-en/lexicon-corrections.tsv`): `word`, `arpabet` and a note giving the reason, for the dictionary entries
 that are transcription errors (`nobly`, which the dictionary lists with the vowel of *knobbly*, `novelly`, `animating`,
 which it lists with a final `G` sound that no other *-ing* word of the dictionary has, and `mic`, which it lists as
-`M IH1 K`, the name *Mick*, while the clipped word for a microphone is read like *mike*, `M AY1 K`).
+`M IH1 K`, the name *Mick*, while the clipped word for a microphone is read like *mike*, `M AY1 K`, and `vehicle` with
+its three other forms `vehicles`, `vehicle's` and `vehicles'`, which it lists with an `h` first (`V IY1 HH IH0 K AH0 L`;
+the plural possessive with a wrong vowel as well, `V EH1 HH IH0 K AH0 L Z`) while American speech has no `h` in the
+noun).
 `LexiconCorrections` (a helper of this unit, with `Parse(table)`, `Default`, `TryGet(word, out pronunciation)` and
 `Entries`) parses them; a word that is not lower-case letters and apostrophes, a phone that is not ARPAbet, a wrong
 column count and a repeated word are a `FormatException`. The word pronouncer consults the table before the dictionary,
@@ -41,6 +44,18 @@ corrected word by word, because nothing in the spelling tells the two apart (a n
 lookup ignores case, so `Mic` and `MIC` follow the correction, while `Mick`, `Mickey` and `mike` are headwords of their
 own and stay unchanged. A correction replaces only the word itself: the morphology rules read the dictionary, so the
 forms `mics`, `mic's` and `mic'd` are additions (below).
+
+`vehicle` was found by a listener (the *h* of *the vehicle* was heard). The dictionary lists `vehicle` and `vehicles`
+with `V IY1 HH IH0 K AH0 L` first and `V IY1 IH0 K AH0 L` second, the possessive `vehicle's` only with the `h`, and the
+plural possessive `vehicles'` as `V EH1 HH IH0 K AH0 L Z`, which has a wrong vowel as well. The word pronouncer takes
+the first variant and no rule can choose the second: of all the words of the dictionary with a non-initial `HH`,
+`vehicle` and `vehicles` are the only ones whose variants differ exactly by that `h` (*vehement* differs in stress too),
+so a rule would act on exactly two spellings. It is therefore a narrow, reviewed fix: four rows (`vehicle`, `vehicle's`,
+`vehicles`, `vehicles'`), each with the dictionary's own second variant (`V IY1 IH0 K AH0 L`, with `Z` for the plural
+and the possessives), because a correction replaces every variant and the morphology reads the dictionary alone, so the
+possessives are rows of their own. The adjective *vehicular* (`V IY0 HH IH1 K Y AH0 L ER0`) keeps its `h`, and so do
+*vehement* and the other words with a non-initial `h`. A shipped row may therefore be a pronunciation the dictionary
+lists as a later variant, as long as it differs from the first, which is the one the pronouncer would take.
 
 *The lexicon additions* are the embedded resource `lexicon-additions.tsv` (the file
 `data/phonemes-en/lexicon-additions.tsv`), in the same format and read by the same parser

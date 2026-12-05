@@ -999,6 +999,7 @@ and nothing of their output is committed. The listener's next pass is the accept
 | 5-1 | `try to.` | reduced `to` stranded before the final mark | item 1 |
 | 5-4 | `beyond` | unstressed `IH` before a vowel is a schwa (Kokoro) | item 2 |
 | 5-2 | `tsunamis` | plural of a listed word ending in a vowel letter blocked by the `is` guard | item 3 |
+| 5-5 | `vehicle` | CMUdict lists the `h` first | item 5 |
 | 7-6 | `AICs` | plural of an initialism guessed as a word | item 4 |
 | 7-7 | `AIC` | correct (spelled); locked in with 7-6 | item 4 |
 
@@ -1073,6 +1074,21 @@ and nothing of their output is committed. The listener's next pass is the accept
    (`PhDs`, `iOS`), the shouted `AICS` and the lower-case `aics` are identical. Locked in by a pronouncer test (the
    plural equals the stem and the ending, the controls keep their source), renderings of both voices and rows `i08`
    and `i09` (flags-7 rows 6 and 7) of the Kokoro and Piper pipeline goldens. No existing golden row changed.
+
+5. **`vehicle` has no `h` (flags-5 row 5).** CMUdict lists `vehicle` and `vehicles` as `V IY1 HH IH0 K AH0 L` first and
+   `V IY1 IH0 K AH0 L` second, `vehicle's` only with the `h`, and `vehicles'` as `V EH1 HH IH0 K AH0 L Z` (a wrong vowel
+   as well); the pronouncer takes the first variant, so the listener heard *vee-hi-cle*. No principled preference rule
+   exists: of all the words of the dictionary with a non-initial `HH`, `vehicle` and `vehicles` are the only ones whose
+   variants differ exactly by that `h` (*vehement* differs in stress too), so a rule would act on exactly two spellings.
+   **A narrow, reviewed correction, not a rule:** four rows of `lexicon-corrections.tsv` (`vehicle`, `vehicle's`,
+   `vehicles`, `vehicles'`) with the dictionary's own second variant (American speech drops the `h`; the adjective
+   *vehicular* keeps it). A correction replaces every variant and the morphology reads the dictionary alone, hence the
+   two possessive rows. The shipped-table test now requires that a row differs from the first variant the dictionary
+   lists (the one the pronouncer would take) instead of from every variant, because the correction of `vehicle` is the
+   dictionary's second variant. Counters (unchanged): *vehicular*, *vehement*, *vehemently*, *behemoth*, *prohibit*, and
+   the test over every dictionary word, which lists the four rows among the words that are not pronounced as listed.
+   Locked in by a pronouncer test, renderings of both voices (Kokoro `vˈiəkᵊl`) and row `i04` of the Kokoro and Piper
+   pipeline goldens. No existing golden row changed.
 
 ## Residual Classes
 

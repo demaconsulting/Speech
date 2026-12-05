@@ -121,8 +121,9 @@ public sealed partial class LexiconSubsystemTests
 
     /// <summary>
     ///     Proves the table of reviewed corrections: it parses (word, ARPAbet, note), rejects a malformed row, an upper-case word, a
-    ///     repeated word and a phone that is not ARPAbet, and every row of the shipped table corrects a word the
-    ///     dictionary lists with a different pronunciation (so no row is dead and none adds a word).
+    ///     repeated word and a phone that is not ARPAbet, and every row of the shipped table replaces the first
+    ///     variant the dictionary lists for the word, which the pronouncer would take (so no row is dead and none adds a word; the
+    ///     correction of <i>vehicle</i> is the dictionary's own second variant, which is not the first).
     /// </summary>
     [Fact]
     public void ReadingPronunciations_LexiconCorrections_ParseAndShippedTable_AreWellFormedAndEveryRowCorrectsAnEntry()
@@ -146,7 +147,7 @@ public sealed partial class LexiconSubsystemTests
         Assert.Throws<FormatException>(() => LexiconCorrections.Parse(new StringReader(header + "nobly\tN OW1\tx\nnobly\tN OW1\ty\n")));
         Assert.Throws<ArgumentNullException>(() => LexiconCorrections.Parse(null!));
 
-        // Assert: every shipped correction replaces an entry of the dictionary that differs from it
+        // Assert: every shipped correction replaces the entry of the dictionary that the pronouncer would take (the first variant)
         Assert.NotEmpty(LexiconCorrections.Default.Entries);
         Assert.All(
             LexiconCorrections.Default.Entries,
@@ -154,7 +155,7 @@ public sealed partial class LexiconSubsystemTests
             {
                 var listed = CmuLexicon.Default.Lookup(pair.Key);
                 Assert.NotEmpty(listed);
-                Assert.DoesNotContain(pair.Value, listed);
+                Assert.NotEqual(listed[0], pair.Value);
             });
     }
 

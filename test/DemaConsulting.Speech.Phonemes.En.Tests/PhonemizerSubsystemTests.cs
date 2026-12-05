@@ -602,6 +602,39 @@ public sealed class PhonemizerSubsystemTests
     }
 
     /// <summary>
+    ///     Proves the reviewed corrections of <i>vehicle</i> (the dictionary lists the noun with the <c>h</c> first and without it
+    ///     second, and the possessive and the plural possessive only with it, the latter with a wrong vowel) speak the noun
+    ///     without the <c>h</c> in the word and its three other forms, from the lexicon step of the priority list, while the
+    ///     adjective <i>vehicular</i>, which keeps the <c>h</c>, and the other words with a non-initial <c>h</c> are the
+    ///     dictionary's, and a pronouncer with no corrections still has the <c>h</c>.
+    ///     Origin: Proofreader listening flags, kokoro-onnx-v1_0-en, voice am_adam, flags-5 row 5.
+    /// </summary>
+    [Fact]
+    public void WordPronouncer_Pronounce_VehicleCorrections_DropTheHInEveryFormAndLeaveRelatedWordsAlone()
+    {
+        // Arrange
+        var corrected = new WordPronouncer(CmuLexicon.Default, ReadingPronunciations.Default, LetterToSound.Default);
+        var uncorrected = new WordPronouncer(CmuLexicon.Default, ReadingPronunciations.Default, LetterToSound.Default, LexiconCorrections.Parse(new StringReader("word\tarpabet\tnote\n")));
+
+        // Act
+        var forms = new[] { "vehicle", "Vehicle", "vehicles", "vehicle's", "vehicle\u2019s", "vehicles'" }.Select(w => corrected.Pronounce(w, null)!).ToArray();
+        var dictionary = new[] { "vehicle", "vehicles", "vehicle's", "vehicles'" }.Select(w => uncorrected.Pronounce(w, null)!.Pronunciation.ToString()).ToArray();
+        var controls = new[] { "vehicular", "vehement", "behemoth", "prohibit", "vehemently" }.Select(w => corrected.Pronounce(w, null)!).ToArray();
+
+        // Assert: no h in the noun, in any form, from the reviewed table
+        Assert.Equal(["V IY1 IH0 K AH0 L", "V IY1 IH0 K AH0 L", "V IY1 IH0 K AH0 L Z", "V IY1 IH0 K AH0 L Z", "V IY1 IH0 K AH0 L Z", "V IY1 IH0 K AH0 L Z"], forms.Select(w => w.Pronunciation.ToString()));
+        Assert.All(forms, w => Assert.Equal(PronunciationSource.Lexicon, w.Source));
+
+        // Assert: the dictionary's own variants are still there (the correction is its second variant), the first with the h
+        Assert.Equal(["V IY1 HH IH0 K AH0 L", "V IY1 HH IH0 K AH0 L Z", "V IY1 HH IH0 K AH0 L Z", "V EH1 HH IH0 K AH0 L Z"], dictionary);
+        Assert.Contains(CmuLexicon.Default.Lookup("vehicle"), p => p.ToString() == "V IY1 IH0 K AH0 L");
+
+        // Assert: the words that keep the h are the dictionary's
+        Assert.Equal("V IY0 HH IH1 K Y AH0 L ER0", controls[0].Pronunciation.ToString());
+        Assert.All(controls, (w, i) => Assert.Equal(CmuLexicon.Default.Lookup(new[] { "vehicular", "vehement", "behemoth", "prohibit", "vehemently" }[i])[0].ToString(), w.Pronunciation.ToString()));
+    }
+
+    /// <summary>
     ///     Proves the reviewed additions of <i>besmirch</i> (a word the dictionary lacks, which the letter-to-sound model
     ///     stresses on its prefix) read be-SMIRCH in the word and its three other forms, from the lexicon step of the
     ///     priority list, while the dictionary's own be- words keep their listed pronunciation and a pronouncer with no

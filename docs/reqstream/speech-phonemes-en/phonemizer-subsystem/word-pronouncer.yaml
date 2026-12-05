@@ -45,7 +45,7 @@ sections:
                   remainder keeps a real word that merely begins like a prefix from being split. The
                   compound and diacritic rules are what make "well-known", "state-of-the-art" and "café"
                   sound like the words they are. The dictionary is wrong about a few words (it lists
-                  "nobly" with the vowel of "knobbly", "animating" with a final G sound that the word does not have, and "mic", the clipped microphone, as the name "Mick"), so a
+                  "nobly" with the vowel of "knobbly", "animating" with a final G sound that the word does not have, "mic", the clipped microphone, as the name "Mick", and "vehicle" with an h that American speech does not have), so a
                   short reviewed table of corrections speaks the word the writer meant, and a short table of
                   additions speaks the few missing words a listener flagged (agave, papyrus, besmirch) and the forms of a
                   corrected word that the morphology cannot derive from a correction (mics, mic's, mic'd). The dictionary is American, so a British spelling it lacks would
@@ -66,6 +66,7 @@ sections:
                   - WordPronouncer_Pronounce_DiacriticsCompoundsAndNonWords_FollowTheDocumentedRules
                   - WordPronouncer_Pronounce_LexiconAddition_PronouncesAWordTheDictionaryLacks
                   - WordPronouncer_Pronounce_ClippedWordMic_IsReadLikeMikeInEveryForm
+                  - WordPronouncer_Pronounce_VehicleCorrections_DropTheHInEveryFormAndLeaveRelatedWordsAlone
                   - WordPronouncer_Pronounce_BesmirchAdditions_StressTheRootAndLeaveListedBeWordsAlone
                   - WordPronouncer_Pronounce_PluralOfAWordEndingInAVowelLetter_IsTheStemWithThePluralEnding
                   - WordPronouncer_Pronounce_PluralAndPossessiveOfAnInitialism_AreTheStemWithTheEnding

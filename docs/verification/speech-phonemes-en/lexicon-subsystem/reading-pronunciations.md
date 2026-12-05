@@ -39,8 +39,9 @@ is not ARPAbet, or with a repeated reading id is rejected with a format error.
 
 A good table parses and looks a word up; a row with two columns, an upper-case word, a phone that is not ARPAbet or a
 repeated word is rejected with a format error, a null table with `ArgumentNullException`; every row of the shipped table
-(`nobly`, `novelly`, `animating`, `mic`) names a word the dictionary lists with a pronunciation that differs from the
-correction.
+(`nobly`, `novelly`, `animating`, `mic`, `vehicle`, `vehicle's`, `vehicles`, `vehicles'`) names a word the dictionary
+lists with a first variant that differs from the correction (the correction of `vehicle` is the dictionary's own second
+variant).
 
 ##### Lexicon additions
 

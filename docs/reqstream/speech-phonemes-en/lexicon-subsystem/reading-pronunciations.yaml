@@ -42,7 +42,8 @@ sections:
                   pronunciation that replaces every variant the dictionary lists for it), shall look a word up
                   in it, and shall reject a malformed table (a wrong column count, a word that is not lower
                   case letters and apostrophes, a phone that is not ARPAbet, a repeated word) with a format
-                  error; every shipped row shall correct a word the dictionary lists with another pronunciation.
+                  error; every shipped row shall correct a word the dictionary lists, with a pronunciation that
+                  differs from the first variant the dictionary lists for it.
                   It shall hold, in the same format, the reviewed table of additions (the lexicon-additions
                   table), every shipped row of which shall be a word the dictionary does not list.
                 justification: |

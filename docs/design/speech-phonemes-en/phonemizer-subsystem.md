@@ -94,12 +94,13 @@ vowel-before-`r` rules inside one element only (`free-range`, `tea-room` and `bl
 
 **Reviewed corrections.** The dictionary is the only source of pronunciations, so a wrong entry is spoken wrong for
 good: it lists *nobly* as `N AA1 B L IY0` (the vowel of *knobbly*), *animating* with a final G sound and *mic* as the
-name *Mick* (`M IH1 K`). `data/phonemes-en/lexicon-corrections.tsv` holds the few reviewed corrections (a lower-case
-word, the pronunciation, the reason), embedded by link and consulted by the word pronouncer before the dictionary; the
-dictionary image and its pins stay untouched. The phonemizer's test over every word of the dictionary proves that these
-rows are the only words that are not pronounced as the dictionary lists them. `data/phonemes-en/lexicon-additions.tsv`
-holds, in the same format, the few reviewed additions of words the dictionary lacks (`agave`, `aquiver`, `papyrus` and
-`besmirch`, each with its three other forms, `mics`, `mic's` and `mic'd`), consulted after the dictionary.
+name *Mick* (`M IH1 K`), and *vehicle* with an `h` first (`V IY1 HH IH0 K AH0 L`).
+`data/phonemes-en/lexicon-corrections.tsv` holds the few reviewed corrections (a lower-case word, the pronunciation, the
+reason), embedded by link and consulted by the word pronouncer before the dictionary; the dictionary image and its pins
+stay untouched. The phonemizer's test over every word of the dictionary proves that these rows are the only words that
+are not pronounced as the dictionary lists them. `data/phonemes-en/lexicon-additions.tsv` holds, in the same format, the
+few reviewed additions of words the dictionary lacks (`agave`, `aquiver`, `papyrus` and `besmirch`, each with its three
+other forms, `mics`, `mic's` and `mic'd`), consulted after the dictionary.
 
 **Words the dictionary lacks.** Before the letter-to-sound model, a word not written with a capital is tried as a
 British spelling of a dictionary word (`manoeuvring` as `maneuvering`), and a word written with a capital that ends in
