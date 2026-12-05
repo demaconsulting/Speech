@@ -58,14 +58,14 @@ only place that knows the order of reading, dictionary, morphology, prefix and l
   repository's text corpora that the dictionary and the additions lack, 679 (91.9 percent) are initialisms the letter
   names read right, against a letter-to-sound guess such as `ʌsɡz` for `USGS`; the wrong 60 are acronyms read as words
   (`HVAC`, `UEFA`, `SCADA`, `HAARP`), of which the common ones are reviewed additions (`covid`, `hvac`, `iso`, `jpeg`,
-  `lidar`, `uefa`). A word with no vowel never gets here (the text analysis spells it), a dictionary word written in
-  capitals (`NASA`, `NATO`, `SCUBA`, `LASER`) is read from the dictionary, and a capital word the dictionary has as
-  another word (`KIA`) is the text analysis's reviewed list. A word written with a capital may be a name, whose letters
-  are not a spelling convention, so it is not respelled (the rules' wrong respellings of dictionary words are names:
-  `Kraemer` is not `Kremer`); and the dictionary lists every English place name in `-mouth` it has with the reduced
-  `M AH0 TH` (`Dartmouth`, `Falmouth`, `Monmouth`, `Plymouth`, `Portsmouth`, `Weymouth`) and its common nouns with the
-  full vowel (`cottonmouth`, `frogmouth`), while the letter-to-sound model gives an unknown place name the full `AW`
-  that the voice reads as two words. The measurements behind both rules are in
+  `lidar`, `uefa`, `vtol`, `evtol`). A word with no vowel never gets here (the text analysis spells it), a dictionary
+  word written in capitals (`NASA`, `NATO`, `SCUBA`, `LASER`) is read from the dictionary, and a capital word the
+  dictionary has as another word (`KIA`) is the text analysis's reviewed list. A word written with a capital may be a
+  name, whose letters are not a spelling convention, so it is not respelled (the rules' wrong respellings of dictionary
+  words are names: `Kraemer` is not `Kremer`); and the dictionary lists every English place name in `-mouth` it has with
+  the reduced `M AH0 TH` (`Dartmouth`, `Falmouth`, `Monmouth`, `Plymouth`, `Portsmouth`, `Weymouth`) and its common
+  nouns with the full vowel (`cottonmouth`, `frogmouth`), while the letter-to-sound model gives an unknown place name
+  the full `AW` that the voice reads as two words. The measurements behind both rules are in
   `docs/evaluation/phonemes-en/renderers.md`
 - **PronounceCompound**: the closed spelling of the dictionary when a part is not a word of its own (`wi-fi`); otherwise
   each part by the simple rules (a function word in a later part unstressed, the source the highest of the parts; a

@@ -30,8 +30,12 @@ additions, while `mick`, `Mick`, `mickey`, `Mickey's`, `mike`, `microphone`, `mi
 dictionary's; `vehicle`, `Vehicle`, `vehicle's`, `vehicle’s`, `vehicles` and `vehicles'` are `V IY1 IH0 K AH0 L` (with
 `Z` for the plural and the possessives) from the corrections, without the `h` that the dictionary lists first (a
 pronouncer without corrections has `V IY1 HH IH0 K AH0 L`, and `vehicles'` with a wrong vowel), while `vehicular`,
-`vehement`, `vehemently`, `behemoth` and `prohibit` are the dictionary's; `besmirch` is `B IH0 S M ER1 CH` (the root
-stressed, not the prefix) and its forms `besmirched` (`... CH T`), `besmirches` (`... CH IH0 Z`) and `besmirching`
+`vehement`, `vehemently`, `behemoth` and `prohibit` are the dictionary's; `VTOL`, `vtol`, `VTOL's` and `VTOLs` are
+`V IY1 T AA2 L` (with `Z` for the forms) and `eVTOL`, `evtol`, `eVTOLs` and `eVTOL's` are `IY2 V IY1 T AA2 L` (with `Z`
+for the forms), from the additions (the plural and the possessive of `VTOL` by the initialism rule, source lexicon),
+where a pronouncer without additions spells `VTOL` (`V IY1 T IY1 OW1 EH1 L`) and guesses `eVTOL`, while `VSTOL` and
+`USGS` are still spelled and `STOL` and `TOL` are the dictionary's; `besmirch` is `B IH0 S M ER1 CH` (the root stressed,
+not the prefix) and its forms `besmirched` (`... CH T`), `besmirches` (`... CH IH0 Z`) and `besmirching`
 (`... CH IH0 NG`) come from the additions, which a pronouncer without additions guesses with the letter-to-sound model,
 while the dictionary's `beseech`, `bespoke`, `bedraggled`, `bestow`, `betray` and `bemoan` are the dictionary's; `agave`
 is `AH0 G AA1 V IY0` and `aquiver` `AH0 K W IH1 V ER0` from the additions (source lexicon), as are `papyrus`
@@ -61,6 +65,7 @@ the shouted `AICS` is still the four letter names.
 `WordPronouncer_Pronounce_LexiconAddition_PronouncesAWordTheDictionaryLacks`,
 `WordPronouncer_Pronounce_ClippedWordMic_IsReadLikeMikeInEveryForm`,
 `WordPronouncer_Pronounce_VehicleCorrections_DropTheHInEveryFormAndLeaveRelatedWordsAlone`,
+`WordPronouncer_Pronounce_VtolAdditions_AreReadLikeAWordInEveryForm`,
 `WordPronouncer_Pronounce_BesmirchAdditions_StressTheRootAndLeaveListedBeWordsAlone`,
 `WordPronouncer_Pronounce_PluralOfAWordEndingInAVowelLetter_IsTheStemWithThePluralEnding`,
 `WordPronouncer_Pronounce_PluralAndPossessiveOfAnInitialism_AreTheStemWithTheEnding`,

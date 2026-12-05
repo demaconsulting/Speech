@@ -514,6 +514,9 @@ overrides:
       - cmul
       - djembe
       - espeakng
+      - evtol
+      - evtol's
+      - evtols
       - fluffernutter
       - iest
       - ization
@@ -529,6 +532,8 @@ overrides:
       - straße
       - undoubling
       - unstresses
+      - vstol
+      - vtols
       - xiomara
       - xyzzy
       - ying

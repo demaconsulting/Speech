@@ -82,6 +82,14 @@ are not the same word, as in `behave` and `have`), so it is not adopted, as for 
 added speculatively: only a word a listener flags is reviewed and added, and the family is recorded in the renderer
 evaluation as a candidate for a later round.
 
+`vtol` (`V IY1 T AA2 L`, VEE-tol) and `evtol` (`IY2 V IY1 T AA2 L`) are added as acronyms read as words (the same class
+as `covid`, `hvac`, `iso`, `jpeg`, `lidar` and `uefa`: an unlisted word written in capitals with a vowel is otherwise
+spelled by the letter names, and `eVTOL`, in mixed case, was guessed by the letter-to-sound model). A listener heard
+`VTOL` spelled. This is a narrow, reviewed fix: `STOL` and `VSTOL` are left out (no listener evidence; a speculative
+list is what an earlier round refused), and `STOL` is listed by the dictionary anyway. The plural and the possessive of
+`VTOL` come from the initialism rule (the stem's decision plus the ending), so only the mixed-case forms `evtols` and
+`evtol's` are rows of their own, because the morphology reads the dictionary alone.
+
 **Key Methods**:
 
 - **Parse(readings, overrides)**: builds the tables from text; throws `FormatException` naming the file and line for a

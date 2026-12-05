@@ -1000,6 +1000,7 @@ and nothing of their output is committed. The listener's next pass is the accept
 | 5-4 | `beyond` | unstressed `IH` before a vowel is a schwa (Kokoro) | item 2 |
 | 5-2 | `tsunamis` | plural of a listed word ending in a vowel letter blocked by the `is` guard | item 3 |
 | 5-5 | `vehicle` | CMUdict lists the `h` first | item 5 |
+| 7-4 | `VTOL` | an acronym read as a word was spelled | item 6 |
 | 7-6 | `AICs` | plural of an initialism guessed as a word | item 4 |
 | 7-7 | `AIC` | correct (spelled); locked in with 7-6 | item 4 |
 
@@ -1089,6 +1090,18 @@ and nothing of their output is committed. The listener's next pass is the accept
    the test over every dictionary word, which lists the four rows among the words that are not pronounced as listed.
    Locked in by a pronouncer test, renderings of both voices (Kokoro `vˈiəkᵊl`) and row `i04` of the Kokoro and Piper
    pipeline goldens. No existing golden row changed.
+
+6. **`VTOL` is read as a word (flags-7 row 4).** `VTOL` has a vowel, so the text analysis leaves it, and the pronouncer
+   spelled it (*V T O L*) because the initialism shape rule applies to an unlisted word written in capitals and no
+   reviewed word reading existed. The mechanism for an acronym read as a word is the additions table (`covid`, `hvac`,
+   `iso`, `jpeg`, `lidar`, `uefa`), so `vtol` (`V IY1 T AA2 L`, VEE-tol; Kokoro `vˈitˌɑl`) and `evtol`
+   (`IY2 V IY1 T AA2 L`, with `evtols` and `evtol's`, because the morphology reads the dictionary alone and the
+   mixed-case form is not an initialism shape) are added. **A narrow, reviewed fix:** the plural and the possessive of
+   `VTOL` come free from item 4 (the stem's own decision plus the ending), which is why item 4 precedes this one; `STOL`
+   is listed by the dictionary already and `VSTOL` is left out (no listener evidence; a speculative list is what an
+   earlier round refused). Locked in by a pronouncer test (the forms, a pronouncer without the additions that still
+   spells `VTOL` and guesses `eVTOL`, counters `VSTOL`, `USGS` spelled and `STOL`, `TOL` listed), renderings of both
+   voices and row `i06` of the Kokoro and Piper pipeline goldens. No existing golden row changed.
 
 ## Residual Classes
 

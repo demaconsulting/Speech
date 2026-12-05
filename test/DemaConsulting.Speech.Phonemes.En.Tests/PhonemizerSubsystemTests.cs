@@ -635,6 +635,51 @@ public sealed class PhonemizerSubsystemTests
     }
 
     /// <summary>
+    ///     Proves the reviewed additions of <i>vtol</i> and <i>eVTOL</i> (acronyms read as words, which an unknown word written in
+    ///     capitals would otherwise be spelled letter by letter) are read VEE-tol in the word and its forms, the plural and the
+    ///     possessive of <i>VTOL</i> following the stem (the initialism rule), the forms of <i>eVTOL</i> being additions of their
+    ///     own, while a pronouncer with no additions still spells <i>VTOL</i> and guesses the mixed-case <i>eVTOL</i>, and the
+    ///     other unlisted capitals (<i>VSTOL</i>, <i>USGS</i>) are still spelled and the listed <i>STOL</i> and <i>TOL</i> are the
+    ///     dictionary's.
+    ///     Origin: Proofreader listening flags, kokoro-onnx-v1_0-en, voice am_adam, flags-7 row 4.
+    /// </summary>
+    [Fact]
+    public void WordPronouncer_Pronounce_VtolAdditions_AreReadLikeAWordInEveryForm()
+    {
+        // Arrange
+        var added = new WordPronouncer(CmuLexicon.Default, ReadingPronunciations.Default, LetterToSound.Default);
+        var none = new WordPronouncer(CmuLexicon.Default, ReadingPronunciations.Default, LetterToSound.Default, additions: LexiconCorrections.Parse(new StringReader("word\tarpabet\tnote\n")));
+
+        // Act
+        var vtol = new[] { "VTOL", "vtol", "VTOL's", "VTOL\u2019s" }.Select(w => added.Pronounce(w, null)!).ToArray();
+        var plural = added.Pronounce("VTOLs", null)!;
+        var evtol = new[] { "eVTOL", "evtol" }.Select(w => added.Pronounce(w, null)!).ToArray();
+        var evtolForms = new[] { "eVTOLs", "eVTOL's" }.Select(w => added.Pronounce(w, null)!).ToArray();
+        var spelled = none.Pronounce("VTOL", null)!;
+        var guessed = none.Pronounce("eVTOL", null)!;
+        var controls = new[] { "VSTOL", "USGS", "STOL", "TOL" }.Select(w => added.Pronounce(w, null)!).ToArray();
+
+        // Assert: VEE-tol, from the lexicon step of the priority list
+        Assert.Equal(["V IY1 T AA2 L", "V IY1 T AA2 L", "V IY1 T AA2 L Z", "V IY1 T AA2 L Z"], vtol.Select(w => w.Pronunciation.ToString()));
+        Assert.All(vtol, w => Assert.Equal(PronunciationSource.Lexicon, w.Source));
+        Assert.Equal("V IY1 T AA2 L Z", plural.Pronunciation.ToString());
+        Assert.Equal(["IY2 V IY1 T AA2 L", "IY2 V IY1 T AA2 L"], evtol.Select(w => w.Pronunciation.ToString()));
+        Assert.Equal(["IY2 V IY1 T AA2 L Z", "IY2 V IY1 T AA2 L Z"], evtolForms.Select(w => w.Pronunciation.ToString()));
+        Assert.All(evtol.Concat(evtolForms), w => Assert.Equal(PronunciationSource.Lexicon, w.Source));
+
+        // Assert: without the additions VTOL is spelled and the mixed-case eVTOL is guessed (the faults that were heard)
+        Assert.Equal("V IY1 T IY1 OW1 EH1 L", spelled.Pronunciation.ToString());
+        Assert.Equal(PronunciationSource.Spelled, spelled.Source);
+        Assert.Equal(PronunciationSource.LetterToSound, guessed.Source);
+
+        // Assert: the other capitals are unchanged: spelled when unlisted, the dictionary's when listed
+        Assert.Equal(PronunciationSource.Spelled, controls[0].Source);
+        Assert.Equal(PronunciationSource.Spelled, controls[1].Source);
+        Assert.Equal(CmuLexicon.Default.Lookup("stol")[0].ToString(), controls[2].Pronunciation.ToString());
+        Assert.Equal(CmuLexicon.Default.Lookup("tol")[0].ToString(), controls[3].Pronunciation.ToString());
+    }
+
+    /// <summary>
     ///     Proves the reviewed additions of <i>besmirch</i> (a word the dictionary lacks, which the letter-to-sound model
     ///     stresses on its prefix) read be-SMIRCH in the word and its three other forms, from the lexicon step of the
     ///     priority list, while the dictionary's own be- words keep their listed pronunciation and a pronouncer with no

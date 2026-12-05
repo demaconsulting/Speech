@@ -232,7 +232,8 @@ public sealed class RenderingSubsystemTests
     ///     letter-to-sound model guessed, is the stem with the plural ending, and the listed <i>taxis</i> and <i>menus</i> are
     ///     the dictionary's own. The plural and the possessive of an unlisted initialism (<i>AICs</i>, <i>AIC's</i>, <i>GIFs</i>),
     ///     which the letter-to-sound model guessed as words, are the letter names of the stem and the ending. The noun
-    ///     <i>vehicle</i> and its forms have no <c>h</c> (the reviewed corrections), and <i>vehicular</i> keeps it.
+    ///     <i>vehicle</i> and its forms have no <c>h</c> (the reviewed corrections), and <i>vehicular</i> keeps it. The
+    ///     acronym read as a word <i>VTOL</i> and its plural, and <i>eVTOL</i>, are read VEE-tol, not spelled.
     ///     Origin: Proofreader listening flags, kokoro-onnx-v1_0-en, voice am_adam, SCP-049, flags-3 rows 7, 9 and 10, and
     ///     flags-5 rows 2 and 5 and flags-7 rows 6 and 7.
     /// </summary>
@@ -254,6 +255,7 @@ public sealed class RenderingSubsystemTests
     [InlineData("The taxis and the menus.", "ðə tˈæksiz ænd ðə mˈɛnjuːz.", "ðə tˈæksiz ənd ðə mˈɛnjuz.")]
     [InlineData("Two vehicles and the vehicle's wheels, the vehicles' owners.", "tˈuː vˈiːɪkəlz ænd ðə vˈiːɪkəlz wˈiːlz, ðə vˈiːɪkəlz ˈoʊnɚz.", "tˈu vˈiəkəlz ənd ðə vˈiəkəlz wˈilz, ðə vˈiəkəlz ˈOnəɹz.")]
     [InlineData("A vehicular accident.", "ɐ vɪhˈɪkjəlɚɹ ˈæksədənt.", "ə vəhˈɪkjələɹ ˈæksədᵊnt.")]
+    [InlineData("The eVTOLs and VTOLs landed.", "ðɪ ivˈiːtɑːlz ænd vˈiːtɑːlz lˈændᵻd.", "ðə ivˈitˌɑlz ənd vˈitˌɑlz lˈændᵻd.")]
     [InlineData("Most AICs cannot perceive.", "mˈoʊst ˈeɪˈaɪsˈiːz kˈænɑːt pɚsˈiːv.", "mˈOst ˈAˈIsˈiz kˈænɑt pəɹsˈiv.")]
     [InlineData("An unshackled AIC would be quite bad.", "ɐn ʌnʃˈækəld ˈeɪˈaɪsˈiː wʊd biː kwˈaɪt bˈæd.", "ˈæn ənʃˈækəld ˈAˈIsˈi wˈʊd bˈi kwˈIt bˈæd.")]
     [InlineData("The GIFs and the AIC's logo.", "ðə dʒˈiːˈaɪˈɛfs ænd ðɪ ˈeɪˈaɪsˈiːz lˈoʊɡoʊ.", "ðə ʤˈiˈIˈɛfs ənd ðə ˈAˈIsˈiz lˈOɡO.")]

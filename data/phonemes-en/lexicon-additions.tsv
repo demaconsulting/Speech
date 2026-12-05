@@ -6,6 +6,9 @@ besmirched	B IH0 S M ER1 CH T	not in CMUdict; the past form of besmirch, read be
 besmirches	B IH0 S M ER1 CH IH0 Z	not in CMUdict; the third person form of besmirch, read be-SMIRCH-es; the morphology rules do not derive a form from an addition
 besmirching	B IH0 S M ER1 CH IH0 NG	not in CMUdict; the present participle of besmirch, read be-SMIRCH-ing; the morphology rules do not derive a form from an addition
 covid	K OW1 V IH0 D	not in CMUdict (later than its last release); an acronym read as a word, which an unknown word written in capitals would otherwise be spelled as
+evtol	IY2 V IY1 T AA2 L	not in CMUdict; electric vertical takeoff and landing, read ee-VEE-tol like vtol with a letter name before it, which a mixed-case word would otherwise be guessed as a word
+evtol's	IY2 V IY1 T AA2 L Z	not in CMUdict; the possessive of evtol; the morphology reads the dictionary, so a form of an addition is an addition
+evtols	IY2 V IY1 T AA2 L Z	not in CMUdict; the plural of evtol, a mixed-case word that the initialism rule does not reach; the morphology reads the dictionary, so a form of an addition is an addition
 hvac	EY1 CH V AE2 K	not in CMUdict; read H-vac, the letter name and then a word, which an unknown word written in capitals would otherwise be spelled as
 iso	AY1 S OW0	not in CMUdict; the standards body and the camera setting are read EYE-so, which an unknown word written in capitals would otherwise be spelled as
 jpeg	JH EY1 P EH2 G	not in CMUdict; read JAY-peg, which an unknown word written in capitals would otherwise be spelled as
@@ -18,3 +21,4 @@ papyrus	P AH0 P AY1 R AH0 S	not in CMUdict; the letter-to-sound model says PAY-p
 papyrus's	P AH0 P AY1 R AH0 S IH0 Z	not in CMUdict; the possessive of papyrus, read like the plural; the morphology rules do not derive a form from an addition
 papyruses	P AH0 P AY1 R AH0 S IH0 Z	not in CMUdict; the plural of papyrus, read pa-PY-rus-es
 uefa	Y UW0 EY1 F AH0	not in CMUdict; the football body is read you-AY-fa, which an unknown word written in capitals would otherwise be spelled as
+vtol	V IY1 T AA2 L	not in CMUdict; vertical takeoff and landing, read VEE-tol (the aircraft kind), which an unknown word written in capitals would otherwise be spelled as
