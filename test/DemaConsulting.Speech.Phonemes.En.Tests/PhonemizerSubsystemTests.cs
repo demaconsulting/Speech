@@ -679,6 +679,59 @@ public sealed class PhonemizerSubsystemTests
     }
 
     /// <summary>
+    ///     Proves the plural, the possessive and the plural possessive of a word written as an initialism (two to five capitals
+    ///     with a vowel, then a lower-case <c>s</c>, <c>'s</c>, <c>’s</c> or <c>s'</c>) are spoken like the stem (<i>AICs</i> is
+    ///     the letter names of <i>AIC</i> and the ending, <i>GIFs</i> and <i>UAVs</i> the same), with the stem's source, where the
+    ///     letter-to-sound model guessed a word for each; the ending is <c>Z</c> after a vowel (<i>C</i>) and <c>IH0 Z</c> after
+    ///     <c>S</c> (<i>USGS's</i>); and the words the rule must not change keep the pronunciation and source they had:
+    ///     one capital (<i>Is</i>, <i>As</i>, <i>Its</i>), no vowel or Roman numeral letters only (<i>PCs</i>, <i>CDs</i>, <i>IDs</i>),
+    ///     dictionary stems (<i>NASAs</i>, <i>LEGOs</i>, <i>UFOs</i>, <i>OKs</i>, <i>ABCs</i>, <i>CEOs</i>), other case patterns
+    ///     (<i>PhDs</i>, <i>iOS</i>), the shouted <i>AICS</i> and the lower-case <i>aics</i>.
+    ///     Origin: Proofreader listening flags, kokoro-onnx-v1_0-en, voice am_adam, flags-7 rows 6 and 7.
+    /// </summary>
+    [Fact]
+    public void WordPronouncer_Pronounce_PluralAndPossessiveOfAnInitialism_AreTheStemWithTheEnding()
+    {
+        // Arrange
+        var pronouncer = new WordPronouncer(CmuLexicon.Default, ReadingPronunciations.Default, LetterToSound.Default);
+
+        // Act
+        var aic = pronouncer.Pronounce("AIC", null)!;
+        var forms = new[] { "AICs", "AIC's", "AIC\u2019s", "AICs'", "AICs\u2019" }.Select(w => pronouncer.Pronounce(w, null)!).ToArray();
+        var usgs = pronouncer.Pronounce("USGS", null)!;
+        var usgsForms = new[] { "USGSs", "USGS's" }.Select(w => pronouncer.Pronounce(w, null)!).ToArray();
+        var other = new[] { "GIFs", "UAVs" }.Select(w => (Plural: pronouncer.Pronounce(w, null)!, Stem: pronouncer.Pronounce(w[..^1], null)!)).ToArray();
+
+        // Assert: the plural, the possessive and the plural possessive are the letter names of the stem (A I C) and the voiced ending
+        Assert.Equal("EY1 AY1 S IY1", aic.Pronunciation.ToString());
+        Assert.All(forms, w => Assert.Equal(aic.Pronunciation + " Z", w.Pronunciation.ToString()));
+        Assert.All(forms, w => Assert.Equal(PronunciationSource.Spelled, w.Source));
+
+        // Assert: after a sibilant the ending is syllabic
+        Assert.All(usgsForms, w => Assert.Equal(usgs.Pronunciation + " IH0 Z", w.Pronunciation.ToString()));
+
+        // Assert: GIF and UAV, which were spelled as singulars and guessed as plurals, are consistent with their stems
+        Assert.All(other, pair => Assert.Equal(pair.Stem.Pronunciation + (pair.Stem.Pronunciation[pair.Stem.Pronunciation.Count - 1].IsVoiceless ? " S" : " Z"), pair.Plural.Pronunciation.ToString()));
+        Assert.All(other, pair => Assert.Equal(PronunciationSource.Spelled, pair.Plural.Source));
+
+        // Assert: the counter-examples keep the pronunciation and the source they had
+        var controls = new (string Word, PronunciationSource Source)[]
+        {
+            ("Is", PronunciationSource.Lexicon), ("As", PronunciationSource.Lexicon), ("Its", PronunciationSource.Lexicon), ("PCs", PronunciationSource.Lexicon),
+            ("CDs", PronunciationSource.Lexicon), ("IDs", PronunciationSource.Lexicon), ("AIs", PronunciationSource.Lexicon), ("NASAs", PronunciationSource.Morphology),
+            ("LEGOs", PronunciationSource.Morphology), ("UFOs", PronunciationSource.Lexicon), ("OKs", PronunciationSource.Morphology), ("ABCs", PronunciationSource.Lexicon),
+            ("CEOs", PronunciationSource.Morphology), ("PhDs", PronunciationSource.Morphology), ("iOS", PronunciationSource.Lexicon), ("aics", PronunciationSource.LetterToSound),
+        };
+        foreach (var (word, source) in controls)
+        {
+            Assert.Equal(source, pronouncer.Pronounce(word, null)!.Source);
+        }
+
+        Assert.Equal(aic.Pronunciation + " EH1 S", pronouncer.Pronounce("AICS", null)!.Pronunciation.ToString());
+        Assert.Equal(CmuLexicon.Default.Lookup("is")[0].ToString(), pronouncer.Pronounce("Is", null)!.Pronunciation.ToString());
+    }
+
+    /// <summary>
     ///     Proves a word the dictionary lacks that is written as two to five capitals with a vowel is spelled by the letter
     ///     names (each letter keeping its stressed vowel), while the same letters in lower case or title case, letters of
     ///     Roman numerals only, a dictionary word written in capitals (<i>NASA</i>) and a reviewed addition (<i>COVID</i>) are

@@ -999,6 +999,8 @@ and nothing of their output is committed. The listener's next pass is the accept
 | 5-1 | `try to.` | reduced `to` stranded before the final mark | item 1 |
 | 5-4 | `beyond` | unstressed `IH` before a vowel is a schwa (Kokoro) | item 2 |
 | 5-2 | `tsunamis` | plural of a listed word ending in a vowel letter blocked by the `is` guard | item 3 |
+| 7-6 | `AICs` | plural of an initialism guessed as a word | item 4 |
+| 7-7 | `AIC` | correct (spelled); locked in with 7-6 | item 4 |
 
 1. **A stranded `to`, `has` or `than` keeps its full form (flags-5 row 1).** `didn't even try to.` is `tɹˈI tə.` in
    Kokoro and `tɹˈaɪ tə.` in Piper: the shared weak-form table decides from the next word only and has no notion of a
@@ -1053,6 +1055,24 @@ and nothing of their output is committed. The listener's next pass is the accept
    the pronouncer (the plurals, the listed words that must not change: *taxis*, *menus*, *Willis*, *Paris*, *Alexis*,
    *bonus*, *status*, *gurus*, *basis*, *analysis*, *virus*, *campus*, *glass*, and the capitalized form), renderings of
    both voices, and row `i02` of the Kokoro and Piper pipeline goldens. No existing golden row changed.
+
+4. **The plural and the possessive of an initialism are spoken like the stem (flags-7 rows 6 and 7).** `AIC` is not
+   listed and has a vowel, so the pronouncer spells it by the letter names (row 7, correct). `AICs`, `AIC's` and `AICs'`
+   are not all capitals, so they fell through to the letter-to-sound model (`EY1 IH0 K S`, `EY1 K S`): a nonsense word
+   in the sentence *most AICs cannot perceive*. The same fault hit `GIFs` (`G IH1 F S` while `GIF` is spelled), `UAVs`
+   (`Y UW1 AE0 V Z`) and `USGS's`. Text.En cannot decide it (it handles only vowel-less or listed stems), so it is
+   decided in the phonemizer: a word of two to five capitals with a vowel (the existing initialism shape, not only
+   Roman numeral letters) followed by a lower-case `s`, `'s`, `’s` or `s'` is the pronunciation of the stem, taken by
+   the same priority list (a reviewed word, else the letter names), plus the ending by `Morphology.Apply` (`Z` after
+   `C`, `IH0 Z` after `S`), with the stem's source. The branch comes after the morphology, prefix, British spelling and
+   place-name steps (so a stem that is a word keeps its morphology: `NASAs`, `LEGOs`, `UFOs`, `OKs`, `ABCs`, `CEOs`) and
+   before the initialism and letter-to-sound steps; the stem's decision is reused, not re-implemented, so a later
+   reviewed word (an acronym read as a word) carries its plural by construction. Measured by rendering the probe
+   words before and after: only `AICs`, `AIC's`, `AIC’s`, `AICs'`, `GIFs`, `UAVs`, `USGS's` and `USGSs` changed; one
+   capital (`Is`, `As`, `Its`), no vowel or Roman numeral letters only (`PCs`, `CDs`, `IDs`), other case patterns
+   (`PhDs`, `iOS`), the shouted `AICS` and the lower-case `aics` are identical. Locked in by a pronouncer test (the
+   plural equals the stem and the ending, the controls keep their source), renderings of both voices and rows `i08`
+   and `i09` (flags-7 rows 6 and 7) of the Kokoro and Piper pipeline goldens. No existing golden row changed.
 
 ## Residual Classes
 

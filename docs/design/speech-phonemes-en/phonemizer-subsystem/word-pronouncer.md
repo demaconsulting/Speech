@@ -44,21 +44,28 @@ only place that knows the order of reading, dictionary, morphology, prefix and l
   first element is pronounced as a word of its own and whose `-mouth` is `M AH0 TH` (`Rhinemouth`; `Morphology`); for a
   word not written with a capital, the plural of a listed word that ends in `i` or `u`, which the plural guard of the
   morphology refuses (`tsunamis`, `yetis`, `emus`: the stem and the plural ending, by
-  `Morphology.TryDeriveVowelFinalPlural`; `Morphology`); for a
-  word written as two to five capitals with a vowel and not only letters of Roman numerals, its letters by their names,
-  each with its primary stress (`USGS` is `Y UW1 EH1 S JH IY1 EH1 S`; `Spelled`); the letter-to-sound converter
-  (`LetterToSound`). An unknown word written that way is far more often an initialism than a word: of the 739 such
-  tokens (478 types) of the repository's text corpora that the dictionary and the additions lack, 679 (91.9 percent) are
-  initialisms the letter names read right, against a letter-to-sound guess such as `ʌsɡz` for `USGS`; the wrong 60 are
-  acronyms read as words (`HVAC`, `UEFA`, `SCADA`, `HAARP`), of which the common ones are reviewed additions (`covid`,
-  `hvac`, `iso`, `jpeg`, `lidar`, `uefa`). A word with no vowel never gets here (the text analysis spells it), a
-  dictionary word written in capitals (`NASA`, `NATO`, `SCUBA`, `LASER`) is read from the dictionary, and a capital word
-  the dictionary has as another word (`KIA`) is the text analysis's reviewed list. A word written with a capital may be
-  a name, whose letters are not a spelling convention, so it is not respelled (the rules' wrong respellings of
-  dictionary words are names: `Kraemer` is not `Kremer`); and the dictionary lists every English place name in `-mouth`
-  it has with the reduced `M AH0 TH` (`Dartmouth`, `Falmouth`, `Monmouth`, `Plymouth`, `Portsmouth`, `Weymouth`) and its
-  common nouns with the full vowel (`cottonmouth`, `frogmouth`), while the letter-to-sound model gives an unknown place
-  name the full `AW` that the voice reads as two words. The measurements behind both rules are in
+  `Morphology.TryDeriveVowelFinalPlural`; `Morphology`); for a word written as two to five capitals with a vowel and not
+  only letters of Roman numerals, its letters by their names, each with its primary stress (`USGS` is
+  `Y UW1 EH1 S JH IY1 EH1 S`; `Spelled`); for the plural, the possessive and the plural possessive of such a word,
+  written with a lower-case `s`, `'s`, `’s` or `s'` (`AICs`, `AIC's`, `GIFs`, `UAVs`), the stem as it is spoken by this
+  same list (a reviewed word, else the letter names) and the ending by `Morphology.Apply` (`Z` after a vowel or a voiced
+  sound, `S` after a voiceless one, `IH0 Z` after a sibilant: `AICs` is `EY1 AY1 S IY1 Z`, `USGS's` ends in
+  `EH1 S IH0 Z`), with the stem's source, so a stem that is a reviewed word keeps that word in the plural; a word with
+  one capital (`Is`, `As`, `Its`), without a vowel or of Roman numeral letters only (`PCs`, `CDs`, `IDs`: the text
+  analysis's), in another case pattern (`PhDs`, `iOS`) or with a dictionary stem (`NASAs`, `LEGOs`, `UFOs`, `OKs`,
+  `ABCs`: the morphology comes first) does not reach this step; the letter-to-sound converter (`LetterToSound`). An
+  unknown word written that way is far more often an initialism than a word: of the 739 such tokens (478 types) of the
+  repository's text corpora that the dictionary and the additions lack, 679 (91.9 percent) are initialisms the letter
+  names read right, against a letter-to-sound guess such as `ʌsɡz` for `USGS`; the wrong 60 are acronyms read as words
+  (`HVAC`, `UEFA`, `SCADA`, `HAARP`), of which the common ones are reviewed additions (`covid`, `hvac`, `iso`, `jpeg`,
+  `lidar`, `uefa`). A word with no vowel never gets here (the text analysis spells it), a dictionary word written in
+  capitals (`NASA`, `NATO`, `SCUBA`, `LASER`) is read from the dictionary, and a capital word the dictionary has as
+  another word (`KIA`) is the text analysis's reviewed list. A word written with a capital may be a name, whose letters
+  are not a spelling convention, so it is not respelled (the rules' wrong respellings of dictionary words are names:
+  `Kraemer` is not `Kremer`); and the dictionary lists every English place name in `-mouth` it has with the reduced
+  `M AH0 TH` (`Dartmouth`, `Falmouth`, `Monmouth`, `Plymouth`, `Portsmouth`, `Weymouth`) and its common nouns with the
+  full vowel (`cottonmouth`, `frogmouth`), while the letter-to-sound model gives an unknown place name the full `AW`
+  that the voice reads as two words. The measurements behind both rules are in
   `docs/evaluation/phonemes-en/renderers.md`
 - **PronounceCompound**: the closed spelling of the dictionary when a part is not a word of its own (`wi-fi`); otherwise
   each part by the simple rules (a function word in a later part unstressed, the source the highest of the parts; a

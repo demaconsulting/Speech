@@ -42,7 +42,11 @@ dictionary's, and the lower-case `loudmouth` keeps the full vowel; `tsunamis`, `
 `Z` (source morphology: `tsunamis` is `T S UW0 N AA1 M IY0 Z`, not the letter-to-sound guess `T S UW1 N AH0 M IH0 S`),
 while the capitalized `Tsunamis` stays on the letter-to-sound path and the listed `taxis`, `menus`, `Willis`, `Paris`,
 `Alexis`, `bonus`, `status`, `gurus`, `basis`, `analysis`, `virus`, `campus` and `glass` keep the dictionary's
-pronunciation.
+pronunciation. `AICs`, `AIC's`, `AIC’s`, `AICs'` and `AICs’` are the letter names of `AIC` (`EY1 AY1 S IY1`) and `Z`
+with the source spelled, `USGSs` and `USGS's` end in `IH0 Z`, and `GIFs` and `UAVs` are their stems and the ending
+(spelled, where they were letter-to-sound guesses); `Is`, `As`, `Its`, `PCs`, `CDs`, `IDs`, `AIs`, `NASAs`, `LEGOs`,
+`UFOs`, `OKs`, `ABCs`, `CEOs`, `PhDs`, `iOS` and the lower-case `aics` keep the source they had, and the shouted `AICS`
+is still the four letter names.
 
 #### Test Scenarios
 
@@ -55,6 +59,8 @@ pronunciation.
 `WordPronouncer_Pronounce_ClippedWordMic_IsReadLikeMikeInEveryForm`,
 `WordPronouncer_Pronounce_BesmirchAdditions_StressTheRootAndLeaveListedBeWordsAlone`,
 `WordPronouncer_Pronounce_PluralOfAWordEndingInAVowelLetter_IsTheStemWithThePluralEnding`,
+`WordPronouncer_Pronounce_PluralAndPossessiveOfAnInitialism_AreTheStemWithTheEnding`,
+`WordPronouncer_Pronounce_PluralAndPossessiveOfAnInitialism_AreTheStemWithTheEnding`,
 `WordPronouncer_Pronounce_BritishSpelling_IsTheAmericanDictionaryWord`,
 `WordPronouncer_Pronounce_PlaceNameInMouth_HasTheReducedLastElement`,
 `WordPronouncer_Pronounce_UnknownCapitals_AreSpelledByTheLetterNames`
