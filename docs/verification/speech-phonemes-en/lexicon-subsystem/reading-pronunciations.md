@@ -48,7 +48,8 @@ dictionary's own second variant).
 
 **Test**: `ReadingPronunciations_LexiconAdditions_ShippedTable_AddsOnlyWordsTheDictionaryLacks`
 
-The shipped additions table holds `agave`, `aquiver`, `papyrus` and `besmirch` with their forms, the forms of `mic` and
-the acronyms read as words `vtol` and `evtol` (and the two forms of `evtol`) and the Latin plurals `succubi` and
-`incubi`, and the four narrow, single-word additions `erasure`, `servitor`, `gibbous` and `obelisk`; every row has a
-pronunciation and names a word the dictionary does not list.
+The shipped additions table holds `agave`, `aquiver`, `papyrus` (and its Latin plural `papyri`) and `besmirch`, the verb
+form `mic'd`, the acronyms read as words `vtol` and `evtol`, the plural `zhus` and the Latin plurals `succubi` and
+`incubi`, and the four narrow, single-word additions `erasure`, `servitor`, `gibbous` and `obelisk`; the other forms of
+these words are derived from them by the morphology and are not rows. Every row has a pronunciation and names a word the
+dictionary does not list.

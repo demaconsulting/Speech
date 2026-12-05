@@ -39,6 +39,51 @@ public sealed partial class LexiconSubsystemTests
         Assert.Equal(expected, derivation!.Pronunciations[0].ToString());
     }
 
+    /// <summary>
+    ///     Proves the overload with a stem lookup reads the stems through the lookup and not through the dictionary: a form of a
+    ///     stem that only the lookup knows (a reviewed correction or addition) is derived from that stem (<i>espied</i> from the corrected
+    ///     <i>espy</i>, <i>obelisks</i> from the added <i>obelisk</i>, also a possessive), the plural
+    ///     of a stem in <i>u</i> follows the lookup too, the dictionary overload still derives from the dictionary alone, and a
+    ///     lookup that knows nothing gives no derivation.
+    /// </summary>
+    [Fact]
+    public void Morphology_TryDerive_StemLookup_ReadsTheStemsFromTheLookup()
+    {
+        // Arrange: a lookup that answers for three reviewed stems and falls back to the dictionary for the rest
+        var reviewed = new Dictionary<string, Pronunciation>(StringComparer.Ordinal)
+        {
+            ["espy"] = Pronunciation.Parse("IH0 S P AY1"),
+            ["obelisk"] = Pronunciation.Parse("AA1 B AH0 L IH2 S K"),
+            ["zhu"] = Pronunciation.Parse("JH UW1"),
+        };
+        IReadOnlyList<Pronunciation> Lookup(string stem) => reviewed.TryGetValue(stem, out var found) ? [found] : CmuLexicon.Default.Lookup(stem);
+
+        // Act
+        var espied = Morphology.TryDerive("espied", Lookup, out var past);
+        var obelisks = Morphology.TryDerive("obelisks", Lookup, out var plural);
+        var possessive = Morphology.TryDerive("obelisk's", Lookup, out var owned);
+        var vowelFinal = Morphology.TryDeriveVowelFinalPlural("zhus", Lookup, out var zhus);
+        var dictionaryOnly = Morphology.TryDerive("espied", CmuLexicon.Default, out var fromDictionary);
+        var nothing = Morphology.TryDerive("obelisks", _ => [], out var none);
+
+        // Assert: the forms follow the lookup's stems
+        Assert.True(espied);
+        Assert.Equal("IH0 S P AY1 D", past!.Pronunciations[0].ToString());
+        Assert.True(obelisks);
+        Assert.Equal("AA1 B AH0 L IH2 S K S", plural!.Pronunciations[0].ToString());
+        Assert.True(possessive);
+        Assert.Equal("AA1 B AH0 L IH2 S K S", owned!.Pronunciations[0].ToString());
+        Assert.True(vowelFinal);
+        Assert.Equal("JH UW1 Z", zhus!.Pronunciations[0].ToString());
+
+        // Assert: the dictionary overload reads the dictionary's own entry of the stem (the name), and an empty lookup derives nothing
+        Assert.True(dictionaryOnly);
+        Assert.Equal("EH1 S P IY0 D", fromDictionary!.Pronunciations[0].ToString());
+        Assert.False(nothing);
+        Assert.Null(none);
+        Assert.Throws<ArgumentNullException>(() => Morphology.TryDerive("espied", (Func<string, IReadOnlyList<Pronunciation>>)null!, out _));
+    }
+
     /// <summary>Proves a word that is no known stem plus a known ending yields no derivation, so the caller falls back to letter-to-sound.</summary>
     [Theory]
     [InlineData("xyzzy")]
@@ -55,7 +100,7 @@ public sealed partial class LexiconSubsystemTests
         Assert.Null(derivation);
     }
 
-    /// <summary>Proves the regular plural of a listed word that ends in the vowel letter <c>i</c> or <c>u</c> is its stem with the plural ending, which <see cref="Morphology.TryDerive"/> refuses because of its <c>is</c> and <c>us</c> guard.</summary>
+    /// <summary>Proves the regular plural of a listed word that ends in the vowel letter <c>i</c> or <c>u</c> is its stem with the plural ending, which <see cref="Morphology.TryDerive(string, CmuLexicon, out Derivation?, bool)"/> refuses because of its <c>is</c> and <c>us</c> guard.</summary>
     [Theory]
     [InlineData("tsunamis", "tsunami")]
     [InlineData("yetis", "yeti")]

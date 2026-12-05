@@ -25,7 +25,9 @@ sections:
                   a word has no derivation when no known stem and ending produce it; and shall derive the
                   regular plural of a listed word that ends in the vowel letter i or u (tsunamis from
                   tsunami) as a separate path from the guarded plural rule, which refuses the words that end
-                  in is or us.
+                  in is or us; and shall derive a form from the stems of a lookup that the caller supplies (the
+                  pronouncer's reviewed corrections, dictionary and reviewed additions, so that espied follows the
+                  corrected espy and obelisks the added obelisk) with the same rules as from the dictionary alone.
                 justification: |
                   The ending of an English inflection is decided by the last sound of the stem, so it can be
                   derived exactly instead of guessed. A word that no stem explains must be reported as
@@ -33,10 +35,15 @@ sections:
                   receiving a wrong derivation. The guard against a plural of analysis, virus and glass
                   stays, because the agreement of the rule with the dictionary is measured with it; the
                   dictionary lists tsunami but not tsunamis, and the letter-to-sound model guessed the
-                  plural wrongly, so a listener flagged it.
+                  plural wrongly, so a listener flagged it. A form of a reviewed correction or addition
+                  (espied from espy, alchemists from alchemist) was a reviewed row of its own as long as the
+                  stems were the dictionary's alone, as the forms of mic and zhu were; reading the reviewed
+                  stems makes the form follow the stem, while the measurement of the rules still reads the
+                  dictionary alone.
                 tests:
                   - Morphology_TryDerive_RegularForm_DerivesFromStem
                   - Morphology_TryDerive_NoKnownStem_ReturnsFalse
+                  - Morphology_TryDerive_StemLookup_ReadsTheStemsFromTheLookup
                   - Morphology_Apply_EndingByLastPhone
                   - Morphology_OrderVariants_ComparativeInNg_StartsWithTheVelarStop
                   - Morphology_AppendClitic_ByHostLastPhone

@@ -2,6 +2,8 @@ using System.Diagnostics.CodeAnalysis;
 
 namespace DemaConsulting.Speech.Phonemes.En.LexiconSubsystem;
 
+using StemLookup = Func<string, IReadOnlyList<Pronunciation>>;
+
 /// <summary>
 ///     Derives the pronunciation of a word that the lexicon does not list from the pronunciation of its stem,
 ///     and appends contraction clitics to a host pronunciation.
@@ -17,7 +19,7 @@ namespace DemaConsulting.Speech.Phonemes.En.LexiconSubsystem;
 ///     (<see cref="AppendClitic"/>) to the previous word's pronunciation.
 ///     </para>
 ///     <para>
-///     <b>Stem finding.</b> <see cref="TryDerive"/> proposes stem spellings for each ending (<c>makes</c>:
+///     <b>Stem finding.</b> <see cref="TryDerive(string, Func{string, IReadOnlyList{Pronunciation}}, out Derivation?, bool)"/> proposes stem spellings for each ending (<c>makes</c>:
 ///     <c>make</c> before <c>mak</c>; <c>stopped</c>: <c>stop</c> by undoubling; <c>cried</c>: <c>cry</c>) and
 ///     takes the first one the lexicon knows, so no spelling rule needs to know the stem in advance. The
 ///     endings' sounds follow the majority convention of the CMU Pronouncing Dictionary itself (for example
@@ -94,7 +96,7 @@ internal static class Morphology
     /// </summary>
     /// <remarks>
     ///     Only the sound is changed. Contractions are applied with <see cref="AppendClitic"/>. The spelling
-    ///     change <c>y</c> to <c>i</c> (<c>happy</c>, <c>happily</c>) is handled by <see cref="TryDerive"/>, not here.
+    ///     change <c>y</c> to <c>i</c> (<c>happy</c>, <c>happily</c>) is handled by <see cref="TryDerive(string, Func{string, IReadOnlyList{Pronunciation}}, out Derivation?, bool)"/>, not here.
     /// </remarks>
     /// <param name="stem">The stem pronunciation; must not be empty.</param>
     /// <param name="kind">The ending.</param>
@@ -255,15 +257,43 @@ internal static class Morphology
     /// <returns><see langword="true"/> when a derivation was found.</returns>
     public static bool TryDerive(string word, CmuLexicon lexicon, [NotNullWhen(true)] out Derivation? derivation, bool allowDerivedStems = true)
     {
-        ArgumentNullException.ThrowIfNull(word);
         ArgumentNullException.ThrowIfNull(lexicon);
-        derivation = DeriveCore(word.ToLowerInvariant().Replace('\u2019', '\''), lexicon, allowDerivedStems ? MaxDerivationDepth : 1);
+        return TryDerive(word, lexicon.Lookup, out derivation, allowDerivedStems);
+    }
+
+    /// <summary>
+    ///     Derives a pronunciation for a word that is not in the lexicon from the pronunciation of its stem, reading the
+    ///     stems through a lookup of the caller's choice.
+    /// </summary>
+    /// <remarks>
+    ///     <para>
+    ///     The word pronouncer passes the lookup that it uses for a word on its own: the reviewed correction, else the
+    ///     dictionary, else the reviewed addition. A form of a corrected or added word (<c>espied</c> from the corrected
+    ///     <c>espy</c>, <c>alchemists</c>, <c>obelisks</c>, <c>servitors</c>) is then derived from the reviewed stem and is
+    ///     not a reviewed row of its own. The rules are those of
+    ///     <see cref="TryDerive(string, CmuLexicon, out Derivation?, bool)"/>; only the source of the stems differs, and the
+    ///     measurement of the tools project keeps reading the dictionary alone through that overload.
+    ///     </para>
+    ///     <para>
+    ///     The caller looks the word up in the same lookup first; a word the lookup lists is never derived by the pronouncer.
+    ///     </para>
+    /// </remarks>
+    /// <param name="word">The word; case is ignored.</param>
+    /// <param name="stemLookup">Gives the pronunciations of a lower-case stem, or an empty list when the stem is unknown; must not return <see langword="null"/>.</param>
+    /// <param name="derivation">Receives the derivation of the first ending whose stem resolves, or <see langword="null"/>.</param>
+    /// <param name="allowDerivedStems"><see langword="true"/> to let the stem itself be derived (<c>walkers</c> through <c>walker</c>); <see langword="false"/> to accept only stems the lookup lists.</param>
+    /// <returns><see langword="true"/> when a derivation was found.</returns>
+    public static bool TryDerive(string word, Func<string, IReadOnlyList<Pronunciation>> stemLookup, [NotNullWhen(true)] out Derivation? derivation, bool allowDerivedStems = true)
+    {
+        ArgumentNullException.ThrowIfNull(word);
+        ArgumentNullException.ThrowIfNull(stemLookup);
+        derivation = DeriveCore(word.ToLowerInvariant().Replace('\u2019', '\''), stemLookup, allowDerivedStems ? MaxDerivationDepth : 1);
         return derivation is not null;
     }
 
     /// <summary>
     ///     Derives the regular plural of a listed word that ends in the vowel letter <c>i</c> or <c>u</c>, which
-    ///     <see cref="TryDerive"/> refuses because of its <c>is</c> and <c>us</c> guard.
+    ///     <see cref="TryDerive(string, CmuLexicon, out Derivation?, bool)"/> refuses because of its <c>is</c> and <c>us</c> guard.
     /// </summary>
     /// <remarks>
     ///     <para>
@@ -277,7 +307,8 @@ internal static class Morphology
     ///     are mostly names (<c>Willis</c>, <c>Alexis</c>), which are listed and never reach a derivation.
     ///     </para>
     ///     <para>
-    ///     Only the dictionary's own entries are stems, not derived or corrected ones, and the caller applies the rule to a word
+    ///     Through this overload only the dictionary's own entries are stems, not derived, corrected or added ones (the word
+    ///     pronouncer uses the overload with a lookup, which reads the reviewed tables too), and the caller applies the rule to a word
     ///     written in lower case only (a capitalized word is a name).
     ///     </para>
     /// </remarks>
@@ -287,8 +318,27 @@ internal static class Morphology
     /// <returns><see langword="true"/> when the word is the plural of a listed word that ends in <c>i</c> or <c>u</c>.</returns>
     public static bool TryDeriveVowelFinalPlural(string word, CmuLexicon lexicon, [NotNullWhen(true)] out Derivation? derivation)
     {
-        ArgumentNullException.ThrowIfNull(word);
         ArgumentNullException.ThrowIfNull(lexicon);
+        return TryDeriveVowelFinalPlural(word, lexicon.Lookup, out derivation);
+    }
+
+    /// <summary>
+    ///     Derives the regular plural of a word, found through a lookup of the caller's choice, that ends in the vowel letter
+    ///     <c>i</c> or <c>u</c> (see <see cref="TryDeriveVowelFinalPlural(string, CmuLexicon, out Derivation?)"/>).
+    /// </summary>
+    /// <remarks>
+    ///     The word pronouncer passes the lookup of a word on its own (the reviewed correction, the dictionary, the reviewed
+    ///     addition), so the plural of a corrected or added stem that ends in <c>i</c> or <c>u</c> follows the stem. The caller
+    ///     applies the rule to a word written in lower case only (a capitalized word is a name).
+    /// </remarks>
+    /// <param name="word">The lower-case word.</param>
+    /// <param name="stemLookup">Gives the pronunciations of a lower-case stem, or an empty list when the stem is unknown; must not return <see langword="null"/>.</param>
+    /// <param name="derivation">Receives the plural of the stem, or <see langword="null"/>.</param>
+    /// <returns><see langword="true"/> when the word is the plural of a known word that ends in <c>i</c> or <c>u</c>.</returns>
+    public static bool TryDeriveVowelFinalPlural(string word, Func<string, IReadOnlyList<Pronunciation>> stemLookup, [NotNullWhen(true)] out Derivation? derivation)
+    {
+        ArgumentNullException.ThrowIfNull(word);
+        ArgumentNullException.ThrowIfNull(stemLookup);
         derivation = null;
         if (word.Length < MinStemLength + 1 || !(word.EndsWith("is", StringComparison.Ordinal) || word.EndsWith("us", StringComparison.Ordinal)))
         {
@@ -296,7 +346,7 @@ internal static class Morphology
         }
 
         var stem = word[..^1];
-        var stems = Resolve(stem, lexicon, 0);
+        var stems = Resolve(stem, stemLookup, 0);
         if (stems.Count == 0)
         {
             return false;
@@ -310,22 +360,22 @@ internal static class Morphology
     ///     Applies a possessive or past/plural ending to the stem pronunciations of the stem found by a candidate stem.
     /// </summary>
     /// <param name="word">The lower-case word.</param>
-    /// <param name="lexicon">The lexicon.</param>
+    /// <param name="stemLookup">Gives the pronunciations of a lower-case stem.</param>
     /// <param name="depth">The number of derivation steps still allowed, counting this one.</param>
     /// <returns>The derivation, or <see langword="null"/>.</returns>
-    private static Derivation? DeriveCore(string word, CmuLexicon lexicon, int depth)
+    private static Derivation? DeriveCore(string word, StemLookup stemLookup, int depth)
     {
         // A word with an apostrophe is a possessive or a contraction; a plain word is an inflection
         if (word.Contains('\''))
         {
-            return TryDeriveApostrophe(word, lexicon, depth);
+            return TryDeriveApostrophe(word, stemLookup, depth);
         }
 
         foreach (var kind in PlainKinds)
         {
             foreach (var (stem, adverbIly) in Candidates(word, kind))
             {
-                var stems = Resolve(stem, lexicon, depth - 1);
+                var stems = Resolve(stem, stemLookup, depth - 1);
                 if (stems.Count == 0)
                 {
                     continue;
@@ -342,16 +392,16 @@ internal static class Morphology
     ///     Reads a word with an apostrophe as a possessive or a contraction of a host word.
     /// </summary>
     /// <param name="word">The lower-case word.</param>
-    /// <param name="lexicon">The lexicon.</param>
+    /// <param name="stemLookup">Gives the pronunciations of a lower-case stem.</param>
     /// <param name="depth">The number of derivation steps still allowed.</param>
     /// <returns>The derivation, or <see langword="null"/>.</returns>
-    private static Derivation? TryDeriveApostrophe(string word, CmuLexicon lexicon, int depth)
+    private static Derivation? TryDeriveApostrophe(string word, StemLookup stemLookup, int depth)
     {
         // Plural possessive: the host already ends in s ("cats'") and gets no extra sound
         if (word.EndsWith("s'", StringComparison.Ordinal) && word.Length - 1 >= MinStemLength)
         {
             var host = word[..^1];
-            var stems = Resolve(host, lexicon, depth - 1);
+            var stems = Resolve(host, stemLookup, depth - 1);
             if (stems.Count > 0)
             {
                 return new Derivation(host, SuffixKind.PluralPossessive, stems, stems);
@@ -367,7 +417,7 @@ internal static class Morphology
 
             // "isn't" -> "is", "they'll" -> "they", "zebra's" -> "zebra"
             var host = word[..^ending.Length];
-            var hosts = Resolve(host, lexicon, depth - 1);
+            var hosts = Resolve(host, stemLookup, depth - 1);
             if (hosts.Count == 0)
             {
                 continue;
@@ -432,26 +482,26 @@ internal static class Morphology
     }
 
     /// <summary>
-    ///     Finds the pronunciations of a stem: the lexicon's, or when allowed a derived one.
+    ///     Finds the pronunciations of a stem: the lookup's, or when allowed a derived one.
     /// </summary>
     /// <param name="stem">The lower-case stem.</param>
-    /// <param name="lexicon">The lexicon.</param>
+    /// <param name="stemLookup">Gives the pronunciations of a lower-case stem.</param>
     /// <param name="depth">The number of derivation steps still allowed for the stem.</param>
     /// <returns>The pronunciations, empty when the stem is unknown.</returns>
-    private static IReadOnlyList<Pronunciation> Resolve(string stem, CmuLexicon lexicon, int depth)
+    private static IReadOnlyList<Pronunciation> Resolve(string stem, StemLookup stemLookup, int depth)
     {
         if (stem.Length < MinStemLength)
         {
             return [];
         }
 
-        var listed = lexicon.Lookup(stem);
+        var listed = stemLookup(stem);
         if (listed.Count > 0 || depth <= 0)
         {
             return listed;
         }
 
-        return DeriveCore(stem, lexicon, depth)?.Pronunciations ?? [];
+        return DeriveCore(stem, stemLookup, depth)?.Pronunciations ?? [];
     }
 
     /// <summary>

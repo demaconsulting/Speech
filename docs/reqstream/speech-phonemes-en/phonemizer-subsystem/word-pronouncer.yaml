@@ -21,7 +21,8 @@ sections:
                   has one (nobly, mic, legit, gravest), else from the dictionary's first variant (the variant with the velar stop first
                   for the comparative of an adjective in ng, whose dictionary entry lists it with and without
                   the stop), else from the reviewed addition of a word the dictionary lacks (agave, papyrus, besmirch, obelisk, mics), else from
-                  the morphology rules of a known stem, else from a productive prefix and a known remainder of
+                  the morphology rules of a known stem (a stem that is a reviewed correction or addition counts: espied from the
+                  corrected espy, obelisks), else from a productive prefix and a known remainder of
                   at least four letters, the remainder being the reviewed correction of a wrong dictionary entry when it has one
                   (reanimating is built from the corrected animating), never splitting a word the dictionary lists), else, for a word not
                   written with a capital, from the dictionary word its British spelling stands for (manoeuvring
@@ -47,8 +48,9 @@ sections:
                   sound like the words they are. The dictionary is wrong about a few words (it lists
                   "nobly" with the vowel of "knobbly", "animating" with a final G sound that the word does not have, "mic", the clipped microphone, as the name "Mick", "vehicle" with an h that American speech does not have, and the name "Zhu" with a voiced fricative where English approximates the pinyin zh with the affricate in "Joe"), so a
                   short reviewed table of corrections speaks the word the writer meant, and a short table of
-                  additions speaks the few missing words a listener flagged (agave, papyrus, besmirch, vtol, succubi, erasure, servitor, gibbous, obelisk) and the forms of a
-                  corrected word that the morphology cannot derive from a correction (mics, mic's, mic'd). Seven of the corrections (legit, figuratively, evacuate, gravest, alchemist, espy, immeasurable) and the four additions
+                  additions speaks the few missing words a listener flagged (agave, papyrus, besmirch, vtol, succubi, erasure, servitor, gibbous, obelisk); the forms of a
+                  corrected or added word follow the stem through the morphology (espied, alchemists, mics, besmirched),
+                  except the few the rules would give differently (mic'd). Seven of the corrections (legit, figuratively, evacuate, gravest, alchemist, espy, immeasurable) and the four additions
                   of that list (erasure, servitor, gibbous, obelisk) are narrow, single-entry fixes: each is an isolated dictionary error or gap that no
                   rule explains (the dictionary's own audits find no other word of the pattern), reviewed one word at a time. The dictionary is American, so a British spelling it lacks would
                   be guessed letter by letter (manoeuvring with the vowels of the letters o, e and u); the two spellings sound the
@@ -75,6 +77,7 @@ sections:
                   - WordPronouncer_Pronounce_BesmirchAdditions_StressTheRootAndLeaveListedBeWordsAlone
                   - WordPronouncer_Pronounce_SingleEntryCorrections_AreReadAsCorrectedAndRelatedWordsAreUnchanged
                   - WordPronouncer_Pronounce_SingleWordAdditions_AreReadAsReviewedAndRelatedWordsAreUnchanged
+                  - WordPronouncer_Pronounce_FormsOfReviewedStems_AreDerivedFromTheStem
                   - WordPronouncer_Pronounce_PluralOfAWordEndingInAVowelLetter_IsTheStemWithThePluralEnding
                   - WordPronouncer_Pronounce_PluralAndPossessiveOfAnInitialism_AreTheStemWithTheEnding
                   - WordPronouncer_Pronounce_BritishSpelling_IsTheAmericanDictionaryWord

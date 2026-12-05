@@ -129,7 +129,10 @@ last syllable and the glide before it, `j04` (flags-1 row 5) `erasure` as *ih-RA
 `servitor` stressed on the first syllable as *servitude* is, `j06` (flags-2 row 2) `gravest` with the long vowel of
 *grave*, `j07` (flags-2 row 6) `alchemist` with the *k* sound of *alchemy*, `j08` and `j10` (flags-3 rows 4 and 6)
 `gibbous` with a reduced last syllable (the first syllable as in *gibbon*), and `j09` (flags-3 row 5) `immeasurable`
-with the ending of *measurable*.
+with the ending of *measurable*. The three rows of the second commit pin the forms of the reviewed stems: `j11` (flags-2
+row 3) `alchemists` with the *k* sound (the plural is derived from the corrected `alchemist`), `j12` (flags-3 row 3)
+`espied` as *ih-SPY-d* (derived from the corrected `espy`, not from the name) and `j13` (flags-3 row 7) `obelisks`
+(derived from the added `obelisk`, stressed on the first syllable).
 
 ##### Heteronym readings reach the model
 

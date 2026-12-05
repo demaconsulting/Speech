@@ -24,7 +24,8 @@ package SpeechPhonemesEn_Morphology {
         doc /* Internal sound rules for regular word endings: chooses the sound of a plural, past tense, -ing,
              * comparative, superlative, -ly, possessive or contraction ending by the last phone of the stem, attaches
              * clitics to a host pronunciation, and derives the pronunciation of a word that is a known stem plus a
-             * regular ending, including the regular plural of a listed word that ends in i or u (tsunamis)
+             * regular ending, including the regular plural of a listed word that ends in i or u (tsunamis), from the
+             * dictionary alone or from the stems of a caller's lookup (the pronouncer's reviewed corrections and additions)
              * (SuffixKind and Derivation describe the endings and the result). */
 
         metadata info : SoftwareInfo {

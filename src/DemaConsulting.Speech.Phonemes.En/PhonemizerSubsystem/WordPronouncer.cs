@@ -305,8 +305,8 @@ internal sealed class WordPronouncer
             return new PronouncedWord(added, PronunciationSource.Lexicon);
         }
 
-        // A form the dictionary lacks, derived from its stem (cats, unfollowed, zebra's)
-        if (Morphology.TryDerive(word, _lexicon, out var derivation))
+        // A form the dictionary lacks, derived from its stem (cats, unfollowed, zebra's); a reviewed correction or addition is a stem too (espied, obelisks)
+        if (Morphology.TryDerive(word, ListedOrCorrectedOrAdded, out var derivation))
         {
             return new PronouncedWord(derivation.Pronunciations[0], PronunciationSource.Morphology);
         }
@@ -334,7 +334,7 @@ internal sealed class WordPronouncer
         }
 
         // The plural of a listed word that ends in a vowel letter, which the plural guard of the morphology refuses (tsunamis, yetis, emus); not for a name
-        if (!capitalized && Morphology.TryDeriveVowelFinalPlural(word, _lexicon, out var vowelPlural))
+        if (!capitalized && Morphology.TryDeriveVowelFinalPlural(word, ListedOrCorrectedOrAdded, out var vowelPlural))
         {
             return new PronouncedWord(vowelPlural.Pronunciations[0], PronunciationSource.Morphology);
         }
@@ -482,13 +482,13 @@ internal sealed class WordPronouncer
             }
 
             var remainder = word[prefix.Length..];
-            var listed = ListedOrCorrected(remainder);
+            var listed = ListedOrCorrectedOrAdded(remainder);
             if (listed.Count > 0)
             {
                 return phones.Append(listed[0].Phones);
             }
 
-            if (Morphology.TryDerive(remainder, _lexicon, out var derivation))
+            if (Morphology.TryDerive(remainder, ListedOrCorrectedOrAdded, out var derivation))
             {
                 return phones.Append(derivation.Pronunciations[0].Phones);
             }
@@ -517,14 +517,33 @@ internal sealed class WordPronouncer
     ///     one: a corrected entry is corrected wherever the word is used as a stem of a longer word (<c>animating</c> inside
     ///     <c>reanimating</c>), not only when it is read on its own.
     /// </summary>
-    /// <remarks>
-    ///     The morphology rules (<see cref="Morphology.TryDerive"/>) read the dictionary alone, so a suffixed form of a
-    ///     corrected word is not derived from the correction; such a form is a reviewed addition of its own.
-    /// </remarks>
     /// <param name="word">The normalized word.</param>
     /// <returns>The corrected pronunciation alone, else the dictionary's variants (empty when the dictionary lacks the word).</returns>
     private IReadOnlyList<Pronunciation> ListedOrCorrected(string word) =>
         _corrections.TryGet(word, out var corrected) ? [corrected] : _lexicon.Lookup(word);
+
+    /// <summary>
+    ///     Gets the pronunciations of a word by the order of a word on its own: its reviewed correction, else the dictionary's
+    ///     variants, else its reviewed addition; the lookup of every stem of the morphology and of the remainder of a prefixed word.
+    /// </summary>
+    /// <remarks>
+    ///     A form of a corrected or an added word (<c>espied</c> from the corrected <c>espy</c>, <c>alchemists</c>,
+    ///     <c>obelisks</c>, <c>servitors</c>) is derived from the reviewed stem, so it is not a reviewed row of its own. A word
+    ///     that this lookup lists is read as listed and never derived (the pronouncer looks it up first), so only a word that
+    ///     the correction, the dictionary and the additions all lack can change.
+    /// </remarks>
+    /// <param name="word">The normalized word.</param>
+    /// <returns>The corrected pronunciation alone, else the dictionary's variants, else the added pronunciation alone (empty when no table has the word).</returns>
+    private IReadOnlyList<Pronunciation> ListedOrCorrectedOrAdded(string word)
+    {
+        var listed = ListedOrCorrected(word);
+        if (listed.Count > 0)
+        {
+            return listed;
+        }
+
+        return _additions.TryGet(word, out var added) ? [added] : listed;
+    }
 
     /// <summary>
     ///     Tells whether a root keeps its primary stress after a combining form: it has at least

@@ -491,7 +491,7 @@ public sealed class PhonemizerSubsystemTests
     /// <summary>
     ///     Proves the reviewed additions pronounce words the dictionary lacks that the letter-to-sound model gets wrong
     ///     (<i>agave</i> a-GAH-vee, <i>aquiver</i> with the vowel of <i>quiver</i>, <i>papyrus</i> pa-PY-rus and its
-    ///     plural, possessive and Latin plural, which the morphology does not derive from an addition), from the lexicon
+    ///     Latin plural, with its plural and possessive derived from the added stem by the morphology), from the lexicon
     ///     step of the priority list, and that a pronouncer with no additions falls back to the letter-to-sound model for
     ///     them.
     /// </summary>
@@ -522,9 +522,9 @@ public sealed class PhonemizerSubsystemTests
         Assert.Equal("P AH0 P AY1 R AY2", papyri!.Pronunciation.ToString());
         Assert.Equal(PronunciationSource.Lexicon, papyri.Source);
         Assert.Equal("P AH0 P AY1 R AH0 S IH0 Z", papyruses!.Pronunciation.ToString());
-        Assert.Equal(PronunciationSource.Lexicon, papyruses.Source);
+        Assert.Equal(PronunciationSource.Morphology, papyruses.Source);
         Assert.Equal("P AH0 P AY1 R AH0 S IH0 Z", possessive!.Pronunciation.ToString());
-        Assert.Equal(PronunciationSource.Lexicon, possessive.Source);
+        Assert.Equal(PronunciationSource.Morphology, possessive.Source);
         Assert.Equal(PronunciationSource.LetterToSound, papyrusGuessed!.Source);
     }
 
@@ -571,8 +571,9 @@ public sealed class PhonemizerSubsystemTests
 
     /// <summary>
     ///     Proves the clipped common word <i>mic</i>, which the dictionary lists as the name <i>Mick</i>, is read like
-    ///     <i>mike</i> in every form (the correction for the word, the additions for the forms the morphology cannot derive
-    ///     from a correction, the case of the first letter free), and that the name <i>Mick</i>, <i>Mickey</i>, the headword
+    ///     <i>mike</i> in every form (the correction for the word, the plural and the possessive derived from the correction by
+    ///     the morphology, the one verb form <i>mic'd</i> an addition because the morphology would give the contraction, the case of
+    ///     the first letter free), and that the name <i>Mick</i>, <i>Mickey</i>, the headword
     ///     <i>mike</i> and the words that merely begin with the letters are unchanged.
     ///     Origin: Proofreader listening flags, kokoro-onnx-v1_0-en, voice am_adam, SCP-049, flags-3 row 10.
     /// </summary>
@@ -637,8 +638,7 @@ public sealed class PhonemizerSubsystemTests
     /// <summary>
     ///     Proves the reviewed additions of <i>vtol</i> and <i>eVTOL</i> (acronyms read as words, which an unknown word written in
     ///     capitals would otherwise be spelled letter by letter) are read VEE-tol in the word and its forms, the plural and the
-    ///     possessive of <i>VTOL</i> following the stem (the initialism rule), the forms of <i>eVTOL</i> being additions of their
-    ///     own, while a pronouncer with no additions still spells <i>VTOL</i> and guesses the mixed-case <i>eVTOL</i>, and the
+    ///     possessive of <i>VTOL</i> and the forms of <i>eVTOL</i> being derived from the added stem by the morphology, while a pronouncer with no additions still spells <i>VTOL</i> and guesses the mixed-case <i>eVTOL</i>, and the
     ///     other unlisted capitals (<i>VSTOL</i>, <i>USGS</i>) are still spelled and the listed <i>STOL</i> and <i>TOL</i> are the
     ///     dictionary's.
     ///     Origin: Proofreader listening flags, kokoro-onnx-v1_0-en, voice am_adam, flags-7 row 4.
@@ -661,11 +661,13 @@ public sealed class PhonemizerSubsystemTests
 
         // Assert: VEE-tol, from the lexicon step of the priority list
         Assert.Equal(["V IY1 T AA2 L", "V IY1 T AA2 L", "V IY1 T AA2 L Z", "V IY1 T AA2 L Z"], vtol.Select(w => w.Pronunciation.ToString()));
-        Assert.All(vtol, w => Assert.Equal(PronunciationSource.Lexicon, w.Source));
+        Assert.All(vtol.Take(2), w => Assert.Equal(PronunciationSource.Lexicon, w.Source));
+        Assert.All(vtol.Skip(2), w => Assert.Equal(PronunciationSource.Morphology, w.Source));
         Assert.Equal("V IY1 T AA2 L Z", plural.Pronunciation.ToString());
         Assert.Equal(["IY2 V IY1 T AA2 L", "IY2 V IY1 T AA2 L"], evtol.Select(w => w.Pronunciation.ToString()));
         Assert.Equal(["IY2 V IY1 T AA2 L Z", "IY2 V IY1 T AA2 L Z"], evtolForms.Select(w => w.Pronunciation.ToString()));
-        Assert.All(evtol.Concat(evtolForms), w => Assert.Equal(PronunciationSource.Lexicon, w.Source));
+        Assert.All(evtol, w => Assert.Equal(PronunciationSource.Lexicon, w.Source));
+        Assert.All(evtolForms, w => Assert.Equal(PronunciationSource.Morphology, w.Source));
 
         // Assert: without the additions VTOL is spelled and the mixed-case eVTOL is guessed (the faults that were heard)
         Assert.Equal("V IY1 T IY1 OW1 EH1 L", spelled.Pronunciation.ToString());
@@ -729,8 +731,8 @@ public sealed class PhonemizerSubsystemTests
     ///     Proves the reviewed correction of <i>Zhu</i> (the dictionary lists the name as <c>ZH UW1</c>, a voiced fricative; the
     ///     standard English approximation of the pinyin <i>zh</i> is <c>JH</c>, as in the BBC guides that render <i>Zhou</i> as
     ///     <i>Joe</i>) is read <c>JH UW1</c> in the word, in any case of the letters (the table is not case sensitive, so the
-    ///     lower-case word follows), and with the possessive and the plural, which are additions because the morphology reads the
-    ///     dictionary alone, while a pronouncer with no corrections still has the dictionary's <c>ZH</c>, and the other names with
+    ///     lower-case word follows), and with the possessive (derived from the corrected word) and the plural (an addition, because the
+    ///     plural rule refuses a capitalized word that ends in <c>us</c>), while a pronouncer with no corrections still has the dictionary's <c>ZH</c>, and the other names with
     ///     the pinyin <i>zh</i> (<i>Zhou</i>, <i>Zhao</i>, <i>Zhang</i>) are unchanged: it is a narrow, reviewed fix for one name,
     ///     not a pinyin rule.
     ///     Origin: Proofreader listening flags, kokoro-onnx-v1_0-en, voice am_adam, flags-7 row 3.
@@ -770,8 +772,8 @@ public sealed class PhonemizerSubsystemTests
 
     /// <summary>
     ///     Proves the reviewed additions of <i>besmirch</i> (a word the dictionary lacks, which the letter-to-sound model
-    ///     stresses on its prefix) read be-SMIRCH in the word and its three other forms, from the lexicon step of the
-    ///     priority list, while the dictionary's own be- words keep their listed pronunciation and a pronouncer with no
+    ///     stresses on its prefix) read be-SMIRCH in the word and its three other forms (the word from the table, the forms derived
+    ///     from it), from the lexicon step of the priority list, while the dictionary's own be- words keep their listed pronunciation and a pronouncer with no
     ///     additions still falls back to the letter-to-sound model.
     ///     Origin: Proofreader listening flags, kokoro-onnx-v1_0-en, voice am_adam, SCP-049, flags-3 row 9.
     /// </summary>
@@ -787,9 +789,10 @@ public sealed class PhonemizerSubsystemTests
         var guessed = none.Pronounce("besmirch", null);
         var listed = new[] { "beseech", "bespoke", "bedraggled", "bestow", "betray", "bemoan" };
 
-        // Assert: the root carries the primary stress in every form, from the reviewed table
+        // Assert: the root carries the primary stress in every form: the word from the reviewed table, the three other forms derived from it
         Assert.Equal(["B IH0 S M ER1 CH", "B IH0 S M ER1 CH", "B IH0 S M ER1 CH T", "B IH0 S M ER1 CH IH0 Z", "B IH0 S M ER1 CH IH0 NG"], forms.Select(w => w.Pronunciation.ToString()));
-        Assert.All(forms, w => Assert.Equal(PronunciationSource.Lexicon, w.Source));
+        Assert.All(forms.Take(2), w => Assert.Equal(PronunciationSource.Lexicon, w.Source));
+        Assert.All(forms.Skip(2), w => Assert.Equal(PronunciationSource.Morphology, w.Source));
         Assert.Equal(PronunciationSource.LetterToSound, guessed!.Source);
 
         // Assert: the dictionary's own be- words are the dictionary's (an addition never shadows one)
@@ -888,6 +891,81 @@ public sealed class PhonemizerSubsystemTests
         {
             Assert.Equal(CmuLexicon.Default.Lookup(word)[0].ToString(), added.Pronounce(word, null)!.Pronunciation.ToString());
         }
+    }
+
+    /// <summary>
+    ///     Proves a form of a reviewed stem is derived from the stem, not a row of its own: <i>espied</i>, <i>espies</i> and
+    ///     <i>espying</i> from the corrected <i>espy</i>, <i>alchemists</i>, <i>alchemist's</i> and <i>alchemists'</i> from the
+    ///     corrected <i>alchemist</i>, <i>obelisks</i> and <i>obelisk's</i>, <i>servitors</i> and <i>erasures</i> from the added
+    ///     stems (source morphology), while a pronouncer without the corrections derives them from the dictionary's entry (the
+    ///     faults that were heard: <i>espied</i> with the vowel and stress of the name, <i>alchemists</i> with the <c>CH</c>), a pronouncer without
+    ///     the additions guesses them with the letter-to-sound model, the listed words are never derived (<i>espy's</i>,
+    ///     <i>spied</i>, <i>spies</i>, <i>graveyard</i>, <i>gravely</i>, <i>legitimate</i>, <i>evacuated</i>, <i>evacuee</i>,
+    ///     <i>evaluated</i>, <i>alchemy</i>) and the forms of the words that were already reviewed are what they were
+    ///     (<i>mics</i>, <i>mic's</i>, <i>besmirched</i>, <i>besmirches</i>, <i>besmirching</i>, <i>evtols</i>, <i>papyruses</i>,
+    ///     <i>papyrus's</i>, <i>Zhu's</i>) while <i>mic'd</i> and <i>Zhus</i>, whose derivation would differ, stay reviewed rows.
+    ///     Origin: Proofreader listening flags, kokoro-onnx-v1_0-en, voice am_adam, flags-2 row 3, flags-3 rows 3 and 7.
+    /// </summary>
+    [Fact]
+    public void WordPronouncer_Pronounce_FormsOfReviewedStems_AreDerivedFromTheStem()
+    {
+        // Arrange
+        var reviewed = new WordPronouncer(CmuLexicon.Default, ReadingPronunciations.Default, LetterToSound.Default);
+        var noCorrections = new WordPronouncer(CmuLexicon.Default, ReadingPronunciations.Default, LetterToSound.Default, LexiconCorrections.Parse(new StringReader("word\tarpabet\tnote\n")));
+        var noAdditions = new WordPronouncer(CmuLexicon.Default, ReadingPronunciations.Default, LetterToSound.Default, additions: LexiconCorrections.Parse(new StringReader("word\tarpabet\tnote\n")));
+        var expected = new (string Word, string Pronunciation)[]
+        {
+            ("espied", "IH0 S P AY1 D"),
+            ("espies", "IH0 S P AY1 Z"),
+            ("espying", "IH0 S P AY1 IH0 NG"),
+            ("alchemists", "AE1 L K AH0 M IH0 S T S"),
+            ("alchemist's", "AE1 L K AH0 M IH0 S T S"),
+            ("alchemists'", "AE1 L K AH0 M IH0 S T S"),
+            ("Alchemists", "AE1 L K AH0 M IH0 S T S"),
+            ("obelisks", "AA1 B AH0 L IH2 S K S"),
+            ("obelisk's", "AA1 B AH0 L IH2 S K S"),
+            ("servitors", "S ER1 V AH0 T ER0 Z"),
+            ("erasures", "IH0 R EY1 SH ER0 Z"),
+        };
+
+        // Act / Assert: the forms follow the reviewed stems, from the morphology step
+        foreach (var (word, pronunciation) in expected)
+        {
+            var pronounced = reviewed.Pronounce(word, null)!;
+            Assert.Equal(pronunciation, pronounced.Pronunciation.ToString());
+            Assert.Equal(PronunciationSource.Morphology, pronounced.Source);
+        }
+
+        // Assert: without the corrections the dictionary's stems give the heard faults; without the additions the model guesses
+        Assert.Equal("EH1 S P IY0 D", noCorrections.Pronounce("espied", null)!.Pronunciation.ToString());
+        Assert.Equal("AE1 L CH AH0 M IH0 S T S", noCorrections.Pronounce("alchemists", null)!.Pronunciation.ToString());
+        Assert.Equal(PronunciationSource.LetterToSound, noAdditions.Pronounce("obelisks", null)!.Source);
+        Assert.Equal(PronunciationSource.LetterToSound, noAdditions.Pronounce("servitors", null)!.Source);
+
+        // Assert: a listed word is read as listed, never derived from a reviewed stem
+        foreach (var word in new[] { "espy's", "spy", "spied", "spies", "graveyard", "gravely", "graves", "legitimate", "legitimize", "evacuated", "evacuee", "evaluated", "alchemy", "espionage", "espresso" })
+        {
+            var pronounced = reviewed.Pronounce(word, null)!;
+            Assert.Equal(CmuLexicon.Default.Lookup(word)[0].ToString(), pronounced.Pronunciation.ToString());
+            Assert.Equal(PronunciationSource.Lexicon, pronounced.Source);
+        }
+
+        // Assert: a word that is no form of a reviewed stem is not changed by the stems (the same answer with and without the tables)
+        foreach (var word in new[] { "alchemical", "espial", "erasable", "servitude", "legitimately" })
+        {
+            Assert.Equal(noAdditions.Pronounce(word, null)!.Pronunciation.ToString(), reviewed.Pronounce(word, null)!.Pronunciation.ToString());
+        }
+
+        // Assert: the forms of the words reviewed in earlier rounds, now derived, are what the reviewed rows were
+        Assert.Equal(
+            ["M AY1 K S", "M AY1 K S", "B IH0 S M ER1 CH T", "B IH0 S M ER1 CH IH0 Z", "B IH0 S M ER1 CH IH0 NG", "IY2 V IY1 T AA2 L Z", "IY2 V IY1 T AA2 L Z", "P AH0 P AY1 R AH0 S IH0 Z", "P AH0 P AY1 R AH0 S IH0 Z", "JH UW1 Z"],
+            new[] { "mics", "mic's", "besmirched", "besmirches", "besmirching", "evtols", "evtol's", "papyruses", "papyrus's", "Zhu's" }.Select(w => reviewed.Pronounce(w, null)!.Pronunciation.ToString()));
+
+        // Assert: the two forms whose derivation would differ are reviewed rows of their own (the contraction of mic and would; the plural of a capitalized word that ends in us)
+        Assert.Equal("M AY1 K T", reviewed.Pronounce("mic'd", null)!.Pronunciation.ToString());
+        Assert.Equal(PronunciationSource.Lexicon, reviewed.Pronounce("mic'd", null)!.Source);
+        Assert.Equal("JH UW1 Z", reviewed.Pronounce("Zhus", null)!.Pronunciation.ToString());
+        Assert.Equal(PronunciationSource.Lexicon, reviewed.Pronounce("Zhus", null)!.Source);
     }
 
     /// <summary>

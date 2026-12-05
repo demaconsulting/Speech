@@ -32,7 +32,14 @@ dictionary order.
 ##### Derivation from a known stem
 
 **Tests**: `Morphology_TryDerive_RegularForm_DerivesFromStem` (a seventeen-row theory),
-`Morphology_TryDerive_NoKnownStem_ReturnsFalse` (a four-row theory)
+`Morphology_TryDerive_NoKnownStem_ReturnsFalse` (a four-row theory),
+`Morphology_TryDerive_StemLookup_ReadsTheStemsFromTheLookup`
+
+The overload with a stem lookup reads the stems from the lookup: with a lookup that answers for the reviewed stems
+`espy` (`IH0 S P AY1`), `obelisk` and `zhu` and for the dictionary otherwise, `espied` is `IH0 S P AY1 D`, `obelisks`
+and `obelisk's` end `S K S`, and `zhus` is `JH UW1 Z` by the vowel-final plural path; the overload with a lexicon still
+reads the dictionary alone (`espied` is `EH1 S P IY0 D`); a lookup that knows nothing gives no derivation and a null
+lookup throws `ArgumentNullException`.
 
 ##### Plural of a listed word that ends in a vowel letter
 

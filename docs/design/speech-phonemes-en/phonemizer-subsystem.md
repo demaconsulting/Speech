@@ -106,10 +106,13 @@ corrections (a lower-case word, the pronunciation, the reason), embedded by link
 before the dictionary; the dictionary image and its pins stay untouched. The phonemizer's test over every word of the
 dictionary proves that these rows are the only words that are not pronounced as the dictionary lists them.
 `data/phonemes-en/lexicon-additions.tsv` holds, in the same format, the few reviewed additions of words the dictionary
-lacks (`agave`, `aquiver`, `papyrus` and `besmirch`, each with its three other forms, `mics`, `mic's` and `mic'd`, the
-acronyms read as words `vtol` and `evtol`, and the Latin plurals `succubi` and `incubi`, and the possessive and the
-plural of the name `zhu`; and the four narrow, single-word additions `erasure`, `servitor`, `gibbous` and `obelisk`,
-which no suffix or prefix rule gives), consulted after the dictionary.
+lacks (`agave`, `aquiver`, `papyrus` and `besmirch`, the verb form `mic'd`, the
+acronyms read as words `vtol` and `evtol`, the Latin plurals `papyri`, `succubi` and `incubi`, and the plural
+of the name `zhu`; and the four narrow, single-word additions `erasure`, `servitor`, `gibbous` and `obelisk`,
+which no suffix or prefix rule gives), consulted after the dictionary. The other forms of a corrected or added word are
+not rows: the morphology and the prefix rule read the corrections and the additions as stems, in the order of a word on
+its own, so `espied`, `alchemists`, `obelisks`, `servitors`, `mics` and `besmirched` follow their stems (see *Morphology
+Design*), while a listed word is never derived.
 
 **Words the dictionary lacks.** Before the letter-to-sound model, a word not written with a capital is tried as a
 British spelling of a dictionary word (`manoeuvring` as `maneuvering`), and a word written with a capital that ends in

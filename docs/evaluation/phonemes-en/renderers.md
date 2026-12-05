@@ -1196,6 +1196,55 @@ readings, renderer, letter-to-sound and compound goldens pass unchanged. The Tex
 evaluation record changed for the two heteronym cues (regression overlay 531 of 541 with the known miss, independent
 holdout 1,883 of 1,972 with one fixed row, no broken row); the thresholds of the statistical gate are unchanged.
 
+### Listening Fixes 12
+
+The twelfth round (Kokoro v1.0, voice `am_adam`, four more flag files: 25 rows) was triaged by actual
+cause, every row first reproduced exactly (the phoneme column equals what the library's own analyzer options and the
+Kokoro renderer give, with the source of each word). This section records the fixes made in Phonemes.En (the first
+pass of the round); the heteronym and normalization flags of the round are Text.En changes recorded with their own
+components. Each fix is its own commit with its own tests, goldens, requirement, design and verification text; the
+pipeline goldens got the rows `j01` onward. The listener's next pass is the acceptance test.
+
+| Flag (file, row) | Text | Cause | Change |
+| --- | --- | --- | --- |
+| 1-1 | `legit` | the dictionary lists the name first | item 1 (narrow) |
+| 1-2 | `figuratively` | the dictionary stresses the second syllable | item 1 (narrow) |
+| 1-4 | `evacuate` | the dictionary lacks the glide its own forms have | item 1 (narrow) |
+| 2-2 | `gravest` | the dictionary has the short vowel of the stem | item 1 (narrow) |
+| 2-6 | `alchemist` | the dictionary lists the `CH` form first | item 1 (narrow) |
+| 3-5 | `immeasurable` | the dictionary has `AE2 B` for `-able` | item 1 (narrow) |
+| 1-5 | `erasure` | not in the dictionary | item 1 (narrow) |
+| 2-1 | `servitor` | not in the dictionary | item 1 (narrow) |
+| 3-4, 3-6 | `gibbous` | not in the dictionary | item 1 (narrow) |
+| 2-3 | `alchemists` | the plural was derived from the dictionary's stem, not the corrected one | item 2 |
+| 3-3 | `espied` | derived from the dictionary's `espy`, which lists only the name | item 1, item 2 |
+| 3-7 | `obelisks` | `obelisk` is not in the dictionary | item 1, item 2 |
+
+1. **Eleven narrow, single-entry fixes (a decision, not a rule).** Seven dictionary entries are corrected (`legit`,
+   `figuratively`, `evacuate`, `gravest`, `alchemist`, `espy`, `immeasurable`) and four words added (`erasure`,
+   `servitor`, `gibbous`, `obelisk`). Each was checked against the dictionary's own forms to show that it is isolated
+   and no productive rule explains it: of the 41 `-ly` words whose stress disagrees with a listed stem all but
+   `figuratively` are real shifts of the secondary stress (`necessarily`, `primarily`); of the 14 silent-e superlatives
+   that disagree with stem plus `AH0 S T` the others differ only in a reduced vowel or a dropped syllable and `gravest`
+   is the only one whose stem vowel disagrees; `evacuate` is the only entry without the glide that `evacuated`,
+   `evacuating`, `evacuation` and `evacuee` have (only 15 dictionary words have `AH0` directly before a vowel, most of
+   them legitimately); of 562 `-able` and `-ible` words 31 do not end in `AH0 B AH0 L` and only `immeasurable` is a
+   clear error among the four `-able` words with a stressed or wrong vowel; and no suffix or prefix gives `obelisk`,
+   `servitor`, `gibbous` or `erasure`. The same defect is in the listed `immeasurably` (`AE2 B`) and the listed `espy's`
+   (the name); neither was flagged, so neither is changed (candidates for a later round).
+
+2. **The morphology and the prefix rule read the reviewed corrections and additions as stems.** `alchemists` and
+   `espied` were derived from the dictionary's own `alchemist` and `espy`, so a correction of the stem did not reach its
+   forms; the forms of `mic`, `vehicle` and `zhu` were reviewed rows for the same reason. The stem lookup of the
+   derivation is now the lookup of a word on its own (correction, dictionary, addition); a word that a table or the
+   dictionary lists is never derived. Measured by pronouncing every distinct spelling of the repository's text corpora
+   (29,388 spellings of `data/text-en`, the test data and the renderer corpora, case kept) before and after: one
+   differs, `Alchemists`; the phonemizer's test over all 124,926 dictionary words still passes. Of the ten rows of the
+   earlier rounds that this makes redundant (`mics`, `mic's`, `besmirched`, `besmirches`, `besmirching`, `evtols`,
+   `evtol's`, `papyruses`, `papyrus's`, `zhu's`) the derived pronunciation equals the row's, so the rows are removed;
+   `mic'd` (the derivation would be the contraction `M AY1 K AH0 D`) and `zhus` (the plural rule refuses a capitalized
+   word that ends in `us`) stay as rows.
+
 ## Residual Classes
 
 The largest disagreements that remain are idiosyncrasies of the two engines, not renderer faults, and no phone-only rule
