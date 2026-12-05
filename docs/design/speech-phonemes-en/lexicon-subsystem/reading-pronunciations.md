@@ -26,7 +26,7 @@ which it lists with a final `G` sound that no other *-ing* word of the dictionar
 `M IH1 K`, the name *Mick*, while the clipped word for a microphone is read like *mike*, `M AY1 K`, and `vehicle` with
 its three other forms `vehicles`, `vehicle's` and `vehicles'`, which it lists with an `h` first (`V IY1 HH IH0 K AH0 L`;
 the plural possessive with a wrong vowel as well, `V EH1 HH IH0 K AH0 L Z`) while American speech has no `h` in the
-noun).
+noun, and `zhu`, the name *Zhu*, which it lists as `ZH UW1` where the English approximation of the pinyin is `JH UW1`).
 `LexiconCorrections` (a helper of this unit, with `Parse(table)`, `Default`, `TryGet(word, out pronunciation)` and
 `Entries`) parses them; a word that is not lower-case letters and apostrophes, a phone that is not ARPAbet, a wrong
 column count and a repeated word are a `FormatException`. The word pronouncer consults the table before the dictionary,
@@ -56,6 +56,15 @@ and the possessives), because a correction replaces every variant and the morpho
 possessives are rows of their own. The adjective *vehicular* (`V IY0 HH IH1 K Y AH0 L ER0`) keeps its `h`, and so do
 *vehement* and the other words with a non-initial `h`. A shipped row may therefore be a pronunciation the dictionary
 lists as a later variant, as long as it differs from the first, which is the one the pronouncer would take.
+
+`zhu` was a decision of the owner after a listener flagged *Zhu* (`ʒˈu`, a voiced fricative, from the dictionary's
+`ZH UW1`). The standard English approximation of the Mandarin pinyin *zh* is `JH` (the BBC pronunciation guides render
+*Zhou* as *Joe*), so the correction is `JH UW1` (`dʒˈu`). It is a narrow, reviewed fix for one name, not a pinyin rule:
+no general rule can choose between `ZH`, `JH` and `Z` for a Chinese name, and the other dictionary names with the pinyin
+*zh* (*Zhou*, *Zhao*, *Zhang*) are left as they are until a listener flags them. The table has lower-case words only,
+so it cannot hold the name alone: the correction also applies to the lower-case word and to any case of it, which is
+harmless because `zhu` is only a name. The possessive `zhu's` and the plural `zhus` are additions (the morphology reads
+the dictionary alone, and a plural of a capitalized word that ends in `us` is guessed by the letter-to-sound model).
 
 *The lexicon additions* are the embedded resource `lexicon-additions.tsv` (the file
 `data/phonemes-en/lexicon-additions.tsv`), in the same format and read by the same parser

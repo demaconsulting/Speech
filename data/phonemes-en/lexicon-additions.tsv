@@ -24,3 +24,5 @@ papyruses	P AH0 P AY1 R AH0 S IH0 Z	not in CMUdict; the plural of papyrus, read 
 succubi	S AH1 K Y AH0 B AY2	not in CMUdict; the Latin plural of succubus, read like stimuli and nuclei in the dictionary (final AY2) and with the start of the singular (SUCK-yuh-bus), where the letter-to-sound model says suh-KOO-bee
 uefa	Y UW0 EY1 F AH0	not in CMUdict; the football body is read you-AY-fa, which an unknown word written in capitals would otherwise be spelled as
 vtol	V IY1 T AA2 L	not in CMUdict; vertical takeoff and landing, read VEE-tol (the aircraft kind), which an unknown word written in capitals would otherwise be spelled as
+zhu's	JH UW1 Z	not in CMUdict; the possessive of the name Zhu (see lexicon-corrections.tsv); the morphology reads the dictionary, whose zhu is corrected only as the word itself
+zhus	JH UW1 Z	not in CMUdict; the plural of the name Zhu (see lexicon-corrections.tsv); the morphology reads the dictionary, whose zhu is corrected only as the word itself

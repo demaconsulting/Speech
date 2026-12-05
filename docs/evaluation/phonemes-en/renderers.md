@@ -1001,6 +1001,7 @@ and nothing of their output is committed. The listener's next pass is the accept
 | 5-2 | `tsunamis` | plural of a listed word ending in a vowel letter blocked by the `is` guard | item 3 |
 | 5-5 | `vehicle` | CMUdict lists the `h` first | item 5 |
 | 7-4 | `VTOL` | an acronym read as a word was spelled | item 6 |
+| 7-3 | `Zhu` | the dictionary lists the pinyin *zh* as `ZH` | item 8 |
 | 7-8 | `succubi` | Latin plural the dictionary lacks, guessed with the stress on the second syllable | item 7 |
 | 7-6 | `AICs` | plural of an initialism guessed as a word | item 4 |
 | 7-7 | `AIC` | correct (spelled); locked in with 7-6 | item 4 |
@@ -1118,6 +1119,19 @@ and nothing of their output is committed. The listener's next pass is the accept
    it. Locked in by a pronouncer test (the two plurals in any case, the model's guess without the additions, the
    singulars and the dictionary's own Latin plurals unchanged), renderings of both voices and row `i10` of the Kokoro
    and Piper pipeline goldens. No existing golden row changed.
+
+8. **`Zhu` is read with `JH` (flags-7 row 3, an owner decision).** CMUdict lists the name as `ZH UW1`, a single variant
+   from its name list (Kokoro `ʒˈu`); the triage first recorded it as report-only, because a rule cannot choose between
+   `ZH` (the dictionary's value for the pinyin), `JH` and `Z` for a Chinese name. The owner then decided on the standard
+   English approximation of the Mandarin pinyin *zh*, which is `JH` (the BBC pronunciation guides render *Zhou* as
+   *Joe*): `zhu` is corrected to `JH UW1` (Kokoro `ʤˈu`). **A narrow, reviewed fix, not a pinyin rule:** the other
+   dictionary names with the pinyin *zh* (*Zhou*, *Zhao*, *Zhang*) are unchanged until a listener flags them. The table
+   has lower-case words only and cannot hold the capitalized name alone, so the lower-case word and every case of the
+   letters follow (`zhu` is only a name); this limitation is accepted and recorded. The possessive `zhu's` and the
+   plural `zhus` are additions (the morphology reads the dictionary alone; a capitalized plural that ends in `us` is
+   guessed by the letter-to-sound model). Locked in by a pronouncer test (any case, the forms, a pronouncer without the
+   table that keeps `ZH`, the other `zh` names unchanged), renderings of both voices and row `i11` of the Kokoro and
+   Piper pipeline goldens. No existing golden row changed.
 
 ## Residual Classes
 

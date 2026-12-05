@@ -234,7 +234,8 @@ public sealed class RenderingSubsystemTests
     ///     which the letter-to-sound model guessed as words, are the letter names of the stem and the ending. The noun
     ///     <i>vehicle</i> and its forms have no <c>h</c> (the reviewed corrections), and <i>vehicular</i> keeps it. The
     ///     acronym read as a word <i>VTOL</i> and its plural, and <i>eVTOL</i>, are read VEE-tol, not spelled. The Latin plurals
-    ///     <i>succubi</i> and <i>incubi</i> end in the dictionary's own <c>-i</c> and are stressed on the first syllable.
+    ///     <i>succubi</i> and <i>incubi</i> end in the dictionary's own <c>-i</c> and are stressed on the first syllable. The
+    ///     name <i>Zhu</i> and its possessive are read with <c>dʒ</c>, while <i>Zhou</i> is unchanged.
     ///     Origin: Proofreader listening flags, kokoro-onnx-v1_0-en, voice am_adam, SCP-049, flags-3 rows 7, 9 and 10, and
     ///     flags-5 rows 2 and 5 and flags-7 rows 6 and 7.
     /// </summary>
@@ -259,6 +260,8 @@ public sealed class RenderingSubsystemTests
     [InlineData("The eVTOLs and VTOLs landed.", "ðɪ ivˈiːtɑːlz ænd vˈiːtɑːlz lˈændᵻd.", "ðə ivˈitˌɑlz ənd vˈitˌɑlz lˈændᵻd.")]
     [InlineData("Two incubi and a succubus.", "tˈuː ˈɪŋkjəbˌaɪ ænd ɐ sˈʌkjəbəs.", "tˈu ˈɪnkjəbˌI ənd ə sˈʌkjəbəs.")]
     [InlineData("What succubi do anywhere, dummy.", "wˌʌt sˈʌkjəbˌaɪ dˈuː ˈɛniwˌɛɹ, dˈʌmi.", "wˈʌt sˈʌkjəbˌI dˈu ˈɛniwˌɛɹ, dˈʌmi.")]
+    [InlineData("Dr. Zhu said so.", "dɹˈaɪv. dʒˈuː sˈɛd sˌoʊ.", "dɹˈIv. ʤˈu sˈɛd sˈO.")]
+    [InlineData("Zhou and Zhu's lab.", "ʒˈuː ænd dʒˈuːz lˈæb.", "ʒˈu ənd ʤˈuz lˈæb.")]
     [InlineData("Most AICs cannot perceive.", "mˈoʊst ˈeɪˈaɪsˈiːz kˈænɑːt pɚsˈiːv.", "mˈOst ˈAˈIsˈiz kˈænɑt pəɹsˈiv.")]
     [InlineData("An unshackled AIC would be quite bad.", "ɐn ʌnʃˈækəld ˈeɪˈaɪsˈiː wʊd biː kwˈaɪt bˈæd.", "ˈæn ənʃˈækəld ˈAˈIsˈi wˈʊd bˈi kwˈIt bˈæd.")]
     [InlineData("The GIFs and the AIC's logo.", "ðə dʒˈiːˈaɪˈɛfs ænd ðɪ ˈeɪˈaɪsˈiːz lˈoʊɡoʊ.", "ðə ʤˈiˈIˈɛfs ənd ðə ˈAˈIsˈiz lˈOɡO.")]

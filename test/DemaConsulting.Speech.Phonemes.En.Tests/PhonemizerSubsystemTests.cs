@@ -726,6 +726,49 @@ public sealed class PhonemizerSubsystemTests
     }
 
     /// <summary>
+    ///     Proves the reviewed correction of <i>Zhu</i> (the dictionary lists the name as <c>ZH UW1</c>, a voiced fricative; the
+    ///     standard English approximation of the pinyin <i>zh</i> is <c>JH</c>, as in the BBC guides that render <i>Zhou</i> as
+    ///     <i>Joe</i>) is read <c>JH UW1</c> in the word, in any case of the letters (the table is not case sensitive, so the
+    ///     lower-case word follows), and with the possessive and the plural, which are additions because the morphology reads the
+    ///     dictionary alone, while a pronouncer with no corrections still has the dictionary's <c>ZH</c>, and the other names with
+    ///     the pinyin <i>zh</i> (<i>Zhou</i>, <i>Zhao</i>, <i>Zhang</i>) are unchanged: it is a narrow, reviewed fix for one name,
+    ///     not a pinyin rule.
+    ///     Origin: Proofreader listening flags, kokoro-onnx-v1_0-en, voice am_adam, flags-7 row 3.
+    /// </summary>
+    [Fact]
+    public void WordPronouncer_Pronounce_NameZhu_IsReadWithTheEnglishApproximationOfPinyinZh()
+    {
+        // Arrange
+        var corrected = new WordPronouncer(CmuLexicon.Default, ReadingPronunciations.Default, LetterToSound.Default);
+        var uncorrected = new WordPronouncer(
+            CmuLexicon.Default,
+            ReadingPronunciations.Default,
+            LetterToSound.Default,
+            LexiconCorrections.Parse(new StringReader("word\tarpabet\tnote\n")),
+            LexiconCorrections.Parse(new StringReader("word\tarpabet\tnote\n")));
+
+        // Act
+        var forms = new[] { "Zhu", "zhu", "ZHU" }.Select(w => corrected.Pronounce(w, null)!).ToArray();
+        var related = new[] { "Zhu's", "Zhu\u2019s", "Zhus" }.Select(w => corrected.Pronounce(w, null)!).ToArray();
+        var dictionary = new[] { "Zhu", "Zhu's" }.Select(w => uncorrected.Pronounce(w, null)!.Pronunciation.ToString()).ToArray();
+        var guessedPlural = uncorrected.Pronounce("Zhus", null)!;
+        var controls = new[] { "Zhou", "Zhao", "Zhang" }.Select(w => corrected.Pronounce(w, null)!).ToArray();
+
+        // Assert: JH UW1 in every case, from the lexicon step of the priority list
+        Assert.All(forms, w => Assert.Equal("JH UW1", w.Pronunciation.ToString()));
+        Assert.All(forms, w => Assert.Equal(PronunciationSource.Lexicon, w.Source));
+        Assert.All(related, w => Assert.Equal("JH UW1 Z", w.Pronunciation.ToString()));
+
+        // Assert: the dictionary's own entry is ZH UW1, its possessive is derived from it when nothing is corrected or added, and the plural (a capitalized word ending in us) is guessed
+        Assert.Equal("ZH UW1", CmuLexicon.Default.Lookup("zhu")[0].ToString());
+        Assert.Equal(["ZH UW1", "ZH UW1 Z"], dictionary);
+        Assert.Equal(PronunciationSource.LetterToSound, guessedPlural.Source);
+
+        // Assert: the other pinyin names are the dictionary's
+        Assert.All(controls, (w, i) => Assert.Equal(CmuLexicon.Default.Lookup(new[] { "zhou", "zhao", "zhang" }[i])[0].ToString(), w.Pronunciation.ToString()));
+    }
+
+    /// <summary>
     ///     Proves the reviewed additions of <i>besmirch</i> (a word the dictionary lacks, which the letter-to-sound model
     ///     stresses on its prefix) read be-SMIRCH in the word and its three other forms, from the lexicon step of the
     ///     priority list, while the dictionary's own be- words keep their listed pronunciation and a pronouncer with no

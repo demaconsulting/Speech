@@ -45,7 +45,7 @@ sections:
                   remainder keeps a real word that merely begins like a prefix from being split. The
                   compound and diacritic rules are what make "well-known", "state-of-the-art" and "café"
                   sound like the words they are. The dictionary is wrong about a few words (it lists
-                  "nobly" with the vowel of "knobbly", "animating" with a final G sound that the word does not have, "mic", the clipped microphone, as the name "Mick", and "vehicle" with an h that American speech does not have), so a
+                  "nobly" with the vowel of "knobbly", "animating" with a final G sound that the word does not have, "mic", the clipped microphone, as the name "Mick", "vehicle" with an h that American speech does not have, and the name "Zhu" with a voiced fricative where English approximates the pinyin zh with the affricate in "Joe"), so a
                   short reviewed table of corrections speaks the word the writer meant, and a short table of
                   additions speaks the few missing words a listener flagged (agave, papyrus, besmirch, vtol, succubi) and the forms of a
                   corrected word that the morphology cannot derive from a correction (mics, mic's, mic'd). The dictionary is American, so a British spelling it lacks would
@@ -69,6 +69,7 @@ sections:
                   - WordPronouncer_Pronounce_VehicleCorrections_DropTheHInEveryFormAndLeaveRelatedWordsAlone
                   - WordPronouncer_Pronounce_VtolAdditions_AreReadLikeAWordInEveryForm
                   - WordPronouncer_Pronounce_LatinPluralAdditions_AreStressedOnTheFirstSyllable
+                  - WordPronouncer_Pronounce_NameZhu_IsReadWithTheEnglishApproximationOfPinyinZh
                   - WordPronouncer_Pronounce_BesmirchAdditions_StressTheRootAndLeaveListedBeWordsAlone
                   - WordPronouncer_Pronounce_PluralOfAWordEndingInAVowelLetter_IsTheStemWithThePluralEnding
                   - WordPronouncer_Pronounce_PluralAndPossessiveOfAnInitialism_AreTheStemWithTheEnding

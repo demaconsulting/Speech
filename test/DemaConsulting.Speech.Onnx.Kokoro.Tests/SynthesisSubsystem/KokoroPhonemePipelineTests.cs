@@ -11,7 +11,7 @@ namespace DemaConsulting.Speech.Onnx.Kokoro.Tests.SynthesisSubsystem;
 ///     Pipeline tests for the text-to-token-ids path of the Kokoro engine: the model's real English text
 ///     analysis, the model's capability profile (a sentence is one segment), the real phonemizer and renderer and Kokoro's real
 ///     vocabulary, with no ONNX model involved. The golden corpus
-///     (<c>TestData/kokoro-pipeline-golden.tsv</c>, 65 sentences written for this repository: 12 sentences that
+///     (<c>TestData/kokoro-pipeline-golden.tsv</c>, 66 sentences written for this repository: 12 sentences that
 ///     each carry both readings of a heteronym such as <c>record</c> or <c>wind</c>, 18 general sentences with
 ///     numbers, dates, currency, abbreviations and unknown names, 11 single-reading sentences, 4 sentences
 ///     from a listening review of the voice <c>am_adam</c> (<c>f01</c> to <c>f04</c>: <c>SCP-035</c>, the plural
@@ -19,7 +19,7 @@ namespace DemaConsulting.Speech.Onnx.Kokoro.Tests.SynthesisSubsystem;
 ///     (<c>g01</c>: <c>Class III</c>, <c>g02</c> and <c>g05</c>: <c>SCP-049-2</c>, <c>g03</c>: <c>orangutan</c>, <c>g04</c>: <c>reanimating</c>,
 ///     <c>g06</c>: <c>besmirch</c>, <c>g07</c>: <c>mic</c>, <c>g08</c>: <c>AR-II</c>, <c>g09</c>: <c>missing/KIA</c>, <c>g10</c>: <c>pre-digestion</c>,
 ///     <c>g11</c>: <c>049-2</c>), 1 sentence with three telephone number layouts (<c>h01</c>) and the sentences of a third
-///     review of the same voice (<c>i01</c>: the stranded <c>to</c>, <c>i02</c>: <c>tsunamis</c>, <c>i03</c>: <c>beyond</c>, <c>i04</c>: <c>vehicle</c>, <c>i06</c>: <c>VTOL</c>, <c>i08</c> and <c>i09</c>: <c>AICs</c> and <c>AIC</c>, <c>i10</c>: <c>succubi</c>)) pins the
+///     review of the same voice (<c>i01</c>: the stranded <c>to</c>, <c>i02</c>: <c>tsunamis</c>, <c>i03</c>: <c>beyond</c>, <c>i04</c>: <c>vehicle</c>, <c>i06</c>: <c>VTOL</c>, <c>i08</c> and <c>i09</c>: <c>AICs</c> and <c>AIC</c>, <c>i10</c>: <c>succubi</c>, <c>i11</c>: <c>Zhu</c>)) pins the
 ///     phoneme string and the token ids the engine feeds the model.
 /// </summary>
 /// <remarks>
