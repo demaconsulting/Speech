@@ -268,3 +268,4 @@ sections:
                   - Dispose_WhileEncoderRuns_WaitsForTheRunAndReleasesCollaboratorsOnce
                   - Dispose_WhileNetworkRuns_WaitsForTheRunAndReleasesCollaboratorsOnce
                   - Dispose_ConcurrentCallers_ReleaseCollaboratorsOnce
+                  - Dispose_DecoderDisposeThrows_StillReleasesEncoderAndSurfacesTheFailure

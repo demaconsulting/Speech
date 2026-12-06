@@ -194,6 +194,9 @@ internal sealed class GatedRnntNetwork : IRnntNetwork
     /// <inheritdoc/>
     public int BlankId { get; }
 
+    /// <summary>Gets or sets an exception <see cref="Dispose"/> throws (after counting), or <see langword="null"/>.</summary>
+    public Exception? DisposeFailure { get; set; }
+
     /// <summary>Gets how many times the fake was disposed.</summary>
     public int DisposeCount => Volatile.Read(ref _disposeCount);
 
@@ -217,7 +220,14 @@ internal sealed class GatedRnntNetwork : IRnntNetwork
     }
 
     /// <inheritdoc/>
-    public void Dispose() => Interlocked.Increment(ref _disposeCount);
+    public void Dispose()
+    {
+        Interlocked.Increment(ref _disposeCount);
+        if (DisposeFailure is { } failure)
+        {
+            System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failure).Throw();
+        }
+    }
 }
 
 /// <summary>

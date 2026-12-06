@@ -777,6 +777,33 @@ public sealed class OnnxNemotronRecognitionEngineTests
         Assert.Equal(1, network.DisposeCount);
     }
 
+    /// <summary>
+    ///     Proves a failing decoder release does not skip the encoder: the encoder is still disposed, the failure
+    ///     surfaces to the caller, and a second disposal is a no-op.
+    /// </summary>
+    [Fact]
+    public void Dispose_DecoderDisposeThrows_StillReleasesEncoderAndSurfacesTheFailure()
+    {
+        // Arrange: an engine whose decoder's network fails to dispose
+        var failure = new InvalidOperationException("decoder release failed");
+        var encoder = new GatedNemotronEncoder();
+        var network = new GatedRnntNetwork(Blank) { DisposeFailure = failure };
+        var engine = new OnnxNemotronRecognitionEngine(
+            encoder,
+            new NemotronRnntGreedyDecoder(network),
+            new NemotronVocabulary(Words));
+
+        // Act: dispose, then dispose again
+        var first = Record.Exception(engine.Dispose);
+        var second = Record.Exception(engine.Dispose);
+
+        // Assert: the failure surfaced as is, the encoder was still released, and nothing was released twice
+        Assert.Same(failure, first);
+        Assert.Null(second);
+        Assert.Equal(1, encoder.DisposeCount);
+        Assert.Equal(1, network.DisposeCount);
+    }
+
     /// <summary>Proves the engine declares the 16 kHz sample rate the model consumes.</summary>
     [Fact]
     public void SampleRate_Is16kHz()

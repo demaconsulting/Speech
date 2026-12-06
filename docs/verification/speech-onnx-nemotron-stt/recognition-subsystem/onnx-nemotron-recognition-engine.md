@@ -258,6 +258,15 @@ the doubles). Without the wait the collaborators would be disposed while the cal
 
 **Test**: `Dispose_ConcurrentCallers_ReleaseCollaboratorsOnce`
 
+##### A failing release does not skip the other collaborator
+
+**Scenario**: the decoder's network double throws when disposed; the engine is disposed, then disposed again.
+
+**Expected**: the failure surfaces unchanged from the first disposal, the encoder is still disposed, the second
+disposal is a no-op, and each double was disposed exactly once.
+
+**Test**: `Dispose_DecoderDisposeThrows_StillReleasesEncoderAndSurfacesTheFailure`
+
 ##### Null constructor arguments throw
 
 **Test**: `Constructor_NullArguments_Throw`

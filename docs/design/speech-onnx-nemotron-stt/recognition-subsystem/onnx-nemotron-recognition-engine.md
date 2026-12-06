@@ -66,7 +66,9 @@ marks and padding ranges are consumed in order.
 - **Dispose()**: safe from any thread and any number of times. Stops new calls (they throw
   `ObjectDisposedException`), waits until every call already in progress has returned, then
   disposes the decoder and the encoder exactly once; every caller returns only after they have been
-  released (see *Lifetime*).
+  released (see *Lifetime*). Both are always released even if one release throws; a single failure
+  is rethrown as is and several as an `AggregateException`, to the caller that performed the
+  release.
 - **DecodeChunk()** (private): copies the pre-encode carry into the encoder input, dequeues 56
   feature frames after it, carries the chunk's last nine frames forward, and encodes the 65-frame
   input. Each of the `n` output frames stands for `56 * 160 / n` input samples (1280 samples, 80

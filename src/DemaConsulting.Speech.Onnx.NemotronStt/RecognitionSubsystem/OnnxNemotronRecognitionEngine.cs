@@ -327,6 +327,8 @@ internal sealed class OnnxNemotronRecognitionEngine : IRecognitionBackend
     ///     the decoder and the encoder exactly once. Every caller returns only after they have been released. Do not
     ///     call it from inside a call on the same thread (for example from a callback), because it would wait for
     ///     itself. If a call is stuck in a native run, disposal waits for it rather than freeing the model under it.
+    ///     Both are always released even if one release fails; a single failure is rethrown as is, several as an
+    ///     <see cref="AggregateException"/>, to the caller that performed the release.
     /// </remarks>
     public void Dispose()
     {
@@ -346,9 +348,41 @@ internal sealed class OnnxNemotronRecognitionEngine : IRecognitionBackend
                 return;
             }
 
+            // The flag is set first so the release is attempted exactly once; a failure below is surfaced to this
+            // caller only, and later callers return without releasing again.
             _released = true;
-            _decoder.Dispose();
-            _encoder.Dispose();
+            DisposeAll(_decoder, _encoder);
+        }
+    }
+
+    /// <summary>
+    ///     Disposes every item in order even when an earlier dispose throws, then rethrows the failure (the only
+    ///     one as is, several as an <see cref="AggregateException"/>), so one failing dispose never leaks the rest.
+    /// </summary>
+    /// <param name="items">The items to dispose, in order.</param>
+    private static void DisposeAll(params IDisposable[] items)
+    {
+        List<Exception>? failures = null;
+        foreach (var item in items)
+        {
+            try
+            {
+                item.Dispose();
+            }
+            catch (Exception ex)
+            {
+                (failures ??= []).Add(ex);
+            }
+        }
+
+        if (failures is { Count: 1 })
+        {
+            System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failures[0]).Throw();
+        }
+
+        if (failures is { Count: > 1 })
+        {
+            throw new AggregateException(failures);
         }
     }
 
