@@ -43,7 +43,7 @@ The texts that the owner listens to are copyrighted fiction or share-alike artic
 | --- | --- | --- |
 | 1 | `id` | `L{PR}-{NN}`: the pull request number as three digits, then the number within the batch in export order (`L106-25`). Ids never change and are never reused |
 | 2 | `batch` | the pull request that fixed or recorded the batch |
-| 3 | `export_date` | `YYYY-MM-DD` of the export; for a lost export `<=` and the date of the squash commit, never an invented date |
+| 3 | `export_date` | ISO `YYYY-MM-DD` of the export when the export survives (provenance `export`); for a reconstructed row `<=YYYY-MM-DD`, the latest possible export date (the day of the batch work), never an invented date. The test enforces this form |
 | 4 | `provenance` | `export` (phonemes at the time from a surviving export) or `reconstructed` (see *Provenance of the Rows*) |
 | 5 | `export_ref` | the original export label and row, without a path (`kokoro flags-2 #4`), or `-` |
 | 6 | `model` | `kokoro-onnx-v1_0-en` or `piper-onnx-libritts-r-en-us-medium`, the ids that the export file names use |
@@ -86,7 +86,7 @@ A field that has nothing to say holds `-`; only the replay columns may be empty.
 | `voice` | the phonemes are right and the sound is the voice's own behavior; nothing was changed and the replay pins the unchanged phonemes |
 | `declined` | an optional change was considered and rejected, with the reason in the record; the replay pins the phonemes as they are |
 | `residual` | a known miss that was not fixed; see *Known Misses* |
-| `control` | a flagged-as-reference row that was already correct, kept so that its class has a counter-example in the archive |
+| `control` | a correct counterpart flagged or kept as a reference; replayed to pin the correct output (for example `L099-13`, the good-prosody half of the `L099-12` voice pair, and `L103-16`, the correct AIC plural) |
 
 ## classes.tsv
 
@@ -144,7 +144,7 @@ the regression overlay row of the text analysis, which holds the correct label a
 - Batch 103 is reconstructed too: its exports (`flags-5` to `flags-7`) no longer exist, and the file names `flags-1` to `flags-4`
   were reused by batch 106. The date is `<=2026-12-05`, the date of the squash commit (`6a4162e4`), which is the `commit` of
   every changed finding; the export label is the file and row that the *Listening Fixes 11* section uses, and the phonemes at
-  the time come from the session summaries. The one known miss of the archive, `L103-09` (`residual`), and the one control,
+  the time come from the session summaries. The one known miss of the archive, `L103-09` (`residual`), and a control,
   `L103-16`, are in this batch.
 
 ## Archived Batches
