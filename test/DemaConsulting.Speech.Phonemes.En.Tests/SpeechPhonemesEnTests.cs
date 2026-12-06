@@ -24,7 +24,7 @@ namespace DemaConsulting.Speech.Phonemes.En.Tests;
 ///     a sentence it labels differently as <c>forced</c>), so they change when the model is retrained; whether the
 ///     classifier is right is judged by the Text.En trainer's statistical gate, not by a test here.
 /// </remarks>
-public sealed class SpeechPhonemesEnTests
+public sealed partial class SpeechPhonemesEnTests
 {
     /// <summary>The symbols of the Piper voice.</summary>
     private static readonly SymbolInventory Piper = SymbolInventory.LoadPiper(TestFile("en_US-libritts_r-medium.onnx.trimmed.json"));

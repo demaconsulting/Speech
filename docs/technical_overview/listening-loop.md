@@ -16,7 +16,8 @@ is the point of the loop: a shipped fix is listened to again, with new text.
 ![The listening-improvement loop: listen in the Proofreader, flag and export a TSV row with the category, the readings
 with their confidence and the phonemes, triage by category, fix the Text.En heteronym classifier with training data or a
 cue prior, the Text.En normalization rules, the Phonemes.En lexicon additions and corrections tables or the Phonemes.En
-rendering rules, add the flagged sentence to the regression overlay or a golden test, run the quality gate, golden
+rendering rules, lock the flagged sentence in the regression overlay or a golden test and record the finding with its
+class in the listening findings archive, run the quality gate, golden
 tests, regression overlay and check commands, ship, and listen again with new
 text](technical-overview-listening-loop.svg)
 
@@ -90,6 +91,26 @@ the error cannot return unnoticed:
   change that passes the gate regenerates them, and each changed reading is reviewed against the flip report. A golden
   sentence that allows two readings is split into one unambiguous sentence per reading, and a golden or listening
   sentence may never become a training row.
+
+## Record the Finding
+
+Every flag, whether it was fixed, declined or traced to the voice, is also recorded in the listening findings archive,
+`data/listening/`. The archive keeps the issue and not the text: a record holds the flagged word or short span, the
+minimal context that the issue depends on in the maintainers' own words, the phonemes at the time of the export, the
+phonemes that the listener expected, what was done and what pins it. The sentence that was listened to is never stored,
+because the texts are copyrighted or share-alike and the exports stay local. Each record belongs to one class
+(`classes.tsv`) that names the larger issue, the rule that was adopted and the counter-examples that must not change, so
+that a later change can be checked against the whole family of problems and not only against one sentence.
+
+The archive is guarded by a replay test. For every finding that changed phonemes it renders a short example sentence,
+written for the archive, through the real English front end and the renderer of the model, and expects the flagged span
+to render as recorded. A rule change that brings a fixed finding back makes the test fail, and the failure names the
+finding and its class and prints the rule and the counter-examples of the class. The expectations are written by hand
+and are never regenerated: if the replay fails, the rule is fixed and not the record. A finding that is a known miss
+pins the wrong output and the correct target, so it fails when it is fixed and has to be promoted.
+
+The steps for a new batch, from the export to the replay example, are in "Adding a Batch" in `data/listening/README.md`.
+The export name carries the date and time, so earlier exports are never overwritten.
 
 ## Run the Gates
 

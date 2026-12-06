@@ -27,7 +27,7 @@ package SpeechPhonemesEn {
         doc /* The SpeechPhonemesEn library as a whole: English text to ARPAbet words to voice phoneme strings. */
 
         metadata info : SoftwareInfo {
-            testFiles = ("test/DemaConsulting.Speech.Phonemes.En.Tests/SpeechPhonemesEnTests.cs");
+            testFiles = ("test/DemaConsulting.Speech.Phonemes.En.Tests/SpeechPhonemesEnTests.cs", "test/DemaConsulting.Speech.Phonemes.En.Tests/SpeechPhonemesEnTests.ListeningFindings.cs");
             designFiles = ("docs/design/speech-phonemes-en.md");
             verificationFiles = ("docs/verification/speech-phonemes-en.md");
             requirementFiles = ("docs/reqstream/speech-phonemes-en.yaml");

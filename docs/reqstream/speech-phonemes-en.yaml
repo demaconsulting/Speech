@@ -16,7 +16,8 @@
 # embedded data from the pinned input; those checks and the aggregate quality measurements are recorded in
 # data/phonemes-en/README.md and docs/evaluation/phonemes-en/, and are not requirements evidence here.
 #
-# Covered by test/DemaConsulting.Speech.Phonemes.En.Tests/SpeechPhonemesEnTests.cs and by the FileAssert tests
+# Covered by test/DemaConsulting.Speech.Phonemes.En.Tests/SpeechPhonemesEnTests.cs (and its partial
+# SpeechPhonemesEnTests.ListeningFindings.cs, which replays data/listening/) and by the FileAssert tests
 # of the built package. The subsystem and unit requirements under docs/reqstream/speech-phonemes-en/ decompose
 # these.
 
@@ -240,6 +241,29 @@ sections:
         tests:
           - SpeechPhonemesEn_Pipeline_RepeatedAndConcurrentRuns_GiveIdenticalResults
           - SpeechPhonemesEn_SentenceGolden_EverySentenceProducesItsReviewedWordStream
+
+      - id: SpeechPhonemesEn-Findings-ListeningReplay
+        title: >-
+          The repository shall keep an archive of every raw listening finding as an issue record (never the
+          source sentence) with its generalized class, and every example sentence of a finding with an expected
+          pronunciation, run through the real English text analysis and the phoneme renderer of its model, shall
+          render the flagged span to the recorded phonemes, so that a rule change that re-introduces a finding
+          fails by naming the finding and its class; a known miss shall be pinned at its current output and
+          reported when it changes or becomes right.
+        tags: [system]
+        justification: |
+          The owner listens to the voices and flags pronunciation problems, and each fix is generalized into a
+          rule. A rule can later be changed for another reason and bring an earlier finding back, and only a
+          listener would notice. Keeping every raw finding, with the class of problem it belongs to, the rule
+          that was adopted and the counter-examples that must not change, makes that checkable: a short
+          self-authored example per finding is replayed through the same analysis, phonemizer and renderer that
+          a model package runs, and a failure names the finding and its class. The archive records the issue and
+          never the source text, which is copyrighted fiction or share-alike text, so the examples are written
+          for the archive. The expectations are written from what the listener wanted and are never
+          regenerated, and a known miss is pinned in both directions so that a spontaneous fix is noticed as well.
+        tests:
+          - SpeechPhonemesEn_ListeningFindings_ReplayedExample_KeepsTheExpectedPhonemes
+          - SpeechPhonemesEn_ListeningFindings_Archive_IsWellFormed
 
       - id: SpeechPhonemesEn-Packaging-LicenseNotices
         title: >-

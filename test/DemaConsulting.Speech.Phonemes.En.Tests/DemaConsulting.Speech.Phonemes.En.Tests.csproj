@@ -88,6 +88,12 @@
     <None Update="TestData\*.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\data\text-en\forms.tsv" Link="TestData\forms.tsv" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\data\phonemes-en\reading-gaps.tsv" Link="TestData\reading-gaps.tsv" CopyToOutputDirectory="PreserveNewest" />
+    <!-- The listening findings archive (issue records and generalized classes, own-written, MIT) that the replay test
+         enumerates, with the two files its references are checked against: the Text.En regression overlay and the
+         Kokoro pipeline golden (a pinning row must exist where a finding names it). -->
+    <None Include="..\..\data\listening\*.tsv" Link="TestData\listening\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\data\text-en\regression.tsv" Link="TestData\regression.tsv" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\DemaConsulting.Speech.Onnx.Kokoro.Tests\TestData\kokoro-pipeline-golden.tsv" Link="TestData\kokoro-pipeline-golden.tsv" CopyToOutputDirectory="PreserveNewest" />
     <!-- Kokoro's own tokenizer vocabulary, linked from the Kokoro package so the vocabulary-coverage test checks the real one. -->
     <None Include="..\..\src\DemaConsulting.Speech.Onnx.Kokoro\Resources\kokoro-v1.0-tokenizer.json" Link="TestData\kokoro-v1.0-tokenizer.json" CopyToOutputDirectory="PreserveNewest" />
     <!-- The Piper voice's symbol table, linked from the Piper tests' trimmed copy of the real voice configuration (the single committed copy). -->

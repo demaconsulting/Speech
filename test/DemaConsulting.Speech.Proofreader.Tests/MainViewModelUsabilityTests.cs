@@ -362,13 +362,13 @@ public class MainViewModelUsabilityTests
     }
 
     /// <summary>
-    ///     Validates the suggested export name: source file, model, and the folder of the source.
+    ///     Validates the suggested export name: source file, model, the local time of the clock, and the folder of the source.
     /// </summary>
     /// <returns>A task that completes when the check is done.</returns>
     [Fact]
     public async Task MainViewModel_SuggestedExportFileName_UsesSourceAndModel()
     {
-        using var context = new ViewModelContext();
+        using var context = new ViewModelContext(null, new ManualTime());
         var viewModel = context.ViewModel;
 
         // Arrange: a text file in a known folder
@@ -380,18 +380,119 @@ public class MainViewModelUsabilityTests
 
         // Assert
         var model = viewModel.SlotA.SelectedModel!.Descriptor.Id;
-        Assert.Equal($"Chapter-1-{model}-flags.tsv", viewModel.SuggestedExportFileName);
+        Assert.Equal($"Chapter-1-{model}-flags-20260101-000000.tsv", viewModel.SuggestedExportFileName);
         Assert.Equal(context.Directory, viewModel.SourceFolder);
 
         // Act / Assert: A/B mode names both models
         viewModel.AbMode = true;
         Assert.Contains("-vs-", viewModel.SuggestedExportFileName, StringComparison.Ordinal);
+        Assert.EndsWith("-flags-20260101-000000.tsv", viewModel.SuggestedExportFileName, StringComparison.Ordinal);
 
         // Act / Assert: pasted text has no folder
         viewModel.SourceText = TwoSentences;
         await viewModel.LoadPastedTextAsync();
         Assert.StartsWith("Pasted-text-", viewModel.SuggestedExportFileName, StringComparison.Ordinal);
         Assert.Null(viewModel.SourceFolder);
+    }
+
+    /// <summary>
+    ///     Validates that the suggested export name follows the clock, is valid on Windows (no colon), and never
+    ///     names a file that already exists in the source folder.
+    /// </summary>
+    /// <returns>A task that completes when the check is done.</returns>
+    [Fact]
+    public async Task MainViewModel_SuggestedExportFileName_FollowsClockAndNeverReplacesExistingFile()
+    {
+        var time = new ManualTime();
+        using var context = new ViewModelContext(null, time);
+        var viewModel = context.ViewModel;
+        var textPath = Path.Combine(context.Directory, "Chapter 1.txt");
+        await File.WriteAllTextAsync(textPath, TwoSentences, TestContext.Current.CancellationToken);
+        await viewModel.LoadFileAsync(textPath);
+        var model = viewModel.SlotA.SelectedModel!.Descriptor.Id;
+
+        // Act / Assert: the name changes with the clock
+        var first = viewModel.SuggestedExportFileName;
+        time.Advance(TimeSpan.FromSeconds(75));
+        var second = viewModel.SuggestedExportFileName;
+        Assert.Equal($"Chapter-1-{model}-flags-20260101-000115.tsv", second);
+        Assert.NotEqual(first, second);
+        Assert.DoesNotContain(':', second);
+        Assert.True(second.IndexOfAny(Path.GetInvalidFileNameChars()) < 0);
+
+        // Act / Assert: a file of the suggested name in the same second is never replaced
+        await File.WriteAllTextAsync(Path.Combine(context.Directory, second), "earlier export", TestContext.Current.CancellationToken);
+        var third = viewModel.SuggestedExportFileName;
+        Assert.Equal($"Chapter-1-{model}-flags-20260101-000115-2.tsv", third);
+        await File.WriteAllTextAsync(Path.Combine(context.Directory, third), "earlier export", TestContext.Current.CancellationToken);
+        Assert.Equal($"Chapter-1-{model}-flags-20260101-000115-3.tsv", viewModel.SuggestedExportFileName);
+    }
+
+    /// <summary>
+    ///     Validates that two exports of the suggested name, even at the same moment, create two distinct files
+    ///     (the file is created atomically), while a name chosen by the user replaces the file as the dialog allows.
+    /// </summary>
+    /// <returns>A task that completes when the check is done.</returns>
+    [Fact]
+    public async Task MainViewModel_ExportTsv_SuggestedNameInParallel_CreatesDistinctFiles()
+    {
+        using var context = new ViewModelContext(null, new ManualTime());
+        var viewModel = context.ViewModel;
+        var textPath = Path.Combine(context.Directory, "Chapter 1.txt");
+        await File.WriteAllTextAsync(textPath, TwoSentences, TestContext.Current.CancellationToken);
+        await viewModel.LoadFileAsync(textPath);
+
+        // Arrange: both requests computed the same suggested name before either file existed
+        var suggested = viewModel.SuggestedExportFileName;
+        var path = Path.Combine(context.Directory, suggested);
+
+        // Act: 8 concurrent exports of that path
+        await Task.WhenAll(Enumerable.Range(0, 8).Select(_ => Task.Run(() => viewModel.ExportTsv(path, path), TestContext.Current.CancellationToken)));
+
+        // Assert: none replaced another
+        var stem = Path.GetFileNameWithoutExtension(suggested);
+        var files = Directory.GetFiles(context.Directory, "*-flags-*.tsv").Select(Path.GetFileName).Order(StringComparer.Ordinal).ToList();
+        Assert.Equal(8, files.Count);
+        Assert.Contains(suggested, files);
+        Assert.Contains($"{stem}-2.tsv", files);
+        Assert.Contains($"{stem}-8.tsv", files);
+
+        // Act / Assert: a path the user typed replaces the file (the save dialog confirmed it)
+        var chosen = Path.Combine(context.Directory, "chosen.tsv");
+        await File.WriteAllTextAsync(chosen, "old", TestContext.Current.CancellationToken);
+        viewModel.ExportTsv(chosen, path);
+        Assert.NotEqual("old", await File.ReadAllTextAsync(chosen, TestContext.Current.CancellationToken));
+
+        // Act / Assert: the suggested name in another folder is also a chosen destination: replaced, no -2 file
+        var otherFolder = Path.Combine(context.Directory, "other");
+        Directory.CreateDirectory(otherFolder);
+        var sameNameElsewhere = Path.Combine(otherFolder, suggested);
+        await File.WriteAllTextAsync(sameNameElsewhere, "old", TestContext.Current.CancellationToken);
+        viewModel.ExportTsv(sameNameElsewhere, path);
+        Assert.NotEqual("old", await File.ReadAllTextAsync(sameNameElsewhere, TestContext.Current.CancellationToken));
+        Assert.Single(Directory.GetFiles(otherFolder));
+
+        // Act / Assert: an equivalent spelling of the suggested path is still the suggested path
+        var before = Directory.GetFiles(context.Directory, "*-flags-*.tsv").Length;
+        viewModel.ExportTsv(Path.Combine(context.Directory, "other", "..", suggested), path);
+        Assert.Equal(before + 1, Directory.GetFiles(context.Directory, "*-flags-*.tsv").Length);
+    }
+
+    /// <summary>
+    ///     Validates that a second export request is ignored while one is in progress and allowed again after it ends.
+    /// </summary>
+    [Fact]
+    public void MainViewModel_TryBeginExport_WhileExporting_IsRefusedUntilEnded()
+    {
+        using var context = new ViewModelContext();
+        var viewModel = context.ViewModel;
+
+        // Act / Assert
+        Assert.True(viewModel.TryBeginExport());
+        Assert.False(viewModel.TryBeginExport());
+        viewModel.EndExport();
+        Assert.True(viewModel.TryBeginExport());
+        viewModel.EndExport();
     }
 
     /// <summary>

@@ -326,10 +326,26 @@ internal sealed partial class MainWindow : Window
     /// <returns>A task that completes when the flags have been exported or the dialog canceled.</returns>
     private async Task ExportTsvAsync()
     {
-        var path = await PickSavePathAsync("Export flags as TSV", ViewModel.SuggestedExportFileName, "tsv", "Tab-separated values", ViewModel.SourceFolder);
-        if (path is not null)
+        // One export at a time: the suggested name is computed before the dialog, so overlapping requests are ignored.
+        if (!ViewModel.TryBeginExport())
         {
-            ViewModel.ExportTsv(path);
+            return;
+        }
+
+        try
+        {
+            var suggestedName = ViewModel.SuggestedExportFileName;
+            var path = await PickSavePathAsync("Export flags as TSV", suggestedName, "tsv", "Tab-separated values", ViewModel.SourceFolder);
+            if (path is not null)
+            {
+                // Only the suggested name in the suggested folder is an automatic name; the dialog confirmed anything else.
+                var suggestedPath = ViewModel.SourceFolder is { } folder ? Path.Combine(folder, suggestedName) : null;
+                ViewModel.ExportTsv(path, suggestedPath);
+            }
+        }
+        finally
+        {
+            ViewModel.EndExport();
         }
     }
 

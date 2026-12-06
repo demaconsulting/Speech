@@ -1,0 +1,194 @@
+<!-- markdownlint-disable MD013 MD060 table-too-wide -->
+
+# Listening Findings Archive
+
+License: MIT (this repository); the archive contains no third-party text
+
+Every pronunciation problem that a listener flagged in the Proofreader, kept as an issue record with the larger class of
+problem it belongs to. The records exist so that a rule which is changed later cannot quietly bring a finding back: a replay
+test runs a short example sentence for each finding through the real English front end and fails, naming the finding and its
+class, when the flagged span no longer renders as recorded. The listening loop is described in
+[the listening-improvement loop](../../docs/technical_overview/listening-loop.md); this folder is its memory.
+
+## Contents
+
+| File | What |
+| --- | --- |
+| [classes.tsv](classes.tsv) | one row per generalized class: the larger issue, the rule that was adopted, the counter-examples that must not change and the limits |
+| [findings.tsv](findings.tsv) | one row per raw finding, with its class, its resolution, what pins it and the replay example |
+
+Both files are UTF-8 without a byte order mark, LF line ends, tab separated, one header row, no quoting, no tab or line break
+inside a field. There is no manifest: nothing here is generated or hash-pinned. The check is the replay test,
+`SpeechPhonemesEn_ListeningFindings_ReplayedExample_KeepsTheExpectedPhonemes`, and the structure test
+`SpeechPhonemesEn_ListeningFindings_Archive_IsWellFormed`, both in
+`test/DemaConsulting.Speech.Phonemes.En.Tests/SpeechPhonemesEnTests.ListeningFindings.cs`.
+
+## Provenance Policy: No Source Text
+
+The texts that the owner listens to are copyrighted fiction or share-alike articles. **Nothing of them is stored here.**
+
+- Record the reported issue, not the sentence it was found in. Keep the flagged word or the short span and describe the
+  minimal context that the issue depends on in the maintainers' own words (for example "after the auxiliary had in a past
+  narrative", "inside an all-caps shouted run", "sentence-final adverb").
+- Never paste a source sentence or passage, and never reword one lightly. A span is a few words at most.
+- The replay example is a new sentence written for this archive. It must be short (at most 120 characters), keep the context
+  cue that the rule needs and say nothing else. The test refuses an example that equals a sentence of the regression overlay or
+  the pipeline golden, which are the corpora that hold listening sentences.
+- The Proofreader exports stay local (they are never committed; the repository ignores only the `artifacts/` folder, so keep exports there or outside the work tree). Their sentence column is never copied; their phoneme column is
+  the source of the phonemes at the time.
+
+## findings.tsv
+
+| # | Column | Content |
+| --- | --- | --- |
+| 1 | `id` | `L{PR}-{NN}`: the pull request number as three digits, then the number within the batch in export order (`L106-25`). Ids never change and are never reused |
+| 2 | `batch` | the pull request that fixed or recorded the batch |
+| 3 | `export_date` | ISO `YYYY-MM-DD` of the export when the export survives (provenance `export`); for a reconstructed row `<=YYYY-MM-DD`, the latest possible export date (the day of the batch work), never an invented date. The test enforces this form |
+| 4 | `provenance` | `export` (phonemes at the time from a surviving export) or `reconstructed` (see *Provenance of the Rows*) |
+| 5 | `export_ref` | the original export label and row, without a path (`kokoro flags-2 #4`), or `-` |
+| 6 | `model` | `kokoro-onnx-v1_0-en` or `piper-onnx-libritts-r-en-us-medium`, the ids that the export file names use |
+| 7 | `settings` | the voice or speaker (`voice=am_adam`, `speaker=0`) |
+| 8 | `span` | the flagged word or short span |
+| 9 | `listener_category` | the category the listener chose |
+| 10 | `actual_category` | the category after triage; it names the component that made the wrong decision |
+| 11 | `problem` | what was heard against what was expected, in the maintainers' words |
+| 12 | `context` | the minimal context the issue depends on, described and not quoted |
+| 13 | `phonemes_then` | the phonemes of the span at the time of the export, or `-` when the span was absent |
+| 14 | `phonemes_expected` | the phonemes of the span that the listener expected, as rendered in the original context after the fix; for a voice finding the unchanged phonemes |
+| 15 | `disposition` | see *Dispositions* |
+| 16 | `resolution` | the pull request, the "Listening Fixes N, item k" reference in `docs/evaluation/phonemes-en/renderers.md` and a one-line description of the fix |
+| 17 | `commit` | the 8-character hash of the fixing commit, several separated by semicolons, or `-` for a finding that changed nothing. For batch 106 these are commits of the branch (reachable only through its remote branch, since the pull request was squashed); for the reconstructed batches 99, 100 and 103 it is the squash commit of the pull request, because their branch commits are reachable from no branch. The squash commit of every pull request is in the git log |
+| 18 | `pinned_by` | what keeps the fix from returning, as tokens separated by semicolons: `golden:jNN` (a row of `test/DemaConsulting.Speech.Onnx.Kokoro.Tests/TestData/kokoro-pipeline-golden.tsv`; the test checks that it exists), `overlay:reg-NNNN` (a row of `data/text-en/regression.tsv`; checked), `test:<TestName>`, `data:<file under data/>` or `none` |
+| 19 | `class_id` | the one primary class of the finding, an id of `classes.tsv`; a second class goes in `note` |
+| 20 | `replay_model` | `kokoro` or `piper`, the renderer that the replay uses, or `none` for a finding that changed no phonemes (a chunking change) |
+| 21 | `replay_sentence` | the self-authored example sentence; empty when `replay_model` is `none` |
+| 22 | `replay_phonemes` | exactly what the flagged span must render to today in the example; empty when `replay_model` is `none` |
+| 23 | `replay_correct` | only for a `residual` finding: what the span would render to if the finding were fixed; empty otherwise |
+| 24 | `note` | a second class, a discrepancy or a caution for the next reader; `-` when there is nothing to say |
+
+A field that has nothing to say holds `-`; only the replay columns may be empty.
+
+### Vocabularies
+
+- **Categories** (`listener_category`, `actual_category`): `wrong-heteronym`, `mispronounced-word`, `normalization`,
+  `missing-or-extra-word`, `prosody-or-pause`, `voice-glitch` and `other`, the keys of the Proofreader. The triage often
+  changes the category: a word flagged as mispronounced can be a normalization error, and a flagged pause can be the voice.
+- **Models**: `kokoro-onnx-v1_0-en` and `piper-onnx-libritts-r-en-us-medium`.
+- **Provenance**: `export`, `reconstructed`.
+- **Replay models**: `kokoro`, `piper`, `none`.
+
+### Dispositions
+
+| Disposition | Meaning |
+| --- | --- |
+| `fixed` | a rule, a data row or a prior was changed and the replay pins the result |
+| `owner-decision` | the owner chose between several valid readings (the word *dash* between digit groups, year style for an identifier, a pronunciation of a name); pinned like a fixed finding |
+| `voice` | the phonemes are right and the sound is the voice's own behavior; nothing was changed and the replay pins the unchanged phonemes |
+| `declined` | an optional change was considered and rejected, with the reason in the record; the replay pins the phonemes as they are |
+| `residual` | a known miss that was not fixed; see *Known Misses* |
+| `control` | a correct counterpart flagged or kept as a reference; replayed to pin the correct output (for example `L099-13`, the good-prosody half of the `L099-12` voice pair, and `L103-16`, the correct AIC plural) |
+
+## classes.tsv
+
+A finding is one instance; a class is the larger issue it belongs to. The class is what makes a later rule change checkable
+against the whole family and not only against the sentence that was heard.
+
+| Column | Content |
+| --- | --- |
+| `class_id` | a kebab-case slug, the key that `findings.tsv` uses |
+| `name` | a short name |
+| `component` | the component that owns the rule, one or more (separated by semicolons) of `Text.En normalization`, `Text.En heteronym`, `Phonemes.En lexicon`, `Phonemes.En morphology`, `Phonemes.En phonemizer`, `Phonemes.En renderer`, `model chunking`, `voice` |
+| `larger_issue` | the family of problems that the findings are instances of |
+| `rule_adopted` | the rule, data row or prior that was adopted, or the statement that none was and why |
+| `counter_examples` | the words and constructions that must not change, as far as they are asserted by tests |
+| `limits` | what the rule deliberately does not cover and the known costs |
+
+A class may be merged or split when its source material says so, but every finding keeps exactly one primary class. The
+replay failure message prints the class name, its rule and its counter-examples, so that whoever broke a finding sees at
+once what the rule was meant to do and what else it must leave alone.
+
+## The Replay
+
+The replay test is one theory over `findings.tsv`: a case for every finding whose `replay_model` is not `none`, so the id is
+in the name of the case. It runs `replay_sentence` through the real `EnglishTextAnalyzer`, the phonemizer and the renderer of
+the model (the Kokoro renderer with the weak forms of the Kokoro package, or the Piper renderer), and looks for
+`replay_phonemes` in the rendered string. The match is a whole run: it must start the text or follow a space or an opening
+mark, and end the text or precede a space, a clause mark, a closing mark or a dash, so that a short span is not found inside a
+longer one. The capability profile of a model package, which only joins and splits segments, is not part of the replay; a
+finding that is a chunking change has `replay_model` `none` and is pinned by the tests of the model package.
+
+The expectations are written by hand from what the listener wanted and are never regenerated. If a rule change makes a
+replay fail, the rule is fixed, not the record. A retrained heteronym model that flips an example is reviewed like a golden
+flip: add a second example for the weak cue and do not edit the expectation silently.
+
+### Known Misses
+
+A finding that is not fixed (`residual`) pins the current wrong output in `replay_phonemes` and carries the correct target in
+`replay_correct`. The replay fails in both directions: when the span renders to something else (the known miss changed) and
+when it renders to `replay_correct` (the finding is now correct: change the disposition to `fixed`, move the target into
+`replay_phonemes`, empty `replay_correct` and add the commit and the pin). A skip would hide both. The same convention keeps
+the regression overlay row of the text analysis, which holds the correct label and is counted as a disclosed miss.
+
+## Provenance of the Rows
+
+- `export`: the phonemes at the time come from the Proofreader export that was made for the listening round.
+- `reconstructed`: the original export was overwritten or lost. The phonemes at the time, the problem and the resolution come
+  from the maintainers' session summaries of that round, cross-checked against the *Listening Fixes* sections of
+  `docs/evaluation/phonemes-en/renderers.md` and the pipeline goldens. Where the summary and the repository disagree, the
+  repository wins and the difference is in `note`.
+- Batches 99 and 100 are reconstructed: their exports were overwritten when the same file names were reused, and no copy
+  survives. The date is `<=` the date of the squash commit of the pull request, the `commit` column is that squash commit (the
+  branch commits were squashed and are not reachable from any branch of the repository), the export label is the label and
+  row number that the *Listening Fixes* sections use, and the phonemes at the time come from the session summaries. A row
+  whose summary kept only the tail of a span says so in `note`.
+- Batch 103 is reconstructed too: its exports (`flags-5` to `flags-7`) no longer exist, and the file names `flags-1` to `flags-4`
+  were reused by batch 106. The date is `<=2026-12-05`, the date of the squash commit (`6a4162e4`), which is the `commit` of
+  every changed finding; the export label is the file and row that the *Listening Fixes 11* section uses, and the phonemes at
+  the time come from the session summaries. The one known miss of the archive, `L103-09` (`residual`), and a control,
+  `L103-16`, are in this batch.
+
+## Archived Batches
+
+| Batch | Pull request | Date | Model | Findings | Provenance |
+| --- | --- | --- | --- | --- | --- |
+| 99 | #99, *Listening Fixes 7* to *9* | <=2026-12-03 | Piper LibriTTS-R, `speaker=0` (8 findings), and Kokoro v1.0, `am_adam` (7) | 15 (`L099-01` to `L099-15`) | reconstructed |
+| 100 | #100, *Listening Fixes 10* | <=2026-12-04 | Kokoro v1.0, `am_adam` | 13 (`L100-01` to `L100-13`) | reconstructed |
+| 103 | #103, *Listening Fixes 11* | <=2026-12-05 | Kokoro v1.0, `am_adam` | 17 (`L103-01` to `L103-17`) | reconstructed |
+| 106 | #106, *Listening Fixes 12* | 2026-12-05 | Kokoro v1.0, `am_adam` | 25 (`L106-01` to `L106-25`) | export |
+
+The first rounds of listening to the Piper voice (*Listening Fixes* 1 to 6) predate the exports and are not archived.
+
+## Adding a Batch
+
+1. Export the flags in the Proofreader and keep the file local. The export name carries the date and time, so earlier exports
+   are never overwritten.
+2. Triage every row as the listening loop describes. Fix what belongs to the front end in its component; a row that turns out
+   to be the voice, or that is declined, still gets a record.
+3. For each row append a line to `findings.tsv` with the next ids of the batch: the issue and the minimal context in your own
+   words (never the sentence), the phonemes at the time from the export, the expected phonemes, the disposition, the
+   resolution, the commit and what pins it.
+4. Choose the class. Reuse a class of `classes.tsv` when the finding is another instance of it, and add the finding's counter
+   examples to the class when the new fix adds one. Add a new class (with the larger issue, the rule adopted, the counter
+   examples and the limits) only for a larger issue that no class covers.
+5. Write the replay example: a new short sentence with the context cue of the rule. Run it through the front end (a throwaway
+   probe or the Proofreader) and confirm that the span renders to the expected phonemes. If it does not, the example does not
+   reproduce the context: change the sentence, never the expectation.
+6. Add the batch and its count to `ArchivedBatches` in the test file, and to the table above.
+7. Run the Phonemes.En tests (`pwsh ./build.ps1 -Project Phonemes.En`).
+
+## Observations Without a Finding Record
+
+Some items in the *Listening Fixes* sections were found while triaging a flag and are not findings of their own:
+
+- doubled pause marks (a comma followed by a comma or a period) in the Piper phoneme string, found while triaging two Piper
+  flags (*Listening Fixes 7*, item 5);
+- the hyphen between two digit groups that a flagged sentence also contained, left as it was in *Listening Fixes 9*, item 4
+  and changed later by the owner decision recorded as the class `digit-group-dash`;
+- the siblings of flagged words that nobody flagged (the adverb of a corrected adjective, a possessive) that the class limits
+  name for a later round.
+
+## Known Gaps
+
+The text analysis overlay (`data/text-en/regression.tsv`) and the pipeline goldens, which exist since before this archive,
+still hold some verbatim listening sentences. This policy does not apply to them retroactively; replacing them is a
+separate decision of the owner.

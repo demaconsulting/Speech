@@ -13,6 +13,9 @@ internal sealed class ManualTime : TimeProvider
     /// <inheritdoc/>
     public override DateTimeOffset GetUtcNow() => _now;
 
+    /// <summary>Gets the time zone of the local time: UTC, so the local time does not depend on the machine.</summary>
+    public override TimeZoneInfo LocalTimeZone => TimeZoneInfo.Utc;
+
     /// <summary>
     ///     Moves the clock forward.
     /// </summary>

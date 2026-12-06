@@ -150,6 +150,39 @@ by the `--check` commands, which need the pinned dictionary download and therefo
 build job that has fetched it. The tests that need nothing external (every entry of the lexicon found again, the pinned
 out-of-vocabulary golden, the reading contract, the morphology agreement gate) run on every build.
 
+## Listening Findings Archive and Replay
+
+Every pronunciation problem that a listener flags is kept in `data/listening/` as an issue record, never as the source
+sentence (the texts that are listened to are copyrighted or share-alike). `findings.tsv` has one row per finding: the
+flagged span, the categories (as the listener chose it and after triage), the problem and its minimal context in the
+maintainers' words, the phonemes at the time and the expected phonemes, the disposition (fixed, owner decision, voice,
+declined, residual or control), the resolution and the commit, what pins the fix and the generalized class of the
+finding. `classes.tsv` has one row per class: the larger issue, the rule that was adopted, the counter-examples that
+must not change and the limits. The folder is data, not a software item, and has no manifest: nothing in it is
+generated, and the replay test is its check.
+
+Each finding with an audible phoneme change also carries a short, self-authored example sentence, the model whose
+renderer speaks it and the phonemes that the flagged span must render to today. The replay test, one theory over
+`findings.tsv`, runs the example through the same path a model package runs, but without the capability profile (which
+only joins and splits segments): the real `EnglishTextAnalyzer`, then `EnglishPhonemizer` with the annotations, then
+`MisakiRenderer` (the Kokoro configuration, weak forms on) or `EspeakIpaRenderer` (the Piper configuration). It looks
+for the expected span as a whole run in the rendered string; the match is by substring because the rendered items carry
+no source offsets and a normalized span (`033-D`) is several spoken items. A failure names the finding id and its class
+and prints the rule that was adopted and the counter-examples that must not change.
+
+- **Expectations are never regenerated.** They are written from what the listener wanted, so a wrong output is fixed in
+  the code and never accepted into the archive. This is why the archive is not a pipeline golden: the pipeline goldens
+  pin whole sentences with token ids, are regenerated wholesale and cannot express a span, a class or a disposition
+- **A known miss is pinned in both directions.** A residual finding keeps its current wrong output in the replay and
+  carries the correct target beside it; the test fails when the output changes and when it becomes right, so a
+  spontaneous fix is noticed as well. The regression overlay of the text analysis keeps the correct label of the same
+  finding and counts it as a disclosed miss
+- **Limits.** A finding that changed no phonemes (a chunking change) has no replay and is pinned by the tests of the
+  model package. A heteronym example depends on the committed classifier, so a retrained model that flips it is reviewed
+  like a golden flip. The test also checks the archive itself: the columns, unique ids in order, the vocabularies, that
+  every class and every named overlay or golden row exists and that no example is a sentence of a corpus that holds
+  source text
+
 ## Design Constraints
 
 - **Determinism**: the same text and annotations give the same result on every call, runtime and operating system. The
@@ -169,7 +202,8 @@ out-of-vocabulary golden, the reading contract, the morphology agreement gate) r
 
 No sense disambiguation (the reading comes from the text analysis), no normalization of numbers or abbreviations (the
 text analysis does it; a bare digit is a digit-by-digit fallback), no dialects other than US, and no pronunciation from
-any source but the CMU Pronouncing Dictionary and the trained model.
+any source but the CMU Pronouncing Dictionary and the trained model. The listening findings archive records and replays
+what listeners flagged; it adds no pronunciation source.
 
 ### Release
 
