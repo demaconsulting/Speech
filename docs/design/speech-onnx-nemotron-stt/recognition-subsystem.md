@@ -40,7 +40,8 @@ The core library's default backend factory holds no engine-specific knowledge: i
 selected model's `IRecognitionModel.CreateBackend`. The recognition model implements that member
 by building the three sessions and constructing the engine, which the core library's
 recognition engine owns and passes to each recognition session; the backend is called from one
-dedicated worker at a time and is not thread-safe by contract.
+dedicated worker at a time and is not thread-safe by contract, except that its `Dispose` is safe
+from any thread and waits for the call in progress before releasing the native sessions.
 
 The signal path inside the engine is:
 

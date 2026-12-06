@@ -20,8 +20,10 @@ feature-frame start inclusive and end exclusive, the last one open while padding
 input); the limiter slice length (one limiter frame, 320 samples) and the quiet-cap length after
 which a partial chunk is padded (`MaxQuietFrames * FrameSamples`, 400 ms); the number of feature
 frames handed to the encoder since the last reset; and flags (`_paddingOpen`; `_speechSeen`, loud
-audio seen since the last reset; `_realAudioSinceTail`, real audio fed since the last flush tail;
-`_disposed`). `NemotronEngineOptions` (an internal record) holds the constants `ChunkFrames` 56
+audio seen since the last reset; `_realAudioSinceTail`, real audio fed since the last flush tail);
+and the lifetime state: a lock, the `_disposed` flag (set once disposal has begun), the count of
+calls in progress, and a flag recording that the collaborators were released (see *Lifetime*).
+`NemotronEngineOptions` (an internal record) holds the constants `ChunkFrames` 56
 and `PreEncodeFrames` 9 and the parameters `DitherAmplitude` 1e-5, `DitherSeed`,
 `FlushTailChunks` 1, `BlankPenalty` 1.0 (`NemotronRnntNetwork.DefaultBlankPenalty`, passed to the
 network by the model), `Endpoint` (`NemotronEndpointRules`, `null` for 2.4 s, 1.2 s, and 20 s), and
@@ -61,8 +63,10 @@ marks and padding ranges are consumed in order.
 - **Reset()**: session reset; returns the limiter, dither, pending results, encoder, decoder,
   extractor, detector, pre-encode carry, tokens, marks, padding ranges, counters, and flags to the
   start-of-stream state.
-- **Dispose()**: disposes the decoder and encoder once; later operations throw
-  `ObjectDisposedException`.
+- **Dispose()**: safe from any thread and any number of times. Stops new calls (they throw
+  `ObjectDisposedException`), waits until every call already in progress has returned, then
+  disposes the decoder and the encoder exactly once; every caller returns only after they have been
+  released (see *Lifetime*).
 - **DecodeChunk()** (private): copies the pre-encode carry into the encoder input, dequeues 56
   feature frames after it, carries the chunk's last nine frames forward, and encodes the 65-frame
   input. Each of the `n` output frames stands for `56 * 160 / n` input samples (1280 samples, 80
@@ -102,6 +106,21 @@ answers with invented words. Padding frames never advance the endpoint clocks.
 `INemotronEncoder` seam (`HiddenSize`, `Encode`, `Reset`), which exists so this engine's
 chunking, endpointing, and flush logic can be unit tested with a managed fake. The ONNX Runtime
 implementation, `NemotronEncoder`, is documented in `nemotron-encoder.md`.
+
+**Lifetime**: the same lease protocol as the Kokoro and Piper engines, so the native sessions are
+never released under a running inference. `AcceptSamples`, `TryDecode`, `TryFlush`, and `Reset`
+each take a lease on entry (a lock-guarded active-call count, refused with `ObjectDisposedException`
+once disposal has begun) and return it in a `finally` block; the audio and decode members remain
+not thread-safe against each other. `Dispose` sets the disposed flag, waits on a monitor until the
+count is zero, and then disposes the decoder and encoder exactly once, all inside the lock, so a
+concurrent or later `Dispose` neither releases twice nor returns before the release. A call that is
+stuck in a native run therefore blocks `Dispose` until the run returns, deliberately: the
+alternative is a use after free. `Dispose` must not be called from inside a call on the same thread
+(it would wait for itself); the engine never calls back into its owner, so the owning library never
+does this. `SpeechRecognizerEngine.DisposeAsync` already disposes the active recognition session
+first, and the session's disposal waits for an abandoned pump thread to genuinely exit before the
+engine disposes this backend, so the new wait adds no new blocking there. Only if the session's
+disposal fails before that wait can the backend's `Dispose` block behind a stuck native call.
 
 **Error Handling**: construction throws `ArgumentNullException` for a null required argument and
 `ArgumentOutOfRangeException` for invalid options; every operational member throws

@@ -346,6 +346,9 @@ jobs:
           DOTNET_DbgMiniDumpType: '2'
           DOTNET_DbgMiniDumpName: ${{ runner.temp }}/crash-dumps/%e.%p.dmp
           DOTNET_EnableCrashReport: '1'
+          DOTNET_CreateDumpDiagnostics: '1'
+          DOTNET_CreateDumpVerboseDiagnostics: '1'
+          DOTNET_CreateDumpLogToFile: ${{ runner.temp }}/crash-dumps/createdump.log
           VERSION: ${{ inputs.version }}
         shell: pwsh
         run: >
@@ -361,6 +364,37 @@ jobs:
           --diagnostic
           --diagnostic-verbosity Information
           --diagnostic-output-directory "${{ runner.temp }}/test-diagnostics"
+
+      # Failure-only, Linux-only: when a test host dies from a native fault the controller swallows the
+      # host's console output, so record what the kernel and the environment can tell us (the faulting
+      # library and offset from dmesg, where core files would go, whether createdump could run) and
+      # list any dump or crash report that landed outside the crash-dumps folder. Every command is
+      # best-effort so this step can never mask the real failure; the output is uploaded below.
+      - name: Collect native crash evidence
+        if: failure() && runner.os == 'Linux'
+        shell: bash
+        run: |
+          out="${{ runner.temp }}/crash-dumps/native-crash-evidence.txt"
+          mkdir -p "$(dirname "$out")" || true
+          {
+            echo "=== dmesg (segfault and related) ==="
+            sudo dmesg -T 2>&1 | grep -iE 'segfault|general protection|trap |oom|killed process' || true
+            echo "=== core_pattern ==="
+            cat /proc/sys/kernel/core_pattern 2>&1 || true
+            echo "=== ulimit -c ==="
+            ulimit -c 2>&1 || true
+            echo "=== ptrace_scope ==="
+            cat /proc/sys/kernel/yama/ptrace_scope 2>&1 || true
+            echo "=== createdump ==="
+            dotnet_dir="$(dirname "$(readlink -f "$(command -v dotnet)")")"
+            ls -l "${DOTNET_ROOT:-$dotnet_dir}"/shared/Microsoft.NETCore.App/*/createdump 2>&1 || true
+            ls -l "$dotnet_dir"/shared/Microsoft.NETCore.App/*/createdump 2>&1 || true
+            echo "=== dump and crash report files ==="
+            find /tmp "${{ runner.temp }}" "$GITHUB_WORKSPACE" -maxdepth 3 \
+              \( -name '*.dmp' -o -name 'core' -o -name 'core.*' -o -name 'coredump*' -o -name '*.crashreport.json' \) \
+              -type f -ls 2>&1 || true
+          } > "$out" 2>&1 || true
+          cat "$out" || true
 
       # Failure-only: the normal artifact uploads below are skipped when the Test step fails, which
       # left no evidence of a crashed test host. This keeps the test results, host diagnostic logs
