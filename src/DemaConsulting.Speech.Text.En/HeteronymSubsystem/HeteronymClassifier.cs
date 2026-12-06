@@ -833,7 +833,8 @@ internal sealed class HeteronymClassifier
     /// <param name="sentence">The tokens of the sentence.</param>
     /// <param name="target">The index of the word.</param>
     /// <returns>
-    ///     <see langword="true"/> when no word that could be its subject, object-taking or finite context stands before the word
+    ///     <see langword="true"/> when the tagger tags the word <c>VERB</c>, no word that could be its subject, object-taking or
+    ///     finite context stands before the word
     ///     (only a conjunction, an adverb, an interjection or punctuation, so the word starts its clause) and the words right after
     ///     it are <i>as</i>, an optional determiner, a subject (<c>PRON</c>, <c>NOUN</c> or <c>PROPN</c>) and a modal
     ///     (<i>might</i>, <i>may</i>, <i>could</i>, <i>can</i>, <i>would</i>, <i>will</i>).
@@ -848,6 +849,12 @@ internal sealed class HeteronymClassifier
     /// </remarks>
     internal static bool HasFrontedBaseFormCue(ReadOnlySpan<ContextToken> sentence, int target)
     {
+        // Only a word the tagger tags VERB is a fronted base form: a noun or an adjective in the same shape is not
+        if (sentence[target].Upos != VerbTag)
+        {
+            return false;
+        }
+
         // The verb starts its clause: before it only conjunctions, adverbs, interjections and punctuation (Yet read as I might)
         for (var i = 0; i < target; i++)
         {

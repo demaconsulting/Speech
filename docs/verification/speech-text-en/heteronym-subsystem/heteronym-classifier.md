@@ -206,8 +206,9 @@ and `wear and tear` get `tear.rip`, while `a tear ran down her cheek` and a cue 
 
 ##### Read-tense cues
 
-**Tests**: `HeteronymClassifier_HasFrontedBaseFormCue_Structure_FiresOnlyForTheConcessiveClause` (a seventeen-row
-theory), `HeteronymClassifier_Classify_FrontedBaseFormCue_DecidesTheTenseAgainstAWeakLeanToThePast`,
+**Tests**: `HeteronymClassifier_HasFrontedBaseFormCue_Structure_FiresOnlyForTheConcessiveClause` (a twenty-row theory,
+with the same shape tagged as a noun and as an adjective, which must not fire),
+`HeteronymClassifier_Classify_FrontedBaseFormCue_DecidesTheTenseAgainstAWeakLeanToThePast`,
 `HeteronymClassifier_HasPastNarrativeCue_Structure_FiresOnlyForAFiniteVerbAfterItsSubjectInAPastNarration` (a
 sixteen-row theory), `HeteronymClassifier_Classify_PastNarrativeCue_IsAWeakPriorForTheZeroMarkedPast`,
 `EnglishTextAnalyzer_Analyze_ReadAndItsCompounds_FollowTheClauseAndTheTense` (a seventeen-row theory)

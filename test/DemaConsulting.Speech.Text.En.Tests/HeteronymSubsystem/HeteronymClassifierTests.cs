@@ -709,6 +709,9 @@ public sealed class HeteronymClassifierTests
     [InlineData("hard as I tried , I could not read it", "ADV SCONJ PRON VERB PUNCT PRON AUX PART VERB PRON", false)]
     [InlineData("the books read as I might", "DET NOUN VERB SCONJ PRON AUX", false)]
     [InlineData("they read", "PRON VERB", false)]
+    [InlineData("read as I might , it is dull", "NOUN SCONJ PRON AUX PUNCT PRON AUX ADJ", false)]
+    [InlineData("yet read as I might , it is dull", "CCONJ ADJ SCONJ PRON AUX PUNCT PRON AUX ADJ", false)]
+    [InlineData("read as I might , it is dull", "VERB SCONJ PRON AUX PUNCT PRON AUX ADJ", true)]
     public void HeteronymClassifier_HasFrontedBaseFormCue_Structure_FiresOnlyForTheConcessiveClause(string sentence, string tags, bool expected)
     {
         // Arrange

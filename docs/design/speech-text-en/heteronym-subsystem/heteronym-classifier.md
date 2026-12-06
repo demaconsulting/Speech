@@ -143,18 +143,18 @@ word (*I read the book, and yesterday she read it*); a comma does not end it, so
 night, I read it*). Decision: the tense of *read* depends on words the sparse features often do not see together with
 it.
 
-**Fronted base-form cue.** A verb that starts its clause (before it only conjunctions, adverbs, interjections and
-punctuation) and is followed by *as*, an optional determiner, a subject (`PRON`, `NOUN` or `PROPN`) and a modal
-(*might*, *may*, *could*, *can*, *would*, *will*) is the base form of a concessive clause (*Try as I might*, *Read as he
-might*): a clause without a subject has no past tense. When the form has a past-tense candidate, every candidate that is
-not a past tense gets `round(scale * temperature * 3.0)` (`FrontedBaseFormCueLogOdds`, ln 20, odds of about 20 to 1, a
-violated structure as in the postnominal cue). `HasFrontedBaseFormCue` holds the structure and the classifier tests the
-roles, so the cue acts through `IsPastTense` and covers every past or present heteronym, not one word. A subject before
-the verb (*He read as I might have*, *She read as we spoke*), a coordinated verb after a full clause (*She sang and read
-as he might*), a missing modal (*Read as you go*) and a missing *as* leave it off. The training and development data
-contain no such row (0 of 23,089 aligned rows), so its evidence is the unit tests and the overlay rows. Known limit: an
-adjective between the determiner and the subject (*as the old man might*) is not matched. Decision: the flagged *Yet
-read as I might* read the past at 0.78.
+**Fronted base-form cue.** A word the tagger tags `VERB` that starts its clause (before it only conjunctions, adverbs,
+interjections and punctuation) and is followed by *as*, an optional determiner, a subject (`PRON`, `NOUN` or `PROPN`)
+and a modal (*might*, *may*, *could*, *can*, *would*, *will*) is the base form of a concessive clause (*Try as I might*,
+*Read as he might*): a clause without a subject has no past tense. When the form has a past-tense candidate, every
+candidate that is not a past tense gets `round(scale * temperature * 3.0)` (`FrontedBaseFormCueLogOdds`, ln 20, odds of
+about 20 to 1, a violated structure as in the postnominal cue). `HasFrontedBaseFormCue` holds the structure and the
+classifier tests the roles, so the cue acts through `IsPastTense` and covers every past or present heteronym, not one
+word. A subject before the verb (*He read as I might have*, *She read as we spoke*), a coordinated verb after a full
+clause (*She sang and read as he might*), a missing modal (*Read as you go*) and a missing *as* leave it off. The
+training and development data contain no such row (0 of 23,089 aligned rows), so its evidence is the unit tests and the
+overlay rows. Known limit: an adjective between the determiner and the subject (*as the old man might*) is not matched.
+Decision: the flagged *Yet read as I might* read the past at 0.78.
 
 **Past-narrative cue.** A word tagged `VERB` right after a subject (`PRON` that is not a possessive, `NOUN` or `PROPN`;
 one adverb may stand between), with no auxiliary or modal before that subject (*had she read* is an inverted question
