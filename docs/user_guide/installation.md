@@ -11,6 +11,10 @@ the core library with it (the model packages are published only in pre-release v
 dotnet add package DemaConsulting.Speech.Onnx.Piper --prerelease
 ```
 
+If the newest version on NuGet does not contain these packages yet, build from a clone of this repository instead:
+reference `src/DemaConsulting.Speech.Onnx.Piper/DemaConsulting.Speech.Onnx.Piper.csproj` from your project, and run
+the `speech-cli` tool with `dotnet run --project src/DemaConsulting.Speech.Cli --` followed by its arguments.
+
 `DemaConsulting.Speech` is the engine-neutral core library: it ships zero built-in models and no
 dependency on any speech-engine package. The model packages are separate, sibling packages that
 each supply one model family on ONNX Runtime; calling the package's `Add...Models()` extension method
