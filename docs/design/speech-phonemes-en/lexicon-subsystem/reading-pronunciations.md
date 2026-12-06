@@ -135,12 +135,12 @@ shifts of the secondary stress, as `necessarily` and `primarily`), `gravest` has
 a reduced vowel or a dropped syllable, as `ablest`, `noblest` and `truest`), and `immeasurable` has `AE2 B` where its
 sibling `measurable` has `AH0 B AH0 L` (of 562 `-able` and `-ible` words, 31 do not end in `AH0 B AH0 L`, and only this
 one is a clear error among the four `-able` words with a stressed or a wrong vowel). In the additions table, `erasure`
-(`IH0 R EY1 SH ER0`; the model said `EH1 R AH0 S UH0 R`), `servitor` (`S ER1 V AH0 T ER0`, as `servitude`; the model
-stressed the second syllable), `gibbous` (`G IH1 B AH0 S`, as `gibbon`) and `obelisk` (`AA1 B AH0 L IH2 S K`; the model
-said `OW1 B AH0 L IH0 S K`, with the long vowel of *oboe*) are words the dictionary lacks and no suffix or prefix rule
-gives. These rows are listed together here so that a reader does not mistake them for patterns; the forms of these words
-(`espied`, `alchemists`, `obelisks`, `servitors`) are not rows, they follow the stems through the morphology. **Key
-Methods**:
+(`IH0 R EY1 SH ER0`, the US /ɪˈreɪʃɚ/ of Cambridge US and Merriam-Webster with SH, where the UK form has ZH; the model
+said `EH1 R AH0 S UH0 R`), `servitor` (`S ER1 V AH0 T ER0`, as `servitude`; the model stressed the second syllable),
+`gibbous` (`G IH1 B AH0 S`, as `gibbon`) and `obelisk` (`AA1 B AH0 L IH2 S K`; the model said `OW1 B AH0 L IH0 S K`,
+with the long vowel of *oboe*) are words the dictionary lacks and no suffix or prefix rule gives. These rows are listed
+together here so that a reader does not mistake them for patterns; the forms of these words (`espied`, `alchemists`,
+`obelisks`, `servitors`) are not rows, they follow the stems through the morphology. **Key Methods**:
 
 - **Parse(readings, overrides)**: builds the tables from text; throws `FormatException` naming the file and line for a
   wrong column count, a source that is none of the three kinds, a phone that is not ARPAbet, a repeated reading id, an

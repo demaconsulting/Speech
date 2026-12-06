@@ -2545,3 +2545,16 @@ the regression threshold needs `EvaluationSettings.Default`, `training.json`, th
 change together. `evaluate-external` was not re-run (it needs the network and its pinned dataset cache is absent here):
 the external record in `docs/evaluation/text-en/external/` still names the previous image hash and its figures predate
 the new cues; regenerate it with `evaluate-external --fetch --write` when the cues are shipped.
+
+## Review decision: the gate thresholds are a promised minimum (2026-12-05)
+
+Written after review of the pull request that added `reg-0549` to `reg-0557`; no model was trained, no threshold and no
+number changed. The two "Decision for the owner" entries above left open whether the regression threshold should follow
+the seed study (9,558 against the recorded 9,601). **Decision (owner): keep 9,601.** A threshold is a promised minimum
+and not a statistic of the current performance. It is derived by the rule (the floor of the mean minus two sample
+standard deviations of the correct counts at the seeds 1 to 5) only when the training recipe is deliberately set or
+changed, and at that moment every seed of the recipe passes (Samuelson's inequality). Adding overlay rows, including
+known misses such as `reg-0548`, or changing a cue prior does not lower a threshold; the rule's value in `seeds.tsv`
+(`threshold_by_rule`) is informational. A seed that would fall below the promised minimum (seed 5 with 527 of 550 on the
+regression overlay) is simply not shippable. The statement "every seed of the recipe passes" is therefore true at
+derivation time only; the README of the trainer, the evaluation README, the design and requirement texts say so.

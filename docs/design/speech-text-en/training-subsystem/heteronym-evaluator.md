@@ -139,7 +139,10 @@ with `t <= 10,000 (m - 2s) / rows`, where `m` is the mean and `s` the sample sta
 correct counts of at least two seeds. It is exact: with `S1 = sum(c)`, `S2 = sum(c^2)` and `D = 10,000 S1 - n t rows`,
 the condition is `D >= 0` and `(n - 1) D^2 >= 4 * 10^8 * n (n S2 - S1^2)`, evaluated in `Int128`, starting at the floor
 of the mean and walking down. For five seeds every seed's count lies within `1.789 s` of the mean (Samuelson's
-inequality), so every seed of the recipe, the shipped one included, passes the threshold derived from it.
+inequality), so every seed of the study the threshold is derived from, the shipped one included, passes it at the moment
+of derivation. A threshold is a promised minimum and is derived only when the training recipe is deliberately changed;
+overlay rows (known misses included) and cue priors added later do not lower it, and a seed that would fall below it is
+not shippable.
 
 **Flips.** `ClassifyFlip(gold, previous, current)` returns `fixed` (wrong to right), `broken` (right to wrong) or
 `changed` (one wrong reading to another), and null for an unchanged row or a new one (previous `-`).

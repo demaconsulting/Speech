@@ -124,9 +124,12 @@ Exit codes: `0` done or gate passed, `1` gate failed or record stale, `2` usage,
 **The statistical gate.** The learned classifier is judged on four scored sets, not per golden sentence. A set passes
 when `correct × 10,000 ≥ threshold × rows`; the gate passes when every set passes. The thresholds are in
 `EvaluationSettings.Default` (`TrainingRecord.cs`) and mirrored in `training.json`; `train --check` reports a
-difference. Each threshold is the floor of the mean minus two sample standard deviations of the current recipe's correct
-counts at the seeds 1 to 5 (`evaluate --seeds` prints the value by this rule), so every seed of the recipe passes and a
-clearly worse model fails:
+difference. Each threshold is a promised minimum, not a statistic of current performance. It was derived as the floor of
+the mean minus two sample standard deviations of the recipe's correct counts at the seeds 1 to 5 (`evaluate --seeds`
+prints the value by this rule) when the training recipe was deliberately set or changed, and at that moment every seed
+of the recipe passes and a clearly worse model fails. Adding overlay rows (known misses such as `reg-0548` included) or
+changing a cue prior does not re-derive or lower a threshold, so a later seed study may show a seed below the promised
+minimum: that seed is simply not shippable, and the shipped model must stay at or above the threshold:
 
 | Gate set | Rows | Threshold | Shipped model |
 | --- | ---: | ---: | ---: |

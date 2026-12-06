@@ -48,7 +48,8 @@ without one stops the evaluation instead of counting as its own cluster.
 - `per-reading.tsv`: accuracy by reading, lowest first
 - `confidence.tsv`: accuracy by the confidence the analyzer reports
 - `seeds.tsv`: the correct counts on every gate set of models trained with five seeds and the same settings, end to end
-  as the gate scores them, with mean, minimum, maximum and the threshold the gate's rule gives
+  as the gate scores them, with mean, minimum, maximum and `threshold_by_rule`, the value the gate's rule gives for this
+  study (informational: the promised thresholds are in `gate.tsv` and do not move with it)
 - `overlay-rows.tsv`: every row of the two evaluation overlays (see below) with its labeled reading, the reading of the
   shipped model with its cue priors, the reading of the model alone and whether a cue prior acted on the row
 - `curated-ablation.tsv`: per overlay slice, the accuracy with the cue priors and of the model alone, each with its
@@ -88,13 +89,17 @@ reused for another sentence.
 
 ### How the Thresholds Were Derived
 
-Each threshold is the current recipe's typical score minus a margin: the floor of the mean minus two sample standard
-deviations of the correct counts of the committed recipe at the training seeds 1 to 5 (only the seed changes), as a
-share of the rows, in basis points. A model of the recipe's quality falls below it in about 2.5 percent of training runs
-(normal approximation). For five values every value lies within 1.789 standard deviations of their mean (Samuelson's
-inequality), so every one of the five seeds passes, the shipped seed 1 included; the thresholds need no tuning. The
-rule was fixed in `RUN-LOG.md` before the seed study ran, and the study was run once
-(`evaluate --seeds`, entry "Cleanup after PR B: the seed study and the gate thresholds"):
+Each threshold is a **promised minimum**, not a statistic of the current performance. It is derived as the recipe's
+typical score minus a margin: the floor of the mean minus two sample standard deviations of the correct counts of the
+recipe at the training seeds 1 to 5 (only the seed changes), as a share of the rows, in basis points, **when the
+training recipe is deliberately set or changed**. A model of the recipe's quality falls below it in about 2.5 percent of
+training runs (normal approximation). For five values every value lies within 1.789 standard deviations of their mean
+(Samuelson's inequality), so at the moment of derivation every one of the five seeds passes, the shipped seed 1
+included; the thresholds need no tuning. Later changes that are not a recipe change do not re-derive or lower a
+threshold: adding overlay rows (known misses such as `reg-0548` included) or changing a cue prior moves the rule's value
+in `seeds.tsv` (`threshold_by_rule`, informational only) but not the promise. A seed that would fall below the promised
+minimum is simply not shippable. The rule was fixed in `RUN-LOG.md` before the seed study ran, and the study was run
+once (`evaluate --seeds`, entry "Cleanup after PR B: the seed study and the gate thresholds"):
 
 | Gate set | Seeds 1 to 5 (correct) | Mean | Sample SD | Threshold |
 | --- | --- | ---: | ---: | ---: |
@@ -120,12 +125,13 @@ the read cues and the `reread` forms were added last: the counts of the seeds 1 
 537, 538, 527; for the seeds 2, 4 and 5 a new row or a row that the cues touch is read wrong), and the natural holdout
 row `harvest-u00042` is read right by seed 1 only (1,124 of 1,167), so the rule now gives 9,558 basis points for 550
 rows on the regression set, 9,487 on the independent holdout and 9,523 on the natural holdout, and the recorded
-thresholds are unchanged. **The regression threshold is above the rule's value** (9,601 against 9,558), as since the
-known miss `affects`: the shipped seed 1 passes with 540 of 550 (98.18 percent), but seed 5 with 527 of 550 (95.82
-percent) would not pass 96.01 percent, so "every seed passes" holds for the three other sets only. The known miss is the
-cause; moving the threshold to 9,558 needs `EvaluationSettings.Default`, `training.json` and the record to change
-together and is left to the owner (see `RUN-LOG.md`). Re-deriving the thresholds is a deliberate recipe change: run
-`evaluate --seeds` once, log it before anything else, and update the code and the record.
+thresholds are unchanged. **The regression threshold is above the rule's current value** (9,601 against 9,558), as since
+the known miss `affects`, and that is by decision: the threshold is a promised minimum, and the overlay rows and cue
+priors added since the derivation do not lower it. The shipped seed 1 passes with 540 of 550 (98.18 percent); seed 5
+with 527 of 550 (95.82 percent) would not pass 96.01 percent and is therefore not shippable as it stands, so the
+statement "every seed passes" held when the thresholds were derived and holds now for the three other sets only. Only a
+deliberate recipe change re-derives the thresholds: run `evaluate --seeds` once, log it before anything else, and update
+`EvaluationSettings.Default`, `training.json` and the record together (see `RUN-LOG.md`).
 
 ### Flip Report
 

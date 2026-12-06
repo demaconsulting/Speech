@@ -17,8 +17,9 @@ the tagger for free (source: the Text.En evaluation record, [REF-3]).
 | Independent holdout, written blind by another model family (a gate set) | 1,972 | 95.49% | 91.23% | 51.37% |
 | Development set (used to choose settings; optimistic) | 3,235 | 95.30% | 88.56% | 65.87% |
 
-- **The statistical gate passed.** Each of four scored sets must reach a threshold derived from the seed spread of the
-  current recipe (the mean minus two standard deviations over seeds 1 to 5):
+- **The statistical gate passed.** Each of four scored sets must reach a promised minimum. The thresholds were derived
+  from the seed spread of the recipe when it was deliberately set (the mean minus two standard deviations over seeds 1
+  to 5); added overlay rows and cue priors do not lower them, and a seed below a promised minimum is not shippable:
 
   | Gate set | Rows | Model | 95 percent interval | Threshold |
   | --- | ---: | ---: | --- | ---: |
