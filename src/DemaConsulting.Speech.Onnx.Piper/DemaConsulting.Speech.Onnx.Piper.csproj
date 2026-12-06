@@ -57,26 +57,6 @@
     <SBOMPackageSupplier>Organization: $(Company)</SBOMPackageSupplier>
   </PropertyGroup>
 
-  <!-- Prerelease-only packing (TEMPORARY GUARD, the same as DemaConsulting.Speech.Text.En,
-       DemaConsulting.Speech.Phonemes.En and DemaConsulting.Speech.Onnx.Kokoro). This package references
-       Text.En and Phonemes.En, and through Text.En the DemaConsulting.PartOfSpeech package, which is
-       published only as 0.1.0-beta.N; that dependency flows through to this package's own dependency list.
-       A stable package may not depend on a prerelease package (NuGet NU5104), so this project is packable
-       only when the package version carries a prerelease label. A stable version skips this project (the
-       other packages still pack); a prerelease such as 1.0.0-beta.1 packs it. The effective version is
-       PackageVersion when given (as the workflows do) and Version otherwise; SemVer build metadata after '+'
-       is ignored, so only a hyphen in the version proper counts. The local default Version of 0.0.0 is
-       stable, so a plain local pack skips this project unless a prerelease version is passed.
-       REMOVE this guard together with the Text.En, Phonemes.En and Kokoro guards once
-       DemaConsulting.PartOfSpeech ships a stable release. -->
-  <PropertyGroup>
-    <PiperEffectiveVersion>$(Version)</PiperEffectiveVersion>
-    <PiperEffectiveVersion Condition="'$(PackageVersion)' != ''">$(PackageVersion)</PiperEffectiveVersion>
-    <PiperVersionCore>$(PiperEffectiveVersion.Split('+')[0])</PiperVersionCore>
-    <IsPackable>false</IsPackable>
-    <IsPackable Condition="$(PiperVersionCore.Contains('-'))">true</IsPackable>
-  </PropertyGroup>
-
   <!-- Build Tool Dependencies -->
   <ItemGroup>
     <PackageReference Include="Microsoft.Sbom.Targets" Version="4.1.13" PrivateAssets="All" />

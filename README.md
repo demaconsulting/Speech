@@ -38,10 +38,10 @@ pronounces words from the CMU Pronouncing Dictionary, with a trained letter-to-s
 ## Installation
 
 Requires .NET 8 or later. Add the Piper voice package, which brings the core library, the English front end and ONNX
-Runtime with it; it is published only in pre-release versions:
+Runtime with it:
 
 ```bash
-dotnet add package DemaConsulting.Speech.Onnx.Piper --prerelease
+dotnet add package DemaConsulting.Speech.Onnx.Piper
 ```
 
 If NuGet does not have this package yet, reference it from a clone of this repository as described in the

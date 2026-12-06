@@ -44,7 +44,7 @@
   "inputs": {
     "dataSha256": "1dc787eea542c9e5daeda2995530c5b97ec3a72a7d593fd8fb91a1e07b558a65",
     "featuresSha256": "585771a38e3cff2488bf4411f6ca95f0b5e45834270b5850fc20b1458cb2c78d",
-    "taggerVersion": "0.1.0-beta.5",
+    "taggerVersion": "0.1.0",
     "featureSetVersion": 1,
     "inventoryVersion": 2,
     "trainerVersion": 1,

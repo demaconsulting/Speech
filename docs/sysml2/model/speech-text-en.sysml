@@ -17,7 +17,7 @@ package SpeechTextEn {
      * overrides, letter sequences marked to be spelled, heteronym reading ids with a confidence (from a host reading
      * override, or from the trained model that the package embeds), and authoritative sentence boundaries, delivered
      * to an annotation-aware synthesis backend as language-neutral annotations. The Analysis subsystem depends on the
-     * Normalization subsystem and the Heteronym subsystem, never the reverse. It is a preview. Speech must never
+     * Normalization subsystem and the Heteronym subsystem, never the reverse. Speech must never
      * depend on it. It depends on the Speech library's public API and on the DemaConsulting.PartOfSpeech package (an
      * OTS item), and on no inference runtime. The TrainingDataSubsystem is the non-shipped check-data command of the
      * trainer tool that verifies the training and evaluation data in data/text-en/, and the TrainingSubsystem is the

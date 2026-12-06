@@ -181,7 +181,7 @@ function Test-NuGetPackaging {
 
         # Every effectively packable project under src/ must yield a .nupkg. Packability is evaluated by
         # MSBuild with the same PackageVersion used to pack above (not by text search), because it can be
-        # conditional (e.g. Text.En is packable only for a prerelease version).
+        # conditional on project properties.
         $packable = @()
         foreach ($project in (Get-ChildItem -Path src -Recurse -Filter *.csproj)) {
             $isPackable = (dotnet msbuild $project.FullName -getProperty:IsPackable `

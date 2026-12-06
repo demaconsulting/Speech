@@ -246,18 +246,16 @@ for the repository owner's approval.
 **Tests**: `TextEn_PackageLicenseFiles_Content`, `TextEn_PackageDependencies_Nuspec` (both FileAssert tests over the
 **built package**, not repository files)
 
-When a `.nupkg` was built (only for a pre-release version) it contains at the package root `PACKAGE-LICENSE.md` (whose
+The built `.nupkg` contains at the package root `PACKAGE-LICENSE.md` (whose
 first line, directly followed by the license heading, is `SPDX-License-Identifier: MIT AND CC-BY-3.0-US`, and which
 names `THIRD-PARTY-NOTICES.md`, the model `heteronyms.bin`, the Manually Annotated Sub-Corpus and CC0) and
 `THIRD-PARTY-NOTICES.md` (the dependency notice, the Princeton University notice, the corpus attribution with the
 license link and the statement that its authors do not endorse the model, the model, and the CC0 1.0 dedication), and
 its `.nuspec` names the license file and declares the tagging package as a dependency whose every declaration is an
-exact-version range, and no dependency whose identifier names ONNX. For a stable version no package is built
-and both tests accept its absence (and reject more than one package). The tests check that the statements are present,
-not that the licensing position is correct, which is the owner's decision. That the project is packable only for a
-pre-release version while the tagging package is a pre-release is checked by the build script's pack verification (it
-evaluates whether the project is packable with MSBuild and requires a produced package), not by a test that reads the
-project file.
+exact-version range, and no dependency whose identifier names ONNX. Both tests require exactly one package. The tests
+check that the statements are present, not that the licensing position is correct, which is the owner's decision. That
+the package is produced without a NuGet warning (a stable package depending on a pre-release tagging package would raise
+NU5104) is checked by the build script's pack verification, not by a test that reads the project file.
 
 ### Training Data, Training and External Evaluation
 

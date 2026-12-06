@@ -40,7 +40,7 @@ recorded in `docs/evaluation/phonemes-en/` and are not requirements evidence her
 ## Acceptance Criteria
 
 The system passes verification when every scenario below passes on every target framework and the FileAssert test passes
-on a built pre-release package (a stable version builds no package and the test then has nothing to inspect).
+on the built package.
 
 ## Test Scenarios
 

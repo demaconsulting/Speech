@@ -6,8 +6,8 @@ This document provides the system-level design for the SpeechPhonemesEn library.
 
 ## Architecture
 
-SpeechPhonemesEn is a .NET library, published as the `DemaConsulting.Speech.Phonemes.En` NuGet package (a pre-release;
-see *Release*), that turns English text into the phoneme input of a voice model. A model package creates an
+SpeechPhonemesEn is a .NET library, published as the `DemaConsulting.Speech.Phonemes.En` NuGet package (see
+*Release*), that turns English text into the phoneme input of a voice model. A model package creates an
 `EnglishPhonemizer`, gives it the text of one speech segment and, when it has them, the annotations that the English
 text analysis (SpeechTextEn) produced for the segment, and receives a `PhonemizedText`: an ordered list of word,
 punctuation and unsupported items, each word with its ARPAbet pronunciation and the source that gave it. An
@@ -79,8 +79,7 @@ beyond the build-time packages. It depends on no inference runtime (such as ONNX
 can use it; the package inspection test of the nuspec asserts that.
 
 - **DemaConsulting.Speech.Text.En** supplies the annotation vocabulary and the reading inventory whose reading ids the
-  reading table covers. Through it the package also depends on the part-of-speech tagging package, which is
-  pre-release; hence the pre-release-only packing guard (see *Release*)
+  reading table covers. Through it the package also depends on the part-of-speech tagging package (see *Release*)
 - **DemaConsulting.Speech** supplies `SegmentAnnotation` and the `ITextAnalyzer` conventions
 
 The CMU Pronouncing Dictionary is not a dependency but embedded data (see *Data Provenance and Reproducibility*). The
@@ -207,10 +206,10 @@ what listeners flagged; it adds no pronunciation source.
 
 ### Release
 
-The package is packable only for a pre-release version while its dependency chain (SpeechTextEn, which depends on the
-part-of-speech package) is pre-release: a stable package may not depend on a pre-release package (NuGet NU5104). A
-stable version skips the project and the other packages still pack. The built package is inspected by FileAssert tests
-(the license files, the generated API documentation and the nuspec).
+The package is packed for every version, stable or pre-release, like the other packages. Its dependency chain
+(SpeechTextEn, which depends on the part-of-speech package) ends in a stable version of the part-of-speech package, so a
+stable package of it is valid (NuGet refuses a stable package that depends on a pre-release one, NU5104). The built
+package is inspected by FileAssert tests (the license files, the generated API documentation and the nuspec).
 
 ### Package License Files
 

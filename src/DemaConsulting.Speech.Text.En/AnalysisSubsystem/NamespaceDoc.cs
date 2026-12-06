@@ -14,8 +14,7 @@ namespace DemaConsulting.Speech.Text.En.AnalysisSubsystem;
 ///     <see cref="PronunciationOverrides.FromTsv"/>).
 ///     <see cref="TextEnAnnotations"/> names the annotation kinds this package defines and reads
 ///     them back for a backend. <see cref="EnglishTextAnalysis"/> is the richer, local-only
-///     result of <see cref="EnglishTextAnalyzer.AnalyzeDetailed"/>. The package is a preview: the
-///     <c>DemaConsulting.PartOfSpeech</c> tagger it builds on is itself a pre-release package.
+///     result of <see cref="EnglishTextAnalyzer.AnalyzeDetailed"/>.
 /// </remarks>
 internal static class NamespaceDoc
 {

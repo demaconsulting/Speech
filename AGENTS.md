@@ -11,8 +11,8 @@
   Audio Tags.
 - **languages**: C#
 - **technologies**: .NET, PortAudioSharp2, ONNX Runtime
-- **packages**: libraries `DemaConsulting.Speech`, `.Onnx`, `.Onnx.NemotronStt`, `.Onnx.ChatterboxTurbo`, and (packed
-  only for a pre-release version) `.Onnx.Kokoro`, `.Onnx.Piper`, `.Text.En`, `.Phonemes.En`; tool
+- **packages**: libraries `DemaConsulting.Speech`, `.Onnx`, `.Onnx.NemotronStt`, `.Onnx.ChatterboxTurbo`,
+  `.Onnx.Kokoro`, `.Onnx.Piper`, `.Text.En`, `.Phonemes.En`; tool
   `DemaConsulting.Speech.Cli` → `speech-cli`; `DemaConsulting.Speech.Demo` is not packed
 - **dotnet**: libraries `net8.0;net9.0;net10.0;net11.0` (.NET 8 or later); CLI and demo `net10.0` (.NET 10)
 - **tests**: `xUnit v3`, `Microsoft.Testing.Platform` (`global.json`), one `{Project}.Tests` per project under `test/`;

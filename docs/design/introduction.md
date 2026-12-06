@@ -292,7 +292,7 @@ The following runtime OTS items are also covered:
 - **CommunityToolkit.Mvvm** — MVVM change-notification and command source generators
 - **TestResults** (`DemaConsulting.TestResults`) — TRX and JUnit serializer used by SpeechCli's
   `--validate --results` self-validation output
-- **PartOfSpeech** (`DemaConsulting.PartOfSpeech`) — pre-release English tokenizer and
+- **PartOfSpeech** (`DemaConsulting.PartOfSpeech`) — English tokenizer and
   part-of-speech tagger, with its own embedded model, used by SpeechTextEn
 
 The following OTS tools, which build, test and document the repository but never ship, are also covered:

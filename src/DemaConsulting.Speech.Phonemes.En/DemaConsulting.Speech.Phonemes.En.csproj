@@ -56,24 +56,6 @@
     <SBOMPackageSupplier>Organization: $(Company)</SBOMPackageSupplier>
   </PropertyGroup>
 
-  <!-- Prerelease-only packing (TEMPORARY GUARD, the same as DemaConsulting.Speech.Text.En).
-       This package references DemaConsulting.Speech.Text.En, which depends on DemaConsulting.PartOfSpeech; that
-       package is published only as 0.1.0-beta.N, and the dependency flows through to this package's own
-       dependency list. A stable package may not depend on a prerelease package (NuGet NU5104), so this project
-       is packable only when the package version carries a prerelease label. A stable version skips this project
-       (the other packages still pack); a prerelease such as 1.0.0-beta.1 packs it. The effective version is
-       PackageVersion when given (as the workflows do) and Version otherwise; SemVer build metadata after '+' is
-       ignored, so only a hyphen in the version proper counts. The local default Version of 0.0.0 is stable, so a
-       plain local pack skips this project unless a prerelease version is passed.
-       REMOVE this guard together with the Text.En guard once DemaConsulting.PartOfSpeech ships a stable release. -->
-  <PropertyGroup>
-    <PhonemesEnEffectiveVersion>$(Version)</PhonemesEnEffectiveVersion>
-    <PhonemesEnEffectiveVersion Condition="'$(PackageVersion)' != ''">$(PackageVersion)</PhonemesEnEffectiveVersion>
-    <PhonemesEnVersionCore>$(PhonemesEnEffectiveVersion.Split('+')[0])</PhonemesEnVersionCore>
-    <IsPackable>false</IsPackable>
-    <IsPackable Condition="$(PhonemesEnVersionCore.Contains('-'))">true</IsPackable>
-  </PropertyGroup>
-
   <!-- Project References -->
   <ItemGroup>
     <!-- The phonemizer reads the annotations of the English text analysis (reading ids, replacements,

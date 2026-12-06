@@ -56,8 +56,8 @@ ONNX Runtime itself are the real ones.
 ## Acceptance Criteria
 
 A system test passes when the observable values named in its scenario hold. The system passes verification when
-every scenario below passes on every target framework, the FileAssert test passes on a built pre-release package
-(a stable version builds no package and the test then has nothing to inspect), every subsystem-level suite
+every scenario below passes on every target framework, the FileAssert test passes on the built package, every
+subsystem-level suite
 passes, and the automated verification boundary stays honest: catalog registration, voice selection, reading-aware
 and normalized speech, the speaking of unknown words, the splitting of long text and the package license files are
 claimed as automated coverage, while real speech intelligibility and physical audio I/O are left to the listening
@@ -115,7 +115,7 @@ runs of the graph, each of at most 510 tokens, which together carry at least for
 
 **Test**: `Kokoro_Package_LicenseFilesPackaged` (FileAssert)
 
-After `dotnet pack` of a pre-release version, the `.nupkg` contains `PACKAGE-LICENSE.md` starting with
+After `dotnet pack`, the `.nupkg` contains `PACKAGE-LICENSE.md` starting with
 `SPDX-License-Identifier: MIT AND Apache-2.0` and naming `THIRD-PARTY-NOTICES.md`, the notices naming Kokoro-82M and
 holding the Apache License text, and a nuspec that names the license file. The text of the license and the notices
 themselves is reviewed, not scanned by tests.

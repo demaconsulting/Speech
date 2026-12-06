@@ -34,8 +34,6 @@ Both packages share the text analysis and the pronunciation stage. They differ i
   before and 0.5 to 0.7 s after the speech, so clauses spoken as separate utterances leave a gap of 0.8 to 1.0 s at a
   comma, far longer than the voice's own comma pause.
 
-The two packages, and the two front-end packages they depend on, are published only in pre-release versions.
-
 ## Other Direct ONNX Models
 
 Two further models run directly on ONNX Runtime but do not use the English front end, so the loop does not apply to
