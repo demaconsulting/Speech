@@ -1223,6 +1223,7 @@ pipeline goldens got the rows `j01` onward. The listener's next pass is the acce
 | 3-1 | `endurable` | not in the dictionary; `endure` is | item 3 |
 | 3-2 | `hideousness` | not in the dictionary; `hideous` is | item 3 |
 | 2-7 | `whereon` | not in the dictionary; fourteen siblings are | item 4 |
+| 4-2 | `manœuvring` | the letter `œ` has no decomposition: the word was unsupported and skipped | item 5 |
 
 1. **Eleven narrow, single-entry fixes (a decision, not a rule).** Seven dictionary entries are corrected (`legit`,
    `figuratively`, `evacuate`, `gravest`, `alchemist`, `espy`, `immeasurable`) and four words added (`erasure`,
@@ -1288,6 +1289,22 @@ pipeline goldens got the rows `j01` onward. The listener's next pass is the acce
    `hereditary`, `heretic`, `therapy` and `hereford` are untouched), and it applies to a word with a capital as well,
    since no name has the shape and a sentence may start with it. Over the 29,388 spellings of the text corpora four
    change (`hereto`, `hereunder`, `therefor`, `thereunder`) and over the 124,926 dictionary words none.
+
+5. **Typographic ligatures and Latin letters without a decomposition are folded, not dropped (a general rule).** The
+   flag `manœuvring` (missing-or-extra-word: *this entire word was skipped*) was not a tokenizer fault: `œ` is in the
+   Latin Extended-A block, which the tokenizer accepts, but the pronouncer folded a word by canonical decomposition and
+   mark removal, which cannot fold `œ` (it has no decomposition), so the word was unsupported, reported in
+   `UnsupportedTokens` and left out of the speech. The same class silently dropped `Œdipus`, `cœur`, `Æ`, `Ø`, `ł`, `ð`,
+   `þ` words, and `ﬁre` (the ligature is outside the tokenizer's letter ranges, so it was an unsupported run and the
+   word `re`). The fold is now the compatibility decomposition (which spells out `ﬁ`, `ﬂ`, `ﬃ`, `ſ`, `ĳ`) plus a small
+   table of the conventional transliterations of the letters that no decomposition reaches (`æ` `ae`, `œ` `oe`, `ø` `o`,
+   `ł` `l`, `đ` and `ð` `d`, `þ` `th`, `ı` `i`, `ħ` `h`, `ŧ` `t`, `ŋ` `ng`, `ß` `ss`), and the tokenizer takes the
+   presentation ligatures U+FB00 to U+FB06 as letters. `manœuvring` is `manoeuvring`, which the British spelling rule
+   already reads (`mənˈuvəɹɪŋ`). A letter outside the Latin alphabet (Greek, Cyrillic) is still unsupported and
+   reported, so the only text that is left out of the speech is text of another script. Over the 29,388 spellings of the
+   text corpora and a list of Latin words with such letters, every word that was unsupported is now pronounced (95
+   words, among them phoneme strings of the test data that contain `æ`, `ð` or `ŋ`, which a text would not normally
+   hold) and no other pronunciation changes; over the 124,926 dictionary words none changes.
 
 ## Residual Classes
 

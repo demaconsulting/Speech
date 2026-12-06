@@ -950,14 +950,46 @@ internal sealed class WordPronouncer
     }
 
     /// <summary>
-    ///     Lower-cases a word, straightens its apostrophes and removes diacritics.
+    ///     The Latin letters that have no decomposition into a base letter and a mark, with their conventional transliteration
+    ///     (<c>æ</c> as <c>ae</c>, <c>œ</c> as <c>oe</c>, <c>ø</c> as <c>o</c>, <c>ł</c> as <c>l</c>, <c>đ</c> and <c>ð</c> as <c>d</c>,
+    ///     <c>þ</c> as <c>th</c>, dotless <c>ı</c> as <c>i</c>, <c>ħ</c> as <c>h</c>, <c>ŧ</c> as <c>t</c>, <c>ŋ</c> as <c>ng</c>, <c>ß</c> as <c>ss</c>),
+    ///     keyed by the lower-case letter; the upper-case letter folds to the same text.
     /// </summary>
+    private static readonly Dictionary<char, string> LatinLetterFolds = new()
+    {
+        ['\u00E6'] = "ae",
+        ['\u0153'] = "oe",
+        ['\u00F8'] = "o",
+        ['\u0142'] = "l",
+        ['\u0111'] = "d",
+        ['\u00F0'] = "d",
+        ['\u00FE'] = "th",
+        ['\u0131'] = "i",
+        ['\u0127'] = "h",
+        ['\u0167'] = "t",
+        ['\u014B'] = "ng",
+        ['\u00DF'] = "ss",
+    };
+
+    /// <summary>
+    ///     Lower-cases a word, straightens its apostrophes and folds it to the Latin alphabet: the diacritics are removed, a
+    ///     typographic ligature is spelled out and a letter without a decomposition is transliterated.
+    /// </summary>
+    /// <remarks>
+    ///     The compatibility decomposition spells out the presentation ligatures (<c>ﬁ</c> as <c>fi</c>, <c>ﬂ</c> as <c>fl</c>,
+    ///     <c>ﬃ</c>, <c>ſ</c> as <c>s</c>, <c>ĳ</c> as <c>ij</c>) and separates a diacritic from its letter; the letters that no
+    ///     decomposition reaches (<c>æ</c>, <c>œ</c>, <c>ø</c>, <c>ł</c>, <c>đ</c>, <c>ð</c>, <c>þ</c> ...) are in
+    ///     <see cref="LatinLetterFolds"/>. A word that the tokenizer accepts as Latin letters is therefore never refused here for
+    ///     a letter of these blocks (<c>manœuvring</c> was silently dropped from the speech before): it is folded and pronounced like
+    ///     any other word. A letter outside the Latin alphabet (Greek, Cyrillic) still makes the word unsupported, which the
+    ///     phonemizer reports.
+    /// </remarks>
     /// <param name="word">The word.</param>
     /// <returns>The word in <c>a</c> to <c>z</c>, apostrophes and hyphens, or <see langword="null"/> when it contains anything else after folding.</returns>
     private static string? Normalize(string word)
     {
         var folded = new StringBuilder(word.Length);
-        foreach (var c in word.Normalize(NormalizationForm.FormD))
+        foreach (var c in word.Normalize(NormalizationForm.FormKD))
         {
             if (CharUnicodeInfo.GetUnicodeCategory(c) == UnicodeCategory.NonSpacingMark)
             {
@@ -972,9 +1004,9 @@ internal sealed class WordPronouncer
             {
                 folded.Append(char.ToLowerInvariant(c));
             }
-            else if (c == '\u00DF')
+            else if (LatinLetterFolds.TryGetValue(char.ToLowerInvariant(c), out var replacement))
             {
-                folded.Append("ss");
+                folded.Append(replacement);
             }
             else
             {

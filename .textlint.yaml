@@ -372,6 +372,11 @@ overrides:
   - filename: '**/{PronunciationOverrideEntry.cs,speech-text-en.md,usage.md,text-analysis.md,.textlint.yaml}'
     ignoreRegExpList:
       - /\S*[\u0250-\u02FF]\S*/
+  # Words with a typographic ligature or with a Latin letter that no decomposition folds (the examples of the folding rule of
+  # the phonemizer's word pronouncer): the spelling is the point of the text, and it is not a misspelled or British word
+  - filename: '**/{renderers.md,phonemizer-subsystem.yaml,phonemizer-subsystem.md,word-pronouncer.md,kokoro-phoneme-pipeline.md,WordPronouncer.cs,PhonemizerSubsystemTests.cs,.textlint.yaml}'
+    ignoreRegExpList:
+      - /\S*[\u00C0-\u024F\uFB00-\uFB06]\S*/
   # Names and terms of the attribution notices that the licenses of the tagger package's data require verbatim
   - filename: '**/{THIRD-PARTY-NOTICES.md,.textlint.yaml}'
     words:
@@ -557,7 +562,7 @@ overrides:
   # consonant class of its patterns; and the place names and surnames of its rules and measurements. No misspelled
   # word is added, and prose elsewhere stays US English
   - filename: >-
-      {src/DemaConsulting.Speech.Phonemes.En/PhonemizerSubsystem/WordPronouncer.cs,test/DemaConsulting.Speech.Phonemes.En.Tests/PhonemizerSubsystemTests.cs,docs/design/speech-phonemes-en/phonemizer-subsystem.md,docs/design/speech-phonemes-en/phonemizer-subsystem/word-pronouncer.md,docs/verification/speech-phonemes-en/phonemizer-subsystem/word-pronouncer.md,docs/reqstream/speech-phonemes-en/phonemizer-subsystem/word-pronouncer.yaml,docs/evaluation/phonemes-en/renderers.md,.textlint.yaml}
+      {src/DemaConsulting.Speech.Phonemes.En/PhonemizerSubsystem/WordPronouncer.cs,test/DemaConsulting.Speech.Phonemes.En.Tests/PhonemizerSubsystemTests.cs,docs/design/speech-phonemes-en/phonemizer-subsystem.md,docs/verification/speech-phonemes-en/phonemizer-subsystem.md,docs/design/speech-phonemes-en/phonemizer-subsystem/word-pronouncer.md,docs/verification/speech-phonemes-en/phonemizer-subsystem/word-pronouncer.md,docs/reqstream/speech-phonemes-en/phonemizer-subsystem/word-pronouncer.yaml,docs/evaluation/phonemes-en/renderers.md,.textlint.yaml}
     words:
       # British spellings, the input of the rule
       - anaemia

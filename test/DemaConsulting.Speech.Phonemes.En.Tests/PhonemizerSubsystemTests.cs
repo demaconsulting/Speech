@@ -278,6 +278,78 @@ public sealed class PhonemizerSubsystemTests
         });
     }
 
+    /// <summary>
+    ///     Proves a word with a typographic ligature (<i>ﬁre</i>, <i>ﬂow</i>) or a Latin letter that has no decomposition
+    ///     (<i>æ</i>, <i>œ</i>, <i>ø</i>, <i>ł</i>, <i>đ</i>, <i>þ</i>) is folded to its transliteration, pronounced as that word, and never
+    ///     dropped or reported: the flagged <i>manœuvring</i> is <i>manoeuvring</i> (the British spelling rule), and <i>Œdipus</i>,
+    ///     <i>oﬃce</i>, <i>Ærial</i>, <i>Øre</i>, <i>łow</i>, <i>Đavid</i> and <i>Þor</i> have the pronunciation of their folded spelling, with the
+    ///     written text kept as the item's text; the letters that the folding already reached (<i>café</i>, <i>naïve</i>, <i>maß</i>,
+    ///     <i>Zoë</i>) are unchanged; and a letter outside the Latin alphabet (Greek, Cyrillic) is still unsupported and reported.
+    ///     Origin: Proofreader listening flags, kokoro-onnx-v1_0-en, voice am_adam, flags-4 row 2.
+    /// </summary>
+    [Fact]
+    public void PhonemizerSubsystem_Phonemize_LigaturesAndLettersWithoutDecomposition_AreFoldedAndNeverDropped()
+    {
+        // Arrange: the written spelling and the spelling it folds to
+        var pairs = new (string Written, string Folded)[]
+        {
+            ("manœuvring", "manoeuvring"),
+            ("Œdipus", "Oedipus"),
+            ("ﬁre", "fire"),
+            ("ﬂow", "flow"),
+            ("oﬃce", "office"),
+            ("Ærial", "Aerial"),
+            ("Øre", "Ore"),
+            ("łow", "low"),
+            ("Đavid", "David"),
+            ("Þor", "Thor"),
+            ("maß", "mass"),
+            ("café", "cafe"),
+            ("naïve", "naive"),
+            ("Zoë", "Zoe"),
+        };
+
+        // Act / Assert: the same pronunciation as the folded word, the written text kept, nothing unsupported
+        foreach (var (written, folded) in pairs)
+        {
+            var result = Phonemizer.Phonemize(written);
+            var item = Assert.Single(result.Items);
+            Assert.Equal(PhonemizedItemKind.Word, item.Kind);
+            Assert.Equal(written, item.Text);
+            Assert.NotEqual(PronunciationSource.None, item.Source);
+            Assert.Equal(Assert.Single(Phonemizer.Phonemize(folded).Items).Arpabet, item.Arpabet);
+            Assert.Empty(result.UnsupportedTokens);
+        }
+
+        // Assert: the flagged word keeps its place in a sentence, the British spelling rule reads the folded one, and plain oe and ae words are untouched
+        var sentence = Phonemizer.Phonemize("The regiment is manœuvring out in the county.");
+        var maneuvering = Assert.Single(sentence.Items, i => i.Text == "manœuvring");
+        Assert.Equal(PronunciationSource.Morphology, maneuvering.Source);
+        Assert.Equal(CmuLexicon.Default.Lookup("maneuvering")[0].ToString(), maneuvering.Arpabet);
+        Assert.Empty(sentence.UnsupportedTokens);
+        Assert.All(new[] { "poem", "aesthetic", "does" }, word => Assert.Equal(PronunciationSource.Lexicon, Assert.Single(Phonemizer.Phonemize(word).Items).Source));
+
+        // Assert: a letter outside the Latin alphabet is still reported (never silent) and keeps its place
+        var foreign = Phonemizer.Phonemize("a \u03B4 b \u043C\u0438\u0440");
+        Assert.Equal(["\u03B4", "\u043C\u0438\u0440"], foreign.UnsupportedTokens);
+        Assert.Equal(4, foreign.Items.Count);
+    }
+
+    /// <summary>Proves a presentation ligature (<i>ﬁ</i>, <i>ﬂ</i>) is a letter of the word it is in: <i>ﬁre</i> is one word token, not an unsupported run and a word.</summary>
+    [Fact]
+    public void WordTokenizer_Tokenize_PresentationLigature_IsALetterOfTheWord()
+    {
+        // Arrange
+        var spoken = SpokenText.Build("The ﬁre and ﬂow \u2122", null);
+
+        // Act
+        var tokens = WordTokenizer.Tokenize(spoken, CmuLexicon.Default);
+
+        // Assert: four words and the unsupported trademark sign
+        Assert.Equal(["The", "ﬁre", "and", "ﬂow", "\u2122"], tokens.Select(t => spoken.Text.Substring(t.Start, t.Length)));
+        Assert.Equal([TokenKind.Word, TokenKind.Word, TokenKind.Word, TokenKind.Word, TokenKind.Unsupported], tokens.Select(t => t.Kind));
+    }
+
     /// <summary>Proves a word with a diacritic is looked up without it.</summary>
     [Fact]
     public void PhonemizerSubsystem_Phonemize_Diacritics_AreFoldedForLookup()

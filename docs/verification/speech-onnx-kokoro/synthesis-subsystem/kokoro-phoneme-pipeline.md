@@ -136,9 +136,11 @@ row 3) `alchemists` with the *k* sound (the plural is derived from the corrected
 stress-neutral derived forms: `j14` (flags-2 row 8) `malevolence` as the stem `malevolent` with *-ence* (the vowels and
 the stress of *malevolent*, not the model's guess), `j15` (flags-3 row 1) `endurable` as `endure` plus *-able* (stressed
 on the second syllable; the stem's first variant has the *y* glide of the verb itself) and `j16` (flags-3 row 2)
-`hideousness` as `hideous` plus *-ness* (the vowels of *hideous*, not those of *how*). The row of the fourth commit
-pins the archaic compound: `j17` (flags-2 row 7) `whereon` as *where* with a reduced vowel and *on* stressed, not the
-guess stressed on the adverb with a vowel for the *o*.
+`hideousness` as `hideous` plus *-ness* (the vowels of *hideous*, not those of *how*). The row of the fourth commit pins
+the archaic compound: `j17` (flags-2 row 7) `whereon` as *where* with a reduced vowel and *on* stressed, not the guess
+stressed on the adverb with a vowel for the *o*. The row of the fifth commit pins the ligature class: `j18` (flags-4 row
+2, a sentence about the regiment of Louis with `manœuvring` in it) keeps `manœuvring` in the speech, read like
+*maneuvering*, where the word had been skipped.
 
 ##### Heteronym readings reach the model
 

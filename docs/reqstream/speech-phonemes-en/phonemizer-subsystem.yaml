@@ -90,11 +90,15 @@ sections:
               stress where it had a primary one, and a small function word inside it unstressed), shall
               treat a word that the lexicon lists with a trailing apostrophe (the dropped-g headwords that end in in') as one word, shall
               pass clause punctuation through as items and skip the audio-tag placeholder,
-              shall speak a bare run of digits digit by digit, and shall look a word with a diacritic up
-              without it.
+              shall speak a bare run of digits digit by digit, and shall look a word with a diacritic, a
+              typographic ligature or a Latin letter without a decomposition (manœuvring, ﬁre, Œdipus) up as its
+              folded spelling, so that no Latin word is dropped.
             justification: |
               The text analysis hands over words as people write them, and "don't", "well-known" and "café"
-              must come out as one word each with the sound a speaker gives them. A voice that reads two
+              must come out as one word each with the sound a speaker gives them. A listener found
+              "manœuvring" skipped entirely, because the letter œ has no decomposition and the word was
+              reported unsupported; every Latin word must be spoken, and only text of another script is
+              reported unsupported. A voice that reads two
               primary stresses in one written word pauses between them ("battle ... field"), so a compound
               has one. Numbers should arrive
               written out by the analysis, but a digit that gets through must be spoken, not dropped.
@@ -108,6 +112,7 @@ sections:
               - PhonemizerSubsystem_Phonemize_TrailingApostropheOfALexiconWord_StaysInTheWord
               - PhonemizerSubsystem_Phonemize_BareDigits_AreSpokenOneByOne
               - PhonemizerSubsystem_Phonemize_Diacritics_AreFoldedForLookup
+              - PhonemizerSubsystem_Phonemize_LigaturesAndLettersWithoutDecomposition_AreFoldedAndNeverDropped
 
           - id: SpeechPhonemesEn-Phonemizer-Reporting
             title: >-

@@ -190,6 +190,18 @@ whole pronunciation of seven; the seven others differ in the stress digit of the
 **Tests**: `WordPronouncer_Pronounce_DiacriticsCompoundsAndNonWords_FollowTheDocumentedRules`,
 `WordPronouncer_Pronounce_CombiningForm_LeavesTheStressOnALongRoot` (a seven-row theory)
 
+Folding is also tested end to end by
+`PhonemizerSubsystem_Phonemize_LigaturesAndLettersWithoutDecomposition_AreFoldedAndNeverDropped` (see
+*PhonemizerSubsystem Verification*): the fourteen written spellings (`manœuvring`, `Œdipus`, `ﬁre`, `ﬂow`, `oﬃce`,
+`Ærial`, `Øre`, `łow`, `Đavid`, `Þor`, `maß`, `café`, `naïve`, `Zoë`) have the pronunciation of their folded spelling,
+one word item each with the written text kept and no unsupported token; `manœuvring` is read by the British spelling
+rule (source morphology, `maneuvering`); the plain `poem`, `aesthetic` and `does` are the dictionary's; and the Greek
+and Cyrillic words of a text with a Greek letter and a Cyrillic word are still reported as unsupported, in their place,
+so only text of another script is skipped. Measured on the 29,388 spellings of the text corpora (which include phoneme
+strings of the test data) and a list of Latin words with such letters (`Æschylus`, `Linnæus`, `mediæval`, `Œcumenical`,
+`Mœbius`, `archæologists`): every one that was unsupported is now pronounced (95 words), and no word with only ASCII
+letters or the letters that were folded before changes; over the 124,926 dictionary words none changes.
+
 The combining-form theory gives `bio-mechanical` and `biomechanical` `B AY2 OW0 M AH0 K AE1 N IH0 K AH0 L`,
 `neuro-imaging` and `ultra-modern` the root's primary stress, `bio-weapon` `B AY1 OW0 W EH2 P AH0 N` (a short root
 stressed first), and keeps `bookshelf` and `sun-light` stressed on their first element.

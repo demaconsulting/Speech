@@ -17,7 +17,8 @@ sections:
             requirements:
               - id: SpeechPhonemesEn-Phonemizer-WordTokenizer-Tokens
                 title: >-
-                  The WordTokenizer class shall cut the spoken text into word tokens (letters with inner
+                  The WordTokenizer class shall cut the spoken text into word tokens (Latin letters, including the typographic
+                  ligatures of U+FB00 to U+FB06, with inner
                   apostrophes and hyphens, and a leading apostrophe only when the dictionary lists the word
                   so, but not across a hyphen between two replacements, which is a punctuation token), one-letter tokens for a spelled replacement followed by a clitic token for a
                   contraction ending that a replacement boundary cut off, digit runs, punctuation (a run of
@@ -31,6 +32,7 @@ sections:
                   order so that every text has exactly one tokenization.
                 tests:
                   - WordTokenizer_Tokenize_WordsPunctuationDigitsAndUnsupportedRuns_AreClassified
+                  - WordTokenizer_Tokenize_PresentationLigature_IsALetterOfTheWord
                   - WordTokenizer_Tokenize_LeadingApostrophe_IsPartOfAWordOnlyWhenTheDictionaryListsIt
                   - WordTokenizer_Tokenize_HyphenBetweenTwoReplacements_IsPunctuationNotACompoundJoint
                   - WordTokenizer_Tokenize_ReplacementsAndSpelledLetters_AreAppliedAndBadAnnotationsIgnored

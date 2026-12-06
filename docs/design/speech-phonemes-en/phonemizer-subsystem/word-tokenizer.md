@@ -28,7 +28,8 @@ into tokens. Three internal classes serve this one responsibility: `SpokenText`,
   **TryGetReading** also accepts an annotation that covers only the start of a token and reports the covered length;
   **PartOfSpeechOf** returns the tag of exactly one span, or `null`
 - **WordTokenizer.Tokenize(spoken, lexicon)**: the rules in the order given in *PhonemizerSubsystem Design*: skip
-  whitespace and U+FFFC; a spelled letter; digits; a word (Latin letters with inner apostrophes and hyphens, and a
+  whitespace and U+FFFC; a spelled letter; digits; a word (Latin letters, including the presentation ligatures U+FB00 to
+  U+FB06, with inner apostrophes and hyphens, and a
   trailing apostrophe after `s` or when the lexicon lists the word with one, as it does for the dropped-g headwords
   (those that end in `in'`); a hyphen whose neighbors on both sides are replacement text, such as the hyphen between
   the digit groups of a phone number, ends the word and is a punctuation token instead of a compound joint); a leading
