@@ -209,13 +209,15 @@ public sealed partial class SpeechPhonemesEnTests
     /// <returns><see langword="true"/> when the date is valid for the provenance.</returns>
     private static bool IsValidExportDate(string exportDate, string provenance)
     {
-        var pattern = provenance switch
+        var date = provenance switch
         {
-            "export" => @"^\d{4}-\d{2}-\d{2}$",
-            "reconstructed" => @"^<=\d{4}-\d{2}-\d{2}$",
+            "export" => exportDate,
+            "reconstructed" when exportDate.StartsWith("<=", StringComparison.Ordinal) => exportDate[2..],
             _ => null,
         };
-        return pattern is not null && Regex.IsMatch(exportDate, pattern, RegexOptions.None, TimeSpan.FromSeconds(1));
+        return date is not null
+            && Regex.IsMatch(date, @"^\d{4}-\d{2}-\d{2}$", RegexOptions.None, TimeSpan.FromSeconds(1))
+            && DateOnly.TryParseExact(date, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out _);
     }
 
     /// <summary>Validates that the text check sees a byte order mark, a carriage return and a missing final line feed.</summary>
@@ -246,6 +248,10 @@ public sealed partial class SpeechPhonemesEnTests
         Assert.False(IsValidExportDate("2026-12-03", "reconstructed"));
         Assert.False(IsValidExportDate("<=2026:12- 03", "reconstructed"));
         Assert.False(IsValidExportDate("2026-12-05", "unknown"));
+
+        // Act / Assert: impossible calendar dates fail for each provenance
+        Assert.False(IsValidExportDate("2026-02-31", "export"));
+        Assert.False(IsValidExportDate("<=2026-99-99", "reconstructed"));
     }
 
     /// <summary>Checks the class table: ids, required fields, components, and the use of the classes by the findings.</summary>
