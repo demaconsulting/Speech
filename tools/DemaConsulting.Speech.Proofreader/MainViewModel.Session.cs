@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using DemaConsulting.Speech.Proofreader.Session;
 using DemaConsulting.Speech.Proofreader.Settings;
@@ -14,11 +15,35 @@ internal sealed partial class MainViewModel
     internal string? SourceFolder { get; set; }
 
     /// <summary>
-    ///     Gets the file name the TSV export suggests: <c>&lt;source&gt;-&lt;model&gt;-flags.tsv</c>, where the
-    ///     model is the one audible (or <c>A-vs-B</c> models in A/B mode).
+    ///     Gets the file name the TSV export suggests:
+    ///     <c>&lt;source&gt;-&lt;model&gt;-flags-&lt;yyyyMMdd-HHmmss&gt;.tsv</c>, where the model is the one audible
+    ///     (or <c>A-vs-B</c> models in A/B mode) and the time is the local time of the clock. The time contains no
+    ///     colon, so the name is valid on every platform. When a file of that name already exists in
+    ///     <see cref="SourceFolder"/> (a second export in the same second), a numeric suffix (<c>-2</c>, <c>-3</c>,
+    ///     and so on) is appended, so a suggested name never replaces an earlier export.
     /// </summary>
-    internal string SuggestedExportFileName =>
-        $"{FileNamePart(Path.GetFileNameWithoutExtension(SourceName))}-{(AbMode ? $"{ShortModelName(SlotA)}-vs-{ShortModelName(SlotB)}" : ShortModelName(SlotNamed(ActiveSlotName)))}-flags.tsv";
+    internal string SuggestedExportFileName
+    {
+        get
+        {
+            var model = AbMode ? $"{ShortModelName(SlotA)}-vs-{ShortModelName(SlotB)}" : ShortModelName(SlotNamed(ActiveSlotName));
+            var stem = $"{FileNamePart(Path.GetFileNameWithoutExtension(SourceName))}-{model}-flags-{_time.GetLocalNow().ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture)}";
+            var name = $"{stem}.tsv";
+            if (SourceFolder is null)
+            {
+                return name;
+            }
+
+            var suffix = 2;
+            while (File.Exists(Path.Combine(SourceFolder, name)))
+            {
+                name = $"{stem}-{suffix}.tsv";
+                suffix++;
+            }
+
+            return name;
+        }
+    }
 
     /// <summary>Gets or sets the path of the session file last saved or loaded, or <see langword="null"/>.</summary>
     internal string? SessionPath { get; set; }

@@ -41,8 +41,10 @@ listed when installed; models that are not installed are shown as such).
    sentence first. Pick a category, add a note, and press Enter. Press Space to continue. The flag editor shows which
    sentence is targeted (see *Which sentence is flagged*); a selected word defaults the category to *Mispronounced
    word*, otherwise the category used last is offered.
-6. Save the session and export the flags as TSV (the file name defaults to `<source>-<model>-flags.tsv` in the source
-   file's folder).
+6. Save the session and export the flags as TSV. The export file name defaults to
+   `<source>-<model>-flags-<yyyyMMdd-HHmmss>.tsv` (the local time of the export; `A-vs-B` model names in A/B mode) in
+   the source file's folder, so every export has its own name (see *TSV export*). Archive what you found in
+   `data/listening/` (see *Archiving the flags*).
 
 ### Which sentence is flagged
 
@@ -130,6 +132,12 @@ skipped). Delete it (`Del`) to resolve it, or reopen the original text.
 
 ## TSV export
 
+The suggested file name is `<source>-<model>-flags-<yyyyMMdd-HHmmss>.tsv`: the source name, the model that was audible
+(`A-vs-B` models in A/B mode), and the local date and time of the export (no colons, so it is a valid name on every
+platform). An export is never overwritten by a later one: the time differs between exports, and when a file of the
+suggested name already exists in the source folder (two exports in the same second) a numeric suffix (`-2`, `-3`) is
+appended. Choosing the name of an existing file yourself in the save dialog still replaces that file.
+
 UTF-8 without a byte order mark, LF line endings, one header row, one row per flag sorted by sentence and span,
 invariant number formatting. Tabs and line breaks inside a field are replaced with a single space. A field that
 contains or starts with a double quote is wrapped in double quotes with embedded quotes doubled (the spreadsheet
@@ -152,6 +160,12 @@ apostrophe so a spreadsheet does not read it as a formula.
 
 The category keys are `wrong-heteronym`, `mispronounced-word`, `normalization`, `missing-or-extra-word`,
 `prosody-or-pause`, `voice-glitch`, and `other`.
+
+### Archiving the flags
+
+The exports are local files and are not committed. Their findings are kept in the listening findings archive,
+`data/listening/`: every flag becomes an issue record with its class (never the sentence text), and a replay test guards
+the fixed findings. See "Adding a Batch" in `data/listening/README.md`.
 
 ## Limitations
 

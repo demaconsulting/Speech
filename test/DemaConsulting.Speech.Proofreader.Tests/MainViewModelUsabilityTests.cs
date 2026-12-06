@@ -362,13 +362,13 @@ public class MainViewModelUsabilityTests
     }
 
     /// <summary>
-    ///     Validates the suggested export name: source file, model, and the folder of the source.
+    ///     Validates the suggested export name: source file, model, the local time of the clock, and the folder of the source.
     /// </summary>
     /// <returns>A task that completes when the check is done.</returns>
     [Fact]
     public async Task MainViewModel_SuggestedExportFileName_UsesSourceAndModel()
     {
-        using var context = new ViewModelContext();
+        using var context = new ViewModelContext(null, new ManualTime());
         var viewModel = context.ViewModel;
 
         // Arrange: a text file in a known folder
@@ -380,12 +380,13 @@ public class MainViewModelUsabilityTests
 
         // Assert
         var model = viewModel.SlotA.SelectedModel!.Descriptor.Id;
-        Assert.Equal($"Chapter-1-{model}-flags.tsv", viewModel.SuggestedExportFileName);
+        Assert.Equal($"Chapter-1-{model}-flags-20260101-000000.tsv", viewModel.SuggestedExportFileName);
         Assert.Equal(context.Directory, viewModel.SourceFolder);
 
         // Act / Assert: A/B mode names both models
         viewModel.AbMode = true;
         Assert.Contains("-vs-", viewModel.SuggestedExportFileName, StringComparison.Ordinal);
+        Assert.EndsWith("-flags-20260101-000000.tsv", viewModel.SuggestedExportFileName, StringComparison.Ordinal);
 
         // Act / Assert: pasted text has no folder
         viewModel.SourceText = TwoSentences;
@@ -393,6 +394,40 @@ public class MainViewModelUsabilityTests
         Assert.StartsWith("Pasted-text-", viewModel.SuggestedExportFileName, StringComparison.Ordinal);
         Assert.Null(viewModel.SourceFolder);
     }
+
+    /// <summary>
+    ///     Validates that the suggested export name follows the clock, is valid on Windows (no colon), and never
+    ///     names a file that already exists in the source folder.
+    /// </summary>
+    /// <returns>A task that completes when the check is done.</returns>
+    [Fact]
+    public async Task MainViewModel_SuggestedExportFileName_FollowsClockAndNeverReplacesExistingFile()
+    {
+        var time = new ManualTime();
+        using var context = new ViewModelContext(null, time);
+        var viewModel = context.ViewModel;
+        var textPath = Path.Combine(context.Directory, "Chapter 1.txt");
+        await File.WriteAllTextAsync(textPath, TwoSentences, TestContext.Current.CancellationToken);
+        await viewModel.LoadFileAsync(textPath);
+        var model = viewModel.SlotA.SelectedModel!.Descriptor.Id;
+
+        // Act / Assert: the name changes with the clock
+        var first = viewModel.SuggestedExportFileName;
+        time.Advance(TimeSpan.FromSeconds(75));
+        var second = viewModel.SuggestedExportFileName;
+        Assert.Equal($"Chapter-1-{model}-flags-20260101-000115.tsv", second);
+        Assert.NotEqual(first, second);
+        Assert.DoesNotContain(':', second);
+        Assert.True(second.IndexOfAny(Path.GetInvalidFileNameChars()) < 0);
+
+        // Act / Assert: a file of the suggested name in the same second is never replaced
+        await File.WriteAllTextAsync(Path.Combine(context.Directory, second), "earlier export", TestContext.Current.CancellationToken);
+        var third = viewModel.SuggestedExportFileName;
+        Assert.Equal($"Chapter-1-{model}-flags-20260101-000115-2.tsv", third);
+        await File.WriteAllTextAsync(Path.Combine(context.Directory, third), "earlier export", TestContext.Current.CancellationToken);
+        Assert.Equal($"Chapter-1-{model}-flags-20260101-000115-3.tsv", viewModel.SuggestedExportFileName);
+    }
+
 
     /// <summary>
     ///     Validates that the token table shows a part of speech for tokens whose analysis carries none of its own.
