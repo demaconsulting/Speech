@@ -13,7 +13,7 @@
     <Version>0.0.0</Version>
     <Authors>DEMA Consulting</Authors>
     <Company>DEMA Consulting</Company>
-    <Description>English text analysis for DemaConsulting.Speech (preview): an ITextAnalyzer that
+    <Description>English text analysis for DemaConsulting.Speech: an ITextAnalyzer that
       tags the words of a speech request with their Universal Dependencies part of speech
       (through the DemaConsulting.PartOfSpeech tagger), describes how abbreviations, symbols,
       apostrophes and initialisms are spoken as replacement-span annotations over the original
@@ -153,7 +153,7 @@
          <summary>, so gaps are visible before this is tightened to Error. -->
     <ApiMarkEnforceDocs Condition="'$(TargetFramework)' == '$(ApiDocsTargetFramework)'">Public</ApiMarkEnforceDocs>
     <ApiMarkEnforceDocsSeverity Condition="'$(TargetFramework)' == '$(ApiDocsTargetFramework)'">Warning</ApiMarkEnforceDocsSeverity>
-    <ApiMarkLibraryDescription Condition="'$(TargetFramework)' == '$(ApiDocsTargetFramework)'">DemaConsulting.Speech.Text.En (preview) supplies English text analysis for DemaConsulting.Speech:
+    <ApiMarkLibraryDescription Condition="'$(TargetFramework)' == '$(ApiDocsTargetFramework)'">DemaConsulting.Speech.Text.En supplies English text analysis for DemaConsulting.Speech:
       part-of-speech tagging, normalization of abbreviations, symbols, apostrophes and initialisms,
       and authoritative sentence boundaries for text-to-speech models.
 

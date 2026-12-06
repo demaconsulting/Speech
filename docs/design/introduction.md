@@ -201,7 +201,7 @@ any of them:
 The following software items of the SpeechTextEn system are also covered. It is a sibling system to
 Speech, not a subsystem of it, and the library must never depend on it:
 
-- **SpeechTextEn (System)** — The `DemaConsulting.Speech.Text.En` library (a preview), an English implementation of
+- **SpeechTextEn (System)** — The `DemaConsulting.Speech.Text.En` library, an English implementation of
   Speech's `ITextAnalyzer` seam that annotates the words of a speech request with their Universal Dependencies part of
   speech, describes with replacement-span annotations how English text (abbreviations, symbols, apostrophes, acronyms
   and initialisms, web addresses, e-mail addresses, letter-digit identifiers, and en-US numbers, currency, units, times
@@ -261,7 +261,7 @@ Speech, not a subsystem of it, and the library must never depend on it:
 The following software items of the SpeechPhonemesEn system are also covered. It is a sibling system to Speech, not a
 subsystem of it, and the library must never depend on it:
 
-- **SpeechPhonemesEn (System)** — The `DemaConsulting.Speech.Phonemes.En` library (a preview), which turns English text
+- **SpeechPhonemesEn (System)** — The `DemaConsulting.Speech.Phonemes.En` library, which turns English text
   and the annotations of SpeechTextEn into the phoneme input of a voice model: an `EnglishPhonemizer` that gives every
   word an ARPAbet pronunciation from the embedded CMU Pronouncing Dictionary, the reading tables, the morphology rules
   or an embedded trained letter-to-sound model, and renderers that write the result in the Piper (espeak-style IPA) or
@@ -430,7 +430,7 @@ that `Speech` neither references nor knows about, and two more, `SpeechTextEn` a
   (catalog extension, model and options, tokenizer, reference voice) and `SynthesisSubsystem`
   (engine, networks, token selector, conditioning, capability profile). It depends on `Speech`
   and Microsoft.ML.OnnxRuntime (OTS) only; unlike the other two it does not use `SpeechOnnx`.
-- `SpeechTextEn` (`DemaConsulting.Speech.Text.En`, a preview) supplies English text analysis in three subsystems,
+- `SpeechTextEn` (`DemaConsulting.Speech.Text.En`) supplies English text analysis in three subsystems,
   `AnalysisSubsystem` (the `EnglishTextAnalyzer`, its options, the annotation vocabulary, the pronunciation-override
   dictionary, the part-of-speech adapter and the counts-only diagnostics reporter), `NormalizationSubsystem` (the
   alignment model, the text normalizer, the numeric expression recognizer, the number verbalizer, the abbreviation
@@ -456,7 +456,7 @@ that `Speech` neither references nor knows about, and two more, `SpeechTextEn` a
   command that fetches and audits the public-domain corpus; it uses the strict reader, data loader, sentence keys and
   corpus file names of the `TrainingDataSubsystem` and the library's tokenizer and case folding, and none of them uses
   it.
-- `SpeechPhonemesEn` (`DemaConsulting.Speech.Phonemes.En`, a preview) supplies English phonemization in four
+- `SpeechPhonemesEn` (`DemaConsulting.Speech.Phonemes.En`) supplies English phonemization in four
   subsystems, one per step of the pipeline: `LexiconSubsystem` (the embedded CMU Pronouncing Dictionary, the phone and
   pronunciation types, the morphology rules and the pronunciation of every reading id), `LetterToSoundSubsystem` (the
   trained integer network for words no dictionary knows and the converter around it), `PhonemizerSubsystem` (the

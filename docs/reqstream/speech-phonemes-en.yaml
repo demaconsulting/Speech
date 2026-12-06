@@ -289,8 +289,8 @@ sections:
           letter-to-sound model internal, and shall depend on no speech-engine inference runtime.
         tags: [system]
         justification: |
-          Everything public is a promise to every consumer and a surface to keep compatible. The package is
-          a preview, and its data structures and algorithms are expected to change, so only what a model
+          Everything public is a promise to every consumer and a surface to keep compatible. The package's
+          data structures and algorithms are expected to change, so only what a model
           package needs is exposed; the generated API documentation in the package is checked to list exactly
           that surface. The phonemization is plain managed text processing and must stay usable by any model
           package, so it must not drag an inference runtime into every consumer.

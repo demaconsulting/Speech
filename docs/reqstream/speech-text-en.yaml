@@ -4,7 +4,7 @@
 # These requirements describe the externally visible behavior of the SpeechTextEn library
 # (DemaConsulting.Speech.Text.En) from the perspective of a model package or host application
 # consuming it. SpeechTextEn is a sibling system to Speech: it supplies an English implementation
-# of the Speech library's ITextAnalyzer seam, ships as its own (preview) package and is versioned
+# of the Speech library's ITextAnalyzer seam, ships as its own package and is versioned
 # as part of this repository. The Speech library never depends on it. The analysis is delivered
 # as annotations on spans of the unchanged text: part of speech, the spoken form of abbreviations,
 # symbols, initialisms and en-US numbers (normalization), host pronunciation overrides, and the

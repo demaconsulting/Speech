@@ -13,7 +13,7 @@
     <Version>0.0.0</Version>
     <Authors>DEMA Consulting</Authors>
     <Company>DEMA Consulting</Company>
-    <Description>English pronunciation for DemaConsulting.Speech (preview): an EnglishPhonemizer that turns English text,
+    <Description>English pronunciation for DemaConsulting.Speech: an EnglishPhonemizer that turns English text,
       with the annotations of DemaConsulting.Speech.Text.En, into words with ARPAbet pronunciations and stress. It
       uses an embedded pronunciation lexicon derived from the CMU Pronouncing Dictionary (every pronunciation
       variant of each word), a reviewed table that gives every heteronym reading of the text analysis its
@@ -152,7 +152,7 @@
          <summary>, so gaps are visible before this is tightened to Error. -->
     <ApiMarkEnforceDocs Condition="'$(TargetFramework)' == '$(ApiDocsTargetFramework)'">Public</ApiMarkEnforceDocs>
     <ApiMarkEnforceDocsSeverity Condition="'$(TargetFramework)' == '$(ApiDocsTargetFramework)'">Warning</ApiMarkEnforceDocsSeverity>
-    <ApiMarkLibraryDescription Condition="'$(TargetFramework)' == '$(ApiDocsTargetFramework)'">DemaConsulting.Speech.Phonemes.En (preview) supplies English pronunciation for DemaConsulting.Speech:
+    <ApiMarkLibraryDescription Condition="'$(TargetFramework)' == '$(ApiDocsTargetFramework)'">DemaConsulting.Speech.Phonemes.En supplies English pronunciation for DemaConsulting.Speech:
       an embedded lexicon derived from the CMU Pronouncing Dictionary and a morphology for inflected
       forms, in ARPAbet phones with lexical stress.
 

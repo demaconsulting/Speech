@@ -70,8 +70,8 @@ sibling system that `Speech` must never depend on:
 The following software items of the SpeechTextEn system are also covered; it is a sibling system that
 `Speech` must never depend on:
 
-- **SpeechTextEn (System)** — The `DemaConsulting.Speech.Text.En` English text-analysis package
-  (a preview), verified through its public API and end to end through the real Speech synthesis
+- **SpeechTextEn (System)** — The `DemaConsulting.Speech.Text.En` English text-analysis package,
+  verified through its public API and end to end through the real Speech synthesis
   session, with its **AnalysisSubsystem** (the analyzer, its options, the annotation vocabulary,
   the part-of-speech adapter and the diagnostics reporter) and its **NormalizationSubsystem** (the
   alignment model, the text normalizer, the numeric expression recognizer, the number verbalizer, the
@@ -87,7 +87,7 @@ The following software items of the SpeechTextEn system are also covered; it is 
   **ExternalEvaluationSubsystem** (the `evaluate-external` command, offline on fake datasets) and the
   **CorpusSubsystem** (the `corpus` command that fetches and audits the public-domain corpus, offline on
   generated books served by a fake mirror)
-- **SpeechPhonemesEn (System)** — The `DemaConsulting.Speech.Phonemes.En` English phonemizer package (a preview),
+- **SpeechPhonemesEn (System)** — The `DemaConsulting.Speech.Phonemes.En` English phonemizer package,
   verified through its public API with golden corpora (sentences, readings, out-of-vocabulary words and both
   renderers) and symbol-coverage gates against the Piper symbol table and the Kokoro vocabulary, with its
   **LexiconSubsystem** (the embedded dictionary, the phone types, morphology and reading pronunciations),
