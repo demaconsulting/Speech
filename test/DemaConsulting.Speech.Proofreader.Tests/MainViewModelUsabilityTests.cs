@@ -446,8 +446,8 @@ public class MainViewModelUsabilityTests
         var suggested = viewModel.SuggestedExportFileName;
         var path = Path.Combine(context.Directory, suggested);
 
-        // Act: 8 concurrent exports of that name
-        await Task.WhenAll(Enumerable.Range(0, 8).Select(_ => Task.Run(() => viewModel.ExportTsv(path, suggested), TestContext.Current.CancellationToken)));
+        // Act: 8 concurrent exports of that path
+        await Task.WhenAll(Enumerable.Range(0, 8).Select(_ => Task.Run(() => viewModel.ExportTsv(path, path), TestContext.Current.CancellationToken)));
 
         // Assert: none replaced another
         var stem = Path.GetFileNameWithoutExtension(suggested);
@@ -460,8 +460,22 @@ public class MainViewModelUsabilityTests
         // Act / Assert: a path the user typed replaces the file (the save dialog confirmed it)
         var chosen = Path.Combine(context.Directory, "chosen.tsv");
         await File.WriteAllTextAsync(chosen, "old", TestContext.Current.CancellationToken);
-        viewModel.ExportTsv(chosen, suggested);
+        viewModel.ExportTsv(chosen, path);
         Assert.NotEqual("old", await File.ReadAllTextAsync(chosen, TestContext.Current.CancellationToken));
+
+        // Act / Assert: the suggested name in another folder is also a chosen destination: replaced, no -2 file
+        var otherFolder = Path.Combine(context.Directory, "other");
+        Directory.CreateDirectory(otherFolder);
+        var sameNameElsewhere = Path.Combine(otherFolder, suggested);
+        await File.WriteAllTextAsync(sameNameElsewhere, "old", TestContext.Current.CancellationToken);
+        viewModel.ExportTsv(sameNameElsewhere, path);
+        Assert.NotEqual("old", await File.ReadAllTextAsync(sameNameElsewhere, TestContext.Current.CancellationToken));
+        Assert.Single(Directory.GetFiles(otherFolder));
+
+        // Act / Assert: an equivalent spelling of the suggested path is still the suggested path
+        var before = Directory.GetFiles(context.Directory, "*-flags-*.tsv").Length;
+        viewModel.ExportTsv(Path.Combine(context.Directory, "other", "..", suggested), path);
+        Assert.Equal(before + 1, Directory.GetFiles(context.Directory, "*-flags-*.tsv").Length);
     }
 
     /// <summary>

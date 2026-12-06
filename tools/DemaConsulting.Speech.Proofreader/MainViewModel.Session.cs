@@ -123,19 +123,22 @@ internal sealed partial class MainViewModel
     ///     Writes the flags as tab-separated text.
     /// </summary>
     /// <param name="path">The destination file.</param>
-    /// <param name="suggestedName">
-    ///     The file name the export suggested, or <see langword="null"/>. When the file name of <paramref name="path"/>
-    ///     is the suggested name, the file is created atomically and never replaces an existing one: on a collision
-    ///     the next free numeric suffix (<c>-2</c>, <c>-3</c>, and so on) is used. Any other path is a name the user
-    ///     chose in the save dialog, which has already confirmed an overwrite, so an existing file is replaced.
+    /// <param name="suggestedPath">
+    ///     The full path the export suggested (the suggested file name in the source folder), or
+    ///     <see langword="null"/> when there is none (pasted text has no folder). When <paramref name="path"/> is that
+    ///     path, the file is created atomically and never replaces an existing one: on a collision the next free
+    ///     numeric suffix (<c>-2</c>, <c>-3</c>, and so on) is used. Any other path, including the suggested name in
+    ///     another folder, is a destination the user chose in the save dialog, which has already confirmed an
+    ///     overwrite, so an existing file is replaced.
     /// </param>
-    internal void ExportTsv(string path, string? suggestedName = null)
+    internal void ExportTsv(string path, string? suggestedPath = null)
     {
         try
         {
             var trusted = Flags.Where(item => !item.IsUntrusted).Select(item => item.Flag).ToList();
             var content = new UTF8Encoding(false).GetBytes(TsvExporter.Export(trusted));
-            if (suggestedName is not null && string.Equals(Path.GetFileName(path), suggestedName, StringComparison.Ordinal))
+            var comparison = OperatingSystem.IsWindows() || OperatingSystem.IsMacOS() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+            if (suggestedPath is not null && string.Equals(Path.GetFullPath(path), Path.GetFullPath(suggestedPath), comparison))
             {
                 path = WriteNewFile(path, content);
             }

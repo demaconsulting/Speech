@@ -150,8 +150,8 @@ public sealed partial class SpeechPhonemesEnTests
     public void SpeechPhonemesEn_ListeningFindings_Archive_IsWellFormed()
     {
         // Arrange: the raw text of both files, then the parsed rows
-        var findingsText = File.ReadAllText(TestFile(Path.Combine("listening", "findings.tsv")));
-        var classesText = File.ReadAllText(TestFile(Path.Combine("listening", "classes.tsv")));
+        var findingsText = File.ReadAllBytes(TestFile(Path.Combine("listening", "findings.tsv")));
+        var classesText = File.ReadAllBytes(TestFile(Path.Combine("listening", "classes.tsv")));
         var findings = ReadFindings();
         var classes = ReadClasses();
         var overlayIds = ReadColumn(TestFile("regression.tsv"), 0);
@@ -176,28 +176,76 @@ public sealed partial class SpeechPhonemesEnTests
     }
 
     /// <summary>Checks that a file has no carriage return, no byte order mark and ends with a line feed.</summary>
-    /// <param name="text">The text of the file.</param>
+    /// <param name="bytes">The raw bytes of the file (a decoding reader would drop a byte order mark).</param>
     /// <param name="name">The file name for the messages.</param>
     /// <returns>The problems found.</returns>
-    private static List<string> CheckText(string text, string name)
+    private static List<string> CheckText(byte[] bytes, string name)
     {
         var problems = new List<string>();
-        if (text.Contains('\r'))
+        if (bytes.Contains((byte)'\r'))
         {
             problems.Add($"{name}: contains a carriage return (LF line ends only)");
         }
 
-        if (text.Length > 0 && text[0] == '\uFEFF')
+        if (bytes.Length >= 3 && bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF)
         {
             problems.Add($"{name}: starts with a byte order mark");
         }
 
-        if (!text.EndsWith('\n'))
+        if (bytes.Length == 0 || bytes[^1] != (byte)'\n')
         {
             problems.Add($"{name}: does not end with a line feed");
         }
 
         return problems;
+    }
+
+    /// <summary>
+    ///     Checks that an export date follows the provenance rule: exactly <c>YYYY-MM-DD</c> for an exported row and
+    ///     <c>&lt;=YYYY-MM-DD</c> for a reconstructed row.
+    /// </summary>
+    /// <param name="exportDate">The <c>export_date</c> value.</param>
+    /// <param name="provenance">The <c>provenance</c> value.</param>
+    /// <returns><see langword="true"/> when the date is valid for the provenance.</returns>
+    private static bool IsValidExportDate(string exportDate, string provenance)
+    {
+        var pattern = provenance switch
+        {
+            "export" => @"^\d{4}-\d{2}-\d{2}$",
+            "reconstructed" => @"^<=\d{4}-\d{2}-\d{2}$",
+            _ => null,
+        };
+        return pattern is not null && Regex.IsMatch(exportDate, pattern, RegexOptions.None, TimeSpan.FromSeconds(1));
+    }
+
+    /// <summary>Validates that the text check sees a byte order mark, a carriage return and a missing final line feed.</summary>
+    [Fact]
+    public void SpeechPhonemesEn_ListeningFindings_CheckText_RawBytesWithBomCrOrNoFinalLf_ReportsProblems()
+    {
+        // Arrange: the same table text, clean and then damaged in each of the three ways
+        var clean = "a\tb\n1\t2\n"u8.ToArray();
+        byte[] bom = [0xEF, 0xBB, 0xBF, .. clean];
+
+        // Act / Assert: a clean file passes; the BOM is seen on the raw bytes (a text reader would have dropped it)
+        Assert.Empty(CheckText(clean, "t.tsv"));
+        Assert.Contains(CheckText(bom, "t.tsv"), p => p.Contains("byte order mark", StringComparison.Ordinal));
+        Assert.Contains(CheckText("a\r\n"u8.ToArray(), "t.tsv"), p => p.Contains("carriage return", StringComparison.Ordinal));
+        Assert.Contains(CheckText("a\tb"u8.ToArray(), "t.tsv"), p => p.Contains("line feed", StringComparison.Ordinal));
+    }
+
+    /// <summary>Validates that the export date check ties the form of the date to the provenance.</summary>
+    [Fact]
+    public void SpeechPhonemesEn_ListeningFindings_IsValidExportDate_FormAgainstProvenance_Enforced()
+    {
+        // Act / Assert: the two valid pairs
+        Assert.True(IsValidExportDate("2026-12-05", "export"));
+        Assert.True(IsValidExportDate("<=2026-12-03", "reconstructed"));
+
+        // Act / Assert: the two mismatches and malformed values
+        Assert.False(IsValidExportDate("<=2026-12-05", "export"));
+        Assert.False(IsValidExportDate("2026-12-03", "reconstructed"));
+        Assert.False(IsValidExportDate("<=2026:12- 03", "reconstructed"));
+        Assert.False(IsValidExportDate("2026-12-05", "unknown"));
     }
 
     /// <summary>Checks the class table: ids, required fields, components, and the use of the classes by the findings.</summary>
@@ -297,7 +345,7 @@ public sealed partial class SpeechPhonemesEnTests
         // Identity, provenance and the coded columns
         Require(Regex.IsMatch(id, @"^L\d{3}-\d{2}$", RegexOptions.None, TimeSpan.FromSeconds(1)), "the id is not L{pull request}-{number}");
         Require(id.StartsWith($"L{int.Parse(f["batch"], System.Globalization.CultureInfo.InvariantCulture):000}-", StringComparison.Ordinal), "the id does not name the batch");
-        Require(Regex.IsMatch(f["export_date"], @"^(<=)?\d{4}-\d{2}-\d{2}$", RegexOptions.None, TimeSpan.FromSeconds(1)), "export_date is not a date");
+        Require(IsValidExportDate(f["export_date"], f["provenance"]), "export_date does not fit the provenance (YYYY-MM-DD for export, <=YYYY-MM-DD for reconstructed)");
         Require(f["provenance"] is "export" or "reconstructed", "provenance is not export or reconstructed");
         Require(Models.Contains(f["model"]), "unknown model");
         Require(Categories.Contains(f["listener_category"]) && Categories.Contains(f["actual_category"]), "unknown category");

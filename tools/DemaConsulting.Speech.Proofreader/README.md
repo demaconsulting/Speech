@@ -135,10 +135,11 @@ skipped). Delete it (`Del`) to resolve it, or reopen the original text.
 The suggested file name is `<source>-<model>-flags-<yyyyMMdd-HHmmss>.tsv`: the source name, the model that was audible
 (`A-vs-B` models in A/B mode), and the local date and time of the export (no colons, so it is a valid name on every
 platform). An export is never overwritten by a later one: the time differs between exports, and a file saved under the
-suggested name is created atomically, so when that name is already taken (two exports in the same second, or two export
-requests at once) a numeric suffix (`-2`, `-3`) is appended instead. Only one export runs at a time; a second request
-while the save dialog is open is ignored. Choosing a different name in the save dialog is your decision: the dialog asks
-before it replaces an existing file, and the export then does replace it.
+suggested name in the source folder is created atomically, so when that path is already taken (two exports in the same
+second, or two export requests at once) a numeric suffix (`-2`, `-3`) is appended instead. Only one export runs at a
+time; a second request while the save dialog is open is ignored. Choosing a different name or folder in the save dialog
+is your decision: the dialog asks before it replaces an existing file, and the export then does replace it. Pasted text
+has no source folder, so there the dialog's own overwrite prompt is the only protection beyond the timestamp.
 
 UTF-8 without a byte order mark, LF line endings, one header row, one row per flag sorted by sentence and span,
 invariant number formatting. Tabs and line breaks inside a field are replaced with a single space. A field that

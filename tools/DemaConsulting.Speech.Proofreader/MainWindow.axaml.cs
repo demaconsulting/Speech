@@ -338,7 +338,9 @@ internal sealed partial class MainWindow : Window
             var path = await PickSavePathAsync("Export flags as TSV", suggestedName, "tsv", "Tab-separated values", ViewModel.SourceFolder);
             if (path is not null)
             {
-                ViewModel.ExportTsv(path, suggestedName);
+                // Only the suggested name in the suggested folder is an automatic name; the dialog confirmed anything else.
+                var suggestedPath = ViewModel.SourceFolder is { } folder ? Path.Combine(folder, suggestedName) : null;
+                ViewModel.ExportTsv(path, suggestedPath);
             }
         }
         finally
