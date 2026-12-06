@@ -953,7 +953,6 @@ public sealed class RenderingSubsystemTests
     [InlineData("prevent", "pɹᵻvˈɛnt", "pɹəvˈɛnt")]
     [InlineData("predict", "pɹᵻdˈɪkt", "pɹədˈɪkt")]
     [InlineData("reality", "ɹɪˈælᵻɾi", "ɹiˈæləɾi")]
-    [InlineData("semicircle", "sˌɛmɪsˈɜːkəl", "sˌɛməsˈɜɹkᵊl")]
     [InlineData("happy", "hˈæpi", "hˈæpi")]
     [InlineData("region", "ɹˈiːdʒən", "ɹˈiʤən")]
     [InlineData("preview", "pɹˈiːvjuː", "pɹˈivjˌu")]
@@ -963,6 +962,64 @@ public sealed class RenderingSubsystemTests
         var result = Phonemizer.Phonemize(word);
 
         // Assert
+        Assert.Equal(kokoro, new MisakiRenderer().Render(result));
+        Assert.Equal(piper, new EspeakIpaRenderer().Render(result));
+    }
+
+    /// <summary>
+    ///     Proves the Kokoro renderer keeps the schwa of an unstressed <c>IY</c> before the stress only as the first vowel of the
+    ///     word or as the vowel of <i>re-</i>, <i>de-</i> or <i>be-</i> after another prefix, and gives the tense <c>i</c> anywhere
+    ///     else after the first vowel (<i>anymore</i>, <i>antibiotic</i>, <i>semicircle</i>, <i>uneventful</i>, <i>minicomputer</i>,
+    ///     <i>unemotional</i>, <i>tachycardia</i>), where it was a schwa that the voice
+    ///     read as another vowel (<i>anymore</i> with the vowel of <i>a</i> in the middle); that the double prefixes (<i>unrestricted</i>,
+    ///     <i>unrefined</i>, <i>unbeknownst</i>, <i>predetermined</i>, <i>prerecord</i>, <i>comprehend</i>) and the initial prefixes
+    ///     (<i>relate</i>, <i>deny</i>, <i>begin</i>) keep the schwa; that the words whose <c>IY</c> is stressed, before a vowel or
+    ///     after the stress (<i>reality</i>, <i>create</i>, <i>react</i>, <i>preheat</i>, <i>pretend</i>, <i>biography</i>, <i>anybody</i>,
+    ///     <i>anyway</i>, <i>everyone</i>, <i>nevermore</i>, <i>reanimating</i>) are as before; and that the Piper rendering of each
+    ///     word, which never had the schwa, is unchanged.
+    ///     Origin: Proofreader listening flags, kokoro-onnx-v1_0-en, voice am_adam, flags-1 row 6.
+    /// </summary>
+    /// <param name="word">The word.</param>
+    /// <param name="kokoro">The expected Kokoro rendering.</param>
+    /// <param name="piper">The expected Piper rendering.</param>
+    [Theory]
+    [InlineData("anymore", "ˌɛnimˈɔɹ", "ˌɛnɪmˈɔːɹ")]
+    [InlineData("antibiotic", "ˌæntibIˈɑɾɪk", "ˌæntɪbaɪˈɑːɾɪk")]
+    [InlineData("antibiotics", "ˌæntibIˈɑɾəks", "ˌæntɪbaɪˈɑːɾɪks")]
+    [InlineData("semicircle", "sˌɛmisˈɜɹkᵊl", "sˌɛmɪsˈɜːkəl")]
+    [InlineData("uneventful", "ˌʌnivˈɛntfᵊl", "ˌʌnɪvˈɛntfəl")]
+    [InlineData("unemotional", "ˌʌnimˈOʃənᵊl", "ˌʌnɪmˈoʊʃənəl")]
+    [InlineData("minicomputer", "mˌɪnikəmpjˈuɾəɹ", "mˌɪnɪkəmpjˈuːɾɚ")]
+    [InlineData("multicolor", "mˌʌltikˈʌləɹ", "mˌʌltɪkˈʌlɚ")]
+    [InlineData("tachycardia", "tˌɑkikˈɑɹdˌiə", "tˌɑːkɪkˈɑːɹdɪə")]
+    [InlineData("unrestricted", "ˌʌnɹəstɹˈɪktᵻd", "ˌʌnɹᵻstɹˈɪktᵻd")]
+    [InlineData("unrefined", "ˌʌnɹəfˈInd", "ˌʌnɹᵻfˈaɪnd")]
+    [InlineData("unbeknownst", "ənbənˈOnst", "ʌnbɪnˈoʊnst")]
+    [InlineData("predetermined", "pɹˌidətˈɜɹmənd", "pɹˌiːdɪtˈɜːmɪnd")]
+    [InlineData("prerecord", "pɹˌiɹəkˈɔɹd", "pɹˌɪɹᵻkˈɔːɹd")]
+    [InlineData("comprehend", "kˌɑmpɹəhˈɛnd", "kˌɑːmpɹᵻhˈɛnd")]
+    [InlineData("relate", "ɹəlˈAt", "ɹᵻlˈeɪt")]
+    [InlineData("deny", "dənˈI", "dɪnˈaɪ")]
+    [InlineData("begin", "bəɡˈɪn", "bɪɡˈɪn")]
+    [InlineData("reality", "ɹiˈæləɾi", "ɹɪˈælᵻɾi")]
+    [InlineData("create", "kɹiˈAt", "kɹɪˈeɪt")]
+    [InlineData("react", "ɹiˈækt", "ɹɪˈækt")]
+    [InlineData("preheat", "pɹihˈit", "pɹᵻhˈiːt")]
+    [InlineData("pretend", "pɹitˈɛnd", "pɹᵻtˈɛnd")]
+    [InlineData("receive", "ɹəsˈiv", "ɹəsˈiːv")]
+    [InlineData("deliver", "dəlˈɪvəɹ", "dᵻlˈɪvɚ")]
+    [InlineData("biography", "bIˈɑɡɹəfi", "baɪˈɑːɡɹəfi")]
+    [InlineData("anybody", "ˈɛnibədi", "ˈɛnibədi")]
+    [InlineData("anyway", "ˈɛniwˌA", "ˈɛniwˌeɪ")]
+    [InlineData("everyone", "ˈɛvɹiwˌʌn", "ˈɛvɹiwˌʌn")]
+    [InlineData("nevermore", "nˈɛvəɹmˌɔɹ", "nˈɛvɚmˌɔːɹ")]
+    [InlineData("reanimating", "ɹiˌænəmˈAɾɪŋ", "ɹɪˌænəmˈeɪɾɪŋ")]
+    public void RenderingSubsystem_SoundRules_UnstressedIyAfterTheFirstVowel_IsATenseIExceptInAPrefix(string word, string kokoro, string piper)
+    {
+        // Act
+        var result = Phonemizer.Phonemize(word);
+
+        // Assert: the reviewed Kokoro string (the tense i or the kept schwa) and the Piper string as before
         Assert.Equal(kokoro, new MisakiRenderer().Render(result));
         Assert.Equal(piper, new EspeakIpaRenderer().Render(result));
     }
@@ -1165,7 +1222,7 @@ public sealed class RenderingSubsystemTests
 
         // Assert
         Assert.Contains(" ðə sˌɛmɪsˈɜːkəl ɐbˌʌv ", piper, StringComparison.Ordinal);
-        Assert.Contains(" ðə sˌɛməsˈɜɹkᵊl əbˈʌv ", kokoro, StringComparison.Ordinal);
+        Assert.Contains(" ðə sˌɛmisˈɜɹkᵊl əbˈʌv ", kokoro, StringComparison.Ordinal);
     }
 
     /// <summary>Proves a host IPA pronunciation is translated into the symbols of each voice: the espeak-style diphthongs, affricates, r-colored vowels and length marks become Kokoro's own symbols (<c>I W A O Y ʧ ʤ ɜɹ əɹ</c>) and the Piper symbols, and every symbol emitted is in the voice's symbol table.</summary>

@@ -74,9 +74,10 @@ a statement about phone classes and positions:
 **Kokoro (`MisakiRenderer`).** The same textbook table with Kokoro's symbols, and the rules the misaki output shows: the
 flap, the lax `ᵻ` of `-ed`/`-es`, the superscript schwa `ᵊ` for a syllabic `l` at the end of a word after a consonant
 and for a syllabic `n` after `t d s z p f`, a plain schwa for a reduced `i` except before `ŋ` and in
-`-ic`/`-ive`/`-age`/`-ish`, a schwa for an unstressed prefix `IY0` before a consonant (re-, de-, be-; but the tense `i`
-before another vowel and in an initial pre-, *Listening Fixes 10*; an unstressed `IH` before another vowel is the lax
-`ɪ`, *Listening Fixes 11*), and no secondary stress right before the primary stress.
+`-ic`/`-ive`/`-age`/`-ish`, a schwa for an unstressed prefix `IY0` before a consonant (re-, de-, be-, as the first vowel
+of a word or after `R`, `D` or `B`; every other unstressed `IY` before the stress is the tense `i`, *Listening Fixes
+12*; but the tense `i` before another vowel and in an initial pre-, *Listening Fixes 10*; an unstressed `IH` before
+another vowel is the lax `ɪ`, *Listening Fixes 11*), and no secondary stress right before the primary stress.
 
 **Layout.** One space between words; a closing mark (`, ; : . ! ?`, `)`) attaches to the word before it; Kokoro's
 opening marks (`“`, `(`) attach to the word after them and its dash stands between spaces. Piper has no symbol for
@@ -1224,6 +1225,8 @@ pipeline goldens got the rows `j01` onward. The listener's next pass is the acce
 | 3-2 | `hideousness` | not in the dictionary; `hideous` is | item 3 |
 | 2-7 | `whereon` | not in the dictionary; fourteen siblings are | item 4 |
 | 4-2 | `manœuvring` | the letter `œ` has no decomposition: the word was unsupported and skipped | item 5 |
+| 1-6 | `anymore` | the Kokoro renderer wrote a schwa for the unstressed `IY` of `any` | item 6 |
+| 1-7 | `fish sticks` | a long pause between the two words: the voice's own | item 6 (pinned, not changed) |
 
 1. **Eleven narrow, single-entry fixes (a decision, not a rule).** Seven dictionary entries are corrected (`legit`,
    `figuratively`, `evacuate`, `gravest`, `alchemist`, `espy`, `immeasurable`) and four words added (`erasure`,
@@ -1305,6 +1308,32 @@ pipeline goldens got the rows `j01` onward. The listener's next pass is the acce
    text corpora and a list of Latin words with such letters, every word that was unsupported is now pronounced (95
    words, among them phoneme strings of the test data that contain `æ`, `ð` or `ŋ`, which a text would not normally
    hold) and no other pronunciation changes; over the 124,926 dictionary words none changes.
+
+6. **The unstressed `IY` before the stress is a schwa only in a prefix (flag 1-6, a rule narrowed).** `anymore` is
+   `EH1 N IY0 M AO2 R`; the Kokoro renderer turned every unstressed `IY` before the primary stress into a schwa except
+   before a vowel and in an initial *pre-* (*Listening Fixes 10*), so it wrote `ˌɛnəmˈɔɹ`, which the listener heard as
+   the vowel of *a* in the middle. The schwa is right for the prefixes *re-*, *de-* and *be-* and wrong for the `i` at
+   the end of a first or later syllable of a word. The rule is now: a schwa when the `IY` is the first vowel of the word
+   or when the consonant in front of it is `R`, `D` or `B` (the onsets of *re-*, *de-* and *be-*); every other
+   unstressed `IY` before the stress is the tense `i` (`ˌɛnimˈɔɹ`). Measured by rendering every dictionary word before
+   and after (124,926 words, Piper and ARPAbet output unchanged): 289 words change, every one only a schwa to `i` at one
+   position: 26 *anti-* words (*antibiotic*, *anticlimactic*), 51 words of the combining forms *mini-*, *multi-*,
+   *poly-* and their kin (*minicomputer*, *multicultural*, *polyvinyl*), and 212 names and other words (*anymore*,
+   *transylvania*). Words that the dictionary does not list follow the same rule
+   (*semicircle* is now `sˌɛmisˈɜɹkᵊl`). A first, wider attempt (previous vowel unstressed and onset `R`, `D` or `B`)
+   was rejected because it changed *comprehend*, *prerecord* and *unrefined*; the first-vowel condition keeps the schwa
+   of *unrestricted*, *predetermined*, *unbeknownst*, *comprehend*, *prerecord* and *unrefined*. A known residual: the
+   initialism *bbc* (and *bbc's*) stays a schwa, because its second letter reads as the prefix *be-*. The reference
+   lexicon is mixed for *re-*, *de-* and *be-* (see item 3 of *Listening Fixes 10*), so those still keep the schwa.
+   Locked in by a test with 33 rows (positive: *anymore*, *antibiotic*, *minicomputer*, *semicircle*, *anybody*, ...;
+   counters: the six words above, *relate*, *deny*, *begin*, *receive*, *deliver*), the unchanged Piper text, and the
+   rows `j19` onward of the pipeline goldens (the existing rows did not change).
+
+   **The other flags of the round that are not Phonemes.En changes.** `fish sticks` (flag 1-7, a pause between *fish*
+   and *sticks* that the listener finds too long) renders as two plain words with no boundary mark (`fˈɪʃ stˈɪks`); the
+   pause is the voice's own, so nothing was changed and the sentence is pinned as row `j20`. *I'd* with a stressed
+   contraction (flag 1-3) is voice-only for the same reason and is not changed. The shouted-run and the heteronym flags
+   (*read*, *reread*) are Text.En changes of the second pass of the round, recorded with their own components.
 
 ## Residual Classes
 

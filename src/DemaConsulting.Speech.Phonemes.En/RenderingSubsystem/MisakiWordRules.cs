@@ -145,17 +145,33 @@ internal static class MisakiWordRules
     }
 
     /// <summary>
-    ///     Tests whether an unstressed <c>IY</c> stands in a prefix before the stress (<i>re-</i>, <i>de-</i>), where it is a schwa.
-    ///     It is not a schwa before another vowel (the hiatus of <i>create</i>, <i>react</i>, <i>physiology</i>,
-    ///     <i>reanimating</i>), nor in the <i>pre-</i> that starts a word (<i>preheat</i>, <i>pretend</i>,
-    ///     <i>pre-digestion</i>): there it keeps its tense <c>i</c>.
+    ///     Tests whether an unstressed <c>IY</c> stands in a prefix before the stress (<i>re-</i>, <i>de-</i>, <i>be-</i>), where it is a
+    ///     schwa: as the first vowel of the word, or as the vowel of a <i>re-</i>, <i>de-</i> or <i>be-</i> syllable (the onset
+    ///     <c>R</c>, <c>D</c> or <c>B</c>) that follows another prefix (<i>unrestricted</i>, <i>predetermined</i>, <i>unbeknownst</i>,
+    ///     <i>comprehend</i>). It is not a schwa before another vowel (the hiatus of <i>create</i>, <i>react</i>,
+    ///     <i>physiology</i>, <i>reanimating</i>), nor in the <i>pre-</i> that starts a word (<i>preheat</i>, <i>pretend</i>,
+    ///     <i>pre-digestion</i>), nor anywhere else after the first vowel (<i>anymore</i>, <i>antibiotic</i>, <i>semicircular</i>,
+    ///     the names): there it keeps its tense <c>i</c>.
     /// </summary>
     /// <remarks>
+    ///     <para>
     ///     The two exceptions follow the reference lexicon of misaki (measured locally, not committed): an unstressed
     ///     <c>IY</c> directly before a vowel is a tense <c>i</c> in 107 of the 114 words that have one before the stress, and
     ///     the initial <c>P R IY0</c> before a consonant in 51 of 60; before a consonant in <i>re-</i>, <i>de-</i> and
     ///     <i>be-</i> the lexicon is mixed, so those stay a schwa. Widening the second exception to every initial
     ///     <c>IY</c> was measured and rejected (134 words got worse).
+    ///     </para>
+    ///     <para>
+    ///     The position rule is about phone classes, not words. The schwa is the vowel of a prefix, which stands at the start
+    ///     of a word, or as <i>re-</i>, <i>de-</i> or <i>be-</i> after another prefix, which the phones show as the onset
+    ///     <c>R</c>, <c>D</c> or <c>B</c> (the other prefixes with an <c>IY</c> that comes later in the word, <i>anti-</i>,
+    ///     <i>semi-</i>, <i>multi-</i>, have the tense <c>i</c>). Every other unstressed <c>IY</c> after the first vowel is part
+    ///     of a stem, a compound or a name (the dictionary writes the <i>y</i> of <i>any-more</i> and the <i>i</i> of <i>anti-</i>
+    ///     as <c>IY0</c>), where the tense <c>i</c> is what the voice has.
+    ///     The rule narrows the old one and widens nothing: a word that had the tense <c>i</c> still has it. Measured over the
+    ///     lexicon's own words (the whole lexicon rendered before and after, see the verification text), the rule changes
+    ///     the rendering of the words that had the schwa after the first vowel with another onset, and of no other.
+    ///     </para>
     /// </remarks>
     /// <param name="phones">The phones of the word.</param>
     /// <param name="index">The index of the vowel.</param>
@@ -164,7 +180,11 @@ internal static class MisakiWordRules
     /// <param name="stress">The stress digit.</param>
     /// <returns><see langword="true"/> for a prefix vowel.</returns>
     private static bool IyBeforeStress(ReadOnlySpan<Phone> phones, int index, int ordinal, int tonic, int stress) =>
-        stress == 0 && tonic > ordinal && !IsVowelAt(phones, index + 1) && !(index == 2 && SymbolAt(phones, 0) == "P" && SymbolAt(phones, 1) == "R");
+        stress == 0
+        && tonic > ordinal
+        && !IsVowelAt(phones, index + 1)
+        && !(index == 2 && SymbolAt(phones, 0) == "P" && SymbolAt(phones, 1) == "R")
+        && (ordinal == 0 || SymbolAt(phones, index - 1) is "R" or "D" or "B");
 
     /// <summary>
     ///     Gets the symbols of an unstressed <c>AH</c>.

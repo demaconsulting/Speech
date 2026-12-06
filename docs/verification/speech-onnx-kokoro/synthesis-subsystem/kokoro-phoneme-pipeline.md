@@ -140,7 +140,10 @@ on the second syllable; the stem's first variant has the *y* glide of the verb i
 the archaic compound: `j17` (flags-2 row 7) `whereon` as *where* with a reduced vowel and *on* stressed, not the guess
 stressed on the adverb with a vowel for the *o*. The row of the fifth commit pins the ligature class: `j18` (flags-4 row
 2, a sentence about the regiment of Louis with `manœuvring` in it) keeps `manœuvring` in the speech, read like
-*maneuvering*, where the word had been skipped.
+*maneuvering*, where the word had been skipped. The two rows of the sixth commit pin the unstressed `IY` of a later
+syllable: `j19` (flags-1 row 6) `anymore` with a tense `i` in the middle, where a schwa had been heard as the vowel of
+*a*, and `j20` (flags-1 row 7) the sentence with `fish sticks`, which has no boundary mark between the two words (the
+long pause the listener heard is the voice's own, so nothing was changed and the row only pins that).
 
 ##### Heteronym readings reach the model
 

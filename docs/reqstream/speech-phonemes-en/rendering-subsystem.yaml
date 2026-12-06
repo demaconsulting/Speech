@@ -54,9 +54,10 @@ sections:
               vowel as in orangutan and cortex, which keep a plain t),
               the linking r of the espeak-style text, the vowels of the espeak-style text before r (the vowel of
               near before r written with a lax i, the schwa after ay and aw before r, the vowel of cure before r
-              for u), the unstressed IY before the stress that is a schwa for Kokoro except before another
-              vowel (create, physiology) and in the initial pre- (preheat, pre-digestion), where it is a tense
-              i, the unstressed IH before another vowel (beyond) that is the lax i and not a schwa for
+              for u), the unstressed IY before the stress that is a schwa for Kokoro only in a prefix (the
+              first vowel of the word or after r, d or b: relate, deny, unrefined) and a tense i anywhere else
+              (anymore, antibiotic, minicomputer), except that it is also a tense i before another vowel
+              (create, physiology) and in the initial pre- (preheat, pre-digestion), the unstressed IH before another vowel (beyond) that is the lax i and not a schwa for
               Kokoro, the unstressed i that ends a prefix or the first element of a compound before the
               stressed syllable written lax in the espeak-style text (the voice reads the tense i as the end of
               a word), the stress of
@@ -99,6 +100,7 @@ sections:
               - RenderingSubsystem_SoundRules_TBeforeAReducedVowel_KeepsTheFlap
               - RenderingSubsystem_SoundRules_UnstressedIyBeforeAVowelOrInInitialPre_IsATenseIForKokoro
               - RenderingSubsystem_SoundRules_UnstressedIyBeforeAConsonantAndOtherIForms_KeepTheirRendering
+              - RenderingSubsystem_SoundRules_UnstressedIyAfterTheFirstVowel_IsATenseIExceptInAPrefix
               - RenderingSubsystem_SoundRules_UnstressedIhBeforeAVowel_IsTheLaxIInKokoro
               - RenderingSubsystem_Phonemized_BeyondInASentence_HasTheLaxIBeforeTheStress
               - RenderingSubsystem_SoundRules_PreDigestionInQuotes_HasTheSamePhonemesAsBare
