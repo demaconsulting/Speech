@@ -47,6 +47,8 @@ needs-review:
   - "test/DemaConsulting.Speech.Phonemes.En.Tests/TestData/*.tsv"   # Phonemes.En golden test data
   - "data/phonemes-en/**/*.md"                                      # Phonemes.En data README (provenance, pins and rules)
   - "data/phonemes-en/*.tsv"                                        # Phonemes.En data manifest, reading tables, gap list and renderer corpora
+  - "data/listening/**/*.md"                                        # Listening findings archive README (provenance policy, formats, known-miss convention)
+  - "data/listening/*.tsv"                                          # Listening findings archive: generalized classes and raw finding records
   - "tools/DemaConsulting.Speech.Phonemes.En.Tools/README.md"       # Phonemes.En tools commands, gates and the local-only oracle rule
   - "src/DemaConsulting.Speech.Onnx.Piper/PACKAGE-LICENSE.md"       # Piper package license file
   - "src/DemaConsulting.Speech.Onnx.Piper/THIRD-PARTY-NOTICES.md"   # Piper third-party notices (voice attribution)
@@ -4382,6 +4384,18 @@ reviews:
       - "test/DemaConsulting.Speech.Phonemes.En.Tests/TestData/sentences-golden.tsv"  # system golden corpus of sentences
       - "test/DemaConsulting.Speech.Phonemes.En.Tests/TestData/readings-golden.tsv"   # system golden corpus of readings
 
+  # SpeechPhonemesEn-ListeningFindings Review (one per system)
+  - id: SpeechPhonemesEn-ListeningFindings
+    title: Review that the Listening Findings Archive and its Replay Test are Correct
+    context:
+      - "docs/reqstream/speech-phonemes-en.yaml"
+      - "docs/design/speech-phonemes-en.md"
+      - "docs/verification/speech-phonemes-en.md"
+    paths:
+      - "data/listening/README.md"                                   # provenance policy, formats and conventions
+      - "data/listening/classes.tsv"                                 # generalized classes of the findings
+      - "data/listening/findings.tsv"                                # raw findings with their replay examples
+      - "test/DemaConsulting.Speech.Phonemes.En.Tests/SpeechPhonemesEnTests.ListeningFindings.cs"  # replay and structure tests
   # SpeechPhonemesEn-Design Review (one per system)
   - id: SpeechPhonemesEn-Design
     title: Review that SpeechPhonemesEn Design is Consistent and Complete

@@ -22,6 +22,10 @@ The evidence is of three kinds:
   words, unsupported text, weak forms, long text, determinism)
 - **Package inspection**: FileAssert tests of the built `.nupkg` for the license files, the public API surface and the
   absence of an inference-runtime dependency
+- **Replay of the archived listening findings**: every flagged pronunciation problem is an issue record in
+  `data/listening/` with a self-authored example sentence and the phonemes of the flagged span; the examples are run
+  through the real analysis, phonemizer and renderer, so a rule change that re-introduces a finding fails by naming the
+  finding and its class
 
 The package data is also verified by the tools project's `--check` commands (`build-lexicon`, `train-lts`,
 `propose-readings`), which rebuild or re-verify the embedded images and tables from the pinned dictionary; they need the
@@ -37,7 +41,9 @@ aggregate numbers in `docs/evaluation/phonemes-en/`; no engine output is committ
 - **Project**: `test/DemaConsulting.Speech.Phonemes.En.Tests`
 - **Files**: the golden files in `TestData` (`sentences-golden.tsv`, `readings-golden.tsv`, `oov-golden.tsv`,
   `piper-ipa-golden.tsv`, `kokoro-misaki-golden.tsv`), the committed form table of the reading inventory and gap list, a
-  trimmed copy of the Piper voice's configuration (its symbol table) and Kokoro's own tokenizer file, all copied beside
+  trimmed copy of the Piper voice's configuration (its symbol table) and Kokoro's own tokenizer file, and the listening
+  findings archive (`listening/classes.tsv` and `listening/findings.tsv`, linked from `data/listening/`) with the two
+  files that it names rows of (the text analysis regression overlay and the Kokoro pipeline golden), all copied beside
   the test assembly; no test needs network access or a model
 - **Isolation**: every test creates its own phonemizer or uses the immutable shared data; the determinism test uses its
   own threads
@@ -156,6 +162,28 @@ every target framework
 
 Forty sentences phonemized and rendered by fresh phonemizers on many threads at once give exactly the strings of a
 single-threaded run; the identity across runtimes is shown by the same golden passing on every target framework.
+
+### Listening findings replay
+
+**Tests**: `SpeechPhonemesEn_ListeningFindings_ReplayedExample_KeepsTheExpectedPhonemes`,
+`SpeechPhonemesEn_ListeningFindings_Archive_IsWellFormed`
+
+The replay test is one theory case per archived finding that changed phonemes (the id of the finding is in the name of
+the case). Each case runs the self-authored example sentence of the finding through the real `EnglishTextAnalyzer`, the
+phonemizer and the renderer of the finding's model (Kokoro or Piper) and requires the flagged span to appear as a whole
+run in the rendering with the recorded phonemes. A fixed finding that no longer matches fails with the finding id, its
+class and name, the example, the span, the expected phonemes and the rendering, followed by the rule that was adopted
+and the counter-examples that must not change. A known miss (a residual finding) passes only while its current wrong
+output is unchanged and fails, with the message that it is now correct, when the span renders to the correct target, and
+with the message that the known miss changed when it renders to anything else.
+
+The structure test reads the two archive files and reports every violation at once: the columns and the line
+format, unique ids in order with every archived batch complete, a class that exists for every finding (and, once the
+first four batches are archived, a finding for every class), the vocabularies of the categories, dispositions,
+provenance, models and replay models, a replay that is present exactly where it applies and not longer than 120
+characters, a commit and a pin for every fixed finding, that every overlay row and golden row that a finding names
+exists, and that no example is a sentence of the regression overlay or of the pipeline golden (the corpora that hold
+source sentences).
 
 ### Package license files and public API
 

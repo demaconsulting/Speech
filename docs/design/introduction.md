@@ -882,6 +882,7 @@ software items:
 ```text
 tools/DemaConsulting.Speech.Phonemes.En.Tools/            — Console tool: build-lexicon, train-lts, propose-readings, benchmark-lts, measure-morphology, measure-oracle and regenerate-goldens, with a README of their use
 data/phonemes-en/                                         — Provenance README, MANIFEST.tsv pins, reading tables, renderer corpora (CMUdict itself is fetched into a git-ignored folder)
+data/listening/                                           — Listening findings archive: README (policy and formats), classes.tsv, findings.tsv (issue records, replayed by a SpeechPhonemesEn system test)
 docs/evaluation/phonemes-en/                              — Recorded benchmark and measurement results: OOV model, renderers, Kokoro adoption, summary
 ```
 
@@ -1142,15 +1143,20 @@ The SysML2 model intentionally follows these rules; they are not omissions:
   `data/phonemes-en/MANIFEST.tsv`; the measurements are recorded in `docs/evaluation/phonemes-en/`. They are described
   by *SpeechPhonemesEn Design* and its subsystems (the data provenance section), have no software item of their own,
   and the CMU Pronouncing Dictionary is data, not an OTS item.
+- **The listening findings archive is data, not a software item.** `data/listening/` (a README, `classes.tsv` and
+  `findings.tsv`) records every flagged pronunciation problem as an issue record (never the source sentence) with its
+  generalized class, and is replayed by a system test of SpeechPhonemesEn
+  (`SpeechPhonemesEnTests.ListeningFindings.cs`). It is described by the listening findings section of *SpeechPhonemesEn
+  Design*, has no manifest and no software item of its own, and is reviewed together with the replay test.
 - **SpeechOnnxNemotronStt evaluation data and records are tool inputs and outputs, not software items.** The English
   speech recordings in `data/stt-en/` (24 LibriSpeech `test-clean` utterances under CC BY 4.0 and the CC0 poem
   recitation, attributed in `ATTRIBUTION.md` and pinned by SHA-256 in `MANIFEST.tsv`) and the evaluation record in
   `docs/evaluation/nemotron-stt/` have no requirement, design or SysML2 part of their own; they are described in the
   *Evaluation Tool and Test Data* section of *SpeechOnnxNemotronStt System Design*, and the data is never packed. The
   evaluation tool itself (`tools/DemaConsulting.Speech.SttEvaluation`) is modeled as a non-shipped tool system,
-  `SpeechSttEvaluation`, like `ModelDownloader` and `SpeechPhonemesEnTools`: it has unit parts for its source
-  files but no requirements or verification documents of its own, and its shared sources are covered by the
-  `Evaluation/` tests of the SpeechOnnxNemotronStt test project.
+  `SpeechSttEvaluation`, like `ModelDownloader` and `SpeechPhonemesEnTools`: it has unit parts for its source files but
+  no requirements or verification documents of its own, and its shared sources are covered by the `Evaluation/` tests of
+  the SpeechOnnxNemotronStt test project.
 - **The model bundling tool is a non-shipped tool system, and its bundles are tool outputs.** `tools/ModelBundler` is
   modeled as `ModelBundler`, like `ModelDownloader`: it has unit parts for its source files but no requirements, design
   or verification documents of its own, and it is excluded from the review sets. It takes every vendor file, original
