@@ -352,21 +352,21 @@ public sealed class OnnxKokoroSynthesisEngineTests
     }
 
     /// <summary>
-    ///     Proves that disposing the engine releases its ONNX Runtime session, so the session can
-    ///     no longer be used.
+    ///     Proves that disposing the engine releases its ONNX Runtime session. The release is observed
+    ///     through the session's disposal rather than by running a freed native session.
     /// </summary>
     [Fact]
     public void Dispose_ReleasesSession()
     {
         // Arrange
-        var session = new InferenceSession(FixtureModelPath);
+        var session = new DisposalTrackingInferenceSession(FixtureModelPath);
         ISynthesisBackend engine = new OnnxKokoroSynthesisEngine(session, NewPipeline(), SingleVoiceStyles());
 
         // Act
         engine.Dispose();
 
         // Assert
-        Assert.ThrowsAny<Exception>(() => OnnxKokoroSynthesisEngine.RunProbeInference(session));
+        Assert.True(session.WasDisposed);
     }
 
     /// <summary>

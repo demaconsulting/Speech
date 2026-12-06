@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using DemaConsulting.Speech.Onnx.NemotronStt.ModelManagementSubsystem;
 using DemaConsulting.Speech.Onnx.NemotronStt.RecognitionSubsystem;
 using DemaConsulting.Speech.RecognitionSubsystem;
@@ -663,6 +664,144 @@ public sealed class OnnxNemotronRecognitionEngineTests
         Assert.Throws<ObjectDisposedException>(() => engine.TryDecode(out _));
         Assert.Throws<ObjectDisposedException>(() => engine.TryFlush(out _));
         Assert.Throws<ObjectDisposedException>(engine.Reset);
+    }
+
+    /// <summary>
+    ///     Proves a disposal that starts while an encoder run is in flight waits for it: a call started after the
+    ///     disposal began is refused, the encoder and network are released only after the run has returned, and
+    ///     exactly once even though two callers disposed concurrently.
+    /// </summary>
+    [Fact]
+    public async Task Dispose_WhileEncoderRuns_WaitsForTheRunAndReleasesCollaboratorsOnce()
+    {
+        // Arrange: a decode held inside the encoder, so the overlap with the disposals is deterministic
+        var gate = new RunGate();
+        var encoder = new GatedNemotronEncoder(gate);
+        var network = new GatedRnntNetwork(Blank);
+        var engine = new OnnxNemotronRecognitionEngine(
+            encoder,
+            new NemotronRnntGreedyDecoder(network),
+            new NemotronVocabulary(Words));
+        engine.AcceptSamples(Tone(1));
+        var running = Task.Run(() => engine.TryDecode(out _), TestContext.Current.CancellationToken);
+        Assert.True(gate.Entered.WaitOne(TimeSpan.FromSeconds(60)));
+
+        // Act: two callers dispose while the decode is still inside the encoder
+        var firstDispose = Task.Run(engine.Dispose, TestContext.Current.CancellationToken);
+        var secondDispose = Task.Run(engine.Dispose, TestContext.Current.CancellationToken);
+        while (Record.Exception(() => engine.TryDecode(out _)) is not ObjectDisposedException)
+        {
+            Thread.Yield();
+        }
+
+        var encoderReleasedWhileRunning = encoder.DisposeCount;
+        var networkReleasedWhileRunning = network.DisposeCount;
+        gate.Release();
+        var exception = await Record.ExceptionAsync(() => running);
+        await Task.WhenAll(firstDispose, secondDispose).WaitAsync(TimeSpan.FromSeconds(60), TestContext.Current.CancellationToken);
+
+        // Assert: nothing was released under the run, the run finished normally, and each was released once
+        Assert.Equal(0, encoderReleasedWhileRunning);
+        Assert.Equal(0, networkReleasedWhileRunning);
+        Assert.Null(exception);
+        Assert.Equal(1, encoder.DisposeCount);
+        Assert.Equal(1, network.DisposeCount);
+    }
+
+    /// <summary>
+    ///     Proves a disposal that starts while a flush is waiting inside the prediction network waits for it, and
+    ///     the encoder and network are released only after the flush has returned.
+    /// </summary>
+    [Fact]
+    public async Task Dispose_WhileNetworkRuns_WaitsForTheRunAndReleasesCollaboratorsOnce()
+    {
+        // Arrange: a flush held inside the prediction network
+        var gate = new RunGate();
+        var encoder = new GatedNemotronEncoder();
+        var network = new GatedRnntNetwork(Blank, gate);
+        var engine = new OnnxNemotronRecognitionEngine(
+            encoder,
+            new NemotronRnntGreedyDecoder(network),
+            new NemotronVocabulary(Words));
+        engine.AcceptSamples(Tone(1));
+        var running = Task.Run(() => engine.TryFlush(out _), TestContext.Current.CancellationToken);
+        Assert.True(gate.Entered.WaitOne(TimeSpan.FromSeconds(60)));
+
+        // Act: dispose while the flush is still inside the network
+        var dispose = Task.Run(engine.Dispose, TestContext.Current.CancellationToken);
+        while (Record.Exception(() => engine.AcceptSamples(new float[10])) is not ObjectDisposedException)
+        {
+            Thread.Yield();
+        }
+
+        var encoderReleasedWhileRunning = encoder.DisposeCount;
+        var networkReleasedWhileRunning = network.DisposeCount;
+        gate.Release();
+        var exception = await Record.ExceptionAsync(() => running);
+        await dispose.WaitAsync(TimeSpan.FromSeconds(60), TestContext.Current.CancellationToken);
+
+        // Assert: nothing was released under the run, the flush finished normally, and each was released once
+        Assert.Equal(0, encoderReleasedWhileRunning);
+        Assert.Equal(0, networkReleasedWhileRunning);
+        Assert.Null(exception);
+        Assert.Equal(1, encoder.DisposeCount);
+        Assert.Equal(1, network.DisposeCount);
+    }
+
+    /// <summary>Proves concurrent disposals release the encoder and network exactly once and none of them throws.</summary>
+    [Fact]
+    public void Dispose_ConcurrentCallers_ReleaseCollaboratorsOnce()
+    {
+        // Arrange: an engine around counting fakes
+        var encoder = new GatedNemotronEncoder();
+        var network = new GatedRnntNetwork(Blank);
+        var engine = new OnnxNemotronRecognitionEngine(
+            encoder,
+            new NemotronRnntGreedyDecoder(network),
+            new NemotronVocabulary(Words));
+
+        // Act: sixteen callers dispose at once
+        var exceptions = new ConcurrentBag<Exception>();
+        Parallel.For(0, 16, _ =>
+        {
+            var exception = Record.Exception(engine.Dispose);
+            if (exception is not null)
+            {
+                exceptions.Add(exception);
+            }
+        });
+
+        // Assert: no caller threw and each collaborator was released once
+        Assert.Empty(exceptions);
+        Assert.Equal(1, encoder.DisposeCount);
+        Assert.Equal(1, network.DisposeCount);
+    }
+
+    /// <summary>
+    ///     Proves a failing decoder release does not skip the encoder: the encoder is still disposed, the failure
+    ///     surfaces to the caller, and a second disposal is a no-op.
+    /// </summary>
+    [Fact]
+    public void Dispose_DecoderDisposeThrows_StillReleasesEncoderAndSurfacesTheFailure()
+    {
+        // Arrange: an engine whose decoder's network fails to dispose
+        var failure = new InvalidOperationException("decoder release failed");
+        var encoder = new GatedNemotronEncoder();
+        var network = new GatedRnntNetwork(Blank) { DisposeFailure = failure };
+        var engine = new OnnxNemotronRecognitionEngine(
+            encoder,
+            new NemotronRnntGreedyDecoder(network),
+            new NemotronVocabulary(Words));
+
+        // Act: dispose, then dispose again
+        var first = Record.Exception(engine.Dispose);
+        var second = Record.Exception(engine.Dispose);
+
+        // Assert: the failure surfaced as is, the encoder was still released, and nothing was released twice
+        Assert.Same(failure, first);
+        Assert.Null(second);
+        Assert.Equal(1, encoder.DisposeCount);
+        Assert.Equal(1, network.DisposeCount);
     }
 
     /// <summary>Proves the engine declares the 16 kHz sample rate the model consumes.</summary>

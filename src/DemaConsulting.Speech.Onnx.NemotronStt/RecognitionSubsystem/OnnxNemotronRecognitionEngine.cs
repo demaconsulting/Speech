@@ -16,8 +16,10 @@ namespace DemaConsulting.Speech.Onnx.NemotronStt.RecognitionSubsystem;
 ///     <see cref="SilenceRunLimiter"/> one limiter frame at a time, then <see cref="DitherNoise"/>,
 ///     then <see cref="NemotronFeatureExtractor"/>; <see cref="TryDecode"/> runs every complete
 ///     chunk through the encoder and decodes its output frames one by one, reporting the
-///     utterance text so far as a provisional result whenever it changes. Nothing here is
-///     thread-safe, matching the backend contract.
+///     utterance text so far as a provisional result whenever it changes. The audio and decode calls
+///     are not thread-safe against each other, matching the backend contract; only
+///     <see cref="Dispose"/> is safe from any thread, because it waits for the call in progress
+///     (see its remarks) before releasing the native model.
 ///     <para>
 ///     <b>Endpointing</b> (decode clock): every decoded encoder frame is reported to a
 ///     <see cref="NemotronEndpointDetector"/> - a token marks speech, a blank frame lengthens the
@@ -128,8 +130,17 @@ internal sealed class OnnxNemotronRecognitionEngine : IRecognitionBackend
     /// <summary>Whether real audio reached the feature extractor since the last flush tail (or reset).</summary>
     private bool _realAudioSinceTail;
 
-    /// <summary>Whether <see cref="Dispose"/> has run.</summary>
+    /// <summary>Guards <see cref="_disposed"/>, <see cref="_activeRuns"/> and the release of the encoder and decoder.</summary>
+    private readonly object _lifetimeLock = new();
+
+    /// <summary>Whether disposal has begun; no new run may start once it is set. Guarded by <see cref="_lifetimeLock"/>.</summary>
     private bool _disposed;
+
+    /// <summary>How many calls currently hold a lease on the encoder and decoder. Guarded by <see cref="_lifetimeLock"/>.</summary>
+    private int _activeRuns;
+
+    /// <summary>Whether the encoder and decoder have been disposed, so they are disposed exactly once. Guarded by <see cref="_lifetimeLock"/>.</summary>
+    private bool _released;
 
     /// <summary>
     ///     Initializes a new instance of the <see cref="OnnxNemotronRecognitionEngine"/> class.
@@ -184,34 +195,60 @@ internal sealed class OnnxNemotronRecognitionEngine : IRecognitionBackend
     /// <inheritdoc/>
     public void AcceptSamples(ReadOnlySpan<float> monoSamples)
     {
-        ObjectDisposedException.ThrowIf(_disposed, this);
-
-        // Feed one limiter frame at a time: each slice is then either passed or dropped as a
-        // whole, so removed quiet audio is recorded exactly between the audio before and after it
-        for (var offset = 0; offset < monoSamples.Length; offset += _sliceSamples)
+        EnterRun();
+        try
         {
-            AcceptSlice(monoSamples.Slice(offset, Math.Min(_sliceSamples, monoSamples.Length - offset)));
+            // Feed one limiter frame at a time: each slice is then either passed or dropped as a
+            // whole, so removed quiet audio is recorded exactly between the audio before and after it
+            for (var offset = 0; offset < monoSamples.Length; offset += _sliceSamples)
+            {
+                AcceptSlice(monoSamples.Slice(offset, Math.Min(_sliceSamples, monoSamples.Length - offset)));
+            }
+        }
+        finally
+        {
+            ExitRun();
         }
     }
 
     /// <inheritdoc/>
     public bool TryDecode(out SpeechRecognitionResult? result)
     {
-        ObjectDisposedException.ThrowIf(_disposed, this);
-
-        if (_results.Count == 0)
+        EnterRun();
+        try
         {
-            Pump();
-        }
+            if (_results.Count == 0)
+            {
+                Pump();
+            }
 
-        return _results.TryDequeue(out result);
+            return _results.TryDequeue(out result);
+        }
+        finally
+        {
+            ExitRun();
+        }
     }
 
     /// <inheritdoc/>
     public bool TryFlush(out SpeechRecognitionResult? result)
     {
-        ObjectDisposedException.ThrowIf(_disposed, this);
+        EnterRun();
+        try
+        {
+            return FlushLeased(out result);
+        }
+        finally
+        {
+            ExitRun();
+        }
+    }
 
+    /// <summary>The body of <see cref="TryFlush"/>; runs only while the caller holds a lease on the encoder and decoder.</summary>
+    /// <param name="result">The joined final text of the flushed audio, or <see langword="null"/>.</param>
+    /// <returns><see langword="true"/> when <paramref name="result"/> holds final text.</returns>
+    private bool FlushLeased(out SpeechRecognitionResult? result)
+    {
         // Decode what is complete, then feed the limiter's partial frame
         Pump();
         var droppedBefore = _limiter.DroppedSamples;
@@ -255,38 +292,127 @@ internal sealed class OnnxNemotronRecognitionEngine : IRecognitionBackend
     /// <inheritdoc/>
     public void Reset()
     {
-        ObjectDisposedException.ThrowIf(_disposed, this);
-
-        // Session reset: everything returns to the start-of-stream state, including the model
-        _limiter.Reset();
-        _dither.Reset();
-        _results.Clear();
-        _encoder.Reset();
-        _decoder.Reset();
-        _extractor.Reset();
-        _detector.Reset();
-        Array.Clear(_preEncode);
-        _tokens.Clear();
-        _droppedSilence.Clear();
-        _paddingRanges.Clear();
-        _paddingOpen = false;
-        _lastReported = string.Empty;
-        _framesDequeued = 0;
-        _speechSeen = false;
-        _realAudioSinceTail = false;
+        EnterRun();
+        try
+        {
+            // Session reset: everything returns to the start-of-stream state, including the model
+            _limiter.Reset();
+            _dither.Reset();
+            _results.Clear();
+            _encoder.Reset();
+            _decoder.Reset();
+            _extractor.Reset();
+            _detector.Reset();
+            Array.Clear(_preEncode);
+            _tokens.Clear();
+            _droppedSilence.Clear();
+            _paddingRanges.Clear();
+            _paddingOpen = false;
+            _lastReported = string.Empty;
+            _framesDequeued = 0;
+            _speechSeen = false;
+            _realAudioSinceTail = false;
+        }
+        finally
+        {
+            ExitRun();
+        }
     }
 
     /// <inheritdoc/>
+    /// <remarks>
+    ///     Safe to call from any thread and any number of times. The encoder and decoder are never released while a
+    ///     call that uses them is active: disposal first stops new calls (they fail with
+    ///     <see cref="ObjectDisposedException"/>), then waits for the calls already in progress to finish, then disposes
+    ///     the decoder and the encoder exactly once. Every caller returns only after they have been released. Do not
+    ///     call it from inside a call on the same thread (for example from a callback), because it would wait for
+    ///     itself. If a call is stuck in a native run, disposal waits for it rather than freeing the model under it.
+    ///     Both are always released even if one release fails; a single failure is rethrown as is, several as an
+    ///     <see cref="AggregateException"/>, to the caller that performed the release.
+    /// </remarks>
     public void Dispose()
     {
-        if (_disposed)
+        lock (_lifetimeLock)
         {
-            return;
+            // Stop admitting new calls first, so the wait below can only be for calls that already hold a lease.
+            _disposed = true;
+            while (_activeRuns > 0)
+            {
+                Monitor.Wait(_lifetimeLock);
+            }
+
+            // Release inside the lock: a concurrent second Dispose finds the flag already set and the model
+            // released, so it neither disposes it again nor returns before it is gone.
+            if (_released)
+            {
+                return;
+            }
+
+            // The flag is set first so the release is attempted exactly once; a failure below is surfaced to this
+            // caller only, and later callers return without releasing again.
+            _released = true;
+            DisposeAll(_decoder, _encoder);
+        }
+    }
+
+    /// <summary>
+    ///     Disposes every item in order even when an earlier dispose throws, then rethrows the failure (the only
+    ///     one as is, several as an <see cref="AggregateException"/>), so one failing dispose never leaks the rest.
+    /// </summary>
+    /// <param name="items">The items to dispose, in order.</param>
+    private static void DisposeAll(params IDisposable[] items)
+    {
+        List<Exception>? failures = null;
+        foreach (var item in items)
+        {
+            try
+            {
+                item.Dispose();
+            }
+            catch (Exception ex)
+            {
+                (failures ??= []).Add(ex);
+            }
         }
 
-        _disposed = true;
-        _decoder.Dispose();
-        _encoder.Dispose();
+        if (failures is { Count: 1 })
+        {
+            System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failures[0]).Throw();
+        }
+
+        if (failures is { Count: > 1 })
+        {
+            throw new AggregateException(failures);
+        }
+    }
+
+    /// <summary>
+    ///     Takes a lease on the encoder and decoder for one call, so disposal waits for the call instead of releasing
+    ///     them under it.
+    /// </summary>
+    /// <exception cref="ObjectDisposedException">The engine has been disposed.</exception>
+    private void EnterRun()
+    {
+        lock (_lifetimeLock)
+        {
+            ObjectDisposedException.ThrowIf(_disposed, this);
+            _activeRuns++;
+        }
+    }
+
+    /// <summary>
+    ///     Returns the lease taken by <see cref="EnterRun"/> and wakes a disposer waiting for the last call to finish.
+    /// </summary>
+    private void ExitRun()
+    {
+        lock (_lifetimeLock)
+        {
+            _activeRuns--;
+            if (_activeRuns == 0)
+            {
+                Monitor.PulseAll(_lifetimeLock);
+            }
+        }
     }
 
     /// <summary>Limits and buffers one slice (at most one limiter frame) and pads a partial chunk after a capped quiet run.</summary>

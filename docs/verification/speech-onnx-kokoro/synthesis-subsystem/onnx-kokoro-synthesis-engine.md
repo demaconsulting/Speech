@@ -132,6 +132,9 @@ to synthesize an utterance.
 
 **Tests**: `Dispose_ReleasesSession`, `Dispose_WhileSynthesisRuns_WaitsForTheRunAndReleasesTheSessionOnce`
 
+The first test passes a `DisposalTrackingInferenceSession` to the engine and checks that disposing the engine
+disposes it; it never runs a disposed native session.
+
 The second test holds one synthesis inside the engine (through an annotation list, a public input of the engine that
 blocks until released), starts two disposals, waits until a new synthesis is refused (which shows the disposal has
 begun), and checks that the session has not been disposed yet, that the held synthesis still returns audio once

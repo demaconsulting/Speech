@@ -6,10 +6,12 @@ Verified by deterministic unit tests that drive the engine through its `IRecogni
 surface with managed fakes of the encoder and prediction network (`Fakes.cs`), so chunking,
 result reporting, endpointing, padding, and lifetime behavior are tested without ONNX Runtime or
 model files. The real limiter, dither, feature extractor, greedy decoder, endpoint detector, and
-vocabulary are used. Three kinds of fakes are used:
+vocabulary are used. Four kinds of fakes are used:
 
 - a scripted encoder and network (two output frames per chunk) that emit a fixed word sequence,
   for result reporting, flushing, reset, and disposal;
+- a pair of counting doubles (`GatedNemotronEncoder`, `GatedRnntNetwork`) that count disposals thread-safely and
+  can hold one call on a gate, for the disposal-while-running and concurrent-disposal tests;
 - a loudness-reacting seven-frame encoder (like the real model) and a network that emits a word on
   each quiet-to-loud transition of the input features, so pauses, resumed speech, and padding
   have observable effects - an all-zero feature row would read as loud and produce an extra word,
@@ -233,6 +235,37 @@ reset, then given the same new audio as a fresh engine with the same script.
 ##### Dispose disposes collaborators and blocks use
 
 **Test**: `Dispose_DisposesCollaboratorsAndBlocksUse`
+
+##### Disposal waits for a running call and releases the collaborators once
+
+**Scenario**: a call is held inside a gated test double (a `RunGate` the double blocks on, so the overlap is
+deterministic): a decode held inside the encoder (`GatedNemotronEncoder`), or a flush held inside the prediction
+network (`GatedRnntNetwork`). The disposal starts while the call is held (two concurrent disposers for the encoder
+case); the test waits until a new call is refused with `ObjectDisposedException`, which shows the disposal has begun.
+
+**Expected**: while the call is held, neither the encoder nor the network has been disposed; once the gate is
+released the held call returns normally and each collaborator was disposed exactly once (counted thread-safely by
+the doubles). Without the wait the collaborators would be disposed while the call is still held.
+
+**Tests**: `Dispose_WhileEncoderRuns_WaitsForTheRunAndReleasesCollaboratorsOnce`,
+`Dispose_WhileNetworkRuns_WaitsForTheRunAndReleasesCollaboratorsOnce`
+
+##### Concurrent disposals release the collaborators once
+
+**Scenario**: sixteen threads dispose the same engine at once.
+
+**Expected**: none throws, and the encoder and the network are each disposed exactly once.
+
+**Test**: `Dispose_ConcurrentCallers_ReleaseCollaboratorsOnce`
+
+##### A failing release does not skip the other collaborator
+
+**Scenario**: the decoder's network double throws when disposed; the engine is disposed, then disposed again.
+
+**Expected**: the failure surfaces unchanged from the first disposal, the encoder is still disposed, the second
+disposal is a no-op, and each double was disposed exactly once.
+
+**Test**: `Dispose_DecoderDisposeThrows_StillReleasesEncoderAndSurfacesTheFailure`
 
 ##### Null constructor arguments throw
 

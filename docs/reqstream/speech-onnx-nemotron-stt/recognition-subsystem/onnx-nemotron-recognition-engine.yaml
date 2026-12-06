@@ -253,10 +253,19 @@ sections:
               - id: SpeechOnnxNemotronStt-Recognition-OnnxNemotronRecognitionEngine-Dispose
                 title: >-
                   The OnnxNemotronRecognitionEngine class's Dispose method shall release the
-                  encoder and decoder once and cause later operations to throw
+                  encoder and decoder exactly once, including when several threads dispose it at
+                  once, and not while a call that uses them is still running: the disposal waits
+                  for the running call, and a call started after the disposal began shall throw
                   ObjectDisposedException.
                 justification: |
                   The Speech library owns the backend's lifetime; native model resources must be
-                  released deterministically and use after release must fail clearly.
+                  released deterministically and use after release must fail clearly. Releasing
+                  the native sessions under a running inference would crash the process, and a
+                  recognition pump that its session abandoned may still be inside such a call
+                  when the engine is disposed.
                 tests:
                   - Dispose_DisposesCollaboratorsAndBlocksUse
+                  - Dispose_WhileEncoderRuns_WaitsForTheRunAndReleasesCollaboratorsOnce
+                  - Dispose_WhileNetworkRuns_WaitsForTheRunAndReleasesCollaboratorsOnce
+                  - Dispose_ConcurrentCallers_ReleaseCollaboratorsOnce
+                  - Dispose_DecoderDisposeThrows_StillReleasesEncoderAndSurfacesTheFailure

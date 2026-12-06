@@ -98,6 +98,139 @@ internal sealed class FakeNemotronEncoder : INemotronEncoder
 }
 
 /// <summary>
+///     A gate a test double blocks on, so a test can hold a call inside the engine deterministically: the
+///     double calls <see cref="Block"/> from inside the engine's call, the test waits on <see cref="Entered"/>
+///     and later calls <see cref="Release"/>.
+/// </summary>
+internal sealed class RunGate
+{
+    /// <summary>Set once a call is blocked inside the double.</summary>
+    private readonly ManualResetEventSlim _entered = new(false);
+
+    /// <summary>Set by the test to let every blocked call continue.</summary>
+    private readonly ManualResetEventSlim _released = new(false);
+
+    /// <summary>Gets a handle that is set once a call is blocked inside the double.</summary>
+    public WaitHandle Entered => _entered.WaitHandle;
+
+    /// <summary>Blocks the calling thread until <see cref="Release"/> is called; fails rather than hanging forever.</summary>
+    public void Block()
+    {
+        _entered.Set();
+        if (!_released.Wait(TimeSpan.FromSeconds(60)))
+        {
+            throw new TimeoutException("The test never released the gate.");
+        }
+    }
+
+    /// <summary>Lets every blocked call continue.</summary>
+    public void Release() => _released.Set();
+}
+
+/// <summary>
+///     An <see cref="INemotronEncoder"/> double that counts disposals thread-safely and can hold an
+///     <see cref="Encode"/> call on a <see cref="RunGate"/>, returning two zero frames otherwise.
+/// </summary>
+internal sealed class GatedNemotronEncoder : INemotronEncoder
+{
+    /// <summary>The frames returned per call.</summary>
+    private readonly float[] _output = new float[2 * 4];
+
+    /// <summary>The disposal count.</summary>
+    private int _disposeCount;
+
+    /// <summary>Initializes the fake.</summary>
+    /// <param name="gate">The gate <see cref="Encode"/> blocks on, or <see langword="null"/> to never block.</param>
+    public GatedNemotronEncoder(RunGate? gate = null) => Gate = gate;
+
+    /// <summary>Gets the gate <see cref="Encode"/> blocks on, if any.</summary>
+    public RunGate? Gate { get; }
+
+    /// <inheritdoc/>
+    public int HiddenSize => 4;
+
+    /// <summary>Gets how many times the fake was disposed.</summary>
+    public int DisposeCount => Volatile.Read(ref _disposeCount);
+
+    /// <inheritdoc/>
+    public ReadOnlySpan<float> Encode(ReadOnlySpan<float> features, int frameCount, out int outputFrames)
+    {
+        Gate?.Block();
+        outputFrames = 2;
+        return _output;
+    }
+
+    /// <inheritdoc/>
+    public void Reset()
+    {
+        // Nothing to reset.
+    }
+
+    /// <inheritdoc/>
+    public void Dispose() => Interlocked.Increment(ref _disposeCount);
+}
+
+/// <summary>
+///     An <see cref="IRnntNetwork"/> double that counts disposals thread-safely, can hold a
+///     <see cref="PredictToken"/> call on a <see cref="RunGate"/>, and always predicts blank.
+/// </summary>
+internal sealed class GatedRnntNetwork : IRnntNetwork
+{
+    /// <summary>The disposal count.</summary>
+    private int _disposeCount;
+
+    /// <summary>Initializes the fake.</summary>
+    /// <param name="blankId">The blank id.</param>
+    /// <param name="gate">The gate <see cref="PredictToken"/> blocks on, or <see langword="null"/> to never block.</param>
+    public GatedRnntNetwork(int blankId, RunGate? gate = null)
+    {
+        BlankId = blankId;
+        Gate = gate;
+    }
+
+    /// <summary>Gets the gate <see cref="PredictToken"/> blocks on, if any.</summary>
+    public RunGate? Gate { get; }
+
+    /// <inheritdoc/>
+    public int BlankId { get; }
+
+    /// <summary>Gets or sets an exception <see cref="Dispose"/> throws (after counting), or <see langword="null"/>.</summary>
+    public Exception? DisposeFailure { get; set; }
+
+    /// <summary>Gets how many times the fake was disposed.</summary>
+    public int DisposeCount => Volatile.Read(ref _disposeCount);
+
+    /// <inheritdoc/>
+    public void Reset()
+    {
+        // Nothing to reset.
+    }
+
+    /// <inheritdoc/>
+    public void Advance(int token)
+    {
+        // Blank is the only prediction, so nothing is ever advanced.
+    }
+
+    /// <inheritdoc/>
+    public int PredictToken(ReadOnlySpan<float> encoderFrame)
+    {
+        Gate?.Block();
+        return BlankId;
+    }
+
+    /// <inheritdoc/>
+    public void Dispose()
+    {
+        Interlocked.Increment(ref _disposeCount);
+        if (DisposeFailure is { } failure)
+        {
+            System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failure).Throw();
+        }
+    }
+}
+
+/// <summary>
 ///     An <see cref="INemotronEncoder"/> double that reacts to loudness: each output frame's first
 ///     element is the largest log-mel value among the chunk rows the frame covers (the pre-encode
 ///     context rows are ignored), so a network double can tell loud input from silence.

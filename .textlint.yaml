@@ -77,6 +77,10 @@ words:
   - cmusphinx
   - conv
   - convs
+  # The Linux kernel core file and the .NET runtime's crash dump tool and crash report (CI crash diagnostics)
+  - coredump
+  - crashreport
+  - createdump
   - crost
   - cuda
   - damerau
