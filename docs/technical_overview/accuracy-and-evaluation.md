@@ -13,7 +13,7 @@ the tagger for free (source: the Text.En evaluation record, [REF-3]).
 
 | Set | Words | Model | Tag alone | Majority reading |
 | --- | ---: | ---: | ---: | ---: |
-| Natural holdout (a gate set) | 1,167 | 96.23% | 90.66% | 82.01% |
+| Natural holdout (a gate set) | 1,167 | 96.32% | 90.66% | 82.01% |
 | Independent holdout, written blind by another model family (a gate set) | 1,972 | 95.49% | 91.23% | 51.37% |
 | Development set (used to choose settings; optimistic) | 3,235 | 95.30% | 88.56% | 65.87% |
 
@@ -22,18 +22,18 @@ the tagger for free (source: the Text.En evaluation record, [REF-3]).
 
   | Gate set | Rows | Model | 95 percent interval | Threshold |
   | --- | ---: | ---: | --- | ---: |
-  | Regression overlay (goldens, analyzer tests, listening flags) | 541 | 98.15% | 96.86% to 99.26% | 96.01% |
-  | Natural holdout | 1,167 | 96.23% | 94.32% to 97.98% | 95.20% |
+  | Regression overlay (goldens, analyzer tests, listening flags) | 550 | 98.18% | 96.91% to 99.27% | 96.01% |
+  | Natural holdout | 1,167 | 96.32% | 94.42% to 98.05% | 95.20% |
   | Independent holdout | 1,972 | 95.49% | 94.57% to 96.35% | 94.83% |
   | Generalization set | 242 | 73.14% | 67.05% to 79.10% | 69.02% |
 
   A flip report lists every scored row whose reading a model change fixes or breaks. On the natural holdout the
-  improvement over the tag alone is +5.57 points with a 95 percent interval of +3.16 to +8.15 points (266 document
+  improvement over the tag alone is +5.66 points with a 95 percent interval of +3.25 to +8.22 points (266 document
   clusters); it is reported, not gated.
-- **Seeds.** Five training runs with seeds 1 to 5 give 95.46 to 97.00 percent on the natural holdout (mean 96.43). The
+- **Seeds.** Five training runs with seeds 1 to 5 give 95.46 to 97.00 percent on the natural holdout (mean 96.45). The
   shipped model is seed 1, chosen before any holdout was read, not the best seed.
 - **Confidence.** On the natural holdout the reading was right for 99.33 percent of the words at a confidence of 0.90
-  or more (1,036 of 1,043), for 74.76 percent between 0.60 and 0.90 (77 of 103) and for 47.62 percent below 0.60 (10 of
+  or more (1,037 of 1,044), for 75.49 percent between 0.60 and 0.90 (77 of 102) and for 47.62 percent below 0.60 (10 of
   21). A reading below 0.60 is right only about half the time.
 
 ### External Datasets
@@ -53,13 +53,13 @@ cover only part of the inventory and follow their own labeling, so they are info
 Two further sets measure the flagged sentences and unseen words and constructions (source: [REF-3]). Both are gate sets,
 and nothing is trained on either:
 
-- **The regression overlay** (541 sentences: listening flags, analyzer and golden test targets, the readings-golden
-  sentences the model gets wrong, and selected training and development rows) is read correctly in 531 cases with the
+- **The regression overlay** (550 sentences: listening flags, analyzer and golden test targets, the readings-golden
+  sentences the model gets wrong, and selected training and development rows) is read correctly in 540 cases with the
   cue priors. Its golden *I read every night before bed.* allowed both readings, so it was split into a present and a
   past sentence; the model reads the present one, *Nowadays I read every night before bed.*, as past.
 - **The generalization set** (242 sentences written blind by another model family around cue words and constructions
   that the training data does not contain) is read correctly in 177 cases, 73.14 percent, against 64.88 percent for the
-  tag alone. New cue words and constructions are where the model is weakest, far below its 96.23 percent on the natural
+  tag alone. New cue words and constructions are where the model is weakest, far below its 96.32 percent on the natural
   holdout.
 - **Word classes were tried and not adopted.** Context features from word classes of a public-domain corpus gave no
   gain on the generalization set (−2.89 points against the same model without them, 95 percent interval −6.61 to +0.79),
@@ -88,7 +88,7 @@ the blinded listening packs is still pending (source: the Phonemes.En gate summa
 
 | Gate | Target | Measured | Result |
 | --- | --- | --- | --- |
-| Reading ids with a pronunciation | 100% | 853 of 853 | Pass |
+| Reading ids with a pronunciation | 100% | 859 of 859 | Pass |
 | Piper and Kokoro symbols in the voice's table | 100% | 100% | Pass |
 | Piper word match, sentences | 85% or more | 86.12% (held out 89.31%) | Pass |
 | Piper word match, isolated words | 85% or more | 78.70% (held out 75.37%) | Below |

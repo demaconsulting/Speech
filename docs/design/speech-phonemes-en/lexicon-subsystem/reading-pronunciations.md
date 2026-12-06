@@ -13,9 +13,15 @@ inventory (395 rows) with the columns `reading_id`, `arpabet` (the headword's pr
 `authored` (written from the dictionary and phonetic knowledge; this includes the three lemmas that the dictionary
 lacks). `ReadingEntry(ReadingId, Pronunciation, Source)` is one row.
 
-*The form overrides* are the embedded resource `form-overrides.tsv` (12 rows): `form`, `reading_id`, `arpabet` and a
+*The form overrides* are the embedded resource `form-overrides.tsv` (18 rows): `form`, `reading_id`, `arpabet` and a
 note, for the spellings that the rules would get wrong (`does`, `lives`, `dove`, `wound`, `houses`, `mouths`, `axes`,
-`analyses`, `diagnoses`, `overthrew`, `overthrown`, `sown`).
+`analyses`, `diagnoses`, `overthrew`, `overthrown`, `sown`) and for the compounds of `read` (`reread`, `misread` and
+`proofread`, each under `read.past` and `read.present`: `R IY2 R EH1 D` and `R IY2 R IY1 D`, `M IH0 S R EH1 D` and
+`M IH0 S R IY1 D`, `P R UW1 F R EH2 D` and `P R UW1 F R IY2 D`, the headword of `read` with a prefix whose stress is
+secondary or lower). They are forms of the inventory, added so that the heteronym classifier decides them with the two
+readings of `read` (a listener heard `reread` in a past narration spoken in the present); the rules derive only the
+regular inflections of a lemma, so the compounds are rows, as the irregular forms are. The inflections `rereads` and
+`rereading` are not ambiguous and are not forms.
 
 The lemma of a reading id is the text before its first period, and spellings are lower-case ASCII.
 
@@ -149,7 +155,7 @@ Methods**:
 - **TryGetEntry**, **LemmaOf**, **Entries**, **OverrideCount**: access for the phonemizer, the tests and the tools
 
 **Review of the table.** The first authoring pass changed 93 of the 395 mechanically proposed rows; an independent
-second pass read all 853 resolved spelling and reading pairs against the reading descriptions and changed 2 rows. The
+second pass read all 859 resolved spelling and reading pairs against the reading descriptions and changed 2 rows. The
 tools command `propose-readings --check` verifies the table against the inventory, every `cmu#N` row against the lexicon
 and the gap list against the committed one, which is empty.
 

@@ -144,8 +144,13 @@ stressed on the adverb with a vowel for the *o*. The row of the fifth commit pin
 syllable: `j19` (flags-1 row 6) `anymore` with a tense `i` in the middle, where a schwa had been heard as the vowel of
 *a*, and `j20` (flags-1 row 7) the sentence with `fish sticks`, which has no boundary mark between the two words (the
 long pause the listener heard is the voice's own, so nothing was changed and the row only pins that). The row of the
-seventh commit pins the shouted run: `j21` (flags-2 row 9) the sentence that ends `FOR I AM CHARLES LE SORCIER!` after
-a lower-case clause, in which `AM` is spoken as the word *am* (`æm`) and not spelled as the letters *A M*.
+seventh commit pins the shouted run: `j21` (flags-2 row 9) the sentence that ends `FOR I AM CHARLES LE SORCIER!` after a
+lower-case clause, in which `AM` is spoken as the word *am* (`æm`) and not spelled as the letters *A M*. The three rows
+of the eighth commit pin the heteronym flags: `j22` (flags-2 row 4) *the words which I read* in a sentence with *had*
+and *was*, spoken in the past, `j23` (flags-2 row 5) *Yet read as I might*, spoken in the present, and
+`j24` (flags-4 row 1) the long sentence with *read it and reread it*, in which the compound is spoken like the past of
+*read* with the secondary stress on its prefix, where it had been spoken in the present; they pin the
+committed model's readings with the cue priors, and the overlay of the Text.En data holds the same sentences.
 
 ##### Heteronym readings reach the model
 

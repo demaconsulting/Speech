@@ -682,6 +682,128 @@ public sealed class HeteronymClassifierTests
         Assert.Equal(expected, cue);
     }
 
+    /// <summary>
+    ///     Proves the structure of the fronted base-form cue: a verb that starts its clause (nothing before it but a
+    ///     conjunction, an adverb, an interjection or punctuation) and is followed by <i>as</i>, a subject and a modal is the
+    ///     concessive base form, and it fires nowhere else: not with a subject before the verb, not without the modal, not
+    ///     without <i>as</i>, not after a full clause (a coordinated verb), and not when the subject is no subject.
+    /// </summary>
+    /// <param name="sentence">The space-separated tokens.</param>
+    /// <param name="tags">The tag of each token.</param>
+    /// <param name="expected">Whether the cue must fire for the first <c>read</c>.</param>
+    [Theory]
+    [InlineData("yet read as I might , in no manner could I account", "CCONJ VERB SCONJ PRON AUX PUNCT ADP DET NOUN AUX PRON VERB", true)]
+    [InlineData("read as he might , he could not understand", "VERB SCONJ PRON AUX PUNCT PRON AUX PART VERB", true)]
+    [InlineData("but read as we may , the answer stays hidden", "CCONJ VERB SCONJ PRON AUX PUNCT DET NOUN VERB ADJ", true)]
+    [InlineData("read as the old man might , it is dull", "VERB SCONJ DET ADJ NOUN AUX PUNCT PRON AUX ADJ", false)]
+    [InlineData("read as the man might , it is dull", "VERB SCONJ DET NOUN AUX PUNCT PRON AUX ADJ", true)]
+    [InlineData("read as you will", "VERB SCONJ PRON AUX", true)]
+    [InlineData("read as Anna could", "VERB SCONJ PROPN AUX", true)]
+    [InlineData("\" read as I might \"", "PUNCT VERB SCONJ PRON AUX PUNCT", true)]
+    [InlineData("he read as I might have", "PRON VERB SCONJ PRON AUX AUX", false)]
+    [InlineData("she read as we spoke", "PRON VERB SCONJ PRON VERB", false)]
+    [InlineData("read as you go", "VERB SCONJ PRON VERB", false)]
+    [InlineData("read as I", "VERB SCONJ PRON", false)]
+    [InlineData("read like I might", "VERB ADP PRON AUX", false)]
+    [InlineData("she sang and read as he might", "PRON VERB CCONJ VERB SCONJ PRON AUX", false)]
+    [InlineData("hard as I tried , I could not read it", "ADV SCONJ PRON VERB PUNCT PRON AUX PART VERB PRON", false)]
+    [InlineData("the books read as I might", "DET NOUN VERB SCONJ PRON AUX", false)]
+    [InlineData("they read", "PRON VERB", false)]
+    public void HeteronymClassifier_HasFrontedBaseFormCue_Structure_FiresOnlyForTheConcessiveClause(string sentence, string tags, bool expected)
+    {
+        // Arrange
+        var (context, target, _) = PrepareTagged(ReadingInventory.Default, sentence, tags.Split(' '), "read");
+
+        // Act
+        var cue = HeteronymClassifier.HasFrontedBaseFormCue(context, target);
+
+        // Assert
+        Assert.Equal(expected, cue);
+    }
+
+    /// <summary>
+    ///     Proves the fronted base-form cue acts on every reading that is not a past tense: a model that leans toward the past
+    ///     reading by a quarter of the cue's odds reads the present in a concessive clause and keeps the past without it, so
+    ///     the cue is a prior and a confident model still wins.
+    /// </summary>
+    [Fact]
+    public void HeteronymClassifier_Classify_FrontedBaseFormCue_DecidesTheTenseAgainstAWeakLeanToThePast()
+    {
+        // Arrange
+        var inventory = ReadingInventory.Default;
+        var weak = (short)(Scale * HeteronymClassifier.FrontedBaseFormCueLogOdds / 4);
+        var strong = (short)(Scale * HeteronymClassifier.FrontedBaseFormCueLogOdds * 2);
+        var (concessive, target, form) = PrepareTagged(inventory, "yet read as I might , I could not", ["CCONJ", "VERB", "SCONJ", "PRON", "AUX", "PUNCT", "PRON", "AUX", "PART"], "read");
+        var (plain, plainTarget, _) = PrepareTagged(inventory, "yet she read as we spoke , I could not", ["CCONJ", "PRON", "VERB", "SCONJ", "PRON", "VERB", "PUNCT", "PRON", "AUX", "PART"], "read");
+        var (_, weakClassifier) = Create([BiasWeight(inventory, "read.past", weak)]);
+        var (_, strongClassifier) = Create([BiasWeight(inventory, "read.past", strong)]);
+
+        // Act / Assert
+        Assert.Equal("read.present", inventory.ReadingIdAt(weakClassifier.Classify(concessive, target, form).ReadingIndex));
+        Assert.Equal("read.past", inventory.ReadingIdAt(weakClassifier.Classify(plain, plainTarget, form).ReadingIndex));
+        Assert.Equal("read.past", inventory.ReadingIdAt(strongClassifier.Classify(concessive, target, form).ReadingIndex));
+    }
+
+    /// <summary>
+    ///     Proves the structure of the past-narrative cue: a verb tagged <c>VERB</c> right after a subject (one adverb allowed
+    ///     between) in a sentence with <i>was</i>, <i>were</i>, <i>had</i> or <i>did</i> outside the quotation the verb is
+    ///     not in, with no auxiliary or modal before the subject, fires; every other shape does not.
+    /// </summary>
+    /// <param name="sentence">The space-separated tokens.</param>
+    /// <param name="tags">The tag of each token.</param>
+    /// <param name="expected">Whether the cue must fire for the first <c>read</c>.</param>
+    [Theory]
+    [InlineData("that I had left was certain by the words which I read .", "SCONJ PRON AUX VERB AUX ADJ ADP DET NOUN PRON PRON VERB PUNCT", true)]
+    [InlineData("she had been tired , but I read the letter again .", "PRON AUX AUX ADJ PUNCT CCONJ PRON VERB DET NOUN ADV PUNCT", true)]
+    [InlineData("we were home and I often read late .", "PRON AUX ADV CCONJ PRON ADV VERB ADV PUNCT", true)]
+    [InlineData("the old man was alone and the children read quietly .", "DET ADJ NOUN AUX ADJ CCONJ DET NOUN VERB ADV PUNCT", true)]
+    [InlineData("Anna did leave and Bob read on .", "PROPN AUX VERB CCONJ PROPN VERB ADV PUNCT", true)]
+    [InlineData("he said \" I was late \" and I read it .", "PRON VERB PUNCT PRON AUX ADJ PUNCT CCONJ PRON VERB PRON PUNCT", false)]
+    [InlineData("I read the book .", "PRON VERB DET NOUN PUNCT", false)]
+    [InlineData("he said I read too much .", "PRON VERB PRON VERB ADV ADJ PUNCT", false)]
+    [InlineData("he was told that I would read it .", "PRON AUX VERB SCONJ PRON AUX VERB PRON PUNCT", false)]
+    [InlineData("she did not read it .", "PRON AUX PART VERB PRON PUNCT", false)]
+    [InlineData("had she read it ?", "AUX PRON VERB PRON PUNCT", false)]
+    [InlineData("did you often read it ?", "AUX PRON ADV VERB PRON PUNCT", false)]
+    [InlineData("I was tired and wanted to read .", "PRON AUX ADJ CCONJ VERB PART VERB PUNCT", false)]
+    [InlineData("he said \" I read a lot \" and was gone .", "PRON VERB PUNCT PRON VERB DET NOUN PUNCT CCONJ AUX VERB PUNCT", false)]
+    [InlineData("it was the read of my life .", "PRON AUX DET NOUN ADP PRON NOUN PUNCT", false)]
+    [InlineData("I was tired , but his read was late .", "PRON AUX ADJ PUNCT CCONJ PRON NOUN AUX ADJ PUNCT", false)]
+    public void HeteronymClassifier_HasPastNarrativeCue_Structure_FiresOnlyForAFiniteVerbAfterItsSubjectInAPastNarration(string sentence, string tags, bool expected)
+    {
+        // Arrange
+        var (context, target, _) = PrepareTagged(ReadingInventory.Default, sentence, tags.Split(' '), "read");
+
+        // Act
+        var cue = HeteronymClassifier.HasPastNarrativeCue(context, target);
+
+        // Assert
+        Assert.Equal(expected, cue);
+    }
+
+    /// <summary>
+    ///     Proves the past-narrative cue is a weak prior on the zero-marked past tense only: a model that leans toward the
+    ///     present by a quarter of the cue's odds reads the past in a past narration and keeps the present without one, and a
+    ///     model that is sure of the present keeps it.
+    /// </summary>
+    [Fact]
+    public void HeteronymClassifier_Classify_PastNarrativeCue_IsAWeakPriorForTheZeroMarkedPast()
+    {
+        // Arrange
+        var inventory = ReadingInventory.Default;
+        var weak = (short)(Scale * HeteronymClassifier.PastNarrativeCueLogOdds / 4);
+        var strong = (short)(Scale * HeteronymClassifier.PastNarrativeCueLogOdds * 2);
+        var (narration, target, form) = PrepareTagged(inventory, "she had been tired , but I read the letter again .", ["PRON", "AUX", "AUX", "ADJ", "PUNCT", "CCONJ", "PRON", "VERB", "DET", "NOUN", "ADV", "PUNCT"], "read");
+        var (present, presentTarget, _) = PrepareTagged(inventory, "he said I read too much .", ["PRON", "VERB", "PRON", "VERB", "ADV", "ADJ", "PUNCT"], "read");
+        var (_, weakClassifier) = Create([BiasWeight(inventory, "read.present", weak)]);
+        var (_, strongClassifier) = Create([BiasWeight(inventory, "read.present", strong)]);
+
+        // Act / Assert
+        Assert.Equal("read.past", inventory.ReadingIdAt(weakClassifier.Classify(narration, target, form).ReadingIndex));
+        Assert.Equal("read.present", inventory.ReadingIdAt(weakClassifier.Classify(present, presentTarget, form).ReadingIndex));
+        Assert.Equal("read.present", inventory.ReadingIdAt(strongClassifier.Classify(narration, target, form).ReadingIndex));
+    }
+
     /// <summary>Proves the auxiliary cue is a prior, not a rule: a model that is sure of the noun reading keeps it.</summary>
     [Fact]
     public void HeteronymClassifier_Classify_AuxiliaryCueAgainstAConfidentModel_ModelWins()

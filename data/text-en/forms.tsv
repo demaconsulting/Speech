@@ -538,6 +538,8 @@ merchandise	merchandise.noun	extension
 merchandise	merchandise.verb	extension
 minute	minute.time	whd-key
 minute	minute.tiny	whd-key
+misread	read.past	derived
+misread	read.present	derived
 misuse	misuse.noun	whd-key
 misuse	misuse.verb	whd-key
 misused	misuse.verb	derived
@@ -666,6 +668,8 @@ project	project.verb	whd-key
 projected	project.verb	derived
 projects	project.noun	inflection
 projects	project.verb	inflection
+proofread	read.past	derived
+proofread	read.present	derived
 protest	protest.noun	whd-key
 protest	protest.verb	whd-key
 protested	protest.verb	derived
@@ -735,6 +739,8 @@ relays	relay.noun	extension
 relays	relay.verb	extension
 replicate	replicate.adj-noun	extension
 replicate	replicate.verb	extension
+reread	read.past	derived
+reread	read.present	derived
 rerelease	rerelease.noun	whd-key
 rerelease	rerelease.verb	whd-key
 rereleased	rerelease.verb	derived

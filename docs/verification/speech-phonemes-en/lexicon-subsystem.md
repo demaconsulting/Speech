@@ -29,7 +29,7 @@ tests prove that the image is internally consistent and that what is derived fro
 
 The subsystem tests pass when: every entry the lexicon enumerates (more than 120,000 words, strictly sorted and unique)
 is found again by lookup with identical variants; the reading table has a row for exactly the 395 reading ids of the
-inventory and each `cmu#N` row equals that variant of the lexicon; all 853 spelling and reading pairs resolve to a
+inventory and each `cmu#N` row equals that variant of the lexicon; all 859 spelling and reading pairs resolve to a
 non-empty pronunciation, the embedded form table equals the committed one and the committed gap list is empty; and for
 the plural, past, `-ing` and possessive endings, with more than 1,000 comparable dictionary entries each, the class
 agreement of the derived ending with the dictionary's is at least 98 percent.
@@ -49,8 +49,11 @@ equals `WordCount`.
 `LexiconSubsystem_Readings_Resolve_EveryInventoryPair_ResolvesWithNoSilentGap`
 
 The set of reading ids of the table equals the set of the inventory (395); every row whose source is `cmu#N` is the Nth
-variant of its lemma in the lexicon; the 853 pairs of the form table resolve through the table, the rules and the
-overrides, none is unlisted or stale in the gap list, and the gap list is empty.
+variant of its lemma in the lexicon; the 859 pairs of the form table resolve through the table, the rules and the
+overrides, none is unlisted or stale in the gap list, and the gap list is empty. The compounds of `read` (`reread`,
+`misread` and `proofread`, under both readings) resolve through their form overrides to the stress of the compound on
+the head, a pair of the compound under a reading of another lemma is a gap, and the headword and its inflections resolve
+as before (`ReadingPronunciations_TryResolve_CompoundsOfRead_ResolveFromTheFormOverrides`).
 
 #### Morphology agrees with the dictionary
 

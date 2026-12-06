@@ -91,7 +91,10 @@ sections:
                   Turkish dotted I to an ASCII letter on some machines only, and a lookup that
                   matched part of a compound would give a reading to a word the model never saw. One
                   inventory serves every analyzer and thread in the process; if a caller could
-                  change it, one host's mistake would change the readings of every other.
+                  change it, one host's mistake would change the readings of every other. The compounds
+                  reread, misread and proofread are forms of the two readings of read (a listener heard
+                  the compound of the flagged sentence read in the present), so the lookup returns them
+                  and a word such as rereading, which is not ambiguous, still has no candidates.
                 tests:
                   - ReadingInventory_CandidatesFor_AsciiFold_ReturnsRowOrder
                   - ReadingInventory_CandidatesFor_NotAForm_ReturnsEmpty

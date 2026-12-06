@@ -83,7 +83,9 @@ are each rejected as having too many rows.
 `ReadingInventory_IsBaseForm_IsTrueOnlyForTheLemmaItself`, `ReadingInventory_IsProperNoun_ReadsThePartOfSpeechHint`
 
 `READ` gives `read.past` then `read.present` and `record` gives `record.noun` then `record.verb`, the order of the rows
-of the forms table. The empty text, an unknown word, a word with a leading space and the Kelvin sign have no candidates.
+of the forms table; the compounds `reread`, `Misread` and `PROOFREAD` give the same two readings of `read`. The empty
+text, an unknown word, a word with a leading space, the Kelvin sign and the unambiguous compounds `rereading`, `unread`
+and `reader` have no candidates.
 Under `tr-TR`, `RECORD` is found and a word with the dotted capital I is not. `Contains` accepts the exact id and
 rejects another case and an unknown id. A null argument throws. The public id and candidate collections are read-only
 through a cast and throw `NotSupportedException` when written. `minute.tiny` (`ADJ`), `close.adj-noun` (`ADJ|NOUN`) and

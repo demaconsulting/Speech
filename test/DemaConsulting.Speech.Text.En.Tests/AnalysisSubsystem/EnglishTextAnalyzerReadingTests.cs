@@ -231,6 +231,49 @@ public sealed class EnglishTextAnalyzerReadingTests
         Assert.InRange(reading.Confidence, 0.5, 1.0);
     }
 
+    /// <summary>
+    ///     Proves the embedded model reads <i>read</i> as the present in a concessive clause that fronts the base form (the
+    ///     listener-flagged <i>Yet read as I might</i> was read as the past), as the past in a past narration after its
+    ///     subject (the flagged <i>the words which I read</i> in a sentence with <i>had</i> and <i>was</i> was read as the
+    ///     present), and the compounds <i>reread</i> and <i>misread</i> like <i>read</i> (the flagged <i>read it and reread
+    ///     it</i> had no reading for the compound), while the sentences the cues do not match keep the model's reading.
+    /// </summary>
+    /// <param name="text">The sentence.</param>
+    /// <param name="word">The heteronym in it.</param>
+    /// <param name="expected">The reading the sentence must get.</param>
+    [Theory]
+    [InlineData("Yet read as I might, in no manner could I account for the strange curse upon my line.", "read", "read.present")]
+    [InlineData("Read as he might, he could not understand the text.", "Read", "read.present")]
+    [InlineData("But read as we may, the answer stays hidden.", "read", "read.present")]
+    [InlineData("Read as you will, the poem still rhymes.", "Read", "read.present")]
+    [InlineData("That I had left at most but eleven years of further existence was made certain to me by the words which I read.", "read", "read.past")]
+    [InlineData("The old man was alone, and the children read quietly by the fire.", "read", "read.past")]
+    [InlineData("She had been ill for weeks, but I read the letter to her again.", "read", "read.past")]
+    [InlineData("If I had not caught a glimpse of the opening words in the second act I should never have finished it, but as I stooped to pick it up, my eyes became riveted to the open page, and with a cry of terror, or perhaps it was of joy so poignant that I suffered in every nerve, I snatched the thing out of the coals and crept shaking to my bedroom, where I read it and reread it, and wept and laughed and trembled with a horror which at times assails me yet.", "reread", "read.past")]
+    [InlineData("He reread the letter yesterday.", "reread", "read.past")]
+    [InlineData("I will reread it tomorrow.", "reread", "read.present")]
+    [InlineData("They proofread the report last night.", "proofread", "read.past")]
+    [InlineData("Please proofread the report before noon.", "proofread", "read.present")]
+    [InlineData("He misread the sign yesterday.", "misread", "read.past")]
+    [InlineData("Do not misread the sign.", "misread", "read.present")]
+    [InlineData("He said I read too much.", "read", "read.present")]
+    [InlineData("We read every morning and discuss the book.", "read", "read.present")]
+    [InlineData("He read as I might have.", "read", "read.past")]
+    public void EnglishTextAnalyzer_Analyze_ReadAndItsCompounds_FollowTheClauseAndTheTense(string text, string word, string expected)
+    {
+        // Arrange
+        var analyzer = new EnglishTextAnalyzer();
+        var start = text.IndexOf(word, StringComparison.Ordinal);
+
+        // Act
+        var result = analyzer.Analyze(text, TestContext.Current.CancellationToken);
+
+        // Assert: the reading is the grammatical one and the model is more sure of it than of the other reading
+        var reading = Assert.Single(Readings(result.Annotations), annotation => annotation.Start == start);
+        Assert.Equal(expected, reading.Id);
+        Assert.True(reading.Confidence > 0.5, $"{word}: {reading.Id} at {reading.Confidence}");
+    }
+
     /// <summary>Proves the auxiliary cue changes only <i>does</i>: another heteronym after a subject keeps its reading.</summary>
     [Fact]
     public void EnglishTextAnalyzer_Analyze_OtherHeteronymAfterASubject_KeepsItsReading()

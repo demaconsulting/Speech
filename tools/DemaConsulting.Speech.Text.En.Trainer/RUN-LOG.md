@@ -2450,3 +2450,98 @@ recipe passes" now holds for three of the four gate sets. The cause is the one k
 holds on purpose. The threshold is not changed here: adding rows is a data change and not a recipe change, and moving it
 needs `EvaluationSettings.Default`, `training.json` and the record to change together (and the tests that pin it); the
 owner may either accept the stricter regression threshold or re-derive it (9,570) in a separate change.
+
+## Read cues and the read compounds: concessive base form, past narration, `reread` (2026-12-05)
+
+**Trigger.** Three `wrong-heteronym` flags of the Kokoro voice `am_adam` (the second and fourth flag exports,
+kokoro-onnx-v1_0-en). Flags-2 row 4: *the words which I read.* at the end of a long
+sentence with *had* and *was* was read `read.present` (0.76) and the voice said the present. Flags-2 row 5: *Yet read
+as I might, ...* was read `read.past` (0.78); the verb there is the base form. Flags-4 row 1: in *where I read it and
+reread it* the word `reread` had no reading at all, because it is not a form of the inventory, so the voice always said
+the present.
+
+**Choice 8a: a cue for the fronted base form (grammar, not a word).** A verb that starts its clause (before it only
+conjunctions, adverbs, interjections and punctuation) and is followed by *as*, an optional determiner, a subject
+(`PRON`, `NOUN` or `PROPN`) and a modal (*might*, *may*, *could*, *can*, *would*, *will*) is the base form of the
+concessive clause (*Try as I might*, *Read as he might*, *Search as we may*): a clause without a subject has no past
+tense. Every candidate that is not a past tense gets the prior `FrontedBaseFormCueLogOdds` = ln 20 = 3.0 (a violated
+structure, as the postnominal cue), expressed through `Inventory.IsPastTense` so that it covers every past or present
+heteronym; it adds nothing when the form has no past-tense candidate. It is blocked by anything that could be a subject
+before the verb (*He read as I might have*, *She read as we spoke*, *She sang and read as he might*), by a missing modal
+(*Read as you go*) and by the missing *as*. **Evidence: none in the data**: over the training and development rows the
+cue fires on 0 of 23,089 aligned rows, so it cannot be tested by the gates, only by the unit tests (structure and
+prior), the end-to-end tests and the overlay rows, as the unit-modifier cue was. A limit by construction: an adjective
+between the determiner and the subject (*as the old man might*) is not matched.
+
+**Choice 8b: a weak past-narrative prior.** A word tagged `VERB` right after a subject (`PRON` that is not a possessive,
+`NOUN` or `PROPN`; one adverb allowed between), with no auxiliary or modal before that subject, in a sentence with
+*was*, *were*, *had* or *did* outside the quotation the word is in, gives a past-tense candidate whose spelling is the
+form's own (`IsBaseForm`: the zero-marked past, today only `read.past`) the prior `PastNarrativeCueLogOdds` = 1.5 (odds
+of about 4.5 to 1; the plan's range 1.0 to 1.5, not tuned afterwards). It is a prior on the finite verb of a clause that
+tells a past story: *the words which I read*, *the children read quietly* in a sentence with *was*. The first version
+stopped the evaluation: the generalization row `gen-0087` (*From the docket, had she read aloud?*, `cue_unsolvable=yes`)
+is one that a cue must not be able to touch, and the cue fired on it, because *read* follows *she*. The cause is
+grammar, not the row: after an auxiliary that stands before its subject (*had she read*, *did you read*, *will he read*)
+the verb is not finite, so the cue is blocked when an auxiliary or a modal stands before the subject. **Evidence**
+(counted over the rows, the constant was fixed before any count and not changed): over the 19,857 aligned training rows
+the cue acts on 15 rows, 14 with gold `read.past` and one with `read.present` (a sentence about a college freshman who
+still read a line of a poem that tells how a knight was riding; the *was* is in a subordinate clause: the known kind of
+miss); over the 3,232 development rows on 4, all `read.past`. The gate sets: one
+fixed row, the natural holdout row `harvest-u00042` (*I read that article ... and ... thought it was going to be a
+hoax*, gold `read.past`), and no broken row; the holdout is a repeated-use gate set and was not used to choose anything.
+**Counter-case, recorded, not fixed:** a present-tense statement inside a past narration (*He was told that I read too
+much.*) gets the past prior and the model must carry the present alone; a bigger prior would raise that cost, a smaller
+one would not fix the flagged sentence (the model's own margin there is ln(0.76 / 0.24) = 1.15).
+
+**Choice 8c: `reread`, `misread` and `proofread` are forms of `read`.** The compounds whose head is *read* are spelled
+like the present and the past of *read*, so the same two readings apply; the model's context features and label salts
+are the ones of `read.past` and `read.present`, so no training row and no new reading is needed (the extension forms
+`tears`, `leads`, `closer`, `contents`, `bows` and `rows` were added the same way). `forms.tsv` has six new rows of kind
+`derived` (853 to 859 rows, 501 to 504 forms) and `data/phonemes-en/form-overrides.tsv` six pronunciations (`reread`
+`R IY2 R EH1 D` and `R IY2 R IY1 D`, `misread` `M IH0 S R EH1 D` and `M IH0 S R IY1 D`, `proofread` `P R UW1 F R EH2 D`
+and `P R UW1 F R IY2 D`), because the pronouncer derives a form of a lemma only for its regular inflections.
+`propose-readings --check` stays consistent (859 pairs, no gap). The inflections `rereads` and `rereading` are not
+ambiguous and are not forms; an adjective *unread* is a different reading and is not added. A compound that has no
+past/present ambiguity is not in the table. **`train.tsv`, `dev.tsv`, the weights and the temperature are unchanged**,
+but `training.json` pins `forms.tsv` through `dataSha256` and the model image embeds that hash, so `train` was re-run:
+the selected epoch, the temperature (19.6), the 120,090 weights, the development counts and the feature hash are
+identical and only `dataSha256` and the image hash changed.
+
+**Overlay rows.** The flagged sentences, never training rows:
+
+- *That I had left at most but eleven years of further existence was made certain to me by the words which I read.*
+  `reg-0549`, flags-2 row 4, `read.past`.
+- *Yet read as I might, in no manner could I account for the strange curse upon my line.*
+  `reg-0550`, flags-2 row 5, `read.present`.
+- `reg-0551`, flags-4 row 1, the `reread` of the long sentence about the second act, `read.past` (the sentence is in
+  the analyzer test, because it does not fit two lines of this log).
+
+Own-written controls (`analyzer-test`): `reg-0552` *Read as he might, he could not understand the text.*
+(`read.present`), `reg-0553` *He read as I might have.* (`read.past`, the cue must not act), `reg-0554` *He reread the
+letter yesterday.* (`read.past`), `reg-0555` *I will reread it tomorrow.* (`read.present`), `reg-0556` *He said I read
+too much.* (`read.present`, the counter-case of 8b: no past auxiliary) and `reg-0557` *The old man was alone, and the
+children read quietly by the fire.* (`read.past`, the cue acts).
+
+**Gates.** `check-data` OK (forms 859 rows and 504 forms, the overlay 550 rows: listening 14, analyzer-test 25;
+`MANIFEST.tsv` regenerated for `forms.tsv`, `regression.tsv` and `README.md`); `propose-readings --check` consistent;
+`train --check` OK after `train` (weights, selected epoch, temperature and feature hash unchanged; only `dataSha256` and
+the image hash changed, see 8c); `evaluate --gate`: regression 540 of 550 (98.18 percent; 531 of 541 before, plus the
+nine new rows, all right, and the ten known misses unchanged: the eight `forced` readings-golden rows, one pipeline
+golden and `reg-0548`), natural holdout 1,124 of 1,167 (1,123 before), independent holdout 1,883 of 1,972,
+generalization 177 of 242, **PASS**. The flip report has one row: `harvest-u00042` (natural holdout, gold `read.past`)
+`read.present -> read.past`, `fixed`; no `broken` row in any set and no flip in the other three sets; every golden and
+`listening` row keeps its reading. The regression overlay with the cue priors reads 540 of 550 and the model alone 527
+of 550 (the cues fire on 49 rows and change 13; 44 and 10 before); the `listening` slice reads 13 of 14 with the cues
+and 5 of 14 without (10 of 11 and 4 of 11 before): the three new flags are right with the cues, two of them wrong
+without. The model alone reads `reread` right in the flagged sentence only because of the new forms; the other two new
+listening rows are what the cues fix. **Decision for the owner, as in the entry above.** The seed study (the counts of
+the seeds 1 to 5 rose by 9, 8, 9, 8 and 8: 540, 538, 537, 538, 527; mean 536.0, SD 5.15) gives 9,558 basis points for
+the regression set by the rule, **below** the recorded 9,601 (9,570 before): the shipped seed passes with 540 (98.18
+percent), but seed 5 with 527 of 550 (95.82 percent) would not pass 96.01 percent, so the invariant "every seed of the
+recipe passes" still holds for three of the four gate sets. The natural holdout counts are 1,124, 1,114, 1,129, 1,132
+and 1,129 (rule 9,523 against 9,520 recorded), the independent holdout and the generalization set are unchanged. The
+thresholds are not changed here: adding rows and cue priors is a data and code change, not a recipe change, and moving
+the regression threshold needs `EvaluationSettings.Default`, `training.json`, the record and the tests that pin it to
+change together. `evaluate-external` was not re-run (it needs the network and its pinned dataset cache is absent here):
+the external record in `docs/evaluation/text-en/external/` still names the previous image hash and its figures predate
+the new cues; regenerate it with `evaluate-external --fetch --write` when the cues are shipped.

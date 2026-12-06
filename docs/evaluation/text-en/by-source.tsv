@@ -31,7 +31,7 @@ holdout-natural	harvest-compound-llm	5	5	10000	2
 holdout-natural	harvest-headings	10	8	8000	9
 holdout-natural	harvest-imperative	3	3	10000	3
 holdout-natural	harvest-masc	369	364	9864	365
-holdout-natural	harvest-masc-llm	148	125	8446	102
+holdout-natural	harvest-masc-llm	148	126	8514	102
 holdout-natural	harvest-open-train	216	215	9954	215
 holdout-natural	harvest-open-train-llm	60	58	9667	38
 holdout-natural	harvest-silver	143	141	9860	141
@@ -47,11 +47,11 @@ generalization	generalization/novel-construction/cue-solvable	81	56	6914	51
 generalization	generalization/novel-construction/cue-unsolvable	26	21	8077	16
 generalization	generalization/novel-vocabulary/cue-solvable	81	56	6914	53
 generalization	generalization/novel-vocabulary/cue-unsolvable	54	44	8148	37
-regression	regression/analyzer-test/unseen	19	19	10000	14
+regression	regression/analyzer-test/unseen	25	25	10000	17
 regression	regression/data-row/seen	19	19	10000	16
 regression	regression/data-row/unseen	2	2	10000	2
 regression	regression/golden-pipeline/unseen	38	37	9737	32
 regression	regression/golden-readings/seen	6	6	10000	6
 regression	regression/golden-readings/unseen	385	377	9792	351
 regression	regression/golden-sentences/unseen	61	61	10000	53
-regression	regression/listening/unseen	11	10	9091	6
+regression	regression/listening/unseen	14	13	9286	8

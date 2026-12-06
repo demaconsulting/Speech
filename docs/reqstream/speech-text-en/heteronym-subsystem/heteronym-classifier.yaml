@@ -169,6 +169,39 @@ sections:
                   - HeteronymClassifier_Classify_PastTimeCue_DecidesTheTenseOfAWeaklyContestedVerb
                   - HeteronymClassifier_Classify_ContextCue_DecidesAReadingTheTrainingDataSeldomShows
 
+              - id: SpeechTextEn-Heteronym-HeteronymClassifier-ReadTenseCues
+                title: >-
+                  The HeteronymClassifier class shall add a fixed prior worth odds of about 20 to 1 to the
+                  score of every candidate reading that is not a past tense, when the word starts its clause
+                  (before it only conjunctions, adverbs, interjections and punctuation) and is followed by
+                  as, an optional determiner, a subject (PRON, NOUN or PROPN) and a modal (might, may, could,
+                  can, would, will), and the form has a past-tense candidate; shall add a prior worth odds of
+                  about 4.5 to 1 to the zero-marked past-tense candidate (a past tense whose spelling is the
+                  form's own) when the tagger tags the word VERB, a subject that is not a possessive stands
+                  right before it (one adverb allowed between), no auxiliary or modal stands before that
+                  subject, and the sentence has was, were, had or did outside the quotation the word is in;
+                  and shall add nothing otherwise (a subject before the verb, no modal, no as, a coordinated
+                  verb after a full clause, an inverted question, a particle or modal before the word, a
+                  past auxiliary in another quotation), so that a weakly contested reading follows the
+                  grammar and a confident model keeps its reading.
+                justification: |
+                  A listener flagged "Yet read as I might" read as the past: a clause that starts with the
+                  verb has no subject, so the verb is the base form, and the concessive as clause is the
+                  one construction of declarative prose that fronts it. A listener flagged "the words which
+                  I read" in a sentence with had and was read as the present: a finite bare verb after its
+                  subject in a past narration is more likely a past tense than a present, but the prior is
+                  small (about 4.5 to 1) because a present-tense statement inside a past narration is its
+                  counter-case. The first version of the second cue acted on an inverted question (had she
+                  read), where the verb is not finite, which the evaluation's guard for generalization rows
+                  that no cue may touch found. Both are expressed through the tense role of the reading, not
+                  a word, and are priors, so a confident model keeps its reading and nothing is trained.
+                tests:
+                  - HeteronymClassifier_HasFrontedBaseFormCue_Structure_FiresOnlyForTheConcessiveClause
+                  - HeteronymClassifier_Classify_FrontedBaseFormCue_DecidesTheTenseAgainstAWeakLeanToThePast
+                  - HeteronymClassifier_HasPastNarrativeCue_Structure_FiresOnlyForAFiniteVerbAfterItsSubjectInAPastNarration
+                  - HeteronymClassifier_Classify_PastNarrativeCue_IsAWeakPriorForTheZeroMarkedPast
+                  - EnglishTextAnalyzer_Analyze_ReadAndItsCompounds_FollowTheClauseAndTheTense
+
               - id: SpeechTextEn-Heteronym-HeteronymClassifier-ModelCompatibility
                 title: >-
                   The HeteronymClassifier constructor shall throw InvalidDataException for a model

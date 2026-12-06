@@ -27,7 +27,13 @@ is not ARPAbet, or with a repeated reading id is rejected with a format error.
 ##### Resolution
 
 **Tests**: `ReadingPronunciations_TryResolve_HeadwordInflectionAndOverride_ResolveFromTheTables`,
+`ReadingPronunciations_TryResolve_CompoundsOfRead_ResolveFromTheFormOverrides`,
 `ReadingPronunciations_TryResolve_UnknownReadingOrUnrelatedForm_IsAGap`
+
+The compound test resolves `reread`, `misread` and `proofread` under both readings of `read` to `R IY2 R EH1 D` and
+`R IY2 R IY1 D`, `M IH0 S R EH1 D` and `M IH0 S R IY1 D`, `P R UW1 F R EH2 D` and `P R UW1 F R IY2 D`, keeps `read`
+under `read.past` as `R EH1 D` and `reads` under `read.present` as `R IY1 D Z`, and finds no pronunciation for `reread`
+under a reading of another lemma.
 
 ##### Table parsing
 

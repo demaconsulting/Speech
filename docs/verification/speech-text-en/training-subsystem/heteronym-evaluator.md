@@ -79,6 +79,12 @@ analyzer scores every row, so the parity tests compare two real code paths. Noth
   `They joined Lead Infantry today.` is cue-fired and `They joined Lead Bay today.` is not, a generalization row marked
   `cue_unsolvable=yes` on the first sentence throws `InvalidDataException` naming it with `unit-modifier cue`, and with
   no proper-name hint in the fixture the same sentence is not cue-fired.
+- **Read-tense cues**: with the form `read` (the present listed first, the past second, both verbs),
+  `Yet read as I might, I could not stop.` and `She had been tired, but I read the letter again.` are cue-fired and
+  `I read the letter every day.` is not; the shipped reading of the second is the past while the model-only reading is
+  the present (the model has no weight for either and takes the first candidate), and a generalization overlay that
+  marks both sentences `cue_unsolvable=yes` throws `InvalidDataException` naming the first with `fronted base-form cue`
+  and the second with `past-narrative cue`.
 
 #### Test Scenarios
 
@@ -163,6 +169,7 @@ and one per row. The committed data is covered by the subsystem test
 `HeteronymEvaluator_EvaluateOverlay_AuxiliaryTaggedWordWithoutAuxiliaryReading_IsNotACue`,
 `HeteronymEvaluator_EvaluateOverlay_PostnominalCue_FiresAfterAnIndefinitePronounAndIsNamedWhenUnsolvable`,
 `HeteronymEvaluator_EvaluateOverlay_UnitModifierCue_FiresBeforeAFormationNounAndIsNamedWhenUnsolvable`,
+`HeteronymEvaluator_EvaluateOverlay_ReadTenseCues_FireOnTheirStructureAndAreNamedWhenUnsolvable`,
 `HeteronymEvaluator_EvaluateOverlay_RepeatedId_ThrowsInvalidDataException`
 
 The fixture model evaluates overlays written into the fixture folder (one row labeled against its trained pattern, so it

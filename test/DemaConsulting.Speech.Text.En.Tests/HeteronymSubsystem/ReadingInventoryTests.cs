@@ -82,6 +82,9 @@ public sealed class ReadingInventoryTests
     /// <summary>Proves the candidates of a form keep the row order of the table and the lookup folds ASCII case only.</summary>
     [Theory]
     [InlineData("READ", new[] { "read.past", "read.present" })]
+    [InlineData("reread", new[] { "read.past", "read.present" })]
+    [InlineData("Misread", new[] { "read.past", "read.present" })]
+    [InlineData("PROOFREAD", new[] { "read.past", "read.present" })]
     [InlineData("record", new[] { "record.noun", "record.verb" })]
     public void ReadingInventory_CandidatesFor_AsciiFold_ReturnsRowOrder(string form, string[] expected)
     {
@@ -96,6 +99,9 @@ public sealed class ReadingInventoryTests
     [Theory]
     [InlineData("")]
     [InlineData("elephant")]
+    [InlineData("rereading")]
+    [InlineData("unread")]
+    [InlineData("reader")]
     [InlineData(" record")]
     [InlineData("\u212A")]
     public void ReadingInventory_CandidatesFor_NotAForm_ReturnsEmpty(string form)

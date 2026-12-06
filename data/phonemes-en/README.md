@@ -83,7 +83,7 @@ about a quarter of the heteronyms lack a variant altogether, so the mapping is a
 - A row is the pronunciation of the reading's own headword. An inflected spelling (`records`, `abused`, `abusing`) is that
   pronunciation plus the sound of the ending by the morphology rules; `form-overrides.tsv` holds the spellings that rule cannot give.
 - `propose-readings --check` verifies the table: exactly the inventory's reading ids, every `cmu#N` row equal to the lexicon's
-  variant, every one of the 853 (spelling, reading id) pairs of `data/text-en/forms.tsv` resolves, and the pairs that do not are
+  variant, every one of the 859 (spelling, reading id) pairs of `data/text-en/forms.tsv` resolves, and the pairs that do not are
   exactly the committed `reading-gaps.tsv` (there are none). The library's tests assert the same, and the readings golden
   corpus (`test/DemaConsulting.Speech.Phonemes.En.Tests/TestData/readings-golden.tsv`, one sentence per reading id) pins the
   pronunciation of every reading id end to end.

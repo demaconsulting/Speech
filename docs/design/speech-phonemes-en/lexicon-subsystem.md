@@ -105,8 +105,9 @@ the inventory, 395 rows) to the pronunciation of its headword; each row says whe
 the lemma in the lexicon), `rule:<name>` (a named derivation from a lexicon entry) or `authored`. The pronunciation of
 an inflected spelling that the text analysis can label with a reading (`records`, `recorded`, `abusing`) is the
 headword's pronunciation plus the sound of the ending, by the morphology rules; the few spellings the rules would get
-wrong (`does`, `lives`, `dove`, `wound`, a dozen in `form-overrides.tsv`) are listed and win over the rules. A pair that
-nothing resolves is a gap, never a silent default; the gap list is committed (`reading-gaps.tsv`) and empty.
+wrong (`does`, `lives`, `dove`, `wound`, eighteen in `form-overrides.tsv`, among them the compounds of `read`) are
+listed and win over the rules. A pair that nothing resolves is a gap, never a silent default; the gap list is committed
+(`reading-gaps.tsv`) and empty.
 
 **Error handling.** A malformed embedded resource is a defective build: the loaders throw `InvalidDataException` or
 `FormatException` naming the problem, and the `Lazy<T>` caches the failure. Lookup and resolution never throw for any

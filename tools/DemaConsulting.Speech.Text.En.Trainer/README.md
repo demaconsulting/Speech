@@ -132,8 +132,8 @@ clearly worse model fails:
 | --- | ---: | ---: | ---: |
 | `generalization` | 242 | 69.02% | 73.14% |
 | `holdout-independent` | 1,972 | 94.83% | 95.49% |
-| `holdout-natural` | 1,167 | 95.20% | 96.23% |
-| `regression` | 541 | 96.01% | 98.15% |
+| `holdout-natural` | 1,167 | 95.20% | 96.32% |
+| `regression` | 550 | 96.01% | 98.18% |
 
 To change the recipe or the data: run `evaluate --gate --model <candidate>` and review every `broken` flip of a
 `listening` or golden row; to re-derive the thresholds after a deliberate recipe change, run `evaluate --seeds` once,
@@ -154,8 +154,9 @@ rows; seen and unseen rows and each origin of the regression overlay; each kind,
 generalization set) with the accuracy with the cue priors and of the model alone, each with a clustered 95% interval
 (a generalization row resamples with its family), the paired cue effect and the rows on which a cue acts. The
 model-only reading is computed by the evaluation with the classifier's own scoring and no prior; the classifier and the
-model are not changed. A generalization row marked `cue_unsolvable=yes` on which the adjective, past-time or a context
-cue test fires, or whose reading the priors change, is a data error (exit `2`) that names the row and the cue.
+model are not changed. A generalization row marked `cue_unsolvable=yes` on which a cue test (adjective, auxiliary,
+postnominal, unit-modifier, past-time, fronted base-form, past-narrative or context) fires, or whose reading the priors
+change, is a data error (exit `2`) that names the row and the cue.
 
 ## evaluate-external
 

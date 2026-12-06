@@ -41,7 +41,11 @@ positions; the classifier enforces it (see *HeteronymClassifier Design*).
 The tables are the repository's `data/text-en/readings.tsv` and `forms.tsv`, embedded by link (the data folder is the
 single source of truth and the files are not copied) under the fixed manifest names
 `DemaConsulting.Speech.Text.En.Resources.readings.tsv` and `DemaConsulting.Speech.Text.En.Resources.forms.tsv`. The
-descriptions are not retained.
+descriptions are not retained. The forms table also lists the compounds of an inventory word that are spelled like two
+of its readings: `reread`, `misread` and `proofread` have the candidates `read.past` and `read.present` (kind `derived`,
+no new reading), so the classifier decides them with the weights of the two readings of `read`, and the pronouncer reads
+them through the form overrides of the lexicon (see *ReadingPronunciations Design* of
+`DemaConsulting.Speech.Phonemes.En`).
 
 *Parser limits*: at most 5,000 readings, 5,000 rows of the forms table, 16 candidates for one form, 1,024 characters
 per line and 32 characters per form. A table is LF-terminated, has no byte-order mark and no carriage return, starts
