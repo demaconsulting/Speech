@@ -17,7 +17,7 @@ package SpeechPhonemesEn {
      * Phonemizer subsystem depends on the Lexicon and LetterToSound subsystems, the Rendering subsystem on the result
      * types of the Phonemizer subsystem, and the LetterToSound subsystem on the Lexicon subsystem's phone types,
      * never the reverse. The library has no inference runtime and no NuGet dependency of its own; it uses the Speech
-     * library's SegmentAnnotation and the SpeechTextEn annotation vocabulary and reading inventory. It is a preview
+     * library's SegmentAnnotation and the SpeechTextEn annotation vocabulary and reading inventory. It is
      * used by the Kokoro and Piper model packages. The non-shipped tools project
      * (tools/DemaConsulting.Speech.Phonemes.En.Tools) builds and checks the embedded data and regenerates the golden
      * corpora; it is not part of the package.

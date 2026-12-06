@@ -6,8 +6,8 @@ This document provides the system-level design for the SpeechOnnxPiper library.
 
 ## Architecture
 
-SpeechOnnxPiper is a .NET library, published as the `DemaConsulting.Speech.Onnx.Piper` NuGet package (a pre-release;
-see *Release*), that supplies the Piper (VITS) English (US) voice `en_US-libritts_r-medium`, trained on the LibriTTS-R
+SpeechOnnxPiper is a .NET library, published as the `DemaConsulting.Speech.Onnx.Piper` NuGet package (see *Release*),
+that supplies the Piper (VITS) English (US) voice `en_US-libritts_r-medium`, trained on the LibriTTS-R
 corpus, as a text-to-speech model for the Speech library. It implements the Speech library's `ISynthesisModel` and
 `ISynthesisBackend` contracts and runs the voice's ONNX graph directly through ONNX Runtime: there is no bundled native
 inference engine and no espeak-ng. It is a sibling system to Speech, SpeechOnnx, SpeechOnnxKokoro and the other model
@@ -117,9 +117,9 @@ SpeechOnnxPiper has four project dependencies and one NuGet dependency:
   the SpeechOnnx convention this package never references an accelerated execution-provider package; a host that wants
   acceleration adds the matching native runtime itself and passes the provider name to `AddPiperModels`
 
-Through SpeechTextEn the package also depends, transitively, on the part-of-speech package, which is pre-release; hence
-the pre-release-only packing guard (see *Release*). See *OTS Integration Design*, *Microsoft.ML.OnnxRuntime Design*,
-*SpeechOnnx Design*, *SpeechTextEn Design* and *SpeechPhonemesEn Design* for details.
+Through SpeechTextEn the package also depends, transitively, on the part-of-speech package (see *Release*). See *OTS
+Integration Design*, *Microsoft.ML.OnnxRuntime Design*, *SpeechOnnx Design*, *SpeechTextEn Design* and *SpeechPhonemesEn
+Design* for details.
 
 ## Risk Control Measures
 
@@ -255,9 +255,9 @@ degrades to the CPU fallback.
 
 ### Release
 
-The package is packable only for a pre-release version while its dependency chain (SpeechTextEn, which depends on the
-part-of-speech package) is pre-release: a stable package may not depend on a pre-release package (NuGet NU5104). A
-stable version skips the project and the other packages still pack.
+The package is packed for every version, stable or pre-release, like the other packages. Its dependency chain
+(SpeechTextEn, which depends on the part-of-speech package) ends in a stable version of the part-of-speech package, so a
+stable package of it is valid (NuGet refuses a stable package that depends on a pre-release one, NU5104).
 
 ### Package License Files
 

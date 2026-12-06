@@ -9,7 +9,7 @@ trusted and why it sounds the way it does.
 The English front end is two packages. `DemaConsulting.Speech.Text.En` analyzes the text: it decides how numbers,
 abbreviations, symbols and web addresses are spoken and which reading each heteronym has (`record` the noun or the
 verb). `DemaConsulting.Speech.Phonemes.En` then gives every word a pronunciation and renders it in the phoneme symbols
-of the voice. Both packages are pre-release.
+of the voice.
 
 ## Purpose
 

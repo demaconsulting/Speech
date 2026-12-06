@@ -1,22 +1,19 @@
 # English Text Analysis
 
-This chapter describes the optional, pre-release `DemaConsulting.Speech.Text.En` package: an English implementation of
+This chapter describes the optional `DemaConsulting.Speech.Text.En` package: an English implementation of
 the `ITextAnalyzer` seam that a synthesis model can supply (see "Text analysis for model authors" in the usage guide for
 the seam itself). It gives a phoneme-driven engine the sentence-level context it needs to say English text well: the
 part of speech of each word, how abbreviations, symbols, initialisms and numbers are spoken, which sentence a word is
 in, and which reading a heteronym such as "record" has. The analysis is delivered as **annotations on ranges of the
 original text**; the text itself is never rewritten.
 
-The package is a preview. It is published only in pre-release versions (it depends on the pre-release
-`DemaConsulting.PartOfSpeech` tagger, and NuGet does not allow a stable package to depend on a pre-release one), and the
-details of the annotation values may still change before a first release. The command-line tool and the demo
+The details of the annotation values may still change between versions. The command-line tool and the demo
 application have no switch for it, but they use it: the Kokoro and Piper models (see "Kokoro and Piper" in the
 synthesizing chapter) return an `EnglishTextAnalyzer` from `ISynthesisModel.TextAnalyzer`, so `speech-cli speak` and
-the demo speak numbers, dates, URLs and heteronyms the way this chapter describes. Install it with a pre-release
-version:
+the demo speak numbers, dates, URLs and heteronyms the way this chapter describes. Install it with:
 
 ```bash
-dotnet add package DemaConsulting.Speech.Text.En --prerelease
+dotnet add package DemaConsulting.Speech.Text.En
 ```
 
 ## Using the Analyzer

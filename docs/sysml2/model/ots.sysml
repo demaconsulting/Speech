@@ -53,7 +53,7 @@ package OtsDependencies {
 
     part def PartOfSpeech {
         doc /* Managed English tokenizer and Universal Dependencies part-of-speech tagger
-             * (DemaConsulting.PartOfSpeech, a pre-release package with its own embedded model and lexicon) consumed
+             * (DemaConsulting.PartOfSpeech, a package with its own embedded model and lexicon) consumed
              * only by the SpeechTextEn PartOfSpeechAdapter unit. */
 
         metadata info : SoftwareInfo {

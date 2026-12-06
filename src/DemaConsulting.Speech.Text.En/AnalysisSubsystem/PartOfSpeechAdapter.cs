@@ -26,8 +26,8 @@ internal readonly record struct AdaptedToken(int Start, int Length, string? Tag,
 ///     the analyzer neutral values so no PartOfSpeech type reaches any public signature.
 /// </summary>
 /// <remarks>
-///     Keeping the dependency in one place means a change to the tagger package (it is a
-///     pre-release package) touches exactly one unit. The tagger is obtained lazily and, once
+///     Keeping the dependency in one place means a change to the tagger package touches
+///     exactly one unit. The tagger is obtained lazily and, once
 ///     obtained, kept: it is created at most once per adapter instance, under a lock with a
 ///     null check, so concurrent first requests never construct it twice. A failed creation is
 ///     not remembered (unlike <see cref="Lazy{T}"/> in its default mode, which caches the

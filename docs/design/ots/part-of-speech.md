@@ -6,8 +6,8 @@
 tag each token with its Universal Dependencies part of speech. It was chosen because it is a small,
 maintained, fully managed package from the same organization that ships its own trained model and lexicon
 embedded in the assembly, so the analysis needs no model download, no native runtime and no inference
-engine, and its tokenizer reports offsets into the text it was given. It is pre-release software, so this
-repository treats it as an OTS item and pins it to one exact version in
+engine, and its tokenizer reports offsets into the text it was given. Its results can change between
+versions, so this repository treats it as an OTS item and pins it to one exact version in
 `DemaConsulting.Speech.Text.En.csproj`, which is the single source of truth for the version.
 
 ### Features Used
@@ -58,9 +58,9 @@ adapter would supply; no production code outside the adapter uses the package.
 
 The package is a separate NuGet dependency: it is not bundled in this library's package, which declares the
 MIT License only. The package embeds data under licenses other than MIT, whose attribution this library's
-own package reproduces as a dependency notice (see *SpeechTextEn System Design*). Because it is a
-pre-release package, a stable release of SpeechTextEn is blocked until the package publishes a stable
-version (NuGet warning NU5104).
+own package reproduces as a dependency notice (see *SpeechTextEn System Design*). The pin is a stable
+version, so SpeechTextEn can be released in a stable version (NuGet refuses a stable package that depends
+on a pre-release one, NU5104).
 
 ### Text Retention
 

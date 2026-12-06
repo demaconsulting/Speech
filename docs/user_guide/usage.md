@@ -313,8 +313,8 @@ public sealed class MyBackend : IAnnotatedSynthesisBackend
 }
 ```
 
-**English text analysis (preview).** Instead of writing your own analyzer, a model for English can return the
-`EnglishTextAnalyzer` of the optional, pre-release `DemaConsulting.Speech.Text.En` package. It annotates the part of
+**English text analysis.** Instead of writing your own analyzer, a model for English can return the
+`EnglishTextAnalyzer` of the optional `DemaConsulting.Speech.Text.En` package. It annotates the part of
 speech, normalizes abbreviations, symbols, initialisms and numbers, supplies sentence boundaries, applies a host's
 pronunciation overrides and marks the reading of heteronyms such as "record". See "English Text Analysis" for the
 annotations a backend reads, the options, the accuracy and its limits.

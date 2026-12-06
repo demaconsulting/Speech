@@ -27,15 +27,11 @@ tests:
               min: 50
 
   - name: Kokoro_Package_LicenseFilesPackaged
-    description: "Kokoro NuGet package, when it is packed (only for a pre-release version), ships its combined license file and third-party notices at the package root"
+    description: "Kokoro NuGet package ships its combined license file and third-party notices at the package root"
     tags: [api-docs]
     files:
-      # Kokoro is packed only for a pre-release version (its Text.En and Phonemes.En dependency chain is
-      # pre-release), so no package at all (min: 0) is valid for a stable version; when a package exists it
-      # must be exactly one and satisfy every check below.
       - pattern: "src/DemaConsulting.Speech.Onnx.Kokoro/bin/Release/DemaConsulting.Speech.Onnx.Kokoro.*.nupkg"
-        min: 0
-        max: 1
+        count: 1
         zip:
           files:
             - pattern: "PACKAGE-LICENSE.md"
@@ -57,15 +53,11 @@ tests:
                 - contains: 'type="file">PACKAGE-LICENSE.md</license>'
 
   - name: Piper_Package_LicenseFilesPackaged
-    description: "Piper NuGet package, when it is packed (only for a pre-release version), ships its license file (MIT AND CC-BY-4.0) and its third-party notices (CC BY 4.0 attribution of the voice, LibriTTS-R citation, Lessac lineage notice) at the package root, names the license file in its nuspec, and exposes as public API only the voice model and the catalog extension"
+    description: "Piper NuGet package ships its license file (MIT AND CC-BY-4.0) and its third-party notices (CC BY 4.0 attribution of the voice, LibriTTS-R citation, Lessac lineage notice) at the package root, names the license file in its nuspec, and exposes as public API only the voice model and the catalog extension"
     tags: [api-docs]
     files:
-      # Piper is packed only for a pre-release version (its Text.En and Phonemes.En dependency chain is
-      # pre-release), so no package at all (min: 0) is valid for a stable version; when a package exists it
-      # must be exactly one and satisfy every check below.
       - pattern: "src/DemaConsulting.Speech.Onnx.Piper/bin/Release/DemaConsulting.Speech.Onnx.Piper.*.nupkg"
-        min: 0
-        max: 1
+        count: 1
         zip:
           files:
             - pattern: "PACKAGE-LICENSE.md"
@@ -102,15 +94,11 @@ tests:
               max: 0
 
   - name: PhonemesEn_PackageLicenseFiles_Content
-    description: "Phonemes.En NuGet package, when it is packed (only for a pre-release version), ships its license file (MIT AND LicenseRef-CMUdict with the CMUdict license text) and its third-party notices at the package root and names the license file in its nuspec"
+    description: "Phonemes.En NuGet package ships its license file (MIT AND LicenseRef-CMUdict with the CMUdict license text) and its third-party notices at the package root and names the license file in its nuspec"
     tags: [api-docs]
     files:
-      # Phonemes.En is packed only for a pre-release version (its Text.En dependency chain is pre-release), so no
-      # package at all (min: 0) is valid for a stable version; when a package exists it must be exactly one and
-      # satisfy every check below.
       - pattern: "src/DemaConsulting.Speech.Phonemes.En/bin/Release/DemaConsulting.Speech.Phonemes.En.*.nupkg"
-        min: 0
-        max: 1
+        count: 1
         zip:
           files:
             - pattern: "PACKAGE-LICENSE.md"
@@ -137,12 +125,11 @@ tests:
                 - contains: 'type="file">PACKAGE-LICENSE.md</license>'
 
   - name: PhonemesEn_PackagePublicApi_Surface
-    description: "Phonemes.En NuGet package, when it is packed (only for a pre-release version), exposes as public API only the phonemizer with its result types and the two renderers with their profiles (the lexicon, morphology, letter-to-sound and reading tables are internal) and declares no speech-engine inference runtime as a dependency"
+    description: "Phonemes.En NuGet package exposes as public API only the phonemizer with its result types and the two renderers with their profiles (the lexicon, morphology, letter-to-sound and reading tables are internal) and declares no speech-engine inference runtime as a dependency"
     tags: [api-docs]
     files:
       - pattern: "src/DemaConsulting.Speech.Phonemes.En/bin/Release/DemaConsulting.Speech.Phonemes.En.*.nupkg"
-        min: 0
-        max: 1
+        count: 1
         zip:
           files:
             # The nine public types: the phonemizer and its result types, the two renderers and their profiles
@@ -186,15 +173,11 @@ tests:
                 - does-not-contain-regex: '(?i)dependency id="[^"]*onnx'
 
   - name: TextEn_PackageLicenseFiles_Content
-    description: "Text.En NuGet package, when it is packed (only for a pre-release version), ships its license file (MIT AND CC-BY-3.0-US, naming the embedded heteronym model) and its notices (MASC attribution, dependency notice) at the package root and names the license file in its nuspec"
+    description: "Text.En NuGet package ships its license file (MIT AND CC-BY-3.0-US, naming the embedded heteronym model) and its notices (MASC attribution, dependency notice) at the package root and names the license file in its nuspec"
     tags: [api-docs]
     files:
-      # Text.En is packed only for a pre-release version while its DemaConsulting.PartOfSpeech
-      # dependency is pre-release, so no package at all (min: 0) is valid for a stable version;
-      # when a package exists it must be exactly one and satisfy every check below.
       - pattern: "src/DemaConsulting.Speech.Text.En/bin/Release/DemaConsulting.Speech.Text.En.*.nupkg"
-        min: 0
-        max: 1
+        count: 1
         zip:
           files:
             - pattern: "PACKAGE-LICENSE.md"
@@ -225,15 +208,11 @@ tests:
                 - contains: 'type="file">PACKAGE-LICENSE.md</license>'
 
   - name: TextEn_PackageDependencies_Nuspec
-    description: "Text.En NuGet package, when it is packed (only for a pre-release version), declares the DemaConsulting.PartOfSpeech tagger as a dependency pinned to one exact version and declares no speech-engine inference runtime"
+    description: "Text.En NuGet package declares the DemaConsulting.PartOfSpeech tagger as a dependency pinned to one exact version and declares no speech-engine inference runtime"
     tags: [api-docs]
     files:
-      # As for the license test: a stable version packs no Text.En package at all (min: 0), and a package
-      # that exists must satisfy every check below. A pre-release package is also what makes a stable
-      # package that depends on the pre-release tagger impossible (NuGet refuses it, NU5104).
       - pattern: "src/DemaConsulting.Speech.Text.En/bin/Release/DemaConsulting.Speech.Text.En.*.nupkg"
-        min: 0
-        max: 1
+        count: 1
         zip:
           files:
             - pattern: "DemaConsulting.Speech.Text.En.nuspec"

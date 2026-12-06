@@ -193,8 +193,8 @@ safety role.
   for the embedded tokenizer), and ships `THIRD-PARTY-NOTICES.md` with the verbatim Apache-2.0 text and a
   pointer to the notices of the two packages it depends on; both files are packed at the package root.
   They are packaging files, not software items. No pronunciation data of the misaki project is used
-- **Prerelease-only package**: the package depends on the prerelease Phonemes.En and Text.En packages, so
-  it is packed only for a prerelease version and a stable version builds no package
+- **Stable packaging**: the package depends on the Phonemes.En and Text.En packages, whose chain ends in a
+  stable version of the part-of-speech package, so it is packed for stable and pre-release versions alike
 - **Documented phonemization limitations**: the text analysis classifies a heteronym from its sentence
   and sometimes labels two occurrences alike (for example `read ... read` in one sentence), Markdown links
   speak their URL, and some number forms are not yet normalized; these are limits of the shared analysis,

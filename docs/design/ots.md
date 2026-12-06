@@ -25,7 +25,7 @@ which serializes the results of its built-in self-validation as TRX or JUnit XML
 referenced by the Speech library.
 
 The SpeechTextEn library (`DemaConsulting.Speech.Text.En`) adds one runtime NuGet dependency of its own,
-`DemaConsulting.PartOfSpeech`, a pre-release package that tokenizes and tags English text and embeds its
+`DemaConsulting.PartOfSpeech`, a package that tokenizes and tags English text and embeds its
 own model. It is pinned to one exact version and used only through the internal `PartOfSpeechAdapter`
 unit. It is not referenced by the Speech library.
 

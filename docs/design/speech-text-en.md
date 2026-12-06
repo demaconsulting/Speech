@@ -6,11 +6,11 @@ This document provides the system-level design for the SpeechTextEn library.
 
 ## Architecture
 
-SpeechTextEn is a .NET library, published as the `DemaConsulting.Speech.Text.En` NuGet package (a pre-release; see
-*Release*), that supplies an English implementation of the Speech library's `ITextAnalyzer` seam. A model package
+SpeechTextEn is a .NET library, published as the `DemaConsulting.Speech.Text.En` NuGet package (see *Release*), that
+supplies an English implementation of the Speech library's `ITextAnalyzer` seam. A model package
 returns an `EnglishTextAnalyzer` from `ISynthesisModel.TextAnalyzer`; the Speech library runs the analyzer once per
 speech request over the whole request text and delivers the result to an annotation-aware synthesis backend as
-language-neutral annotations on each speech segment. The system is a preview. It provides part-of-speech annotation,
+language-neutral annotations on each speech segment. It provides part-of-speech annotation,
 authoritative sentence boundaries, alignment-preserving normalization of English text (abbreviations, symbols,
 apostrophes, acronyms and initialisms, web addresses and identifiers that mix letters and digits, and en-US numbers,
 ordinals, years, currency, percent, units, times and dates), a
@@ -132,10 +132,9 @@ two lexicons and the reading inventory - which are data written for this package
   *PartOfSpeech Design*). Its use is confined to the internal `PartOfSpeechAdapter`, so the package can be replaced or
   upgraded without changing this library's API
 
-The tagging package is pre-release software and is referenced with an exact-version pin, so a restore can never move to
-a different build and silently change the analysis. NuGet does not allow a stable package to depend on a pre-release
-package (NU5104), so until the tagging package publishes a stable version this package is packed and released only for a
-pre-release version (see *Release*). The pin is never moved below the first version that clears the tagger's working
+The tagging package is referenced with an exact-version pin to a stable version, so a restore can never move to a
+different build and silently change the analysis, and this package can be packed and released for a stable version (see
+*Release*). The pin is never moved below the first version that clears the tagger's working
 buffers (see *Retention*).
 
 The trainer tool is not a dependency of the package; the dependency runs the other way. The tool references this library
@@ -651,17 +650,12 @@ dependency policy kept by review of the upstream evidence.
 
 ### Release
 
-The package is packable only for a pre-release version. The project sets `IsPackable` to `false` and turns it back to
-`true` only when the effective package version (`PackageVersion` when given, as the workflows do, otherwise `Version`)
-has a pre-release label (a hyphen before any build metadata); the local default `0.0.0` is stable. With a stable version
-the project is skipped and every other package still packs. The shared release workflow packs every packable project
-with one version, which may be stable, and NuGet refuses a stable package that depends on a pre-release one (NU5104), so
-without the guard a stable release would fail or publish an invalid package. The guard is temporary: it goes once the
-tagging package publishes a stable version and the pin moves to it. The build's pack verification evaluates `IsPackable`
-with MSBuild and checks that a `.nupkg` is produced, and two FileAssert tests inspect the built package:
+The package is packed for every version, stable or pre-release, like the other packages. The shared release workflow
+packs every packable project with one version, and NuGet refuses a stable package that depends on a pre-release one
+(NU5104), so the tagging package pin is kept on a stable version. The build's pack verification checks that a `.nupkg`
+is produced with no NuGet warning, and two FileAssert tests inspect the built package:
 `TextEn_PackageLicenseFiles_Content` (the license file and notices at the package root and the `.nuspec` license
-reference) and `TextEn_PackageDependencies_Nuspec` (the exact-version pin and no inference runtime); for a stable
-version no package is built and both accept its absence.
+reference) and `TextEn_PackageDependencies_Nuspec` (the exact-version pin and no inference runtime).
 
 ### Package License Files
 

@@ -131,6 +131,6 @@ Before a change is accepted, the gates must pass:
 
 ## Ship and Listen Again
 
-The fixed front end reaches users with the next pre-release of the Piper and Kokoro packages, which depend on it. The
+The fixed front end reaches users with the next release of the Piper and Kokoro packages, which depend on it. The
 loop then starts again with new text, because the regression overlay and the goldens guard only the sentences that
 were already heard; new errors are found only by listening to sentences that nobody has heard yet.

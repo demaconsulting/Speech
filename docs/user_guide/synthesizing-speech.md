@@ -161,7 +161,7 @@ described in the "Chatterbox Turbo" subsection below and in the CLI subsection "
 The two ONNX Runtime English voices, Kokoro v1.0 (`kokoro-onnx-v1_0-en`) and Piper LibriTTS-R
 (`piper-onnx-libritts-r-en-us-medium`), run a voice graph that takes phonemes, not text, so these packages do the
 whole text-to-speech pipeline themselves and no speech-engine native library or espeak-ng is involved. Both build on
-the same two preview packages of this repository, which flow in transitively: `DemaConsulting.Speech.Text.En`
+the same two packages of this repository, which flow in transitively: `DemaConsulting.Speech.Text.En`
 (see "English Text Analysis") and `DemaConsulting.Speech.Phonemes.En`.
 
 ```bash

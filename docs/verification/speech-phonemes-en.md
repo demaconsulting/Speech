@@ -52,8 +52,7 @@ aggregate numbers in `docs/evaluation/phonemes-en/`; no engine output is committ
 
 A system test passes when the phonemizer and the renderers produce exactly the reviewed values and the properties named
 in the scenarios hold. The system passes verification when every scenario below passes on every target framework and the
-FileAssert tests pass on a built pre-release package (a stable version builds no package and the tests then have nothing
-to inspect).
+FileAssert tests pass on the built package.
 
 ## Test Scenarios
 

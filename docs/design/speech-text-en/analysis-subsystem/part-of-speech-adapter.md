@@ -2,7 +2,7 @@
 
 **Purpose**: Be the one place where the `DemaConsulting.PartOfSpeech` package is used. The adapter splits a
 text into sentences and tokens and, on request, tags them, and returns plain internal values, so no
-PartOfSpeech type reaches a public signature and a change to that pre-release package touches only this
+PartOfSpeech type reaches a public signature and a change to that package touches only this
 unit.
 
 **Data Model**: `PartOfSpeechAdapter` is a sealed class with a factory given at construction, a lock object,

@@ -9,7 +9,7 @@ not a wrapper around the demo; it is separately packaged and versioned.
 ## Installing SpeechCli
 
 ```bash
-dotnet tool install -g DemaConsulting.Speech.Cli --prerelease
+dotnet tool install -g DemaConsulting.Speech.Cli
 ```
 
 The tool targets .NET 10 and bundles the native inference runtime for `win-x64`, `linux-x64`,
