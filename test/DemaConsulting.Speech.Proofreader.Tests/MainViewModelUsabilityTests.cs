@@ -428,6 +428,58 @@ public class MainViewModelUsabilityTests
         Assert.Equal($"Chapter-1-{model}-flags-20260101-000115-3.tsv", viewModel.SuggestedExportFileName);
     }
 
+    /// <summary>
+    ///     Validates that two exports of the suggested name, even at the same moment, create two distinct files
+    ///     (the file is created atomically), while a name chosen by the user replaces the file as the dialog allows.
+    /// </summary>
+    /// <returns>A task that completes when the check is done.</returns>
+    [Fact]
+    public async Task MainViewModel_ExportTsv_SuggestedNameInParallel_CreatesDistinctFiles()
+    {
+        using var context = new ViewModelContext(null, new ManualTime());
+        var viewModel = context.ViewModel;
+        var textPath = Path.Combine(context.Directory, "Chapter 1.txt");
+        await File.WriteAllTextAsync(textPath, TwoSentences, TestContext.Current.CancellationToken);
+        await viewModel.LoadFileAsync(textPath);
+
+        // Arrange: both requests computed the same suggested name before either file existed
+        var suggested = viewModel.SuggestedExportFileName;
+        var path = Path.Combine(context.Directory, suggested);
+
+        // Act: 8 concurrent exports of that name
+        await Task.WhenAll(Enumerable.Range(0, 8).Select(_ => Task.Run(() => viewModel.ExportTsv(path, suggested), TestContext.Current.CancellationToken)));
+
+        // Assert: none replaced another
+        var stem = Path.GetFileNameWithoutExtension(suggested);
+        var files = Directory.GetFiles(context.Directory, "*-flags-*.tsv").Select(Path.GetFileName).Order(StringComparer.Ordinal).ToList();
+        Assert.Equal(8, files.Count);
+        Assert.Contains(suggested, files);
+        Assert.Contains($"{stem}-2.tsv", files);
+        Assert.Contains($"{stem}-8.tsv", files);
+
+        // Act / Assert: a path the user typed replaces the file (the save dialog confirmed it)
+        var chosen = Path.Combine(context.Directory, "chosen.tsv");
+        await File.WriteAllTextAsync(chosen, "old", TestContext.Current.CancellationToken);
+        viewModel.ExportTsv(chosen, suggested);
+        Assert.NotEqual("old", await File.ReadAllTextAsync(chosen, TestContext.Current.CancellationToken));
+    }
+
+    /// <summary>
+    ///     Validates that a second export request is ignored while one is in progress and allowed again after it ends.
+    /// </summary>
+    [Fact]
+    public void MainViewModel_TryBeginExport_WhileExporting_IsRefusedUntilEnded()
+    {
+        using var context = new ViewModelContext();
+        var viewModel = context.ViewModel;
+
+        // Act / Assert
+        Assert.True(viewModel.TryBeginExport());
+        Assert.False(viewModel.TryBeginExport());
+        viewModel.EndExport();
+        Assert.True(viewModel.TryBeginExport());
+        viewModel.EndExport();
+    }
 
     /// <summary>
     ///     Validates that the token table shows a part of speech for tokens whose analysis carries none of its own.

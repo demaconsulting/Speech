@@ -109,15 +109,41 @@ internal sealed partial class MainViewModel
     }
 
     /// <summary>
+    ///     Claims the single export slot. Only one export (file dialog and write) runs at a time, so two export
+    ///     requests cannot compute the same suggested name before either file exists; a second request while one is
+    ///     in progress is ignored, like the other commands while the window is busy.
+    /// </summary>
+    /// <returns><see langword="true"/> when the caller owns the slot and must call <see cref="EndExport"/>.</returns>
+    internal bool TryBeginExport() => Interlocked.CompareExchange(ref _exportInProgress, 1, 0) == 0;
+
+    /// <summary>Releases the export slot claimed by <see cref="TryBeginExport"/>.</summary>
+    internal void EndExport() => Interlocked.Exchange(ref _exportInProgress, 0);
+
+    /// <summary>
     ///     Writes the flags as tab-separated text.
     /// </summary>
-    /// <param name="path">The destination file; an existing file is replaced.</param>
-    internal void ExportTsv(string path)
+    /// <param name="path">The destination file.</param>
+    /// <param name="suggestedName">
+    ///     The file name the export suggested, or <see langword="null"/>. When the file name of <paramref name="path"/>
+    ///     is the suggested name, the file is created atomically and never replaces an existing one: on a collision
+    ///     the next free numeric suffix (<c>-2</c>, <c>-3</c>, and so on) is used. Any other path is a name the user
+    ///     chose in the save dialog, which has already confirmed an overwrite, so an existing file is replaced.
+    /// </param>
+    internal void ExportTsv(string path, string? suggestedName = null)
     {
         try
         {
             var trusted = Flags.Where(item => !item.IsUntrusted).Select(item => item.Flag).ToList();
-            File.WriteAllText(path, TsvExporter.Export(trusted), new UTF8Encoding(false));
+            var content = new UTF8Encoding(false).GetBytes(TsvExporter.Export(trusted));
+            if (suggestedName is not null && string.Equals(Path.GetFileName(path), suggestedName, StringComparison.Ordinal))
+            {
+                path = WriteNewFile(path, content);
+            }
+            else
+            {
+                File.WriteAllBytes(path, content);
+            }
+
             var skipped = Flags.Count - trusted.Count;
             SetMessage(
                 skipped == 0
@@ -149,6 +175,39 @@ internal sealed partial class MainViewModel
         var invalid = Path.GetInvalidFileNameChars();
         var cleaned = new string([.. text.Select(ch => char.IsWhiteSpace(ch) || invalid.Contains(ch) ? '-' : ch)]).Trim('-');
         return cleaned.Length == 0 ? "text" : cleaned;
+    }
+
+    /// <summary>Set to 1 while an export owns the export slot (see <see cref="TryBeginExport"/>).</summary>
+    private int _exportInProgress;
+
+    /// <summary>
+    ///     Creates a file that does not exist yet, atomically, and writes the content to it. When the file exists
+    ///     (or is created by another writer first), the next free numeric suffix is tried.
+    /// </summary>
+    /// <param name="path">The preferred path.</param>
+    /// <param name="content">The file content.</param>
+    /// <returns>The path of the file that was created.</returns>
+    private static string WriteNewFile(string path, byte[] content)
+    {
+        var stem = Path.Combine(Path.GetDirectoryName(path) ?? string.Empty, Path.GetFileNameWithoutExtension(path));
+        var extension = Path.GetExtension(path);
+        var candidate = path;
+        var suffix = 2;
+        while (true)
+        {
+            try
+            {
+                using var stream = new FileStream(candidate, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+                stream.Write(content);
+                return candidate;
+            }
+            catch (IOException) when (File.Exists(candidate))
+            {
+                // Taken by an earlier or concurrent export: never replace it, try the next name.
+                candidate = $"{stem}-{suffix}{extension}";
+                suffix++;
+            }
+        }
     }
 
     /// <summary>
