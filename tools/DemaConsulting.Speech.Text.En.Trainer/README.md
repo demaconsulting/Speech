@@ -124,16 +124,19 @@ Exit codes: `0` done or gate passed, `1` gate failed or record stale, `2` usage,
 **The statistical gate.** The learned classifier is judged on four scored sets, not per golden sentence. A set passes
 when `correct × 10,000 ≥ threshold × rows`; the gate passes when every set passes. The thresholds are in
 `EvaluationSettings.Default` (`TrainingRecord.cs`) and mirrored in `training.json`; `train --check` reports a
-difference. Each threshold is the floor of the mean minus two sample standard deviations of the current recipe's correct
-counts at the seeds 1 to 5 (`evaluate --seeds` prints the value by this rule), so every seed of the recipe passes and a
-clearly worse model fails:
+difference. Each threshold is a promised minimum, not a statistic of current performance. It was derived as the floor of
+the mean minus two sample standard deviations of the recipe's correct counts at the seeds 1 to 5 (`evaluate --seeds`
+prints the value by this rule) when the training recipe was deliberately set or changed, and at that moment every seed
+of the recipe passes and a clearly worse model fails. Adding overlay rows (known misses such as `reg-0548` included) or
+changing a cue prior does not re-derive or lower a threshold, so a later seed study may show a seed below the promised
+minimum: that seed is simply not shippable, and the shipped model must stay at or above the threshold:
 
 | Gate set | Rows | Threshold | Shipped model |
 | --- | ---: | ---: | ---: |
 | `generalization` | 242 | 69.02% | 73.14% |
 | `holdout-independent` | 1,972 | 94.83% | 95.49% |
-| `holdout-natural` | 1,167 | 95.20% | 96.23% |
-| `regression` | 541 | 96.01% | 98.15% |
+| `holdout-natural` | 1,167 | 95.20% | 96.32% |
+| `regression` | 550 | 96.01% | 98.18% |
 
 To change the recipe or the data: run `evaluate --gate --model <candidate>` and review every `broken` flip of a
 `listening` or golden row; to re-derive the thresholds after a deliberate recipe change, run `evaluate --seeds` once,
@@ -154,8 +157,9 @@ rows; seen and unseen rows and each origin of the regression overlay; each kind,
 generalization set) with the accuracy with the cue priors and of the model alone, each with a clustered 95% interval
 (a generalization row resamples with its family), the paired cue effect and the rows on which a cue acts. The
 model-only reading is computed by the evaluation with the classifier's own scoring and no prior; the classifier and the
-model are not changed. A generalization row marked `cue_unsolvable=yes` on which the adjective, past-time or a context
-cue test fires, or whose reading the priors change, is a data error (exit `2`) that names the row and the cue.
+model are not changed. A generalization row marked `cue_unsolvable=yes` on which a cue test (adjective, auxiliary,
+postnominal, unit-modifier, past-time, fronted base-form, past-narrative or context) fires, or whose reading the priors
+change, is a data error (exit `2`) that names the row and the cue.
 
 ## evaluate-external
 

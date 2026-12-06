@@ -776,6 +776,58 @@ public sealed class HeteronymEvaluatorTests
         Assert.False(plainOverlay.Rows[0].CueFired);
     }
 
+    /// <summary>
+    ///     Proves the evaluator mirrors the two read-tense cues: a verb that starts a concessive clause (<i>read as I might</i>) and
+    ///     a bare verb after its subject in a sentence with a past auxiliary count as cues acting on a row whose form has a
+    ///     past-tense reading, the same verb without that structure does not, the cues change a reading the model alone has not
+    ///     chosen, and a row marked as not solvable by the curated cues is refused naming the cue.
+    /// </summary>
+    [Fact]
+    public void HeteronymEvaluator_EvaluateOverlay_ReadTenseCues_FireOnTheirStructureAndAreNamedWhenUnsolvable()
+    {
+        // Arrange: the form read with the present listed first and the past second, so the model, which has no weight for
+        // either, ties and takes the present, and the cue prior moves the shipped reading to the past
+        using var fixture = new TrainingFixture();
+        fixture.Write(
+            "readings.tsv",
+            fixture.Read("readings.tsv")
+                + string.Join('\t', "read.present", "read", "VERB", "The present tense of read.", "active") + "\n"
+                + string.Join('\t', "read.past", "read", "VERB", "The past tense of read.", "active") + "\n");
+        fixture.Write(
+            "forms.tsv",
+            fixture.Read("forms.tsv") + string.Join('\t', "read", "read.present", "extension") + "\n" + string.Join('\t', "read", "read.past", "extension") + "\n");
+        var (evaluator, image) = Prepare(fixture);
+        const string Concessive = "Yet read as I might, I could not stop.";
+        const string Narrative = "She had been tired, but I read the letter again.";
+        const string Plain = "I read the letter every day.";
+        fixture.Write(
+            "regression.tsv",
+            "id\tlemma\treading_id\tsentence\tstart\tend\torigin\tref\tseen_in_training\tlicense\n"
+                + string.Join('\t', "reg-0001", "read", "read.present", Concessive, "4", "8", "listening", "RUN-LOG.md:1", "no", "CC0-1.0") + "\n"
+                + string.Join('\t', "reg-0002", "read", "read.past", Narrative, "26", "30", "listening", "RUN-LOG.md:1", "no", "CC0-1.0") + "\n"
+                + string.Join('\t', "reg-0003", "read", "read.present", Plain, "2", "6", "listening", "RUN-LOG.md:1", "no", "CC0-1.0") + "\n");
+        var regression = EvaluationOverlay.Load(fixture.Root, EvaluationOverlay.Regression);
+        const string Header = "id\tlemma\treading_id\tsentence\tstart\tend\tkind\tfamily\tcue_forms\tcue_unsolvable\tsource\tlicense\n";
+        fixture.Write(
+            "generalization.tsv",
+            Header
+                + string.Join('\t', "gen-0001", "read", "read.present", Concessive, "4", "8", "novel-construction", "read:concessive", "-", "yes", "generalization", "CC0-1.0") + "\n"
+                + string.Join('\t', "gen-0002", "read", "read.past", Narrative, "26", "30", "novel-construction", "read:narrative", "-", "yes", "generalization", "CC0-1.0") + "\n");
+        var marked = EvaluationOverlay.Load(fixture.Root, EvaluationOverlay.Generalization);
+
+        // Act
+        var overlay = evaluator.EvaluateOverlay("regression", regression, image);
+        var exception = Assert.Throws<InvalidDataException>(() => evaluator.EvaluateOverlay("generalization", marked, image));
+
+        // Assert: the cues act on the first two rows only, the second moves the reading, and the marked rows are refused naming the cue
+        Assert.Equal(new[] { true, true, false }, overlay.Rows.Select(static row => row.CueFired));
+        Assert.Equal("read.past", overlay.Rows[1].Shipped);
+        Assert.Equal("read.present", overlay.Rows[1].ModelOnly);
+        Assert.Equal(overlay.Rows[2].Shipped, overlay.Rows[2].ModelOnly);
+        Assert.Contains("gen-0001 (fronted base-form cue)", exception.Message);
+        Assert.Contains("gen-0002 (past-narrative cue)", exception.Message);
+    }
+
     /// <summary>Proves an overlay whose row id repeats is refused.</summary>
     [Fact]
     public void HeteronymEvaluator_EvaluateOverlay_RepeatedId_ThrowsInvalidDataException()

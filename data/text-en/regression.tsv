@@ -540,3 +540,12 @@ reg-0545	mobile	mobile.movable	He was assigned to Mobile Task Force Omega-2.	19	
 reg-0546	mobile	mobile.city	They left Mobile at dawn.	10	16	analyzer-test	EnglishTextAnalyzerReadingTests.cs:211	no	CC0-1.0
 reg-0547	mobile	mobile.city	The infantry left for Mobile.	22	28	analyzer-test	EnglishTextAnalyzerReadingTests.cs:214	no	CC0-1.0
 reg-0548	affect	affect.verb	The area SCP-610 affects is close to Lake Baikal in Southern Siberia.	17	24	listening	RUN-LOG.md:2415	no	CC0-1.0
+reg-0549	read	read.past	That I had left at most but eleven years of further existence was made certain to me by the words which I read.	106	110	listening	RUN-LOG.md:2512	no	Public-Domain
+reg-0550	read	read.present	Yet read as I might, in no manner could I account for the strange curse upon my line.	4	8	listening	RUN-LOG.md:2514	no	Public-Domain
+reg-0551	read	read.past	If I had not caught a glimpse of the opening words in the second act I should never have finished it, but as I stooped to pick it up, my eyes became riveted to the open page, and with a cry of terror, or perhaps it was of joy so poignant that I suffered in every nerve, I snatched the thing out of the coals and crept shaking to my bedroom, where I read it and reread it, and wept and laughed and trembled with a horror which at times assails me yet.	361	367	listening	EnglishTextAnalyzerReadingTests.cs:252	no	Public-Domain
+reg-0552	read	read.present	Read as he might, he could not understand the text.	0	4	analyzer-test	EnglishTextAnalyzerReadingTests.cs:246	no	CC0-1.0
+reg-0553	read	read.past	He read as I might have.	3	7	analyzer-test	EnglishTextAnalyzerReadingTests.cs:261	no	CC0-1.0
+reg-0554	read	read.past	He reread the letter yesterday.	3	9	analyzer-test	EnglishTextAnalyzerReadingTests.cs:253	no	CC0-1.0
+reg-0555	read	read.present	I will reread it tomorrow.	7	13	analyzer-test	EnglishTextAnalyzerReadingTests.cs:254	no	CC0-1.0
+reg-0556	read	read.present	He said I read too much.	10	14	analyzer-test	EnglishTextAnalyzerReadingTests.cs:259	no	CC0-1.0
+reg-0557	read	read.past	The old man was alone, and the children read quietly by the fire.	40	44	analyzer-test	EnglishTextAnalyzerReadingTests.cs:250	no	CC0-1.0

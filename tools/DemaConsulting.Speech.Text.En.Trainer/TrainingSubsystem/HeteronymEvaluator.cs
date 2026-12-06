@@ -431,15 +431,15 @@ internal sealed class HeteronymEvaluator
     ///     available). It is an evaluation-only computation: the classifier, the model and the analyzer are not changed.
     ///     </para>
     ///     <para>
-    ///     <b>Cue detection.</b> A row's cue fires when one of the classifier's seven priors is added to at least one
-    ///     candidate: the adjective cue, the auxiliary cue, the postnominal cue, the unit-modifier cue, the noun-form cue, the past-time cue or a context cue. The noun-form test is
+    ///     <b>Cue detection.</b> A row's cue fires when one of the classifier's nine priors is added to at least one
+    ///     candidate: the adjective cue, the auxiliary cue, the postnominal cue, the unit-modifier cue, the noun-form cue, the past-time cue, a context cue, the fronted base-form cue or the past-narrative cue. The noun-form test is
     ///     private to the classifier and is mirrored here from the same inventory facts; a row where no cue fires must
     ///     get the same reading from the classifier and from the model alone, and a difference stops the evaluation,
     ///     so the mirror cannot drift silently.
     ///     </para>
     ///     <para>
     ///     <b>Cue-unsolvable rows.</b> A row marked as not solvable by the curated cues must be a single runtime token
-    ///     on which neither the adjective, the auxiliary, the postnominal, the unit-modifier, the past-time nor any context cue test fires, on which the noun-form prior is
+    ///     on which neither the adjective, the auxiliary, the postnominal, the unit-modifier, the past-time, the fronted base-form, the past-narrative nor any context cue test fires, on which the noun-form prior is
     ///     not added to any candidate (whether or not it would change the reading), and on which the classifier and the
     ///     model alone choose the same reading; any other row is a data error naming the cue.
     ///     </para>
@@ -559,6 +559,16 @@ internal sealed class HeteronymEvaluator
             return "past-time cue";
         }
 
+        if (FrontedBaseFormCueApplies(row))
+        {
+            return "fronted base-form cue";
+        }
+
+        if (PastNarrativeCueApplies(row))
+        {
+            return "past-narrative cue";
+        }
+
         if (row.Candidates.Any(candidate => HeteronymClassifier.HasContextCue(row.Context!, row.Target, _corpus.Inventory.ReadingIdAt(candidate))))
         {
             return "context cue";
@@ -569,7 +579,7 @@ internal sealed class HeteronymEvaluator
     }
 
     /// <summary>
-    ///     Tells whether one of the classifier's seven cue priors is added to at least one candidate of an aligned row.
+    ///     Tells whether one of the classifier's nine cue priors is added to at least one candidate of an aligned row.
     /// </summary>
     /// <param name="row">The aligned prepared row.</param>
     /// <returns><see langword="true"/> when a prior is added to a candidate.</returns>
@@ -602,8 +612,42 @@ internal sealed class HeteronymEvaluator
             return true;
         }
 
+        if (FrontedBaseFormCueApplies(row) || PastNarrativeCueApplies(row))
+        {
+            return true;
+        }
+
         return row.Candidates.Any(candidate => HeteronymClassifier.HasContextCue(row.Context!, row.Target, inventory.ReadingIdAt(candidate)))
             || NounFormCueApplies(row);
+    }
+
+    /// <summary>
+    ///     Mirrors the classifier's fronted base-form cue: the verb starts a concessive clause (<i>read as I might</i>) and the
+    ///     form has a past-tense candidate and a candidate that is not a past tense, which gets the prior.
+    /// </summary>
+    /// <param name="row">The aligned prepared row.</param>
+    /// <returns><see langword="true"/> when the classifier adds the fronted base-form prior to a candidate.</returns>
+    private bool FrontedBaseFormCueApplies(PreparedRow row)
+    {
+        var inventory = _corpus.Inventory;
+        ReadOnlySpan<ContextToken> context = row.Context!;
+        return HeteronymClassifier.HasFrontedBaseFormCue(context, row.Target)
+            && row.Candidates.Any(inventory.IsPastTense)
+            && row.Candidates.Any(candidate => !inventory.IsPastTense(candidate));
+    }
+
+    /// <summary>
+    ///     Mirrors the classifier's past-narrative cue: a bare verb after its subject in a sentence with a past auxiliary, and a
+    ///     candidate that is a past tense with the form's own spelling.
+    /// </summary>
+    /// <param name="row">The aligned prepared row.</param>
+    /// <returns><see langword="true"/> when the classifier adds the past-narrative prior to a candidate.</returns>
+    private bool PastNarrativeCueApplies(PreparedRow row)
+    {
+        var inventory = _corpus.Inventory;
+        ReadOnlySpan<ContextToken> context = row.Context!;
+        return HeteronymClassifier.HasPastNarrativeCue(context, row.Target)
+            && row.Candidates.Any(candidate => inventory.IsPastTense(candidate) && inventory.IsBaseForm(row.FormIndex, candidate));
     }
 
     /// <summary>

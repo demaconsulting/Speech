@@ -55,7 +55,11 @@ Roman-numeral shapes (`MMMM` among them), `A`, a six- and a seven-letter vowel-l
 `AcronymRecognizer_TryRecognize_PrefixedInitialism_IsTheTailSpokenAfterTheWord` (a nine-row theory: `anti-SCP`,
 `pre-SCPs`, `ex-FBI`, `non-US`, `post-NSA`, `co-CEO`, `Pro-EU`, `pre-WWII` and `post-WWI`, with the spoken tail, the
 prefix length and the plural flag),
-`AcronymRecognizer_TryRecognize_PrefixedInitialismInShoutingSentence_IsStillRecognized` (`non-US` in a shouted sentence)
+`AcronymRecognizer_TryRecognize_PrefixedInitialismInShoutingSentence_IsStillRecognized` (`non-US` in a shouted
+sentence), `AcronymRecognizer_Shapes_AmbiguousAndInitialismForms_AreDistinguished` (a thirteen-row theory: the four
+ambiguous forms `AM`, `US`, `IT`, `POW` are ambiguous and have the shape of an initialism; `FBI`, `HTTP` and the
+Roman-numeral-shaped `MIX` have the shape but are not ambiguous; `FOR`, `CHARLES`, `NASA`, `LE`, a lower-case `am` and a
+single letter have neither)
 
 With the shouting guard on, `US`, `IT`, `AM` and `NYC` are not recognized while `FBI` and `U.S.` are; with it off, `US`
 is recognized. The plural and the prefixed form are recognized even with the guard on, because the lower-case `s` or

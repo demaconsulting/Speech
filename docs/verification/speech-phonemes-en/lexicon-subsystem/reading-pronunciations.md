@@ -27,7 +27,13 @@ is not ARPAbet, or with a repeated reading id is rejected with a format error.
 ##### Resolution
 
 **Tests**: `ReadingPronunciations_TryResolve_HeadwordInflectionAndOverride_ResolveFromTheTables`,
+`ReadingPronunciations_TryResolve_CompoundsOfRead_ResolveFromTheFormOverrides`,
 `ReadingPronunciations_TryResolve_UnknownReadingOrUnrelatedForm_IsAGap`
+
+The compound test resolves `reread`, `misread` and `proofread` under both readings of `read` to `R IY2 R EH1 D` and
+`R IY2 R IY1 D`, `M IH0 S R EH1 D` and `M IH0 S R IY1 D`, `P R UW1 F R EH2 D` and `P R UW1 F R IY2 D`, keeps `read`
+under `read.past` as `R EH1 D` and `reads` under `read.present` as `R IY1 D Z`, and finds no pronunciation for `reread`
+under a reading of another lemma.
 
 ##### Table parsing
 
@@ -39,14 +45,17 @@ is not ARPAbet, or with a repeated reading id is rejected with a format error.
 
 A good table parses and looks a word up; a row with two columns, an upper-case word, a phone that is not ARPAbet or a
 repeated word is rejected with a format error, a null table with `ArgumentNullException`; every row of the shipped table
-(`nobly`, `novelly`, `animating`, `mic`, `vehicle`, `vehicle's`, `vehicles`, `vehicles'`, `zhu`) names a word the
-dictionary lists with a first variant that differs from the correction (the correction of `vehicle` is the dictionary's
-own second variant).
+(`nobly`, `novelly`, `animating`, `mic`, `vehicle`, `vehicle's`, `vehicles`, `vehicles'`, `zhu` and the seven narrow
+single-entry corrections `legit`, `figuratively`, `evacuate`, `gravest`, `alchemist`, `espy` and `immeasurable`) names a
+word the dictionary lists with a first variant that differs from the correction (the correction of `vehicle` is the
+dictionary's own second variant).
 
 ##### Lexicon additions
 
 **Test**: `ReadingPronunciations_LexiconAdditions_ShippedTable_AddsOnlyWordsTheDictionaryLacks`
 
-The shipped additions table holds `agave`, `aquiver`, `papyrus` and `besmirch` with their forms, the forms of `mic` and
-the acronyms read as words `vtol` and `evtol` (and the two forms of `evtol`) and the Latin plurals `succubi` and
-`incubi`; every row has a pronunciation and names a word the dictionary does not list.
+The shipped additions table holds `agave`, `aquiver`, `papyrus` (and its Latin plural `papyri`) and `besmirch`, the verb
+form `mic'd`, the acronyms read as words `vtol` and `evtol`, the plural `zhus` and the Latin plurals `succubi` and
+`incubi`, and the four narrow, single-word additions `erasure`, `servitor`, `gibbous` and `obelisk`; the other forms of
+these words are derived from them by the morphology and are not rows. Every row has a pronunciation and names a word the
+dictionary does not list.

@@ -80,7 +80,8 @@ reported by name. The precondition test shows that the tables are the real ones 
 `RenderingSubsystem_SoundRules_TBeforeAnUnreducedVowel_IsNotAFlap` (a 12-row theory),
 `RenderingSubsystem_SoundRules_TBeforeAReducedVowel_KeepsTheFlap` (a 10-row theory),
 `RenderingSubsystem_SoundRules_UnstressedIyBeforeAVowelOrInInitialPre_IsATenseIForKokoro` (a 19-row theory),
-`RenderingSubsystem_SoundRules_UnstressedIyBeforeAConsonantAndOtherIForms_KeepTheirRendering` (a 14-row theory),
+`RenderingSubsystem_SoundRules_UnstressedIyBeforeAConsonantAndOtherIForms_KeepTheirRendering` (a 13-row theory),
+`RenderingSubsystem_SoundRules_UnstressedIyAfterTheFirstVowel_IsATenseIExceptInAPrefix` (a 31-row theory),
 `RenderingSubsystem_SoundRules_UnstressedIhBeforeAVowel_IsTheLaxIInKokoro` (a 16-row theory),
 `RenderingSubsystem_Phonemized_BeyondInASentence_HasTheLaxIBeforeTheStress`,
 `RenderingSubsystem_SoundRules_PreDigestionInQuotes_HasTheSamePhonemesAsBare`,
@@ -129,6 +130,15 @@ separate words (`ˈaɪɾəm nˈʌmbɚ: ˈɛs sˈiː pˈiː wˈʌn hˈʌndɹɪd �
 their names, and `10 cm (4 in) tall` reads the inch; the plural `SCPs` is the letter names and the clitic
 (`ˈɛs sˈiː pˈiːz`) and the prefix of `pre-SCP-035` is a word of its own with no dash before the letters
 (`pɹˈiː ˈɛs sˈiː pˈiː zˈɪɹoʊ θɹˈiː fˈaɪv`).
+
+The unstressed `IY` after the first vowel of a word is the tense `i` in Kokoro unless the consonant in front of it is
+`R`, `D` or `B` (a prefix): `anymore` (`ˌɛnimˈɔɹ`), `antibiotic`, `minicomputer`, `multicolor`, `semicircle`, `anybody`,
+`anyway`, `everyone`, `nevermore`, `tachycardia`, `unemotional` and `uneventful`, against `relate`, `deny`,
+`begin`, `receive`, `deliver`, `unrestricted`, `unrefined`, `unbeknownst`, `predetermined`, `prerecord` and `comprehend`
+(the prefix schwa kept); the Piper text of every row is the unchanged one. Rendering every dictionary pronunciation
+before and after the rule (124,926 words) changes 289 words in the Kokoro rendering and none in the Piper rendering, and
+every change is a schwa that became an `i` (26 words of *anti-*, 51 of the combining forms *mini-*, *multi-* and
+*poly-*, 212 names and others), reviewed in the evaluation record; the golden of the 150 sentences does not change.
 
 #### Weak forms
 

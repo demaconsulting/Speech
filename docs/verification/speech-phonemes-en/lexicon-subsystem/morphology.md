@@ -32,7 +32,28 @@ dictionary order.
 ##### Derivation from a known stem
 
 **Tests**: `Morphology_TryDerive_RegularForm_DerivesFromStem` (a seventeen-row theory),
-`Morphology_TryDerive_NoKnownStem_ReturnsFalse` (a four-row theory)
+`Morphology_TryDerive_NoKnownStem_ReturnsFalse` (a four-row theory),
+`Morphology_TryDerive_StemLookup_ReadsTheStemsFromTheLookup`,
+`Morphology_TryDerive_DerivationalEnding_KeepsTheStemAndAddsTheEnding` (a seventeen-row theory),
+`Morphology_TryDerive_DerivationalEnding_RefusesShortStemsUnknownStemsAndStressedEndings`
+
+The derivational endings keep the stem and its stress and add the sound of the ending: `hideousness` is
+`HH IH1 D IY0 AH0 S N AH0 S` (stem `hideous`), `happiness` and `pettiness` have the stem in `y` (`happy`, `petty`, not a
+name in `i`), `fearlessness` is derived through the derived stem `fearless`, `careless`, `penniless` (`penny`) and
+`merciless` (`mercy`), `merriment` (`merry`), `endurable` (`endure`, the silent `e` dropped), `detestable`, `workable`,
+`regrettable` (`regret`, the doubled consonant), `reliable` (`rely`), `swimmable`, `malevolence` (from `malevolent`, the
+final `T` replaced by `S`) and `defiance` (from `defiant`); the plural `kindnesses` is the inflection of `kindness`, so
+an inflection still comes first. A word whose stem has fewer than three letters (`unless`, `bless`) or is unknown (a
+made-up stem plus `ness`) is not derived, `presence` is derived only from the variants of `present` that end in a
+reduced vowel, `N` and `T` (every derived variant ends `AH0 N S`) and `Apply` throws `ArgumentException` for the
+stressed verb variant `P R IY0 Z EH1 N T`. The sound of each ending is also pinned in
+`Morphology_Apply_EndingByLastPhone`.
+
+The overload with a stem lookup reads the stems from the lookup: with a lookup that answers for the reviewed stems
+`espy` (`IH0 S P AY1`), `obelisk` and `zhu` and for the dictionary otherwise, `espied` is `IH0 S P AY1 D`, `obelisks`
+and `obelisk's` end `S K S`, and `zhus` is `JH UW1 Z` by the vowel-final plural path; the overload with a lexicon still
+reads the dictionary alone (`espied` is `EH1 S P IY0 D`); a lookup that knows nothing gives no derivation and a null
+lookup throws `ArgumentNullException`.
 
 ##### Plural of a listed word that ends in a vowel letter
 

@@ -16,8 +16,8 @@ resource lives in the library. Nothing here is legal advice.
 | [MANIFEST.tsv](MANIFEST.tsv) | pins: SHA-256, size and row count of the CMUdict input and of the uncompressed lexicon and letter-to-sound model images; verified by `build-lexicon --check` and `train-lts --check` |
 | [reading-pronunciations.tsv](reading-pronunciations.tsv) | the reviewed, frozen ARPAbet pronunciation of every heteronym reading id of `DemaConsulting.Speech.Text.En` (395 rows: `reading_id`, `arpabet`, `source`); embedded in the library |
 | [form-overrides.tsv](form-overrides.tsv) | the few inflected spellings the morphology rules cannot derive from a reading's headword (`does`, `lives`, `dove` ...); embedded in the library |
-| [lexicon-corrections.tsv](lexicon-corrections.tsv) | the reviewed corrections of the few CMUdict entries that are transcription errors (`nobly`, `novelly`, `animating`, and `mic`, the clipped microphone, which CMUdict lists as the name Mick, and `vehicle` with its three other forms, which it lists with an `h` first, and the name `zhu`, which it lists with the voiced fricative `ZH`): `word`, `arpabet` and the reason; embedded in the library and consulted by the word pronouncer before the dictionary (the dictionary image and its pins are not touched) |
-| [lexicon-additions.tsv](lexicon-additions.tsv) | the reviewed additions of the few words CMUdict lacks whose letter-to-sound guess a listener flagged (e.g. `agave`, `aquiver`, `papyrus`, `besmirch`, the acronyms read as words `vtol` and `evtol`, the Latin plurals `succubi` and `incubi`, the forms of the name `zhu` and the forms of `mic` that the morphology cannot derive from a correction): `word`, `arpabet` and the reason; embedded in the library and consulted by the word pronouncer after the dictionary (an addition never shadows a dictionary word) |
+| [lexicon-corrections.tsv](lexicon-corrections.tsv) | the reviewed corrections of the few CMUdict entries that are transcription errors (`nobly`, `novelly`, `animating`, and `mic`, the clipped microphone, which CMUdict lists as the name Mick, and `vehicle` with its three other forms, which it lists with an `h` first, and the name `zhu`, which it lists with the voiced fricative `ZH`; and seven narrow, single-entry fixes, each reviewed alone and none of them a rule: `legit` and `alchemist`, whose first variant is the wrong one, `espy`, listed as the name, `evacuate`, `figuratively`, `gravest` and `immeasurable`, whose vowels or stress disagree with their own stems and forms): `word`, `arpabet` and the reason; embedded in the library and consulted by the word pronouncer before the dictionary (the dictionary image and its pins are not touched) |
+| [lexicon-additions.tsv](lexicon-additions.tsv) | the reviewed additions of the few words CMUdict lacks whose letter-to-sound guess a listener flagged (e.g. `agave`, `aquiver`, `papyrus`, `besmirch`, the acronyms read as words `vtol` and `evtol`, the Latin plurals `succubi` and `incubi`, the plural `zhus` of the name `zhu`, the verb form `mic'd`, which the morphology would give as a contraction, and the stems of the narrow, single-entry additions `erasure`, `servitor`, `gibbous` and `obelisk`, each reviewed alone and none of them a rule): `word`, `arpabet` and the reason; embedded in the library and consulted by the word pronouncer after the dictionary (an addition never shadows a dictionary word). The other forms of a corrected or added word (`espied`, `alchemists`, `mics`, `besmirched`, `obelisks`) are not rows: the morphology reads the reviewed corrections and additions as stems |
 | [reading-gaps.tsv](reading-gaps.tsv) | the committed list of (spelling, reading id) pairs that cannot be resolved; expected to be empty (header only) |
 | [renderer-corpus.tsv](renderer-corpus.tsv) | 300 own-written sentences (CC0) that, with the golden sentences, make the tuning corpus of the renderer measurement (`measure-oracle`; see `docs/evaluation/phonemes-en/renderers.md`) |
 | [renderer-validation.tsv](renderer-validation.tsv) | 60 further own-written sentences (CC0), written after the renderer rules were frozen and used only for the held-out measurement |
@@ -62,7 +62,10 @@ The rules (implemented in `tools/DemaConsulting.Speech.Phonemes.En.Tools/Lexicon
 - The lexicon is the dictionary's own content, so a wrong entry is spoken wrong. The few that are transcription errors are
   corrected by `lexicon-corrections.tsv` at run time (found by comparing every word that is a stem plus a neutral suffix
   with its stem's entry and reading the disagreements, or by a listener's flag; the phonemizer's test over every word of the dictionary proves the
-  corrections are the only words that are not pronounced as the dictionary lists them).
+  corrections are the only words that are not pronounced as the dictionary lists them). The word pronouncer reads the
+  corrections and the additions as stems of the morphology rules and of the prefix rule, in the order of a word on its own
+  (correction, dictionary, addition), so a form that the dictionary lacks follows a corrected or added stem (`espied`,
+  `alchemists`, `obelisks`); `measure-morphology` keeps reading the dictionary alone.
 
 ## Reading Pronunciations
 
@@ -80,7 +83,7 @@ about a quarter of the heteronyms lack a variant altogether, so the mapping is a
 - A row is the pronunciation of the reading's own headword. An inflected spelling (`records`, `abused`, `abusing`) is that
   pronunciation plus the sound of the ending by the morphology rules; `form-overrides.tsv` holds the spellings that rule cannot give.
 - `propose-readings --check` verifies the table: exactly the inventory's reading ids, every `cmu#N` row equal to the lexicon's
-  variant, every one of the 853 (spelling, reading id) pairs of `data/text-en/forms.tsv` resolves, and the pairs that do not are
+  variant, every one of the 859 (spelling, reading id) pairs of `data/text-en/forms.tsv` resolves, and the pairs that do not are
   exactly the committed `reading-gaps.tsv` (there are none). The library's tests assert the same, and the readings golden
   corpus (`test/DemaConsulting.Speech.Phonemes.En.Tests/TestData/readings-golden.tsv`, one sentence per reading id) pins the
   pronunciation of every reading id end to end.

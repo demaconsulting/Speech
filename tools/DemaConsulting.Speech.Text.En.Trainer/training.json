@@ -42,7 +42,7 @@
     ]
   },
   "inputs": {
-    "dataSha256": "d7a94b0225e699e07cab7cf33d06138bf97726954dcdd8f12073f61fab4c5e60",
+    "dataSha256": "1dc787eea542c9e5daeda2995530c5b97ec3a72a7d593fd8fb91a1e07b558a65",
     "featuresSha256": "585771a38e3cff2488bf4411f6ca95f0b5e45834270b5850fc20b1458cb2c78d",
     "taggerVersion": "0.1.0-beta.5",
     "featureSetVersion": 1,
@@ -68,6 +68,6 @@
     "devNaturalNllMicro": 119721007,
     "weightCount": 120090,
     "imageBytes": 363326,
-    "imageSha256": "73de5a3f74e34b9373d165e4bedd603988e5d1d81bab36fb6c3ab6444f603df0"
+    "imageSha256": "09c988e8af4eae0d17a29bb6b7c10f482781194d22c6b0963b7f629ed99c2f01"
   }
 }

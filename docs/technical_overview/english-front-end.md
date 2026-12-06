@@ -40,8 +40,9 @@ every heteronym in its sentence. The choice is an annotation (`en.reading`, for 
 
 The model is a candidate-restricted averaged perceptron. It scores only the readings that the inventory allows for the
 written form, using hashed features of the word, its neighbors and their parts of speech. The weights are integers, and
-a temperature chosen on the development set turns the scores into calibrated confidences. Seven hand-written cue priors
-(adjective, auxiliary, postnominal, unit-modifier, noun-form, past-time and context cues) add a fixed bonus to a reading
+a temperature chosen on the development set turns the scores into calibrated confidences. Nine hand-written cue priors
+(adjective, auxiliary, postnominal, unit-modifier, noun-form, past-time, context, fronted base-form and past-narrative
+cues) add a fixed bonus to a reading
 in constructions that listening found the model getting wrong. The inventory holds 395 readings of 207 words; a
 heteronym outside it gets no reading, and the model sees one sentence at a time.
 
@@ -81,7 +82,9 @@ these sources in order and uses the first that answers:
 4. **Lexicon additions.** A small reviewed table of words the dictionary lacks whose automatic pronunciation a listener
    flagged. An addition never shadows a dictionary word.
 5. **Morphology.** Rules that derive a word from a known one: inflections (`-s`, `-ed`, `-ing`, `-er`, `-est`, `-ly`),
-   productive prefixes (`un-`, `re-`, `over-`) and hyphenated compounds with one primary stress.
+   stress-neutral derived forms (`-ness`, `-less`, `-ment`, `-able`, `-ence`, `-ance`), the forms of a corrected or
+   added productive prefixes (`un-`, `re-`, `over-`), the archaic compounds of `here`, `there` and `where` with a
+   preposition (`whereon`) and hyphenated compounds with one primary stress.
 6. **Letter-to-sound.** A trained model for any word that nothing above knows.
 
 A host pronunciation override comes before all of these, because it replaces the word entirely. The corrections and

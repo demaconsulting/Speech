@@ -78,7 +78,8 @@ error.
 scores the row's own features with the loaded weights through `AveragedPerceptronTrainer.Decide`, which calls
 `HeteronymClassifier.ScoreCandidate` and applies the runtime's tie rule, and adds no prior. The classifier, its priors,
 the model and `training.json` are unchanged, and no hook was added to the library. The library's internal cue tests
-(`HasAdjectiveCue`, `HasAuxiliaryCue`, `HasPostnominalCue`, `HasUnitModifierCue`, `HasPastTimeCue`, `HasContextCue`) are
+(`HasAdjectiveCue`, `HasAuxiliaryCue`, `HasPostnominalCue`, `HasUnitModifierCue`, `HasPastTimeCue`, `HasContextCue`,
+`HasFrontedBaseFormCue`, `HasPastNarrativeCue`) are
 called directly; the noun-form test is private to the classifier and is mirrored from the inventory facts it uses
 (`CanBeNoun`, `IsNounOfItsLemma`) only to count the rows a cue acts on. A row on which no cue is detected must get the
 same reading with and without the priors, and the evaluation stops otherwise, so the mirror cannot drift silently.
@@ -137,10 +138,13 @@ The records hold no time stamp, host name or duration; durations are printed to 
 overlay (goldens, analyzer tests and listening flags), the natural holdout, the independent holdout and the
 generalization set. On each, the end-to-end accuracy through the analyzer with the cue priors (a row with no emitted
 reading counted as wrong) must reach a recorded threshold, compared exactly in integers; the 95% clustered bootstrap
-interval of each accuracy is reported but does not decide. Each threshold is the floor of the mean minus two sample
-standard deviations of the current recipe's correct counts at the evaluation seeds 1 to 5, so a model clearly worse than
-the recipe fails while every seed of the recipe passes (Samuelson's inequality); the derivation and the seed study are
-in the trainer's `RUN-LOG.md`. The thresholds live in `EvaluationSettings.Default`, the training record mirrors them and
+interval of each accuracy is reported but does not decide. Each threshold is a promised minimum: it is the floor of the
+mean minus two sample standard deviations of the recipe's correct counts at the evaluation seeds 1 to 5, derived when
+the training recipe is deliberately set or changed, so a model clearly worse than the recipe fails while every seed of
+the recipe passes at derivation time (Samuelson's inequality). Overlay rows (known misses included) and cue priors
+added later do not lower a threshold, and a seed that would fall below it is not shippable; the derivation and the seed
+study are in the trainer's `RUN-LOG.md`. The thresholds live in `EvaluationSettings.Default`, the training record
+mirrors them and
 `train --check` reports a difference. A flip report lists every scored row whose reading changed from the previous model
 (`gate-rows.tsv`, `flips.tsv`), so a broken golden or listening row is reviewed even when the aggregate passes. There is
 no per-golden rule for the classifier; the rule-based parts (normalization, lexicon, rendering) stay strict pass or

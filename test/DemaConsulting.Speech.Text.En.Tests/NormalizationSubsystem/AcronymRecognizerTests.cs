@@ -63,6 +63,31 @@ public sealed class AcronymRecognizerTests
         Assert.False(match.TokenEndsWithPeriod);
     }
 
+    /// <summary>Proves the shape tests behind the shouted-run guard: only the listed ambiguous words are ambiguous, and a word is shaped like an initialism when it is listed, vowel-less or Roman-numeral-shaped.</summary>
+    /// <param name="token">The token.</param>
+    /// <param name="ambiguous">Whether the token is a listed ambiguous word.</param>
+    /// <param name="initialismShape">Whether the token has the shape of an initialism.</param>
+    [Theory]
+    [InlineData("AM", true, true)]
+    [InlineData("US", true, true)]
+    [InlineData("IT", true, true)]
+    [InlineData("POW", true, true)]
+    [InlineData("FBI", false, true)]
+    [InlineData("HTTP", false, true)]
+    [InlineData("MIX", false, true)]
+    [InlineData("FOR", false, false)]
+    [InlineData("CHARLES", false, false)]
+    [InlineData("NASA", false, false)]
+    [InlineData("LE", false, false)]
+    [InlineData("am", false, false)]
+    [InlineData("I", false, false)]
+    public void AcronymRecognizer_Shapes_AmbiguousAndInitialismForms_AreDistinguished(string token, bool ambiguous, bool initialismShape)
+    {
+        // Act / Assert
+        Assert.Equal(ambiguous, AcronymRecognizer.Default.IsAmbiguous(token));
+        Assert.Equal(initialismShape, AcronymRecognizer.Default.HasInitialismShape(token));
+    }
+
     /// <summary>Proves in an all-capital sentence an ambiguous form is left alone but an unambiguous listed form and a dotted form are still spoken, and the vowel-less rule is suspended.</summary>
     [Fact]
     public void AcronymRecognizer_TryRecognize_ShoutingSentence_LeavesAmbiguousAndRuleSpelledForms()

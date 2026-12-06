@@ -403,10 +403,11 @@ scheme or the phonemes speaks the word as it would without the annotation, and `
 returns `false`, never an exception, for what it cannot use.
 
 **Names and acronyms.** The built-in policy is the case-sensitive initialism table, the dotted and ampersand forms, the
-shouting guard (an all-capital sentence suspends the ambiguous forms) and the vowel-less rule (*AcronymRecognizer
-Design*). A word that policy gets wrong is corrected with an override, not a public policy type, which keeps the API
-small: a product name said as words is `Say`, an initialism to spell is `SpellOut`, an acronym said as a word (`NASA`)
-or the country `US` versus the pronoun `us` is a case-sensitive `Skip`. Case-sensitive entries are the safer default.
+shouting guard (an all-capital sentence, or a shouted run of capital words inside a mixed sentence, suspends the
+ambiguous forms) and the vowel-less rule (*AcronymRecognizer Design*). A word that policy gets wrong is corrected with
+an override, not a public policy type, which keeps the API small: a product name said as words is `Say`, an initialism
+to spell is `SpellOut`, an acronym said as a word (`NASA`) or the country `US` versus the pronoun `us` is a
+case-sensitive `Skip`. Case-sensitive entries are the safer default.
 
 **Diagnostics.** The analysis event carries `overrides applied` and `overrides ignored`, both zero without a dictionary;
 an ignored count above zero tells a host that an entry is shadowed by a number or unit rule. Only counts are reported;

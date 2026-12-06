@@ -87,13 +87,14 @@ internal static class WordTokenizer
     }
 
     /// <summary>
-    ///     Tells whether a character is a Latin letter (ASCII or in the Latin-1 and Latin Extended blocks).
+    ///     Tells whether a character is a Latin letter (ASCII, the Latin-1 and Latin Extended blocks, and the presentation ligatures <c>ﬀ</c> to <c>ﬆ</c>).
     /// </summary>
     /// <param name="c">The character.</param>
     /// <returns><see langword="true"/> for a Latin letter.</returns>
     public static bool IsLatinLetter(char c) =>
         c is (>= 'A' and <= 'Z') or (>= 'a' and <= 'z')
-        || (c is >= '\u00C0' and <= '\u024F' && c is not '\u00D7' and not '\u00F7');
+        || (c is >= '\u00C0' and <= '\u024F' && c is not '\u00D7' and not '\u00F7')
+        || c is >= '\uFB00' and <= '\uFB06';
 
     /// <summary>
     ///     Tells whether a character is an apostrophe (straight or typographic).

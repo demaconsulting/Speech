@@ -31,7 +31,8 @@ and the dictionary in ARPAbet and in IPA and applies to the headword of a posses
 spoken, spelled letters are letter names (an `A` and an `I` are letters), clause punctuation passes through and the
 audio-tag placeholder produces nothing; contractions, possessives, hyphenated compounds and derived forms are one word
 with the expected sounds; an unknown word is pronounced, flagged and listed once; an unsupported token is kept and
-listed; a diacritic is folded for the lookup; and an annotation outside the text is ignored.
+listed; a diacritic, a ligature and a Latin letter without a decomposition are folded for the lookup; and an annotation
+outside the text is ignored.
 
 ### Test Scenarios
 
@@ -77,13 +78,18 @@ replacement running past the end of the text and a reading id of the wrong shape
 `PhonemizerSubsystem_Phonemize_HyphenatedCompounds_StressTheFirstPartAndReduceFunctionWords`,
 `PhonemizerSubsystem_Phonemize_TrailingApostropheOfALexiconWord_StaysInTheWord`,
 `PhonemizerSubsystem_Phonemize_BareDigits_AreSpokenOneByOne`,
-`PhonemizerSubsystem_Phonemize_Diacritics_AreFoldedForLookup`
+`PhonemizerSubsystem_Phonemize_Diacritics_AreFoldedForLookup`,
+`PhonemizerSubsystem_Phonemize_LigaturesAndLettersWithoutDecomposition_AreFoldedAndNeverDropped`,
+`WordTokenizer_Tokenize_PresentationLigature_IsALetterOfTheWord`
 
 `Wait... what, then? <placeholder> Go!` gives eight items with the marks as punctuation;
 `don't dog's dogs' well-known unfollowed 'tis` gives six words; the compounds `full-time`, `state-of-the-art`,
 `day-to-day`, `wi-fi`, `battle-field`, `self-evident`, `twenty-one` and `e-mail` have the stresses of the design (one
 primary stress, on the first part); the dictionary's dropped-g headwords (all that end in `in'`) are words of their own;
-`42` is `F AO1 R` and `T UW1`; `café` sounds like `cafe`.
+`42` is `F AO1 R` and `T UW1`; `café` sounds like `cafe`, and a word with a typographic ligature or a Latin letter that
+has no decomposition is pronounced as its folded spelling and never reported or dropped (`ﬁre` is `fire`, `manœuvring`
+is `manoeuvring`, and so are `Œdipus`, `oﬃce`, `Ærial`, `Øre`, `łow`, `Đavid` and `Þor`), while a Greek or Cyrillic
+word is still an unsupported token that is reported.
 
 #### Reporting
 

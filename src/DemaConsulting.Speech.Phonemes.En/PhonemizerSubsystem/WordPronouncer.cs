@@ -31,7 +31,8 @@ internal sealed record PronouncedWord(Pronunciation Pronunciation, Pronunciation
 ///     (<c>well-known</c>: <c>W EH1 L N OW2 N</c>).
 ///     A word with a diacritic is looked up without it (<c>café</c> as <c>cafe</c>). A word the lexicon and the
 ///     inflection rules do not know is tried as a productive prefix (<c>un</c>, <c>re</c>, <c>over</c> ...) plus a
-///     known word (<c>unfollowed</c>) before it is handed to the letter-to-sound fallback.
+///     known word (<c>unfollowed</c>), then as an archaic compound of <i>here</i>, <i>there</i> or <i>where</i> and a preposition
+///     (<c>whereon</c>), before it is handed to the letter-to-sound fallback.
 ///     </para>
 ///     <para>Stateless apart from its immutable collaborators; thread-safe.</para>
 /// </remarks>
@@ -159,6 +160,24 @@ internal sealed class WordPronouncer
 
     /// <summary>The most British-spelling rules combined in one respelling.</summary>
     private const int MaxSpellingRules = 3;
+
+    /// <summary>
+    ///     The adverbs of the archaic compounds (<i>hereby</i>, <i>thereon</i>, <i>whereupon</i>) with their reduced sound
+    ///     as a first element: the vowel of the adverb is unstressed, the stress is on the preposition.
+    /// </summary>
+    private static readonly (string Adverb, Pronunciation Sound)[] ArchaicAdverbs =
+    [
+        ("where", Pronunciation.Parse("W EH0 R")),
+        ("there", Pronunciation.Parse("DH EH0 R")),
+        ("here", Pronunciation.Parse("HH IH0 R")),
+    ];
+
+    /// <summary>
+    ///     The prepositions that the dictionary's own archaic compounds end in (<i>hereafter</i>, <i>thereby</i>, <i>wherein</i>,
+    ///     <i>thereof</i>, <i>thereon</i>, <i>thereto</i>, <i>thereupon</i>, <i>herewith</i>): a closed grammatical class, so a compound
+    ///     with another word (<i>therefore</i>, <i>whereas</i>, <i>hereditary</i>) is not one of them.
+    /// </summary>
+    private static readonly string[] ArchaicPrepositions = ["after", "at", "by", "for", "from", "in", "into", "of", "on", "to", "unto", "upon", "with", "under"];
 
     /// <summary>The shortest first element of a place name in <c>-mouth</c>.</summary>
     private const int MinPlaceNameStem = 2;
@@ -305,8 +324,8 @@ internal sealed class WordPronouncer
             return new PronouncedWord(added, PronunciationSource.Lexicon);
         }
 
-        // A form the dictionary lacks, derived from its stem (cats, unfollowed, zebra's)
-        if (Morphology.TryDerive(word, _lexicon, out var derivation))
+        // A form the dictionary lacks, derived from its stem (cats, unfollowed, zebra's); a reviewed correction or addition is a stem too (espied, obelisks)
+        if (Morphology.TryDerive(word, ListedOrCorrectedOrAdded, out var derivation))
         {
             return new PronouncedWord(derivation.Pronunciations[0], PronunciationSource.Morphology);
         }
@@ -316,6 +335,13 @@ internal sealed class WordPronouncer
         if (prefixed is not null)
         {
             return new PronouncedWord(prefixed, PronunciationSource.Morphology);
+        }
+
+        // An archaic adverb compound the dictionary lacks (whereon, hereof, therewith): here, there or where plus a preposition; no name has this shape, so a capital (the start of a sentence) does not matter
+        var archaic = TryArchaicCompound(word);
+        if (archaic is not null)
+        {
+            return new PronouncedWord(archaic, PronunciationSource.Morphology);
         }
 
         // A British spelling of a dictionary word (manoeuvring, analyse, civilisation); not for a name, whose letters
@@ -334,7 +360,7 @@ internal sealed class WordPronouncer
         }
 
         // The plural of a listed word that ends in a vowel letter, which the plural guard of the morphology refuses (tsunamis, yetis, emus); not for a name
-        if (!capitalized && Morphology.TryDeriveVowelFinalPlural(word, _lexicon, out var vowelPlural))
+        if (!capitalized && Morphology.TryDeriveVowelFinalPlural(word, ListedOrCorrectedOrAdded, out var vowelPlural))
         {
             return new PronouncedWord(vowelPlural.Pronunciations[0], PronunciationSource.Morphology);
         }
@@ -482,13 +508,13 @@ internal sealed class WordPronouncer
             }
 
             var remainder = word[prefix.Length..];
-            var listed = ListedOrCorrected(remainder);
+            var listed = ListedOrCorrectedOrAdded(remainder);
             if (listed.Count > 0)
             {
                 return phones.Append(listed[0].Phones);
             }
 
-            if (Morphology.TryDerive(remainder, _lexicon, out var derivation))
+            if (Morphology.TryDerive(remainder, ListedOrCorrectedOrAdded, out var derivation))
             {
                 return phones.Append(derivation.Pronunciations[0].Phones);
             }
@@ -513,18 +539,120 @@ internal sealed class WordPronouncer
     }
 
     /// <summary>
+    ///     Pronounces a word that is <i>here</i>, <i>there</i> or <i>where</i> joined to a preposition (<i>whereon</i>, <i>hereof</i>,
+    ///     <i>therewith</i>, <i>thereat</i>) as the adverb with a reduced vowel followed by the preposition with its primary stress.
+    /// </summary>
+    /// <remarks>
+    ///     <para>
+    ///     The dictionary lists fourteen of these compounds (<i>hereafter</i>, <i>hereby</i>, <i>herein</i>, <i>herewith</i>,
+    ///     <i>thereafter</i>, <i>thereby</i>, <i>therein</i>, <i>thereof</i>, <i>thereon</i>, <i>thereto</i>, <i>thereupon</i>,
+    ///     <i>whereby</i>, <i>wherein</i> and <i>whereupon</i>) and lacks many of the same pattern (<i>whereon</i>, <i>whereof</i>,
+    ///     <i>hereon</i>, <i>hereof</i>, <i>whereto</i>, <i>therefrom</i>, <i>therewith</i>, <i>thereat</i>), which the letter-to-sound
+    ///     model guessed (<i>whereon</i> as <c>W IH1 R IY0 AH0 N</c>, with the stress on the adverb and a vowel for the <i>o</i>).
+    ///     The listed compounds have the adverb with a reduced vowel (<c>EH0</c>, <c>IH0</c>; <c>EH1</c> or <c>EH2</c> in five) and the
+    ///     preposition with its primary stress (<i>whereby</i> <c>W EH0 R B AY1</c>, <i>thereafter</i> <c>DH EH0 R AE1 F T ER0</c>), which is
+    ///     the pronunciation given here. The preposition is the variant of the word that has a primary stress (the dictionary
+    ///     lists <i>in</i> first without one), or its first variant with its first vowel stressed.
+    ///     </para>
+    ///     <para>
+    ///     The rule is a closed class of English grammar and not a compound splitter: the word must be exactly one of the three
+    ///     adverbs followed by one of <see cref="ArchaicPrepositions"/>, so <i>therefore</i>, <i>whereas</i>, <i>wherever</i>,
+    ///     <i>hereditary</i>, <i>heretic</i> and <i>therapy</i> are not touched. It comes after the dictionary, the morphology and the
+    ///     prefixes, so a listed compound is never replaced. No name has this shape, so the case of the first letter (the start of a
+    ///     sentence) does not matter.
+    ///     </para>
+    /// </remarks>
+    /// <param name="word">The normalized word (lower case).</param>
+    /// <returns>The pronunciation, or <see langword="null"/> when the word is not such a compound.</returns>
+    internal Pronunciation? TryArchaicCompound(string word)
+    {
+        ArgumentNullException.ThrowIfNull(word);
+        foreach (var (adverb, sound) in ArchaicAdverbs)
+        {
+            if (word.Length <= adverb.Length || !word.StartsWith(adverb, StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            // The rest must be one of the prepositions of the closed class, and a word the tables know
+            var preposition = word[adverb.Length..];
+            if (Array.IndexOf(ArchaicPrepositions, preposition) < 0)
+            {
+                continue;
+            }
+
+            var variants = ListedOrCorrectedOrAdded(preposition);
+            if (variants.Count == 0)
+            {
+                continue;
+            }
+
+            return sound.Append(StressedVariant(variants).Phones);
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    ///     Gets the variant of a word that carries a primary stress, or the first variant with a primary stress put on its first vowel.
+    /// </summary>
+    /// <param name="variants">The variants of the word; not empty.</param>
+    /// <returns>A pronunciation with exactly the primary stress that a stressed word has.</returns>
+    private static Pronunciation StressedVariant(IReadOnlyList<Pronunciation> variants)
+    {
+        foreach (var variant in variants)
+        {
+            if (variant.Phones.ToArray().Any(phone => phone.IsVowel && phone.Stress == 1))
+            {
+                return variant;
+            }
+        }
+
+        var phones = variants[0].Phones.ToArray();
+        for (var i = 0; i < phones.Length; i++)
+        {
+            if (phones[i].IsVowel)
+            {
+                phones[i] = phones[i].WithStress(1);
+                break;
+            }
+        }
+
+        return new Pronunciation(phones);
+    }
+
+    /// <summary>
     ///     Gets the pronunciations of a word the dictionary lists, with its reviewed correction in place of them when it has
     ///     one: a corrected entry is corrected wherever the word is used as a stem of a longer word (<c>animating</c> inside
     ///     <c>reanimating</c>), not only when it is read on its own.
     /// </summary>
-    /// <remarks>
-    ///     The morphology rules (<see cref="Morphology.TryDerive"/>) read the dictionary alone, so a suffixed form of a
-    ///     corrected word is not derived from the correction; such a form is a reviewed addition of its own.
-    /// </remarks>
     /// <param name="word">The normalized word.</param>
     /// <returns>The corrected pronunciation alone, else the dictionary's variants (empty when the dictionary lacks the word).</returns>
     private IReadOnlyList<Pronunciation> ListedOrCorrected(string word) =>
         _corrections.TryGet(word, out var corrected) ? [corrected] : _lexicon.Lookup(word);
+
+    /// <summary>
+    ///     Gets the pronunciations of a word by the order of a word on its own: its reviewed correction, else the dictionary's
+    ///     variants, else its reviewed addition; the lookup of every stem of the morphology and of the remainder of a prefixed word.
+    /// </summary>
+    /// <remarks>
+    ///     A form of a corrected or an added word (<c>espied</c> from the corrected <c>espy</c>, <c>alchemists</c>,
+    ///     <c>obelisks</c>, <c>servitors</c>) is derived from the reviewed stem, so it is not a reviewed row of its own. A word
+    ///     that this lookup lists is read as listed and never derived (the pronouncer looks it up first), so only a word that
+    ///     the correction, the dictionary and the additions all lack can change.
+    /// </remarks>
+    /// <param name="word">The normalized word.</param>
+    /// <returns>The corrected pronunciation alone, else the dictionary's variants, else the added pronunciation alone (empty when no table has the word).</returns>
+    private IReadOnlyList<Pronunciation> ListedOrCorrectedOrAdded(string word)
+    {
+        var listed = ListedOrCorrected(word);
+        if (listed.Count > 0)
+        {
+            return listed;
+        }
+
+        return _additions.TryGet(word, out var added) ? [added] : listed;
+    }
 
     /// <summary>
     ///     Tells whether a root keeps its primary stress after a combining form: it has at least
@@ -822,14 +950,46 @@ internal sealed class WordPronouncer
     }
 
     /// <summary>
-    ///     Lower-cases a word, straightens its apostrophes and removes diacritics.
+    ///     The Latin letters that have no decomposition into a base letter and a mark, with their conventional transliteration
+    ///     (<c>æ</c> as <c>ae</c>, <c>œ</c> as <c>oe</c>, <c>ø</c> as <c>o</c>, <c>ł</c> as <c>l</c>, <c>đ</c> and <c>ð</c> as <c>d</c>,
+    ///     <c>þ</c> as <c>th</c>, dotless <c>ı</c> as <c>i</c>, <c>ħ</c> as <c>h</c>, <c>ŧ</c> as <c>t</c>, <c>ŋ</c> as <c>ng</c>, <c>ß</c> as <c>ss</c>),
+    ///     keyed by the lower-case letter; the upper-case letter folds to the same text.
     /// </summary>
+    private static readonly Dictionary<char, string> LatinLetterFolds = new()
+    {
+        ['\u00E6'] = "ae",
+        ['\u0153'] = "oe",
+        ['\u00F8'] = "o",
+        ['\u0142'] = "l",
+        ['\u0111'] = "d",
+        ['\u00F0'] = "d",
+        ['\u00FE'] = "th",
+        ['\u0131'] = "i",
+        ['\u0127'] = "h",
+        ['\u0167'] = "t",
+        ['\u014B'] = "ng",
+        ['\u00DF'] = "ss",
+    };
+
+    /// <summary>
+    ///     Lower-cases a word, straightens its apostrophes and folds it to the Latin alphabet: the diacritics are removed, a
+    ///     typographic ligature is spelled out and a letter without a decomposition is transliterated.
+    /// </summary>
+    /// <remarks>
+    ///     The compatibility decomposition spells out the presentation ligatures (<c>ﬁ</c> as <c>fi</c>, <c>ﬂ</c> as <c>fl</c>,
+    ///     <c>ﬃ</c>, <c>ſ</c> as <c>s</c>, <c>ĳ</c> as <c>ij</c>) and separates a diacritic from its letter; the letters that no
+    ///     decomposition reaches (<c>æ</c>, <c>œ</c>, <c>ø</c>, <c>ł</c>, <c>đ</c>, <c>ð</c>, <c>þ</c> ...) are in
+    ///     <see cref="LatinLetterFolds"/>. A word that the tokenizer accepts as Latin letters is therefore never refused here for
+    ///     a letter of these blocks (<c>manœuvring</c> was silently dropped from the speech before): it is folded and pronounced like
+    ///     any other word. A letter outside the Latin alphabet (Greek, Cyrillic) still makes the word unsupported, which the
+    ///     phonemizer reports.
+    /// </remarks>
     /// <param name="word">The word.</param>
     /// <returns>The word in <c>a</c> to <c>z</c>, apostrophes and hyphens, or <see langword="null"/> when it contains anything else after folding.</returns>
     private static string? Normalize(string word)
     {
         var folded = new StringBuilder(word.Length);
-        foreach (var c in word.Normalize(NormalizationForm.FormD))
+        foreach (var c in word.Normalize(NormalizationForm.FormKD))
         {
             if (CharUnicodeInfo.GetUnicodeCategory(c) == UnicodeCategory.NonSpacingMark)
             {
@@ -844,9 +1004,9 @@ internal sealed class WordPronouncer
             {
                 folded.Append(char.ToLowerInvariant(c));
             }
-            else if (c == '\u00DF')
+            else if (LatinLetterFolds.TryGetValue(char.ToLowerInvariant(c), out var replacement))
             {
-                folded.Append("ss");
+                folded.Append(replacement);
             }
             else
             {

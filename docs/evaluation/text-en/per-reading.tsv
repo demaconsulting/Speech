@@ -795,9 +795,9 @@ holdout-natural	lead.metal	1	0	0	0
 holdout-natural	blessed.adj	2	1	5000	0
 holdout-natural	minute.tiny	2	1	5000	1
 holdout-natural	live.adj	5	3	6000	3
-holdout-natural	read.past	17	11	6471	17
 holdout-natural	analysis.plural	6	4	6667	6
 holdout-natural	august.month	6	4	6667	0
+holdout-natural	read.past	17	12	7059	17
 holdout-natural	reading.act	29	21	7241	29
 holdout-natural	record.verb	4	3	7500	4
 holdout-natural	row.line	8	6	7500	0
@@ -988,8 +988,8 @@ regression	reading.town	1	0	0	0
 regression	recount.narrate	1	0	0	0
 regression	sewer.seamstress	1	0	0	0
 regression	affect.verb	2	1	5000	1
-regression	read.present	3	2	6667	0
 regression	bass.music	4	3	7500	0
+regression	read.present	7	6	8571	0
 regression	absent.adj	1	1	10000	1
 regression	absent.verb	1	1	10000	1
 regression	abstract.adj-noun	1	1	10000	1
@@ -1298,7 +1298,7 @@ regression	put.verb	1	1	10000	1
 regression	putt.verb	1	1	10000	0
 regression	ravel.composer	1	1	10000	1
 regression	ravel.tangle	1	1	10000	1
-regression	read.past	11	11	10000	11
+regression	read.past	16	16	10000	16
 regression	reading.act	1	1	10000	1
 regression	rebel.noun	1	1	10000	1
 regression	rebel.verb	1	1	10000	1

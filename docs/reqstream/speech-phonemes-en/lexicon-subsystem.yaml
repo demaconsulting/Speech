@@ -73,13 +73,18 @@ sections:
               The LexiconSubsystem shall derive the pronunciation of a regular plural, past tense, -ing
               form, possessive or contraction from the pronunciation of its stem such that, for every
               dictionary entry that is a listed stem plus a regular ending, the choice of the ending's
-              sound agrees with the dictionary's own entry in at least 98 percent of the cases.
+              sound agrees with the dictionary's own entry in at least 98 percent of the cases, and
+              shall derive the stress-neutral forms in -ness, -less, -ment, -able, -ence and -ance with
+              an exact agreement above the pinned floor of each ending.
             justification: |
               The rules replace a guess with a law: the sound of an English ending follows from the last
               sound of the stem. That the rules are right is not an opinion, because the dictionary lists
               tens of thousands of inflected entries next to their stems; measuring the rules against them
-              gives the agreement, and the gate keeps a later change from making the rules worse.
+              gives the agreement, and the gate keeps a later change from making the rules worse. The
+              derived forms are adopted ending by ending only where the measured agreement is far above
+              that of the letter-to-sound model on held-out words.
             children:
               - SpeechPhonemesEn-Lexicon-Morphology-Derivation
             tests:
               - LexiconSubsystem_Morphology_Audit_RegularEndings_AgreeWithLexiconAtLeast98Percent
+              - LexiconSubsystem_Morphology_Audit_DerivationalEndings_AgreeWithLexiconAboveTheirFloors

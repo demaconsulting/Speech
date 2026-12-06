@@ -27,11 +27,14 @@ sections:
                 justification: |
                   A reading id names a sense of a word, not a spelling, so the pronunciation of "records"
                   under "record.noun" comes from the headword and the rules, except for the dozen spellings
-                  (does, lives, dove ...) that the rules would get wrong. A pair that nothing explains must
+                  (does, lives, dove ...) that the rules would get wrong and the compounds of read (reread,
+                  misread, proofread), which are forms of the heteronym inventory that the rules do not derive.
+                  A pair that nothing explains must
                   be visible as a gap, because a silent default would make the model say the wrong word,
                   and a damaged table is a build defect that has to fail at once.
                 tests:
                   - ReadingPronunciations_TryResolve_HeadwordInflectionAndOverride_ResolveFromTheTables
+                  - ReadingPronunciations_TryResolve_CompoundsOfRead_ResolveFromTheFormOverrides
                   - ReadingPronunciations_TryResolve_UnknownReadingOrUnrelatedForm_IsAGap
                   - ReadingPronunciations_Parse_MalformedTables_AreRejected
 

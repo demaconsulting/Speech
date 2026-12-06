@@ -73,7 +73,10 @@ spoken differently from how it is written:
   names and the ending (`AICs` is `A I Cs`), so a stem that is a reviewed word keeps that word in the plural; so is the
   initialism on either side of a slash pair of words (`missing/KIA` is `missing slash K I A`, `DOA/POW`, `KIA/WIA`),
   each side decided as a token of its own; an acronym read as a word (`NASA/ESA`), a one-letter side (`A/V`) and
-  mixed-case words (`Yes/No`) are left, and a hyphen pair (`POW-MIA`) is not split
+  mixed-case words (`Yes/No`) are left, and a hyphen pair (`POW-MIA`) is not split; a listed initialism that is also a
+  word (`US`, `IT`, `AM`) is left as written in a shouted sentence and in a shouted run of capital words in a mixed
+  sentence (`FOR I AM CHARLES LE SORCIER!`), but not beside a number or among other initialisms (`10 AM`,
+  `the US FBI CIA`)
 - en-US numbers: cardinals, thousands separators, negatives, decimals, ordinals, percentages, fractions, years and
   decades, currency (`$5.50` is `five dollars and fifty cents`), a closed list of units (`5 kg`, `72°F`, `205 kPa`; the
   units written like a word or a letter, such as `in`, `m` and `s`, only where nothing else can stand:
@@ -276,7 +279,9 @@ same range: `en.reading`, a *reading id* such as `record.noun` or `record.verb`,
 trained model (about 250 KB) that ships inside the package chooses the reading from the words around the heteronym and
 from the part of speech, one sentence at a time; there is nothing to download or configure, and the readings are part of
 the default selection. `ReadingInventory.Default` lists the reading ids and the forms they can carry, so a host can
-validate its own.
+validate its own. The compounds `reread`, `misread` and `proofread` carry the two readings of "read" (`read.past` and
+`read.present`), and a few grammatical cues that need no training help the model with a fronted base form ("read as I
+might") and with a past narration ("the words which I read" in a sentence with "was" or "had").
 
 The reading never overlaps a replacement or a pronunciation, and a word has at most one. A reading below
 `LowConfidenceThreshold` is counted and flagged (`AnalyzedToken.IsLowConfidenceReading` in the detailed result) but
@@ -292,7 +297,7 @@ model or to choose any setting. A word that gets no reading counts as wrong. The
 
 | Held-out set | Words | Model | Part of speech alone | Most common reading |
 | --- | ---: | ---: | ---: | ---: |
-| Natural sentences (266 documents) | 1,167 | 96.2% | 90.7% | 82.0% |
+| Natural sentences (266 documents) | 1,167 | 96.3% | 90.7% | 82.0% |
 | Sentences written blind by a different model family | 1,972 | 95.4% | 91.2% | 51.4% |
 | External: Wikipedia homographs (WHD `eval`) | 1,615 | 93.0% | 90.6% | 69.2% |
 | External: heteronym-bench (299 sentences) | 299 | 93.3% | 80.3% | 40.1% |

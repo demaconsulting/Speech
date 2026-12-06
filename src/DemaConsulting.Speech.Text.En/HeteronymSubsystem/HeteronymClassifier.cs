@@ -144,6 +144,43 @@ internal sealed class HeteronymClassifier
     /// <summary>The prior log-odds the noun-form cue adds to the one reading that can be a noun (1: odds of about 2.7 to 1).</summary>
     internal const double NounFormCueLogOdds = 1.0;
 
+    /// <summary>
+    ///     The prior log-odds the fronted base-form cue adds to every reading that is not a past tense (ln 20: odds of about 20
+    ///     to 1): a verb with no subject before it that is followed by <i>as</i>, a subject and a modal (<i>read as I might</i>)
+    ///     is the base form, never the past tense, which a subject-less clause cannot have.
+    /// </summary>
+    internal const double FrontedBaseFormCueLogOdds = 3.0;
+
+    /// <summary>
+    ///     The prior log-odds the past-narrative cue adds to a zero-marked past tense (1.5: odds of about 4.5 to 1). Weak on
+    ///     purpose: a present-tense statement inside a past narration (<i>he was told that I read too much</i>) is its counter-case.
+    /// </summary>
+    internal const double PastNarrativeCueLogOdds = 1.5;
+
+    /// <summary>The tag code of <c>VERB</c>.</summary>
+    private static readonly byte VerbTag = HeteronymContext.UposCode("VERB");
+
+    /// <summary>The tag code of <c>INTJ</c>.</summary>
+    private static readonly byte InterjectionTag = HeteronymContext.UposCode("INTJ");
+
+    /// <summary>The tag code of <c>PUNCT</c>.</summary>
+    private static readonly byte PunctuationTag = HeteronymContext.UposCode("PUNCT");
+
+    /// <summary>The hash of <i>as</i>, which follows the fronted verb of a concessive clause (<i>try as I might</i>).</summary>
+    private static readonly uint AsHash = FeatureHashing.Fnv1a("as");
+
+    /// <summary>The hashes of the modals that close a concessive clause (<i>as I might</i>, <i>as he may</i>, <i>as we will</i>).</summary>
+    private static readonly HashSet<uint> ConcessiveModals =
+        [.. new[] { "might", "may", "could", "can", "would", "will" }.Select(word => FeatureHashing.Fnv1a(word))];
+
+    /// <summary>The hashes of the past auxiliaries and copulas that put a narration in the past (<i>was</i>, <i>were</i>, <i>had</i>, <i>did</i>).</summary>
+    private static readonly HashSet<uint> PastAuxiliaryWords =
+        [.. new[] { "was", "were", "had", "did" }.Select(word => FeatureHashing.Fnv1a(word))];
+
+    /// <summary>The surface hashes of the straight and curly double quotation marks, which open or close a quotation.</summary>
+    private static readonly HashSet<uint> QuotationMarks =
+        [.. new[] { "\"", "\u201C", "\u201D" }.Select(mark => FeatureHashing.Fnv1a(mark))];
+
     /// <summary>The tag code of <c>ADJ</c>.</summary>
     private static readonly byte AdjectiveTag = HeteronymContext.UposCode("ADJ");
 
@@ -299,6 +336,11 @@ internal sealed class HeteronymClassifier
     /// <summary>The integer score a context cue adds: <see cref="ContextCueLogOdds"/> on the model's scale.</summary>
     private readonly int _contextCueBonus;
 
+    /// <summary>The integer score the fronted base-form cue adds: <see cref="FrontedBaseFormCueLogOdds"/> on the model's scale.</summary>
+    private readonly int _frontedBaseFormCueBonus;
+
+    /// <summary>The integer score the past-narrative cue adds: <see cref="PastNarrativeCueLogOdds"/> on the model's scale.</summary>
+    private readonly int _pastNarrativeCueBonus;
     /// <summary>The optional observer called after each model-scored classification, for tests.</summary>
     private readonly Action<int>? _classified;
 
@@ -346,6 +388,8 @@ internal sealed class HeteronymClassifier
         _nounFormCueBonus = (int)Math.Round((double)model.Scale * model.Temperature * NounFormCueLogOdds, MidpointRounding.AwayFromZero);
         _pastTimeCueBonus = (int)Math.Round((double)model.Scale * model.Temperature * PastTimeCueLogOdds, MidpointRounding.AwayFromZero);
         _contextCueBonus = (int)Math.Round((double)model.Scale * model.Temperature * ContextCueLogOdds, MidpointRounding.AwayFromZero);
+        _frontedBaseFormCueBonus = (int)Math.Round((double)model.Scale * model.Temperature * FrontedBaseFormCueLogOdds, MidpointRounding.AwayFromZero);
+        _pastNarrativeCueBonus = (int)Math.Round((double)model.Scale * model.Temperature * PastNarrativeCueLogOdds, MidpointRounding.AwayFromZero);
     }
 
     /// <summary>Gets the inventory whose candidates this classifier chooses among.</summary>
@@ -391,6 +435,8 @@ internal sealed class HeteronymClassifier
         var auxiliary = HasAuxiliaryCue(sentence, target);
         var postnominal = HasPostnominalCue(sentence, target);
         var unitModifier = HasUnitModifierCue(sentence, target) && AnyProperNoun(candidates);
+        var frontedBase = HasFrontedBaseFormCue(sentence, target) && AnyPastTense(candidates);
+        var narrative = HasPastNarrativeCue(sentence, target);
         Span<int> scores = stackalloc int[candidates.Length];
         var best = 0;
         for (var c = 0; c < candidates.Length; c++)
@@ -429,6 +475,16 @@ internal sealed class HeteronymClassifier
             if (HasContextCue(sentence, target, Inventory.ReadingIdAt(candidates[c])))
             {
                 score += _contextCueBonus;
+            }
+
+            if (frontedBase && !Inventory.IsPastTense(candidates[c]))
+            {
+                score += _frontedBaseFormCueBonus;
+            }
+
+            if (narrative && Inventory.IsPastTense(candidates[c]) && Inventory.IsBaseForm(formIndex, candidates[c]))
+            {
+                score += _pastNarrativeCueBonus;
             }
 
             scores[c] = score;
@@ -752,6 +808,169 @@ internal sealed class HeteronymClassifier
 
         return false;
     }
+
+    /// <summary>
+    ///     Tells whether any candidate reading is a past tense.
+    /// </summary>
+    /// <param name="candidates">The candidate readings of the form.</param>
+    /// <returns><see langword="true"/> when the id of a candidate has the role <c>past</c>.</returns>
+    private bool AnyPastTense(ReadOnlySpan<int> candidates)
+    {
+        foreach (var candidate in candidates)
+        {
+            if (Inventory.IsPastTense(candidate))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    ///     Tells whether a verb is the fronted base form of a concessive clause: <i>read as I might</i>, <i>try as he may</i>.
+    /// </summary>
+    /// <param name="sentence">The tokens of the sentence.</param>
+    /// <param name="target">The index of the word.</param>
+    /// <returns>
+    ///     <see langword="true"/> when the tagger tags the word <c>VERB</c>, no word that could be its subject, object-taking or
+    ///     finite context stands before the word
+    ///     (only a conjunction, an adverb, an interjection or punctuation, so the word starts its clause) and the words right after
+    ///     it are <i>as</i>, an optional determiner, a subject (<c>PRON</c>, <c>NOUN</c> or <c>PROPN</c>) and a modal
+    ///     (<i>might</i>, <i>may</i>, <i>could</i>, <i>can</i>, <i>would</i>, <i>will</i>).
+    /// </returns>
+    /// <remarks>
+    ///     The grammar: a clause that starts with the verb has no subject, so the verb is an imperative or a base form, never a
+    ///     past tense; the concessive <i>as</i> clause is the one place where a base form is fronted in declarative prose.
+    ///     <i>He read as I might have</i> and <i>she read as we spoke</i> have a subject before the verb and do not match, and a
+    ///     coordinated verb after a full clause (<i>she sang and read as he might</i>) has a subject earlier in the sentence and
+    ///     does not match either. Whether a candidate gets the prior also depends on its not being a past tense, which the
+    ///     caller tests.
+    /// </remarks>
+    internal static bool HasFrontedBaseFormCue(ReadOnlySpan<ContextToken> sentence, int target)
+    {
+        // Only a word the tagger tags VERB is a fronted base form: a noun or an adjective in the same shape is not
+        if (sentence[target].Upos != VerbTag)
+        {
+            return false;
+        }
+
+        // The verb starts its clause: before it only conjunctions, adverbs, interjections and punctuation (Yet read as I might)
+        for (var i = 0; i < target; i++)
+        {
+            var tag = sentence[i].Upos;
+            if (tag != ConjunctionTag && tag != SubordinatingConjunctionTag && tag != AdverbTag && tag != InterjectionTag && tag != PunctuationTag)
+            {
+                return false;
+            }
+        }
+
+        // As, an optional determiner, a subject and a modal after it
+        var next = target + 1;
+        if (next >= sentence.Length || sentence[next].LowerHash != AsHash)
+        {
+            return false;
+        }
+
+        next++;
+        if (next < sentence.Length && sentence[next].Upos == DeterminerTag)
+        {
+            next++;
+        }
+
+        return next + 1 < sentence.Length && IsSubjectLike(sentence[next]) && ConcessiveModals.Contains(sentence[next + 1].LowerHash);
+    }
+
+    /// <summary>
+    ///     Tells whether a past narration makes a zero-marked past tense likely for a bare verb after its subject.
+    /// </summary>
+    /// <param name="sentence">The tokens of the sentence.</param>
+    /// <param name="target">The index of the word.</param>
+    /// <returns>
+    ///     <see langword="true"/> when the tagger tags the word <c>VERB</c>, a subject-like token (<c>PRON</c> that is not a
+    ///     possessive, <c>NOUN</c> or <c>PROPN</c>) stands right before it (one adverb allowed between) with no auxiliary or modal
+    ///     before that subject (<i>had she read</i> is an inverted question and its verb is not finite), and the sentence has
+    ///     <i>was</i>, <i>were</i>, <i>had</i> or <i>did</i> outside a quotation the word is not in (a quotation has its own
+    ///     time).
+    /// </returns>
+    /// <remarks>
+    ///     A weak prior (see <see cref="PastNarrativeCueLogOdds"/>). The word follows a subject directly, so no auxiliary, modal
+    ///     or particle (<i>did not read</i>, <i>to read</i>, <i>will read</i>) takes it: it is a finite verb, present or past,
+    ///     when its spelling is the same for both, and a sentence with a past auxiliary tells which is more likely. Whether a
+    ///     candidate gets the prior also depends on its being a past tense that has the form's own spelling, which the caller tests.
+    /// </remarks>
+    internal static bool HasPastNarrativeCue(ReadOnlySpan<ContextToken> sentence, int target)
+    {
+        if (sentence[target].Upos != VerbTag)
+        {
+            return false;
+        }
+
+        var before = target - 1;
+        if (IsTagged(sentence, before, AdverbTag))
+        {
+            before--;
+        }
+
+        if ((uint)before >= (uint)sentence.Length || !IsSubjectLike(sentence[before]))
+        {
+            return false;
+        }
+
+        // An auxiliary or a modal before the subject (had she read, did you read, will he read) is subject-auxiliary
+        // inversion: the verb is not finite
+        var beforeSubject = before - 1;
+        if (IsTagged(sentence, beforeSubject, AdverbTag))
+        {
+            beforeSubject--;
+        }
+
+        if ((uint)beforeSubject < (uint)sentence.Length
+            && (sentence[beforeSubject].Upos == AuxiliaryTag || sentence[beforeSubject].Class is HeteronymContext.ClassAux or HeteronymContext.ClassModal))
+        {
+            return false;
+        }
+
+        // The quotation state of every token: a past auxiliary only counts in the state of the word itself
+        var inQuotation = false;
+        var targetInQuotation = false;
+        for (var i = 0; i < sentence.Length; i++)
+        {
+            if (sentence[i].SurfaceHash != 0 && QuotationMarks.Contains(sentence[i].SurfaceHash))
+            {
+                inQuotation = !inQuotation;
+            }
+
+            if (i == target)
+            {
+                targetInQuotation = inQuotation;
+                break;
+            }
+        }
+
+        inQuotation = false;
+        for (var i = 0; i < sentence.Length; i++)
+        {
+            if (sentence[i].SurfaceHash != 0 && QuotationMarks.Contains(sentence[i].SurfaceHash))
+            {
+                inQuotation = !inQuotation;
+            }
+            else if (inQuotation == targetInQuotation && PastAuxiliaryWords.Contains(sentence[i].LowerHash))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    ///     Tells whether a token can be the subject of a finite verb that follows it.
+    /// </summary>
+    /// <param name="token">The token.</param>
+    /// <returns><see langword="true"/> for a noun, a proper noun or a pronoun that is not a possessive.</returns>
+    private static bool IsSubjectLike(ContextToken token) =>
+        token.Upos == NounTag || token.Upos == ProperNounTag || (token.Upos == PronounTag && !PossessiveWords.Contains(token.LowerHash));
 
     /// <summary>
     ///     Tells whether a token ends a clause for the past-time cue.

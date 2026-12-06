@@ -28,24 +28,32 @@ only place that knows the order of reading, dictionary, morphology, prefix and l
 
 **Key Methods**:
 
-- **Pronounce(word, readingId)**: folds the word (lower case, straight apostrophes, diacritics removed, `ß` as `ss`; any
-  other character makes the result `null`); a word with a hyphen is a compound; otherwise the sources in order: the
-  reading, when `ReadingPronunciations.TryResolve` resolves the spelling under the id (source `Reading`); the reviewed
-  correction of a wrong dictionary entry, when the word has one (`nobly`, `mic`; source `Lexicon`); the dictionary's
+- **Pronounce(word, readingId)**: folds the word (lower case, straight apostrophes, diacritics removed, a typographic
+  ligature spelled out (`ﬁ` as `fi`), a Latin letter without a decomposition transliterated (`æ` `ae`, `œ` `oe`, `ø`
+  `o`, `ł` `l`, `đ` and `ð` `d`, `þ` `th`, `ı` `i`, `ħ` `h`, `ŧ` `t`, `ŋ` `ng`) and `ß` as `ss`; any other character
+  makes the result `null`); a word with a hyphen is a compound; otherwise the sources in order: the reading, when
+  `ReadingPronunciations.TryResolve` resolves the spelling under the id (source `Reading`); the reviewed correction of a
+  wrong dictionary entry, when the word has one (`nobly`, `mic`, `legit`, `gravest`; source `Lexicon`); the dictionary's
   first variant (`Lexicon`), the velar comparative first for an adjective in `ng` (see *Morphology*, `OrderVariants`);
-  the reviewed addition of a word the dictionary lacks (`agave`, `aquiver`, `papyrus`, `besmirch`, `mics`; `Lexicon`);
-  `Morphology.TryDerive` (`Morphology`); a prefix and a remainder of at least four letters that the lexicon lists or the
-  morphology derives (`Morphology`; the remainder is the reviewed correction of a wrong dictionary entry when it has
-  one, so `reanimating` is built from the corrected `animating`, and the same holds for the closed spelling of a
-  compound and for the respelling of a British spelling, while the morphology rules themselves read the dictionary
-  alone); for a word not written with a capital, a British spelling respelled by the rules above, alone and up to three
-  together (fewest first), into a word the dictionary lists (`manoeuvring` is `maneuvering`, `analyse` is `analyze`;
-  `Morphology`); for a word written with a capital, an English place name in `-mouth` after at least two letters, whose
-  first element is pronounced as a word of its own and whose `-mouth` is `M AH0 TH` (`Rhinemouth`; `Morphology`); for a
-  word not written with a capital, the plural of a listed word that ends in `i` or `u`, which the plural guard of the
-  morphology refuses (`tsunamis`, `yetis`, `emus`: the stem and the plural ending, by
-  `Morphology.TryDeriveVowelFinalPlural`; `Morphology`); for a word written as two to five capitals with a vowel and not
-  only letters of Roman numerals, its letters by their names, each with its primary stress (`USGS` is
+  the reviewed addition of a word the dictionary lacks (`agave`, `aquiver`, `papyrus`, `besmirch`, `obelisk`, `mic'd`;
+  `Lexicon`); `Morphology.TryDerive`, whose stems are looked up the way a word is on its own (the correction, else the
+  dictionary, else the addition, so `espied` is built from the corrected `espy`, `alchemists` from the corrected
+  `alchemist` and `obelisks` from the added `obelisk`; `Morphology`); a prefix and a remainder of at least four letters
+  that this lookup lists or the morphology derives (`Morphology`; the remainder is the reviewed correction of a wrong
+  dictionary entry when it has one, so `reanimating` is built from the corrected `animating`, and the same holds for the
+  closed spelling of a compound and for the respelling of a British spelling); for a word that is `here`, `there` or
+  `where` followed by one of the prepositions `after at by for from in into of on to unto upon with under` (`whereon`,
+  `hereof`, `therewith`; `TryArchaicCompound`), the adverb with a reduced vowel (`HH IH0 R`, `DH EH0 R`, `W EH0 R`) and
+  the preposition with its primary stress (its variant that has one, else its first variant with its first vowel
+  stressed: `whereon` is `W EH0 R AA1 N`; `Morphology`), whatever the case of the first letter, since no name has the
+  shape and a sentence may start with it; for a word not written with a capital, a British spelling respelled by the
+  rules above, alone and up to three together (fewest first), into a word the dictionary lists (`manoeuvring` is
+  `maneuvering`, `analyse` is `analyze`; `Morphology`); for a word written with a capital, an English place name in
+  `-mouth` after at least two letters, whose first element is pronounced as a word of its own and whose `-mouth` is
+  `M AH0 TH` (`Rhinemouth`; `Morphology`); for a word not written with a capital, the plural of a listed word that ends
+  in `i` or `u`, which the plural guard of the morphology refuses (`tsunamis`, `yetis`, `emus`: the stem and the plural
+  ending, by `Morphology.TryDeriveVowelFinalPlural`; `Morphology`); for a word written as two to five capitals with a
+  vowel and not only letters of Roman numerals, its letters by their names, each with its primary stress (`USGS` is
   `Y UW1 EH1 S JH IY1 EH1 S`; `Spelled`); for the plural, the possessive and the plural possessive of such a word,
   written with a lower-case `s`, `'s`, `’s` or `s'` (`AICs`, `AIC's`, `GIFs`, `UAVs`), the stem as it is spoken by this
   same list (a reviewed word, else the letter names) and the ending by `Morphology.Apply` (`Z` after a vowel or a voiced

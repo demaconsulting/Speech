@@ -54,22 +54,25 @@ same headword. Overlapping replacements cannot both apply (the earlier wins), an
 empty of value or malformed is not indexed and the text is spoken as usual.
 
 **Tokens.** At each position the tokenizer tries, in order: skip whitespace and the audio-tag placeholder (U+FFFC); a
-letter of a spelled replacement is a token of its own; a run of ASCII digits; a run of Latin letters, which may contain
-inner apostrophes and hyphens and may take a trailing apostrophe after `s` (the plural possessive `dogs'`) or when the
-lexicon lists the word with one (the dropped-g headwords, which end in `in'`), except that a hyphen whose neighbors on
-both sides are replacement text (the hyphen between the digit groups of `555-0147`, each read by the text analysis on
-its own) ends the word and is a punctuation token, a pause between the groups; a leading apostrophe belongs to a word
-only when the lexicon lists it so (`'tis`, `'cause`) and otherwise is a quote mark; a contraction ending directly after
-a word that a replacement boundary cut off is a clitic; the marks `. , ; : ! ? … — – - ( ) [ ] { } " “ ” ‘ ’ ' « »` are
+letter of a spelled replacement is a token of its own; a run of ASCII digits; a run of Latin letters (ASCII, the Latin-1
+and Latin Extended blocks and the presentation ligatures `ﬀ` to `ﬆ`, so `ﬁre` is one word), which may contain inner
+apostrophes and hyphens and may take a trailing apostrophe after `s` (the plural possessive `dogs'`) or when the lexicon
+lists the word with one (the dropped-g headwords, which end in `in'`), except that a hyphen whose neighbors on both
+sides are replacement text (the hyphen between the digit groups of `555-0147`, each read by the text analysis on its
+own) ends the word and is a punctuation token, a pause between the groups; a leading apostrophe belongs to a word only
+when the lexicon lists it so (`'tis`, `'cause`) and otherwise is a quote mark; a contraction ending directly after a
+word that a replacement boundary cut off is a clitic; the marks `. , ; : ! ? … — – - ( ) [ ] { } " “ ” ‘ ’ ' « »` are
 punctuation, a run of one mark being one token; anything else (an emoji, a character of another script, `#`) is an
 unsupported run.
 
-**Pronouncing a word.** `WordPronouncer` folds the word (lower case, straight apostrophes, diacritics removed, `ß` as
-`ss`; a character that cannot be folded to the Latin alphabet makes the word unpronounceable) and tries the sources in
-priority order: the reading, when the reading table resolves the spelling under the requested id; the reviewed
-correction of a wrong dictionary entry; the first variant of
-the dictionary entry (for the comparative of an adjective in `ng` the variant with the velar stop first, since the
-dictionary lists `stronger` also without it); the morphology derivation from a known stem; a productive prefix
+**Pronouncing a word.** `WordPronouncer` folds the word (lower case, straight apostrophes, diacritics removed, a
+typographic ligature spelled out by the compatibility decomposition (`ﬁ` as `fi`) and a Latin letter without a
+decomposition transliterated: `æ` `ae`, `œ` `oe`, `ø` `o`, `ł` `l`, `đ` and `ð` `d`, `þ` `th`, `ı` `i`, `ħ` `h`, `ŧ`
+`t`, `ŋ` `ng`, `ß` `ss`; a character that cannot be folded to the Latin alphabet makes the word unpronounceable) and
+tries the sources in priority order: the reading, when the reading table resolves the spelling under the requested id;
+the reviewed correction of a wrong dictionary entry; the first variant of the dictionary entry (for the comparative of
+an adjective in `ng` the variant with the velar stop first, since the dictionary lists `stronger` also without it); the
+morphology derivation from a known stem; a productive prefix
 (`counter under super inter multi semi anti over non out sub dis mis pre un re`) with a known or derivable remainder of
 at least four letters, so that a real word that merely begins like a prefix is never split; and the letter-to-sound
 model, which marks the item out of vocabulary. A host override is handled by the phonemizer before the pronouncer is
@@ -95,14 +98,24 @@ vowel-before-`r` rules inside one element only (`free-range`, `tea-room` and `bl
 **Reviewed corrections.** The dictionary is the only source of pronunciations, so a wrong entry is spoken wrong for
 good: it lists *nobly* as `N AA1 B L IY0` (the vowel of *knobbly*), *animating* with a final G sound and *mic* as the
 name *Mick* (`M IH1 K`), *vehicle* with an `h` first (`V IY1 HH IH0 K AH0 L`) and the name *Zhu* with a voiced fricative
-(`ZH UW1`). `data/phonemes-en/lexicon-corrections.tsv` holds the few reviewed corrections (a lower-case word, the
-pronunciation, the reason), embedded by link and consulted by the word pronouncer before the dictionary; the dictionary
-image and its pins stay untouched. The phonemizer's test over every word of the dictionary proves that these rows are
-the only words that are not pronounced as the dictionary lists them. `data/phonemes-en/lexicon-additions.tsv` holds, in
-the same format, the few reviewed additions of words the dictionary lacks (`agave`, `aquiver`, `papyrus` and `besmirch`,
-each with its three other forms, `mics`, `mic's` and `mic'd`, the acronyms read as words `vtol` and `evtol`, and the
-Latin plurals `succubi` and `incubi`, and the possessive and the plural of the name `zhu`), consulted after the
-dictionary.
+(`ZH UW1`). Seven more are narrow, single-entry corrections that no rule explains, each an isolated error found by a
+listener's flag and then checked against the dictionary's own forms: *legit* and *alchemist* list the wrong variant
+first (the name `L EH1 JH IH0 T`, the `CH` of `AE1 L CH AH0 ...`), *espy* is listed as the name (`EH1 S P IY0`; the verb
+is `IH0 S P AY1`), *evacuate* lacks the glide that *evacuated*, *evacuating*, *evacuation* and *evacuee* have,
+*figuratively* stresses its second syllable unlike *figurative*, *gravest* has the short vowel of a stem that has the
+long one (it is the only silent-e superlative of the dictionary whose stem vowel disagrees), and *immeasurable* has
+`AE2 B` where *measurable* has `AH0 B AH0 L`. `data/phonemes-en/lexicon-corrections.tsv` holds the few reviewed
+corrections (a lower-case word, the pronunciation, the reason), embedded by link and consulted by the word pronouncer
+before the dictionary; the dictionary image and its pins stay untouched. The phonemizer's test over every word of the
+dictionary proves that these rows are the only words that are not pronounced as the dictionary lists them.
+`data/phonemes-en/lexicon-additions.tsv` holds, in the same format, the few reviewed additions of words the dictionary
+lacks (`agave`, `aquiver`, `papyrus` and `besmirch`, the verb form `mic'd`, the
+acronyms read as words `vtol` and `evtol`, the Latin plurals `papyri`, `succubi` and `incubi`, and the plural
+of the name `zhu`; and the four narrow, single-word additions `erasure`, `servitor`, `gibbous` and `obelisk`,
+which no suffix or prefix rule gives), consulted after the dictionary. The other forms of a corrected or added word are
+not rows: the morphology and the prefix rule read the corrections and the additions as stems, in the order of a word on
+its own, so `espied`, `alchemists`, `obelisks`, `servitors`, `mics` and `besmirched` follow their stems (see *Morphology
+Design*), while a listed word is never derived.
 
 **Words the dictionary lacks.** Before the letter-to-sound model, a word not written with a capital is tried as a
 British spelling of a dictionary word (`manoeuvring` as `maneuvering`), and a word written with a capital that ends in

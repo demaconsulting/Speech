@@ -1,7 +1,7 @@
 # Checksums of the files of data/text-en/, verified by the check-data command of the Text.En trainer; MANIFEST.tsv itself and the local caches external/ and work/ are not listed
 # columns = file, sha256, bytes, rows (lines minus the header for .tsv files, lines for all other files)
 ATTRIBUTION.md	841bf1862cbf3017dd1090243835c262d3a5a438a12eb2411c47abf0b83e1e0c	2698	39
-README.md	fbbba52aa83b6006e42af86bf6529cb6bc9ef240d89e20d6eae2dbc5063f3457	57483	544
+README.md	662c0dba818963ab2f22c6aa699370ab09f85e1540f6f6c327b16f52c0ede1a5	57708	544
 audit/adjudication.tsv	143c53f1e124b2d5e3d7fe16f2a761f13117cea12238412f80b7ce2aa198e6ec	9952	85
 audit/audit-summary.md	2c5067b5d599a458a0b84da5c4332c5e51a3c8abec30ca522f0b501e93e1db2e	9312	121
 audit/consistency-fixes.tsv	ce8e67110b396db315f93a56975b9b97d1c96fcb1d444530524eeb46e68b4c00	3072	27
@@ -18,7 +18,7 @@ dev.tsv	77146c9651e00e70e4b15bc026a260fac929b01a303d433e62d49c68c74102c5	484614	
 exclusions.tsv	18acd8badaa11560280740256b08e7e32b19ed3959d4be8e6d3343b1142a17c6	3269	70
 extension-candidates.tsv	cf4fa4a42412b5fd1af84aeadbbed83254add32b98f71c098136c90925454800	6827	60
 extension-decisions.tsv	91cbfb9d8b0035501470f8c0720168fd130e2e59428ace77bae045c7b76ecf2f	7489	60
-forms.tsv	7deefce9c61c8bc236a0acbac0f9a4ec5e3235dee9b872fea7a423b86987ea48	26869	853
+forms.tsv	d39d3095f2ccd7b9dd1f89aac9ad664f072e939b04de8d4b11376498be65a408	27036	859
 gaps-v4.tsv	c4bf20a2ea62b680fd612a4677b15400577c1407d617be89e3fbaed33fe61ffc	11709	395
 generalization.tsv	b2b33140fefbe408198477ff92cc6c5666e4af360890019c97ecb9dd9902937e	35734	242
 harvest-provenance.tsv	1e3395088ae95a1b23c9cc3b01cb5f49dca4f0b412f6a44387a8ccf42d4b1f51	781518	9269
@@ -42,7 +42,7 @@ prompts/labeling-natural-v2.md	56ad97fee929bd8592b9425f9d89a6801ff106f513c24cdb8
 prompts/review-regression.md	f545668cbdddc67411485ff1c064fa9c7d7824819d8fa7c116bfafaa2c05cacb	6824	90
 prompts/review-synthetic-v4.md	2defe59b2baad6a0821a0b2217ffea792e6ffff1cb4ae578c24232858ecbf3bc	5412	78
 readings.tsv	b8f7bbc3394322f53b76ef5107138535a9c8775b39c6030a744b0a203d63da8e	34956	395
-regression.tsv	43288cd265cbfd20cdbb4490a2f7f4faac7ce8b2a0fe8e27c67060d9e547d3e3	68079	541
+regression.tsv	aa53963979bf270a625b75e3ab662a2cc009e2cc0387178b6877c4f07b94d1cf	69768	550
 synthetic-provenance.tsv	7a6046134adc513670efeac9a52334b78aeec6fe854a258f0dd6d48e99596e99	755409	14998
 train.tsv	6213c5709bf777c8a30e2d2ab50e7e465934da5593a1a7b2382da2c9ef6b309f	2929339	19865
 whd-mapping.tsv	65e3a5df5e7efde532bf116f3d7c637169295c4ecd902d4546af723054b30c5e	8410	326

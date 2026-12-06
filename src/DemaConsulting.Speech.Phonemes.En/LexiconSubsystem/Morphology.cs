@@ -2,6 +2,8 @@ using System.Diagnostics.CodeAnalysis;
 
 namespace DemaConsulting.Speech.Phonemes.En.LexiconSubsystem;
 
+using StemLookup = Func<string, IReadOnlyList<Pronunciation>>;
+
 /// <summary>
 ///     Derives the pronunciation of a word that the lexicon does not list from the pronunciation of its stem,
 ///     and appends contraction clitics to a host pronunciation.
@@ -17,12 +19,20 @@ namespace DemaConsulting.Speech.Phonemes.En.LexiconSubsystem;
 ///     (<see cref="AppendClitic"/>) to the previous word's pronunciation.
 ///     </para>
 ///     <para>
-///     <b>Stem finding.</b> <see cref="TryDerive"/> proposes stem spellings for each ending (<c>makes</c>:
+///     <b>Stem finding.</b> <see cref="TryDerive(string, Func{string, IReadOnlyList{Pronunciation}}, out Derivation?, bool)"/> proposes stem spellings for each ending (<c>makes</c>:
 ///     <c>make</c> before <c>mak</c>; <c>stopped</c>: <c>stop</c> by undoubling; <c>cried</c>: <c>cry</c>) and
 ///     takes the first one the lexicon knows, so no spelling rule needs to know the stem in advance. The
 ///     endings' sounds follow the majority convention of the CMU Pronouncing Dictionary itself (for example
 ///     <c>IH0 Z</c> rather than <c>AH0 Z</c> after a sibilant, <c>IH0 D</c> after <c>T</c> or <c>D</c>), as
 ///     measured on the dictionary by the tools project.
+///     </para>
+///     <para>
+///     <b>Derivational endings.</b> Besides the inflections, five endings that do not move the stress of their stem
+///     are derived for a word that no table lists: <c>-ness</c>, <c>-less</c>, <c>-ment</c>, <c>-able</c> and
+///     the nouns in <c>-ence</c> and <c>-ance</c> of a stem in <c>-ent</c> and <c>-ant</c> (<c>hideousness</c>,
+///     <c>endurable</c>, <c>malevolence</c>). Each was measured on the dictionary by the tools project and against the
+///     letter-to-sound model on held-out words (see the design text), and an ending that gains too little over the
+///     model (<c>-ful</c>, <c>-ible</c>) is not derived. An inflection always wins, and a stem needs three letters.
 ///     </para>
 ///     <para>
 ///     Stateless; thread-safe.
@@ -33,6 +43,9 @@ internal static class Morphology
     /// <summary>The shortest stem the stem finder will accept; single letters are in the lexicon as letter names and would mislead.</summary>
     private const int MinStemLength = 2;
 
+    /// <summary>The shortest stem of a derivational ending (<c>-ness</c>, <c>-less</c>, <c>-ment</c>, <c>-able</c>, <c>-ence</c>, <c>-ance</c>): shorter ones are coincidences of spelling (<c>unless</c>, <c>bless</c>).</summary>
+    private const int MinDerivationalStem = 3;
+
     /// <summary>The most derived pronunciations kept for one word, so stems with many variants cannot multiply without bound.</summary>
     private const int MaxPronunciations = 4;
 
@@ -40,6 +53,12 @@ internal static class Morphology
     private const int MaxDerivationDepth = 2;
 
     /// <summary>The endings the stem finder tries, in priority order, for a word without an apostrophe.</summary>
+    /// <remarks>
+    ///     The inflections come first, so an inflection always wins; the stress-neutral derivational endings (<c>-ness</c>,
+    ///     <c>-less</c>, <c>-ment</c>, <c>-able</c>, <c>-ent</c> to <c>-ence</c>, <c>-ant</c> to <c>-ance</c>) follow, and a word of this
+    ///     kind that the lexicon lists is never derived by the caller. <c>-ful</c> and <c>-ible</c> were measured and are not
+    ///     derived: against the held-out letter-to-sound model they gain too little to justify a rule (see the design text).
+    /// </remarks>
     private static readonly SuffixKind[] PlainKinds =
     [
         SuffixKind.PluralS,
@@ -48,6 +67,12 @@ internal static class Morphology
         SuffixKind.SuperlativeEst,
         SuffixKind.ComparativeEr,
         SuffixKind.AdverbLy,
+        SuffixKind.NounNess,
+        SuffixKind.AdjectiveLess,
+        SuffixKind.NounMent,
+        SuffixKind.AdjectiveAble,
+        SuffixKind.NounEnce,
+        SuffixKind.NounAnce,
     ];
 
     /// <summary>The spelling of each contraction ending (without the leading host) in priority order.</summary>
@@ -77,6 +102,21 @@ internal static class Morphology
     /// <summary>Gets <c>AH0 S T</c>.</summary>
     private static readonly Phone[] EstEnding = [Phone.Create("AH", 0), Phone.Create("S"), Phone.Create("T")];
 
+    /// <summary>Gets <c>N AH0 S</c>: the noun ending <c>-ness</c>.</summary>
+    private static readonly Phone[] NessEnding = [Phone.Create("N"), Phone.Create("AH", 0), Phone.Create("S")];
+
+    /// <summary>Gets <c>L AH0 S</c>: the adjective ending <c>-less</c>.</summary>
+    private static readonly Phone[] LessEnding = [Phone.Create("L"), Phone.Create("AH", 0), Phone.Create("S")];
+
+    /// <summary>Gets <c>M AH0 N T</c>: the noun ending <c>-ment</c>.</summary>
+    private static readonly Phone[] MentEnding = [Phone.Create("M"), Phone.Create("AH", 0), Phone.Create("N"), Phone.Create("T")];
+
+    /// <summary>Gets <c>AH0 B AH0 L</c>: the adjective ending <c>-able</c>.</summary>
+    private static readonly Phone[] AbleEnding = [Phone.Create("AH", 0), Phone.Create("B"), Phone.Create("AH", 0), Phone.Create("L")];
+
+    /// <summary>Gets <c>S</c>: the sound that replaces the final <c>T</c> of a stem in <c>-ent</c> or <c>-ant</c> to give <c>-ence</c> or <c>-ance</c>.</summary>
+    private static readonly Phone[] SEnding = [Phone.Create("S")];
+
     /// <summary>Gets <c>G AH0 S T</c>: the superlative ending after a stem that ends in a stressed <c>NG</c> (<c>strong</c>, <c>strongest</c>), where the velar stop is spoken.</summary>
     private static readonly Phone[] GEstEnding = [Phone.Create("G"), Phone.Create("AH", 0), Phone.Create("S"), Phone.Create("T")];
 
@@ -94,12 +134,15 @@ internal static class Morphology
     /// </summary>
     /// <remarks>
     ///     Only the sound is changed. Contractions are applied with <see cref="AppendClitic"/>. The spelling
-    ///     change <c>y</c> to <c>i</c> (<c>happy</c>, <c>happily</c>) is handled by <see cref="TryDerive"/>, not here.
+    ///     changes (<c>y</c> to <c>i</c> in <c>happy</c>, <c>happily</c>; the dropped silent <c>e</c> of <c>endure</c>,
+    ///     <c>endurable</c>; the <c>-ent</c> of <c>malevolent</c> that becomes the <c>-ence</c> of <c>malevolence</c>) are handled by <see cref="TryDerive(string, Func{string, IReadOnlyList{Pronunciation}}, out Derivation?, bool)"/>, not here.
+    ///     The derivational endings <c>-ness</c>, <c>-less</c>, <c>-ment</c> and <c>-able</c> keep the stress of the
+    ///     stem and add an unstressed ending; <c>-ence</c> and <c>-ance</c> replace the final <c>T</c> of the stem by <c>S</c>.
     /// </remarks>
     /// <param name="stem">The stem pronunciation; must not be empty.</param>
     /// <param name="kind">The ending.</param>
     /// <returns>The stem pronunciation followed by the ending's sounds.</returns>
-    /// <exception cref="ArgumentException">Thrown when <paramref name="stem"/> is empty.</exception>
+    /// <exception cref="ArgumentException">Thrown when <paramref name="stem"/> is empty, or when <paramref name="kind"/> is <see cref="SuffixKind.NounEnce"/> or <see cref="SuffixKind.NounAnce"/> and the stem does not end in a reduced vowel, <c>N</c> and <c>T</c>.</exception>
     /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="kind"/> is a contraction kind.</exception>
     public static Pronunciation Apply(Pronunciation stem, SuffixKind kind)
     {
@@ -119,9 +162,33 @@ internal static class Morphology
             SuffixKind.ComparativeEr => stem.Append(ErEnding),
             SuffixKind.SuperlativeEst => stem.Append(EndsInStressedNg(stem) ? GEstEnding : EstEnding),
             SuffixKind.AdverbLy => stem.Append(last == Phone.Create("L") ? IyEnding : LyEnding),
+            SuffixKind.NounNess => stem.Append(NessEnding),
+            SuffixKind.AdjectiveLess => stem.Append(LessEnding),
+            SuffixKind.NounMent => stem.Append(MentEnding),
+            SuffixKind.AdjectiveAble => stem.Append(AbleEnding),
+            SuffixKind.NounEnce or SuffixKind.NounAnce => TakesNounEnding(stem)
+                ? stem.DropLast(1).Append(SEnding)
+                : throw new ArgumentException("The stem pronunciation of a word in -ent or -ant must end in a reduced vowel, N and T.", nameof(stem)),
             _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Use AppendClitic for contractions."),
         };
     }
+
+    /// <summary>
+    ///     Tells whether a stem pronunciation can take <c>-ence</c> or <c>-ance</c>: it ends in a reduced vowel, <c>N</c> and
+    ///     <c>T</c> (<c>malevolent</c> is <c>... AH0 N T</c>, <c>malevolence</c> is <c>... AH0 N S</c>).
+    /// </summary>
+    /// <remarks>
+    ///     A stem whose last vowel is stressed (a verb such as <i>present</i>, <c>P R IY0 Z EH1 N T</c> as a verb) is not
+    ///     derived, because the dictionary's nouns in <c>-ence</c> and <c>-ance</c> are built on the reduced ending of an
+    ///     adjective or a noun in <c>-ent</c> and <c>-ant</c>.
+    /// </remarks>
+    /// <param name="stem">The stem pronunciation.</param>
+    /// <returns><see langword="true"/> when the stem ends in <c>AH0 N T</c> or <c>IH0 N T</c>.</returns>
+    private static bool TakesNounEnding(Pronunciation stem) =>
+        stem.Count >= 3
+        && stem[stem.Count - 1] == Phone.Create("T")
+        && stem[stem.Count - 2] == Phone.Create("N")
+        && (stem[stem.Count - 3] == Phone.Create("AH", 0) || stem[stem.Count - 3] == Phone.Create("IH", 0));
 
     /// <summary>
     ///     Puts the comparative that the dictionary lists with its velar stop first among the variants of a spelling.
@@ -255,15 +322,43 @@ internal static class Morphology
     /// <returns><see langword="true"/> when a derivation was found.</returns>
     public static bool TryDerive(string word, CmuLexicon lexicon, [NotNullWhen(true)] out Derivation? derivation, bool allowDerivedStems = true)
     {
-        ArgumentNullException.ThrowIfNull(word);
         ArgumentNullException.ThrowIfNull(lexicon);
-        derivation = DeriveCore(word.ToLowerInvariant().Replace('\u2019', '\''), lexicon, allowDerivedStems ? MaxDerivationDepth : 1);
+        return TryDerive(word, lexicon.Lookup, out derivation, allowDerivedStems);
+    }
+
+    /// <summary>
+    ///     Derives a pronunciation for a word that is not in the lexicon from the pronunciation of its stem, reading the
+    ///     stems through a lookup of the caller's choice.
+    /// </summary>
+    /// <remarks>
+    ///     <para>
+    ///     The word pronouncer passes the lookup that it uses for a word on its own: the reviewed correction, else the
+    ///     dictionary, else the reviewed addition. A form of a corrected or added word (<c>espied</c> from the corrected
+    ///     <c>espy</c>, <c>alchemists</c>, <c>obelisks</c>, <c>servitors</c>) is then derived from the reviewed stem and is
+    ///     not a reviewed row of its own. The rules are those of
+    ///     <see cref="TryDerive(string, CmuLexicon, out Derivation?, bool)"/>; only the source of the stems differs, and the
+    ///     measurement of the tools project keeps reading the dictionary alone through that overload.
+    ///     </para>
+    ///     <para>
+    ///     The caller looks the word up in the same lookup first; a word the lookup lists is never derived by the pronouncer.
+    ///     </para>
+    /// </remarks>
+    /// <param name="word">The word; case is ignored.</param>
+    /// <param name="stemLookup">Gives the pronunciations of a lower-case stem, or an empty list when the stem is unknown; must not return <see langword="null"/>.</param>
+    /// <param name="derivation">Receives the derivation of the first ending whose stem resolves, or <see langword="null"/>.</param>
+    /// <param name="allowDerivedStems"><see langword="true"/> to let the stem itself be derived (<c>walkers</c> through <c>walker</c>); <see langword="false"/> to accept only stems the lookup lists.</param>
+    /// <returns><see langword="true"/> when a derivation was found.</returns>
+    public static bool TryDerive(string word, Func<string, IReadOnlyList<Pronunciation>> stemLookup, [NotNullWhen(true)] out Derivation? derivation, bool allowDerivedStems = true)
+    {
+        ArgumentNullException.ThrowIfNull(word);
+        ArgumentNullException.ThrowIfNull(stemLookup);
+        derivation = DeriveCore(word.ToLowerInvariant().Replace('\u2019', '\''), stemLookup, allowDerivedStems ? MaxDerivationDepth : 1);
         return derivation is not null;
     }
 
     /// <summary>
     ///     Derives the regular plural of a listed word that ends in the vowel letter <c>i</c> or <c>u</c>, which
-    ///     <see cref="TryDerive"/> refuses because of its <c>is</c> and <c>us</c> guard.
+    ///     <see cref="TryDerive(string, CmuLexicon, out Derivation?, bool)"/> refuses because of its <c>is</c> and <c>us</c> guard.
     /// </summary>
     /// <remarks>
     ///     <para>
@@ -277,7 +372,8 @@ internal static class Morphology
     ///     are mostly names (<c>Willis</c>, <c>Alexis</c>), which are listed and never reach a derivation.
     ///     </para>
     ///     <para>
-    ///     Only the dictionary's own entries are stems, not derived or corrected ones, and the caller applies the rule to a word
+    ///     Through this overload only the dictionary's own entries are stems, not derived, corrected or added ones (the word
+    ///     pronouncer uses the overload with a lookup, which reads the reviewed tables too), and the caller applies the rule to a word
     ///     written in lower case only (a capitalized word is a name).
     ///     </para>
     /// </remarks>
@@ -287,8 +383,27 @@ internal static class Morphology
     /// <returns><see langword="true"/> when the word is the plural of a listed word that ends in <c>i</c> or <c>u</c>.</returns>
     public static bool TryDeriveVowelFinalPlural(string word, CmuLexicon lexicon, [NotNullWhen(true)] out Derivation? derivation)
     {
-        ArgumentNullException.ThrowIfNull(word);
         ArgumentNullException.ThrowIfNull(lexicon);
+        return TryDeriveVowelFinalPlural(word, lexicon.Lookup, out derivation);
+    }
+
+    /// <summary>
+    ///     Derives the regular plural of a word, found through a lookup of the caller's choice, that ends in the vowel letter
+    ///     <c>i</c> or <c>u</c> (see <see cref="TryDeriveVowelFinalPlural(string, CmuLexicon, out Derivation?)"/>).
+    /// </summary>
+    /// <remarks>
+    ///     The word pronouncer passes the lookup of a word on its own (the reviewed correction, the dictionary, the reviewed
+    ///     addition), so the plural of a corrected or added stem that ends in <c>i</c> or <c>u</c> follows the stem. The caller
+    ///     applies the rule to a word written in lower case only (a capitalized word is a name).
+    /// </remarks>
+    /// <param name="word">The lower-case word.</param>
+    /// <param name="stemLookup">Gives the pronunciations of a lower-case stem, or an empty list when the stem is unknown; must not return <see langword="null"/>.</param>
+    /// <param name="derivation">Receives the plural of the stem, or <see langword="null"/>.</param>
+    /// <returns><see langword="true"/> when the word is the plural of a known word that ends in <c>i</c> or <c>u</c>.</returns>
+    public static bool TryDeriveVowelFinalPlural(string word, Func<string, IReadOnlyList<Pronunciation>> stemLookup, [NotNullWhen(true)] out Derivation? derivation)
+    {
+        ArgumentNullException.ThrowIfNull(word);
+        ArgumentNullException.ThrowIfNull(stemLookup);
         derivation = null;
         if (word.Length < MinStemLength + 1 || !(word.EndsWith("is", StringComparison.Ordinal) || word.EndsWith("us", StringComparison.Ordinal)))
         {
@@ -296,7 +411,7 @@ internal static class Morphology
         }
 
         var stem = word[..^1];
-        var stems = Resolve(stem, lexicon, 0);
+        var stems = Resolve(stem, stemLookup, 0);
         if (stems.Count == 0)
         {
             return false;
@@ -310,22 +425,29 @@ internal static class Morphology
     ///     Applies a possessive or past/plural ending to the stem pronunciations of the stem found by a candidate stem.
     /// </summary>
     /// <param name="word">The lower-case word.</param>
-    /// <param name="lexicon">The lexicon.</param>
+    /// <param name="stemLookup">Gives the pronunciations of a lower-case stem.</param>
     /// <param name="depth">The number of derivation steps still allowed, counting this one.</param>
     /// <returns>The derivation, or <see langword="null"/>.</returns>
-    private static Derivation? DeriveCore(string word, CmuLexicon lexicon, int depth)
+    private static Derivation? DeriveCore(string word, StemLookup stemLookup, int depth)
     {
         // A word with an apostrophe is a possessive or a contraction; a plain word is an inflection
         if (word.Contains('\''))
         {
-            return TryDeriveApostrophe(word, lexicon, depth);
+            return TryDeriveApostrophe(word, stemLookup, depth);
         }
 
         foreach (var kind in PlainKinds)
         {
             foreach (var (stem, adverbIly) in Candidates(word, kind))
             {
-                var stems = Resolve(stem, lexicon, depth - 1);
+                var stems = Resolve(stem, stemLookup, depth - 1);
+
+                // -ence and -ance replace the final T of a stem in -ent or -ant, so only a stem with the reduced ending takes them
+                if (kind is SuffixKind.NounEnce or SuffixKind.NounAnce)
+                {
+                    stems = [.. stems.Where(TakesNounEnding)];
+                }
+
                 if (stems.Count == 0)
                 {
                     continue;
@@ -342,16 +464,16 @@ internal static class Morphology
     ///     Reads a word with an apostrophe as a possessive or a contraction of a host word.
     /// </summary>
     /// <param name="word">The lower-case word.</param>
-    /// <param name="lexicon">The lexicon.</param>
+    /// <param name="stemLookup">Gives the pronunciations of a lower-case stem.</param>
     /// <param name="depth">The number of derivation steps still allowed.</param>
     /// <returns>The derivation, or <see langword="null"/>.</returns>
-    private static Derivation? TryDeriveApostrophe(string word, CmuLexicon lexicon, int depth)
+    private static Derivation? TryDeriveApostrophe(string word, StemLookup stemLookup, int depth)
     {
         // Plural possessive: the host already ends in s ("cats'") and gets no extra sound
         if (word.EndsWith("s'", StringComparison.Ordinal) && word.Length - 1 >= MinStemLength)
         {
             var host = word[..^1];
-            var stems = Resolve(host, lexicon, depth - 1);
+            var stems = Resolve(host, stemLookup, depth - 1);
             if (stems.Count > 0)
             {
                 return new Derivation(host, SuffixKind.PluralPossessive, stems, stems);
@@ -367,7 +489,7 @@ internal static class Morphology
 
             // "isn't" -> "is", "they'll" -> "they", "zebra's" -> "zebra"
             var host = word[..^ending.Length];
-            var hosts = Resolve(host, lexicon, depth - 1);
+            var hosts = Resolve(host, stemLookup, depth - 1);
             if (hosts.Count == 0)
             {
                 continue;
@@ -432,26 +554,26 @@ internal static class Morphology
     }
 
     /// <summary>
-    ///     Finds the pronunciations of a stem: the lexicon's, or when allowed a derived one.
+    ///     Finds the pronunciations of a stem: the lookup's, or when allowed a derived one.
     /// </summary>
     /// <param name="stem">The lower-case stem.</param>
-    /// <param name="lexicon">The lexicon.</param>
+    /// <param name="stemLookup">Gives the pronunciations of a lower-case stem.</param>
     /// <param name="depth">The number of derivation steps still allowed for the stem.</param>
     /// <returns>The pronunciations, empty when the stem is unknown.</returns>
-    private static IReadOnlyList<Pronunciation> Resolve(string stem, CmuLexicon lexicon, int depth)
+    private static IReadOnlyList<Pronunciation> Resolve(string stem, StemLookup stemLookup, int depth)
     {
         if (stem.Length < MinStemLength)
         {
             return [];
         }
 
-        var listed = lexicon.Lookup(stem);
+        var listed = stemLookup(stem);
         if (listed.Count > 0 || depth <= 0)
         {
             return listed;
         }
 
-        return DeriveCore(stem, lexicon, depth)?.Pronunciations ?? [];
+        return DeriveCore(stem, stemLookup, depth)?.Pronunciations ?? [];
     }
 
     /// <summary>
@@ -578,9 +700,102 @@ internal static class Morphology
 
                 break;
 
+            case SuffixKind.NounNess:
+                foreach (var stem in JoinedStems(word, "ness"))
+                {
+                    yield return (stem, false);
+                }
+
+                break;
+
+            case SuffixKind.AdjectiveLess:
+                foreach (var stem in JoinedStems(word, "less"))
+                {
+                    yield return (stem, false);
+                }
+
+                break;
+
+            case SuffixKind.NounMent:
+                foreach (var stem in JoinedStems(word, "ment"))
+                {
+                    yield return (stem, false);
+                }
+
+                break;
+
+            case SuffixKind.AdjectiveAble:
+                if (word.Length - 4 >= MinDerivationalStem && word.EndsWith("able", StringComparison.Ordinal))
+                {
+                    // endurable from endure (silent e dropped), workable from work, regrettable from regret (doubled), reliable from rely
+                    var bare = word[..^4];
+                    if (bare.EndsWith('i'))
+                    {
+                        yield return (bare[..^1] + "y", false);
+                    }
+
+                    foreach (var stem in WithSilentE(bare))
+                    {
+                        yield return (stem, false);
+                    }
+
+                    if (Doubled(bare))
+                    {
+                        yield return (bare[..^1], false);
+                    }
+                }
+
+                break;
+
+            case SuffixKind.NounEnce:
+                if (word.Length - 4 >= MinDerivationalStem && word.EndsWith("ence", StringComparison.Ordinal))
+                {
+                    yield return (word[..^4] + "ent", false);
+                }
+
+                break;
+
+            case SuffixKind.NounAnce:
+                if (word.Length - 4 >= MinDerivationalStem && word.EndsWith("ance", StringComparison.Ordinal))
+                {
+                    yield return (word[..^4] + "ant", false);
+                }
+
+                break;
+
             default:
                 break;
         }
+    }
+
+    /// <summary>
+    ///     Proposes the stems of a word that is a stem joined to a derivational ending: the letters before the ending, and
+    ///     when they end in <c>i</c> the same with <c>y</c> first (<c>happiness</c> from <c>happy</c>, <c>penniless</c> from <c>penny</c>).
+    /// </summary>
+    /// <remarks>
+    ///     The stem must have at least <see cref="MinDerivationalStem"/> letters, so a short word that merely ends in the
+    ///     letters of the ending (<c>unless</c>, <c>bless</c>, <c>cement</c>) is not split. The <c>y</c> comes first
+    ///     because a stem in <c>i</c> is a name far more often than a word: of the 82 dictionary words that end in
+    ///     <c>ness</c> after an <c>i</c>, 72 have a listed stem in <c>y</c>, none has only a stem in <c>i</c>, and one has
+    ///     both (<c>pettiness</c>: <c>petty</c> and a name).
+    /// </remarks>
+    /// <param name="word">The lower-case word.</param>
+    /// <param name="ending">The spelling of the ending.</param>
+    /// <returns>The candidate stems, most likely first; empty when the word does not end with the ending.</returns>
+    private static IEnumerable<string> JoinedStems(string word, string ending)
+    {
+        if (word.Length - ending.Length < MinDerivationalStem || !word.EndsWith(ending, StringComparison.Ordinal))
+        {
+            yield break;
+        }
+
+        var bare = word[..^ending.Length];
+        if (bare.EndsWith('i'))
+        {
+            yield return bare[..^1] + "y";
+        }
+
+        yield return bare;
     }
 
     /// <summary>
@@ -707,6 +922,24 @@ internal enum SuffixKind
 
     /// <summary>Adverb ending <c>-ly</c>: <c>L IY0</c>.</summary>
     AdverbLy,
+
+    /// <summary>Noun ending <c>-ness</c> (<c>hideousness</c>, <c>happiness</c>): <c>N AH0 S</c>, the stress of the stem kept.</summary>
+    NounNess,
+
+    /// <summary>Adjective ending <c>-less</c> (<c>hopeless</c>, <c>penniless</c>): <c>L AH0 S</c>, the stress of the stem kept.</summary>
+    AdjectiveLess,
+
+    /// <summary>Noun ending <c>-ment</c> (<c>agreement</c>, <c>merriment</c>): <c>M AH0 N T</c>, the stress of the stem kept.</summary>
+    NounMent,
+
+    /// <summary>Adjective ending <c>-able</c> (<c>endurable</c>, <c>regrettable</c>): <c>AH0 B AH0 L</c>, the stress of the stem kept.</summary>
+    AdjectiveAble,
+
+    /// <summary>Noun ending <c>-ence</c> of a stem in <c>-ent</c> (<c>malevolence</c> from <c>malevolent</c>): the final <c>T</c> of the stem becomes <c>S</c>.</summary>
+    NounEnce,
+
+    /// <summary>Noun ending <c>-ance</c> of a stem in <c>-ant</c> (<c>defiance</c> from <c>defiant</c>): the final <c>T</c> of the stem becomes <c>S</c>.</summary>
+    NounAnce,
 
     /// <summary>Contraction <c>'d</c> (would, had).</summary>
     ContractionD,

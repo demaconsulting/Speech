@@ -268,6 +268,19 @@ or more letters and all of them are upper-case. It is computed at most once per 
 upper-case token of up to six characters needs it; the acronym recognizer then leaves ambiguous listed forms and
 rule-spelled forms alone.
 
+**Shouted run in a mixed sentence.** A listed ambiguous word (`US`, `IT`, `AM`, `POW`; the lexicon's `ambiguous`
+flag, `AcronymRecognizer.IsAmbiguous`) in a sentence that is not all capitals is also left as a word when it sits
+in a shouted run: the consecutive all-capital word tokens around it (letters and apostrophes only; the run ends at a
+lower-case word, a number, any punctuation mark including a comma, a dash or a quote, and the sentence start or end)
+hold at least three other words of two or more letters that cannot be initialisms
+(`AcronymRecognizer.HasInitialismShape` is false: not listed, and not two to five capitals that are vowel-less or
+Roman-numeral-shaped). `FOR I AM CHARLES LE SORCIER!` after a lower-case clause has four, so `AM` is the word; `the US
+FBI CIA` has none and `US NASA ESA` has two, so `US` stays the country; `10 AM`, `AM radio`, `AM, FM, CD` and `AM
+FM CD` are unaffected. The run guard changes only the listed ambiguous words: a vowel-less unlisted token of a run
+stays spelled (the whole-sentence guard suspends that rule, the run guard deliberately does not, as it has less
+evidence). Known limits: a short shout of two or three words in a mixed sentence (`he yelled I AM HERE`) is not
+detected, and the sides of a slash pair (`US/IT`) use the whole-sentence guard only.
+
 **Key Methods**:
 
 - **TextNormalizer(abbreviations, acronyms, tokenVisited)**: stores the collaborators; a null collaborator

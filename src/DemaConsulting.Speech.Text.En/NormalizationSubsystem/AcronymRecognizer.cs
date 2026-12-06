@@ -33,7 +33,8 @@ internal readonly record struct AcronymMatch(string Spoken, bool TokenEndsWithPe
 /// <remarks>
 ///     Case matters on purpose: <c>US</c> is the country but <c>us</c> and <c>Us</c> are the
 ///     pronoun, <c>IT</c> the department but <c>It</c> the pronoun. A token that is also an English
-///     word in capitals is left alone inside an all-capital sentence (shouting). Acronyms read as
+///     word in capitals is left alone inside an all-capital sentence (shouting); a listed ambiguous word is also left
+///     alone inside a shouted run of capitals in a mixed sentence (see <see cref="IsAmbiguous"/>). Acronyms read as
 ///     words (<c>NASA</c>) are not listed and, because they contain a vowel, are left as written.
 ///     The plural of an initialism is recognized exactly when the singular is: two to six capitals
 ///     and one lower-case <c>s</c>; the lower-case <c>s</c> shows that the sentence is not shouted,
@@ -203,6 +204,34 @@ internal sealed class AcronymRecognizer
 
         match = default;
         return false;
+    }
+
+    /// <summary>
+    ///     Tells whether a token is a listed form that is also an English word (<c>US</c>, <c>IT</c>, <c>AM</c>, <c>POW</c>),
+    ///     so that shouting, not an initialism, may be what its capitals mean.
+    /// </summary>
+    /// <param name="token">The token's characters.</param>
+    /// <returns><see langword="true"/> when the token is listed and flagged ambiguous.</returns>
+    internal bool IsAmbiguous(ReadOnlySpan<char> token) =>
+        token.Length is >= MinimumLetters and <= MaximumLetters && IsAllUpperAsciiLetters(token)
+        && _entries.TryGetValue(token.ToString(), out var entry) && entry.Ambiguous;
+
+    /// <summary>
+    ///     Tells whether a token of capitals has the shape of an initialism: listed, or two to five capitals that
+    ///     are vowel-less or Roman-numeral-shaped. A word of capitals that has none of these shapes is evidence of
+    ///     shouting (<c>CHARLES</c>, <c>KING</c>); an initialism is not.
+    /// </summary>
+    /// <param name="token">The token's characters.</param>
+    /// <returns><see langword="true"/> when the token could be read letter by letter.</returns>
+    internal bool HasInitialismShape(ReadOnlySpan<char> token)
+    {
+        if (token.Length < MinimumLetters || token.Length > MaximumLetters || !IsAllUpperAsciiLetters(token))
+        {
+            return false;
+        }
+
+        return _entries.ContainsKey(token.ToString())
+            || (token.Length <= MaximumRuleLetters && (!ContainsVowel(token) || IsRomanNumeralShaped(token)));
     }
 
     /// <summary>

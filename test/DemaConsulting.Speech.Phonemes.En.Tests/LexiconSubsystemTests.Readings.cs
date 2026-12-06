@@ -53,10 +53,10 @@ public sealed partial class LexiconSubsystemTests
             .Where(p => !ReadingPronunciations.Default.TryResolve(p.Form, p.ReadingId, out var pronunciation) || pronunciation is null || pronunciation.Count == 0)
             .ToList();
 
-        // Assert: 853 pairs, the same as the embedded inventory; nothing unresolved that is not listed; the target is zero gaps
+        // Assert: 859 pairs, the same as the embedded inventory; nothing unresolved that is not listed; the target is zero gaps
         var unlisted = unresolved.Where(p => !listedGaps.Contains(p)).ToList();
         var staleGaps = listedGaps.Where(g => !unresolved.Contains(g)).ToList();
-        Assert.Equal(853, pairs.Count);
+        Assert.Equal(859, pairs.Count);
         Assert.True(embeddedMatches);
         Assert.Empty(unlisted);
         Assert.Empty(staleGaps);
@@ -85,6 +85,38 @@ public sealed partial class LexiconSubsystemTests
         Assert.Equal("R EH1 K ER0 D Z", plural!.ToString());
         Assert.True(overridden);
         Assert.Equal("D AH1 Z", does!.ToString());
+    }
+
+    /// <summary>
+    ///     Proves the compounds of <i>read</i> take the pronunciation of their form override under both readings, the stress of
+    ///     the compound on the head (<i>reread</i>, <i>misread</i>, <i>proofread</i>), while the headword and its regular
+    ///     inflections keep resolving as before and the compound has no resolution under a reading of another lemma.
+    /// </summary>
+    [Fact]
+    public void ReadingPronunciations_TryResolve_CompoundsOfRead_ResolveFromTheFormOverrides()
+    {
+        // Arrange
+        var tables = ReadingPronunciations.Default;
+
+        // Act
+        var resolved = new[] { "reread", "misread", "proofread" }
+            .SelectMany(form => new[] { "read.past", "read.present" }.Select(id => (Form: form, Id: id, Found: tables.TryResolve(form, id, out var p), Text: p?.ToString())))
+            .ToList();
+        var headword = tables.TryResolve("read", "read.past", out var past);
+        var inflected = tables.TryResolve("reads", "read.present", out var third);
+        var wrongLemma = tables.TryResolve("reread", "record.noun", out var none);
+
+        // Assert
+        Assert.All(resolved, r => Assert.True(r.Found, $"{r.Form} {r.Id}"));
+        Assert.Equal(
+            ["R IY2 R EH1 D", "R IY2 R IY1 D", "M IH0 S R EH1 D", "M IH0 S R IY1 D", "P R UW1 F R EH2 D", "P R UW1 F R IY2 D"],
+            resolved.Select(r => r.Text));
+        Assert.True(headword);
+        Assert.Equal("R EH1 D", past!.ToString());
+        Assert.True(inflected);
+        Assert.Equal("R IY1 D Z", third!.ToString());
+        Assert.False(wrongLemma);
+        Assert.Null(none);
     }
 
     /// <summary>Proves a pair that has no row, no regular inflection and no override is a gap that is reported, never a default.</summary>
@@ -178,6 +210,12 @@ public sealed partial class LexiconSubsystemTests
         Assert.Contains("succubi", additions.Keys);
         Assert.Contains("incubi", additions.Keys);
         Assert.Contains("evtol", additions.Keys);
+        Assert.Contains("mic'd", additions.Keys);
+        Assert.Contains("zhus", additions.Keys);
+        foreach (var word in new[] { "erasure", "servitor", "gibbous", "obelisk" })
+        {
+            Assert.Contains(word, additions.Keys);
+        }
         Assert.All(
             additions,
             pair =>

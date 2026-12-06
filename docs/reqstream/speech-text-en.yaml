@@ -539,8 +539,10 @@ sections:
           A learned classifier is right most of the time, not always, so it is judged statistically on
           scored sets, not by a rule that every golden sentence must come out right on the shipped seed;
           the rule-based parts (normalization, lexicon, rendering) stay strict pass or fail. A threshold
-          at the recipe's typical score minus two seed standard deviations rejects a model clearly worse
-          than the recipe while every seed of the recipe itself passes. The decision is made by a command
+          A threshold at the recipe's typical score minus two seed standard deviations, derived when the
+          recipe is deliberately set or changed, rejects a model clearly worse than the recipe while every
+          seed of the recipe passes at derivation time; it is a promised minimum that later overlay rows
+          and cue priors do not lower, so a seed below it is not shippable. The decision is made by a command
           from the recorded thresholds, through the same analyzer a host uses, and a result that is the
           same on every run can be committed and checked. The flip report names every golden or
           listening row a change breaks, so the review sees what the aggregate hides. The committed

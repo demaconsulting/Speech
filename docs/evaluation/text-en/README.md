@@ -48,7 +48,8 @@ without one stops the evaluation instead of counting as its own cluster.
 - `per-reading.tsv`: accuracy by reading, lowest first
 - `confidence.tsv`: accuracy by the confidence the analyzer reports
 - `seeds.tsv`: the correct counts on every gate set of models trained with five seeds and the same settings, end to end
-  as the gate scores them, with mean, minimum, maximum and the threshold the gate's rule gives
+  as the gate scores them, with mean, minimum, maximum and `threshold_by_rule`, the value the gate's rule gives for this
+  study (informational: the promised thresholds are in `gate.tsv` and do not move with it)
 - `overlay-rows.tsv`: every row of the two evaluation overlays (see below) with its labeled reading, the reading of the
   shipped model with its cue priors, the reading of the model alone and whether a cue prior acted on the row
 - `curated-ablation.tsv`: per overlay slice, the accuracy with the cue priors and of the model alone, each with its
@@ -71,32 +72,39 @@ seed 7) is reported and does not decide.
 
 | Gate set | Rows | Clusters | Correct | Accuracy | 95 % interval | Threshold | Pass |
 | --- | ---: | ---: | ---: | ---: | --- | ---: | --- |
-| `regression` | 541 | 541 | 531 | 98.15% | 96.86% to 99.26% | 96.01% | yes |
-| `holdout-natural` | 1,167 | 266 | 1,123 | 96.23% | 94.32% to 97.98% | 95.20% | yes |
+| `regression` | 550 | 550 | 540 | 98.18% | 96.91% to 99.27% | 96.01% | yes |
+| `holdout-natural` | 1,167 | 266 | 1,124 | 96.32% | 94.42% to 98.05% | 95.20% | yes |
 | `holdout-independent` | 1,972 | 1,972 | 1,883 | 95.49% | 94.57% to 96.35% | 94.83% | yes |
 | `generalization` | 242 | 64 | 177 | 73.14% | 67.05% to 79.10% | 69.02% | yes |
 
 The `regression` set is the regression overlay: goldens, analyzer tests, listening flags and selected data rows.
-**Verdict: pass.** The model is the one of the first record of the statistical gate; the flip report has one row, the
-independent holdout row `hind-1488` (*Everyone present signed the attendance sheet.*, labeled `present.adj-noun`), which
-the postnominal adjective cue now reads right (`fixed`, no `broken` row). The new regression rows `reg-0540` to
-`reg-0548` have no previous reading, and the ungrammatical readings-golden sentence of `reg-0532` was replaced after
-review under the new id `reg-0536`, because an id is never reused for another sentence.
+**Verdict: pass.** The model is the one of the first record of the statistical gate (its weights are unchanged by the
+read forms; only the hash of the data that it records changed). The flip report has one row, the natural holdout row
+`harvest-u00042` (*I read that article in the Times ... and thought it was going to be a hoax*, labeled `read.past`),
+which the past-narrative cue now reads right (`fixed`, no `broken` row); the `hind-1488` flip of the previous record
+(the postnominal adjective cue) is now part of the committed readings. The new regression rows `reg-0549` to
+`reg-0557` (the read cues and the `reread` forms) have no previous reading and are all read right, and the ungrammatical
+readings-golden sentence of `reg-0532` was replaced after review under the new id `reg-0536`, because an id is never
+reused for another sentence.
 
 ### How the Thresholds Were Derived
 
-Each threshold is the current recipe's typical score minus a margin: the floor of the mean minus two sample standard
-deviations of the correct counts of the committed recipe at the training seeds 1 to 5 (only the seed changes), as a
-share of the rows, in basis points. A model of the recipe's quality falls below it in about 2.5 percent of training runs
-(normal approximation). For five values every value lies within 1.789 standard deviations of their mean (Samuelson's
-inequality), so every one of the five seeds passes, the shipped seed 1 included; the thresholds need no tuning. The
-rule was fixed in `RUN-LOG.md` before the seed study ran, and the study was run once
-(`evaluate --seeds`, entry "Cleanup after PR B: the seed study and the gate thresholds"):
+Each threshold is a **promised minimum**, not a statistic of the current performance. It is derived as the recipe's
+typical score minus a margin: the floor of the mean minus two sample standard deviations of the correct counts of the
+recipe at the training seeds 1 to 5 (only the seed changes), as a share of the rows, in basis points, **when the
+training recipe is deliberately set or changed**. A model of the recipe's quality falls below it in about 2.5 percent of
+training runs (normal approximation). For five values every value lies within 1.789 standard deviations of their mean
+(Samuelson's inequality), so at the moment of derivation every one of the five seeds passes, the shipped seed 1
+included; the thresholds need no tuning. Later changes that are not a recipe change do not re-derive or lower a
+threshold: adding overlay rows (known misses such as `reg-0548` included) or changing a cue prior moves the rule's value
+in `seeds.tsv` (`threshold_by_rule`, informational only) but not the promise. A seed that would fall below the promised
+minimum is simply not shippable. The rule was fixed in `RUN-LOG.md` before the seed study ran, and the study was run
+once (`evaluate --seeds`, entry "Cleanup after PR B: the seed study and the gate thresholds"):
 
 | Gate set | Seeds 1 to 5 (correct) | Mean | Sample SD | Threshold |
 | --- | --- | ---: | ---: | ---: |
-| `regression` (541) | 531, 530, 528, 530, 519 | 527.6 | 4.93 | 9,601 bp |
-| `holdout-natural` (1,167) | 1,123, 1,114, 1,129, 1,132, 1,129 | 1,125.4 | 7.16 | 9,520 bp |
+| `regression` (550) | 540, 538, 537, 538, 527 | 536.0 | 5.15 | 9,601 bp |
+| `holdout-natural` (1,167) | 1,124, 1,114, 1,129, 1,132, 1,129 | 1,125.6 | 7.09 | 9,520 bp |
 | `holdout-independent` (1,972) | 1,883, 1,912, 1,914, 1,905, 1,886 | 1,900.0 | 14.58 | 9,483 bp |
 | `generalization` (242) | 177, 182, 182, 182, 169 | 178.4 | 5.68 | 6,902 bp |
 
@@ -110,15 +118,20 @@ so every count rose by 3) and the four rows `reg-0540` to `reg-0543` were added 
 five seeds read them right, so every count rose by 4), the four rows `reg-0544` to `reg-0547` were added with the
 unit-modifier cue, and the row `reg-0548` was added separately as the known miss of `affects`, which no cue applies to
 (the shipped seed 1 reads `reg-0548` wrong and the other four right; the counts of the seeds 1 to 5 rose by 4, 4, 3, 4
-and 3): the rule now gives 9,570 basis points for 541 rows on the regression set and 9,487 on the independent holdout
+and 3): the rule now gave 9,570 basis points for 541 rows on the regression set and 9,487 on the independent holdout
 (the postnominal cue fixed one of its rows for seed 1 only), while the recorded thresholds stay 9,601 and 9,483, because
-adding rows and a cue prior are data and code changes and not a recipe change. **The regression threshold is now above
-the rule's value** (9,601 against 9,570), the first time the gate is stricter than the rule: the shipped seed 1 passes
-with 531 of 541 (98.15 percent), but seed 5 with 519 of 541 (95.93 percent) would not pass 96.01 percent, so "every seed
-passes" holds for the three other sets only. The known miss is the cause; moving the threshold to 9,570 needs
-`EvaluationSettings.Default`, `training.json` and the record to change together and is left to the owner (see
-`RUN-LOG.md`). Re-deriving the thresholds is a deliberate recipe change: run `evaluate --seeds` once, log it before
-anything else, and update the code and the record.
+adding rows and a cue prior are data and code changes and not a recipe change. The nine rows `reg-0549` to `reg-0557` of
+the read cues and the `reread` forms were added last: the counts of the seeds 1 to 5 rose by 9, 8, 9, 8 and 8 (540, 538,
+537, 538, 527; for the seeds 2, 4 and 5 a new row or a row that the cues touch is read wrong), and the natural holdout
+row `harvest-u00042` is read right by seed 1 only (1,124 of 1,167), so the rule now gives 9,558 basis points for 550
+rows on the regression set, 9,487 on the independent holdout and 9,523 on the natural holdout, and the recorded
+thresholds are unchanged. **The regression threshold is above the rule's current value** (9,601 against 9,558), as since
+the known miss `affects`, and that is by decision: the threshold is a promised minimum, and the overlay rows and cue
+priors added since the derivation do not lower it. The shipped seed 1 passes with 540 of 550 (98.18 percent); seed 5
+with 527 of 550 (95.82 percent) would not pass 96.01 percent and is therefore not shippable as it stands, so the
+statement "every seed passes" held when the thresholds were derived and holds now for the three other sets only. Only a
+deliberate recipe change re-derives the thresholds: run `evaluate --seeds` once, log it before anything else, and update
+`EvaluationSettings.Default`, `training.json` and the record together (see `RUN-LOG.md`).
 
 ### Flip Report
 
@@ -132,7 +145,7 @@ is committed. A pull request that changes the model justifies every `broken` row
 
 | Set | Words | Model | Own tag | Majority |
 | --- | ---: | ---: | ---: | ---: |
-| `holdout-natural` (266 documents; a gate set) | 1,167 | 96.23% (1,123) | 90.66% (1,058) | 82.01% (957) |
+| `holdout-natural` (266 documents; a gate set) | 1,167 | 96.32% (1,124) | 90.66% (1,058) | 82.01% (957) |
 | `holdout-independent` (a gate set) | 1,972 | 95.49% (1,883) | 91.23% (1,799) | 51.37% (1,013) |
 | `dev` (used to choose settings; optimistic) | 3,235 | 95.30% (3,083) | 88.56% (2,865) | 65.87% (2,131) |
 
@@ -200,25 +213,26 @@ README, "Evaluation Overlays"): the **regression overlay** (`regression.tsv`: ow
 golden test targets and selected training and development rows, each marked as seen or unseen in training) and the
 **generalization set** (`generalization.tsv`: 242 rows written blind by another model family, frozen before any model
 output on it existed, and checked new against the training and development data). Both are gate sets of the statistical
-gate (see "Quality Gate"). The regression overlay has 541 rows (529 since the cleanup after PR B, plus three rows of the
-auxiliary cue, four of the postnominal adjective cue, four of the unit-modifier cue and the known miss of `affects`,
-which no cue applies to):
+gate (see "Quality Gate"). The regression overlay has 550 rows (529 since the cleanup after PR B, plus three rows of the
+auxiliary cue, four of the postnominal adjective cue, four of the unit-modifier cue, the known miss of `affects`,
+which no cue applies to, and nine rows of the read cues and the `reread` forms):
 the ambiguous golden *I read every night before bed.* was forked into a present and a past sentence, and 9 formerly
 forced readings-golden rows were added.
 
 Each overlay is measured twice with the same shipped model on the same path:
 
 - **with the cue priors**: the analyzer's reading, as for the data sets;
-- **model only**: the reading the model's own weights choose for the same features without the seven hand-written cue
-  priors (adjective, auxiliary, postnominal, unit-modifier, noun-form, past-time and context cues). This is computed by
+- **model only**: the reading the model's own weights choose for the same features without the nine hand-written cue
+  priors (adjective, auxiliary, postnominal, unit-modifier, noun-form, past-time, context, fronted base-form and
+  past-narrative cues). This is computed by
   the evaluation with the classifier's own scoring; the classifier and the model are unchanged.
 
 Intervals are 95 percent percentile intervals of the clustered bootstrap (10,000 resamples, seed 7). A generalization
 row resamples with its family (the cue or template family it was written from), a regression row alone. The cue effect
 is the paired difference of the two accuracies. Every generalization row marked `cue_unsolvable=yes` is verified: none
-of the adjective, auxiliary, postnominal, unit-modifier, past-time or context cue tests may fire on it, the noun-form
-prior may not be added to any of its candidates (whether or not it changes the reading), and both readings must agree;
-otherwise the evaluation stops with a data error.
+of the adjective, auxiliary, postnominal, unit-modifier, past-time, fronted base-form, past-narrative or context cue
+tests may fire on it, the noun-form prior may not be added to any of its candidates (whether or not it changes the
+reading), and both readings must agree; otherwise the evaluation stops with a data error.
 
 ### Baseline of the Shipped Model (PR A)
 
@@ -269,7 +283,7 @@ the model alone gets each of them wrong.
 **Reading the baseline.** The cue priors were written for the flagged sentences and fix exactly those; on the blind
 generalization set they act on 13 rows and change one, for the worse. The rows the curated cues cannot solve score
 higher (81.25 percent) than the others (69.14 percent), so that subset is not harder for the model alone. The
-generalization accuracy of the shipped model (73.14 percent) is far below its holdout accuracy (96.23 percent): new cue
+generalization accuracy of the shipped model (73.14 percent) is far below its holdout accuracy (96.32 percent): new cue
 words and constructions are where the model is weak, which is what the word-cluster features of PR B were meant to
 address.
 

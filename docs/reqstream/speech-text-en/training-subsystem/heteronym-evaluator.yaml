@@ -121,8 +121,9 @@ sections:
                   The threshold is the recipe's typical score minus a margin: a model of the same quality
                   falls below the mean minus two seed standard deviations in about 2.5 percent of training
                   runs. For five seeds every seed's own count is within 1.789 standard deviations of the
-                  mean (Samuelson's inequality), so the shipped seed passes by construction and the
-                  thresholds need no tuning.
+                  mean (Samuelson's inequality), so the seeds the threshold is derived from pass it by
+                  construction at derivation time; the threshold is a promised minimum, derived only when
+                  the recipe is deliberately changed, and later data or cue changes do not lower it.
                 tests:
                   - HeteronymEvaluator_DeriveGateThreshold_FiveSeeds_FloorOfMeanMinusTwoSd
                   - HeteronymEvaluator_DeriveGateThreshold_EverySeedPasses
@@ -191,13 +192,14 @@ sections:
                   - HeteronymEvaluator_EvaluateOverlay_AuxiliaryTaggedWordWithoutAuxiliaryReading_IsNotACue
                   - HeteronymEvaluator_EvaluateOverlay_PostnominalCue_FiresAfterAnIndefinitePronounAndIsNamedWhenUnsolvable
                   - HeteronymEvaluator_EvaluateOverlay_UnitModifierCue_FiresBeforeAFormationNounAndIsNamedWhenUnsolvable
+                  - HeteronymEvaluator_EvaluateOverlay_ReadTenseCues_FireOnTheirStructureAndAreNamedWhenUnsolvable
                   - HeteronymEvaluator_EvaluateOverlay_RepeatedId_ThrowsInvalidDataException
 
               - id: SpeechTextEn-Training-HeteronymEvaluator-CueUnsolvableCheck
                 title: >-
                   The HeteronymEvaluator class shall stop the evaluation of an overlay with a data error that
                   names, with the reason, every row marked as not solvable by the curated cues that is not one
-                  runtime token, on which the adjective, the auxiliary, the postnominal, the unit-modifier, the past-time or a context cue test fires, on which the
+                  runtime token, on which the adjective, the auxiliary, the postnominal, the unit-modifier, the past-time, the fronted base-form, the past-narrative or a context cue test fires, on which the
                   noun-form prior is added to a candidate whether or not it changes the reading, or whose reading
                   differs with and without the cue priors, and shall not name a row without that mark.
                 justification: |
@@ -212,3 +214,4 @@ sections:
                   - HeteronymEvaluator_EvaluateOverlay_AuxiliaryTaggedWordWithoutAuxiliaryReading_IsNotACue
                   - HeteronymEvaluator_EvaluateOverlay_PostnominalCue_FiresAfterAnIndefinitePronounAndIsNamedWhenUnsolvable
                   - HeteronymEvaluator_EvaluateOverlay_UnitModifierCue_FiresBeforeAFormationNounAndIsNamedWhenUnsolvable
+                  - HeteronymEvaluator_EvaluateOverlay_ReadTenseCues_FireOnTheirStructureAndAreNamedWhenUnsolvable

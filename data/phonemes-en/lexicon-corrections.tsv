@@ -1,10 +1,17 @@
 word	arpabet	note
+alchemist	AE1 L K AH0 M IH0 S T	CMUdict lists AE1 L CH AH0 M IH0 S T first (with a CH) and the form with K second; the word is spoken with the K of alchemy, so the dictionary's own second variant replaces both (a narrow, reviewed fix for one word)
 animating	AE2 N AH0 M EY1 T IH0 NG	CMUdict lists AE2 N AH0 M EY1 T IH0 NG G, the only -ing word of the dictionary with a final G sound; the word is read like animate with -ing, and the extra G was also heard in reanimating, which is built from this entry
+espy	IH0 S P AY1	CMUdict lists EH1 S P IY0 (the name Espy); the verb (to catch sight of) is read ih-SPY, as in its forms espied and espying (a narrow, reviewed fix for one word)
+evacuate	IH0 V AE1 K Y UW0 EY2 T	CMUdict lists IH0 V AE1 K Y AH0 EY2 T, with an AH0 directly before EY2 and no glide, unlike its own forms evacuated, evacuating, evacuation and evacuee (K Y AH0 W EY2 ...) and like no other word of its pattern; the correction has the UW0 that evaluate has before EY2 (a narrow, reviewed fix for one word; the dictionary's second variant differs only in the first vowel and is replaced as well)
+figuratively	F IH1 G Y ER0 AH0 T IH0 V L IY0	CMUdict stresses the second syllable (F IH0 G Y UH1 R AH0 T IH0 V L IY0), unlike its stem figurative and the other forms; the stress is that of figurative (a narrow, reviewed fix for one word)
+gravest	G R EY1 V AH0 S T	CMUdict lists the short vowel (G R AE1 V AH0 S T); the superlative of grave has the long vowel of its stem (G R EY1 V), and it is the only silent-e superlative of the dictionary whose stem vowel disagrees with its stem (a narrow, reviewed fix for one word)
+immeasurable	IH0 M EH1 ZH ER0 AH0 B AH0 L	CMUdict lists AE2 B for the ending -able (IH2 M EH1 ZH ER0 AE2 B AH0 L); its stem measurable has AH0 B AH0 L, as -able has in the dictionary's other words (a narrow, reviewed fix for one word)
+legit	L AH0 JH IH1 T	CMUdict lists the name reading L EH1 JH IH0 T first and the slang word (short for legitimate, stressed on the second syllable) second; the dictionary's own second variant replaces both (a narrow, reviewed fix for one word)
 mic	M AY1 K	CMUdict lists M IH1 K (the name Mick); the clipped common word for microphone is read like mike, as in mic drop and mic check
 nobly	N OW1 B L IY0	CMUdict lists N AA1 B L IY0 (as in knobbly); the adverb of noble (N OW1 B AH0 L) has the vowel of its stem
 novelly	N AA1 V AH0 L IY0	CMUdict lists N OW1 V AH0 L IY0; the adverb of novel (N AA1 V AH0 L) has the vowel of its stem
 vehicle	V IY1 IH0 K AH0 L	CMUdict lists V IY1 HH IH0 K AH0 L first and V IY1 IH0 K AH0 L second; American speech drops the h of the noun (vehicular, V AH0 HH IH1 K Y AH0 L ER0, keeps it), so the dictionary's own second variant replaces both
-vehicle's	V IY1 IH0 K AH0 L Z	CMUdict lists only V IY1 HH IH0 K AH0 L Z; the possessive of vehicle (a correction is not a stem of the morphology rules)
+vehicle's	V IY1 IH0 K AH0 L Z	CMUdict lists only V IY1 HH IH0 K AH0 L Z; the possessive of vehicle (the dictionary lists it, so it is never derived from the corrected stem)
 vehicles	V IY1 IH0 K AH0 L Z	CMUdict lists V IY1 HH IH0 K AH0 L Z first and V IY1 IH0 K AH0 L Z second; the plural of vehicle, with no h
 vehicles'	V IY1 IH0 K AH0 L Z	CMUdict lists V EH1 HH IH0 K AH0 L Z (a transcription error in the vowel and the h); the plural possessive of vehicles
 zhu	JH UW1	CMUdict lists ZH UW1 (the pinyin zh of the Mandarin name, spoken as a voiced fricative); the standard English approximation of the pinyin zh is JH, as in the BBC guides that render Zhou as Joe. The name Zhu is the only entry (a narrow, reviewed fix, not a pinyin rule), and the table is not case sensitive, so zhu follows in every case

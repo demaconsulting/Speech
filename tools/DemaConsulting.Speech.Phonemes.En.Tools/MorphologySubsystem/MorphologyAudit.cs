@@ -54,7 +54,9 @@ internal sealed record DisagreementClass(string Pattern, int Count, IReadOnlyLis
 ///     </para>
 ///     <para>
 ///     Stems are accepted only when the lexicon lists them (no derived stems), so a stem's pronunciation is never
-///     itself a guess.
+///     itself a guess. The derivational endings are measured the same way, with the order of the pronouncer's
+///     endings: an entry that an inflection explains is counted for the inflection. The noun endings <c>-ence</c> and
+///     <c>-ance</c>, which replace the final <c>T</c> of their stem, are compared from the stem without that phone.
 ///     </para>
 /// </remarks>
 internal static class MorphologyAudit
@@ -146,7 +148,10 @@ internal static class MorphologyAudit
             var actualEnding = string.Empty;
             for (var i = 0; i < derivation.Pronunciations.Count; i++)
             {
-                var stem = derivation.StemPronunciations[i];
+                // The part of the stem that the derived word keeps: all of it, but for -ence and -ance, which replace the final T of the stem
+                var stem = derivation.Kind is SuffixKind.NounEnce or SuffixKind.NounAnce
+                    ? derivation.StemPronunciations[i].DropLast(1)
+                    : derivation.StemPronunciations[i];
                 var derived = derivation.Pronunciations[i];
                 foreach (var actual in entry.Pronunciations)
                 {

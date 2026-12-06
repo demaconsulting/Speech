@@ -29,7 +29,7 @@ tests prove that the image is internally consistent and that what is derived fro
 
 The subsystem tests pass when: every entry the lexicon enumerates (more than 120,000 words, strictly sorted and unique)
 is found again by lookup with identical variants; the reading table has a row for exactly the 395 reading ids of the
-inventory and each `cmu#N` row equals that variant of the lexicon; all 853 spelling and reading pairs resolve to a
+inventory and each `cmu#N` row equals that variant of the lexicon; all 859 spelling and reading pairs resolve to a
 non-empty pronunciation, the embedded form table equals the committed one and the committed gap list is empty; and for
 the plural, past, `-ing` and possessive endings, with more than 1,000 comparable dictionary entries each, the class
 agreement of the derived ending with the dictionary's is at least 98 percent.
@@ -49,12 +49,20 @@ equals `WordCount`.
 `LexiconSubsystem_Readings_Resolve_EveryInventoryPair_ResolvesWithNoSilentGap`
 
 The set of reading ids of the table equals the set of the inventory (395); every row whose source is `cmu#N` is the Nth
-variant of its lemma in the lexicon; the 853 pairs of the form table resolve through the table, the rules and the
-overrides, none is unlisted or stale in the gap list, and the gap list is empty.
+variant of its lemma in the lexicon; the 859 pairs of the form table resolve through the table, the rules and the
+overrides, none is unlisted or stale in the gap list, and the gap list is empty. The compounds of `read` (`reread`,
+`misread` and `proofread`, under both readings) resolve through their form overrides to the stress of the compound on
+the head, a pair of the compound under a reading of another lemma is a gap, and the headword and its inflections resolve
+as before (`ReadingPronunciations_TryResolve_CompoundsOfRead_ResolveFromTheFormOverrides`).
 
 #### Morphology agrees with the dictionary
 
-**Test**: `LexiconSubsystem_Morphology_Audit_RegularEndings_AgreeWithLexiconAtLeast98Percent`
+**Tests**: `LexiconSubsystem_Morphology_Audit_RegularEndings_AgreeWithLexiconAtLeast98Percent`,
+`LexiconSubsystem_Morphology_Audit_DerivationalEndings_AgreeWithLexiconAboveTheirFloors`
 
 The audit derives every dictionary entry that is a known stem plus a regular ending from the stem and compares the
-result with the entry; the gate is a class agreement of at least 98 percent for each of the four endings.
+result with the entry; the gate is a class agreement of at least 98 percent for each of the four endings. For the
+derivational endings the gate is a floor of exact agreement and of the number of comparable entries for each ending
+(`-ness` 83.2 percent of 351, `-less` 86.8 of 159, `-ment` 95.8 of 189, `-able` 98.3 of 236, `-ence` 100 of 96 and
+`-ance` 100 of 46 are the measured values; the floors are 80, 85, 93, 97, 99 and 99 percent), and the endings that were
+measured and rejected (`-ful`, `-ible`) give no derivation.

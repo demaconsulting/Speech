@@ -86,7 +86,7 @@ generalization	gen-0084	read:archive	novel-vocabulary	-	no	read.past	read.past	r
 generalization	gen-0085	read:document	novel-vocabulary	-	no	read.past	read.past	read.past	no
 generalization	gen-0086	read:document	novel-vocabulary	-	no	read.past	read.past	read.past	no
 generalization	gen-0087	read:document	novel-construction	-	yes	read.past	read.present	read.present	no
-generalization	gen-0088	read:syntax	novel-construction	-	no	read.past	read.past	read.past	no
+generalization	gen-0088	read:syntax	novel-construction	-	no	read.past	read.past	read.past	yes
 generalization	gen-0089	read:syntax	novel-construction	-	no	read.past	read.past	read.past	no
 generalization	gen-0090	read:syntax	novel-construction	-	no	read.past	read.past	read.past	no
 generalization	gen-0091	read:instruction	novel-vocabulary	-	yes	read.present	read.present	read.present	no
@@ -760,7 +760,7 @@ regression	reg-0516	data-row	-	yes	-	minute.tiny	minute.tiny	minute.tiny	yes
 regression	reg-0517	data-row	-	yes	-	minute.tiny	minute.tiny	minute.tiny	yes
 regression	reg-0518	data-row	-	no	-	read.past	read.past	read.past	yes
 regression	reg-0519	data-row	-	no	-	minute.tiny	minute.tiny	minute.tiny	yes
-regression	reg-0525	golden-pipeline	-	no	-	read.past	read.past	read.past	no
+regression	reg-0525	golden-pipeline	-	no	-	read.past	read.past	read.past	yes
 regression	reg-0526	golden-readings	-	no	-	associate.verb	associate.adj-noun	associate.adj-noun	no
 regression	reg-0527	golden-readings	-	no	-	axe.tool	axis.plural	axis.plural	no
 regression	reg-0528	golden-readings	-	no	-	bass.music	bass.fish	bass.fish	no
@@ -782,3 +782,12 @@ regression	reg-0545	analyzer-test	-	no	-	mobile.movable	mobile.movable	mobile.ci
 regression	reg-0546	analyzer-test	-	no	-	mobile.city	mobile.city	mobile.city	no
 regression	reg-0547	analyzer-test	-	no	-	mobile.city	mobile.city	mobile.city	no
 regression	reg-0548	listening	-	no	-	affect.verb	affect.psych	affect.psych	no
+regression	reg-0549	listening	-	no	-	read.past	read.past	read.present	yes
+regression	reg-0550	listening	-	no	-	read.present	read.present	read.past	yes
+regression	reg-0551	listening	-	no	-	read.past	read.past	read.past	no
+regression	reg-0552	analyzer-test	-	no	-	read.present	read.present	read.present	yes
+regression	reg-0553	analyzer-test	-	no	-	read.past	read.past	read.past	no
+regression	reg-0554	analyzer-test	-	no	-	read.past	read.past	read.present	yes
+regression	reg-0555	analyzer-test	-	no	-	read.present	read.present	read.present	no
+regression	reg-0556	analyzer-test	-	no	-	read.present	read.present	read.present	no
+regression	reg-0557	analyzer-test	-	no	-	read.past	read.past	read.past	yes

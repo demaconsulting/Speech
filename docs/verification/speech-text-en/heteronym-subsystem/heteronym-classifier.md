@@ -65,6 +65,20 @@ stream, and the real fixture model for the success path. No fake of the classifi
   particle, not without a past-time word, not after *at last* and not when the past-time word is in another clause;
   `tear` within three words of *muscle*, *fabric* or *wear* gets `tear.rip`, while a cue word four words away or none
   keeps `tear.drop`
+- **Read-tense cues**: with a model that leans weakly toward the past reading of `read`, a verb that starts a concessive
+  clause (`yet read as I might , ...`, `read as he might`, `but read as we may`, `read as you will`,
+  `read as Anna could` and `" read as I might "`) gets `read.present`, while the same model keeps `read.past` when a
+  subject stands before the verb (`he read as I might have`, `she read as we spoke`), without a modal
+  (`read as you go`), without *as* (`read like I might`), after a full clause (`she sang and read as he might`), later
+  in the sentence (`hard as I tried , I could not read it`) and when a model is sure of the past (twice the cue's odds).
+  With a model that leans weakly toward the present, a verb right after its subject (one adverb allowed) in a sentence
+  with *was*, *were*, *had* or *did* gets `read.past` (`... the words which I read`,
+  `she had been tired , but I read the letter`, `I often read`, a noun subject, a name subject), while it keeps
+  `read.present` without a past auxiliary, after a modal, an auxiliary or a particle, in an inverted question
+  (`had she read it`, `did you often read it`), when the past auxiliary is in another quotation, when the word is tagged
+  `NOUN`, and when a model is sure of the present; the embedded model reads the flagged sentences, the compounds
+  `reread`, `misread` and `proofread` in a past and in a present sentence and the controls (`He read as I might have.`,
+  `He said I read too much.`) as the grammar says
 - **Model compatibility**: a model for a newer inventory is rejected while an older or equal one is accepted; null
   arguments are rejected
 - **Thread safety and observer**: concurrent callers obtain the single-threaded results; the observer receives the
@@ -189,6 +203,30 @@ The contexts are built with explicit tags and a bias weight for one reading belo
 `read.past`, while `yesterday I wanted to read`, `last night I did not read`, `I read the book`, `at last we read it`
 and a past-time word after `and`, `because` or `;` keep `read.present`; `a deep muscle tear and`, `a tear in the fabric`
 and `wear and tear` get `tear.rip`, while `a tear ran down her cheek` and a cue word four words away keep `tear.drop`.
+
+##### Read-tense cues
+
+**Tests**: `HeteronymClassifier_HasFrontedBaseFormCue_Structure_FiresOnlyForTheConcessiveClause` (a twenty-row theory,
+with the same shape tagged as a noun and as an adjective, which must not fire),
+`HeteronymClassifier_Classify_FrontedBaseFormCue_DecidesTheTenseAgainstAWeakLeanToThePast`,
+`HeteronymClassifier_HasPastNarrativeCue_Structure_FiresOnlyForAFiniteVerbAfterItsSubjectInAPastNarration` (a
+sixteen-row theory), `HeteronymClassifier_Classify_PastNarrativeCue_IsAWeakPriorForTheZeroMarkedPast`,
+`EnglishTextAnalyzer_Analyze_ReadAndItsCompounds_FollowTheClauseAndTheTense` (a seventeen-row theory)
+
+The structure tests pass explicit tags and check the positives (`yet read as I might`, a determiner and a noun as the
+subject, a name, a quotation, the narrations with a pronoun, a noun, a name, an adverb between) and the counter-examples
+listed in the acceptance criteria, one by one, because each is a class of the construction that the cue must not touch.
+Two boundaries are recorded as such: an adjective between the determiner and the subject (`read as the old man might`)
+is not matched, and a past auxiliary inside another quotation does not count. The classification tests use a bias weight
+of a quarter of the cue's odds for the reading the model leans to, and a bias of twice the cue's odds for the confident
+model. The analyzer test runs the embedded model and the real tagger on the three flagged sentences (the long sentence
+with `reread` in full), own-written sentences for each class and the compounds: `Yet read as I might, ...`,
+`Read as he might, ...`, `But read as we may, ...`, `Read as you will, ...`, `He reread the letter yesterday.`,
+`I will reread it tomorrow.`, `They proofread the report last night.`, `Please proofread the report before noon.`,
+`He misread the sign yesterday.` and `Do not misread the sign.` give the reading the grammar says, as do the narrations
+(`... the words which I read.`, `The old man was alone, and the children read quietly by the fire.`,
+`She had been ill for weeks, but I read the letter to her again.`) and the controls (`He read as I might have.`,
+`He said I read too much.`, `We read every morning and discuss the book.`).
 
 ##### Model compatibility
 

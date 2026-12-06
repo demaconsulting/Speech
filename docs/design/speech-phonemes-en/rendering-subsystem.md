@@ -71,7 +71,8 @@ stress, on its first part, and a secondary stress on each later part, written ev
 test as for Piper, so not before a syllabic `n` or an unreduced vowel), `ᵻ`, `ᵊ` for a final syllabic `l` after a
 consonant or `m` and `n` after `t d s z p f`, an unstressed `IH0` as a schwa except before another vowel (the hiatus of
 *beyond*, below) and in `-ing`, `-ic`, `-ive`, `-age` and
-`-ish`, an unstressed prefix `IY0` before the stress as a schwa except before another vowel and in the `P R IY0` that
+`-ish`, an unstressed prefix `IY0` before the stress as a schwa (a prefix: the first vowel of the word or after `R`, `D`
+or `B`, below) except before another vowel and in the `P R IY0` that
 starts a word (below), no secondary stress right before the primary and none on a final `-y`. Kokoro keeps its own
 quotation marks, brackets and ellipsis (`“ ” ( ) …`), writes a dash between spaces, and keeps the stress only on the
 first part of a hyphenated compound or on the root after a prefix (the pronunciation already carries one primary stress
@@ -93,6 +94,17 @@ more and 8 fewer (*precarious*, *precession*, *preclinical*, *preservative*, *pr
 adopted. The Piper renderer is unchanged: it writes the lax `ɪ` there, never a schwa, which is what espeak-ng itself
 writes (*physiology* `fˌɪzɪˈɑːlɪdʒi`).
 
+**The unstressed `IY0` that is not a prefix, in Kokoro.** The schwa for an unstressed `IY0` before the primary stress is
+only right for a prefix (*re-*, *de-*, *be-*), which is the first vowel of its word or has `R`, `D` or `B` in front of
+it. The `i` at the end of a later syllable (*anymore* `EH1 N IY0 M AO2 R`, *antibiotic*, *minicomputer*) was a schwa as
+well and heard as another vowel (`ˌɛnəmˈɔɹ`). It is now the tense `i` (`ˌɛnimˈɔɹ`): the rule is the schwa
+when the `IY0` is the word's first vowel or follows `R`, `D` or `B`, else `i`. Rendering every dictionary pronunciation
+before and after changes 289 words in Kokoro (26 *anti-*, 51 combining forms, 212 names and others; every change a
+schwa that became an `i`) and none in Piper or ARPAbet; words with the prefix in the second position keep the schwa
+(*unrestricted*, *unrefined*, *predetermined*, *prerecord*, *comprehend*). A first, wider rule (the previous vowel
+unstressed and the onset `R`, `D` or `B`) changed those words and was rejected. The initialism *BBC* keeps its schwa (a
+known residual: its second letter reads as the prefix *be-*). Details and the measurement are in the evaluation record
+(*Listening Fixes 12*, item 6).
 **The unstressed `IH0` before a vowel in Kokoro.** An unstressed `IH0` was a schwa except in `-ing`, `-ic`, `-ive`,
 `-age` and `-ish`, which is wrong directly before another vowel: *beyond* (`B IH0 AA1 N D`) was `bəˈɑnd`, a schwa
 followed by the vowel of *bond*, which a listener heard as "bond". It is now the full lax `ɪ` there (`bɪˈɑnd`), the same

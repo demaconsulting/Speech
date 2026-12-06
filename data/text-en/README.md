@@ -15,7 +15,7 @@ recorded per file and per row. Nothing here is legal advice.
 | File | Rows | What | License |
 | --- | ---: | --- | --- |
 | [readings.tsv](readings.tsv) | 395 | inventory v1.1: one row per reading (`reading_id lemma pos_hint description status`), 207 lemmas: the 318 readings of the 162 WHD homographs plus 77 extension readings | CC0-1.0 |
-| [forms.tsv](forms.tsv) | 853 | candidate readings per surface form (`form reading_id kind`): 501 forms | CC0-1.0 |
+| [forms.tsv](forms.tsv) | 859 | candidate readings per surface form (`form reading_id kind`): 504 forms | CC0-1.0 |
 | [whd-mapping.tsv](whd-mapping.tsv) | 326 | id-to-id mapping `whd_wordid reading_id` for the external evaluation (ids only, no text, no IPA, no gloss) | CC0-1.0 |
 | [bench-mapping.tsv](bench-mapping.tsv) | 60 | id-to-id mapping `bench_key reading_id` for the external evaluation: the benchmark's own reading key of a word to our reading id (ids only, no text, no IPA, no gloss) | CC0-1.0 |
 | [train.tsv](train.tsv) | 19,865 | training rows: 13,064 synthetic (9,242 first round, 3,172 second round, 650 third round), 1,621 LLM-labeled natural, 5,180 UPOS-derived natural | per row (`license` column) |
@@ -29,7 +29,7 @@ recorded per file and per row. Nothing here is legal advice.
 | [extension-candidates.tsv](extension-candidates.tsv) | 60 | the ranked proposal of heteronyms that inventory v1 did not cover (natural frequency, class Y/R/S) | CC0-1.0 |
 | [extension-decisions.tsv](extension-decisions.tsv) | 60 | the decision per candidate (add or defer) with the CMUdict evidence | CC0-1.0 |
 | [leakage-report.tsv](leakage-report.tsv) | 96 | per evaluation set and split: exact, near-duplicate and 5-gram overlap counts | CC0-1.0 |
-| [regression.tsv](regression.tsv) | 541 | evaluation overlay and gate set: owner-flagged sentences, analyzer and golden test sentences and selected training and development rows, each referenced and marked seen or unseen in training (see "Evaluation Overlays") | per row |
+| [regression.tsv](regression.tsv) | 550 | evaluation overlay and gate set: owner-flagged sentences, analyzer and golden test sentences and selected training and development rows, each referenced and marked seen or unseen in training (see "Evaluation Overlays") | per row |
 | [generalization.tsv](generalization.tsv) | 242 | the blind generalization test set: 13 target words, 64 families, 135 `novel-vocabulary` and 107 `novel-construction` rows, 80 rows the curated cues cannot solve (see "Evaluation Overlays") | CC0-1.0 |
 | [cluster-sources.tsv](cluster-sources.tsv) | 336 | the public-domain corpus: every candidate Project Gutenberg book with its US public-domain basis, mirror URL and, for the 280 used books, the SHA-256 and size of its normalized body; 45 development and holdout books excluded and 11 domain candidates rejected, each with the reason; for every domain book, the publication year and its evidence (see "Public-Domain Corpus") | CC0-1.0 |
 | [cluster-removals.tsv](cluster-removals.tsv) | 6 | the corpus sentences the leakage audit removed, by book, paragraph, sentence and SHA-256 (no text) | CC0-1.0 |
@@ -200,15 +200,15 @@ findings). The protocol and the pre-registered use of both are in the trainer's 
 subsystem (PR A)". Since the cleanup after PR B both are gate sets of the trainer's statistical quality gate, with the
 two holdouts (`evaluate --gate`; thresholds and figures in `docs/evaluation/text-en/README.md`).
 
-### Regression overlay: 541 rows
+### Regression overlay: 550 rows
 
 `regression.tsv` (`id lemma reading_id sentence start end origin ref seen_in_training license`) collects the sentences the
 model has to keep getting right. Every row refers to where it comes from (`origin` and `ref`):
 
 | Origin | Rows | Seen in training | Reference |
 | --- | ---: | ---: | --- |
-| `listening` | 11 | 0 | the owner's listening flags and their controls: *grey and very minute and clear*, *The difference was extremely minute*, *a knife wound or a deep muscle tear* (two targets), *Yesterday I read the whole book*, *The tape wound onto the spool*, *A tear ran down her cheek*, *despite this, SCP-049 does have a humanoid skeletal structure* (`do.verb`, `reg-0537`), *in order to kill everyone present* (`present.adj-noun`, `reg-0540`), *a member of Mobile Task Force Omega-2* (`mobile.movable`, `reg-0544`), *The area SCP-610 affects is close to ...* (`affect.verb`, a known miss of the model, `reg-0548`) (`RUN-LOG.md:<line>` or `<Name>Tests.cs:<line>`) |
-| `analyzer-test` | 19 | 0 | the analyzer tests that assert a reading with the embedded model (`<Name>Tests.cs:<line>`) |
+| `listening` | 14 | 0 | the owner's listening flags and their controls: *grey and very minute and clear*, *The difference was extremely minute*, *a knife wound or a deep muscle tear* (two targets), *Yesterday I read the whole book*, *The tape wound onto the spool*, *A tear ran down her cheek*, *despite this, SCP-049 does have a humanoid skeletal structure* (`do.verb`, `reg-0537`), *in order to kill everyone present* (`present.adj-noun`, `reg-0540`), *a member of Mobile Task Force Omega-2* (`mobile.movable`, `reg-0544`), *The area SCP-610 affects is close to ...* (`affect.verb`, a known miss of the model, `reg-0548`), *the words which I read* (`read.past`, `reg-0549`), *Yet read as I might* (`read.present`, `reg-0550`) and the `reread` of a long sentence (`read.past`, `reg-0551`) (`RUN-LOG.md:<line>` or `<Name>Tests.cs:<line>`) |
+| `analyzer-test` | 25 | 0 | the analyzer tests that assert a reading with the embedded model (`<Name>Tests.cs:<line>`) |
 | `golden-pipeline` | 38 | 0 | the heteronym targets of the Piper pipeline golden sentences (the Kokoro golden has the same sentences), labeled from the reviewed expected phonemes (`piper-pipeline-golden.tsv:<id>`) |
 | `golden-sentences` | 61 | 0 | the heteronym targets of the sentence golden whose expected phonemes match the reviewed readings golden of exactly one candidate, plus six inflected forms labeled from their phonemes and sentence (`sentences-golden.tsv:<id>`) |
 | `golden-readings` | 391 | 6 | the end-to-end rows of the readings golden, one per reading, and the 9 rows that were `forced` (the shipped model's misses, so the suite is not selected only for its correct answers; the ungrammatical one, `nominate.adj`, got a new sentence that the model reads right; `readings-golden.tsv:<line>`); 3 rows are already in the overlay as listening or analyzer rows |
@@ -218,8 +218,8 @@ model has to keep getting right. Every row refers to where it comes from (`origi
 it nearly repeats one (the near-duplicate rule of "Leakage"); `check-data` recomputes it. No row refers to or repeats a
 holdout sentence. A `data-row` reference must match the referenced row (lemma, reading, sentence, offsets and license);
 the golden and test references are resolved by a trainer test that reads the repository's test files. Own-written and
-golden rows are `CC0-1.0`; the listening sentence *To the eastward, of course, these little boats ...* is quoted from a
-public-domain book and is `Public-Domain`; `data-row` rows carry the license of the referenced row. The file was built
+golden rows are `CC0-1.0`; the listening sentences *To the eastward, of course, these little boats ...* and the three read
+sentences of `reg-0549` to `reg-0551` are quoted from public-domain books and are `Public-Domain`; `data-row` rows carry the license of the referenced row. The file was built
 once by a throwaway script from the golden files, the analyzer tests, the run log and the data rows.
 
 **Test sentences stay out of training.** A row of the origins `listening`, `analyzer-test`, `golden-pipeline` and

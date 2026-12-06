@@ -27,7 +27,10 @@ sections:
                   itself ends with the period) and an ampersand initialism group by group joined
                   with the word and (keeping a possessive tail), and in a sentence written entirely
                   in capitals shall leave the ambiguous listed forms and the vowel-less rule alone
-                  while still speaking the unambiguous listed and dotted forms, and shall recognize
+                  while still speaking the unambiguous listed and dotted forms, shall tell whether a
+                  listed form is ambiguous and whether a capital word has the shape of an initialism
+                  (so that a caller can leave an ambiguous form alone inside a shouted run of capitals
+                  in a mixed sentence), and shall recognize
                   the plural of a listed or vowel-less initialism (two to six capitals and one
                   lower-case s, such as SCPs or CDs) with the stem spoken and the plural flagged,
                   also in a sentence written entirely in capitals, while leaving the plural of an
@@ -53,8 +56,14 @@ sections:
                   s shows that the sentence is not shouted. A listener heard "pre-SCP" as the prefix
                   run into a made-up word with a pause (flag K7): a prefix is a word of its own, and
                   the tail is read by the rules that already read it alone. The world wars are listed
-                  because "pre-WWII" would otherwise lose its second W.
+                  because "pre-WWII" would otherwise lose its second W. A listener heard "FOR I AM
+                  CHARLES LE SORCIER!" after a lower-case clause with "AM" spelled "A M"
+                  (Proofreader listening flags, kokoro-onnx-v1_0-en, voice am_adam, batch 4): a run of
+                  capital words is shouted when enough of them cannot be initialisms, which the
+                  recognizer decides from the shape of each word, while a list of initialisms ("the US
+                  FBI CIA") has no such evidence.
                 tests:
+                  - AcronymRecognizer_Shapes_AmbiguousAndInitialismForms_AreDistinguished
                   - AcronymRecognizer_TryRecognize_CaseVariants_AreCaseSensitive
                   - AcronymRecognizer_TryRecognize_Initialism_IsSpokenLetterByLetter
                   - AcronymRecognizer_TryRecognize_ShoutingSentence_LeavesAmbiguousAndRuleSpelledForms

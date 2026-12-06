@@ -74,9 +74,10 @@ a statement about phone classes and positions:
 **Kokoro (`MisakiRenderer`).** The same textbook table with Kokoro's symbols, and the rules the misaki output shows: the
 flap, the lax `ᵻ` of `-ed`/`-es`, the superscript schwa `ᵊ` for a syllabic `l` at the end of a word after a consonant
 and for a syllabic `n` after `t d s z p f`, a plain schwa for a reduced `i` except before `ŋ` and in
-`-ic`/`-ive`/`-age`/`-ish`, a schwa for an unstressed prefix `IY0` before a consonant (re-, de-, be-; but the tense `i`
-before another vowel and in an initial pre-, *Listening Fixes 10*; an unstressed `IH` before another vowel is the lax
-`ɪ`, *Listening Fixes 11*), and no secondary stress right before the primary stress.
+`-ic`/`-ive`/`-age`/`-ish`, a schwa for an unstressed prefix `IY0` before a consonant (re-, de-, be-, as the first vowel
+of a word or after `R`, `D` or `B`; every other unstressed `IY` before the stress is the tense `i`, *Listening Fixes
+12*; but the tense `i` before another vowel and in an initial pre-, *Listening Fixes 10*; an unstressed `IH` before
+another vowel is the lax `ɪ`, *Listening Fixes 11*), and no secondary stress right before the primary stress.
 
 **Layout.** One space between words; a closing mark (`, ; : . ! ?`, `)`) attaches to the word before it; Kokoro's
 opening marks (`“`, `(`) attach to the word after them and its dash stands between spaces. Piper has no symbol for
@@ -1195,6 +1196,144 @@ sentences (rows `i01` to `i12`; one existing row, `f03`, changed because of item
 readings, renderer, letter-to-sound and compound goldens pass unchanged. The Text.En
 evaluation record changed for the two heteronym cues (regression overlay 531 of 541 with the known miss, independent
 holdout 1,883 of 1,972 with one fixed row, no broken row); the thresholds of the statistical gate are unchanged.
+
+### Listening Fixes 12
+
+The twelfth round (Kokoro v1.0, voice `am_adam`, four more flag files: 25 rows) was triaged by actual
+cause, every row first reproduced exactly (the phoneme column equals what the library's own analyzer options and the
+Kokoro renderer give, with the source of each word). This section records the fixes made in Phonemes.En (the first
+pass of the round); the heteronym and normalization flags of the round are Text.En changes recorded with their own
+components. Each fix is its own commit with its own tests, goldens, requirement, design and verification text; the
+pipeline goldens got the rows `j01` onward. The listener's next pass is the acceptance test.
+
+| Flag (file, row) | Text | Cause | Change |
+| --- | --- | --- | --- |
+| 1-1 | `legit` | the dictionary lists the name first | item 1 (narrow) |
+| 1-2 | `figuratively` | the dictionary stresses the second syllable | item 1 (narrow) |
+| 1-4 | `evacuate` | the dictionary lacks the glide its own forms have | item 1 (narrow) |
+| 2-2 | `gravest` | the dictionary has the short vowel of the stem | item 1 (narrow) |
+| 2-6 | `alchemist` | the dictionary lists the `CH` form first | item 1 (narrow) |
+| 3-5 | `immeasurable` | the dictionary has `AE2 B` for `-able` | item 1 (narrow) |
+| 1-5 | `erasure` | not in the dictionary | item 1 (narrow) |
+| 2-1 | `servitor` | not in the dictionary | item 1 (narrow) |
+| 3-4, 3-6 | `gibbous` | not in the dictionary | item 1 (narrow) |
+| 2-3 | `alchemists` | the plural was derived from the dictionary's stem, not the corrected one | item 2 |
+| 3-3 | `espied` | derived from the dictionary's `espy`, which lists only the name | item 1, item 2 |
+| 3-7 | `obelisks` | `obelisk` is not in the dictionary | item 1, item 2 |
+| 2-8 | `malevolence` | not in the dictionary; `malevolent` is | item 3 |
+| 3-1 | `endurable` | not in the dictionary; `endure` is | item 3 |
+| 3-2 | `hideousness` | not in the dictionary; `hideous` is | item 3 |
+| 2-7 | `whereon` | not in the dictionary; fourteen siblings are | item 4 |
+| 4-2 | `manœuvring` | the letter `œ` has no decomposition: the word was unsupported and skipped | item 5 |
+| 1-6 | `anymore` | the Kokoro renderer wrote a schwa for the unstressed `IY` of `any` | item 6 |
+| 1-7 | `fish sticks` | a long pause between the two words: the voice's own | item 6 (pinned, not changed) |
+
+1. **Eleven narrow, single-entry fixes (a decision, not a rule).** Seven dictionary entries are corrected (`legit`,
+   `figuratively`, `evacuate`, `gravest`, `alchemist`, `espy`, `immeasurable`) and four words added (`erasure`,
+   `servitor`, `gibbous`, `obelisk`). Each was checked against the dictionary's own forms to show that it is isolated
+   and no productive rule explains it: of the 41 `-ly` words whose stress disagrees with a listed stem all but
+   `figuratively` are real shifts of the secondary stress (`necessarily`, `primarily`); of the 14 silent-e superlatives
+   that disagree with stem plus `AH0 S T` the others differ only in a reduced vowel or a dropped syllable and `gravest`
+   is the only one whose stem vowel disagrees; `evacuate` is the only entry without the glide that `evacuated`,
+   `evacuating`, `evacuation` and `evacuee` have (only 15 dictionary words have `AH0` directly before a vowel, most of
+   them legitimately); of 562 `-able` and `-ible` words 31 do not end in `AH0 B AH0 L` and only `immeasurable` is a
+   clear error among the four `-able` words with a stressed or wrong vowel; and no suffix or prefix gives `obelisk`,
+   `servitor`, `gibbous` or `erasure`. The same defect is in the listed `immeasurably` (`AE2 B`) and the listed `espy's`
+   (the name); neither was flagged, so neither is changed (candidates for a later round).
+
+2. **The morphology and the prefix rule read the reviewed corrections and additions as stems.** `alchemists` and
+   `espied` were derived from the dictionary's own `alchemist` and `espy`, so a correction of the stem did not reach its
+   forms; the forms of `mic`, `vehicle` and `zhu` were reviewed rows for the same reason. The stem lookup of the
+   derivation is now the lookup of a word on its own (correction, dictionary, addition); a word that a table or the
+   dictionary lists is never derived. Measured by pronouncing every distinct spelling of the repository's text corpora
+   (29,388 spellings of `data/text-en`, the test data and the renderer corpora, case kept) before and after: one
+   differs, `Alchemists`; the phonemizer's test over all 124,926 dictionary words still passes. Of the ten rows of the
+   earlier rounds that this makes redundant (`mics`, `mic's`, `besmirched`, `besmirches`, `besmirching`, `evtols`,
+   `evtol's`, `papyruses`, `papyrus's`, `zhu's`) the derived pronunciation equals the row's, so the rows are removed;
+   `mic'd` (the derivation would be the contraction `M AY1 K AH0 D`) and `zhus` (the plural rule refuses a capitalized
+   word that ends in `us`) stay as rows.
+
+3. **Stress-neutral derived forms for unlisted words (a rule, measured ending by ending).** `malevolence`, `endurable`
+   and `hideousness` are not in the dictionary but their stems are, and the letter-to-sound model guessed them
+   (`hideousness` with the vowel of *how*); `detestable`, `unutterable` and `fearlessness` are the same class. The
+   morphology now derives `-ness`, `-less`, `-ment`, `-able` and the nouns in `-ence` and `-ance` (of a stem in `-ent`
+   and `-ant`) from the stem, with its stress. Each ending was measured twice. Against the dictionary itself
+   (`measure-morphology`, exact agreement of the derived and the listed pronunciation): `-ness` 292 of 351 (83.2
+   percent), `-less` 138 of 159 (86.8), `-ment` 181 of 189 (95.8), `-able` 232 of 236 (98.3), `-ence` 96 of 96 and
+   `-ance` 46 of 46. Against the letter-to-sound model on its held-out words (the stem-family test split of
+   `benchmark-lts`, the model trained on the training part only, a derivation or a guess counted right when it equals a
+   listed variant): `-ness` 31 of 39 against 20, `-less` 8 of 11 against 6, `-ment` 18 of 18 against 10, `-able` 20 of
+   22 against 11, `-ence` 6 of 10 against 3 and `-ance` 6 of 6 against 1 (the inflections of the same split: plural
+   1,288 of 1,407 against 874, past 397 of 435 against 278, `-ing` 399 of 434 against 312). Adopted: all six, which
+   clear the model by 18 to 83 points. Not adopted: `-ful` (8 of 10 against 7 of 10 on the held-out words, so a rule
+   gains one word and adds the risk of the words whose stem changes, `beautiful`, `merciful`) and `-ible` (61 percent
+   derived against 81 percent for the model on its training words in the planning measurement, one word right only by
+   the rule and seven only by the model). An inflection always wins (the endings come after the inflections), a stem
+   needs three letters (`unless`, `bless`), the `y` stem is tried before an `i` stem (72 of the 82 dictionary words that
+   end in `ness` after an `i` have only a `y` stem, and a stem in `i` is mostly a name) and a listed word is never
+   derived (`business`, `witness`, `harness`, `table`, `cable`, `unable`, `honest`, `interest`, `forest`, `harvest` and
+   the others are the dictionary's). Corpus effect, before and after over 29,388 distinct spellings of the repository's
+   text corpora: 44 differ, 29 only in the source (the pronunciation is the model's, now by the rule) and 15 in the
+   pronunciation, twelve of them right where the model was wrong (`malevolence`, `findable`, `loveable`, `moveable`,
+   `merriment`, `dutifulness`, ...) and three differences of a reduced vowel or of the stress of a dictionary stem
+   (`overridable`, `unworthiness`, the double `L` of a compound that ends in a word in `l` plus `less`). The flagged
+   `endurable` takes the first variant of `endure`, which has the *y* glide (`ɛndjˈʊɹəbᵊl`), a standard American
+   variant.
+
+4. **Archaic compounds of `here`, `there` and `where` (a closed class).** `whereon` is not in the dictionary, which
+   lists fourteen compounds of this class (`hereby`, `herein`, `thereafter`, `thereon`, `whereupon`, ...) and lacks many
+   more (`whereof`, `hereon`, `hereof`, `whereto`, `thereat`, `therefrom`, `therewith`, `hereunto`, ...); the
+   letter-to-sound model guessed `whereon` as `W IH1 R IY0 AH0 N`. The adverb (reduced: `HH IH0 R`, `DH EH0 R`,
+   `W EH0 R`) plus one of the prepositions `after at by for from in into of on to unto upon with under` with its primary
+   stress reproduces the sounds of all fourteen listed compounds, the primary stress on the preposition in thirteen and
+   the whole pronunciation in seven (the others differ in the stress digit of the adverb vowel or in `AO`/`AA`,
+   `TH`/`DH`); `whereon` is now `W EH0 R AA1 N` (`wɛɹˈɑn`). It comes after the dictionary, the morphology and the
+   prefixes, so a listed word is never touched; it is not a compound splitter (`therefore`, `whereas`, `wherever`,
+   `hereditary`, `heretic`, `therapy` and `hereford` are untouched), and it applies to a word with a capital as well,
+   since no name has the shape and a sentence may start with it. Over the 29,388 spellings of the text corpora four
+   change (`hereto`, `hereunder`, `therefor`, `thereunder`) and over the 124,926 dictionary words none.
+
+5. **Typographic ligatures and Latin letters without a decomposition are folded, not dropped (a general rule).** The
+   flag `manœuvring` (missing-or-extra-word: *this entire word was skipped*) was not a tokenizer fault: `œ` is in the
+   Latin Extended-A block, which the tokenizer accepts, but the pronouncer folded a word by canonical decomposition and
+   mark removal, which cannot fold `œ` (it has no decomposition), so the word was unsupported, reported in
+   `UnsupportedTokens` and left out of the speech. The same class silently dropped `Œdipus`, `cœur`, `Æ`, `Ø`, `ł`, `ð`,
+   `þ` words, and `ﬁre` (the ligature is outside the tokenizer's letter ranges, so it was an unsupported run and the
+   word `re`). The fold is now the compatibility decomposition (which spells out `ﬁ`, `ﬂ`, `ﬃ`, `ſ`, `ĳ`) plus a small
+   table of the conventional transliterations of the letters that no decomposition reaches (`æ` `ae`, `œ` `oe`, `ø` `o`,
+   `ł` `l`, `đ` and `ð` `d`, `þ` `th`, `ı` `i`, `ħ` `h`, `ŧ` `t`, `ŋ` `ng`, `ß` `ss`), and the tokenizer takes the
+   presentation ligatures U+FB00 to U+FB06 as letters. `manœuvring` is `manoeuvring`, which the British spelling rule
+   already reads (`mənˈuvəɹɪŋ`). A letter outside the Latin alphabet (Greek, Cyrillic) is still unsupported and
+   reported, so the only text that is left out of the speech is text of another script. Over the 29,388 spellings of the
+   text corpora and a list of Latin words with such letters, every word that was unsupported is now pronounced (95
+   words, among them phoneme strings of the test data that contain `æ`, `ð` or `ŋ`, which a text would not normally
+   hold) and no other pronunciation changes; over the 124,926 dictionary words none changes.
+
+6. **The unstressed `IY` before the stress is a schwa only in a prefix (flag 1-6, a rule narrowed).** `anymore` is
+   `EH1 N IY0 M AO2 R`; the Kokoro renderer turned every unstressed `IY` before the primary stress into a schwa except
+   before a vowel and in an initial *pre-* (*Listening Fixes 10*), so it wrote `ˌɛnəmˈɔɹ`, which the listener heard as
+   the vowel of *a* in the middle. The schwa is right for the prefixes *re-*, *de-* and *be-* and wrong for the `i` at
+   the end of a first or later syllable of a word. The rule is now: a schwa when the `IY` is the first vowel of the word
+   or when the consonant in front of it is `R`, `D` or `B` (the onsets of *re-*, *de-* and *be-*); every other
+   unstressed `IY` before the stress is the tense `i` (`ˌɛnimˈɔɹ`). Measured by rendering every dictionary word before
+   and after (124,926 words, Piper and ARPAbet output unchanged): 289 words change, every one only a schwa to `i` at one
+   position: 26 *anti-* words (*antibiotic*, *anticlimactic*), 51 words of the combining forms *mini-*, *multi-*,
+   *poly-* and their kin (*minicomputer*, *multicultural*, *polyvinyl*), and 212 names and other words (*anymore*,
+   *transylvania*). Words that the dictionary does not list follow the same rule
+   (*semicircle* is now `sˌɛmisˈɜɹkᵊl`). A first, wider attempt (previous vowel unstressed and onset `R`, `D` or `B`)
+   was rejected because it changed *comprehend*, *prerecord* and *unrefined*; the first-vowel condition keeps the schwa
+   of *unrestricted*, *predetermined*, *unbeknownst*, *comprehend*, *prerecord* and *unrefined*. A known residual: the
+   initialism *bbc* (and *bbc's*) stays a schwa, because its second letter reads as the prefix *be-*. The reference
+   lexicon is mixed for *re-*, *de-* and *be-* (see item 3 of *Listening Fixes 10*), so those still keep the schwa.
+   Locked in by a test with 33 rows (positive: *anymore*, *antibiotic*, *minicomputer*, *semicircle*, *anybody*, ...;
+   counters: the six words above, *relate*, *deny*, *begin*, *receive*, *deliver*), the unchanged Piper text, and the
+   rows `j19` onward of the pipeline goldens (the existing rows did not change).
+
+   **The other flags of the round that are not Phonemes.En changes.** `fish sticks` (flag 1-7, a pause between *fish*
+   and *sticks* that the listener finds too long) renders as two plain words with no boundary mark (`fˈɪʃ stˈɪks`); the
+   pause is the voice's own, so nothing was changed and the sentence is pinned as row `j20`. *I'd* with a stressed
+   contraction (flag 1-3) is voice-only for the same reason and is not changed. The shouted-run and the heteronym flags
+   (*read*, *reread*) are Text.En changes of the second pass of the round, recorded with their own components.
 
 ## Residual Classes
 

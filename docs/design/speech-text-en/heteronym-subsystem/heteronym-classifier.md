@@ -143,6 +143,31 @@ word (*I read the book, and yesterday she read it*); a comma does not end it, so
 night, I read it*). Decision: the tense of *read* depends on words the sparse features often do not see together with
 it.
 
+**Fronted base-form cue.** A word the tagger tags `VERB` that starts its clause (before it only conjunctions, adverbs,
+interjections and punctuation) and is followed by *as*, an optional determiner, a subject (`PRON`, `NOUN` or `PROPN`)
+and a modal (*might*, *may*, *could*, *can*, *would*, *will*) is the base form of a concessive clause (*Try as I might*,
+*Read as he might*): a clause without a subject has no past tense. When the form has a past-tense candidate, every
+candidate that is not a past tense gets `round(scale * temperature * 3.0)` (`FrontedBaseFormCueLogOdds`, ln 20, odds of
+about 20 to 1, a violated structure as in the postnominal cue). `HasFrontedBaseFormCue` holds the structure and the
+classifier tests the roles, so the cue acts through `IsPastTense` and covers every past or present heteronym, not one
+word. A subject before the verb (*He read as I might have*, *She read as we spoke*), a coordinated verb after a full
+clause (*She sang and read as he might*), a missing modal (*Read as you go*) and a missing *as* leave it off. The
+training and development data contain no such row (0 of 23,089 aligned rows), so its evidence is the unit tests and the
+overlay rows. Known limit: an adjective between the determiner and the subject (*as the old man might*) is not matched.
+Decision: the flagged *Yet read as I might* read the past at 0.78.
+
+**Past-narrative cue.** A word tagged `VERB` right after a subject (`PRON` that is not a possessive, `NOUN` or `PROPN`;
+one adverb may stand between), with no auxiliary or modal before that subject (*had she read* is an inverted question
+and its verb is not finite), in a sentence that has *was*, *were*, *had* or *did* outside the quotation the word is in
+(one quotation state is tracked from the straight and curly double quotation marks), gives a past-tense candidate whose
+spelling is the form's own (`IsBaseForm`: the zero-marked past, today only `read.past`)
+`round(scale * temperature * 1.5)` (`PastNarrativeCueLogOdds`, odds of about 4.5 to 1). It is the weakest prior on
+purpose: a present-tense statement inside a past narration (*He was told that I read too much*) is its counter-case, so
+it must not outweigh a confident model. Evidence: over the training and development rows it acts on 19 rows, 18 with the
+past reading (the one miss has its *was* in a subordinate clause), and over the gate sets it fixes one natural-holdout
+row and breaks none. Decision: the flagged *the words which I read* in a sentence with *had* and *was* read the present
+at 0.76 (the model's margin there is ln(0.76 / 0.24) = 1.15, so a smaller prior would not move it).
+
 **Context cues.** A short table of cue words per reading marks a use the training data seldom shows: for `tear.rip`,
 words of the body and of materials (*muscle*, *ligament*, *tendon*, *hamstring*, *fabric*, *canvas*, *seam*, *wear*
 and 15 more). A candidate with a cue word within three words of the target (`ContextCueWindow`) gets

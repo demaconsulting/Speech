@@ -171,9 +171,11 @@ internal sealed record EvaluationSettings(
     ///     Gets the evaluation settings of the statistical gate.
     /// </summary>
     /// <remarks>
-    ///     Each threshold is the floor of the mean minus two sample standard deviations of the correct counts of the
-    ///     current recipe at the seeds 1 to 5 (<see cref="HeteronymEvaluator.DeriveGateThreshold"/>), recorded by the
-    ///     trainer's <c>RUN-LOG.md</c> entry "Cleanup after PR B: the seed study and the gate thresholds".
+    ///     Each threshold is a promised minimum: the floor of the mean minus two sample standard deviations of the
+    ///     correct counts of the recipe at the seeds 1 to 5 (<see cref="HeteronymEvaluator.DeriveGateThreshold"/>),
+    ///     derived when the training recipe is deliberately set or changed (every seed passes at that moment) and
+    ///     recorded by the trainer's <c>RUN-LOG.md</c> entry "Cleanup after PR B: the seed study and the gate
+    ///     thresholds". Overlay rows and cue priors added later do not lower it.
     /// </remarks>
     public static EvaluationSettings Default { get; } = new(
         Seeds: [1UL, 2UL, 3UL, 4UL, 5UL],
