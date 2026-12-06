@@ -182,6 +182,8 @@ words:
   - sonarscanner
   - sonatype
   - soundfile
+  # A character name in the shouted listening sentence that the Text.En shouting guard is tested with
+  - sorcier
   - ssml
   - streaminfo
   - subframe

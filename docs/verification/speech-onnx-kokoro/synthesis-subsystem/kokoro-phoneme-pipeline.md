@@ -143,7 +143,9 @@ stressed on the adverb with a vowel for the *o*. The row of the fifth commit pin
 *maneuvering*, where the word had been skipped. The two rows of the sixth commit pin the unstressed `IY` of a later
 syllable: `j19` (flags-1 row 6) `anymore` with a tense `i` in the middle, where a schwa had been heard as the vowel of
 *a*, and `j20` (flags-1 row 7) the sentence with `fish sticks`, which has no boundary mark between the two words (the
-long pause the listener heard is the voice's own, so nothing was changed and the row only pins that).
+long pause the listener heard is the voice's own, so nothing was changed and the row only pins that). The row of the
+seventh commit pins the shouted run: `j21` (flags-2 row 9) the sentence that ends `FOR I AM CHARLES LE SORCIER!` after
+a lower-case clause, in which `AM` is spoken as the word *am* (`æm`) and not spelled as the letters *A M*.
 
 ##### Heteronym readings reach the model
 

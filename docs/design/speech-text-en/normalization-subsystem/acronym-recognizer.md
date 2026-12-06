@@ -41,7 +41,12 @@ rule-spelled one at most five, a group beside an ampersand at most four, and a p
 - **Default**: the recognizer over the embedded lexicon, created once on first use under `Lazy<T>`
 - **TryRecognize(token, sentenceIsAllCapitals, out match)**: applies the rules below in order and returns
   the first that matches; `sentenceIsAllCapitals` is the shouting guard the caller computed for the token's
-  tokenizer sentence
+  tokenizer sentence (for a listed ambiguous word it is also true inside a shouted run of capitals of a mixed
+  sentence, see *TextNormalizer Design*)
+- **IsAmbiguous(token)**: whether the token is a listed form flagged `ambiguous` (`US`, `IT`, `AM`, `POW`)
+- **HasInitialismShape(token)**: whether a token of two to six capitals is listed, or has two to five capitals that
+  are vowel-less or Roman-numeral-shaped; a capital word without that shape (`CHARLES`, `FOR`, `NASA`) is the
+  evidence of shouting that the run guard counts
 
 **Rule order for one token**:
 

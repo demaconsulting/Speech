@@ -899,6 +899,34 @@ public sealed class TextNormalizerTests
             Assert.True(span.Spelled ? span.Spoken.Trim().All(character => character is >= 'A' and <= 'Z' or ' ') : span.Spoken == "'s"));
     }
 
+    /// <summary>
+    ///     Proves a shouted run of capitals inside a mixed sentence leaves an ambiguous listed word as a word when the run has
+    ///     at least three other words that cannot be initialisms, and that initialisms next to it, numbers, lower-case words,
+    ///     punctuation and short shouts keep the spelled reading.
+    ///     Origin: Proofreader listening flags, kokoro-onnx-v1_0-en, voice=am_adam, flags-2 row 9 (<c>FOR I AM CHARLES LE SORCIER</c>).
+    /// </summary>
+    /// <param name="text">The text.</param>
+    /// <param name="spoken">The expected spoken form.</param>
+    [Theory]
+    [InlineData("I! that have lived for six hundred years, FOR I AM CHARLES LE SORCIER!", "I! that have lived for six hundred years, FOR I AM CHARLES LE SORCIER!")]
+    [InlineData("He said \"FOR I AM THE KING OF ALL.\"", "He said \"FOR I AM THE KING OF ALL.\"")]
+    [InlineData("Then he screamed STOP RIGHT NOW AM I CLEAR and left.", "Then he screamed STOP RIGHT NOW AM I CLEAR and left.")]
+    [InlineData("They shouted DON'T YOU DARE LEAVE US NOW", "They shouted DON'T YOU DARE LEAVE US NOW")]
+    [InlineData("Then IT CAME DOWN THE HILL AT US NOW.", "Then IT CAME DOWN THE HILL AT US NOW.")]
+    [InlineData("Meet at 10 AM tomorrow.", "Meet at ten A M tomorrow.")]
+    [InlineData("the AM radio and the US FBI CIA", "the A M radio and the U S F B I C I A")]
+    [InlineData("Tune to AM, FM, CD and so on.", "Tune to A M, F M, C D and so on.")]
+    [InlineData("We met at AM FM CD in the US NASA ESA today.", "We met at A M F M C D in the U S NASA ESA today.")]
+    [InlineData("US citizens and the IT department", "U S citizens and the I T department")]
+    [InlineData("he said I am tired", "he said I am tired")]
+    [InlineData("He yelled I AM HERE to us all.", "He yelled I A M HERE to us all.")]
+    [InlineData("NASA alone", "NASA alone")]
+    public void TextNormalizer_Normalize_ShoutedRunInMixedSentence_LeavesAmbiguousWord(string text, string spoken)
+    {
+        // Act / Assert
+        Assert.Equal(spoken, Spoken(text));
+    }
+
     /// <summary>Proves the plural of an initialism is two touching spans: the letters, not padded on the right, and the <c>'s</c>.</summary>
     [Fact]
     public void TextNormalizer_Normalize_PluralInitialism_EmitsStemAndClitic()

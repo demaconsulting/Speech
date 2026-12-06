@@ -73,7 +73,10 @@ spoken differently from how it is written:
   names and the ending (`AICs` is `A I Cs`), so a stem that is a reviewed word keeps that word in the plural; so is the
   initialism on either side of a slash pair of words (`missing/KIA` is `missing slash K I A`, `DOA/POW`, `KIA/WIA`),
   each side decided as a token of its own; an acronym read as a word (`NASA/ESA`), a one-letter side (`A/V`) and
-  mixed-case words (`Yes/No`) are left, and a hyphen pair (`POW-MIA`) is not split
+  mixed-case words (`Yes/No`) are left, and a hyphen pair (`POW-MIA`) is not split; a listed initialism that is also a
+  word (`US`, `IT`, `AM`) is left as written in a shouted sentence and in a shouted run of capital words in a mixed
+  sentence (`FOR I AM CHARLES LE SORCIER!`), but not beside a number or among other initialisms (`10 AM`,
+  `the US FBI CIA`)
 - en-US numbers: cardinals, thousands separators, negatives, decimals, ordinals, percentages, fractions, years and
   decades, currency (`$5.50` is `five dollars and fifty cents`), a closed list of units (`5 kg`, `72°F`, `205 kPa`; the
   units written like a word or a letter, such as `in`, `m` and `s`, only where nothing else can stand:

@@ -196,6 +196,12 @@ internal sealed class TextNormalizer
     /// </summary>
     private ref struct Pass
     {
+        /// <summary>
+        ///     The number of words of two or more letters, besides the ambiguous one, that cannot be initialisms and
+        ///     that a run of capitals needs before it is shouting.
+        /// </summary>
+        private const int ShoutedRunEvidenceWords = 3;
+
         /// <summary>The owning normalizer, for its lexicons and test seam.</summary>
         private readonly TextNormalizer _owner;
 
@@ -1205,7 +1211,7 @@ internal sealed class TextNormalizer
             // The shouting guard matters only for plain capitals of two to six letters, so the
             // sentence is examined only for those.
             var plainCapital = span.Length <= 6 && char.IsUpper(span[0]);
-            if (!_owner._acronyms.TryRecognize(span, plainCapital && IsSentenceAllCapitals(), out var match))
+            if (!_owner._acronyms.TryRecognize(span, plainCapital && (IsSentenceAllCapitals() || IsShoutedAmbiguousWord(index, span)), out var match))
             {
                 return false;
             }
@@ -1623,6 +1629,92 @@ internal sealed class TextNormalizer
 
             _allCapitals = allUpper && words >= 3 ? 2 : 1;
             return _allCapitals == 2;
+        }
+
+        /// <summary>
+        ///     Tells whether a listed ambiguous word (<c>AM</c>, <c>US</c>, <c>IT</c>, <c>POW</c>) sits in a shouted run
+        ///     of capitals inside a sentence that is not all capitals: a run of consecutive all-capital words, which
+        ///     ends at a lower-case word, a number, a punctuation mark or the sentence end, with at least
+        ///     <see cref="ShoutedRunEvidenceWords"/> other words of two or more letters that cannot be initialisms.
+        ///     The evidence words are what tells shouting (<c>FOR I AM CHARLES LE SORCIER</c>) from a list of
+        ///     initialisms (<c>the US FBI CIA</c>), where the neighbors are initialisms themselves.
+        /// </summary>
+        /// <param name="index">The token's index.</param>
+        /// <param name="span">The token's characters.</param>
+        /// <returns><see langword="true"/> when the word is to be left as written.</returns>
+        private bool IsShoutedAmbiguousWord(int index, ReadOnlySpan<char> span)
+        {
+            if (!_owner._acronyms.IsAmbiguous(span))
+            {
+                return false;
+            }
+
+            var evidence = 0;
+
+            // Walk left to the start of the run, then right to its end; a token that starts a sentence is the last
+            // of its direction (to the left) or ends the run (to the right).
+            for (var i = index - 1; i >= 0 && !_tokens[i + 1].StartsSentence; i--)
+            {
+                if (!TryClassifyRunWord(_tokens[i].In(_text), out var isEvidence))
+                {
+                    break;
+                }
+
+                evidence += isEvidence ? 1 : 0;
+            }
+
+            for (var i = index + 1; i < _tokens.Length && !_tokens[i].StartsSentence; i++)
+            {
+                if (!TryClassifyRunWord(_tokens[i].In(_text), out var isEvidence))
+                {
+                    break;
+                }
+
+                evidence += isEvidence ? 1 : 0;
+            }
+
+            return evidence >= ShoutedRunEvidenceWords;
+        }
+
+        /// <summary>
+        ///     Classifies a token as a member of a run of capitals.
+        /// </summary>
+        /// <param name="token">The token's characters.</param>
+        /// <param name="isEvidence">
+        ///     Whether the word is evidence of shouting: two or more letters and not shaped like an initialism.
+        /// </param>
+        /// <returns>
+        ///     <see langword="true"/> when the token is a word in capitals (letters and apostrophes, starting with a
+        ///     letter); <see langword="false"/> for anything that ends a run.
+        /// </returns>
+        private readonly bool TryClassifyRunWord(ReadOnlySpan<char> token, out bool isEvidence)
+        {
+            isEvidence = false;
+            if (token.Length == 0 || !char.IsLetter(token[0]))
+            {
+                return false;
+            }
+
+            var letters = 0;
+            foreach (var character in token)
+            {
+                if (char.IsLetter(character))
+                {
+                    if (!char.IsUpper(character))
+                    {
+                        return false;
+                    }
+
+                    letters++;
+                }
+                else if (character is not ('\'' or '\u2019'))
+                {
+                    return false;
+                }
+            }
+
+            isEvidence = letters >= 2 && !_owner._acronyms.HasInitialismShape(token);
+            return true;
         }
 
         /// <summary>

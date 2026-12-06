@@ -7,7 +7,8 @@ package SpeechTextEn_AcronymRecognizer {
              * (listed forms, dotted forms, ampersand forms and short all-capital tokens without a vowel, the
              * plural of a listed or vowel-less initialism such as SCPs, and either after a lower-case prefix such as
              * pre-SCP), guarding
-             * against all-capital shouting. */
+             * against all-capital shouting, of a whole sentence or of a run of capital words, by reporting whether a
+             * listed form is ambiguous and whether a capital word has the shape of an initialism. */
 
         metadata info : SoftwareInfo {
             sourceFiles = ("src/DemaConsulting.Speech.Text.En/NormalizationSubsystem/AcronymRecognizer.cs", "src/DemaConsulting.Speech.Text.En/Resources/acronyms.tsv");

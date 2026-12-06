@@ -46,10 +46,12 @@ a single letter and every word made of numeral letters is left as written, prove
 numeral letters.
 
 **Periods and breaks.** A suffix abbreviation keeps its period at a sentence end and consumes it mid-sentence in both
-token shapes, and forces a break only before a capitalized next word; a prefix title consumes its period and removes
-the tokenizer break after it; the word reading of `No.` adds a break but no span; a name suffix before a credential
-keeps the name in one sentence while a sentence starter still ends it; a dotted initialism needs its period token; and
-each ambiguous resolution is counted once.
+token shapes, and forces a break only before a capitalized next word; a prefix title consumes its period and removes the
+tokenizer break after it; the word reading of `No.` adds a break but no span; a name suffix before a credential keeps
+the name in one sentence while a sentence starter still ends it; a dotted initialism needs its period token; and each
+ambiguous resolution is counted once; an ambiguous initialism is left as a word in an all-capital sentence and inside a
+shouted run of capitals (at least three other capital words that cannot be initialisms), but not next to a number, a
+lower-case word, punctuation or only other initialisms.
 
 **Symbols and apostrophes.** Operators are spoken only where whitespace or a text edge sets them apart, marks are spoken
 alone or touching a word, a slash only between two plain words, where a side that is an initialism is spelled as a token
@@ -149,7 +151,8 @@ golden rows `roman-*` and the three `id-roman-*` rows of the number cases pin th
 `TextNormalizer_Normalize_WordReading_ForcesBreakWithoutSpan`,
 `TextNormalizer_Normalize_DottedInitialismWithSeparatePeriod_IsHandled`,
 `TextNormalizer_Normalize_NameSuffixBeforeCredential_ConsumesPeriodAndKeepsNameTogether`,
-`TextNormalizer_Normalize_AmbiguousResolutions_AreCountedOnce`
+`TextNormalizer_Normalize_AmbiguousResolutions_AreCountedOnce`,
+`TextNormalizer_Normalize_ShoutedRunInMixedSentence_LeavesAmbiguousWord` (a thirteen-row theory)
 
 For `Sen. Smith spoke.` the tokenizer break is suppressed and nothing is left after reconciliation.
 `Maple Dr. He likes it.` forces the break before `He`, while `Maple Dr. is nice.` and `Maple Dr. 5 times.` force none.
@@ -158,7 +161,13 @@ period and no break is forced; in `Ann Lee Ph.D. M.D. spoke.` the tokenizer's br
 suppressed; in `I met John Smith Jr. He left.` the only break is before `He`. `5 p.m. Then sleep.` yields the number
 span `five` and one `Initialism` span `P M`, and `x.y` yields none. The ambiguity count is 0 for clear readings and 1
 per inconclusive `They St.`. The unit-period rows (`6 ft. tall`, `He is 6 ft. Then he left.`, `180 lbs.`) and the
-shouting rows (`The US team won. LET US GO NOW.`) are golden rows.
+shouting rows (`The US team won. LET US GO NOW.`) are golden rows. The shouted-run theory pins the flagged shape
+(`FOR I AM CHARLES LE SORCIER!` after a lower-case clause, a quoted `"FOR I AM THE KING OF ALL."`, evidence words on
+both sides of the word, an apostrophe word `DON'T`, and `US` and `IT` as the same class) with the counter-examples that
+must keep the spelled reading: `10 AM`, `the AM radio and the US FBI CIA`, `AM, FM, CD`, `AM FM CD in the US NASA ESA`
+(only two evidence words), a whole `US citizens`, `he said I am tired`, `NASA alone`, and the documented limit
+`He yelled I AM HERE` (a short shout is not detected). The golden rows `acr-shouted-run*` and `acr-run-*` pin the same
+with their sentence splits.
 
 ##### Symbols and apostrophes
 

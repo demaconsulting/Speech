@@ -139,7 +139,10 @@ sections:
                   ambiguous once when the default reading was used or the cues competed, a numeric
                   match once when it asks for it and each numeric fallback, never a clear reading;
                   and it shall not speak an ambiguous initialism in a sentence written entirely in
-                  capitals while still speaking a capitalized initialism in an ordinary sentence.
+                  capitals, or inside a shouted run of capitals (at least three other capital words
+                  that cannot be initialisms) of an ordinary sentence, while still speaking a
+                  capitalized initialism in an ordinary sentence, next to a number or among other
+                  initialisms.
                 justification: |
                   Whether an abbreviation period ends the sentence depends on how the abbreviation
                   is read: after a title it never does, and after a street suffix or a unit it does
@@ -150,7 +153,11 @@ sections:
                   how often the normalization had to guess or give up, so they count each guess once
                   and nothing else, and in an all-capital sentence every word looks like an
                   initialism, so "IT" and "US" would be spelled where they are the words "it" and
-                  "us".
+                  "us". A listener heard "FOR I AM CHARLES LE SORCIER!" after a lower-case clause
+                  with "AM" spelled "A M" (Proofreader listening flags, kokoro-onnx-v1_0-en, voice
+                  am_adam, batch 4): the same shouting shows in a run of capital words, but only when
+                  enough of them are plainly words, since "the US FBI CIA" is a list of initialisms
+                  and "10 AM" is a time.
                 children:
                   - Speech-OTS-PartOfSpeech-TokenizationConventions
                 tests:
@@ -161,6 +168,7 @@ sections:
                   - TextNormalizer_Normalize_DottedInitialismWithSeparatePeriod_IsHandled
                   - TextNormalizer_Normalize_NameSuffixBeforeCredential_ConsumesPeriodAndKeepsNameTogether
                   - TextNormalizer_Normalize_AmbiguousResolutions_AreCountedOnce
+                  - TextNormalizer_Normalize_ShoutedRunInMixedSentence_LeavesAmbiguousWord
 
               - id: SpeechTextEn-Normalization-TextNormalizer-SymbolsAndApostrophes
                 title: >-
