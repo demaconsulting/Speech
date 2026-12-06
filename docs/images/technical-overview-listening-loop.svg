@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="900" height="540" viewBox="0 0 900 540" font-family="Segoe UI, Arial, sans-serif">
   <!-- The listening-improvement loop of the DEMA English front end (Text.En and Phonemes.En): listen in the
-       Proofreader, flag, triage by category, fix in the owning component, add the sentence to the regression
-       overlay, run the gates, ship, and listen again. A white card with a thin border, so the figure reads the
-       same on a light and a dark page. -->
+       Proofreader, flag, triage by category, fix in the owning component, lock the sentence in the regression
+       overlay or a golden test and record the finding in the findings archive, run the gates, ship, and listen
+       again. A white card with a thin border, so the figure reads the same on a light and a dark page. -->
   <defs>
     <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M0,0 L10,5 L0,10 z" fill="#475569"/>
@@ -72,10 +72,11 @@
 
   <!-- Row 3: lock in, gates, ship -->
   <rect x="60" y="316" width="240" height="104" rx="10" fill="#dbeafe" stroke="#2563eb" stroke-width="2"/>
-  <text x="180" y="342" font-size="14" font-weight="600" fill="#1e3a8a" text-anchor="middle">4. Lock it in</text>
-  <text x="180" y="366" font-size="12.5" fill="#1e40af" text-anchor="middle">add the flagged sentence to the</text>
-  <text x="180" y="384" font-size="12.5" fill="#1e40af" text-anchor="middle">regression overlay (or a golden</text>
-  <text x="180" y="402" font-size="12.5" fill="#1e40af" text-anchor="middle">test) so it cannot come back</text>
+  <text x="180" y="342" font-size="14" font-weight="600" fill="#1e3a8a" text-anchor="middle">4. Lock in and record</text>
+  <text x="180" y="364" font-size="12.5" fill="#1e40af" text-anchor="middle">add the sentence to the overlay</text>
+  <text x="180" y="380" font-size="12.5" fill="#1e40af" text-anchor="middle">or a golden test; archive the flag</text>
+  <text x="180" y="396" font-size="12.5" fill="#1e40af" text-anchor="middle">and its class in data/listening;</text>
+  <text x="180" y="412" font-size="12.5" fill="#1e40af" text-anchor="middle">a replay test guards it</text>
   <line x1="300" y1="368" x2="328" y2="368" stroke="#475569" stroke-width="2" marker-end="url(#a)"/>
 
   <rect x="330" y="316" width="240" height="104" rx="10" fill="#dcfce7" stroke="#16a34a" stroke-width="2"/>
