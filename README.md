@@ -1,4 +1,4 @@
-# ![Speech banner: the Speech name with the tagline 'Local speech for .NET: text to voice, voice to text.' and the text 'Reads English text and audio tags; speaks to speakers or WAV files, and streams recognized text from a mic.' Shown with the C# call 'await engine.SpeakAsync(speakers, "Hello, world.");' and the note '.NET 8–11 · Windows, Linux, macOS'. English text, Natural Language Audio Tags, microphone audio, and downloaded ONNX models flow into the Speech .NET library, and arrows lead out to what the library produces: spoken audio, the phonemes of a heteronym such as read in the past tense, live partial and final recognized text, and WAV files][hero]
+# ![Speech: Local offline speech-to-text and text-to-speech for .NET][hero]
 
 [![GitHub forks][badge-forks]][link-forks]
 [![GitHub stars][badge-stars]][link-stars]
@@ -21,49 +21,34 @@ pronounces words from the CMU Pronouncing Dictionary, with a trained letter-to-s
 
 ## Features
 
-- 🔊 **Text-to-speech** - Piper (904 speakers) and Kokoro (29 voices) English voices on ONNX Runtime
-- 🔤 **English front end** - numbers, dates, units, web addresses and heteronyms read in context
-- 🗣️ **Pronunciation** - CMU Pronouncing Dictionary lexicon with a trained letter-to-sound fallback
-- 🎙️ **Speech-to-text** - streaming recognition with NVIDIA Nemotron 3.5 on ONNX Runtime
-- 🧬 **Voice cloning** - Chatterbox Turbo speaks in the voice of a short reference clip
-- 🏷️ **Audio tags** - Natural Language Audio Tags such as `[whispers]` and `[short pause]`
-- 📦 **Model management** - on-demand download with SHA-256 verification
-- 🧩 **Audio devices** - mockable, cross-platform devices that degrade gracefully without hardware
-- 💻 **Tools** - the `speech-cli` command-line tool and an Avalonia demo application
-- 🧵 **Wide support** - libraries for .NET 8, 9, 10 and 11 on Windows, Linux and macOS
-- ✅ [**Continuous Compliance**][link-continuous-compliance] - evidence generated on every CI run
+- 🔊 **Text-to-Speech**: Piper (904 speakers) and Kokoro (29 voices) English voices on ONNX Runtime
+- 🎙️ **Speech-to-Text**: Streaming recognition with NVIDIA Nemotron 3.5 on ONNX Runtime
+- 🧬 **Voice Cloning**: Chatterbox Turbo speaks in the voice of a short reference clip
+- 🔤 **English Front End**: Reads numbers, dates, units, web addresses and heteronyms in context
+- 🗣️ **Pronunciation**: CMU Pronouncing Dictionary lexicon with a trained letter-to-sound fallback
+- 🏷️ **Audio Tags**: Natural Language Audio Tags such as `[whispers]` and `[short pause]`
+- 🔒 **Offline**: Recognition and synthesis run on the machine, with no cloud service
+- 📦 **Model Management**: On-demand downloads into a per-user store, verified by SHA-256
+- 🎧 **Audio Devices**: Mockable devices that degrade gracefully when no audio hardware is present
+- 🧰 **Tools**: The `speech-cli` command-line tool and an Avalonia demo application
+- 🖥️ **Cross-Platform**: Runs on Windows, Linux, and macOS
+- 📖 **API Reference Included**: Each library package ships a Markdown API reference in its `api/` folder
+- 🛡️ **Continuous Compliance**: CI generates evidence using [Continuous Compliance][link-continuous-compliance]
 
 ## Installation
 
-Add the Piper voice package to your project. It brings the core library, the English front end and ONNX Runtime with
-it, and it is published only in pre-release versions:
+Requires .NET 8 or later. Add the Piper voice package, which brings the core library, the English front end and ONNX
+Runtime with it; it is published only in pre-release versions:
 
 ```bash
 dotnet add package DemaConsulting.Speech.Onnx.Piper --prerelease
 ```
 
-To use the library from the command line instead, install the `speech-cli` .NET tool (it targets .NET 10):
+If NuGet does not have this package yet, reference it from a clone of this repository as described in the
+[installation guide][link-user-guide-installation], which also covers the other packages and migrating from
+`DemaConsulting.Speech.Sherpa`.
 
-```bash
-dotnet tool install -g DemaConsulting.Speech.Cli --prerelease
-```
-
-If the newest version on NuGet does not contain these packages yet, build from a clone of this repository instead:
-reference `src/DemaConsulting.Speech.Onnx.Piper/DemaConsulting.Speech.Onnx.Piper.csproj` from your project, and run
-the tool with `dotnet run --project src/DemaConsulting.Speech.Cli --` followed by its arguments.
-
-### Migrating from DemaConsulting.Speech.Sherpa
-
-The Sherpa model provider (the NuGet package `DemaConsulting.Speech.Sherpa`) was removed after the bridge release that
-shipped both the Sherpa and the ONNX models; its last published version stays available on NuGet. It pinned an old ONNX
-Runtime whose native library conflicted with newer ONNX Runtime releases, and it raised licensing concerns. Use
-`DemaConsulting.Speech.Onnx.Kokoro` (`kokoro-onnx-v1_0-en`, Kokoro v1.0), `DemaConsulting.Speech.Onnx.Piper`
-(`piper-onnx-libritts-r-en-us-medium`) and `DemaConsulting.Speech.Onnx.NemotronStt`
-(`nemotron-3.5-asr-streaming-0.6b-onnx-int4`) instead, and replace `.AddSherpaModels()` with `.AddKokoroModels()`,
-`.AddPiperModels()` and `.AddNemotronSttModels()`. The Zipformer speech-to-text model has no replacement. The user guide
-lists the removed model ids and their replacements.
-
-## Usage
+## Getting Started
 
 This program downloads the Piper voice on its first run (it is SHA-256 verified and reused afterwards) and speaks a
 sentence through the default speakers:
@@ -88,32 +73,19 @@ if (engine.IsAvailable)
 
 `LoadAsync` does not throw for an ordinary machine state such as a missing model or no speakers; it reports
 `IsAvailable` as `false` instead. For the Kokoro voices, use the `DemaConsulting.Speech.Onnx.Kokoro` package and
-`.AddKokoroModels()`.
+`.AddKokoroModels()`. To try the voices without writing code, use the [`speech-cli` tool][link-user-guide-cli].
 
-The same sentence from the command line, written to a WAV file (leave out `--output-audio` to play it):
+## API Reference
 
-```bash
-speech-cli download piper-onnx-libritts-r-en-us-medium
-speech-cli speak --tts-model piper-onnx-libritts-r-en-us-medium --text "I read the record on May 5th." --output-audio hello.wav
-```
+Each library NuGet package includes a Markdown API reference, generated by [ApiMark][link-apimark] from the XML
+documentation comments. It is in the `api/` folder at the root of the package: start at `api/api.md` (the
+index), open a namespace page for an overview and a usage example, then follow the links to the type and
+member pages you need. After a restore, the files are in the NuGet global-packages folder, for example
+`~/.nuget/packages/<package-id>/<version>/api/api.md` (the package id in lowercase; run
+`dotnet nuget locals global-packages --list` to find the folder), so an IDE or a coding agent can read them
+without network access.
 
-Run `speech-cli --help` for every command, including speech recognition, model and device management, and voices.
-
-## Building
-
-Every project script requires an explicit scope: run with no arguments it prints its usage text and
-exits 1. Run `pwsh ./build.ps1 -Help` (likewise `lint.ps1` and `fix.ps1`) for the switches.
-
-```pwsh
-pwsh ./build.ps1 -All       # full build, pack verification, and all tests
-pwsh ./build.ps1 -Changed   # only what your changes affect, while iterating
-pwsh ./lint.ps1 -All        # all lint checks (what CI runs)
-pwsh ./fix.ps1 -Changed     # auto-fix the changed file types
-```
-
-The demo application runs with `dotnet run --project src/DemaConsulting.Speech.Demo`.
-
-## More Information
+## Learn More
 
 The generated documents are attached as PDFs to every release on the [releases page][link-releases]: the build notes,
 the user guide, the technical overview, the software design, the verification design, the requirements with the trace
@@ -128,26 +100,16 @@ matrix, and the code quality and review reports. Their sources are in the reposi
 
 ## Contributing
 
-Contributions are welcome. See [CONTRIBUTING.md][link-contributing] for development setup, coding standards, and the
-pull request process.
+Contributions are welcome. See [CONTRIBUTING.md][link-contributing] for development setup, building and testing,
+coding standards, and the pull request process.
 
 ## License
 
 Copyright (c) DEMA Consulting. The code is licensed under the MIT License; see [LICENSE][link-license]. Packages that
 embed third-party data, such as the English front end, carry their own `PACKAGE-LICENSE.md` and
-`THIRD-PARTY-NOTICES.md`, and every downloaded model has its own license, which it reports through the API.
-
-The ONNX models (Kokoro, Nemotron, Chatterbox Turbo and the Piper voice) are redistributed, unmodified, as zip bundles
-on the project's [`models` release][link-models-release]. Each bundle carries the model's own `LICENSE`, a `NOTICE` with
-the required attribution and a `README.txt` describing its origin, and is installed with the model. The models keep
-their own licenses: Kokoro is Apache-2.0, the Nemotron weights are OpenMDW-1.1 (its ONNX conversion MIT), and Chatterbox
-Turbo is MIT (Copyright (c) 2025 Resemble AI).
-
-The Piper voice is licensed CC BY 4.0, as its model card declares, and requires attribution of the LibriTTS-R corpus
-(Koizumi et al., 2023; CC BY 4.0; [OpenSLR 141](https://www.openslr.org/141/)) and the Piper project (Rhasspy). Its
-model card also states that it was fine-tuned from the English Lessac medium voice, which was trained on the Blizzard
-Challenge 2013 Lessac data; that data is licensed for non-commercial research use only. Review the upstream terms and
-decide whether the voice fits your use.
+`THIRD-PARTY-NOTICES.md`, and every downloaded model keeps its own license, which it reports through the API. The
+[User Guide][link-user-guide-synthesis] lists each model's license and required attribution; note that the Piper
+voice was fine-tuned from a voice trained on data licensed for non-commercial research use only.
 
 By contributing to this project, you agree that your contributions will be licensed under the MIT License.
 
@@ -178,8 +140,11 @@ By contributing to this project, you agree that your contributions will be licen
 [link-continuous-compliance]: https://github.com/demaconsulting/ContinuousCompliance
 [link-contributing]: https://github.com/demaconsulting/Speech/blob/main/CONTRIBUTING.md
 [link-releases]: https://github.com/demaconsulting/Speech/releases
-[link-models-release]: https://github.com/demaconsulting/Speech/releases/tag/models
 [link-user-guide]: https://github.com/demaconsulting/Speech/blob/main/docs/user_guide/introduction.md
+[link-user-guide-installation]: https://github.com/demaconsulting/Speech/blob/main/docs/user_guide/installation.md
+[link-user-guide-synthesis]: https://github.com/demaconsulting/Speech/blob/main/docs/user_guide/synthesizing-speech.md
+[link-user-guide-cli]: https://github.com/demaconsulting/Speech/blob/main/docs/user_guide/speech-cli.md
+[link-apimark]: https://github.com/demaconsulting/ApiMark
 [link-technical-overview]: https://github.com/demaconsulting/Speech/blob/main/docs/technical_overview/introduction.md
 [link-design]: https://github.com/demaconsulting/Speech/blob/main/docs/design/introduction.md
 [link-cli-readme]: https://github.com/demaconsulting/Speech/blob/main/src/DemaConsulting.Speech.Cli/README.md

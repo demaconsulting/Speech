@@ -308,25 +308,21 @@ requires that person's consent (`ReferenceVoiceLibrary.ConsentNotice`).
 
 ### Model files and generation
 
-The first voice is the default and the `voice` choice parameter selects another. The default
-download is the fp16 language model with q4 helper graphs (eight files, roughly 1.1 GB), fetched as two
-bundles from the project's `models` release on GitHub (`chatterbox-turbo-lm-20261014-fp16-b1.zip` and
-`chatterbox-turbo-aux-20261014-int4-b1.zip`, the unchanged MIT-licensed files with their license, a notice and a
-`README.txt`); a download mirror serves both zips from `<mirror>/chatterbox-turbo-onnx-en/`. These are the
-only graphs the model uses: other precisions are not offered (they are larger or slower on the CPU without a quality
-benefit). Earlier pre-release versions offered them as five further model ids
-(`chatterbox-turbo-onnx-en-lm-…-aux-…`, with the `LanguageModelVariant` and
-`AuxiliaryModelVariant` options); those ids and options were removed, and a store folder left by one of them can be
-deleted. It runs on the CPU only. It renders the laugh, clear-throat and gasp tags
-natively (via the internal
-`[laugh]`, `[clear throat]` and `[gasp]` tokens, which are not tags you type), renders
-sighs and pauses as silence and omits every other tag except the mood tags below;
-`EndOfSentenceTagPolicy` controls whether a
-native tag that would end a sentence is moved before the final word (default), suffixed, or
-stripped. Generation is bounded (`MaxNewTokens`, `MaxAudioTokensPerTextToken`), so a failure to stop
-produces truncated audio rather than a hang, and `MaxConsecutiveSpeechTokenRepeats` (default 12, 0
-disables) stops the model from locking onto one speech token and producing a sustained tone. You are
-responsible for having the right to clone any voice you use.
+The first voice is the default and the `voice` choice parameter selects another. The default download is the fp16
+language model with q4 helper graphs (eight files, roughly 1.1 GB), fetched as two bundles from the project's `models`
+release on GitHub (`chatterbox-turbo-lm-20261014-fp16-b1.zip` and `chatterbox-turbo-aux-20261014-int4-b1.zip`, the
+unchanged MIT-licensed files (Copyright (c) 2025 Resemble AI) with their license, a notice and a `README.txt`); a
+download mirror serves both zips from `<mirror>/chatterbox-turbo-onnx-en/`. These are the only graphs the model uses:
+other precisions are not offered (they are larger or slower on the CPU without a quality benefit). Earlier pre-release
+versions offered them as five further model ids (`chatterbox-turbo-onnx-en-lm-…-aux-…`, with the `LanguageModelVariant`
+and `AuxiliaryModelVariant` options); those ids and options were removed, and a store folder left by one of them can be
+deleted. It runs on the CPU only. It renders the laugh, clear-throat and gasp tags natively (via the internal `[laugh]`,
+`[clear throat]` and `[gasp]` tokens, which are not tags you type), renders sighs and pauses as silence and omits every
+other tag except the mood tags below; `EndOfSentenceTagPolicy` controls whether a native tag that would end a sentence
+is moved before the final word (default), suffixed, or stripped. Generation is bounded (`MaxNewTokens`,
+`MaxAudioTokensPerTextToken`), so a failure to stop produces truncated audio rather than a hang, and
+`MaxConsecutiveSpeechTokenRepeats` (default 12, 0 disables) stops the model from locking onto one speech token and
+producing a sustained tone. You are responsible for having the right to clone any voice you use.
 
 ### Mood tags
 
