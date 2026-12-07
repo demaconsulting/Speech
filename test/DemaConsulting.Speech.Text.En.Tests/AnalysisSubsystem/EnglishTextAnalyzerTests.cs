@@ -1,3 +1,4 @@
+using System.Globalization;
 using DemaConsulting.Speech.SynthesisSubsystem;
 using DemaConsulting.Speech.Text.En.AnalysisSubsystem;
 using DemaConsulting.Speech.Text.En.NormalizationSubsystem;
@@ -982,6 +983,135 @@ public sealed class EnglishTextAnalyzerTests
         Assert.EndsWith("2 overrides applied, 1 overrides ignored.", message, StringComparison.Ordinal);
         Assert.DoesNotContain("Zorblax", message, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("quuxsentinel", message, StringComparison.Ordinal);
+    }
+
+    /// <summary>Proves the culture decides the day/month order of an ambiguous numeric date, and only that: the same text reads differently under a month-first and a day-first culture, the ambiguity counter is unchanged, a date valid in one order only reads the same under both, and a year-first culture follows the order of its day and month.</summary>
+    [Fact]
+    public void EnglishTextAnalyzer_AnalyzeDetailed_Culture_DecidesAmbiguousNumericDateOrder()
+    {
+        // Arrange: explicit patterns, so the test needs no globalization data
+        var enUs = NormalizationHarness.CultureWithShortDatePattern("M/d/yyyy");
+        var enGb = NormalizationHarness.CultureWithShortDatePattern("dd/MM/yyyy");
+        var yearFirst = NormalizationHarness.CultureWithShortDatePattern("yyyy-MM-dd");
+        var yearDayMonth = NormalizationHarness.CultureWithShortDatePattern("yyyy-dd-MM");
+
+        // Act / Assert: spoken text and ambiguity count per culture
+        foreach (var (culture, spoken) in new[]
+        {
+            (enUs, "July twelfth twenty twenty six"),
+            (enGb, "the seventh of December twenty twenty six"),
+            (CultureInfo.InvariantCulture, "July twelfth twenty twenty six"),
+            (yearFirst, "July twelfth twenty twenty six"),
+            (yearDayMonth, "the seventh of December twenty twenty six"),
+        })
+        {
+            var sink = new RecordingDiagnostics();
+            var analyzer = new EnglishTextAnalyzer(new EnglishTextAnalyzerOptions { Annotations = TextEnAnnotationSelection.Normalization, Culture = culture, Diagnostics = sink });
+            var analysis = analyzer.AnalyzeDetailed("Pay by 07/12/2026.", TestContext.Current.CancellationToken);
+            var normalization = Assert.Single(analysis.Normalizations);
+            Assert.Equal("07/12/2026", normalization.Text);
+            Assert.Equal(spoken, normalization.SpokenText);
+            Assert.Contains(" 1 ambiguous readings,", Assert.Single(sink.Events).Message, StringComparison.Ordinal);
+        }
+
+        // Assert: a date valid in one order only is read the same by both analyzers
+        foreach (var culture in new[] { enUs, enGb })
+        {
+            var analyzer = new EnglishTextAnalyzer(new EnglishTextAnalyzerOptions { Annotations = TextEnAnnotationSelection.Normalization, Culture = culture });
+            var analysis = analyzer.AnalyzeDetailed("On 25/12/2026 and 12/25/2026.", TestContext.Current.CancellationToken);
+            Assert.Equal(
+                ["December twenty fifth twenty twenty six", "December twenty fifth twenty twenty six"],
+                analysis.Normalizations.Select(normalization => normalization.SpokenText));
+        }
+    }
+
+    /// <summary>Proves the real en-GB and en-US cultures give the day-first and month-first readings when the runtime has their globalization data (skipped when it does not, for example in invariant globalization mode).</summary>
+    [Fact]
+    public void EnglishTextAnalyzer_Analyze_RealEnGbAndEnUsCultures_DecideDateOrder()
+    {
+        // Arrange
+        CultureInfo enGb;
+        CultureInfo enUs;
+        try
+        {
+            enGb = CultureInfo.GetCultureInfo("en-GB");
+            enUs = CultureInfo.GetCultureInfo("en-US");
+        }
+        catch (CultureNotFoundException)
+        {
+            Assert.Skip("The en-GB and en-US cultures are not available in this environment.");
+            return;
+        }
+
+        Assert.SkipUnless(
+            enGb.DateTimeFormat.ShortDatePattern.StartsWith("dd", StringComparison.Ordinal) && enUs.DateTimeFormat.ShortDatePattern.StartsWith('M'),
+            "The globalization data of this runtime does not carry the en-GB and en-US date patterns.");
+        const string text = "Pay by 07/12/2026.";
+
+        // Act
+        var british = new EnglishTextAnalyzer(new EnglishTextAnalyzerOptions { Annotations = TextEnAnnotationSelection.Normalization, Culture = enGb }).AnalyzeDetailed(text, TestContext.Current.CancellationToken);
+        var american = new EnglishTextAnalyzer(new EnglishTextAnalyzerOptions { Annotations = TextEnAnnotationSelection.Normalization, Culture = enUs }).AnalyzeDetailed(text, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal("the seventh of December twenty twenty six", Assert.Single(british.Normalizations).SpokenText);
+        Assert.Equal("July twelfth twenty twenty six", Assert.Single(american.Normalizations).SpokenText);
+    }
+
+    /// <summary>Proves a null culture follows <see cref="CultureInfo.CurrentCulture"/> of the calling thread on every call (one analyzer, two cultures in a row), that an explicit culture ignores the current culture, and that an explicit culture is a snapshot: changing the culture object afterwards does not move the analyzer.</summary>
+    [Fact]
+    public void EnglishTextAnalyzer_AnalyzeDetailed_NullCulture_FollowsCurrentCultureOnEachCall()
+    {
+        // Arrange: a synchronous test (the current culture is per execution context) that restores the culture
+        const string text = "Pay by 07/12/2026.";
+        var dayFirst = NormalizationHarness.CultureWithShortDatePattern("dd/MM/yyyy");
+        var monthFirst = NormalizationHarness.CultureWithShortDatePattern("M/d/yyyy");
+        var shared = new EnglishTextAnalyzer(new EnglishTextAnalyzerOptions { Annotations = TextEnAnnotationSelection.Normalization });
+        var pinned = new EnglishTextAnalyzer(new EnglishTextAnalyzerOptions { Annotations = TextEnAnnotationSelection.Normalization, Culture = monthFirst });
+        var original = CultureInfo.CurrentCulture;
+        try
+        {
+            // Act / Assert: the same analyzer, the culture of each call
+            CultureInfo.CurrentCulture = dayFirst;
+            Assert.Equal("the seventh of December twenty twenty six", Assert.Single(shared.AnalyzeDetailed(text, TestContext.Current.CancellationToken).Normalizations).SpokenText);
+            Assert.Equal("July twelfth twenty twenty six", Assert.Single(pinned.AnalyzeDetailed(text, TestContext.Current.CancellationToken).Normalizations).SpokenText);
+
+            CultureInfo.CurrentCulture = monthFirst;
+            Assert.Equal("July twelfth twenty twenty six", Assert.Single(shared.AnalyzeDetailed(text, TestContext.Current.CancellationToken).Normalizations).SpokenText);
+
+            // Assert: the explicit culture was reduced to its order at construction
+            var mutable = NormalizationHarness.CultureWithShortDatePattern("M/d/yyyy");
+            var snapshot = new EnglishTextAnalyzer(new EnglishTextAnalyzerOptions { Annotations = TextEnAnnotationSelection.Normalization, Culture = mutable });
+            mutable.DateTimeFormat.ShortDatePattern = "dd/MM/yyyy";
+            Assert.Equal("July twelfth twenty twenty six", Assert.Single(snapshot.AnalyzeDetailed(text, TestContext.Current.CancellationToken).Normalizations).SpokenText);
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = original;
+        }
+    }
+
+    /// <summary>Proves the culture changes nothing but the day/month order: under a de-DE style culture (comma decimal, period thousands, day-first dates) <c>1,200</c>, <c>3.5</c>, <c>$5.50</c>, a fraction and a time read exactly as under the month-first culture.</summary>
+    [Fact]
+    public void EnglishTextAnalyzer_AnalyzeDetailed_Culture_DoesNotAffectNumberParsing()
+    {
+        // Arrange
+        var german = (CultureInfo)CultureInfo.InvariantCulture.Clone();
+        german.NumberFormat.NumberDecimalSeparator = ",";
+        german.NumberFormat.NumberGroupSeparator = ".";
+        german.NumberFormat.CurrencyDecimalSeparator = ",";
+        german.DateTimeFormat.ShortDatePattern = "dd.MM.yyyy";
+        const string text = "It cost 1,200 or 3.5 or $5.50, 3/4 of it, at 5:30 on 07.12.2026.";
+
+        // Act
+        var withGerman = new EnglishTextAnalyzer(new EnglishTextAnalyzerOptions { Annotations = TextEnAnnotationSelection.Normalization, Culture = german }).AnalyzeDetailed(text, TestContext.Current.CancellationToken);
+        var withInvariant = new EnglishTextAnalyzer(new EnglishTextAnalyzerOptions { Annotations = TextEnAnnotationSelection.Normalization, Culture = CultureInfo.InvariantCulture }).AnalyzeDetailed(text, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(
+            withInvariant.Normalizations.Select(normalization => (normalization.Start, normalization.Length, normalization.SpokenText)),
+            withGerman.Normalizations.Select(normalization => (normalization.Start, normalization.Length, normalization.SpokenText)));
+        Assert.Contains(withGerman.Normalizations, normalization => normalization.Text == "1,200" && normalization.SpokenText == "one thousand two hundred");
+        Assert.Contains(withGerman.Normalizations, normalization => normalization.Text == "3.5" && normalization.SpokenText == "three point five");
     }
 
     /// <summary>Builds a comparable key of a result's annotations and breaks.</summary>

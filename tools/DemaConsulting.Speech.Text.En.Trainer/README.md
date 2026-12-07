@@ -86,10 +86,11 @@ Exit codes: `0` trained or current, `1` stale, `2` usage, I/O or data error.
   extractor is visible even when the data files are unchanged. The tagger package version is recorded too.
 - **Determinism contract.** One thread; features precomputed once in file order; integer weights, integer exact
   averaging and integer rounding; a fixed SplitMix64 generator with a Fisher-Yates shuffle (positional order) or
-  SplitMix64 keys of the FNV-1a hash of the row ids (keyed order); the calibration
-  temperature chosen from a fixed grid with a software exponential and logarithm; ordinal sorting everywhere;
-  invariant-culture formatting. The image is compared uncompressed, because the bytes of a Deflate stream depend on
-  the runtime. The same inputs give the same model on every operating system.
+  SplitMix64 keys of the FNV-1a hash of the row ids (keyed order); the calibration temperature chosen from a fixed grid
+  with a software exponential and logarithm; ordinal sorting everywhere; invariant-culture formatting (the evaluator
+  also builds its analyzer with the invariant culture, so the reading of an ambiguous numeric date can never depend on
+  the machine). The image is compared uncompressed, because the bytes of a Deflate stream depend on the runtime. The
+  same inputs give the same model on every operating system.
 
 ## evaluate
 

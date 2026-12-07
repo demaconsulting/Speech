@@ -120,9 +120,15 @@ sections:
                   lower-case am or pm meridiem after an hour from 1 to 12 as the letters A M or P M
                   in a span of their own, shall leave an invalid time (a seconds field, an hour above
                   23, minutes above 59, a meridiem on a 24-hour time) unchanged without counting it,
-                  shall read a numeric date of three groups (month first, day first only where the
-                  first part is above 12, or year first), reporting it as ambiguous when the month
-                  and the day could be exchanged, shall read a day next to a month name as an ordinal
+                  shall read a numeric date of three groups (year first, or with the day and the
+                  month in the order it is given, month first by default, where both parts are 12
+                  or below and in the only valid order where one part is above 12), speaking a date
+                  whose order is day first as "the Nth of Month" and any other as "Month Nth" and a
+                  date valid in one order only the same way under either order, reporting it as
+                  ambiguous when the month and the day could be exchanged, shall derive that order
+                  from a culture's short date pattern (day first only when its first d precedes its
+                  first M, whatever the position of the year, skipping quoted and escaped text), shall read
+                  a day next to a month name as an ordinal
                   and a year in a date context as a year, shall speak a day written before a month
                   name as "the Nth of" (without a second "the" after a written "the", leaving the
                   month, the year and any source comma as written and adding no comma, and leaving a
@@ -135,7 +141,9 @@ sections:
                   A time is easily confused with a ratio or a score, so only the valid h:mm form is
                   read, and the meridiem is read per token so that the initialism rule spells "p.m."
                   the same way as "pm". "12/25/2024" is a date and "13/13/2024" is not, while
-                  "3/4/2024" is a guess that the count must report. Reading the day and the year per
+                  "3/4/2024" is a guess that the count must report; the guess follows the order the
+                  caller gives (a host in a day-first culture means the third of April), and a date
+                  that can only be read one way never depends on it. Reading the day and the year per
                   token keeps the month name and the comma untouched and every span free of
                   whitespace. The abbreviation lexicon consumes the period of "Jan." but has no row
                   for a full month name or May, so "May. 5 people" keeps its sentence end and the
@@ -146,6 +154,9 @@ sections:
                 tests:
                   - NumericExpressionRecognizer_Times_ValidAndInvalidShapes
                   - NumericExpressionRecognizer_NumericDates_OrderAndValidation
+                  - NumericExpressionRecognizer_NumericDates_FollowTheDateFieldOrder
+                  - NumericExpressionRecognizer_DateFieldOrderOf_ReadsTheShortDatePattern
+                  - NumericExpressionRecognizer_DateFieldOrderOf_InvariantCulture_IsMonthFirstAndNullThrows
                   - NumericExpressionRecognizer_MonthNameDates_DecomposePerToken
                   - NumericExpressionRecognizer_DayFirstMonthNameDates_AreSpokenWithTheAndOf
                   - NumericExpressionRecognizer_OrdinalDay_NextToMonth_IsDateTime

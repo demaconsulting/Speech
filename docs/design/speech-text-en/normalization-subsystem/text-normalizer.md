@@ -286,7 +286,11 @@ detected, and the sides of a slash pair (`US/IT`) use the whole-sentence guard o
 - **TextNormalizer(abbreviations, acronyms, tokenVisited)**: stores the collaborators; a null collaborator
   throws `ArgumentNullException`
 - **Default**: the shared instance over the default lexicons, created on first use under `Lazy<T>`
-- **Normalize(text, tokens, classifyClitics, cancellationToken, directives)**: checks the arguments, verifies
+- **Normalize(text, tokens, classifyClitics, cancellationToken, directives, dateOrder)**: `directives` and `dateOrder`
+  are optional (none, and `DateFieldOrder.MonthFirst`); `dateOrder` is the day/month order of an ambiguous numeric
+  date, stored in the `Pass` and passed to `NumericExpressionRecognizer.TryRecognize` for every numeric token. The
+  normalizer never reads the ambient culture; the caller resolves the order, which keeps the normalizer stateless and
+  its output a function of its arguments. It checks the arguments, verifies
   that every token is non-empty, ascending, non-overlapping and inside the text, validates the directives, then
   runs one `Pass` and returns the builder's `AlignedText`. The cancellation token is checked at the start and
   each time the visited-token count reaches a multiple of 256 (a token consumed by a numeric expression still

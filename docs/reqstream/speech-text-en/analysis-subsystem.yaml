@@ -194,6 +194,27 @@ sections:
               - AnalysisSubsystem_Analyze_ReadingFamily_ReadsBackThroughTypedReadersAndCoexistsWithPartOfSpeech
               - AnalysisSubsystem_Analyze_ReadingOverrideFromTsv_AppliesAndCounts
 
+          - id: SpeechTextEn-Analysis-DateOrderCulture
+            title: >-
+              The AnalysisSubsystem shall, when its options carry a culture (or, when they carry
+              none, for the current culture of the calling thread on each analysis call), decide
+              from that culture's short date pattern which of the first two parts of a numeric date
+              that could be read either way is the day, speak the date in that order's form and
+              still count it as one ambiguous reading, read a numeric date that is valid in one
+              order only the same under every culture, fix an explicit culture when the analyzer is
+              constructed, and let the culture change nothing else in the analysis.
+            justification: |
+              This decomposes the system date-order requirement: the options carry the culture, the
+              analyzer resolves it to an order (once for an explicit culture, per call for none, so a
+              shared analyzer follows each caller) and hands the order to the normalization, whose
+              recognizer reads the date. The reading is the only culture-dependent decision, so
+              number parsing, currency and times stay as they are.
+            children:
+              - SpeechTextEn-Analysis-EnglishTextAnalyzerOptions-Culture
+              - SpeechTextEn-Analysis-EnglishTextAnalyzer-NumericDateOrder
+              - SpeechTextEn-Normalization-NumericExpressionRecognizer-TimesAndDates
+            tests:
+              - AnalysisSubsystem_Analyze_AmbiguousNumericDate_FollowsTheConfiguredCulture
           - id: SpeechTextEn-Analysis-DiagnosticsAggregation
             title: >-
               The AnalysisSubsystem shall report one event of counts per completed analysis to the

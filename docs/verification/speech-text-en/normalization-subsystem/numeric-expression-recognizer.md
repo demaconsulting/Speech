@@ -124,6 +124,9 @@ number over the digits only.
 
 **Tests**: `NumericExpressionRecognizer_Times_ValidAndInvalidShapes`,
 `NumericExpressionRecognizer_NumericDates_OrderAndValidation`,
+`NumericExpressionRecognizer_NumericDates_FollowTheDateFieldOrder`,
+`NumericExpressionRecognizer_DateFieldOrderOf_ReadsTheShortDatePattern` (a sixteen-row theory),
+`NumericExpressionRecognizer_DateFieldOrderOf_InvariantCulture_IsMonthFirstAndNullThrows`,
 `NumericExpressionRecognizer_MonthNameDates_DecomposePerToken`,
 `NumericExpressionRecognizer_DayFirstMonthNameDates_AreSpokenWithTheAndOf`,
 `NumericExpressionRecognizer_OrdinalDay_NextToMonth_IsDateTime`,
@@ -133,8 +136,20 @@ The time test reads every valid shape of the table and leaves `25:99`, `5:60`, `
 `5:30pm` and `5pm` give two adjacent spans inside the token (the time words, then the meridiem letters, with exact
 offsets), `5 pm` and `5:30 pm` a time and a meridiem span, and `5:30 p.m.` a time span only (the initialism rule reads
 the dotted letters). The numeric dates carry their ambiguity flags (`3/4/2024` counted, `12/12/2024`, `25/12/2024` and
-`2024-12-25` not) and `13/13/2024`, `2/32/2024` and `5/5/5` are not dates. `January 5, 2024`, `5th January 2024` and
-`Dec 25 2024` are per-token spans with the month and the comma untouched. A day before a month name is the day-first
+`2024-12-25` not) and `13/13/2024`, `2/32/2024` and `5/5/5` are not dates. The order test reads twelve date tokens under
+both `DateFieldOrder` values (and through the four-argument overload, which is month first): `07/12/2026` is
+`July twelfth twenty twenty six` month first and `the seventh of December twenty twenty six` day first, `7/12/26`,
+`03-04-2024`, `1/2/05`, `3/4/2024` and `12/01/1999` change the same way and are counted under both, `07/07/2026` changes
+its form but is not counted, while `25/12/2026`, `12/25/2026`, `25-12-2026`, `2026-12-07` and `2026/07/12` read the same
+under both; `13/13/2024`, `0/5/2024`, `2/32/2024`, `1/1/00` and `32/12/2024` are not dates under day first either;
+`3/4`, `07.12.2026`, `1,200`, `12.5` and `$5.50` read identically (and with the same count) under both; and
+`~07/12/2026` reads `approximately` and then the day-first date, so the order reaches a date behind an approximation
+sign. The pattern test feeds cloned invariant cultures with explicit short date patterns (no globalization data needed):
+`M/d/yyyy`, `MM/dd/yyyy`, `yyyy/MM/dd`, `yyyy-MM-dd`, `yyyy'年'M'月'd'日'`, `MM/yyyy`, `yyyy`, `dd/mm/yyyy` (minutes,
+not a month) and the unterminated `dd'/MM` are month first; `dd/MM/yyyy`, `d.M.yyyy`, `d-M-yy`, `yyyy-dd-MM`,
+`"M" dd/MM` (quoted `M` skipped) and `\M dd/MM` (escaped `M` skipped) are day first, and `'d' M/dd` (quoted `d` skipped)
+is month first. The invariant culture is month first and a null culture throws. `January 5, 2024`, `5th January 2024`
+and `Dec 25 2024` are per-token spans with the month and the comma untouched. A day before a month name is the day-first
 form: `15 March 2027`, `15th March 2027`, `1st March`, `15 Mar 2027` and `Sat. 5 Jan. 2024` give the day span
 `the fifteenth of` (`the first of`, `the fifth of`) with the month and year spans as before and no comma inserted,
 `15 March, 2027` keeps its source comma, `the 15 March 2027` gives `fifteenth of` (no second `the`), and

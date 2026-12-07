@@ -511,7 +511,7 @@ public sealed class NormalizationSubsystemTests
     {
         // Arrange
         var random = new Random(20260804);
-        var analyzer = new EnglishTextAnalyzer();
+        var analyzer = new EnglishTextAnalyzer(new EnglishTextAnalyzerOptions { Culture = CultureInfo.InvariantCulture });
 
         for (var iteration = 0; iteration < 600; iteration++)
         {

@@ -56,6 +56,14 @@ namespace DemaConsulting.Speech.Text.En.AnalysisSubsystem;
 ///     reading, so the annotations never contradict each other.
 ///     </para>
 ///     <para>
+///     The day/month order of an ambiguous numeric date (<c>07/12/2026</c>) comes from
+///     <see cref="EnglishTextAnalyzerOptions.Culture"/>. An explicit culture is reduced to its date order when the
+///     analyzer is constructed; when it is <see langword="null"/> the order follows
+///     <see cref="CultureInfo.CurrentCulture"/>, read once at the start of each analysis call on the calling thread,
+///     so an analyzer created once and shared by many callers follows each caller's culture. Nothing else in the
+///     analysis depends on a culture.
+///     </para>
+///     <para>
 ///     Instances are immutable and thread-safe: one analyzer may serve any number of concurrent
 ///     requests, and none keeps a reference to the analyzed text or to a result after the call
 ///     returns. The pinned tagger package (0.1.0-beta.5 or later) clears the working buffers in which
@@ -110,6 +118,9 @@ public sealed class EnglishTextAnalyzer : ITextAnalyzer
 
     /// <summary>The host-supplied overrides, or <see langword="null"/> when there are none (an empty dictionary is stored as none); immutable, so sharing the reference is the snapshot.</summary>
     private readonly PronunciationOverrides? _overrides;
+
+    /// <summary>The date order of an explicit <see cref="EnglishTextAnalyzerOptions.Culture"/>, snapshotted at construction; <see langword="null"/> to follow <see cref="CultureInfo.CurrentCulture"/> on each call.</summary>
+    private readonly DateFieldOrder? _dateOrder;
 
     /// <summary>
     ///     Initializes a new instance with the default options: part-of-speech, normalization and
@@ -197,6 +208,9 @@ public sealed class EnglishTextAnalyzer : ITextAnalyzer
         _lowConfidenceThreshold = options.LowConfidenceThreshold;
         _overrides = options.Overrides is { Count: > 0 } overrides ? overrides : null;
 
+        // An explicit culture is reduced to its date order now (a later change to a custom culture cannot move this
+        // analyzer); null is resolved per call, because a shared analyzer serves callers of different cultures.
+        _dateOrder = options.Culture is { } culture ? NumericExpressionRecognizer.DateFieldOrderOf(culture) : null;
         // Whether a model source exists is a cheap question; the model itself is not loaded here.
         _readingsEnabled = _selectReading && modelProvider.IsConfigured;
 
@@ -333,7 +347,7 @@ public sealed class EnglishTextAnalyzer : ITextAnalyzer
                 directives = _overrides.Resolve(analysisText, normalizationTokens, cancellationToken);
             }
 
-            aligned = (_normalizer ?? TextNormalizer.Default).Normalize(analysisText, normalizationTokens, classifyClitics: detailedTokens is not null, cancellationToken, directives);
+            aligned = (_normalizer ?? TextNormalizer.Default).Normalize(analysisText, normalizationTokens, classifyClitics: detailedTokens is not null, cancellationToken, directives, _dateOrder ?? NumericExpressionRecognizer.DateFieldOrderOf(CultureInfo.CurrentCulture));
         }
 
         var spans = aligned?.Spans;

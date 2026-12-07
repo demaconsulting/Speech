@@ -264,3 +264,37 @@ sections:
                   - EnglishTextAnalyzer_Analyze_ModelWarning_OncePerAnalyzerOnlyForUnusableModel
                   - EnglishTextAnalyzer_Analyze_Cancellation_ThrowsAndReportsNothing
                   - EnglishTextAnalyzer_Analyze_ConcurrentCallers_GetIdenticalResults
+
+              - id: SpeechTextEn-Analysis-EnglishTextAnalyzer-NumericDateOrder
+                title: >-
+                  The EnglishTextAnalyzer class shall decide the day and month order of a numeric
+                  date whose two leading parts are both 12 or below (07/12/2026) from the short date
+                  pattern of the culture in its options (day first only when the first d precedes
+                  the first M, whatever the position of the year, so en-GB is day first and en-US,
+                  the invariant culture and a year-first pattern such as yyyy/MM/dd are month first),
+                  shall speak such a date in the form of that order (the seventh of December twenty
+                  twenty six, or July twelfth twenty twenty six) and still count it as one ambiguous
+                  reading, shall read a numeric date that is valid in one order only (25/12/2026,
+                  12/25/2026) and a year-first date in that order and the same words under every
+                  culture, shall fix an explicit culture when it is constructed so that a later
+                  change of that culture object does not change the analyzer, shall follow the
+                  current culture of the calling thread, read on each call, when the options carry no
+                  culture, and shall let the culture change nothing but this order (a number such as
+                  1,200, a decimal, a currency amount, a fraction and a time read the same under every
+                  culture).
+                justification: |
+                  A numeric date such as 07/12/2026 is July twelfth in the United States and the
+                  seventh of December in most of the world; no text rule can tell, so the host's
+                  culture decides, and the count still tells the host that a guess was made. A date
+                  that only one order makes valid needs no guess and must not change with the
+                  machine. An analyzer is created once and shared by many callers, so a culture that
+                  is not fixed is read on every call rather than frozen by the thread that happened
+                  to create it, while an explicit culture is reduced to its order at construction so
+                  the analyzer stays immutable. The scope is deliberately one decision: reading a
+                  number by culture (de-DE writes one thousand two hundred as 1.200) would change
+                  how existing text is spoken and is outside this requirement.
+                tests:
+                  - EnglishTextAnalyzer_AnalyzeDetailed_Culture_DecidesAmbiguousNumericDateOrder
+                  - EnglishTextAnalyzer_Analyze_RealEnGbAndEnUsCultures_DecideDateOrder
+                  - EnglishTextAnalyzer_AnalyzeDetailed_NullCulture_FollowsCurrentCultureOnEachCall
+                  - EnglishTextAnalyzer_AnalyzeDetailed_Culture_DoesNotAffectNumberParsing

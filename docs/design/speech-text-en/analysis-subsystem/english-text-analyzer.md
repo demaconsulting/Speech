@@ -38,7 +38,9 @@ the model warning was reported by this analyzer, changed only with `Interlocked`
 **Key Methods**:
 
 - **EnglishTextAnalyzer()** and **EnglishTextAnalyzer(options)**: take the options (defaults for the parameterless
-  form: part of speech, normalization and readings) and snapshot them. A null options value throws
+  form: part of speech, normalization and readings) and snapshot them; an explicit `Culture` is reduced to a
+  `DateFieldOrder` (`NumericExpressionRecognizer.DateFieldOrderOf`) once, so the analyzer holds an order, never the
+  culture object. A null options value throws
   `ArgumentNullException`; a non-empty `Overrides` dictionary without the `Normalization` selection throws
   `ArgumentException` with the parameter name `options` (overrides are applied by the normalization pass, and ignoring
   them silently would hide a configuration mistake; an empty dictionary is accepted whatever the selection). Internal
@@ -55,12 +57,20 @@ the model warning was reported by this analyzer, changed only with `Interlocked`
   returns the text itself when it holds no `U+FFFC` and otherwise a same-length copy in which each placeholder is
   a space
 
-**Algorithm of the shared core**: after rejecting a null text and an already-canceled token, neutralize the
-placeholders and call `PartOfSpeechAdapter.Analyze` with the neutralized text and a flag that says whether to tag
-(part of speech selected, or the reading classifier effective); tagging runs on the raw tokens. When normalization is
-selected, flatten the tokens, resolve the dictionary (when one is configured) over the neutralized text into token
-directives in one pass, and call `TextNormalizer.Normalize` with the directives, asking for clitic roles only for the
-detailed path. Then walk the sentences and tokens in order:
+**Algorithm of the shared core**: after rejecting a null text and an already-canceled token, neutralize the placeholders
+and call `PartOfSpeechAdapter.Analyze` with the neutralized text and a flag that says whether to tag (part of speech
+selected, or the reading classifier effective); tagging runs on the raw tokens. When normalization is selected, flatten
+the tokens, resolve the dictionary (when one is configured) over the neutralized text into token directives in one pass,
+and call `TextNormalizer.Normalize` with the directives and the date order, asking for clitic roles only for the
+detailed path. The date order is the snapshot of an explicit culture or, when the options carry none,
+`DateFieldOrderOf(CultureInfo.CurrentCulture)`, read once at this point of each call on the calling thread (only when
+normalization is selected). It is resolved per call, not at construction, because the model packages hold one
+process-wide analyzer created on first use, which would otherwise freeze the culture of whichever thread ran first; a
+synthesis request analyzes its text on a pool thread, which inherits the culture of the thread that made the request
+(`ExecutionContext` flow). A host that needs a fixed reading sets an explicit culture (the invariant culture is month
+first). The culture decides nothing but this order: an unambiguous date, a number, a decimal, a currency amount and a
+time never depend on it, and the ambiguity count is unchanged (a date whose parts are both at most 12 and different is
+counted whichever order is chosen). Then walk the sentences and tokens in order:
 
 1. Add the offset of the first token of each sentence after the first to the tokenizer breaks.
 2. Decide the token's reading when the family is selected (see below) and count it; only for the detailed path add an
@@ -135,9 +145,10 @@ see *SpeechTextEn System Design*, *Retention Verification*.
 **Dependencies**: `PartOfSpeechAdapter` (splitting, tagging and `DescribeSentence`), `PronunciationOverrides` (the token
 directives of the host's dictionary), the NormalizationSubsystem's `TextNormalizer`, `AlignedText` and the
 `NormalizationKind` and `CliticKind` enumerations, the HeteronymSubsystem's `ReadingInventory`, `ContextToken`,
-`HeteronymClassifier` and `HeteronymModelProvider`, `AnalysisDiagnostics`, `EnglishTextAnalyzerOptions` and
-`TextEnAnnotationSelection`, `TextEnAnnotations` (the kind constants), and the Speech library's `ITextAnalyzer`,
-`TextAnalysisResult`, `SegmentAnnotation` and `TextAnalysisConventions`. No PartOfSpeech type is named by this unit.
+`HeteronymClassifier` and `HeteronymModelProvider`, `AnalysisDiagnostics`, `EnglishTextAnalyzerOptions` (including its
+`Culture`) and `TextEnAnnotationSelection`, `TextEnAnnotations` (the kind constants), and the Speech library's
+`ITextAnalyzer`, `TextAnalysisResult`, `SegmentAnnotation` and `TextAnalysisConventions`. No PartOfSpeech type is named
+by this unit.
 
 **Callers**: the Speech library's `SynthesisSession`, through the model's `ITextAnalyzer`; a model package that
 wants the

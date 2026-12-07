@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Cryptography;
 using DemaConsulting.Speech.Text.En.AnalysisSubsystem;
 using DemaConsulting.Speech.Text.En.HeteronymSubsystem;
@@ -23,7 +24,7 @@ public sealed class TrainingSubsystemTests
     {
         var corpus = TrainingCorpus.Load(fixture.Root);
         var provider = new HeteronymModelProvider(() => new MemoryStream(image, writable: false), corpus.Inventory);
-        return new EnglishTextAnalyzer(new EnglishTextAnalyzerOptions(), PartOfSpeechAdapter.Shared, null, provider);
+        return new EnglishTextAnalyzer(new EnglishTextAnalyzerOptions { Culture = CultureInfo.InvariantCulture }, PartOfSpeechAdapter.Shared, null, provider);
     }
 
     /// <summary>

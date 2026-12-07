@@ -313,13 +313,31 @@ fallback). A meridiem drops the `o'clock`/`hundred` of minute `00`.
 **Dates.** A numeric date has the shape digits, one separator, digits, the same separator, digits; the year is
 four digits (or two digits for a slash date), the month and day one or two digits.
 
+**Date order.** The order of the day and the month of a numeric date whose first part is not a four-digit year is
+the `DateFieldOrder` the caller passes (`MonthFirst`, the default, or `DayFirst`); a four-digit first part is always
+year, month, day. The order decides a date only where both parts are at most 12; a date with a part above 12 is read
+in its only valid order whatever the order is. A date read day first is spoken in the day-first form of the written
+dates (`the seventh of December twenty twenty six`), a date read month first in the month-first form (`July twelfth
+twenty twenty six`), and a date valid in one order only (`25/12/2026`, `12/25/2026`) and a year-first date are
+spoken month first under both orders, so they never change with the culture. The order is an argument of
+`TryRecognize` (the recognizer never reads the ambient culture, so it stays stateless and deterministic); the
+four-argument overload is `MonthFirst`. `DateFieldOrderOf(culture)` derives it from the culture's
+`DateTimeFormat.ShortDatePattern`: the pattern is scanned once, skipping quoted literals (`'...'`, `"..."`) and
+backslash-escaped characters, and the order is `DayFirst` only when a `d` occurs before the first `M` (case-sensitive:
+`m` is minutes); anything else, including a pattern without a `d` or an `M`, is `MonthFirst`. The position of the year
+is not considered, so a year-first pattern is decided by its day and month: `yyyy/MM/dd` (ja-JP, sv-SE) is month first,
+`yyyy-dd-MM` would be day first. Nothing but the date order depends on the culture (a number, decimal, currency amount,
+fraction such as `3/4`, time and dotted date such as `07.12.2026` are unchanged).
+
 - `12/25/2024`, `25/12/2024`, `2024-12-25`, `12-25-2024`, `6/15/1999`: `December twenty fifth twenty twenty
-  four`, ..., `June fifteenth nineteen ninety nine`; no count (a month or day above 12 decides the order)
-- `3/4/2024`, `1/2/24`, `03-04-2024`, `7/4/2076`: `March fourth twenty twenty four`, `January second twenty
-  four`, `July fourth twenty seventy six`; **ambiguous +1** (both parts at most 12 and different; month first,
-  the en-US order)
-- `12/12/2024`, `1/1/2000`: `December twelfth twenty twenty four`, `January first two thousand`; no count (same
-  parts)
+  four`, ..., `June fifteenth nineteen ninety nine`; no count (a month or day above 12 decides the order, under
+  either `DateFieldOrder`)
+- `3/4/2024`, `1/2/24`, `03-04-2024`, `7/4/2076`, month first: `March fourth twenty twenty four`, `January second
+  twenty four`, `July fourth twenty seventy six`; day first: `the third of April twenty twenty four`, `the first of
+  February twenty four`, `the third of April twenty twenty four`, `the seventh of April twenty seventy six`;
+  **ambiguous +1** under both orders (both parts at most 12 and different; the choice is a guess)
+- `12/12/2024`, `1/1/2000`: `December twelfth twenty twenty four`, `January first two thousand` (month first; `the
+  twelfth of December ...` and `the first of January ...` day first); no count (same parts)
 - `2/30/2024`, `2024-02-30`: `February thirtieth twenty twenty four`; day at most 31, no calendar check
 - `1/1/05`: `January first oh five`
 - `13/13/2024`, `0/5/2024`, `2/32/2024`, `1/1/00`, `5/5/5`: identity, not a date
@@ -454,24 +472,25 @@ the year range is read like a year, `1500-word` as `fifteen hundred`); names joi
 e-mail addresses by its rule 1b. A glued capital letter is not a complete number, so a range endpoint such as the
 `2D` of `1–2D` is still not read as one and the en dash stays.
 
-**Counts.** A match is counted at most once as **ambiguous** (a bare year or 1000 to 1099 cardinal that the
-cues did not decide; a numeric date with both parts at most 12 and different; a fraction that could be a date)
-and, independently, as a **numeric fallback** when the token looked numeric but was left as written or read
-digit by digit because of a limit or a non-en-US shape. A token that is not numeric at all produces neither.
+**Counts.** A match is counted at most once as **ambiguous** (a bare year or 1000 to 1099 cardinal that the cues did not
+decide; a numeric date with both parts at most 12 and different, whichever order is used; a fraction that could be a
+date) and, independently, as a **numeric fallback** when the token looked numeric but was left as written or read digit
+by digit because of a limit or a non-en-US shape. A token that is not numeric at all produces neither.
 
 **Key Methods**:
 
-- **TryRecognize(text, tokens, index, out match)**: a null text throws `ArgumentNullException`, an index outside
-  `tokens` throws `ArgumentOutOfRangeException`, a token that is empty or outside the text throws
-  `ArgumentException`. Otherwise it decides in constant work per token whether the token starts an expression:
-  a telephone number (the token starts with a digit, `+` or `(`; see *Digit groups, ranges, phone numbers,
-  fractions*) is read first, over as many tokens as it covers, then single-character tokens (currency symbol,
-  apostrophe before a decade, en dash between two number tokens,
-  vulgar fraction), then a token that does not start like a number returns false, a token over 128
-  characters is a fallback and is never scanned, and any other token is scanned once, classified by shape (see
-  *Shape classification*) and routed to its reader. The caps are enforced before `NumberVerbalizer` builds the
-  spoken value, so the verbalizer never throws for recognizer input. Postcondition: `TokensConsumed` is at least
-  1 and the spans satisfy the span shapes above
+- **TryRecognize(text, tokens, index, [dateOrder,] out match)**: the overload without `dateOrder` is month first; a null
+  text throws `ArgumentNullException`, an index outside `tokens` throws `ArgumentOutOfRangeException`, a token that is
+  empty or outside the text throws `ArgumentException`. Otherwise it decides in constant work per token whether the
+  token starts an expression: a telephone number (the token starts with a digit, `+` or `(`; see *Digit groups, ranges,
+  phone numbers, fractions*) is read first, over as many tokens as it covers, then single-character tokens (currency
+  symbol, apostrophe before a decade, en dash between two number tokens, vulgar fraction), then a token that does not
+  start like a number returns false, a token over 128 characters is a fallback and is never scanned, and any other token
+  is scanned once, classified by shape (see *Shape classification*) and routed to its reader. The caps are enforced
+  before `NumberVerbalizer` builds the spoken value, so the verbalizer never throws for recognizer input. Postcondition:
+  `TokensConsumed` is at least 1 and the spans satisfy the span shapes above
+- **DateFieldOrderOf(culture)**: the date order of a culture's short date pattern as described under *Date order*; a
+  null culture throws `ArgumentNullException`. Used by the `EnglishTextAnalyzer`, never by the recognizer itself
 - **IsMonthToken(token)**: the month vocabulary shared with `AbbreviationResolver` (its `next-date` guard); the
   two lists are kept consistent by review
 

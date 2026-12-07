@@ -659,7 +659,7 @@ public sealed class SpeechTextEnTests
         // Arrange: four ambiguous readings (1999, 3/4, 3/4/2024, 1500) among cued and unambiguous ones
         const string text = "And 1999, 3/4, 3/4/2024, 1500, in 1066, about 1500 people, 12/25/2024, 12/12/2024, 2000.";
         var sink = new RecordingDiagnostics();
-        var analyzer = new EnglishTextAnalyzer(new EnglishTextAnalyzerOptions { Annotations = TextEnAnnotationSelection.Normalization, Diagnostics = sink });
+        var analyzer = new EnglishTextAnalyzer(new EnglishTextAnalyzerOptions { Annotations = TextEnAnnotationSelection.Normalization, Diagnostics = sink, Culture = System.Globalization.CultureInfo.InvariantCulture });
 
         // Act
         var result = analyzer.Analyze(text, TestContext.Current.CancellationToken);
@@ -672,6 +672,49 @@ public sealed class SpeechTextEnTests
         // Assert: counted once each, and only the ambiguous ones
         var reported = Assert.Single(sink.Events);
         Assert.Matches(@"\d+ normalizations, 4 ambiguous readings, 0 numeric fallbacks, 0 overrides applied, 0 overrides ignored\.$", reported.Message);
+    }
+
+    /// <summary>Proves the culture decides only the day/month order of an ambiguous numeric date: the same text reads differently under a month-first and a day-first culture (and the date is still counted as ambiguous), a date valid in one order only reads the same under both, a year-first culture is decided by the order of its day and month, and a number is never read by culture (de-DE keeps <c>1,200</c>).</summary>
+    [Fact]
+    public void SpeechTextEn_Analyze_AmbiguousNumericDates_FollowTheConfiguredCulture()
+    {
+        // Arrange: month first, day first, and year first (y-M-d) cultures with explicit patterns, so no globalization data is needed
+        var monthFirst = NormalizationHarness.CultureWithShortDatePattern("M/d/yyyy");
+        var dayFirst = NormalizationHarness.CultureWithShortDatePattern("dd/MM/yyyy");
+        var yearFirst = NormalizationHarness.CultureWithShortDatePattern("yyyy/MM/dd");
+        const string ambiguous = "Due 07/12/2026.";
+        const string unambiguous = "Due 25/12/2026 or 12/25/2026.";
+        const string number = "Paid 1,200 dollars.";
+
+        string Read(System.Globalization.CultureInfo culture, string text, out string counts)
+        {
+            var sink = new RecordingDiagnostics();
+            var analyzer = new EnglishTextAnalyzer(new EnglishTextAnalyzerOptions { Annotations = TextEnAnnotationSelection.Normalization, Culture = culture, Diagnostics = sink });
+            var result = analyzer.Analyze(text, TestContext.Current.CancellationToken);
+            counts = Assert.Single(sink.Events).Message;
+            return NormalizationHarness.ApplyNormalizations(text, result.Annotations);
+        }
+
+        // Act / Assert: the ambiguous date follows the culture, and is counted either way
+        Assert.Equal("Due July twelfth twenty twenty six.", Read(monthFirst, ambiguous, out var monthFirstCounts));
+        Assert.Equal("Due the seventh of December twenty twenty six.", Read(dayFirst, ambiguous, out var dayFirstCounts));
+        Assert.Equal("Due July twelfth twenty twenty six.", Read(yearFirst, ambiguous, out _));
+        Assert.Matches(@"1 ambiguous readings,", monthFirstCounts);
+        Assert.Matches(@"1 ambiguous readings,", dayFirstCounts);
+
+        // Assert: dates valid in one order only are the same under every culture and are not counted
+        const string expected = "Due December twenty fifth twenty twenty six or December twenty fifth twenty twenty six.";
+        Assert.Equal(expected, Read(monthFirst, unambiguous, out var unambiguousCounts));
+        Assert.Equal(expected, Read(dayFirst, unambiguous, out _));
+        Assert.Matches(@"0 ambiguous readings,", unambiguousCounts);
+
+        // Assert: numbers are not culture dependent
+        var german = (System.Globalization.CultureInfo)System.Globalization.CultureInfo.InvariantCulture.Clone();
+        german.NumberFormat.NumberDecimalSeparator = ",";
+        german.NumberFormat.NumberGroupSeparator = ".";
+        german.DateTimeFormat.ShortDatePattern = "dd.MM.yyyy";
+        Assert.Equal("Paid one thousand two hundred dollars.", Read(german, number, out _));
+        Assert.Equal(Read(monthFirst, number, out _), Read(german, number, out _));
     }
 
     /// <summary>Proves oversized numbers are bounded and counted: 16 to 64 digits are read digit by digit, longer ones and long fractions are left as written, and no value exceeds the documented size.</summary>

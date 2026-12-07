@@ -143,11 +143,15 @@ internal sealed class TextNormalizer
     ///     are still made, so sentence breaks never depend on the directives; one whose token was
     ///     consumed by an earlier multi-token match is ignored and counted.
     /// </param>
+    /// <param name="dateOrder">
+    ///     The day/month order of an ambiguous numeric date (<c>07/12/2026</c>); month first by default. This
+    ///     internal method never reads the ambient culture: the caller resolves the order.
+    /// </param>
     /// <returns>The aligned result; its spans, break edits and clitic marks all index <paramref name="text"/>.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="text"/> is null.</exception>
     /// <exception cref="ArgumentException">A token is empty, out of order or outside the text, or a directive names a token that does not exist or is not in strictly ascending order.</exception>
     /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> is canceled.</exception>
-    internal AlignedText Normalize(string text, ReadOnlySpan<NormalizationToken> tokens, bool classifyClitics, CancellationToken cancellationToken, ReadOnlySpan<TokenDirective> directives = default)
+    internal AlignedText Normalize(string text, ReadOnlySpan<NormalizationToken> tokens, bool classifyClitics, CancellationToken cancellationToken, ReadOnlySpan<TokenDirective> directives = default, DateFieldOrder dateOrder = DateFieldOrder.MonthFirst)
     {
         ArgumentNullException.ThrowIfNull(text);
         cancellationToken.ThrowIfCancellationRequested();
@@ -184,7 +188,7 @@ internal sealed class TextNormalizer
         }
 
         var builder = new AlignedTextBuilder(text);
-        var pass = new Pass(this, text, tokens, classifyClitics, builder, cancellationToken, directives);
+        var pass = new Pass(this, text, tokens, classifyClitics, builder, cancellationToken, directives, dateOrder);
         pass.Run();
         return builder.Build();
     }
@@ -223,6 +227,9 @@ internal sealed class TextNormalizer
         /// <summary>The user overrides, resolved to token indices, strictly ascending.</summary>
         private readonly ReadOnlySpan<TokenDirective> _directives;
 
+        /// <summary>The day/month order of an ambiguous numeric date.</summary>
+        private readonly DateFieldOrder _dateOrder;
+
         /// <summary>The index of the first directive not yet applied or ignored.</summary>
         private int _directiveCursor;
 
@@ -245,7 +252,8 @@ internal sealed class TextNormalizer
         /// <param name="builder">The collector of decisions.</param>
         /// <param name="cancellationToken">The cancellation token.</param>
         /// <param name="directives">The validated user overrides.</param>
-        internal Pass(TextNormalizer owner, string text, ReadOnlySpan<NormalizationToken> tokens, bool classifyClitics, AlignedTextBuilder builder, CancellationToken cancellationToken, ReadOnlySpan<TokenDirective> directives)
+        /// <param name="dateOrder">The day/month order of an ambiguous numeric date.</param>
+        internal Pass(TextNormalizer owner, string text, ReadOnlySpan<NormalizationToken> tokens, bool classifyClitics, AlignedTextBuilder builder, CancellationToken cancellationToken, ReadOnlySpan<TokenDirective> directives, DateFieldOrder dateOrder)
         {
             _owner = owner;
             _text = text;
@@ -254,6 +262,7 @@ internal sealed class TextNormalizer
             _builder = builder;
             _cancellationToken = cancellationToken;
             _directives = directives;
+            _dateOrder = dateOrder;
             _directiveCursor = 0;
             _sentenceStart = 0;
             _allCapitals = 0;
@@ -408,7 +417,7 @@ internal sealed class TextNormalizer
 
             // Rule 2a: numeric expressions (numbers, currency, percent, units, times, dates), before the
             // lexicon so that "5 ft." reads the unit and "Jan. 5" leaves the number to this rule.
-            if (NumericExpressionRecognizer.TryRecognize(_text, _tokens, index, out var numeric))
+            if (NumericExpressionRecognizer.TryRecognize(_text, _tokens, index, _dateOrder, out var numeric))
             {
                 return ApplyNumeric(index, numeric);
             }

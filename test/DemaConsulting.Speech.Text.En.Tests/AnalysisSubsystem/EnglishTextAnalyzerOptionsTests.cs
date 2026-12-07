@@ -1,3 +1,4 @@
+using System.Globalization;
 using DemaConsulting.Speech.Text.En.AnalysisSubsystem;
 
 namespace DemaConsulting.Speech.Text.En.Tests.AnalysisSubsystem;
@@ -19,7 +20,31 @@ public sealed class EnglishTextAnalyzerOptionsTests
         Assert.Equal(TextEnAnnotationSelection.PartOfSpeech | TextEnAnnotationSelection.Normalization | TextEnAnnotationSelection.Reading, options.Annotations);
         Assert.Null(options.Diagnostics);
         Assert.Null(options.Overrides);
+        Assert.Null(options.Culture);
         Assert.Equal(0.60, options.LowConfidenceThreshold);
+    }
+
+    /// <summary>Proves the culture is optional (null by default), accepted as given, carried through a with-expression that names another property, replaced or cleared by one that names it, and takes part in record equality.</summary>
+    [Fact]
+    public void EnglishTextAnalyzerOptions_Culture_DefaultsToNullAndIsCopied()
+    {
+        // Arrange
+        var culture = CultureInfo.InvariantCulture;
+
+        // Act
+        var options = new EnglishTextAnalyzerOptions { Culture = culture };
+        var copy = options with { Annotations = TextEnAnnotationSelection.Normalization };
+        var cleared = options with { Culture = null };
+        var other = options with { Culture = CultureInfo.GetCultureInfo("fr-FR") };
+
+        // Assert
+        Assert.Null(new EnglishTextAnalyzerOptions().Culture);
+        Assert.Same(culture, options.Culture);
+        Assert.Same(culture, copy.Culture);
+        Assert.Null(cleared.Culture);
+        Assert.NotEqual(options, cleared);
+        Assert.NotEqual(options, other);
+        Assert.Equal(options, new EnglishTextAnalyzerOptions { Culture = culture });
     }
 
     /// <summary>Proves the defined flag combinations at the extremes (nothing, a family pair) are accepted.</summary>

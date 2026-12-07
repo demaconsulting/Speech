@@ -11,7 +11,8 @@ namespace DemaConsulting.Speech.Text.En.AnalysisSubsystem;
 ///     which annotations are produced, optionally supplies a counts-only diagnostics sink and
 ///     optionally a <see cref="PronunciationOverrides"/> dictionary of host-supplied pronunciation
 ///     overrides (built with <see cref="PronunciationOverrides.Create"/> or
-///     <see cref="PronunciationOverrides.FromTsv"/>).
+///     <see cref="PronunciationOverrides.FromTsv"/>) and optionally a <see cref="System.Globalization.CultureInfo"/>
+///     whose short date pattern decides the day/month order of an ambiguous numeric date.
 ///     <see cref="TextEnAnnotations"/> names the annotation kinds this package defines and reads
 ///     them back for a backend. <see cref="EnglishTextAnalysis"/> is the richer, local-only
 ///     result of <see cref="EnglishTextAnalyzer.AnalyzeDetailed"/>.

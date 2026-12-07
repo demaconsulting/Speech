@@ -45,7 +45,9 @@ format reaches a consumer through the typed readers, the replacement annotations
 disjoint sequence and the pronunciations are disjoint from them; the reading annotations of an analysis with a model
 read
 back through the typed readers and coexist with the part of speech on the same span; and a reading override loaded from
-the tab-separated format is validated when it is read, applied and counted.
+the tab-separated format is validated when it is read, applied and counted; and the day/month order of an
+ambiguous numeric date follows the culture of the options (or the current culture when there is none), reading back
+through the typed reader, while a date valid in one order only reads the same.
 
 ### Test Scenarios
 
@@ -135,3 +137,13 @@ with
 See also *SpeechTextEn System Verification* and the unit documents `english-text-analyzer.md`,
 `english-text-analyzer-options.md`, `text-en-annotations.md`, `pronunciation-overrides.md`,
 `part-of-speech-adapter.md` and `analysis-diagnostics.md`.
+
+#### Numeric date order
+
+**Tests**: `AnalysisSubsystem_Analyze_AmbiguousNumericDate_FollowsTheConfiguredCulture`
+
+For `Due 07/12/2026 or 25/12/2026.` the `en.norm` annotations read back through `TryReadNormalized` as `the seventh of
+December twenty twenty six` and `December twenty fifth twenty twenty six` under a day-first culture (a clone of the
+invariant culture with the pattern `dd/MM/yyyy`), as `July twelfth twenty twenty six` and the same second reading under
+a month-first culture, and, for options with no culture and the current culture set to the day-first one (restored in a
+`finally` block), as under the explicit day-first culture.

@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.RegularExpressions;
 using DemaConsulting.Speech.Text.En.NormalizationSubsystem;
 using DemaConsulting.Speech.Text.En.Tests.Fakes;
@@ -22,7 +23,7 @@ public sealed class NumericExpressionRecognizerTests
     /// <param name="match">The match when the result is <see langword="true"/>.</param>
     /// <returns>Whether the token starts a numeric expression.</returns>
     private static bool Try(string text, int index, out NumericMatch match) =>
-        NumericExpressionRecognizer.TryRecognize(text, NormalizationHarness.Tokenize(text), index, out match);
+        NumericExpressionRecognizer.TryRecognize(text, NormalizationHarness.Tokenize(text), index, DateFieldOrder.MonthFirst, out match);
 
     /// <summary>
     ///     Runs the recognizer over a text taken as one single token, bypassing the tokenizer, so a shape such as
@@ -32,7 +33,7 @@ public sealed class NumericExpressionRecognizerTests
     /// <param name="match">The match when the result is <see langword="true"/>.</param>
     /// <returns>Whether the token starts a numeric expression.</returns>
     private static bool TryToken(string token, out NumericMatch match) =>
-        NumericExpressionRecognizer.TryRecognize(token, [new NormalizationToken(0, token.Length, true)], 0, out match);
+        NumericExpressionRecognizer.TryRecognize(token, [new NormalizationToken(0, token.Length, true)], 0, DateFieldOrder.MonthFirst, out match);
 
     /// <summary>
     ///     Describes the spans of a match as their spoken words joined by a bar.
@@ -59,7 +60,7 @@ public sealed class NumericExpressionRecognizerTests
     /// <returns>The spoken words of every span joined by <c>|</c>; <see langword="null"/> when the token is not numeric.</returns>
     private static string? SpokenAtTokens(string text, NormalizationToken[] tokens, int index)
     {
-        if (!NumericExpressionRecognizer.TryRecognize(text, tokens, index, out var match))
+        if (!NumericExpressionRecognizer.TryRecognize(text, tokens, index, DateFieldOrder.MonthFirst, out var match))
         {
             return null;
         }
@@ -716,6 +717,113 @@ public sealed class NumericExpressionRecognizerTests
 
         // The invalid date is read as an identifier, one span per group with the word dash for each hyphen
         Assert.Equal("two zero two four|dash|one three|dash|zero one", SpokenAt("2024-13-01", 0));
+    }
+
+    /// <summary>Proves the day/month order decides only a numeric date that is valid in both orders (slash, hyphen and two-digit-year forms): the same token is read month first or day first (and spoken in that order's form), a date valid in one order only is read in that order and spoken the same under both orders, year-first dates and equal parts do not change, and fractions, dotted dates and an approximation sign do not depend on the order.</summary>
+    [Fact]
+    public void NumericExpressionRecognizer_NumericDates_FollowTheDateFieldOrder()
+    {
+        // Arrange: (text, month first spoken, day first spoken, ambiguous under both)
+        (string Text, string MonthFirst, string DayFirst, bool Ambiguous)[] dates =
+        [
+            ("07/12/2026", "July twelfth twenty twenty six", "the seventh of December twenty twenty six", true),
+            ("7/12/26", "July twelfth twenty six", "the seventh of December twenty six", true),
+            ("03-04-2024", "March fourth twenty twenty four", "the third of April twenty twenty four", true),
+            ("1/2/05", "January second oh five", "the first of February oh five", true),
+            ("3/4/2024", "March fourth twenty twenty four", "the third of April twenty twenty four", true),
+            ("12/01/1999", "December first nineteen ninety nine", "the twelfth of January nineteen ninety nine", true),
+            ("07/07/2026", "July seventh twenty twenty six", "the seventh of July twenty twenty six", false),
+            ("25/12/2026", "December twenty fifth twenty twenty six", "December twenty fifth twenty twenty six", false),
+            ("12/25/2026", "December twenty fifth twenty twenty six", "December twenty fifth twenty twenty six", false),
+            ("25-12-2026", "December twenty fifth twenty twenty six", "December twenty fifth twenty twenty six", false),
+            ("2026-12-07", "December seventh twenty twenty six", "December seventh twenty twenty six", false),
+            ("2026/07/12", "July twelfth twenty twenty six", "July twelfth twenty twenty six", false),
+        ];
+
+        // Act / Assert
+        foreach (var (text, monthFirst, dayFirst, ambiguous) in dates)
+        {
+            Assert.True(NumericExpressionRecognizer.TryRecognize(text, [new NormalizationToken(0, text.Length, true)], 0, DateFieldOrder.MonthFirst, out var first), text);
+            Assert.True(NumericExpressionRecognizer.TryRecognize(text, [new NormalizationToken(0, text.Length, true)], 0, DateFieldOrder.DayFirst, out var second), text);
+            Assert.Equal(1, first.SpanCount);
+            Assert.Equal(1, second.SpanCount);
+            Assert.Equal(monthFirst, first[0].Spoken);
+            Assert.Equal(dayFirst, second[0].Spoken);
+            Assert.Equal(ambiguous, first.Ambiguous);
+            Assert.Equal(ambiguous, second.Ambiguous);
+            Assert.Equal(NormalizationKind.DateTime, second[0].Kind);
+
+            // The four-argument overload is month first
+            Assert.True(NumericExpressionRecognizer.TryRecognize(text, [new NormalizationToken(0, text.Length, true)], 0, out var defaulted), text);
+            Assert.Equal(monthFirst, defaulted[0].Spoken);
+        }
+
+        // Assert: the order never validates a date: the same tokens are not dates under either order
+        foreach (var notDate in new[] { "13/13/2024", "0/5/2024", "2/32/2024", "1/1/00", "32/12/2024" })
+        {
+            Assert.False(NumericExpressionRecognizer.TryRecognize(notDate, [new NormalizationToken(0, notDate.Length, true)], 0, DateFieldOrder.DayFirst, out _), notDate);
+        }
+
+        // Assert: everything else reads the same under both orders (a fraction that could be a date, dotted dates, plain numbers)
+        foreach (var same in new[] { "3/4", "07.12.2026", "1,200", "12.5", "$5.50" })
+        {
+            Assert.True(NumericExpressionRecognizer.TryRecognize(same, [new NormalizationToken(0, same.Length, true)], 0, DateFieldOrder.MonthFirst, out var monthOrder), same);
+            Assert.True(NumericExpressionRecognizer.TryRecognize(same, [new NormalizationToken(0, same.Length, true)], 0, DateFieldOrder.DayFirst, out var dayOrder), same);
+            Assert.Equal(monthOrder.SpanCount, dayOrder.SpanCount);
+            for (var i = 0; i < monthOrder.SpanCount; i++)
+            {
+                Assert.Equal(monthOrder[i].Spoken, dayOrder[i].Spoken);
+            }
+
+            Assert.Equal(monthOrder.Ambiguous, dayOrder.Ambiguous);
+        }
+
+        // Assert: the order reaches a date behind an approximation sign
+        const string approximate = "~07/12/2026";
+        Assert.True(NumericExpressionRecognizer.TryRecognize(approximate, [new NormalizationToken(0, approximate.Length, true)], 0, DateFieldOrder.DayFirst, out var approximately));
+        Assert.Equal("approximately", approximately[0].Spoken);
+        Assert.Equal("the seventh of December twenty twenty six", approximately[approximately.SpanCount - 1].Spoken);
+    }
+
+    /// <summary>Proves the date order is read from the short date pattern: day first only when a <c>d</c> comes before the first <c>M</c> (whatever the position of the year), quoted literals and escaped characters are skipped, <c>m</c> (minutes) is not a month, and a pattern without a day or a month is month first.</summary>
+    /// <param name="pattern">The short date pattern.</param>
+    /// <param name="expectedDayFirst">Whether the expected order is day first.</param>
+    [Theory]
+    [InlineData("M/d/yyyy", false)]
+    [InlineData("MM/dd/yyyy", false)]
+    [InlineData("dd/MM/yyyy", true)]
+    [InlineData("d.M.yyyy", true)]
+    [InlineData("d-M-yy", true)]
+    [InlineData("yyyy/MM/dd", false)]
+    [InlineData("yyyy-MM-dd", false)]
+    [InlineData("yyyy-dd-MM", true)]
+    [InlineData("yyyy'年'M'月'd'日'", false)]
+    [InlineData("'d' M/dd", false)]
+    [InlineData("\"M\" dd/MM", true)]
+    [InlineData("\\M dd/MM", true)]
+    [InlineData("dd/mm/yyyy", false)]
+    [InlineData("MM/yyyy", false)]
+    [InlineData("yyyy", false)]
+    [InlineData("dd'/MM", false)]
+    public void NumericExpressionRecognizer_DateFieldOrderOf_ReadsTheShortDatePattern(string pattern, bool expectedDayFirst)
+    {
+        // Arrange
+        var culture = NormalizationHarness.CultureWithShortDatePattern(pattern);
+
+        // Act
+        var order = NumericExpressionRecognizer.DateFieldOrderOf(culture);
+
+        // Assert
+        Assert.Equal(expectedDayFirst ? DateFieldOrder.DayFirst : DateFieldOrder.MonthFirst, order);
+    }
+
+    /// <summary>Proves the order of the invariant culture is month first, and a missing culture is rejected.</summary>
+    [Fact]
+    public void NumericExpressionRecognizer_DateFieldOrderOf_InvariantCulture_IsMonthFirstAndNullThrows()
+    {
+        // Act / Assert
+        Assert.Equal(DateFieldOrder.MonthFirst, NumericExpressionRecognizer.DateFieldOrderOf(CultureInfo.InvariantCulture));
+        Assert.Throws<ArgumentNullException>(() => NumericExpressionRecognizer.DateFieldOrderOf(null!));
     }
 
     /// <summary>Proves a date written with a month name is read one token at a time: the day as an ordinal, the year by the year policy, the month and comma untouched.</summary>
