@@ -375,8 +375,9 @@ These numbers come with limits that you should know:
 - **Written dates.** A month name is recognized in Title Case only, so a lowercase `15 may 2027` or `15 march 2027`
   stays `fifteen` (the verbs), and a Title Case `May` or `March` after a day number is a month. A day before a month is
   read `the Nth of Month` unless it follows a month itself (`Jan 5 Feb 3` stays month first) or the month starts the
-  next sentence. An abbreviation without a period is spoken as written unless a digit follows it (`15 Mar` stays `Mar`;
-  `15 Mar 2027` and `15 Mar.` are `March`), and `5th of January` is a plain ordinal, not a date.
+  next sentence. A month abbreviation is expanded before a digit, with its period, or after a day number (`15 Mar`,
+  `15 Mar 2027`, `15 Mar.` and `1 Sept` are `March` and `September`); a bare `Mar` elsewhere is spoken as written.
+  `5th of January` is a plain ordinal, not a date.
 - **Ambiguous numbers use documented defaults.** A bare `1999` is a year and a bare `1066` a quantity, `3/4/2024` is
   March fourth under a month-first culture and the third of April under a day-first one (the `Culture` option decides;
   without it, the culture of the calling thread) and `7/16` a fraction; each default is counted so you can see how often

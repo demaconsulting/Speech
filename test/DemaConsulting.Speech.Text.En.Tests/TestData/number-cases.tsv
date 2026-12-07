@@ -388,6 +388,11 @@ mdate-day-first-march	15 March 2027	the fifteenth of March twenty twenty seven	1
 mdate-day-first-no-year	15 March	the fifteenth of March	15 March	0	0	day and month only
 mdate-day-first-1st	1st March	the first of March	1st March	0	0	ordinal day first
 mdate-day-first-abbr	15 Mar 2027	the fifteenth of March twenty twenty seven	15 Mar 2027	0	0	periodless abbreviation
+mdate-day-first-abbr-bare	15 Mar	the fifteenth of March	15 Mar	0	0	periodless abbreviation without a year or period
+mdate-day-first-abbr-jan	3 Jan	the third of January	3 Jan	0	0	periodless abbreviation without a year or period
+mdate-day-first-abbr-sept	1 Sept 2027	the first of September twenty twenty seven	1 Sept 2027	0	0	Sept with a year
+mdate-day-first-abbr-period	15 Mar.	the fifteenth of March.	15 Mar.	0	0	abbreviation with a period
+mdate-abbr-no-day	Ask Mar about it.	Ask Mar about it.	Ask Mar about it.	0	0	a month abbreviation not after a number is left alone
 mdate-day-first-comma	15 March, 2027	the fifteenth of March, twenty twenty seven	15 March, 2027	1	0	a comma written in the source is kept; the year after it is no date year
 mdate-day-first-the	We met on the 15 March 2027 there.	We met on the fifteenth of March twenty twenty seven there.	We met on the 15 March 2027 there.	0	0	a written the is not repeated
 mdate-day-first-lower-march	We left 15 march 2027.	We left fifteen march twenty twenty seven.	We left 15 march 2027.	1	0	a lowercase month is no date month: the verb reading stays

@@ -351,22 +351,22 @@ month abbreviation, with no retained sentence boundary between them) or directly
 - `January 5, 2024`, `December 25`, `in May 2024`, `May 5`, `Dec 25 2024`: `5` is `fifth`,
   `2024` is `twenty twenty four`; the month name, comma and suffix words stay untouched; no count (a date
   context supplies the year cue)
-- **Day first** (a day before a month name): `15 March 2027`, `15th March 2027`, `1st March`, `15 March`,
-  `15 Mar 2027`, `Sat. 5 Jan. 2024`: the day span is `the fifteenth of`, `the first of`, `the fifth of` (kind
-  `DateTime`); the month and the year are read as before (`March`, `twenty twenty seven`), so `15 March 2027` is
-  `the fifteenth of March twenty twenty seven`. **No comma is inserted** (a span must be one token with no
-  whitespace edges and the verbalizer never adds punctuation); a comma written in the source stays source text
-  (`15 March, 2027` is `the fifteenth of March, twenty twenty seven`, the year after the comma being a plain number
-  with the default year reading counted). A written `the` before the day is not repeated (`the 15 March` is `the`
-  and `fifteenth of`, any letter case). The rule applies to a day directly before a Title Case month token
-  when (a) the day is not itself the day of a month-first date (a day directly after a month with no retained
-  break, as in `Jan 5 Feb 3`, keeps the month-first reading) and (b) the month token does not start a retained
-  sentence (a month at a sentence start, as in `5. May I go?` or hand-built tokens, is a new sentence; the day
-  keeps the plain ordinal reading). Ambiguity judgment: the same Title Case rule as month-first (`may`, `march`,
-  `MAR` are not months, so `15 may 2027` stays `fifteen`); `May` and `March` in Title Case directly after a day number
-  are months (the verbs would be lowercase), a residual shared with `May 5 people`. A month
-  abbreviation not followed by a digit (`15 Mar`) is spoken `Mar`, as the abbreviation lexicon only resolves it
-  before a digit or, with its period, after a day number. `5th of January` stays a plain ordinal.
+- **Day first** (a day before a month name): `15 March 2027`, `15th March 2027`, `1st March`, `15 March`, `15 Mar 2027`,
+  `Sat. 5 Jan. 2024`: the day span is `the fifteenth of`, `the first of`, `the fifth of` (kind `DateTime`); the month
+  and the year are read as before (`March`, `twenty twenty seven`), so `15 March 2027` is
+  `the fifteenth of March twenty twenty seven`. **No comma is inserted** (a span must be one token with no whitespace
+  edges and the verbalizer never adds punctuation); a comma written in the source stays source text (`15 March, 2027` is
+  `the fifteenth of March, twenty twenty seven`, the year after the comma being a plain number with the default year
+  reading counted). A written `the` before the day is not repeated (`the 15 March` is `the` and `fifteenth of`, any
+  letter case). The rule applies to a day directly before a Title Case month token when (a) the day is not itself the
+  day of a month-first date (a day directly after a month with no retained break, as in `Jan 5 Feb 3`, keeps the
+  month-first reading) and (b) the month token does not start a retained sentence (a month at a sentence start, as in
+  `5. May I go?` or hand-built tokens, is a new sentence; the day keeps the plain ordinal reading). Ambiguity judgment:
+  the same Title Case rule as month-first (`may`, `march`, `MAR` are not months, so `15 may 2027` stays `fifteen`);
+  `May` and `March` in Title Case directly after a day number are months (the verbs would be lowercase), a residual
+  shared with `May 5 people`. A month abbreviation after a day number (`15 Mar`) is expanded by the abbreviation lexicon
+  (a `prev-number` row per month, for the form without a period), so it is spoken `March`; a bare `Mar` elsewhere is
+  left as written. `5th of January` stays a plain ordinal.
 - `May 45`, `May 5 people`, `may 5`: `45` is a cardinal (above 31); `5` still a day; lowercase `may` is not a
   month
 - `May. 5 people`, `January. 5 people`: `5` is `five`; the period after `May` or a full month name ends the
