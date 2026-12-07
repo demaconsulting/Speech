@@ -150,6 +150,28 @@ public sealed class TextNormalizerTests
     }
 
     /// <summary>
+    ///     Proves in a sentence that a hyphenated part number is an identifier read digit by digit with the word <i>dash</i>,
+    ///     not a numeric range, while plausible ranges, scores, year spans, phone numbers and compounds keep their readings.
+    /// </summary>
+    /// <param name="text">The text.</param>
+    /// <param name="spoken">The expected spoken form.</param>
+    [Theory]
+    [InlineData("Part 10029-116 shipped.", "Part one zero zero two nine dash one one six shipped.")]
+    [InlineData("Order 5495-22 and 97468-01.", "Order five four nine five dash two two and nine seven four six eight dash zero one.")]
+    [InlineData("Range 10000-20000 units.", "Range one zero zero zero zero dash two zero zero zero zero units.")]
+    [InlineData("Read pages 10-20 and ages 3-5.", "Read pages ten to twenty and ages three to five.")]
+    [InlineData("She won 4-2 and they won 3-2.", "She won four to two and they won three to two.")]
+    [InlineData("From 1995-97 and 2020-21.", "From nineteen ninety five to ninety seven and twenty twenty to twenty one.")]
+    [InlineData("In 1990-1995, 1999-2001 and 1914-1918.", "In nineteen ninety to nineteen ninety five, nineteen ninety nine to two thousand one and nineteen fourteen to nineteen eighteen.")]
+    [InlineData("Call 555-0137 for the 12-year-old.", "Call five five five-zero one three seven for the twelve-year-old.")]
+    [InlineData("Agent O5-2 and SCP-049-2.", "Agent O five dash two and S C P zero four nine dash two.")]
+    public void TextNormalizer_Normalize_PartNumbers_AreDigitIdentifiersNotRanges(string text, string spoken)
+    {
+        // Act / Assert
+        Assert.Equal(spoken, Spoken(text));
+    }
+
+    /// <summary>
     ///     Proves a bracketed numeral that restates the number before it is dropped, for words before digits and digits
     ///     before words, capitalized or hyphenated or of several words, and only when the values match.
     /// </summary>

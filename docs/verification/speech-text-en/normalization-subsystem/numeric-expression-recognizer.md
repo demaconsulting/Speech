@@ -142,25 +142,35 @@ is `five`), while `Jan. 5` and `Dec. 25 people` keep the date, and a blank line 
 ##### Digit groups
 
 **Tests**: `NumericExpressionRecognizer_HyphenGroups_RangePhoneIdAndDate`,
+`NumericExpressionRecognizer_HyphenRange_PlausibilityAndYearSpans` (a thirty-three-row theory),
 `NumericExpressionRecognizer_HyphenIdentifiers_TheHyphenBetweenGroupsIsTheWordDash` (a seven-row theory),
 `NumericExpressionRecognizer_HyphenIdentifiers_LeaveTheOtherHyphenShapesAlone` (a fourteen-row theory),
 `NumericExpressionRecognizer_DottedGroups_VersionAndAddress`,
 `NumericExpressionRecognizer_SlashForms_FractionsDatesAndIdentity`,
 `NumericExpressionRecognizer_VulgarFractionsAndMixedNumbers`,
 `NumericExpressionRecognizer_EnDashRange_RequiresBothEndpointsRead`,
-`TextNormalizer_Normalize_HyphenBetweenDigitGroups_IsTheWordDash` (an eight-row theory)
+`TextNormalizer_Normalize_HyphenBetweenDigitGroups_IsTheWordDash` (an eight-row theory),
+`TextNormalizer_Normalize_PartNumbers_AreDigitIdentifiersNotRanges` (a nine-row theory)
 
-Hyphen groups read ranges (`5-10`, `1990-2000`) and identifiers (`049-2`, `123-45-6789`: one span per group and
-the word `dash` in a span over each hyphen between two groups) and the leading-zero and
-size rules; dotted groups read versions and addresses (`3.2.1`, `192.168.0.1`) with the cardinal and digit-by-digit
-group rules and the eight-group cap; slash forms read fractions (`7/16` ambiguous, `3/32` not), dates, and leave `24/7`
-and `9/11` alone; vulgar fractions are read alone, glued (`5½`) and after a whole number (`3 ½`, `3 1/2`). The en dash
-is read as `to` only when both neighbors are read as numbers (`5–10`, `1,234–5,678`, `5:30–6:30`, `5–10kg`, every dash
-of `1–2–3`); `1–2D` (its `2D` is a number with a glued letter, not a complete number), `1,23–5`, `5–25:99` and `5–10x`
-keep the dash and every token follows its own rule. In the identifier theory every second span is the dash over exactly
-one hyphen, and the others are digits only; in the other theory the ranges, scores, year ranges and dates keep their
-words, and `10-20kg`, `1,000-2,000`, `1.5-2.5`, `10:30-11:30`, `-5-3` and the spaced `1 - 2` are not read and keep their
-hyphen (not changed by the dash rule).
+Hyphen groups read plausible ranges (`5-10`, `1990-2000`) and identifiers (`049-2`, `123-45-6789`: one span per group
+and the word `dash` in a span over each hyphen between two groups) and the leading-zero and size rules. The range theory
+proves the plausibility rule: part numbers and implausible pairs are identifiers (`10029-116` is
+`one zero zero two nine dash one one six`, `5495-22` is `five four nine five dash two two`, `97468-01`, `10000-20000`,
+`1234567-8`, `5495-1234`, the reversed and equal four-digit pairs `2024-2020` and `2024-2024`, `1000-50`, `1999-00`,
+`2100-21`), a year span in shorthand is read as a year and a cardinal (`1995-97` is
+`nineteen ninety five to ninety seven`, `2020-21`, `1914-18`, `1861-65`, `1234-56`), and the ranges, long year spans and
+scores that read `to` today are unchanged (`10-20`, `3-5`, `5-10`, `12-3456`, `1-100000`, `1990-1995`, `1999-2001`,
+`1914-1918`, `3-2`, `4-2`, `5-3`, `12-3`, `100-50`, `102-98`, `10-10`), as are the phone shapes `555-0137` and
+`123-4567`. The sentence theory repeats the part numbers, scores and year spans in running text next to `12-year-old`,
+`O5-2` and `SCP-049-2`, which keep their readings. Dotted groups read versions and addresses (`3.2.1`, `192.168.0.1`)
+with the cardinal and digit-by-digit group rules and the eight-group cap; slash forms read fractions (`7/16` ambiguous,
+`3/32` not), dates, and leave `24/7` and `9/11` alone; vulgar fractions are read alone, glued (`5½`) and after a whole
+number (`3 ½`, `3 1/2`). The en dash is read as `to` only when both neighbors are read as numbers (`5–10`,
+`1,234–5,678`, `5:30–6:30`, `5–10kg`, every dash of `1–2–3`); `1–2D` (its `2D` is a number with a glued letter, not a
+complete number), `1,23–5`, `5–25:99` and `5–10x` keep the dash and every token follows its own rule. In the identifier
+theory every second span is the dash over exactly one hyphen, and the others are digits only; in the other theory the
+ranges, scores, year ranges and dates keep their words, and `10-20kg`, `1,000-2,000`, `1.5-2.5`, `10:30-11:30`, `-5-3`
+and the spaced `1 - 2` are not read and keep their hyphen (not changed by the dash rule).
 
 ##### Phone numbers
 

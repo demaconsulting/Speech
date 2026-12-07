@@ -347,10 +347,22 @@ month abbreviation, with no retained sentence boundary between them) or directly
 **Digit groups, ranges, phone numbers, fractions.**
 
 - `5-10`, `100-200`, `5-3`: `five to ten`, `one hundred to two hundred`, `five to three`; two hyphen groups, no
-  leading zero, each at most 9 digits, not a 3-and-4-digit pair (a local phone number)
-- `1990-2000`, `2024-2020`: `nineteen ninety to two thousand`, `two thousand twenty four to two thousand
-  twenty`; both groups four-digit years 1000 to 2099 and the first not above the second read as years,
-  otherwise as cardinals
+  leading zero, each at most 9 digits, not a 3-and-4-digit pair (a local phone number), and **plausible** as a
+  range (see the rule below)
+- `1990-2000`: `nineteen ninety to two thousand`; both groups four-digit years 1000 to 2099 and the first below
+  the second read as years, otherwise as cardinals
+- **Range plausibility.** A hyphen between two groups is the word `to` only when the left group has at most four
+  digits and one of these holds: the right number is larger than the left (`5-10`, `12-3456`, `1990-1995`,
+  `1999-2001`, `1914-1918`); both groups have at most three digits (a score or countdown, so `4-2`, `3-2`, `5-3`,
+  `100-50` and `10-10` keep `to`); or the pair is a **year span in shorthand**, a four-digit year from 1100 to 2099
+  and a two-digit right group without a leading zero above the last two digits of the year, read as the year and
+  then the two digits as a cardinal (`1995-97` is `nineteen ninety five to ninety seven`, `2020-21` is `twenty
+  twenty to twenty one`, `1914-18` is `nineteen fourteen to eighteen`). Every other pair is declined and read by
+  the identifier rule below: `10029-116` (a left group of five or more digits), `5495-22`, `2024-2020` (a
+  reversed or equal pair of four-digit numbers), `1999-00` and `10000-20000` read `one zero zero two nine dash one
+  one six`, `five four nine five dash two two`, `two zero two four dash two zero two zero`, `one nine nine nine
+  dash zero zero` and `one zero zero zero zero dash two zero zero zero zero`, because a part number must not be
+  heard as a range
 - `5–10` (en dash between two adjacent number tokens): `five to ten`; per token, the dash is `to` and each
   number follows its own policy (`1990–2000` counts one ambiguous reading); both neighbors must themselves be
   read as numbers (`1,234–5,678`, `5:30–6:30`, `5–10kg` read; `1–2D`, `1,23–5`, `5–25:99`, `5–10x` keep the dash

@@ -191,7 +191,8 @@ sections:
               noun, and otherwise by a documented default (a number from 2100 to 2999 is a year in year
               style only after a year cue with no quantity after it or before an era), shall read the decades 1990s, 90s and
               1990's (and '90s) as plural decade words, shall read two hyphen-separated numbers as
-              a range, a telephone number (a local number, ten digits as 3, 3 and 4, an area code in
+              a range only when the pair is plausible (a larger right number, a score of at most three
+              digits each, or a year span in shorthand) and a part number such as 5495-22 as an identifier, a telephone number (a local number, ten digits as 3, 3 and 4, an area code in
               brackets, a plus sign with a country code) digit by digit with its hyphens and brackets
               kept between the digit groups, other hyphen-separated digit groups digit by digit with each
               hyphen spoken as the word dash, period-separated groups
@@ -215,7 +216,7 @@ sections:
               "mid-1990s", digits of another script) stays as written instead of being guessed. "In 1999" is
               "nineteen ninety nine" and "about 1500 people" is "one thousand five hundred" (a counted noun after the number makes it a quantity), so the
               closed, documented cue lists make the reading predictable, and a decade is spoken as a
-              word such as "nineties". "5-10" is a range, "555-1234" is read digit by digit as a phone number and
+              word such as "nineties". "5-10" is a range, "5495-22" is a part number, "555-1234" is read digit by digit as a phone number and
               "1/2" is "one half", while "24/7" and "10.0.0.1/24" are not fractions. The counts are
               the evidence a host needs to know how often the normalization guessed, so each default
               counts once and a clear reading never does. Reading millions of digits aloud or

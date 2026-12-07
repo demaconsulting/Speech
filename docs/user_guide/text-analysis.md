@@ -107,9 +107,18 @@ spoken differently from how it is written:
   four`, `123-45-6789` is `one two three dash four five dash six seven eight nine`, and the same hyphen inside an
   identifier after letters (`SCP-049-2` is `S C P zero four nine dash two`, `MK-12-3`, `ID-123-45`) and after an
   identifier of letters and digits (`O5-2` is `O five dash two`, `B12-3`) while the hyphen
-  between the letters and the first number (`SCP-049`) is not spoken. A range (`5-10`), a year range (`1990-1995`),
-  a score (`3-2`) and a date (`2024-01-15`) keep their own words, and a form that is not read at all (`10-20kg`,
+  between the letters and the first number (`SCP-049`) is not spoken. A plausible range (`5-10`, `10-20`), a year range
+  (`1990-1995`, and the shorthand `1995-97`, which is `nineteen ninety five to ninety seven`), a score (`3-2`, `4-2`)
+  and a date (`2024-01-15`) keep their own words, and a form that is not read at all (`10-20kg`,
   `1,000-2,000`) keeps its hyphen as written
+- a hyphen between two numbers is a range (`to`) only when it is plausible: the left number has at most four digits
+  and the right number is larger (`pages 10-20`, `1990-1995`), or both have at most three digits (a score such as
+  `4-2`), or the pair is a year span in shorthand (a left year from 1100 to 2099 and two digits above its last two,
+  `1995-97`, `2020-21`). Anything else is a part number read as an identifier: `10029-116` is `one zero zero two
+  nine dash one one six`, `5495-22` is `five four nine five dash two two`, and so are a reversed or equal pair of
+  four-digit numbers (`2024-2020`). A left number of five or more digits is always an identifier, so
+  `10000-20000` is `one zero zero zero zero dash two zero zero zero zero`; an en dash (`10000–20000`) keeps the
+  range reading
 - Roman numerals in the two contexts where they are numbers: a numeral from `II` to `XXXIX` (capitals, canonical form)
   after a designator noun (`class`, `level`, `type`, `phase`, `chapter`, `part`, `volume`, `act`, `scene`, `stage`,
   `tier`, `grade`, `category`, `section`, `book`, `appendix`, `article`, `mark`, in any letter case) or after

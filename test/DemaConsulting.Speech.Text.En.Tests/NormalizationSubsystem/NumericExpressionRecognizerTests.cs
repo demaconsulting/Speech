@@ -919,7 +919,7 @@ public sealed class NumericExpressionRecognizerTests
             ("5-3", "five to three"),
             ("1990-2000", "nineteen ninety to two thousand"),
             ("2020-2024", "twenty twenty to twenty twenty four"),
-            ("2024-2020", "two thousand twenty four to two thousand twenty"),
+            ("2024-2020", "two zero two four|dash|two zero two zero"),
             ("555-1234", "five five five|one two three four"),
             ("555-0147", "five five five|zero one four seven"),
             ("555-123-4567", "five five five|one two three|four five six seven"),
@@ -965,6 +965,59 @@ public sealed class NumericExpressionRecognizerTests
         Assert.Equal("five five five|one two three|four five six seven", SpokenAt("(555) 123-4567", 0));
         Assert.Equal("five hundred fifty five", SpokenAt("(555) only", 1));
         Assert.Null(SpokenAt("(555) only", 0));
+    }
+
+    /// <summary>
+    ///     Proves a hyphen between two numbers is a range (<i>to</i>) only when it is plausible: the left group has at most four
+    ///     digits and the right number is larger, or both groups have at most three digits (a score such as <c>4-2</c>), or
+    ///     the pair is a year span in shorthand (<c>1995-97</c>, left year 1100 to 2099, two digits above its last two); any
+    ///     other pair is an identifier read digit by digit with the hyphen spoken as <i>dash</i>.
+    /// </summary>
+    /// <param name="text">The text.</param>
+    /// <param name="index">The index of the token that holds the pair.</param>
+    /// <param name="spoken">The spoken words of each span joined by a bar.</param>
+    [Theory]
+    [InlineData("10029-116", 0, "one zero zero two nine|dash|one one six")]
+    [InlineData("5495-22", 0, "five four nine five|dash|two two")]
+    [InlineData("97468-01", 0, "nine seven four six eight|dash|zero one")]
+    [InlineData("10000-20000", 0, "one zero zero zero zero|dash|two zero zero zero zero")]
+    [InlineData("1234567-8", 0, "one two three four five six seven|dash|eight")]
+    [InlineData("5495-1234", 0, "five four nine five|dash|one two three four")]
+    [InlineData("2024-2020", 0, "two zero two four|dash|two zero two zero")]
+    [InlineData("2024-2024", 0, "two zero two four|dash|two zero two four")]
+    [InlineData("1000-50", 0, "one zero zero zero|dash|five zero")]
+    [InlineData("1999-00", 0, "one nine nine nine|dash|zero zero")]
+    [InlineData("1995-95", 0, "one nine nine five|dash|nine five")]
+    [InlineData("2100-21", 0, "two one zero zero|dash|two one")]
+    [InlineData("1995-97", 0, "nineteen ninety five to ninety seven")]
+    [InlineData("2020-21", 0, "twenty twenty to twenty one")]
+    [InlineData("1914-18", 0, "nineteen fourteen to eighteen")]
+    [InlineData("1861-65", 0, "eighteen sixty one to sixty five")]
+    [InlineData("1234-56", 0, "twelve thirty four to fifty six")]
+    [InlineData("1990-1995", 0, "nineteen ninety to nineteen ninety five")]
+    [InlineData("1999-2001", 0, "nineteen ninety nine to two thousand one")]
+    [InlineData("1914-1918", 0, "nineteen fourteen to nineteen eighteen")]
+    [InlineData("Read pages 10-20 now", 2, "ten to twenty")]
+    [InlineData("Read ages 3-5 now", 2, "three to five")]
+    [InlineData("5-10", 0, "five to ten")]
+    [InlineData("12-3456", 0, "twelve to three thousand four hundred fifty six")]
+    [InlineData("1-100000", 0, "one to one hundred thousand")]
+    [InlineData("She won 3-2", 2, "three to two")]
+    [InlineData("She won 4-2", 2, "four to two")]
+    [InlineData("5-3", 0, "five to three")]
+    [InlineData("12-3", 0, "twelve to three")]
+    [InlineData("100-50", 0, "one hundred to fifty")]
+    [InlineData("102-98", 0, "one hundred two to ninety eight")]
+    [InlineData("10-10", 0, "ten to ten")]
+    [InlineData("555-0137", 0, "five five five|zero one three seven")]
+    [InlineData("123-4567", 0, "one two three|four five six seven")]
+    public void NumericExpressionRecognizer_HyphenRange_PlausibilityAndYearSpans(string text, int index, string spoken)
+    {
+        // Act / Assert
+        Assert.Equal(spoken, SpokenAt(text, index));
+        Assert.True(Try(text, index, out var match));
+        Assert.False(match.Fallback);
+        Assert.Equal(spoken.Count(character => character == '|') + 1, match.SpanCount);
     }
 
     /// <summary>

@@ -429,7 +429,17 @@ range-100-200	100-200	one hundred to two hundred	100-200	0	0	range
 range-5-3	5-3	five to three	5-3	0	0	a score reads the same
 range-years	1990-2000	nineteen ninety to two thousand	1990-2000	0	0	years in order
 range-years-2	2020-2024	twenty twenty to twenty twenty four	2020-2024	0	0	years in order
-range-years-reversed	2024-2020	two thousand twenty four to two thousand twenty	2024-2020	0	0	reversed years are cardinals
+range-years-reversed	2024-2020	two zero two four dash two zero two zero	2024-2020	0	0	reversed years are not a range: an identifier, read digit by digit, the hyphen spoken as dash
+range-part-number-5digit	10029-116	one zero zero two nine dash one one six	10029-116	0	0	a left group above four digits is a part number, not a range
+range-part-number-4digit	5495-22	five four nine five dash two two	5495-22	0	0	a larger left group is not a range unless the pair is a year span or a score
+range-part-number-leading-zero	97468-01	nine seven four six eight dash zero one	97468-01	0	0	a leading zero in the right group is an identifier
+range-five-digit-ascending	10000-20000	one zero zero zero zero dash two zero zero zero zero	10000-20000	0	0	a five digit left group is an identifier even when the right number is larger
+range-year-shorthand	1995-97	nineteen ninety five to ninety seven	1995-97	0	0	a year span in shorthand: the year, then the two digits as a number
+range-year-shorthand-2	2020-21	twenty twenty to twenty one	2020-21	0	0	a year span in shorthand
+range-year-shorthand-not-above	1999-00	one nine nine nine dash zero zero	1999-00	0	0	a right group with a leading zero is an identifier
+range-year-long-forms	In 1990-1995, 1999-2001 and 1914-1918.	In nineteen ninety to nineteen ninety five, nineteen ninety nine to two thousand one and nineteen fourteen to nineteen eighteen.	In 1990-1995, 1999-2001 and 1914-1918.	0	0	full year spans read both years
+range-score-3digit	102-98	one hundred two to ninety eight	102-98	0	0	a score with up to three digits keeps the word to
+range-score-context	She won 4-2.	She won four to two.	She won 4-2.	0	0	a score is not a part number
 range-en-dash	5\u201310	five to ten	5\u201310	0	0	en dash between numbers, per token
 range-en-dash-years	1990\u20132000	nineteen ninety to two thousand	1990\u20132000	1	0	en dash years; only 1990 has two readings, so one count
 range-en-dash-spaced	5 \u2013 10	five \u2013 ten	5 \u2013 10	0	0	a spaced dash stays

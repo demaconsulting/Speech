@@ -2380,28 +2380,53 @@ internal static class NumericExpressionRecognizer
     }
 
     /// <summary>
-    ///     Reads two hyphen-separated groups as a range (<c>5-10</c>, <c>1990-2000</c>) unless they
-    ///     have the length of a local phone number (<c>555-1234</c>).
+    ///     Reads two hyphen-separated groups as a range (<c>5-10</c>, <c>1990-2000</c>) when the pair is a plausible
+    ///     range, and declines otherwise so the token is read as an identifier (a part number such as <c>5495-22</c>).
     /// </summary>
     /// <param name="c">The scanned token with two groups.</param>
     /// <param name="spoken">The spoken range when this method returns <see langword="true"/>.</param>
     /// <returns><see langword="true"/> when the token is a range.</returns>
+    /// <remarks>
+    ///     A pair is declined when it has the length of a local phone number (<c>555-1234</c>), when a group has a
+    ///     leading zero or more than nine digits, or when the left group has more than four digits (<c>10029-116</c>).
+    ///     Otherwise it is a range only in one of three shapes: the right number is larger than the left
+    ///     (<c>5-10</c>, <c>1990-1995</c>); both groups have at most three digits, as in a score or countdown
+    ///     (<c>4-2</c>, <c>10-10</c>); or a year span in shorthand, a left year from 1100 to 2099 and a right number
+    ///     of two digits above the last two digits of the year (<c>1995-97</c>, read as the year then the number).
+    /// </remarks>
     private static bool TryRange(ref Ctx c, out string spoken)
     {
         spoken = string.Empty;
         var low = c.Group(0);
         var high = c.Group(1);
         if ((low.Length == 3 && high.Length == 4)
-            || low.Length > 9 || high.Length > 9
+            || low.Length > 4 || high.Length > 9
             || (low.Length > 1 && low[0] == '0') || (high.Length > 1 && high[0] == '0'))
+        {
+            return false;
+        }
+
+        // Neither group has a leading zero, so a longer group is the larger number
+        var ascending = high.Length != low.Length ? high.Length > low.Length : high.SequenceCompareTo(low) > 0;
+        var score = low.Length <= 3 && high.Length <= 3;
+        var yearSpan = IsYearSpanShorthand(low, high);
+        if (!(ascending || score || yearSpan))
         {
             return false;
         }
 
         var writer = new SpokenWriter(stackalloc char[NumberVerbalizer.MaxSpokenLength]);
 
+        // A year span in shorthand: the year, then the two digits as a number (1995-97)
+        if (yearSpan)
+        {
+            NumberVerbalizer.AppendYear(ref writer, low);
+            writer.Append("to");
+            NumberVerbalizer.AppendCardinal(ref writer, high);
+        }
+
         // Two four-digit years in order are read as years.
-        if (low.Length == 4 && high.Length == 4 && IsYearRange(low) && IsYearRange(high) && low.SequenceCompareTo(high) <= 0)
+        else if (low.Length == 4 && high.Length == 4 && IsYearRange(low) && IsYearRange(high) && low.SequenceCompareTo(high) <= 0)
         {
             NumberVerbalizer.AppendYear(ref writer, low);
             writer.Append("to");
@@ -3324,6 +3349,27 @@ internal static class NumericExpressionRecognizer
     /// <returns><see langword="true"/> for 1000 to 2099.</returns>
     private static bool IsYearRange(ReadOnlySpan<char> digits) =>
         digits.Length == 4 && (digits[0] == '1' || (digits[0] == '2' && digits[1] == '0'));
+
+    /// <summary>
+    ///     Tells whether two groups are a year span in shorthand: a four-digit year from 1100 to 2099 and a right group
+    ///     of two digits, without a leading zero, above the last two digits of the year (<c>1995-97</c>, <c>2020-21</c>).
+    /// </summary>
+    /// <param name="year">The left group.</param>
+    /// <param name="shortEnd">The right group.</param>
+    /// <returns><see langword="true"/> for a shorthand year span.</returns>
+    private static bool IsYearSpanShorthand(ReadOnlySpan<char> year, ReadOnlySpan<char> shortEnd)
+    {
+        if (year.Length != 4 || shortEnd.Length != 2 || shortEnd[0] == '0')
+        {
+            return false;
+        }
+
+        // The year is 1100 to 2099
+        var inRange = (year[0] == '1' && year[1] != '0') || (year[0] == '2' && year[1] == '0');
+        var yearEnd = ((year[2] - '0') * 10) + (year[3] - '0');
+        var end = ((shortEnd[0] - '0') * 10) + (shortEnd[1] - '0');
+        return inRange && end > yearEnd;
+    }
 
     /// <summary>
     ///     Tells whether one or two digits are a day of the month (1 to 31).
