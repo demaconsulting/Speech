@@ -58,7 +58,9 @@ they carry most of what the unit tests no longer enumerate:
   designator contexts, `mid-1990s`, `1e5`, `0x1F`, non-ASCII digits), the hyphenated-compound and glued-letter rows
   (`id-*` and `range-en-dash-bad-*`) and the numeric sentence-break, adjacent-span, unit-period and invisible-character
   rows. The month-date rows pin the sentence-boundary rule (a period after `May` or a full month name ends the sentence
-  and gives the next number no date reading) and the en-dash rows pin the both-endpoints-read rule.
+  and gives the next number no date reading), the day-first rows (`the fifteenth of March twenty twenty seven`, the
+  written comma, the repeated `the`, the lowercase month) and the month-first row, and the en-dash rows pin the
+  both-endpoints-read rule.
 
 **Override sample dictionary.** `TestData/overrides-dictionary.tsv` is the sample pronunciation dictionary and
 `TestData/overrides-cases.tsv` holds the golden rows that run against it (they are owned by the

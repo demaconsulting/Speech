@@ -732,8 +732,8 @@ public sealed class NumericExpressionRecognizerTests
         Assert.Equal(NormalizationKind.DateTime, year[0].Kind);
 
         // Assert: the other orders and forms
-        Assert.Equal("fifth", SpokenAt("5th January 2024", 0));
-        Assert.Equal("fifth", SpokenAt("5 January 2024", 0));
+        Assert.Equal("the fifth of", SpokenAt("5th January 2024", 0));
+        Assert.Equal("the fifth of", SpokenAt("5 January 2024", 0));
         Assert.Equal("twenty twenty four", SpokenAt("5 January 2024", 2));
         Assert.Equal("twenty fifth", SpokenAt("December 25", 1));
         Assert.Equal("twenty twenty four", SpokenAt("May 2024", 1));
@@ -746,6 +746,62 @@ public sealed class NumericExpressionRecognizerTests
         Assert.Equal("twenty fifth", SpokenAt("Dec. 25, 2024", 2));
         Assert.Equal("twenty twenty four", SpokenAt("Dec. 25, 2024", 4));
         Assert.Equal("two thousand one", SpokenAt("Sept. 11, 2001", 4));
+    }
+
+    /// <summary>Proves a day written before a month name (<c>15 March 2027</c>, <c>1st March</c>, <c>15 Mar</c>) is spoken <c>the fifteenth of</c> (without a second <c>the</c> after a written <c>the</c>), while the month, the year and a comma written in the source keep their own readings and no comma is inserted; and that month-first dates, lowercase months, values above 31 and a month that starts a sentence do not change.</summary>
+    [Fact]
+    public void NumericExpressionRecognizer_DayFirstMonthNameDates_AreSpokenWithTheAndOf()
+    {
+        // Assert: the day is "the Nth of" and stays a DateTime span; the year after the month is read as a date year
+        Assert.Equal("the fifteenth of", SpokenAt("15 March 2027", 0));
+        Assert.Equal("the fifteenth of", SpokenAt("15th March 2027", 0));
+        Assert.Equal("twenty twenty seven", SpokenAt("15 March 2027", 2));
+        Assert.True(Try("15 March 2027", 0, out var day));
+        Assert.Equal(NormalizationKind.DateTime, day[0].Kind);
+        Assert.Equal(1, day.TokensConsumed);
+        Assert.True(Try("15th March 2027", 0, out var ordinalDay));
+        Assert.Equal(NormalizationKind.DateTime, ordinalDay[0].Kind);
+
+        // Assert: the other written forms: no year, ordinal first, abbreviations with and without a period, a weekday before
+        Assert.Equal("the fifteenth of", SpokenAt("15 March", 0));
+        Assert.Equal("the first of", SpokenAt("1st March", 0));
+        Assert.Equal("the fifteenth of", SpokenAt("15 Mar 2027", 0));
+        Assert.Equal("the fifteenth of", SpokenAt("15 Mar. 2027", 0));
+        Assert.Equal("the fifth of", SpokenAt("Sat. 5 Jan. 2024", 2));
+        Assert.Equal("the twenty second of", SpokenAt("Monday 22 September", 1));
+        Assert.Equal("the thirty first of", SpokenAt("31 Dec", 0));
+
+        // Assert: a written "the" is not repeated, in any letter case
+        Assert.Equal("fifteenth of", SpokenAt("the 15 March 2027", 1));
+        Assert.Equal("fifteenth of", SpokenAt("The 15th Mar", 1));
+
+        // Assert: a comma written in the source stays source text (it is never a span), and none is inserted without it
+        Assert.Equal("the fifteenth of", SpokenAt("15 March, 2027", 0));
+        Assert.False(Try("15 March, 2027", 2, out _));
+        Assert.Equal("twenty twenty seven", SpokenAt("15 March, 2027", 3));
+
+        // Assert: month-first dates keep their readings, including a day that follows a month and precedes another
+        Assert.Equal("fifteenth", SpokenAt("March 15, 2027", 1));
+        Assert.Equal("fifteenth", SpokenAt("March 15th", 1));
+        Assert.Equal("twenty fifth", SpokenAt("Dec 25 2026", 1));
+        Assert.Equal("fifth", SpokenAt("Jan 5 Feb 3", 1));
+        Assert.Equal("third", SpokenAt("Jan 5 Feb 3", 3));
+
+        // Assert: not a day-first date: a lowercase month (the verb "may", the verb "march"), a value above 31, a leading zero, a decimal
+        Assert.Equal("fifteen", SpokenAt("15 may 2027", 0));
+        Assert.Equal("fifteen", SpokenAt("15 march 2027", 0));
+        Assert.Equal("thirty two", SpokenAt("32 March", 0));
+        Assert.True(Try("015 March", 0, out var leadingZero));
+        Assert.NotEqual(NormalizationKind.DateTime, leadingZero[0].Kind);
+        Assert.Equal("fifteen point five", SpokenAt("15.5 March", 0));
+
+        // Assert: "5th of January" is a plain number, as before; a month two tokens away is no month neighbor
+        Assert.Equal("fifth", SpokenAt("5th of January", 0));
+        Assert.Equal("fifteen", SpokenAt("15 days in March", 0));
+
+        // Assert: a month that starts a sentence the normalizer keeps (hand-built tokens) is a new sentence, not the day's month: the day keeps the plain ordinal reading
+        Assert.Equal("fifth", SpokenAtTokens("5 May I go", [new(0, 1, true), new(2, 3, true), new(6, 1, false), new(8, 2, false)], 0));
+        Assert.Equal("the fifth of", SpokenAtTokens("5 May I go", [new(0, 1, true), new(2, 3, false), new(6, 1, false), new(8, 2, false)], 0));
     }
 
     /// <summary>Proves an ordinal day next to a month name is a date, as a bare day is (<c>January 5th</c>, <c>5th January</c> and the abbreviation forms are <c>DateTime</c>), while an ordinal that is not a day, or one after a sentence boundary the normalizer keeps, stays a plain number.</summary>
@@ -763,7 +819,7 @@ public sealed class NumericExpressionRecognizerTests
         }
 
         Assert.Equal("fifth", SpokenAt("January 5th", 1));
-        Assert.Equal("fifth", SpokenAt("5th January", 0));
+        Assert.Equal("the fifth of", SpokenAt("5th January", 0));
         Assert.Equal("twenty fifth", SpokenAt("Dec 25th 2024", 1));
         Assert.True(Try("January 5", 1, out var bare));
         Assert.Equal(NormalizationKind.DateTime, bare[0].Kind);
@@ -812,7 +868,7 @@ public sealed class NumericExpressionRecognizerTests
         Assert.True(Try("January. 1999 people", 2, out var cardinal));
         Assert.Equal("one thousand nine hundred ninety nine", cardinal[0].Spoken);
         Assert.Equal(NormalizationKind.Number, cardinal[0].Kind);
-        Assert.Equal("fifth", SpokenAt("5 May. 5 people", 0));
+        Assert.Equal("the fifth of", SpokenAt("5 May. 5 people", 0));
         Assert.Equal("five", SpokenAt("5 May. 5 people", 3));
         Assert.True(Try("May. 5, 2024", 4, out var notDateYear));
         Assert.Equal("twenty twenty four", notDateYear[0].Spoken);

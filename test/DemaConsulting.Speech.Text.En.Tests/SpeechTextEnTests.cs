@@ -628,11 +628,28 @@ public sealed class SpeechTextEnTests
 
         // Assert: one sentence for the dates (no false break after any abbreviation), then the two real ones
         Assert.Equal(
-            "Saturday fifth January twenty twenty four and Sunday March fifth and Wednesday seven thirty. He left Monday. He came Tuesday.",
+            "Saturday the fifth of January twenty twenty four and Sunday March fifth and Wednesday seven thirty. He left Monday. He came Tuesday.",
             NormalizationHarness.ApplyNormalizations(text, result.Annotations));
         Assert.Equal(
             [text.IndexOf("He left", StringComparison.Ordinal), text.IndexOf("He came", StringComparison.Ordinal)],
             result.SentenceBreaks);
+    }
+
+    /// <summary>Proves a date written day first with a month name is spoken "the Nth of Month" through the analyzer, a month-first date is not, and no comma is added or dropped.</summary>
+    [Fact]
+    public void SpeechTextEn_Analyze_DayFirstWrittenDates_AreSpokenAsTheNthOfMonth()
+    {
+        // Arrange
+        const string text = "On 15 March 2027 and the 1st Mar 2027, not March 15, 2027 or 15 March, 2027.";
+        var analyzer = new EnglishTextAnalyzer(new EnglishTextAnalyzerOptions { Annotations = TextEnAnnotationSelection.Normalization });
+
+        // Act
+        var result = analyzer.Analyze(text, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(
+            "On the fifteenth of March twenty twenty seven and the first of March twenty twenty seven, not March fifteenth, twenty twenty seven or the fifteenth of March, twenty twenty seven.",
+            NormalizationHarness.ApplyNormalizations(text, result.Annotations));
     }
 
     /// <summary>Proves the documented defaults for ambiguous numbers (a bare year, a month-first date, a fraction) are applied and counted, and cued or equal readings are not.</summary>

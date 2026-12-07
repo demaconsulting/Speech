@@ -111,6 +111,11 @@ spoken differently from how it is written:
   (`1990-1995`, and the shorthand `1995-97`, which is `nineteen ninety five to ninety seven`), a score (`3-2`, `4-2`)
   and a date (`2024-01-15`) keep their own words, and a form that is not read at all (`10-20kg`,
   `1,000-2,000`) keeps its hyphen as written
+- a date written with a month name is read per token: `January 5, 2024` is `January fifth, twenty twenty four`, and a
+  day written before the month is spoken as a date in English (`15 March 2027` is `the fifteenth of March twenty twenty
+  seven`, `1st March` is `the first of March`, `15 Mar 2027` is `the fifteenth of March twenty twenty seven`); no
+  comma is added, a comma you wrote stays (`15 March, 2027` is `the fifteenth of March, twenty twenty seven`), and a
+  written `the` is not repeated (`the 15 March` is `the fifteenth of March`)
 - a hyphen between two numbers is a range (`to`) only when it is plausible: the left number has at most four digits
   and the right number is larger (`pages 10-20`, `1990-1995`), or both have at most three digits (a score such as
   `4-2`), or the pair is a year span in shorthand (a left year from 1100 to 2099 and two digits above its last two,
@@ -350,6 +355,11 @@ These numbers come with limits that you should know:
 - **Number limits.** A cardinal has at most 15 digits; 16 to 64 digits are read digit by digit; longer runs, tokens over
   128 characters and decimals with more than 32 fraction digits are left as written. Each case is counted as a numeric
   fallback.
+- **Written dates.** A month name is recognized in Title Case only, so a lowercase `15 may 2027` or `15 march 2027`
+  stays `fifteen` (the verbs), and a Title Case `May` or `March` after a day number is a month. A day before a month is
+  read `the Nth of Month` unless it follows a month itself (`Jan 5 Feb 3` stays month first) or the month starts the
+  next sentence. An abbreviation without a period is spoken as written unless a digit follows it (`15 Mar` stays `Mar`;
+  `15 Mar 2027` and `15 Mar.` are `March`), and `5th of January` is a plain ordinal, not a date.
 - **Ambiguous numbers use documented defaults.** A bare `1999` is a year and a bare `1066` a quantity, `3/4/2024` is
   March fourth and `7/16` a fraction; each default is counted so you can see how often the analysis had to guess. A
   four-digit number after `about`, `around`, `approximately` or `roughly` is decided by what follows it, like a bare one

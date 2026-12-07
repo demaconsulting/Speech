@@ -1380,8 +1380,14 @@ internal static class NumericExpressionRecognizer
         // A day of the month (1 to 31, plain digits) next to a month name is part of a date, like a bare day.
         var isDay = c.GroupCount == 1 && integerDigits.Length is 1 or 2 && IsDayValue(integerDigits)
             && ((EndsWithMonth(ref c, c.Index - 1) && !IsRetainedBreakBefore(ref c, c.Index)) || NextIsMonth(ref c));
+        var spoken = NumberVerbalizer.Ordinal(integerDigits);
+        if (isDay && IsDayFirstDate(ref c))
+        {
+            spoken = DayFirstSpoken(ref c, spoken);
+        }
+
         var builder = new Builder { Consumed = 1 };
-        builder.Add(c.Token.Start, c.Token.Length, NumberVerbalizer.Ordinal(integerDigits), isDay ? NormalizationKind.DateTime : NormalizationKind.Number);
+        builder.Add(c.Token.Start, c.Token.Length, spoken, isDay ? NormalizationKind.DateTime : NormalizationKind.Number);
         match = builder.ToMatch();
         return true;
     }
@@ -1409,7 +1415,8 @@ internal static class NumericExpressionRecognizer
         // A day of the month: next to a month name.
         if (isPlainInteger && length is 1 or 2 && integerDigits[0] != '0' && IsDayValue(integerDigits) && ((EndsWithMonth(ref c, c.Index - 1) && !IsRetainedBreakBefore(ref c, c.Index)) || NextIsMonth(ref c)))
         {
-            builder.Add(token.Start, token.Length, NumberVerbalizer.Ordinal(integerDigits), NormalizationKind.DateTime);
+            var dayText = NumberVerbalizer.Ordinal(integerDigits);
+            builder.Add(token.Start, token.Length, IsDayFirstDate(ref c) ? DayFirstSpoken(ref c, dayText) : dayText, NormalizationKind.DateTime);
             match = builder.ToMatch();
             return true;
         }
@@ -1807,6 +1814,56 @@ internal static class NumericExpressionRecognizer
     {
         var word = NextWord(ref c, out var present);
         return present && IsMonthToken(word);
+    }
+
+    /// <summary>
+    ///     Tells whether a day token is the first part of a day-first written date (<c>15 March
+    ///     2027</c>): a month follows it, and it does not itself continue a month-first date
+    ///     (<c>Jan 5 Feb 3</c>: the <c>5</c> belongs to <c>Jan</c>). The month must continue the
+    ///     sentence: a month that starts a retained sentence (<c>It was 5. May I go?</c>) is not
+    ///     a date month, so the day keeps its plain ordinal reading.
+    /// </summary>
+    /// <param name="c">The scanned day token.</param>
+    /// <returns><see langword="true"/> for the day of a day-first written date.</returns>
+    private static bool IsDayFirstDate(ref Ctx c)
+    {
+        if (!NextIsMonth(ref c))
+        {
+            return false;
+        }
+
+        // A month that starts a retained sentence is a new sentence, not the month of this day.
+        var nextIndex = NextJoined(c.Text, c.Tokens, c.Index);
+        if (c.Tokens[nextIndex].StartsSentence)
+        {
+            return false;
+        }
+
+        // Month-first wins: a day directly after a month (no retained break) is that month's day.
+        return !(EndsWithMonth(ref c, c.Index - 1) && !IsRetainedBreakBefore(ref c, c.Index));
+    }
+
+    /// <summary>
+    ///     Builds the spoken text of the day of a day-first written date: <c>the fifteenth of</c>,
+    ///     or <c>fifteenth of</c> when the previous token already is <c>the</c>. The month and the
+    ///     year keep their own readings, and no comma is inserted.
+    /// </summary>
+    /// <param name="c">The scanned day token.</param>
+    /// <param name="ordinal">The spoken ordinal of the day (<c>fifteenth</c>).</param>
+    /// <returns>The spoken text of the day span.</returns>
+    private static string DayFirstSpoken(ref Ctx c, string ordinal)
+    {
+        var after = ordinal + " of";
+        if (c.Index >= 1)
+        {
+            var previous = ValidToken(c.Text, c.Tokens, c.Index - 1);
+            if (previous.Length == 3 && c.Text.AsSpan(previous.Start, previous.Length).Equals("the", StringComparison.OrdinalIgnoreCase))
+            {
+                return after;
+            }
+        }
+
+        return "the " + after;
     }
 
     /// <summary>

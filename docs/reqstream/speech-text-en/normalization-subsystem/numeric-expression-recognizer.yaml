@@ -123,7 +123,11 @@ sections:
                   shall read a numeric date of three groups (month first, day first only where the
                   first part is above 12, or year first), reporting it as ambiguous when the month
                   and the day could be exchanged, shall read a day next to a month name as an ordinal
-                  and a year in a date context as a year, shall match month names in Title Case only,
+                  and a year in a date context as a year, shall speak a day written before a month
+                  name as "the Nth of" (without a second "the" after a written "the", leaving the
+                  month, the year and any source comma as written and adding no comma, and leaving a
+                  month-first date, a lowercase month name and a month that starts a sentence as
+                  before), shall match month names in Title Case only,
                   shall give no date reading to a number after the period of a full month name or May
                   (the period ends the sentence), and shall leave a group combination that is not a
                   date unchanged.
@@ -135,11 +139,15 @@ sections:
                   token keeps the month name and the comma untouched and every span free of
                   whitespace. The abbreviation lexicon consumes the period of "Jan." but has no row
                   for a full month name or May, so "May. 5 people" keeps its sentence end and the
-                  date context must not reach across it.
+                  date context must not reach across it. A day written before a month ("15 March
+                  2027") is spoken as a date in English ("the fifteenth of March"), and the month
+                  and year spans stay untouched so that no comma is invented and the span rules
+                  hold.
                 tests:
                   - NumericExpressionRecognizer_Times_ValidAndInvalidShapes
                   - NumericExpressionRecognizer_NumericDates_OrderAndValidation
                   - NumericExpressionRecognizer_MonthNameDates_DecomposePerToken
+                  - NumericExpressionRecognizer_DayFirstMonthNameDates_AreSpokenWithTheAndOf
                   - NumericExpressionRecognizer_OrdinalDay_NextToMonth_IsDateTime
                   - NumericExpressionRecognizer_MonthContext_RequiresTitleCase
 

@@ -172,6 +172,29 @@ public sealed class TextNormalizerTests
     }
 
     /// <summary>
+    ///     Proves in a sentence that a day written before a month name is spoken <i>the Nth of Month</i> (no comma added, a
+    ///     comma written in the source kept, no second <i>the</i>), while month-first dates, a lowercase month and a number
+    ///     that is not a day keep their readings.
+    /// </summary>
+    /// <param name="text">The text.</param>
+    /// <param name="spoken">The expected spoken form.</param>
+    [Theory]
+    [InlineData("Due 15 March 2027.", "Due the fifteenth of March twenty twenty seven.")]
+    [InlineData("Due 15 March.", "Due the fifteenth of March.")]
+    [InlineData("Due 1st March and 2nd Apr.", "Due the first of March and the second of April.")]
+    [InlineData("Due 15 Mar 2027.", "Due the fifteenth of March twenty twenty seven.")]
+    [InlineData("Due 15 March, 2027.", "Due the fifteenth of March, twenty twenty seven.")]
+    [InlineData("Due the 15 March 2027.", "Due the fifteenth of March twenty twenty seven.")]
+    [InlineData("Due March 15, 2027.", "Due March fifteenth, twenty twenty seven.")]
+    [InlineData("Due 15 may 2027.", "Due fifteen may twenty twenty seven.")]
+    [InlineData("Due 32 March.", "Due thirty two March.")]
+    public void TextNormalizer_Normalize_DayFirstWrittenDates_AreTheNthOfMonth(string text, string spoken)
+    {
+        // Act / Assert
+        Assert.Equal(spoken, Spoken(text));
+    }
+
+    /// <summary>
     ///     Proves a bracketed numeral that restates the number before it is dropped, for words before digits and digits
     ///     before words, capitalized or hyphenated or of several words, and only when the values match.
     /// </summary>

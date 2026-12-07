@@ -125,6 +125,7 @@ number over the digits only.
 **Tests**: `NumericExpressionRecognizer_Times_ValidAndInvalidShapes`,
 `NumericExpressionRecognizer_NumericDates_OrderAndValidation`,
 `NumericExpressionRecognizer_MonthNameDates_DecomposePerToken`,
+`NumericExpressionRecognizer_DayFirstMonthNameDates_AreSpokenWithTheAndOf`,
 `NumericExpressionRecognizer_OrdinalDay_NextToMonth_IsDateTime`,
 `NumericExpressionRecognizer_MonthContext_RequiresTitleCase`
 
@@ -133,11 +134,18 @@ The time test reads every valid shape of the table and leaves `25:99`, `5:60`, `
 offsets), `5 pm` and `5:30 pm` a time and a meridiem span, and `5:30 p.m.` a time span only (the initialism rule reads
 the dotted letters). The numeric dates carry their ambiguity flags (`3/4/2024` counted, `12/12/2024`, `25/12/2024` and
 `2024-12-25` not) and `13/13/2024`, `2/32/2024` and `5/5/5` are not dates. `January 5, 2024`, `5th January 2024` and
-`Dec 25 2024` are per-token spans with the month and the comma untouched. An ordinal day next to a month (`January 5th`,
-`5th January`) is a `DateTime` span, while `the 5th floor`, `January 45th` and an ordinal after a kept sentence boundary
-stay plain numbers. `may 5`, `MAY 5` and `jan 5` give no month context. Hand-built tokens with the break flag on chosen
-tokens decide the boundary rule without the tokenizer: after `May.` or `January.` the number is no day (`May. 5 people`
-is `five`), while `Jan. 5` and `Dec. 25 people` keep the date, and a blank line between a month and a number ends it.
+`Dec 25 2024` are per-token spans with the month and the comma untouched. A day before a month name is the day-first
+form: `15 March 2027`, `15th March 2027`, `1st March`, `15 Mar 2027` and `Sat. 5 Jan. 2024` give the day span
+`the fifteenth of` (`the first of`, `the fifth of`) with the month and year spans as before and no comma inserted,
+`15 March, 2027` keeps its source comma, `the 15 March 2027` gives `fifteenth of` (no second `the`), and
+`March 15, 2027`, `March 15th`, `Dec 25 2026` and `Jan 5 Feb 3` (the day after a month) keep the month-first readings;
+`15 may 2027`, `15 march 2027`, `32 March`, `015 March`, `15.5 March`, `15 days in March` and `5th of January` are not
+day first, and a month on a hand-built token that starts a sentence leaves the day a plain ordinal (`fifth`). An ordinal
+day next to a month (`January 5th`, `5th January`) is a `DateTime` span, while `the 5th floor`, `January 45th` and an
+ordinal after a kept sentence boundary stay plain numbers. `may 5`, `MAY 5` and `jan 5` give no month context.
+Hand-built tokens with the break flag on chosen tokens decide the boundary rule without the tokenizer: after `May.` or
+`January.` the number is no day (`May. 5 people` is `five`), while `Jan. 5` and `Dec. 25 people` keep the date, and a
+blank line between a month and a number ends it.
 
 ##### Digit groups
 

@@ -179,6 +179,7 @@ sections:
           - SpeechTextEn_Analyze_NumbersCurrencyUnitsDatesAndTimes_AreSpokenAsWordsWithoutChangingText
           - SpeechTextEn_Analyze_NumericSentenceBreaks_FollowTheSentenceEnd
           - SpeechTextEn_Analyze_AmbiguousNumbers_UseDocumentedDefaultsAndAreCounted
+          - SpeechTextEn_Analyze_DayFirstWrittenDates_AreSpokenAsTheNthOfMonth
           - SpeechTextEn_Analyze_OversizedNumbers_AreBoundedAndCounted
           - SpeechTextEn_SynthesisSession_NumbersAndSymbolsAtChunkCuts_AreNeverSplitOrLost
 
