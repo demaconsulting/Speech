@@ -156,13 +156,15 @@ Verifies that `St.` in `Visit St. Louis` reads Saint and `Dr.` in `Maple Dr. He`
 and the following `I`, none inside `Dr. Smith`; that `John Smith Jr. Ph.D. spoke.` and `Ann Lee Esq. Ph.D. M.D. left.`
 stay one sentence each with breaks only before the sentence starters; and that
 `Sat. 5 Jan. 2024 and Sun. Mar. 5 and Wed. 7:30. He left Mon. He came Tue.` reads the month and weekday abbreviations
-from the date context with the two real sentence ends kept and none inside the dates.
+from the date context (the day-first `5 Jan. 2024` as `the fifth of January twenty twenty four`) with the two real
+sentence ends kept and none inside the dates.
 
 ### Numbers, Currency, Dates and Times
 
 **Tests**: `SpeechTextEn_Analyze_NumbersCurrencyUnitsDatesAndTimes_AreSpokenAsWordsWithoutChangingText`,
 `SpeechTextEn_Analyze_NumericSentenceBreaks_FollowTheSentenceEnd`,
 `SpeechTextEn_Analyze_AmbiguousNumbers_UseDocumentedDefaultsAndAreCounted`,
+`SpeechTextEn_Analyze_DayFirstWrittenDates_AreSpokenAsTheNthOfMonth`,
 `SpeechTextEn_Analyze_OversizedNumbers_AreBoundedAndCounted`
 
 Verifies, through the public analyzer and an applier independent of the production code, that cardinals, thousands
@@ -171,9 +173,28 @@ units (`$1,234.50`, `€5`, `50 %`, `5 million USD`, `3 kg`, `1 ft.`, `72°F`) a
 `5:30pm`, `12/25/2024`, `17:45`, `7 am`) are spoken as the expected plain words, every `en.norm` value contains only
 letters, spaces and apostrophes, and the text is unchanged; that the sentence breaks follow the sentence end around
 numbers, decimals, amounts, abbreviated dates and units; that the documented defaults for ambiguous numbers (a bare
-year, a month-first date, a fraction) are applied and counted (four ambiguous readings, cued and equal readings not
-counted); and that a 16-digit run is read digit by digit while a 65-digit run and a 33-digit fraction stay as written,
-each counted as a numeric fallback, with no value over the documented size.
+year, a numeric date under the invariant culture's month-first order, a fraction) are applied and counted (four
+ambiguous readings, cued and equal readings not counted); and that a 16-digit run is read digit by digit while a
+65-digit run and a 33-digit fraction stay as written, each counted as a numeric fallback, with no value over the
+documented size; and that a day written before a month name (`On 15 March 2027 and the 1st Mar 2027`) is spoken
+`the fifteenth of March twenty twenty seven` and `the first of March twenty twenty seven` while `March 15, 2027` keeps
+its month-first reading and `15 March, 2027` keeps its written comma.
+
+### Numeric Date Order
+
+**Test**: `SpeechTextEn_Analyze_AmbiguousNumericDates_FollowTheConfiguredCulture`
+
+Verifies, through the public analyzer and the independent applier, that the same text `Due 07/12/2026.` is spoken
+`Due July twelfth twenty twenty six.` under a month-first culture (short date pattern `M/d/yyyy`) and
+`Due the seventh of December twenty twenty six.` under a day-first one (`dd/MM/yyyy`), `July twelfth` under a year-first
+one (`yyyy/MM/dd`), with one ambiguous reading counted in each case; that `Due 25/12/2026 or 12/25/2026.` reads
+`December twenty fifth twenty twenty six` twice under both and counts none; and that a de-DE style culture (comma
+decimal, period thousands) leaves `Paid 1,200 dollars.` spoken `Paid one thousand two hundred dollars.` exactly as under
+the month-first culture. The cultures are cloned from the invariant culture with explicit patterns, so the test needs no
+globalization data. Every test of this system whose text holds an ambiguous numeric date (`3/4/2024`) fixes the culture
+(`InvariantCulture`), and the normalization golden file and the recognizer helpers fix the month-first order, so no
+verification result depends on the culture of the machine running it; the Trainer evaluator and its tests do the same
+for the byte-reproducible evaluation.
 
 ### Web Addresses and Identifiers
 

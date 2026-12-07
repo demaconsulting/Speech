@@ -313,13 +313,31 @@ fallback). A meridiem drops the `o'clock`/`hundred` of minute `00`.
 **Dates.** A numeric date has the shape digits, one separator, digits, the same separator, digits; the year is
 four digits (or two digits for a slash date), the month and day one or two digits.
 
+**Date order.** The order of the day and the month of a numeric date whose first part is not a four-digit year is
+the `DateFieldOrder` the caller passes (`MonthFirst`, the default, or `DayFirst`); a four-digit first part is always
+year, month, day. The order decides a date only where both parts are at most 12; a date with a part above 12 is read
+in its only valid order whatever the order is. A date read day first is spoken in the day-first form of the written
+dates (`the seventh of December twenty twenty six`), a date read month first in the month-first form (`July twelfth
+twenty twenty six`), and a date valid in one order only (`25/12/2026`, `12/25/2026`) and a year-first date are
+spoken month first under both orders, so they never change with the culture. The order is an argument of
+`TryRecognize` (the recognizer never reads the ambient culture, so it stays stateless and deterministic); the
+four-argument overload is `MonthFirst`. `DateFieldOrderOf(culture)` derives it from the culture's
+`DateTimeFormat.ShortDatePattern`: the pattern is scanned once, skipping quoted literals (`'...'`, `"..."`) and
+backslash-escaped characters, and the order is `DayFirst` only when a `d` occurs before the first `M` (case-sensitive:
+`m` is minutes); anything else, including a pattern without a `d` or an `M`, is `MonthFirst`. The position of the year
+is not considered, so a year-first pattern is decided by its day and month: `yyyy/MM/dd` (ja-JP, sv-SE) is month first,
+`yyyy-dd-MM` would be day first. Nothing but the date order depends on the culture (a number, decimal, currency amount,
+fraction such as `3/4`, time and dotted date such as `07.12.2026` are unchanged).
+
 - `12/25/2024`, `25/12/2024`, `2024-12-25`, `12-25-2024`, `6/15/1999`: `December twenty fifth twenty twenty
-  four`, ..., `June fifteenth nineteen ninety nine`; no count (a month or day above 12 decides the order)
-- `3/4/2024`, `1/2/24`, `03-04-2024`, `7/4/2076`: `March fourth twenty twenty four`, `January second twenty
-  four`, `July fourth twenty seventy six`; **ambiguous +1** (both parts at most 12 and different; month first,
-  the en-US order)
-- `12/12/2024`, `1/1/2000`: `December twelfth twenty twenty four`, `January first two thousand`; no count (same
-  parts)
+  four`, ..., `June fifteenth nineteen ninety nine`; no count (a month or day above 12 decides the order, under
+  either `DateFieldOrder`)
+- `3/4/2024`, `1/2/24`, `03-04-2024`, `7/4/2076`, month first: `March fourth twenty twenty four`, `January second
+  twenty four`, `July fourth twenty seventy six`; day first: `the third of April twenty twenty four`, `the first of
+  February twenty four`, `the third of April twenty twenty four`, `the seventh of April twenty seventy six`;
+  **ambiguous +1** under both orders (both parts at most 12 and different; the choice is a guess)
+- `12/12/2024`, `1/1/2000`: `December twelfth twenty twenty four`, `January first two thousand` (month first; `the
+  twelfth of December ...` and `the first of January ...` day first); no count (same parts)
 - `2/30/2024`, `2024-02-30`: `February thirtieth twenty twenty four`; day at most 31, no calendar check
 - `1/1/05`: `January first oh five`
 - `13/13/2024`, `0/5/2024`, `2/32/2024`, `1/1/00`, `5/5/5`: identity, not a date
@@ -330,9 +348,25 @@ Dates with a month name: month names are matched in Title Case only. A day token
 31, without a leading zero, optionally with an ordinal suffix, directly after a month (or the period after a
 month abbreviation, with no retained sentence boundary between them) or directly before a month.
 
-- `January 5, 2024`, `5th January 2024`, `December 25`, `in May 2024`, `May 5`, `Dec 25 2024`: `5` is `fifth`,
+- `January 5, 2024`, `December 25`, `in May 2024`, `May 5`, `Dec 25 2024`: `5` is `fifth`,
   `2024` is `twenty twenty four`; the month name, comma and suffix words stay untouched; no count (a date
   context supplies the year cue)
+- **Day first** (a day before a month name): `15 March 2027`, `15th March 2027`, `1st March`, `15 March`, `15 Mar 2027`,
+  `Sat. 5 Jan. 2024`: the day span is `the fifteenth of`, `the first of`, `the fifth of` (kind `DateTime`); the month
+  and the year are read as before (`March`, `twenty twenty seven`), so `15 March 2027` is
+  `the fifteenth of March twenty twenty seven`. **No comma is inserted** (a span must be one token with no whitespace
+  edges and the verbalizer never adds punctuation); a comma written in the source stays source text (`15 March, 2027` is
+  `the fifteenth of March, twenty twenty seven`, the year after the comma being a plain number with the default year
+  reading counted). A written `the` before the day is not repeated (`the 15 March` is `the` and `fifteenth of`, any
+  letter case). The rule applies to a day directly before a Title Case month token when (a) the day is not itself the
+  day of a month-first date (a day directly after a month with no retained break, as in `Jan 5 Feb 3`, keeps the
+  month-first reading) and (b) the month token does not start a retained sentence (a month at a sentence start, as in
+  `5. May I go?` or hand-built tokens, is a new sentence; the day keeps the plain ordinal reading). Ambiguity judgment:
+  the same Title Case rule as month-first (`may`, `march`, `MAR` are not months, so `15 may 2027` stays `fifteen`);
+  `May` and `March` in Title Case directly after a day number are months (the verbs would be lowercase), a residual
+  shared with `May 5 people`. A month abbreviation after a day number (`15 Mar`) is expanded by the abbreviation lexicon
+  (a `prev-number` row per month, for the form without a period), so it is spoken `March`; a bare `Mar` elsewhere is
+  left as written. `5th of January` stays a plain ordinal.
 - `May 45`, `May 5 people`, `may 5`: `45` is a cardinal (above 31); `5` still a day; lowercase `may` is not a
   month
 - `May. 5 people`, `January. 5 people`: `5` is `five`; the period after `May` or a full month name ends the
@@ -347,10 +381,22 @@ month abbreviation, with no retained sentence boundary between them) or directly
 **Digit groups, ranges, phone numbers, fractions.**
 
 - `5-10`, `100-200`, `5-3`: `five to ten`, `one hundred to two hundred`, `five to three`; two hyphen groups, no
-  leading zero, each at most 9 digits, not a 3-and-4-digit pair (a local phone number)
-- `1990-2000`, `2024-2020`: `nineteen ninety to two thousand`, `two thousand twenty four to two thousand
-  twenty`; both groups four-digit years 1000 to 2099 and the first not above the second read as years,
-  otherwise as cardinals
+  leading zero, each at most 9 digits, not a 3-and-4-digit pair (a local phone number), and **plausible** as a
+  range (see the rule below)
+- `1990-2000`: `nineteen ninety to two thousand`; both groups four-digit years 1000 to 2099 and the first below
+  the second read as years, otherwise as cardinals
+- **Range plausibility.** A hyphen between two groups is the word `to` only when the left group has at most four
+  digits and one of these holds: the right number is larger than the left (`5-10`, `12-3456`, `1990-1995`,
+  `1999-2001`, `1914-1918`); both groups have at most three digits (a score or countdown, so `4-2`, `3-2`, `5-3`,
+  `100-50` and `10-10` keep `to`); or the pair is a **year span in shorthand**, a four-digit year from 1100 to 2099
+  and a two-digit right group without a leading zero above the last two digits of the year, read as the year and
+  then the two digits as a cardinal (`1995-97` is `nineteen ninety five to ninety seven`, `2020-21` is `twenty
+  twenty to twenty one`, `1914-18` is `nineteen fourteen to eighteen`). Every other pair is declined and read by
+  the identifier rule below: `10029-116` (a left group of five or more digits), `5495-22`, `2024-2020` (a
+  reversed or equal pair of four-digit numbers), `1999-00` and `10000-20000` read `one zero zero two nine dash one
+  one six`, `five four nine five dash two two`, `two zero two four dash two zero two zero`, `one nine nine nine
+  dash zero zero` and `one zero zero zero zero dash two zero zero zero zero`, because a part number must not be
+  heard as a range
 - `5–10` (en dash between two adjacent number tokens): `five to ten`; per token, the dash is `to` and each
   number follows its own policy (`1990–2000` counts one ambiguous reading); both neighbors must themselves be
   read as numbers (`1,234–5,678`, `5:30–6:30`, `5–10kg` read; `1–2D`, `1,23–5`, `5–25:99`, `5–10x` keep the dash
@@ -426,24 +472,25 @@ the year range is read like a year, `1500-word` as `fifteen hundred`); names joi
 e-mail addresses by its rule 1b. A glued capital letter is not a complete number, so a range endpoint such as the
 `2D` of `1–2D` is still not read as one and the en dash stays.
 
-**Counts.** A match is counted at most once as **ambiguous** (a bare year or 1000 to 1099 cardinal that the
-cues did not decide; a numeric date with both parts at most 12 and different; a fraction that could be a date)
-and, independently, as a **numeric fallback** when the token looked numeric but was left as written or read
-digit by digit because of a limit or a non-en-US shape. A token that is not numeric at all produces neither.
+**Counts.** A match is counted at most once as **ambiguous** (a bare year or 1000 to 1099 cardinal that the cues did not
+decide; a numeric date with both parts at most 12 and different, whichever order is used; a fraction that could be a
+date) and, independently, as a **numeric fallback** when the token looked numeric but was left as written or read digit
+by digit because of a limit or a non-en-US shape. A token that is not numeric at all produces neither.
 
 **Key Methods**:
 
-- **TryRecognize(text, tokens, index, out match)**: a null text throws `ArgumentNullException`, an index outside
-  `tokens` throws `ArgumentOutOfRangeException`, a token that is empty or outside the text throws
-  `ArgumentException`. Otherwise it decides in constant work per token whether the token starts an expression:
-  a telephone number (the token starts with a digit, `+` or `(`; see *Digit groups, ranges, phone numbers,
-  fractions*) is read first, over as many tokens as it covers, then single-character tokens (currency symbol,
-  apostrophe before a decade, en dash between two number tokens,
-  vulgar fraction), then a token that does not start like a number returns false, a token over 128
-  characters is a fallback and is never scanned, and any other token is scanned once, classified by shape (see
-  *Shape classification*) and routed to its reader. The caps are enforced before `NumberVerbalizer` builds the
-  spoken value, so the verbalizer never throws for recognizer input. Postcondition: `TokensConsumed` is at least
-  1 and the spans satisfy the span shapes above
+- **TryRecognize(text, tokens, index, [dateOrder,] out match)**: the overload without `dateOrder` is month first; a null
+  text throws `ArgumentNullException`, an index outside `tokens` throws `ArgumentOutOfRangeException`, a token that is
+  empty or outside the text throws `ArgumentException`. Otherwise it decides in constant work per token whether the
+  token starts an expression: a telephone number (the token starts with a digit, `+` or `(`; see *Digit groups, ranges,
+  phone numbers, fractions*) is read first, over as many tokens as it covers, then single-character tokens (currency
+  symbol, apostrophe before a decade, en dash between two number tokens, vulgar fraction), then a token that does not
+  start like a number returns false, a token over 128 characters is a fallback and is never scanned, and any other token
+  is scanned once, classified by shape (see *Shape classification*) and routed to its reader. The caps are enforced
+  before `NumberVerbalizer` builds the spoken value, so the verbalizer never throws for recognizer input. Postcondition:
+  `TokensConsumed` is at least 1 and the spans satisfy the span shapes above
+- **DateFieldOrderOf(culture)**: the date order of a culture's short date pattern as described under *Date order*; a
+  null culture throws `ArgumentNullException`. Used by the `EnglishTextAnalyzer`, never by the recognizer itself
 - **IsMonthToken(token)**: the month vocabulary shared with `AbbreviationResolver` (its `next-date` guard); the
   two lists are kept consistent by review
 

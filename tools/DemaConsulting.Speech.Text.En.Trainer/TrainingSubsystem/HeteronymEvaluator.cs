@@ -1,3 +1,4 @@
+using System.Globalization;
 using DemaConsulting.Speech.Text.En.AnalysisSubsystem;
 using DemaConsulting.Speech.Text.En.HeteronymSubsystem;
 using DemaConsulting.Speech.Text.En.Trainer.TrainingDataSubsystem;
@@ -780,7 +781,9 @@ internal sealed class HeteronymEvaluator
     private (List<Outcome> Outcomes, ParityCounts Parity) RunEndToEnd(IReadOnlyList<PreparedRow> rows, byte[] image)
     {
         var provider = new HeteronymModelProvider(() => new MemoryStream(image, writable: false), _corpus.Inventory);
-        var analyzer = new EnglishTextAnalyzer(new EnglishTextAnalyzerOptions(), PartOfSpeechAdapter.Shared, null, provider);
+        // Pin the invariant culture: the evaluation output is byte-reproducible and must not depend on the machine's
+        // culture (the date order of an ambiguous numeric date is the only culture-dependent analysis decision).
+        var analyzer = new EnglishTextAnalyzer(new EnglishTextAnalyzerOptions { Culture = CultureInfo.InvariantCulture }, PartOfSpeechAdapter.Shared, null, provider);
         var classifier = CreateClassifier(image);
 
         var outcomes = new List<Outcome>(rows.Count);

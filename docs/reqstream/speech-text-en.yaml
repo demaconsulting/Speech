@@ -164,8 +164,8 @@ sections:
           A phoneme-driven model cannot pronounce digits: it needs "1,234" as "one thousand two hundred
           thirty four" and "$5.50" as "five dollars and fifty cents". The spoken words must be plain
           words a backend can feed to its lexicon without a number parser. "1999" can be a year or a
-          quantity and "3/4/2024" can be March or April, so a documented default makes the choice
-          predictable and its count tells a host how often the analysis guessed. A text may contain
+          quantity and "3/4/2024" can be March or April, so a documented default (the date order
+          of the culture in the options) makes the choice predictable and its count tells a host how often the analysis guessed. A text may contain
           digit runs of any length (hashes, serial numbers), and reading a million digits aloud or
           building an unbounded value would stall speech, so the numbers are bounded and the rest stay
           as written rather than being guessed.
@@ -179,9 +179,30 @@ sections:
           - SpeechTextEn_Analyze_NumbersCurrencyUnitsDatesAndTimes_AreSpokenAsWordsWithoutChangingText
           - SpeechTextEn_Analyze_NumericSentenceBreaks_FollowTheSentenceEnd
           - SpeechTextEn_Analyze_AmbiguousNumbers_UseDocumentedDefaultsAndAreCounted
+          - SpeechTextEn_Analyze_DayFirstWrittenDates_AreSpokenAsTheNthOfMonth
           - SpeechTextEn_Analyze_OversizedNumbers_AreBoundedAndCounted
           - SpeechTextEn_SynthesisSession_NumbersAndSymbolsAtChunkCuts_AreNeverSplitOrLost
 
+      - id: SpeechTextEn-Normalization-NumericDateOrder
+        title: >-
+          The library shall let a host choose, with an optional culture of the analyzer options, whether
+          a numeric date whose first two parts could be either month or day (07/12/2026) is read month
+          first or day first, taking the order from the culture's short date pattern and following the
+          culture of the calling thread when none is given, shall read a numeric date that is valid in one
+          order only the same way under every culture, and shall let the culture change no other reading.
+        tags: [system]
+        justification: |
+          "07/12/2026" is July twelfth to an American listener and the seventh of December to most of the
+          world, so a host that serves its users in their own culture must be able to say which, and a
+          host that does not say gets the culture of the machine it runs on. The choice is deliberately
+          narrow: reading numbers, decimals or currency by culture would change how existing text is
+          spoken and is not offered, and a date that only one order makes valid ("25/12/2026") needs no
+          choice. The default, month first, is kept for the invariant culture so a service can pin the
+          reading.
+        children:
+          - SpeechTextEn-Analysis-DateOrderCulture
+        tests:
+          - SpeechTextEn_Analyze_AmbiguousNumericDates_FollowTheConfiguredCulture
       - id: SpeechTextEn-Normalization-AddressesAndIdentifiers
         title: >-
           The library shall annotate web addresses (URLs, e-mail addresses and bare domains with a known

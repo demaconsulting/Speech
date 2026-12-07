@@ -1,4 +1,24 @@
+using System.Globalization;
+
 namespace DemaConsulting.Speech.Text.En.NormalizationSubsystem;
+
+/// <summary>
+///     The order of the day and the month in a numeric date whose first part is not a four-digit year
+///     (<c>07/12/2026</c>, <c>7/12/26</c>, <c>07-12-2026</c>).
+/// </summary>
+/// <remarks>
+///     Only a date that is valid in both orders (both parts 1 to 12) depends on the order; a date with a
+///     part above 12 is read in the only valid order, and a year-first date (<c>2026-12-07</c>) is always
+///     year, month, day.
+/// </remarks>
+internal enum DateFieldOrder
+{
+    /// <summary>The first part is the month (<c>07/12/2026</c> is July twelfth).</summary>
+    MonthFirst = 0,
+
+    /// <summary>The first part is the day (<c>07/12/2026</c> is the seventh of December).</summary>
+    DayFirst = 1,
+}
 
 /// <summary>
 ///     One replacement a numeric match asks for: the exact source characters it covers and how
@@ -124,7 +144,9 @@ internal readonly struct NumericMatch
 ///     digits. A construct of several tokens becomes several spans in source order - one per
 ///     token, or one for a currency symbol (or an apostrophe) with the adjacent number token -
 ///     never reordered and never merged across a gap. Only the ASCII digits <c>0-9</c> make a
-///     number. All rules are en-US (<c>,</c> thousands, <c>.</c> decimal, month before day).
+///     number. All rules are en-US (<c>,</c> thousands, <c>.</c> decimal); the one exception is the day/month order of an
+///     ambiguous numeric date (<c>07/12/2026</c>), which is month before day unless the caller passes a
+///     <see cref="DateFieldOrder"/>.
 ///     The class is stateless and thread-safe; all tables are read-only.
 ///     </para>
 /// </remarks>
@@ -408,6 +430,9 @@ internal static class NumericExpressionRecognizer
         /// <summary>The currency symbol written before the digits, or <c>'\0'</c>.</summary>
         internal char Symbol;
 
+        /// <summary>The day/month order of an ambiguous numeric date (<c>07/12/2026</c>).</summary>
+        internal DateFieldOrder DateOrder;
+
         /// <summary>Whether a <c>#</c> precedes the digits.</summary>
         internal bool Hash;
 
@@ -537,6 +562,59 @@ internal static class NumericExpressionRecognizer
     }
 
     /// <summary>
+    ///     Gets the day/month order of a culture's numeric dates from its short date pattern.
+    /// </summary>
+    /// <param name="culture">The culture. Must not be null.</param>
+    /// <returns>
+    ///     <see cref="DateFieldOrder.DayFirst"/> when the first <c>d</c> of the culture's
+    ///     <see cref="DateTimeFormatInfo.ShortDatePattern"/> comes before its first <c>M</c> (<c>dd/MM/yyyy</c>,
+    ///     <c>d.M.yyyy</c>, <c>yyyy-dd-MM</c>); otherwise <see cref="DateFieldOrder.MonthFirst"/> (<c>M/d/yyyy</c>,
+    ///     <c>yyyy/MM/dd</c>, and a pattern with no <c>d</c> or no <c>M</c>). Quoted literals (<c>'de'</c>, <c>"d"</c>) and
+    ///     backslash-escaped characters are skipped, and the letters are matched case-sensitively (<c>m</c> is minutes). The
+    ///     position of the year does not matter: a year-first pattern is decided by the order of its day and month.
+    /// </returns>
+    /// <exception cref="ArgumentNullException"><paramref name="culture"/> is null.</exception>
+    internal static DateFieldOrder DateFieldOrderOf(CultureInfo culture)
+    {
+        ArgumentNullException.ThrowIfNull(culture);
+        var pattern = culture.DateTimeFormat.ShortDatePattern;
+        var firstDay = -1;
+        var firstMonth = -1;
+        var position = 0;
+        while (position < pattern.Length)
+        {
+            var character = pattern[position];
+            if (character is '\'' or '"')
+            {
+                // A quoted literal runs to the closing quote of the same kind (or to the end of an unterminated one).
+                var close = pattern.IndexOf(character, position + 1);
+                position = close < 0 ? pattern.Length : close + 1;
+                continue;
+            }
+
+            if (character == '\\')
+            {
+                // A backslash escapes the next character.
+                position += 2;
+                continue;
+            }
+
+            if (character == 'd' && firstDay < 0)
+            {
+                firstDay = position;
+            }
+            else if (character == 'M' && firstMonth < 0)
+            {
+                firstMonth = position;
+            }
+
+            position++;
+        }
+
+        return firstDay >= 0 && firstMonth >= 0 && firstDay < firstMonth ? DateFieldOrder.DayFirst : DateFieldOrder.MonthFirst;
+    }
+
+    /// <summary>
     ///     Decides whether the token at <paramref name="index"/> starts a numeric expression and,
     ///     if so, how each token of it is spoken.
     /// </summary>
@@ -552,7 +630,32 @@ internal static class NumericExpressionRecognizer
     /// <exception cref="ArgumentNullException"><paramref name="text"/> is null.</exception>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="index"/> is not an index of <paramref name="tokens"/>.</exception>
     /// <exception cref="ArgumentException">A token that is read is empty or outside the text.</exception>
-    internal static bool TryRecognize(string text, ReadOnlySpan<NormalizationToken> tokens, int index, out NumericMatch match)
+    internal static bool TryRecognize(string text, ReadOnlySpan<NormalizationToken> tokens, int index, out NumericMatch match) =>
+        TryRecognize(text, tokens, index, DateFieldOrder.MonthFirst, out match);
+
+    /// <summary>
+    ///     Decides whether the token at <paramref name="index"/> starts a numeric expression and,
+    ///     if so, how each token of it is spoken, with an explicit day/month order for the
+    ///     ambiguous numeric dates (<c>07/12/2026</c>).
+    /// </summary>
+    /// <param name="text">The text the tokens index. Must not be null.</param>
+    /// <param name="tokens">The tokens of the text in order.</param>
+    /// <param name="index">The index of the candidate token.</param>
+    /// <param name="dateOrder">
+    ///     The order of the day and the month of a numeric date whose first part is not a four-digit
+    ///     year; a date that is valid in one order only is read in that order whatever this value is.
+    ///     Nothing else depends on it.
+    /// </param>
+    /// <param name="match">The expression when this method returns <see langword="true"/>.</param>
+    /// <returns>
+    ///     <see langword="true"/> when the token starts a numeric expression (spans, a fallback, or
+    ///     both); <see langword="false"/> for any token that is not numeric, in which case no
+    ///     fallback is counted.
+    /// </returns>
+    /// <exception cref="ArgumentNullException"><paramref name="text"/> is null.</exception>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="index"/> is not an index of <paramref name="tokens"/>.</exception>
+    /// <exception cref="ArgumentException">A token that is read is empty or outside the text.</exception>
+    internal static bool TryRecognize(string text, ReadOnlySpan<NormalizationToken> tokens, int index, DateFieldOrder dateOrder, out NumericMatch match)
     {
         ArgumentNullException.ThrowIfNull(text);
         if ((uint)index >= (uint)tokens.Length)
@@ -569,14 +672,14 @@ internal static class NumericExpressionRecognizer
         // approximate equality between two numbers (3 ≈ 6) is the symbol rule's "approximately equal to".
         if (first == '~')
         {
-            return TryApproximately(text, tokens, index, out match);
+            return TryApproximately(text, tokens, index, dateOrder, out match);
         }
 
         // Brackets glued to the end of a numeric token (the tokenizer's "12th(" of "12th(?)"): the number is read without
         // them, and they stay as written after it.
         if (token.Length > 1 && IsBracket(span[^1]) && ParsePrefix(span, true, out _, out _, out _) >= 0)
         {
-            return TryWithoutTrailingBrackets(text, tokens, index, out match);
+            return TryWithoutTrailingBrackets(text, tokens, index, dateOrder, out match);
         }
 
         // A telephone number, in one token or several (the opening bracket of an area code and the groups of an
@@ -601,7 +704,7 @@ internal static class NumericExpressionRecognizer
 
             if (first == '\u2013')
             {
-                return TryRangeDash(text, tokens, index, out match);
+                return TryRangeDash(text, tokens, index, dateOrder, out match);
             }
 
             if (TryVulgarFraction(first, out var vulgarNumerator, out var vulgarDenominator))
@@ -628,7 +731,7 @@ internal static class NumericExpressionRecognizer
 
         Span<char> scratch = stackalloc char[MaxTokenLength];
         Span<int> groups = stackalloc int[2 * MaxGroups];
-        var context = new Ctx { Text = text, Tokens = tokens, Index = index, Token = token, Span = span, Groups = groups, Scratch = scratch };
+        var context = new Ctx { Text = text, Tokens = tokens, Index = index, Token = token, Span = span, Groups = groups, Scratch = scratch, DateOrder = dateOrder };
         Scan(ref context, true);
         return Dispatch(ref context, out match);
     }
@@ -641,9 +744,10 @@ internal static class NumericExpressionRecognizer
     /// <param name="text">The text.</param>
     /// <param name="tokens">The tokens.</param>
     /// <param name="index">The index of the token that starts with the sign.</param>
+    /// <param name="dateOrder">The day/month order of an ambiguous numeric date.</param>
     /// <param name="match">The match when this method returns <see langword="true"/>.</param>
     /// <returns><see langword="true"/> when a number follows the sign.</returns>
-    private static bool TryApproximately(string text, ReadOnlySpan<NormalizationToken> tokens, int index, out NumericMatch match)
+    private static bool TryApproximately(string text, ReadOnlySpan<NormalizationToken> tokens, int index, DateFieldOrder dateOrder, out NumericMatch match)
     {
         match = default;
         var token = tokens[index];
@@ -669,7 +773,7 @@ internal static class NumericExpressionRecognizer
         }
 
         var window = Window(tokens, index, shifted, keepFollowing: true, out var windowIndex);
-        if (!TryRecognize(text, window, windowIndex, out var number) || number.SpanCount == 0)
+        if (!TryRecognize(text, window, windowIndex, dateOrder, out var number) || number.SpanCount == 0)
         {
             return false;
         }
@@ -693,9 +797,10 @@ internal static class NumericExpressionRecognizer
     /// <param name="text">The text.</param>
     /// <param name="tokens">The tokens.</param>
     /// <param name="index">The index of the token.</param>
+    /// <param name="dateOrder">The day/month order of an ambiguous numeric date.</param>
     /// <param name="match">The match when this method returns <see langword="true"/>.</param>
     /// <returns><see langword="true"/> when the token without its brackets is a numeric expression.</returns>
-    private static bool TryWithoutTrailingBrackets(string text, ReadOnlySpan<NormalizationToken> tokens, int index, out NumericMatch match)
+    private static bool TryWithoutTrailingBrackets(string text, ReadOnlySpan<NormalizationToken> tokens, int index, DateFieldOrder dateOrder, out NumericMatch match)
     {
         var token = tokens[index];
         var length = token.Length;
@@ -712,7 +817,7 @@ internal static class NumericExpressionRecognizer
 
         // Nothing after a bracket is joined to the number, so the following tokens are left out
         var window = Window(tokens, index, new NormalizationToken(token.Start, length, token.StartsSentence), keepFollowing: false, out var windowIndex);
-        return TryRecognize(text, window, windowIndex, out match);
+        return TryRecognize(text, window, windowIndex, dateOrder, out match);
     }
 
     /// <summary>
@@ -1380,8 +1485,14 @@ internal static class NumericExpressionRecognizer
         // A day of the month (1 to 31, plain digits) next to a month name is part of a date, like a bare day.
         var isDay = c.GroupCount == 1 && integerDigits.Length is 1 or 2 && IsDayValue(integerDigits)
             && ((EndsWithMonth(ref c, c.Index - 1) && !IsRetainedBreakBefore(ref c, c.Index)) || NextIsMonth(ref c));
+        var spoken = NumberVerbalizer.Ordinal(integerDigits);
+        if (isDay && IsDayFirstDate(ref c))
+        {
+            spoken = DayFirstSpoken(ref c, spoken);
+        }
+
         var builder = new Builder { Consumed = 1 };
-        builder.Add(c.Token.Start, c.Token.Length, NumberVerbalizer.Ordinal(integerDigits), isDay ? NormalizationKind.DateTime : NormalizationKind.Number);
+        builder.Add(c.Token.Start, c.Token.Length, spoken, isDay ? NormalizationKind.DateTime : NormalizationKind.Number);
         match = builder.ToMatch();
         return true;
     }
@@ -1409,7 +1520,8 @@ internal static class NumericExpressionRecognizer
         // A day of the month: next to a month name.
         if (isPlainInteger && length is 1 or 2 && integerDigits[0] != '0' && IsDayValue(integerDigits) && ((EndsWithMonth(ref c, c.Index - 1) && !IsRetainedBreakBefore(ref c, c.Index)) || NextIsMonth(ref c)))
         {
-            builder.Add(token.Start, token.Length, NumberVerbalizer.Ordinal(integerDigits), NormalizationKind.DateTime);
+            var dayText = NumberVerbalizer.Ordinal(integerDigits);
+            builder.Add(token.Start, token.Length, IsDayFirstDate(ref c) ? DayFirstSpoken(ref c, dayText) : dayText, NormalizationKind.DateTime);
             match = builder.ToMatch();
             return true;
         }
@@ -1810,6 +1922,56 @@ internal static class NumericExpressionRecognizer
     }
 
     /// <summary>
+    ///     Tells whether a day token is the first part of a day-first written date (<c>15 March
+    ///     2027</c>): a month follows it, and it does not itself continue a month-first date
+    ///     (<c>Jan 5 Feb 3</c>: the <c>5</c> belongs to <c>Jan</c>). The month must continue the
+    ///     sentence: a month that starts a retained sentence (<c>It was 5. May I go?</c>) is not
+    ///     a date month, so the day keeps its plain ordinal reading.
+    /// </summary>
+    /// <param name="c">The scanned day token.</param>
+    /// <returns><see langword="true"/> for the day of a day-first written date.</returns>
+    private static bool IsDayFirstDate(ref Ctx c)
+    {
+        if (!NextIsMonth(ref c))
+        {
+            return false;
+        }
+
+        // A month that starts a retained sentence is a new sentence, not the month of this day.
+        var nextIndex = NextJoined(c.Text, c.Tokens, c.Index);
+        if (c.Tokens[nextIndex].StartsSentence)
+        {
+            return false;
+        }
+
+        // Month-first wins: a day directly after a month (no retained break) is that month's day.
+        return !(EndsWithMonth(ref c, c.Index - 1) && !IsRetainedBreakBefore(ref c, c.Index));
+    }
+
+    /// <summary>
+    ///     Builds the spoken text of the day of a day-first written date: <c>the fifteenth of</c>,
+    ///     or <c>fifteenth of</c> when the previous token already is <c>the</c>. The month and the
+    ///     year keep their own readings, and no comma is inserted.
+    /// </summary>
+    /// <param name="c">The scanned day token.</param>
+    /// <param name="ordinal">The spoken ordinal of the day (<c>fifteenth</c>).</param>
+    /// <returns>The spoken text of the day span.</returns>
+    private static string DayFirstSpoken(ref Ctx c, string ordinal)
+    {
+        var after = ordinal + " of";
+        if (c.Index >= 1)
+        {
+            var previous = ValidToken(c.Text, c.Tokens, c.Index - 1);
+            if (previous.Length == 3 && c.Text.AsSpan(previous.Start, previous.Length).Equals("the", StringComparison.OrdinalIgnoreCase))
+            {
+                return after;
+            }
+        }
+
+        return "the " + after;
+    }
+
+    /// <summary>
     ///     Tells whether the token at an index is a day of the month: one or two digits (1 to 31),
     ///     optionally with an ordinal suffix.
     /// </summary>
@@ -2098,9 +2260,10 @@ internal static class NumericExpressionRecognizer
     /// <param name="text">The text.</param>
     /// <param name="tokens">The tokens.</param>
     /// <param name="index">The index of the dash token.</param>
+    /// <param name="dateOrder">The day/month order of an ambiguous numeric date endpoint.</param>
     /// <param name="match">The match when this method returns <see langword="true"/>.</param>
     /// <returns><see langword="true"/> when the dash touches a number on both sides and both numbers are read.</returns>
-    private static bool TryRangeDash(string text, ReadOnlySpan<NormalizationToken> tokens, int index, out NumericMatch match)
+    private static bool TryRangeDash(string text, ReadOnlySpan<NormalizationToken> tokens, int index, DateFieldOrder dateOrder, out NumericMatch match)
     {
         match = default;
         if (index < 1 || index + 1 >= tokens.Length)
@@ -2124,7 +2287,7 @@ internal static class NumericExpressionRecognizer
         // Both endpoints must be complete numbers. A neighbor starts and ends with a digit, so it
         // is never a dash token: the recognition below is exactly one level deep, and this method
         // returned from the dash branch before TryRecognize allocated any buffer of its own.
-        if (!IsRangeEndpoint(text, tokens, index - 1) || !IsRangeEndpoint(text, tokens, index + 1))
+        if (!IsRangeEndpoint(text, tokens, index - 1, dateOrder) || !IsRangeEndpoint(text, tokens, index + 1, dateOrder))
         {
             return false;
         }
@@ -2145,9 +2308,10 @@ internal static class NumericExpressionRecognizer
     /// <param name="text">The text.</param>
     /// <param name="tokens">The tokens.</param>
     /// <param name="index">The token index, already validated by the caller.</param>
+    /// <param name="dateOrder">The day/month order of an ambiguous numeric date endpoint.</param>
     /// <returns><see langword="true"/> when the token is read as a number.</returns>
-    private static bool IsRangeEndpoint(string text, ReadOnlySpan<NormalizationToken> tokens, int index) =>
-        TryRecognize(text, tokens, index, out var endpoint) && endpoint.SpanCount > 0 && !(endpoint.SpanCount == 2 && endpoint[1].Kind == NormalizationKind.Initialism);
+    private static bool IsRangeEndpoint(string text, ReadOnlySpan<NormalizationToken> tokens, int index, DateFieldOrder dateOrder) =>
+        TryRecognize(text, tokens, index, dateOrder, out var endpoint) && endpoint.SpanCount > 0 && !(endpoint.SpanCount == 2 && endpoint[1].Kind == NormalizationKind.Initialism);
 
     /// <summary>
     ///     Reads a time written <c>h:mm</c>, with an optional glued meridiem or a following
@@ -2380,28 +2544,53 @@ internal static class NumericExpressionRecognizer
     }
 
     /// <summary>
-    ///     Reads two hyphen-separated groups as a range (<c>5-10</c>, <c>1990-2000</c>) unless they
-    ///     have the length of a local phone number (<c>555-1234</c>).
+    ///     Reads two hyphen-separated groups as a range (<c>5-10</c>, <c>1990-2000</c>) when the pair is a plausible
+    ///     range, and declines otherwise so the token is read as an identifier (a part number such as <c>5495-22</c>).
     /// </summary>
     /// <param name="c">The scanned token with two groups.</param>
     /// <param name="spoken">The spoken range when this method returns <see langword="true"/>.</param>
     /// <returns><see langword="true"/> when the token is a range.</returns>
+    /// <remarks>
+    ///     A pair is declined when it has the length of a local phone number (<c>555-1234</c>), when a group has a
+    ///     leading zero or more than nine digits, or when the left group has more than four digits (<c>10029-116</c>).
+    ///     Otherwise it is a range only in one of three shapes: the right number is larger than the left
+    ///     (<c>5-10</c>, <c>1990-1995</c>); both groups have at most three digits, as in a score or countdown
+    ///     (<c>4-2</c>, <c>10-10</c>); or a year span in shorthand, a left year from 1100 to 2099 and a right number
+    ///     of two digits above the last two digits of the year (<c>1995-97</c>, read as the year then the number).
+    /// </remarks>
     private static bool TryRange(ref Ctx c, out string spoken)
     {
         spoken = string.Empty;
         var low = c.Group(0);
         var high = c.Group(1);
         if ((low.Length == 3 && high.Length == 4)
-            || low.Length > 9 || high.Length > 9
+            || low.Length > 4 || high.Length > 9
             || (low.Length > 1 && low[0] == '0') || (high.Length > 1 && high[0] == '0'))
+        {
+            return false;
+        }
+
+        // Neither group has a leading zero, so a longer group is the larger number
+        var ascending = high.Length != low.Length ? high.Length > low.Length : high.SequenceCompareTo(low) > 0;
+        var score = low.Length <= 3 && high.Length <= 3;
+        var yearSpan = IsYearSpanShorthand(low, high);
+        if (!(ascending || score || yearSpan))
         {
             return false;
         }
 
         var writer = new SpokenWriter(stackalloc char[NumberVerbalizer.MaxSpokenLength]);
 
+        // A year span in shorthand: the year, then the two digits as a number (1995-97)
+        if (yearSpan)
+        {
+            NumberVerbalizer.AppendYear(ref writer, low);
+            writer.Append("to");
+            NumberVerbalizer.AppendCardinal(ref writer, high);
+        }
+
         // Two four-digit years in order are read as years.
-        if (low.Length == 4 && high.Length == 4 && IsYearRange(low) && IsYearRange(high) && low.SequenceCompareTo(high) <= 0)
+        else if (low.Length == 4 && high.Length == 4 && IsYearRange(low) && IsYearRange(high) && low.SequenceCompareTo(high) <= 0)
         {
             NumberVerbalizer.AppendYear(ref writer, low);
             writer.Append("to");
@@ -2694,10 +2883,11 @@ internal static class NumericExpressionRecognizer
     }
 
     /// <summary>
-    ///     Reads three digit groups as a calendar date, in year-first or month-first order.
+    ///     Reads three digit groups as a calendar date: year first (always year, month, day), or with the day and the
+    ///     month in the order of <see cref="Ctx.DateOrder"/> when both parts could be either.
     /// </summary>
     /// <param name="c">The scanned token with three groups.</param>
-    /// <param name="allowTwoDigitYear">Whether the year of a month-first date may have two digits (slash dates only).</param>
+    /// <param name="allowTwoDigitYear">Whether the year of a non-ISO date may have two digits (slash dates only).</param>
     /// <param name="spoken">The spoken date when this method returns <see langword="true"/>.</param>
     /// <param name="ambiguous">Whether month and day could be read either way.</param>
     /// <returns><see langword="true"/> for a valid date.</returns>
@@ -2705,6 +2895,7 @@ internal static class NumericExpressionRecognizer
     {
         spoken = string.Empty;
         ambiguous = false;
+        var dayFirst = false;
         var first = c.Group(0);
         var second = c.Group(1);
         var third = c.Group(2);
@@ -2725,7 +2916,8 @@ internal static class NumericExpressionRecognizer
         }
         else
         {
-            // Month first: 12/25/2024; day first only when the first part cannot be a month.
+            // Not year first: the day and the month in the order of the culture when both could be either (07/12/2026),
+            // otherwise the only valid order (12/25/2024 and 25/12/2024).
             if (first.Length is < 1 or > 2 || second.Length is < 1 or > 2 || (third.Length != 4 && !(allowTwoDigitYear && third.Length == 2)))
             {
                 return false;
@@ -2744,14 +2936,24 @@ internal static class NumericExpressionRecognizer
             year = third;
             var a = ParseTwo(first);
             var b = ParseTwo(second);
-            if (a is >= 1 and <= 12 && b is >= 1 and <= 31)
+            if (a is >= 1 and <= 12 && b is >= 1 and <= 12)
             {
+                // Valid in both orders: the culture's order decides which part is the day, and the date is then
+                // spoken in that order's form ("July twelfth" or "the twelfth of July").
+                dayFirst = c.DateOrder == DateFieldOrder.DayFirst;
+                month = dayFirst ? b : a;
+                day = dayFirst ? a : b;
+                ambiguous = a != b;
+            }
+            else if (a is >= 1 and <= 12 && b is >= 13 and <= 31)
+            {
+                // Only month first is valid (12/25/2026), whatever the culture.
                 month = a;
                 day = b;
-                ambiguous = b <= 12 && a != b;
             }
             else if (a is >= 13 and <= 31 && b is >= 1 and <= 12)
             {
+                // Only day first is valid (25/12/2026), whatever the culture.
                 month = b;
                 day = a;
             }
@@ -2767,7 +2969,7 @@ internal static class NumericExpressionRecognizer
         }
 
         var writer = new SpokenWriter(stackalloc char[NumberVerbalizer.MaxSpokenLength]);
-        NumberVerbalizer.AppendDate(ref writer, month, day, year);
+        NumberVerbalizer.AppendDate(ref writer, month, day, year, dayFirst);
         spoken = writer.ToString();
         return true;
     }
@@ -3324,6 +3526,27 @@ internal static class NumericExpressionRecognizer
     /// <returns><see langword="true"/> for 1000 to 2099.</returns>
     private static bool IsYearRange(ReadOnlySpan<char> digits) =>
         digits.Length == 4 && (digits[0] == '1' || (digits[0] == '2' && digits[1] == '0'));
+
+    /// <summary>
+    ///     Tells whether two groups are a year span in shorthand: a four-digit year from 1100 to 2099 and a right group
+    ///     of two digits, without a leading zero, above the last two digits of the year (<c>1995-97</c>, <c>2020-21</c>).
+    /// </summary>
+    /// <param name="year">The left group.</param>
+    /// <param name="shortEnd">The right group.</param>
+    /// <returns><see langword="true"/> for a shorthand year span.</returns>
+    private static bool IsYearSpanShorthand(ReadOnlySpan<char> year, ReadOnlySpan<char> shortEnd)
+    {
+        if (year.Length != 4 || shortEnd.Length != 2 || shortEnd[0] == '0')
+        {
+            return false;
+        }
+
+        // The year is 1100 to 2099
+        var inRange = (year[0] == '1' && year[1] != '0') || (year[0] == '2' && year[1] == '0');
+        var yearEnd = ((year[2] - '0') * 10) + (year[3] - '0');
+        var end = ((shortEnd[0] - '0') * 10) + (shortEnd[1] - '0');
+        return inRange && end > yearEnd;
+    }
 
     /// <summary>
     ///     Tells whether one or two digits are a day of the month (1 to 31).

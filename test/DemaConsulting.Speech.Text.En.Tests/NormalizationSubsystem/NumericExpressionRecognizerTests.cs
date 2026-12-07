@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.RegularExpressions;
 using DemaConsulting.Speech.Text.En.NormalizationSubsystem;
 using DemaConsulting.Speech.Text.En.Tests.Fakes;
@@ -22,7 +23,7 @@ public sealed class NumericExpressionRecognizerTests
     /// <param name="match">The match when the result is <see langword="true"/>.</param>
     /// <returns>Whether the token starts a numeric expression.</returns>
     private static bool Try(string text, int index, out NumericMatch match) =>
-        NumericExpressionRecognizer.TryRecognize(text, NormalizationHarness.Tokenize(text), index, out match);
+        NumericExpressionRecognizer.TryRecognize(text, NormalizationHarness.Tokenize(text), index, DateFieldOrder.MonthFirst, out match);
 
     /// <summary>
     ///     Runs the recognizer over a text taken as one single token, bypassing the tokenizer, so a shape such as
@@ -32,7 +33,7 @@ public sealed class NumericExpressionRecognizerTests
     /// <param name="match">The match when the result is <see langword="true"/>.</param>
     /// <returns>Whether the token starts a numeric expression.</returns>
     private static bool TryToken(string token, out NumericMatch match) =>
-        NumericExpressionRecognizer.TryRecognize(token, [new NormalizationToken(0, token.Length, true)], 0, out match);
+        NumericExpressionRecognizer.TryRecognize(token, [new NormalizationToken(0, token.Length, true)], 0, DateFieldOrder.MonthFirst, out match);
 
     /// <summary>
     ///     Describes the spans of a match as their spoken words joined by a bar.
@@ -59,7 +60,7 @@ public sealed class NumericExpressionRecognizerTests
     /// <returns>The spoken words of every span joined by <c>|</c>; <see langword="null"/> when the token is not numeric.</returns>
     private static string? SpokenAtTokens(string text, NormalizationToken[] tokens, int index)
     {
-        if (!NumericExpressionRecognizer.TryRecognize(text, tokens, index, out var match))
+        if (!NumericExpressionRecognizer.TryRecognize(text, tokens, index, DateFieldOrder.MonthFirst, out var match))
         {
             return null;
         }
@@ -718,6 +719,113 @@ public sealed class NumericExpressionRecognizerTests
         Assert.Equal("two zero two four|dash|one three|dash|zero one", SpokenAt("2024-13-01", 0));
     }
 
+    /// <summary>Proves the day/month order decides only a numeric date that is valid in both orders (slash, hyphen and two-digit-year forms): the same token is read month first or day first (and spoken in that order's form), a date valid in one order only is read in that order and spoken the same under both orders, year-first dates and equal parts do not change, and fractions, dotted dates and an approximation sign do not depend on the order.</summary>
+    [Fact]
+    public void NumericExpressionRecognizer_NumericDates_FollowTheDateFieldOrder()
+    {
+        // Arrange: (text, month first spoken, day first spoken, ambiguous under both)
+        (string Text, string MonthFirst, string DayFirst, bool Ambiguous)[] dates =
+        [
+            ("07/12/2026", "July twelfth twenty twenty six", "the seventh of December twenty twenty six", true),
+            ("7/12/26", "July twelfth twenty six", "the seventh of December twenty six", true),
+            ("03-04-2024", "March fourth twenty twenty four", "the third of April twenty twenty four", true),
+            ("1/2/05", "January second oh five", "the first of February oh five", true),
+            ("3/4/2024", "March fourth twenty twenty four", "the third of April twenty twenty four", true),
+            ("12/01/1999", "December first nineteen ninety nine", "the twelfth of January nineteen ninety nine", true),
+            ("07/07/2026", "July seventh twenty twenty six", "the seventh of July twenty twenty six", false),
+            ("25/12/2026", "December twenty fifth twenty twenty six", "December twenty fifth twenty twenty six", false),
+            ("12/25/2026", "December twenty fifth twenty twenty six", "December twenty fifth twenty twenty six", false),
+            ("25-12-2026", "December twenty fifth twenty twenty six", "December twenty fifth twenty twenty six", false),
+            ("2026-12-07", "December seventh twenty twenty six", "December seventh twenty twenty six", false),
+            ("2026/07/12", "July twelfth twenty twenty six", "July twelfth twenty twenty six", false),
+        ];
+
+        // Act / Assert
+        foreach (var (text, monthFirst, dayFirst, ambiguous) in dates)
+        {
+            Assert.True(NumericExpressionRecognizer.TryRecognize(text, [new NormalizationToken(0, text.Length, true)], 0, DateFieldOrder.MonthFirst, out var first), text);
+            Assert.True(NumericExpressionRecognizer.TryRecognize(text, [new NormalizationToken(0, text.Length, true)], 0, DateFieldOrder.DayFirst, out var second), text);
+            Assert.Equal(1, first.SpanCount);
+            Assert.Equal(1, second.SpanCount);
+            Assert.Equal(monthFirst, first[0].Spoken);
+            Assert.Equal(dayFirst, second[0].Spoken);
+            Assert.Equal(ambiguous, first.Ambiguous);
+            Assert.Equal(ambiguous, second.Ambiguous);
+            Assert.Equal(NormalizationKind.DateTime, second[0].Kind);
+
+            // The four-argument overload is month first
+            Assert.True(NumericExpressionRecognizer.TryRecognize(text, [new NormalizationToken(0, text.Length, true)], 0, out var defaulted), text);
+            Assert.Equal(monthFirst, defaulted[0].Spoken);
+        }
+
+        // Assert: the order never validates a date: the same tokens are not dates under either order
+        foreach (var notDate in new[] { "13/13/2024", "0/5/2024", "2/32/2024", "1/1/00", "32/12/2024" })
+        {
+            Assert.False(NumericExpressionRecognizer.TryRecognize(notDate, [new NormalizationToken(0, notDate.Length, true)], 0, DateFieldOrder.DayFirst, out _), notDate);
+        }
+
+        // Assert: everything else reads the same under both orders (a fraction that could be a date, dotted dates, plain numbers)
+        foreach (var same in new[] { "3/4", "07.12.2026", "1,200", "12.5", "$5.50" })
+        {
+            Assert.True(NumericExpressionRecognizer.TryRecognize(same, [new NormalizationToken(0, same.Length, true)], 0, DateFieldOrder.MonthFirst, out var monthOrder), same);
+            Assert.True(NumericExpressionRecognizer.TryRecognize(same, [new NormalizationToken(0, same.Length, true)], 0, DateFieldOrder.DayFirst, out var dayOrder), same);
+            Assert.Equal(monthOrder.SpanCount, dayOrder.SpanCount);
+            for (var i = 0; i < monthOrder.SpanCount; i++)
+            {
+                Assert.Equal(monthOrder[i].Spoken, dayOrder[i].Spoken);
+            }
+
+            Assert.Equal(monthOrder.Ambiguous, dayOrder.Ambiguous);
+        }
+
+        // Assert: the order reaches a date behind an approximation sign
+        const string approximate = "~07/12/2026";
+        Assert.True(NumericExpressionRecognizer.TryRecognize(approximate, [new NormalizationToken(0, approximate.Length, true)], 0, DateFieldOrder.DayFirst, out var approximately));
+        Assert.Equal("approximately", approximately[0].Spoken);
+        Assert.Equal("the seventh of December twenty twenty six", approximately[approximately.SpanCount - 1].Spoken);
+    }
+
+    /// <summary>Proves the date order is read from the short date pattern: day first only when a <c>d</c> comes before the first <c>M</c> (whatever the position of the year), quoted literals and escaped characters are skipped, <c>m</c> (minutes) is not a month, and a pattern without a day or a month is month first.</summary>
+    /// <param name="pattern">The short date pattern.</param>
+    /// <param name="expectedDayFirst">Whether the expected order is day first.</param>
+    [Theory]
+    [InlineData("M/d/yyyy", false)]
+    [InlineData("MM/dd/yyyy", false)]
+    [InlineData("dd/MM/yyyy", true)]
+    [InlineData("d.M.yyyy", true)]
+    [InlineData("d-M-yy", true)]
+    [InlineData("yyyy/MM/dd", false)]
+    [InlineData("yyyy-MM-dd", false)]
+    [InlineData("yyyy-dd-MM", true)]
+    [InlineData("yyyy'年'M'月'd'日'", false)]
+    [InlineData("'d' M/dd", false)]
+    [InlineData("\"M\" dd/MM", true)]
+    [InlineData("\\M dd/MM", true)]
+    [InlineData("dd/mm/yyyy", false)]
+    [InlineData("MM/yyyy", false)]
+    [InlineData("yyyy", false)]
+    [InlineData("dd'/MM", false)]
+    public void NumericExpressionRecognizer_DateFieldOrderOf_ReadsTheShortDatePattern(string pattern, bool expectedDayFirst)
+    {
+        // Arrange
+        var culture = NormalizationHarness.CultureWithShortDatePattern(pattern);
+
+        // Act
+        var order = NumericExpressionRecognizer.DateFieldOrderOf(culture);
+
+        // Assert
+        Assert.Equal(expectedDayFirst ? DateFieldOrder.DayFirst : DateFieldOrder.MonthFirst, order);
+    }
+
+    /// <summary>Proves the order of the invariant culture is month first, and a missing culture is rejected.</summary>
+    [Fact]
+    public void NumericExpressionRecognizer_DateFieldOrderOf_InvariantCulture_IsMonthFirstAndNullThrows()
+    {
+        // Act / Assert
+        Assert.Equal(DateFieldOrder.MonthFirst, NumericExpressionRecognizer.DateFieldOrderOf(CultureInfo.InvariantCulture));
+        Assert.Throws<ArgumentNullException>(() => NumericExpressionRecognizer.DateFieldOrderOf(null!));
+    }
+
     /// <summary>Proves a date written with a month name is read one token at a time: the day as an ordinal, the year by the year policy, the month and comma untouched.</summary>
     [Fact]
     public void NumericExpressionRecognizer_MonthNameDates_DecomposePerToken()
@@ -732,8 +840,8 @@ public sealed class NumericExpressionRecognizerTests
         Assert.Equal(NormalizationKind.DateTime, year[0].Kind);
 
         // Assert: the other orders and forms
-        Assert.Equal("fifth", SpokenAt("5th January 2024", 0));
-        Assert.Equal("fifth", SpokenAt("5 January 2024", 0));
+        Assert.Equal("the fifth of", SpokenAt("5th January 2024", 0));
+        Assert.Equal("the fifth of", SpokenAt("5 January 2024", 0));
         Assert.Equal("twenty twenty four", SpokenAt("5 January 2024", 2));
         Assert.Equal("twenty fifth", SpokenAt("December 25", 1));
         Assert.Equal("twenty twenty four", SpokenAt("May 2024", 1));
@@ -746,6 +854,62 @@ public sealed class NumericExpressionRecognizerTests
         Assert.Equal("twenty fifth", SpokenAt("Dec. 25, 2024", 2));
         Assert.Equal("twenty twenty four", SpokenAt("Dec. 25, 2024", 4));
         Assert.Equal("two thousand one", SpokenAt("Sept. 11, 2001", 4));
+    }
+
+    /// <summary>Proves a day written before a month name (<c>15 March 2027</c>, <c>1st March</c>, <c>15 Mar</c>) is spoken <c>the fifteenth of</c> (without a second <c>the</c> after a written <c>the</c>), while the month, the year and a comma written in the source keep their own readings and no comma is inserted; and that month-first dates, lowercase months, values above 31 and a month that starts a sentence do not change.</summary>
+    [Fact]
+    public void NumericExpressionRecognizer_DayFirstMonthNameDates_AreSpokenWithTheAndOf()
+    {
+        // Assert: the day is "the Nth of" and stays a DateTime span; the year after the month is read as a date year
+        Assert.Equal("the fifteenth of", SpokenAt("15 March 2027", 0));
+        Assert.Equal("the fifteenth of", SpokenAt("15th March 2027", 0));
+        Assert.Equal("twenty twenty seven", SpokenAt("15 March 2027", 2));
+        Assert.True(Try("15 March 2027", 0, out var day));
+        Assert.Equal(NormalizationKind.DateTime, day[0].Kind);
+        Assert.Equal(1, day.TokensConsumed);
+        Assert.True(Try("15th March 2027", 0, out var ordinalDay));
+        Assert.Equal(NormalizationKind.DateTime, ordinalDay[0].Kind);
+
+        // Assert: the other written forms: no year, ordinal first, abbreviations with and without a period, a weekday before
+        Assert.Equal("the fifteenth of", SpokenAt("15 March", 0));
+        Assert.Equal("the first of", SpokenAt("1st March", 0));
+        Assert.Equal("the fifteenth of", SpokenAt("15 Mar 2027", 0));
+        Assert.Equal("the fifteenth of", SpokenAt("15 Mar. 2027", 0));
+        Assert.Equal("the fifth of", SpokenAt("Sat. 5 Jan. 2024", 2));
+        Assert.Equal("the twenty second of", SpokenAt("Monday 22 September", 1));
+        Assert.Equal("the thirty first of", SpokenAt("31 Dec", 0));
+
+        // Assert: a written "the" is not repeated, in any letter case
+        Assert.Equal("fifteenth of", SpokenAt("the 15 March 2027", 1));
+        Assert.Equal("fifteenth of", SpokenAt("The 15th Mar", 1));
+
+        // Assert: a comma written in the source stays source text (it is never a span), and none is inserted without it
+        Assert.Equal("the fifteenth of", SpokenAt("15 March, 2027", 0));
+        Assert.False(Try("15 March, 2027", 2, out _));
+        Assert.Equal("twenty twenty seven", SpokenAt("15 March, 2027", 3));
+
+        // Assert: month-first dates keep their readings, including a day that follows a month and precedes another
+        Assert.Equal("fifteenth", SpokenAt("March 15, 2027", 1));
+        Assert.Equal("fifteenth", SpokenAt("March 15th", 1));
+        Assert.Equal("twenty fifth", SpokenAt("Dec 25 2026", 1));
+        Assert.Equal("fifth", SpokenAt("Jan 5 Feb 3", 1));
+        Assert.Equal("third", SpokenAt("Jan 5 Feb 3", 3));
+
+        // Assert: not a day-first date: a lowercase month (the verb "may", the verb "march"), a value above 31, a leading zero, a decimal
+        Assert.Equal("fifteen", SpokenAt("15 may 2027", 0));
+        Assert.Equal("fifteen", SpokenAt("15 march 2027", 0));
+        Assert.Equal("thirty two", SpokenAt("32 March", 0));
+        Assert.True(Try("015 March", 0, out var leadingZero));
+        Assert.NotEqual(NormalizationKind.DateTime, leadingZero[0].Kind);
+        Assert.Equal("fifteen point five", SpokenAt("15.5 March", 0));
+
+        // Assert: "5th of January" is a plain number, as before; a month two tokens away is no month neighbor
+        Assert.Equal("fifth", SpokenAt("5th of January", 0));
+        Assert.Equal("fifteen", SpokenAt("15 days in March", 0));
+
+        // Assert: a month that starts a sentence the normalizer keeps (hand-built tokens) is a new sentence, not the day's month: the day keeps the plain ordinal reading
+        Assert.Equal("fifth", SpokenAtTokens("5 May I go", [new(0, 1, true), new(2, 3, true), new(6, 1, false), new(8, 2, false)], 0));
+        Assert.Equal("the fifth of", SpokenAtTokens("5 May I go", [new(0, 1, true), new(2, 3, false), new(6, 1, false), new(8, 2, false)], 0));
     }
 
     /// <summary>Proves an ordinal day next to a month name is a date, as a bare day is (<c>January 5th</c>, <c>5th January</c> and the abbreviation forms are <c>DateTime</c>), while an ordinal that is not a day, or one after a sentence boundary the normalizer keeps, stays a plain number.</summary>
@@ -763,7 +927,7 @@ public sealed class NumericExpressionRecognizerTests
         }
 
         Assert.Equal("fifth", SpokenAt("January 5th", 1));
-        Assert.Equal("fifth", SpokenAt("5th January", 0));
+        Assert.Equal("the fifth of", SpokenAt("5th January", 0));
         Assert.Equal("twenty fifth", SpokenAt("Dec 25th 2024", 1));
         Assert.True(Try("January 5", 1, out var bare));
         Assert.Equal(NormalizationKind.DateTime, bare[0].Kind);
@@ -812,7 +976,7 @@ public sealed class NumericExpressionRecognizerTests
         Assert.True(Try("January. 1999 people", 2, out var cardinal));
         Assert.Equal("one thousand nine hundred ninety nine", cardinal[0].Spoken);
         Assert.Equal(NormalizationKind.Number, cardinal[0].Kind);
-        Assert.Equal("fifth", SpokenAt("5 May. 5 people", 0));
+        Assert.Equal("the fifth of", SpokenAt("5 May. 5 people", 0));
         Assert.Equal("five", SpokenAt("5 May. 5 people", 3));
         Assert.True(Try("May. 5, 2024", 4, out var notDateYear));
         Assert.Equal("twenty twenty four", notDateYear[0].Spoken);
@@ -919,7 +1083,7 @@ public sealed class NumericExpressionRecognizerTests
             ("5-3", "five to three"),
             ("1990-2000", "nineteen ninety to two thousand"),
             ("2020-2024", "twenty twenty to twenty twenty four"),
-            ("2024-2020", "two thousand twenty four to two thousand twenty"),
+            ("2024-2020", "two zero two four|dash|two zero two zero"),
             ("555-1234", "five five five|one two three four"),
             ("555-0147", "five five five|zero one four seven"),
             ("555-123-4567", "five five five|one two three|four five six seven"),
@@ -965,6 +1129,59 @@ public sealed class NumericExpressionRecognizerTests
         Assert.Equal("five five five|one two three|four five six seven", SpokenAt("(555) 123-4567", 0));
         Assert.Equal("five hundred fifty five", SpokenAt("(555) only", 1));
         Assert.Null(SpokenAt("(555) only", 0));
+    }
+
+    /// <summary>
+    ///     Proves a hyphen between two numbers is a range (<i>to</i>) only when it is plausible: the left group has at most four
+    ///     digits and the right number is larger, or both groups have at most three digits (a score such as <c>4-2</c>), or
+    ///     the pair is a year span in shorthand (<c>1995-97</c>, left year 1100 to 2099, two digits above its last two); any
+    ///     other pair is an identifier read digit by digit with the hyphen spoken as <i>dash</i>.
+    /// </summary>
+    /// <param name="text">The text.</param>
+    /// <param name="index">The index of the token that holds the pair.</param>
+    /// <param name="spoken">The spoken words of each span joined by a bar.</param>
+    [Theory]
+    [InlineData("10029-116", 0, "one zero zero two nine|dash|one one six")]
+    [InlineData("5495-22", 0, "five four nine five|dash|two two")]
+    [InlineData("97468-01", 0, "nine seven four six eight|dash|zero one")]
+    [InlineData("10000-20000", 0, "one zero zero zero zero|dash|two zero zero zero zero")]
+    [InlineData("1234567-8", 0, "one two three four five six seven|dash|eight")]
+    [InlineData("5495-1234", 0, "five four nine five|dash|one two three four")]
+    [InlineData("2024-2020", 0, "two zero two four|dash|two zero two zero")]
+    [InlineData("2024-2024", 0, "two zero two four|dash|two zero two four")]
+    [InlineData("1000-50", 0, "one zero zero zero|dash|five zero")]
+    [InlineData("1999-00", 0, "one nine nine nine|dash|zero zero")]
+    [InlineData("1995-95", 0, "one nine nine five|dash|nine five")]
+    [InlineData("2100-21", 0, "two one zero zero|dash|two one")]
+    [InlineData("1995-97", 0, "nineteen ninety five to ninety seven")]
+    [InlineData("2020-21", 0, "twenty twenty to twenty one")]
+    [InlineData("1914-18", 0, "nineteen fourteen to eighteen")]
+    [InlineData("1861-65", 0, "eighteen sixty one to sixty five")]
+    [InlineData("1234-56", 0, "twelve thirty four to fifty six")]
+    [InlineData("1990-1995", 0, "nineteen ninety to nineteen ninety five")]
+    [InlineData("1999-2001", 0, "nineteen ninety nine to two thousand one")]
+    [InlineData("1914-1918", 0, "nineteen fourteen to nineteen eighteen")]
+    [InlineData("Read pages 10-20 now", 2, "ten to twenty")]
+    [InlineData("Read ages 3-5 now", 2, "three to five")]
+    [InlineData("5-10", 0, "five to ten")]
+    [InlineData("12-3456", 0, "twelve to three thousand four hundred fifty six")]
+    [InlineData("1-100000", 0, "one to one hundred thousand")]
+    [InlineData("She won 3-2", 2, "three to two")]
+    [InlineData("She won 4-2", 2, "four to two")]
+    [InlineData("5-3", 0, "five to three")]
+    [InlineData("12-3", 0, "twelve to three")]
+    [InlineData("100-50", 0, "one hundred to fifty")]
+    [InlineData("102-98", 0, "one hundred two to ninety eight")]
+    [InlineData("10-10", 0, "ten to ten")]
+    [InlineData("555-0137", 0, "five five five|zero one three seven")]
+    [InlineData("123-4567", 0, "one two three|four five six seven")]
+    public void NumericExpressionRecognizer_HyphenRange_PlausibilityAndYearSpans(string text, int index, string spoken)
+    {
+        // Act / Assert
+        Assert.Equal(spoken, SpokenAt(text, index));
+        Assert.True(Try(text, index, out var match));
+        Assert.False(match.Fallback);
+        Assert.Equal(spoken.Count(character => character == '|') + 1, match.SpanCount);
     }
 
     /// <summary>

@@ -72,8 +72,10 @@ Analyzing a text is a fixed sequence (see *EnglishTextAnalyzer Design* for the a
 4. When normalization is selected, flatten the sentences into one token-offset array. When a non-empty
    dictionary is configured, ask it to resolve the neutral text and the tokens into token directives
    (`PronunciationOverrides.Resolve`); then call the NormalizationSubsystem's `TextNormalizer` with the
-   neutralized text and the directives. This needs no tagger and does not read the tags. Clitic roles are
-   requested only for `AnalyzeDetailed`.
+   neutralized text, the directives and the date order. The date order is the one decision that depends on a culture:
+   the day/month order of a numeric date whose two leading parts are both at most 12, taken from the culture in the
+   options (fixed at construction) or, when there is none, from `CultureInfo.CurrentCulture` of the calling thread on
+   each call. This needs no tagger and does not read the tags. Clitic roles are requested only for `AnalyzeDetailed`.
 5. Build the annotations in one walk in text order: one `en.upos` per token that is not tagged `PUNCT` or
    `SYM` and has a letter or digit, immediately followed by the reading pair (`en.reading` and
    `en.reading-confidence`) of the token when it has a heteronym reading, and by the replacement annotations of the

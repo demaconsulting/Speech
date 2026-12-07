@@ -52,3 +52,17 @@ sections:
                   - EnglishTextAnalyzerOptions_Defaults_SelectAllFamiliesAndNoSink
                   - EnglishTextAnalyzerOptions_LowConfidenceThreshold_ValuesFromZeroToOne_AreAcceptedAndCopied
                   - EnglishTextAnalyzerOptions_LowConfidenceThreshold_OutOfRange_ThrowsArgumentOutOfRangeException
+
+              - id: SpeechTextEn-Analysis-EnglishTextAnalyzerOptions-Culture
+                title: >-
+                  The EnglishTextAnalyzerOptions record shall carry an optional culture that is null
+                  by default, shall accept any culture as given and keep it in a copy that names
+                  another property, and shall replace or clear it in a copy that names it.
+                justification: |
+                  The culture decides the day and month order of an ambiguous numeric date, which a
+                  host cannot infer from the text; null keeps the analyzer following the culture of
+                  the calling thread, and an explicit culture lets a service or a reproducible test
+                  fix the reading without changing the machine or the thread. Like every option it
+                  must survive a with-expression unchanged unless it is named.
+                tests:
+                  - EnglishTextAnalyzerOptions_Culture_DefaultsToNullAndIsCopied

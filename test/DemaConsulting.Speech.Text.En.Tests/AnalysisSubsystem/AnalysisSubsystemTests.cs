@@ -327,4 +327,41 @@ public sealed class AnalysisSubsystemTests
         Assert.Contains(sink.Events, e => e.Message.Contains("2 overrides applied, 0 overrides ignored", StringComparison.Ordinal));
         Assert.Throws<InvalidDataException>(() => PronunciationOverrides.FromTsv(new StringReader("read\tinsensitive\treading\trecord.noun\n")));
     }
+
+    /// <summary>Proves the culture of the options and the annotations work together: the normalization annotation of an ambiguous numeric date reads back, through the typed reader, in the day/month order of the configured culture (and of the current culture when the options carry none), while a date valid in one order only reads the same under both.</summary>
+    [Fact]
+    public void AnalysisSubsystem_Analyze_AmbiguousNumericDate_FollowsTheConfiguredCulture()
+    {
+        // Arrange: explicit patterns, so no globalization data is needed
+        const string text = "Due 07/12/2026 or 25/12/2026.";
+        var dayFirst = NormalizationHarness.CultureWithShortDatePattern("dd/MM/yyyy");
+        var monthFirst = NormalizationHarness.CultureWithShortDatePattern("M/d/yyyy");
+
+        string[] Spoken(EnglishTextAnalyzer analyzer) => [.. analyzer
+            .Analyze(text, TestContext.Current.CancellationToken)
+            .Annotations
+            .Select(annotation => TextEnAnnotations.TryReadNormalized(annotation, out var spoken) ? spoken : null)
+            .Where(spoken => spoken is not null)
+            .Select(spoken => spoken!)];
+
+        // Act
+        var british = Spoken(new EnglishTextAnalyzer(new EnglishTextAnalyzerOptions { Annotations = TextEnAnnotationSelection.Normalization, Culture = dayFirst }));
+        var american = Spoken(new EnglishTextAnalyzer(new EnglishTextAnalyzerOptions { Annotations = TextEnAnnotationSelection.Normalization, Culture = monthFirst }));
+        string[] followed;
+        var original = System.Globalization.CultureInfo.CurrentCulture;
+        try
+        {
+            System.Globalization.CultureInfo.CurrentCulture = dayFirst;
+            followed = Spoken(new EnglishTextAnalyzer(new EnglishTextAnalyzerOptions { Annotations = TextEnAnnotationSelection.Normalization }));
+        }
+        finally
+        {
+            System.Globalization.CultureInfo.CurrentCulture = original;
+        }
+
+        // Assert
+        Assert.Equal(["the seventh of December twenty twenty six", "December twenty fifth twenty twenty six"], british);
+        Assert.Equal(["July twelfth twenty twenty six", "December twenty fifth twenty twenty six"], american);
+        Assert.Equal(british, followed);
+    }
 }

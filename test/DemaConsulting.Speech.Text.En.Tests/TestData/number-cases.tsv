@@ -382,8 +382,22 @@ date-dotted	12.25.2024	twelve point twenty five point two zero two four	12.25.20
 date-sentence	Due 12/25/2024. Then rest.	Due December twenty fifth twenty twenty four. Then rest.	Due 12/25/2024.¦Then rest.	0	0	date before a period
 mdate-comma	January 5, 2024	January fifth, twenty twenty four	January 5, 2024	0	0	month day, year
 mdate-ordinal	January 5th, 2024	January fifth, twenty twenty four	January 5th, 2024	0	0	ordinal day
-mdate-day-first-ordinal	5th January 2024	fifth January twenty twenty four	5th January 2024	0	0	ordinal day first
-mdate-day-first	5 January 2024	fifth January twenty twenty four	5 January 2024	0	0	day first
+mdate-day-first-ordinal	5th January 2024	the fifth of January twenty twenty four	5th January 2024	0	0	ordinal day first
+mdate-day-first	5 January 2024	the fifth of January twenty twenty four	5 January 2024	0	0	day first
+mdate-day-first-march	15 March 2027	the fifteenth of March twenty twenty seven	15 March 2027	0	0	no comma is inserted
+mdate-day-first-no-year	15 March	the fifteenth of March	15 March	0	0	day and month only
+mdate-day-first-1st	1st March	the first of March	1st March	0	0	ordinal day first
+mdate-day-first-abbr	15 Mar 2027	the fifteenth of March twenty twenty seven	15 Mar 2027	0	0	periodless abbreviation
+mdate-day-first-abbr-bare	15 Mar	the fifteenth of March	15 Mar	0	0	periodless abbreviation without a year or period
+mdate-day-first-abbr-jan	3 Jan	the third of January	3 Jan	0	0	periodless abbreviation without a year or period
+mdate-day-first-abbr-sept	1 Sept 2027	the first of September twenty twenty seven	1 Sept 2027	0	0	Sept with a year
+mdate-day-first-abbr-period	15 Mar.	the fifteenth of March.	15 Mar.	0	0	abbreviation with a period
+mdate-abbr-no-day	Ask Mar about it.	Ask Mar about it.	Ask Mar about it.	0	0	a month abbreviation not after a number is left alone
+mdate-day-first-comma	15 March, 2027	the fifteenth of March, twenty twenty seven	15 March, 2027	1	0	a comma written in the source is kept; the year after it is no date year
+mdate-day-first-the	We met on the 15 March 2027 there.	We met on the fifteenth of March twenty twenty seven there.	We met on the 15 March 2027 there.	0	0	a written the is not repeated
+mdate-day-first-lower-march	We left 15 march 2027.	We left fifteen march twenty twenty seven.	We left 15 march 2027.	1	0	a lowercase month is no date month: the verb reading stays
+mdate-day-first-sentence-end	He left on 15 March. We stayed.	He left on the fifteenth of March. We stayed.	He left on 15 March.¦We stayed.	0	0	a full month name at a sentence end
+mdate-month-first-unchanged	March 15, 2027	March fifteenth, twenty twenty seven	March 15, 2027	0	0	month first keeps its reading
 mdate-month-day	December 25	December twenty fifth	December 25	0	0	month and day
 mdate-month-year	May 2024	May twenty twenty four	May 2024	0	0	month and year
 mdate-in-month-year	in May 2024	in May twenty twenty four	in May 2024	0	0	month and year after a word
@@ -395,10 +409,10 @@ mdate-lower-may	may 5	may five	may 5	0	0	lowercase may is a verb
 mdate-abbr-dot	Jan. 5	January fifth	Jan. 5	0	0	abbreviation with a period before a day
 mdate-abbr-dot-year	Jan. 5, 2024	January fifth, twenty twenty four	Jan. 5, 2024	0	0	period consumed, no break
 mdate-sept-11	Sept. 11, 2001 was a Tuesday.	September eleventh, two thousand one was a Tuesday.	Sept. 11, 2001 was a Tuesday.	0	0	a date with an abbreviation
-mdate-multi	Sat. 5 Jan. 2024 and Sun. Mar. 5 and Wed. 7:30.	Saturday fifth January twenty twenty four and Sunday March fifth and Wednesday seven thirty.	Sat. 5 Jan. 2024 and Sun. Mar. 5 and Wed. 7:30.	0	0	every false tokenizer break is removed
-mdate-suffix-break	5 Jan. He left.	fifth January. He left.	5 Jan.¦He left.	0	0	a month at a sentence end keeps its break
+mdate-multi	Sat. 5 Jan. 2024 and Sun. Mar. 5 and Wed. 7:30.	Saturday the fifth of January twenty twenty four and Sunday March fifth and Wednesday seven thirty.	Sat. 5 Jan. 2024 and Sun. Mar. 5 and Wed. 7:30.	0	0	every false tokenizer break is removed
+mdate-suffix-break	5 Jan. He left.	the fifth of January. He left.	5 Jan.¦He left.	0	0	a month at a sentence end keeps its break
 mdate-in-dec	in Dec. She left.	in December. She left.	in Dec.¦She left.	0	0	suffix reading
-mdate-number-mar	5 Mar.	fifth March.	5 Mar.	0	0	month after a day number
+mdate-number-mar	5 Mar.	the fifth of March.	5 Mar.	0	0	month after a day number
 mdate-bare-mar	Mar.	Mar.	Mar.	0	0	a bare Mar. stays (the verb)
 mdate-bare-sun	Sun.	Sun.	Sun.	0	0	a bare Sun. stays
 mdate-weekday-break	He left Mon. He came Tue.	He left Monday. He came Tuesday.	He left Mon.¦He came Tue.	0	0	weekday at a sentence end keeps its break
@@ -410,8 +424,8 @@ mdate-january-period-sentence	We finished in January. 5 people stayed.	We finish
 mdate-january-period-year-noun	January. 1999 people	January. one thousand nine hundred ninety nine people	January.¦1999 people	0	0	the quantity noun decides, not a date year
 mdate-full-period-year-default	It is May. 1999 was a year.	It is May. nineteen ninety nine was a year.	It is May.¦1999 was a year.	1	0	no date context: the no-cue year default is counted
 mdate-full-period-day-year	May. 5, 2024	May. five, twenty twenty four	May.¦5, 2024	1	0	neither number is date context
-mdate-day-full-period-then-number	5 May. 5 people	fifth May. five people	5 May.¦5 people	0	0	day before a month by look-ahead; the next number is not
-mdate-day-full-period-year	5 May. 2024	fifth May. twenty twenty four	5 May.¦2024	1	0	the year after a full-name period has no date context
+mdate-day-full-period-then-number	5 May. 5 people	the fifth of May. five people	5 May.¦5 people	0	0	day before a month by look-ahead; the next number is not
+mdate-day-full-period-year	5 May. 2024	the fifth of May. twenty twenty four	5 May.¦2024	1	0	the year after a full-name period has no date context
 mdate-abbr-period-year	He left Mar. 2024.	He left March twenty twenty four.	He left Mar. 2024.	0	0	an abbreviation period keeps the date context
 mdate-full-march-period-year	He left March. 2024.	He left March. twenty twenty four.	He left March.¦2024.	1	0	full name: sentence end
 mdate-abbr-day-sentence-end	Jan. 5. He left.	January fifth. He left.	Jan. 5.¦He left.	0	0	abbreviation period, day, real sentence end
@@ -429,7 +443,17 @@ range-100-200	100-200	one hundred to two hundred	100-200	0	0	range
 range-5-3	5-3	five to three	5-3	0	0	a score reads the same
 range-years	1990-2000	nineteen ninety to two thousand	1990-2000	0	0	years in order
 range-years-2	2020-2024	twenty twenty to twenty twenty four	2020-2024	0	0	years in order
-range-years-reversed	2024-2020	two thousand twenty four to two thousand twenty	2024-2020	0	0	reversed years are cardinals
+range-years-reversed	2024-2020	two zero two four dash two zero two zero	2024-2020	0	0	reversed years are not a range: an identifier, read digit by digit, the hyphen spoken as dash
+range-part-number-5digit	10029-116	one zero zero two nine dash one one six	10029-116	0	0	a left group above four digits is a part number, not a range
+range-part-number-4digit	5495-22	five four nine five dash two two	5495-22	0	0	a larger left group is not a range unless the pair is a year span or a score
+range-part-number-leading-zero	97468-01	nine seven four six eight dash zero one	97468-01	0	0	a leading zero in the right group is an identifier
+range-five-digit-ascending	10000-20000	one zero zero zero zero dash two zero zero zero zero	10000-20000	0	0	a five digit left group is an identifier even when the right number is larger
+range-year-shorthand	1995-97	nineteen ninety five to ninety seven	1995-97	0	0	a year span in shorthand: the year, then the two digits as a number
+range-year-shorthand-2	2020-21	twenty twenty to twenty one	2020-21	0	0	a year span in shorthand
+range-year-shorthand-not-above	1999-00	one nine nine nine dash zero zero	1999-00	0	0	a right group with a leading zero is an identifier
+range-year-long-forms	In 1990-1995, 1999-2001 and 1914-1918.	In nineteen ninety to nineteen ninety five, nineteen ninety nine to two thousand one and nineteen fourteen to nineteen eighteen.	In 1990-1995, 1999-2001 and 1914-1918.	0	0	full year spans read both years
+range-score-3digit	102-98	one hundred two to ninety eight	102-98	0	0	a score with up to three digits keeps the word to
+range-score-context	She won 4-2.	She won four to two.	She won 4-2.	0	0	a score is not a part number
 range-en-dash	5\u201310	five to ten	5\u201310	0	0	en dash between numbers, per token
 range-en-dash-years	1990\u20132000	nineteen ninety to two thousand	1990\u20132000	1	0	en dash years; only 1990 has two readings, so one count
 range-en-dash-spaced	5 \u2013 10	five \u2013 ten	5 \u2013 10	0	0	a spaced dash stays

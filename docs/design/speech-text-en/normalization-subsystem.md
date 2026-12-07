@@ -41,19 +41,19 @@ as token directives that the normalizer applies before any built-in rule. It con
 ### Interfaces
 
 The subsystem exposes only the `NormalizationKind` and `CliticKind` enumerations publicly, in the
-`DemaConsulting.Speech.Text.En.NormalizationSubsystem` namespace; they are declared in
-`NormalizationAlignment.cs` because the public analysis result of the AnalysisSubsystem names them. Everything
-else is internal: the analyzer calls `TextNormalizer.Normalize(text, tokens, classifyClitics,
-cancellationToken, directives)` with the neutralized text, an array of token offsets and the (possibly
-empty) token directives of the host's pronunciation overrides, and reads the returned
-`AlignedText` (spans, pronunciation marks, forced and suppressed breaks, clitic marks, ambiguity count, numeric
-fallback count, the counts of overrides applied and ignored, and
-`ReconcileBreaks`). The subsystem consumes nothing but the Speech library's `TextAnalysisConventions` (for
-the tag placeholder character) and the framework: its production code does not reference the
-`DemaConsulting.PartOfSpeech` package, the analyzer, the dictionary, the diagnostics reporter or the options.
-A directive is a plain value (token index, kind, optional text), so the dictionary and its matching rules stay
-entirely in the AnalysisSubsystem. Only the tests use the real tokenizer of that OTS package (see *PartOfSpeech
-Design*), through a test helper, to produce the token offsets the analyzer would supply.
+`DemaConsulting.Speech.Text.En.NormalizationSubsystem` namespace; they are declared in `NormalizationAlignment.cs`
+because the public analysis result of the AnalysisSubsystem names them. Everything else is internal: the analyzer calls
+`TextNormalizer.Normalize(text, tokens, classifyClitics, cancellationToken, directives, dateOrder)` with the neutralized
+text, an array of token offsets, the (possibly empty) token directives of the host's pronunciation overrides and the
+`DateFieldOrder` (month first or day first) that the analyzer resolved from the host's culture for the numeric dates
+that could be read either way, and reads the returned `AlignedText` (spans, pronunciation marks, forced and suppressed
+breaks, clitic marks, ambiguity count, numeric fallback count, the counts of overrides applied and ignored, and
+`ReconcileBreaks`). The subsystem consumes nothing but the Speech library's `TextAnalysisConventions` (for the tag
+placeholder character) and the framework: its production code does not reference the `DemaConsulting.PartOfSpeech`
+package, the analyzer, the dictionary, the diagnostics reporter or the options. A directive is a plain value (token
+index, kind, optional text), so the dictionary and its matching rules stay entirely in the AnalysisSubsystem. Only the
+tests use the real tokenizer of that OTS package (see *PartOfSpeech Design*), through a test helper, to produce the
+token offsets the analyzer would supply.
 
 ### Design
 

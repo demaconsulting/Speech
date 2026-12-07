@@ -9,15 +9,15 @@ an internal read-only record struct of nine counts: sentences (the reconciled se
 any token), tokens, annotations (of all kinds), unknown words (word tokens that are not punctuation, symbols or numerals
 and that the tagger's lexicon does not know; zero when the text was not tagged), normalizations (the number of
 replacements, `en.norm` and `en.spell` together; zero when normalization was not selected), ambiguous readings
-(abbreviation resolutions and numeric readings, such as a bare year or a month-first date, that fell back to a
-documented default or chose between competing cues; zero when normalization was not selected), numeric fallbacks
-(numeric-looking expressions left as written or read digit by digit because of a documented limit or an unsupported
-numeric shape; zero when normalization was not selected), overrides applied (user pronunciation overrides that took
-effect on a word) and overrides ignored (overrides that matched a word that an earlier multi-token match had already
-consumed); the last two are appended with a default of zero and are zero without a dictionary. The category is the
-constant `TextEn.Analysis`. `ReadingCounts` is an internal read-only record struct of four counts of the heteronym
-readings one request assigned: classified (decided by the model among several candidates), single-candidate (a form with
-one candidate), by override (fixed by a `Reading` override) and below the threshold (classified readings whose
+(abbreviation resolutions and numeric readings, such as a bare year or a numeric date whose day and month order is a
+guess, that fell back to a documented default or chose between competing cues; zero when normalization was not
+selected), numeric fallbacks (numeric-looking expressions left as written or read digit by digit because of a documented
+limit or an unsupported numeric shape; zero when normalization was not selected), overrides applied (user pronunciation
+overrides that took effect on a word) and overrides ignored (overrides that matched a word that an earlier multi-token
+match had already consumed); the last two are appended with a default of zero and are zero without a dictionary. The
+category is the constant `TextEn.Analysis`. `ReadingCounts` is an internal read-only record struct of four counts of the
+heteronym readings one request assigned: classified (decided by the model among several candidates), single-candidate (a
+form with one candidate), by override (fixed by a `Reading` override) and below the threshold (classified readings whose
 confidence was below the low-confidence threshold); its `Assigned` total is the first three added. The heteronym
 category is the constant `TextEn.Heteronym` and the model category is the constant `TextEn.Model`.
 

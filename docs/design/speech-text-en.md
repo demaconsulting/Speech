@@ -94,7 +94,9 @@ sentence keys, and the library's tokenizer and lookup hash. The runtime subsyste
   - Format: Public record
   - Constraints: Validated on initialization; the default selects part of speech, normalization and readings (readings
     are effective where the analyzer has a model source, which the default analyzer has); carries the optional
-    `Overrides` dictionary, which requires normalization, and the `LowConfidenceThreshold` from 0 to 1
+    `Overrides` dictionary, which requires normalization, the `LowConfidenceThreshold` from 0 to 1 and the optional
+    `Culture`, whose short date pattern decides only the day/month order of an ambiguous numeric date (an explicit
+    culture is fixed at construction; null follows `CultureInfo.CurrentCulture` on each call)
 - `PronunciationOverrides` and its entry and enumeration types
   - Format: Public classes and enumerations; `Create(entries)` and `FromTsv(reader)`
   - Constraints: Immutable and thread-safe; entries validated and bounded; errors give an index or line number and never
@@ -160,7 +162,8 @@ annotates text for speech synthesis and has no clinical or safety role.
    source exists), the adapter tags each sentence, checking cancellation before each one. Tagging runs on the raw
    tokens, never on normalized text (see *Why tagging runs on raw tokens*)
 5. **Normalization**: when selected, the analyzer hands the flattened tokens, the override directives (from
-   `PronunciationOverrides.Resolve`, one per matching token) and the neutralized text to `TextNormalizer`. One linear
+   `PronunciationOverrides.Resolve`, one per matching token), the date order of the culture and the neutralized text
+   to `TextNormalizer`. One linear
    pass applies the ordered rules (an override directive is rule 0 and wins for the spoken form) and returns the changed
    spans (replacement, kind, spelled or not), the pronunciation marks, the sentence-break edits, the ambiguity and
    numeric-fallback counts, the override counts and, for `AnalyzeDetailed`, the clitic roles. It needs no tagger

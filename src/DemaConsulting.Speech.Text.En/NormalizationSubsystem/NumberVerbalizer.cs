@@ -622,15 +622,31 @@ internal static class NumberVerbalizer
     /// <param name="month">The month, 1 to 12.</param>
     /// <param name="day">The day, 1 to 31.</param>
     /// <param name="yearDigits">Two or four ASCII digits; a four-digit year in 1000 to 2099 is read as a year, a two-digit year as a cardinal (<c>oh five</c> with a leading zero).</param>
+    /// <param name="dayFirst">
+    ///     <see langword="true"/> to speak the date day first (<c>the seventh of December twenty twenty six</c>, the same
+    ///     form as a day-first written date); <see langword="false"/> for month first (<c>December seventh twenty twenty six</c>).
+    /// </param>
     /// <exception cref="ArgumentOutOfRangeException">The month or day is out of range.</exception>
     /// <exception cref="ArgumentException">The year is not two or four ASCII digits.</exception>
-    internal static void AppendDate(ref SpokenWriter writer, int month, int day, ReadOnlySpan<char> yearDigits)
+    internal static void AppendDate(ref SpokenWriter writer, int month, int day, ReadOnlySpan<char> yearDigits, bool dayFirst = false)
     {
-        writer.Append(MonthName(month));
+        var monthName = MonthName(month);
         ArgumentOutOfRangeException.ThrowIfLessThan(day, 1);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(day, 31);
-        AppendUnderThousand(ref writer, day);
-        writer.ReplaceLastWord(OrdinalWord(writer.LastWord()));
+        if (dayFirst)
+        {
+            writer.Append("the");
+            AppendUnderThousand(ref writer, day);
+            writer.ReplaceLastWord(OrdinalWord(writer.LastWord()));
+            writer.Append("of");
+            writer.Append(monthName);
+        }
+        else
+        {
+            writer.Append(monthName);
+            AppendUnderThousand(ref writer, day);
+            writer.ReplaceLastWord(OrdinalWord(writer.LastWord()));
+        }
 
         RequireDigits(yearDigits);
         if (yearDigits.Length == 4)

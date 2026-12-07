@@ -107,9 +107,27 @@ spoken differently from how it is written:
   four`, `123-45-6789` is `one two three dash four five dash six seven eight nine`, and the same hyphen inside an
   identifier after letters (`SCP-049-2` is `S C P zero four nine dash two`, `MK-12-3`, `ID-123-45`) and after an
   identifier of letters and digits (`O5-2` is `O five dash two`, `B12-3`) while the hyphen
-  between the letters and the first number (`SCP-049`) is not spoken. A range (`5-10`), a year range (`1990-1995`),
-  a score (`3-2`) and a date (`2024-01-15`) keep their own words, and a form that is not read at all (`10-20kg`,
+  between the letters and the first number (`SCP-049`) is not spoken. A plausible range (`5-10`, `10-20`), a year range
+  (`1990-1995`, and the shorthand `1995-97`, which is `nineteen ninety five to ninety seven`), a score (`3-2`, `4-2`)
+  and a date (`2024-01-15`) keep their own words, and a form that is not read at all (`10-20kg`,
   `1,000-2,000`) keeps its hyphen as written
+- a date written with a month name is read per token: `January 5, 2024` is `January fifth, twenty twenty four`, and a
+  day written before the month is spoken as a date in English (`15 March 2027` is `the fifteenth of March twenty twenty
+  seven`, `1st March` is `the first of March`, `15 Mar 2027` is `the fifteenth of March twenty twenty seven`); no
+  comma is added, a comma you wrote stays (`15 March, 2027` is `the fifteenth of March, twenty twenty seven`), and a
+  written `the` is not repeated (`the 15 March` is `the fifteenth of March`)
+- a numeric date whose two leading parts are both 12 or below (`07/12/2026`) is read in the day/month order of the
+  `Culture` option (see *Options and Diagnostics*): month first (`July twelfth twenty twenty six`) or day first (`the
+  seventh of December twenty twenty six`). A date that only one order makes valid (`25/12/2026`, `12/25/2026`) and a
+  year-first date (`2026-12-07`) read the same under every culture
+- a hyphen between two numbers is a range (`to`) only when it is plausible: the left number has at most four digits
+  and the right number is larger (`pages 10-20`, `1990-1995`), or both have at most three digits (a score such as
+  `4-2`), or the pair is a year span in shorthand (a left year from 1100 to 2099 and two digits above its last two,
+  `1995-97`, `2020-21`). Anything else is a part number read as an identifier: `10029-116` is `one zero zero two
+  nine dash one one six`, `5495-22` is `five four nine five dash two two`, and so are a reversed or equal pair of
+  four-digit numbers (`2024-2020`). A left number of five or more digits is always an identifier, so
+  `10000-20000` is `one zero zero zero zero dash two zero zero zero zero`; an en dash (`10000–20000`) keeps the
+  range reading
 - Roman numerals in the two contexts where they are numbers: a numeral from `II` to `XXXIX` (capitals, canonical form)
   after a designator noun (`class`, `level`, `type`, `phase`, `chapter`, `part`, `volume`, `act`, `scene`, `stage`,
   `tier`, `grade`, `category`, `section`, `book`, `appendix`, `article`, `mark`, in any letter case) or after
@@ -178,6 +196,7 @@ A few rules make this safe to implement:
 | `Annotations` | all | `TextEnAnnotationSelection` flags `PartOfSpeech`, `Normalization` and `Reading` |
 | `Overrides` | none | A dictionary of pronunciation overrides; needs `Normalization` |
 | `LowConfidenceThreshold` | `0.60` | A reading below it is counted as low confidence (still emitted) |
+| `Culture` | current culture | The day/month order of an ambiguous numeric date (`07/12/2026`) only |
 | `Diagnostics` | none | An `ISpeechDiagnostics` sink that receives counts, never text |
 
 Normalization works on the tokens alone and does not load the tagger, so selecting only `Normalization` is the cheap
@@ -185,6 +204,16 @@ option. The first request that needs the tagger (part of speech or readings) loa
 slower than the rest; a host that wants that cost paid early can analyze one short text at start-up. The analyzer is
 thread-safe, keeps no per-request state and never retains the text it analyzes. A non-empty `Overrides` dictionary with
 `Normalization` not selected makes the constructor throw an `ArgumentException` instead of silently ignoring it.
+
+The `Culture` option takes the order from the culture's short date pattern: a date is read day first when the first `d`
+of the pattern comes before its first `M` (`en-GB` `dd/MM/yyyy`, `de-DE` `dd.MM.yyyy`) and month first otherwise
+(`en-US` `M/d/yyyy`, the invariant culture). A year-first pattern is decided the same way by its day and month, so
+`ja-JP` (`yyyy/MM/dd`) is month first. The default `null` follows `CultureInfo.CurrentCulture` of the calling thread,
+read on every call, so one shared analyzer follows each caller; an explicit culture is fixed when the analyzer is
+constructed. Set `Culture = CultureInfo.InvariantCulture` (month first) wherever the reading must not depend on the
+machine, such as a service or a test. The culture changes nothing but this order: `1,200` is `one thousand two hundred`
+under `de-DE` too, and decimals, currency, times and fractions such as `3/4` are never read by culture. An ambiguous
+date is counted as an ambiguous reading in either order.
 
 The diagnostics sink receives counts only:
 
@@ -329,8 +358,10 @@ These numbers come with limits that you should know:
 ## Limitations
 
 - **US English only.** The lexicons, the spelling of the spoken forms and the number conventions are those of written US
-  English: a comma separates thousands, the period is the decimal point and a numeric date is month first. Text in other
-  conventions (`1,23`) is left as written and counted.
+  English: a comma separates thousands and the period is the decimal point, whatever the `Culture` option says. Text in
+  other conventions (`1,23`) is left as written and counted. The one culture-dependent choice is the day/month order of
+  a numeric date that could be read either way, which follows the `Culture` option (month first for the invariant
+  culture); a numeric date written with periods (`07.12.2026`) is not read as a date.
 - **Not read yet; passed through unchanged.** Roman numerals other than a numeral from `II` to `XXXIX` after a
   designator noun or `World War` or behind a short name and a hyphen (see *What gets annotated*): `Henry VIII`,
   `Elizabeth II`, `Rocky II`, `Super Bowl LVII`, `IV fluids`, `Class XL`, `Chapter I`, names before a number
@@ -341,12 +372,20 @@ These numbers come with limits that you should know:
 - **Number limits.** A cardinal has at most 15 digits; 16 to 64 digits are read digit by digit; longer runs, tokens over
   128 characters and decimals with more than 32 fraction digits are left as written. Each case is counted as a numeric
   fallback.
+- **Written dates.** A month name is recognized in Title Case only, so a lowercase `15 may 2027` or `15 march 2027`
+  stays `fifteen` (the verbs), and a Title Case `May` or `March` after a day number is a month. A day before a month is
+  read `the Nth of Month` unless it follows a month itself (`Jan 5 Feb 3` stays month first) or the month starts the
+  next sentence. A month abbreviation is expanded before a digit, with its period, or after a day number (`15 Mar`,
+  `15 Mar 2027`, `15 Mar.` and `1 Sept` are `March` and `September`); a bare `Mar` elsewhere is spoken as written.
+  `5th of January` is a plain ordinal, not a date.
 - **Ambiguous numbers use documented defaults.** A bare `1999` is a year and a bare `1066` a quantity, `3/4/2024` is
-  March fourth and `7/16` a fraction; each default is counted so you can see how often the analysis had to guess. A
-  four-digit number after `about`, `around`, `approximately` or `roughly` is decided by what follows it, like a bare one
-  (`around 1989,` is `around nineteen eighty nine`, `around 1989 people` is a quantity). A number from 2100 to 2999 is
-  a year only after a year cue word such as `in`, `by` or `since`, or before an era, and only when no quantity follows
-  it (`in 2134` is `in twenty one thirty four`, `in 2500 words` and a bare `2134` are cardinals).
+  March fourth under a month-first culture and the third of April under a day-first one (the `Culture` option decides;
+  without it, the culture of the calling thread) and `7/16` a fraction; each default is counted so you can see how often
+  the analysis had to guess. A four-digit number after `about`, `around`, `approximately` or `roughly` is decided by
+  what follows it, like a bare one (`around 1989,` is `around nineteen eighty nine`, `around 1989 people` is a
+  quantity). A number from 2100 to 2999 is a year only after a year cue word such as `in`, `by` or `since`, or before an
+  era, and only when no quantity follows it (`in 2134` is `in twenty one thirty four`, `in 2500 words` and a bare `2134`
+  are cardinals).
 - **One sentence at a time.** The reading model sees only its own sentence, and a heteronym that is not in the inventory
   gets no reading.
 - **Retained text.** The analyzer keeps no reference to analyzed text. The tagger it uses keeps the characters of the

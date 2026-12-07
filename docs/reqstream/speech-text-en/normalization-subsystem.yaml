@@ -191,7 +191,8 @@ sections:
               noun, and otherwise by a documented default (a number from 2100 to 2999 is a year in year
               style only after a year cue with no quantity after it or before an era), shall read the decades 1990s, 90s and
               1990's (and '90s) as plural decade words, shall read two hyphen-separated numbers as
-              a range, a telephone number (a local number, ten digits as 3, 3 and 4, an area code in
+              a range only when the pair is plausible (a larger right number, a score of at most three
+              digits each, or a year span in shorthand) and a part number such as 5495-22 as an identifier, a telephone number (a local number, ten digits as 3, 3 and 4, an area code in
               brackets, a plus sign with a country code) digit by digit with its hyphens and brackets
               kept between the digit groups, other hyphen-separated digit groups digit by digit with each
               hyphen spoken as the word dash, period-separated groups
@@ -215,7 +216,7 @@ sections:
               "mid-1990s", digits of another script) stays as written instead of being guessed. "In 1999" is
               "nineteen ninety nine" and "about 1500 people" is "one thousand five hundred" (a counted noun after the number makes it a quantity), so the
               closed, documented cue lists make the reading predictable, and a decade is spoken as a
-              word such as "nineties". "5-10" is a range, "555-1234" is read digit by digit as a phone number and
+              word such as "nineties". "5-10" is a range, "5495-22" is a part number, "555-1234" is read digit by digit as a phone number and
               "1/2" is "one half", while "24/7" and "10.0.0.1/24" are not fractions. The counts are
               the evidence a host needs to know how often the normalization guessed, so each default
               counts once and a clear reading never does. Reading millions of digits aloud or
@@ -274,9 +275,12 @@ sections:
               The NormalizationSubsystem shall give the spoken words of a clock time written
               h:mm for an hour from 0 to 23 and minutes from 00 to 59, with an optional glued or
               separate lower-case meridiem for an hour from 1 to 12, and shall leave an invalid
-              time unchanged, and shall give the spoken words of a numeric date (month first, or
-              day first only where the first part is above 12, or year first), read the day and the
-              year next to a month name per token as an ordinal and a year, give no date reading to
+              time unchanged, and shall give the spoken words of a numeric date (year first, or month first
+              or day first as the order given by the caller decides when both parts are 12 or below,
+              month first by default, and the only valid order otherwise), read the day and the
+              year next to a month name per token as an ordinal and a year, speak a day written
+              before a month name as "the Nth of" (the month, the year and a source comma as written),
+              give no date reading to
               a number after the period of a full month name or May (the period ends the sentence),
               match month names in Title Case only, and request sentence breaks only where a
               sentence ends around a number, a date or a month or weekday abbreviation.
@@ -285,7 +289,8 @@ sections:
               o'clock" and "17:00" is "seventeen hundred". A time that is not valid (an hour above
               23, minutes above 59, a seconds field) must not be guessed. "12/25/2024" is
               "December twenty fifth twenty twenty four" and "January 5, 2024" keeps its month name
-              and comma while the day and year are spoken. The tokenizer breaks sentences after
+              and comma while the day and year are spoken; "15 March 2027" is "the fifteenth of March
+              twenty twenty seven". The tokenizer breaks sentences after
               "Jan." even in the middle of a date and the period after a number can end a sentence,
               so the sentence breaks must follow the reading of the date, not the punctuation; the
               period after "May" or "January" is not consumed by the abbreviation lexicon, so the

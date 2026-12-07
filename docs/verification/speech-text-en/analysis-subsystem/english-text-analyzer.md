@@ -32,7 +32,8 @@ Verification*).
 - **Execution**: `dotnet test` invoked by `build.ps1` and the CI pipeline
 - **Project**: `test/DemaConsulting.Speech.Text.En.Tests`
 - **Isolation**: no test needs network access; the random-text test uses a fixed seed; every test builds its own
-  analyzer, provider and counting source; the culture tests restore the current culture in a `finally` block
+  analyzer, provider and counting source; the culture tests restore the current culture in a `finally` block; every test
+  whose text has an ambiguous numeric date fixes the culture explicitly, so none depends on the machine
 
 #### Acceptance Criteria
 
@@ -58,6 +59,11 @@ Verification*).
   the word keeps its part of speech before the replacement, overrides work around a placeholder, both entry points
   agree, sentence breaks are unchanged, every golden row matches; a non-empty dictionary without normalization is
   rejected at construction, an empty one is accepted and the options are copied
+- **Numeric date order**: an ambiguous numeric date (`07/12/2026`) is spoken month first or day first as the short date
+  pattern of the culture in the options decides (en-US, the invariant culture and a year-first pattern month first,
+  en-GB day first) and is counted once either way; a date valid in one order only reads the same under every culture; an
+  explicit culture is fixed at construction; a null culture follows the current culture of the calling thread on each
+  call; the culture changes no number, decimal, currency, fraction or time reading
 - **Reading annotations**: the reading and the confidence are annotations on exactly the whole token of an inventory
   form (not a hyphenated compound), after its part of speech, in text order, in the confidence text invariant under any
   culture; the default analyzer emits the embedded model's readings and an analyzer without a model source emits none;
@@ -244,6 +250,27 @@ Warning-level `TextEn.Model` event over two requests, a model for a newer invent
 warning. In a text with three candidate words, a token canceled before the call or by the classifier observer after the
 first, second or third classification makes the request throw and report nothing. Thirty-two concurrent requests
 return the annotations of a sequential request.
+
+##### Numeric date order
+
+**Tests**: `EnglishTextAnalyzer_AnalyzeDetailed_Culture_DecidesAmbiguousNumericDateOrder`,
+`EnglishTextAnalyzer_Analyze_RealEnGbAndEnUsCultures_DecideDateOrder`,
+`EnglishTextAnalyzer_AnalyzeDetailed_NullCulture_FollowsCurrentCultureOnEachCall`,
+`EnglishTextAnalyzer_AnalyzeDetailed_Culture_DoesNotAffectNumberParsing`
+
+The cultures of the first test are cloned from the invariant culture with an explicit short date pattern, so no
+globalization data is involved: `M/d/yyyy`, the invariant culture and `yyyy-MM-dd` give `July twelfth twenty twenty six`
+for `07/12/2026`, `dd/MM/yyyy` and `yyyy-dd-MM` give `the seventh of December twenty twenty six`, each with one
+ambiguous reading counted, and `25/12/2026` and `12/25/2026` both read `December twenty fifth twenty twenty six` under
+the month-first and the day-first culture. The smoke test uses the real `en-GB` and `en-US` cultures and is skipped when
+the runtime does not carry their date patterns (for example invariant globalization mode). The current-culture test is
+synchronous and restores the culture in a `finally` block: one analyzer without a culture reads `07/12/2026` day first
+after `CurrentCulture` is set to a day-first culture and month first after it is set to a month-first one (so the
+culture is resolved per call), an analyzer with an explicit month-first culture stays month first under the day-first
+current culture, and an analyzer built with a culture object whose pattern is changed afterwards keeps the order it had
+at construction. The last test reads `It cost 1,200 or 3.5 or $5.50, 3/4 of it, at 5:30 on 07.12.2026.` under a
+de-DE style culture (comma decimal, period thousands, `dd.MM.yyyy`) and under the invariant culture and gets identical
+normalizations, with `1,200` read as `one thousand two hundred` and `3.5` as `three point five`.
 
 ##### Diagnostics supplied by the analyzer
 

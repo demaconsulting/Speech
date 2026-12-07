@@ -150,6 +150,55 @@ public sealed class TextNormalizerTests
     }
 
     /// <summary>
+    ///     Proves in a sentence that a hyphenated part number is an identifier read digit by digit with the word <i>dash</i>,
+    ///     not a numeric range, while plausible ranges, scores, year spans, phone numbers and compounds keep their readings.
+    /// </summary>
+    /// <param name="text">The text.</param>
+    /// <param name="spoken">The expected spoken form.</param>
+    [Theory]
+    [InlineData("Part 10029-116 shipped.", "Part one zero zero two nine dash one one six shipped.")]
+    [InlineData("Order 5495-22 and 97468-01.", "Order five four nine five dash two two and nine seven four six eight dash zero one.")]
+    [InlineData("Range 10000-20000 units.", "Range one zero zero zero zero dash two zero zero zero zero units.")]
+    [InlineData("Read pages 10-20 and ages 3-5.", "Read pages ten to twenty and ages three to five.")]
+    [InlineData("She won 4-2 and they won 3-2.", "She won four to two and they won three to two.")]
+    [InlineData("From 1995-97 and 2020-21.", "From nineteen ninety five to ninety seven and twenty twenty to twenty one.")]
+    [InlineData("In 1990-1995, 1999-2001 and 1914-1918.", "In nineteen ninety to nineteen ninety five, nineteen ninety nine to two thousand one and nineteen fourteen to nineteen eighteen.")]
+    [InlineData("Call 555-0137 for the 12-year-old.", "Call five five five-zero one three seven for the twelve-year-old.")]
+    [InlineData("Agent O5-2 and SCP-049-2.", "Agent O five dash two and S C P zero four nine dash two.")]
+    public void TextNormalizer_Normalize_PartNumbers_AreDigitIdentifiersNotRanges(string text, string spoken)
+    {
+        // Act / Assert
+        Assert.Equal(spoken, Spoken(text));
+    }
+
+    /// <summary>
+    ///     Proves in a sentence that a day written before a month name is spoken <i>the Nth of Month</i> (no comma added, a
+    ///     comma written in the source kept, no second <i>the</i>), while month-first dates, a lowercase month and a number
+    ///     that is not a day keep their readings.
+    /// </summary>
+    /// <param name="text">The text.</param>
+    /// <param name="spoken">The expected spoken form.</param>
+    [Theory]
+    [InlineData("Due 15 March 2027.", "Due the fifteenth of March twenty twenty seven.")]
+    [InlineData("Due 15 March.", "Due the fifteenth of March.")]
+    [InlineData("Due 1st March and 2nd Apr.", "Due the first of March and the second of April.")]
+    [InlineData("Due 15 Mar 2027.", "Due the fifteenth of March twenty twenty seven.")]
+    [InlineData("Due 15 Mar.", "Due the fifteenth of March.")]
+    [InlineData("Due 15 Mar and 3 Jan, then 1 Sept 2027.", "Due the fifteenth of March and the third of January, then the first of September twenty twenty seven.")]
+    [InlineData("Due 15 Mar then go.", "Due the fifteenth of March then go.")]
+    [InlineData("Ask Mar about Jan today.", "Ask Mar about Jan today.")]
+    [InlineData("Due 15 March, 2027.", "Due the fifteenth of March, twenty twenty seven.")]
+    [InlineData("Due the 15 March 2027.", "Due the fifteenth of March twenty twenty seven.")]
+    [InlineData("Due March 15, 2027.", "Due March fifteenth, twenty twenty seven.")]
+    [InlineData("Due 15 may 2027.", "Due fifteen may twenty twenty seven.")]
+    [InlineData("Due 32 March.", "Due thirty two March.")]
+    public void TextNormalizer_Normalize_DayFirstWrittenDates_AreTheNthOfMonth(string text, string spoken)
+    {
+        // Act / Assert
+        Assert.Equal(spoken, Spoken(text));
+    }
+
+    /// <summary>
     ///     Proves a bracketed numeral that restates the number before it is dropped, for words before digits and digits
     ///     before words, capitalized or hyphenated or of several words, and only when the values match.
     /// </summary>

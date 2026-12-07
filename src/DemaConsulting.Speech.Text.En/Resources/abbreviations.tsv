@@ -130,6 +130,18 @@ Sept	September	prefix	yes	next-digit	periodless month before a day or year
 Oct	October	prefix	yes	next-digit	periodless month before a day or year
 Nov	November	prefix	yes	next-digit	periodless month before a day or year
 Dec	December	prefix	yes	next-digit	periodless month before a day or year
+Jan	January	free	no	prev-number	periodless month after a day number ('3 Jan'); a bare 'Jan' is left alone
+Feb	February	free	no	prev-number	periodless month after a day number ('3 Feb'); a bare 'Feb' is left alone
+Mar	March	free	no	prev-number	periodless month after a day number ('15 Mar'); a bare 'Mar' is left alone
+Apr	April	free	no	prev-number	periodless month after a day number ('3 Apr'); a bare 'Apr' is left alone
+Jun	June	free	no	prev-number	periodless month after a day number ('3 Jun'); a bare 'Jun' is left alone
+Jul	July	free	no	prev-number	periodless month after a day number ('3 Jul'); a bare 'Jul' is left alone
+Aug	August	free	no	prev-number	periodless month after a day number ('3 Aug'); a bare 'Aug' is left alone
+Sep	September	free	no	prev-number	periodless month after a day number ('3 Sep'); a bare 'Sep' is left alone
+Sept	September	free	no	prev-number	periodless month after a day number ('1 Sept'); a bare 'Sept' is left alone
+Oct	October	free	no	prev-number	periodless month after a day number ('3 Oct'); a bare 'Oct' is left alone
+Nov	November	free	no	prev-number	periodless month after a day number ('3 Nov'); a bare 'Nov' is left alone
+Dec	December	free	no	prev-number	periodless month after a day number ('3 Dec'); a bare 'Dec' is left alone
 Mon.	Monday	prefix	no	next-date	weekday before a date; never ends a sentence
 Mon.	Monday	suffix	yes	-	weekday at the end of a clause
 Tue.	Tuesday	prefix	no	next-date	weekday before a date; never ends a sentence

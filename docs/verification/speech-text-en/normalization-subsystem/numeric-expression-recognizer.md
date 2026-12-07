@@ -124,7 +124,11 @@ number over the digits only.
 
 **Tests**: `NumericExpressionRecognizer_Times_ValidAndInvalidShapes`,
 `NumericExpressionRecognizer_NumericDates_OrderAndValidation`,
+`NumericExpressionRecognizer_NumericDates_FollowTheDateFieldOrder`,
+`NumericExpressionRecognizer_DateFieldOrderOf_ReadsTheShortDatePattern` (a sixteen-row theory),
+`NumericExpressionRecognizer_DateFieldOrderOf_InvariantCulture_IsMonthFirstAndNullThrows`,
 `NumericExpressionRecognizer_MonthNameDates_DecomposePerToken`,
+`NumericExpressionRecognizer_DayFirstMonthNameDates_AreSpokenWithTheAndOf`,
 `NumericExpressionRecognizer_OrdinalDay_NextToMonth_IsDateTime`,
 `NumericExpressionRecognizer_MonthContext_RequiresTitleCase`
 
@@ -132,35 +136,64 @@ The time test reads every valid shape of the table and leaves `25:99`, `5:60`, `
 `5:30pm` and `5pm` give two adjacent spans inside the token (the time words, then the meridiem letters, with exact
 offsets), `5 pm` and `5:30 pm` a time and a meridiem span, and `5:30 p.m.` a time span only (the initialism rule reads
 the dotted letters). The numeric dates carry their ambiguity flags (`3/4/2024` counted, `12/12/2024`, `25/12/2024` and
-`2024-12-25` not) and `13/13/2024`, `2/32/2024` and `5/5/5` are not dates. `January 5, 2024`, `5th January 2024` and
-`Dec 25 2024` are per-token spans with the month and the comma untouched. An ordinal day next to a month (`January 5th`,
-`5th January`) is a `DateTime` span, while `the 5th floor`, `January 45th` and an ordinal after a kept sentence boundary
-stay plain numbers. `may 5`, `MAY 5` and `jan 5` give no month context. Hand-built tokens with the break flag on chosen
-tokens decide the boundary rule without the tokenizer: after `May.` or `January.` the number is no day (`May. 5 people`
-is `five`), while `Jan. 5` and `Dec. 25 people` keep the date, and a blank line between a month and a number ends it.
+`2024-12-25` not) and `13/13/2024`, `2/32/2024` and `5/5/5` are not dates. The order test reads twelve date tokens under
+both `DateFieldOrder` values (and through the four-argument overload, which is month first): `07/12/2026` is
+`July twelfth twenty twenty six` month first and `the seventh of December twenty twenty six` day first, `7/12/26`,
+`03-04-2024`, `1/2/05`, `3/4/2024` and `12/01/1999` change the same way and are counted under both, `07/07/2026` changes
+its form but is not counted, while `25/12/2026`, `12/25/2026`, `25-12-2026`, `2026-12-07` and `2026/07/12` read the same
+under both; `13/13/2024`, `0/5/2024`, `2/32/2024`, `1/1/00` and `32/12/2024` are not dates under day first either;
+`3/4`, `07.12.2026`, `1,200`, `12.5` and `$5.50` read identically (and with the same count) under both; and
+`~07/12/2026` reads `approximately` and then the day-first date, so the order reaches a date behind an approximation
+sign. The pattern test feeds cloned invariant cultures with explicit short date patterns (no globalization data needed):
+`M/d/yyyy`, `MM/dd/yyyy`, `yyyy/MM/dd`, `yyyy-MM-dd`, `yyyy'年'M'月'd'日'`, `MM/yyyy`, `yyyy`, `dd/mm/yyyy` (minutes,
+not a month) and the unterminated `dd'/MM` are month first; `dd/MM/yyyy`, `d.M.yyyy`, `d-M-yy`, `yyyy-dd-MM`,
+`"M" dd/MM` (quoted `M` skipped) and `\M dd/MM` (escaped `M` skipped) are day first, and `'d' M/dd` (quoted `d` skipped)
+is month first. The invariant culture is month first and a null culture throws. `January 5, 2024`, `5th January 2024`
+and `Dec 25 2024` are per-token spans with the month and the comma untouched. A day before a month name is the day-first
+form: `15 March 2027`, `15th March 2027`, `1st March`, `15 Mar 2027` and `Sat. 5 Jan. 2024` give the day span
+`the fifteenth of` (`the first of`, `the fifth of`) with the month and year spans as before and no comma inserted,
+`15 March, 2027` keeps its source comma, `the 15 March 2027` gives `fifteenth of` (no second `the`), and
+`March 15, 2027`, `March 15th`, `Dec 25 2026` and `Jan 5 Feb 3` (the day after a month) keep the month-first readings;
+`15 may 2027`, `15 march 2027`, `32 March`, `015 March`, `15.5 March`, `15 days in March` and `5th of January` are not
+day first, and a month on a hand-built token that starts a sentence leaves the day a plain ordinal (`fifth`). An ordinal
+day next to a month (`January 5th`, `5th January`) is a `DateTime` span, while `the 5th floor`, `January 45th` and an
+ordinal after a kept sentence boundary stay plain numbers. `may 5`, `MAY 5` and `jan 5` give no month context.
+Hand-built tokens with the break flag on chosen tokens decide the boundary rule without the tokenizer: after `May.` or
+`January.` the number is no day (`May. 5 people` is `five`), while `Jan. 5` and `Dec. 25 people` keep the date, and a
+blank line between a month and a number ends it.
 
 ##### Digit groups
 
 **Tests**: `NumericExpressionRecognizer_HyphenGroups_RangePhoneIdAndDate`,
+`NumericExpressionRecognizer_HyphenRange_PlausibilityAndYearSpans` (a thirty-three-row theory),
 `NumericExpressionRecognizer_HyphenIdentifiers_TheHyphenBetweenGroupsIsTheWordDash` (a seven-row theory),
 `NumericExpressionRecognizer_HyphenIdentifiers_LeaveTheOtherHyphenShapesAlone` (a fourteen-row theory),
 `NumericExpressionRecognizer_DottedGroups_VersionAndAddress`,
 `NumericExpressionRecognizer_SlashForms_FractionsDatesAndIdentity`,
 `NumericExpressionRecognizer_VulgarFractionsAndMixedNumbers`,
 `NumericExpressionRecognizer_EnDashRange_RequiresBothEndpointsRead`,
-`TextNormalizer_Normalize_HyphenBetweenDigitGroups_IsTheWordDash` (an eight-row theory)
+`TextNormalizer_Normalize_HyphenBetweenDigitGroups_IsTheWordDash` (an eight-row theory),
+`TextNormalizer_Normalize_PartNumbers_AreDigitIdentifiersNotRanges` (a nine-row theory)
 
-Hyphen groups read ranges (`5-10`, `1990-2000`) and identifiers (`049-2`, `123-45-6789`: one span per group and
-the word `dash` in a span over each hyphen between two groups) and the leading-zero and
-size rules; dotted groups read versions and addresses (`3.2.1`, `192.168.0.1`) with the cardinal and digit-by-digit
-group rules and the eight-group cap; slash forms read fractions (`7/16` ambiguous, `3/32` not), dates, and leave `24/7`
-and `9/11` alone; vulgar fractions are read alone, glued (`5½`) and after a whole number (`3 ½`, `3 1/2`). The en dash
-is read as `to` only when both neighbors are read as numbers (`5–10`, `1,234–5,678`, `5:30–6:30`, `5–10kg`, every dash
-of `1–2–3`); `1–2D` (its `2D` is a number with a glued letter, not a complete number), `1,23–5`, `5–25:99` and `5–10x`
-keep the dash and every token follows its own rule. In the identifier theory every second span is the dash over exactly
-one hyphen, and the others are digits only; in the other theory the ranges, scores, year ranges and dates keep their
-words, and `10-20kg`, `1,000-2,000`, `1.5-2.5`, `10:30-11:30`, `-5-3` and the spaced `1 - 2` are not read and keep their
-hyphen (not changed by the dash rule).
+Hyphen groups read plausible ranges (`5-10`, `1990-2000`) and identifiers (`049-2`, `123-45-6789`: one span per group
+and the word `dash` in a span over each hyphen between two groups) and the leading-zero and size rules. The range theory
+proves the plausibility rule: part numbers and implausible pairs are identifiers (`10029-116` is
+`one zero zero two nine dash one one six`, `5495-22` is `five four nine five dash two two`, `97468-01`, `10000-20000`,
+`1234567-8`, `5495-1234`, the reversed and equal four-digit pairs `2024-2020` and `2024-2024`, `1000-50`, `1999-00`,
+`2100-21`), a year span in shorthand is read as a year and a cardinal (`1995-97` is
+`nineteen ninety five to ninety seven`, `2020-21`, `1914-18`, `1861-65`, `1234-56`), and the ranges, long year spans and
+scores that read `to` today are unchanged (`10-20`, `3-5`, `5-10`, `12-3456`, `1-100000`, `1990-1995`, `1999-2001`,
+`1914-1918`, `3-2`, `4-2`, `5-3`, `12-3`, `100-50`, `102-98`, `10-10`), as are the phone shapes `555-0137` and
+`123-4567`. The sentence theory repeats the part numbers, scores and year spans in running text next to `12-year-old`,
+`O5-2` and `SCP-049-2`, which keep their readings. Dotted groups read versions and addresses (`3.2.1`, `192.168.0.1`)
+with the cardinal and digit-by-digit group rules and the eight-group cap; slash forms read fractions (`7/16` ambiguous,
+`3/32` not), dates, and leave `24/7` and `9/11` alone; vulgar fractions are read alone, glued (`5½`) and after a whole
+number (`3 ½`, `3 1/2`). The en dash is read as `to` only when both neighbors are read as numbers (`5–10`,
+`1,234–5,678`, `5:30–6:30`, `5–10kg`, every dash of `1–2–3`); `1–2D` (its `2D` is a number with a glued letter, not a
+complete number), `1,23–5`, `5–25:99` and `5–10x` keep the dash and every token follows its own rule. In the identifier
+theory every second span is the dash over exactly one hyphen, and the others are digits only; in the other theory the
+ranges, scores, year ranges and dates keep their words, and `10-20kg`, `1,000-2,000`, `1.5-2.5`, `10:30-11:30`, `-5-3`
+and the spaced `1 - 2` are not read and keep their hyphen (not changed by the dash rule).
 
 ##### Phone numbers
 

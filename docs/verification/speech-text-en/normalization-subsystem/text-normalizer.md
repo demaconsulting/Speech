@@ -23,7 +23,9 @@ apostrophe, numeric-separation, shouting-sentence and abbreviation rows live in 
 - **Execution**: `dotnet test` invoked by `build.ps1` and the CI pipeline
 - **Project**: `test/DemaConsulting.Speech.Text.En.Tests`
 - **Dependencies**: the real tokenizer through `Fakes/NormalizationHarness.cs`; no network, files or hardware
-- **Isolation**: each test builds its own inputs; the cancellation tests create their own token sources
+- **Isolation**: each test builds its own inputs; `NormalizationHarness` passes `DateFieldOrder.MonthFirst` explicitly,
+  so the golden rows with an ambiguous numeric date never depend on the culture of the machine; the cancellation tests
+  create their own token sources
 
 #### Acceptance Criteria
 

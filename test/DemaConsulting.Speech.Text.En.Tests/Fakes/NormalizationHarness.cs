@@ -63,6 +63,19 @@ internal static class NormalizationHarness
     public static string Neutralize(string text) => text.Replace(TextAnalysisConventions.TagPlaceholder, ' ');
 
     /// <summary>
+    ///     Builds a culture from the invariant culture with an explicit short date pattern, so a test of the day/month
+    ///     order depends on neither the machine's culture nor the globalization data (ICU, NLS or invariant mode).
+    /// </summary>
+    /// <param name="shortDatePattern">The short date pattern, such as <c>dd/MM/yyyy</c>.</param>
+    /// <returns>A writable culture whose <see cref="DateTimeFormatInfo.ShortDatePattern"/> is <paramref name="shortDatePattern"/>.</returns>
+    public static CultureInfo CultureWithShortDatePattern(string shortDatePattern)
+    {
+        var culture = (CultureInfo)CultureInfo.InvariantCulture.Clone();
+        culture.DateTimeFormat.ShortDatePattern = shortDatePattern;
+        return culture;
+    }
+
+    /// <summary>
     ///     Splits a text with the real tokenizer, exactly as the analyzer feeds the normalizer.
     /// </summary>
     /// <param name="neutralizedText">The text without placeholders.</param>
@@ -87,11 +100,12 @@ internal static class NormalizationHarness
     /// <param name="text">The text; placeholders are neutralized first.</param>
     /// <param name="classifyClitics">Whether to classify clitics.</param>
     /// <param name="directives">User override directives resolved to token indices; none when null.</param>
+    /// <param name="dateOrder">The day/month order of an ambiguous numeric date; month first (the tests never depend on the machine's culture).</param>
     /// <returns>The aligned result over the neutralized text.</returns>
-    public static AlignedText Normalize(string text, bool classifyClitics = false, TokenDirective[]? directives = null)
+    public static AlignedText Normalize(string text, bool classifyClitics = false, TokenDirective[]? directives = null, DateFieldOrder dateOrder = DateFieldOrder.MonthFirst)
     {
         var neutralized = Neutralize(text);
-        return TextNormalizer.Default.Normalize(neutralized, Tokenize(neutralized), classifyClitics, CancellationToken.None, directives);
+        return TextNormalizer.Default.Normalize(neutralized, Tokenize(neutralized), classifyClitics, CancellationToken.None, directives, dateOrder);
     }
 
     /// <summary>
@@ -106,7 +120,7 @@ internal static class NormalizationHarness
         var neutralized = Neutralize(text);
         var tokens = Tokenize(neutralized);
         var directives = overrides.Resolve(neutralized, tokens, CancellationToken.None);
-        return TextNormalizer.Default.Normalize(neutralized, tokens, classifyClitics: false, CancellationToken.None, directives);
+        return TextNormalizer.Default.Normalize(neutralized, tokens, classifyClitics: false, CancellationToken.None, directives, DateFieldOrder.MonthFirst);
     }
 
     /// <summary>

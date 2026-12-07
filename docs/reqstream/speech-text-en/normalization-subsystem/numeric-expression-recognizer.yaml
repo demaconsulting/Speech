@@ -120,10 +120,20 @@ sections:
                   lower-case am or pm meridiem after an hour from 1 to 12 as the letters A M or P M
                   in a span of their own, shall leave an invalid time (a seconds field, an hour above
                   23, minutes above 59, a meridiem on a 24-hour time) unchanged without counting it,
-                  shall read a numeric date of three groups (month first, day first only where the
-                  first part is above 12, or year first), reporting it as ambiguous when the month
-                  and the day could be exchanged, shall read a day next to a month name as an ordinal
-                  and a year in a date context as a year, shall match month names in Title Case only,
+                  shall read a numeric date of three groups (year first, or with the day and the
+                  month in the order it is given, month first by default, where both parts are 12
+                  or below and in the only valid order where one part is above 12), speaking a date
+                  whose order is day first as "the Nth of Month" and any other as "Month Nth" and a
+                  date valid in one order only the same way under either order, reporting it as
+                  ambiguous when the month and the day could be exchanged, shall derive that order
+                  from a culture's short date pattern (day first only when its first d precedes its
+                  first M, whatever the position of the year, skipping quoted and escaped text), shall read
+                  a day next to a month name as an ordinal
+                  and a year in a date context as a year, shall speak a day written before a month
+                  name as "the Nth of" (without a second "the" after a written "the", leaving the
+                  month, the year and any source comma as written and adding no comma, and leaving a
+                  month-first date, a lowercase month name and a month that starts a sentence as
+                  before), shall match month names in Title Case only,
                   shall give no date reading to a number after the period of a full month name or May
                   (the period ends the sentence), and shall leave a group combination that is not a
                   date unchanged.
@@ -131,23 +141,36 @@ sections:
                   A time is easily confused with a ratio or a score, so only the valid h:mm form is
                   read, and the meridiem is read per token so that the initialism rule spells "p.m."
                   the same way as "pm". "12/25/2024" is a date and "13/13/2024" is not, while
-                  "3/4/2024" is a guess that the count must report. Reading the day and the year per
+                  "3/4/2024" is a guess that the count must report; the guess follows the order the
+                  caller gives (a host in a day-first culture means the third of April), and a date
+                  that can only be read one way never depends on it. Reading the day and the year per
                   token keeps the month name and the comma untouched and every span free of
                   whitespace. The abbreviation lexicon consumes the period of "Jan." but has no row
                   for a full month name or May, so "May. 5 people" keeps its sentence end and the
-                  date context must not reach across it.
+                  date context must not reach across it. A day written before a month ("15 March
+                  2027") is spoken as a date in English ("the fifteenth of March"), and the month
+                  and year spans stay untouched so that no comma is invented and the span rules
+                  hold.
                 tests:
                   - NumericExpressionRecognizer_Times_ValidAndInvalidShapes
                   - NumericExpressionRecognizer_NumericDates_OrderAndValidation
+                  - NumericExpressionRecognizer_NumericDates_FollowTheDateFieldOrder
+                  - NumericExpressionRecognizer_DateFieldOrderOf_ReadsTheShortDatePattern
+                  - NumericExpressionRecognizer_DateFieldOrderOf_InvariantCulture_IsMonthFirstAndNullThrows
                   - NumericExpressionRecognizer_MonthNameDates_DecomposePerToken
+                  - NumericExpressionRecognizer_DayFirstMonthNameDates_AreSpokenWithTheAndOf
                   - NumericExpressionRecognizer_OrdinalDay_NextToMonth_IsDateTime
                   - NumericExpressionRecognizer_MonthContext_RequiresTitleCase
 
               - id: SpeechTextEn-Normalization-NumericExpressionRecognizer-DigitGroups
                 title: >-
                   The NumericExpressionRecognizer class shall read two hyphen-separated numbers as a
-                  range (years as years when both are four-digit years in order), any other
-                  hyphen-separated groups digit by digit with one span per group and the word dash in a
+                  range only when the pair is plausible (the left number has at most four digits and the
+                  right number is larger, or both have at most three digits as in a score, or the pair is
+                  a year span in shorthand such as 1995-97; years as years when both are four-digit years
+                  in order), any other
+                  hyphen-separated groups, including a part number such as 10029-116 or 5495-22, digit by
+                  digit with one span per group and the word dash in a
                   span of its own for each hyphen between two groups, three or more period-separated groups with
                   a one-to-three-digit group without a leading zero as a cardinal and any other group
                   digit by digit, a slash form as a fraction when its numerator is below its
@@ -163,12 +186,19 @@ sections:
                   complete numbers: "5-10" and "1,234-5,678" are ranges, while "1-2D", "1,23-5" and
                   "5-10x" keep the dash and every token is read by its own rule. A hyphen between two
                   groups of an identifier ("049-2", "035-04") is spoken as the word dash, so it is neither
-                  lost nor run together with the digits, and the hyphen is not a pause.
+                  lost nor run together with the digits, and the hyphen is not a pause. A part number such
+                  as "5495-22" must not be heard as the range "five thousand four hundred ninety five to
+                  twenty two", so a hyphen is the word to only for a plausible range or score ("10-20",
+                  "4-2", "1990-1995") and for the year-span shorthand ("1995-97" is "nineteen ninety five
+                  to ninety seven"); a left number of five or more digits, or a reversed or equal pair of
+                  four-digit numbers, is an identifier.
                 tests:
                   - NumericExpressionRecognizer_HyphenGroups_RangePhoneIdAndDate
+                  - NumericExpressionRecognizer_HyphenRange_PlausibilityAndYearSpans
                   - NumericExpressionRecognizer_HyphenIdentifiers_TheHyphenBetweenGroupsIsTheWordDash
                   - NumericExpressionRecognizer_HyphenIdentifiers_LeaveTheOtherHyphenShapesAlone
                   - TextNormalizer_Normalize_HyphenBetweenDigitGroups_IsTheWordDash
+                  - TextNormalizer_Normalize_PartNumbers_AreDigitIdentifiersNotRanges
                   - NumericExpressionRecognizer_DottedGroups_VersionAndAddress
                   - NumericExpressionRecognizer_SlashForms_FractionsDatesAndIdentity
                   - NumericExpressionRecognizer_VulgarFractionsAndMixedNumbers

@@ -22,6 +22,8 @@ collaborators the tests must control; the analyzer's use of the selection and th
 - **Settings**: the defaults carry no dictionary and a low-confidence threshold of 0.60; the threshold accepts the
   boundary values 0 and 1 and keeps them in a copy; a negative value, a value above 1 and NaN are rejected at
   initialization and in a with-expression
+- **Culture**: the default is null; an explicit culture is kept as given (the same instance), survives a with-expression
+  that names another property, is replaced or cleared by one that names it, and takes part in record equality
 
 #### Test Scenarios
 
@@ -45,3 +47,12 @@ The values 0 and 1 are returned unchanged and kept by a with-expression that cha
 NaN throw in an object initializer and in a with-expression. The dictionary is validated when it is built, not here, and
 its combination with the selection is validated by the analyzer constructor (see the `EnglishTextAnalyzer`
 verification).
+
+##### Culture
+
+**Tests**: `EnglishTextAnalyzerOptions_Culture_DefaultsToNullAndIsCopied`
+
+A new options value has a null culture. A value built with the invariant culture returns the same instance, keeps it in
+a with-expression that changes the annotation selection, and gives a null culture when the with-expression names it as
+null; the options that differ in the culture are not equal, and two that carry the same culture instance are. How the
+analyzer uses the culture is verified in the `EnglishTextAnalyzer` verification.
