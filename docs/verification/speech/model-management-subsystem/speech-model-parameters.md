@@ -58,7 +58,7 @@ by later mutation of the list it was constructed from.
 #### Requirement Coverage
 
 | Requirement | Tests |
-| :--- | :--- |
+| :---------- | :---- |
 | `Speech-Models-SpeechModelParameters-NumericValidation` | minimum greater than maximum; non-positive step |
 | `Speech-Models-SpeechModelParameters-NumericDefaultValidation` | default outside range; default at boundary |
 | `...Parameters-NumericFiniteValidation` | non-finite minimum; non-finite maximum, step or default |
