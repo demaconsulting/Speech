@@ -30,6 +30,11 @@ limit of 15 and the undefined profile 99 are rejected with argument errors.
 
 **Test**: `EspeakIpaRenderer_Render_Sentences_RenderTheReviewedPhonemeStrings`
 
+The rule for the numbers thirteen to nineteen (all forms, the full first vowel, as the espeak-ng en-us voice writes
+them) changed two rows, each by the teen word only (the other 148 rows are unchanged): `s013`
+(`That is £15.99 in total.`) `fˈᵻftiːn` became `fˈɪftiːn` (id 128 became 74) and `s022` (`Her birthday is 03/14/1990.`)
+`fˈɔːɹtˈiːnθ` became `fˈɔːɹtiːnθ` (the primary stress mark, id 120, in front of `-teen` was removed).
+
 ##### IPA override and unsupported token
 
 **Test**: `EspeakIpaRenderer_Render_IpaOverrideAndUnsupportedToken_AreHandledPerItem`

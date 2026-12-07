@@ -45,8 +45,10 @@ Verification*); a host IPA override is translated into the symbols of each voice
 for Kokoro, `ɹˈaɪt` is `ɹˈIt` for Kokoro, `tʃˈɛk` is `ʧˈɛk`), one that a voice cannot represent completely (a symbol
 outside its table) is replaced by the word's normal pronunciation, and every symbol of both tables, alone or next to a
 diphthong or r-colored vowel, yields only symbols of each voice; an ARPAbet override renders like the dictionary word
-with the same phones; only the seven numbers thirteen to nineteen take the first-syllable number stress for Piper
-(`routine` and `canteen` do not); and a long text is rendered as parts within the limit that lose nothing.
+with the same phones; only the seven numbers thirteen to nineteen (cardinal, ordinal, plural and possessive) take the
+number stress, with the full vowel of the first syllable, for Piper (`fˈɪftiːnθ`) and for Kokoro (`fˌɪftˈinθ`) alike
+(`routine`, `canteen`, `twenty`, `fifth` and `fifteen-year-old` do not); and a long text is rendered as parts within the
+limit that lose nothing.
 
 ### Test Scenarios
 
@@ -90,7 +92,12 @@ reported by name. The precondition test shows that the tables are the real ones 
 `RenderingSubsystem_SoundRules_UnstressedIBeforeTheStressInsideAWord_IsLaxWithoutAWordBreak`,
 `RenderingSubsystem_Layout_PrefixedWordInASentence_IsOneWordBetweenItsNeighbors`,
 `RenderingSubsystem_SoundRules_NasalBeforeAVelarAcrossACompoundJoint_StaysAnN`,
-`RenderingSubsystem_SoundRules_TeenNumbers_AreStressedOnTheFirstSyllableAndOtherWordsAreNot`,
+`RenderingSubsystem_SoundRules_TeenNumbers_AreStressedOnTheFirstSyllableAndOtherWordsAreNot` (a 21-row theory),
+`RenderingSubsystem_SoundRules_TeenNumbersInKokoro_KeepTheFullFirstVowelWithASecondaryStress` (a 20-row theory),
+`RenderingSubsystem_SoundRules_WordsLikeTeenNumbersInKokoro_KeepTheirRendering` (a 14-row theory),
+`RenderingSubsystem_SoundRules_WordsLikeTeenNumbersInPiper_KeepTheirRendering` (a 14-row theory),
+`RenderingSubsystem_SoundRules_TeenNumberDetector_MatchesExactlyTheDictionaryFormsOfTheSevenNumbers`,
+`RenderingSubsystem_Analyzed_FifteenthInAWrittenDate_HasTheFullFirstVowelInKokoroAndPiper` (a three-row theory),
 `RenderingSubsystem_ArpabetOverrides_RenderLikeTheDictionaryWordWithTheSamePhones`,
 `RenderingSubsystem_IpaOverrides_AreTranslatedIntoTheSymbolsOfEachVoice`
 
@@ -121,15 +128,15 @@ not); the compound golden (`compounds-golden.tsv`: `co-operate`, `non-fiction`, 
 `ex-wife`, `self-evident`, `battle-field`, `well-known`, `e-mail` with the stress of the design, and `free-range`,
 `tea-room`, `blue-ribbon` with their long vowels kept across the joint, next to `here`, `near`, `poor` and `inspire`
 inside one word); the vowels before `r` (`here`, `ear`, `inspire`, `firing`, `poor`, `square`, `north`, `start`,
-`nurse`) as the espeak-ng en-us voice renders them; the numbers `thirteen` to `nineteen` and their neighbors `routine`,
-`canteen`, `thirteenth`; ARPAbet and IPA overrides of `record` against the dictionary words with the same phones; the
-groups of `555-0147`, each replaced on its own, are separated by a pause (`fˈaɪv fˈaɪv fˈaɪv, zˈɪɹoʊ wˈʌn fˈɔːɹ sˈɛvən`
-for Piper, a dash for Kokoro) while the hyphen of `COVID-19` is neither a pause nor a letter (`kˈoʊvɪd nˈaɪntiːn`); with
-the real text analysis `Item #: SCP-184`, `F-16`, `B-52` and `A-1` are spoken as the letter names and then the number as
-separate words (`ˈaɪɾəm nˈʌmbɚ: ˈɛs sˈiː pˈiː wˈʌn hˈʌndɹɪd ˈeɪɾi fˈɔːɹ`), the lone letters `S`, `F`, `H` and `X` keep
-their names, and `10 cm (4 in) tall` reads the inch; the plural `SCPs` is the letter names and the clitic
-(`ˈɛs sˈiː pˈiːz`) and the prefix of `pre-SCP-035` is a word of its own with no dash before the letters
-(`pɹˈiː ˈɛs sˈiː pˈiː zˈɪɹoʊ θɹˈiː fˈaɪv`).
+`nurse`) as the espeak-ng en-us voice renders them; the numbers `thirteen` to `nineteen` in all their forms (below) and
+their neighbors `routine`, `canteen`, `twenty`, `fifth`; ARPAbet and IPA overrides of `record` against the dictionary
+words with the same phones; the groups of `555-0147`, each replaced on its own, are separated by a pause
+(`fˈaɪv fˈaɪv fˈaɪv, zˈɪɹoʊ wˈʌn fˈɔːɹ sˈɛvən` for Piper, a dash for Kokoro) while the hyphen of `COVID-19` is neither a
+pause nor a letter (`kˈoʊvɪd nˈaɪntiːn`); with the real text analysis `Item #: SCP-184`, `F-16`, `B-52` and `A-1` are
+spoken as the letter names and then the number as separate words
+(`ˈaɪɾəm nˈʌmbɚ: ˈɛs sˈiː pˈiː wˈʌn hˈʌndɹɪd ˈeɪɾi fˈɔːɹ`), the lone letters `S`, `F`, `H` and `X` keep their names, and
+`10 cm (4 in) tall` reads the inch; the plural `SCPs` is the letter names and the clitic (`ˈɛs sˈiː pˈiːz`) and the
+prefix of `pre-SCP-035` is a word of its own with no dash before the letters (`pɹˈiː ˈɛs sˈiː pˈiː zˈɪɹoʊ θɹˈiː fˈaɪv`).
 
 The unstressed `IY` after the first vowel of a word is the tense `i` in Kokoro unless the consonant in front of it is
 `R`, `D` or `B` (a prefix): `anymore` (`ˌɛnimˈɔɹ`), `antibiotic`, `minicomputer`, `multicolor`, `semicircle`, `anybody`,
@@ -139,6 +146,25 @@ The unstressed `IY` after the first vowel of a word is the tense `i` in Kokoro u
 before and after the rule (124,926 words) changes 289 words in the Kokoro rendering and none in the Piper rendering, and
 every change is a schwa that became an `i` (26 words of *anti-*, 51 of the combining forms *mini-*, *multi-* and
 *poly-*, 212 names and others), reviewed in the evaluation record; the golden of the 150 sentences does not change.
+
+The numbers thirteen to nineteen are rendered in all their forms by one shared detector. The Kokoro theory renders the
+seven cardinals, the seven ordinals, `fifteens`, `sixteens`, `sixteenths`, `seventeens`, `nineteens` and `thirteen's` to
+the reviewed strings (the misaki gold writes the 14 cardinals and ordinals as the first vowel full with `ˌ` and `-teen`
+with `ˈ`: `fˌɪftˈin`, `nˌIntˈinθ`, `ˌAtˈin`; the dictionary's two primary stresses and the reduced `IH0` are gone). The
+Piper theory renders the same words as the espeak-ng en-us voice writes them, measured on a developer machine and not
+committed (`fˈɪftiːn`, `fˈɪftiːnθ`, `sˈɛvəntˌiːnθ`, `sˈɪkstiːnθs`, `ˈeɪtiːnθ`), and `routine`, `canteen` and `routines`
+keep the dictionary stress. Two theories pin what must not change in either voice: `twenty`, `thirty`, `fifty`, `sixty`,
+`fifth`, `fiftieth`, `fifty-fifth`, `infinite`, `routine`, `canteen`, `fifteener`, `fifteenfold`, `nineties` and the
+compound `fifteen-year-old` (a known limit: one item that ends in another element, so the number inside it is not
+detected). The detector test enumerates the shipped lexicon and requires exactly the 25 spellings of the seven numbers
+(`thirteen`, `thirteen's`, `thirteenth`, `thirteenths`, ..., `nineteenth`; not `routine`, `canteen`, `fortini`,
+`fortino`) with the index of the `-teen` vowel on an `IY` before `N`. The date theory renders `March 15, 2027.`,
+`15 March 2027.` and `15 Mar.` through the real text analysis and requires `fˌɪftˈinθ` for Kokoro and `fˈɪftiːnθ` for
+Piper as a whole word, with no `fəft` and no `fᵻft`. Rendering every dictionary pronunciation (124,926 words) before and
+after the change differs in exactly the 25 spellings in the Kokoro rendering and in the same 25 or fewer in the Piper
+rendering (19 of them change in Piper: the other six, such as `thirteen`, had the target already); every other rendering
+is unchanged. The goldens that change are reviewed line by line: `s006`, `s013` and `s022` of `kokoro-misaki-golden.tsv`
+(the other 147 rows are unchanged), and `s013` and `s022` of `piper-ipa-golden.tsv` (148 unchanged).
 
 #### Weak forms
 

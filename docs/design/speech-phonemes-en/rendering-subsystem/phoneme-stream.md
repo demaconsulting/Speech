@@ -10,9 +10,12 @@ it. `WordShape` holds the helpers over a span of phones that the sound rules of 
 vowel with the primary stress, the vowel count, the symbol and the vowel test at an index, the flap test (a `t` between
 a vowel or `r` and a reduced unstressed vowel, or a final `y` that the dictionary stresses secondarily, as in *ability*,
 but not before an unstressed `AH` or `IH` and an `n`, as in *tightening*, nor before an unstressed full vowel, as in
-*orangutan*) and the test for an inflection ending. `IpaSymbols` holds the two symbol tables (the character vocabulary
-of Kokoro's tokenizer and the Piper voice's `phoneme_id_map`) and translates a host IPA string into the symbols of one
-voice, or reports that it cannot be represented completely.
+*orangutan*), the test for an inflection ending and the test for the numbers thirteen to nineteen (`IsTeenNumber`: one
+of the seven stems of the number names, `T`, a stressed `IY`, `N`, and then nothing, `TH`, `Z` or `TH S`; it also gives
+the index of the `-teen` vowel; *routine*, *canteen*, *fifteener* and the compound *fifteen-year-old* do not match).
+`IpaSymbols` holds the two symbol tables (the character vocabulary of Kokoro's tokenizer and the Piper voice's
+`phoneme_id_map`) and translates a host IPA string into the symbols of one voice, or reports that it cannot be
+represented completely.
 
 **Key Methods**:
 

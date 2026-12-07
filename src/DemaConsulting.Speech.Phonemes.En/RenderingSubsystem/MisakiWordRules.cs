@@ -17,6 +17,16 @@ namespace DemaConsulting.Speech.Phonemes.En.RenderingSubsystem;
 ///     of a secondary stress right before the primary one. Every rule is a statement about phone classes and
 ///     positions, not about particular words.
 ///     </para>
+///     <para>
+///     The one rule about particular words is the closed set of the numbers thirteen to nineteen (the names of the
+///     numbers; see <see cref="WordShape.IsTeenNumber"/>): the cardinal, the ordinal, the plural and the possessive
+///     write the first vowel full with a secondary stress and the vowel of <i>-teen</i> with the primary stress
+///     (<c>fˌɪftˈin</c>, <c>nˌIntˈinθ</c>), as the reference lexicon of misaki does in 14 of 14 entries (measured
+///     locally, not committed). Without it the dictionary's unstressed <c>IH0</c> of <i>fifteen</i> and <i>sixteen</i> is
+///     reduced to a schwa (heard as "fufteen") and the two primary stresses of <i>fourteen</i> and <i>nineteen</i> are
+///     both written. The <c>ˌ</c> right before the <c>ˈ</c> is deliberate here. A compound (<i>fifteen-year-old</i>) and
+///     the attributive stress shift are not covered.
+///     </para>
 ///     <para>The class is stateless and thread-safe.</para>
 /// </remarks>
 internal static class MisakiWordRules
@@ -37,6 +47,7 @@ internal static class MisakiWordRules
     {
         var tonic = TonicOrdinal(phones);
         var vowelCount = CountVowels(phones);
+        var teen = IsTeenNumber(phones, out var teenVowel);
         var builder = new StringBuilder(phones.Length * 2);
         var ordinal = -1;
         for (var i = 0; i < phones.Length; i++)
@@ -50,8 +61,25 @@ internal static class MisakiWordRules
 
             ordinal++;
             var last = ordinal == vowelCount - 1;
-            builder.Append(StressMark(phone, ordinal, tonic, last, demotePrimary));
-            builder.Append(Nucleus(phones, i, ordinal, tonic));
+            var stress = phone.Stress;
+            string mark;
+            if (teen && ordinal == 0)
+            {
+                // The first vowel of one of the numbers thirteen to nineteen is full and carries a secondary stress, whatever the dictionary writes
+                mark = Secondary;
+                stress = Math.Max(stress, 2);
+            }
+            else if (teen && i == teenVowel)
+            {
+                mark = Primary;
+            }
+            else
+            {
+                mark = StressMark(phone, ordinal, tonic, last, demotePrimary);
+            }
+
+            builder.Append(mark);
+            builder.Append(Nucleus(phones, i, ordinal, tonic, stress));
         }
 
         return builder.ToString();
@@ -120,10 +148,10 @@ internal static class MisakiWordRules
     /// <param name="index">The index of the vowel.</param>
     /// <param name="ordinal">The ordinal of the vowel among the vowels of the word.</param>
     /// <param name="tonic">The ordinal of the primary-stressed vowel, or <c>-1</c>.</param>
+    /// <param name="stress">The stress digit to render the vowel with (the dictionary's, except for the first vowel of the numbers thirteen to nineteen).</param>
     /// <returns>The symbols of the vowel.</returns>
-    private static string Nucleus(ReadOnlySpan<Phone> phones, int index, int ordinal, int tonic)
+    private static string Nucleus(ReadOnlySpan<Phone> phones, int index, int ordinal, int tonic, int stress)
     {
-        var stress = phones[index].Stress;
         return phones[index].BaseSymbol switch
         {
             "AA" => "ɑ",

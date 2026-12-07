@@ -73,8 +73,10 @@ sections:
               never follow each other; a hyphen
               between two replaced digit groups (the groups of a phone number) as a pause in both; a pronunciation given
               as ARPAbet or as IPA shall be rendered in the same conventions as the dictionary word with the same
-              sounds, and only the seven numbers thirteen to nineteen shall take the first-syllable number stress
-              in the Piper rendering.
+              sounds, and only the seven numbers thirteen to nineteen (cardinal, ordinal, plural and possessive)
+              shall take the number stress: the full vowel of the first syllable with the primary stress in the
+              Piper rendering (a secondary stress on -teen only in seventeen), and a full first vowel with a
+              secondary stress and the primary stress on -teen in the Kokoro rendering.
             justification: |
               The two voices were trained on text with different conventions, and the same phones read in the
               wrong convention sound wrong even though every symbol is valid. The conventions are stated
@@ -110,6 +112,11 @@ sections:
               - RenderingSubsystem_Layout_PrefixedWordInASentence_IsOneWordBetweenItsNeighbors
               - RenderingSubsystem_SoundRules_NasalBeforeAVelarAcrossACompoundJoint_StaysAnN
               - RenderingSubsystem_SoundRules_TeenNumbers_AreStressedOnTheFirstSyllableAndOtherWordsAreNot
+              - RenderingSubsystem_SoundRules_TeenNumbersInKokoro_KeepTheFullFirstVowelWithASecondaryStress
+              - RenderingSubsystem_SoundRules_WordsLikeTeenNumbersInKokoro_KeepTheirRendering
+              - RenderingSubsystem_SoundRules_WordsLikeTeenNumbersInPiper_KeepTheirRendering
+              - RenderingSubsystem_SoundRules_TeenNumberDetector_MatchesExactlyTheDictionaryFormsOfTheSevenNumbers
+              - RenderingSubsystem_Analyzed_FifteenthInAWrittenDate_HasTheFullFirstVowelInKokoroAndPiper
               - RenderingSubsystem_ArpabetOverrides_RenderLikeTheDictionaryWordWithTheSamePhones
               - RenderingSubsystem_IpaOverrides_AreTranslatedIntoTheSymbolsOfEachVoice
 

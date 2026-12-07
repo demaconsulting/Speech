@@ -59,8 +59,10 @@ a statement about phone classes and positions:
 
 - The stress mark (`ˈ`, `ˌ`) stands directly before the vowel.
 - A secondary stress next to the primary one is not realized (stress clash); a secondary stress on a final `-y` is not
-  realized; only the seven numbers thirteen to nineteen are stressed on the first syllable (words that merely end in the
-  sounds of `-teen`, such as `routine` and `canteen`, keep the stress of their dictionary pronunciation).
+  realized; only the seven numbers thirteen to nineteen, as cardinal, ordinal, plural and possessive, are stressed on
+  the first syllable with the full vowel (`fˈɪftiːn`, `fˈɪftiːnθ`; `-teen` has no stress, a secondary one in
+  `seventeen`), as the espeak-ng en-us voice writes them (words that merely end in the sounds of `-teen`, such as
+  `routine` and `canteen`, keep the stress of their dictionary pronunciation; *Listening Fixes 13*).
 - A `t` between a vowel (or the `r` after it) and an unstressed vowel is a flap `ɾ`, except before an unstressed vowel
   and `n` (`tightening`, `button`, `written`: *Listening Fixes 8*) and before an unreduced vowel that the dictionary
   writes as unstressed (`orangutan`, `cortex`, `futon`: *Listening Fixes 10*); `n` before `k` or `g` is `ŋ`.
@@ -77,7 +79,10 @@ and for a syllabic `n` after `t d s z p f`, a plain schwa for a reduced `i` exce
 `-ic`/`-ive`/`-age`/`-ish`, a schwa for an unstressed prefix `IY0` before a consonant (re-, de-, be-, as the first vowel
 of a word or after `R`, `D` or `B`; every other unstressed `IY` before the stress is the tense `i`, *Listening Fixes
 12*; but the tense `i` before another vowel and in an initial pre-, *Listening Fixes 10*; an unstressed `IH` before
-another vowel is the lax `ɪ`, *Listening Fixes 11*), and no secondary stress right before the primary stress.
+another vowel is the lax `ɪ`, *Listening Fixes 11*), and no secondary stress right before the primary stress. The seven
+numbers thirteen to nineteen, as cardinal, ordinal, plural and possessive, have the first vowel full with a secondary
+stress and `-teen` with the primary stress (`fˌɪftˈin`, `nˌIntˈinθ`), as the misaki gold lexicon writes all 14 cardinals
+and ordinals (14 of 14; *Listening Fixes 13*).
 
 **Layout.** One space between words; a closing mark (`, ; : . ! ?`, `)`) attaches to the word before it; Kokoro's
 opening marks (`“`, `(`) attach to the word after them and its dash stands between spaces. Piper has no symbol for
@@ -191,7 +196,8 @@ statistics then showed, in order of size, and each of these became a general rul
    before the primary stress.
 6. **Linking `ɹ`** between an `r`-colored vowel and a following vowel-initial word (Piper).
 7. **Smaller classes:** the shortened `ɔ` before `ŋ f θ s`; `ɚ` followed by a vowel; stress of the numbers thirteen to
-   nineteen; `ʊɹ` doubling before a vowel; `un-` as `ʌ`; word groups such as `of the`.
+   nineteen (Piper; all forms and a full first vowel since *Listening Fixes 13*, Kokoro too); `ʊɹ` doubling before a
+   vowel; `un-` as `ʌ`; word groups such as `of the`.
 
 ## Refinement After the First End-to-End Audio
 
@@ -1335,6 +1341,88 @@ pipeline goldens got the rows `j01` onward. The listener's next pass is the acce
    contraction (flag 1-3) is voice-only for the same reason and is not changed. The shouted-run and the heteronym flags
    (*read*, *reread*) are Text.En changes of the second pass of the round, recorded with their own components.
 
+### Listening Fixes 13
+
+The thirteenth round is one finding heard live through `speech-cli` (Kokoro v1.0, voice `am_adam`, 2026-12-07, no
+Proofreader export): the ordinal day of a written date, *March 15, 2027*, was heard as "fufteenth". The same word is
+spoken in `15 March 2027` (*the fifteenth of March*) and `15 Mar`, so it is one word-level defect and needs no Text.En
+change. The cause was reproduced exactly (`fifteenth` is `F IH0 F T IY1 N TH` in the dictionary and the Kokoro rule for
+the unstressed `IH0` wrote the schwa: `fəftˈinθ`), and the investigation showed that the class is the seven numbers
+thirteen to nineteen in all their forms, in both voices, so the fix is one rule over the class.
+
+1. **The seven numbers thirteen to nineteen, with their ordinals, plurals and possessives, have one pattern per renderer
+   with a full first vowel (a rule over a closed set).** The dictionary writes these words inconsistently: the first
+   vowel of `fifteen` and `sixteen` is the unstressed `IH0` (`sixteen's` has `IH2`, `sixteens` `IH1`), that of
+   `eighteen` an `EY0`, `fourteen` and `nineteen` carry two primary stresses, and `seventeens` and `thirteen's` have
+   `IY2` on `-teen`. A shared detector (`WordShape.IsTeenNumber`: one of the seven stems, which is a closed set because
+   it is inherent in the names of the numbers, then `T`, a stressed `IY`, `N` and then nothing, `TH`, `Z` or `TH S`)
+   replaced the Piper-only one. The shipped lexicon has exactly 25 matching spellings (a test enumerates the lexicon:
+   `thirteen`, `thirteen's`, `thirteenth`, `thirteenths`, `fourteen`, `fourteens`, `fourteenth`, `fifteen`, `fifteen's`,
+   `fifteens`, `fifteenth`, `sixteen`, `sixteen's`, `sixteens`, `sixteenth`, `sixteenths`, `seventeen`, `seventeens`,
+   `seventeenth`, `eighteen`, `eighteen's`, `eighteens`, `eighteenth`, `nineteen`, `nineteenth`) and `routine`,
+   `canteen`, `fortini` and `fortino` are not among them.
+   - **Kokoro** (reference: the `us_gold` lexicon of misaki, measured locally and not committed): all 14 cardinals and
+     ordinals are written as the first syllable with a secondary stress and the full vowel, and `-teen` with the primary
+     stress, 14 of 14 entries. The renderer now writes exactly that for all forms: `fˌɪftˈin`, `sˌɪkstˈin`, `θˌɜɹtˈin`,
+     `fˌɔɹtˈin`, `sˌɛvəntˈin`, `ˌAtˈin`, `nˌIntˈin`, the ordinals with `θ` and the plurals with `z`. Misaki lists no
+     plural (it stems them) and writes `eighteenth` with a doubled `t` (`ˌAttˈinθ`), which is not adopted: the renderer
+     writes `ˌAtˈinθ`. The `ˌ` right before the `ˈ` is deliberate for these words, where the general rule drops it.
+   - **Piper** (reference: the espeak-ng en-us voice, measured on a developer machine with a throwaway Python
+     environment outside the repository, nothing committed): espeak writes the same pattern for the cardinals, ordinals
+     and plurals, the primary stress on the first syllable with the full vowel, no mark on `-teen`, except `seventeen*`,
+     where `-teen` has a secondary stress (`fifteen` `fˈɪftiːn`, `fifteenth` `fˈɪftiːnθ`, `sixteens` `sˈɪkstiːnz`,
+     `sixteenths` `sˈɪkstiːnθs`, `seventeenth` `sˈɛvəntˌiːnθ`, `eighteenth` `ˈeɪtiːnθ`; the same in isolation and in
+     `the X people` and `March X, two`; after `the` the word `eighteen` is `ðɪ`, which is the weak-form behavior of the
+     article and not this rule). The Piper renderer applied the rule to the cardinal only and chose the vowel of the
+     stem from the dictionary's stress digit, so `fifteen` was `fˈᵻftiːn` (a reduced vowel under the primary mark) and
+     `fifteenth` `fᵻftˈiːnθ`; now the stem vowel and the `-teen` vowel are treated as stressed when the vowel is chosen
+     and the existing mark logic (primary on the first vowel, secondary on the last only in a word of more than two
+     vowels) covers every form.
+   - **Not changed** (pinned by a theory per renderer, expected values equal to the renderings before the change):
+     `twenty`, `thirty`, `fifty`, `sixty`, `fifth`, `fiftieth`, `fifty-fifth`, `infinite`, `routine`, `canteen`,
+     `fifteener`, `fifteenfold`, `nineties`, and the compound `fifteen-year-old` (a known limit: a hyphenated compound
+     is one item whose phones end in another element; Piper receives the element starts, Kokoro does not, and the number
+     inside it is not detected by either).
+
+   Before and after, the 14 cardinals and ordinals (Kokoro: misaki gold in the last column):
+
+   | Word | Kokoro before | Kokoro after (= misaki) | Piper before | Piper after (= espeak-ng) |
+   | --- | --- | --- | --- | --- |
+   | thirteen | `θˈɜɹtˈin` | `θˌɜɹtˈin` | `θˈɜːtiːn` | `θˈɜːtiːn` |
+   | fourteen | `fˈɔɹtˈin` | `fˌɔɹtˈin` | `fˈɔːɹtiːn` | `fˈɔːɹtiːn` |
+   | fifteen | `fəftˈin` | `fˌɪftˈin` | `fˈᵻftiːn` | `fˈɪftiːn` |
+   | sixteen | `səkstˈin` | `sˌɪkstˈin` | `sˈɪkstiːn` | `sˈɪkstiːn` |
+   | seventeen | `sˈɛvəntˈin` | `sˌɛvəntˈin` | `sˈɛvəntˌiːn` | `sˈɛvəntˌiːn` |
+   | eighteen | `Atˈin` | `ˌAtˈin` | `ˈeɪtiːn` | `ˈeɪtiːn` |
+   | nineteen | `nˈIntˈin` | `nˌIntˈin` | `nˈaɪntiːn` | `nˈaɪntiːn` |
+   | thirteenth | `θˈɜɹtˈinθ` | `θˌɜɹtˈinθ` | `θˈɜːtˈiːnθ` | `θˈɜːtiːnθ` |
+   | fourteenth | `fˈɔɹtˈinθ` | `fˌɔɹtˈinθ` | `fˈɔːɹtˈiːnθ` | `fˈɔːɹtiːnθ` |
+   | fifteenth | `fəftˈinθ` | `fˌɪftˈinθ` | `fᵻftˈiːnθ` | `fˈɪftiːnθ` |
+   | sixteenth | `səkstˈinθ` | `sˌɪkstˈinθ` | `sɪkstˈiːnθ` | `sˈɪkstiːnθ` |
+   | seventeenth | `sˈɛvəntˈinθ` | `sˌɛvəntˈinθ` | `sˈɛvəntˈiːnθ` | `sˈɛvəntˌiːnθ` |
+   | eighteenth | `Atˈinθ` | `ˌAtˈinθ` (misaki: `ˌAttˈinθ`) | `eɪtˈiːnθ` | `ˈeɪtiːnθ` |
+   | nineteenth | `nˈIntˈinθ` | `nˌIntˈinθ` | `nˈaɪntˈiːnθ` | `nˈaɪntiːnθ` |
+
+   Measured by rendering every one of the 124,926 dictionary spellings before and after (a throwaway script outside the
+   repository): in the Kokoro rendering exactly the 25 spellings above differ and no other; in the Piper rendering the
+   same 25 spellings are the only ones that differ (19 of the 25 change; `thirteen`, `fourteen`, `sixteen`, `seventeen`,
+   `eighteen` and `nineteen` already had the target form). Plurals and possessives, for example `fifteens` `fəftˈinz` to
+   `fˌɪftˈinz` (Kokoro) and `fᵻftˈiːnz` to `fˈɪftiːnz` (Piper), follow the same pattern. The goldens that changed were
+   regenerated only to obtain candidates and then reviewed line by line, the change being exactly the teen word: the
+   renderer goldens `s006`, `s013` and `s022` (Kokoro) and `s013` and `s022` (Piper), the Kokoro pipeline goldens `s14`,
+   `s17`, `f03` and `i07` and the Piper pipeline goldens `s14` and `f03`, and one new self-authored row `k01` in each
+   pipeline golden (a written date with three teen numbers). The replay of the archived finding `L103-14`
+   (`around 1989`, the year reading, which this row pins) changed by the stress of *nineteen* by design and was updated
+   by hand. The aggregate oracle figures of this record (`renderers.tsv`) were not re-measured: they need a local
+   espeak-ng and misaki, and the change touches 25 words.
+
+   Out of scope and recorded as limits: the attributive stress shift of the numbers (*fifteen people*), the first
+   element of a hyphenated compound in Kokoro (`fifteen-year-old` still reads `fəftˈin...`; passing the element starts
+   to the Kokoro rules and applying the detector to the first element is a small change for a later round), misaki's
+   doubled `t` of `eighteenth`, and the year readings (*nineteen ninety nine*), where the first syllable of the number
+   now has the secondary stress of the rule instead of a primary one. The listener's next pass over dates and years is
+   the acceptance test.
+
 ## Residual Classes
 
 The largest disagreements that remain are idiosyncrasies of the two engines, not renderer faults, and no phone-only rule
@@ -1365,6 +1453,9 @@ reaches them (shares are of all character edits of the pass):
 - **Function words with full forms (Kokoro, sentences):** the reference weakens articles, prepositions and auxiliaries;
   this is the whole gap between the full-form and weak-form rows above.
 - **Vowel sets of `ɑ`/`ɔ` and `ɐ`/`ə`/`æ` in a few unstressed positions (Kokoro, 6 to 12 percent).**
+- **The numbers thirteen to nineteen inside a compound or with an attributive stress shift (both):** the rule covers the
+  word on its own in all its forms; `fifteen-year-old` is one item that ends in another element (Kokoro still reduces
+  the first vowel) and the shift of *fifteen people* is not modeled (*Listening Fixes 13*).
 
 These classes are ratcheted: the floor is the table above; a later change must not make any gated figure worse.
 

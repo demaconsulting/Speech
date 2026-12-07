@@ -32,6 +32,12 @@ One row changed with the rule for the unstressed `IY0` before the stress: `s083`
 verb with the tense `i` of the initial *pre-* (the phonemes and the id of that vowel changed, as the reference lexicon
 of misaki has it for the verb), and no other row of the 150 changed.
 
+The rule for the numbers thirteen to nineteen changed three rows, each by the teen word only (the reviewed strings; the
+other 147 rows are unchanged): `s006` (`The year 1999 was long ago.`) `nˈIntˈin` became `nˌIntˈin`, `s013`
+(`That is £15.99 in total.`) `fəftˈin` became `fˌɪftˈin` and `s022` (`Her birthday is 03/14/1990.`) `fˈɔɹtˈinθ nˈIntˈin`
+became `fˌɔɹtˈinθ nˌIntˈin`; the token ids moved only for the stress mark (`ˈ` 156 to `ˌ` 157) and, in `s013`, the
+schwa (83) that became `ˌɪ` (157, 102).
+
 ##### Invalid arguments
 
 **Test**: `MisakiRenderer_Render_InvalidArguments_AreRejected`
