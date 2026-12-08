@@ -1427,14 +1427,15 @@ thirteen to nineteen in all their forms, in both voices, so the fix is one rule 
    the acceptance test.
 The thirteenth round was a listening pass over generated sentences built from a word probe (words from public
 dictionaries and from issue reports of other projects), not over a book: Kokoro v1.0, voice `am_adam`, on 2026-12-07,
-with the installed speech-cli 0.2.0 (built from PR #90, so before PRs #100, #103 and #106). The owner marked 17 items
-wrong and 13 fine. Every wrong item was reproduced on the front end of this branch before it was changed and recorded as
-`L115-01` to `L115-17` in the listening findings archive; the fine words that the probe had suspected are its controls
-`L115-18` to `L115-25` (the batch number is provisional until the pull request is opened). The sentences of the round
-are not stored. The item numbers below are the owner's.
+with the CLI run from the main tree (`speak` from a file, built at main `bba10eb8` or later, before the fixes below).
+The owner marked 17 items wrong and 13 fine. Every wrong item but one (item 6) was reproduced on the front end of this
+branch before it was changed and recorded as `L115-01` to `L115-17` in the listening findings archive; the fine words
+that the probe had suspected are its controls `L115-18` to `L115-25` (the batch number is provisional until the pull
+request is opened). The sentences of the round are not stored. The item numbers below are the owner's.
 
 - Item 5, `segue`: the first dictionary variant lacks the second syllable; a narrow correction to its second variant.
-- Item 6, `lead` (verb): not reproduced, since the front end reads and the voice speaks the verb; nothing changed,
+- Item 6, `lead` (verb): not reproduced, also through the whole multi-line file the owner used (the reading is the verb
+  with and without a number-word prefix, and the audio of the sentence equals the sentence alone); nothing changed,
   recorded as declined.
 - Item 12, `Tsunamis`: the vowel-final plural rule skipped a capitalized word, and the owner wants no audible t; the
   rule now applies to a capitalized word, and `tsunami` is a narrow correction.

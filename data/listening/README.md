@@ -170,9 +170,14 @@ the regression overlay row of the text analysis, which holds the correct label a
 | 113 | #113 (planned number), *Listening Fixes 13* | <=2026-12-07 | Kokoro v1.0, `am_adam` (3 findings), and Piper LibriTTS-R, `speaker=0` (1) | 4 (`L113-01` to `L113-04`) | reconstructed |
 | 115 | #115 (provisional number), *Listening Fixes 13* | 2026-12-07 | Kokoro v1.0, `am_adam` | 25 (`L115-01` to `L115-25`): 17 findings and 8 controls | probe |
 
-Batch 115 notes. The owner listened on 2026-12-07 with the installed speech-cli 0.2.0, which was built from PR #90 and so
-predates PRs #100, #103 and #106 (the heteronym model was retrained in those, so a reading heard then can differ from the
-current front end; this is the likeliest cause of the lead item (`L115-02`, recorded as `declined`, not reproduced). The batch
+Batch 115 notes. The owner listened on 2026-12-07 with the CLI run from the main tree (`dotnet run` of `speak` with the Kokoro
+model and `am_adam`, from a file of 32 lines and then a 4-line replay file), built at main `bba10eb8` or later. The lead item
+(`L115-02`, recorded as `declined`, not reproduced) was re-tested through that path with the whole text on `bba10eb8` and on
+this branch: the sentence is its own segment, the reading is the verb (confidence 0.994) with and without a number-word prefix
+and in the 4-line and the 32-line files, and its audio is identical to the sentence alone. A separate defect is open and
+not fixed: the metal noun `lead` as a bare noun or modifier (`The lead pipe leaked.`, `Lead is toxic.`) reads the verb
+form at 0.65 to 0.92, and the idiom `took the lead` reads the metal (class `heteronym-lead-verb`, limits); it is a
+follow-up item (a cue prior or reviewed training rows, with the trainer gates). The batch
 number is the number that the pull request is expected to get and is provisional; the ids never change once the pull
 request is opened, so confirm the number when it is opened and, if it differs, rename the ids, the batch column and the
 test registry before the merge. The `commit` column holds the hashes of the branch commits, which
