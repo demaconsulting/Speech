@@ -1434,9 +1434,13 @@ that the probe had suspected are its controls `L115-18` to `L115-25` (the batch 
 request is opened). The sentences of the round are not stored. The item numbers below are the owner's.
 
 - Item 5, `segue`: the first dictionary variant lacks the second syllable; a narrow correction to its second variant.
-- Item 6, `lead` (verb): not reproduced, also through the whole multi-line file the owner used (the reading is the verb
-  with and without a number-word prefix, and the audio of the sentence equals the sentence alone); nothing changed,
-  recorded as declined.
+- Item 6, `lead` (verb): the phonemes are right (`lˈid`) and the sound is the voice's own behavior; nothing changed,
+  recorded as `voice` (first recorded as declined, not reproduced, also through the whole multi-line file the owner
+  used, where the audio of the sentence equals the sentence alone). The owner re-listened with the current build
+  (`am_adam`) and heard the metal (*laid*) only for the verb in the middle of a sentence directly followed by *the*
+  (`They lead the team.`, `She will lead the team.`); `Lead the team.` (sentence-initial), `She will lead.`
+  (phrase-final) and the controls `She will guide the team.` and `She will read the book.` are fine. No front-end
+  workaround was added (a respelling would move other words); listen again after a voice or model change.
 - Item 12, `Tsunamis`: the vowel-final plural rule skipped a capitalized word, and the owner wants no audible t; the
   rule now applies to a capitalized word, and `tsunami` is a narrow correction.
 - Items 13 and 14, `Henry VIII` and `Elizabeth II`: a regnal numeral had no reading; a closed list of ruler names and

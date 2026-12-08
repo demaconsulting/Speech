@@ -172,9 +172,13 @@ the regression overlay row of the text analysis, which holds the correct label a
 
 Batch 115 notes. The owner listened on 2026-12-07 with the CLI run from the main tree (`dotnet run` of `speak` with the Kokoro
 model and `am_adam`, from a file of 32 lines and then a 4-line replay file), built at main `bba10eb8` or later. The lead item
-(`L115-02`, recorded as `declined`, not reproduced) was re-tested through that path with the whole text on `bba10eb8` and on
+(`L115-02`, recorded as `voice`) was first recorded as `declined` (not reproduced) after being re-tested through that path with the whole text on `bba10eb8` and on
 this branch: the sentence is its own segment, the reading is the verb (confidence 0.994) with and without a number-word prefix
-and in the 4-line and the 32-line files, and its audio is identical to the sentence alone. A separate defect is open and
+and in the 4-line and the 32-line files, and its audio is identical to the sentence alone. The owner then re-listened with the
+current build and the phonemes (`lˈid`) are right, but the voice says the metal (heard as *laid*) for the verb in the middle of
+a sentence directly followed by *the* (`They lead the team.`, `She will lead the team.`), while `Lead the team.`,
+`She will lead.`, `She will guide the team.` and `She will read the book.` are fine; so the finding is voice behavior
+(class `heteronym-lead-verb`, second class `voice-behavior`), with no front-end workaround. A separate defect is open and
 not fixed: the metal noun `lead` as a bare noun or modifier (`The lead pipe leaked.`, `Lead is toxic.`) reads the verb
 form at 0.65 to 0.92, and the idiom `took the lead` reads the metal (class `heteronym-lead-verb`, limits); it is a
 follow-up item (a cue prior or reviewed training rows, with the trainer gates). The batch
