@@ -346,6 +346,79 @@ public sealed class PhonemizerSubsystemTests
         Assert.Empty(result.OovWords);
     }
 
+    /// <summary>
+    ///     Proves a French phrase written <c>X-à-Y</c> with the accented <c>à</c> in the middle is stressed on its last element
+    ///     (the primary stress there, a secondary stress on the first element, the <c>à</c> unstressed): <i>tête-à-tête</i> in any
+    ///     case and with a combining accent, its plural, <i>vis-à-vis</i>, <i>pied-à-terre</i>, <i>face-à-face</i>; while the unaccented
+    ///     <i>tete-a-tete</i>, the English compounds with a middle <i>a</i> (<i>up-a-tree</i>), the other French phrases
+    ///     (<i>cul-de-sac</i>, <i>coup-de-grâce</i>), the ordinary compounds (<i>well-known</i>, <i>mother-in-law</i>) and the words
+    ///     whose accent is looked up (<i>café</i>, <i>naïve</i>, <i>résumé</i>, <i>façade</i>) are as they were.
+    ///     Origin: word probe listening, kokoro-onnx-v1_0-en, voice am_adam, item 25 (<i>tête-à-tête</i> stressed on the first syllable).
+    /// </summary>
+    [Fact]
+    public void WordPronouncer_Pronounce_FrenchPhraseWithAGrave_IsStressedOnTheLastElement()
+    {
+        // Arrange
+        var pronouncer = new WordPronouncer(CmuLexicon.Default, ReadingPronunciations.Default, LetterToSound.Default);
+        var french = new (string Word, string Expected)[]
+        {
+            ("tête-à-tête", "T EH2 T AH0 T EH1 T"),
+            ("Tête-à-tête", "T EH2 T AH0 T EH1 T"),
+            ("TÊTE-À-TÊTE", "T EH2 T AH0 T EH1 T"),
+            ("te\u0302te-a\u0300-te\u0302te", "T EH2 T AH0 T EH1 T"),
+            ("tete-à-tete", "T EH2 T AH0 T EH1 T"),
+            ("tête-à-têtes", "T EH2 T AH0 T EH1 T S"),
+            ("vis-à-vis", "V IH2 S AH0 V IH1 S"),
+            ("pied-à-terre", "P AY2 D AH0 T EH1 R AH0"),
+            ("pied-à-terres", "P AY2 D AH0 T EH1 R AH0 Z"),
+            ("face-à-face", "F EY2 S AH0 F EY1 S"),
+        };
+        var unchanged = new (string Word, string Expected)[]
+        {
+            ("tete-a-tete", "T EH1 T AH0 T EH2 T"),
+            ("up-a-tree", "AH1 P AH0 T R IY2"),
+            ("mother-in-law", "M AH1 DH ER0 IH0 N L AO2"),
+            ("cul-de-sac", "K AH1 L D IY2 S AE2 K"),
+            ("coup-de-grâce", "K UW1 D IY2 G R EY2 S"),
+            ("well-known", "W EH1 L N OW2 N"),
+            ("déjà-vu", "D IY1 JH AH0 V UW2"),
+            ("café", "K AH0 F EY1"),
+            ("naïve", "N AY2 IY1 V"),
+            ("résumé", "R IH0 Z UW1 M"),
+            ("façade", "F AH0 S AA1 D"),
+        };
+
+        // Act / Assert: the primary stress is in the last element only
+        foreach (var (word, expected) in french)
+        {
+            var pronounced = pronouncer.Pronounce(word, null)!;
+            Assert.Equal(expected, pronounced.Pronunciation.ToString());
+            Assert.Equal(1, pronounced.Pronunciation.Phones.ToArray().Count(phone => phone.IsVowel && phone.Stress == 1));
+            Assert.True(pronounced.ElementStarts is { Count: 2 }, word);
+            Assert.True(LastPrimaryIndex(pronounced.Pronunciation) >= pronounced.ElementStarts[1], word);
+        }
+
+        // Assert: nothing else changes
+        foreach (var (word, expected) in unchanged)
+        {
+            Assert.Equal(expected, pronouncer.Pronounce(word, null)!.Pronunciation.ToString());
+        }
+    }
+
+    /// <summary>Proves a French phrase in a sentence is stressed on its last element and the rest of the sentence is untouched.</summary>
+    [Fact]
+    public void PhonemizerSubsystem_Phonemize_AFrenchPhraseInASentence_IsStressedOnItsLastElement()
+    {
+        // Act
+        var result = Phonemizer.Phonemize("They had a tête-à-tête over coffee, vis-à-vis the fire.");
+
+        // Assert
+        Assert.Equal("T EH2 T AH0 T EH1 T", result.Items.Single(i => i.Text == "tête-à-tête").Arpabet);
+        Assert.Equal("V IH2 S AH0 V IH1 S", result.Items.Single(i => i.Text == "vis-à-vis").Arpabet);
+        Assert.Equal("K AA1 F IY0", result.Items.Single(i => i.Text == "coffee").Arpabet);
+        Assert.Empty(result.OovWords);
+    }
+
     /// <summary>Proves a bare digit string is spoken digit by digit, one item per digit.</summary>
     [Fact]
     public void PhonemizerSubsystem_Phonemize_BareDigits_AreSpokenOneByOne()

@@ -167,7 +167,10 @@ The `j25` and later rows come from the word-probe listening round (the owner hea
 sentences below are written for this repository and are not the heard ones), each added in the commit that fixed its
 root cause. `j25` (`The A-list singer wore a T-shirt and played the A-side first.`) pins a single letter as the first
 element of a hyphenated compound as the letter name, with the stress of a compound: *A-list* and *A-side* start with
-the letter *A*, not the article, and *T-shirt* is as it was.
+the letter *A*, not the article, and *T-shirt* is as it was. `j26` (`The two friends shared a tête-à-tête at the café,
+seated vis-à-vis by the old fountain.`) pins the French phrases with an accented *à* in the middle with the primary
+stress on their last element (the first syllable of the first element has the secondary stress), where they had the
+stress of an English compound on the first element.
 
 ##### Heteronym readings reach the model
 

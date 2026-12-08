@@ -30,7 +30,9 @@ internal sealed record PronouncedWord(Pronunciation Pronunciation, Pronunciation
 ///     stress on the first element and a secondary stress where a later element had a primary one
 ///     (<c>well-known</c>: <c>W EH1 L N OW2 N</c>). A single letter as the first element (<c>A-list</c>, <c>T-shirt</c>, <c>X-ray</c>)
 ///     is spoken by its letter name and not as the dictionary word of that letter (the article for <c>a</c>), except the
-///     archaic prefix of a lower-case <c>a-hunting</c>, the interjection <c>a-ha</c> and the French <c>à-la-carte</c>.
+///     archaic prefix of a lower-case <c>a-hunting</c>, the interjection <c>a-ha</c> and the French <c>à-la-carte</c>. A French phrase written
+///     <c>X-à-Y</c> with the accented <c>à</c> (<c>tête-à-tête</c>, <c>vis-à-vis</c>, <c>pied-à-terre</c>) has its primary
+///     stress on the last element and a secondary stress on the first.
 ///     A word with a diacritic is looked up without it (<c>café</c> as <c>cafe</c>). A word the lexicon and the
 ///     inflection rules do not know is tried as a productive prefix (<c>un</c>, <c>re</c>, <c>over</c> ...) plus a
 ///     known word (<c>unfollowed</c>), then as an archaic compound of <i>here</i>, <i>there</i> or <i>where</i> and a preposition
@@ -263,7 +265,7 @@ internal sealed class WordPronouncer
 
         // A word written with a capital is treated as a name by the rules that read the spelling of an unknown word
         var capitalized = word.Length > 0 && char.IsUpper(word[0]);
-        return normalized.Contains('-') ? PronounceCompound(normalized, capitalized, StartsWithGraveA(word)) : PronounceSimple(normalized, readingId, capitalized, IsInitialismShape(word), InitialismStem(word));
+        return normalized.Contains('-') ? PronounceCompound(normalized, capitalized, StartsWithGraveA(word), IsFrenchPhrase(word)) : PronounceSimple(normalized, readingId, capitalized, IsInitialismShape(word), InitialismStem(word));
     }
 
     /// <summary>
@@ -276,6 +278,23 @@ internal sealed class WordPronouncer
     {
         var folded = word.Normalize(NormalizationForm.FormC);
         return folded.Length > 0 && folded[0] is '\u00E0' or '\u00C0';
+    }
+
+    /// <summary>
+    ///     Tells whether a hyphenated word as written is a French phrase of the form <c>X-à-Y</c>: three elements whose middle one
+    ///     is the accented <c>à</c> (<c>tête-à-tête</c>, <c>vis-à-vis</c>, <c>pied-à-terre</c>, <c>face-à-face</c>).
+    /// </summary>
+    /// <remarks>
+    ///     The rule is keyed on the written accent, which <see cref="Normalize"/> folds away, so the English <c>up-a-tree</c> and
+    ///     <c>mother-in-law</c>, the other French phrases (<c>cul-de-sac</c>, <c>coup-de-grâce</c>) and the unaccented
+    ///     <c>tete-a-tete</c> are not touched.
+    /// </remarks>
+    /// <param name="word">The word as written.</param>
+    /// <returns><see langword="true"/> for <c>tête-à-tête</c>, <c>vis-à-vis</c>, <c>TÊTE-À-TÊTE</c>; <see langword="false"/> otherwise.</returns>
+    private static bool IsFrenchPhrase(string word)
+    {
+        var parts = word.Normalize(NormalizationForm.FormC).Split('-');
+        return parts.Length == 3 && parts[0].Length > 0 && parts[2].Length > 0 && string.Equals(parts[1], "\u00E0", StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>
@@ -815,8 +834,9 @@ internal sealed class WordPronouncer
     /// <param name="word">The normalized word with at least one hyphen.</param>
     /// <param name="capitalized">Whether the word was written with a capital letter; it applies to the first part only.</param>
     /// <param name="accentedFirst">Whether the word was written with the accented <c>à</c> as its first letter (a French preposition, not the letter <c>A</c>).</param>
+    /// <param name="frenchPhrase">Whether the word was written as a French <c>X-à-Y</c> phrase (see <see cref="IsFrenchPhrase"/>), which is stressed on its last element.</param>
     /// <returns>The pronounced word.</returns>
-    private PronouncedWord PronounceCompound(string word, bool capitalized, bool accentedFirst = false)
+    private PronouncedWord PronounceCompound(string word, bool capitalized, bool accentedFirst = false, bool frenchPhrase = false)
     {
         var parts = word.Split('-', StringSplitOptions.RemoveEmptyEntries);
 
@@ -871,7 +891,72 @@ internal sealed class WordPronouncer
         }
 
         // A single letter as the first element (e-mail) is spoken by its name with its own stress, so the closed spelling's pattern does not apply
-        return new PronouncedWord(CompoundStress(result, starts, parts[0].Length == 1 ? Array.Empty<Pronunciation>() : listed), source, starts);
+        var closedSpelling = parts[0].Length == 1 ? Array.Empty<Pronunciation>() : listed;
+        var stressedPhones = frenchPhrase && starts.Count == 2 ? FrenchPhraseStress(result, starts[1]) : CompoundStress(result, starts, closedSpelling);
+        return new PronouncedWord(stressedPhones, source, starts);
+    }
+
+    /// <summary>
+    ///     Gives the phones of a French <c>X-à-Y</c> phrase (<c>tête-à-tête</c>, <c>vis-à-vis</c>) the stress it has in English:
+    ///     the primary stress on the last element and a secondary stress on the first.
+    /// </summary>
+    /// <remarks>
+    ///     French stresses the end of a phrase, and English keeps that for its loan phrases, where the stress of a true English
+    ///     compound is on its first element and the voice read <i>tête-à-tête</i> with the stress on the first syllable. The primary stress of the last element is the one it has as
+    ///     a word, or its first stressed vowel when it has none; the middle <c>à</c> is unstressed.
+    /// </remarks>
+    /// <param name="phones">The phones of the three elements.</param>
+    /// <param name="lastStart">The index of the first phone of the last element.</param>
+    /// <returns>The phones with a primary stress in the last element only, the first element's primary stress secondary.</returns>
+    private static Pronunciation FrenchPhraseStress(Pronunciation phones, int lastStart)
+    {
+        var stressed = phones.Phones.ToArray();
+
+        // Every primary stress before the last element is secondary
+        for (var i = 0; i < lastStart; i++)
+        {
+            if (stressed[i].Stress == 1)
+            {
+                stressed[i] = stressed[i].WithStress(2);
+            }
+        }
+
+        // The last element has one primary stress: its own, else its first secondary one, else its first vowel
+        var primary = -1;
+        var secondary = -1;
+        var vowel = -1;
+        for (var i = lastStart; i < stressed.Length; i++)
+        {
+            if (!stressed[i].IsVowel)
+            {
+                continue;
+            }
+
+            if (stressed[i].Stress == 1 && primary < 0)
+            {
+                primary = i;
+            }
+            else if (stressed[i].Stress == 1)
+            {
+                stressed[i] = stressed[i].WithStress(2);
+            }
+
+            secondary = stressed[i].Stress == 2 && secondary < 0 ? i : secondary;
+            vowel = vowel < 0 ? i : vowel;
+        }
+
+        var tonic = primary;
+        if (tonic < 0)
+        {
+            tonic = secondary >= 0 ? secondary : vowel;
+        }
+
+        if (tonic >= 0)
+        {
+            stressed[tonic] = stressed[tonic].WithStress(1);
+        }
+
+        return new Pronunciation(stressed);
     }
 
     /// <summary>

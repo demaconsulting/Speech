@@ -89,13 +89,16 @@ them, which is how *battle-field* was heard as *battle ... field*). When the dic
 exactly the same sounds, its stress pattern is the word's, wherever its primary stress falls (`cooperate`, `nonfiction`;
 not when the first element is a single letter: `e-mail`). A single letter as the first element is spoken by its letter
 name, so `A-list` is `EY1 L IH2 S T` and not the article's `AH0 L IH1 S T` (only `a` changes; `B-movie`, `T-shirt` and
-`X-ray` are as they were; the archaic `a-hunting` and `a-ha` keep the article). A productive prefix
-(`re pre un dis mis non anti semi inter ex de`, those whose root keeps the primary stress in the dictionary) has the
-sound and the weak stress of a prefix and the root keeps its primary stress (`re-enter`, `ex-wife`). A small function
-word in a later part (`of the in to for and or on at by as a an`) is unstressed, `to` as `T AH0` and `of` as `AH2 V`.
-The item records where each element after the first starts, so that the Piper renderer writes a secondary stress of a
-compound even next to the primary one, which a single word's stress-clash rule would drop, and applies its
-vowel-before-`r` rules inside one element only (`free-range`, `tea-room` and `blue-ribbon` keep their long vowels).
+`X-ray` are as they were; the archaic `a-hunting`, `a-ha` and the French `à-la-carte` keep the article). A French phrase
+written `X-à-Y` with the accented `à` (`tête-à-tête`, `vis-à-vis`, `pied-à-terre`) is stressed on its last element
+(`T EH2 T AH0 T EH1 T`), as French phrases are; the written accent decides, so `up-a-tree` and `tete-a-tete` keep the
+stress on the first element. A productive prefix (`re pre un dis mis non anti semi inter ex de`, those whose root keeps
+the primary stress in the dictionary) has the sound and the weak stress of a prefix and the root keeps its primary
+stress (`re-enter`, `ex-wife`). A small function word in a later part (`of the in to for and or on at by as a an`) is
+unstressed, `to` as `T AH0` and `of` as `AH2 V`. The item records where each element after the first starts, so that the
+Piper renderer writes a secondary stress of a compound even next to the primary one, which a single word's stress-clash
+rule would drop, and applies its vowel-before-`r` rules inside one element only (`free-range`, `tea-room` and
+`blue-ribbon` keep their long vowels).
 
 **Reviewed corrections.** The dictionary is the only source of pronunciations, so a wrong entry is spoken wrong for
 good: it lists *nobly* as `N AA1 B L IY0` (the vowel of *knobbly*), *animating* with a final G sound and *mic* as the

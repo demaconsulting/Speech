@@ -203,6 +203,25 @@ the accented `à`), and where `a` is not the first element (`up-a-tree`,
 out-of-vocabulary words contain no such compound, so no sentence, Kokoro or Piper golden changes (the compound golden
 and the pipeline row `j25` gain the new pins).
 
+##### French phrases with an accented à
+
+**Tests**: `WordPronouncer_Pronounce_FrenchPhraseWithAGrave_IsStressedOnTheLastElement`,
+`PhonemizerSubsystem_Phonemize_AFrenchPhraseInASentence_IsStressedOnItsLastElement`,
+`RenderingSubsystem_Compounds_StressTheFirstPartAndSecondTheLaterOnes` and the compound golden (see *RenderingSubsystem
+Verification*)
+
+`tête-à-tête` (also `Tête-à-tête`, `TÊTE-À-TÊTE`, with combining accents, and `tete-à-tete`, whose only accent is the
+middle one) is `T EH2 T AH0 T EH1 T`, `tête-à-têtes` ends in `S`, `vis-à-vis` is `V IH2 S AH0 V IH1 S`, `pied-à-terre`
+is `P AY2 D AH0 T EH1 R AH0` (and with a plural `Z`) and `face-à-face` is `F EY2 S AH0 F EY1 S`: one primary stress, in
+the last element, the first element secondary; they were stressed on the first element (`T EH1 T AH0 T EH2 T`).
+Counter-examples that must not change: the unaccented `tete-a-tete`, `up-a-tree`, `mother-in-law`, `cul-de-sac`,
+`coup-de-grâce`, `well-known` and `déjà-vu`, and the accent lookup of `café`, `naïve`, `résumé` and `façade` (dictionary
+hits; the audit of about thirty accented words found no lookup defect, only this stress). Both renderings keep the
+stress marks (`tˌɛɾətˈɛt` for Piper and for Kokoro: the secondary stress is written at the start of the second element
+and the primary one in the last element). The 150 golden sentences and the 115 out-of-vocabulary words contain no such
+phrase, so no sentence, Kokoro or Piper golden changes (the compound golden and the pipeline row `j26` gain the new
+pins).
+
 ##### Diacritics, compounds and non-words
 
 **Tests**: `WordPronouncer_Pronounce_DiacriticsCompoundsAndNonWords_FollowTheDocumentedRules`,

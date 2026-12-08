@@ -41,7 +41,9 @@ sections:
                   otherwise, after a productive prefix (re-, pre-, un-, dis-, mis-, non-, anti-, semi-, inter-,
                   ex-, de-) the weak stress of the prefix and the primary stress of the root, and in any other
                   compound one primary stress on the first element and a secondary stress on a later element
-                  that had a primary one (battle-field, well-known); a small function word
+                  that had a primary one (battle-field, well-known), except that a French phrase written with the accented à
+                  in the middle (tête-à-tête, vis-à-vis, pied-à-terre) has its primary stress on its last element and a
+                  secondary stress on the first; a small function word
                   inside it unstressed, except that a closed dictionary spelling is used when a part is not a
                   word of its own; and shall give no pronunciation for text that contains a letter it cannot
                   fold to the Latin alphabet.
@@ -52,7 +54,9 @@ sections:
                   compound and diacritic rules are what make "well-known", "state-of-the-art" and "café"
                   sound like the words they are. A listener heard "A-list" as "uh-list": the dictionary's word "a" is the article first, but the first
                   element of "A-list" is the letter, so a single letter is spoken by its name (only "a" differs, for the letters b to z the word
-                  and the name are the same sounds). The dictionary is wrong about a few words (it lists
+                  and the name are the same sounds). A listener heard "tête-à-tête" stressed on its first syllable: French phrases are stressed
+                  on their last element and English keeps that, while the stress of an English compound is on its first element, so the written
+                  accent (which the lookup folds away) marks the phrase and moves the primary stress. The dictionary is wrong about a few words (it lists
                   "nobly" with the vowel of "knobbly", "animating" with a final G sound that the word does not have, "mic", the clipped microphone, as the name "Mick", "vehicle" with an h that American speech does not have, and the name "Zhu" with a voiced fricative where English approximates the pinyin zh with the affricate in "Joe"), so a
                   short reviewed table of corrections speaks the word the writer meant, and a short table of
                   additions speaks the few missing words a listener flagged (agave, papyrus, besmirch, vtol, succubi, erasure, servitor, gibbous, obelisk); the forms of a
@@ -97,3 +101,5 @@ sections:
                   - WordPronouncer_Pronounce_CombiningForm_LeavesTheStressOnALongRoot
                   - WordPronouncer_Pronounce_SingleLetterFirstElement_IsTheLetterName
                   - PhonemizerSubsystem_Phonemize_ACompoundWithTheLetterA_IsStressedOnTheLetter
+                  - WordPronouncer_Pronounce_FrenchPhraseWithAGrave_IsStressedOnTheLastElement
+                  - PhonemizerSubsystem_Phonemize_AFrenchPhraseInASentence_IsStressedOnItsLastElement

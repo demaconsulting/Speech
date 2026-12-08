@@ -89,18 +89,26 @@ only place that knows the order of reading, dictionary, morphology, prefix and l
   the same phones, so only `a` changes). Two closed classes keep the article, and so does the accented French `à`
   (`à-la-carte`, `à-la-mode`): the archaic prefix of a lower-case `a` before an `-ing` form (`a-hunting`, `a-going`) and
   the interjection `a-ha`; a closed dictionary spelling is no evidence (it lists `aline` as `AH0 L AY1 N`, which
-  `A-line` is not). Otherwise the stress is that of the parts with one primary stress: the first is kept and a later one
-  becomes secondary, so a true compound has its main stress on its first element (`battle-field` is
-  `B AE1 T AH0 L F IY2 L D`, `well-known` is `W EH1 L N OW2 N`) and a word with a prefix keeps the primary stress on its
-  root. A voice that reads two primary stresses in one written word speaks two words with a break between them. The
-  prefixes are those whose root keeps the primary stress in the dictionary (99 percent of the words with `un-`, 96 of
-  `dis-`, 95 of `mis-`, 92 of `re-`, 87 of `ex-`, 85 of `de-`, 83 of `pre-`, 81 of `semi-`, 77 of `non-`, 76 of `anti-`,
-  73 of `inter-`); for `co-`, `sub-`, `post-`, `multi-`, `super-` and `pro-` it is a toss-up, and for `over-`, `under-`,
-  `out-`, `self-` and the like it is on the first element, so those are compounds like any other. A combining form as
-  the first element (`bio-mechanical`, `neuro-imaging`) has the sound of the form, not of the word (`bio` the word is
-  `B AY2 OW1`), with the secondary stress before a root of three or more syllables or one whose primary stress is not on
-  its first syllable, so the root keeps the primary stress (`B AY2 OW0 M AH0 K AE1 N IH0 K AH0 L`), and the primary
-  stress before any other root, which is then secondary like the later element of any compound (`bio-weapon` is
+  `A-line` is not). A **French phrase** written `X-à-Y` with the accented `à` in the middle (three elements:
+  `tête-à-tête`, `vis-à-vis`, `pied-à-terre`, `face-à-face`, their plurals, any case, a precomposed or a combining
+  accent; decided by `IsFrenchPhrase` on the word as written, since `Normalize` folds the accent away) is stressed on
+  its **last** element, as French phrases are: `FrenchPhraseStress` makes every primary stress before the last element
+  secondary and gives the last element the one primary stress it has as a word (its first secondary or first vowel when
+  it has none), so `tête-à-tête` is `T EH2 T AH0 T EH1 T` and `pied-à-terre` is `P AY2 D AH0 T EH1 R AH0`; the middle
+  `à` stays unstressed. The unaccented `tete-a-tete`, `up-a-tree`, `mother-in-law`, `cul-de-sac` and `coup-de-grâce`
+  keep the stress on the first element. The accent fold itself is unchanged (`café`, `naïve`, `résumé` are dictionary
+  hits). Otherwise the stress is that of the parts with one primary stress: the first is kept and a later one becomes
+  secondary, so a true compound has its main stress on its first element (`battle-field` is `B AE1 T AH0 L F IY2 L D`,
+  `well-known` is `W EH1 L N OW2 N`) and a word with a prefix keeps the primary stress on its root. A voice that reads
+  two primary stresses in one written word speaks two words with a break between them. The prefixes are those whose root
+  keeps the primary stress in the dictionary (99 percent of the words with `un-`, 96 of `dis-`, 95 of `mis-`, 92 of
+  `re-`, 87 of `ex-`, 85 of `de-`, 83 of `pre-`, 81 of `semi-`, 77 of `non-`, 76 of `anti-`, 73 of `inter-`); for `co-`,
+  `sub-`, `post-`, `multi-`, `super-` and `pro-` it is a toss-up, and for `over-`, `under-`, `out-`, `self-` and the
+  like it is on the first element, so those are compounds like any other. A combining form as the first element
+  (`bio-mechanical`, `neuro-imaging`) has the sound of the form, not of the word (`bio` the word is `B AY2 OW1`), with
+  the secondary stress before a root of three or more syllables or one whose primary stress is not on its first
+  syllable, so the root keeps the primary stress (`B AY2 OW0 M AH0 K AE1 N IH0 K AH0 L`), and the primary stress before
+  any other root, which is then secondary like the later element of any compound (`bio-weapon` is
   `B AY1 OW0 W EH2 P AH0 N`). In the dictionary the root has the primary stress in 92 percent of the 188 words of an
   `-o` combining form and a root of three or more syllables (90 percent of 60 for `mega-`, `ultra-` and the like), in 94
   percent where the root's own primary stress is not on its first syllable, and in 1.4 percent of the 145 with a root of
