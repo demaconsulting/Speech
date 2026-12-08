@@ -5,7 +5,9 @@
 `OnnxKokoroSynthesisEngine` is verified by automated unit tests in
 `test/DemaConsulting.Speech.Onnx.Kokoro.Tests/SynthesisSubsystem/OnnxKokoroSynthesisEngineTests.cs`,
 proving its constructor argument validation, the zero-token short-circuit of `ISynthesisBackend.Generate` and the
-disposed-engine guard, the annotated generation, the generation in parts, the style-row selection, and
+disposed-engine guard, the annotated generation, the generation in parts, the style-row selection, the removal of the
+noise burst after the voiced end of a short utterance (`SuppressTailNoise` on synthetic waveforms and the gate
+`ConditionPartAudio` with token ids of the real pipeline), and
 `RunProbeInference`'s successful-probe path - all against a tiny, hand-built ONNX test fixture
 (`TestData/fake-kokoro-model.onnx`) whose single node forwards its `style` input straight through as the output,
 never the real ~88 MiB production model. The engine takes its token ids from the real `KokoroPhonemePipeline`
@@ -16,18 +18,19 @@ prefix `SynthesisSubsystem_` (they are also the subsystem-level tests). `OnnxKok
 `Generate`'s voice-style-vector selection and tensor-wiring end-to-end (via `CreateBackend`), so this class focuses on
 behavior specific to this engine class itself, reachable only through its own internal constructor.
 
-One test, `Generate_RealInstalledModel_ProducesNonEmptyAudio`, additionally exercises the real
-production model end-to-end - through `OnnxKokoroEnglishSynthesisModel.CreateBackend` and
-`Generate` together - synthesizing non-empty, real 24000 Hz audio for known English text. It is
-guarded by `Assert.Skip` and skips (rather than fails) when the real model is not installed in
-this environment: it checks that every one of the 30 vendor files of the model's bundle exists under
-the default installed-model directory, not merely that the directory itself is non-empty, so a
-partial/interrupted real install still skips rather than failing with a misleading error. This
-test is intentionally **not** linked in
+One test, `Generate_RealInstalledModel_ProducesNonEmptyAudio`, additionally exercises the real production model
+end-to-end - through `OnnxKokoroEnglishSynthesisModel.CreateBackend` and `Generate` together - synthesizing non-empty,
+real 24000 Hz audio for known English text. It is guarded by `Assert.Skip` and skips (rather than fails) when the real
+model is not installed in this environment: it checks that every one of the 30 vendor files of the model's bundle exists
+under the default installed-model directory, not merely that the directory itself is non-empty, so a partial/interrupted
+real install still skips rather than failing with a misleading error. This test is intentionally **not** linked in
 `docs/reqstream/speech-onnx-kokoro/synthesis-subsystem/onnx-kokoro-synthesis-engine.yaml`, per
 `requirements-principles.md`'s "Tests MAY exist without a requirement" rule. The CI model-download bootstrap
-(`tools/ModelDownloader`) provisions this package's model from its bundle on the project's `models` release, so
-the test runs in CI on every operating system, and it runs whenever a developer has the real model installed locally.
+(`tools/ModelDownloader`) provisions this package's model from its bundle on the project's `models` release, so the test
+runs in CI on every operating system, and it runs whenever a developer has the real model installed locally. Two more
+tests with the same guard and the same convention, `Generate_RealInstalledModel_ShortSonorantWords_HaveNoTailBurst` and
+`Generate_RealInstalledModel_ShortObstruentWords_KeepTheirRelease`, pin the measured behavior of the voices (threshold
+assertions only; see the scenarios).
 
 #### Test Environment
 
@@ -36,26 +39,28 @@ the test runs in CI on every operating system, and it runs whenever a developer 
 - **Project**: `test/DemaConsulting.Speech.Onnx.Kokoro.Tests`
 - **Isolation**: every fixture-based test uses the same small, read-only `.onnx` fixture file
   checked into the test project; no network access or physical audio hardware is required
-- **Real-model dependency**: `Generate_RealInstalledModel_ProducesNonEmptyAudio` additionally
+- **Real-model dependency**: `Generate_RealInstalledModel_ProducesNonEmptyAudio` and the two real-model tail tests
+  (`..._ShortSonorantWords_HaveNoTailBurst`, `..._ShortObstruentWords_KeepTheirRelease`) additionally
   depends on the real Kokoro model being installed under this user's default installed-model
   directory (`%LOCALAPPDATA%\DemaConsulting.Speech\Models\kokoro-onnx-v1_0-en\current` on
   Windows), self-skipping when it is not
 
 #### Acceptance Criteria
 
-The constructor throws `ArgumentNullException` for each individually-null required parameter
-(session, phoneme pipeline, voice-styles dictionary) and `ArgumentException` for an empty
-voice-styles dictionary; `SampleRate` always reports 24000 Hz; `Generate` returns an empty
-`BackendAudio` at 24000 Hz, without failing, for text with no sound in this voice (empty text, an emoji);
-a word absent from the dictionary is spoken; `GenerateAnnotated` speaks a replacement annotation instead of
-the written text and the reading the annotations of the model's analysis chose; a text longer than the model
-accepts is spoken in several runs of the graph; `Generate` throws
-`ArgumentNullException` for null text and `ObjectDisposedException` once the engine has been
-disposed; a second `Dispose` call is a harmless no-op, concurrent calls release the session once, and a disposal that
-overlaps a running synthesis waits for it; `RunProbeInference` runs its representative
-inference successfully, without throwing, against a session that can actually run the graph; and,
-when the real production model is installed in this environment, `CreateBackend` plus `Generate`
-together synthesize non-empty audio at 24000 Hz for a real English sentence.
+The constructor throws `ArgumentNullException` for each individually-null required parameter (session, phoneme pipeline,
+voice-styles dictionary) and `ArgumentException` for an empty voice-styles dictionary; `SampleRate` always reports 24000
+Hz; `Generate` returns an empty `BackendAudio` at 24000 Hz, without failing, for text with no sound in this voice (empty
+text, an emoji); a word absent from the dictionary is spoken; `GenerateAnnotated` speaks a replacement annotation
+instead of the written text and the reading the annotations of the model's analysis chose; a text longer than the model
+accepts is spoken in several runs of the graph; the audio of a part is returned with its noise burst after the voiced
+end silenced and its length unchanged when the part is short and ends in a sonorant, and as the same array when there is
+no such burst (also when speech, however quiet, follows the noise), when the part ends in a consonant or when it is
+longer than 32 tokens; `Generate` throws `ArgumentNullException` for null text and `ObjectDisposedException` once the
+engine has been disposed; a second `Dispose` call is a harmless no-op, concurrent calls release the session once, and a
+disposal that overlaps a running synthesis waits for it; `RunProbeInference` runs its representative inference
+successfully, without throwing, against a session that can actually run the graph; and, when the real production model
+is installed in this environment, `CreateBackend` plus `Generate` together synthesize non-empty audio at 24000 Hz for a
+real English sentence.
 
 #### Test Scenarios
 
@@ -169,3 +174,95 @@ Skipped via `Assert.Skip` unless every one of the real model's 30 declared downl
 found installed under this environment's default installed-model directory. When installed,
 constructs the real `OnnxKokoroEnglishSynthesisModel`'s backend and calls `Generate` with "The
 quick brown fox jumps over the lazy dog.", asserting the returned audio is non-empty at 24000 Hz.
+
+##### A noise burst after the voiced end is silenced and the length is kept
+
+**Tests**: `SuppressTailNoise_TrailingBurst_IsSilencedAndKeepsLength`,
+`SuppressTailNoise_TrailingBurst_KeepsTheVoicedPartAndFadesItsEnd`
+
+A synthetic utterance at 24000 Hz (0.3 s of silence, 0.4 s of a decaying 180 Hz voiced sound, an 80 ms burst of
+uniform noise about 25 dB below the peak, silence to 1 s) comes back with the same number of samples, every sample
+from the start of the burst equal to zero, every sample before the last 10 ms of the voiced part identical to the
+input (so the start of the audio is untouched), and no sample of the 10 ms fade-out raised.
+
+##### Audio that is not a tail burst is returned unchanged
+
+**Tests**: `SuppressTailNoise_NoBurst_ReturnsTheSameArray`,
+`SuppressTailNoise_NoiseFollowedByLouderVoice_ReturnsTheSameArray`,
+`SuppressTailNoise_NoiseFollowedByQuieterVoice_ReturnsTheSameArray` (a `[Theory]`),
+`SuppressTailNoise_NoiseFollowedByVoiceThatGetsLouder_ReturnsTheSameArray`,
+`SuppressTailNoise_BurstFollowedBySteadyVoice_ReturnsTheSameArray`,
+`SuppressTailNoise_VoiceAfterBurst_IsRemovedOnlyWhenItDecays` (a `[Theory]`, the rows that stay),
+`SuppressTailNoise_BurstShorterThanThirtyMilliseconds_ReturnsTheSameArray`,
+`SuppressTailNoise_BurstBelowTheFloor_ReturnsTheSameArray`,
+`SuppressTailNoise_EmptyShortOrSilentAudio_ReturnsTheSameArray` (a `[Theory]` of 0, 1, 256 and 24,000 samples),
+`SuppressTailNoise_NullSamples_ThrowsArgumentNullException`
+
+Each returns the very same array (not a copy): a voiced sound with no noise, a noise followed by a louder voiced sound
+(a fricative inside a word), a noise followed by a quieter voiced sound (amplitude 0.015 or 0.008 against 0.05 of the
+noise, which is 9 to 15 dB below it, so the margin of 6 dB alone would pass it) that lasts 150 ms, 100 ms, 80 ms or 60
+ms, with silence after it or running to the end of the part, a quiet voiced sound of 30 ms that gets louder for another
+30 ms, a burst of 20 ms, a burst 64 dB below the peak, empty, very short and silent audio. A null array throws
+`ArgumentNullException`. A steady voiced sound after the burst (the reviewer's case: 60 ms of a constant 0.015 amplitude
+at 180 Hz, then 100 ms of silence) is kept, as is one that falls by less than 2 dB (0.015 to 0.0135 over 60 ms) or is
+steady for 40 or 80 ms.
+
+##### Every audible frame after the burst is noise, a decaying tail or speech: the silence floor is absolute
+
+**Tests**: `SuppressTailNoise_AudioAfterBurst_IsClassifiedByTheAbsoluteFloor` (a `[Theory]` of 23 rows),
+`SuppressTailNoise_NoiseAfterBurst_IsPartOfTheBurst` (a `[Theory]` of 6 rows),
+`SuppressTailNoise_DecayingTailWithARise_IsRemovedOnlyWhenTheRiseIsSmall` (a `[Theory]` of 4 rows),
+`SuppressTailNoise_VoiceInFinalPartialFrame_IsJudgedByTheAbsoluteFloor` (a `[Theory]` of 11 rows)
+
+The burst is uniform noise of amplitude 0.05 (-31 dBFS); the voiced sound is a 180 Hz sine, amplitude 0.0006 is -67
+dBFS (3 dB above the silence floor of -70 dBFS), 0.0003 is -73 dBFS (3 dB below it). The burst and everything after it
+are silenced (every sample from the burst on is zero) only for: silence and padding; a steady or decaying voiced sound
+entirely under the floor, of any length; a decaying voiced tail above the floor (0.012 to 0.0006, 0.003 to 0.0006 or
+0.003 to 0.0001) of up to 140 ms with silence after it, also when it ends below the floor; a steady sound of 20 ms (two
+frames show no trend); more noise after the burst at any level, above or below the floor; and, for a part whose
+length is not a multiple of 10 ms, a final partial frame of 1, 100 or 239 samples under the floor. The whole array is
+returned unchanged (kept) for a voiced sound above the floor that is steady (0.001, 0.003 or 0.0006 for 60 or 80 ms,
+12 to 25 dB below the old relative window, and just above the floor), rising (from above or from below the floor, or
+loud), falls by less than 2 dB, decays for more than 140 ms (150 ms and 200 ms), runs to the end of the part, or sits
+in the final partial frame (1, 100 or 239 samples of 0.001 and 100 samples of 0.0006, besides 0.015 and 0.05). A
+decaying tail with a 20 ms rise of at most 2.5 dB (0.0015 to 0.002) is silenced, one with a rise of 12 dB (0.006 or
+0.012) is kept. The rows were mutation-checked: with the absolute floor replaced by a window relative to the burst,
+16 tests fail; with no silence floor, 27 fail; with noise-like frames treated as voiced, 3 fail; with the
+rise and count limits removed, 4 fail.
+
+##### The dying away of the voice after the burst is silenced with it; a quieter voiced sound before the burst stays
+
+**Tests**: `SuppressTailNoise_BurstFollowedByDecayingVoice_IsSilenced`,
+`SuppressTailNoise_VoiceAfterBurst_IsRemovedOnlyWhenItDecays` (the rows that are silenced),
+`SuppressTailNoise_SilenceInFinalPartialFrame_StillSilencesTheBurst`,
+`SuppressTailNoise_QuieterVoiceBeforeTheFinalBurst_KeepsTheVoice`
+
+A burst followed by 60 ms of a voiced sound that decays from 0.012 to 0.0003 is silenced from the start of the
+burst with the length unchanged; so is one that decays from 0.015 to 0.008 over 60 ms or to 0.003 over 80 ms, and one
+of only 20 ms (two voiced frames show no trend). A burst of a part with a final partial frame of silence is silenced
+as well (the classification table above lists the quiet levels). A fricative-like noise, a quieter voiced sound of 150
+ms and then the final burst lose only the final burst (and the 10 ms fade before it): everything up to the fade is
+identical to the input.
+
+##### Only a short part that ends in a sonorant is conditioned
+
+**Tests**: `ConditionPartAudio_ShortPartEndingInSonorant_RemovesTheBurst` (a `[Theory]` over `Nine.` and
+`“Morning.”`), `ConditionPartAudio_ShortPartEndingInObstruent_KeepsTheAudio` (a `[Theory]` over `Eight.`, `Yes.` and
+`Catch.`), `ConditionPartAudio_LongPartEndingInSonorant_KeepsTheAudio`
+
+The token ids come from the real pipeline and the audio is the same synthetic burst as above. A short part that
+ends in a sonorant has its burst removed through the engine's gate; the same audio for a part that ends in a
+plosive, fricative or affricate, and for a part of more than `ShortUtteranceMaxTokens` (32) tokens that ends in a
+sonorant, comes back as the same array.
+
+##### The real model's short sonorant-final words end without a burst, the final consonants keep their release (skipped if not installed)
+
+**Tests**: `Generate_RealInstalledModel_ShortSonorantWords_HaveNoTailBurst`,
+`Generate_RealInstalledModel_ShortObstruentWords_KeepTheirRelease`
+
+Skipped via `Assert.Skip` under the same condition as the test above, and, like it, not linked in the requirements
+file. With the real model, `Nine.`, `“Morning.”` and `One.` in `am_adam` and `Nine.` in `bm_george` must end in a
+voiced decay (the share of the energy that a first difference keeps, over the last 150 ms of the speech, is below
+0.3; it measured 0.01 to 0.07 with the patch and 0.3 to 1.2 without), while `Eight.` in `am_adam` and `Yes.` and
+`Catch.` in `af_heart` keep a noise-like end (above 0.5; measured 1.6 to 3.2). Only thresholds are asserted, never
+exact samples, because the execution provider that runs the model may differ between machines.

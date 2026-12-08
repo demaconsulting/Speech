@@ -395,8 +395,9 @@ overrides:
       - /\S*whd_wordid\S*/
       - /\S*tech-deverbal\S*/
       - /`[^`\n]*\|[^`\n]*`/
-  # IPA phoneme strings (letters of the International Phonetic Alphabet are not words) in the override examples
-  - filename: '**/{PronunciationOverrideEntry.cs,speech-text-en.md,usage.md,text-analysis.md,.textlint.yaml}'
+  # IPA phoneme strings (letters of the International Phonetic Alphabet are not words) in the override examples and in the
+  # sonorant symbols of the Kokoro vocabulary, its tests and its design and verification text
+  - filename: '**/{PronunciationOverrideEntry.cs,speech-text-en.md,usage.md,text-analysis.md,KokoroPhonemeVocabulary.cs,KokoroPhonemeVocabularyTests.cs,kokoro-phoneme-vocabulary.md,synthesis-subsystem.md,.textlint.yaml}'
     ignoreRegExpList:
       - /\S*[\u0250-\u02FF]\S*/
   # Words with a typographic ligature or with a Latin letter that no decomposition folds (the examples of the folding rule of

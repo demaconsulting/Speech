@@ -1015,7 +1015,7 @@ and nothing of their output is committed. The listener's next pass is the accept
 | 7-8 | `succubi` | Latin plural the dictionary lacks, guessed with the stress on the second syllable | item 7 |
 | 7-6 | `AICs` | plural of an initialism guessed as a word | item 4 |
 | 7-7 | `AIC` | correct (spelled); locked in with 7-6 | item 4 |
-| 5-3, 7-2 | `Nine.`, `“Morning.”` | a tail artifact of the voice `am_adam` on a one-word line | item 9 |
+| 5-3, 7-2 | `Nine.`, `“Morning.”` | a tail artifact of the voice `am_adam` on a one-word line | item 9, then 13 |
 | 5-6 | `SCP-2000` | four digits of an identifier read digit by digit (Text.En) | item 10 |
 | 7-1, 7-5, 5-7, 5-8, 6-1 | `O5-2` and four more | Text.En | item 11 |
 
@@ -1149,7 +1149,8 @@ and nothing of their output is committed. The listener's next pass is the accept
    table that keeps `ZH`, the other `zh` names unchanged), renderings of both voices and row `i11` of the Kokoro and
    Piper pipeline goldens. No existing golden row changed.
 
-9. **A one-word line has a tail artifact in `am_adam`: voice behavior, nothing changed (flags-5 row 3, flags-7 row 2).**
+9. **A one-word line has a tail artifact in `am_adam`: first recorded as voice behavior with no change, superseded by
+   *Listening Fixes 15* (flags-5 row 3, flags-7 row 2).**
    `Nine.` was heard as "nine-t" and `“Morning.”` as "morning-t". The phonemes are right (`nˈIn.` and `“mˈɔɹnɪŋ.”`), so
    the front end is not at fault, and an engine run of the real Kokoro graph (the int8 model, with the production style
    row, which is the token count; a scratch program outside the repository, not committed) found where the sound comes
@@ -1159,14 +1160,16 @@ and nothing of their output is committed. The listener's next pass is the accept
    (`The answer is nine.`, `I counted nine.`, `Nine times nine is eighty-one.`). Four findings exclude a front-end or
    engine cause: (a) the last sample is exactly zero and about half a second of silence follows the call, so there is no
    abrupt cut and no missing end padding; (b) the burst is present without the final period (`Nine`, `Nine!`, `Nine,`),
-   so it is not the `.` token; (c) it belongs to the voice: the same graph with `am_michael` and `af_heart` has no burst
-   on `Nine.`, `Morning.`, `Mine.` and `Running.` (only the legitimate *t* of `Eight.`), while `bf_emma` has a different
-   noisy tail; (d) forcing a longer style row (15, 30, 60 and 120 instead of the token count) moves the burst but does
-   not remove it, so the style lookup mirrored from the reference pipeline is not the cause. **Decision: no change.** An
-   end trim or a fade would be a hack for one voice and unaudited; the engine stays as it is. For the listener: a line
-   of one short word in `am_adam` carries a tail artifact, the other voices do not. An envelope and spectral analysis is
-   evidence, not hearing: the Proofreader could not confirm the artifact perceptually, and the owner's next pass is the
-   acceptance test.
+   so it is not the `.` token; (c) it belongs to the voice and not to the text: the same graph with `am_michael` and
+   `af_heart` showed no burst on `Nine.`, `Morning.`, `Mine.` and `Running.` in that first run (only the legitimate *t*
+   of `Eight.`), while `bf_emma` has a different noisy tail (**the later measurement of Listening Fixes 15 found that
+   statement too strong: `af_heart` and `bm_george` show a weaker form on other one-word lines**); (d) forcing a longer
+   style row (15, 30, 60 and 120 instead of the token count) moves the burst but does not remove it, so the style
+   lookup mirrored from the reference pipeline is not the cause. **The first decision was no change**, because a trim or
+   a fade looked like an unaudited hack for one voice and the end of a word that really ends in a consonant looks the
+   same in the audio; *Listening Fixes 15* found the rule that separates the two and removes the burst in the engine.
+   An envelope and spectral analysis is evidence, not hearing: the Proofreader could not confirm the artifact
+   perceptually, and the owner's next pass is the acceptance test.
 
 10. **The four digits of an identifier are read in year style (flags-5 row 6, a Text.En change on an owner decision).**
     `SCP-2000` was read digit by digit, because `AlphanumericTokenRecognizer` reads a run of one to three digits without
@@ -1466,6 +1469,272 @@ The fine items (`colonel`, `epitome`, `Worcester`, `Houston`, `wound`, `resume`,
 while checking item 6 is not fixed: the metal noun *lead* used bare or as a modifier is read as the verb with a low
 confidence, and the idiom *took the lead* is read as the metal (a follow-up item, in the limits of the class
 `heteronym-lead-verb`).
+
+### Listening Fixes 15
+
+A follow-up to item 9 of *Listening Fixes 11* (flags-5 row 3 and flags-7 row 2, findings `L103-03` and `L103-11`),
+which had measured the tail artifact of a one-word Kokoro line and left the engine unchanged. No new flag was
+reported: the item is reopened because the owner asked for a fix inside the Kokoro package and a gated one turned out
+to be measurable. The measurements were made with a scratch program outside the repository (not committed) that runs
+the real `OnnxKokoroSynthesisEngine` (the installed int8 model on the CPU execution provider, the production style row
+chosen by the token count, the real pipeline) and, for the candidates, the same graph from Python with the same
+token ids (the two give identical samples for `Nine.` in `am_adam`). Every figure below is from that run.
+
+1. **The tail burst of a short Kokoro utterance is removed in the engine, where the last sound of the word is a
+   sonorant (follow-up of item 9; `L103-03`, `L103-11`).**
+
+   **What the audio shows.** The installed graph has one output, `waveform` (no per-token durations; the
+   "timestamped" export of the upstream project is another file), so the end of the speech can only be found in the
+   audio. In `am_adam`, `Nine.` ends with the voiced `n` decaying to about -33 dB below the speech peak and then
+   eight 10 ms frames (80 ms) of high-frequency noise at -22 to -35 dB, with 0.73 to 0.99 of the energy above
+   3 kHz and a zero-crossing rate of 0.3 to 0.55 (a voiced frame has 0.00 to 0.02 and 0.02 to 0.08). That is the
+   "nine-t". The burst is present in `Nine.`, `One.`, `Morning.`, `“Morning.”` and `Good morning.` (13 tokens) in
+   `am_adam` (50 to 80 ms), in `One.` and `“Morning.”` in `af_heart` (40 to 60 ms) and, weaker and more gradual, in
+   `Nine.`, `Morning.` and `“Morning.”` in `bm_george` (60 to 90 ms), so the statement of item 9 that the other
+   voices do not have it was too strong. It is also in the one-word lines without the period in `am_adam` (`Nine`,
+   `Nine!`, `Nine?`). It is absent in every sentence of 39 to 80 tokens and in the three long controls (61 to 66
+   tokens), in all three voices; the longest utterances in which it was found have 24 tokens (`Good morning,
+   everyone.`, `bm_george` and `af_heart`) and 27 tokens (`The total number was nine.`, `bm_george`).
+
+   **Measurement.** Each cell is the share of the energy above 3 kHz / the level of the last 150 ms of the speech in
+   dB against the body of the utterance / the peak of the last 150 ms against the peak of the utterance / the
+   zero-crossing rate of the last 150 ms. The end of the speech is the last sample above 1 percent of the peak. The
+   *after* cell is given where the shipped engine changed the audio; `=` means the samples are identical to *before*.
+   The last four rows of each table are the controls (the same words at the end of 61 to 66 token sentences).
+
+   | Input | am_adam before | am_adam after |
+   | --- | --- | --- |
+   | `Nine.` | 0.94 / -11.7 / 0.29 / 0.26 | **0.00 / -5.6 / 0.58 / 0.04** |
+   | `One.` | 0.62 / -13.4 / 0.28 / 0.22 | **0.00 / -5.4 / 0.67 / 0.04** |
+   | `Morning.` | 0.89 / -17.8 / 0.18 / 0.26 | **0.01 / -6.3 / 0.65 / 0.03** |
+   | `“Morning.”` | 0.93 / -15.2 / 0.28 / 0.26 | **0.01 / -6.2 / 0.66 / 0.04** |
+   | `No.` | 0.01 / -10.9 / 0.26 / 0.04 | = |
+   | `Eight.` | 0.93 / -14.7 / 0.19 / 0.28 | = |
+   | `At.` | 0.02 / -7.9 / 0.59 / 0.06 | = |
+   | `Yes.` | 0.66 / -16.0 / 0.18 / 0.30 | = |
+   | `Catch.` | 0.64 / -11.7 / 0.23 / 0.25 | = |
+   | `Change.` | 0.53 / -9.8 / 0.29 / 0.20 | = |
+   | `Damage.` | 0.05 / -12.8 / 0.18 / 0.15 | = |
+   | `Message.` | 0.01 / -9.6 / 0.33 / 0.08 | = |
+   | control `...came out as nine.` | 0.01 / -15.5 / 0.16 / 0.06 | = |
+   | control `...a very good morning.` | 0.02 / -13.3 / 0.22 / 0.05 | = |
+   | control `...was simply yes.` | 1.00 / -13.7 / 0.13 / 0.43 | = |
+   | control `...he managed to catch.` | 0.00 / -5.5 / 0.65 / 0.09 | = |
+
+   | Input | af_heart before | af_heart after |
+   | --- | --- | --- |
+   | `Nine.` | 0.01 / -7.0 / 0.41 / 0.08 | = |
+   | `One.` | 0.46 / -8.3 / 0.45 / 0.23 | **0.00 / -4.5 / 0.85 / 0.04** |
+   | `Morning.` | 0.01 / -11.5 / 0.27 / 0.10 | = |
+   | `“Morning.”` | 0.89 / -12.6 / 0.30 / 0.32 | **0.01 / -9.2 / 0.61 / 0.06** |
+   | `No.` | 0.00 / -7.8 / 0.64 / 0.07 | = |
+   | `Eight.` | 0.95 / -11.5 / 0.33 / 0.47 | = |
+   | `At.` | 0.65 / -10.8 / 0.48 / 0.24 | = |
+   | `Yes.` | 0.98 / -12.0 / 0.28 / 0.59 | = |
+   | `Catch.` | 0.59 / -10.7 / 0.37 / 0.35 | = |
+   | `Change.` | 0.00 / -7.0 / 0.36 / 0.06 | = |
+   | `Damage.` | 0.58 / -12.1 / 0.37 / 0.33 | = |
+   | `Message.` | 0.76 / -12.0 / 0.25 / 0.26 | = |
+   | control `...came out as nine.` | 0.02 / -15.3 / 0.30 / 0.08 | = |
+   | control `...a very good morning.` | 0.01 / -15.8 / 0.32 / 0.07 | = |
+   | control `...was simply yes.` | 1.00 / -10.0 / 0.26 / 0.60 | = |
+   | control `...he managed to catch.` | 0.88 / -25.5 / 0.05 / 0.22 | = |
+
+   | Input | bm_george before | bm_george after |
+   | --- | --- | --- |
+   | `Nine.` | 0.37 / -18.9 / 0.18 / 0.17 | **0.00 / -4.7 / 0.62 / 0.03** |
+   | `One.` | 0.05 / -12.7 / 0.34 / 0.07 | = |
+   | `Morning.` | 0.39 / -14.0 / 0.24 / 0.21 | **0.00 / -5.3 / 0.41 / 0.02** |
+   | `“Morning.”` | 0.52 / -17.6 / 0.26 / 0.26 | **0.00 / -5.1 / 0.43 / 0.02** |
+   | `No.` | 0.02 / -12.9 / 0.29 / 0.05 | = |
+   | `Eight.` | 0.01 / -9.8 / 0.31 / 0.04 | = |
+   | `At.` | 0.01 / -8.4 / 0.38 / 0.02 | = |
+   | `Yes.` | 0.01 / -11.7 / 0.29 / 0.04 | = |
+   | `Catch.` | 0.01 / -8.1 / 0.37 / 0.04 | = |
+   | `Change.` | 0.01 / -10.1 / 0.29 / 0.03 | = |
+   | `Damage.` | 0.02 / -8.5 / 0.36 / 0.05 | = |
+   | `Message.` | 0.02 / -10.1 / 0.32 / 0.04 | = |
+   | control `...came out as nine.` | 0.00 / -14.1 / 0.15 / 0.03 | = |
+   | control `...a very good morning.` | 0.01 / -13.3 / 0.16 / 0.06 | = |
+   | control `...was simply yes.` | 0.97 / -10.9 / 0.24 / 0.42 | = |
+   | control `...he managed to catch.` | 0.82 / -17.6 / 0.15 / 0.26 | = |
+
+   Two things follow from the tables. First, a legitimate final obstruent has the same signature as the burst: the
+   *t* of `Eight.` (0.93 and 0.95 above 3 kHz, 60 to 120 ms, about 23 to 28 dB below the peak), the *s* of `Yes.` (0.66
+   to 0.98, up to 180 ms) and the release of `Catch.` are as noise-like, as loud and as long as the "nine-t", so
+   neither the level nor the spectrum nor the length of the noise can tell a burst from a consonant; a detector that
+   looks at the audio alone would cut the *t* of *eight*. Second, the opposite artifact is visible in the same table
+   and is a different problem: some voices give a final plosive or affricate no release at all in a one-word line
+   (`bm_george`: `At.`, `Eight.`, `Catch.`, `Change.`, `Damage.`, `Yes.` all 0.01 to 0.02; `af_heart` `Change.` 0.00;
+   `am_adam` `Damage.` 0.05, `Message.` 0.01), which is the missing final release reported upstream for words ending
+   in `ge` and `ch` (hexgrad/kokoro issue 380, whose workaround is a trailing ` .`). It was not flagged by the
+   listener, is not the "t" of this item and is not addressed here.
+
+   **Options.** The candidates were run on the same inputs (the five lines that carry the burst in the three voices,
+   plus `Eight.` and `Yes.`), with the production style row of the changed token count. Each line gives how many of
+   the 10 voice and input pairs that have a burst lost it, and the side effects measured:
+
+   - (a1) a trailing space token: 5 of 10; a new 150 ms burst in `Yes.` (`am_adam`); `Nine.` is 225 ms shorter.
+   - (a2) a space and a period (`Nine. .`, the upstream workaround): 4 of 10; a new burst in `Good morning.`
+     (`af_heart`); the length changes by up to 125 ms.
+   - (a3) a second period: 2 of 10; a new burst in `Morning.` (`af_heart`); the length changes by up to 100 ms.
+   - (b1) one extra pad token at the end: 3 of 10; a new burst in `“Morning.”` (`bm_george`).
+   - (b2) three extra pad tokens (the style row by the new and by the old count give the same audio): 3 of 10; new
+     bursts in `Morning.` (`af_heart`) and `“Morning.”` (`bm_george`); the length changes by up to 125 ms.
+   - (c) find the burst in the audio, gate it by the phoneme and fade it out: 10 of 10, plus the cases that the survey
+     below found; no new burst, the sample count unchanged, every final consonant and every control identical.
+   Options (a) and (b) change the token sequence, so they also change the style row (the row is the token count) and
+   the length, they only move the burst in most pairs, and they can create one where there was none: they are not
+   predictable per voice. Option (c) is the only one that acts on what is heard and leaves everything else alone.
+
+   **The change.** `OnnxKokoroSynthesisEngine` conditions the audio of a part after each run of the graph
+   (`ConditionPartAudio` then `SuppressTailNoise`), only when both conditions hold: the part has at most 32 phoneme
+   tokens (the burst was found up to 27 and never from 39), and the last spoken symbol of the part, found by the new
+   `KokoroPhonemeVocabulary.EndsWithSonorant` (through `KokoroPhonemePipeline.EndsWithSonorant`) looking past the
+   closing punctuation, quote and stress marks, is a vowel, nasal, liquid or glide. The detector works on 10 ms frames:
+   the last run of noise-like frames (the first difference of the signal keeps at least 0.7 of the energy, a proxy of
+   0.5 above 3 kHz that needs no Fourier transform, at a level above -45 dB below the peak), extended backwards over
+   frames with a ratio of at least 0.35 and a zero-crossing rate of at least 0.15, lasting at least 30 ms. Only silence,
+   more noise or the dying away of the voice may follow it to the end of the part (the guard added in the review of the
+   pull request, in its final form after the third review round). Every frame after the burst, a final frame shorter
+   than 10 ms included, is classified by one rule, the first that applies deciding: (1) louder than 6 dB below the
+   burst: not a tail, the candidate is rejected; (2) an absolute level under -70 dBFS: silence; (3) a first-difference
+   ratio of at least 0.35: more of the noise; (4) otherwise a voiced frame above the silence floor, however quiet, which
+   belongs to a decaying tail only if there are at most 14 of them in all (140 ms), none lies more than 6 dB above the
+   quietest voiced frame before it (no new sound), none is in the last 30 ms and, from 3 of them (30 ms) on, the mean
+   level of the second half is at least 2 dB below that of the first half; the candidate is rejected otherwise. There is
+   no other level threshold. The first guard alone (nothing louder than 6 dB below the burst) let a fricative that is
+   followed by a quieter voiced sound pass for a tail, and the burst and the speech after it were silenced; the real
+   tails measured are a decaying low-frequency hum of 5 to 12 voiced frames above -70 dBFS (`bm_george` `Nine.`: 12
+   frames from -40 to -68 dBFS, 15 dB of decay) or silence. The 10 ms before the burst fade out with a raised cosine and
+   everything from the burst on is zero; the sample count never changes (the 0.5 to 0.7 s of silence the engine adds
+   after the speech stays as it was, so no pause is added or removed), the start of the audio is never touched (the
+   upstream issue 228 reported that a fixed trim of the start removes onset energy of words such as *Apple*) and audio
+   without a burst is returned as the same array. Upstream issue 365 describes the same remedy for the end of an
+   utterance: gate a trailing span only when its content is noise and nothing speech-like follows it. A burst after a
+   final consonant is not touched: the gate is the phoneme, never the audio.
+
+   **Result.** Of the 48 renderings (3 voices, 16 inputs) 9 changed, all sonorant-final short lines that had the burst;
+   the other 39 are identical to before, sample for sample (`Eight.`, `At.`, `Yes.`, `Catch.`, `Change.`, `Damage.`,
+   `Message.`, `No.`, the 12 renderings of the controls, and the lines without a burst), and every changed rendering has
+   the same length and is identical up to the start of the fade (at 620 ms or later). After the change the last 150 ms
+   of the changed renderings hold 0.00 to 0.01 of their energy above 3 kHz (tables). Over all 26 other English voices of
+   the model with 12 inputs each (312 renderings, run from Python with the same detector), 45 renderings in 16 voices
+   are conditioned (with the three voices above, 19 of 29 voices): `af_nicole`, `af_sarah`, `am_fenrir`, `am_liam`,
+   `am_puck`, `bf_alice`, `bf_isabella` and `bf_lily` show it as strongly as `am_adam` (the share of energy that a first
+   difference of the last 150 ms keeps is 0.96 before and 0.03 after for `Nine.` in `af_nicole`, 2.57 before and 0.03
+   after in `bf_alice`; a voiced sound keeps below 0.1), and `bf_emma` has a 510 ms noisy tail on `Nine.` (the different
+   noisy tail noted in item 9). None of the obstruent-final inputs (`Eight.`, `Yes.`, `Catch.`, `Damage.`) and none of
+   the long controls is conditioned in any voice, and after the change no conditioned rendering has such a ratio above
+   0.22 (before the change up to 2.57).
+
+   **Review round (guard against cutting speech, a complete vowel/liquid set, modifier marks).** Three review comments
+   changed the code after the measurements above. (1) The guard after the burst was strengthened as described in the
+   change: speech that follows a noise run keeps the noise. The 48 renderings were rendered again with the real model
+   and are sample for sample identical to the first version (the same 9 changed, the same 39 identical), so the fixes of
+   `Nine.`, `One.`, `Morning.` and `“Morning.”` stand; of the 45 conditioned renderings of the survey, 41 (13 voices)
+   stay conditioned and 4 are now left alone because voiced audio follows the noise or a sound starts again (`af_alloy`
+   `“Morning.”`, `am_puck` `Nine.` and `“Morning.”`, `bm_fable` `No.`; the first has 250 ms of voiced frames after the
+   noise). (2) The sonorant set of the vocabulary was audited against all 115 symbols of the tokenizer: the liquid `r`
+   and the lateral `ʎ` were missing and were added; the flaps `T`, `ɾ`, `ɽ` stay out on purpose; a test classifies every
+   symbol in exactly one category (sonorant, obstruent, punctuation, modifier, other) and fails for a symbol that is not
+   classified. (3) The modifier marks of the vocabulary (`ʰ`, `ʲ`, `ᵝ` with the stress marks, the length mark, the
+   nasalization mark and the arrows) are skipped when the last segment is searched, so `nʲ.` ends in a sonorant and
+   `tʰ.` does not; the tie bar and the half-long mark are not in the vocabulary.
+
+   **Second review round (the partial final frame, steady speech after the burst).** Two more review comments.
+   (1) The analysis cut the waveform into complete 10 ms frames, so a final frame of 1 to 239 samples was never
+   inspected, although the clearing removed it: if legitimate audio was in that remainder after a burst, it was removed.
+   The partial frame is now analyzed (with its own length) for what follows the burst, so any audio in it is judged by
+   the same rules (voiced audio in it is also in the last 30 ms, so the burst is kept; the burst itself is still found
+   in complete frames only). (2) A short steady voiced sound after the burst (a reviewer's case: 80 ms of noise, 60 ms
+   of a constant 0.015 amplitude at 180 Hz, 100 ms of silence) met the limits of that round (80 ms, a rise of at most
+   3 dB) and was cleared. The
+   voiced frames after the burst must now show a decay. Measured on the 17 real tails with at least two voiced frames
+   after the burst (survey cache, the 26 voices plus the three): the mean level of the second half falls below that of
+   the first half by 0.0 to 7.2 dB; the real dying hum (`bm_george` `Nine.`: 7 frames, 4.9 dB; `am_adam` `Ring.` 7.2,
+   `af_kore` `Nine.` 4.9) is at 2.1 dB or more in 14 of the 17, and the others are flat (`bf_alice` `One.` 0.0,
+   `bf_isabella` `“Morning.”` 0.4, `bm_george` `Nine?` 0.8). The threshold is 2 dB, applied from 3 voiced frames
+   (30 ms) on: two frames are too few for a trend (the level of a frame varies by about 1 dB with the phase of a
+   180 Hz voice; `am_adam` `One.` has two frames at -43.2 and -43.5 dB and must stay fixed). A per-frame fall was not
+   used because the real tails are not monotonic (up to 1.7 dB of rise). **Fade only the burst, or clear to the end?**
+   The alternative of fading out only the burst run itself and keeping what follows would keep the legitimate quiet
+   sound after it. Measured on the 67 conditioned renderings of the cache: 26 have 1 to 7 voiced frames after the
+   burst (the hum, 30 to 49 dB below the peak) and 60 have 1 to 15 weaker noise-like frames (28 to 49 dB below the
+   peak) that are not part of the strong run, so the alternative would leave a hole of the length of the burst
+   followed by a faint hiss or hum: a new artifact that nobody has listened to, and different from the accepted renderings. With
+   the decay requirement the cleared part is only silence and a dying hum, so the clearing to the end was kept.
+   Result on the real model: the 48 renderings are again sample-for-sample identical to the first version (the same 9
+   changed, 39 identical to before); of the 73 gated detections in the whole cache 67 are kept (69 before):
+   `bf_isabella` `“Morning.”` and `bm_george` `Nine?` are now left alone because their voiced frames after the burst
+   are flat; of the 45 conditioned renderings of the survey (26 voices, 12 inputs) 40 (13 voices) stay conditioned
+   (41 before the round).
+
+   **Third review round (the post-burst classification made absolute).** A review comment pointed out that the guard
+   of the second round skipped every voiced frame that was more than 20 dB below the burst, so a quiet legitimate
+   voiced segment after a noise, followed by padding, left no voiced frame, was accepted as silence and was cleared,
+   against the rule that a quieter voiced sound is kept however quiet. The round replaced the relative window by an
+   **absolute silence floor** and a complete classification of every frame after the burst (detector description
+   above). *Measured silence.* On the raw waveforms of 603 renderings (29 voices, the survey cache) the padding of the
+   model is far below any speech: the frames before the first speech frame (14,771 frames; speech frame = at least -60
+   dBFS, the 3 frames next to it left out) have a median of -133 dBFS and 5 / 95 / 99 / 99.9 percentiles of -171 / -81 /
+   -76 / -70 dBFS, those after the last speech frame (20,073 frames, 6 frames left out) a median of -103 dBFS and -175
+   / -72 / -66 / -63 dBFS; apart from the digital silence (about half of the trailing frames are under -100 dBFS) there
+   is a hiss plateau of the decoder at -80 to -91 dBFS (one 16-bit step is -90.3 dBFS), which many voices leave after
+   the voice (`am_adam`, `bm_george`, `af_sarah`: 15 to 50 frames). The floor is -70 dBFS: above 99.88 % of the leading
+   and 97.0 % of the trailing padding frames and 10 dB above the plateau. Frames under it are silence; everything above
+   it
+   is audio that has to be classified. *Consequence for the other limits.* The frames that the relative window skipped
+   (30 to 70 dB below the burst, down to -70 dBFS) now count as voiced frames, so the limits that had been fitted to the
+   frames within 20 dB of the burst were measured again on the real tails (harness before-files and the survey cache):
+   the fixed cases hold 5 to 12 voiced frames above -70 dBFS (`bm_george` `Nine.` 12, `af_heart` `One.` 11, `am_adam`
+   `Nine.` 5), their decay is 6 to 15 dB (second half against first) and the level of the hum wobbles by up to 4.6 dB
+   against an earlier frame (`bm_george` `Morning.`), while the sounds that follow a noise in the cases left alone rise
+   by 8 dB and more. With the old limits (8 frames, 3 dB) and the new floor, `af_heart` `One.` and `“Morning.”` and
+   `bm_george` `Nine.` (count) and `bm_george` `Morning.` and `“Morning.”` (rise) would no longer have been fixed, so
+   the two limits were changed to 14 frames (140 ms) and 6 dB; the decay (2 dB from 3 frames), the 6 dB margin to the
+   burst and the end condition are unchanged. This is a deliberate widening of the two limits, made by the
+   measurement and not hidden in the rule; its cost is below.
+   *Result on the real model.* The 48 renderings (3 voices, 16 inputs) are sample-for-sample identical to the second
+   round (the same 9 changed, 39 identical to before): `am_adam` `Nine.`, `Morning.`, `“Morning.”`, `One.`, `af_heart`
+   `One.`, `“Morning.”` and `bm_george` `Nine.`, `Morning.`, `“Morning.”` stay fixed, and no listening file had to be
+   replaced. Of the 73 gated detections of the whole cache **60 are kept (67 in the second round)**; of the 45
+   conditioned renderings of the survey (26 voices, 12 inputs) **32 (12 voices) stay conditioned (40 in 13 voices)**;
+   all 29 voices: 15 have a conditioned rendering (16). The nine that are left alone now, with the reason and what
+   would be needed to condition them again: `af_nicole` `Nine.` and `One.` (after the decay the tail holds a steady hum
+   at about -64 dBFS for 90 ms, 18 and 21 voiced frames: a steady quiet voiced sound, which is exactly what the rule
+   keeps; it would need a floor of at least -62 dBFS, 8 dB above the measured padding), `bf_lily` `No.` (5 flat frames
+   at -70 to -65 dBFS, no decay; a floor of -64 dBFS), `af_kore` `Nine.` (a wobble of 6.1 dB; a rise limit of 6.5 dB),
+   `am_liam` `Nine.` (6.3 dB; 6.5 dB), `bf_isabella` `Morning.`, `Nine.`, `No.` and `One.` (a second sound starts at
+   -47 to -58 dBFS after the tail, up to 20 dB above the frames before it: speech or a restart of the hiss, which no
+   limit should accept). Two renderings are conditioned that the second round left alone: `am_puck` `Nine.` (11 voiced
+   frames at -41 to -51 dBFS with a rise of 4.1 dB, which the 3 dB limit rejected) and `bm_george` `Nine?` (an extra
+   input; 10 voiced frames, a rise of 1.5 dB, which the second round left alone for its flat decay and which the
+   absolute floor now sees as falling from -43 to -66 dBFS); neither is in the harness or has been listened to. The
+   `am_puck` `Nine.` tail looks like the `bm_george` `Nine.` one in level and shape, so the change is consistent with
+   the data, but these two are the cases where the wider limits condition a rendering that no listening has confirmed.
+
+   **Limits and risks.** The thresholds are fitted to the int8 model on the CPU provider and to three voices (the survey
+   only checks them); a model or provider change needs a listening pass and a new measurement. Some conditioned cases in
+   the survey are quiet 30 to 40 ms noises that are barely audible (for example `af_sarah` `Nine.`), where the change
+   is harmless but not needed. The owner listened to the before and after pairs of `Nine.`, `Morning.` and
+   `“Morning.”` in `am_adam` on 2026-12-07 and confirmed that the after versions no longer have the t; the one method
+   and its one call can be removed to restore the previous behavior. The final-release
+   artifact above is not addressed. **Locked in by** the unit tests of the engine (a synthetic burst is removed with
+   the sample count kept, audio without a burst, a noise followed by voiced sound, a click of 20 ms and a burst below
+   the floor are the same array; a noise followed by a quieter voiced sound, one that lasts 60 to 220 ms or runs to the
+   end of the part, or one that starts again, is the same array, as are a steady voiced sound after the burst at any
+   level above -70 dBFS (also far below the burst), a rising one, one that falls by less than 2 dB, one that decays for
+   more than 140 ms and a voiced sound in a final partial frame above the floor, while a burst followed by silence,
+   more noise, a decaying voice of up to 140 ms or any audio under -70 dBFS is silenced (a table of 44 rows with the
+   quiet levels just above and just below the floor); the gate: `Nine.` and `“Morning.”` are conditioned, `Eight.`,
+   `Yes.`, `Catch.` and a
+   sentence of more than 32 tokens are not), the tests of `EndsWithSonorant` in the vocabulary (including the
+   classification of every vocabulary symbol and the modifier marks) and the pipeline, a
+   system test through the public API and two skip-conditional tests against the real model (the tail of `Nine.`,
+   `“Morning.”` and `One.` in `am_adam` and `Nine.` in `bm_george` has a first-difference ratio below 0.3, the end of
+   `Eight.`, `Yes.` and `Catch.` above 0.5). `L103-03` and `L103-11` are `fixed` in the archive, in the new class
+   `kokoro-short-utterance-tail`.
 
 ## Residual Classes
 

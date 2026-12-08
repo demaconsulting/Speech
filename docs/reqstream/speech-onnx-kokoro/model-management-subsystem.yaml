@@ -137,3 +137,14 @@ sections:
               - SpeechOnnxKokoro-Models-KokoroPhonemeVocabulary-ArgumentValidation
             tests:
               - ToTokenIds_KnownChars_ReturnsConfirmedIdsInOrder
+
+          - id: SpeechOnnxKokoro-Models-SonorantEnd
+            title: >-
+              The ModelManagementSubsystem shall tell, from a token id sequence alone, whether the
+              last spoken sound is a voiced sonorant (a vowel, a nasal, a liquid or a glide).
+            justification: |
+              The synthesis engine conditions the end of a short utterance only when the word does
+              not end in a consonant of its own, and the vocabulary is the one place that knows the
+              symbol of every token id.
+            children:
+              - SpeechOnnxKokoro-Models-KokoroPhonemeVocabulary-SonorantEnd

@@ -49,7 +49,8 @@ from the ids of the same text spoken with default readings; the function words o
 `A cup of the tea and a bowl of the soup.` come out in their weak forms (the ids of the renderer with weak forms on,
 which differ from the full forms); forty copies of a sentence with clause marks are split into at least three parts of
 at most 510 ids, each but the last ending in a comma or a period, carrying at least forty times the ids of the sentence;
-empty text and an emoji produce no part; and a null text is rejected with `ArgumentNullException`.
+empty text and an emoji produce no part; the end of a part is reported as a sonorant for `Nine.` and not for
+`Eight.`; and a null text is rejected with `ArgumentNullException`.
 
 #### Test Scenarios
 
@@ -207,3 +208,10 @@ last ending at a clause mark.
 **Test**: `KokoroPhonemePipeline_EmptyOrSoundlessText_ProducesNoPartsAndNullIsRejected`
 
 Empty text and an emoji give an empty list; a null text throws `ArgumentNullException`.
+
+##### The end of a part is classified as sonorant or not
+
+**Test**: `KokoroPhonemePipeline_EndsWithSonorant_FollowsTheLastSpokenSymbol`
+
+The parts of `Nine.` and `Eight.` come out of the real pipeline; the first ends in `n` (a sonorant) and the second
+in `t` (a plosive).

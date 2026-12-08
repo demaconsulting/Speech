@@ -89,3 +89,15 @@ sections:
                   exception.
                 tests:
                   - KokoroPhonemePipeline_EmptyOrSoundlessText_ProducesNoPartsAndNullIsRejected
+
+              - id: SpeechOnnxKokoro-Synthesis-KokoroPhonemePipeline-SonorantEnd
+                title: >-
+                  The KokoroPhonemePipeline class shall report whether a part it returned ends in a
+                  voiced sonorant (a vowel, nasal, liquid or glide), looking past the closing
+                  punctuation, so that Nine. ends in a sonorant and Eight. does not.
+                justification: |
+                  The engine decides from the end of the word whether a noise at the end of the audio
+                  is an artifact or a consonant of the word, and only the pipeline knows the phonemes
+                  of a part.
+                tests:
+                  - KokoroPhonemePipeline_EndsWithSonorant_FollowsTheLastSpokenSymbol

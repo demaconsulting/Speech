@@ -5,7 +5,8 @@ embedded copy of its `tokenizer.json`, and convert a phoneme string (rendered by
 `MisakiRenderer` inside `KokoroPhonemePipeline`) into the integer token id sequence the ONNX model expects. This
 is the last stage of this package's self-owned text-to-token path, feeding the engine's `input_ids` tensor.
 
-**Data Model**: An in-memory `IReadOnlyDictionary<char, int>` vocabulary (`_vocab`), loaded once at
+**Data Model**: An in-memory `IReadOnlyDictionary<char, int>` vocabulary (`_vocab`) and its reverse
+(`_symbolsById`), loaded once at
 construction from the embedded resource
 `DemaConsulting.Speech.Onnx.Kokoro.Resources.kokoro-v1.0-tokenizer.json`'s `model.vocab` JSON
 object. `MaxPhonemeTokens = 510` (the maximum token ids this class will emit, leaving room for the
@@ -28,8 +29,22 @@ caller, not this class, adds those two tokens).
   into parts of at most 500 symbols first, so this cap is the last guard and not the way long text is
   handled). Never pads with
   `PadTokenId`; the caller adds the leading/trailing pad token itself.
+- **EndsWithSonorant(ids)**: reports whether the last spoken symbol of a token id sequence is a voiced sonorant.
+  It walks back from the end over every token that carries no speech sound of its own (the punctuation and quote
+  marks, the space, the stress marks, the length mark, the aspiration, palatalization and rounding marks
+  `ʰ ʲ ᵝ`, the nasalization mark and the intonation arrows, `NonSpokenSymbols`) and answers for the first spoken
+  symbol: `true` when it is in `SonorantSymbols` (the vowels
+  including the diphthong letters `A I O Q W Y` and the syllabic mark `ᵊ`, the nasals `m n ŋ ɳ ɲ ɴ`, the liquids
+  `l ɹ ɻ r ʎ` and the glides `w j ɥ ɰ ʋ`), `false` for a plosive, fricative, affricate or flap (`T ɾ ɽ`), for an id
+  that is not in the vocabulary and for a sequence with nothing spoken, so `nʲ.` ends in a sonorant and `tʰ.` does
+  not. The two sets together with the obstruents, the punctuation and the pad symbol cover every symbol of the
+  vocabulary: a vocabulary test classifies each symbol in exactly one category and fails for a symbol without a
+  decision. The reverse map from id to symbol (`_symbolsById`) is built
+  once with the vocabulary. The answer tells the engine that a noise after the voiced end of a short utterance
+  cannot be a sound of the word.
 
-**Error Handling**: `ToTokenIds` throws `ArgumentNullException` for a null `phonemes` argument. The
+**Error Handling**: `ToTokenIds` throws `ArgumentNullException` for a null `phonemes` argument and `EndsWithSonorant`
+for a null `ids` argument. The
 constructor throws `InvalidOperationException` only for a missing or malformed embedded resource
 (a build defect). No other exception is expected from normal operation.
 

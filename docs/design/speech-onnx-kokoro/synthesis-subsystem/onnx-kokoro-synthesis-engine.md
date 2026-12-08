@@ -15,6 +15,11 @@ a count of the syntheses in progress and a lock that guards them). `SampleRate`
 package's validation spike. `InputIdsTensorName` (`"input_ids"`), `StyleTensorName` (`"style"`), and
 `SpeedTensorName` (`"speed"`) are shared `const string` fields used by both the generation and the static
 `RunProbeInference` probe, so the two call sites can never name the graph's inputs differently from each other.
+The end-of-utterance conditioning has its own constants: `ShortUtteranceMaxTokens` (`32`, the longest part that is
+conditioned; internal so a test can state it), the analysis frame and the fade length (both 10 ms, 240 samples), the
+noise thresholds (a frame is noise from a first-difference energy ratio of `0.7`, joins a burst from `0.35` with a
+zero-crossing rate of `0.15`), the level floor (`-45` dB below the peak of the part), the decay margin (`6` dB) and the
+shortest burst (`3` frames, with at most `1` frame inside it that is not noise).
 
 **Key Methods**:
 
@@ -35,11 +40,48 @@ package's validation spike. `InputIdsTensorName` (`"input_ids"`), `StyleTensorNa
   id parts of the text, and for each part pads the ids with `KokoroPhonemeVocabulary.PadTokenId` at both ends,
   selects the requested voice's style-vector row for that part's own token count via `SelectStyleVector`, runs
   one ONNX Runtime forward pass over the shared `InputIdsTensorName`/`StyleTensorName`/`SpeedTensorName`
-  tensors, and joins the waveforms of the parts in order into one `BackendAudio`. Returns an empty
+  tensors, and joins the waveforms of the parts in order into one `BackendAudio`. Passes the waveform of each part
+  through `ConditionPartAudio` first. Returns an empty
   `BackendAudio` without running the graph when the pipeline returns no part (empty text, or text with no sound
   in this voice). The model is the int8 (`model_quantized`) graph because the fp16 graph overflows to NaN (heard
   as silence) for roughly one in ten inputs on the CPU execution provider, whereas the int8 graph produced none
   in a 150-sentence probe.
+- **ConditionPartAudio(ids, audio)** *(internal)*: the gate of the tail conditioning. Applies `SuppressTailNoise` to
+  the audio of a part only when the part has at most `ShortUtteranceMaxTokens` tokens and
+  `KokoroPhonemePipeline.EndsWithSonorant(ids)` is true, and returns every other part's audio as it is. Both
+  conditions are safeguards: the burst was measured only on short utterances (present up to 27 tokens, absent from
+  39), and after a final plosive, fricative or affricate a noise at the end (the *t* of `Eight.`, the *s* of `Yes.`,
+  the release of `Catch.`) is the word's own and looks the same in the audio, so the phoneme class of the end of
+  the word decides, not the audio.
+- **SuppressTailNoise(samples)** *(internal static)*: finds the trailing noise burst in a waveform and silences it; it
+  does not know the phonemes. The waveform is cut into 10 ms frames and every frame gets its level (dB below the peak of
+  the part), the share of its energy that a first difference of the signal keeps (about 0.02 for a voiced sound and 1 to
+  2 for noise, a proxy of the share above 3 kHz that needs no Fourier transform) and its zero-crossing rate. The burst
+  is the last run of frames that starts at the last strong noise frame (ratio at least `0.7`, level above `-45` dB),
+  extends backwards over frames of ratio at least `0.35` and crossing rate at least `0.15` (one frame that is neither
+  may lie inside), and lasts at least three frames (30 ms) without being at the very start of the audio. The frames
+  from the end of the burst to the end of the part (the last may be a partial one, which is judged with its own length,
+  so that every sample that the clearing removes has been judged) are classified by one rule, in this order, the first
+  that applies deciding: (1) louder than `6` dB below the burst: not a tail, the candidate is rejected; (2) an
+  **absolute** level under `-70` dBFS (the mean power of the frame against a full-scale sample of 1.0): silence;
+  (3) a first-difference ratio of at least `0.35` (noise-like): more of the noise; (4) otherwise a voiced frame above
+  the silence floor, however quiet, which is part of a decaying tail only if all of the following hold, and the
+  candidate is rejected otherwise: at most 14 voiced frames (140 ms); none more than `6` dB above the quietest voiced
+  frame before it (no new onset); none in the last 3 frames (30 ms) of the part; and, from 3 voiced frames (30 ms) on,
+  the mean level of the second half at least `2` dB below that of the first half (a steady sound is speech, not the
+  dying away of the voice). There is no other level threshold (in particular none relative to the burst except the
+  6 dB margin): audio above the silence floor is either more noise or such a tail, or the noise was a sound of the
+  utterance (a fricative inside a word and the weak vowel after it, however quiet) and is not touched. The silence
+  floor was measured on 603 real renderings (29 voices): the padding of the decoder lies at -103 dBFS (median) and
+  under, the hiss plateau at -80 to -91 dBFS, and 99.9 % of the leading and 97 % of the trailing padding frames lie
+  under -70 dBFS; the burst itself is at -17 to -48 dBFS. When a burst is found, the
+  result is a copy in which the 10 ms before the burst fade out with a raised cosine and everything from the burst to
+  the end is zero (not only the burst itself: the quiet noise and the decaying hum that follow it are part of the same
+  artifact and would be left as an isolated ghost after a gap; measured in *Listening Fixes 15*). The number of samples
+  never changes (so the pause the engine already adds after the speech is neither longer nor shorter), the start of the
+  audio is never touched (a fixed trim of the start was reported to remove onset energy of words) and audio without a
+  burst is returned as the same array. Throws `ArgumentNullException` for a null array. The thresholds were fitted to
+  the measurements in `docs/evaluation/phonemes-en/renderers.md` (*Listening Fixes 15*).
 - **SelectStyleVector(speakerId, tokenCount)** (private): selects the 256-element style-vector row for
   `speakerId` at the row index matching `tokenCount`, clamped to the voice's own row count - exactly mirroring
   the proven Python reference pipeline's own `voices[len(ids)]` lookup. Falls back to the first available voice
@@ -85,11 +127,11 @@ probe, so the earlier detect-and-retry logic (needed for the fp16 graph) was rem
 result, if it ever occurs, would be heard as silence for that utterance. This risk is accepted
 for the benefit of simpler, deterministic synthesis.
 
-**Dependencies**: `Microsoft.ML.OnnxRuntime` (`InferenceSession`, `DenseTensor<T>`,
-`NamedOnnxValue`); `KokoroPhonemePipeline` (same subsystem) and `KokoroPhonemeVocabulary`
-(ModelManagementSubsystem, used by the probe and for the pad token); the core library's `ISynthesisBackend`,
-`IAnnotatedSynthesisBackend`, `SegmentAnnotation` and `BackendAudio` from the *Speech SynthesisSubsystem
-Design*.
+**Dependencies**: `Microsoft.ML.OnnxRuntime` (`InferenceSession`, `DenseTensor<T>`, `NamedOnnxValue`);
+`KokoroPhonemePipeline` (same subsystem, token ids and the `EndsWithSonorant` test of the end of a part) and
+`KokoroPhonemeVocabulary` (ModelManagementSubsystem, used by the probe and for the pad token); the core library's
+`ISynthesisBackend`, `IAnnotatedSynthesisBackend`, `SegmentAnnotation` and `BackendAudio` from the *Speech
+SynthesisSubsystem Design*.
 
 **Callers**: `OnnxKokoroEnglishSynthesisModel` constructs the engine from its `CreateBackend`
 implementation; the core library's `SpeechSynthesizerEngine` owns the engine and passes it to

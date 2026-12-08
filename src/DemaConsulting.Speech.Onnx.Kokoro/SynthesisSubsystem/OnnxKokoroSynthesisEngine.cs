@@ -58,6 +58,89 @@ internal sealed class OnnxKokoroSynthesisEngine : IAnnotatedSynthesisBackend
     /// </summary>
     private const string SpeedTensorName = "speed";
 
+    /// <summary>
+    ///     The longest part, in phoneme tokens, whose end is conditioned by <see cref="SuppressTailNoise"/>. The
+    ///     artifact it removes was measured only on short utterances: it is present up to 27 tokens (a short sentence
+    ///     in <c>bm_george</c>) and absent in every utterance of 39 tokens or more, in all voices tried.
+    /// </summary>
+    internal const int ShortUtteranceMaxTokens = 32;
+
+    /// <summary>The length of one analysis frame of <see cref="SuppressTailNoise"/>: 10 ms.</summary>
+    private const int TailFrameLength = SampleRate / 100;
+
+    /// <summary>The length of the fade-out that ends the voiced part before a removed burst: 10 ms.</summary>
+    private const int TailFadeLength = SampleRate / 100;
+
+    /// <summary>
+    ///     The share of a frame's energy that a first difference of the signal keeps, from which a frame counts as
+    ///     noise (a voiced frame keeps below 0.1, a burst about 1 to 2); this is the proxy of the high-frequency
+    ///     share above 3 kHz (0.5 of the energy there is about a ratio of 0.7).
+    /// </summary>
+    private const double TailNoiseRatio = 0.7;
+
+    /// <summary>The ratio from which a frame next to a noise frame joins the burst (about 0.25 of the energy above 3 kHz).</summary>
+    private const double TailWeakNoiseRatio = 0.35;
+
+    /// <summary>The zero-crossing rate a frame must also reach to join the burst as a weak noise frame.</summary>
+    private const double TailWeakCrossingRate = 0.15;
+
+    /// <summary>The level, in dB below the peak of the part, under which a frame is too quiet to count as a burst.</summary>
+    private const double TailFloorDecibels = -45.0;
+
+    /// <summary>How many dB quieter than the burst everything after it must be (the decay of the voice into silence).</summary>
+    private const double TailDecayMarginDecibels = 6.0;
+
+    /// <summary>The ratio under which a frame after the burst is a voiced frame, not noise (the weak noise ratio).</summary>
+    private const double TailVoicedMaxRatio = TailWeakNoiseRatio;
+
+    /// <summary>
+    ///     The absolute level, in dBFS (the mean power of a 10 ms frame against a full-scale sample of 1.0), under which
+    ///     a frame after the burst is silence. The padding and the quiet hiss that Kokoro's decoder leaves after and
+    ///     before the voice were measured on 603 real renderings (29 voices): half of all padding frames lie under -103
+    ///     dBFS and the hiss plateau is at -80 to -91 dBFS, 99.9 % of the leading and 97 % of the trailing padding
+    ///     frames lie under -70 dBFS. A frame at or above this level is audio that must be classified, however quiet
+    ///     (the burst itself is at -17 to -48 dBFS).
+    /// </summary>
+    private const double TailSilenceFloorDecibels = -70.0;
+
+    /// <summary>
+    ///     The most voiced frames (140 ms) above <see cref="TailSilenceFloorDecibels"/> that may follow a burst: the
+    ///     dying away of the voice, not a sound. The real decaying tails of the fixed cases hold up to 12 of them
+    ///     (<c>bm_george</c> <c>Nine.</c>: 12 frames falling from -40 to -68 dBFS).
+    /// </summary>
+    private const int TailMaxVoicedFrames = 14;
+
+    /// <summary>
+    ///     How many dB a voiced frame after the burst may lie above the quietest one before it (no new onset). The
+    ///     real decaying tails are not monotonic: the level of a frame varies with the phase of the hum, up to 4.6 dB
+    ///     above an earlier frame (<c>bm_george</c> <c>Morning.</c>); the speech-like sounds that follow a noise in
+    ///     other renderings rise by 8 dB or more.
+    /// </summary>
+    private const double TailMaxRiseDecibels = 6.0;
+
+    /// <summary>
+    ///     How many dB quieter the second half of the voiced frames after the burst must be than the first half (their
+    ///     mean levels): the dying away of the voice shows a decay, a steady sound does not (the real tails of the
+    ///     fixed cases drop by 2.1 to 7.2 dB).
+    /// </summary>
+    private const double TailMinDecayDecibels = 2.0;
+
+    /// <summary>
+    ///     The fewest voiced frames (30 ms) after the burst from which a decay is required; two frames (20 ms) are too
+    ///     short to show a trend (the level of a frame varies by about a dB with the phase of the voice) and too short
+    ///     to be a sound.
+    /// </summary>
+    private const int TailMinDecayFrames = 3;
+
+    /// <summary>The number of frames (30 ms) at the end of the part that must hold no voiced frame.</summary>
+    private const int TailMinSilentFrames = 3;
+
+    /// <summary>The fewest frames (30 ms) a burst must last; a shorter noise is part of the voiced sound.</summary>
+    private const int TailMinBurstFrames = 3;
+
+    /// <summary>How many frames that are not noise may lie inside one burst.</summary>
+    private const int TailMaxGapFrames = 1;
+
     private readonly InferenceSession _session;
     private readonly KokoroPhonemePipeline _pipeline;
     private readonly IReadOnlyDictionary<int, float[]> _voiceStylesBySpeakerId;
@@ -177,7 +260,8 @@ internal sealed class OnnxKokoroSynthesisEngine : IAnnotatedSynthesisBackend
             }
 
             paddedIds[^1] = KokoroPhonemeVocabulary.PadTokenId;
-            audio.Add(RunInference(paddedIds, SelectStyleVector(speakerId, ids.Count), speed));
+            var partAudio = RunInference(paddedIds, SelectStyleVector(speakerId, ids.Count), speed);
+            audio.Add(ConditionPartAudio(ids, partAudio));
         }
 
         return audio.Count switch
@@ -186,6 +270,265 @@ internal sealed class OnnxKokoroSynthesisEngine : IAnnotatedSynthesisBackend
             1 => new BackendAudio(audio[0], SampleRate),
             _ => new BackendAudio(audio.SelectMany(samples => samples).ToArray(), SampleRate),
         };
+    }
+
+    /// <summary>
+    ///     Applies <see cref="SuppressTailNoise"/> to the audio of one part when the part is a short utterance that
+    ///     ends in a sonorant, and returns every other part's audio as it is.
+    /// </summary>
+    /// <param name="ids">The part's phoneme token ids (without the pad tokens).</param>
+    /// <param name="audio">The waveform the model returned for the part.</param>
+    /// <returns>The audio to use for the part; the same length as <paramref name="audio"/>.</returns>
+    /// <remarks>
+    ///     The two conditions are the safeguards of the method: a long utterance never shows the burst, and after a
+    ///     final plosive, fricative or affricate a noise at the end may be the word's own release (<c>Eight.</c>,
+    ///     <c>Yes.</c>, <c>Catch.</c>), which must stay.
+    /// </remarks>
+    internal float[] ConditionPartAudio(IReadOnlyList<int> ids, float[] audio) =>
+        ids.Count <= ShortUtteranceMaxTokens && _pipeline.EndsWithSonorant(ids)
+            ? SuppressTailNoise(audio)
+            : audio;
+
+    /// <summary>
+    ///     Removes the noise burst that Kokoro's voices put after the voiced end of a very short utterance that ends
+    ///     in a sonorant (<c>Nine.</c> is heard as "nine-t", <c>“Morning.”</c> as "morning-t"), and returns the part's
+    ///     audio with the same number of samples.
+    /// </summary>
+    /// <param name="samples">The waveform of one part, as the model returned it. Must not be null.</param>
+    /// <returns>
+    ///     <paramref name="samples"/> itself, unchanged, when no burst is found; otherwise a copy whose last voiced
+    ///     frames fade out over 10 ms from where the burst starts and that is silent from there to the end.
+    /// </returns>
+    /// <remarks>
+    ///     <para>
+    ///     The model returns only the waveform (no per-token durations), so the burst is found in the audio: the last
+    ///     run of at least 30 ms of noise frames (10 ms frames whose first difference keeps most of their energy and
+    ///     that cross zero often, which is high-frequency noise), louder than 45 dB below the peak and followed, to the
+    ///     end of the part (including a final frame shorter than 10 ms), by nothing but the following (see
+    ///     <see cref="IsSilentAfter"/>): silence (frames under -70 dBFS), more noise (noise-like frames), or a decaying
+    ///     voiced tail; nothing may be louder than 6 dB below the burst. A noise run that is followed by any other
+    ///     audio above -70 dBFS, however quiet (a steady, longer, restarting or end-running voiced sound), is a sound
+    ///     of the utterance (an inner fricative, a weak vowel) and is never touched. A legitimate final consonant (a
+    ///     plosive release, an <c>s</c>) looks the same, which is why the caller only passes a part that ends in a
+    ///     sonorant and is short; this method itself does not know the phonemes.
+    ///     </para>
+    ///     <para>
+    ///     The start of the audio is never touched, the length never changes (so the pause the engine already adds
+    ///     after the speech stays as it is) and audio without a burst comes back byte-identical.
+    ///     </para>
+    /// </remarks>
+    internal static float[] SuppressTailNoise(float[] samples)
+    {
+        ArgumentNullException.ThrowIfNull(samples);
+
+        var burstStart = FindTrailingBurst(samples);
+        if (burstStart < 0)
+        {
+            return samples;
+        }
+
+        var result = (float[])samples.Clone();
+        var fadeStart = Math.Max(0, burstStart - TailFadeLength);
+        var fadeLength = burstStart - fadeStart;
+        for (var i = fadeStart; i < burstStart; i++)
+        {
+            // Raised cosine from 1 (at fadeStart) towards 0 (at burstStart)
+            result[i] *= (float)(0.5 * (1.0 + Math.Cos(Math.PI * (i - fadeStart) / fadeLength)));
+        }
+
+        Array.Clear(result, burstStart, result.Length - burstStart);
+        return result;
+    }
+
+    /// <summary>
+    ///     Finds where the trailing noise burst of <paramref name="samples"/> starts.
+    /// </summary>
+    /// <param name="samples">The waveform to analyze.</param>
+    /// <returns>The first sample of the burst, a multiple of the frame length; -1 when there is no burst.</returns>
+    private static int FindTrailingBurst(float[] samples)
+    {
+        var frameCount = samples.Length / TailFrameLength;
+        if (frameCount <= TailMinBurstFrames)
+        {
+            return -1;
+        }
+
+        var peak = samples.Max(sample => Math.Abs(sample));
+        if (!(peak > 0f) || float.IsInfinity(peak))
+        {
+            return -1;
+        }
+
+        // The complete frames find the burst; a final frame shorter than 10 ms is analyzed too, so that the check of
+        // what follows the burst sees every sample that the clearing would remove
+        var analyzedCount = (samples.Length + TailFrameLength - 1) / TailFrameLength;
+        var level = new double[analyzedCount];
+        var ratio = new double[analyzedCount];
+        var crossing = new double[analyzedCount];
+        for (var frame = 0; frame < analyzedCount; frame++)
+        {
+            AnalyzeFrame(samples, frame * TailFrameLength, peak, out level[frame], out ratio[frame], out crossing[frame]);
+        }
+
+        // The last strong noise frame, then the frames of the burst before it
+        var last = frameCount - 1;
+        while (last >= 0 && !(ratio[last] >= TailNoiseRatio && level[last] >= TailFloorDecibels))
+        {
+            last--;
+        }
+
+        if (last < 0)
+        {
+            return -1;
+        }
+
+        var first = last;
+        var gap = 0;
+        for (var frame = last - 1; frame >= 0 && gap <= TailMaxGapFrames; frame--)
+        {
+            if (ratio[frame] >= TailWeakNoiseRatio && crossing[frame] >= TailWeakCrossingRate)
+            {
+                first = frame;
+                gap = 0;
+            }
+            else
+            {
+                gap++;
+            }
+        }
+
+        if (first == 0 || last + 1 - first < TailMinBurstFrames)
+        {
+            return -1;
+        }
+
+        // Speech after the noise is not a tail: the noise is only a tail when nothing but silence or the dying
+        // away of the voice follows it until the end of the part
+        var burstLevel = double.MinValue;
+        for (var frame = first; frame <= last; frame++)
+        {
+            burstLevel = Math.Max(burstLevel, level[frame]);
+        }
+
+        return IsSilentAfter(level, ratio, last + 1, burstLevel, 20.0 * Math.Log10(peak))
+            ? first * TailFrameLength
+            : -1;
+    }
+
+    /// <summary>
+    ///     Decides whether the frames from <paramref name="start"/> to the end of the part hold only silence, more
+    ///     noise or the dying away of the voice, so that a noise run before them is a tail and not a sound inside the
+    ///     utterance.
+    /// </summary>
+    /// <param name="level">The level of every frame, in dB below the peak of the part.</param>
+    /// <param name="ratio">The first-difference energy ratio of every frame (low for a voiced frame).</param>
+    /// <param name="start">The first frame after the noise run.</param>
+    /// <param name="burstLevel">The loudest level of the noise run, in dB below the peak of the part.</param>
+    /// <param name="peakDecibels">The peak of the part in dBFS, which turns a level into an absolute one.</param>
+    /// <returns>True when only silence, noise or a decaying voiced tail follows the noise run.</returns>
+    /// <remarks>
+    ///     <para>
+    ///     Every frame from <paramref name="start"/> to the end (the last may be a partial one) is classified, in this
+    ///     order, and the first rule that applies decides:
+    ///     </para>
+    ///     <list type="number">
+    ///         <item>louder than the burst minus <see cref="TailDecayMarginDecibels"/> (6 dB): not a tail, the
+    ///         candidate is rejected;</item>
+    ///         <item>an absolute level under <see cref="TailSilenceFloorDecibels"/> (-70 dBFS): silence, skipped;</item>
+    ///         <item>a first-difference ratio of at least <see cref="TailVoicedMaxRatio"/> (noise-like): more of the
+    ///         noise, skipped;</item>
+    ///         <item>otherwise a voiced frame above the silence floor, however quiet. It is part of a decaying tail
+    ///         only if all of these hold, and the candidate is rejected otherwise: at most
+    ///         <see cref="TailMaxVoicedFrames"/> (14, 140 ms) voiced frames; none more than
+    ///         <see cref="TailMaxRiseDecibels"/> (6 dB) above the quietest voiced frame before it (no new onset);
+    ///         none in the last <see cref="TailMinSilentFrames"/> (3, 30 ms) frames of the part (a voiced sound that
+    ///         runs to the end is not a tail); and, from <see cref="TailMinDecayFrames"/> (3) voiced frames on, the
+    ///         mean level of the second half at least <see cref="TailMinDecayDecibels"/> (2 dB) below that of the
+    ///         first half (a steady sound is speech, not the dying away of the voice).</item>
+    ///     </list>
+    ///     <para>
+    ///     There is no other level threshold: the only boundaries are the absolute silence floor and the relative
+    ///     6 dB margin to the burst.
+    ///     </para>
+    /// </remarks>
+    private static bool IsSilentAfter(double[] level, double[] ratio, int start, double burstLevel, double peakDecibels)
+    {
+        var voicedLevels = new List<double>();
+        var lastVoiced = -1;
+        var quietest = double.MaxValue;
+        for (var frame = start; frame < level.Length; frame++)
+        {
+            if (level[frame] > burstLevel - TailDecayMarginDecibels)
+            {
+                return false;
+            }
+
+            if (level[frame] + peakDecibels < TailSilenceFloorDecibels || ratio[frame] >= TailVoicedMaxRatio)
+            {
+                continue;
+            }
+
+            if (voicedLevels.Count >= TailMaxVoicedFrames || level[frame] > quietest + TailMaxRiseDecibels)
+            {
+                return false;
+            }
+
+            voicedLevels.Add(level[frame]);
+            quietest = Math.Min(quietest, level[frame]);
+            lastVoiced = frame;
+        }
+
+        return lastVoiced < level.Length - TailMinSilentFrames && ShowsDecay(voicedLevels);
+    }
+
+    /// <summary>
+    ///     Decides whether the levels of the voiced frames after the burst fall: the mean of the second half is at
+    ///     least <see cref="TailMinDecayDecibels"/> below the mean of the first half (the middle frame of an odd
+    ///     count belongs to both halves). Fewer than <see cref="TailMinDecayFrames"/> frames show no trend and count as
+    ///     decaying.
+    /// </summary>
+    private static bool ShowsDecay(List<double> voicedLevels)
+    {
+        if (voicedLevels.Count < TailMinDecayFrames)
+        {
+            return true;
+        }
+
+        var half = (voicedLevels.Count + 1) / 2;
+        var first = voicedLevels.Take(half).Average();
+        var second = voicedLevels.Skip(voicedLevels.Count / 2).Average();
+        return first - second >= TailMinDecayDecibels;
+    }
+
+    /// <summary>
+    ///     Measures one frame (the last frame of a part may be shorter than <see cref="TailFrameLength"/>): its level,
+    ///     how much of its energy a first difference keeps (high for noise, low for a voiced sound) and its
+    ///     zero-crossing rate.
+    /// </summary>
+    private static void AnalyzeFrame(float[] samples, int offset, float peak, out double levelDecibels, out double differenceRatio, out double crossingRate)
+    {
+        var length = Math.Min(TailFrameLength, samples.Length - offset);
+        double energy = 0;
+        double differenceEnergy = 0;
+        var crossings = 0;
+        for (var i = offset; i < offset + length; i++)
+        {
+            double sample = samples[i];
+            energy += sample * sample;
+            if (i > offset)
+            {
+                var difference = sample - samples[i - 1];
+                differenceEnergy += difference * difference;
+                if (float.IsNegative(samples[i]) != float.IsNegative(samples[i - 1]))
+                {
+                    crossings++;
+                }
+            }
+        }
+
+        levelDecibels = 10.0 * Math.Log10((energy / length / ((double)peak * peak)) + 1e-18);
+        differenceRatio = differenceEnergy / (energy + 1e-20);
+        crossingRate = length > 1 ? (double)crossings / (length - 1) : 0.0;
     }
 
     private float[] RunInference(long[] paddedIds, float[] style, float speed)

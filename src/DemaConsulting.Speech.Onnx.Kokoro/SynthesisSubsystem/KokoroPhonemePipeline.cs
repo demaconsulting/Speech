@@ -79,4 +79,13 @@ internal sealed class KokoroPhonemePipeline
 
         return parts;
     }
+
+    /// <summary>
+    ///     Reports whether the last spoken symbol of a part returned by <see cref="ToTokenIds"/> is a voiced sonorant
+    ///     (a vowel, nasal, liquid or glide); see <see cref="KokoroPhonemeVocabulary.EndsWithSonorant"/>.
+    /// </summary>
+    /// <param name="ids">The token ids of one part. Must not be null.</param>
+    /// <returns><see langword="true"/> when the part ends in a sonorant, ignoring closing punctuation.</returns>
+    /// <exception cref="ArgumentNullException">Thrown when <paramref name="ids"/> is <see langword="null"/>.</exception>
+    public bool EndsWithSonorant(IReadOnlyList<int> ids) => _vocabulary.EndsWithSonorant(ids);
 }

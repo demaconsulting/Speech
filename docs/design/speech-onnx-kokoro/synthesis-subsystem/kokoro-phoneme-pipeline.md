@@ -22,6 +22,10 @@ function words.
   `RenderParts(phonemized, MaxPhonemeTokens)`, converts each part through the vocabulary and returns the token
   id sequences in speaking order, without the pad tokens (the engine adds them). A part that converts to no
   token is left out, so text with no sound at all returns an empty list.
+- **EndsWithSonorant(ids)**: reports whether the last spoken symbol of a part returned by `ToTokenIds` is a
+  vowel, nasal, liquid or glide, by delegating to `KokoroPhonemeVocabulary.EndsWithSonorant`. Throws
+  `ArgumentNullException` for null ids. The engine uses it to decide whether a noise at the end of the audio of
+  a short part can be removed (after a final consonant it may be the word's own release).
 
 **Function words.** With `UseWeakForms` on, the renderer writes the small function words (the, of, to, and, ...)
 as in running speech: unstressed, some with a reduced vowel. Kokoro was trained on phonemes in which function

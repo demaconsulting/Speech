@@ -155,3 +155,20 @@ sections:
               construction alone cannot detect that.
             children:
               - SpeechOnnxKokoro-Synthesis-OnnxKokoroSynthesisEngine-ProbeInference
+
+          - id: SpeechOnnxKokoro-Synthesis-ShortUtteranceTailRemoval
+            title: >-
+              The SynthesisSubsystem shall remove the noise burst that the voices add after the
+              voiced end of a very short part that ends in a vowel, nasal, liquid or glide, keeping
+              the number of samples, and shall leave the audio of every other part, a final
+              consonant included, as the model returned it.
+            justification: |
+              The burst is heard as a final t after the word ("nine-t") and the phonemes are right,
+              so the front end is not at fault. A final consonant looks the same in the audio, so
+              the subsystem decides by the phonemes of the end of the part (known to its pipeline)
+              and by the length of the part, and acts on the audio only where the noise cannot be a
+              sound of the word.
+            children:
+              - SpeechOnnxKokoro-Synthesis-OnnxKokoroSynthesisEngine-ShortUtteranceTail
+              - SpeechOnnxKokoro-Synthesis-OnnxKokoroSynthesisEngine-ShortUtteranceTailGate
+              - SpeechOnnxKokoro-Synthesis-KokoroPhonemePipeline-SonorantEnd

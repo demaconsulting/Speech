@@ -45,7 +45,10 @@ Verification*.
 This subsystem is accepted when: text with no sound (empty, an emoji) gives empty audio at 24000 Hz without running
 the graph; a word absent from the dictionary adds sounds (it is spoken, not dropped); a replacement annotation is
 spoken instead of the written text and the adjective reading of `separate` is chosen when the annotations say so; a
-text of 40 sentences is spoken in at least three runs of the graph; the pipeline's golden sentences give exactly
+text of 40 sentences is spoken in at least three runs of the graph; a short line that ends in a sonorant keeps its
+audio through the whole path, and the burst after the voiced end of such a line is silenced with the length kept
+while a final consonant, a part without a burst and a part of more than 32 tokens are returned unchanged (unit
+level); the pipeline's golden sentences give exactly
 their reviewed phonemes and token ids; the engine's constructor throws `ArgumentNullException` for each null
 required dependency and `ArgumentException` for an empty voice-styles dictionary; `SampleRate` always reports
 24000 Hz; `Generate` throws `ArgumentNullException` for null text and `ObjectDisposedException` after disposal; a
@@ -81,6 +84,16 @@ it shorter than the plain call, which speaks the default (verb) reading.
 
 Forty copies of one sentence (about 1,000 tokens) are spoken in at least three runs of the graph (the fixture
 returns one style row per run, so the audio length is a multiple of 256 and at least three rows long).
+
+#### A short line that ends in a sonorant keeps its audio through the whole path
+
+The system test `SpeechOnnxKokoro_Synthesize_ShortSonorantLine_KeepsTheAudioLengthAndContent` (see *SpeechOnnxKokoro
+System Verification*) speaks `Nine.` through the public API over the fixture: the fixture's audio has no burst, so it
+must come back whole (one run of 256 samples with the voice's marker and the five tokens of `nˈIn.`). The behavior of
+the tail removal itself - the burst found and silenced with the same length, the audio without a burst, a final
+consonant and a long part untouched - is verified at unit level in `onnx-kokoro-synthesis-engine.md` (the fixture's
+256-sample audio is too short to hold a burst), and the sonorant test of the end of a part in
+`kokoro-phoneme-pipeline.md` and, in the ModelManagementSubsystem, `kokoro-phoneme-vocabulary.md`.
 
 ### Unit-Level Test Scenarios
 

@@ -70,10 +70,12 @@ the row confirm it: if the phonemes are right but the audio is wrong, the front 
   weak forms and punctuation); a pause caused by where the text is split into utterances belongs to the chunking
   profile of the model package.
 
-The other categories (`missing-or-extra-word`, `voice-glitch` and `other`) are investigated one by one. Past cases
-were fixed in the model package (for example the way the Piper engine framed the start of an utterance) or found to be
-the behavior of the voice itself: a flagged `live` whose phonemes were right was traced to the voice's own sampling,
-not to the front end, and the settings were kept.
+The other categories (`missing-or-extra-word`, `voice-glitch` and `other`) are investigated one by one. Past cases were
+fixed in the model package (for example the way the Piper engine framed the start of an utterance, or the noise burst
+that the Kokoro voices add after the end of a very short line, which the Kokoro engine removes from the audio only where
+the last sound of the word is a vowel, nasal, liquid or glide, so that a final consonant stays) or found to be the
+behavior of the voice itself: a flagged `live` whose phonemes were right was traced to the voice's own sampling, not to
+the front end, and the settings were kept.
 
 ## Fix and Lock It In
 

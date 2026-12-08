@@ -59,7 +59,8 @@ A system test passes when the observable values named in its scenario hold. The 
 every scenario below passes on every target framework, the FileAssert test passes on the built package, every
 subsystem-level suite
 passes, and the automated verification boundary stays honest: catalog registration, voice selection, reading-aware
-and normalized speech, the speaking of unknown words, the splitting of long text and the package license files are
+and normalized speech, the speaking of unknown words, the splitting of long text, the keeping of the audio of a
+short sonorant-final line and the package license files are
 claimed as automated coverage, while real speech intelligibility and physical audio I/O are left to the listening
 check and manual verification.
 
@@ -110,6 +111,16 @@ spelling and not omitted.
 Forty copies of one sentence without punctuation (one segment of about 1,500 sounds) are spoken as at least three
 runs of the graph, each of at most 510 tokens, which together carry at least forty times the sounds of the sentence
 (less one per cut) - nothing is truncated.
+
+### A short line that ends in a sonorant
+
+**Test**: `SpeechOnnxKokoro_Synthesize_ShortSonorantLine_KeepsTheAudioLengthAndContent`
+
+`Nine.` is spoken through the public API over the fixture graph: one run of 256 samples with the marker of the
+default voice and the five tokens of the line, so the tail conditioning of a short sonorant-final part leaves audio
+without a burst whole. The removal of a real burst needs audio longer than the fixture's 256 samples and is verified
+in the unit tests of the engine (*OnnxKokoroSynthesisEngine Verification*), with the real model in the two
+skip-conditional tests there.
 
 ### Package license files
 

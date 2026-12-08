@@ -9,7 +9,9 @@ package SpeechOnnxKokoro_OnnxKokoroSynthesisEngine {
              * public mockable seam. It gets its phoneme token ids from the KokoroPhonemePipeline unit (the plain
              * Generate call speaks default readings without normalization; GenerateAnnotated uses the annotations of
              * the English text analysis), runs the graph once per part of a long segment with the style row of each
-             * part, and joins the audio. Constructed by OnnxKokoroEnglishSynthesisModel.CreateBackend. Also exposes a
+             * part, and joins the audio. For a short part that ends in a sonorant it first silences the noise burst
+             * that the voices add after the voiced end of the audio (heard as a final t), keeping the number of
+             * samples. Constructed by OnnxKokoroEnglishSynthesisModel.CreateBackend. Also exposes a
              * static RunProbeInference method, sharing the engine's own input tensor name constants and a
              * vocabulary-verified in-vocabulary token id, used as OnnxExecutionProviderSelector's validateSession
              * probe to reject an accelerated execution provider that loads but cannot actually run this model's

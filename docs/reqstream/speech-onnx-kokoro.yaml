@@ -127,6 +127,24 @@ sections:
         tests:
           - SpeechOnnxKokoro_Synthesize_LongSegment_IsSpokenInPartsWithoutLoss
 
+      - id: SpeechOnnxKokoro-Synthesis-ShortUtteranceTail
+        title: >-
+          The library shall speak a very short line that ends in a vowel, nasal, liquid or glide
+          (such as "Nine." or "Morning.") without the noise burst after the word that the voices
+          add and that is heard as a final t, keeping the length of the audio, and shall leave the
+          end of every other line, a final consonant included, as the model produced it.
+        tags: [system]
+        justification: |
+          A one-word line was heard as "nine-t" and "morning-t" although the phonemes are right: the
+          Kokoro voices add a noise burst of 40 to 170 ms after the voiced end of a short utterance.
+          The burst is removed in the package that owns the voices, in the audio, and only where it
+          cannot be a sound of the word, so a final t, s or release (Eight, Yes, Catch) stays.
+        children:
+          - SpeechOnnxKokoro-Models-SonorantEnd
+          - SpeechOnnxKokoro-Synthesis-ShortUtteranceTailRemoval
+        tests:
+          - SpeechOnnxKokoro_Synthesize_ShortSonorantLine_KeepsTheAudioLengthAndContent
+
       - id: SpeechOnnxKokoro-Synthesis-RealBackend
         title: >-
           The library shall synthesize audio from text through the Speech library's synthesis

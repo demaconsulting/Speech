@@ -37,7 +37,30 @@ internal sealed class KokoroPhonemeVocabulary
     /// <summary>The pad token id the model expects at both the start and end of <c>input_ids</c>.</summary>
     public const int PadTokenId = 0;
 
+    /// <summary>
+    ///     The symbols of the vocabulary that are voiced sonorants: the vowels (including the diphthong letters
+    ///     <c>A I O Q W Y</c> and the syllabic mark <c>ᵊ</c>), the nasals, the liquids (<c>l ɹ ɻ r</c> and the
+    ///     lateral <c>ʎ</c>) and the glides. A word that ends in one of them has no consonant release of its own,
+    ///     which is what makes a noise burst after it an artifact (see <see cref="EndsWithSonorant"/>). The flaps
+    ///     (<c>T</c>, <c>ɾ</c>, <c>ɽ</c>, left out on purpose: a flap is a short stop-like closure) and every
+    ///     plosive, fricative and affricate are deliberately absent. Every other symbol of the vocabulary is
+    ///     classified by the vocabulary test, which fails when a symbol is added without a decision.
+    /// </summary>
+    private const string SonorantSymbols = "AIOQWYᵊaeiouyɑɐɒæɔəɚɛɜɨɪɯøœʊʌɤᵻɥɰmnŋɳɲɴlɹɻrʎwjʋ";
+
+    /// <summary>
+    ///     The symbols that carry no speech sound of their own at the end of a phoneme string: the punctuation and
+    ///     quote marks, the space, and the marks that only modify the segment before them (the stress marks
+    ///     <c>ˈ ˌ</c>, the length mark <c>ː</c>, the aspiration <c>ʰ</c>, the palatalization <c>ʲ</c>, the
+    ///     rounding <c>ᵝ</c>, the nasalization mark and the intonation arrows). Looking for the last segment
+    ///     skips them, so <c>nʲ.</c> ends in the sonorant <c>n</c> and <c>tʰ.</c> in the plosive <c>t</c>.
+    /// </summary>
+    private const string NonSpokenSymbols = ";:,.!?—…\"()“” ˈˌːʰʲᵝ\u0303↓→↗↘";
+
     private readonly IReadOnlyDictionary<char, int> _vocab;
+
+    /// <summary>The symbol of every token id, the reverse of <see cref="_vocab"/>.</summary>
+    private readonly IReadOnlyDictionary<int, char> _symbolsById;
 
     /// <summary>Initializes a new instance, loading and parsing the embedded vocabulary immediately.</summary>
     /// <exception cref="InvalidOperationException">
@@ -48,6 +71,7 @@ internal sealed class KokoroPhonemeVocabulary
     public KokoroPhonemeVocabulary()
     {
         _vocab = LoadVocab();
+        _symbolsById = _vocab.ToDictionary(entry => entry.Value, entry => entry.Key);
     }
 
     private static IReadOnlyDictionary<char, int> LoadVocab()
@@ -106,5 +130,43 @@ internal sealed class KokoroPhonemeVocabulary
         }
 
         return ids.Count > MaxPhonemeTokens ? ids.GetRange(0, MaxPhonemeTokens) : ids;
+    }
+
+    /// <summary>
+    ///     Reports whether the last spoken symbol of a token id sequence is a voiced sonorant (a vowel, a nasal, a
+    ///     liquid or a glide), looking past the closing punctuation, quote marks, spaces and stress marks.
+    /// </summary>
+    /// <param name="ids">The token ids of one part, as <see cref="ToTokenIds"/> returns them. Must not be null.</param>
+    /// <returns>
+    ///     <see langword="true"/> when the last symbol that is not punctuation, a space or a prosody mark is a
+    ///     sonorant; <see langword="false"/> when it is a plosive, fricative, affricate or any other symbol, when an
+    ///     id is not in the vocabulary, and when the sequence holds no spoken symbol at all.
+    /// </returns>
+    /// <remarks>
+    ///     Used to decide whether a noise burst after the voiced end of a short utterance is an artifact: after a
+    ///     sonorant it is (nothing in the word makes a noise there), after a final obstruent it may be the word's own
+    ///     release, which must be left alone.
+    /// </remarks>
+    /// <exception cref="ArgumentNullException">Thrown when <paramref name="ids"/> is <see langword="null"/>.</exception>
+    public bool EndsWithSonorant(IReadOnlyList<int> ids)
+    {
+        ArgumentNullException.ThrowIfNull(ids);
+
+        for (var i = ids.Count - 1; i >= 0; i--)
+        {
+            if (!_symbolsById.TryGetValue(ids[i], out var symbol))
+            {
+                return false;
+            }
+
+            if (NonSpokenSymbols.Contains(symbol))
+            {
+                continue;
+            }
+
+            return SonorantSymbols.Contains(symbol);
+        }
+
+        return false;
     }
 }

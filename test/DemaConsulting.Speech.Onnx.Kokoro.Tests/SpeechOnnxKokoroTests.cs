@@ -152,6 +152,23 @@ public sealed class SpeechOnnxKokoroTests : IClassFixture<SpeechOnnxKokoroTests.
     }
 
     /// <summary>
+    ///     Proves that a short line that ends in a sonorant goes through the whole path with its audio kept: the
+    ///     fixture returns a constant, which has no burst, so the run must come back whole (same length, same voice and
+    ///     token marker), as for any line without a tail burst.
+    /// </summary>
+    [Fact]
+    public async Task SpeechOnnxKokoro_Synthesize_ShortSonorantLine_KeepsTheAudioLengthAndContent()
+    {
+        // Act
+        var runs = await SpeakAsync("Nine.", null);
+
+        // Assert (SpeakAsync has checked that the audio is whole runs of 256 samples)
+        var run = Assert.Single(runs);
+        Assert.Equal(_installed.VoiceIndex("af_heart"), run.Voice);
+        Assert.Equal(5, run.Tokens);
+    }
+
+    /// <summary>
     ///     Loads the fixture model into a synthesizer engine, speaks <paramref name="text"/> and returns every run of
     ///     the graph, in order, with the voice and the number of sounds it carried.
     /// </summary>
