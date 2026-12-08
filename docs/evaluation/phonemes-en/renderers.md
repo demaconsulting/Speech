@@ -1404,17 +1404,17 @@ thirteen to nineteen in all their forms, in both voices, so the fix is one rule 
    | nineteenth | `nˈIntˈinθ` | `nˌIntˈinθ` | `nˈaɪntˈiːnθ` | `nˈaɪntiːnθ` |
 
    Measured by rendering every one of the 124,926 dictionary spellings before and after (a throwaway script outside the
-   repository): in the Kokoro rendering exactly the 25 spellings above differ and no other; in the Piper rendering the
-   same 25 spellings are the only ones that differ (19 of the 25 change; `thirteen`, `fourteen`, `sixteen`, `seventeen`,
-   `eighteen` and `nineteen` already had the target form). Plurals and possessives, for example `fifteens` `fəftˈinz` to
-   `fˌɪftˈinz` (Kokoro) and `fᵻftˈiːnz` to `fˈɪftiːnz` (Piper), follow the same pattern. The goldens that changed were
-   regenerated only to obtain candidates and then reviewed line by line, the change being exactly the teen word: the
-   renderer goldens `s006`, `s013` and `s022` (Kokoro) and `s013` and `s022` (Piper), the Kokoro pipeline goldens `s14`,
-   `s17`, `f03` and `i07` and the Piper pipeline goldens `s14` and `f03`, and one new self-authored row `k01` in each
-   pipeline golden (a written date with three teen numbers). The replay of the archived finding `L103-14`
-   (`around 1989`, the year reading, which this row pins) changed by the stress of *nineteen* by design and was updated
-   by hand. The aggregate oracle figures of this record (`renderers.tsv`) were not re-measured: they need a local
-   espeak-ng and misaki, and the change touches 25 words.
+   repository): the 25 spellings above are the matched forms, and no other spelling is affected. In the Kokoro rendering
+   all 25 change. In the Piper rendering only 19 of the 25 change: the six cardinals `thirteen`, `fourteen`, `sixteen`,
+   `seventeen`, `eighteen` and `nineteen` were matched but already had the target form. Plurals and possessives, for
+   example `fifteens` `fəftˈinz` to `fˌɪftˈinz` (Kokoro) and `fᵻftˈiːnz` to `fˈɪftiːnz` (Piper), follow the same
+   pattern. The goldens that changed were regenerated only to obtain candidates and then reviewed line by line, the
+   change being exactly the teen word: the renderer goldens `s006`, `s013` and `s022` (Kokoro) and `s013` and `s022`
+   (Piper), the Kokoro pipeline goldens `s14`, `s17`, `f03` and `i07` and the Piper pipeline goldens `s14` and `f03`,
+   and one new self-authored row `k01` in each pipeline golden (a written date with three teen numbers). The replay of
+   the archived finding `L103-14` (`around 1989`, the year reading, which this row pins) changed by the stress of
+   *nineteen* by design and was updated by hand. The aggregate oracle figures of this record (`renderers.tsv`) were not
+   re-measured: they need a local espeak-ng and misaki, and the change touches 25 words.
 
    Out of scope and recorded as limits: the attributive stress shift of the numbers (*fifteen people*), the first
    element of a hyphenated compound in Kokoro (`fifteen-year-old` still reads `fəftˈin...`; passing the element starts

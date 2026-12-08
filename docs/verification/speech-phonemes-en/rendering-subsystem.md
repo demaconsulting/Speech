@@ -161,10 +161,11 @@ detected). The detector test enumerates the shipped lexicon and requires exactly
 `fortino`) with the index of the `-teen` vowel on an `IY` before `N`. The date theory renders `March 15, 2027.`,
 `15 March 2027.` and `15 Mar.` through the real text analysis and requires `fˌɪftˈinθ` for Kokoro and `fˈɪftiːnθ` for
 Piper as a whole word, with no `fəft` and no `fᵻft`. Rendering every dictionary pronunciation (124,926 words) before and
-after the change differs in exactly the 25 spellings in the Kokoro rendering and in the same 25 or fewer in the Piper
-rendering (19 of them change in Piper: the other six, such as `thirteen`, had the target already); every other rendering
-is unchanged. The goldens that change are reviewed line by line: `s006`, `s013` and `s022` of `kokoro-misaki-golden.tsv`
-(the other 147 rows are unchanged), and `s013` and `s022` of `piper-ipa-golden.tsv` (148 unchanged).
+after the change affects exactly the 25 matched spellings and no other: all 25 change in the Kokoro rendering, and 19 of
+the 25 change in the Piper rendering (the other six, such as `thirteen`, were matched but already had the target form);
+every other rendering is unchanged. The goldens that change are reviewed line by line: `s006`, `s013` and `s022` of
+`kokoro-misaki-golden.tsv` (the other 147 rows are unchanged), and `s013` and `s022` of `piper-ipa-golden.tsv` (148
+unchanged).
 
 #### Weak forms
 

@@ -112,7 +112,8 @@ Out of scope: the attributive stress shift (*fifteen people*), and a hyphenated 
 which is one item whose phones end in another element (Kokoro passes no element starts to its rules, so its first
 element keeps the reduced vowel, a known limit). The shared detector replaced the Piper-only one; the Kokoro and Piper
 renderings of the other words did not change (measured by rendering every dictionary pronunciation before and after:
-exactly the 25 spellings differ in either renderer).
+only the 25 matched spellings are affected: all 25 change in Kokoro and 19 of them in Piper, where six already had the
+target form).
 
 **The unstressed `IY0` in Kokoro.** An unstressed `IY0` before the primary stress was always a schwa (*re-*, *de-*). It
 is now the tense `i` in two places: before another vowel (the hiatus of *create* `kɹiˈAt`, *react*, *physiology*
