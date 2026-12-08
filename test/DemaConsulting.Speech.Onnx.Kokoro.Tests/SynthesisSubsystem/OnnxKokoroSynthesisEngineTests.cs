@@ -570,9 +570,11 @@ public sealed class OnnxKokoroSynthesisEngineTests
     }
 
     /// <summary>
-    ///     Proves that a noise run that is followed by a quieter voiced sound is a sound of the utterance (an inner
-    ///     fricative with a weak vowel after it) and is not removed, although the voiced sound is more than 6 dB
-    ///     below the noise: it lasts more than 140 ms, or it runs to the end of the part, or both.
+    ///     Proves that a noise run that is followed by a quieter voiced sound that does not decay like the dying away of
+    ///     the voice (a steady sound, one that lasts more than 140 ms, or one that runs to the end of the part) is a
+    ///     sound of the utterance (an inner fricative with a weak vowel after it) and is not removed, although the
+    ///     voiced sound is more than 6 dB below the noise. A weak segment that does decay is the known limit, see
+    ///     <c>SuppressTailNoise_DecayingVowelAfterInnerNoise_IsKnownLimitCleared</c>.
     /// </summary>
     /// <param name="amplitude">The amplitude of the quieter voiced sound (the noise has 0.05).</param>
     /// <param name="voicedMilliseconds">The length of the quieter voiced sound.</param>
@@ -681,6 +683,28 @@ public sealed class OnnxKokoroSynthesisEngineTests
         {
             Assert.Same(samples, result);
         }
+    }
+
+    /// <summary>
+    ///     Pins a known limit of the detector (the owner accepted it, no further change): an inner noise run (a
+    ///     fricative) that is followed by a weak voiced segment that decays naturally and then padding cannot be told
+    ///     from a burst followed by the decoder's hum with a waveform-only model, so the noise and the segment are
+    ///     cleared. The exposure is limited by the gates of <c>ConditionPartAudio</c>, which this method does not
+    ///     know.
+    /// </summary>
+    [Fact]
+    public void SuppressTailNoise_DecayingVowelAfterInnerNoise_IsKnownLimitCleared()
+    {
+        // Arrange: voiced body, noise (the inner fricative), 80 ms of weak voiced sound from 0.018 down to 0.003, silence
+        var samples = BuildUtteranceWithAfterBurst([(80, 0.018f, 0.003f, false), (100, 0f, 0f, false)]);
+
+        // Act
+        var result = OnnxKokoroSynthesisEngine.SuppressTailNoise(samples);
+
+        // Assert
+        Assert.NotSame(samples, result);
+        Assert.Equal(samples.Length, result.Length);
+        Assert.All(result.Skip(UtteranceBurstStart), sample => Assert.Equal(0f, sample));
     }
 
     /// <summary>

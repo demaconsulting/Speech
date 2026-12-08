@@ -207,18 +207,16 @@ that stay),
 
 Each returns the very same array (not a copy): a voiced sound with no noise, a noise followed by a louder voiced sound
 (a fricative inside a word), a noise followed by a quieter voiced sound (amplitude 0.015 or 0.008 against 0.05 of the
-noise, which is 9 to 15 dB below it, so the margin of 6 dB alone would pass it) that lasts 150 ms, 100 ms, 80 ms or 60
-ms, with silence after it or running to the end of the part, a quiet voiced sound of 30 ms that gets louder for another
-30 ms, a burst of 20 ms, a burst 64 dB below the peak, empty, very short and silent audio, noise of 1 to 960 samples or
-of a whole second that starts at the first frame, a burst of 80 ms after leading silence only, after a leading noise (60
-ms of amplitude 0.05 or 0.005, so noise-like only) or after a leading voiced sound under the silence floor (60 ms of
-amplitude 0.0003, -73 dBFS), which have no voiced frame before the burst, and audio with a NaN or an infinity in the
-voiced sound, the burst
-or the silence after it. A null array throws
-`ArgumentNullException`. A steady voiced sound after the burst (the reviewer's case: 60 ms of a constant 0.015 amplitude
-at 180 Hz, then 100 ms of silence) is kept, as is one that falls by less than 2 dB (0.015 to 0.0135 over 60 ms) or is
-steady for 10, 20, 40 or 80 ms (a steady 20 ms sound, two voiced frames, is kept because two frames must show a decay
-of 2 dB).
+noise, which is 9 to 15 dB below it, so the margin of 6 dB alone would pass it) that is steady and lasts 150 ms, 100 ms,
+80 ms or 60 ms, with silence after it or running to the end of the part, a quiet voiced sound of 30 ms that gets louder
+for another 30 ms, a burst of 20 ms, a burst 64 dB below the peak, empty, very short and silent audio, noise of 1 to 960
+samples or of a whole second that starts at the first frame, a burst of 80 ms after leading silence only, after a
+leading noise (60 ms of amplitude 0.05 or 0.005, so noise-like only) or after a leading voiced sound under the silence
+floor (60 ms of amplitude 0.0003, -73 dBFS), which have no voiced frame before the burst, and audio with a NaN or an
+infinity in the voiced sound, the burst or the silence after it. A null array throws `ArgumentNullException`. A steady
+voiced sound after the burst (the reviewer's case: 60 ms of a constant 0.015 amplitude at 180 Hz, then 100 ms of
+silence) is kept, as is one that falls by less than 2 dB (0.015 to 0.0135 over 60 ms) or is steady for 10, 20, 40 or 80
+ms (a steady 20 ms sound, two voiced frames, is kept because two frames must show a decay of 2 dB).
 
 ##### Every audible frame after the burst is noise, a decaying tail or speech: the silence floor is absolute
 
@@ -256,16 +254,22 @@ off, 2 fail (the 20 ms steady row among them); with the gap guard off, 2 fail, a
 
 **Tests**: `SuppressTailNoise_BurstFollowedByDecayingVoice_IsSilenced`,
 `SuppressTailNoise_VoiceAfterBurst_IsRemovedOnlyWhenItDecays` (the rows that are silenced),
+`SuppressTailNoise_DecayingVowelAfterInnerNoise_IsKnownLimitCleared`,
 `SuppressTailNoise_SilenceInFinalPartialFrame_StillSilencesTheBurst`,
 `SuppressTailNoise_QuieterVoiceBeforeTheFinalBurst_KeepsTheVoice`
 
 A burst followed by 60 ms of a voiced sound that decays from 0.012 to 0.0003 is silenced from the start of the burst
 with the length unchanged; so is one that decays from 0.015 to 0.008 over 60 ms, from 0.018 to 0.008 or to 0.003 over 80
 ms. A steady voiced sound of only 20 ms is not silenced (two voiced frames show no trend), and neither is a sound that
-starts less than 6 dB under the burst (0.026 falling to 0.008). A burst of a part with a final partial frame of silence
-is silenced as well (the classification table above lists the quiet levels). A fricative-like noise, a quieter voiced
-sound of 150 ms and then the final burst lose only the final burst (and the 10 ms fade before it): everything up to the
-fade is identical to the input.
+starts less than 6 dB under the burst (0.026 falling to 0.008). **Known limit** (accepted by the owner, no further
+detector change): an inner noise run (a fricative) followed by a weak voiced segment that decays naturally and then
+padding is acoustically indistinguishable from a burst followed by the decoder's hum with the waveform-only int8 model
+(no per-token durations), so it is silenced too; `SuppressTailNoise_DecayingVowelAfterInnerNoise_IsKnownLimitCleared`
+pins this (80 ms from 0.018 to 0.003 after the noise). The exposure is limited by the gates of the engine (a part of at
+most 32 tokens whose last spoken phoneme is a sonorant) and by the voiced frame that must precede the noise. A burst of
+a part with a final partial frame of silence is silenced as well (the classification table above lists the quiet
+levels). A fricative-like noise, a quieter voiced sound of 150 ms and then the final burst lose only the final burst
+(and the 10 ms fade before it): everything up to the fade is identical to the input.
 
 ##### Only a short part that ends in a sonorant is conditioned
 

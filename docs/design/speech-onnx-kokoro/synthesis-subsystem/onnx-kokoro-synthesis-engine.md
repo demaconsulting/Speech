@@ -81,7 +81,12 @@ under `0.2`), the silence floor (`-70` dBFS) and the short-run ceiling (`-60` dB
   sound that is cleared is a single 10 ms frame at or under `-60` dBFS, which cannot show a decay (a documented limit).
   There is no other level threshold (in particular none relative to the burst except the
   6 dB margin): audio above the silence floor is either more noise or such a tail, or the noise was a sound of the
-  utterance (a fricative inside a word and the weak vowel after it, however quiet) and is not touched. Documented
+  utterance (a fricative inside a word followed by a louder, steady, longer, restarting or end-running voiced sound)
+  and is not touched. **Known limit (accepted by the owner, no further detector change):** an inner noise run (a
+  fricative) followed by a weak voiced segment that decays naturally (within the tail rule above) and then padding is
+  acoustically indistinguishable from a burst followed by the decoder's hum with the waveform-only int8 model (no
+  per-token durations), so the detector may clear it. The exposure is limited by the gates: a part of at most 32
+  tokens, whose last spoken phoneme is a sonorant, with a voiced frame before the noise. Documented
   limits: audio under the silence floor is silence however it looks; a noise-like frame after the burst is judged by the
   first-difference ratio alone (without the zero-crossing rate, which two of the 247 real noise-like frames after a
   burst, one in a fixed case, do not reach), so a quiet tonal sound of more than 2 kHz is taken as noise; and the voiced

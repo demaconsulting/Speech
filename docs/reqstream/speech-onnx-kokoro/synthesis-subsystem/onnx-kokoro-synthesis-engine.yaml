@@ -261,10 +261,12 @@ sections:
                   Kokoro's voices put a noise burst after the voiced end of a very short utterance
                   that is heard as a final t ("nine-t", "morning-t"). The graph returns only the
                   waveform, so the burst is found in the audio. A fricative inside the utterance
-                  followed by a weak vowel looks like the burst in the audio, so only a noise that
+                  followed by a louder, steady or longer voiced sound looks different from the burst, so only a noise that
                   is followed by nothing but silence (an absolute level, measured on the real padding
                   of the model), more noise or a short tail that shows a decay is removed; cutting
-                  from the noise on would silence real speech, however quiet. Every sample that the
+                  from the noise on would silence real speech, however quiet. A fricative followed by a
+                  weak segment that decays like the voice's own tail cannot be told from the burst with
+                  this waveform-only model and may be cleared (a known limit, limited by the gates). Every sample that the
                   clearing removes, including those of a final frame shorter than 10 ms, is judged
                   first. Keeping the length leaves the pause
                   the engine adds after the speech as it is, and an untouched start keeps the first
@@ -278,6 +280,7 @@ sections:
                   - SuppressTailNoise_NoiseFollowedByVoiceThatGetsLouder_ReturnsTheSameArray
                   - SuppressTailNoise_BurstFollowedBySteadyVoice_ReturnsTheSameArray
                   - SuppressTailNoise_VoiceAfterBurst_IsRemovedOnlyWhenItDecays
+                  - SuppressTailNoise_DecayingVowelAfterInnerNoise_IsKnownLimitCleared
                   - SuppressTailNoise_AudioAfterBurst_IsClassifiedByTheAbsoluteFloor
                   - SuppressTailNoise_NoiseAfterBurst_IsPartOfTheBurst
                   - SuppressTailNoise_DecayingTailWithARise_IsRemovedOnlyWhenTheRiseIsSmall

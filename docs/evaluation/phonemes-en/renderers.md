@@ -1798,7 +1798,16 @@ token ids (the two give identical samples for `Nine.` in `am_adam`). Every figur
    the survey are quiet 30 to 40 ms noises that are barely audible (for example `af_sarah` `Nine.`), where the change is
    harmless but not needed. The owner listened to the before and after pairs of `Nine.`, `Morning.` and `“Morning.”` in
    `am_adam` on 2026-12-07 and confirmed that the after versions no longer have the t; the one method and its one call
-   can be removed to restore the previous behavior. The final-release artifact above is not addressed. **Locked in by**
+   can be removed to restore the previous behavior. The final-release artifact above is not addressed.
+
+   **Known limit (accepted by the owner; no further detector change).** An inner noise run (a fricative) followed by a
+   weak voiced segment that decays naturally (within the tail rule: at most 140 ms, a fall of at least 2 dB, none in
+   the last 30 ms) and then padding is acoustically indistinguishable from a burst followed by the decoder's hum with
+   the waveform-only int8 model (no per-token durations), so the detector may clear it. The exposure is limited by the
+   gates: a part of at most 32 tokens, whose last spoken phoneme is a sonorant, with a voiced frame before the noise.
+   An earlier statement that an inner fricative followed by a weak vowel always stays untouched was too strong: it holds
+   for a steady, rising, longer (over 140 ms) or end-running segment and a louder one, not for a decaying one.
+   `SuppressTailNoise_DecayingVowelAfterInnerNoise_IsKnownLimitCleared` pins the behavior. **Locked in by**
    the unit tests of the engine (a synthetic burst is removed with the sample count kept, audio without a burst, a noise
    followed by voiced sound, a click of 20 ms and a burst below the floor are the same array; a noise followed by a
    quieter voiced sound, one that lasts 60 to 220 ms or runs to the end of the part, or one that starts again, is the

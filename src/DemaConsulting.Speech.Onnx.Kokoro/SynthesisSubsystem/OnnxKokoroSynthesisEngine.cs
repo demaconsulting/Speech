@@ -326,9 +326,16 @@ internal sealed class OnnxKokoroSynthesisEngine : IAnnotatedSynthesisBackend
     ///     <see cref="IsSilentAfter"/>): silence (frames under -70 dBFS), more noise (noise-like frames), or a decaying
     ///     voiced tail; nothing may be louder than 6 dB below the burst. A noise run that is followed by any other
     ///     audio above -70 dBFS, however quiet (a steady, longer, restarting or end-running voiced sound), is a sound
-    ///     of the utterance (an inner fricative, a weak vowel) and is never touched. A legitimate final consonant (a
+    ///     of the utterance and is never touched. A legitimate final consonant (a
     ///     plosive release, an <c>s</c>) looks the same, which is why the caller only passes a part that ends in a
     ///     sonorant and is short; this method itself does not know the phonemes.
+    ///     </para>
+    ///     <para>
+    ///     Known limit: an inner noise run (a fricative) followed by a weak voiced segment that decays naturally (at
+    ///     most 140 ms, a fall of at least 2 dB, none in the last 30 ms) and then the padding cannot be told from a burst
+    ///     followed by the decoder's hum with this waveform-only model (no per-token durations), so it may be
+    ///     cleared. The exposure is limited by the gates of the caller: a part of at most 32 tokens whose last spoken
+    ///     phoneme is a sonorant, and a voiced frame before the noise.
     ///     </para>
     ///     <para>
     ///     A burst is only a tail when speech precedes it: at least one voiced frame (at or above -70 dBFS and not
