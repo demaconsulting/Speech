@@ -4,14 +4,16 @@ namespace DemaConsulting.Speech.ModelManagementSubsystem;
 
 /// <summary>
 ///     Describes one model bundle: a single SHA-256-pinned zip archive, published on the project's <c>models</c>
-///     release (or any HTTPS host), that carries a model's unmodified vendor files together with their license,
+///     release (or any HTTPS host), that carries a model's vendor files (the unmodified upstream files, or a file
+///     derived from one by a documented, pinned transformation) together with their license,
 ///     notice, readme and <c>model.json</c> metadata.
 /// </summary>
 /// <remarks>
 ///     <para>
 ///     A bundle lets a model be downloaded from one firewall-friendly host as one verified file, while keeping the
 ///     original per-file pins as a second, compiled-in proof that every extracted vendor file is exactly the
-///     upstream file. The bundle is downloaded through the ordinary downloader as its <see cref="DownloadFile"/>
+///     expected file (the upstream file, or its pinned derivation). The bundle is downloaded through the ordinary
+///     downloader as its <see cref="DownloadFile"/>
 ///     (pinned by <see cref="Sha256Checksum"/>), so a configured mirror serves it at
 ///     <c>{mirror}/{model-id}/{FileName}</c>. The model's install hook then calls <see cref="InstallAsync"/>, which
 ///     extracts it into the staging directory, verifies every vendor file against both the bundle's own

@@ -225,13 +225,18 @@ the voice was trained with, not espeak-ng itself, so some words, stress and redu
 output.
 
 **Downloads.** Neither voice is bundled. `SpeechModelCatalog.DownloadAsync` (or `speech-cli download <id>`) fetches
-Kokoro as one bundle, `kokoro-en-v1.0-int8-b1.zip` (about 108 MB), from the project's `models` release on GitHub: the
-unchanged files of the `onnx-community/Kokoro-82M-v1.0-ONNX` repository with their Apache-2.0 license, a notice and a
-`README.txt`. The Piper voice is fetched the same way, as `piper-en-us-libritts-r-medium-20261122-fp32-b1.zip` (about
+Kokoro as one bundle, `kokoro-en-v1.0-int8-b2.zip` (about 108 MB), from the project's `models` release on GitHub: the
+voice files of the `onnx-community/Kokoro-82M-v1.0-ONNX` repository unchanged and its model graph in a documented,
+pinned derivation (one added optional input and output, same weights; see "Model downloads, mirrors and firewalled
+environments" in Usage), with the Apache-2.0 license, a notice and a `README.txt`. An existing Kokoro installation
+from the earlier bundle `kokoro-en-v1.0-int8-b1` keeps working with its old graph; run
+`speech-cli download kokoro-onnx-v1_0-en --force` to replace it with the current one (it carries the fix for the noise
+burst at the end of very short lines). The Piper voice is fetched the same way, as
+`piper-en-us-libritts-r-medium-20261122-fp32-b1.zip` (about
 79 MB): the voice's three unchanged files from `rhasspy/piper-voices` (the graph, its configuration and its model card)
 with the CC BY 4.0 license, a notice with the full attribution and a `README.txt`. Each download is verified by SHA-256,
 and every file extracted from a bundle is verified against its own pin. A download mirror serves the bundles at
-`<mirror>/kokoro-onnx-v1_0-en/kokoro-en-v1.0-int8-b1.zip` and
+`<mirror>/kokoro-onnx-v1_0-en/kokoro-en-v1.0-int8-b2.zip` and
 `<mirror>/piper-onnx-libritts-r-en-us-medium/piper-en-us-libritts-r-medium-20261122-fp32-b1.zip` (see "Model downloads,
 mirrors and firewalled environments" in Usage). A Piper voice installed by an earlier version, from its earlier
 packaging, keeps working; downloading it again replaces it with the bundle's files.

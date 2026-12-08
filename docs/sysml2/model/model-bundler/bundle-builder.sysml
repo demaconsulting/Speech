@@ -7,9 +7,10 @@ package ModelBundler_BundleBuilder {
     private import ModelBundler_VendorFileSource::*;
 
     part def BundleBuilder {
-        doc /* Builds a bundle zip: checks the compiled contents against the runtime's own bundle rules, resolves
-             * and verifies every vendor file, creates the metadata, refuses a zip of 2 GiB or more, and writes the
-             * entries in their fixed order, re-checking each vendor file's SHA-256 as it is written. Builds a set
+        doc /* Builds a bundle zip: checks the compiled contents (and the declared derivations and their upstream
+             * files) against the runtime's own bundle rules, resolves and verifies every vendor file (re-deriving a
+             * derived file from its upstream file), creates the metadata, refuses a zip of 2 GiB or more, and writes
+             * the entries in their fixed order, re-checking each vendor file's SHA-256 as it is written. Builds a set
              * with SHA256SUMS, release-notes.md and the MATCH or UPDATE CATALOG summary, and verifies a build by
              * rebuilding it and comparing byte for byte. */
 

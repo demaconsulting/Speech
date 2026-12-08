@@ -8,7 +8,8 @@ package Speech_SpeechModelBundle {
     part def SpeechModelBundle {
         doc /* Public declaration of a model published as one or more SHA-256-pinned zip bundles on the project's
              * models release: the bundle URI and zip pin, its naming-rule file name and name, the compiled per-file
-             * pins of the unmodified vendor files it carries (Contents), and the static CreateDescriptor and
+             * pins of the vendor files it carries (Contents; unmodified upstream files or a pinned derivation), and the
+             * static CreateDescriptor and
              * InstallAsync members a bundled model uses as its download descriptor and install hook. */
 
         metadata info : SoftwareInfo {

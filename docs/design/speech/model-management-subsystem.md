@@ -50,7 +50,8 @@ It contains the following units:
   SHA-256 checksum descriptor types describing what a downloader fetches and verifies
 - **SpeechModelBundle** / **SpeechModelBundleInstaller** / **ZipEntryPathValidator**: the model-bundle
   distribution path - the public declaration of a model published as one or more SHA-256-pinned zip bundles on the
-  project's `models` release (whose compiled per-file pins prove the extracted vendor files are unmodified), the
+  project's `models` release (whose compiled per-file pins prove the extracted vendor files are the expected unmodified
+  upstream files, or a file derived from one by a documented, pinned transformation), the
   internal engine that extracts and verifies a staged bundle, and the internal zip-slip and name-portability guard
   shared by every archive installer (the bundle installer and the reference-voice pack installer)
 - **SpeechModelDownloadProgress**: the `IProgress<T>`-compatible download-progress payload

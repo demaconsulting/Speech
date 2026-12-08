@@ -223,6 +223,26 @@ The license text, as published by the Kokoro project:
    limitations under the License.
 ```
 
+## Model Files Downloaded by This Package (Modified Model Graph)
+
+This package embeds no model weights. It downloads them, as one bundle, from the `models` release of the project's
+GitHub repository (`kokoro-en-v1.0-int8-b2.zip`; the voices are the unmodified `onnx-community/Kokoro-82M-v1.0-ONNX`
+files). The model graph in that bundle, `onnx/model_quantized.onnx`, is a **modified** version of the
+`onnx-community/Kokoro-82M-v1.0-ONNX` file of the same name (SHA-256
+`fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478`), licensed under the same Apache License, Version
+2.0, and carries a prominent notice of the modification in its own metadata (section 4(b) of the License):
+
+- **Changed by**: DEMA Consulting, with the `tools/ModelBundler` tool of the repository
+  (<https://github.com/demaconsulting/Speech>), which re-derives the file from the upstream file byte for byte.
+- **Changes**: one optional `int64` graph input `max_duration` with shape `[1, sequence_length]`, an upper bound in
+  frames per input token, applied by an added `Min` node to the predicted token durations before the node
+  `/encoder/Gather`; one `int64` graph output `duration` with shape `[sequence_length]` (an `Identity` of the durations
+  the decoder uses); and a `metadata_props` entry that states the modification. The model weights and every other node
+  are the upstream bytes, and the waveform is bit-identical while `max_duration` does not limit anything.
+- **NOTICE file**: the model repository publishes no `NOTICE` file, so there are no further attribution notices to
+  reproduce. The bundle's own `NOTICE`, `LICENSE`, `README.txt` and `model.json` are installed with the model under
+  `licenses/kokoro-en-v1.0-int8-b2/`.
+
 ## Data in the Packages This Package Depends On
 
 This package contains no other third-party data. English text analysis and the pronunciation dictionary come from

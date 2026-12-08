@@ -48,7 +48,8 @@ SpeechPhonemesEn English phonemizer library system and its constituent software 
   and its role-marker interfaces (the extension point concrete models implement), and catalog
   enumeration of the host-registered known-model list alongside install state; the optional
   download-mirror redirect (`DownloadMirror`); model bundles (`SpeechModelBundle`) that install
-  a model's unmodified vendor files from one pinned zip with per-file verification, and resumable
+  a model's vendor files (the unmodified upstream files, or a file derived from one by a documented, pinned
+  transformation) from one pinned zip with per-file verification, and resumable
   downloads; and the reference-voice pack, its installer and
   the `ReferenceVoiceLibrary` that lists user-folder and installed-pack voices
 - **RecognitionSubsystem (Subsystem)** — Streaming speech-to-text: the public async
@@ -930,26 +931,29 @@ docs/evaluation/nemotron-stt/                              — Recorded evaluati
 
 The model bundling tool is a non-shipped, maintainer-only tool system (`ModelBundler`) that repackages the unmodified
 vendor files of the SpeechOnnxKokoro, SpeechOnnxNemotronStt, SpeechOnnxChatterboxTurbo and SpeechOnnxPiper packages into
-the bundles of the project's `models` release; its bundle zips are tool outputs under the git-ignored `artifacts/`
-folder:
+the bundles of the project's `models` release (the one documented exception is a derived file, the Kokoro model graph of
+bundle b2, which the tool re-derives from the pinned upstream file); its bundle zips are tool outputs under the
+git-ignored `artifacts/` folder:
 
 ```text
 tools/ModelBundler/
 ├── ModelBundler.csproj                                    — Non-packable net10.0 console project (DemaConsulting.Speech.ModelBundler)
-├── README.md                                              — Commands, source order, bundle layout and the publishing order
-├── bundles.json                                           — Bundle definitions: name parts, model ids, upstream, fixed date, licenses, attribution, NOTICE
+├── README.md                                              — Commands, source order, derived files, bundle layout, the publishing order and the b2 upload
+├── bundles.json                                           — Bundle definitions: name parts, model ids, upstream, fixed date, licenses, attribution, NOTICE, derivations
 ├── licenses/                                              — Committed license texts (Apache-2.0, CC-BY-4.0, MIT for Resemble AI and onnx-community, OpenMDW-1.1)
 ├── Program.cs                                             — Entry point: the build, verify and upload commands
 ├── CommandLineOptions.cs                                  — Command-line parsing
 ├── BundleDefinitions.cs                                   — bundles.json loader and validation
-├── BundleCatalog.cs                                       — The packages' compiled bundle contents (through InternalsVisibleTo) and published zip pins
-├── VendorFileSource.cs                                    — Store, cache and download sources, each verified against its compiled pin
+├── BundleCatalog.cs                                       — The packages' compiled bundle contents and upstream files of derived files (through InternalsVisibleTo) and published zip pins
+├── VendorFileSource.cs                                    — Store, cache and download sources, each verified against its compiled pin, and derived-file resolution
+├── VendorFileTransforms.cs                                — The transformation registry and kokoro-duration-cap, the reproducible rewrite of the Kokoro graph
+├── OnnxProtobuf.cs                                        — Minimal protobuf wire reader and writer the rewrite is built on
 ├── StoredZipWriter.cs                                     — Deterministic stored-zip writer (with Crc32.cs)
 ├── BundleMetadataWriter.cs                                — README.txt, LICENSE, NOTICE and model.json
 ├── ReleaseNotesWriter.cs                                  — SHA256SUMS and release-notes.md
 ├── BundleBuilder.cs                                       — Bundle build, set build and byte-for-byte verification
 └── ReleaseUploader.cs                                     — gh upload that never replaces an asset (with ProcessRunner.cs)
-test/DemaConsulting.Speech.ModelBundler.Tests/             — Tool tests (no network): determinism, golden digests, installation through SpeechModelBundle, sources and upload
+test/DemaConsulting.Speech.ModelBundler.Tests/             — Tool tests (no network): determinism, golden digests, installation through SpeechModelBundle, sources, derived files, the graph rewrite and upload
 ```
 
 The SpeechTextEn library's folder structure likewise mirrors its software structure:

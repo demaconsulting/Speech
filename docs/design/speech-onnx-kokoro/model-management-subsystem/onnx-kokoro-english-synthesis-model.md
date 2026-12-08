@@ -13,15 +13,25 @@ of preferred execution provider names (`_preferredExecutionProviderNames`), forw
 "voice"`. `SharedAnalyzer` is one lazily created Text.En `EnglishTextAnalyzer` (annotations: normalization
 and reading) shared by all instances. `BundleContents` (internal) declares the 30 vendor files: the `int8` ONNX
 graph variant
-(`onnx/model_quantized.onnx`, 92,361,116 bytes) and 29 voice style-vector `.bin` files (one per
+(`onnx/model_quantized.onnx`) and 29 voice style-vector `.bin` files (one per
 declared English voice, each an exact `(510, 256)` float32 array - 522,240 bytes - except the
 bundled default blend voice `af`, which is `(512, 256)` - 524,288 bytes), each with its original
 `resolve/main` Hugging Face address and an
 independently-computed SHA-256 checksum recorded directly in this class's own source, fetched
 through a locally configured download mirror because the development sandbox could not reach
-Hugging Face directly. `BundleName = "kokoro-en-v1.0-int8-b1"`. The public static `Bundles` holds
-one `SpeechModelBundle`: `{SpeechModelBundle.ModelsReleaseBaseUri}kokoro-en-v1.0-int8-b1.zip`
-pinned by its zip SHA-256, with `BundleContents` as its contents.
+Hugging Face directly. The graph entry is a **derived file**: the upstream onnx-community graph
+(`UpstreamModelFile`, internal, 92,361,116 bytes, SHA-256 `fbae9257...1478`, kept as provenance and as the
+input of the derivation) with the optional `int64` input `max_duration` (`[1, sequence_length]`), the `Min` node
+that clamps the predicted token durations by it and the `int64` output `duration`
+(`[sequence_length]`) added by the model bundler's `kokoro-duration-cap` transformation, plus a `metadata_props`
+note stating the modification; the entry carries the same original address and its own pin
+`DerivedModelSha256` (92,361,631 bytes). The weights and every other node are the upstream bytes. The bundler
+re-derives the file from the pinned upstream file and proves the pin (`verify`). `BundleName =
+"kokoro-en-v1.0-int8-b2"`. The public static `Bundles` holds
+one `SpeechModelBundle`: `{SpeechModelBundle.ModelsReleaseBaseUri}kokoro-en-v1.0-int8-b2.zip`
+pinned by its zip SHA-256 (107,544,941 bytes), with `BundleContents` as its contents. The mirror path is
+`{mirror}/kokoro-onnx-v1_0-en/kokoro-en-v1.0-int8-b2.zip`; `ModelRelativeInstallPath` (and so the install layout) is
+unchanged from b1, so a forced download replaces the graph in place.
 
 **Key Methods**:
 
@@ -42,7 +52,7 @@ pinned by its zip SHA-256, with `BundleContents` as its contents.
   `SpeechModelBundle.InstallAsync(Bundles, ...)`, which rejects unsafe entry names, extra or missing
   entries and any file whose SHA-256 differs from its `BundleContents` pin (throwing
   `InvalidDataException`), extracts the vendor files to their install paths, copies the bundle's
-  `LICENSE`, `NOTICE`, `README.txt` and `model.json` to `licenses/kokoro-en-v1.0-int8-b1/` and deletes
+  `LICENSE`, `NOTICE`, `README.txt` and `model.json` to `licenses/kokoro-en-v1.0-int8-b2/` and deletes
   the zip. A failure leaves no partial install, because the downloader abandons the staging directory.
 - **ISynthesisModel.CreateBackend(installedModelDirectory)** *(public)*: builds the ONNX Runtime
   session via `OnnxExecutionProviderSelector.Create(modelPath, _preferredExecutionProviderNames,

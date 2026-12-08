@@ -1588,6 +1588,33 @@ from those runs.
    aligning the row would change the audio of every utterance (which the phoneme-level goldens do not cover), so the
    row is not changed.
 
+   **Bundle b2: how the graph is derived.** The input is the pinned upstream file, onnx-community
+   `onnx/model_quantized.onnx` (SHA-256 `fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478`, 92,361,116
+   bytes). The model bundler (`tools/ModelBundler`, transformation `kokoro-duration-cap`, C# without any ONNX library)
+   rewrites the serialized `ModelProto` field by field and copies every field it does not change byte for byte, so the
+   775 initializers (the weights) are the upstream bytes. It adds (1) the graph input `max_duration` (`int64`,
+   `[1, sequence_length]`); (2) a `Min` node `max_duration_min` that takes `/encoder/Cast_output_0` (the predicted
+   duration per token in frames, which only the gather node read) and `max_duration` and writes `max_dur_out`, placed
+   immediately before the node `/encoder/Gather` (zero-based node 1,744 of 3,615 in the result; the gather node follows
+   it), whose first input is now `max_dur_out`; (3) an `Identity` node `duration_out` appended last that exposes
+   `/encoder/Gather_output_0` as the graph output `duration` (`int64`, `[sequence_length]`); and (4) one
+   `metadata_props` entry (`dema.speech.modification`) that states the modification, as Apache-2.0 section 4(b) asks.
+   The rewrite fails with a specific message unless the input has exactly this shape. Without the metadata entry the C#
+   result is 92,361,329 bytes with SHA-256 `24702df8fa4b67235cd16abe38380e2ba213779dd2576b883d6e42b167d54784`, byte for
+   byte the file the Python `onnx` 1.22.0 serializer wrote for the same edit in the spike (a test reproduces this hash
+   from the real upstream file when it is available), which is the determinism proof from two independent
+   implementations. The shipped graph with the entry is 92,361,631 bytes with SHA-256
+   `b78235830c1c4b0b3e61ff4f6610f81012bbd39e9235d5eb567a40c7ab4c6bdd`, and the bundle `kokoro-en-v1.0-int8-b2.zip` is
+   107,544,941 bytes with SHA-256 `ee3c2fbf27414fd22879cea596751197b2ad021930d7972dce9aad824e2cf361` (the 29 voices are
+   the unmodified upstream files). Checks on the shipped graph with ONNX Runtime (CPU): it loads, it has the inputs
+   `input_ids`, `style`, `speed` and `max_duration` and the outputs `waveform` and `duration`, and for 10 lines (the
+   `Nine.` family, `Eight.`, `Catch.`, `Yes.`, `Damage.`, a long sentence) in three voices (`am_adam`, `af_heart`,
+   `bm_george`) at the speeds 1.0 and 1.3 (60 cases) the waveform with a non-binding `max_duration` is bit-identical to
+   the unmodified graph's, the `duration` vector has one entry per input token, and the sum of the durations times 600
+   is the number of samples. The b1 bundle stays on the release (the tool at commit `7e12700d` builds it again); an
+   existing b1
+   installation keeps working with the old graph.
+
    **Limits and risks.** (1) The graph is modified: the engine's fix needs bundle `b2` (a derived, pinned copy of the
    unmodified upstream int8 graph with the `max_duration` input and the `duration` output) and a machine that keeps the
    b1 graph keeps the burst until the model is downloaded again. (2) The cap of 4 frames was tuned on four voices

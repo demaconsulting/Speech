@@ -8,6 +8,8 @@ namespace DemaConsulting.Speech.ModelBundler.Tests;
 /// </summary>
 public sealed class OnnxProtobufTests
 {
+    /// <summary>A string whose UTF-8 form has two bytes per character (three e-acute characters, six bytes).</summary>
+    private static readonly string AccentedText = new((char)0xE9, 3);
     /// <summary>Validates that fields of every supported wire type are located with exact offsets.</summary>
     [Fact]
     public void OnnxProtobuf_ReadFields_AllWireTypes_LocatesEveryField()
@@ -91,7 +93,7 @@ public sealed class OnnxProtobufTests
         byte[] message =
         [
             .. OnnxProtobuf.EncodeVarintField(1, 7),
-            .. OnnxProtobuf.EncodeString(2, "héllo"),
+            .. OnnxProtobuf.EncodeString(2, AccentedText),
             .. OnnxProtobuf.EncodeBytes(3, [1, 2, 3]),
             .. OnnxProtobuf.EncodeVarintField(4, -1),
         ];
@@ -101,10 +103,10 @@ public sealed class OnnxProtobufTests
 
         // Assert: the values survive, a negative value takes ten bytes like int64 fields
         Assert.Equal([1, 2, 3, 4], fields.Select(field => field.Number));
-        Assert.Equal("héllo", OnnxProtobuf.ReadString(message, fields[1]));
+        Assert.Equal(AccentedText, OnnxProtobuf.ReadString(message, fields[1]));
         Assert.Equal([1, 2, 3], OnnxProtobuf.GetPayload(message, fields[2]).ToArray());
         Assert.Equal(10, fields[3].PayloadLength);
-        Assert.Equal(FakeOnnxGraph.Text(2, "héllo"), OnnxProtobuf.EncodeString(2, "héllo"));
+        Assert.Equal(FakeOnnxGraph.Text(2, AccentedText), OnnxProtobuf.EncodeString(2, AccentedText));
     }
 
     /// <summary>Validates that a nested field is written with its tag, the payload length and the payload slices unchanged.</summary>

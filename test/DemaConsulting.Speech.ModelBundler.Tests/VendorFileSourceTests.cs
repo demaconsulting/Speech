@@ -352,7 +352,7 @@ public sealed class VendorFileSourceTests
 
     /// <summary>Validates that a derived file is always re-derived, replacing a tampered earlier result.</summary>
     [Fact]
-    public async Task VendorFileSource_ResolveDerivedAsync_EarlierResultTampered_IsRederived()
+    public async Task VendorFileSource_ResolveDerivedAsync_EarlierResultTampered_IsDerivedAgain()
     {
         // Arrange: derive once, then overwrite the derived file in the cache
         using var directory = new TemporaryDirectory();

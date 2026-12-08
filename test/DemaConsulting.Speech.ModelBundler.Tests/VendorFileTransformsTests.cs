@@ -129,7 +129,7 @@ public sealed class VendorFileTransformsTests
             Assert.Equal(beforeNodes[name], afterNodes[name]);
         }
 
-        // Assert: the model's other fields (ir_version, producer, opset_import) are identical
+        // Assert: the model's other fields (ir_version, producer, operator set import) are identical
         var beforeTop = OnnxProtobuf.ReadFields(original).Where(field => field.Number != 7).Select(field => OnnxProtobuf.GetRaw(original, field).ToArray());
         var afterTop = OnnxProtobuf.ReadFields(rewritten).Where(field => field.Number != 7).Select(field => OnnxProtobuf.GetRaw(rewritten, field).ToArray());
         Assert.Equal(beforeTop, afterTop);

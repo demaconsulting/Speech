@@ -51,7 +51,7 @@ internal static class FakeOnnxGraph
         spec ??= new Spec();
         var graph = CreateGraph(spec);
         var producer = Text(2, "fake-exporter");
-        var opset = Message(8, Varint(2, 20));
+        var operatorSet = Message(8, Varint(2, 20));
         var model = new List<byte>();
         if (spec.OutOfOrder)
         {
@@ -69,7 +69,7 @@ internal static class FakeOnnxGraph
             }
         }
 
-        model.AddRange(opset);
+        model.AddRange(operatorSet);
         if (spec.ExistingNotice)
         {
             model.AddRange(Message(14, [.. Text(1, VendorFileTransforms.KokoroModificationKey), .. Text(2, "earlier")]));

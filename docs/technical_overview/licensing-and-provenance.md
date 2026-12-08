@@ -58,11 +58,21 @@ The voices are downloaded on demand and verified by SHA-256; no model weights or
 - **Bundle contents.** Each bundle holds the vendor files **unmodified**, byte for byte, plus four files added by DEMA
   Consulting: `LICENSE` (the original license text or texts), `NOTICE` (the attribution and notices of origin),
   `model.json` (the original source URL, size and SHA-256 of every file, the upstream repository and the license) and
-  `README.txt` (a plain-text summary stating that the files are unmodified). The library verifies the zip and every
-  extracted file against pins compiled into the package, and installs the four added files with the model under
-  `licenses/<bundle>/`. The bundles are built reproducibly by the non-shipped `tools/ModelBundler` tool.
-- **Kokoro** (`kokoro-en-v1.0-int8-b1`): Apache-2.0. The files are the `onnx-community/Kokoro-82M-v1.0-ONNX` export of
-  `hexgrad/Kokoro-82M` v1.0; the attribution credits hexgrad and the onnx-community organization.
+  `README.txt` (a plain-text summary stating that the files are unmodified). The one exception is a file that a bundle
+  marks as **modified** (derived): its `README.txt`, `NOTICE` and `model.json` (the `derivedFrom` property) then name
+  the upstream file with its SHA-256, state the change and keep the license attribution, as Apache-2.0 section 4(b)
+  requires, and the file itself carries a note of the modification. The library verifies the zip and every extracted
+  file against pins compiled into the package, and installs the four added files with the model under
+  `licenses/<bundle>/`. The bundles are built reproducibly by the non-shipped `tools/ModelBundler` tool, which also
+  re-derives a modified file from its pinned upstream file and proves the result equals its pin.
+- **Kokoro** (`kokoro-en-v1.0-int8-b2`): Apache-2.0. The 29 voice files are the unmodified
+  `onnx-community/Kokoro-82M-v1.0-ONNX` export of `hexgrad/Kokoro-82M` v1.0; the attribution credits hexgrad and the
+  onnx-community organization. The model graph `onnx/model_quantized.onnx` is **modified** by DEMA Consulting: it is
+  derived from the upstream file (SHA-256 `fbae9257…1478`, 92,361,116 bytes) by adding one optional graph input
+  (`max_duration`), the `Min` node that applies it and one output (`duration`), plus a metadata note stating the
+  modification; the weights and every other node are the upstream bytes, and the audio is bit-identical while the input
+  does not limit anything. The earlier bundle `kokoro-en-v1.0-int8-b1` (all files unmodified, built by the tool at
+  commit `7e12700d`) stays on the release.
 - **Nemotron** (`nemotron-3.5-asr-streaming-0.6b-20261011-int4-b1`): the model weights
   (`nvidia/nemotron-3.5-asr-streaming-0.6b`, by NVIDIA Corporation) are licensed under the OpenMDW License Agreement
   1.1, which allows redistribution when its text and the notices of origin are kept; the int4 ONNX conversion by the
