@@ -33,13 +33,28 @@ namespace DemaConsulting.Speech.Onnx.Kokoro.ModelManagementSubsystem;
 ///     </para>
 ///     <para>
 ///     <b>Download source</b>: the model is installed from one bundle on this project's <c>models</c>
-///     GitHub release (<see cref="Bundles"/>, <c>kokoro-en-v1.0-int8-b1.zip</c>), so a user needs no
-///     Hugging Face access. The zip holds the unmodified vendor files of <see cref="BundleContents"/>
+///     GitHub release (<see cref="Bundles"/>, <c>kokoro-en-v1.0-int8-b2.zip</c>), so a user needs no
+///     Hugging Face access. The zip holds the vendor files of <see cref="BundleContents"/> (the voices
+///     unmodified, the model graph derived from the upstream graph, see below)
 ///     together with the Apache-2.0 <c>LICENSE</c>, a <c>NOTICE</c>, a <c>README.txt</c> and a
 ///     <c>model.json</c> that records each file's original URL. The zip itself is pinned by its
 ///     SHA-256, and every extracted file is checked again against its own pin in
 ///     <see cref="BundleContents"/>. A configured download mirror serves the zip at
-///     <c>{mirror}/kokoro-onnx-v1_0-en/kokoro-en-v1.0-int8-b1.zip</c>.
+///     <c>{mirror}/kokoro-onnx-v1_0-en/kokoro-en-v1.0-int8-b2.zip</c>. The earlier bundle
+///     <c>kokoro-en-v1.0-int8-b1</c> (all files unmodified) stays on the release; an installation made from it keeps
+///     working (the engine feeds a graph without the <c>max_duration</c> input as before) and is replaced by a
+///     forced download (<c>speech-cli download kokoro-onnx-v1_0-en --force</c>).
+///     </para>
+///     <para>
+///     <b>Derived graph</b>: the shipped <c>onnx/model_quantized.onnx</c> is not the upstream file
+///     (<see cref="UpstreamModelFile"/>, kept as provenance) but a graph derived from it by the model bundler's
+///     <c>kokoro-duration-cap</c> transformation, which adds the optional <c>int64</c> input <c>max_duration</c>
+///     (an upper bound, in frames, per input token) applied to the predicted token durations by a <c>Min</c> node,
+///     and the <c>int64</c> output <c>duration</c> (the durations the decoder used). The weights and every other node
+///     are the upstream bytes, and the waveform is bit-identical while <c>max_duration</c> does not bind; the
+///     engine uses the input to cap the final sonorant of short lines (see <see cref="OnnxKokoroSynthesisEngine"/>).
+///     The graph carries a <c>metadata_props</c> note that states the modification (Apache-2.0 section 4(b)). The
+///     derivation is reproducible from the pinned upstream file, and both SHA-256 pins are compiled in.
 ///     </para>
 ///     <para>
 ///     <b>Graph variant</b>: the
@@ -93,8 +108,8 @@ public sealed class OnnxKokoroEnglishSynthesisModel : ISynthesisModel
     /// <summary>The parameter id used for this model's voice-selection <see cref="ChoiceParameter"/>.</summary>
     public const string VoiceParameterId = "voice";
 
-    /// <summary>The relative install path of the downloaded ONNX model graph.</summary>
-    private const string ModelRelativeInstallPath = "onnx/model_quantized.onnx";
+    /// <summary>The relative install path of the downloaded ONNX model graph (also read by the model bundler tool).</summary>
+    internal const string ModelRelativeInstallPath = "onnx/model_quantized.onnx";
 
     /// <summary>The default voice used when no selection is supplied.</summary>
     private const string DefaultVoice = "af_heart";
@@ -258,13 +273,45 @@ public sealed class OnnxKokoroEnglishSynthesisModel : ISynthesisModel
     IModelCapabilityProfile ISynthesisModel.CapabilityProfile => KokoroCapabilityProfile.Instance;
 
     /// <summary>
-    ///     The name of the <c>models</c>-release bundle that carries this model's unmodified vendor
-    ///     files (see <see cref="BundleContents"/>).
+    ///     The name of the <c>models</c>-release bundle that carries this model's vendor files (see
+    ///     <see cref="BundleContents"/>): the voices unmodified and the model graph derived from the upstream graph (see
+    ///     <see cref="UpstreamModelFile"/>).
     /// </summary>
-    internal const string BundleName = "kokoro-en-v1.0-int8-b1";
+    internal const string BundleName = "kokoro-en-v1.0-int8-b2";
 
     /// <summary>
-    ///     The vendor files of the <see cref="BundleName"/> bundle: the ONNX model graph plus this
+    ///     The SHA-256 of the upstream <c>onnx/model_quantized.onnx</c> graph (92,361,116 bytes), the input of the
+    ///     derivation that produces the shipped graph.
+    /// </summary>
+    internal const string UpstreamModelSha256 = "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478";
+
+    /// <summary>
+    ///     The SHA-256 of the shipped, derived <c>onnx/model_quantized.onnx</c> graph (see
+    ///     <see cref="UpstreamModelFile"/>).
+    /// </summary>
+    internal const string DerivedModelSha256 = "b78235830c1c4b0b3e61ff4f6610f81012bbd39e9235d5eb567a40c7ab4c6bdd";
+
+#pragma warning disable S1075 // This model's download URLs are intentionally compiled-in, reviewed literals - the whole point of a catalog entry is to name specific, checksum-verified release assets.
+    /// <summary>
+    ///     The original, unmodified upstream ONNX graph (original URL and SHA-256 pin) from which the shipped graph in
+    ///     <see cref="BundleContents"/> is derived.
+    /// </summary>
+    /// <remarks>
+    ///     Kept as provenance and as the input of the reproducible derivation: the non-shipped
+    ///     <c>DemaConsulting.Speech.ModelBundler</c> tool resolves this file, applies its <c>kokoro-duration-cap</c>
+    ///     transformation and proves that the result has the SHA-256 of the derived entry of
+    ///     <see cref="BundleContents"/>. The graph differs from the upstream graph only by the added <c>max_duration</c>
+    ///     input, the <c>Min</c> node that applies it, the <c>duration</c> output and a metadata note; the weights and
+    ///     every other node are the upstream bytes. Immutable and safe to share across threads.
+    /// </remarks>
+    internal static SpeechModelDownloadFile UpstreamModelFile { get; } = new(
+        new Uri("https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX/resolve/main/onnx/model_quantized.onnx"),
+        UpstreamModelSha256,
+        ModelRelativeInstallPath);
+#pragma warning restore S1075
+
+    /// <summary>
+    ///     The vendor files of the <see cref="BundleName"/> bundle: the derived ONNX model graph plus this
     ///     model's 29 verified English voice style vectors, each with its original upstream URL,
     ///     SHA-256 pin and install path.
     /// </summary>
@@ -273,14 +320,16 @@ public sealed class OnnxKokoroEnglishSynthesisModel : ISynthesisModel
     ///     the bundle's contents (so the installer checks every extracted file against these pins), and
     ///     the non-shipped <c>DemaConsulting.Speech.ModelBundler</c> tool (which
     ///     sees this member through <c>InternalsVisibleTo</c>) packs exactly these files into the
-    ///     bundle, so no SHA-256 is declared twice. Immutable and safe to share across threads.
+    ///     bundle, so no SHA-256 is declared twice. The first entry is the derived graph (its URL is the
+    ///     upstream graph's, kept as provenance; its pin is <see cref="DerivedModelSha256"/>); the voices are
+    ///     unmodified upstream files. Immutable and safe to share across threads.
     /// </remarks>
 #pragma warning disable S1075 // This model's download URLs are intentionally compiled-in, reviewed literals - the whole point of a catalog entry is to name specific, checksum-verified release assets.
     internal static SpeechModelDownloadDescriptor BundleContents { get; } = new(
     [
         new SpeechModelDownloadFile(
-            new Uri("https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX/resolve/main/onnx/model_quantized.onnx"),
-            "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
+            UpstreamModelFile.Uri,
+            DerivedModelSha256,
             ModelRelativeInstallPath),
         new SpeechModelDownloadFile(
             new Uri("https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX/resolve/main/voices/af_heart.bin"),
@@ -402,8 +451,8 @@ public sealed class OnnxKokoroEnglishSynthesisModel : ISynthesisModel
 #pragma warning restore S1075
 
     /// <summary>
-    ///     The <c>models</c>-release bundle this model installs from: one zip holding the unmodified
-    ///     files of <see cref="BundleContents"/>, pinned by the zip's own SHA-256.
+    ///     The <c>models</c>-release bundle this model installs from: one zip holding the
+    ///     files of <see cref="BundleContents"/> (voices unmodified, graph derived), pinned by the zip's own SHA-256.
     /// </summary>
     /// <remarks>
     ///     Public so a host or a mirror administrator can list exactly which zip (name, URL and
@@ -416,7 +465,7 @@ public sealed class OnnxKokoroEnglishSynthesisModel : ISynthesisModel
     [
         new SpeechModelBundle(
             new Uri(SpeechModelBundle.ModelsReleaseBaseUri, BundleName + ".zip"),
-            "c61bb8da1433020071782071fe7f2eb6c9d03d41b9b9672f6b1201b4afd61e9c",
+            "ee3c2fbf27414fd22879cea596751197b2ad021930d7972dce9aad824e2cf361",
             BundleContents),
     ];
 
@@ -435,7 +484,7 @@ public sealed class OnnxKokoroEnglishSynthesisModel : ISynthesisModel
     /// <summary>
     ///     Extracts and verifies the downloaded bundle of <see cref="Bundles"/> in the staging
     ///     directory, leaving the vendor files at their install paths and the bundle's license
-    ///     files under <c>licenses/kokoro-en-v1.0-int8-b1/</c>.
+    ///     files under <c>licenses/kokoro-en-v1.0-int8-b2/</c>.
     /// </summary>
     /// <param name="stagedFilesDirectory">The staging directory holding the downloaded, checksum-verified zip.</param>
     /// <param name="cancellationToken">A token to observe while extracting.</param>

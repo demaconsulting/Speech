@@ -58,16 +58,18 @@ public sealed partial class BundleDefinitionsTests
         // Arrange / Act: load the shipped definitions
         var definitions = BundleDefinitions.Load(BundleDefinitions.GetDefaultPath()).ToDictionary(definition => definition.Name);
 
-        // Assert: one fixed date, a pinned-snapshot revision and non-empty LF license texts everywhere
+        // Assert: one fixed date per bundle (the Kokoro b2 bundle was built on a later day), a pinned-snapshot revision and non-empty LF license texts everywhere
         Assert.All(definitions.Values, definition =>
         {
-            Assert.Equal(new DateOnly(2026, 11, 22), definition.Date);
+            Assert.Equal(
+                definition.Name == "kokoro-en-v1.0-int8-b2" ? new DateOnly(2026, 12, 8) : new DateOnly(2026, 11, 22),
+                definition.Date);
             Assert.Matches(PinnedRevisionPattern(), definition.UpstreamRevision);
             Assert.All(definition.Licenses, license => Assert.DoesNotContain('\r', license.Text));
         });
 
         // Assert: the per-model licenses
-        Assert.Contains("Apache License", definitions["kokoro-en-v1.0-int8-b1"].Licenses[0].Text, StringComparison.Ordinal);
+        Assert.Contains("Apache License", definitions["kokoro-en-v1.0-int8-b2"].Licenses[0].Text, StringComparison.Ordinal);
         Assert.Equal(
             ["OpenMDW-1.1", "MIT"],
             definitions["nemotron-3.5-asr-streaming-0.6b-20261011-int4-b1"].Licenses.Select(license => license.Name));
@@ -245,7 +247,7 @@ public sealed partial class BundleDefinitionsTests
         // Assert: the bundle files are exactly the files each model's published bundle installs (no duplicated pins)
         var kokoro = Assert.Single(OnnxKokoroEnglishSynthesisModel.Bundles);
         Assert.Equal(Describe(kokoro.Contents), Describe(contents[kokoro.Name]));
-        Assert.Equal(30, contents["kokoro-en-v1.0-int8-b1"].Files.Count);
+        Assert.Equal(30, contents["kokoro-en-v1.0-int8-b2"].Files.Count);
         var nemotron = Assert.Single(OnnxNemotronMultilingualRecognitionModel.Bundles);
         Assert.Equal(Describe(nemotron.Contents), Describe(contents[nemotron.Name]));
         Assert.Equal(11, contents["nemotron-3.5-asr-streaming-0.6b-20261011-int4-b1"].Files.Count);
@@ -284,7 +286,7 @@ public sealed partial class BundleDefinitionsTests
         Assert.Equal(
             new Dictionary<string, string>(StringComparer.Ordinal)
             {
-                ["kokoro-en-v1.0-int8-b1"] = "c61bb8da1433020071782071fe7f2eb6c9d03d41b9b9672f6b1201b4afd61e9c",
+                ["kokoro-en-v1.0-int8-b2"] = "ee3c2fbf27414fd22879cea596751197b2ad021930d7972dce9aad824e2cf361",
                 ["nemotron-3.5-asr-streaming-0.6b-20261011-int4-b1"] = "733375bb604712afac6c4adbd6a9149ebc414fc9a5bee39ed3bdfc3c104048b2",
                 ["chatterbox-turbo-lm-20261014-fp16-b1"] = "2c2e05d62e18453fa8c726d57b8c970948f5d693400f303fc2e9dc97838a1584",
                 ["chatterbox-turbo-aux-20261014-int4-b1"] = "1981e10e65bb4f2954b99dee6c9b9e74242428cd87ed0dadf085ca6f8f229581",
@@ -292,6 +294,80 @@ public sealed partial class BundleDefinitionsTests
             }.OrderBy(entry => entry.Key, StringComparer.Ordinal),
             pins.OrderBy(entry => entry.Key, StringComparer.Ordinal));
         Assert.Equal(BundleCatalog.GetContents().Keys.Order(StringComparer.Ordinal), pins.Keys.Order(StringComparer.Ordinal));
+    }
+
+    /// <summary>Validates that only the Kokoro bundle derives a file and that the compiled upstream file is its pinned original.</summary>
+    [Fact]
+    public void BundleDefinitions_Load_ShippedFile_DerivesOnlyTheKokoroGraph()
+    {
+        // Arrange / Act: load the shipped definitions and the compiled upstream files
+        var definitions = BundleDefinitions.Load(BundleDefinitions.GetDefaultPath()).ToDictionary(definition => definition.Name);
+        var upstreams = BundleCatalog.GetUpstreamFiles();
+
+        // Assert: one derivation, of the model graph, by the duration-cap transformation
+        var derivation = Assert.Single(definitions["kokoro-en-v1.0-int8-b2"].Derivations);
+        Assert.Equal("onnx/model_quantized.onnx", derivation.Path);
+        Assert.Equal(VendorFileTransforms.KokoroDurationCap, derivation.Transform);
+        Assert.Contains("max_duration", derivation.Description, StringComparison.Ordinal);
+        Assert.All(definitions.Values.Where(definition => definition.Name != "kokoro-en-v1.0-int8-b2"), definition => Assert.Empty(definition.Derivations));
+
+        // Assert: the compiled upstream file is the original graph, and the shipped graph has its own, different pin
+        var upstream = Assert.Single(Assert.Single(upstreams).Value).Value;
+        Assert.Equal("fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478", upstream.Sha256Checksum);
+        var shipped = BundleCatalog.GetContents()["kokoro-en-v1.0-int8-b2"].Files.Single(file => file.RelativeInstallPath == derivation.Path);
+        Assert.Equal(upstream.Uri, shipped.Uri);
+        Assert.NotEqual(upstream.Sha256Checksum, shipped.Sha256Checksum);
+    }
+
+    /// <summary>Validates that a derivation entry is parsed with a normalized path.</summary>
+    [Fact]
+    public void BundleDefinitions_Load_Derivation_IsParsedWithNormalizedPath()
+    {
+        // Arrange: a definition that derives one file, with a backslash path
+        using var directory = new TemporaryDirectory();
+        var path = WriteDerivationDefinitions(
+            directory.Path,
+            """{ "path": "onnx\\weights.bin", "transform": "kokoro-duration-cap", "description": "Changed." }""");
+
+        // Act: load it
+        var definition = Assert.Single(BundleDefinitions.Load(path));
+
+        // Assert: the path uses forward slashes
+        var derivation = Assert.Single(definition.Derivations);
+        Assert.Equal(new BundleDerivation("onnx/weights.bin", "kokoro-duration-cap", "Changed."), derivation);
+    }
+
+    /// <summary>Validates that a derivation naming an unknown transformation is rejected.</summary>
+    [Fact]
+    public void BundleDefinitions_Load_DerivationWithUnknownTransform_ThrowsInvalidDataException()
+    {
+        // Arrange: a derivation that names no registered transformation
+        using var directory = new TemporaryDirectory();
+        var path = WriteDerivationDefinitions(
+            directory.Path,
+            """{ "path": "onnx/weights.bin", "transform": "no-such-transform", "description": "Changed." }""");
+
+        // Act / Assert: the definition is rejected
+        var exception = Assert.Throws<InvalidDataException>(() => BundleDefinitions.Load(path));
+        Assert.Contains("no-such-transform", exception.Message, StringComparison.Ordinal);
+    }
+
+    /// <summary>Validates that unsafe, empty or repeated derivation paths and a missing description are rejected.</summary>
+    /// <param name="derivations">The <c>derivations</c> array content.</param>
+    [Theory]
+    [InlineData("""{ "path": "../weights.bin", "transform": "kokoro-duration-cap", "description": "Changed." }""")]
+    [InlineData("""{ "path": "/weights.bin", "transform": "kokoro-duration-cap", "description": "Changed." }""")]
+    [InlineData("""{ "path": "", "transform": "kokoro-duration-cap", "description": "Changed." }""")]
+    [InlineData("""{ "path": "weights.bin", "transform": "kokoro-duration-cap", "description": " " }""")]
+    [InlineData("""{ "path": "weights.bin", "transform": "kokoro-duration-cap", "description": "A." }, { "path": "weights.bin", "transform": "kokoro-duration-cap", "description": "B." }""")]
+    public void BundleDefinitions_Load_InvalidDerivation_ThrowsInvalidDataException(string derivations)
+    {
+        // Arrange: a definition with an invalid derivation list
+        using var directory = new TemporaryDirectory();
+        var path = WriteDerivationDefinitions(directory.Path, derivations);
+
+        // Act / Assert: the definition is rejected
+        Assert.Throws<InvalidDataException>(() => BundleDefinitions.Load(path));
     }
 
     /// <summary>Describes a descriptor as comparable strings (URL, pin and install path of each file, in order).</summary>
@@ -325,6 +401,19 @@ public sealed partial class BundleDefinitionsTests
                 .Replace("DATE", date, StringComparison.Ordinal)
                 .Replace("TEXTFILE", JsonEncodedText.Encode(textFile).ToString(), StringComparison.Ordinal)
                 .Replace("MODEL_ID_TOKEN", JsonEncodedText.Encode(modelId).ToString(), StringComparison.Ordinal));
+        return path;
+    }
+
+    /// <summary>Writes a one-bundle definitions file with a <c>derivations</c> array.</summary>
+    /// <param name="directory">The directory to write into (must exist).</param>
+    /// <param name="derivations">The content of the <c>derivations</c> array (JSON objects).</param>
+    /// <returns>The definitions file path.</returns>
+    private static string WriteDerivationDefinitions(string directory, string derivations)
+    {
+        var path = WriteDefinitions(directory, TestBundles.Name, "2026-11-22", "MIT text\n");
+        File.WriteAllText(
+            path,
+            File.ReadAllText(path).Replace("\"attribution\": \"Fixture.\",", $"\"derivations\": [ {derivations} ], \"attribution\": \"Fixture.\",", StringComparison.Ordinal));
         return path;
     }
 

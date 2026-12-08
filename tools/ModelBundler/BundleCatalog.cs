@@ -8,7 +8,7 @@ namespace DemaConsulting.Speech.ModelBundler;
 
 /// <summary>
 ///     The compiled facts the tool takes from the model packages: each bundle's vendor files (with their original
-///     URLs and SHA-256 pins) and each published bundle's zip pin.
+///     URLs and SHA-256 pins), the upstream file of each derived vendor file, and each published bundle's zip pin.
 /// </summary>
 /// <remarks>
 ///     The vendor files come from each package's internal <c>BundleContents</c> (visible to this tool through
@@ -37,6 +37,24 @@ internal static class BundleCatalog
 
         return contents;
     }
+
+    /// <summary>
+    ///     Gets the upstream file of every derived vendor file, by bundle name and install path, so the tool can
+    ///     re-derive the shipped file from the original bytes and prove the derived pin.
+    /// </summary>
+    /// <remarks>
+    ///     A package that ships a derived file declares both pins: the derived file in <c>BundleContents</c> and the
+    ///     original upstream file (original URL and SHA-256) beside it. Bundles of unmodified files are absent.
+    /// </remarks>
+    /// <returns>A new dictionary of the upstream files (Kokoro's graph only).</returns>
+    public static IReadOnlyDictionary<string, IReadOnlyDictionary<string, SpeechModelDownloadFile>> GetUpstreamFiles() =>
+        new Dictionary<string, IReadOnlyDictionary<string, SpeechModelDownloadFile>>(StringComparer.Ordinal)
+        {
+            [OnnxKokoroEnglishSynthesisModel.BundleName] = new Dictionary<string, SpeechModelDownloadFile>(StringComparer.Ordinal)
+            {
+                [OnnxKokoroEnglishSynthesisModel.ModelRelativeInstallPath] = OnnxKokoroEnglishSynthesisModel.UpstreamModelFile,
+            },
+        };
 
     /// <summary>
     ///     Gets the zip SHA-256 pins the model packages currently publish, keyed by bundle name (ordinal), so a build

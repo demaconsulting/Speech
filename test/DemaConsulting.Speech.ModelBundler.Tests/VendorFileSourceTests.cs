@@ -193,4 +193,189 @@ public sealed class VendorFileSourceTests
             () => source.ResolveAsync(Weights, [TestBundles.ModelId], TestContext.Current.CancellationToken));
         Assert.Empty(Directory.GetFiles(directory.Combine("cache")));
     }
+
+    /// <summary>Validates that a derived file is derived from the verified upstream copy in the store and carries its provenance.</summary>
+    [Fact]
+    public async Task VendorFileSource_ResolveDerivedAsync_UpstreamInStore_DerivesVerifiedFile()
+    {
+        // Arrange: the upstream graph is installed
+        using var directory = new TemporaryDirectory();
+        TestBundles.WriteDerivedStore(directory.Combine("store"), TestBundles.ModelId);
+        using var handler = new FakeHttpMessageHandler();
+        var source = new VendorFileSource(directory.Combine("store"), directory.Combine("cache"), new HttpClient(handler, false));
+
+        // Act: derive it
+        var resolved = await source.ResolveDerivedAsync(
+            TestBundles.DerivedModelFile,
+            TestBundles.UpstreamModelFile,
+            TestBundles.Derivation,
+            [TestBundles.ModelId],
+            TestContext.Current.CancellationToken);
+
+        // Assert: the derived bytes are in the cache's derived folder, named by the derived pin, with the provenance
+        Assert.Equal(VendorFileOrigin.Derived, resolved.Origin);
+        Assert.Equal(TestBundles.ModelPath, resolved.EntryName);
+        Assert.Equal(directory.Combine("cache", "derived", TestBundles.DerivedModelFile.Sha256Checksum), resolved.LocalPath);
+        Assert.Equal(TestBundles.DerivedModelBytes, await File.ReadAllBytesAsync(resolved.LocalPath, TestContext.Current.CancellationToken));
+        Assert.Equal(TestBundles.DerivedModelBytes.Length, resolved.Size);
+        var derivedFrom = Assert.IsType<DerivedFrom>(resolved.DerivedFrom);
+        Assert.Equal(TestBundles.UpstreamModelFile, derivedFrom.Upstream);
+        Assert.Equal(TestBundles.UpstreamModelBytes.Length, derivedFrom.UpstreamSize);
+        Assert.Equal("kokoro-duration-cap", derivedFrom.Transform);
+        Assert.Equal("Fixture change.", derivedFrom.Description);
+        Assert.Empty(handler.Requests);
+        Assert.Empty(Directory.GetFiles(directory.Combine("cache", "derived"), "*.partial"));
+    }
+
+    /// <summary>Validates that an installed copy that is already the derived file is ignored, not an error.</summary>
+    [Fact]
+    public async Task VendorFileSource_ResolveDerivedAsync_StoreHoldsDerivedCopy_IgnoresItAndUsesCachedUpstream()
+    {
+        // Arrange: the store holds the derived graph (a b2 installation) and the cache holds the upstream graph
+        using var directory = new TemporaryDirectory();
+        TestBundles.WriteDerivedStore(directory.Combine("store"), TestBundles.ModelId, TestBundles.DerivedModelBytes);
+        Directory.CreateDirectory(directory.Combine("cache"));
+        await File.WriteAllBytesAsync(
+            directory.Combine("cache", TestBundles.UpstreamModelFile.Sha256Checksum),
+            TestBundles.UpstreamModelBytes,
+            TestContext.Current.CancellationToken);
+        using var handler = new FakeHttpMessageHandler();
+        var source = new VendorFileSource(directory.Combine("store"), directory.Combine("cache"), new HttpClient(handler, false));
+
+        // Act: derive it
+        var resolved = await source.ResolveDerivedAsync(
+            TestBundles.DerivedModelFile,
+            TestBundles.UpstreamModelFile,
+            TestBundles.Derivation,
+            [TestBundles.ModelId],
+            TestContext.Current.CancellationToken);
+
+        // Assert: the file is re-derived from the cached upstream bytes
+        Assert.Equal(VendorFileOrigin.Derived, resolved.Origin);
+        Assert.Equal(TestBundles.DerivedModelBytes, await File.ReadAllBytesAsync(resolved.LocalPath, TestContext.Current.CancellationToken));
+        Assert.Empty(handler.Requests);
+    }
+
+    /// <summary>Validates that a missing upstream graph is downloaded by its original URL and then derived.</summary>
+    [Fact]
+    public async Task VendorFileSource_ResolveDerivedAsync_UpstreamNowhereLocal_DownloadsUpstreamAndDerives()
+    {
+        // Arrange: nothing local and a server that has the upstream graph
+        using var directory = new TemporaryDirectory();
+        using var handler = new FakeHttpMessageHandler();
+        handler.Serve(TestBundles.ModelUri, TestBundles.UpstreamModelBytes);
+        var source = new VendorFileSource(null, directory.Combine("cache"), new HttpClient(handler, false));
+
+        // Act: derive it
+        var resolved = await source.ResolveDerivedAsync(
+            TestBundles.DerivedModelFile,
+            TestBundles.UpstreamModelFile,
+            TestBundles.Derivation,
+            [TestBundles.ModelId],
+            TestContext.Current.CancellationToken);
+
+        // Assert: the upstream bytes were cached under the upstream pin and the derived file is correct
+        Assert.Equal([TestBundles.ModelUri.AbsoluteUri], handler.Requests);
+        Assert.True(File.Exists(directory.Combine("cache", TestBundles.UpstreamModelFile.Sha256Checksum)));
+        Assert.Equal(TestBundles.DerivedModelBytes, await File.ReadAllBytesAsync(resolved.LocalPath, TestContext.Current.CancellationToken));
+    }
+
+    /// <summary>Validates that an upstream copy that differs from the upstream pin fails before any transformation.</summary>
+    [Fact]
+    public async Task VendorFileSource_ResolveDerivedAsync_UpstreamCopyDiffersFromPin_ThrowsInvalidDataException()
+    {
+        // Arrange: an installed copy that is neither the upstream nor the derived graph
+        using var directory = new TemporaryDirectory();
+        TestBundles.WriteDerivedStore(directory.Combine("store"), TestBundles.ModelId, model: [1, 2, 3]);
+        using var handler = new FakeHttpMessageHandler();
+        var source = new VendorFileSource(directory.Combine("store"), directory.Combine("cache"), new HttpClient(handler, false));
+
+        // Act / Assert: the mismatch fails and nothing is derived
+        await Assert.ThrowsAsync<InvalidDataException>(
+            () => source.ResolveDerivedAsync(
+                TestBundles.DerivedModelFile,
+                TestBundles.UpstreamModelFile,
+                TestBundles.Derivation,
+                [TestBundles.ModelId],
+                TestContext.Current.CancellationToken));
+        Assert.False(Directory.Exists(directory.Combine("cache", "derived")));
+    }
+
+    /// <summary>Validates that a derived result that differs from the derived pin fails, naming the actual SHA-256.</summary>
+    [Fact]
+    public async Task VendorFileSource_ResolveDerivedAsync_ResultDiffersFromDerivedPin_ThrowsAndKeepsNothing()
+    {
+        // Arrange: a derived declaration with the wrong pin
+        using var directory = new TemporaryDirectory();
+        TestBundles.WriteDerivedStore(directory.Combine("store"), TestBundles.ModelId);
+        using var handler = new FakeHttpMessageHandler();
+        var source = new VendorFileSource(directory.Combine("store"), directory.Combine("cache"), new HttpClient(handler, false));
+        var wrongPin = new string('a', 64);
+        var derived = new SpeechModelDownloadFile(TestBundles.ModelUri, wrongPin, TestBundles.ModelPath);
+
+        // Act / Assert: the failure names both digests, and neither a partial nor a final derived file remains
+        var exception = await Assert.ThrowsAsync<InvalidDataException>(
+            () => source.ResolveDerivedAsync(
+                derived,
+                TestBundles.UpstreamModelFile,
+                TestBundles.Derivation,
+                [TestBundles.ModelId],
+                TestContext.Current.CancellationToken));
+        Assert.Contains(TestBundles.DerivedModelFile.Sha256Checksum, exception.Message, StringComparison.Ordinal);
+        Assert.Contains(wrongPin, exception.Message, StringComparison.Ordinal);
+        Assert.Empty(Directory.GetFiles(directory.Combine("cache", "derived")));
+    }
+
+    /// <summary>Validates that an upstream file that is not the expected graph fails the derivation and leaves no partial file.</summary>
+    [Fact]
+    public async Task VendorFileSource_ResolveDerivedAsync_UpstreamIsNotTheExpectedGraph_ThrowsInvalidDataException()
+    {
+        // Arrange: an upstream file that matches its pin but is not a graph the transformation accepts
+        using var directory = new TemporaryDirectory();
+        byte[] notAGraph = [8, 9];
+        TestBundles.WriteDerivedStore(directory.Combine("store"), TestBundles.ModelId, notAGraph);
+        using var handler = new FakeHttpMessageHandler();
+        var source = new VendorFileSource(directory.Combine("store"), directory.Combine("cache"), new HttpClient(handler, false));
+        var upstream = new SpeechModelDownloadFile(TestBundles.ModelUri, TestBundles.Sha256(notAGraph), TestBundles.ModelPath);
+
+        // Act / Assert: the transformation rejects it
+        var exception = await Assert.ThrowsAsync<InvalidDataException>(
+            () => source.ResolveDerivedAsync(
+                TestBundles.DerivedModelFile,
+                upstream,
+                TestBundles.Derivation,
+                [TestBundles.ModelId],
+                TestContext.Current.CancellationToken));
+        Assert.Contains("kokoro-duration-cap", exception.Message, StringComparison.Ordinal);
+        Assert.Empty(Directory.GetFiles(directory.Combine("cache", "derived")));
+    }
+
+    /// <summary>Validates that a derived file is always re-derived, replacing a tampered earlier result.</summary>
+    [Fact]
+    public async Task VendorFileSource_ResolveDerivedAsync_EarlierResultTampered_IsRederived()
+    {
+        // Arrange: derive once, then overwrite the derived file in the cache
+        using var directory = new TemporaryDirectory();
+        TestBundles.WriteDerivedStore(directory.Combine("store"), TestBundles.ModelId);
+        using var handler = new FakeHttpMessageHandler();
+        var source = new VendorFileSource(directory.Combine("store"), directory.Combine("cache"), new HttpClient(handler, false));
+        var first = await source.ResolveDerivedAsync(
+            TestBundles.DerivedModelFile,
+            TestBundles.UpstreamModelFile,
+            TestBundles.Derivation,
+            [TestBundles.ModelId],
+            TestContext.Current.CancellationToken);
+        await File.WriteAllBytesAsync(first.LocalPath, [0], TestContext.Current.CancellationToken);
+
+        // Act: derive again
+        var second = await source.ResolveDerivedAsync(
+            TestBundles.DerivedModelFile,
+            TestBundles.UpstreamModelFile,
+            TestBundles.Derivation,
+            [TestBundles.ModelId],
+            TestContext.Current.CancellationToken);
+
+        // Assert: the file holds the derived bytes again
+        Assert.Equal(TestBundles.DerivedModelBytes, await File.ReadAllBytesAsync(second.LocalPath, TestContext.Current.CancellationToken));
+    }
 }

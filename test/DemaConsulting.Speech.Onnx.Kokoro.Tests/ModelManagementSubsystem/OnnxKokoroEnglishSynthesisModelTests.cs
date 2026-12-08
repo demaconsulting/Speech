@@ -167,7 +167,7 @@ public sealed class OnnxKokoroEnglishSynthesisModelTests : IDisposable
 
     /// <summary>
     ///     Proves that the model downloads exactly one zip, the pinned
-    ///     <c>kokoro-en-v1.0-int8-b1.zip</c> asset on the project's <c>models</c> release.
+    ///     <c>kokoro-en-v1.0-int8-b2.zip</c> asset on the project's <c>models</c> release.
     /// </summary>
     [Fact]
     public void OnnxKokoroEnglishSynthesisModel_DownloadDescriptor_IsModelsReleaseBundle()
@@ -180,12 +180,40 @@ public sealed class OnnxKokoroEnglishSynthesisModelTests : IDisposable
 
         // Assert
         var bundle = Assert.Single(OnnxKokoroEnglishSynthesisModel.Bundles);
-        Assert.Equal("kokoro-en-v1.0-int8-b1", bundle.Name);
+        Assert.Equal("kokoro-en-v1.0-int8-b2", bundle.Name);
+        Assert.Equal(OnnxKokoroEnglishSynthesisModel.BundleName, bundle.Name);
         Assert.Equal(
-            new Uri("https://github.com/demaconsulting/Speech/releases/download/models/kokoro-en-v1.0-int8-b1.zip"),
+            new Uri("https://github.com/demaconsulting/Speech/releases/download/models/kokoro-en-v1.0-int8-b2.zip"),
             file.Uri);
-        Assert.Equal("c61bb8da1433020071782071fe7f2eb6c9d03d41b9b9672f6b1201b4afd61e9c", file.Sha256Checksum);
-        Assert.Equal("kokoro-en-v1.0-int8-b1.zip", file.RelativeInstallPath);
+        Assert.Equal("ee3c2fbf27414fd22879cea596751197b2ad021930d7972dce9aad824e2cf361", file.Sha256Checksum);
+        Assert.Equal("kokoro-en-v1.0-int8-b2.zip", file.RelativeInstallPath);
+    }
+
+    /// <summary>
+    ///     Proves that the shipped model graph is a derived file with its own pin, that the upstream graph it is derived
+    ///     from is declared as provenance with the original pin, and that both share the original URL and install path
+    ///     (so a re-install replaces the file in place); no network is involved.
+    /// </summary>
+    [Fact]
+    public void OnnxKokoroEnglishSynthesisModel_BundleContents_ModelGraphIsDerivedFromPinnedUpstreamGraph()
+    {
+        // Arrange
+        var bundle = Assert.Single(OnnxKokoroEnglishSynthesisModel.Bundles);
+        var shipped = bundle.Contents.Files.Single(file => file.RelativeInstallPath == "onnx/model_quantized.onnx");
+        var upstream = OnnxKokoroEnglishSynthesisModel.UpstreamModelFile;
+
+        // Assert: the upstream graph is the original onnx-community file (92,361,116 bytes)
+        Assert.Equal("fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478", upstream.Sha256Checksum);
+        Assert.Equal(
+            new Uri("https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX/resolve/main/onnx/model_quantized.onnx"),
+            upstream.Uri);
+
+        // Assert: the shipped graph differs from it by pin only
+        Assert.Equal("b78235830c1c4b0b3e61ff4f6610f81012bbd39e9235d5eb567a40c7ab4c6bdd", shipped.Sha256Checksum);
+        Assert.Equal(OnnxKokoroEnglishSynthesisModel.DerivedModelSha256, shipped.Sha256Checksum);
+        Assert.NotEqual(upstream.Sha256Checksum, shipped.Sha256Checksum);
+        Assert.Equal(upstream.Uri, shipped.Uri);
+        Assert.Equal(upstream.RelativeInstallPath, shipped.RelativeInstallPath);
     }
 
     /// <summary>

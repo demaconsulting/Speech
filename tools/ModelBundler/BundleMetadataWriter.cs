@@ -54,7 +54,8 @@ internal static class BundleMetadataWriter
     /// </summary>
     /// <remarks>
     ///     Keys are written in a fixed order with a two-space indent and LF line endings. <c>files</c> lists exactly the
-    ///     vendor files, sorted by path (ordinal), each with its size, lowercase SHA-256 and original source URL.
+    ///     vendor files, sorted by path (ordinal), each with its size, lowercase SHA-256 and original source URL; a
+    ///     derived file also has a <c>derivedFrom</c> object (upstream URL, SHA-256 and size, transformation and change).
     /// </remarks>
     /// <param name="definition">The bundle definition.</param>
     /// <param name="files">The verified vendor files, sorted by entry name (ordinal).</param>
@@ -115,6 +116,18 @@ internal static class BundleMetadataWriter
                 writer.WriteNumber("size", file.Size);
                 writer.WriteString("sha256", file.File.Sha256Checksum.ToLowerInvariant());
                 writer.WriteString("sourceUrl", file.File.Uri.AbsoluteUri);
+                if (file.DerivedFrom is { } derived)
+                {
+                    // A derived file names the upstream file it is derived from and the transformation applied to it
+                    writer.WriteStartObject("derivedFrom");
+                    writer.WriteString("sourceUrl", derived.Upstream.Uri.AbsoluteUri);
+                    writer.WriteString("sha256", derived.Upstream.Sha256Checksum.ToLowerInvariant());
+                    writer.WriteNumber("size", derived.UpstreamSize);
+                    writer.WriteString("transform", derived.Transform);
+                    writer.WriteString("description", derived.Description);
+                    writer.WriteEndObject();
+                }
+
                 writer.WriteEndObject();
             }
 
@@ -127,7 +140,8 @@ internal static class BundleMetadataWriter
     }
 
     /// <summary>
-    ///     Creates <c>README.txt</c>: the human note on what the bundle is, that its vendor files are unmodified, what
+    ///     Creates <c>README.txt</c>: the human note on what the bundle is, that its vendor files are unmodified (except
+    ///     the derived files a definition declares, which are marked MODIFIED with their upstream file and change), what
     ///     was added, which licenses apply and where to report issues.
     /// </summary>
     /// <param name="definition">The bundle definition.</param>
@@ -151,15 +165,36 @@ internal static class BundleMetadataWriter
         AppendLine(text, $"Upstream revision: {definition.UpstreamRevision}");
         AppendLine(text);
 
-        // The unmodified vendor files and their provenance
+        // The vendor files and their provenance: unmodified copies, except the derived files a definition declares
         AppendLine(text, "Vendor files");
         AppendLine(text, "------------");
         AppendLine(text);
-        AppendLine(text, "The vendor files in this bundle are UNMODIFIED copies of the original upstream files. Each file is");
-        AppendLine(text, "listed with its original URL and SHA-256; model.json records the same facts.");
+        if (definition.Derivations.Count == 0)
+        {
+            AppendLine(text, "The vendor files in this bundle are UNMODIFIED copies of the original upstream files. Each file is");
+            AppendLine(text, "listed with its original URL and SHA-256; model.json records the same facts.");
+        }
+        else
+        {
+            AppendLine(text, "The vendor files in this bundle are UNMODIFIED copies of the original upstream files, except the file(s)");
+            AppendLine(text, "marked MODIFIED, which DEMA Consulting derived from an upstream file (see \"Modified files\" below).");
+            AppendLine(text, "Each file is listed with its original URL and SHA-256; model.json records the same facts.");
+        }
+
         AppendLine(text);
         foreach (var file in files)
         {
+            if (file.DerivedFrom is { } derived)
+            {
+                AppendLine(text, $"  {file.EntryName}  (MODIFIED)");
+                AppendLine(text, $"    Upstream URL: {derived.Upstream.Uri.AbsoluteUri}");
+                AppendLine(text, $"    SHA-256:      {file.File.Sha256Checksum.ToLowerInvariant()}");
+                AppendLine(text, $"    Size:         {file.Size.ToString(CultureInfo.InvariantCulture)} bytes");
+                AppendLine(text, $"    Derived from: the upstream file with SHA-256 {derived.Upstream.Sha256Checksum.ToLowerInvariant()}");
+                AppendLine(text, $"                  ({derived.UpstreamSize.ToString(CultureInfo.InvariantCulture)} bytes)");
+                continue;
+            }
+
             AppendLine(text, $"  {file.EntryName}");
             AppendLine(text, $"    Original URL: {file.File.Uri.AbsoluteUri}");
             AppendLine(text, $"    SHA-256:      {file.File.Sha256Checksum.ToLowerInvariant()}");
@@ -168,11 +203,33 @@ internal static class BundleMetadataWriter
 
         AppendLine(text);
 
+        // The modified files: what changed, from what, and that the license continues to apply
+        if (definition.Derivations.Count > 0)
+        {
+            AppendLine(text, "Modified files");
+            AppendLine(text, "--------------");
+            AppendLine(text);
+            AppendLine(text, "DEMA Consulting modified the following file(s) and states the changes as the license requires. The");
+            AppendLine(text, "tool that makes each change is DemaConsulting.Speech.ModelBundler (https://github.com/demaconsulting/Speech,");
+            AppendLine(text, "tools/ModelBundler): it re-derives the file from the upstream file above, byte for byte.");
+            AppendLine(text);
+            foreach (var file in files.Where(file => file.DerivedFrom is not null))
+            {
+                AppendLine(text, $"  {file.EntryName}");
+                AppendLine(text, $"    Transformation: {file.DerivedFrom!.Transform}");
+                AppendLine(text, $"    Change:         {file.DerivedFrom.Description}");
+            }
+
+            AppendLine(text);
+        }
+
         // What DEMA Consulting added
         AppendLine(text, "Added files");
         AppendLine(text, "-----------");
         AppendLine(text);
-        AppendLine(text, "DEMA Consulting added only these files to the original files:");
+        AppendLine(text, definition.Derivations.Count == 0
+            ? "DEMA Consulting added only these files to the original files:"
+            : "DEMA Consulting added only these files to the original files (and changed only the MODIFIED file(s) above):");
         AppendLine(text);
         AppendLine(text, "  LICENSE     the license text(s) of the original files");
         AppendLine(text, "  NOTICE      the attribution and notices of origin of the original files");
@@ -239,7 +296,8 @@ internal static class BundleMetadataWriter
 
     /// <summary>
     ///     Creates <c>NOTICE</c>: the attribution, copyright and notices of origin from the definition, followed by the
-    ///     fixed statement that the files are unmodified.
+    ///     fixed statement that the files are unmodified (naming each derived file and its change when the definition
+    ///     declares derivations).
     /// </summary>
     /// <param name="definition">The bundle definition.</param>
     /// <returns>The text, with LF line endings.</returns>
@@ -252,9 +310,23 @@ internal static class BundleMetadataWriter
         }
 
         AppendLine(text);
-        AppendLine(text, "The files listed in model.json are unmodified copies of the original upstream files.");
+        if (definition.Derivations.Count == 0)
+        {
+            AppendLine(text, "The files listed in model.json are unmodified copies of the original upstream files.");
+            AppendLine(text, $"They were repackaged by {RepackagedBy} ({definition.Name}, {FormatDate(definition.Date)}),");
+            AppendLine(text, "which added only LICENSE, NOTICE, model.json and README.txt.");
+            return text.ToString();
+        }
+
+        // A bundle with derived files names each one and its change
+        AppendLine(text, "The files listed in model.json are unmodified copies of the original upstream files, except:");
+        foreach (var derivation in definition.Derivations)
+        {
+            AppendLine(text, $"  {derivation.Path} (MODIFIED by {RepackagedBy}): {derivation.Description}");
+        }
+
         AppendLine(text, $"They were repackaged by {RepackagedBy} ({definition.Name}, {FormatDate(definition.Date)}),");
-        AppendLine(text, "which added only LICENSE, NOTICE, model.json and README.txt.");
+        AppendLine(text, "which added only LICENSE, NOTICE, model.json and README.txt and changed only the file(s) named above.");
         return text.ToString();
     }
 

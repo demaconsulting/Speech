@@ -14,6 +14,15 @@ namespace DemaConsulting.Speech.ModelBundler;
 internal sealed record BundleLicense(string Name, string Url, string AppliesTo, string Text);
 
 /// <summary>
+///     One vendor file of a bundle that is derived from an upstream file by a documented, pinned transformation instead
+///     of being copied unmodified, as declared in <c>bundles.json</c>.
+/// </summary>
+/// <param name="Path">The <c>/</c>-separated install path of the derived file, which must be a vendor file of the bundle.</param>
+/// <param name="Transform">The id of the transformation (see <see cref="VendorFileTransforms"/>).</param>
+/// <param name="Description">A short statement of what the transformation changes (written into the bundle's documents).</param>
+internal sealed record BundleDerivation(string Path, string Transform, string Description);
+
+/// <summary>
 ///     The declaration of one model bundle from <c>bundles.json</c>: its name parts, the catalog ids that install it,
 ///     its upstream source, licenses, attribution and notice text.
 /// </summary>
@@ -48,6 +57,12 @@ internal sealed record BundleDefinition(
     string Attribution,
     IReadOnlyList<string> NoticeLines)
 {
+    /// <summary>
+    ///     Gets the vendor files of the bundle that are derived from an upstream file; empty for a bundle of unmodified
+    ///     files. The upstream file of each derivation is declared by the model package (see <see cref="BundleCatalog"/>).
+    /// </summary>
+    public IReadOnlyList<BundleDerivation> Derivations { get; init; } = [];
+
     /// <summary>Gets the bundle zip file name, <c>{Name}.zip</c>.</summary>
     public string FileName => Name + ".zip";
 }
@@ -183,7 +198,54 @@ internal static partial class BundleDefinitions
             GetString(upstream, "revision", name),
             licenses,
             GetString(element, "attribution", name),
-            GetStrings(element, "notice", name));
+            GetStrings(element, "notice", name))
+        {
+            Derivations = ParseDerivations(element, name),
+        };
+    }
+
+    /// <summary>Parses the optional <c>derivations</c> array of a bundle definition.</summary>
+    /// <param name="element">The JSON object of the definition.</param>
+    /// <param name="bundleName">The bundle being parsed, for error messages.</param>
+    /// <returns>The validated derivations; empty when the property is absent.</returns>
+    /// <exception cref="InvalidDataException">
+    ///     Thrown when the property is not an array, an entry is incomplete, a path is not a safe relative path, a
+    ///     transformation is unknown or a path is declared twice.
+    /// </exception>
+    private static List<BundleDerivation> ParseDerivations(JsonElement element, string bundleName)
+    {
+        if (!element.TryGetProperty("derivations", out _))
+        {
+            return [];
+        }
+
+        var derivations = new List<BundleDerivation>();
+        foreach (var entry in GetArray(element, "derivations", bundleName).EnumerateArray())
+        {
+            // The path is normalized like a vendor file's entry name, so it can be matched to one
+            var rawPath = GetString(entry, "path", bundleName);
+            var segments = rawPath.Split(PathSeparators, StringSplitOptions.RemoveEmptyEntries);
+            if (Path.IsPathRooted(rawPath) || segments.Length == 0 || segments.Any(segment => segment is "." or ".."))
+            {
+                throw new InvalidDataException($"The derivation path '{rawPath}' of bundle '{bundleName}' must be a safe relative path.");
+            }
+
+            var transform = GetString(entry, "transform", bundleName);
+            if (!VendorFileTransforms.IsKnown(transform))
+            {
+                throw new InvalidDataException($"The derivation of '{rawPath}' in bundle '{bundleName}' names the unknown transformation '{transform}'.");
+            }
+
+            var path = string.Join('/', segments);
+            if (derivations.Any(existing => string.Equals(existing.Path, path, StringComparison.Ordinal)))
+            {
+                throw new InvalidDataException($"The bundle '{bundleName}' declares a derivation of '{path}' more than once.");
+            }
+
+            derivations.Add(new BundleDerivation(path, transform, GetString(entry, "description", bundleName)));
+        }
+
+        return derivations;
     }
 
     /// <summary>Parses one license entry and reads its text file.</summary>

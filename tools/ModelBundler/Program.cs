@@ -72,7 +72,12 @@ internal static class Program
         using var httpClient = new HttpClient(handler) { Timeout = DownloadTimeout };
         httpClient.DefaultRequestHeaders.UserAgent.ParseAdd("DemaConsulting.Speech.ModelBundler");
         var source = new VendorFileSource(options.SourceStore, options.Cache, httpClient);
-        var builder = new BundleBuilder(BundleCatalog.GetContents(), BundleCatalog.GetPublishedChecksums(), source, Console.Out);
+        var builder = new BundleBuilder(
+            BundleCatalog.GetContents(),
+            BundleCatalog.GetPublishedChecksums(),
+            source,
+            Console.Out,
+            upstreamFiles: BundleCatalog.GetUpstreamFiles());
 
         if (options.Command == BundlerCommand.Verify)
         {

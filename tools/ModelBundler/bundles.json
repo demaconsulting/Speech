@@ -1,12 +1,12 @@
 {
   "bundles": [
     {
-      "name": "kokoro-en-v1.0-int8-b1",
+      "name": "kokoro-en-v1.0-int8-b2",
       "model": "kokoro-en",
       "upstreamRelease": "v1.0",
       "quant": "int8",
-      "bundleRevision": 1,
-      "date": "2026-11-22",
+      "bundleRevision": 2,
+      "date": "2026-12-08",
       "modelIds": [
         "kokoro-onnx-v1_0-en"
       ],
@@ -14,6 +14,13 @@
         "repository": "https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX",
         "revision": "main (snapshot pinned by SHA-256 on 2026-10-10)"
       },
+      "derivations": [
+        {
+          "path": "onnx/model_quantized.onnx",
+          "transform": "kokoro-duration-cap",
+          "description": "Added the optional int64 graph input max_duration [1, sequence_length], an upper bound in frames per input token that a new Min node applies to the predicted token durations (/encoder/Cast_output_0) before the node /encoder/Gather, and the int64 graph output duration [sequence_length], an Identity of the durations the decoder uses; added one metadata_props note stating the modification. The weights and every other node are unchanged, and the waveform is bit-identical while max_duration does not bind."
+        }
+      ],
       "licenses": [
         {
           "name": "Apache-2.0",
@@ -28,7 +35,9 @@
         "Model and voices by hexgrad: https://huggingface.co/hexgrad/Kokoro-82M",
         "ONNX export (int8-quantized model and voice style vectors) by the onnx-community organization on Hugging Face:",
         "https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX",
-        "Licensed under the Apache License, Version 2.0 (see LICENSE)."
+        "Licensed under the Apache License, Version 2.0 (see LICENSE).",
+        "The model graph onnx/model_quantized.onnx in this bundle is a MODIFIED version of the onnx-community file of the",
+        "same name, derived by DEMA Consulting (see README.txt and model.json for the upstream SHA-256 and the changes)."
       ]
     },
     {

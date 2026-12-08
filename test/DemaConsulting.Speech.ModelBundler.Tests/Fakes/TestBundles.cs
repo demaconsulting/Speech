@@ -97,4 +97,76 @@ internal static class TestBundles
             published ?? new Dictionary<string, string>(StringComparer.Ordinal),
             new VendorFileSource(storeRoot, cacheDirectory, new HttpClient(handler, disposeHandler: false)),
             log);
+
+    /// <summary>The original URL of the derived fixture's model graph (also the URL of its upstream graph).</summary>
+    public static readonly Uri ModelUri = new("https://example.invalid/fixture/resolve/main/onnx/model.onnx");
+
+    /// <summary>The install path of the derived fixture's model graph.</summary>
+    public const string ModelPath = "onnx/model.onnx";
+
+    /// <summary>The bytes of the derived fixture's upstream graph: a small graph the Kokoro transformation accepts.</summary>
+    public static readonly byte[] UpstreamModelBytes = FakeOnnxGraph.Create();
+
+    /// <summary>The declaration of the upstream graph (original URL and pin of the upstream bytes).</summary>
+    public static SpeechModelDownloadFile UpstreamModelFile { get; } = new(ModelUri, Sha256(UpstreamModelBytes), ModelPath);
+
+    /// <summary>The bytes the transformation derives from <see cref="UpstreamModelBytes"/>, with the notice that names its SHA-256.</summary>
+    public static readonly byte[] DerivedModelBytes = VendorFileTransforms
+        .RewriteKokoroDurationCap(UpstreamModelBytes, VendorFileTransforms.CreateKokoroModificationNotice(Sha256(UpstreamModelBytes)))
+        .ToArray();
+
+    /// <summary>The declaration of the derived graph (same URL and install path, the derived pin).</summary>
+    public static SpeechModelDownloadFile DerivedModelFile { get; } = new(ModelUri, Sha256(DerivedModelBytes), ModelPath);
+
+    /// <summary>The fixture's derivation entry.</summary>
+    public static BundleDerivation Derivation { get; } = new(ModelPath, VendorFileTransforms.KokoroDurationCap, "Fixture change.");
+
+    /// <summary>Creates the derived fixture's compiled contents: the derived graph and the configuration file.</summary>
+    /// <returns>The descriptor, the graph declared first (so the builder must sort).</returns>
+    public static SpeechModelDownloadDescriptor CreateDerivedContents() =>
+        new([DerivedModelFile, new SpeechModelDownloadFile(ConfigUri, Sha256(ConfigBytes), "config.json")]);
+
+    /// <summary>Creates the derived fixture's definition: the fixture definition plus the derivation.</summary>
+    /// <returns>The definition.</returns>
+    public static BundleDefinition CreateDerivedDefinition() => CreateDefinition() with { Derivations = [Derivation] };
+
+    /// <summary>Writes the derived fixture's files into a model store as an installed copy of one model.</summary>
+    /// <param name="storeRoot">The store root.</param>
+    /// <param name="modelId">The model whose <c>current</c> directory receives the files.</param>
+    /// <param name="model">The graph bytes to write (the upstream bytes unless a test supplies others).</param>
+    public static void WriteDerivedStore(string storeRoot, string modelId, byte[]? model = null)
+    {
+        var current = Path.Combine(storeRoot, modelId, "current");
+        Directory.CreateDirectory(Path.Combine(current, "onnx"));
+        File.WriteAllBytes(Path.Combine(current, "onnx", "model.onnx"), model ?? UpstreamModelBytes);
+        File.WriteAllBytes(Path.Combine(current, "config.json"), ConfigBytes);
+    }
+
+    /// <summary>Creates a builder over the derived fixture catalog and its upstream file declaration.</summary>
+    /// <param name="storeRoot">The source store root, or <see langword="null"/>.</param>
+    /// <param name="cacheDirectory">The cache directory.</param>
+    /// <param name="handler">The fake HTTP server.</param>
+    /// <param name="log">The log writer.</param>
+    /// <param name="upstreamFiles">The declared upstream files; the fixture's by default.</param>
+    /// <returns>The builder.</returns>
+    public static BundleBuilder CreateDerivedBuilder(
+        string? storeRoot,
+        string cacheDirectory,
+        FakeHttpMessageHandler handler,
+        TextWriter log,
+        IReadOnlyDictionary<string, IReadOnlyDictionary<string, SpeechModelDownloadFile>>? upstreamFiles = null) =>
+        new(
+            new Dictionary<string, SpeechModelDownloadDescriptor>(StringComparer.Ordinal) { [Name] = CreateDerivedContents() },
+            new Dictionary<string, string>(StringComparer.Ordinal),
+            new VendorFileSource(storeRoot, cacheDirectory, new HttpClient(handler, disposeHandler: false)),
+            log,
+            upstreamFiles: upstreamFiles ?? CreateUpstreamFiles());
+
+    /// <summary>Creates the derived fixture's upstream file declarations.</summary>
+    /// <returns>The upstream file by install path, by bundle name.</returns>
+    public static IReadOnlyDictionary<string, IReadOnlyDictionary<string, SpeechModelDownloadFile>> CreateUpstreamFiles() =>
+        new Dictionary<string, IReadOnlyDictionary<string, SpeechModelDownloadFile>>(StringComparer.Ordinal)
+        {
+            [Name] = new Dictionary<string, SpeechModelDownloadFile>(StringComparer.Ordinal) { [ModelPath] = UpstreamModelFile },
+        };
 }

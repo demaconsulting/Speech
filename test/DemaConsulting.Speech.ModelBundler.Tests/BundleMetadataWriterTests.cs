@@ -1,6 +1,7 @@
 using System.Text;
 using System.Text.Json;
 using DemaConsulting.Speech.ModelBundler.Tests.Fakes;
+using DemaConsulting.Speech.ModelManagementSubsystem;
 
 namespace DemaConsulting.Speech.ModelBundler.Tests;
 
@@ -21,6 +22,24 @@ public sealed class BundleMetadataWriterTests
                 file.RelativeInstallPath == "config.json" ? TestBundles.ConfigBytes.Length : TestBundles.WeightsBytes.Length,
                 VendorFileOrigin.Cache))
             .OrderBy(file => file.EntryName, StringComparer.Ordinal),
+    ];
+
+    /// <summary>The derived fixture's vendor files as resolved (the derived graph carries its provenance), sorted by entry name.</summary>
+    private static readonly IReadOnlyList<ResolvedVendorFile> DerivedFiles =
+    [
+        new ResolvedVendorFile(
+            new SpeechModelDownloadFile(TestBundles.ConfigUri, TestBundles.Sha256(TestBundles.ConfigBytes), "config.json"),
+            "config.json",
+            "unused",
+            TestBundles.ConfigBytes.Length,
+            VendorFileOrigin.Cache),
+        new ResolvedVendorFile(
+            TestBundles.DerivedModelFile,
+            TestBundles.ModelPath,
+            "unused",
+            TestBundles.DerivedModelBytes.Length,
+            VendorFileOrigin.Derived,
+            new DerivedFrom(TestBundles.UpstreamModelFile, TestBundles.UpstreamModelBytes.Length, "kokoro-duration-cap", "Fixture change.")),
     ];
 
     /// <summary>Validates that README.txt states who repackaged the bundle, its name, revision and date.</summary>
@@ -167,5 +186,90 @@ public sealed class BundleMetadataWriterTests
         Assert.True(weights >= 0 && conversion > weights);
         Assert.Contains("Weights license.\n", license, StringComparison.Ordinal);
         Assert.EndsWith("Conversion license.\n", license, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    ///     Validates that a bundle without derivations says nothing about modification: no MODIFIED marker, no derived-from
+    ///     entry in model.json and the original unmodified notice.
+    /// </summary>
+    [Fact]
+    public void BundleMetadataWriter_CreateEntries_BundleWithoutDerivations_HasNoModificationStatements()
+    {
+        // Arrange / Act: create the entries of the plain fixture
+        var definition = TestBundles.CreateDefinition();
+        var readme = BundleMetadataWriter.CreateReadme(definition, Files);
+        var notice = BundleMetadataWriter.CreateNotice(definition);
+        var json = Encoding.UTF8.GetString(BundleMetadataWriter.CreateModelJson(definition, Files));
+
+        // Assert: no modification wording anywhere
+        Assert.DoesNotContain("(MODIFIED)", readme, StringComparison.Ordinal);
+        Assert.DoesNotContain("Modified files", readme, StringComparison.Ordinal);
+        Assert.DoesNotContain("MODIFIED by", notice, StringComparison.Ordinal);
+        Assert.DoesNotContain("derivedFrom", json, StringComparison.Ordinal);
+        Assert.EndsWith(
+            "The files listed in model.json are unmodified copies of the original upstream files.\n"
+            + "They were repackaged by DEMA Consulting for DemaConsulting.Speech (fixture-model-r1-int8-b1, 2026-11-22),\n"
+            + "which added only LICENSE, NOTICE, model.json and README.txt.\n",
+            notice,
+            StringComparison.Ordinal);
+    }
+
+    /// <summary>Validates that README.txt marks a derived file MODIFIED with its upstream file, transformation and change.</summary>
+    [Fact]
+    public void BundleMetadataWriter_CreateReadme_DerivedFile_IsMarkedModifiedWithUpstreamAndChange()
+    {
+        // Arrange / Act: create the readme of the derived fixture
+        var readme = BundleMetadataWriter.CreateReadme(TestBundles.CreateDerivedDefinition(), DerivedFiles);
+
+        // Assert: the exception to the unmodified statement, the marker, the upstream provenance and the change
+        Assert.Contains("UNMODIFIED copies of the original upstream files, except the file(s)", readme, StringComparison.Ordinal);
+        Assert.Contains("  onnx/model.onnx  (MODIFIED)", readme, StringComparison.Ordinal);
+        Assert.Contains($"Upstream URL: {TestBundles.ModelUri.AbsoluteUri}", readme, StringComparison.Ordinal);
+        Assert.Contains($"SHA-256:      {TestBundles.DerivedModelFile.Sha256Checksum}", readme, StringComparison.Ordinal);
+        Assert.Contains($"Derived from: the upstream file with SHA-256 {TestBundles.UpstreamModelFile.Sha256Checksum}", readme, StringComparison.Ordinal);
+        Assert.Contains($"({TestBundles.UpstreamModelBytes.Length} bytes)", readme, StringComparison.Ordinal);
+        Assert.Contains("Modified files", readme, StringComparison.Ordinal);
+        Assert.Contains("    Transformation: kokoro-duration-cap", readme, StringComparison.Ordinal);
+        Assert.Contains("    Change:         Fixture change.", readme, StringComparison.Ordinal);
+        Assert.Contains("(and changed only the MODIFIED file(s) above)", readme, StringComparison.Ordinal);
+
+        // Assert: the unmodified file keeps its normal entry
+        Assert.Contains($"Original URL: {TestBundles.ConfigUri.AbsoluteUri}", readme, StringComparison.Ordinal);
+        Assert.DoesNotContain('\r', readme);
+    }
+
+    /// <summary>Validates that NOTICE names each derived file and its change instead of the plain unmodified statement.</summary>
+    [Fact]
+    public void BundleMetadataWriter_CreateNotice_DerivedFile_NamesTheModifiedFileAndChange()
+    {
+        // Arrange / Act: create the notice of the derived fixture
+        var definition = TestBundles.CreateDerivedDefinition();
+        var notice = BundleMetadataWriter.CreateNotice(definition);
+
+        // Assert: the declared lines first, then the exception naming the file and its change
+        Assert.StartsWith(string.Join('\n', definition.NoticeLines) + "\n\n", notice, StringComparison.Ordinal);
+        Assert.Contains("unmodified copies of the original upstream files, except:", notice, StringComparison.Ordinal);
+        Assert.Contains("  onnx/model.onnx (MODIFIED by DEMA Consulting for DemaConsulting.Speech): Fixture change.", notice, StringComparison.Ordinal);
+        Assert.EndsWith("changed only the file(s) named above.\n", notice, StringComparison.Ordinal);
+    }
+
+    /// <summary>Validates that model.json gives a derived file a derivedFrom object, after sourceUrl, and no other file one.</summary>
+    [Fact]
+    public void BundleMetadataWriter_CreateModelJson_DerivedFile_HasDerivedFromObject()
+    {
+        // Arrange / Act: create model.json of the derived fixture
+        using var document = JsonDocument.Parse(BundleMetadataWriter.CreateModelJson(TestBundles.CreateDerivedDefinition(), DerivedFiles));
+        var files = document.RootElement.GetProperty("files").EnumerateArray().ToList();
+
+        // Assert: config.json is plain, the model graph names its upstream file and transformation
+        Assert.Equal(["path", "size", "sha256", "sourceUrl"], files[0].EnumerateObject().Select(property => property.Name));
+        Assert.Equal(["path", "size", "sha256", "sourceUrl", "derivedFrom"], files[1].EnumerateObject().Select(property => property.Name));
+        var derived = files[1].GetProperty("derivedFrom");
+        Assert.Equal(["sourceUrl", "sha256", "size", "transform", "description"], derived.EnumerateObject().Select(property => property.Name));
+        Assert.Equal(TestBundles.UpstreamModelFile.Sha256Checksum, derived.GetProperty("sha256").GetString());
+        Assert.Equal(TestBundles.UpstreamModelBytes.Length, derived.GetProperty("size").GetInt64());
+        Assert.Equal("kokoro-duration-cap", derived.GetProperty("transform").GetString());
+        Assert.Equal("Fixture change.", derived.GetProperty("description").GetString());
+        Assert.Equal(TestBundles.DerivedModelFile.Sha256Checksum, files[1].GetProperty("sha256").GetString());
     }
 }
