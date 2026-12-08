@@ -175,7 +175,7 @@ model and `am_adam`, from a file of 32 lines and then a 4-line replay file), bui
 (`L115-02`, recorded as `voice`) was first recorded as `declined` (not reproduced) after being re-tested through that path with the whole text on `bba10eb8` and on
 this branch: the sentence is its own segment, the reading is the verb (confidence 0.994) with and without a number-word prefix
 and in the 4-line and the 32-line files, and its audio is identical to the sentence alone. The owner then re-listened with the
-current build and the phonemes (`lˈid`) are right, but the voice says the metal (heard as *laid*) for the verb in the middle of
+current build and the phonemes (the verb reading) are right, but the voice says the metal (heard as *laid*) for the verb in the middle of
 a sentence directly followed by *the* (`They lead the team.`, `She will lead the team.`), while `Lead the team.`,
 `She will lead.`, `She will guide the team.` and `She will read the book.` are fine; so the finding is voice behavior
 (class `heteronym-lead-verb`, second class `voice-behavior`), with no front-end workaround. A separate defect is open and
