@@ -1748,8 +1748,12 @@ below is from those runs.
    `twenty_capped.wav` (PR #116) and `twenty_fixed.wav` (after this change, byte-identical to the uncapped file), the
    burst lines (`Nine.`, `Morning.`, `“Morning.”`, `One.` in `am_adam`, `Nine.` in `am_puck` and `bm_george`, `One.` in
    `af_heart`), the controls (`Eight.`, `Catch.`, `Yes.`) and the sentences like *twenty* (`It costs twenty.`, `She is
-   happy.`, `Call me tomorrow.`, `He went to the city.`, `We saw a bison.`). The owner's judgment of the fixed files is
-   recorded in the finding when it is given.
+   happy.`, `Call me tomorrow.`, `He went to the city.`, `We saw a bison.`). The owner listened to them one at a time
+   on 2026-12-08 and accepted all that were played: `twenty_fixed` (the word is complete), `Nine.` and `Morning.` in
+   `am_adam` (clean, no t), `Nine.` in `am_puck` (clean), and `She is happy.` and `Call me tomorrow.` in `am_adam`
+   (complete and natural). The other fixed files (`“Morning.”` and `One.` in `am_adam`, `One.` in `af_heart`, `Nine.` in
+   `bm_george`, the controls and the remaining twenty-like sentences) were not listened to again; they are covered by
+   the measurements above.
 
 ## Residual Classes
 
