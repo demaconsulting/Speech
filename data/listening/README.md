@@ -169,6 +169,15 @@ the regression overlay row of the text analysis, which holds the correct label a
 | 106 | #106, *Listening Fixes 12* | 2026-12-05 | Kokoro v1.0, `am_adam` | 25 (`L106-01` to `L106-25`) | export |
 | 113 | #113 (planned number), *Listening Fixes 13* | <=2026-12-07 | Kokoro v1.0, `am_adam` (3 findings), and Piper LibriTTS-R, `speaker=0` (1) | 4 (`L113-01` to `L113-04`) | reconstructed |
 | 115 | #115 (provisional number), *Listening Fixes 14* | 2026-12-07 | Kokoro v1.0, `am_adam` | 25 (`L115-01` to `L115-25`): 17 findings and 8 controls | probe |
+| 117 | #117 (planned number), *Listening Fixes 16* | <=2026-12-08 | Kokoro v1.0, `am_adam` | 1 (`L117-01`) | reconstructed |
+
+Batch 117 notes. One finding, heard live by the owner with the build of PR #116 (`speech-cli`, Kokoro v1.0, `am_adam`, model
+bundle b2): the end of a number word at the end of a short sentence was clipped (heard as *twe*). It is a regression of the fix of
+`L103-03` and `L103-11`, not a front-end finding, so the phonemes are unchanged and the replay pins them; the fix is the
+burst-triggered cap in the Kokoro engine. Like batch 113 there is no export file, so the row is `reconstructed` with the export
+reference `-`, and the date is `<=2026-12-08`, the day of the batch work. The pull request number 117 is the planned number: if
+the pull request gets another number, rename the batch and the id before it is merged. The `commit` column holds the hash of the
+branch commit with the code, which changes if the branch is rebased before it is merged.
 
 Batch 115 notes. The owner listened on 2026-12-07 with the CLI run from the main tree (`dotnet run` of `speak` with the Kokoro
 model and `am_adam`, from a file of 32 lines and then a 4-line replay file), built at main `bba10eb8` or later. The lead item
