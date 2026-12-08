@@ -67,7 +67,8 @@ is unchanged); `analysis`, `virus`, `status`, `campus`, `bonus` (no listed stem)
 `is`, `us` and the empty string are not derived. The measurement over the dictionary's own words that end in `is` or
 `us` and have a listed stem that ends in `i` or `u` is pinned: 64 of 179 `-is` words and 12 of 40 `-us` words are
 reproduced, and every one of `taxis`, `skis`, `wikis`, `safaris`, `gurus`, `haikus` and `menus` agrees with the
-dictionary's own entry.
+dictionary's own entry. The rule is applied to a capitalized word too (a sentence may start with `Tsunamis`), and not to
+a word written as an initialism; the corpus measurement behind that is in *WordPronouncer Verification*.
 
 ##### Sound of the ending
 

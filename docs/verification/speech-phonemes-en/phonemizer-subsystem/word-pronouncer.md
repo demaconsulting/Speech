@@ -69,36 +69,60 @@ plus `ness` still goes to the letter-to-sound model; `whereon` is `W EH0 R AA1 N
 `thereupon`, `whereby`, `wherein`, `whereupon`) has the sounds of all fourteen, the primary stress on the preposition as
 in thirteen and exactly the dictionary's pronunciation in seven, while those listed words, `where`, `there`, `here`,
 `whereas`, `wherever`, `therefore`, `hereditary`, `heretic`, `heresy`, `therapy`, `hereford`, `thereabouts` and
-`Thereon` are the dictionary's and `where` plus `onto` (a word outside the class) is the model's; the seven narrow,
+`Thereon` are the dictionary's and `where` plus `onto` (a word outside the class) is the model's; the eleven narrow,
 single-entry corrections `legit` (`L AH0 JH IH1 T`), `figuratively` (`F IH1 G Y ER0 AH0 T IH0 V L IY0`), `evacuate`
 (`IH0 V AE1 K Y UW0 EY2 T`), `gravest` (`G R EY1 V AH0 S T`), `alchemist` (`AE1 L K AH0 M IH0 S T`), `espy`
-(`IH0 S P AY1`) and `immeasurable` (`IH0 M EH1 ZH ER0 AH0 B AH0 L`) are read as corrected in any case of the first
-letter (source lexicon), a pronouncer without corrections has the dictionary's first variants (`L EH1 JH IH0 T`,
-`G R AE1 V AH0 S T`, `EH1 S P IY0` and so on), and the related words `espionage`, `espresso`, `spy`, `spied`,
-`graveyard`, `gravely`, `graves`, `gravity`, `legitimate`, `evacuated`, `evacuee`, `evaluate`, `measurable`,
-`figurative` and `alchemy` are the dictionary's; the four narrow, single-word additions `erasure` (`IH0 R EY1 SH ER0`),
-`servitor` (`S ER1 V AH0 T ER0`), `gibbous` (`G IH1 B AH0 S`) and `obelisk` (`AA1 B AH0 L IH2 S K`) are read as reviewed
+(`IH0 S P AY1`), `immeasurable` (`IH0 M EH1 ZH ER0 AH0 B AH0 L`), `tsunami` (`S UW0 N AA1 M IY0`, the dictionary's
+second variant without the audible t), `segue` (`S EH1 G W EY0`, the dictionary's second variant, which has the second
+syllable that the first, `S EH1 G`, had lost), `matisse` (`M AA0 T IY1 S`, ma-TEES with the ah of the American
+dictionaries) and `matisse's` (`M AA0 T IY1 S IH0 Z`) are read as corrected in any case of the first letter (source
+lexicon), a pronouncer without corrections has the dictionary's first variants (`L EH1 JH IH0 T`, `G R AE1 V AH0 S T`,
+`EH1 S P IY0`, `T S UW0 N AA1 M IY0`, `S EH1 G`, `M AE1 T IY0 S` and so on), and the related words `espionage`,
+`espresso`, `spy`, `spied`, `graveyard`, `gravely`, `graves`, `gravity`, `legitimate`, `evacuated`, `evacuee`,
+`evaluate`, `measurable`, `figurative`, `alchemy`, `tsar`, `tsetse`, `tsai`, `tsuji`, `league`, `plague`, `vogue`,
+`fatigue`, `intrigue`, `matis`, `sequel` and `segment` are the dictionary's; the six narrow, single-word additions
+`erasure` (`IH0 R EY1 SH ER0`), `servitor` (`S ER1 V AH0 T ER0`), `gibbous` (`G IH1 B AH0 S`), `obelisk`
+(`AA1 B AH0 L IH2 S K`), `duvet` (`D UW0 V EY1`, the US doo-VAY) and `qwerty` (`K W ER1 T IY0`) are read as reviewed
 (source lexicon), a pronouncer without additions guesses them with the letter-to-sound model (`EH1 R AH0 S UH0 R`,
-`S ER0 V AY1 T ER0`, `G IH0 B UW1 S`, `OW1 B AH0 L IH0 S K`), and the dictionary's `erase`, `erasers`, `erasing`,
-`servitude`, `gibbon` and `obedient` are unchanged; `agave` is `AH0 G AA1 V IY0` and `aquiver` `AH0 K W IH1 V ER0` from
-the additions (source lexicon), as are `papyrus` (`P AH0 P AY1 R AH0 S`) and `papyri` (`... R AY2`) by their own rows,
-while the plural and the possessive (`... S IH0 Z`) are derived from the added stem (source morphology); a pronouncer
-built without additions guesses them with the letter-to-sound model; the forms of the words that earlier rounds reviewed
-(`mics`, `mic's`, `besmirched`, `besmirches`, `besmirching`, `evtols`, `evtol's`, `papyruses`, `papyrus's`, `Zhu's`) are
-exactly the pronunciations of the rows that they replaced; the British spellings `manoeuvring`, `manoeuvre`, `analyse`,
-`civilisation`, `oesophagus`, `paediatric`, `calibre` and `anaemia` are the dictionary pronunciations of their American
-spellings (source morphology), and the same words written with a capital are left to the letter-to-sound model;
-`Rhinemouth` is `R AY1 N M AH0 TH` and `Tynemouth` ends in `M AH0 TH` (source morphology), `Portsmouth` is the
-dictionary's, and the lower-case `loudmouth` keeps the full vowel; `tsunamis`, `yetis`, `yogis`, `delis`, `emus` and
-`tofus`, which the dictionary lacks and whose stem it lists with a final `i` or `u`, are the stem with the plural ending
-`Z` (source morphology: `tsunamis` is `T S UW0 N AA1 M IY0 Z`, not the letter-to-sound guess `T S UW1 N AH0 M IH0 S`),
-while the capitalized `Tsunamis` stays on the letter-to-sound path and the listed `taxis`, `menus`, `Willis`, `Paris`,
-`Alexis`, `bonus`, `status`, `gurus`, `basis`, `analysis`, `virus`, `campus` and `glass` keep the dictionary's
-pronunciation. `AICs`, `AIC's`, `AIC’s`, `AICs'` and `AICs’` are the letter names of `AIC` (`EY1 AY1 S IY1`) and `Z`
-with the source spelled, `USGSs` and `USGS's` end in `IH0 Z`, and `GIFs` and `UAVs` are their stems and the ending
-(spelled, where they were letter-to-sound guesses); `Is`, `As`, `Its`, `PCs`, `CDs`, `IDs`, `AIs`, `NASAs`, `LEGOs`,
-`UFOs`, `OKs`, `ABCs`, `CEOs`, `PhDs`, `iOS` and the lower-case `aics` keep the source they had, and the shouted `AICS`
-is still the four letter names.
+`S ER0 V AY1 T ER0`, `G IH0 B UW1 S`, `OW1 B AH0 L IH0 S K`, `D UW0 V EH1 T`, `K ER1 T IY0`), and the dictionary's
+`erase`, `erasers`, `erasing`, `servitude`, `gibbon` and `obedient` are unchanged. `segues`, `segued` and `segueing` end
+the corrected stem with the ending (`S EH1 G W EY0 Z`, `... D`, `... IH0 NG`; source morphology; the bare tables gave
+`S EH1 G Z`), `duvets` and `duvet's` end `D UW0 V EY1 Z`, and `bas` (the French word of *bas-relief*, a narrow reviewed
+addition: `B AA1`) is read from the table in any case, where without it the morphology derived it as the plural of `ba`,
+the letter names `B IY2 EY1 Z`: `bas-relief` is `B AA1 R IH0 L IY2 F` and `bas-reliefs` is `B AA1 R IY0 L IY2 F S`,
+while `ba`, `bah`, `bass` and the controls `colonel`, `epitome`, `Worcester`, `Houston`, `licentious`, `Volkswagen`,
+`Lesotho` and `midair` are the dictionary's and `papyrus` and `besmirch` the rows of earlier rounds. For the owner's
+*segue* the phonemes of a sentence were `S EH1 G` before the fix (`sˈɛɡ` in Kokoro, the second syllable missing from the
+input, so the clipped word the owner heard was the phonemizer's and not the voice's) and `S EH1 G W EY0` after
+(`sˈɛɡwA`). `agave` is `AH0 G AA1 V IY0` and `aquiver` `AH0 K W IH1 V ER0` from the additions (source lexicon), as are
+`papyrus` (`P AH0 P AY1 R AH0 S`) and `papyri` (`... R AY2`) by their own rows, while the plural and the possessive
+(`... S IH0 Z`) are derived from the added stem (source morphology); a pronouncer built without additions guesses them
+with the letter-to-sound model; the forms of the words that earlier rounds reviewed (`mics`, `mic's`, `besmirched`,
+`besmirches`, `besmirching`, `evtols`, `evtol's`, `papyruses`, `papyrus's`, `Zhu's`) are exactly the pronunciations of
+the rows that they replaced; the British spellings `manoeuvring`, `manoeuvre`, `analyse`, `civilisation`, `oesophagus`,
+`paediatric`, `calibre` and `anaemia` are the dictionary pronunciations of their American spellings (source morphology),
+and the same words written with a capital are left to the letter-to-sound model; `Rhinemouth` is `R AY1 N M AH0 TH` and
+`Tynemouth` ends in `M AH0 TH` (source morphology), `Portsmouth` is the dictionary's, and the lower-case `loudmouth`
+keeps the full vowel; `tsunamis`, `yetis`, `yogis`, `delis`, `emus` and `tofus`, which the dictionary lacks and whose
+stem it lists with a final `i` or `u`, are the stem with the plural ending `Z` (source morphology: `tsunamis` is
+`S UW0 N AA1 M IY0 Z`, the reviewed stem without the audible t, where the letter-to-sound model guessed
+`T S UW1 N AH0 M IH0 S`, and a pronouncer without the corrections derives the dictionary's `T S UW0 N AA1 M IY0 Z`), and
+so are the capitalized `Tsunamis`, `Yetis`, `Yogis`, `Emus`, `Delis` and `Tofus` and the shouted `TSUNAMIS` (a sentence
+may start with the word), while `HSUS` and `YETIS` (initialism shape) keep their letter names, `Zorblus` (no listed
+stem) keeps the letter-to-sound path and the listed `taxis`, `menus`, `Willis`, `Paris`, `Davis`, `Lewis`, `Alexis`,
+`bonus`, `status`, `gurus`, `basis`, `analysis`, `virus`, `campus` and `glass` keep the dictionary's pronunciation. The
+reviewed correction `tsunami` is `S UW0 N AA1 M IY0` (the dictionary's first variant is `T S UW0 ...`) in any case and
+`tsar`, `tsetse`, `tsai` and `tsuji` are the dictionary's. Measured on the 48,746 distinct spellings of the text corpora
+(case kept), before the change: of the 21 capitalized spellings that end in `is` or `us` and have a listed stem that
+ends in `i` or `u`, twenty are listed words (`Willis`, `Alexis`, `Davis`, `Lewis`, `Nazis`, `Skis`, `His`, `This`,
+`APIs`, `URIs` ...) that are never derived, one, `Tsunamis`, is unlisted and was guessed (now `S UW0 N AA1 M IY0 Z`),
+and one, `HSUS`, is spelled by its letter names and is kept so (a rule on every capitalized word would have read it
+`SH UW1 Z`, so the rule excludes the initialism shape instead of only the capital letter); no spelling that was right
+changes. `AICs`, `AIC's`, `AIC’s`, `AICs'` and `AICs’` are the letter names of `AIC` (`EY1 AY1 S IY1`) and `Z` with the
+source spelled, `USGSs` and `USGS's` end in `IH0 Z`, and `GIFs` and `UAVs` are their stems and the ending (spelled,
+where they were letter-to-sound guesses); `Is`, `As`, `Its`, `PCs`, `CDs`, `IDs`, `AIs`, `NASAs`, `LEGOs`, `UFOs`,
+`OKs`, `ABCs`, `CEOs`, `PhDs`, `iOS` and the lower-case `aics` keep the source they had, and the shouted `AICS` is still
+the four letter names.
 
 #### Test Scenarios
 
@@ -116,6 +140,7 @@ is still the four letter names.
 `WordPronouncer_Pronounce_BesmirchAdditions_StressTheRootAndLeaveListedBeWordsAlone`,
 `WordPronouncer_Pronounce_SingleEntryCorrections_AreReadAsCorrectedAndRelatedWordsAreUnchanged`,
 `WordPronouncer_Pronounce_SingleWordAdditions_AreReadAsReviewedAndRelatedWordsAreUnchanged`,
+`WordPronouncer_Pronounce_WordProbeEntries_FormsAndCompoundsFollowTheStem`,
 `WordPronouncer_Pronounce_FormsOfReviewedStems_AreDerivedFromTheStem`,
 `WordPronouncer_Pronounce_DerivationalEndings_ReadTheStemWithItsStressPlusTheEnding`,
 `WordPronouncer_Pronounce_ArchaicCompounds_AreTheAdverbPlusTheStressedPreposition`,
@@ -184,6 +209,43 @@ whole pronunciation of seven; the seven others differ in the stress digit of the
 `with`, which is why the adverb vowel is reduced. Measured on the 29,388 spellings of the text corpora and on the
 124,926 dictionary words, before and after the change: four corpus words change (`hereto`, `hereunder`, `therefor`,
 `thereunder`, each from a guess stressed on the adverb) and no dictionary word changes.
+
+##### Single letter as the first element of a compound
+
+**Tests**: `WordPronouncer_Pronounce_SingleLetterFirstElement_IsTheLetterName`,
+`PhonemizerSubsystem_Phonemize_ACompoundWithTheLetterA_IsStressedOnTheLetter` (see *PhonemizerSubsystem Verification*)
+
+`A-list`, `a-list`, `A-lister`, `A-listers`, `A-frame`, `A-team`, `A-bomb`, `A-OK`, `A-game`, `A-side`, `A-Z`,
+`A-shaped` and `A-line` start with the letter name `EY1` and have the stress of a compound (`A-list` is
+`EY1 L IH2 S T`), where they had the article `AH0` and the stress on the second element. Counter-examples that must not
+change: every letter `b` to `z` before `-ray` is its name and a secondary stress on `ray` (the dictionary's word of the
+letter has the same phones, so only `a` differs, which the test checks for all 25), `B-movie`, `T-shirt`, `X-ray`,
+`U-turn`, `C-section`, `Y-axis`, `e-mail`, `I-beam` and `B-side` are as they were, and the article stays in the archaic
+`a-hunting` and `a-going`, the interjection `a-ha` and `A-ha`, the French `à-la-mode` and `À-la-carte` (written with
+the accented `à`), and where `a` is not the first element (`up-a-tree`,
+`mother-in-law`). A closed dictionary spelling was tried and rejected as the evidence for the article: it would keep
+`a-line` as the article (the dictionary lists `aline` as `AH0 L AY1 N`). The 150 golden sentences and the 115
+out-of-vocabulary words contain no such compound, so no sentence, Kokoro or Piper golden changes (the compound golden
+and the pipeline row `j25` gain the new pins).
+
+##### French phrases with an accented à
+
+**Tests**: `WordPronouncer_Pronounce_FrenchPhraseWithAGrave_IsStressedOnTheLastElement`,
+`PhonemizerSubsystem_Phonemize_AFrenchPhraseInASentence_IsStressedOnItsLastElement`,
+`RenderingSubsystem_Compounds_StressTheFirstPartAndSecondTheLaterOnes` and the compound golden (see *RenderingSubsystem
+Verification*)
+
+`tête-à-tête` (also `Tête-à-tête`, `TÊTE-À-TÊTE`, with combining accents, and `tete-à-tete`, whose only accent is the
+middle one) is `T EH2 T AH0 T EH1 T`, `tête-à-têtes` ends in `S`, `vis-à-vis` is `V IH2 S AH0 V IH1 S`, `pied-à-terre`
+is `P AY2 D AH0 T EH1 R AH0` (and with a plural `Z`) and `face-à-face` is `F EY2 S AH0 F EY1 S`: one primary stress, in
+the last element, the first element secondary; they were stressed on the first element (`T EH1 T AH0 T EH2 T`).
+Counter-examples that must not change: the unaccented `tete-a-tete`, `up-a-tree`, `mother-in-law`, `cul-de-sac`,
+`coup-de-grâce`, `well-known` and `déjà-vu`, and the accent lookup of `café`, `naïve`, `résumé` and `façade` (dictionary
+hits; the audit of about thirty accented words found no lookup defect, only this stress). Both renderings keep the
+stress marks (`tˌɛɾətˈɛt` for Piper and for Kokoro: the secondary stress is written at the start of the second element
+and the primary one in the last element). The 150 golden sentences and the 115 out-of-vocabulary words contain no such
+phrase, so no sentence, Kokoro or Piper golden changes (the compound golden and the pipeline row `j26` gain the new
+pins).
 
 ##### Diacritics, compounds and non-words
 

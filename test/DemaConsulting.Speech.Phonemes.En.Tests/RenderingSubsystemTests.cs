@@ -265,7 +265,8 @@ public sealed class RenderingSubsystemTests
     [InlineData("Most AICs cannot perceive.", "mˈoʊst ˈeɪˈaɪsˈiːz kˈænɑːt pɚsˈiːv.", "mˈOst ˈAˈIsˈiz kˈænɑt pəɹsˈiv.")]
     [InlineData("An unshackled AIC would be quite bad.", "ɐn ʌnʃˈækəld ˈeɪˈaɪsˈiː wʊd biː kwˈaɪt bˈæd.", "ˈæn ənʃˈækəld ˈAˈIsˈi wˈʊd bˈi kwˈIt bˈæd.")]
     [InlineData("The GIFs and the AIC's logo.", "ðə dʒˈiːˈaɪˈɛfs ænd ðɪ ˈeɪˈaɪsˈiːz lˈoʊɡoʊ.", "ðə ʤˈiˈIˈɛfs ənd ðə ˈAˈIsˈiz lˈOɡO.")]
-    [InlineData("The earthquakes and tsunamis came.", "ðɪ ˈɜːθkweɪks ænd tsuːnˈɑːmiz kˈeɪm.", "ðə ˈɜɹθkwˌAks ənd tsunˈɑmiz kˈAm.")]
+    [InlineData("The earthquakes and tsunamis came.", "ðɪ ˈɜːθkweɪks ænd suːnˈɑːmiz kˈeɪm.", "ðə ˈɜɹθkwˌAks ənd sunˈɑmiz kˈAm.")]
+    [InlineData("Tsunamis came after the earthquakes.", "suːnˈɑːmiz kˈeɪm ˈæftɚ ðɪ ˈɜːθkweɪks.", "sunˈɑmiz kˈAm ˈæftəɹ ðə ˈɜɹθkwˌAks.")]
     public void RenderingSubsystem_Phonemized_FlaggedWordRows_AreRenderedAsReviewed(string text, string piper, string kokoro)
     {
         // Act
@@ -544,7 +545,7 @@ public sealed class RenderingSubsystemTests
         Assert.Equal("mˈAd bətwˈin", new MisakiRenderer(MisakiProfile.Us, useWeakForms: true).Render(demoted));
     }
 
-    /// <summary>Proves both models stress the first part of a hyphenated compound and give the later parts a secondary stress, so the voice reads one compound word and not two stressed words with a break between them.</summary>
+    /// <summary>Proves both models stress the first part of a hyphenated compound and give the later parts a secondary stress, so the voice reads one compound word and not two stressed words with a break between them; a French <c>X-à-Y</c> phrase has its primary stress on the last element and a secondary stress on the first, in both models.</summary>
     [Fact]
     public void RenderingSubsystem_Compounds_StressTheFirstPartAndSecondTheLaterOnes()
     {
@@ -558,6 +559,11 @@ public sealed class RenderingSubsystemTests
 
         // Assert: the secondary stress stands where the second element starts, next to the primary one or not
         Assert.Equal("ɐ bˈæɾəlfˌiːld ænd twˈɛntiwˌʌn sˈɛlfˌɛvədənt wˈʌnz", new EspeakIpaRenderer().Render(battlefield));
+
+        // Assert: a French phrase is stressed on its last element in both models, the first element secondary
+        var phrase = Phonemizer.Phonemize("a tête-à-tête and a vis-à-vis");
+        Assert.Equal("ɐ tˌɛɾətˈɛt ænd ɐ vˌɪsəvˈɪs", new EspeakIpaRenderer().Render(phrase));
+        Assert.Equal("ə tˌɛɾətˈɛt ənd ə vˌɪsəvˈɪs", new MisakiRenderer().Render(phrase));
     }
 
     /// <summary>
@@ -607,7 +613,7 @@ public sealed class RenderingSubsystemTests
         var actual = rows.Select(r => (r[0], Item: Assert.Single(Phonemizer.Phonemize(r[0]).Items), Piper: new EspeakIpaRenderer().Render(Phonemizer.Phonemize(r[0])))).ToList();
 
         // Assert
-        Assert.Equal(17, rows.Count);
+        Assert.Equal(20, rows.Count);
         Assert.Equal(rows.Select(r => (r[0], r[1], r[2])), actual.Select(a => (a.Item1, a.Item.Arpabet, a.Piper)));
     }
 

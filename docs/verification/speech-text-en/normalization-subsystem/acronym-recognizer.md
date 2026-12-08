@@ -63,11 +63,12 @@ single letter have neither)
 
 With the shouting guard on, `US`, `IT`, `AM` and `NYC` are not recognized while `FBI` and `U.S.` are; with it off, `US`
 is recognized. The plural and the prefixed form are recognized even with the guard on, because the lower-case `s` or
-prefix shows the sentence is not shouted. `WWI` and `WWII` are listed (`W W I`, `W W I I`). A prefix before an acronym
-read as a word (`anti-NATO`, `post-NASA`, `non-ASCII`, `pre-COVID`), a mixed-case name (`Wi-Fi`, `X-Men`, `e-mail`), an
-all-capital prefix (`T-SQL`, `PRE-SCP`), a missing or doubled prefix (`-SCP`, `pre-`, `pre--SCP`), a longer chain
-(`pre-SCP-035`, `pre-SCP-related`), a nine-letter prefix and a prefix with a digit are not initialisms (the same
-theory as the other non-initialisms, thirty-eight rows).
+prefix shows the sentence is not shouted. `WWI` and `WWII` are listed (`W W I`, `W W I I`) for the recognizer's own use
+and the prefixed forms; the text normalizer reads a standalone one as words through the abbreviation table. A prefix
+before an acronym read as a word (`anti-NATO`, `post-NASA`, `non-ASCII`, `pre-COVID`), a mixed-case name (`Wi-Fi`,
+`X-Men`, `e-mail`), an all-capital prefix (`T-SQL`, `PRE-SCP`), a missing or doubled prefix (`-SCP`, `pre-`,
+`pre--SCP`), a longer chain (`pre-SCP-035`, `pre-SCP-related`), a nine-letter prefix and a prefix with a digit are not
+initialisms (the same theory as the other non-initialisms, thirty-eight rows).
 
 ##### Lexicon loader and concurrent first use
 

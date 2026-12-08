@@ -60,6 +60,20 @@ words:
   - approximators
   - aoede
   - argmax
+  # The given names and titles of rulers and the Roman numerals of the Text.En regnal-number rule (a closed list)
+  - haakon
+  - harald
+  - lviii
+  - lxxx
+  - mehmed
+  - sixtus
+  - tsar
+  # The world war initialisms of the Text.En abbreviation table and their tests
+  - wwiii
+  - wwiv
+  # The chat abbreviations of the Text.En abbreviation table (initialisms that are pronounced by their expansion)
+  - afaict
+  - iirc
   # The ARPAbet phoneme notation (a pronunciation scheme of the Text.En overrides)
   - arpabet
   - autoregressive
@@ -327,6 +341,13 @@ overrides:
       - bcdfghj
       - cdxl
       - xlvii
+      # Test data of the Text.En abbreviation tests: near-misses of a chat abbreviation that must not be read
+      - afai
+      - afaikk
+      - btwn
+      - fwiwx
+      - omgs
+      - tbhs
   # The Text.En tests use an invented spelling that the tagger's lexicon cannot know, to prove the known-word flag
   - filename: '**/{EnglishTextAnalyzerTests.cs,PartOfSpeechAdapterTests.cs,PartOfSpeechTests.cs,part-of-speech.md,.textlint.yaml}'
     words:
@@ -522,7 +543,7 @@ overrides:
   # letter-to-sound fallback) and the local-only oracle packages named in the tools README. IPA written in
   # the goldens, the sound-rule tests and the documents is not prose either; no misspelled or British word is added
   - filename: >-
-      {src/DemaConsulting.Speech.Phonemes.En/**,test/DemaConsulting.Speech.Phonemes.En.Tests/**,tools/DemaConsulting.Speech.Phonemes.En.Tools/**,docs/design/speech-phonemes-en.md,docs/design/speech-phonemes-en/**,docs/verification/speech-phonemes-en.md,docs/verification/speech-phonemes-en/**,docs/verification/speech-onnx-kokoro/synthesis-subsystem/kokoro-phoneme-pipeline.md,docs/verification/speech-onnx-piper/synthesis-subsystem/piper-phoneme-pipeline.md,docs/reqstream/speech-phonemes-en.yaml,docs/reqstream/speech-phonemes-en/**,docs/evaluation/phonemes-en/**,data/phonemes-en/**,.textlint.yaml}
+      {src/DemaConsulting.Speech.Phonemes.En/**,test/DemaConsulting.Speech.Phonemes.En.Tests/**,tools/DemaConsulting.Speech.Phonemes.En.Tools/**,docs/design/speech-phonemes-en.md,docs/design/speech-phonemes-en/**,docs/verification/speech-phonemes-en.md,docs/verification/speech-phonemes-en/**,docs/verification/speech-onnx-kokoro/synthesis-subsystem/kokoro-phoneme-pipeline.md,docs/verification/speech-onnx-piper/synthesis-subsystem/piper-phoneme-pipeline.md,docs/reqstream/speech-phonemes-en.yaml,docs/reqstream/speech-phonemes-en/**,docs/evaluation/phonemes-en/**,data/phonemes-en/**,docs/technical_overview/english-front-end.md,.textlint.yaml}
     words:
       - aeiouaeiouaeiou
       - aics
@@ -540,10 +561,14 @@ overrides:
       - fortino
       - fufteen
       - fufteenth
+      - hsus
       - iest
       - incubi
       - ization
       - kombucha
+      - kwer
+      - leef
+      - matis
       - papyruses
       - phonemizers
       - phonemizing
@@ -553,6 +578,10 @@ overrides:
       - spacy
       - stopp
       - straße
+      - tete
+      - tête
+      - tsai
+      - tsuji
       - undoubling
       - unstresses
       - vstol
@@ -565,6 +594,7 @@ overrides:
       - zhou
       - zhus
       - zorblax
+      - zorblus
       - zzxqvk
     ignoreRegExpList:
       # IPA and misaki phoneme strings

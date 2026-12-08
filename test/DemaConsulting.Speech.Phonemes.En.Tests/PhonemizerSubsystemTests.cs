@@ -235,6 +235,190 @@ public sealed class PhonemizerSubsystemTests
         Assert.Equal("IY1 M EY2 L", result.Items.Single(i => i.Text == "e-mail").Arpabet);
     }
 
+    /// <summary>
+    ///     Proves a single letter as the first element of a hyphenated compound is spoken by its letter name with the
+    ///     compound's stress: the capital <i>A</i> that the dictionary's word <i>a</i> read as the article (<i>A-list</i>,
+    ///     <i>A-frame</i>, <i>A-team</i>, <i>A-bomb</i>, <i>A-OK</i>, <i>A-game</i>, <i>A-side</i>, <i>A-Z</i>, <i>A-shaped</i>,
+    ///     <i>A-listers</i>) and a lower-case <i>a-list</i>, while every letter <i>b</i> to <i>z</i> keeps the name it had
+    ///     (<i>B-movie</i>, <i>T-shirt</i>, <i>X-ray</i>, <i>U-turn</i>, <i>C-section</i>, <i>Y-axis</i>, <i>e-mail</i>, <i>I-beam</i>),
+    ///     the first element that is a word (<i>up-a-tree</i>, <i>mother-in-law</i>, <i>a-hunting</i> with the archaic prefix, the
+    ///     interjection <i>a-ha</i> and the French <i>à-la-mode</i>, whose first element is the accented <i>à</i>) keeps the article, and the source stays the lexicon's.
+    ///     Origin: word probe listening, kokoro-onnx-v1_0-en, voice am_adam, item 21 (<i>A-list</i> as <i>uh-list</i>).
+    /// </summary>
+    [Fact]
+    public void WordPronouncer_Pronounce_SingleLetterFirstElement_IsTheLetterName()
+    {
+        // Arrange
+        var pronouncer = new WordPronouncer(CmuLexicon.Default, ReadingPronunciations.Default, LetterToSound.Default);
+        var letterA = new Dictionary<string, string>
+        {
+            ["A-list"] = "EY1 L IH2 S T",
+            ["a-list"] = "EY1 L IH2 S T",
+            ["A-lister"] = "EY1 L IH2 S T ER0",
+            ["A-listers"] = "EY1 L IH2 S T ER0 Z",
+            ["A-frame"] = "EY1 F R EY2 M",
+            ["A-team"] = "EY1 T IY2 M",
+            ["A-bomb"] = "EY1 B AA2 M",
+            ["A-OK"] = "EY1 OW2 K EY2",
+            ["A-game"] = "EY1 G EY2 M",
+            ["A-side"] = "EY1 S AY2 D",
+            ["A-Z"] = "EY1 Z IY2",
+            ["A-shaped"] = "EY1 SH EY2 P T",
+            ["A-line"] = "EY1 L AY2 N",
+        };
+
+        // Act / Assert: the letter name, the compound's stress, the lexicon's source
+        foreach (var (word, expected) in letterA)
+        {
+            var pronounced = pronouncer.Pronounce(word, null)!;
+            Assert.Equal(expected, pronounced.Pronunciation.ToString());
+            Assert.Equal(word == "A-listers" ? PronunciationSource.Morphology : PronunciationSource.Lexicon, pronounced.Source);
+        }
+
+        // Assert: every other letter is spoken as it was (the dictionary's word of the letter is the letter name), so only a changes
+        var names = new Dictionary<char, string>
+        {
+            ['b'] = "B IY1",
+            ['c'] = "S IY1",
+            ['d'] = "D IY1",
+            ['e'] = "IY1",
+            ['f'] = "EH1 F",
+            ['g'] = "JH IY1",
+            ['h'] = "EY1 CH",
+            ['i'] = "AY1",
+            ['j'] = "JH EY1",
+            ['k'] = "K EY1",
+            ['l'] = "EH1 L",
+            ['m'] = "EH1 M",
+            ['n'] = "EH1 N",
+            ['o'] = "OW1",
+            ['p'] = "P IY1",
+            ['q'] = "K Y UW1",
+            ['r'] = "AA1 R",
+            ['s'] = "EH1 S",
+            ['t'] = "T IY1",
+            ['u'] = "Y UW1",
+            ['v'] = "V IY1",
+            ['x'] = "EH1 K S",
+            ['w'] = "D AH1 B AH0 L Y UW0",
+            ['y'] = "W AY1",
+            ['z'] = "Z IY1",
+        };
+        foreach (var (letter, name) in names)
+        {
+            // The same letter before a word the dictionary lists, with the first element read as the lexicon read it
+            var compound = pronouncer.Pronounce($"{letter}-ray", null)!.Pronunciation.ToString();
+            Assert.Equal($"{name} R EY2", compound);
+        }
+
+        foreach (var (word, expected) in new[]
+        {
+            ("B-movie", "B IY1 M UW2 V IY0"), ("T-shirt", "T IY1 SH ER2 T"), ("X-ray", "EH1 K S R EY2"), ("U-turn", "Y UW1 T ER2 N"),
+            ("C-section", "S IY1 S EH2 K SH AH0 N"), ("Y-axis", "W AY1 AE2 K S AH0 S"), ("e-mail", "IY1 M EY2 L"), ("I-beam", "AY1 B IY2 M"),
+            ("B-side", "B IY1 S AY2 D"),
+        })
+        {
+            Assert.Equal(expected, pronouncer.Pronounce(word, null)!.Pronunciation.ToString());
+        }
+
+        // Assert: a first element that is not the letter keeps the article (the archaic prefix, the interjection, a middle a)
+        foreach (var (word, expected) in new[]
+        {
+            ("a-hunting", "AH0 HH AH1 N T IH0 NG"), ("a-going", "AH0 G OW1 IH0 NG"), ("a-ha", "AH0 HH AA1"), ("A-ha", "AH0 HH AA1"),
+            ("up-a-tree", "AH1 P AH0 T R IY2"), ("mother-in-law", "M AH1 DH ER0 IH0 N L AO2"),
+            ("à-la-mode", "AH0 L AA1 M OW2 D"), ("À-la-carte", "AH0 L AA1 K AA2 R T"),
+        })
+        {
+            Assert.Equal(expected, pronouncer.Pronounce(word, null)!.Pronunciation.ToString());
+        }
+    }
+
+    /// <summary>Proves a hyphenated compound pronounced part by part, with the first element a single letter, is stressed on the letter in both renderings.</summary>
+    [Fact]
+    public void PhonemizerSubsystem_Phonemize_ACompoundWithTheLetterA_IsStressedOnTheLetter()
+    {
+        // Act
+        var result = Phonemizer.Phonemize("An A-list actor in a T-shirt.");
+
+        // Assert
+        Assert.Equal("EY1 L IH2 S T", result.Items.Single(i => i.Text == "A-list").Arpabet);
+        Assert.Equal("T IY1 SH ER2 T", result.Items.Single(i => i.Text == "T-shirt").Arpabet);
+        Assert.Empty(result.OovWords);
+    }
+
+    /// <summary>
+    ///     Proves a French phrase written <c>X-à-Y</c> with the accented <c>à</c> in the middle is stressed on its last element
+    ///     (the primary stress there, a secondary stress on the first element, the <c>à</c> unstressed): <i>tête-à-tête</i> in any
+    ///     case and with a combining accent, its plural, <i>vis-à-vis</i>, <i>pied-à-terre</i>, <i>face-à-face</i>; while the unaccented
+    ///     <i>tete-a-tete</i>, the English compounds with a middle <i>a</i> (<i>up-a-tree</i>), the other French phrases
+    ///     (<i>cul-de-sac</i>, <i>coup-de-grâce</i>), the ordinary compounds (<i>well-known</i>, <i>mother-in-law</i>) and the words
+    ///     whose accent is looked up (<i>café</i>, <i>naïve</i>, <i>résumé</i>, <i>façade</i>) are as they were.
+    ///     Origin: word probe listening, kokoro-onnx-v1_0-en, voice am_adam, item 25 (<i>tête-à-tête</i> stressed on the first syllable).
+    /// </summary>
+    [Fact]
+    public void WordPronouncer_Pronounce_FrenchPhraseWithAGrave_IsStressedOnTheLastElement()
+    {
+        // Arrange
+        var pronouncer = new WordPronouncer(CmuLexicon.Default, ReadingPronunciations.Default, LetterToSound.Default);
+        var french = new (string Word, string Expected)[]
+        {
+            ("tête-à-tête", "T EH2 T AH0 T EH1 T"),
+            ("Tête-à-tête", "T EH2 T AH0 T EH1 T"),
+            ("TÊTE-À-TÊTE", "T EH2 T AH0 T EH1 T"),
+            ("te\u0302te-a\u0300-te\u0302te", "T EH2 T AH0 T EH1 T"),
+            ("tete-à-tete", "T EH2 T AH0 T EH1 T"),
+            ("tête-à-têtes", "T EH2 T AH0 T EH1 T S"),
+            ("vis-à-vis", "V IH2 S AH0 V IH1 S"),
+            ("pied-à-terre", "P AY2 D AH0 T EH1 R AH0"),
+            ("pied-à-terres", "P AY2 D AH0 T EH1 R AH0 Z"),
+            ("face-à-face", "F EY2 S AH0 F EY1 S"),
+        };
+        var unchanged = new (string Word, string Expected)[]
+        {
+            ("tete-a-tete", "T EH1 T AH0 T EH2 T"),
+            ("up-a-tree", "AH1 P AH0 T R IY2"),
+            ("mother-in-law", "M AH1 DH ER0 IH0 N L AO2"),
+            ("cul-de-sac", "K AH1 L D IY2 S AE2 K"),
+            ("coup-de-grâce", "K UW1 D IY2 G R EY2 S"),
+            ("well-known", "W EH1 L N OW2 N"),
+            ("déjà-vu", "D IY1 JH AH0 V UW2"),
+            ("café", "K AH0 F EY1"),
+            ("naïve", "N AY2 IY1 V"),
+            ("résumé", "R IH0 Z UW1 M"),
+            ("façade", "F AH0 S AA1 D"),
+        };
+
+        // Act / Assert: the primary stress is in the last element only
+        foreach (var (word, expected) in french)
+        {
+            var pronounced = pronouncer.Pronounce(word, null)!;
+            Assert.Equal(expected, pronounced.Pronunciation.ToString());
+            Assert.Equal(1, pronounced.Pronunciation.Phones.ToArray().Count(phone => phone.IsVowel && phone.Stress == 1));
+            Assert.True(pronounced.ElementStarts is { Count: 2 }, word);
+            Assert.True(LastPrimaryIndex(pronounced.Pronunciation) >= pronounced.ElementStarts[1], word);
+        }
+
+        // Assert: nothing else changes
+        foreach (var (word, expected) in unchanged)
+        {
+            Assert.Equal(expected, pronouncer.Pronounce(word, null)!.Pronunciation.ToString());
+        }
+    }
+
+    /// <summary>Proves a French phrase in a sentence is stressed on its last element and the rest of the sentence is untouched.</summary>
+    [Fact]
+    public void PhonemizerSubsystem_Phonemize_AFrenchPhraseInASentence_IsStressedOnItsLastElement()
+    {
+        // Act
+        var result = Phonemizer.Phonemize("They had a tête-à-tête over coffee, vis-à-vis the fire.");
+
+        // Assert
+        Assert.Equal("T EH2 T AH0 T EH1 T", result.Items.Single(i => i.Text == "tête-à-tête").Arpabet);
+        Assert.Equal("V IH2 S AH0 V IH1 S", result.Items.Single(i => i.Text == "vis-à-vis").Arpabet);
+        Assert.Equal("K AA1 F IY0", result.Items.Single(i => i.Text == "coffee").Arpabet);
+        Assert.Empty(result.OovWords);
+    }
+
     /// <summary>Proves a bare digit string is spoken digit by digit, one item per digit.</summary>
     [Fact]
     public void PhonemizerSubsystem_Phonemize_BareDigits_AreSpokenOneByOne()
@@ -803,8 +987,8 @@ public sealed class PhonemizerSubsystemTests
     ///     Proves the reviewed correction of <i>Zhu</i> (the dictionary lists the name as <c>ZH UW1</c>, a voiced fricative; the
     ///     standard English approximation of the pinyin <i>zh</i> is <c>JH</c>, as in the BBC guides that render <i>Zhou</i> as
     ///     <i>Joe</i>) is read <c>JH UW1</c> in the word, in any case of the letters (the table is not case sensitive, so the
-    ///     lower-case word follows), and with the possessive (derived from the corrected word) and the plural (an addition, because the
-    ///     plural rule refuses a capitalized word that ends in <c>us</c>), while a pronouncer with no corrections still has the dictionary's <c>ZH</c>, and the other names with
+    ///     lower-case word follows), and with the possessive and the plural (both derived from the corrected word; the plural
+    ///     is also a reviewed row from the earlier round, from the time the plural rule refused a capitalized word), while a pronouncer with no corrections still has the dictionary's <c>ZH</c>, and the other names with
     ///     the pinyin <i>zh</i> (<i>Zhou</i>, <i>Zhao</i>, <i>Zhang</i>) are unchanged: it is a narrow, reviewed fix for one name,
     ///     not a pinyin rule.
     ///     Origin: Proofreader listening flags, kokoro-onnx-v1_0-en, voice am_adam, flags-7 row 3.
@@ -833,10 +1017,11 @@ public sealed class PhonemizerSubsystemTests
         Assert.All(forms, w => Assert.Equal(PronunciationSource.Lexicon, w.Source));
         Assert.All(related, w => Assert.Equal("JH UW1 Z", w.Pronunciation.ToString()));
 
-        // Assert: the dictionary's own entry is ZH UW1, its possessive is derived from it when nothing is corrected or added, and the plural (a capitalized word ending in us) is guessed
+        // Assert: the dictionary's own entry is ZH UW1, its possessive is derived from it when nothing is corrected or added, and so is the plural (the plural of a listed word ending in u, read by the vowel-final plural path for a capitalized word too)
         Assert.Equal("ZH UW1", CmuLexicon.Default.Lookup("zhu")[0].ToString());
         Assert.Equal(["ZH UW1", "ZH UW1 Z"], dictionary);
-        Assert.Equal(PronunciationSource.LetterToSound, guessedPlural.Source);
+        Assert.Equal("ZH UW1 Z", guessedPlural.Pronunciation.ToString());
+        Assert.Equal(PronunciationSource.Morphology, guessedPlural.Source);
 
         // Assert: the other pinyin names are the dictionary's
         Assert.All(controls, (w, i) => Assert.Equal(CmuLexicon.Default.Lookup(new[] { "zhou", "zhao", "zhang" }[i])[0].ToString(), w.Pronunciation.ToString()));
@@ -877,15 +1062,17 @@ public sealed class PhonemizerSubsystemTests
     }
 
     /// <summary>
-    ///     Proves the seven reviewed corrections of single wrong dictionary entries (<i>legit</i> and <i>alchemist</i>, whose first
-    ///     variant is the wrong one, <i>espy</i>, listed as a name, and <i>evacuate</i>, <i>figuratively</i>, <i>gravest</i> and
-    ///     <i>immeasurable</i>, whose vowel or stress disagrees with their own stems and forms) are read as corrected, from the
+    ///     Proves the eleven reviewed corrections of single wrong dictionary entries (<i>legit</i>, <i>alchemist</i> and <i>segue</i>, whose first
+    ///     variant is the wrong one, <i>espy</i>, listed as a name, <i>evacuate</i>, <i>figuratively</i>, <i>gravest</i> and
+    ///     <i>immeasurable</i>, whose vowel or stress disagrees with their own stems and forms, <i>tsunami</i>, whose first variant has the audible <i>t</i>
+    ///     that American speech usually drops and whose second variant is the reading chosen, and <i>Matisse</i> with its possessive, whose vowels and stress are not
+    ///     the French painter's ma-TEES) are read as corrected, from the
     ///     lexicon step of the priority list and in any case of the first letter, while a pronouncer with no corrections has the
     ///     dictionary's entries, and the words that are spelled alike or are forms of the same stems (<i>espionage</i>,
     ///     <i>spied</i>, <i>graveyard</i>, <i>gravely</i>, <i>legitimate</i>, <i>evacuated</i>, <i>evaluate</i>,
-    ///     <i>measurable</i>, <i>alchemy</i>) are the dictionary's own. These are narrow, single-entry fixes, not rules.
+    ///     <i>measurable</i>, <i>alchemy</i>, and the other words with an initial <i>ts</i>: <i>tsar</i>, <i>tsetse</i>, <i>tsai</i>) are the dictionary's own. These are narrow, single-entry fixes, not rules.
     ///     Origin: Proofreader listening flags, kokoro-onnx-v1_0-en, voice am_adam, flags-1 rows 1, 2 and 4, flags-2 rows 2 and 6,
-    ///     flags-3 rows 3 and 5.
+    ///     flags-3 rows 3 and 5; word probe listening, item 12 (<i>tsunami</i>, heard with a distinct t).
     /// </summary>
     [Fact]
     public void WordPronouncer_Pronounce_SingleEntryCorrections_AreReadAsCorrectedAndRelatedWordsAreUnchanged()
@@ -902,8 +1089,12 @@ public sealed class PhonemizerSubsystemTests
             ["alchemist"] = ("AE1 L K AH0 M IH0 S T", "AE1 L CH AH0 M IH0 S T"),
             ["espy"] = ("IH0 S P AY1", "EH1 S P IY0"),
             ["immeasurable"] = ("IH0 M EH1 ZH ER0 AH0 B AH0 L", "IH2 M EH1 ZH ER0 AE2 B AH0 L"),
+            ["tsunami"] = ("S UW0 N AA1 M IY0", "T S UW0 N AA1 M IY0"),
+            ["segue"] = ("S EH1 G W EY0", "S EH1 G"),
+            ["matisse"] = ("M AA0 T IY1 S", "M AE1 T IY0 S"),
+            ["matisse's"] = ("M AA0 T IY1 S IH0 Z", "M AE1 T IY0 S IH0 Z"),
         };
-        var controls = new[] { "espionage", "espresso", "spy", "spied", "graveyard", "gravely", "graves", "gravity", "legitimate", "evacuated", "evacuee", "evaluate", "measurable", "figurative", "alchemy" };
+        var controls = new[] { "espionage", "espresso", "spy", "spied", "graveyard", "gravely", "graves", "gravity", "legitimate", "evacuated", "evacuee", "evaluate", "measurable", "figurative", "alchemy", "tsar", "tsetse", "tsai", "tsuji", "league", "plague", "vogue", "fatigue", "intrigue", "matis", "sequel", "segment" };
 
         // Act / Assert: each word and its capitalized form are read as corrected, from the lexicon step
         foreach (var (word, pair) in expected)
@@ -925,13 +1116,13 @@ public sealed class PhonemizerSubsystemTests
     }
 
     /// <summary>
-    ///     Proves the four reviewed additions of single words the dictionary lacks (<i>erasure</i>, <i>servitor</i>,
-    ///     <i>gibbous</i> and <i>obelisk</i>) are read as reviewed from the lexicon step of the priority list, in any case of the
+    ///     Proves the six reviewed additions of single words the dictionary lacks (<i>erasure</i>, <i>servitor</i>,
+    ///     <i>gibbous</i>, <i>obelisk</i>, <i>duvet</i> and <i>qwerty</i>) are read as reviewed from the lexicon step of the priority list, in any case of the
     ///     first letter, while a pronouncer with no additions still falls back to the letter-to-sound model (the guesses that were
     ///     heard), and the dictionary's own related words (<i>erase</i>, <i>erasers</i>, <i>servitude</i>, <i>gibbon</i>) are
     ///     unchanged. These are narrow, single-entry additions, not rules.
     ///     Origin: Proofreader listening flags, kokoro-onnx-v1_0-en, voice am_adam, flags-1 row 5, flags-2 row 1, flags-3 rows 4,
-    ///     6 and 7.
+    ///     6 and 7; word probe listening, items 28 and 29.
     /// </summary>
     [Fact]
     public void WordPronouncer_Pronounce_SingleWordAdditions_AreReadAsReviewedAndRelatedWordsAreUnchanged()
@@ -945,6 +1136,8 @@ public sealed class PhonemizerSubsystemTests
             ["servitor"] = ("S ER1 V AH0 T ER0", "S ER0 V AY1 T ER0"),
             ["gibbous"] = ("G IH1 B AH0 S", "G IH0 B UW1 S"),
             ["obelisk"] = ("AA1 B AH0 L IH2 S K", "OW1 B AH0 L IH0 S K"),
+            ["duvet"] = ("D UW0 V EY1", "D UW0 V EH1 T"),
+            ["qwerty"] = ("K W ER1 T IY0", "K ER1 T IY0"),
         };
 
         // Act / Assert: each word and its capitalized form are read as reviewed, from the lexicon step; without the additions the model guesses
@@ -963,6 +1156,59 @@ public sealed class PhonemizerSubsystemTests
         {
             Assert.Equal(CmuLexicon.Default.Lookup(word)[0].ToString(), added.Pronounce(word, null)!.Pronunciation.ToString());
         }
+    }
+
+    /// <summary>
+    ///     Proves the word-probe entries of the lexicon (<i>segue</i>, <i>Matisse</i>, <i>duvet</i>, <i>qwerty</i> and <i>bas</i>, each a narrow
+    ///     reviewed row and none a rule) reach their forms and compounds: <i>segues</i>, <i>segued</i> and <i>segueing</i> keep the second
+    ///     syllable of the corrected stem (the first variant, <c>S EH1 G</c>, had lost it, so the voice said "seg"); <i>duvets</i> and
+    ///     <i>duvet's</i> follow the added stem; <i>bas</i> is the French word without its s, so <i>bas-relief</i> and
+    ///     <i>bas-reliefs</i> are no longer the letter names of the plural of <i>ba</i> (<c>B IY2 EY1 Z</c>), while <i>ba</i>, <i>bah</i> and <i>bass</i>
+    ///     are the dictionary's; and the control words that were heard right (<i>colonel</i>, <i>epitome</i>, <i>Worcester</i>, <i>Houston</i>,
+    ///     <i>papyrus</i>, <i>besmirch</i>, <i>licentious</i>, <i>Volkswagen</i>, <i>Lesotho</i>, <i>midair</i>) keep the dictionary's or the reviewed
+    ///     row's pronunciation. A pronouncer without the tables shows the faults that were heard.
+    ///     Origin: word probe listening, kokoro-onnx-v1_0-en, voice am_adam, items 5, 26, 28, 29 and 30.
+    /// </summary>
+    [Fact]
+    public void WordPronouncer_Pronounce_WordProbeEntries_FormsAndCompoundsFollowTheStem()
+    {
+        // Arrange
+        var reviewed = new WordPronouncer(CmuLexicon.Default, ReadingPronunciations.Default, LetterToSound.Default);
+        var empty = LexiconCorrections.Parse(new StringReader("word\tarpabet\tnote\n"));
+        var bare = new WordPronouncer(CmuLexicon.Default, ReadingPronunciations.Default, LetterToSound.Default, empty, empty);
+        var forms = new (string Word, string Reviewed, string Bare)[]
+        {
+            ("segues", "S EH1 G W EY0 Z", "S EH1 G Z"),
+            ("segued", "S EH1 G W EY0 D", "S EH1 G D"),
+            ("segueing", "S EH1 G W EY0 IH0 NG", "S EH1 G IH0 NG"),
+            ("duvets", "D UW0 V EY1 Z", "D UW1 V AH0 T S"),
+            ("duvet's", "D UW0 V EY1 Z", "D UW0 V EH1 T S"),
+            ("bas", "B AA1", "B IY2 EY1 Z"),
+            ("Bas", "B AA1", "B IY2 EY1 Z"),
+            ("bas-relief", "B AA1 R IH0 L IY2 F", "B IY2 EY1 Z R IH0 L IY2 F"),
+            ("bas-reliefs", "B AA1 R IY0 L IY2 F S", "B IY2 EY1 Z R IY0 L IY2 F S"),
+        };
+
+        // Act / Assert: the forms follow the reviewed stems and the compound reads the French word as a word, where the bare tables gave the faults that were heard
+        foreach (var (word, expectedReviewed, expectedBare) in forms)
+        {
+            Assert.Equal(expectedReviewed, reviewed.Pronounce(word, null)!.Pronunciation.ToString());
+            Assert.Equal(expectedBare, bare.Pronounce(word, null)!.Pronunciation.ToString());
+        }
+
+        Assert.Equal(PronunciationSource.Morphology, reviewed.Pronounce("segues", null)!.Source);
+        Assert.Equal(PronunciationSource.Lexicon, reviewed.Pronounce("bas", null)!.Source);
+
+        // Assert: the neighbors of bas, the other -gue words and the controls are the dictionary's own
+        foreach (var word in new[] { "ba", "bah", "bass", "league", "plague", "vogue", "colonel", "epitome", "Worcester", "Houston", "licentious", "Volkswagen", "Lesotho", "midair" })
+        {
+            Assert.Equal(CmuLexicon.Default.Lookup(word.ToLowerInvariant())[0].ToString(), reviewed.Pronounce(word, null)!.Pronunciation.ToString());
+            Assert.Equal(reviewed.Pronounce(word, null)!.Pronunciation.ToString(), bare.Pronounce(word, null)!.Pronunciation.ToString());
+        }
+
+        // Assert: papyrus and besmirch are reviewed rows of earlier rounds and stay so
+        Assert.Equal("P AH0 P AY1 R AH0 S", reviewed.Pronounce("papyrus", null)!.Pronunciation.ToString());
+        Assert.Equal("B IH0 S M ER1 CH", reviewed.Pronounce("besmirch", null)!.Pronunciation.ToString());
     }
 
     /// <summary>
@@ -1033,7 +1279,7 @@ public sealed class PhonemizerSubsystemTests
             ["M AY1 K S", "M AY1 K S", "B IH0 S M ER1 CH T", "B IH0 S M ER1 CH IH0 Z", "B IH0 S M ER1 CH IH0 NG", "IY2 V IY1 T AA2 L Z", "IY2 V IY1 T AA2 L Z", "P AH0 P AY1 R AH0 S IH0 Z", "P AH0 P AY1 R AH0 S IH0 Z", "JH UW1 Z"],
             new[] { "mics", "mic's", "besmirched", "besmirches", "besmirching", "evtols", "evtol's", "papyruses", "papyrus's", "Zhu's" }.Select(w => reviewed.Pronounce(w, null)!.Pronunciation.ToString()));
 
-        // Assert: the two forms whose derivation would differ are reviewed rows of their own (the contraction of mic and would; the plural of a capitalized word that ends in us)
+        // Assert: the two forms whose derivation would differ are reviewed rows of their own (the contraction of mic and would; the plural of Zhu, a row from the time the plural rule refused a capitalized word, with the sounds the derivation now gives too)
         Assert.Equal("M AY1 K T", reviewed.Pronounce("mic'd", null)!.Pronunciation.ToString());
         Assert.Equal(PronunciationSource.Lexicon, reviewed.Pronounce("mic'd", null)!.Source);
         Assert.Equal("JH UW1 Z", reviewed.Pronounce("Zhus", null)!.Pronunciation.ToString());
@@ -1186,37 +1432,59 @@ public sealed class PhonemizerSubsystemTests
     /// <summary>
     ///     Proves a word that ends in <c>is</c> or <c>us</c>, that the dictionary and the additions lack and whose stem the dictionary
     ///     lists with a final <c>i</c> or <c>u</c>, is the plural of that stem (<i>tsunamis</i>, <i>yetis</i>, <i>emus</i>), from
-    ///     the morphology step of the priority list, where the letter-to-sound model guessed a nonsense word; and that it is
-    ///     not applied to a capitalized word (a name), to a word whose stem is not listed (<i>analysis</i>, <i>virus</i>,
-    ///     <i>campus</i>) or to a word the dictionary lists (<i>taxis</i>, <i>menus</i>, <i>Willis</i>, <i>Paris</i>, <i>bonus</i>,
-    ///     <i>status</i>, <i>gurus</i>, which keep their own pronunciation).
-    ///     Origin: Proofreader listening flags, kokoro-onnx-v1_0-en, voice am_adam, flags-5 row 2.
+    ///     the morphology step of the priority list, where the letter-to-sound model guessed a nonsense word, whatever the case of its
+    ///     first letter (the first word of a sentence is capitalized: <i>Tsunamis</i>, <i>Yetis</i>, <i>Emus</i>, and the shouted
+    ///     <i>TSUNAMIS</i>); and that it is not applied to a word written as an initialism (<i>HSUS</i>, <i>YETIS</i>), to a word whose
+    ///     stem is not listed (<i>analysis</i>, <i>virus</i>, <i>campus</i>, <i>Zorblus</i>) or to a word the dictionary lists
+    ///     (<i>taxis</i>, <i>menus</i>, <i>Willis</i>, <i>Paris</i>, <i>Alexis</i>, <i>Davis</i>, <i>Lewis</i>, <i>bonus</i>, <i>status</i>,
+    ///     <i>gurus</i>, which keep their own pronunciation). The stem is read as a word on its own, so the corrected
+    ///     <i>tsunami</i> (the sound without the audible t, as the owner prefers) gives <i>tsunamis</i> the same sound. Measured on the
+    ///     48,746 distinct spellings of the repository's text corpora, case kept: of the 21 capitalized spellings that end in <c>is</c>
+    ///     or <c>us</c> and have a listed stem ending in <c>i</c> or <c>u</c>, twenty are listed words (names such as <i>Willis</i>,
+    ///     <i>Alexis</i>, <i>Davis</i>, <i>Lewis</i>, and <i>His</i>, <i>This</i>) that never reach the rule, one is unlisted and a plural
+    ///     (<i>Tsunamis</i>, now right) and one is an initialism (<i>HSUS</i>), which the rule leaves to its letter names.
+    ///     Origin: Proofreader listening flags, kokoro-onnx-v1_0-en, voice am_adam, flags-5 row 2; word probe listening, item 12.
     /// </summary>
     [Fact]
     public void WordPronouncer_Pronounce_PluralOfAWordEndingInAVowelLetter_IsTheStemWithThePluralEnding()
     {
         // Arrange
         var pronouncer = new WordPronouncer(CmuLexicon.Default, ReadingPronunciations.Default, LetterToSound.Default);
+        var uncorrected = new WordPronouncer(CmuLexicon.Default, ReadingPronunciations.Default, LetterToSound.Default, LexiconCorrections.Parse(new StringReader("word\tarpabet\tnote\n")));
 
         // Act
         var stems = new[] { ("tsunamis", "tsunami"), ("yetis", "yeti"), ("yogis", "yogi"), ("delis", "deli"), ("emus", "emu"), ("tofus", "tofu") };
         var derived = stems.Select(s => pronouncer.Pronounce(s.Item1, null)!).ToArray();
         var possessive = pronouncer.Pronounce("tsunami\u2019s", null)!;
-        var capitalized = pronouncer.Pronounce("Tsunamis", null)!;
-        var listed = new[] { "taxis", "menus", "Willis", "Paris", "bonus", "status", "gurus", "Alexis", "basis", "analysis", "virus", "campus", "glass" };
+        var listed = new[] { "taxis", "menus", "Willis", "Paris", "bonus", "status", "gurus", "Alexis", "Davis", "Lewis", "basis", "analysis", "virus", "campus", "glass" };
 
-        // Assert: the stem with the plural ending Z (a vowel before it), from the morphology step
+        // Assert: the stem, as a word on its own, with the plural ending Z (a vowel before it), from the morphology step
         for (var i = 0; i < stems.Length; i++)
         {
             Assert.Equal(PronunciationSource.Morphology, derived[i].Source);
-            Assert.Equal(CmuLexicon.Default.Lookup(stems[i].Item2)[0] + " Z", derived[i].Pronunciation.ToString());
+            Assert.Equal(pronouncer.Pronounce(stems[i].Item2, null)!.Pronunciation + " Z", derived[i].Pronunciation.ToString());
         }
 
         // Assert: the apostrophe path was already right and agrees with the bare plural
         Assert.Equal(derived[0].Pronunciation.ToString(), possessive.Pronunciation.ToString());
 
-        // Assert: a capitalized word is a name and stays on the old path (the letter-to-sound guess)
-        Assert.Equal(PronunciationSource.LetterToSound, capitalized.Source);
+        // Assert: tsunamis is the corrected stem (the dictionary's second variant, without the t) and a pronouncer with no corrections derives the dictionary's first
+        Assert.Equal("S UW0 N AA1 M IY0 Z", derived[0].Pronunciation.ToString());
+        Assert.Equal("T S UW0 N AA1 M IY0 Z", uncorrected.Pronounce("tsunamis", null)!.Pronunciation.ToString());
+
+        // Assert: the capitalized plural (the first word of a sentence) and the shouted one are the plural too, where the letter-to-sound model guessed
+        foreach (var (word, plural) in new[] { ("Tsunamis", "S UW0 N AA1 M IY0 Z"), ("TSUNAMIS", "S UW0 N AA1 M IY0 Z"), ("Yetis", "Y EH1 T IY0 Z"), ("Yogis", "Y OW1 G IY0 Z"), ("Emus", "IY1 M Y UW2 Z"), ("Delis", "D EH1 L IY0 Z"), ("Tofus", "T OW1 F UW0 Z") })
+        {
+            var pronounced = pronouncer.Pronounce(word, null)!;
+            Assert.Equal(plural, pronounced.Pronunciation.ToString());
+            Assert.Equal(PronunciationSource.Morphology, pronounced.Source);
+        }
+
+        // Assert: a word written as an initialism keeps its letter names (HSUS is not the plural of hsu), an unlisted stem keeps the letter-to-sound guess
+        Assert.Equal(PronunciationSource.Spelled, pronouncer.Pronounce("HSUS", null)!.Source);
+        Assert.Equal(PronunciationSource.Spelled, pronouncer.Pronounce("YETIS", null)!.Source);
+        Assert.Equal(PronunciationSource.LetterToSound, pronouncer.Pronounce("Zorblus", null)!.Source);
+        Assert.Equal(PronunciationSource.LetterToSound, pronouncer.Pronounce("zorblus", null)!.Source);
 
         // Assert: a word the dictionary lists keeps its own pronunciation and source
         foreach (var word in listed)

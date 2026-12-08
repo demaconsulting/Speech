@@ -87,35 +87,46 @@ primary stress is kept and a later primary stress becomes a secondary one (`well
 `battle-field` is `B AE1 T AH0 L F IY2 L D`; a voice that reads two primary stresses in one written word pauses between
 them, which is how *battle-field* was heard as *battle ... field*). When the dictionary lists the closed spelling with
 exactly the same sounds, its stress pattern is the word's, wherever its primary stress falls (`cooperate`, `nonfiction`;
-not when the first element is a single letter: `e-mail`). A productive prefix
-(`re pre un dis mis non anti semi inter ex de`, those whose root keeps the primary stress in the dictionary) has the
-sound and the weak stress of a prefix and the root keeps its primary stress (`re-enter`, `ex-wife`). A small function
-word in a later part (`of the in to for and or on at by as a an`) is unstressed, `to` as `T AH0` and `of` as `AH2 V`.
-The item records where each element after the first starts, so that the Piper renderer writes a secondary stress of a
-compound even next to the primary one, which a single word's stress-clash rule would drop, and applies its
-vowel-before-`r` rules inside one element only (`free-range`, `tea-room` and `blue-ribbon` keep their long vowels).
+not when the first element is a single letter: `e-mail`). A single letter as the first element is spoken by its letter
+name, so `A-list` is `EY1 L IH2 S T` and not the article's `AH0 L IH1 S T` (only `a` changes; `B-movie`, `T-shirt` and
+`X-ray` are as they were; the archaic `a-hunting`, `a-ha` and the French `à-la-carte` keep the article). A French phrase
+written `X-à-Y` with the accented `à` (`tête-à-tête`, `vis-à-vis`, `pied-à-terre`) is stressed on its last element
+(`T EH2 T AH0 T EH1 T`), as French phrases are; the written accent decides, so `up-a-tree` and `tete-a-tete` keep the
+stress on the first element. A productive prefix (`re pre un dis mis non anti semi inter ex de`, those whose root keeps
+the primary stress in the dictionary) has the sound and the weak stress of a prefix and the root keeps its primary
+stress (`re-enter`, `ex-wife`). A small function word in a later part (`of the in to for and or on at by as a an`) is
+unstressed, `to` as `T AH0` and `of` as `AH2 V`. The item records where each element after the first starts, so that the
+Piper renderer writes a secondary stress of a compound even next to the primary one, which a single word's stress-clash
+rule would drop, and applies its vowel-before-`r` rules inside one element only (`free-range`, `tea-room` and
+`blue-ribbon` keep their long vowels).
 
 **Reviewed corrections.** The dictionary is the only source of pronunciations, so a wrong entry is spoken wrong for
 good: it lists *nobly* as `N AA1 B L IY0` (the vowel of *knobbly*), *animating* with a final G sound and *mic* as the
 name *Mick* (`M IH1 K`), *vehicle* with an `h` first (`V IY1 HH IH0 K AH0 L`) and the name *Zhu* with a voiced fricative
-(`ZH UW1`). Seven more are narrow, single-entry corrections that no rule explains, each an isolated error found by a
-listener's flag and then checked against the dictionary's own forms: *legit* and *alchemist* list the wrong variant
-first (the name `L EH1 JH IH0 T`, the `CH` of `AE1 L CH AH0 ...`), *espy* is listed as the name (`EH1 S P IY0`; the verb
-is `IH0 S P AY1`), *evacuate* lacks the glide that *evacuated*, *evacuating*, *evacuation* and *evacuee* have,
-*figuratively* stresses its second syllable unlike *figurative*, *gravest* has the short vowel of a stem that has the
-long one (it is the only silent-e superlative of the dictionary whose stem vowel disagrees), and *immeasurable* has
-`AE2 B` where *measurable* has `AH0 B AH0 L`. `data/phonemes-en/lexicon-corrections.tsv` holds the few reviewed
-corrections (a lower-case word, the pronunciation, the reason), embedded by link and consulted by the word pronouncer
-before the dictionary; the dictionary image and its pins stay untouched. The phonemizer's test over every word of the
-dictionary proves that these rows are the only words that are not pronounced as the dictionary lists them.
+(`ZH UW1`) and *tsunami* with the audible *t* first (`T S UW0 N AA1 M IY0`, where the owner prefers the *s* form that
+American speech usually says, the dictionary's own second variant). Eleven more are narrow, single-entry corrections
+that no rule explains, each an isolated error found by a listener's flag and then checked against the dictionary's own
+forms: *legit* and *alchemist* list the wrong variant first (the name `L EH1 JH IH0 T`, the `CH` of `AE1 L CH AH0 ...`),
+*segue* lists `S EH1 G` first (the first syllable only, which the voice said as "seg"; the second variant
+`S EH1 G W EY0` is the word, and *segues*, *segued* and *segueing* follow the stem), *Matisse* and its possessive are
+`M AE1 T IY0 S` where the French painter's name is ma-TEES (`M AA0 T IY1 S`), *espy* is listed as the name
+(`EH1 S P IY0`; the verb is `IH0 S P AY1`), *evacuate* lacks the glide that *evacuated*, *evacuating*, *evacuation* and
+*evacuee* have, *figuratively* stresses its second syllable unlike *figurative*, *gravest* has the short vowel of a stem
+that has the long one (it is the only silent-e superlative of the dictionary whose stem vowel disagrees), and
+*immeasurable* has `AE2 B` where *measurable* has `AH0 B AH0 L`. `data/phonemes-en/lexicon-corrections.tsv` holds the
+few reviewed corrections (a lower-case word, the pronunciation, the reason), embedded by link and consulted by the word
+pronouncer before the dictionary; the dictionary image and its pins stay untouched. The phonemizer's test over every
+word of the dictionary proves that these rows are the only words that are not pronounced as the dictionary lists them.
 `data/phonemes-en/lexicon-additions.tsv` holds, in the same format, the few reviewed additions of words the dictionary
-lacks (`agave`, `aquiver`, `papyrus` and `besmirch`, the verb form `mic'd`, the
-acronyms read as words `vtol` and `evtol`, the Latin plurals `papyri`, `succubi` and `incubi`, and the plural
-of the name `zhu`; and the four narrow, single-word additions `erasure`, `servitor`, `gibbous` and `obelisk`,
-which no suffix or prefix rule gives), consulted after the dictionary. The other forms of a corrected or added word are
-not rows: the morphology and the prefix rule read the corrections and the additions as stems, in the order of a word on
-its own, so `espied`, `alchemists`, `obelisks`, `servitors`, `mics` and `besmirched` follow their stems (see *Morphology
-Design*), while a listed word is never derived.
+lacks (`agave`, `aquiver`, `papyrus` and `besmirch`, the verb form `mic'd`, the acronyms read as words `vtol` and
+`evtol`, the Latin plurals `papyri`, `succubi` and `incubi`, and the plural of the name `zhu`; and the seven narrow,
+single-word additions `erasure`, `servitor`, `gibbous`, `obelisk`, `duvet` (the US doo-VAY; the model said doo-VET),
+`qwerty` (KWER-tee; the model dropped the w sound) and `bas` (the French word of *bas-relief* without its s: without a
+row the morphology read it as the plural of *ba*, the letter names), which no suffix or prefix rule gives), consulted
+after the dictionary. The other forms of a corrected or added word are not rows: the morphology and the prefix rule read
+the corrections and the additions as stems, in the order of a word on its own, so `espied`, `alchemists`, `obelisks`,
+`servitors`, `mics`, `besmirched`, `segues` and `duvets` follow their stems (see *Morphology Design*), while a listed
+word is never derived.
 
 **Words the dictionary lacks.** Before the letter-to-sound model, a word not written with a capital is tried as a
 British spelling of a dictionary word (`manoeuvring` as `maneuvering`), and a word written with a capital that ends in

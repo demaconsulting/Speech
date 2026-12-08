@@ -33,31 +33,36 @@ only place that knows the order of reading, dictionary, morphology, prefix and l
   `o`, `ł` `l`, `đ` and `ð` `d`, `þ` `th`, `ı` `i`, `ħ` `h`, `ŧ` `t`, `ŋ` `ng`) and `ß` as `ss`; any other character
   makes the result `null`); a word with a hyphen is a compound; otherwise the sources in order: the reading, when
   `ReadingPronunciations.TryResolve` resolves the spelling under the id (source `Reading`); the reviewed correction of a
-  wrong dictionary entry, when the word has one (`nobly`, `mic`, `legit`, `gravest`; source `Lexicon`); the dictionary's
-  first variant (`Lexicon`), the velar comparative first for an adjective in `ng` (see *Morphology*, `OrderVariants`);
-  the reviewed addition of a word the dictionary lacks (`agave`, `aquiver`, `papyrus`, `besmirch`, `obelisk`, `mic'd`;
-  `Lexicon`); `Morphology.TryDerive`, whose stems are looked up the way a word is on its own (the correction, else the
-  dictionary, else the addition, so `espied` is built from the corrected `espy`, `alchemists` from the corrected
-  `alchemist` and `obelisks` from the added `obelisk`; `Morphology`); a prefix and a remainder of at least four letters
-  that this lookup lists or the morphology derives (`Morphology`; the remainder is the reviewed correction of a wrong
-  dictionary entry when it has one, so `reanimating` is built from the corrected `animating`, and the same holds for the
-  closed spelling of a compound and for the respelling of a British spelling); for a word that is `here`, `there` or
-  `where` followed by one of the prepositions `after at by for from in into of on to unto upon with under` (`whereon`,
-  `hereof`, `therewith`; `TryArchaicCompound`), the adverb with a reduced vowel (`HH IH0 R`, `DH EH0 R`, `W EH0 R`) and
-  the preposition with its primary stress (its variant that has one, else its first variant with its first vowel
-  stressed: `whereon` is `W EH0 R AA1 N`; `Morphology`), whatever the case of the first letter, since no name has the
-  shape and a sentence may start with it; for a word not written with a capital, a British spelling respelled by the
-  rules above, alone and up to three together (fewest first), into a word the dictionary lists (`manoeuvring` is
-  `maneuvering`, `analyse` is `analyze`; `Morphology`); for a word written with a capital, an English place name in
-  `-mouth` after at least two letters, whose first element is pronounced as a word of its own and whose `-mouth` is
-  `M AH0 TH` (`Rhinemouth`; `Morphology`); for a word not written with a capital, the plural of a listed word that ends
-  in `i` or `u`, which the plural guard of the morphology refuses (`tsunamis`, `yetis`, `emus`: the stem and the plural
-  ending, by `Morphology.TryDeriveVowelFinalPlural`; `Morphology`); for a word written as two to five capitals with a
-  vowel and not only letters of Roman numerals, its letters by their names, each with its primary stress (`USGS` is
-  `Y UW1 EH1 S JH IY1 EH1 S`; `Spelled`); for the plural, the possessive and the plural possessive of such a word,
-  written with a lower-case `s`, `'s`, `’s` or `s'` (`AICs`, `AIC's`, `GIFs`, `UAVs`), the stem as it is spoken by this
-  same list (a reviewed word, else the letter names) and the ending by `Morphology.Apply` (`Z` after a vowel or a voiced
-  sound, `S` after a voiceless one, `IH0 Z` after a sibilant: `AICs` is `EY1 AY1 S IY1 Z`, `USGS's` ends in
+  wrong dictionary entry, when the word has one (`nobly`, `mic`, `legit`, `gravest`, `tsunami`, `segue`, `matisse`;
+  source `Lexicon`); the dictionary's first variant (`Lexicon`), the velar comparative first for an adjective in `ng`
+  (see *Morphology*, `OrderVariants`); the reviewed addition of a word the dictionary lacks (`agave`, `aquiver`,
+  `papyrus`, `besmirch`, `obelisk`, `duvet`, `qwerty`, `bas`, `mic'd`; `Lexicon`); `Morphology.TryDerive`, whose stems
+  are looked up the way a word is on its own (the correction, else the dictionary, else the addition, so `espied` is
+  built from the corrected `espy`, `alchemists` from the corrected `alchemist`, `segues` from the corrected `segue`,
+  `duvets` from the added `duvet` and `obelisks` from the added `obelisk`; an addition comes before the morphology, so
+  the added `bas` is never derived as the plural of `ba`; `Morphology`); a prefix and a remainder of at least four
+  letters that this lookup lists or the morphology derives (`Morphology`; the remainder is the reviewed correction of a
+  wrong dictionary entry when it has one, so `reanimating` is built from the corrected `animating`, and the same holds
+  for the closed spelling of a compound and for the respelling of a British spelling); for a word that is `here`,
+  `there` or `where` followed by one of the prepositions `after at by for from in into of on to unto upon with under`
+  (`whereon`, `hereof`, `therewith`; `TryArchaicCompound`), the adverb with a reduced vowel (`HH IH0 R`, `DH EH0 R`,
+  `W EH0 R`) and the preposition with its primary stress (its variant that has one, else its first variant with its
+  first vowel stressed: `whereon` is `W EH0 R AA1 N`; `Morphology`), whatever the case of the first letter, since no
+  name has the shape and a sentence may start with it; for a word not written with a capital, a British spelling
+  respelled by the rules above, alone and up to three together (fewest first), into a word the dictionary lists
+  (`manoeuvring` is `maneuvering`, `analyse` is `analyze`; `Morphology`); for a word written with a capital, an English
+  place name in `-mouth` after at least two letters, whose first element is pronounced as a word of its own and whose
+  `-mouth` is `M AH0 TH` (`Rhinemouth`; `Morphology`); for a word that is not written as an initialism (a lower-case or
+  a capitalized word: a sentence may start with `Tsunamis`), the plural of a listed word that ends in `i` or `u`, which
+  the plural guard of the morphology refuses (`tsunamis`, `Tsunamis`, `yetis`, `emus`: the stem and the plural ending,
+  by `Morphology.TryDeriveVowelFinalPlural`, the stem read as a word on its own so that the reviewed `tsunami`, the
+  sound without the audible t, gives `tsunamis` the same sound: `S UW0 N AA1 M IY0 Z`; a name the dictionary lists never
+  reaches it and an initialism such as `HSUS` keeps its letter names; `Morphology`); for a word written as two to five
+  capitals with a vowel and not only letters of Roman numerals, its letters by their names, each with its primary stress
+  (`USGS` is `Y UW1 EH1 S JH IY1 EH1 S`; `Spelled`); for the plural, the possessive and the plural possessive of such a
+  word, written with a lower-case `s`, `'s`, `’s` or `s'` (`AICs`, `AIC's`, `GIFs`, `UAVs`), the stem as it is spoken by
+  this same list (a reviewed word, else the letter names) and the ending by `Morphology.Apply` (`Z` after a vowel or a
+  voiced sound, `S` after a voiceless one, `IH0 Z` after a sibilant: `AICs` is `EY1 AY1 S IY1 Z`, `USGS's` ends in
   `EH1 S IH0 Z`), with the stem's source, so a stem that is a reviewed word keeps that word in the plural; a word with
   one capital (`Is`, `As`, `Its`), without a vowel or of Roman numeral letters only (`PCs`, `CDs`, `IDs`: the text
   analysis's), in another case pattern (`PhDs`, `iOS`) or with a dictionary stem (`NASAs`, `LEGOs`, `UFOs`, `OKs`,
@@ -81,25 +86,41 @@ only place that knows the order of reading, dictionary, morphology, prefix and l
   prefix: `re-enter` is `R IY0 EH1 N T ER0`, not *ray-enter*), and then the stress of one compound word
   (`CompoundStress`). When the dictionary lists the closed spelling with exactly the same sounds its stress pattern is
   the word's, wherever its primary stress falls (`cooperate` is `K OW0 AA1 P ER0 EY2 T`, `nonfiction` keeps `F IH1`),
-  except when the first element is a single letter (`e-mail` is spoken `ee-mail`). Otherwise the stress is that of the
-  parts with one primary stress: the first is kept and a later one becomes secondary, so a true compound has its main
-  stress on its first element (`battle-field` is `B AE1 T AH0 L F IY2 L D`, `well-known` is `W EH1 L N OW2 N`) and a
-  word with a prefix keeps the primary stress on its root. A voice that reads two primary stresses in one written word
-  speaks two words with a break between them. The prefixes are those whose root keeps the primary stress in the
-  dictionary (99 percent of the words with `un-`, 96 of `dis-`, 95 of `mis-`, 92 of `re-`, 87 of `ex-`, 85 of `de-`, 83
-  of `pre-`, 81 of `semi-`, 77 of `non-`, 76 of `anti-`, 73 of `inter-`); for `co-`, `sub-`, `post-`, `multi-`, `super-`
-  and `pro-` it is a toss-up, and for `over-`, `under-`, `out-`, `self-` and the like it is on the first element, so
-  those are compounds like any other. A combining form as the first element (`bio-mechanical`, `neuro-imaging`) has the
-  sound of the form, not of the word (`bio` the word is `B AY2 OW1`), with the secondary stress before a root of three
-  or more syllables or one whose primary stress is not on its first syllable, so the root keeps the primary stress
-  (`B AY2 OW0 M AH0 K AE1 N IH0 K AH0 L`), and the primary stress before any other root, which is then secondary like
-  the later element of any compound (`bio-weapon` is `B AY1 OW0 W EH2 P AH0 N`). In the dictionary the root has the
-  primary stress in 92 percent of the 188 words of an `-o` combining form and a root of three or more syllables (90
-  percent of 60 for `mega-`, `ultra-` and the like), in 94 percent where the root's own primary stress is not on its
-  first syllable, and in 1.4 percent of the 145 with a root of one syllable (`biomass`, `microchip`). A word the
-  dictionary lacks that is a combining form and a dictionary word keeping its stress by the same test is pronounced the
-  same way (`biomechanical`; `Morphology`). `PronouncedWord.ElementStarts` lists where each element after the first
-  starts, so that a renderer can keep a sound rule inside one element
+  except when the first element is a single letter (`e-mail` is spoken `ee-mail`). A single letter as the first element
+  is spoken by its **letter name** (`LetterNames`), not by the dictionary word of that letter, whose first variant for
+  `a` is the article (`AH0`): `A-list`, `A-lister`, `A-frame`, `A-team`, `A-bomb`, `A-OK`, `A-game`, `A-side`, `A-Z` and
+  `A-shaped` start with `EY1` and have the stress of a compound (`EY1 L IH2 S T`), as `B-movie`, `T-shirt`, `X-ray`,
+  `U-turn`, `C-section` and `Y-axis` always did (for the letters `b` to `z` the dictionary word and the letter name are
+  the same phones, so only `a` changes). Two closed classes keep the article, and so does the accented French `à`
+  (`à-la-carte`, `à-la-mode`): the archaic prefix of a lower-case `a` before an `-ing` form (`a-hunting`, `a-going`) and
+  the interjection `a-ha`; a closed dictionary spelling is no evidence (it lists `aline` as `AH0 L AY1 N`, which
+  `A-line` is not). A **French phrase** written `X-à-Y` with the accented `à` in the middle (three elements:
+  `tête-à-tête`, `vis-à-vis`, `pied-à-terre`, `face-à-face`, their plurals, any case, a precomposed or a combining
+  accent; decided by `IsFrenchPhrase` on the word as written, since `Normalize` folds the accent away) is stressed on
+  its **last** element, as French phrases are: `FrenchPhraseStress` makes every primary stress before the last element
+  secondary and gives the last element the one primary stress it has as a word (its first secondary or first vowel when
+  it has none), so `tête-à-tête` is `T EH2 T AH0 T EH1 T` and `pied-à-terre` is `P AY2 D AH0 T EH1 R AH0`; the middle
+  `à` stays unstressed. The unaccented `tete-a-tete`, `up-a-tree`, `mother-in-law`, `cul-de-sac` and `coup-de-grâce`
+  keep the stress on the first element. The accent fold itself is unchanged (`café`, `naïve`, `résumé` are dictionary
+  hits). Otherwise the stress is that of the parts with one primary stress: the first is kept and a later one becomes
+  secondary, so a true compound has its main stress on its first element (`battle-field` is `B AE1 T AH0 L F IY2 L D`,
+  `well-known` is `W EH1 L N OW2 N`) and a word with a prefix keeps the primary stress on its root. A voice that reads
+  two primary stresses in one written word speaks two words with a break between them. The prefixes are those whose root
+  keeps the primary stress in the dictionary (99 percent of the words with `un-`, 96 of `dis-`, 95 of `mis-`, 92 of
+  `re-`, 87 of `ex-`, 85 of `de-`, 83 of `pre-`, 81 of `semi-`, 77 of `non-`, 76 of `anti-`, 73 of `inter-`); for `co-`,
+  `sub-`, `post-`, `multi-`, `super-` and `pro-` it is a toss-up, and for `over-`, `under-`, `out-`, `self-` and the
+  like it is on the first element, so those are compounds like any other. A combining form as the first element
+  (`bio-mechanical`, `neuro-imaging`) has the sound of the form, not of the word (`bio` the word is `B AY2 OW1`), with
+  the secondary stress before a root of three or more syllables or one whose primary stress is not on its first
+  syllable, so the root keeps the primary stress (`B AY2 OW0 M AH0 K AE1 N IH0 K AH0 L`), and the primary stress before
+  any other root, which is then secondary like the later element of any compound (`bio-weapon` is
+  `B AY1 OW0 W EH2 P AH0 N`). In the dictionary the root has the primary stress in 92 percent of the 188 words of an
+  `-o` combining form and a root of three or more syllables (90 percent of 60 for `mega-`, `ultra-` and the like), in 94
+  percent where the root's own primary stress is not on its first syllable, and in 1.4 percent of the 145 with a root of
+  one syllable (`biomass`, `microchip`). A word the dictionary lacks that is a combining form and a dictionary word
+  keeping its stress by the same test is pronounced the same way (`biomechanical`; `Morphology`).
+  `PronouncedWord.ElementStarts` lists where each element after the first starts, so that a renderer can keep a sound
+  rule inside one element
 - **Letter(c)**, **Digit(c)**: a letter by its name (source `Spelled`) and a digit by the dictionary word for it (source
   `Digits`)
 

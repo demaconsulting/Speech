@@ -373,8 +373,11 @@ internal static class Morphology
     ///     </para>
     ///     <para>
     ///     Through this overload only the dictionary's own entries are stems, not derived, corrected or added ones (the word
-    ///     pronouncer uses the overload with a lookup, which reads the reviewed tables too), and the caller applies the rule to a word
-    ///     written in lower case only (a capitalized word is a name).
+    ///     pronouncer uses the overload with a lookup, which reads the reviewed tables too), and the caller decides which
+    ///     spellings the rule applies to: the word pronouncer applies it to a lower-case word and to a capitalized one (a
+    ///     sentence may start with <i>Tsunamis</i>; a name the dictionary lists never reaches it, and the unlisted capitalized
+    ///     <c>-is</c> and <c>-us</c> words of the repository's text corpora whose stem is listed are this one plural), but not to a word
+    ///     written as an initialism (<i>HSUS</i>).
     ///     </para>
     /// </remarks>
     /// <param name="word">The lower-case word.</param>
@@ -394,7 +397,7 @@ internal static class Morphology
     /// <remarks>
     ///     The word pronouncer passes the lookup of a word on its own (the reviewed correction, the dictionary, the reviewed
     ///     addition), so the plural of a corrected or added stem that ends in <c>i</c> or <c>u</c> follows the stem. The caller
-    ///     applies the rule to a word written in lower case only (a capitalized word is a name).
+    ///     decides which spellings it applies to (see the overload with a lexicon).
     /// </remarks>
     /// <param name="word">The lower-case word.</param>
     /// <param name="stemLookup">Gives the pronunciations of a lower-case stem, or an empty list when the stem is unknown; must not return <see langword="null"/>.</param>

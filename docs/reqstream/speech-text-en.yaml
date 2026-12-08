@@ -209,7 +209,8 @@ sections:
           top-level domain) with the spoken form of their pieces, and identifiers of capital letters and
           digits and names joined to a number by a hyphen with their spelled letters and read numbers,
           shall read a Roman numeral from II to XXXIX after a designator noun (Class III) or World War,
-          or behind a short name and a hyphen (AR-II), as its cardinal and leave every other Roman
+          or behind a short name and a hyphen (AR-II), as its cardinal, a regnal number after the name
+          of a ruler (Henry VIII) as the word "the" and its ordinal, and leave every other Roman
           numeral as written, shall leave file names and other dotted names unchanged, and shall never rewrite the text.
         tags: [system]
         justification: |

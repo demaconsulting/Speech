@@ -109,17 +109,20 @@ sections:
               - id: SpeechTextEn-Normalization-AlphanumericTokenRecognizer-RomanNumerals
                 title: >-
                   The AlphanumericTokenRecognizer class shall read a Roman numeral written in capitals
-                  only in its canonical form and only from 1 to 39 (up to three X and one of I to IX),
-                  shall name the singular designator nouns of a closed class (class, level, type, phase,
+                  only in its canonical form and only from 1 to 39 by default (up to three X and one of I
+                  to IX) or up to a given maximum of at most 99 (XL, L, LX, LXXX, XC and the like), shall
+                  name the singular designator nouns of a closed class (class, level, type, phase,
                   chapter, part, volume, act, scene, stage, tier, grade, category, section, book, appendix,
-                  article, mark) in any letter case and no other word, and shall recognize one to three
+                  article, mark) in any letter case and no other word, shall name the given names of rulers
+                  (Henry, Elizabeth, Louis, Pius) and the titles of rulers (King, Queen, Pope, Emperor) as
+                  two closed lists of capitalized words and no other word, and shall recognize one to three
                   capitals, at least one of which is not a numeral letter, a hyphen and a canonical
                   numeral of two or more letters with a value of 2 to 39 (AR-II, MK-IV), optionally
                   followed by a possessive 's left as written, as two spans at the token's offset: the
                   spelled letters, then the hyphen with the numeral read as a cardinal; and shall not
                   read lower-case or mixed-case letters, a word that has only numeral letters but is not
                   a canonical numeral (MIX, DID, MI, DC, CD, MD, CV, LCD, XL), a non-canonical order
-                  (IIII, VX), a value above 39, a single letter after a hyphen, a name of numeral
+                  (IIII, VX), a value above the maximum, a single letter after a hyphen, a name of numeral
                   letters only (CD-II), a name longer than three capitals or a longer hyphenated chain.
                 justification: |
                   A listener heard "Class III" as three letters and "AR-II" as a made-up word with the
@@ -128,13 +131,17 @@ sections:
                   canonical form with a small value cannot be a word, since "MIX", "CIVIL", "DID", "LIVID"
                   and the initialisms "MD", "CD" and "DC" are made of the same letters but are not
                   canonical numerals below 40; a single letter is a letter (Vitamin C, Malcolm X). The
-                  designator class and the hyphen name are the only contexts in which a numeral is
-                  clearly the number of something, which is why a regnal number such as Henry VIII,
-                  which would be read as an ordinal, stays as written.
+                  designator class, the hyphen name and, for a regnal number such as Henry VIII (word-probe
+                  listening 2026-12-07), the name or title of a ruler are the contexts in which a numeral is
+                  clearly the number of something; the lists of names and titles are closed because a regnal
+                  name is a finite historical fact and the same words name people and series elsewhere.
                 tests:
                   - AlphanumericTokenRecognizer_TryReadRomanNumeral_CanonicalNumerals_GiveTheirValue
                   - AlphanumericTokenRecognizer_TryReadRomanNumeral_EveryNumeralLetterString_IsReadExactlyWhenCanonicalFrom1To39
+                  - AlphanumericTokenRecognizer_TryReadRomanNumeral_WithAMaximum_ReadsExactlyTheCanonicalNumeralsUpToIt
                   - AlphanumericTokenRecognizer_TryReadRomanNumeral_OtherTokens_AreNotRead
                   - AlphanumericTokenRecognizer_IsRomanDesignator_MatchesTheClosedClassOfSingularNouns
+                  - AlphanumericTokenRecognizer_IsRegnalName_MatchesTheClosedListOfCapitalizedNames
+                  - AlphanumericTokenRecognizer_IsRegnalTitle_MatchesTheClosedListOfCapitalizedTitles
                   - AlphanumericTokenRecognizer_RecognizeHyphenatedRoman_NameAndNumeral_AreLettersAndCardinal
                   - AlphanumericTokenRecognizer_RecognizeHyphenatedRoman_OtherShapes_ReturnNull

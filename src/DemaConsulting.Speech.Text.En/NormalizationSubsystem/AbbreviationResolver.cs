@@ -94,6 +94,21 @@ internal sealed class AbbreviationResolver
     private readonly int _maxFormLength;
 
     /// <summary>
+    ///     The forms that start with a lower-case ASCII letter and have neither a period nor a slash (the lower-case chat
+    ///     abbreviations such as <c>fwiw</c>); every other lower-case form has a period or a slash and needs no list.
+    /// </summary>
+    private readonly string[] _bareLowerForms;
+
+    /// <summary>The first letters of <see cref="_bareLowerForms"/> as a bit mask (bit 0 is <c>a</c>), a pre-check that costs no lookup.</summary>
+    private readonly uint _bareLowerFirstLetters;
+
+    /// <summary>The length of the shortest of <see cref="_bareLowerForms"/>.</summary>
+    private readonly int _bareLowerMinLength;
+
+    /// <summary>The length of the longest of <see cref="_bareLowerForms"/>.</summary>
+    private readonly int _bareLowerMaxLength;
+
+    /// <summary>
     ///     Initializes a new instance over parsed rows.
     /// </summary>
     /// <param name="rows">The rows by form.</param>
@@ -103,6 +118,14 @@ internal sealed class AbbreviationResolver
         _rows = rows;
         Count = count;
         _maxFormLength = rows.Count == 0 ? 0 : rows.Keys.Max(form => form.Length);
+        _bareLowerForms = [.. rows.Keys.Where(IsBareLowerForm)];
+        foreach (var form in _bareLowerForms)
+        {
+            _bareLowerFirstLetters |= 1u << (form[0] - 'a');
+        }
+
+        _bareLowerMinLength = _bareLowerForms.Length == 0 ? 0 : _bareLowerForms.Min(form => form.Length);
+        _bareLowerMaxLength = _bareLowerForms.Length == 0 ? 0 : _bareLowerForms.Max(form => form.Length);
     }
 
     /// <summary>
@@ -219,6 +242,44 @@ internal sealed class AbbreviationResolver
     }
 
     /// <summary>
+    ///     Tells whether a lower-case token with neither a period nor a slash is one of the bare lower-case forms of the table.
+    /// </summary>
+    /// <param name="characters">The token's characters, which start with a lower-case letter.</param>
+    /// <returns>
+    ///     <see langword="true"/> when the token is listed; the first letter and the length are tested before the forms are compared,
+    ///     so an ordinary word is rejected without a lookup or an allocation.
+    /// </returns>
+    private bool IsListedBareLowerForm(ReadOnlySpan<char> characters)
+    {
+        var first = characters[0];
+        if (first is < 'a' or > 'z'
+            || (_bareLowerFirstLetters & (1u << (first - 'a'))) == 0
+            || characters.Length < _bareLowerMinLength
+            || characters.Length > _bareLowerMaxLength)
+        {
+            return false;
+        }
+
+        foreach (var form in _bareLowerForms)
+        {
+            if (characters.SequenceEqual(form))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    ///     Tells whether a written form starts with a lower-case ASCII letter and has neither a period nor a slash.
+    /// </summary>
+    /// <param name="form">The written form.</param>
+    /// <returns><see langword="true"/> for a bare lower-case form such as <c>fwiw</c>.</returns>
+    private static bool IsBareLowerForm(string form) =>
+        form.Length > 0 && form[0] is >= 'a' and <= 'z' && form.AsSpan().IndexOfAny('.', '/') < 0;
+
+    /// <summary>
     ///     Looks one written form up and resolves it.
     /// </summary>
     /// <param name="text">The text.</param>
@@ -234,7 +295,8 @@ internal sealed class AbbreviationResolver
         match = default;
 
         // Cheap rejections first, so the common word costs no allocation: too long for any form, or
-        // lower-case with neither a period nor a slash (every lower-case form has one of them).
+        // lower-case with neither a period nor a slash, which only a listed bare form (a lower-case
+        // chat abbreviation such as fwiw) passes, found by its first letter and length before any comparison.
         if (length > _maxFormLength)
         {
             return false;
@@ -246,7 +308,7 @@ internal sealed class AbbreviationResolver
             return false;
         }
 
-        if (char.IsLower(characters[0]) && !includesPeriodToken && characters.IndexOfAny('.', '/') < 0)
+        if (char.IsLower(characters[0]) && !includesPeriodToken && characters.IndexOfAny('.', '/') < 0 && !IsListedBareLowerForm(characters))
         {
             return false;
         }

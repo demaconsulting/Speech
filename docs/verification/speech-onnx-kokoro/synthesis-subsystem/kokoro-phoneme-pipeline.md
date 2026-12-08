@@ -98,17 +98,18 @@ row 1) pins the stranded `to` before the final period in its full form (the vowe
 reduced vowel that the voice read as "tuh". `i02`
 (`The resultant earthquakes and tsunamis devastate a significant number of coastal settlements around the world.`,
 flags-5 row 2) pins `tsunamis` as the plural of `tsunami` (the stem and the ending *z*, with the stressed vowel on
-*-na-*), not the guessed word that put the vowel of *sun* in the second syllable. `i03`
-(`Closing Notes: Message stopped once I turned the radio over and saw that it was damaged beyond repair.`, flags-5
-row 4) pins `beyond` with the lax *i* before the stressed vowel and not a schwa, which the voice heard as *bond*. `i04`
-(`Can't risk cars or anything like that - even if I went unnoticed, the vehicle wouldn't.`, flags-5 row 5) pins
-`vehicle` without the *h* that the dictionary lists first (the three sounds of *vee-i-cle*, not *vee-hi-cle*). `i05`
-(`A glance at her own watch ... confirmed it; O5-2 wouldn't be awake for another half an hour.`, flags-7 row 1) pins
-the identifier name before a hyphen and a digit as *O five dash two*, with the word *dash* and no pause. `i06`
+*-na-*), not the guessed word that put the vowel of *sun* in the second syllable; since the word probe round the stem
+has no audible *t* (*soo-NAH-mee*, the dictionary's second variant), so the row pins the plural with the *s* and not the
+*ts*. `i03` (`Closing Notes: Message stopped once I turned the radio over and saw that it was damaged beyond repair.`,
+flags-5 row 4) pins `beyond` with the lax *i* before the stressed vowel and not a schwa, which the voice heard as
+*bond*. `i04` (`Can't risk cars or anything like that - even if I went unnoticed, the vehicle wouldn't.`, flags-5 row 5)
+pins `vehicle` without the *h* that the dictionary lists first (the three sounds of *vee-i-cle*, not *vee-hi-cle*).
+`i05` (`A glance at her own watch ... confirmed it; O5-2 wouldn't be awake for another half an hour.`, flags-7 row 1)
+pins the identifier name before a hyphen and a digit as *O five dash two*, with the word *dash* and no pause. `i06`
 (`The trip from Juneau to Site-7, on the other hand, had been in the belly of a Foundation military-grade VTOL, packed ...`,
 flags-7 row 4) pins `VTOL` as the word *VEE-tol*, not the four letter names. `i07`
-(`"But, right around 1989, Maria Jones assembled a patchwork task force ...`, flags-7 row 5) pins `1989` after
-`around` as the year *nineteen eighty nine*, not the cardinal that the approximator used to force. `i08`
+(`"But, right around 1989, Maria Jones assembled a patchwork task force ...`, flags-7 row 5) pins `1989` after `around`
+as the year *nineteen eighty nine*, not the cardinal that the approximator used to force. `i08`
 (`Your purpose, as it happens, is to study things that most humans and most AICs cannot perceive.`, flags-7 row 6) pins
 the plural `AICs` as the letter names and the ending (*A I Cs*), not the word that the letter-to-sound model guessed,
 and `i09` (`An unshackled AIC would be quite bad ...`, flags-7 row 7) pins the singular `AIC`, which was right, in the
@@ -117,8 +118,8 @@ syllable and the final *-i* of *stimuli* (the sounds of *SUCK-yuh-by*), where th
 second syllable. `i11` (the sentence about *Zhu Deep* and a flight to Site-7B, flags-7 row 3) pins the name *Zhu* with
 the *j* of *Joe* (the English approximation of the pinyin *zh*) and not the voiced fricative that the dictionary lists.
 `i12` (`SCP-2000 The Foundation intentionally triggers the eruption of Yellowstone, obliterating SCP-2000.`, flags-5
-row 6) pins the four digits of the identifier in year style as *two thousand* (and `f03` pins `SCP-4715` as *forty
-seven fifteen*), not the digit-by-digit reading.
+row 6) pins the four digits of the identifier in year style as *two thousand* (and `f03` pins `SCP-4715` as *forty seven
+fifteen*), not the digit-by-digit reading.
 
 The `j` rows come from a fourth listening review of the same voice (the `kokoro-onnx-v1_0-en` flag files 1 to 4), each
 added in the commit that fixed its root cause, and each sentence is the flagged sentence as it was heard. The ten rows
@@ -162,6 +163,24 @@ and a schwa 83 that became `ˌɪ` 157 102): `s14` (`15% more`) `fəftˈin` becam
 sentence of the listening archive) pins a written date and two more teen words in one utterance: `θˌɜɹtˈinθ`,
 `fˌɪftˈinθ` (the ordinal of the day after *March*, the word heard as "fufteenth") and `sˌɪkstˈin`. The golden has 94
 data rows now (93 before `k01`).
+
+The `j25` and later rows come from the word-probe listening round (the owner heard sentences made from a word list; the
+sentences below are written for this repository and are not the heard ones), each added in the commit that fixed its
+root cause. `j25` (`The A-list singer wore a T-shirt and played the A-side first.`) pins a single letter as the first
+element of a hyphenated compound as the letter name, with the stress of a compound: *A-list* and *A-side* start with the
+letter *A*, not the article, and *T-shirt* is as it was. `j26`
+(`The two friends shared a tête-à-tête at the café, seated vis-à-vis by the old fountain.`) pins the French phrases with
+an accented *à* in the middle with the primary stress on their last element (the first syllable of the first element has
+the secondary stress), where they had the stress of an English compound on the first element. `j27`
+(`Tsunamis can cross an ocean in a few hours, and a tsunami warning comes by radio.`) pins `Tsunamis` at the start of a
+sentence as the plural of the stem (the rule no longer leaves a capitalized plural to the letter-to-sound model) and
+`tsunami` in the middle of it, both without the audible *t* (*soo-NAH-mee*). `j28`
+(`The host made a quick segue from the news to the weather, and the segues kept coming.`) pins `segue` and `segues` with
+both syllables (*SEG-way*), where the dictionary's first variant, the first syllable only, was spoken as "seg". `j29`
+(`A Matisse print hung over the duvet in the guest room.`) pins the name with the stress on the second syllable
+(*ma-TEES*) and `duvet` as *doo-VAY*, not *doo-VET*. `j30` (`She typed on a qwerty keyboard beside the old bas-relief.`)
+pins `qwerty` as *KWER-tee*, with the *w* sound that the letter-to-sound guess dropped, and `bas-relief` as
+*BAH-ri-leef*, where the first element had been read as the plural of *ba* (the letter names *B A* and *z*).
 
 ##### Heteronym readings reach the model
 

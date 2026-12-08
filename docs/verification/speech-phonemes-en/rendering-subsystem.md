@@ -124,16 +124,17 @@ primary stress and at the start of a word), and the sentence of the owner's list
 word between `the` and `above` in both voices; `vine-clad` (`vˈaɪnklˌæd`) and `sun-glasses` keep the `n` of their first
 element before the velar stop of the next, while `sunken` and `ink` keep the velar nasal; `a well-known author` and
 `a battle-field and twenty-one self-evident ones` (one primary stress, the later parts secondary, next to the primary or
-not); the compound golden (`compounds-golden.tsv`: `co-operate`, `non-fiction`, `re-enter`, `pre-war`, `anti-war`,
-`ex-wife`, `self-evident`, `battle-field`, `well-known`, `e-mail` with the stress of the design, and `free-range`,
-`tea-room`, `blue-ribbon` with their long vowels kept across the joint, next to `here`, `near`, `poor` and `inspire`
-inside one word); the vowels before `r` (`here`, `ear`, `inspire`, `firing`, `poor`, `square`, `north`, `start`,
-`nurse`) as the espeak-ng en-us voice renders them; the numbers `thirteen` to `nineteen` in all their forms (below) and
-their neighbors `routine`, `canteen`, `twenty`, `fifth`; ARPAbet and IPA overrides of `record` against the dictionary
-words with the same phones; the groups of `555-0147`, each replaced on its own, are separated by a pause
-(`fˈaɪv fˈaɪv fˈaɪv, zˈɪɹoʊ wˈʌn fˈɔːɹ sˈɛvən` for Piper, a dash for Kokoro) while the hyphen of `COVID-19` is neither a
-pause nor a letter (`kˈoʊvɪd nˈaɪntiːn`); with the real text analysis `Item #: SCP-184`, `F-16`, `B-52` and `A-1` are
-spoken as the letter names and then the number as separate words
+not) and `a tête-à-tête and a vis-à-vis` (the primary stress in the last element in both voices, the first element
+secondary); the compound golden (`compounds-golden.tsv`: `co-operate`, `non-fiction`, `re-enter`, `pre-war`, `anti-war`,
+`ex-wife`, `self-evident`, `battle-field`, `well-known`, `e-mail`, `A-list`, `tête-à-tête`, `vis-à-vis` with the stress
+of the design, and `free-range`, `tea-room`, `blue-ribbon` with their long vowels kept across the joint, next to `here`,
+`near`, `poor` and `inspire` inside one word); the vowels before `r` (`here`, `ear`, `inspire`, `firing`, `poor`,
+`square`, `north`, `start`, `nurse`) as the espeak-ng en-us voice renders them; the numbers `thirteen` to `nineteen` in
+all their forms (below) and their neighbors `routine`, `canteen`, `twenty`, `fifth`; ARPAbet and IPA overrides of
+`record` against the dictionary words with the same phones; the groups of `555-0147`, each replaced on its own, are
+separated by a pause (`fˈaɪv fˈaɪv fˈaɪv, zˈɪɹoʊ wˈʌn fˈɔːɹ sˈɛvən` for Piper, a dash for Kokoro) while the hyphen of
+`COVID-19` is neither a pause nor a letter (`kˈoʊvɪd nˈaɪntiːn`); with the real text analysis `Item #: SCP-184`, `F-16`,
+`B-52` and `A-1` are spoken as the letter names and then the number as separate words
 (`ˈaɪɾəm nˈʌmbɚ: ˈɛs sˈiː pˈiː wˈʌn hˈʌndɹɪd ˈeɪɾi fˈɔːɹ`), the lone letters `S`, `F`, `H` and `X` keep their names, and
 `10 cm (4 in) tall` reads the inch; the plural `SCPs` is the letter names and the clitic (`ˈɛs sˈiː pˈiːz`) and the
 prefix of `pre-SCP-035` is a word of its own with no dash before the letters (`pɹˈiː ˈɛs sˈiː pˈiː zˈɪɹoʊ θɹˈiː fˈaɪv`).

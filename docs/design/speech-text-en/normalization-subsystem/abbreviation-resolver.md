@@ -30,7 +30,13 @@ The lexicon covers these groups (US English spoken forms):
 - **Titles and ranks** (prefix, no guard): `Mr.` Mister, `Mrs.` Missus, `Ms.` Miz, `Messrs.` Messieurs, `Mmes.`
   Mesdames, `Prof.` Professor, `Rev.` Reverend, `Gen.` General, `Col.` Colonel, `Capt.` Captain, `Lt.` Lieutenant,
   `Sgt.` Sergeant, `Cpl.` Corporal, `Maj.` Major, `Cmdr.` Commander, `Adm.` Admiral, `Sen.` Senator, `Gov.`
-  Governor, `Pres.` President, `Supt.` Superintendent, `Mt.` Mount
+  Governor, `Pres.` President, `Supt.` Superintendent, `Mt.` Mount, `Brig.` Brigadier, `Det.` Detective, `Pvt.`
+  Private, `Cdr.` Commander, `Insp.` Inspector, `Atty.` Attorney, `Msgr.` Monsignor, `Amb.` Ambassador
+- **Titles that collide with a word** (prefix, `next-cap`): `Rep.` Representative, `Reps.` Representatives, `Hon.`
+  Honorable, `Fr.` Father (Friday, France), `Del.` Delegate (the state); `Sec.` Secretary (`next-cap+prev-not-number`,
+  so `5 sec.` stays a unit). The guard keeps `Rep. of Ireland` and a title before a lower-case word as they were; the
+  cost, stated rather than hidden, is a capitalized word after the abbreviation at a sentence start
+  (`Thanks, Hon. Love you.` reads `Honorable`)
 - **Titles without a period** (prefix, `next-cap`): `Mr`, `Mrs`, `Ms`, `Messrs`, `Prof` (same spoken forms)
 - **Guarded** (prefix, `next-cap+prev-not-number`): `Ft.` Fort; `5 ft.` is never Fort, and `5 Ft. Worth` is
   `five feet. Worth` because the number before it wins
@@ -39,6 +45,9 @@ The lexicon covers these groups (US English spoken forms):
 - **Address suffixes** (suffix): `Ave.` Avenue, `Blvd.` Boulevard, `Rd.` Road, `Ln.` Lane, `Ct.` Court, `Pl.`
   Place, `Sq.` Square, `Hwy.` Highway, `Pkwy.` Parkway, `Apt.` Apartment, `Ste.` Suite, `Bldg.` Building, `Dept.`
   Department
+- **Nouns** (free): `Govt.` and `govt.` government, `Univ.` University, `Avg.` and `avg.` average, `Incl.` and
+  `incl.` including, `Qty`, `Qty.`, `qty.` and `QTY` quantity (the quantity label before a number is also a prefix
+  reading with `next-digit`, so `Qty. 5` is one phrase)
 - **Business suffixes** (suffix): `Inc.` Incorporated, `Ltd.` Limited, `Corp.` Corporation, `Co.` Company,
   `Bros.` Brothers
 - **Area units** (lowercase): `sq.` square (prefix), `ft.` feet (suffix); `5 ft.` after a number is read by the
@@ -58,7 +67,17 @@ The lexicon covers these groups (US English spoken forms):
 - **Latin and general** (free): `vs.` versus, `etc.` et cetera, `e.g.` for example, `E.g.` For example, `i.e.`
   that is, `I.e.` That is, `a.k.a.` also known as, `viz.` namely, `approx.` approximately, `misc.` miscellaneous,
   `cf.` compare, `Ph.D.` P H D
+- **World wars** (free): `WWI`, `WWII`, `WWIII`, `WW1`, `WW2`, `WW3` are `World War one`, `World War two` and `World War
+  three`, the numeral lower case like the `World War two` that the numeric rule gives `World War II`. A closed list of
+  six forms; the rows come before the acronym rule, so they win over the spelled `WWI` and `WWII` of `acronyms.tsv`,
+  which remain for the prefixed forms (`pre-WWII` is still spelled `pre W W I I`)
 - **Slash forms** (free): `w/` with, `w/o` without, `N/A` and `n/a` not applicable, `c/o` care of, `and/or` and or
+- **Chat abbreviations** (free; each in its lower-case, capitalized and shouted spelling, so `fwiw`, `Fwiw`, `FWIW`):
+  `fwiw` for what it's worth, `imo` in my opinion, `imho` in my humble opinion, `tbh` to be honest, `btw` by the way,
+  `afaik` as far as I know, `afaict` as far as I can tell, `iirc` if I recall correctly, and `omg`, which is spelled
+  `O M G` rather than expanded (a per-item decision, like the others a closed list; `lol`, `idk` and `brb` are not
+  listed). The shouted `BTW` was a spelled initialism and `IMO` the name of the lexicon (both wrong for the listener);
+  they now read as words, and the maritime organization `IMO` is the known cost
 
 `Fig.` and `Vol.` are class `prefix` rather than `free` because the tokenizer splits `Fig` from its period
 and breaks before the digit: a prefix period is consumed and that break suppressed, so `Fig. 3` is spoken
@@ -67,8 +86,11 @@ and breaks before the digit: a prefix period is consumed and that break suppress
 a prefix, which consumes the period and suppresses the false break; elsewhere it is a suffix, which keeps the
 period and forces a break before a capitalized next word (`He left Mon. He came Tue.`) and consumes the period
 before a lower-case word (`Then Fri. ended.` gives `Then Friday ended.`). A prefix reading whose guard passes
-replaces the suffix alternative, so no month resolution is counted as ambiguous. `est.`, `min.`, `max.`,
-`avg.`, `Rep.`, `Hon.`, `Fl.` and the full month and weekday names are deliberately not listed (ambiguous, or
+replaces the suffix alternative, so no month resolution is counted as ambiguous. The table is a closed list by
+nature (every abbreviation is a row written for it, not derived by a rule): a form is added when a listening finding or
+an audit of a family shows it is missing (the title family of `Rep.`, `Hon.`, `Det.` and the nouns `Govt.`, `Univ.`,
+`Avg.`, `Incl.`, `Qty`; the 2026-12-07 word-probe round), with a guard when the form collides with a word. `est.`,
+`min.`, `max.`, `rep.`, `Fl.` and the full month and weekday names are deliberately not listed (ambiguous, or
 dependent on a number context). Because the full month names and `May` have no row, the break the tokenizer
 places after a period that follows one of them is kept (`We finished in May. 5 people stayed.`).
 
@@ -102,15 +124,17 @@ token (the tokenizer emits `Ave` and `.` as two tokens but keeps `Dr.` whole).
   reading (the same class and spoken text for a form) and a form that does not have exactly one default
   reading. A null reader throws `ArgumentNullException`
 - **Default**: the resolver over the embedded lexicon, created once on first use under `Lazy<T>`
-- **TryResolve(text, tokens, index, out match)**: tries the token plus its adjacent period token first (when
-  the next token is a single `.` that touches it), then the token alone, then the single-letter initial rule.
-  The lookup rejects, without allocating, a candidate longer than the longest form, one that does not start
-  with a letter, and a lower-case candidate that has neither a period nor a slash. Each reading's guards are
-  checked against the next token (after skipping closing tokens) and the previous token; a guarded reading that
-  passes replaces the unguarded alternatives of the same form (this is how `No.` before a digit becomes
-  `Number`). No passing reading means no match; exactly one means that reading, not ambiguous; with several
-  readings that are not a prefix and a suffix pair, the default is used and is not counted; a prefix and suffix
-  pair is chosen by the decision order below
+- **TryResolve(text, tokens, index, out match)**: tries the token plus its adjacent period token first (when the next
+  token is a single `.` that touches it), then the token alone, then the single-letter initial rule. The lookup rejects,
+  without allocating, a candidate longer than the longest form, one that does not start with a letter, and a lower-case
+  candidate that has neither a period nor a slash unless it is one of the listed bare lower-case forms (the chat
+  abbreviations): the resolver keeps those forms, the bit mask of their first letters and their shortest and longest
+  length from loading, so an ordinary lower-case word is rejected by one mask test and two length comparisons and only a
+  candidate that passes them is compared with the few forms. Each reading's guards are checked against the next token
+  (after skipping closing tokens) and the previous token; a guarded reading that passes replaces the unguarded
+  alternatives of the same form (this is how `No.` before a digit becomes `Number`). No passing reading means no match;
+  exactly one means that reading, not ambiguous; with several readings that are not a prefix and a suffix pair, the
+  default is used and is not counted; a prefix and suffix pair is chosen by the decision order below
 - **Initial rule**: a token that is exactly one upper-case letter and a period (`J.`), followed by a
   name-like token or another initial, is class `prefix` with the letter itself as the spoken form (`J. Smith`
   becomes `J Smith`). Before a sentence-starting word it is left alone (`Add vitamin C. The end.` keeps its

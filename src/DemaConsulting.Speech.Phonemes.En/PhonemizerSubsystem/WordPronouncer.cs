@@ -28,7 +28,11 @@ internal sealed record PronouncedWord(Pronunciation Pronunciation, Pronunciation
 ///     replaces the word entirely. A hyphenated compound is pronounced as the lexicon's joined spelling when it has
 ///     one and a part is not a word of its own, otherwise part by part, with the stress of one compound word: a primary
 ///     stress on the first element and a secondary stress where a later element had a primary one
-///     (<c>well-known</c>: <c>W EH1 L N OW2 N</c>).
+///     (<c>well-known</c>: <c>W EH1 L N OW2 N</c>). A single letter as the first element (<c>A-list</c>, <c>T-shirt</c>, <c>X-ray</c>)
+///     is spoken by its letter name and not as the dictionary word of that letter (the article for <c>a</c>), except the
+///     archaic prefix of a lower-case <c>a-hunting</c>, the interjection <c>a-ha</c> and the French <c>à-la-carte</c>. A French phrase written
+///     <c>X-à-Y</c> with the accented <c>à</c> (<c>tête-à-tête</c>, <c>vis-à-vis</c>, <c>pied-à-terre</c>) has its primary
+///     stress on the last element and a secondary stress on the first.
 ///     A word with a diacritic is looked up without it (<c>café</c> as <c>cafe</c>). A word the lexicon and the
 ///     inflection rules do not know is tried as a productive prefix (<c>un</c>, <c>re</c>, <c>over</c> ...) plus a
 ///     known word (<c>unfollowed</c>), then as an archaic compound of <i>here</i>, <i>there</i> or <i>where</i> and a preposition
@@ -179,6 +183,9 @@ internal sealed class WordPronouncer
     /// </summary>
     private static readonly string[] ArchaicPrepositions = ["after", "at", "by", "for", "from", "in", "into", "of", "on", "to", "unto", "upon", "with", "under"];
 
+    /// <summary>The fewest letters of an <i>-ing</i> form that follows the archaic prefix <c>a-</c> (<c>a-going</c>, <c>a-hunting</c>).</summary>
+    private const int MinArchaicStemLength = 4;
+
     /// <summary>The shortest first element of a place name in <c>-mouth</c>.</summary>
     private const int MinPlaceNameStem = 2;
 
@@ -258,7 +265,36 @@ internal sealed class WordPronouncer
 
         // A word written with a capital is treated as a name by the rules that read the spelling of an unknown word
         var capitalized = word.Length > 0 && char.IsUpper(word[0]);
-        return normalized.Contains('-') ? PronounceCompound(normalized, capitalized) : PronounceSimple(normalized, readingId, capitalized, IsInitialismShape(word), InitialismStem(word));
+        return normalized.Contains('-') ? PronounceCompound(normalized, capitalized, StartsWithGraveA(word), IsFrenchPhrase(word)) : PronounceSimple(normalized, readingId, capitalized, IsInitialismShape(word), InitialismStem(word));
+    }
+
+    /// <summary>
+    ///     Tells whether a word as written begins with the accented <c>à</c>, the French preposition of <c>à-la-carte</c> and
+    ///     <c>à-la-mode</c>, which is not the letter <c>A</c>.
+    /// </summary>
+    /// <param name="word">The word as written.</param>
+    /// <returns><see langword="true"/> when the first letter is <c>à</c> or <c>À</c>, whether precomposed or with a combining accent.</returns>
+    private static bool StartsWithGraveA(string word)
+    {
+        var folded = word.Normalize(NormalizationForm.FormC);
+        return folded.Length > 0 && folded[0] is '\u00E0' or '\u00C0';
+    }
+
+    /// <summary>
+    ///     Tells whether a hyphenated word as written is a French phrase of the form <c>X-à-Y</c>: three elements whose middle one
+    ///     is the accented <c>à</c> (<c>tête-à-tête</c>, <c>vis-à-vis</c>, <c>pied-à-terre</c>, <c>face-à-face</c>).
+    /// </summary>
+    /// <remarks>
+    ///     The rule is keyed on the written accent, which <see cref="Normalize"/> folds away, so the English <c>up-a-tree</c> and
+    ///     <c>mother-in-law</c>, the other French phrases (<c>cul-de-sac</c>, <c>coup-de-grâce</c>) and the unaccented
+    ///     <c>tete-a-tete</c> are not touched.
+    /// </remarks>
+    /// <param name="word">The word as written.</param>
+    /// <returns><see langword="true"/> for <c>tête-à-tête</c>, <c>vis-à-vis</c>, <c>TÊTE-À-TÊTE</c>; <see langword="false"/> otherwise.</returns>
+    private static bool IsFrenchPhrase(string word)
+    {
+        var parts = word.Normalize(NormalizationForm.FormC).Split('-');
+        return parts.Length == 3 && parts[0].Length > 0 && parts[2].Length > 0 && string.Equals(parts[1], "\u00E0", StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>
@@ -359,8 +395,9 @@ internal sealed class WordPronouncer
             return new PronouncedWord(placeName, PronunciationSource.Morphology);
         }
 
-        // The plural of a listed word that ends in a vowel letter, which the plural guard of the morphology refuses (tsunamis, yetis, emus); not for a name
-        if (!capitalized && Morphology.TryDeriveVowelFinalPlural(word, ListedOrCorrectedOrAdded, out var vowelPlural))
+        // The plural of a listed word that ends in a vowel letter, which the plural guard of the morphology refuses (tsunamis, yetis, emus); also for a
+        // capitalized word (a sentence may start with it: Tsunamis), but not for a word written as an initialism (HSUS is not the plural of hsu)
+        if (!initialism && Morphology.TryDeriveVowelFinalPlural(word, ListedOrCorrectedOrAdded, out var vowelPlural))
         {
             return new PronouncedWord(vowelPlural.Pronunciations[0], PronunciationSource.Morphology);
         }
@@ -797,8 +834,10 @@ internal sealed class WordPronouncer
     /// </summary>
     /// <param name="word">The normalized word with at least one hyphen.</param>
     /// <param name="capitalized">Whether the word was written with a capital letter; it applies to the first part only.</param>
+    /// <param name="accentedFirst">Whether the word was written with the accented <c>à</c> as its first letter (a French preposition, not the letter <c>A</c>).</param>
+    /// <param name="frenchPhrase">Whether the word was written as a French <c>X-à-Y</c> phrase (see <see cref="IsFrenchPhrase"/>), which is stressed on its last element.</param>
     /// <returns>The pronounced word.</returns>
-    private PronouncedWord PronounceCompound(string word, bool capitalized)
+    private PronouncedWord PronounceCompound(string word, bool capitalized, bool accentedFirst = false, bool frenchPhrase = false)
     {
         var parts = word.Split('-', StringSplitOptions.RemoveEmptyEntries);
 
@@ -821,6 +860,14 @@ internal sealed class WordPronouncer
         {
             var part = parts[i];
             var prefixForm = i == 0 && parts.Length > 1 && CompoundPrefixForms.TryGetValue(part, out var form0) ? form0 : null;
+
+            // A single letter as the first element (A-list, T-shirt) is the letter, spoken by its name, not the dictionary word of
+            // that letter (a is the article first); a lower-case a that is the archaic or interjection prefix, and the French à (à-la-carte), keep the article
+            if (i == 0 && prefixForm is null && parts.Length > 1 && part.Length == 1 && !accentedFirst && !IsArticlePrefix(parts, capitalized) && LetterNames.TryGet(part[0], out var letterName))
+            {
+                prefixForm = letterName;
+            }
+
             // A combining form has its own sound as a first element (bio- is not the word bio, B AY2 OW1): secondary before a
             // root that keeps its stress (bio-mechanical), primary before any other (bio-weapon, the root then secondary)
             if (i == 0 && prefixForm is null && parts.Length > 1 && CombiningForms.TryGetValue(part, out var combining))
@@ -845,7 +892,101 @@ internal sealed class WordPronouncer
         }
 
         // A single letter as the first element (e-mail) is spoken by its name with its own stress, so the closed spelling's pattern does not apply
-        return new PronouncedWord(CompoundStress(result, starts, parts[0].Length == 1 ? Array.Empty<Pronunciation>() : listed), source, starts);
+        var closedSpelling = parts[0].Length == 1 ? Array.Empty<Pronunciation>() : listed;
+        var stressedPhones = frenchPhrase && starts.Count == 2 ? FrenchPhraseStress(result, starts[1]) : CompoundStress(result, starts, closedSpelling);
+        return new PronouncedWord(stressedPhones, source, starts);
+    }
+
+    /// <summary>
+    ///     Gives the phones of a French <c>X-à-Y</c> phrase (<c>tête-à-tête</c>, <c>vis-à-vis</c>) the stress it has in English:
+    ///     the primary stress on the last element and a secondary stress on the first.
+    /// </summary>
+    /// <remarks>
+    ///     French stresses the end of a phrase, and English keeps that for its loan phrases, where the stress of a true English
+    ///     compound is on its first element and the voice read <i>tête-à-tête</i> with the stress on the first syllable. The primary stress of the last element is the one it has as
+    ///     a word, or its first stressed vowel when it has none; the middle <c>à</c> is unstressed.
+    /// </remarks>
+    /// <param name="phones">The phones of the three elements.</param>
+    /// <param name="lastStart">The index of the first phone of the last element.</param>
+    /// <returns>The phones with a primary stress in the last element only, the first element's primary stress secondary.</returns>
+    private static Pronunciation FrenchPhraseStress(Pronunciation phones, int lastStart)
+    {
+        var stressed = phones.Phones.ToArray();
+
+        // Every primary stress before the last element is secondary
+        for (var i = 0; i < lastStart; i++)
+        {
+            if (stressed[i].Stress == 1)
+            {
+                stressed[i] = stressed[i].WithStress(2);
+            }
+        }
+
+        // The last element has one primary stress: its own, else its first secondary one, else its first vowel
+        var primary = -1;
+        var secondary = -1;
+        var vowel = -1;
+        for (var i = lastStart; i < stressed.Length; i++)
+        {
+            if (!stressed[i].IsVowel)
+            {
+                continue;
+            }
+
+            if (stressed[i].Stress == 1 && primary < 0)
+            {
+                primary = i;
+            }
+            else if (stressed[i].Stress == 1)
+            {
+                stressed[i] = stressed[i].WithStress(2);
+            }
+
+            secondary = stressed[i].Stress == 2 && secondary < 0 ? i : secondary;
+            vowel = vowel < 0 ? i : vowel;
+        }
+
+        var tonic = primary;
+        if (tonic < 0)
+        {
+            tonic = secondary >= 0 ? secondary : vowel;
+        }
+
+        if (tonic >= 0)
+        {
+            stressed[tonic] = stressed[tonic].WithStress(1);
+        }
+
+        return new Pronunciation(stressed);
+    }
+
+    /// <summary>
+    ///     Tells whether the <c>a</c> that begins a hyphenated word is the article or the prefix <c>a-</c> and not the letter <c>A</c>.
+    /// </summary>
+    /// <remarks>
+    ///     The letter is the default, as in <c>A-list</c>, <c>A-frame</c>, <c>A-OK</c> and a lower-case <c>a-list</c> (a closed
+    ///     spelling in the dictionary is no evidence: it lists <i>aline</i> as <c>AH0 L AY1 N</c>, which is not <c>A-line</c>). The
+    ///     exceptions are two closed classes: the archaic prefix of a lower-case <i>-ing</i> form (<c>a-hunting</c>, <c>a-going</c>)
+    ///     and the interjection <c>a-ha</c>.
+    /// </remarks>
+    /// <param name="parts">The parts of the compound.</param>
+    /// <param name="capitalized">Whether the word was written with a capital first letter.</param>
+    /// <returns><see langword="true"/> when the first element keeps the sound of the article.</returns>
+    private static bool IsArticlePrefix(string[] parts, bool capitalized)
+    {
+        if (parts[0] != "a" || parts.Length != 2)
+        {
+            return false;
+        }
+
+        // The interjection a-ha, whatever the case
+        if (parts[1] == "ha")
+        {
+            return true;
+        }
+
+        // The archaic prefix before an -ing form (a-hunting, a-fishing)
+        return !capitalized && parts[1].Length > MinArchaicStemLength && parts[1].EndsWith("ing", StringComparison.Ordinal);
     }
 
     /// <summary>

@@ -37,6 +37,20 @@ Sen.	Senator	prefix	yes	-	title
 Gov.	Governor	prefix	yes	-	title
 Pres.	President	prefix	yes	-	title
 Supt.	Superintendent	prefix	yes	-	title
+Rep.	Representative	prefix	yes	next-cap	title; a lower-case word after it ('Rep. of Ireland') is not a name
+Reps.	Representatives	prefix	yes	next-cap	title (plural)
+Hon.	Honorable	prefix	yes	next-cap	title; the endearment before a sentence start is the known cost
+Brig.	Brigadier	prefix	yes	-	rank
+Det.	Detective	prefix	yes	-	rank
+Pvt.	Private	prefix	yes	-	rank
+Cdr.	Commander	prefix	yes	-	rank
+Insp.	Inspector	prefix	yes	-	rank
+Atty.	Attorney	prefix	yes	-	title
+Msgr.	Monsignor	prefix	yes	-	title
+Amb.	Ambassador	prefix	yes	-	title
+Fr.	Father	prefix	yes	next-cap	title; 'Fr.' also stands for Friday or France, so a name must follow
+Del.	Delegate	prefix	yes	next-cap	title; also the state, so a name must follow
+Sec.	Secretary	prefix	yes	next-cap+prev-not-number	title; '5 sec.' is a unit and is left to number normalization
 Mt.	Mount	prefix	yes	-	place
 Mr	Mister	prefix	yes	next-cap	periodless title
 Mrs	Missus	prefix	yes	next-cap	periodless title
@@ -61,6 +75,19 @@ Apt.	Apartment	suffix	yes	-	address
 Ste.	Suite	suffix	yes	-	address
 Bldg.	Building	suffix	yes	-	address
 Dept.	Department	suffix	yes	-	organization
+Govt.	Government	free	yes	-	organization; the lower-case form below is the same word
+govt.	government	free	yes	-	organization
+Univ.	University	free	yes	-	organization
+Avg.	Average	free	yes	-	general
+avg.	average	free	yes	-	general
+Incl.	Including	free	yes	-	general
+incl.	including	free	yes	-	general
+Qty	Quantity	free	yes	-	general; the periodless forms are not words
+Qty.	Quantity	prefix	no	next-digit	quantity label before a number; never ends a sentence
+Qty.	Quantity	free	yes	-	general
+qty.	quantity	prefix	no	next-digit	quantity label before a number; never ends a sentence
+qty.	quantity	free	yes	-	general
+QTY	Quantity	free	yes	-	general (shouted)
 Inc.	Incorporated	suffix	yes	-	business suffix
 Ltd.	Limited	suffix	yes	-	business suffix
 Corp.	Corporation	suffix	yes	-	business suffix
@@ -89,11 +116,44 @@ misc.	miscellaneous	free	yes	-	general
 cf.	compare	free	yes	-	Latin
 Ph.D.	P H D	free	yes	-	degree, spelled out
 w/	with	free	yes	-	slash form
+WWI	World War one	free	yes	-	the world wars are expanded to words, in step with 'World War I'; the prefixed forms (pre-WWII) stay in acronyms.tsv
+WWII	World War two	free	yes	-	the second world war
+WWIII	World War three	free	yes	-	the third world war
+WW1	World War one	free	yes	-	digit form of the first world war
+WW2	World War two	free	yes	-	digit form of the second world war
+WW3	World War three	free	yes	-	digit form of the third world war
 w/o	without	free	yes	-	slash form
 N/A	not applicable	free	yes	-	slash form
 n/a	not applicable	free	yes	-	slash form
 c/o	care of	free	yes	-	slash form
 and/or	and or	free	yes	-	slash form
+fwiw	for what it's worth	free	yes	-	chat abbreviation, lower case (the only lower-case forms without a period or slash)
+Fwiw	For what it's worth	free	yes	-	chat abbreviation, capitalized
+FWIW	For what it's worth	free	yes	-	chat abbreviation, shouted
+imo	in my opinion	free	yes	-	chat abbreviation
+Imo	In my opinion	free	yes	-	chat abbreviation
+IMO	In my opinion	free	yes	-	chat abbreviation; the maritime body is the known cost
+imho	in my humble opinion	free	yes	-	chat abbreviation
+Imho	In my humble opinion	free	yes	-	chat abbreviation
+IMHO	In my humble opinion	free	yes	-	chat abbreviation
+tbh	to be honest	free	yes	-	chat abbreviation
+Tbh	To be honest	free	yes	-	chat abbreviation
+TBH	To be honest	free	yes	-	chat abbreviation
+btw	by the way	free	yes	-	chat abbreviation
+Btw	By the way	free	yes	-	chat abbreviation
+BTW	By the way	free	yes	-	chat abbreviation
+afaik	as far as I know	free	yes	-	chat abbreviation
+Afaik	As far as I know	free	yes	-	chat abbreviation
+AFAIK	As far as I know	free	yes	-	chat abbreviation
+afaict	as far as I can tell	free	yes	-	chat abbreviation
+Afaict	As far as I can tell	free	yes	-	chat abbreviation
+AFAICT	As far as I can tell	free	yes	-	chat abbreviation
+iirc	if I recall correctly	free	yes	-	chat abbreviation
+Iirc	If I recall correctly	free	yes	-	chat abbreviation
+IIRC	If I recall correctly	free	yes	-	chat abbreviation
+omg	O M G	free	yes	-	chat abbreviation, spelled out rather than expanded
+Omg	O M G	free	yes	-	chat abbreviation, spelled out rather than expanded
+OMG	O M G	free	yes	-	chat abbreviation, spelled out rather than expanded
 Jan.	January	prefix	no	next-date	month before a date; never ends a sentence
 Jan.	January	suffix	yes	-	month at the end of a clause
 Feb.	February	prefix	no	next-date	month before a date; never ends a sentence

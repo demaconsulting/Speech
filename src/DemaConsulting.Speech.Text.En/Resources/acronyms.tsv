@@ -13,6 +13,8 @@
 # dictionary has as a word or a name (KIA as the car brand, MIA and IRA as names, POW and GED as words, AKA read as a
 # word) are listed so the dictionary's word is not read for them; the casualty and status initialisms (KIA, MIA, WIA, POW,
 # DOA) and the common ones with a vowel that the dictionary lacks (ETA, ICU, IED, EOD, WWI, WWII) are listed with them.
+# WWI and WWII are kept for the prefixed forms (pre-WWII, post-WWI): the standalone forms are expanded to words by
+# abbreviations.tsv, which is consulted first.
 form	spoken	ambiguous
 US	U S	yes
 USA	U S A	no

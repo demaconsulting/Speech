@@ -43,9 +43,9 @@ The texts that the owner listens to are copyrighted fiction or share-alike artic
 | --- | --- | --- |
 | 1 | `id` | `L{PR}-{NN}`: the pull request number as three digits, then the number within the batch in export order (`L106-25`). Ids never change and are never reused |
 | 2 | `batch` | the pull request that fixed or recorded the batch |
-| 3 | `export_date` | ISO `YYYY-MM-DD` of the export when the export survives (provenance `export`); for a reconstructed row `<=YYYY-MM-DD`, the latest possible export date (the day of the batch work), never an invented date. The test enforces this form |
-| 4 | `provenance` | `export` (phonemes at the time from a surviving export) or `reconstructed` (see *Provenance of the Rows*) |
-| 5 | `export_ref` | the original export label and row, without a path (`kokoro flags-2 #4`), or `-` |
+| 3 | `export_date` | ISO `YYYY-MM-DD` of the export when the export survives (provenance `export`) and of the listening day for a `probe` row; for a reconstructed row `<=YYYY-MM-DD`, the latest possible export date (the day of the batch work), never an invented date. The test enforces this form |
+| 4 | `provenance` | `export` (phonemes at the time from a surviving export), `reconstructed` or `probe` (see *Provenance of the Rows*) |
+| 5 | `export_ref` | the original export label and row, without a path (`kokoro flags-2 #4`), the owner's item number for a `probe` row (`probe listening #12`), or `-` |
 | 6 | `model` | `kokoro-onnx-v1_0-en` or `piper-onnx-libritts-r-en-us-medium`, the ids that the export file names use |
 | 7 | `settings` | the voice or speaker (`voice=am_adam`, `speaker=0`) |
 | 8 | `span` | the flagged word or short span |
@@ -74,7 +74,7 @@ A field that has nothing to say holds `-`; only the replay columns may be empty.
   `missing-or-extra-word`, `prosody-or-pause`, `voice-glitch` and `other`, the keys of the Proofreader. The triage often
   changes the category: a word flagged as mispronounced can be a normalization error, and a flagged pause can be the voice.
 - **Models**: `kokoro-onnx-v1_0-en` and `piper-onnx-libritts-r-en-us-medium`.
-- **Provenance**: `export`, `reconstructed`.
+- **Provenance**: `export`, `reconstructed`, `probe`.
 - **Replay models**: `kokoro`, `piper`, `none`.
 
 ### Dispositions
@@ -146,6 +146,12 @@ the regression overlay row of the text analysis, which holds the correct label a
   every changed finding; the export label is the file and row that the *Listening Fixes 11* section uses, and the phonemes at
   the time come from the session summaries. The one known miss of the archive, `L103-09` (`residual`), and a control,
   `L103-16`, are in this batch.
+- `probe`: the owner listened to sentences that were generated from a word probe (community dictionaries and issue reports
+  of other projects, used only as a source of candidate words) and marked items wrong or fine; there is no Proofreader export.
+  The `export_date` is the exact day of the listening, the `export_ref` is the owner's item number (`-` for a fine item
+  whose number was not kept), the phonemes at the time are the output of the front end of the repository before the fixes
+  of the batch, and the problem as heard and the context come from the owner's report in the maintainers' words. Batch 115
+  is the only `probe` batch.
 
 - Batch 113 has no export file: `L113-01` was heard live in `speech-cli` and is recorded from that session, and `L113-02` to
   `L113-04` are observations of a probe of the same sentence frame, not heard. All four are `reconstructed` (the only value for
@@ -162,6 +168,27 @@ the regression overlay row of the text analysis, which holds the correct label a
 | 103 | #103, *Listening Fixes 11* | <=2026-12-05 | Kokoro v1.0, `am_adam` | 17 (`L103-01` to `L103-17`) | reconstructed |
 | 106 | #106, *Listening Fixes 12* | 2026-12-05 | Kokoro v1.0, `am_adam` | 25 (`L106-01` to `L106-25`) | export |
 | 113 | #113 (planned number), *Listening Fixes 13* | <=2026-12-07 | Kokoro v1.0, `am_adam` (3 findings), and Piper LibriTTS-R, `speaker=0` (1) | 4 (`L113-01` to `L113-04`) | reconstructed |
+| 115 | #115 (provisional number), *Listening Fixes 14* | 2026-12-07 | Kokoro v1.0, `am_adam` | 25 (`L115-01` to `L115-25`): 17 findings and 8 controls | probe |
+
+Batch 115 notes. The owner listened on 2026-12-07 with the CLI run from the main tree (`dotnet run` of `speak` with the Kokoro
+model and `am_adam`, from a file of 32 lines and then a 4-line replay file), built at main `bba10eb8` or later. The lead item
+(`L115-02`, recorded as `voice`) was first recorded as `declined` (not reproduced) after being re-tested through that path with the whole text on `bba10eb8` and on
+this branch: the sentence is its own segment, the reading is the verb (confidence 0.994) with and without a number-word prefix
+and in the 4-line and the 32-line files, and its audio is identical to the sentence alone. The owner then re-listened with the
+current build and the phonemes (the verb reading) are right, but the voice says the metal (heard as *laid*) for the verb in the middle of
+a sentence directly followed by *the* (`They lead the team.`, `She will lead the team.`), while `Lead the team.`,
+`She will lead.`, `She will guide the team.` and `She will read the book.` are fine; so the finding is voice behavior
+(class `heteronym-lead-verb`, second class `voice-behavior`), with no front-end workaround. A separate defect is open and
+not fixed: the metal noun `lead` as a bare noun or modifier (`The lead pipe leaked.`, `Lead is toxic.`) reads the verb
+form at 0.65 to 0.92, and the idiom `took the lead` reads the metal (class `heteronym-lead-verb`, limits); it is a
+follow-up item (a cue prior or reviewed training rows, with the trainer gates). The batch
+number is the number that the pull request is expected to get and is provisional; the ids never change once the pull
+request is opened, so confirm the number when it is opened and, if it differs, rename the ids, the batch column and the
+test registry before the merge. The `commit` column holds the hashes of the branch commits, which
+change if the branch is rebased before it is merged. The owner marked 17 items wrong and 13 fine; the 13 fine items have no
+record of their own except the eight words with a row here (`L115-18` to `L115-25`, controls). Five others are controls
+that other rows already pin: `papyrus` (`L099-01`, `L099-03`), `besmirch` (`L100-09`) and the heteronyms `wound`, `resume`
+and `read` (the regression overlay and the readings golden). Items that were not marked wrong have no row.
 
 The first rounds of listening to the Piper voice (*Listening Fixes* 1 to 6) predate the exports and are not archived.
 

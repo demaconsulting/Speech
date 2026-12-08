@@ -23,6 +23,9 @@ Each annotation names a span of the text and the words to say instead (`en.norm`
   (`$5.50`), a closed list of units (`5 kg`, `72°F`), dimensions, clock times, dates, ranges, phone numbers, the number
   of a hyphenated compound (`12-year-old`) and a number with a glued capital (`10K`, `3D`).
 - **Web addresses**: URLs, e-mail addresses and bare domains are spoken with their separators as words.
+- **Roman numerals**: after a designator (`Class III`, `World War II`, `Super Bowl LVIII`) a cardinal, and a regnal
+  number after the name of a ruler (`Henry VIII` is `Henry the eighth`); a closed list of names, so a sequel or a person
+  with a numeral (`Rocky II`, `Malcolm X`) is left as written.
 - **Identifiers**: letter and digit identifiers (`A4`, `MP3`) and names joined to a number (`COVID-19`).
 - **Host overrides**: a host can supply a pronunciation override dictionary for words the built-in rules get wrong.
 
@@ -84,7 +87,9 @@ these sources in order and uses the first that answers:
 5. **Morphology.** Rules that derive a word from a known one: inflections (`-s`, `-ed`, `-ing`, `-er`, `-est`, `-ly`),
    stress-neutral derived forms (`-ness`, `-less`, `-ment`, `-able`, `-ence`, `-ance`), the forms of a corrected or
    added productive prefixes (`un-`, `re-`, `over-`), the archaic compounds of `here`, `there` and `where` with a
-   preposition (`whereon`) and hyphenated compounds with one primary stress.
+   preposition (`whereon`) and hyphenated compounds with one primary stress (a single letter as the first element is its
+   letter name: `A-list` starts with the letter A, not the article; a French `X-à-Y` phrase such as `tête-à-tête` has
+   its primary stress on the last element).
 6. **Letter-to-sound.** A trained model for any word that nothing above knows.
 
 A host pronunciation override comes before all of these, because it replaces the word entirely. The corrections and

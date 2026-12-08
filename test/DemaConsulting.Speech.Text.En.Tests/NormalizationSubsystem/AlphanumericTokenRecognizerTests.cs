@@ -370,7 +370,39 @@ public sealed class AlphanumericTokenRecognizerTests
         Assert.Equal(canonical.Count(numeral => numeral.Length <= 5), accepted);
     }
 
-    /// <summary>Proves tokens that are not numerals in capitals are not read: lower and mixed case, digits, other letters, spaces, and the empty token.</summary>
+    /// <summary>
+    ///     Proves the reader with a maximum accepts exactly the canonical numerals up to that maximum: over every string of one to
+    ///     five numeral letters, a maximum of 99 reads exactly the 99 canonical numerals (<c>XL</c>, <c>LVIII</c>, <c>XCIX</c>),
+    ///     a maximum of 39 reads what the default reader reads, and a maximum below a value refuses it.
+    /// </summary>
+    [Fact]
+    public void AlphanumericTokenRecognizer_TryReadRomanNumeral_WithAMaximum_ReadsExactlyTheCanonicalNumeralsUpToIt()
+    {
+        // Arrange
+        var canonical = Enumerable.Range(1, 99).ToDictionary(RomanReference);
+        var current = new List<string> { string.Empty };
+
+        // Act / Assert
+        for (var length = 1; length <= 5; length++)
+        {
+            current = [.. current.SelectMany(prefix => new[] { "I", "V", "X", "L", "C", "D", "M" }.Select(letter => prefix + letter))];
+            foreach (var token in current)
+            {
+                var read = AlphanumericTokenRecognizer.TryReadRomanNumeral(token, AlphanumericTokenRecognizer.MaxSeriesRomanValue, out var value);
+                Assert.Equal(canonical.ContainsKey(token), read);
+                Assert.Equal(read ? canonical[token] : 0, value);
+                Assert.Equal(AlphanumericTokenRecognizer.TryReadRomanNumeral(token, out _), AlphanumericTokenRecognizer.TryReadRomanNumeral(token, 39, out _));
+            }
+        }
+
+        Assert.False(AlphanumericTokenRecognizer.TryReadRomanNumeral("LVIII", 39, out _));
+        Assert.False(AlphanumericTokenRecognizer.TryReadRomanNumeral("XL", 39, out _));
+        Assert.False(AlphanumericTokenRecognizer.TryReadRomanNumeral("XIV", 13, out _));
+        Assert.True(AlphanumericTokenRecognizer.TryReadRomanNumeral("XIV", 14, out var fourteen));
+        Assert.Equal(14, fourteen);
+    }
+
+    /// <summary>Proves the tokens that are not numerals in capitals are not read: lower and mixed case, digits, other letters, spaces, and the empty token.</summary>
     /// <param name="token">The token.</param>
     [Theory]
     [InlineData("")]
@@ -399,6 +431,51 @@ public sealed class AlphanumericTokenRecognizerTests
         // Act / Assert
         Assert.False(AlphanumericTokenRecognizer.TryReadRomanNumeral(token, out var value));
         Assert.Equal(0, value);
+    }
+
+    /// <summary>Proves the ruler's given names are matched as capitalized words of a closed list, in any case after the first letter, and nothing else is one: not a surname, a sequel, a lower-case word or a plural.</summary>
+    /// <param name="word">The word.</param>
+    /// <param name="expected">Whether the word is a listed given name.</param>
+    [Theory]
+    [InlineData("Henry", true)]
+    [InlineData("Elizabeth", true)]
+    [InlineData("Louis", true)]
+    [InlineData("Pius", true)]
+    [InlineData("Ramesses", true)]
+    [InlineData("HENRY", true)]
+    [InlineData("henry", false)]
+    [InlineData("Henrys", false)]
+    [InlineData("Malcolm", false)]
+    [InlineData("Rocky", false)]
+    [InlineData("Apollo", false)]
+    [InlineData("Ford", false)]
+    [InlineData("King", false)]
+    [InlineData("", false)]
+    public void AlphanumericTokenRecognizer_IsRegnalName_MatchesTheClosedListOfCapitalizedNames(string word, bool expected)
+    {
+        // Act / Assert
+        Assert.Equal(expected, AlphanumericTokenRecognizer.IsRegnalName(word));
+    }
+
+    /// <summary>Proves the ruler's titles are matched as capitalized words of a closed list and nothing else is one.</summary>
+    /// <param name="word">The word.</param>
+    /// <param name="expected">Whether the word is a listed title.</param>
+    [Theory]
+    [InlineData("King", true)]
+    [InlineData("Queen", true)]
+    [InlineData("Pope", true)]
+    [InlineData("Emperor", true)]
+    [InlineData("Pharaoh", true)]
+    [InlineData("KING", true)]
+    [InlineData("king", false)]
+    [InlineData("Kings", false)]
+    [InlineData("Prince", false)]
+    [InlineData("Henry", false)]
+    [InlineData("", false)]
+    public void AlphanumericTokenRecognizer_IsRegnalTitle_MatchesTheClosedListOfCapitalizedTitles(string word, bool expected)
+    {
+        // Act / Assert
+        Assert.Equal(expected, AlphanumericTokenRecognizer.IsRegnalTitle(word));
     }
 
     /// <summary>Proves the designator nouns are matched in any letter case, whole, and nothing else is a designator.</summary>
@@ -491,12 +568,12 @@ public sealed class AlphanumericTokenRecognizerTests
         Assert.Null(spans);
     }
 
-    /// <summary>Writes a value from 1 to 39 as a Roman numeral, by an independent method (the subtractive table).</summary>
+    /// <summary>Writes a value from 1 to 99 as a Roman numeral, by an independent method (the subtractive table).</summary>
     /// <param name="value">The value.</param>
     /// <returns>The numeral.</returns>
     private static string RomanReference(int value)
     {
-        var table = new (int Value, string Numeral)[] { (10, "X"), (9, "IX"), (5, "V"), (4, "IV"), (1, "I") };
+        var table = new (int Value, string Numeral)[] { (90, "XC"), (50, "L"), (40, "XL"), (10, "X"), (9, "IX"), (5, "V"), (4, "IV"), (1, "I") };
         var result = new System.Text.StringBuilder();
         foreach (var (unit, numeral) in table)
         {

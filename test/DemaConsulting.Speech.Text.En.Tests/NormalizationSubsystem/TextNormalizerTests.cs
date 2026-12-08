@@ -466,7 +466,8 @@ public sealed class TextNormalizerTests
     ///     Proves a Roman numeral is read in no other case: a single letter (<c>Vitamin C</c>, <c>Type D</c>, <c>Chapter I</c>,
     ///     <c>Malcolm X</c>), a word or initialism made of numeral letters (<c>MIX</c>, <c>CIVIL</c>, <c>DID</c>, <c>LIVID</c>,
     ///     <c>MI</c>, <c>DC</c>, <c>CD</c>, <c>MD</c>, <c>CV</c>, <c>LCD</c>, <c>XL</c>), a numeral above 39 or in a
-    ///     non-canonical form, a numeral without a designator (<c>Henry VIII</c>, <c>Rocky II</c>, <c>IV fluids</c>), a plural
+    ///     non-canonical form, a numeral without a designator or a ruler's name (<c>Rocky II</c>, <c>Final Fantasy VII</c>,
+    ///     <c>Apollo XI</c>, <c>IV fluids</c>), a surname before it (<c>Henry Ford II</c>), a plural
     ///     or other word before it, a lower-case or mixed-case numeral, a mark or a line break between the two, and a hyphen
     ///     name of numeral letters only.
     /// </summary>
@@ -479,7 +480,7 @@ public sealed class TextNormalizerTests
     [InlineData("Class CV and Class XL and Class XC and Class MMMM")]
     [InlineData("Class XL, Level LVII, Chapter CDXL")]
     [InlineData("Class IIII, Class VX, Class IXX, Class XXXX, Class IL, Class IC, Class VV")]
-    [InlineData("Henry VIII, Rocky II, Louis XIV, Elizabeth II, John Paul II, Super Bowl LVII")]
+    [InlineData("Rocky II, Final Fantasy VII, Apollo XI, Henry Ford II, Martin Luther King III, Louis Armstrong II, Super Bowl C")]
     [InlineData("IV fluids and an IV drip and VII sins")]
     [InlineData("the Classes III and the Class's III and two Classes III")]
     [InlineData("Class iii and Class Iii and Class iII and chapter Iv")]
@@ -492,6 +493,132 @@ public sealed class TextNormalizerTests
     {
         // Act / Assert
         Assert.Equal(text, Spoken(text));
+    }
+
+    /// <summary>
+    ///     Proves a Roman numeral that is a regnal number is read as <i>the</i> and its ordinal, directly after the given name of
+    ///     a ruler and after one to three capitalized words that follow a title, before a mark, a possessive and the end of the
+    ///     text; a single <c>I</c> is read only after a title and a listed name.
+    ///     Origin: Word-probe listening 2026-12-07, kokoro-onnx-v1_0-en, voice=am_adam, items 13 (<c>Henry VIII</c>) and 14
+    ///     (<c>Elizabeth II</c>); the sentences here are authored for the test.
+    /// </summary>
+    /// <param name="text">The text.</param>
+    /// <param name="spoken">The expected spoken form.</param>
+    [Theory]
+    [InlineData("Henry VIII ruled.", "Henry the eighth ruled.")]
+    [InlineData("Elizabeth II reigned.", "Elizabeth the second reigned.")]
+    [InlineData("Louis XIV built it, Charles III and Pius XII.", "Louis the fourteenth built it, Charles the third and Pius the twelfth.")]
+    [InlineData("Henry VIII's wives and Edward VI's tutor.", "Henry the eighth's wives and Edward the sixth's tutor.")]
+    [InlineData("She read about Richard III", "She read about Richard the third")]
+    [InlineData("Shakespeare wrote Henry V.", "Shakespeare wrote Henry the fifth.")]
+    [InlineData("Henry V was a king, and Pius X a pope.", "Henry the fifth was a king, and Pius the tenth a pope.")]
+    [InlineData("Pope John Paul II and Pope John XXIII", "Pope John Paul the second and Pope John the twenty third")]
+    [InlineData("King Zog II and Empress Maria Theresa III and Queen Elizabeth I", "King Zog the second and Empress Maria Theresa the third and Queen Elizabeth the first")]
+    [InlineData("King Henry I went home and Queen Mary II died.", "King Henry the first went home and Queen Mary the second died.")]
+    [InlineData("the Tsar Ivan IV, the Kaiser Wilhelm II", "the Tsar Ivan the fourth, the Kaiser Wilhelm the second")]
+    [InlineData("HENRY VIII and Elizabeth\u00A0II", "HENRY the eighth and Elizabeth\u00A0II")]
+    public void TextNormalizer_Normalize_RegnalNumber_IsTheOrdinal(string text, string spoken)
+    {
+        // Act
+        var aligned = NormalizationHarness.Normalize(text);
+
+        // Assert: every numeral is one number span that is not spelled
+        Assert.Equal(spoken, aligned.ApplySpokenForms());
+        Assert.All(aligned.Spans, span => Assert.Equal((NormalizationKind.Number, false), (span.Kind, span.Spelled)));
+    }
+
+    /// <summary>
+    ///     Proves the regnal rule leaves what it must: a sequel, a brand or a person with a numeral (<c>Rocky II</c>,
+    ///     <c>Malcolm X</c>, <c>Apollo XI</c>), a generational suffix after a surname, a single <c>I</c> without a title (the pronoun),
+    ///     a single <c>V</c> or <c>X</c> that is followed by a capitalized word (a middle initial), lower or mixed case, a value
+    ///     above 39, a non-canonical numeral, a numeral after a word that is neither a listed name nor after a title, a title
+    ///     with more than three words before the numeral, and an abbreviation (<c>Henry V. Smith</c>).
+    /// </summary>
+    /// <param name="text">The text, which must be left as written.</param>
+    [Theory]
+    [InlineData("Then Henry I went home and Mary I think.")]
+    [InlineData("Rocky II, Malcolm X, Apollo XI, Final Fantasy VII and Victoria II.")]
+    [InlineData("Henry Ford II and Louis Armstrong II and George Foreman III.")]
+    [InlineData("Francis X Bushman and Henry V Smith and Pius X Society")]
+    [InlineData("henry viii and Henry Viii and HENRY viii and Elizabeth iI")]
+    [InlineData("Edward XL, Henry IIII, Henry IIX, Henry LVIII and Charles XXXX")]
+    [InlineData("King Kong I and the King I met")]
+    [InlineData("King of the Large Old Hill II and the Kings Zog II")]
+    [InlineData("Henry V. Smith and Henry V. It was good.")]
+    [InlineData("Henry, VIII and Henry - VIII and Henry\nVIII and Henry  VIII and Henry. VIII")]
+    public void TextNormalizer_Normalize_RegnalNumberLookalikes_AreLeftAsWritten(string text)
+    {
+        // Act / Assert: nothing is read as a regnal number (an abbreviation or an initialism may still be spelled by its own rule)
+        var aligned = NormalizationHarness.Normalize(text);
+        Assert.DoesNotContain(aligned.Spans, span => span.Kind == NormalizationKind.Number);
+    }
+
+    /// <summary>
+    ///     Proves exactly the canonical numerals from 2 to 39 are read after every listed name, with the expected ordinal from an
+    ///     independent reference, a single <c>I</c> only after a title, and the designators and <c>World War</c> still give the
+    ///     cardinal, so the two rules never meet.
+    /// </summary>
+    [Fact]
+    public void TextNormalizer_Normalize_EveryRegnalNameAndValue_IsItsOrdinal()
+    {
+        // Arrange: the closed list of the design, written out as an independent reference
+        var names = new[]
+        {
+            "Henry", "Edward", "Richard", "John", "William", "George", "Charles", "James", "Elizabeth", "Mary", "Stephen", "Louis",
+            "Philip", "Francis", "Frederick", "Napoleon", "Peter", "Catherine", "Alexander", "Nicholas", "Paul", "Pius",
+            "Benedict", "Gregory", "Leo", "Clement", "Innocent", "Urban", "Boniface", "Julius", "Sixtus", "Adrian",
+            "Leopold", "Wilhelm", "Ferdinand", "Ivan", "Mehmed", "Suleiman", "Ramesses", "Ramses", "Thutmose", "Amenhotep",
+            "Ptolemy", "Darius", "Xerxes", "Nebuchadnezzar", "Kamehameha", "Haakon", "Olav", "Harald", "Christian", "Gustav",
+            "Constantine", "Otto", "Maximilian", "Joseph", "Albert",
+        };
+
+        // Act / Assert
+        Assert.Equal(names.Length, names.Distinct().Count());
+        foreach (var name in names)
+        {
+            for (var value = 2; value <= 39; value++)
+            {
+                Assert.Equal($"{name} the {ReferenceNumberWords.Ordinal((ulong)value)} ruled", Spoken($"{name} {RomanReference(value)} ruled"));
+            }
+
+            Assert.Equal($"{name} I ruled", Spoken($"{name} I ruled"));
+            Assert.Equal($"King {name} the first ruled", Spoken($"King {name} I ruled"));
+        }
+
+        foreach (var title in new[] { "King", "Queen", "Pope", "Emperor", "Empress", "Tsar", "Czar", "Sultan", "Shah", "Pharaoh", "Kaiser" })
+        {
+            Assert.Equal($"{title} Zog the second ruled", Spoken($"{title} Zog II ruled"));
+        }
+    }
+
+    /// <summary>
+    ///     Proves <c>Super Bowl</c> is a designator that takes a canonical numeral up to 99 as its cardinal, for every value from
+    ///     1 to 99 against an independent reference, and nothing above 99 or non-canonical.
+    /// </summary>
+    [Fact]
+    public void TextNormalizer_Normalize_SuperBowlNumerals_AreCardinalsUpTo99()
+    {
+        // Act / Assert
+        for (var value = 1; value <= 99; value++)
+        {
+            Assert.Equal($"Super Bowl {ReferenceNumberWords.Cardinal((ulong)value)} was played", Spoken($"Super Bowl {RomanReference(value)} was played"));
+        }
+
+        Assert.Equal("Super Bowl C and Super Bowl IIII and Super Bowl CI", Spoken("Super Bowl C and Super Bowl IIII and Super Bowl CI"));
+        Assert.Equal("super bowl lviii", Spoken("super bowl lviii"));
+    }
+
+    /// <summary>Proves a read regnal number is one number span over the numeral alone, so a possessive stays as written and the source is never rewritten.</summary>
+    [Fact]
+    public void TextNormalizer_Normalize_RegnalNumber_IsOneNumberSpanOverTheNumeral()
+    {
+        // Act
+        var aligned = NormalizationHarness.Normalize("Henry VIII's");
+
+        // Assert
+        var span = Assert.Single(aligned.Spans);
+        Assert.Equal((6, 4, "the eighth", NormalizationKind.Number), (span.Start, span.Length, span.Spoken.Trim(), span.Kind));
+        Assert.Equal(0, aligned.AmbiguousCount);
     }
 
     /// <summary>
@@ -579,7 +706,7 @@ public sealed class TextNormalizerTests
         foreach (var token in tokens)
         {
             // A listed initialism made of numeral letters (ID, CD, LCD) may be spelled by its own rule; never read as a number
-            AssertWrittenOrSpelled($"Henry {token}", "Henry ", token);
+            AssertWrittenOrSpelled($"Hello {token}", "Hello ", token);
             AssertWrittenOrSpelled($"They went to the {token} is here", "They went to the ", token, " is here");
         }
     }
@@ -639,12 +766,12 @@ public sealed class TextNormalizerTests
         }
     }
 
-    /// <summary>Writes a value from 1 to 39 as a Roman numeral, by an independent method (the subtractive table).</summary>
+    /// <summary>Writes a value from 1 to 99 as a Roman numeral, by an independent method (the subtractive table).</summary>
     /// <param name="value">The value.</param>
     /// <returns>The numeral.</returns>
     private static string RomanReference(int value)
     {
-        var table = new (int Value, string Numeral)[] { (10, "X"), (9, "IX"), (5, "V"), (4, "IV"), (1, "I") };
+        var table = new (int Value, string Numeral)[] { (90, "XC"), (50, "L"), (40, "XL"), (10, "X"), (9, "IX"), (5, "V"), (4, "IV"), (1, "I") };
         var result = new System.Text.StringBuilder();
         foreach (var (unit, numeral) in table)
         {
@@ -790,6 +917,72 @@ public sealed class TextNormalizerTests
         Assert.Equal([10], capital.ForcedBreaks);
         Assert.Empty(lower.ForcedBreaks);
         Assert.Empty(digit.ForcedBreaks);
+    }
+
+    /// <summary>
+    ///     Proves the title and noun abbreviations added for the word-probe findings read like the older rows: a title consumes its
+    ///     period and removes the tokenizer break after it (so <c>Rep. Smith</c> is one phrase), a noun is spoken in full mid-sentence
+    ///     and at a sentence end, and the guards keep the title forms off the ordinary words (<c>Rep. of Ireland</c>, <c>5 sec.</c>).
+    ///     Origin: Word-probe listening 2026-12-07, kokoro-onnx-v1_0-en, voice=am_adam, items 17 to 19 (<c>Rep.</c>, <c>Govt.</c>,
+    ///     <c>Qty</c>); the sentences here are authored for the test.
+    /// </summary>
+    /// <param name="text">The text.</param>
+    /// <param name="spoken">The expected spoken form.</param>
+    [Theory]
+    [InlineData("Rep. Smith voted no.", "Representative Smith voted no.")]
+    [InlineData("The Reps. Smith and Jones voted.", "The Representatives Smith and Jones voted.")]
+    [InlineData("Hon. Judge Brown presided.", "Honorable Judge Brown presided.")]
+    [InlineData("Det. Jones, Pvt. Lee, Cdr. Ray, Insp. Gadget, Brig. Hart and Atty. Gray met.", "Detective Jones, Private Lee, Commander Ray, Inspector Gadget, Brigadier Hart and Attorney Gray met.")]
+    [InlineData("Msgr. Kelly, Fr. Tuck, Amb. Rice, Del. Wu and Sec. Clark spoke.", "Monsignor Kelly, Father Tuck, Ambassador Rice, Delegate Wu and Secretary Clark spoke.")]
+    [InlineData("The Govt. of India and the govt. said so.", "The Government of India and the government said so.")]
+    [InlineData("Ask the Univ. of Texas about the avg. price incl. tax.", "Ask the University of Texas about the average price including tax.")]
+    [InlineData("Qty. 5 and QTY 5 and Qty 5 and qty. 5 are listed.", "Quantity five and Quantity five and Quantity five and quantity five are listed.")]
+    public void TextNormalizer_Normalize_TitleAndNounAbbreviations_AreSpokenInFull(string text, string spoken)
+    {
+        // Act
+        var aligned = NormalizationHarness.Normalize(text);
+
+        // Assert
+        Assert.Equal(spoken, aligned.ApplySpokenForms());
+        Assert.Equal(0, aligned.AmbiguousCount);
+    }
+
+    /// <summary>Proves a title abbreviation consumes its period and leaves no break after it, and a sentence-final noun abbreviation keeps the sentence end.</summary>
+    [Fact]
+    public void TextNormalizer_Normalize_NewTitleAndNounRows_KeepTheSentenceStructure()
+    {
+        // Arrange
+        const string title = "Rep. Smith spoke. Det. Jones left.";
+        var breaks = NormalizationHarness.TokenizerBreaks(title);
+
+        // Act
+        var aligned = NormalizationHarness.Normalize(title);
+        var ending = NormalizationHarness.Normalize("He works for the govt. Then he left.");
+
+        // Assert: the period belongs to the span and the break after each title is suppressed
+        Assert.Equal("Rep.", title.Substring(aligned.Spans[0].Start, aligned.Spans[0].Length));
+        Assert.Equal("Rep. Smith spoke.\u00A6Det. Jones left.", NormalizationHarness.JoinSentences(title, aligned.ReconcileBreaks(breaks)));
+        Assert.Equal("He works for the government. Then he left.", ending.ApplySpokenForms());
+    }
+
+    /// <summary>
+    ///     Proves the guards and the closed table leave the ordinary words alone: a title with a lower-case word after it, the seconds of a
+    ///     number, the plain words that spell like a form without its period or case, and the lower-case form of a title.
+    /// </summary>
+    /// <param name="text">The text, which must be left as written (no abbreviation span).</param>
+    [Theory]
+    [InlineData("The Rep. of Ireland won and the Hon. lady spoke.")]
+    [InlineData("Wait 5 Sec. Clark came and 10 sec. later.")]
+    [InlineData("Do ten reps, and the rep said hon, fr and del and sec.")]
+    [InlineData("The sec. hand and fr. and det. and hon. are lower case.")]
+    [InlineData("Avg price and Govt policy and Univ students and Incl tax.")]
+    public void TextNormalizer_Normalize_TitleAndNounLookalikes_AreLeftAsWritten(string text)
+    {
+        // Act
+        var aligned = NormalizationHarness.Normalize(text);
+
+        // Assert: no abbreviation span (a number or unit span may exist)
+        Assert.DoesNotContain(aligned.Spans, span => span.Kind == NormalizationKind.Abbreviation);
     }
 
     /// <summary>Proves the word reading of <c>No.</c> adds a break but no span.</summary>
@@ -1025,6 +1218,61 @@ public sealed class TextNormalizerTests
         // Assert: the prefix and its letters are never inside a span, and no span is left with a hyphen between two spoken words
         Assert.Equal(spoken, aligned.ApplySpokenForms());
         Assert.All(aligned.Spans, span => Assert.DoesNotContain("-", span.Spoken, StringComparison.Ordinal));
+    }
+
+    /// <summary>
+    ///     Proves the world war initialisms are spoken as words where they stand alone (<c>WWII</c> is <i>World War two</i>, the way
+    ///     <c>World War II</c> is read), in the letter and the digit forms and at a sentence end, and that the forms with a
+    ///     prefix, the other three-letter shapes and the unlisted forms are not: <c>pre-WWII</c> stays spelled (a documented
+    ///     inconsistency), <c>WWW</c> is spelled by its own rule, and <c>WWE</c> and <c>WWIV</c>, which have no row, are left
+    ///     exactly as they were.
+    ///     Origin: Word-probe listening 2026-12-07, kokoro-onnx-v1_0-en, voice=am_adam, item 16 (<c>WWII</c> spelled as letters);
+    ///     the sentences here are authored for the test.
+    /// </summary>
+    /// <param name="text">The text.</param>
+    /// <param name="spoken">The expected spoken form.</param>
+    [Theory]
+    [InlineData("He fought in WWII.", "He fought in World War two.")]
+    [InlineData("WWI began in 1914.", "World War one began in nineteen fourteen.")]
+    [InlineData("WWIII and WW1 and WW2 and WW3.", "World War three and World War one and World War two and World War three.")]
+    [InlineData("A WWII veteran and WWII's end.", "A World War two veteran and World War two's end.")]
+    [InlineData("World War II and WWII agree.", "World War two and World War two agree.")]
+    [InlineData("The pre-WWII and post-WWI years.", "The pre W W I I and post W W I years.")]
+    [InlineData("The WWE and WWW and WWIV sites.", "The WWE and W W W and WWIV sites.")]
+    public void TextNormalizer_Normalize_WorldWarInitialisms_AreSpokenAsWordsWhenStandalone(string text, string spoken)
+    {
+        // Act / Assert
+        Assert.Equal(spoken, Spoken(text));
+    }
+
+    /// <summary>
+    ///     Proves the chat abbreviations are spoken in full in the lower-case, capitalized and shouted spellings, before a comma and a
+    ///     period (which stays the sentence end), that <c>omg</c> is spelled and flagged so, that <c>BTW</c> and <c>IMO</c>, which were a
+    ///     spelled initialism and a name, are the words, and that ordinary lower-case words, and a near-miss, are left as written.
+    ///     Origin: Word-probe listening 2026-12-07, kokoro-onnx-v1_0-en, voice=am_adam, item 20 (<c>fwiw</c>); the sentences here are
+    ///     authored for the test.
+    /// </summary>
+    /// <param name="text">The text.</param>
+    /// <param name="spoken">The expected spoken form.</param>
+    [Theory]
+    [InlineData("Fwiw, I agree.", "For what it's worth, I agree.")]
+    [InlineData("I think so, fwiw.", "I think so, for what it's worth.")]
+    [InlineData("The plan works, imo, and imho it is cheap.", "The plan works, in my opinion, and in my humble opinion it is cheap.")]
+    [InlineData("BTW the move is done, tbh I forgot.", "By the way the move is done, to be honest I forgot.")]
+    [InlineData("Afaik it is done, afaict too, iirc.", "As far as I know it is done, as far as I can tell too, if I recall correctly.")]
+    [InlineData("FWIW IMO THIS IS FINE.", "For what it's worth In my opinion THIS IS FINE.")]
+    [InlineData("Omg, that is wild! OMG.", "O M G, that is wild! O M G.")]
+    [InlineData("The bat in the tab is by it, not the oat.", "The bat in the tab is by it, not the oat.")]
+    [InlineData("A fwiwx and a btwn and the tbhs stay.", "A fwiwx and a btwn and the tbhs stay.")]
+    public void TextNormalizer_Normalize_ChatAbbreviations_AreSpokenInFullOrSpelled(string text, string spoken)
+    {
+        // Act
+        var aligned = NormalizationHarness.Normalize(text);
+
+        // Assert
+        Assert.Equal(spoken, aligned.ApplySpokenForms());
+        Assert.Equal(0, aligned.AmbiguousCount);
+        Assert.All(aligned.Spans.Where(span => span.Spoken.Trim() == "O M G"), span => Assert.True(span.Spelled));
     }
 
     /// <summary>Proves bad arguments are rejected: null text, null collaborators, and malformed token lists.</summary>

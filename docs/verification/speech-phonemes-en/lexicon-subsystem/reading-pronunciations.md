@@ -45,10 +45,10 @@ under a reading of another lemma.
 
 A good table parses and looks a word up; a row with two columns, an upper-case word, a phone that is not ARPAbet or a
 repeated word is rejected with a format error, a null table with `ArgumentNullException`; every row of the shipped table
-(`nobly`, `novelly`, `animating`, `mic`, `vehicle`, `vehicle's`, `vehicles`, `vehicles'`, `zhu` and the seven narrow
-single-entry corrections `legit`, `figuratively`, `evacuate`, `gravest`, `alchemist`, `espy` and `immeasurable`) names a
-word the dictionary lists with a first variant that differs from the correction (the correction of `vehicle` is the
-dictionary's own second variant).
+(`nobly`, `novelly`, `animating`, `mic`, `vehicle`, `vehicle's`, `vehicles`, `vehicles'`, `zhu` and the eleven narrow
+single-entry corrections `legit`, `figuratively`, `evacuate`, `gravest`, `alchemist`, `espy`, `immeasurable`, `tsunami`,
+`segue`, `matisse` and `matisse's`) names a word the dictionary lists with a first variant that differs from the
+correction (the correction of `vehicle` is the dictionary's own second variant).
 
 ##### Lexicon additions
 
@@ -56,6 +56,6 @@ dictionary's own second variant).
 
 The shipped additions table holds `agave`, `aquiver`, `papyrus` (and its Latin plural `papyri`) and `besmirch`, the verb
 form `mic'd`, the acronyms read as words `vtol` and `evtol`, the plural `zhus` and the Latin plurals `succubi` and
-`incubi`, and the four narrow, single-word additions `erasure`, `servitor`, `gibbous` and `obelisk`; the other forms of
-these words are derived from them by the morphology and are not rows. Every row has a pronunciation and names a word the
-dictionary does not list.
+`incubi`, and the seven narrow, single-word additions `erasure`, `servitor`, `gibbous`, `obelisk`, `duvet`, `qwerty` and
+`bas`; the other forms of these words are derived from them by the morphology and are not rows. Every row has a
+pronunciation and names a word the dictionary does not list.

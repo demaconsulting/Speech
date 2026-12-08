@@ -1063,15 +1063,18 @@ and nothing of their output is committed. The listener's next pass is the accept
    the plural ending (`tsunamis`, `yetis`, `yogis`, `delis`, `origamis`, `emus`, `tofus`, `gnus`; the apostrophe form
    `tsunami's` was derived already). Measured over the dictionary's own words that end in `is` or `us` and have a listed
    stem ending in `i` or `u`: the rule reproduces 64 of 179 `-is` words and 12 of 40 `-us` words (`taxis`, `skis`,
-   `safaris`, `wikis`, `gurus`, `haikus`, `menus`), and the others are mostly names (*Willis*, *Alexis*) that
-   are listed and so never derived, plus a few common words with their own entries (*basis*, *this*), so the rule is
-   applied only to a word that the dictionary and the additions lack and that is not written with a capital. A
-   capitalized plural at the start of a sentence stays on the letter-to-sound path (the pronouncer cannot tell it from a
-   name). `-us` words are part of the same rule; restricting it to `-is`, the flagged class, remains possible if a later
-   measurement shows a regression. `measure-morphology` is unchanged. Locked in by unit tests of the derivation and of
-   the pronouncer (the plurals, the listed words that must not change: *taxis*, *menus*, *Willis*, *Paris*, *Alexis*,
-   *bonus*, *status*, *gurus*, *basis*, *analysis*, *virus*, *campus*, *glass*, and the capitalized form), renderings of
-   both voices, and row `i02` of the Kokoro and Piper pipeline goldens. No existing golden row changed.
+   `safaris`, `wikis`, `gurus`, `haikus`, `menus`), and the others are mostly names (*Willis*, *Alexis*) that are listed
+   and so never derived, plus a few common words with their own entries (*basis*, *this*), so the rule is applied only
+   to a word that the dictionary and the additions lack and that is not written with a capital. A capitalized plural at
+   the start of a sentence stays on the letter-to-sound path (the pronouncer cannot tell it from a name; this limit was
+   lifted in the word probe round: the rule now also applies to a capitalized word, and not to a word written as an
+   initialism, after a measurement over the 48,746 distinct spellings of the text corpora in which only `Tsunamis`
+   changed, and `tsunami` itself lost its audible *t*). `-us` words are part of the same rule; restricting it to `-is`,
+   the flagged class, remains possible if a later measurement shows a regression. `measure-morphology` is unchanged.
+   Locked in by unit tests of the derivation and of the pronouncer (the plurals, the listed words that must not change:
+   *taxis*, *menus*, *Willis*, *Paris*, *Alexis*, *bonus*, *status*, *gurus*, *basis*, *analysis*, *virus*, *campus*,
+   *glass*, and the capitalized form), renderings of both voices, and row `i02` of the Kokoro and Piper pipeline
+   goldens. No existing golden row changed.
 
 4. **The plural and the possessive of an initialism are spoken like the stem (flags-7 rows 6 and 7).** `AIC` is not
    listed and has a vowel, so the pronouncer spells it by the letter names (row 7, correct). `AICs`, `AIC's` and `AICs'`
@@ -1422,6 +1425,47 @@ thirteen to nineteen in all their forms, in both voices, so the fix is one rule 
    doubled `t` of `eighteenth`, and the year readings (*nineteen ninety nine*), where the first syllable of the number
    now has the secondary stress of the rule instead of a primary one. The listener's next pass over dates and years is
    the acceptance test.
+
+### Listening Fixes 14
+
+The fourteenth round was a listening pass over generated sentences built from a word probe (words from public
+dictionaries and from issue reports of other projects), not over a book: Kokoro v1.0, voice `am_adam`, on 2026-12-07,
+with the CLI run from the main tree (`speak` from a file, built at main `bba10eb8` or later, before the fixes below).
+The owner marked 17 items wrong and 13 fine. Every wrong item but one (item 6) was reproduced on the front end of this
+branch before it was changed and recorded as `L115-01` to `L115-17` in the listening findings archive; the fine words
+that the probe had suspected are its controls `L115-18` to `L115-25` (the batch number is provisional until the pull
+request is opened). The sentences of the round are not stored. The item numbers below are the owner's.
+
+- Item 5, `segue`: the first dictionary variant lacks the second syllable; a narrow correction to its second variant.
+- Item 6, `lead` (verb): the phonemes are right (`lˈid`) and the sound is the voice's own behavior; nothing changed,
+  recorded as `voice` (first recorded as declined, not reproduced, also through the whole multi-line file the owner
+  used, where the audio of the sentence equals the sentence alone). The owner re-listened with the current build
+  (`am_adam`) and heard the metal (*laid*) only for the verb in the middle of a sentence directly followed by *the*
+  (`They lead the team.`, `She will lead the team.`); `Lead the team.` (sentence-initial), `She will lead.`
+  (phrase-final) and the controls `She will guide the team.` and `She will read the book.` are fine. No front-end
+  workaround was added (a respelling would move other words); listen again after a voice or model change.
+- Item 12, `Tsunamis`: the vowel-final plural rule skipped a capitalized word, and the owner wants no audible t; the
+  rule now applies to a capitalized word, and `tsunami` is a narrow correction.
+- Items 13 and 14, `Henry VIII` and `Elizabeth II`: a regnal numeral had no reading; a closed list of ruler names and
+  titles gives the and the ordinal.
+- Item 15, `10m`: a glued strict letter unit was read digit by digit; it is meters by default and million before a
+  counted noun.
+- Item 16, `WWII`: spelled by an earlier decision; now World War two (abbreviation rows).
+- Items 17 to 19, `Rep.`, `Govt.` and `Qty`: the abbreviation table lacked them; title and noun rows with guards.
+- Item 20, `fwiw`: the lookup rejected lower-case forms; a closed list of chat abbreviations.
+- Item 21, `A-list`: the first element went through the dictionary word a; a single letter first element is its letter
+  name.
+- Item 25, `tête-à-tête`: English compound stress on a French phrase; the last element is primary for a written à.
+- Item 26, `Matisse`: wrong vowel and stress in the dictionary entry; a narrow correction.
+- Items 28 to 30, `QWERTY`, `duvet` and `bas-relief`: not in the dictionary, or read as the plural of `ba`; narrow
+  additions.
+
+The fine items (`colonel`, `epitome`, `Worcester`, `Houston`, `wound`, `resume`, `read`, `papyrus`, `besmirch`,
+`licentious`, `Volkswagen`, `Lesotho`, `midair`) were checked unchanged. The word probe had called `licentious`,
+`Volkswagen`, `Lesotho` and `midair` defects; the owner overruled it, so nothing was changed for them. One defect found
+while checking item 6 is not fixed: the metal noun *lead* used bare or as a modifier is read as the verb with a low
+confidence, and the idiom *took the lead* is read as the metal (a follow-up item, in the limits of the class
+`heteronym-lead-verb`).
 
 ## Residual Classes
 

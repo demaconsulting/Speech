@@ -295,13 +295,145 @@ public sealed class AbbreviationResolverTests
         Assert.False(foundStarter);
     }
 
-    /// <summary>Proves ordinary words, lower-case words and words that merely start like a form are not abbreviations.</summary>
+    /// <summary>
+    ///     Proves the title and noun rows added for the word-probe findings resolve in a neutral context, with the guards of the
+    ///     title forms that collide with a word: <c>Rep. of Ireland</c> and a lower-case word after <c>Hon.</c>, <c>Fr.</c>, <c>Del.</c>
+    ///     and <c>Sec.</c> do not resolve, and <c>Sec.</c> after a number is the unit, not a title.
+    /// </summary>
+    [Fact]
+    public void AbbreviationResolver_TryResolve_TitleAndNounRows_ResolveWithTheirGuards()
+    {
+        // Assert: the title family and the nouns, each read in full
+        (string Text, string Word, string Spoken)[] rows =
+        [
+            ("Rep. Smith voted.", "Rep", "Representative"), ("The Reps. Smith and Jones voted.", "Reps", "Representatives"),
+            ("Hon. Brown presided.", "Hon", "Honorable"), ("Brig. Hart spoke.", "Brig", "Brigadier"), ("Det. Jones spoke.", "Det", "Detective"),
+            ("Pvt. Lee spoke.", "Pvt", "Private"), ("Cdr. Ray spoke.", "Cdr", "Commander"), ("Insp. Gadget spoke.", "Insp", "Inspector"),
+            ("Atty. Gray spoke.", "Atty", "Attorney"), ("Msgr. Kelly spoke.", "Msgr", "Monsignor"), ("Fr. Tuck spoke.", "Fr", "Father"),
+            ("Amb. Rice spoke.", "Amb", "Ambassador"), ("Del. Wu spoke.", "Del", "Delegate"), ("Sec. Clark spoke.", "Sec", "Secretary"),
+            ("The Govt. spoke.", "Govt", "Government"), ("The govt. spoke.", "govt", "government"), ("The Univ. spoke.", "Univ", "University"),
+            ("The Avg. rose.", "Avg", "Average"), ("The avg. rose.", "avg", "average"), ("The Incl. rose.", "Incl", "Including"),
+            ("The incl. rose.", "incl", "including"), ("Qty. 5 only.", "Qty", "Quantity"), ("Qty 5 only.", "Qty", "Quantity"),
+            ("QTY 5 only.", "QTY", "Quantity"), ("A qty. of 5.", "qty", "quantity"),
+        ];
+        foreach (var (text, word, spoken) in rows)
+        {
+            var (found, match) = Resolve(text, word);
+            Assert.True(found, text);
+            Assert.Equal(spoken, match.Spoken);
+            Assert.False(match.UsedDefault, text);
+        }
+
+        // Assert: the guards keep the titles off ordinary words and units
+        Assert.False(Resolve("The Rep. of Ireland won.", "Rep").Found);
+        Assert.False(Resolve("The Hon. lady spoke.", "Hon").Found);
+        Assert.False(Resolve("The Fr. is lower.", "Fr").Found);
+        Assert.False(Resolve("The Del. is lower.", "Del").Found);
+        Assert.False(Resolve("The Sec. of state.", "Sec").Found);
+        Assert.False(Resolve("In 5 Sec. Clark came.", "Sec").Found);
+    }
+
+    /// <summary>
+    ///     Proves the world war initialisms of the table resolve to words in their letter and digit forms, with no ambiguity, and
+    ///     that a form without a row (<c>WWE</c>, <c>WWIV</c>, <c>WW4</c>) does not resolve.
+    /// </summary>
+    [Fact]
+    public void AbbreviationResolver_TryResolve_WorldWarForms_ResolveToWords()
+    {
+        // Assert: each listed form, in a neutral context
+        (string Word, string Spoken)[] rows =
+        [
+            ("WWI", "World War one"), ("WWII", "World War two"), ("WWIII", "World War three"),
+            ("WW1", "World War one"), ("WW2", "World War two"), ("WW3", "World War three"),
+        ];
+        foreach (var (word, spoken) in rows)
+        {
+            var (found, match) = Resolve($"The {word} veterans left.", word);
+            Assert.True(found, word);
+            Assert.Equal(spoken, match.Spoken);
+            Assert.False(match.UsedDefault, word);
+        }
+
+        // Assert: forms with no row are left to the other rules
+        foreach (var word in new[] { "WWE", "WWIV", "WW4", "WWw2" })
+        {
+            Assert.False(Resolve($"The {word} veterans left.", word).Found, word);
+        }
+    }
+
+    /// <summary>
+    ///     Proves the lower-case chat abbreviations of the table resolve, though they have neither a period nor a slash: each of the
+    ///     nine forms in its lower-case, capitalized and shouted spelling is spoken in full (<c>omg</c> as its letters), the form
+    ///     also resolves before a comma, a period or the end of the text, and is never counted as ambiguous.
+    ///     Origin: Word-probe listening 2026-12-07, kokoro-onnx-v1_0-en, voice=am_adam, item 20 (<c>fwiw</c> read as a word); the
+    ///     sentences here are authored for the test.
+    /// </summary>
+    [Fact]
+    public void AbbreviationResolver_TryResolve_ChatAbbreviations_ResolveInEveryCaseForm()
+    {
+        // Arrange: (lower-case form, spoken in lower case)
+        (string Form, string Spoken)[] forms =
+        [
+            ("fwiw", "for what it's worth"), ("imo", "in my opinion"), ("imho", "in my humble opinion"), ("tbh", "to be honest"),
+            ("btw", "by the way"), ("afaik", "as far as I know"), ("afaict", "as far as I can tell"), ("iirc", "if I recall correctly"),
+            ("omg", "O M G"),
+        ];
+
+        // Act / Assert
+        foreach (var (form, spoken) in forms)
+        {
+            var capitalized = char.ToUpperInvariant(form[0]) + form[1..];
+            var expectedCapitalized = form == "omg" ? spoken : char.ToUpperInvariant(spoken[0]) + spoken[1..];
+            foreach (var (written, expected) in new[] { (form, spoken), (capitalized, expectedCapitalized), (form.ToUpperInvariant(), expectedCapitalized) })
+            {
+                foreach (var text in new[] { $"Well {written} it is.", $"Well {written}, it is.", $"It is so {written}.", $"It is so {written}" })
+                {
+                    var (found, match) = Resolve(text, written);
+                    Assert.True(found, text);
+                    Assert.Equal(expected, match.Spoken);
+                    Assert.False(match.UsedDefault, text);
+                    Assert.Equal(AbbreviationClass.Free, match.Class);
+                }
+            }
+        }
+    }
+
+    /// <summary>
+    ///     Proves a plain lower-case word is not resolved: ordinary words, words that start with the letter of a chat abbreviation or
+    ///     have its length, and near-misses of the forms do not resolve.
+    /// </summary>
+    [Fact]
+    public void AbbreviationResolver_TryResolve_PlainLowerCaseWords_AreNotResolved()
+    {
+        // Arrange: words with the first letters (a b f i o t) and lengths (3 to 6) of the bare forms, and near-misses
+        string[] words = ["the", "it", "in", "bat", "tab", "oat", "bit", "fit", "imp", "fwi", "fwiwx", "btwn", "tbhs", "afai", "afaikk", "irc", "omgs", "bye", "ten", "ant"];
+        var text = string.Join(' ', words);
+        var tokens = NormalizationHarness.Tokenize(text);
+        var resolver = AbbreviationResolver.Default;
+
+        // Act / Assert: none resolves
+        for (var index = 0; index < tokens.Length; index++)
+        {
+            Assert.False(resolver.TryResolve(text, tokens, index, out _), words[index]);
+        }
+    }
+
+    /// <summary>
+    ///     Proves ordinary words, lower-case words and words that merely start like a form are not abbreviations, among them the
+    ///     forms without their period or in lower case of the title and noun rows (<c>reps</c>, <c>rep</c>, <c>sec</c>, <c>Avg</c>, <c>Govt</c>).
+    /// </summary>
     /// <param name="text">The text.</param>
     /// <param name="word">The start of the token.</param>
     [Theory]
     [InlineData("A mister came.", "mister")]
     [InlineData("Doctors work.", "Doctors")]
     [InlineData("a very long unlisted expression here.", "expression")]
+    [InlineData("Do ten reps today.", "reps")]
+    [InlineData("The rep said so.", "rep")]
+    [InlineData("A hon came.", "hon")]
+    [InlineData("The sec hand moved.", "sec")]
+    [InlineData("Avg price rose.", "Avg")]
+    [InlineData("Govt policy changed.", "Govt")]
     public void AbbreviationResolver_TryResolve_OrdinaryWords_AreNotAbbreviations(string text, string word)
     {
         // Act

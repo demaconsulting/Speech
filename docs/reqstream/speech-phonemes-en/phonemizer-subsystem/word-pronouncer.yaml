@@ -18,9 +18,9 @@ sections:
                 title: >-
                   The WordPronouncer class shall pronounce a word from the reading when the reading table
                   resolves it, else from the reviewed correction of a wrong dictionary entry when the word
-                  has one (nobly, mic, legit, gravest), else from the dictionary's first variant (the variant with the velar stop first
+                  has one (nobly, mic, legit, gravest, tsunami, segue), else from the dictionary's first variant (the variant with the velar stop first
                   for the comparative of an adjective in ng, whose dictionary entry lists it with and without
-                  the stop), else from the reviewed addition of a word the dictionary lacks (agave, papyrus, besmirch, obelisk, mics), else from
+                  the stop), else from the reviewed addition of a word the dictionary lacks (agave, papyrus, besmirch, obelisk, duvet, qwerty, bas, mics), else from
                   the morphology rules of a known stem (a stem that is a reviewed correction or addition counts: espied from the
                   corrected espy, obelisks; and a regular stress-neutral ending: hideousness, endurable, malevolence), else from a productive prefix and a known remainder of
                   at least four letters, the remainder being the reviewed correction of a wrong dictionary entry when it has one
@@ -30,17 +30,20 @@ sections:
                   primary stress, else, for a word not
                   written with a capital, from the dictionary word its British spelling stands for (manoeuvring
                   as maneuvering), else, for a word written with a capital that ends in -mouth, as an English
-                  place name with the reduced last element (Rhinemouth), else, for a word not written with a
-                  capital, as the plural of a listed word that ends in i or u (tsunamis, yetis), else, for the plural or possessive of an initialism, as the stem is spoken with the ending (AICs, AIC's), else from the letter-to-sound model, and
+                  place name with the reduced last element (Rhinemouth), else, for a word not written as an
+                  initialism (a lower-case or a capitalized word, which may start a sentence), as the plural of a listed word that ends in i or u (tsunamis, Tsunamis, yetis), else, for the plural or possessive of an initialism, as the stem is spoken with the ending (AICs, AIC's), else from the letter-to-sound model, and
                   report the source of its answer; shall fold diacritics, typographic ligatures and the Latin letters without a
                   decomposition (ae, oe, o, l, d, th, i, h, t, ng, ss for æ, œ, ø, ł, đ and ð, þ, ı, ħ, ŧ, ŋ, ß) before the lookup; shall pronounce
                   a hyphenated compound part by part with the stress of one word: the stress pattern of the
                   closed dictionary spelling when it has exactly the same sounds (wherever its primary stress
-                  falls: co-operate, non-fiction; not when the first element is a single letter, e-mail);
+                  falls: co-operate, non-fiction; not when the first element is a single letter, e-mail, which is spoken by its
+                  letter name, so A-list starts with the letter A and not with the article, except the archaic lower-case a-hunting, the interjection a-ha and the French à-la-carte);
                   otherwise, after a productive prefix (re-, pre-, un-, dis-, mis-, non-, anti-, semi-, inter-,
                   ex-, de-) the weak stress of the prefix and the primary stress of the root, and in any other
                   compound one primary stress on the first element and a secondary stress on a later element
-                  that had a primary one (battle-field, well-known); a small function word
+                  that had a primary one (battle-field, well-known), except that a French phrase written with the accented à
+                  in the middle (tête-à-tête, vis-à-vis, pied-à-terre) has its primary stress on its last element and a
+                  secondary stress on the first; a small function word
                   inside it unstressed, except that a closed dictionary spelling is used when a part is not a
                   word of its own; and shall give no pronunciation for text that contains a letter it cannot
                   fold to the Latin alphabet.
@@ -49,14 +52,21 @@ sections:
                   come before the model because they are exact where the model guesses, and the minimum
                   remainder keeps a real word that merely begins like a prefix from being split. The
                   compound and diacritic rules are what make "well-known", "state-of-the-art" and "café"
-                  sound like the words they are. The dictionary is wrong about a few words (it lists
+                  sound like the words they are. A listener heard "A-list" as "uh-list": the dictionary's word "a" is the article first, but the first
+                  element of "A-list" is the letter, so a single letter is spoken by its name (only "a" differs, for the letters b to z the word
+                  and the name are the same sounds). A listener heard "tête-à-tête" stressed on its first syllable: French phrases are stressed
+                  on their last element and English keeps that, while the stress of an English compound is on its first element, so the written
+                  accent (which the lookup folds away) marks the phrase and moves the primary stress. The dictionary is wrong about a few words (it lists
                   "nobly" with the vowel of "knobbly", "animating" with a final G sound that the word does not have, "mic", the clipped microphone, as the name "Mick", "vehicle" with an h that American speech does not have, and the name "Zhu" with a voiced fricative where English approximates the pinyin zh with the affricate in "Joe"), so a
                   short reviewed table of corrections speaks the word the writer meant, and a short table of
-                  additions speaks the few missing words a listener flagged (agave, papyrus, besmirch, vtol, succubi, erasure, servitor, gibbous, obelisk); the forms of a
-                  corrected or added word follow the stem through the morphology (espied, alchemists, mics, besmirched),
-                  except the few the rules would give differently (mic'd). Seven of the corrections (legit, figuratively, evacuate, gravest, alchemist, espy, immeasurable) and the four additions
-                  of that list (erasure, servitor, gibbous, obelisk) are narrow, single-entry fixes: each is an isolated dictionary error or gap that no
-                  rule explains (the dictionary's own audits find no other word of the pattern), reviewed one word at a time. The dictionary is American, so a British spelling it lacks would
+                  additions speaks the few missing words a listener flagged (agave, papyrus, besmirch, vtol, succubi, erasure, servitor, gibbous, obelisk, duvet, qwerty, bas); the forms of a
+                  corrected or added word follow the stem through the morphology (espied, alchemists, mics, besmirched, segues, duvets),
+                  except the few the rules would give differently (mic'd). Eleven of the corrections (legit, figuratively, evacuate, gravest, alchemist, espy, immeasurable, tsunami, segue, matisse, matisse's) and the seven additions
+                  of that list (erasure, servitor, gibbous, obelisk, duvet, qwerty, bas) are narrow, single-entry fixes: each is an isolated dictionary error or gap that no
+                  rule explains (the dictionary's own audits find no other word of the pattern: the other words in -gue that it lists ending in G, league, plague and vogue, are right, so segue, whose first variant
+                  is the first syllable only and which a listener heard as "seg", is one word), reviewed one word at a time; for "tsunami" the dictionary's
+                  own second variant without the audible t replaces the first, which a listener heard as a distinct sound that American speech
+                  usually drops, and "tsunamis" and "tsunami's" follow it, also as the first word of a sentence. The dictionary is American, so a British spelling it lacks would
                   be guessed letter by letter (manoeuvring with the vowels of the letters o, e and u); the two spellings sound the
                   same, and a name is left alone because its letters are not a spelling convention. The
                   dictionary reduces every English place name in -mouth it lists (Portsmouth), while the
@@ -83,6 +93,7 @@ sections:
                   - WordPronouncer_Pronounce_BesmirchAdditions_StressTheRootAndLeaveListedBeWordsAlone
                   - WordPronouncer_Pronounce_SingleEntryCorrections_AreReadAsCorrectedAndRelatedWordsAreUnchanged
                   - WordPronouncer_Pronounce_SingleWordAdditions_AreReadAsReviewedAndRelatedWordsAreUnchanged
+                  - WordPronouncer_Pronounce_WordProbeEntries_FormsAndCompoundsFollowTheStem
                   - WordPronouncer_Pronounce_FormsOfReviewedStems_AreDerivedFromTheStem
                   - WordPronouncer_Pronounce_DerivationalEndings_ReadTheStemWithItsStressPlusTheEnding
                   - WordPronouncer_Pronounce_ArchaicCompounds_AreTheAdverbPlusTheStressedPreposition
@@ -92,3 +103,7 @@ sections:
                   - WordPronouncer_Pronounce_PlaceNameInMouth_HasTheReducedLastElement
                   - WordPronouncer_Pronounce_UnknownCapitals_AreSpelledByTheLetterNames
                   - WordPronouncer_Pronounce_CombiningForm_LeavesTheStressOnALongRoot
+                  - WordPronouncer_Pronounce_SingleLetterFirstElement_IsTheLetterName
+                  - PhonemizerSubsystem_Phonemize_ACompoundWithTheLetterA_IsStressedOnTheLetter
+                  - WordPronouncer_Pronounce_FrenchPhraseWithAGrave_IsStressedOnTheLastElement
+                  - PhonemizerSubsystem_Phonemize_AFrenchPhraseInASentence_IsStressedOnItsLastElement

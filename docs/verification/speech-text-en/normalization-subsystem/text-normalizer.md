@@ -43,9 +43,10 @@ letters spelled and its digits read, a name joined to a number by a hyphen has i
 dotted name with an unknown ending is left as written.
 
 **Roman numerals.** A canonical numeral of 2 to 39 is read as its cardinal after a designator noun (one space away, any
-letter case) or `World War` and as the letters and the cardinal after a short name and a hyphen; every other numeral,
-a single letter and every word made of numeral letters is left as written, proven over every string of one to four
-numeral letters.
+letter case) or `World War` (up to 99 after `Super Bowl`), as *the* and its ordinal when it is a regnal number (directly
+after the name of a ruler of a closed list, or after a title and a name), and as the letters and the cardinal after a
+short name and a hyphen; every other numeral, a single letter and every word made of numeral letters is left as written,
+proven over every string of one to four numeral letters and over every listed name and value.
 
 **Periods and breaks.** A suffix abbreviation keeps its period at a sentence end and consumes it mid-sentence in both
 token shapes, and forces a break only before a capitalized next word; a prefix title consumes its period and removes the
@@ -121,6 +122,11 @@ as written, and no span of these rows holds a hyphen. The remaining address and 
 
 **Tests**: `TextNormalizer_Normalize_RomanNumeralInAContext_IsReadAsACardinal` (a sixteen-row theory),
 `TextNormalizer_Normalize_RomanNumeralWithoutItsContext_IsLeftAsWritten` (a sixteen-row theory),
+`TextNormalizer_Normalize_RegnalNumber_IsTheOrdinal` (a twelve-row theory),
+`TextNormalizer_Normalize_RegnalNumberLookalikes_AreLeftAsWritten` (a ten-row theory),
+`TextNormalizer_Normalize_EveryRegnalNameAndValue_IsItsOrdinal`,
+`TextNormalizer_Normalize_SuperBowlNumerals_AreCardinalsUpTo99`,
+`TextNormalizer_Normalize_RegnalNumber_IsOneNumberSpanOverTheNumeral`,
 `TextNormalizer_Normalize_EveryValueAfterEveryDesignator_IsItsCardinal`,
 `TextNormalizer_Normalize_RomanNumeral_IsOneNumberSpan`,
 `TextNormalizer_Normalize_HyphenatedRomanNumeral_IsLettersThenNumber`,
@@ -132,24 +138,44 @@ as written, and no span of these rows holds a hyphen. The remaining address and 
 cardinal after the designator (`Class three`, `Level twenty`, `Article thirty nine`, `World War one`), also before a
 mark and at the end of a sentence, and `AR-II`, `MK-IV` and `SU-XXVII` become `A R two`, `M K four` and
 `S U twenty seven` with no hyphen left; a single `Number` span covers the numeral and the spelled span of a name holds
-letters only. These stay as written: a single letter (`Vitamin C`, `Type D`, `Chapter I`, `Level V`, `Malcolm X`,
-`Generation X`), the words and initialisms made of numeral letters (`MIX`, `CIVIL`, `DID`, `LIVID`, `MI`, `DC`, `MD`,
-`CV`, `XL`, also as the word after `Class`), a numeral above 39 or not canonical (`Class XL`, `Level LVII`,
-`Class IIII`, `Class VX`, `Class XXXX`), a numeral with no designator (`Henry VIII`, `Rocky II`, `Louis XIV`,
-`Elizabeth II`, `Super Bowl LVII`, `IV fluids`), a plural or possessive designator (`Classes III`), a lower-case or
-mixed-case numeral (`Class iii`, `Class Iii`), a numeral that a comma, a period, a hyphen, a line break or a second
-space separates from the designator, `CD-II`, `V-neck`, `X-ray`, `T-SQL`, `AC-DC`, `WI-FI` and the hyphen names whose
-numeral is a single letter, above 39 or not in capitals. The listed `CD`, `LCD` and `WWII` keep their own spelling
-(`C D`, `L C D`, `W W I I`). The independent checks: every value from 2 to 39 with a two-letter-or-longer numeral after
-each of the 18 designators in three letter cases reads the cardinal of an independent reference of the number words;
-over every string of one to four numeral letters (2,800) alone and after `Henry` or a plain word nothing changes but a
-listed initialism, and after `Class` exactly the canonical numerals from 2 to 39 of two or more letters are read. The
+letters only. `Super Bowl LVIII` reads `Super Bowl fifty eight` (every value from 1 to 99 against an independent
+reference; `Super Bowl C`, `Super Bowl CI`, `Super Bowl IIII` and lower case stay). A regnal number is *the* and its
+ordinal: `Henry VIII`, `Elizabeth II`, `Louis XIV`, `Charles III`, `Pius XII`, `Richard III` at the end of the text,
+`Henry VIII's` (the span covers the numeral alone, so the possessive stays), `Henry V`, `Pius X`, `Pope John Paul II`,
+`King Zog II` and `Queen Elizabeth I` (a single `I` only after a title and a listed name); every listed name with every
+value from 2 to 39 against an independent reference of the ordinals, every title with an unlisted name, and a single
+`I` left after every listed name without a title. These stay as written: a single letter (`Vitamin C`, `Type D`,
+`Chapter I`, `Level V`, `Malcolm X`, `Generation X`), the words and initialisms made of numeral letters (`MIX`,
+`CIVIL`, `DID`, `LIVID`, `MI`, `DC`, `MD`, `CV`, `XL`, also as the word after `Class`), a numeral above 39 or not
+canonical (`Class XL`, `Level LVII`, `Class IIII`, `Class VX`, `Class XXXX`, `Edward XL`, `Henry IIII`), a numeral with
+no designator, ruler's name or title (`Rocky II`, `Final Fantasy VII`, `Apollo XI`, `Victoria II`, `IV fluids`), a
+generational suffix after a surname (`Henry Ford II`, `Martin Luther King III`, `Louis Armstrong II`), a single `I`
+without a title (`Then Henry I went home`), a single `V` or `X` before a capitalized word (`Francis X Bushman`,
+`Henry V Smith`), `Henry V.` before a word (the abbreviation rule's initial), a plural or possessive designator
+(`Classes III`), a lower-case or mixed-case numeral (`Class iii`, `Class Iii`, `henry viii`), a numeral that a comma,
+a period, a hyphen, a line break or a second space separates from the word before it, `CD-II`, `V-neck`, `X-ray`,
+`T-SQL`, `AC-DC`, `WI-FI` and the hyphen names whose numeral is a single letter, above 39 or not in capitals. The
+documented residue is `King John I think so`, which reads `the first`. The listed `CD` and `LCD` keep their own
+spelling (`C D`, `L C D`). The independent checks: every value from 2 to 39 with a two-letter-or-longer
+numeral after each of the 18 designators in three letter cases reads the cardinal of an independent reference of the
+number words; over every string of one to four numeral letters (2,800) alone and after a plain word nothing changes but
+a listed initialism, and after `Class` exactly the canonical numerals from 2 to 39 of two or more letters are read. The
 golden rows `roman-*` and the three `id-roman-*` rows of the number cases pin the same contexts.
 
 ##### Period and sentence rules
 
 **Tests**: `TextNormalizer_Normalize_PrefixTitle_ConsumesPeriodAndSuppressesTokenizerBreak`,
 `TextNormalizer_Normalize_SuffixBeforeNextWord_ForcesBreakOnlyBeforeCapitalizedWord`,
+`TextNormalizer_Normalize_TitleAndNounAbbreviations_AreSpokenInFull` (an eight-row theory),
+`TextNormalizer_Normalize_NewTitleAndNounRows_KeepTheSentenceStructure`,
+`TextNormalizer_Normalize_TitleAndNounLookalikes_AreLeftAsWritten` (a five-row theory),
+`TextNormalizer_Normalize_WorldWarInitialisms_AreSpokenAsWordsWhenStandalone` (a seven-row theory: `WWII.`, `WWI`,
+`WWIII`, `WW1`, `WW2`, `WW3`, a possessive, `World War II` beside `WWII`, and the unchanged `pre-WWII`, `post-WWI`,
+`WWE`, `WWW` and `WWIV`; the golden rows `acr-wwii` and `abbr-world-war` pin the same),
+`TextNormalizer_Normalize_ChatAbbreviations_AreSpokenInFullOrSpelled` (a nine-row theory: `Fwiw, I agree.`,
+`I think so, fwiw.`, `imo` and `imho` between commas, `BTW` and `tbh`, `afaik`, `afaict` and `iirc`, the shouted
+`FWIW IMO`, the spelled `Omg` and `OMG`, and the unchanged `bat`, `tab`, `oat` and near-misses of the forms; the golden
+rows `chat-*` pin the same in all three case forms),
 `TextNormalizer_Normalize_WordReading_ForcesBreakWithoutSpan`,
 `TextNormalizer_Normalize_DottedInitialismWithSeparatePeriod_IsHandled`,
 `TextNormalizer_Normalize_NameSuffixBeforeCredential_ConsumesPeriodAndKeepsNameTogether`,
@@ -163,13 +189,18 @@ period and no break is forced; in `Ann Lee Ph.D. M.D. spoke.` the tokenizer's br
 suppressed; in `I met John Smith Jr. He left.` the only break is before `He`. `5 p.m. Then sleep.` yields the number
 span `five` and one `Initialism` span `P M`, and `x.y` yields none. The ambiguity count is 0 for clear readings and 1
 per inconclusive `They St.`. The unit-period rows (`6 ft. tall`, `He is 6 ft. Then he left.`, `180 lbs.`) and the
-shouting rows (`The US team won. LET US GO NOW.`) are golden rows. The shouted-run theory pins the flagged shape
-(`FOR I AM CHARLES LE SORCIER!` after a lower-case clause, a quoted `"FOR I AM THE KING OF ALL."`, evidence words on
-both sides of the word, an apostrophe word `DON'T`, and `US` and `IT` as the same class) with the counter-examples that
-must keep the spelled reading: `10 AM`, `the AM radio and the US FBI CIA`, `AM, FM, CD`, `AM FM CD in the US NASA ESA`
-(only two evidence words), a whole `US citizens`, `he said I am tired`, `NASA alone`, and the documented limit
-`He yelled I AM HERE` (a short shout is not detected). The golden rows `acr-shouted-run*` and `acr-run-*` pin the same
-with their sentence splits.
+shouting rows (`The US team won. LET US GO NOW.`) are golden rows. `Rep. Smith voted no.`, the other new titles (`Det.`,
+`Pvt.`, `Hon.`, `Msgr.`, `Fr.`, `Sec.` and the rest), `Govt.`, `Univ.`, `avg.`, `incl.` and the `Qty` forms are spoken
+in full with a count of 0, a title consumes its period and leaves no break after it,
+`He works for the govt. Then he left.` keeps the sentence end, and `The Rep. of Ireland`, `Wait 5 Sec. Clark`, `Hon.` or
+`Fr.` or `Sec.` or `Rep.` before a lower-case word, and `Avg`, `Govt`, `Univ` and `Incl` written without their period
+have no abbreviation span (the golden rows `title-rep-*`, `title-father-delegate`, `abbr-govt-univ-avg-qty` and
+`abbr-qty` pin the same). The shouted-run theory pins the flagged shape (`FOR I AM CHARLES LE SORCIER!` after a
+lower-case clause, a quoted `"FOR I AM THE KING OF ALL."`, evidence words on both sides of the word, an apostrophe word
+`DON'T`, and `US` and `IT` as the same class) with the counter-examples that must keep the spelled reading: `10 AM`,
+`the AM radio and the US FBI CIA`, `AM, FM, CD`, `AM FM CD in the US NASA ESA` (only two evidence words), a whole
+`US citizens`, `he said I am tired`, `NASA alone`, and the documented limit `He yelled I AM HERE` (a short shout is not
+detected). The golden rows `acr-shouted-run*` and `acr-run-*` pin the same with their sentence splits.
 
 ##### Symbols and apostrophes
 

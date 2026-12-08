@@ -99,24 +99,41 @@ sections:
                   value of 2 to 39 as its cardinal (a Number span) when the word before it, one space away,
                   is a designator noun in any letter case (Class III, Chapter IV, Type II diabetes) or when
                   it follows World War (World War II, and World War I, the only place a single letter is a
-                  numeral), also before a mark and at the end of a sentence, shall speak a hyphenated short
-                  name and numeral as the letters and the cardinal, and shall leave every other numeral as
-                  written: a single letter (Vitamin C, Type D, Chapter I), a word that only has numeral
-                  letters (MIX, CIVIL, DID, LIVID, MI, DC, MD, CV, XL), a numeral above 39 or in a
-                  non-canonical form, a numeral with no designator before it (Henry VIII, Rocky II, IV
-                  fluids), a plural designator, a lower-case or mixed-case numeral and a numeral that a mark,
-                  a line break or a second space separates from its designator.
+                  numeral), also before a mark and at the end of a sentence, shall speak a numeral up to 99,
+                  a single letter included, after Super Bowl as its cardinal (Super Bowl LVIII), shall speak
+                  a regnal number as the word "the" and its ordinal (a Number span over the numeral alone,
+                  so a possessive is kept: Henry VIII, Elizabeth II, Louis XIV, Henry VIII's) when the
+                  numeral stands directly after the given name of a ruler of a closed list or, for two or
+                  more letters, after one to three capitalized words that follow a ruler's title (King Zog
+                  II, Pope John Paul II), a single I only after a title and a listed name (King Henry I) and a
+                  single V or X only after a listed name and not before a capitalized word (Henry V), shall
+                  speak a hyphenated short name and numeral as the letters and the cardinal, and shall
+                  leave every other numeral as written: a single letter (Vitamin C, Type D, Chapter I,
+                  Malcolm X), a word that only has numeral letters (MIX, CIVIL, DID, LIVID, MI, DC, MD, CV,
+                  XL), a numeral above 39 or in a non-canonical form, a numeral with no designator, ruler's
+                  name or title before it (Rocky II, Apollo XI, Henry Ford II, IV fluids), a plural
+                  designator, a lower-case or mixed-case numeral and a numeral that a mark, a line break or
+                  a second space separates from the word before it.
                 justification: |
                   A numeral after "Class", "Chapter" or "World War" is a number and a listener expects it
                   read as one (Proofreader listening flags, kokoro-onnx-v1_0-en, voice am_adam, SCP-049
-                  flags-3 row 1 and flags-4 row 1), but the same letters are words and initialisms elsewhere
-                  and a regnal number such as "Henry VIII" would be read as an ordinal, which needs a list of
-                  names. The rule therefore asks for the context first and for a strictly canonical numeral
-                  second, and an exhaustive test over every string of numeral letters proves that exactly
-                  the canonical numerals from 2 to 39 change and no word does.
+                  flags-3 row 1 and flags-4 row 1), and a regnal number is the ordinal of a ruler: the
+                  listener heard "Henry VIII" and "Elizabeth II" as the letters V I I I and I I (word-probe
+                  listening 2026-12-07, items 13 and 14). The same letters are words and initialisms
+                  elsewhere and a sequel or a person is no ruler (Rocky II, Malcolm X), so the rule asks for the
+                  context first and for a strictly canonical numeral second. The name and title lists are
+                  closed by necessity: a regnal name is a finite historical fact. An exhaustive test over every
+                  string of numeral letters proves that exactly the canonical numerals from 2 to 39 change
+                  after a designator and no word does, and one over every listed name and value proves the
+                  ordinals.
                 tests:
                   - TextNormalizer_Normalize_RomanNumeralInAContext_IsReadAsACardinal
                   - TextNormalizer_Normalize_RomanNumeralWithoutItsContext_IsLeftAsWritten
+                  - TextNormalizer_Normalize_RegnalNumber_IsTheOrdinal
+                  - TextNormalizer_Normalize_RegnalNumberLookalikes_AreLeftAsWritten
+                  - TextNormalizer_Normalize_EveryRegnalNameAndValue_IsItsOrdinal
+                  - TextNormalizer_Normalize_SuperBowlNumerals_AreCardinalsUpTo99
+                  - TextNormalizer_Normalize_RegnalNumber_IsOneNumberSpanOverTheNumeral
                   - TextNormalizer_Normalize_EveryValueAfterEveryDesignator_IsItsCardinal
                   - TextNormalizer_Normalize_RomanNumeral_IsOneNumberSpan
                   - TextNormalizer_Normalize_HyphenatedRomanNumeral_IsLettersThenNumber
@@ -164,6 +181,11 @@ sections:
                   - TextNormalizer_Normalize_SuffixPeriod_IsKeptAtSentenceEndAndConsumedMidSentence
                   - TextNormalizer_Normalize_PrefixTitle_ConsumesPeriodAndSuppressesTokenizerBreak
                   - TextNormalizer_Normalize_SuffixBeforeNextWord_ForcesBreakOnlyBeforeCapitalizedWord
+                  - TextNormalizer_Normalize_TitleAndNounAbbreviations_AreSpokenInFull
+                  - TextNormalizer_Normalize_NewTitleAndNounRows_KeepTheSentenceStructure
+                  - TextNormalizer_Normalize_TitleAndNounLookalikes_AreLeftAsWritten
+                  - TextNormalizer_Normalize_WorldWarInitialisms_AreSpokenAsWordsWhenStandalone
+                  - TextNormalizer_Normalize_ChatAbbreviations_AreSpokenInFullOrSpelled
                   - TextNormalizer_Normalize_WordReading_ForcesBreakWithoutSpan
                   - TextNormalizer_Normalize_DottedInitialismWithSeparatePeriod_IsHandled
                   - TextNormalizer_Normalize_NameSuffixBeforeCredential_ConsumesPeriodAndKeepsNameTogether
