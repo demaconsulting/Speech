@@ -1634,6 +1634,123 @@ from those runs.
    trailing span only when its content is noise; the gate here is the phoneme and the length of the part, not the
    audio).
 
+   **Update (Listening Fixes 16).** The cap described here acted on every short sonorant-final line and, in the owner's
+   listening, clipped the end of *twenty*; it is now applied only when the audio ends in the burst (the second pass of
+   *Listening Fixes 16*). The measurements of this item (the burst, the cap sweep, the side effect) are unchanged and
+   describe the lines that have a burst; for a line without one the part now ends where the model puts it.
+
+### Listening Fixes 16
+
+A regression of item 1 of *Listening Fixes 15* (findings `L103-03` and `L103-11`), reported by the owner after listening
+to the build of PR #116 with the b2 model: `Read pages ten to twenty.` (and the written form `Read pages 10-20.`) ended
+"ten to twe" in `am_adam`, the end of *twenty* clipped. One finding, `L117-01`. The measurements were made with scratch
+programs outside the repository (not committed) that run the real int8 b2 graph on the CPU execution provider with the
+production style row, from Python and from a C# harness that loads the real `OnnxKokoroSynthesisEngine`; every figure
+below is from those runs.
+
+1. **The duration cap is applied only to lines that have the noise burst (`L117-01`).**
+
+   **Root cause.** The phoneme gate of *Listening Fixes 15* (a part of at most 32 tokens whose last spoken symbol is a
+   sonorant) selects every such line, but the noise burst occurs only for some words. The duration predictor gives the
+   final token a long span (13 to 19 frames) in many words that have no burst: for `am_adam` the final `i` of
+   `Read pages ten to twenty.` (28 tokens) is predicted at 19 frames, and `It costs twenty.`, `She is happy.`,
+   `Call me tomorrow.`, `He went to the city.`, `We saw a bison.`, `Seven.`, `Ten.` and `Hello.` have 13 to 19 frames
+   and no burst in any of the four voices. For these the cap does nothing useful and it is harmful, because the decoder
+   is context sensitive: shortening the last token changes how the earlier part of the word is rendered. For
+   `Read pages ten to twenty.` the capped audio is 0.6 dB quieter over the first 1,600 ms (1.4 dB over 1,000 to 1,600 ms
+   and 5 dB over the last 100 ms of that), the audible end moves from 1,850 to 1,640 ms, and the span of the last
+   sounds, 1,600 to 1,850 ms, falls from -25 dBFS (RMS) to -64 dBFS, so the `n t i` of *twenty* is nearly silent and the
+   word is heard as "twe". The audio of the same line with a non-binding ceiling is bit-identical to the audio of the
+   original b1 graph (21 of 21 inputs compared), so the unmodified behavior is sound; only the cap was at fault.
+
+   **Measurement.** For 4 voices (`am_adam`, `af_heart`, `bm_george`, `am_puck`) and the 16 inputs of the 21 tried that
+   are short and end in a sonorant (64 cases), the tail metric of the uncapped audio: `dr2` is the ratio of the energy
+   of the second difference `x[i] - 2 x[i-1] + x[i-2]` to the energy of the signal over the last 150 ms before the
+   audible end (the end of the last 10 ms frame whose RMS is above -70 dBFS), a measure that weights the high
+   frequencies of a noise heavily:
+
+   | Class of case | Cases | `dr2` of the uncapped audio | Audible end moved by the cap of PR #116 |
+   | --- | --- | --- | --- |
+   | with a burst (heard as "nine-t") | 17 | 0.29 to 4.68 | 110 to 190 ms earlier |
+   | without a burst | 47 | 0.00 to 0.16 | 70 to 250 ms earlier, with no benefit |
+
+   The 17 cases with a burst (`dr2` uncapped; the cap brings every one to 0.21 or less):
+
+   | Voice | Cases with a burst |
+   | --- | --- |
+   | `am_adam` | `Nine.` 4.16, `Morning.` 3.75, `“Morning.”` 3.82, `One.` 2.07, `A little bottle.` 0.61 |
+   | `af_heart` | `“Morning.”` 4.68, `One.` 1.20 |
+   | `bm_george` | `Nine.` 1.24, `Morning.` 1.56, `“Morning.”` 1.47, `One.` 0.30, `A little bottle.` 0.34 |
+   | `bm_george` (more) | `Open the door.` 1.78 |
+   | `am_puck` | `Nine.` 3.14, `Morning.` 0.29, `“Morning.”` 1.21, `One.` 0.65 |
+
+   The cases without a burst have `dr2` 0.00 to 0.09 for the sentences of the regression (`am_adam`
+   `Read pages ten to twenty.` 0.03, `It costs twenty.` 0.01, `She is happy.` 0.01, `Call me tomorrow.` 0.01,
+   `He went to the city.` 0.02) and at most 0.16 for every other (`af_heart` `Ten.` is the largest, then `af_heart`
+   `Nine.` 0.09 and `Twenty.` 0.02). The least burst, 0.29 (`am_puck` `Morning.`), is 0.04 above the threshold of 0.25
+   and the largest end without a burst, 0.16, is 0.09 below it. The first difference that the tests of *Listening Fixes
+   15* use does not separate as well: `af_heart` `Ten.`, which has no burst, has a first-difference ratio of 0.21, above
+   that of two bursts (`bm_george` `One.` 0.14 and `A little bottle.` 0.16).
+
+   **Options considered.**
+
+   - (a) Decide by the predicted duration of the final token (cap only when it is long). It cannot separate: `Ten.`
+     (`n` 13 frames) and `Twenty.` (`i` 15) have no burst while `Nine.` (`n` 15) and `One.` (`n` 13) have one, and the
+     final `i` of the regression sentence is 19 frames.
+   - (b) A larger cap (8 frames). It leaves the burst in other voices (the cap sweep of *Listening Fixes 15*: the
+     share above 3 kHz is 0.17 at 8 frames) and still binds for a span of 19 frames, so it does not stop the context effect.
+   - (c) Redistribute the removed frames to the preceding tokens, to keep the length and the body. Not tried: it
+     changes the timing of words that were fine, and the question is not the length but the lines that must not be
+     touched.
+   - (d) Cap only after a check of the audio (chosen): the part is first run without any cap, which is the unmodified
+     graph's own audio and so exactly right for every line without a burst, and the cap is a repair for the lines where
+     the audio has the burst.
+
+   **The change (chosen).** A two-pass, burst-triggered re-render in `OnnxKokoroSynthesisEngine`. When the graph
+   declares `max_duration`, every part is run first with a non-binding ceiling for every token (pass 1). For a part of
+   at most 32 tokens whose last spoken symbol is a sonorant (the same gate as before) the engine calls
+   `OnnxKokoroSynthesisEngine.HasTailNoiseBurst` on the audio of pass 1; only when it answers yes is the part run again
+   with the final spoken sonorant token capped at 4 frames (pass 2), and the audio of pass 2 is used. Every other part
+   and every part without a burst is spoken from pass 1, bit-identical to the original graph (`twenty`, `happy`,
+   `tomorrow`, `city` included). A graph without the input (bundle b1) is run once with the three inputs, as before. The
+   detector takes the audible end of the audio (the end of the last whole 10 ms frame above -70 dBFS; no audible end, or
+   one before 150 ms, gives no), the ratio `dr2` over the last 150 ms before it, and answers yes at 0.25 or more; a
+   sample that is not a finite number in that window gives no. The constants are in code (cap 4 frames, 32 tokens, 0.25,
+   150 ms, -70 dBFS, 10 ms frames), and the tests have two internal seams: the cap in frames and the detector (a
+   `Func<float[], bool>`), so that the placement tests can force the second pass and a spy can show that pass 1 is
+   non-binding. The audio is still never edited. The cost is one more run of the graph for a part that has a burst.
+
+   **Verification.** The tests: the placement tests of *Listening Fixes 15* keep working with the second pass forced; a
+   spy shows that pass 1 feeds only non-binding ceilings and that the second pass runs only when the detector says so
+   and never for a part that is not eligible (a final consonant, a part of more than 32 tokens, a part with nothing
+   spoken, a cap of 0, a graph without the input); a second fake graph (built at test time like the first) whose
+   waveform is a noise burst unless a ceiling of the fed `max_duration` binds proves the flow end to end (a burst part
+   gets the second pass and comes out quiet; a part that is not eligible keeps its burst); the detector has unit tests
+   on synthetic waveforms (noise, a voiced decay, leading and trailing silence, quiet, short, empty, not-a-number, and a
+   tone on each side of the threshold: 2,500 Hz gives 0.17 and 3,000 Hz gives 0.34); and four tests on a real b2 graph
+   (skipped when there is none; the environment variable `SPEECH_KOKORO_DURATION_MODEL` names one): the burst of
+   `Nine.`, `Morning.` and `“Morning.”` in `am_adam` is removed (the detector finds it before and not after), the other
+   three voices too, `Eight.`, `Catch.`, `Yes.` and a long sentence are unchanged, and `Read pages ten to twenty.`,
+   `It costs twenty.`, `She is happy.` and `Call me tomorrow.` in `am_adam` (and the first of them in three more voices)
+   are bit-identical to the uncapped audio, with an audible end that is not shortened.
+
+   **Limits and risks.** (1) A burst whose `dr2` is below 0.25 is not removed (the least burst measured was 0.29, so the
+   margin to the largest end without a burst, 0.16, is larger than to the least burst). (2) The trigger was tuned on
+   four voices, the int8 graph and the CPU execution provider; other providers were not measured and may differ in the
+   last digits, which the margins (0.04 and 0.09) must absorb; listen again after a voice or model change. (3) A line
+   with a burst is still capped (it ends 110 to 190 ms earlier and, as in *Listening Fixes 15*, the part is about 250 ms
+   shorter) and its body is rendered with the shorter final token. (4) The extra run costs one more run of the graph for
+   that part only. (5) The missing release of a final plosive or affricate is still not addressed.
+
+   **Owner listening.** The regression was heard by the owner (`Read pages ten to twenty.` and `Read pages 10-20.` ended
+   "ten to twe" with the b2 model of PR #116). The files for the re-listen after the fix are in the session folder
+   `kokoro-tail/regress`: `twenty_b1.wav` (original), `twenty_uncapped.wav` (the same, non-binding ceiling),
+   `twenty_capped.wav` (PR #116) and `twenty_fixed.wav` (after this change, byte-identical to the uncapped file), the
+   burst lines (`Nine.`, `Morning.`, `“Morning.”`, `One.` in `am_adam`, `Nine.` in `am_puck` and `bm_george`, `One.` in
+   `af_heart`), the controls (`Eight.`, `Catch.`, `Yes.`) and the sentences like *twenty* (`It costs twenty.`, `She is
+   happy.`, `Call me tomorrow.`, `He went to the city.`, `We saw a bison.`). The owner's judgment of the fixed files is
+   recorded in the finding when it is given.
+
 ## Residual Classes
 
 The largest disagreements that remain are idiosyncrasies of the two engines, not renderer faults, and no phone-only rule

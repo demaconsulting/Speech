@@ -247,34 +247,82 @@ sections:
               - id: SpeechOnnxKokoro-Synthesis-OnnxKokoroSynthesisEngine-ShortUtteranceTailCap
                 title: >-
                   The OnnxKokoroSynthesisEngine class shall, when the graph has the max_duration
-                  input, feed for each part a ceiling (in frames, one per padded token with the
-                  leading pad at index 0) that caps the final spoken sonorant token of the part at 4
-                  frames (100 ms), found past the closing punctuation and quote marks, and that is
-                  non-binding for every other token, for each part of a longer text on its own, and
-                  shall feed a non-binding ceiling everywhere when the cap is set to zero.
+                  input, run each part first with a non-binding ceiling for every padded token, and
+                  in the second pass that it runs for a part with a tail burst feed a ceiling (in
+                  frames, one per padded token with the leading pad at index 0) that caps the final
+                  spoken sonorant token of the part at 4 frames (100 ms), found past the closing
+                  punctuation and quote marks, and that is non-binding for every other token, for
+                  each part of a longer text on its own, and shall run no second pass when the cap is
+                  set to zero.
                 justification: |
                   The duration predictor gives the final sonorant of a short utterance 13 to 15 frames
-                  and the decoder fills them with a noise burst (heard as "nine-t"). Four frames keep
-                  the natural decay of the vowel or nasal and are too short for the burst (measured
-                  with the burst gone in four voices, and returning from 8 frames). A non-binding
-                  ceiling leaves every other token exactly as predicted, and the audio of a line
-                  without a capped token is bit-identical with and without the cap. The capped part
-                  ends about 250 ms earlier, which is accepted. A fake graph that returns the ceiling it
-                  was fed shows the placement exactly; the real graph shows the effect when one is
-                  available.
+                  and, for some words and voices, the decoder fills them with a noise burst (heard as
+                  "nine-t"). Four frames keep the natural decay of the vowel or nasal and are too short
+                  for the burst (measured with the burst gone in four voices, and returning from 8
+                  frames). A non-binding ceiling leaves every other token exactly as predicted, and the
+                  first pass of every part is the unmodified graph's own audio. The capped part ends
+                  about 250 ms earlier, which is accepted. A fake graph that returns the ceiling it was
+                  fed shows the placement exactly (the second pass is forced there through the detector
+                  seam); the real graph shows the effect when one is available.
                 tests:
                   - Generate_ModifiedGraphShortSonorantFinalLine_CapsTheFinalSonorantToken
+                  - Generate_ModifiedGraphShortSonorantFinalLine_RunsTheSecondPassOnlyWhenTheDetectorSaysSo
                   - Generate_ModifiedGraphSeveralParts_EachPartGetsItsOwnCeilings
                   - Generate_ModifiedGraphWithCapSeam_FeedsTheGivenCap
                   - Generate_RealDurationGraph_ShortSonorantLines_HaveNoTailBurstOnlyWithTheCap
                   - Generate_RealDurationGraph_ShortSonorantLinesInOtherVoices_HaveNoTailBurst
 
+              - id: SpeechOnnxKokoro-Synthesis-OnnxKokoroSynthesisEngine-ShortUtteranceTailTrigger
+                title: >-
+                  The OnnxKokoroSynthesisEngine class shall run the second pass, with the final
+                  sonorant capped, only for a part whose first-pass audio ends in a noise burst, and
+                  shall speak every other part, including a short sonorant-final part without a burst
+                  such as the end of twenty, from its first pass, bit-identical to the audio of the
+                  unmodified graph.
+                justification: |
+                  The final span is as long (13 to 19 frames) in many words that have no burst, and
+                  capping it there is harmful: the decoder is context sensitive, so the shorter final
+                  token changed how the earlier part of the word was rendered, and the end of "Read
+                  pages ten to twenty." was clipped to "twe". The burst cannot be told from a voiced
+                  ending by the predicted length (Ten and Twenty have 13 and 15 frames without a burst,
+                  Nine 15 with one), so the audio of the first pass decides. A fake graph that ends in
+                  a burst unless a ceiling binds proves the flow end to end, and a real graph proves
+                  that the sentences that were clipped are untouched.
+                tests:
+                  - Generate_BurstGraphShortSonorantFinalLine_RendersTheCappedSecondPassAndIsQuiet
+                  - Generate_BurstGraphSeveralParts_OnlyTheShortSonorantFinalPartIsRunAgain
+                  - Generate_ModifiedGraphShortSonorantFinalLine_RunsTheSecondPassOnlyWhenTheDetectorSaysSo
+                  - Generate_RealDurationGraph_SonorantFinalLinesWithoutBurst_AreIdenticalToTheUncappedAudio
+
+              - id: SpeechOnnxKokoro-Synthesis-OnnxKokoroSynthesisEngine-ShortUtteranceTailBurstDetector
+                title: >-
+                  The OnnxKokoroSynthesisEngine class shall decide that audio ends in a noise burst
+                  when its audible end (the last 10 ms frame above -70 dBFS) is at least 150 ms in and
+                  the energy of the second difference of the last 150 ms before it is at least 0.25 of
+                  the energy of the signal there, and shall decide that it does not for audio that is
+                  empty, silent, below the audible floor, shorter than 150 ms, voiced at its end, or
+                  has a sample that is not a finite number in that window.
+                justification: |
+                  The second difference weights the high frequencies of a noise heavily. The ratio
+                  measured 0.00 to 0.16 for every end of a word without a burst and 0.29 to 4.7 for
+                  every burst (four voices, 16 short lines), so 0.25 separates them with a margin on
+                  both sides. Silence, a quiet tail, a short audio or a number that is not finite must
+                  never be taken for a burst, because a false yes shortens a word that was fine.
+                tests:
+                  - HasTailNoiseBurst_NoiseAndVoicedTails_AreToldApart
+                  - HasTailNoiseBurst_BurstAfterVoicedBodyAndTrailingSilence_IsFound
+                  - HasTailNoiseBurst_LeadingSilence_IsIgnored
+                  - HasTailNoiseBurst_EmptySilentQuietOrTooShort_IsNotABurst
+                  - HasTailNoiseBurst_NotANumberOrInfinity_IsNotABurstAndDoesNotThrow
+                  - HasTailNoiseBurst_PureTone_FollowsTheSecondDifferenceThreshold
+
               - id: SpeechOnnxKokoro-Synthesis-OnnxKokoroSynthesisEngine-ShortUtteranceTailGate
                 title: >-
-                  The OnnxKokoroSynthesisEngine class shall cap a token only in a part of at most 32
-                  phoneme tokens whose last spoken symbol is a vowel, a nasal, a liquid or a glide, and
-                  shall feed only non-binding ceilings for every other part (a longer one, one that ends
-                  in a plosive, fricative or affricate, or one with nothing spoken).
+                  The OnnxKokoroSynthesisEngine class shall consider a token for the cap only in a
+                  part of at most 32 phoneme tokens whose last spoken symbol is a vowel, a nasal, a
+                  liquid or a glide, and shall run only the first pass, with non-binding ceilings and
+                  without asking for a burst, for every other part (a longer one, one that ends in a
+                  plosive, fricative or affricate, or one with nothing spoken).
                 justification: |
                   A final consonant such as the t of Eight, the s of Yes or the release of Catch is a
                   noise at the end of the word as well, and it must keep the span the model predicts, so
@@ -286,15 +334,17 @@ sections:
                   - Generate_ModifiedGraphPunctuationOnlyPart_FeedsOnlyUnboundedCeilings
                   - Generate_ModifiedGraphLongSonorantFinalPart_FeedsOnlyUnboundedCeilings
                   - Generate_ModifiedGraphPartAtTheTokenLimit_IsCappedUpToThirtyTwoTokens
+                  - Generate_ModifiedGraphIneligiblePart_NeverAsksTheDetectorAndRunsOnePass
+                  - Generate_BurstGraphIneligiblePart_KeepsTheFirstPassAudio
                   - Generate_RealDurationGraph_ObstruentFinalAndLongLines_AreIdenticalWithAndWithoutTheCap
 
               - id: SpeechOnnxKokoro-Synthesis-OnnxKokoroSynthesisEngine-ShortUtteranceTailCompatibility
                 title: >-
                   The OnnxKokoroSynthesisEngine class shall feed the max_duration input only when the
                   session's graph declares it, feeding exactly the three inputs input_ids, style and
-                  speed to a graph without it (the graph of an installed bundle b1) so that its audio
-                  is unchanged, and shall feed a non-binding max_duration in the probe inference when
-                  the graph declares it.
+                  speed, in one pass, to a graph without it (the graph of an installed bundle b1) so
+                  that its audio is unchanged, and shall feed a non-binding max_duration in the probe
+                  inference when the graph declares it.
                 justification: |
                   Installed models are not upgraded automatically, so a machine keeps the graph without
                   the input until the model is downloaded again, and ONNX Runtime refuses a run with an
@@ -303,5 +353,6 @@ sections:
                   rejected for it.
                 tests:
                   - Generate_GraphWithoutMaxDuration_FeedsOnlyTheThreeInputs
+                  - Generate_GraphWithoutMaxDuration_NeverAsksTheDetector
                   - RunProbeInference_ModifiedGraph_FeedsMaxDuration
                   - RunProbeInference_GraphWithoutMaxDuration_DoesNotThrow

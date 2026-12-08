@@ -60,7 +60,7 @@ every scenario below passes on every target framework, the FileAssert test passe
 subsystem-level suite
 passes, and the automated verification boundary stays honest: catalog registration, voice selection, reading-aware
 and normalized speech, the speaking of unknown words, the splitting of long text, the capping of the last sound of a
-short sonorant-final line on a graph that supports it and the package license files are
+short sonorant-final line that has a noise burst, on a graph that supports it, and the package license files are
 claimed as automated coverage, while real speech intelligibility and physical audio I/O are left to the listening
 check and manual verification.
 
@@ -114,14 +114,15 @@ runs of the graph, each of at most 510 tokens, which together carry at least for
 
 ### Short sonorant-final lines
 
-**Tests**: `SpeechOnnxKokoro_Synthesize_ShortLineOnGraphWithMaxDuration_CapsOnlyTheFinalSonorant`,
+**Tests**:
+`SpeechOnnxKokoro_Synthesize_ShortLineOnGraphWithMaxDuration_CapsOnlyTheFinalSonorantOfALineWithABurst`,
 `SpeechOnnxKokoro_Synthesize_ShortSonorantLineOnGraphWithoutMaxDuration_IsSpokenAsBefore`
 
-A copy of the installed fixture model is given a graph that has the `max_duration` input (built at test time by the
-`FakeKokoroGraph` test helper, whose audio is the ceilings it was fed). Through the public API, `Nine.` is fed one
-4-frame ceiling at its final `n` (index 4 of the 7 values: pad, five tokens, pad) and non-binding ceilings elsewhere,
-and `Eight.` only non-binding ceilings. On the fixture graph without the input (the graph of bundle `b1`), `Nine.` is
-spoken exactly as before: one run of five tokens in the default voice.
+A copy of the installed fixture model is given a graph that has the `max_duration` input and ends in a noise burst
+unless a ceiling binds (built at test time by `FakeKokoroGraph.BuildBurstUnlessCapped`). Through the public API, `Nine.`
+is run again with its final `n` capped and comes out as the quiet, smooth tone of the second pass, and `Eight.` keeps
+its only pass, so its alternating burst stays. On the fixture graph without the input (the graph of bundle `b1`),
+`Nine.` is spoken exactly as before: one run of five tokens in the default voice.
 
 ### Package license files
 
