@@ -147,6 +147,12 @@ the regression overlay row of the text analysis, which holds the correct label a
   the time come from the session summaries. The one known miss of the archive, `L103-09` (`residual`), and a control,
   `L103-16`, are in this batch.
 
+- Batch 113 has no export file: `L113-01` was heard live in `speech-cli` and is recorded from that session, and `L113-02` to
+  `L113-04` are observations of a probe of the same sentence frame, not heard. All four are `reconstructed` (the only value for
+  a row without an export) with the export reference `-`, and the date is `<=2026-12-07`, the day of the batch work. The pull
+  request number 113 is the planned number: if the pull request gets another number, rename the batch and the ids before it is
+  merged.
+
 ## Archived Batches
 
 | Batch | Pull request | Date | Model | Findings | Provenance |
@@ -155,6 +161,7 @@ the regression overlay row of the text analysis, which holds the correct label a
 | 100 | #100, *Listening Fixes 10* | <=2026-12-04 | Kokoro v1.0, `am_adam` | 13 (`L100-01` to `L100-13`) | reconstructed |
 | 103 | #103, *Listening Fixes 11* | <=2026-12-05 | Kokoro v1.0, `am_adam` | 17 (`L103-01` to `L103-17`) | reconstructed |
 | 106 | #106, *Listening Fixes 12* | 2026-12-05 | Kokoro v1.0, `am_adam` | 25 (`L106-01` to `L106-25`) | export |
+| 113 | #113 (planned number), *Listening Fixes 13* | <=2026-12-07 | Kokoro v1.0, `am_adam` (3 findings), and Piper LibriTTS-R, `speaker=0` (1) | 4 (`L113-01` to `L113-04`) | reconstructed |
 
 The first rounds of listening to the Piper voice (*Listening Fixes* 1 to 6) predate the exports and are not archived.
 
