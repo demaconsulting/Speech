@@ -26,7 +26,11 @@ sections:
                   abbreviation to its full name (before a date as a prefix reading, elsewhere as a
                   suffix reading, and a month abbreviation written without a period before a
                   digit) while leaving May and a weekday written without a period as written, shall
-                  not treat an ordinary word as an abbreviation, shall build its lexicon from a
+                  read the title abbreviations of the closed table (Rep., Reps., Hon., Brig., Det.,
+                  Pvt., Cdr., Insp., Atty., Msgr., Amb. and, only before a capitalized word, Fr.,
+                  Del. and Sec., the last never after a number) and the noun abbreviations of the
+                  closed table (Govt., Univ., Avg., Incl., Qty and their listed case forms) in full,
+                  shall not treat an ordinary word as an abbreviation, shall build its lexicon from a
                   table in the documented tab-separated format (accepting comments, blank lines and
                   CRLF) and throw InvalidDataException naming the line for a malformed row and
                   ArgumentNullException for a null reader, and shall give the documented
@@ -36,12 +40,18 @@ sections:
                   exact, case-sensitive match keeps ordinary words such as "no" or "dr" untouched.
                   The tokenizer breaks sentences after "Jan." and "Sat." even in the middle of a
                   date, so the reading of a month or weekday has to remove that break, while a bare
-                  "Mar." or "Sun." (the verb, the star) stays as written. A defective table is a
+                  "Mar." or "Sun." (the verb, the star) stays as written. A listener heard "Rep.
+                  Smith" as "rep" and a sentence end, and "Govt." and "Qty" as letter-to-sound
+                  guesses (word-probe listening 2026-12-07, items 17 to 19); the title and noun
+                  rows are data in the table, and a closed table is inherent to abbreviations:
+                  the guards keep the titles that collide with a word (Fr., Del., Sec., Rep. of
+                  Ireland) off ordinary text. A defective table is a
                   build defect and must fail at once and point at the row, and several requests
                   may be the first to need the embedded lexicon at the same time, so every one of
                   them must get the same answer.
                 tests:
                   - AbbreviationResolver_TryResolve_ListedForm_ReturnsSpokenForm
+                  - AbbreviationResolver_TryResolve_TitleAndNounRows_ResolveWithTheirGuards
                   - AbbreviationResolver_TryResolve_PeriodShapes_AreReported
                   - AbbreviationResolver_TryResolve_OrdinaryWords_AreNotAbbreviations
                   - AbbreviationResolver_TryResolve_MonthAndWeekdayAbbreviations_ResolveToFullNamesInDateAndNonDateContexts

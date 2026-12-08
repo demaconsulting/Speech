@@ -181,6 +181,9 @@ sections:
                   - TextNormalizer_Normalize_SuffixPeriod_IsKeptAtSentenceEndAndConsumedMidSentence
                   - TextNormalizer_Normalize_PrefixTitle_ConsumesPeriodAndSuppressesTokenizerBreak
                   - TextNormalizer_Normalize_SuffixBeforeNextWord_ForcesBreakOnlyBeforeCapitalizedWord
+                  - TextNormalizer_Normalize_TitleAndNounAbbreviations_AreSpokenInFull
+                  - TextNormalizer_Normalize_NewTitleAndNounRows_KeepTheSentenceStructure
+                  - TextNormalizer_Normalize_TitleAndNounLookalikes_AreLeftAsWritten
                   - TextNormalizer_Normalize_WordReading_ForcesBreakWithoutSpan
                   - TextNormalizer_Normalize_DottedInitialismWithSeparatePeriod_IsHandled
                   - TextNormalizer_Normalize_NameSuffixBeforeCredential_ConsumesPeriodAndKeepsNameTogether

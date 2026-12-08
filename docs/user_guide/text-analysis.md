@@ -59,7 +59,9 @@ else and may overlap any other annotation.
 **What gets annotated.** A word gets `en.upos` (punctuation and symbols do not). Normalization annotates only what is
 spoken differently from how it is written:
 
-- abbreviations (`Dr.` is `Doctor`, `St.` is `Saint` or `Street` from the words around it, `Jan.` is `January`)
+- abbreviations (`Dr.` is `Doctor`, `St.` is `Saint` or `Street` from the words around it, `Jan.` is `January`, and the
+  titles and nouns of a closed table such as `Rep.`, `Det.`, `Govt.`, `Univ.` and `Qty`; a title that is also a word,
+  such as `Fr.`, `Del.`, `Sec.` or `Hon.`, is read only before a capitalized word)
 - symbols (`&` is `and`, the copyright sign is `copyright`) and typographic apostrophes in contractions (which are
   canonicalized to the plain `'`)
 - initialisms, as `en.spell` (`FBI` is `F B I`, `U.S.` is `U S`, a glued meridiem such as the `pm` of `5pm` is `P M`);

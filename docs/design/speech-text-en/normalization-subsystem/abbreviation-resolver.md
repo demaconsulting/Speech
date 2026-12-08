@@ -30,7 +30,13 @@ The lexicon covers these groups (US English spoken forms):
 - **Titles and ranks** (prefix, no guard): `Mr.` Mister, `Mrs.` Missus, `Ms.` Miz, `Messrs.` Messieurs, `Mmes.`
   Mesdames, `Prof.` Professor, `Rev.` Reverend, `Gen.` General, `Col.` Colonel, `Capt.` Captain, `Lt.` Lieutenant,
   `Sgt.` Sergeant, `Cpl.` Corporal, `Maj.` Major, `Cmdr.` Commander, `Adm.` Admiral, `Sen.` Senator, `Gov.`
-  Governor, `Pres.` President, `Supt.` Superintendent, `Mt.` Mount
+  Governor, `Pres.` President, `Supt.` Superintendent, `Mt.` Mount, `Brig.` Brigadier, `Det.` Detective, `Pvt.`
+  Private, `Cdr.` Commander, `Insp.` Inspector, `Atty.` Attorney, `Msgr.` Monsignor, `Amb.` Ambassador
+- **Titles that collide with a word** (prefix, `next-cap`): `Rep.` Representative, `Reps.` Representatives, `Hon.`
+  Honorable, `Fr.` Father (Friday, France), `Del.` Delegate (the state); `Sec.` Secretary (`next-cap+prev-not-number`,
+  so `5 sec.` stays a unit). The guard keeps `Rep. of Ireland` and a title before a lower-case word as they were; the
+  cost, stated rather than hidden, is a capitalized word after the abbreviation at a sentence start
+  (`Thanks, Hon. Love you.` reads `Honorable`)
 - **Titles without a period** (prefix, `next-cap`): `Mr`, `Mrs`, `Ms`, `Messrs`, `Prof` (same spoken forms)
 - **Guarded** (prefix, `next-cap+prev-not-number`): `Ft.` Fort; `5 ft.` is never Fort, and `5 Ft. Worth` is
   `five feet. Worth` because the number before it wins
@@ -39,6 +45,9 @@ The lexicon covers these groups (US English spoken forms):
 - **Address suffixes** (suffix): `Ave.` Avenue, `Blvd.` Boulevard, `Rd.` Road, `Ln.` Lane, `Ct.` Court, `Pl.`
   Place, `Sq.` Square, `Hwy.` Highway, `Pkwy.` Parkway, `Apt.` Apartment, `Ste.` Suite, `Bldg.` Building, `Dept.`
   Department
+- **Nouns** (free): `Govt.` and `govt.` government, `Univ.` University, `Avg.` and `avg.` average, `Incl.` and
+  `incl.` including, `Qty`, `Qty.`, `qty.` and `QTY` quantity (the quantity label before a number is also a prefix
+  reading with `next-digit`, so `Qty. 5` is one phrase)
 - **Business suffixes** (suffix): `Inc.` Incorporated, `Ltd.` Limited, `Corp.` Corporation, `Co.` Company,
   `Bros.` Brothers
 - **Area units** (lowercase): `sq.` square (prefix), `ft.` feet (suffix); `5 ft.` after a number is read by the
@@ -67,8 +76,11 @@ and breaks before the digit: a prefix period is consumed and that break suppress
 a prefix, which consumes the period and suppresses the false break; elsewhere it is a suffix, which keeps the
 period and forces a break before a capitalized next word (`He left Mon. He came Tue.`) and consumes the period
 before a lower-case word (`Then Fri. ended.` gives `Then Friday ended.`). A prefix reading whose guard passes
-replaces the suffix alternative, so no month resolution is counted as ambiguous. `est.`, `min.`, `max.`,
-`avg.`, `Rep.`, `Hon.`, `Fl.` and the full month and weekday names are deliberately not listed (ambiguous, or
+replaces the suffix alternative, so no month resolution is counted as ambiguous. The table is a closed list by
+nature (every abbreviation is a row written for it, not derived by a rule): a form is added when a listening finding or
+an audit of a family shows it is missing (the title family of `Rep.`, `Hon.`, `Det.` and the nouns `Govt.`, `Univ.`,
+`Avg.`, `Incl.`, `Qty`; the 2026-12-07 word-probe round), with a guard when the form collides with a word. `est.`,
+`min.`, `max.`, `rep.`, `Fl.` and the full month and weekday names are deliberately not listed (ambiguous, or
 dependent on a number context). Because the full month names and `May` have no row, the break the tokenizer
 places after a period that follows one of them is kept (`We finished in May. 5 people stayed.`).
 

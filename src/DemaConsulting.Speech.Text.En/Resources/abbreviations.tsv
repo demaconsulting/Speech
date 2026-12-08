@@ -37,6 +37,20 @@ Sen.	Senator	prefix	yes	-	title
 Gov.	Governor	prefix	yes	-	title
 Pres.	President	prefix	yes	-	title
 Supt.	Superintendent	prefix	yes	-	title
+Rep.	Representative	prefix	yes	next-cap	title; a lower-case word after it ('Rep. of Ireland') is not a name
+Reps.	Representatives	prefix	yes	next-cap	title (plural)
+Hon.	Honorable	prefix	yes	next-cap	title; the endearment before a sentence start is the known cost
+Brig.	Brigadier	prefix	yes	-	rank
+Det.	Detective	prefix	yes	-	rank
+Pvt.	Private	prefix	yes	-	rank
+Cdr.	Commander	prefix	yes	-	rank
+Insp.	Inspector	prefix	yes	-	rank
+Atty.	Attorney	prefix	yes	-	title
+Msgr.	Monsignor	prefix	yes	-	title
+Amb.	Ambassador	prefix	yes	-	title
+Fr.	Father	prefix	yes	next-cap	title; 'Fr.' also stands for Friday or France, so a name must follow
+Del.	Delegate	prefix	yes	next-cap	title; also the state, so a name must follow
+Sec.	Secretary	prefix	yes	next-cap+prev-not-number	title; '5 sec.' is a unit and is left to number normalization
 Mt.	Mount	prefix	yes	-	place
 Mr	Mister	prefix	yes	next-cap	periodless title
 Mrs	Missus	prefix	yes	next-cap	periodless title
@@ -61,6 +75,19 @@ Apt.	Apartment	suffix	yes	-	address
 Ste.	Suite	suffix	yes	-	address
 Bldg.	Building	suffix	yes	-	address
 Dept.	Department	suffix	yes	-	organization
+Govt.	Government	free	yes	-	organization; the lower-case form below is the same word
+govt.	government	free	yes	-	organization
+Univ.	University	free	yes	-	organization
+Avg.	Average	free	yes	-	general
+avg.	average	free	yes	-	general
+Incl.	Including	free	yes	-	general
+incl.	including	free	yes	-	general
+Qty	Quantity	free	yes	-	general; the periodless forms are not words
+Qty.	Quantity	prefix	no	next-digit	quantity label before a number; never ends a sentence
+Qty.	Quantity	free	yes	-	general
+qty.	quantity	prefix	no	next-digit	quantity label before a number; never ends a sentence
+qty.	quantity	free	yes	-	general
+QTY	Quantity	free	yes	-	general (shouted)
 Inc.	Incorporated	suffix	yes	-	business suffix
 Ltd.	Limited	suffix	yes	-	business suffix
 Corp.	Corporation	suffix	yes	-	business suffix

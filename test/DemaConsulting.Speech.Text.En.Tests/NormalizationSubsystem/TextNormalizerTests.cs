@@ -919,6 +919,72 @@ public sealed class TextNormalizerTests
         Assert.Empty(digit.ForcedBreaks);
     }
 
+    /// <summary>
+    ///     Proves the title and noun abbreviations added for the word-probe findings read like the older rows: a title consumes its
+    ///     period and removes the tokenizer break after it (so <c>Rep. Smith</c> is one phrase), a noun is spoken in full mid-sentence
+    ///     and at a sentence end, and the guards keep the title forms off the ordinary words (<c>Rep. of Ireland</c>, <c>5 sec.</c>).
+    ///     Origin: Word-probe listening 2026-12-07, kokoro-onnx-v1_0-en, voice=am_adam, items 17 to 19 (<c>Rep.</c>, <c>Govt.</c>,
+    ///     <c>Qty</c>); the sentences here are authored for the test.
+    /// </summary>
+    /// <param name="text">The text.</param>
+    /// <param name="spoken">The expected spoken form.</param>
+    [Theory]
+    [InlineData("Rep. Smith voted no.", "Representative Smith voted no.")]
+    [InlineData("The Reps. Smith and Jones voted.", "The Representatives Smith and Jones voted.")]
+    [InlineData("Hon. Judge Brown presided.", "Honorable Judge Brown presided.")]
+    [InlineData("Det. Jones, Pvt. Lee, Cdr. Ray, Insp. Gadget, Brig. Hart and Atty. Gray met.", "Detective Jones, Private Lee, Commander Ray, Inspector Gadget, Brigadier Hart and Attorney Gray met.")]
+    [InlineData("Msgr. Kelly, Fr. Tuck, Amb. Rice, Del. Wu and Sec. Clark spoke.", "Monsignor Kelly, Father Tuck, Ambassador Rice, Delegate Wu and Secretary Clark spoke.")]
+    [InlineData("The Govt. of India and the govt. said so.", "The Government of India and the government said so.")]
+    [InlineData("Ask the Univ. of Texas about the avg. price incl. tax.", "Ask the University of Texas about the average price including tax.")]
+    [InlineData("Qty. 5 and QTY 5 and Qty 5 and qty. 5 are listed.", "Quantity five and Quantity five and Quantity five and quantity five are listed.")]
+    public void TextNormalizer_Normalize_TitleAndNounAbbreviations_AreSpokenInFull(string text, string spoken)
+    {
+        // Act
+        var aligned = NormalizationHarness.Normalize(text);
+
+        // Assert
+        Assert.Equal(spoken, aligned.ApplySpokenForms());
+        Assert.Equal(0, aligned.AmbiguousCount);
+    }
+
+    /// <summary>Proves a title abbreviation consumes its period and leaves no break after it, and a sentence-final noun abbreviation keeps the sentence end.</summary>
+    [Fact]
+    public void TextNormalizer_Normalize_NewTitleAndNounRows_KeepTheSentenceStructure()
+    {
+        // Arrange
+        const string title = "Rep. Smith spoke. Det. Jones left.";
+        var breaks = NormalizationHarness.TokenizerBreaks(title);
+
+        // Act
+        var aligned = NormalizationHarness.Normalize(title);
+        var ending = NormalizationHarness.Normalize("He works for the govt. Then he left.");
+
+        // Assert: the period belongs to the span and the break after each title is suppressed
+        Assert.Equal("Rep.", title.Substring(aligned.Spans[0].Start, aligned.Spans[0].Length));
+        Assert.Equal("Rep. Smith spoke.\u00A6Det. Jones left.", NormalizationHarness.JoinSentences(title, aligned.ReconcileBreaks(breaks)));
+        Assert.Equal("He works for the government. Then he left.", ending.ApplySpokenForms());
+    }
+
+    /// <summary>
+    ///     Proves the guards and the closed table leave the ordinary words alone: a title with a lower-case word after it, the seconds of a
+    ///     number, the plain words that spell like a form without its period or case, and the lower-case form of a title.
+    /// </summary>
+    /// <param name="text">The text, which must be left as written (no abbreviation span).</param>
+    [Theory]
+    [InlineData("The Rep. of Ireland won and the Hon. lady spoke.")]
+    [InlineData("Wait 5 Sec. Clark came and 10 sec. later.")]
+    [InlineData("Do ten reps, and the rep said hon, fr and del and sec.")]
+    [InlineData("The sec. hand and fr. and det. and hon. are lower case.")]
+    [InlineData("Avg price and Govt policy and Univ students and Incl tax.")]
+    public void TextNormalizer_Normalize_TitleAndNounLookalikes_AreLeftAsWritten(string text)
+    {
+        // Act
+        var aligned = NormalizationHarness.Normalize(text);
+
+        // Assert: no abbreviation span (a number or unit span may exist)
+        Assert.DoesNotContain(aligned.Spans, span => span.Kind == NormalizationKind.Abbreviation);
+    }
+
     /// <summary>Proves the word reading of <c>No.</c> adds a break but no span.</summary>
     [Fact]
     public void TextNormalizer_Normalize_WordReading_ForcesBreakWithoutSpan()

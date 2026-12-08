@@ -295,13 +295,60 @@ public sealed class AbbreviationResolverTests
         Assert.False(foundStarter);
     }
 
-    /// <summary>Proves ordinary words, lower-case words and words that merely start like a form are not abbreviations.</summary>
+    /// <summary>
+    ///     Proves the title and noun rows added for the word-probe findings resolve in a neutral context, with the guards of the
+    ///     title forms that collide with a word: <c>Rep. of Ireland</c> and a lower-case word after <c>Hon.</c>, <c>Fr.</c>, <c>Del.</c>
+    ///     and <c>Sec.</c> do not resolve, and <c>Sec.</c> after a number is the unit, not a title.
+    /// </summary>
+    [Fact]
+    public void AbbreviationResolver_TryResolve_TitleAndNounRows_ResolveWithTheirGuards()
+    {
+        // Assert: the title family and the nouns, each read in full
+        (string Text, string Word, string Spoken)[] rows =
+        [
+            ("Rep. Smith voted.", "Rep", "Representative"), ("The Reps. Smith and Jones voted.", "Reps", "Representatives"),
+            ("Hon. Brown presided.", "Hon", "Honorable"), ("Brig. Hart spoke.", "Brig", "Brigadier"), ("Det. Jones spoke.", "Det", "Detective"),
+            ("Pvt. Lee spoke.", "Pvt", "Private"), ("Cdr. Ray spoke.", "Cdr", "Commander"), ("Insp. Gadget spoke.", "Insp", "Inspector"),
+            ("Atty. Gray spoke.", "Atty", "Attorney"), ("Msgr. Kelly spoke.", "Msgr", "Monsignor"), ("Fr. Tuck spoke.", "Fr", "Father"),
+            ("Amb. Rice spoke.", "Amb", "Ambassador"), ("Del. Wu spoke.", "Del", "Delegate"), ("Sec. Clark spoke.", "Sec", "Secretary"),
+            ("The Govt. spoke.", "Govt", "Government"), ("The govt. spoke.", "govt", "government"), ("The Univ. spoke.", "Univ", "University"),
+            ("The Avg. rose.", "Avg", "Average"), ("The avg. rose.", "avg", "average"), ("The Incl. rose.", "Incl", "Including"),
+            ("The incl. rose.", "incl", "including"), ("Qty. 5 only.", "Qty", "Quantity"), ("Qty 5 only.", "Qty", "Quantity"),
+            ("QTY 5 only.", "QTY", "Quantity"), ("A qty. of 5.", "qty", "quantity"),
+        ];
+        foreach (var (text, word, spoken) in rows)
+        {
+            var (found, match) = Resolve(text, word);
+            Assert.True(found, text);
+            Assert.Equal(spoken, match.Spoken);
+            Assert.False(match.UsedDefault, text);
+        }
+
+        // Assert: the guards keep the titles off ordinary words and units
+        Assert.False(Resolve("The Rep. of Ireland won.", "Rep").Found);
+        Assert.False(Resolve("The Hon. lady spoke.", "Hon").Found);
+        Assert.False(Resolve("The Fr. is lower.", "Fr").Found);
+        Assert.False(Resolve("The Del. is lower.", "Del").Found);
+        Assert.False(Resolve("The Sec. of state.", "Sec").Found);
+        Assert.False(Resolve("In 5 Sec. Clark came.", "Sec").Found);
+    }
+
+    /// <summary>
+    ///     Proves ordinary words, lower-case words and words that merely start like a form are not abbreviations, among them the
+    ///     forms without their period or in lower case of the title and noun rows (<c>reps</c>, <c>rep</c>, <c>sec</c>, <c>Avg</c>, <c>Govt</c>).
+    /// </summary>
     /// <param name="text">The text.</param>
     /// <param name="word">The start of the token.</param>
     [Theory]
     [InlineData("A mister came.", "mister")]
     [InlineData("Doctors work.", "Doctors")]
     [InlineData("a very long unlisted expression here.", "expression")]
+    [InlineData("Do ten reps today.", "reps")]
+    [InlineData("The rep said so.", "rep")]
+    [InlineData("A hon came.", "hon")]
+    [InlineData("The sec hand moved.", "sec")]
+    [InlineData("Avg price rose.", "Avg")]
+    [InlineData("Govt policy changed.", "Govt")]
     public void AbbreviationResolver_TryResolve_OrdinaryWords_AreNotAbbreviations(string text, string word)
     {
         // Act

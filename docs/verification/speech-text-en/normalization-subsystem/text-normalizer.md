@@ -166,6 +166,9 @@ golden rows `roman-*` and the three `id-roman-*` rows of the number cases pin th
 
 **Tests**: `TextNormalizer_Normalize_PrefixTitle_ConsumesPeriodAndSuppressesTokenizerBreak`,
 `TextNormalizer_Normalize_SuffixBeforeNextWord_ForcesBreakOnlyBeforeCapitalizedWord`,
+`TextNormalizer_Normalize_TitleAndNounAbbreviations_AreSpokenInFull` (an eight-row theory),
+`TextNormalizer_Normalize_NewTitleAndNounRows_KeepTheSentenceStructure`,
+`TextNormalizer_Normalize_TitleAndNounLookalikes_AreLeftAsWritten` (a five-row theory),
 `TextNormalizer_Normalize_WordReading_ForcesBreakWithoutSpan`,
 `TextNormalizer_Normalize_DottedInitialismWithSeparatePeriod_IsHandled`,
 `TextNormalizer_Normalize_NameSuffixBeforeCredential_ConsumesPeriodAndKeepsNameTogether`,
@@ -179,13 +182,18 @@ period and no break is forced; in `Ann Lee Ph.D. M.D. spoke.` the tokenizer's br
 suppressed; in `I met John Smith Jr. He left.` the only break is before `He`. `5 p.m. Then sleep.` yields the number
 span `five` and one `Initialism` span `P M`, and `x.y` yields none. The ambiguity count is 0 for clear readings and 1
 per inconclusive `They St.`. The unit-period rows (`6 ft. tall`, `He is 6 ft. Then he left.`, `180 lbs.`) and the
-shouting rows (`The US team won. LET US GO NOW.`) are golden rows. The shouted-run theory pins the flagged shape
-(`FOR I AM CHARLES LE SORCIER!` after a lower-case clause, a quoted `"FOR I AM THE KING OF ALL."`, evidence words on
-both sides of the word, an apostrophe word `DON'T`, and `US` and `IT` as the same class) with the counter-examples that
-must keep the spelled reading: `10 AM`, `the AM radio and the US FBI CIA`, `AM, FM, CD`, `AM FM CD in the US NASA ESA`
-(only two evidence words), a whole `US citizens`, `he said I am tired`, `NASA alone`, and the documented limit
-`He yelled I AM HERE` (a short shout is not detected). The golden rows `acr-shouted-run*` and `acr-run-*` pin the same
-with their sentence splits.
+shouting rows (`The US team won. LET US GO NOW.`) are golden rows. `Rep. Smith voted no.`, the other new titles (`Det.`,
+`Pvt.`, `Hon.`, `Msgr.`, `Fr.`, `Sec.` and the rest), `Govt.`, `Univ.`, `avg.`, `incl.` and the `Qty` forms are spoken
+in full with a count of 0, a title consumes its period and leaves no break after it,
+`He works for the govt. Then he left.` keeps the sentence end, and `The Rep. of Ireland`, `Wait 5 Sec. Clark`, `Hon.` or
+`Fr.` or `Sec.` or `Rep.` before a lower-case word, and `Avg`, `Govt`, `Univ` and `Incl` written without their period
+have no abbreviation span (the golden rows `title-rep-*`, `title-father-delegate`, `abbr-govt-univ-avg-qty` and
+`abbr-qty` pin the same). The shouted-run theory pins the flagged shape (`FOR I AM CHARLES LE SORCIER!` after a
+lower-case clause, a quoted `"FOR I AM THE KING OF ALL."`, evidence words on both sides of the word, an apostrophe word
+`DON'T`, and `US` and `IT` as the same class) with the counter-examples that must keep the spelled reading: `10 AM`,
+`the AM radio and the US FBI CIA`, `AM, FM, CD`, `AM FM CD in the US NASA ESA` (only two evidence words), a whole
+`US citizens`, `he said I am tired`, `NASA alone`, and the documented limit `He yelled I AM HERE` (a short shout is not
+detected). The golden rows `acr-shouted-run*` and `acr-run-*` pin the same with their sentence splits.
 
 ##### Symbols and apostrophes
 
