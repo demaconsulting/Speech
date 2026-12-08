@@ -18,7 +18,7 @@ sections:
                 title: >-
                   The WordPronouncer class shall pronounce a word from the reading when the reading table
                   resolves it, else from the reviewed correction of a wrong dictionary entry when the word
-                  has one (nobly, mic, legit, gravest), else from the dictionary's first variant (the variant with the velar stop first
+                  has one (nobly, mic, legit, gravest, tsunami), else from the dictionary's first variant (the variant with the velar stop first
                   for the comparative of an adjective in ng, whose dictionary entry lists it with and without
                   the stop), else from the reviewed addition of a word the dictionary lacks (agave, papyrus, besmirch, obelisk, mics), else from
                   the morphology rules of a known stem (a stem that is a reviewed correction or addition counts: espied from the
@@ -30,8 +30,8 @@ sections:
                   primary stress, else, for a word not
                   written with a capital, from the dictionary word its British spelling stands for (manoeuvring
                   as maneuvering), else, for a word written with a capital that ends in -mouth, as an English
-                  place name with the reduced last element (Rhinemouth), else, for a word not written with a
-                  capital, as the plural of a listed word that ends in i or u (tsunamis, yetis), else, for the plural or possessive of an initialism, as the stem is spoken with the ending (AICs, AIC's), else from the letter-to-sound model, and
+                  place name with the reduced last element (Rhinemouth), else, for a word not written as an
+                  initialism (a lower-case or a capitalized word, which may start a sentence), as the plural of a listed word that ends in i or u (tsunamis, Tsunamis, yetis), else, for the plural or possessive of an initialism, as the stem is spoken with the ending (AICs, AIC's), else from the letter-to-sound model, and
                   report the source of its answer; shall fold diacritics, typographic ligatures and the Latin letters without a
                   decomposition (ae, oe, o, l, d, th, i, h, t, ng, ss for æ, œ, ø, ł, đ and ð, þ, ı, ħ, ŧ, ŋ, ß) before the lookup; shall pronounce
                   a hyphenated compound part by part with the stress of one word: the stress pattern of the
@@ -61,9 +61,11 @@ sections:
                   short reviewed table of corrections speaks the word the writer meant, and a short table of
                   additions speaks the few missing words a listener flagged (agave, papyrus, besmirch, vtol, succubi, erasure, servitor, gibbous, obelisk); the forms of a
                   corrected or added word follow the stem through the morphology (espied, alchemists, mics, besmirched),
-                  except the few the rules would give differently (mic'd). Seven of the corrections (legit, figuratively, evacuate, gravest, alchemist, espy, immeasurable) and the four additions
+                  except the few the rules would give differently (mic'd). Eight of the corrections (legit, figuratively, evacuate, gravest, alchemist, espy, immeasurable, tsunami) and the four additions
                   of that list (erasure, servitor, gibbous, obelisk) are narrow, single-entry fixes: each is an isolated dictionary error or gap that no
-                  rule explains (the dictionary's own audits find no other word of the pattern), reviewed one word at a time. The dictionary is American, so a British spelling it lacks would
+                  rule explains (the dictionary's own audits find no other word of the pattern), reviewed one word at a time; for "tsunami" the dictionary's
+                  own second variant without the audible t replaces the first, which a listener heard as a distinct sound that American speech
+                  usually drops, and "tsunamis" and "tsunami's" follow it, also as the first word of a sentence. The dictionary is American, so a British spelling it lacks would
                   be guessed letter by letter (manoeuvring with the vowels of the letters o, e and u); the two spellings sound the
                   same, and a name is left alone because its letters are not a spelling convention. The
                   dictionary reduces every English place name in -mouth it lists (Portsmouth), while the

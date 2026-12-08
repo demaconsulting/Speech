@@ -50,14 +50,17 @@ only place that knows the order of reading, dictionary, morphology, prefix and l
   rules above, alone and up to three together (fewest first), into a word the dictionary lists (`manoeuvring` is
   `maneuvering`, `analyse` is `analyze`; `Morphology`); for a word written with a capital, an English place name in
   `-mouth` after at least two letters, whose first element is pronounced as a word of its own and whose `-mouth` is
-  `M AH0 TH` (`Rhinemouth`; `Morphology`); for a word not written with a capital, the plural of a listed word that ends
-  in `i` or `u`, which the plural guard of the morphology refuses (`tsunamis`, `yetis`, `emus`: the stem and the plural
-  ending, by `Morphology.TryDeriveVowelFinalPlural`; `Morphology`); for a word written as two to five capitals with a
-  vowel and not only letters of Roman numerals, its letters by their names, each with its primary stress (`USGS` is
-  `Y UW1 EH1 S JH IY1 EH1 S`; `Spelled`); for the plural, the possessive and the plural possessive of such a word,
-  written with a lower-case `s`, `'s`, `’s` or `s'` (`AICs`, `AIC's`, `GIFs`, `UAVs`), the stem as it is spoken by this
-  same list (a reviewed word, else the letter names) and the ending by `Morphology.Apply` (`Z` after a vowel or a voiced
-  sound, `S` after a voiceless one, `IH0 Z` after a sibilant: `AICs` is `EY1 AY1 S IY1 Z`, `USGS's` ends in
+  `M AH0 TH` (`Rhinemouth`; `Morphology`); for a word that is not written as an initialism (a lower-case or a
+  capitalized word: a sentence may start with `Tsunamis`), the plural of a listed word that ends in `i` or `u`, which
+  the plural guard of the morphology refuses (`tsunamis`, `Tsunamis`, `yetis`, `emus`: the stem and the plural ending,
+  by `Morphology.TryDeriveVowelFinalPlural`, the stem read as a word on its own so that the reviewed `tsunami`, the
+  sound without the audible t, gives `tsunamis` the same sound: `S UW0 N AA1 M IY0 Z`; a name the dictionary lists never
+  reaches it and an initialism such as `HSUS` keeps its letter names; `Morphology`); for a word written as two to five
+  capitals with a vowel and not only letters of Roman numerals, its letters by their names, each with its primary stress
+  (`USGS` is `Y UW1 EH1 S JH IY1 EH1 S`; `Spelled`); for the plural, the possessive and the plural possessive of such a
+  word, written with a lower-case `s`, `'s`, `’s` or `s'` (`AICs`, `AIC's`, `GIFs`, `UAVs`), the stem as it is spoken by
+  this same list (a reviewed word, else the letter names) and the ending by `Morphology.Apply` (`Z` after a vowel or a
+  voiced sound, `S` after a voiceless one, `IH0 Z` after a sibilant: `AICs` is `EY1 AY1 S IY1 Z`, `USGS's` ends in
   `EH1 S IH0 Z`), with the stem's source, so a stem that is a reviewed word keeps that word in the plural; a word with
   one capital (`Is`, `As`, `Its`), without a vowel or of Roman numeral letters only (`PCs`, `CDs`, `IDs`: the text
   analysis's), in another case pattern (`PhDs`, `iOS`) or with a dictionary stem (`NASAs`, `LEGOs`, `UFOs`, `OKs`,

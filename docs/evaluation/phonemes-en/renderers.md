@@ -1063,15 +1063,18 @@ and nothing of their output is committed. The listener's next pass is the accept
    the plural ending (`tsunamis`, `yetis`, `yogis`, `delis`, `origamis`, `emus`, `tofus`, `gnus`; the apostrophe form
    `tsunami's` was derived already). Measured over the dictionary's own words that end in `is` or `us` and have a listed
    stem ending in `i` or `u`: the rule reproduces 64 of 179 `-is` words and 12 of 40 `-us` words (`taxis`, `skis`,
-   `safaris`, `wikis`, `gurus`, `haikus`, `menus`), and the others are mostly names (*Willis*, *Alexis*) that
-   are listed and so never derived, plus a few common words with their own entries (*basis*, *this*), so the rule is
-   applied only to a word that the dictionary and the additions lack and that is not written with a capital. A
-   capitalized plural at the start of a sentence stays on the letter-to-sound path (the pronouncer cannot tell it from a
-   name). `-us` words are part of the same rule; restricting it to `-is`, the flagged class, remains possible if a later
-   measurement shows a regression. `measure-morphology` is unchanged. Locked in by unit tests of the derivation and of
-   the pronouncer (the plurals, the listed words that must not change: *taxis*, *menus*, *Willis*, *Paris*, *Alexis*,
-   *bonus*, *status*, *gurus*, *basis*, *analysis*, *virus*, *campus*, *glass*, and the capitalized form), renderings of
-   both voices, and row `i02` of the Kokoro and Piper pipeline goldens. No existing golden row changed.
+   `safaris`, `wikis`, `gurus`, `haikus`, `menus`), and the others are mostly names (*Willis*, *Alexis*) that are listed
+   and so never derived, plus a few common words with their own entries (*basis*, *this*), so the rule is applied only
+   to a word that the dictionary and the additions lack and that is not written with a capital. A capitalized plural at
+   the start of a sentence stays on the letter-to-sound path (the pronouncer cannot tell it from a name; this limit was
+   lifted in the word probe round: the rule now also applies to a capitalized word, and not to a word written as an
+   initialism, after a measurement over the 48,746 distinct spellings of the text corpora in which only `Tsunamis`
+   changed, and `tsunami` itself lost its audible *t*). `-us` words are part of the same rule; restricting it to `-is`,
+   the flagged class, remains possible if a later measurement shows a regression. `measure-morphology` is unchanged.
+   Locked in by unit tests of the derivation and of the pronouncer (the plurals, the listed words that must not change:
+   *taxis*, *menus*, *Willis*, *Paris*, *Alexis*, *bonus*, *status*, *gurus*, *basis*, *analysis*, *virus*, *campus*,
+   *glass*, and the capitalized form), renderings of both voices, and row `i02` of the Kokoro and Piper pipeline
+   goldens. No existing golden row changed.
 
 4. **The plural and the possessive of an initialism are spoken like the stem (flags-7 rows 6 and 7).** `AIC` is not
    listed and has a vowel, so the pronouncer spells it by the letter names (row 7, correct). `AICs`, `AIC's` and `AICs'`

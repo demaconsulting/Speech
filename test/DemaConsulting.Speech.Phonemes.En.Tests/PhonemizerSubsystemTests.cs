@@ -987,8 +987,8 @@ public sealed class PhonemizerSubsystemTests
     ///     Proves the reviewed correction of <i>Zhu</i> (the dictionary lists the name as <c>ZH UW1</c>, a voiced fricative; the
     ///     standard English approximation of the pinyin <i>zh</i> is <c>JH</c>, as in the BBC guides that render <i>Zhou</i> as
     ///     <i>Joe</i>) is read <c>JH UW1</c> in the word, in any case of the letters (the table is not case sensitive, so the
-    ///     lower-case word follows), and with the possessive (derived from the corrected word) and the plural (an addition, because the
-    ///     plural rule refuses a capitalized word that ends in <c>us</c>), while a pronouncer with no corrections still has the dictionary's <c>ZH</c>, and the other names with
+    ///     lower-case word follows), and with the possessive and the plural (both derived from the corrected word; the plural
+    ///     is also a reviewed row from the earlier round, from the time the plural rule refused a capitalized word), while a pronouncer with no corrections still has the dictionary's <c>ZH</c>, and the other names with
     ///     the pinyin <i>zh</i> (<i>Zhou</i>, <i>Zhao</i>, <i>Zhang</i>) are unchanged: it is a narrow, reviewed fix for one name,
     ///     not a pinyin rule.
     ///     Origin: Proofreader listening flags, kokoro-onnx-v1_0-en, voice am_adam, flags-7 row 3.
@@ -1017,10 +1017,11 @@ public sealed class PhonemizerSubsystemTests
         Assert.All(forms, w => Assert.Equal(PronunciationSource.Lexicon, w.Source));
         Assert.All(related, w => Assert.Equal("JH UW1 Z", w.Pronunciation.ToString()));
 
-        // Assert: the dictionary's own entry is ZH UW1, its possessive is derived from it when nothing is corrected or added, and the plural (a capitalized word ending in us) is guessed
+        // Assert: the dictionary's own entry is ZH UW1, its possessive is derived from it when nothing is corrected or added, and so is the plural (the plural of a listed word ending in u, read by the vowel-final plural path for a capitalized word too)
         Assert.Equal("ZH UW1", CmuLexicon.Default.Lookup("zhu")[0].ToString());
         Assert.Equal(["ZH UW1", "ZH UW1 Z"], dictionary);
-        Assert.Equal(PronunciationSource.LetterToSound, guessedPlural.Source);
+        Assert.Equal("ZH UW1 Z", guessedPlural.Pronunciation.ToString());
+        Assert.Equal(PronunciationSource.Morphology, guessedPlural.Source);
 
         // Assert: the other pinyin names are the dictionary's
         Assert.All(controls, (w, i) => Assert.Equal(CmuLexicon.Default.Lookup(new[] { "zhou", "zhao", "zhang" }[i])[0].ToString(), w.Pronunciation.ToString()));
@@ -1061,15 +1062,16 @@ public sealed class PhonemizerSubsystemTests
     }
 
     /// <summary>
-    ///     Proves the seven reviewed corrections of single wrong dictionary entries (<i>legit</i> and <i>alchemist</i>, whose first
-    ///     variant is the wrong one, <i>espy</i>, listed as a name, and <i>evacuate</i>, <i>figuratively</i>, <i>gravest</i> and
-    ///     <i>immeasurable</i>, whose vowel or stress disagrees with their own stems and forms) are read as corrected, from the
+    ///     Proves the eight reviewed corrections of single wrong dictionary entries (<i>legit</i> and <i>alchemist</i>, whose first
+    ///     variant is the wrong one, <i>espy</i>, listed as a name, <i>evacuate</i>, <i>figuratively</i>, <i>gravest</i> and
+    ///     <i>immeasurable</i>, whose vowel or stress disagrees with their own stems and forms, and <i>tsunami</i>, whose first variant has the audible <i>t</i>
+    ///     that American speech usually drops and whose second variant is the reading chosen) are read as corrected, from the
     ///     lexicon step of the priority list and in any case of the first letter, while a pronouncer with no corrections has the
     ///     dictionary's entries, and the words that are spelled alike or are forms of the same stems (<i>espionage</i>,
     ///     <i>spied</i>, <i>graveyard</i>, <i>gravely</i>, <i>legitimate</i>, <i>evacuated</i>, <i>evaluate</i>,
-    ///     <i>measurable</i>, <i>alchemy</i>) are the dictionary's own. These are narrow, single-entry fixes, not rules.
+    ///     <i>measurable</i>, <i>alchemy</i>, and the other words with an initial <i>ts</i>: <i>tsar</i>, <i>tsetse</i>, <i>tsai</i>) are the dictionary's own. These are narrow, single-entry fixes, not rules.
     ///     Origin: Proofreader listening flags, kokoro-onnx-v1_0-en, voice am_adam, flags-1 rows 1, 2 and 4, flags-2 rows 2 and 6,
-    ///     flags-3 rows 3 and 5.
+    ///     flags-3 rows 3 and 5; word probe listening, item 12 (<i>tsunami</i>, heard with a distinct t).
     /// </summary>
     [Fact]
     public void WordPronouncer_Pronounce_SingleEntryCorrections_AreReadAsCorrectedAndRelatedWordsAreUnchanged()
@@ -1086,8 +1088,9 @@ public sealed class PhonemizerSubsystemTests
             ["alchemist"] = ("AE1 L K AH0 M IH0 S T", "AE1 L CH AH0 M IH0 S T"),
             ["espy"] = ("IH0 S P AY1", "EH1 S P IY0"),
             ["immeasurable"] = ("IH0 M EH1 ZH ER0 AH0 B AH0 L", "IH2 M EH1 ZH ER0 AE2 B AH0 L"),
+            ["tsunami"] = ("S UW0 N AA1 M IY0", "T S UW0 N AA1 M IY0"),
         };
-        var controls = new[] { "espionage", "espresso", "spy", "spied", "graveyard", "gravely", "graves", "gravity", "legitimate", "evacuated", "evacuee", "evaluate", "measurable", "figurative", "alchemy" };
+        var controls = new[] { "espionage", "espresso", "spy", "spied", "graveyard", "gravely", "graves", "gravity", "legitimate", "evacuated", "evacuee", "evaluate", "measurable", "figurative", "alchemy", "tsar", "tsetse", "tsai", "tsuji" };
 
         // Act / Assert: each word and its capitalized form are read as corrected, from the lexicon step
         foreach (var (word, pair) in expected)
@@ -1217,7 +1220,7 @@ public sealed class PhonemizerSubsystemTests
             ["M AY1 K S", "M AY1 K S", "B IH0 S M ER1 CH T", "B IH0 S M ER1 CH IH0 Z", "B IH0 S M ER1 CH IH0 NG", "IY2 V IY1 T AA2 L Z", "IY2 V IY1 T AA2 L Z", "P AH0 P AY1 R AH0 S IH0 Z", "P AH0 P AY1 R AH0 S IH0 Z", "JH UW1 Z"],
             new[] { "mics", "mic's", "besmirched", "besmirches", "besmirching", "evtols", "evtol's", "papyruses", "papyrus's", "Zhu's" }.Select(w => reviewed.Pronounce(w, null)!.Pronunciation.ToString()));
 
-        // Assert: the two forms whose derivation would differ are reviewed rows of their own (the contraction of mic and would; the plural of a capitalized word that ends in us)
+        // Assert: the two forms whose derivation would differ are reviewed rows of their own (the contraction of mic and would; the plural of Zhu, a row from the time the plural rule refused a capitalized word, with the sounds the derivation now gives too)
         Assert.Equal("M AY1 K T", reviewed.Pronounce("mic'd", null)!.Pronunciation.ToString());
         Assert.Equal(PronunciationSource.Lexicon, reviewed.Pronounce("mic'd", null)!.Source);
         Assert.Equal("JH UW1 Z", reviewed.Pronounce("Zhus", null)!.Pronunciation.ToString());
@@ -1370,37 +1373,59 @@ public sealed class PhonemizerSubsystemTests
     /// <summary>
     ///     Proves a word that ends in <c>is</c> or <c>us</c>, that the dictionary and the additions lack and whose stem the dictionary
     ///     lists with a final <c>i</c> or <c>u</c>, is the plural of that stem (<i>tsunamis</i>, <i>yetis</i>, <i>emus</i>), from
-    ///     the morphology step of the priority list, where the letter-to-sound model guessed a nonsense word; and that it is
-    ///     not applied to a capitalized word (a name), to a word whose stem is not listed (<i>analysis</i>, <i>virus</i>,
-    ///     <i>campus</i>) or to a word the dictionary lists (<i>taxis</i>, <i>menus</i>, <i>Willis</i>, <i>Paris</i>, <i>bonus</i>,
-    ///     <i>status</i>, <i>gurus</i>, which keep their own pronunciation).
-    ///     Origin: Proofreader listening flags, kokoro-onnx-v1_0-en, voice am_adam, flags-5 row 2.
+    ///     the morphology step of the priority list, where the letter-to-sound model guessed a nonsense word, whatever the case of its
+    ///     first letter (the first word of a sentence is capitalized: <i>Tsunamis</i>, <i>Yetis</i>, <i>Emus</i>, and the shouted
+    ///     <i>TSUNAMIS</i>); and that it is not applied to a word written as an initialism (<i>HSUS</i>, <i>YETIS</i>), to a word whose
+    ///     stem is not listed (<i>analysis</i>, <i>virus</i>, <i>campus</i>, <i>Zorblus</i>) or to a word the dictionary lists
+    ///     (<i>taxis</i>, <i>menus</i>, <i>Willis</i>, <i>Paris</i>, <i>Alexis</i>, <i>Davis</i>, <i>Lewis</i>, <i>bonus</i>, <i>status</i>,
+    ///     <i>gurus</i>, which keep their own pronunciation). The stem is read as a word on its own, so the corrected
+    ///     <i>tsunami</i> (the sound without the audible t, as the owner prefers) gives <i>tsunamis</i> the same sound. Measured on the
+    ///     48,746 distinct spellings of the repository's text corpora, case kept: of the 21 capitalized spellings that end in <c>is</c>
+    ///     or <c>us</c> and have a listed stem ending in <c>i</c> or <c>u</c>, twenty are listed words (names such as <i>Willis</i>,
+    ///     <i>Alexis</i>, <i>Davis</i>, <i>Lewis</i>, and <i>His</i>, <i>This</i>) that never reach the rule, one is unlisted and a plural
+    ///     (<i>Tsunamis</i>, now right) and one is an initialism (<i>HSUS</i>), which the rule leaves to its letter names.
+    ///     Origin: Proofreader listening flags, kokoro-onnx-v1_0-en, voice am_adam, flags-5 row 2; word probe listening, item 12.
     /// </summary>
     [Fact]
     public void WordPronouncer_Pronounce_PluralOfAWordEndingInAVowelLetter_IsTheStemWithThePluralEnding()
     {
         // Arrange
         var pronouncer = new WordPronouncer(CmuLexicon.Default, ReadingPronunciations.Default, LetterToSound.Default);
+        var uncorrected = new WordPronouncer(CmuLexicon.Default, ReadingPronunciations.Default, LetterToSound.Default, LexiconCorrections.Parse(new StringReader("word\tarpabet\tnote\n")));
 
         // Act
         var stems = new[] { ("tsunamis", "tsunami"), ("yetis", "yeti"), ("yogis", "yogi"), ("delis", "deli"), ("emus", "emu"), ("tofus", "tofu") };
         var derived = stems.Select(s => pronouncer.Pronounce(s.Item1, null)!).ToArray();
         var possessive = pronouncer.Pronounce("tsunami\u2019s", null)!;
-        var capitalized = pronouncer.Pronounce("Tsunamis", null)!;
-        var listed = new[] { "taxis", "menus", "Willis", "Paris", "bonus", "status", "gurus", "Alexis", "basis", "analysis", "virus", "campus", "glass" };
+        var listed = new[] { "taxis", "menus", "Willis", "Paris", "bonus", "status", "gurus", "Alexis", "Davis", "Lewis", "basis", "analysis", "virus", "campus", "glass" };
 
-        // Assert: the stem with the plural ending Z (a vowel before it), from the morphology step
+        // Assert: the stem, as a word on its own, with the plural ending Z (a vowel before it), from the morphology step
         for (var i = 0; i < stems.Length; i++)
         {
             Assert.Equal(PronunciationSource.Morphology, derived[i].Source);
-            Assert.Equal(CmuLexicon.Default.Lookup(stems[i].Item2)[0] + " Z", derived[i].Pronunciation.ToString());
+            Assert.Equal(pronouncer.Pronounce(stems[i].Item2, null)!.Pronunciation + " Z", derived[i].Pronunciation.ToString());
         }
 
         // Assert: the apostrophe path was already right and agrees with the bare plural
         Assert.Equal(derived[0].Pronunciation.ToString(), possessive.Pronunciation.ToString());
 
-        // Assert: a capitalized word is a name and stays on the old path (the letter-to-sound guess)
-        Assert.Equal(PronunciationSource.LetterToSound, capitalized.Source);
+        // Assert: tsunamis is the corrected stem (the dictionary's second variant, without the t) and a pronouncer with no corrections derives the dictionary's first
+        Assert.Equal("S UW0 N AA1 M IY0 Z", derived[0].Pronunciation.ToString());
+        Assert.Equal("T S UW0 N AA1 M IY0 Z", uncorrected.Pronounce("tsunamis", null)!.Pronunciation.ToString());
+
+        // Assert: the capitalized plural (the first word of a sentence) and the shouted one are the plural too, where the letter-to-sound model guessed
+        foreach (var (word, plural) in new[] { ("Tsunamis", "S UW0 N AA1 M IY0 Z"), ("TSUNAMIS", "S UW0 N AA1 M IY0 Z"), ("Yetis", "Y EH1 T IY0 Z"), ("Yogis", "Y OW1 G IY0 Z"), ("Emus", "IY1 M Y UW2 Z"), ("Delis", "D EH1 L IY0 Z"), ("Tofus", "T OW1 F UW0 Z") })
+        {
+            var pronounced = pronouncer.Pronounce(word, null)!;
+            Assert.Equal(plural, pronounced.Pronunciation.ToString());
+            Assert.Equal(PronunciationSource.Morphology, pronounced.Source);
+        }
+
+        // Assert: a word written as an initialism keeps its letter names (HSUS is not the plural of hsu), an unlisted stem keeps the letter-to-sound guess
+        Assert.Equal(PronunciationSource.Spelled, pronouncer.Pronounce("HSUS", null)!.Source);
+        Assert.Equal(PronunciationSource.Spelled, pronouncer.Pronounce("YETIS", null)!.Source);
+        Assert.Equal(PronunciationSource.LetterToSound, pronouncer.Pronounce("Zorblus", null)!.Source);
+        Assert.Equal(PronunciationSource.LetterToSound, pronouncer.Pronounce("zorblus", null)!.Source);
 
         // Assert: a word the dictionary lists keeps its own pronunciation and source
         foreach (var word in listed)

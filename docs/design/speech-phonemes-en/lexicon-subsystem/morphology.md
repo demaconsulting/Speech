@@ -58,16 +58,20 @@ word.
   `yetis`, `yogis`, `delis`, `origamis`, `emus`, `tofus`, `gnus`). The dictionary lists the stem but rarely the plural,
   so the letter-to-sound model guessed `tsunamis` as `T S UW1 N AH0 M IH0 S`. Through the lexicon overload only the
   dictionary's own entries are stems (no derived, corrected or added one; the pronouncer's lookup adds the reviewed
-  tables), and the caller applies it to a word that is not capitalized, because a capitalized word is a name. Not
-  applied to `analysis`, `virus`, `glass`, `status` or `campus` (no listed stem), or to a word the dictionary lists
-  (`taxis`, `Willis`, `Paris`, `bonus`: listed words never reach a derivation). Measured over the dictionary's own words
-  that end in `is` or `us` and have a listed stem that ends in `i` or `u`: the rule reproduces 64 of 179 `-is` words
-  (`taxis`, `skis`, `safaris`, `salamis`, `wikis`, `nazis`, `uzis`) and 12 of 40 `-us` words (`gurus`, `haikus`,
-  `menus`, `flus`), and the others are names (`Willis`, `Alexis`), which are listed and so never derived, plus a few
-  common words whose dictionary entry has its own variants (`basis`, `his`, `this`); an unlisted real plural found today
-  is `tsunamis`, `yetis`, `yogis`, `delis`, `origamis`, `emus`, `gnus`, `tutus` or `tofus`. A capitalized plural at the
-  start of a sentence (`Tsunamis devastate ...`) stays on the letter-to-sound path: the pronouncer cannot tell it from a
-  name, and the flagged word is lower case
+  tables), and the caller decides which spellings it applies to: the word pronouncer applies it to a lower-case and to a
+  capitalized word (a sentence may start with `Tsunamis`), not to a word written as an initialism (`HSUS`). Not applied
+  to `analysis`, `virus`, `glass`, `status` or `campus` (no listed stem), or to a word the dictionary lists (`taxis`,
+  `Willis`, `Paris`, `bonus`: listed words never reach a derivation). Measured over the dictionary's own words that end
+  in `is` or `us` and have a listed stem that ends in `i` or `u`: the rule reproduces 64 of 179 `-is` words (`taxis`,
+  `skis`, `safaris`, `salamis`, `wikis`, `nazis`, `uzis`) and 12 of 40 `-us` words (`gurus`, `haikus`, `menus`, `flus`),
+  and the others are names (`Willis`, `Alexis`), which are listed and so never derived, plus a few common words whose
+  dictionary entry has its own variants (`basis`, `his`, `this`); an unlisted real plural found today is `tsunamis`,
+  `yetis`, `yogis`, `delis`, `origamis`, `emus`, `gnus`, `tutus` or `tofus`. Measured over the 48,746 distinct spellings
+  of the repository's text corpora with the case kept (`data/text-en`, the test data and the data folder of this
+  package): of the 21 capitalized spellings that end in `is` or `us` and have a listed stem that ends in `i` or `u`,
+  twenty are listed words (`Willis`, `Alexis`, `Davis`, `Lewis`, `His`, `This`, `Nazis`, `Skis` ...) and never reach the
+  rule, one is unlisted and a plural (`Tsunamis`) and one is an initialism (`HSUS`, which the rule would have read as
+  `SH UW1 Z`, so the pronouncer leaves it to the letter names)
 
 **Measured agreement.** The audit compiled into the test assembly from the tools project (`measure-morphology` runs it
 too) compares, for every dictionary entry that is a listed stem plus a regular ending, the derived pronunciation with

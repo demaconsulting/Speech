@@ -265,7 +265,8 @@ public sealed class RenderingSubsystemTests
     [InlineData("Most AICs cannot perceive.", "mˈoʊst ˈeɪˈaɪsˈiːz kˈænɑːt pɚsˈiːv.", "mˈOst ˈAˈIsˈiz kˈænɑt pəɹsˈiv.")]
     [InlineData("An unshackled AIC would be quite bad.", "ɐn ʌnʃˈækəld ˈeɪˈaɪsˈiː wʊd biː kwˈaɪt bˈæd.", "ˈæn ənʃˈækəld ˈAˈIsˈi wˈʊd bˈi kwˈIt bˈæd.")]
     [InlineData("The GIFs and the AIC's logo.", "ðə dʒˈiːˈaɪˈɛfs ænd ðɪ ˈeɪˈaɪsˈiːz lˈoʊɡoʊ.", "ðə ʤˈiˈIˈɛfs ənd ðə ˈAˈIsˈiz lˈOɡO.")]
-    [InlineData("The earthquakes and tsunamis came.", "ðɪ ˈɜːθkweɪks ænd tsuːnˈɑːmiz kˈeɪm.", "ðə ˈɜɹθkwˌAks ənd tsunˈɑmiz kˈAm.")]
+    [InlineData("The earthquakes and tsunamis came.", "ðɪ ˈɜːθkweɪks ænd suːnˈɑːmiz kˈeɪm.", "ðə ˈɜɹθkwˌAks ənd sunˈɑmiz kˈAm.")]
+    [InlineData("Tsunamis came after the earthquakes.", "suːnˈɑːmiz kˈeɪm ˈæftɚ ðɪ ˈɜːθkweɪks.", "sunˈɑmiz kˈAm ˈæftəɹ ðə ˈɜɹθkwˌAks.")]
     public void RenderingSubsystem_Phonemized_FlaggedWordRows_AreRenderedAsReviewed(string text, string piper, string kokoro)
     {
         // Act

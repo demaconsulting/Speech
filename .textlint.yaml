@@ -561,6 +561,7 @@ overrides:
       - fortino
       - fufteen
       - fufteenth
+      - hsus
       - iest
       - incubi
       - ization
@@ -576,6 +577,8 @@ overrides:
       - straße
       - tete
       - tête
+      - tsai
+      - tsuji
       - undoubling
       - unstresses
       - vstol
@@ -588,6 +591,7 @@ overrides:
       - zhou
       - zhus
       - zorblax
+      - zorblus
       - zzxqvk
     ignoreRegExpList:
       # IPA and misaki phoneme strings

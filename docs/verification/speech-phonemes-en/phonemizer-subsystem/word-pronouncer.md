@@ -69,36 +69,48 @@ plus `ness` still goes to the letter-to-sound model; `whereon` is `W EH0 R AA1 N
 `thereupon`, `whereby`, `wherein`, `whereupon`) has the sounds of all fourteen, the primary stress on the preposition as
 in thirteen and exactly the dictionary's pronunciation in seven, while those listed words, `where`, `there`, `here`,
 `whereas`, `wherever`, `therefore`, `hereditary`, `heretic`, `heresy`, `therapy`, `hereford`, `thereabouts` and
-`Thereon` are the dictionary's and `where` plus `onto` (a word outside the class) is the model's; the seven narrow,
+`Thereon` are the dictionary's and `where` plus `onto` (a word outside the class) is the model's; the eight narrow,
 single-entry corrections `legit` (`L AH0 JH IH1 T`), `figuratively` (`F IH1 G Y ER0 AH0 T IH0 V L IY0`), `evacuate`
 (`IH0 V AE1 K Y UW0 EY2 T`), `gravest` (`G R EY1 V AH0 S T`), `alchemist` (`AE1 L K AH0 M IH0 S T`), `espy`
-(`IH0 S P AY1`) and `immeasurable` (`IH0 M EH1 ZH ER0 AH0 B AH0 L`) are read as corrected in any case of the first
-letter (source lexicon), a pronouncer without corrections has the dictionary's first variants (`L EH1 JH IH0 T`,
-`G R AE1 V AH0 S T`, `EH1 S P IY0` and so on), and the related words `espionage`, `espresso`, `spy`, `spied`,
+(`IH0 S P AY1`), `immeasurable` (`IH0 M EH1 ZH ER0 AH0 B AH0 L`) and `tsunami` (`S UW0 N AA1 M IY0`, the dictionary's
+second variant without the audible t) are read as corrected in any case of the first letter (source lexicon), a
+pronouncer without corrections has the dictionary's first variants (`L EH1 JH IH0 T`, `G R AE1 V AH0 S T`,
+`EH1 S P IY0`, `T S UW0 N AA1 M IY0` and so on), and the related words `espionage`, `espresso`, `spy`, `spied`,
 `graveyard`, `gravely`, `graves`, `gravity`, `legitimate`, `evacuated`, `evacuee`, `evaluate`, `measurable`,
-`figurative` and `alchemy` are the dictionary's; the four narrow, single-word additions `erasure` (`IH0 R EY1 SH ER0`),
-`servitor` (`S ER1 V AH0 T ER0`), `gibbous` (`G IH1 B AH0 S`) and `obelisk` (`AA1 B AH0 L IH2 S K`) are read as reviewed
-(source lexicon), a pronouncer without additions guesses them with the letter-to-sound model (`EH1 R AH0 S UH0 R`,
-`S ER0 V AY1 T ER0`, `G IH0 B UW1 S`, `OW1 B AH0 L IH0 S K`), and the dictionary's `erase`, `erasers`, `erasing`,
-`servitude`, `gibbon` and `obedient` are unchanged; `agave` is `AH0 G AA1 V IY0` and `aquiver` `AH0 K W IH1 V ER0` from
-the additions (source lexicon), as are `papyrus` (`P AH0 P AY1 R AH0 S`) and `papyri` (`... R AY2`) by their own rows,
-while the plural and the possessive (`... S IH0 Z`) are derived from the added stem (source morphology); a pronouncer
-built without additions guesses them with the letter-to-sound model; the forms of the words that earlier rounds reviewed
-(`mics`, `mic's`, `besmirched`, `besmirches`, `besmirching`, `evtols`, `evtol's`, `papyruses`, `papyrus's`, `Zhu's`) are
-exactly the pronunciations of the rows that they replaced; the British spellings `manoeuvring`, `manoeuvre`, `analyse`,
-`civilisation`, `oesophagus`, `paediatric`, `calibre` and `anaemia` are the dictionary pronunciations of their American
-spellings (source morphology), and the same words written with a capital are left to the letter-to-sound model;
-`Rhinemouth` is `R AY1 N M AH0 TH` and `Tynemouth` ends in `M AH0 TH` (source morphology), `Portsmouth` is the
-dictionary's, and the lower-case `loudmouth` keeps the full vowel; `tsunamis`, `yetis`, `yogis`, `delis`, `emus` and
-`tofus`, which the dictionary lacks and whose stem it lists with a final `i` or `u`, are the stem with the plural ending
-`Z` (source morphology: `tsunamis` is `T S UW0 N AA1 M IY0 Z`, not the letter-to-sound guess `T S UW1 N AH0 M IH0 S`),
-while the capitalized `Tsunamis` stays on the letter-to-sound path and the listed `taxis`, `menus`, `Willis`, `Paris`,
-`Alexis`, `bonus`, `status`, `gurus`, `basis`, `analysis`, `virus`, `campus` and `glass` keep the dictionary's
-pronunciation. `AICs`, `AIC's`, `AIC’s`, `AICs'` and `AICs’` are the letter names of `AIC` (`EY1 AY1 S IY1`) and `Z`
-with the source spelled, `USGSs` and `USGS's` end in `IH0 Z`, and `GIFs` and `UAVs` are their stems and the ending
-(spelled, where they were letter-to-sound guesses); `Is`, `As`, `Its`, `PCs`, `CDs`, `IDs`, `AIs`, `NASAs`, `LEGOs`,
-`UFOs`, `OKs`, `ABCs`, `CEOs`, `PhDs`, `iOS` and the lower-case `aics` keep the source they had, and the shouted `AICS`
-is still the four letter names.
+`figurative`, `alchemy`, `tsar`, `tsetse`, `tsai` and `tsuji` are the dictionary's; the four narrow, single-word
+additions `erasure` (`IH0 R EY1 SH ER0`), `servitor` (`S ER1 V AH0 T ER0`), `gibbous` (`G IH1 B AH0 S`) and `obelisk`
+(`AA1 B AH0 L IH2 S K`) are read as reviewed (source lexicon), a pronouncer without additions guesses them with the
+letter-to-sound model (`EH1 R AH0 S UH0 R`, `S ER0 V AY1 T ER0`, `G IH0 B UW1 S`, `OW1 B AH0 L IH0 S K`), and the
+dictionary's `erase`, `erasers`, `erasing`, `servitude`, `gibbon` and `obedient` are unchanged; `agave` is
+`AH0 G AA1 V IY0` and `aquiver` `AH0 K W IH1 V ER0` from the additions (source lexicon), as are `papyrus`
+(`P AH0 P AY1 R AH0 S`) and `papyri` (`... R AY2`) by their own rows, while the plural and the possessive
+(`... S IH0 Z`) are derived from the added stem (source morphology); a pronouncer built without additions guesses them
+with the letter-to-sound model; the forms of the words that earlier rounds reviewed (`mics`, `mic's`, `besmirched`,
+`besmirches`, `besmirching`, `evtols`, `evtol's`, `papyruses`, `papyrus's`, `Zhu's`) are exactly the pronunciations of
+the rows that they replaced; the British spellings `manoeuvring`, `manoeuvre`, `analyse`, `civilisation`, `oesophagus`,
+`paediatric`, `calibre` and `anaemia` are the dictionary pronunciations of their American spellings (source morphology),
+and the same words written with a capital are left to the letter-to-sound model; `Rhinemouth` is `R AY1 N M AH0 TH` and
+`Tynemouth` ends in `M AH0 TH` (source morphology), `Portsmouth` is the dictionary's, and the lower-case `loudmouth`
+keeps the full vowel; `tsunamis`, `yetis`, `yogis`, `delis`, `emus` and `tofus`, which the dictionary lacks and whose
+stem it lists with a final `i` or `u`, are the stem with the plural ending `Z` (source morphology: `tsunamis` is
+`S UW0 N AA1 M IY0 Z`, the reviewed stem without the audible t, where the letter-to-sound model guessed
+`T S UW1 N AH0 M IH0 S`, and a pronouncer without the corrections derives the dictionary's `T S UW0 N AA1 M IY0 Z`), and
+so are the capitalized `Tsunamis`, `Yetis`, `Yogis`, `Emus`, `Delis` and `Tofus` and the shouted `TSUNAMIS` (a sentence
+may start with the word), while `HSUS` and `YETIS` (initialism shape) keep their letter names, `Zorblus` (no listed
+stem) keeps the letter-to-sound path and the listed `taxis`, `menus`, `Willis`, `Paris`, `Davis`, `Lewis`, `Alexis`,
+`bonus`, `status`, `gurus`, `basis`, `analysis`, `virus`, `campus` and `glass` keep the dictionary's pronunciation. The
+reviewed correction `tsunami` is `S UW0 N AA1 M IY0` (the dictionary's first variant is `T S UW0 ...`) in any case and
+`tsar`, `tsetse`, `tsai` and `tsuji` are the dictionary's. Measured on the 48,746 distinct spellings of the text corpora
+(case kept), before the change: of the 21 capitalized spellings that end in `is` or `us` and have a listed stem that
+ends in `i` or `u`, twenty are listed words (`Willis`, `Alexis`, `Davis`, `Lewis`, `Nazis`, `Skis`, `His`, `This`,
+`APIs`, `URIs` ...) that are never derived, one, `Tsunamis`, is unlisted and was guessed (now `S UW0 N AA1 M IY0 Z`),
+and one, `HSUS`, is spelled by its letter names and is kept so (a rule on every capitalized word would have read it
+`SH UW1 Z`, so the rule excludes the initialism shape instead of only the capital letter); no spelling that was right
+changes. `AICs`, `AIC's`, `AIC’s`, `AICs'` and `AICs’` are the letter names of `AIC` (`EY1 AY1 S IY1`) and `Z` with the
+source spelled, `USGSs` and `USGS's` end in `IH0 Z`, and `GIFs` and `UAVs` are their stems and the ending (spelled,
+where they were letter-to-sound guesses); `Is`, `As`, `Its`, `PCs`, `CDs`, `IDs`, `AIs`, `NASAs`, `LEGOs`, `UFOs`,
+`OKs`, `ABCs`, `CEOs`, `PhDs`, `iOS` and the lower-case `aics` keep the source they had, and the shouted `AICS` is still
+the four letter names.
 
 #### Test Scenarios
 
