@@ -164,6 +164,28 @@ public sealed class VendorFileSourceTests
         Assert.Empty(handler.Requests);
     }
 
+    /// <summary>Validates that a model id that is rooted or drive-qualified on any platform is rejected.</summary>
+    /// <param name="modelId">The unsafe model id.</param>
+    [Theory]
+    [InlineData("\\absolute")]
+    [InlineData("/absolute")]
+    [InlineData("C:")]
+    [InlineData("C:model")]
+    [InlineData("a:b")]
+    public async Task VendorFileSource_ResolveAsync_PlatformDependentRootedModelId_ThrowsArgumentException(string modelId)
+    {
+        // Arrange: a source with an empty store
+        using var directory = new TemporaryDirectory();
+        Directory.CreateDirectory(directory.Combine("store"));
+        using var handler = new FakeHttpMessageHandler();
+        var source = new VendorFileSource(directory.Combine("store"), directory.Combine("cache"), new HttpClient(handler, false));
+
+        // Act / Assert: the id is rejected on every platform and nothing is downloaded
+        await Assert.ThrowsAsync<ArgumentException>(
+            () => source.ResolveAsync(Weights, [modelId], TestContext.Current.CancellationToken));
+        Assert.Empty(handler.Requests);
+    }
+
     /// <summary>Validates that an unsafe model id anywhere in the list fails even when an earlier id holds the file.</summary>
     [Fact]
     public async Task VendorFileSource_ResolveAsync_UnsafeLaterModelId_ThrowsBeforeProbing()

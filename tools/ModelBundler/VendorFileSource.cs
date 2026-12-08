@@ -286,8 +286,8 @@ internal sealed class VendorFileSource
         // A model id is one directory name: never empty, '.', '..', rooted, or holding a separator or invalid character
         if (string.IsNullOrWhiteSpace(modelId)
             || modelId is "." or ".."
-            || Path.IsPathRooted(modelId)
-            || modelId.IndexOfAny(['/', '\\']) >= 0
+            || BundleDefinitions.IsRootedOnAnyPlatform(modelId)
+            || modelId.IndexOfAny(['/', '\\', ':']) >= 0
             || modelId.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)
         {
             throw new ArgumentException($"The model id '{modelId}' is not a single safe directory name.", nameof(modelId));

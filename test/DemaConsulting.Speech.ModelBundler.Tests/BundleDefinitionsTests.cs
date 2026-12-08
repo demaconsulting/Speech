@@ -151,6 +151,10 @@ public sealed partial class BundleDefinitionsTests
     [InlineData("../secret.txt")]
     [InlineData("licenses/../../secret.txt")]
     [InlineData("licenses\\..\\..\\secret.txt")]
+    [InlineData("\\secret.txt")]
+    [InlineData("/secret.txt")]
+    [InlineData("C:secret.txt")]
+    [InlineData("C:\\secret.txt")]
     public void BundleDefinitions_Load_LicenseTextFileTraversesUp_ThrowsInvalidDataException(string textFile)
     {
         // Arrange: a readable file just outside the definitions directory
@@ -357,6 +361,10 @@ public sealed partial class BundleDefinitionsTests
     [Theory]
     [InlineData("""{ "path": "../weights.bin", "transform": "kokoro-duration-cap", "description": "Changed." }""")]
     [InlineData("""{ "path": "/weights.bin", "transform": "kokoro-duration-cap", "description": "Changed." }""")]
+    [InlineData("""{ "path": "\\weights.bin", "transform": "kokoro-duration-cap", "description": "Changed." }""")]
+    [InlineData("""{ "path": "C:weights.bin", "transform": "kokoro-duration-cap", "description": "Changed." }""")]
+    [InlineData("""{ "path": "C:\\weights.bin", "transform": "kokoro-duration-cap", "description": "Changed." }""")]
+    [InlineData("""{ "path": "c:/weights.bin", "transform": "kokoro-duration-cap", "description": "Changed." }""")]
     [InlineData("""{ "path": "", "transform": "kokoro-duration-cap", "description": "Changed." }""")]
     [InlineData("""{ "path": "weights.bin", "transform": "kokoro-duration-cap", "description": " " }""")]
     [InlineData("""{ "path": "weights.bin", "transform": "kokoro-duration-cap", "description": "A." }, { "path": "weights.bin", "transform": "kokoro-duration-cap", "description": "B." }""")]

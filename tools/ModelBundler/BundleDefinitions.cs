@@ -88,6 +88,19 @@ internal static partial class BundleDefinitions
     private static readonly char[] PathSeparators = ['/', '\\'];
 
     /// <summary>
+    ///     Reports whether a path is rooted on any platform: it starts with a separator of either kind, starts with a
+    ///     drive letter and a colon (<c>C:</c>, with or without a following separator), or is rooted on this platform.
+    ///     <see cref="Path.IsPathRooted(string)"/> alone is platform-dependent (on Unix a path that starts with a
+    ///     backslash or a drive letter is not rooted), so validation that must hold everywhere uses this check.
+    /// </summary>
+    /// <param name="path">The path to test. Must not be null.</param>
+    /// <returns><see langword="true"/> when the path is rooted or drive-qualified; otherwise <see langword="false"/>.</returns>
+    internal static bool IsRootedOnAnyPlatform(string path) =>
+        Path.IsPathRooted(path)
+        || (path.Length > 0 && Array.IndexOf(PathSeparators, path[0]) >= 0)
+        || (path.Length >= 2 && char.IsAsciiLetter(path[0]) && path[1] == ':');
+
+    /// <summary>
     ///     Loads every bundle definition from a definitions file.
     /// </summary>
     /// <param name="path">The path of the <c>bundles.json</c> file. Must exist.</param>
@@ -225,7 +238,7 @@ internal static partial class BundleDefinitions
             // The path is normalized like a vendor file's entry name, so it can be matched to one
             var rawPath = GetString(entry, "path", bundleName);
             var segments = rawPath.Split(PathSeparators, StringSplitOptions.RemoveEmptyEntries);
-            if (Path.IsPathRooted(rawPath) || segments.Length == 0 || segments.Any(segment => segment is "." or ".."))
+            if (IsRootedOnAnyPlatform(rawPath) || segments.Length == 0 || segments.Any(segment => segment is "." or ".."))
             {
                 throw new InvalidDataException($"The derivation path '{rawPath}' of bundle '{bundleName}' must be a safe relative path.");
             }
@@ -287,7 +300,7 @@ internal static partial class BundleDefinitions
     private static string ResolveLicensePath(string directory, string textFile, string bundleName)
     {
         // Reject the obvious escapes outright: a rooted path replaces the base, a '..' segment climbs out of it
-        if (Path.IsPathRooted(textFile) || textFile.Split(PathSeparators).Any(segment => segment == ".."))
+        if (IsRootedOnAnyPlatform(textFile) || textFile.Split(PathSeparators).Any(segment => segment == ".."))
         {
             throw new InvalidDataException(
                 $"The license text '{textFile}' of bundle '{bundleName}' must be a relative path without '..' segments.");
