@@ -302,7 +302,11 @@ unit-m-dimensions	5 m x 5 m x 5 m.	five meters by five meters by five meters.	5 
 unit-m-word	5 m of rope	five meters of rope	5 m of rope	0	0	a letter before a word of distance or direction (of, from, to, above ...) is the unit
 unit-m-from	The tower stood 300 m from the station, a mast.	The tower stood three hundred meters from the station, a mast.	The tower stood 300 m from the station, a mast.	0	0	the meter before from is the unit (the flagged sentence)
 unit-m-by	2 m by 3 m	two meters by three meters	2 m by 3 m	0	0	by and a number after the meter: both sides are meters
-unit-m-glued	300m from	300m from	300m from	0	0	a glued letter stays ambiguous (5m is as often five million) and is left alone for the later stages
+unit-m-glued	300m from	three hundred meters from	300m from	1	0	a glued m is the meter by default and counted as ambiguous (10m for ten minutes is not supported)
+unit-m-glued-drop	The cliff was a 10m drop.	The cliff was a ten meters drop.	The cliff was a 10m drop.	1	0	a glued m is read; the word after it does not matter (the flagged sentence)
+unit-m-glued-million	The city has 10m people and 3M users.	The city has ten million people and three million users.	The city has 10m people and 3M users.	0	0	a counted noun after a glued m or M makes it million
+unit-m-glued-currency	She paid $10m and £5m.	She paid ten million dollars and five million pounds.	She paid $10m and £5m.	0	0	a currency sign before the number keeps the million reading
+unit-m-glued-capital	A 5M gap and 5g, 5s.	A five M gap and 5g, 5s.	A 5M gap and 5g, 5s.	0	0	a capital M with no counted noun stays a spelled letter, and a glued g or s is not read
 unit-m-line-break	5 m\nfrom	five m\nfrom	5 m\nfrom	0	0	a line break after the letter ends the context: the letter is spelled
 unit-g-end	5 g	five grams	5 g	0	0	a single-letter unit at the end of the text is the unit
 unit-a-excluded	Plan A had 5 A and 5 a day.	Plan A had five A and five a day.	Plan A had 5 A and 5 a day.	0	0	the article, the grade and the ampere letter are left alone

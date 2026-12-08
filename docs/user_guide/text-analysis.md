@@ -77,7 +77,8 @@ spoken differently from how it is written:
 - en-US numbers: cardinals, thousands separators, negatives, decimals, ordinals, percentages, fractions, years and
   decades, currency (`$5.50` is `five dollars and fifty cents`), a closed list of units (`5 kg`, `72°F`, `205 kPa`; the
   units written like a word or a letter, such as `in`, `m` and `s`, only where nothing else can stand:
-  `10 cm (4 in) tall`, `5 m x 5 m`, `300 m from the station`), dimensions (`2 x 4`, `1920x1080` with `by`), `~1000` as
+  `10 cm (4 in) tall`, `5 m x 5 m`, `300 m from the station`; a glued `10m` is `ten meters` and a glued `10m` before a
+  counted noun is `ten million`, `10m people`), dimensions (`2 x 4`, `1920x1080` with `by`), `~1000` as
   `approximately one thousand`, clock times, numeric and month-name dates, ranges, phone numbers and dotted numbers
   (`1,234` is `one thousand two hundred thirty four`, `1990s` is `nineteen nineties`), the number of a hyphenated
   compound (`12-year-old`), a plain integer joined to one capital letter by a hyphen (`033-D` is `zero three three D`,

@@ -617,8 +617,9 @@ pass-through items are asserted by golden rows, so a later increment changes the
   a hyphenated compound such as `12-year-old`, identifiers such as `A4` and names joined to a number such as `COVID-19`
   are read, see *AlphanumericTokenRecognizer Design*)
 - Prefix currency codes (`USD 5`); `h:mm:ss` times, ratios, non-ASCII digits, `1e5`, `0x1F`, bare magnitude letters
-  after a decimal (`1.5M`), feet and inches, decimal-comma locales, and single-letter or word-like units (`m`, `g`,
-  `in`), which are too ambiguous after a number
+  after a decimal (`1.5M`), feet and inches, decimal-comma locales, and single-letter or word-like units (`g`, `s`,
+  `in`, and a spaced `m` with no cue), which are too ambiguous after a number (a glued `10m` is read as meters, or as
+  million before a counted noun)
 - Heteronyms outside the inventory, and context beyond the word's own sentence. The model depends on the tagger (its
   features use the tag and its confidence), so another tagger version needs a retrained model (the build reports a
   feature-set mismatch as incompatible and `train --check` reports a drift of the feature stream). The model's accuracy

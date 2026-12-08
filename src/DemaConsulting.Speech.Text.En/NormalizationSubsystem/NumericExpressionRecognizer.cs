@@ -1252,7 +1252,8 @@ internal static class NumericExpressionRecognizer
         }
 
         // A unit or a currency glued to the number: 5kg, 72°F, 5USD, 5$; inches by the rule of the separate form (4in tall).
-        // The other word-like units are not read glued: 5m is as often five million, and 5s the plural of five.
+        // The other word-like units are not read glued: 5s is the plural of five, 5g is as often 5G, and a glued l, L, V or J is
+        // a number and a spelled letter (the m is read below, as the meter or, before a counted noun, as million).
         if (TryGetUnit(rest, out var unit, out _))
         {
             return TryGluedWord(ref c, integerDigits, fraction, unit.Singular, unit.Plural, unit.AllowsPeriod, NormalizationKind.Unit, out match);
@@ -1261,6 +1262,25 @@ internal static class NumericExpressionRecognizer
         if (TryGetStrictUnitAt(c.Text, c.Tokens, c.Index, rest, out var strictUnit) && strictUnit == Inch)
         {
             return TryGluedWord(ref c, integerDigits, fraction, Inch.Singular, Inch.Plural, Inch.AllowsPeriod, NormalizationKind.Unit, out match);
+        }
+
+        // A number glued to the letter m (10m, 2.5m, 1,000m): a glued unit is a deliberate spelling, so it is read. With
+        // a counted noun after it (10m people, 3m users) the letter is the magnitude, million (a capital M too, which is
+        // otherwise a spelled letter); with no such noun a lower-case m is the meter, a documented default that is
+        // counted as ambiguous (10m for ten minutes is not supported; 10min is). A currency sign or code before the
+        // number is read by the currency rule instead ($10m is ten million dollars).
+        if (rest.Length == 1 && rest[0] is 'm' or 'M')
+        {
+            var nextWord = NextWord(ref c, out var nextPresent);
+            if (nextPresent && IsOneOf(nextWord, QuantityNouns, ignoreCase: true))
+            {
+                return TryGluedWord(ref c, integerDigits, fraction, "million", "million", false, NormalizationKind.Number, out match);
+            }
+
+            if (rest[0] == 'm')
+            {
+                return TryGluedWord(ref c, integerDigits, fraction, "meter", "meters", true, NormalizationKind.Unit, out match, ambiguous: true);
+            }
         }
 
         // Two numbers joined by a dimension sign (5x5, 1920x1080, 10×20): each number, and the sign read "by". A first
@@ -1402,8 +1422,9 @@ internal static class NumericExpressionRecognizer
     /// <param name="periodUnit">Whether the word may carry an abbreviation period.</param>
     /// <param name="kind">The kind of the span.</param>
     /// <param name="match">The match when this method returns <see langword="true"/>.</param>
+    /// <param name="ambiguous">Whether the reading is a default chosen between two readings, which is counted.</param>
     /// <returns><see langword="true"/> when the number can be read.</returns>
-    private static bool TryGluedWord(ref Ctx c, ReadOnlySpan<char> integerDigits, ReadOnlySpan<char> fraction, string singular, string plural, bool periodUnit, NormalizationKind kind, out NumericMatch match)
+    private static bool TryGluedWord(ref Ctx c, ReadOnlySpan<char> integerDigits, ReadOnlySpan<char> fraction, string singular, string plural, bool periodUnit, NormalizationKind kind, out NumericMatch match, bool ambiguous = false)
     {
         match = default;
         var writer = new SpokenWriter(stackalloc char[NumberVerbalizer.MaxSpokenLength]);
@@ -1415,7 +1436,7 @@ internal static class NumericExpressionRecognizer
         }
 
         writer.Append(IsExactlyOne(integerDigits, fraction) ? singular : plural);
-        var builder = new Builder { Consumed = 1, Fallback = fallback, PeriodUnit = periodUnit };
+        var builder = new Builder { Consumed = 1, Fallback = fallback, PeriodUnit = periodUnit, Ambiguous = ambiguous };
         builder.Add(c.Token.Start, c.Token.Length, writer.ToString(), kind);
         match = builder.ToMatch();
         return true;

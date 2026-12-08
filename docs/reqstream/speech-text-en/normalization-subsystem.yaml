@@ -260,12 +260,14 @@ sections:
               plain amount, which is why it never produces cents, and the prefix code form is
               left alone because reading it would need a span across a space that a chunk cut
               could split. "50%" is "fifty percent" and "5 kg" is "five kilograms"; the units that
-              are single letters or ordinary words ("m", "g", "in") are excluded because they are
-              too ambiguous to read after a number, the table is case-sensitive so that "MB" and
+              are single letters or ordinary words ("g", "in", a spaced "m") are excluded because they are
+              too ambiguous to read after a number (a glued "10m" is the exception, see the child
+              requirement for the glued meter), the table is case-sensitive so that "MB" and
               "mb" are not confused, and the period of "ft." must neither be lost at the end of a
               sentence nor end a sentence in its middle.
             children:
               - SpeechTextEn-Normalization-NumericExpressionRecognizer-CurrencyAndUnits
+              - SpeechTextEn-Normalization-NumericExpressionRecognizer-GluedMeter
               - SpeechTextEn-Normalization-TextNormalizer-PeriodsAndBreaks
             tests:
               - NormalizationSubsystem_GoldenFile_NumberCases_EveryRow_MatchesExpectedSpokenTextSentencesAndCounts

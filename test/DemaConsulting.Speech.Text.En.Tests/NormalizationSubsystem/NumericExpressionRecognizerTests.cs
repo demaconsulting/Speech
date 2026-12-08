@@ -604,7 +604,7 @@ public sealed class NumericExpressionRecognizerTests
             Assert.False(left.PeriodUnit);
         }
 
-        foreach (var glued in new[] { "5m", "5g", "5m from", "5in the", "5Kg", "5KG" })
+        foreach (var glued in new[] { "5g", "5in the", "5Kg", "5KG", "5s", "5l" })
         {
             Assert.False(Try(glued, 0, out _), glued);
         }
@@ -621,6 +621,67 @@ public sealed class NumericExpressionRecognizerTests
         Assert.False(Try("50% off", 1, out _));
         Assert.Equal("fifty", SpokenAt("50  %", 0));
         Assert.False(Try("up %", 1, out _));
+    }
+
+    /// <summary>
+    ///     Proves a number glued to the letter <c>m</c> is read: as <i>million</i> when a counted noun follows it (a capital
+    ///     <c>M</c> too), otherwise as the meter, counted as ambiguous, for integers, decimals, thousands separators, a sign,
+    ///     the singular for exactly one, and at the end of a clause or sentence; and every other glued single letter keeps
+    ///     its reading (<c>5g</c>, <c>5s</c>, <c>5l</c>, <c>5L</c>, <c>5V</c>, <c>5J</c>, <c>5M</c> with no noun).
+    ///     Origin: Word-probe listening 2026-12-07, kokoro-onnx-v1_0-en, voice=am_adam, item 15 (<c>10m</c> read digit by digit); the
+    ///     sentences here are authored for the test.
+    /// </summary>
+    [Fact]
+    public void NumericExpressionRecognizer_GluedMeter_IsMetersOrMillionBeforeACountedNoun()
+    {
+        // Arrange: (text, spoken, kind, counted as ambiguous)
+        (string Text, string Spoken, NormalizationKind Kind, bool Ambiguous)[] rows =
+        [
+            ("10m", "ten meters", NormalizationKind.Unit, true),
+            ("10m drop", "ten meters", NormalizationKind.Unit, true),
+            ("10m.", "ten meters", NormalizationKind.Unit, true),
+            ("10m,", "ten meters", NormalizationKind.Unit, true),
+            ("10m from the edge", "ten meters", NormalizationKind.Unit, true),
+            ("1m", "one meter", NormalizationKind.Unit, true),
+            ("2.5m", "two point five meters", NormalizationKind.Unit, true),
+            ("1.0m", "one point zero meters", NormalizationKind.Unit, true),
+            ("1,000m", "one thousand meters", NormalizationKind.Unit, true),
+            ("-5m", "minus five meters", NormalizationKind.Unit, true),
+            ("10m people", "ten million", NormalizationKind.Number, false),
+            ("3m users", "three million", NormalizationKind.Number, false),
+            ("2.5m dollars", "two point five million", NormalizationKind.Number, false),
+            ("1m copies", "one million", NormalizationKind.Number, false),
+            ("3M users", "three million", NormalizationKind.Number, false),
+            ("1.5M people", "one point five million", NormalizationKind.Number, false),
+            ("10m Meters", "ten million", NormalizationKind.Number, false),
+        ];
+
+        // Act / Assert
+        foreach (var (text, spoken, kind, ambiguous) in rows)
+        {
+            Assert.True(Try(text, 0, out var match), text);
+            var span = match[0];
+            Assert.Equal(1, match.SpanCount);
+            Assert.Equal(spoken, span.Spoken);
+            Assert.Equal(kind, span.Kind);
+            Assert.Equal(ambiguous, match.Ambiguous);
+            Assert.Equal(1, match.TokensConsumed);
+        }
+
+        // Assert: the span covers the whole glued token, so the written number and letter are replaced together
+        Assert.True(Try("a 10m drop", 1, out var covered));
+        Assert.Equal((2, 3), (covered[0].Start, covered[0].Length));
+
+        // Assert: the other glued single letters keep their reading, and a capital M with no counted noun is a spelled letter
+        foreach (var kept in new[] { "5g", "5s", "5l", "5L", "5V", "5J", "5M", "5M from", "10M." })
+        {
+            Assert.False(Try(kept, 0, out var left) && left[0].Kind == NormalizationKind.Unit, kept);
+        }
+
+        // Assert: a currency sign or code before the number is read by the currency rule, not as meters
+        Assert.Equal("ten million dollars", SpokenAt("$10m", 0));
+        Assert.Equal("five million pounds", SpokenAt("\u00A35m", 0));
+        Assert.Equal("five million dollars", SpokenAt("$5M", 0));
     }
 
     /// <summary>Proves valid times are read in both clocks, invalid shapes are identity without a fallback, and a meridiem glued to the time, as a separate lowercase token, or dotted (the existing initialism rule) is read per token.</summary>

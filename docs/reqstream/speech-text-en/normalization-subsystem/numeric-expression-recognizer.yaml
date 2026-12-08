@@ -97,7 +97,7 @@ sections:
                   decimal; reading a suffix code with cents would need the unit and the amount in
                   one span across a space, which a chunk cut could split, and the prefix code is
                   deferred for the same reason. "50%" and "5 kg" are spoken with their words, but
-                  "5 m" and "5 g" are too ambiguous to read and a unit in the wrong case
+                  "5 m" and "5 g" are too ambiguous to read when spaced and a unit in the wrong case
                   ("Kg") is not the unit. The period flag lets the normalizer apply the abbreviation
                   period rules to "ft.". "in" is the preposition before its object ("4 in 10 cases",
                   "4 in the morning") but the inch where no object can follow ("10 cm (4 in) tall");
@@ -112,6 +112,29 @@ sections:
                   - NumericExpressionRecognizer_Currency_SymbolsCentsAndSingular
                   - NumericExpressionRecognizer_Units_TableSingularPluralAndPeriod
                   - NumericExpressionRecognizer_TildeBracketsDimensionsAndPossessive_AreReadAroundTheNumber
+
+              - id: SpeechTextEn-Normalization-NumericExpressionRecognizer-GluedMeter
+                title: >-
+                  The NumericExpressionRecognizer class shall read a number glued to the single letter
+                  m (an integer or a decimal, with thousands separators and an optional sign) as the
+                  meter, singular for exactly one and plural otherwise, as one Unit span over the whole
+                  token that is counted as ambiguous, shall read it as the word "million" (a Number
+                  span, not counted) when a noun of the counted-noun list follows it directly and also
+                  for a capital M before such a noun, and shall leave every other glued single letter
+                  (g, s, l, L, V, J, and M with no counted noun) with its own reading.
+                justification: |
+                  A glued unit is a deliberate spelling, and a listener heard "10m drop" read digit by
+                  digit as "one zero em" (word-probe listening 2026-12-07, item 15) while "5km", "12kg"
+                  and "100ms" already worked. The letter m is the only glued letter whose reading the
+                  listener missed; "10m people" and "$10m" are million, so a counted noun after the
+                  number and a currency sign before it decide that reading, and the meter is the
+                  documented default otherwise, counted so that a host can see the choice. "10m" for
+                  ten minutes is not supported (the unit is written "min"). A spaced "10 m" keeps the
+                  stricter rule because a spaced m can be an initial ("Section 5 M."). The noun list
+                  is the closed list of counted nouns the year rule already uses.
+                tests:
+                  - NumericExpressionRecognizer_GluedMeter_IsMetersOrMillionBeforeACountedNoun
+                  - NumericExpressionRecognizer_Units_TableSingularPluralAndPeriod
 
               - id: SpeechTextEn-Normalization-NumericExpressionRecognizer-TimesAndDates
                 title: >-
