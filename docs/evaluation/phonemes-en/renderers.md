@@ -1425,6 +1425,39 @@ thirteen to nineteen in all their forms, in both voices, so the fix is one rule 
    doubled `t` of `eighteenth`, and the year readings (*nineteen ninety nine*), where the first syllable of the number
    now has the secondary stress of the rule instead of a primary one. The listener's next pass over dates and years is
    the acceptance test.
+The thirteenth round was a listening pass over generated sentences built from a word probe (words from public
+dictionaries and from issue reports of other projects), not over a book: Kokoro v1.0, voice `am_adam`, on 2026-12-07,
+with the installed speech-cli 0.2.0 (built from PR #90, so before PRs #100, #103 and #106). The owner marked 17 items
+wrong and 13 fine. Every wrong item was reproduced on the front end of this branch before it was changed and recorded as
+`L115-01` to `L115-17` in the listening findings archive; the fine words that the probe had suspected are its controls
+`L115-18` to `L115-25` (the batch number is provisional until the pull request is opened). The sentences of the round
+are not stored. The item numbers below are the owner's.
+
+- Item 5, `segue`: the first dictionary variant lacks the second syllable; a narrow correction to its second variant.
+- Item 6, `lead` (verb): not reproduced, since the front end reads and the voice speaks the verb; nothing changed,
+  recorded as declined.
+- Item 12, `Tsunamis`: the vowel-final plural rule skipped a capitalized word, and the owner wants no audible t; the
+  rule now applies to a capitalized word, and `tsunami` is a narrow correction.
+- Items 13 and 14, `Henry VIII` and `Elizabeth II`: a regnal numeral had no reading; a closed list of ruler names and
+  titles gives the and the ordinal.
+- Item 15, `10m`: a glued strict letter unit was read digit by digit; it is meters by default and million before a
+  counted noun.
+- Item 16, `WWII`: spelled by an earlier decision; now World War two (abbreviation rows).
+- Items 17 to 19, `Rep.`, `Govt.` and `Qty`: the abbreviation table lacked them; title and noun rows with guards.
+- Item 20, `fwiw`: the lookup rejected lower-case forms; a closed list of chat abbreviations.
+- Item 21, `A-list`: the first element went through the dictionary word a; a single letter first element is its letter
+  name.
+- Item 25, `tête-à-tête`: English compound stress on a French phrase; the last element is primary for a written à.
+- Item 26, `Matisse`: wrong vowel and stress in the dictionary entry; a narrow correction.
+- Items 28 to 30, `QWERTY`, `duvet` and `bas-relief`: not in the dictionary, or read as the plural of `ba`; narrow
+  additions.
+
+The fine items (`colonel`, `epitome`, `Worcester`, `Houston`, `wound`, `resume`, `read`, `papyrus`, `besmirch`,
+`licentious`, `Volkswagen`, `Lesotho`, `midair`) were checked unchanged. The word probe had called `licentious`,
+`Volkswagen`, `Lesotho` and `midair` defects; the owner overruled it, so nothing was changed for them. One defect found
+while checking item 6 is not fixed: the metal noun *lead* used bare or as a modifier is read as the verb with a low
+confidence, and the idiom *took the lead* is read as the metal (a follow-up item, in the limits of the class
+`heteronym-lead-verb`).
 
 ## Residual Classes
 

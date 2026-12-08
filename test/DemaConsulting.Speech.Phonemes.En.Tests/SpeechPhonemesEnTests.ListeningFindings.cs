@@ -36,7 +36,7 @@ public sealed partial class SpeechPhonemesEnTests
     ///     The batches that are archived so far, by pull request number, with the number of findings of each. A batch is
     ///     added here in the same change that adds its rows, so a half-entered batch cannot pass.
     /// </summary>
-    private static readonly Dictionary<int, int> ArchivedBatches = new() { [99] = 15, [100] = 13, [103] = 17, [106] = 25, [113] = 4 };
+    private static readonly Dictionary<int, int> ArchivedBatches = new() { [99] = 15, [100] = 13, [103] = 17, [106] = 25, [113] = 4, [115] = 25 };
 
     /// <summary>The four batches whose findings make up the complete archive of the first listening rounds.</summary>
     private static readonly int[] FirstRounds = [99, 100, 103, 106];
@@ -201,8 +201,8 @@ public sealed partial class SpeechPhonemesEnTests
     }
 
     /// <summary>
-    ///     Checks that an export date follows the provenance rule: exactly <c>YYYY-MM-DD</c> for an exported row and
-    ///     <c>&lt;=YYYY-MM-DD</c> for a reconstructed row.
+    ///     Checks that an export date follows the provenance rule: exactly <c>YYYY-MM-DD</c> for an exported row and for a
+    ///     probe row (the day of the owner's listening), and <c>&lt;=YYYY-MM-DD</c> for a reconstructed row.
     /// </summary>
     /// <param name="exportDate">The <c>export_date</c> value.</param>
     /// <param name="provenance">The <c>provenance</c> value.</param>
@@ -211,7 +211,7 @@ public sealed partial class SpeechPhonemesEnTests
     {
         var date = provenance switch
         {
-            "export" => exportDate,
+            "export" or "probe" => exportDate,
             "reconstructed" when exportDate.StartsWith("<=", StringComparison.Ordinal) => exportDate[2..],
             _ => null,
         };
@@ -239,12 +239,14 @@ public sealed partial class SpeechPhonemesEnTests
     [Fact]
     public void SpeechPhonemesEn_ListeningFindings_IsValidExportDate_FormAgainstProvenance_Enforced()
     {
-        // Act / Assert: the two valid pairs
+        // Act / Assert: the valid pairs
         Assert.True(IsValidExportDate("2026-12-05", "export"));
+        Assert.True(IsValidExportDate("2026-12-07", "probe"));
         Assert.True(IsValidExportDate("<=2026-12-03", "reconstructed"));
 
-        // Act / Assert: the two mismatches and malformed values
+        // Act / Assert: the mismatches and malformed values
         Assert.False(IsValidExportDate("<=2026-12-05", "export"));
+        Assert.False(IsValidExportDate("<=2026-12-07", "probe"));
         Assert.False(IsValidExportDate("2026-12-03", "reconstructed"));
         Assert.False(IsValidExportDate("<=2026:12- 03", "reconstructed"));
         Assert.False(IsValidExportDate("2026-12-05", "unknown"));
@@ -351,8 +353,8 @@ public sealed partial class SpeechPhonemesEnTests
         // Identity, provenance and the coded columns
         Require(Regex.IsMatch(id, @"^L\d{3}-\d{2}$", RegexOptions.None, TimeSpan.FromSeconds(1)), "the id is not L{pull request}-{number}");
         Require(id.StartsWith($"L{int.Parse(f["batch"], System.Globalization.CultureInfo.InvariantCulture):000}-", StringComparison.Ordinal), "the id does not name the batch");
-        Require(IsValidExportDate(f["export_date"], f["provenance"]), "export_date does not fit the provenance (YYYY-MM-DD for export, <=YYYY-MM-DD for reconstructed)");
-        Require(f["provenance"] is "export" or "reconstructed", "provenance is not export or reconstructed");
+        Require(IsValidExportDate(f["export_date"], f["provenance"]), "export_date does not fit the provenance (YYYY-MM-DD for export and probe, <=YYYY-MM-DD for reconstructed)");
+        Require(f["provenance"] is "export" or "reconstructed" or "probe", "provenance is not export, reconstructed or probe");
         Require(Models.Contains(f["model"]), "unknown model");
         Require(Categories.Contains(f["listener_category"]) && Categories.Contains(f["actual_category"]), "unknown category");
         Require(Dispositions.Contains(f["disposition"]), "unknown disposition");
