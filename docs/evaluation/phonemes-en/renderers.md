@@ -1536,8 +1536,8 @@ from those runs.
      longer release, a harsh cut-off as well). It was rejected by the owner and that pull request was closed.
 
    **The change (chosen).** The cause is the span that the duration predictor gives the token, so it is limited at its
-   source instead of cleaned in the audio. The ONNX graph is extended (the derivation is part of bundle `b2`, which is
-   the next step of this change and ships separately) with an optional per-token input `max_duration` (`int64`, shape
+   source instead of cleaned in the audio. The ONNX graph is extended (the derivation is part of bundle `b2`, see below)
+   with an optional per-token input `max_duration` (`int64`, shape
    `[1, N]`, in frames, index 0 the leading pad) that limits the predicted frames of each token (a minimum with the
    prediction), and an extra output `duration` (the frames per token, a diagnostic); the weights are unchanged and, when
    every ceiling is non-binding, the waveform is bit-identical to the original graph's. `OnnxKokoroSynthesisEngine`
