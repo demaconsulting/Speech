@@ -17,9 +17,12 @@ of the voice (a trimmed copy of its configuration); no ONNX graph is involved. F
   rows of a third review (`i01`: the stranded `to`, `i02`: `tsunamis`, `i03`: `beyond`, `i04`: `vehicle`, `i05`: `O5-2`,
   `i06`: `VTOL`, `i07`: `around 1989`, `i08` and `i09`: `AICs` and `AIC`, `i10`: `succubi`, `i11`: `Zhu`, `i12`:
   `SCP-2000`) and `h01`: three telephone number layouts, pinned here too because the Text.En normalization and the
-  Phonemes.En lexicon are shared), the `j` rows of a fourth review (see the Kokoro pipeline verification) run the way a
+  Phonemes.En lexicon are shared), the `j` rows of a fourth review (see the Kokoro pipeline verification) and `k01`, the
+  written date with three teen numbers of the teen-number round, run the way a
   session runs them (analyze, chunk with the annotations, speak each chunk) and pinned with their phoneme string and
-  framed ids. A change in this golden means the audio changes, so it is reviewed by listening and not only by reading;
+  framed ids. The rule for the numbers thirteen to nineteen changed two rows of this golden, by the teen word only:
+  `s14` and `f03` (`15%` and `SCP-4715`: `fˈᵻftiːn` became `fˈɪftiːn`). A change in this golden means the audio
+  changes, so it is reviewed by listening and not only by reading;
 - the Gettysburg golden (`TestData/piper-gettysburg-golden.tsv`): five sentences of the Gettysburg Address that a
   listening review of the voice flagged (*battle-field* heard as two words, *here* heard as *he*, *nobly* heard as
   *knobbly*, and a pause inside *the last full measure of | devotion* of a sentence of more than 400 characters), run

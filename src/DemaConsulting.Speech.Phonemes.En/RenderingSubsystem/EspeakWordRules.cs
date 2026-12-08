@@ -16,6 +16,14 @@ namespace DemaConsulting.Speech.Phonemes.En.RenderingSubsystem;
 ///     <c>r</c>-colored vowel before another vowel gets a linking <c>ɹ</c>; and a few vowels are shorter before certain
 ///     consonants. Every rule is a statement about phone classes and positions, not about particular words.
 ///     </para>
+///     <para>
+///     The one rule about particular words is the closed set of the numbers thirteen to nineteen (the names of the numbers;
+///     see <see cref="WordShape.IsTeenNumber"/>). The cardinal, the ordinal, the plural and the possessive are written as
+///     espeak-ng's en-us voice writes them: the primary stress on the first syllable with a full vowel (the unstressed
+///     <c>IH0</c> of <i>fifteen</i> is <c>ɪ</c>, not <c>ᵻ</c>), no stress on <c>-teen</c> (a secondary stress in
+///     <i>seventeen</i>), whatever stress the dictionary has. A compound (<i>fifteen-year-old</i>) and the attributive stress
+///     shift are not covered.
+///     </para>
 ///     <para>The class is stateless and thread-safe.</para>
 /// </remarks>
 internal static class EspeakWordRules
@@ -25,12 +33,6 @@ internal static class EspeakWordRules
 
     /// <summary>The secondary stress mark.</summary>
     private const string Secondary = "ˌ";
-
-    /// <summary>The base symbols of the stems of the numbers thirteen to nineteen (before <c>T IY N</c>).</summary>
-    private static readonly string[][] TeenStems =
-    [
-        ["TH", "ER"], ["F", "AO", "R"], ["F", "IH", "F"], ["S", "IH", "K", "S"], ["S", "EH", "V", "AH", "N"], ["EY"], ["N", "AY", "N"],
-    ];
 
     /// <summary>The consonants after which a reduced <c>i</c> in a prefix is the lax <c>ᵻ</c>.</summary>
     private static readonly string[] LaxPrefixFollowers = ["F", "L", "M", "P", "T", "JH", "B"];
@@ -52,7 +54,7 @@ internal static class EspeakWordRules
     {
         var tonic = TonicOrdinal(phones);
         var vowelCount = CountVowels(phones);
-        var teen = IsTeenNumber(phones);
+        var teen = IsTeenNumber(phones, out var teenVowel);
         var compoundBreak = elementStarts is { Count: > 0 } ? elementStarts[0] : -1;
         var builder = new StringBuilder(phones.Length * 2);
         var ordinal = -1;
@@ -85,7 +87,18 @@ internal static class EspeakWordRules
             }
 
             builder.Append(mark);
-            builder.Append(RColoredVowel(element, i - low) ?? Nucleus(phones, i, ordinal, tonic, last, mark.Length > 0));
+            // The first vowel and the vowel of -teen of one of the seven numbers are stressed whatever digit the dictionary has
+            // (the IH0 of fifteen is the full ɪ, not the reduced ᵻ; the IY2 of thirteen's is the long iː)
+            var stress = phone.Stress;
+            if (teen && i == teenVowel)
+            {
+                stress = 1;
+            }
+            else if (teen && ordinal == 0)
+            {
+                stress = Math.Max(stress, 1);
+            }
+            builder.Append(RColoredVowel(element, i - low) ?? Nucleus(phones, i, ordinal, tonic, last, mark.Length > 0, stress));
         }
 
         return builder.ToString();
@@ -170,8 +183,10 @@ internal static class EspeakWordRules
         element[index].BaseSymbol == "R" && SymbolAt(element, index - 1) is "AY" or "AW" && !IsVowelAt(element, index + 1);
 
     /// <summary>
-    ///     Gets the stress mark of a vowel of one of the numbers thirteen to nineteen: they are stressed on their first
-    ///     syllable, and a long one keeps a secondary stress on <c>-teen</c>.
+    ///     Gets the stress mark of a vowel of one of the numbers thirteen to nineteen (cardinal, ordinal, plural and possessive,
+    ///     see <see cref="WordShape.IsTeenNumber"/>): they are stressed on their first syllable with a full vowel, and
+    ///     <c>-teen</c> of the long one (<i>seventeen</i>) keeps a secondary stress, exactly as the espeak-ng en-us voice writes
+    ///     them (measured on a developer machine, not committed).
     /// </summary>
     /// <param name="ordinal">The ordinal of the vowel.</param>
     /// <param name="last">Whether this is the last vowel.</param>
@@ -192,53 +207,6 @@ internal static class EspeakWordRules
         return vowelCount > 2 ? Secondary : string.Empty;
     }
 
-    /// <summary>
-    ///     Tests whether a word is one of the numbers thirteen to nineteen: the stem of one of the seven number names
-    ///     followed by <c>t</c>, a stressed <c>IY</c> and <c>n</c>.
-    /// </summary>
-    /// <param name="phones">The phones.</param>
-    /// <returns><see langword="true"/> for one of the seven numbers; other words that end in <c>T IY1 N</c> (<c>routine</c>, <c>canteen</c>) are not.</returns>
-    /// <remarks>The stress digit of the stem's vowel is not compared: the dictionary lists several (<c>EY0</c> and <c>EY1</c> of <c>eighteen</c>).</remarks>
-    private static bool IsTeenNumber(ReadOnlySpan<Phone> phones)
-    {
-        var length = phones.Length;
-        if (length < 4
-            || SymbolAt(phones, length - 3) != "T"
-            || SymbolAt(phones, length - 2) != "IY" || phones[^2].Stress != 1
-            || SymbolAt(phones, length - 1) != "N")
-        {
-            return false;
-        }
-
-        foreach (var stem in TeenStems)
-        {
-            if (stem.Length == length - 3 && StemMatches(phones, stem))
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    /// <summary>
-    ///     Tests whether the leading phones of a word are a stem, ignoring stress digits.
-    /// </summary>
-    /// <param name="phones">The phones.</param>
-    /// <param name="stem">The base symbols of the stem.</param>
-    /// <returns><see langword="true"/> when the first phones have exactly these base symbols.</returns>
-    private static bool StemMatches(ReadOnlySpan<Phone> phones, string[] stem)
-    {
-        for (var i = 0; i < stem.Length; i++)
-        {
-            if (SymbolAt(phones, i) != stem[i])
-            {
-                return false;
-            }
-        }
-
-        return true;
-    }
     /// <summary>
     ///     Gets the stress mark of a vowel.
     /// </summary>
@@ -324,11 +292,11 @@ internal static class EspeakWordRules
     /// <param name="tonic">The ordinal of the primary-stressed vowel, or <c>-1</c>.</param>
     /// <param name="last">Whether this is the last vowel of the word.</param>
     /// <param name="marked">Whether the vowel carries a stress mark.</param>
+    /// <param name="stress">The stress digit to render the vowel with (the dictionary's, except for the stressed vowels of the numbers thirteen to nineteen).</param>
     /// <returns>The IPA symbols of the vowel.</returns>
-    private static string Nucleus(ReadOnlySpan<Phone> phones, int index, int ordinal, int tonic, bool last, bool marked)
+    private static string Nucleus(ReadOnlySpan<Phone> phones, int index, int ordinal, int tonic, bool last, bool marked, int stress)
     {
         var phone = phones[index];
-        var stress = phone.Stress;
         var nextIsVowel = IsVowelAt(phones, index + 1);
         switch (phone.BaseSymbol)
         {

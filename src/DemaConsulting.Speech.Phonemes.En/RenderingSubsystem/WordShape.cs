@@ -4,11 +4,18 @@ namespace DemaConsulting.Speech.Phonemes.En.RenderingSubsystem;
 
 /// <summary>
 ///     Questions about the shape of a word's phones that the phonetic rules of both renderers ask: where the stress
-///     is, what stands next to a phone, and where a <c>t</c> is flapped.
+///     is, what stands next to a phone, where a <c>t</c> is flapped, and whether the word is one of the numbers thirteen
+///     to nineteen.
 /// </summary>
 /// <remarks>The class is stateless and thread-safe.</remarks>
 internal static class WordShape
 {
+    /// <summary>The base symbols of the stems of the numbers thirteen to nineteen (before <c>T IY N</c>); a closed set, the names of the numbers.</summary>
+    private static readonly string[][] TeenStems =
+    [
+        ["TH", "ER"], ["F", "AO", "R"], ["F", "IH", "F"], ["S", "IH", "K", "S"], ["S", "EH", "V", "AH", "N"], ["EY"], ["N", "AY", "N"],
+    ];
+
     /// <summary>
     ///     Gets the ordinal (among the vowels) of the first primary-stressed vowel.
     /// </summary>
@@ -32,6 +39,82 @@ internal static class WordShape
         }
 
         return -1;
+    }
+
+    /// <summary>
+    ///     Tests whether a word is one of the numbers thirteen to nineteen in one of its forms: the stem of the number name
+    ///     followed by <c>t</c>, a stressed <c>IY</c> and <c>n</c>, and then the end of the word (the cardinal), <c>th</c> (the
+    ///     ordinal), <c>z</c> (the plural and the possessive) or <c>th s</c> (the plural of the ordinal).
+    /// </summary>
+    /// <param name="phones">The phones.</param>
+    /// <param name="teenVowelIndex">The index of the <c>IY</c> of <i>-teen</i>, or <c>-1</c> when the word is not such a number.</param>
+    /// <returns>
+    ///     <see langword="true"/> for one of the seven numbers in one of these forms; other words that contain <c>T IY N</c>
+    ///     (<i>routine</i>, <i>canteen</i>, <i>fifteener</i>, <i>fifteenfold</i>, <i>fortino</i>) are not.
+    /// </returns>
+    /// <remarks>
+    ///     The set of seven stems is closed because it is inherent in the names of the numbers: the sounds before
+    ///     <i>-teen</i> of <i>thirteen</i>, <i>fourteen</i>, <i>fifteen</i>, <i>sixteen</i>, <i>seventeen</i>, <i>eighteen</i> and
+    ///     <i>nineteen</i>. The stress digit of the
+    ///     stem's vowel is not compared (the dictionary lists several: <c>EY0</c> and <c>EY1</c> of <i>eighteen</i>,
+    ///     <c>IH0</c> of <i>fifteen</i>), and the <c>IY</c> may carry the stress digit 1 or 2 (<i>seventeens</i> and
+    ///     <i>thirteen's</i> have <c>IY2</c>). A hyphenated compound (<i>fifteen-year-old</i>) is one item whose phones end in
+    ///     another element, so it is not detected.
+    /// </remarks>
+    public static bool IsTeenNumber(ReadOnlySpan<Phone> phones, out int teenVowelIndex)
+    {
+        teenVowelIndex = -1;
+        foreach (var stem in TeenStems)
+        {
+            var length = stem.Length;
+            if (SymbolAt(phones, length) != "T"
+                || SymbolAt(phones, length + 1) != "IY" || phones[length + 1].Stress < 1
+                || SymbolAt(phones, length + 2) != "N"
+                || !StemMatches(phones, stem)
+                || !IsTeenNumberEnding(phones, length + 3))
+            {
+                continue;
+            }
+
+            teenVowelIndex = length + 1;
+            return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    ///     Tests whether the phones from an index on are the end of a teen number: nothing, <c>th</c>, <c>z</c> or <c>th s</c>.
+    /// </summary>
+    /// <param name="phones">The phones.</param>
+    /// <param name="start">The index after the <c>n</c> of <i>-teen</i>.</param>
+    /// <returns><see langword="true"/> for one of these endings.</returns>
+    private static bool IsTeenNumberEnding(ReadOnlySpan<Phone> phones, int start) =>
+        (phones.Length - start) switch
+        {
+            0 => true,
+            1 => SymbolAt(phones, start) is "TH" or "Z",
+            2 => SymbolAt(phones, start) == "TH" && SymbolAt(phones, start + 1) == "S",
+            _ => false,
+        };
+
+    /// <summary>
+    ///     Tests whether the leading phones of a word are a stem, ignoring stress digits.
+    /// </summary>
+    /// <param name="phones">The phones.</param>
+    /// <param name="stem">The base symbols of the stem.</param>
+    /// <returns><see langword="true"/> when the first phones have exactly these base symbols.</returns>
+    private static bool StemMatches(ReadOnlySpan<Phone> phones, string[] stem)
+    {
+        for (var i = 0; i < stem.Length; i++)
+        {
+            if (SymbolAt(phones, i) != stem[i])
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /// <summary>

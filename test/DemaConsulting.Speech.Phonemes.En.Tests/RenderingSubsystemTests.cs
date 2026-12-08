@@ -1339,17 +1339,26 @@ public sealed class RenderingSubsystemTests
         Assert.Empty(Kokoro.Missing(kokoroText));
     }
 
-    /// <summary>Proves the thirteen to nineteen stress rule of the Piper rendering applies to the seven number words only: other words that end in <c>-teen</c> sounds (routine, canteen, velveteen) keep the stress of their dictionary pronunciation.</summary>
+    /// <summary>Proves the thirteen to nineteen stress rule of the Piper rendering covers the seven number words in all their forms (cardinal, ordinal, plural) with the full vowel of the first syllable, exactly as the espeak-ng en-us voice writes them (measured on a developer machine, not committed), and not other words that end in <c>-teen</c> sounds (routine, canteen, velveteen).</summary>
     [Theory]
     [InlineData("thirteen", "θˈɜːtiːn")]
     [InlineData("fourteen", "fˈɔːɹtiːn")]
-    [InlineData("fifteen", "fˈᵻftiːn")]
+    [InlineData("fifteen", "fˈɪftiːn")]
     [InlineData("sixteen", "sˈɪkstiːn")]
     [InlineData("seventeen", "sˈɛvəntˌiːn")]
     [InlineData("eighteen", "ˈeɪtiːn")]
     [InlineData("nineteen", "nˈaɪntiːn")]
-    [InlineData("thirteenth", "θˈɜːtˈiːnθ")]
-    [InlineData("nineteenth", "nˈaɪntˈiːnθ")]
+    [InlineData("thirteenth", "θˈɜːtiːnθ")]
+    [InlineData("fourteenth", "fˈɔːɹtiːnθ")]
+    [InlineData("fifteenth", "fˈɪftiːnθ")]
+    [InlineData("sixteenth", "sˈɪkstiːnθ")]
+    [InlineData("seventeenth", "sˈɛvəntˌiːnθ")]
+    [InlineData("eighteenth", "ˈeɪtiːnθ")]
+    [InlineData("nineteenth", "nˈaɪntiːnθ")]
+    [InlineData("fifteens", "fˈɪftiːnz")]
+    [InlineData("sixteens", "sˈɪkstiːnz")]
+    [InlineData("sixteenths", "sˈɪkstiːnθs")]
+    [InlineData("thirteen's", "θˈɜːtiːnz")]
     [InlineData("routine", "ɹuːtˈiːn")]
     [InlineData("canteen", "kæntˈiːn")]
     [InlineData("routines", "ɹuːtˈiːnz")]
@@ -1361,6 +1370,151 @@ public sealed class RenderingSubsystemTests
         // Assert
         Assert.Equal(piper, rendered);
     }
+
+    /// <summary>Proves the Kokoro rendering of the numbers thirteen to nineteen, their ordinals, plurals and possessives writes the first vowel full with a secondary stress and the vowel of <c>-teen</c> with the primary stress, as the misaki gold lexicon does (14 of 14 cardinals and ordinals); the dictionary's unstressed first vowel of fifteen and sixteen is not reduced to a schwa and the two primary stresses of fourteen and nineteen are not both written.</summary>
+    [Theory]
+    [InlineData("thirteen", "θˌɜɹtˈin")]
+    [InlineData("fourteen", "fˌɔɹtˈin")]
+    [InlineData("fifteen", "fˌɪftˈin")]
+    [InlineData("sixteen", "sˌɪkstˈin")]
+    [InlineData("seventeen", "sˌɛvəntˈin")]
+    [InlineData("eighteen", "ˌAtˈin")]
+    [InlineData("nineteen", "nˌIntˈin")]
+    [InlineData("thirteenth", "θˌɜɹtˈinθ")]
+    [InlineData("fourteenth", "fˌɔɹtˈinθ")]
+    [InlineData("fifteenth", "fˌɪftˈinθ")]
+    [InlineData("sixteenth", "sˌɪkstˈinθ")]
+    [InlineData("seventeenth", "sˌɛvəntˈinθ")]
+    [InlineData("eighteenth", "ˌAtˈinθ")]
+    [InlineData("nineteenth", "nˌIntˈinθ")]
+    [InlineData("fifteens", "fˌɪftˈinz")]
+    [InlineData("sixteens", "sˌɪkstˈinz")]
+    [InlineData("sixteenths", "sˌɪkstˈinθs")]
+    [InlineData("seventeens", "sˌɛvəntˈinz")]
+    [InlineData("nineteens", "nˌIntˈinz")]
+    [InlineData("thirteen's", "θˌɜɹtˈinz")]
+    public void RenderingSubsystem_SoundRules_TeenNumbersInKokoro_KeepTheFullFirstVowelWithASecondaryStress(string word, string kokoro)
+    {
+        // Act
+        var rendered = new MisakiRenderer(MisakiProfile.Us, useWeakForms: true).Render(Phonemizer.Phonemize(word));
+
+        // Assert
+        Assert.Equal(kokoro, rendered);
+    }
+
+    /// <summary>Proves words that only look or sound like the numbers thirteen to nineteen keep their rendering in Kokoro (the other tens, the ordinal of five, <c>-teen</c> words that are not numbers, longer words that start with a number, and the compound <c>fifteen-year-old</c>, a known limit: the compound is one item that ends in another element, so its first element still has the reduced vowel).</summary>
+    [Theory]
+    [InlineData("twenty", "twˈɛnti")]
+    [InlineData("thirty", "θˈɜɹdi")]
+    [InlineData("fifty", "fˈɪfti")]
+    [InlineData("sixty", "sˈɪksti")]
+    [InlineData("fifth", "fˈɪfθ")]
+    [InlineData("fiftieth", "fˈɪftiəθ")]
+    [InlineData("fifty-fifth", "fˈɪftifˌɪfθ")]
+    [InlineData("infinite", "ˈɪnfənət")]
+    [InlineData("routine", "ɹutˈin")]
+    [InlineData("canteen", "kæntˈin")]
+    [InlineData("fifteener", "fəftˈinəɹ")]
+    [InlineData("fifteenfold", "fˈɪftinfˌOld")]
+    [InlineData("nineties", "nˈIntiz")]
+    [InlineData("fifteen-year-old", "fəftˈinjˌɪɹˌOld")]
+    public void RenderingSubsystem_SoundRules_WordsLikeTeenNumbersInKokoro_KeepTheirRendering(string word, string kokoro)
+    {
+        // Act
+        var rendered = new MisakiRenderer().Render(Phonemizer.Phonemize(word));
+
+        // Assert
+        Assert.Equal(kokoro, rendered);
+    }
+
+    /// <summary>Proves words that only look or sound like the numbers thirteen to nineteen keep their rendering in Piper (the other tens, the ordinal of five, <c>-teen</c> words that are not numbers, longer words that start with a number, and the compound <c>fifteen-year-old</c>, a known limit: the compound is one item that ends in another element).</summary>
+    [Theory]
+    [InlineData("twenty", "twˈɛnti")]
+    [InlineData("thirty", "θˈɜːdi")]
+    [InlineData("fifty", "fˈɪfti")]
+    [InlineData("sixty", "sˈɪksti")]
+    [InlineData("fifth", "fˈɪfθ")]
+    [InlineData("fiftieth", "fˈɪftɪɪθ")]
+    [InlineData("fifty-fifth", "fˈɪftifˌɪfθ")]
+    [InlineData("infinite", "ˈɪnfənət")]
+    [InlineData("routine", "ɹuːtˈiːn")]
+    [InlineData("canteen", "kæntˈiːn")]
+    [InlineData("fifteener", "fᵻftˈiːnɚ")]
+    [InlineData("fifteenfold", "fˈɪftinfˌoʊld")]
+    [InlineData("nineties", "nˈaɪntiz")]
+    [InlineData("fifteen-year-old", "fᵻftˈiːnjˌɪɹˌoʊld")]
+    public void RenderingSubsystem_SoundRules_WordsLikeTeenNumbersInPiper_KeepTheirRendering(string word, string piper)
+    {
+        // Act
+        var rendered = new EspeakIpaRenderer(EspeakIpaProfile.EnUs, useWeakForms: false).Render(Phonemizer.Phonemize(word));
+
+        // Assert
+        Assert.Equal(piper, rendered);
+    }
+
+    /// <summary>Proves the shared detector of the numbers thirteen to nineteen matches exactly the 25 spellings of the shipped lexicon that are one of the seven numbers as a cardinal, ordinal, plural, possessive or plural ordinal, and nothing else: not routine, canteen, fortini or fortino, nor any other of the dictionary's words that contain the sounds of <c>-teen</c>; and that it locates the vowel of <c>-teen</c>.</summary>
+    [Fact]
+    public void RenderingSubsystem_SoundRules_TeenNumberDetector_MatchesExactlyTheDictionaryFormsOfTheSevenNumbers()
+    {
+        // Arrange
+        var expected = new[]
+        {
+            "eighteen", "eighteen's", "eighteens", "eighteenth", "fifteen", "fifteen's", "fifteens", "fifteenth",
+            "fourteen", "fourteens", "fourteenth", "nineteen", "nineteenth", "seventeen", "seventeens", "seventeenth",
+            "sixteen", "sixteen's", "sixteens", "sixteenth", "sixteenths", "thirteen", "thirteen's", "thirteenth", "thirteenths",
+        };
+        var matched = new SortedSet<string>(StringComparer.Ordinal);
+        var badVowel = new List<string>();
+
+        // Act
+        foreach (var entry in CmuLexicon.Default.Entries())
+        {
+            foreach (var pronunciation in entry.Pronunciations)
+            {
+                if (WordShape.IsTeenNumber(pronunciation.Phones, out var teenVowel))
+                {
+                    matched.Add(entry.Word);
+                    if (pronunciation.Phones[teenVowel].BaseSymbol != "IY" || SymbolAfter(pronunciation.Phones, teenVowel) != "N")
+                    {
+                        badVowel.Add(entry.Word);
+                    }
+                }
+            }
+        }
+
+        // Assert
+        Assert.Equal(expected.Order(StringComparer.Ordinal), matched);
+        Assert.Empty(badVowel);
+        Assert.DoesNotContain(matched, w => w is "routine" or "canteen" or "fortini" or "fortino");
+    }
+
+    /// <summary>Proves the fifteenth in a written date (<c>March 15, 2027</c>, <c>15 March 2027</c>, <c>15 Mar</c>) has the full first vowel in both voices: Kokoro writes <c>fˌɪftˈinθ</c> (not the schwa of <c>fəftˈinθ</c>, heard as "fufteenth") and Piper writes <c>fˈɪftiːnθ</c> (not <c>fᵻft</c>).</summary>
+    [Theory]
+    [InlineData("March 15, 2027.")]
+    [InlineData("15 March 2027.")]
+    [InlineData("15 Mar.")]
+    public void RenderingSubsystem_Analyzed_FifteenthInAWrittenDate_HasTheFullFirstVowelInKokoroAndPiper(string sentence)
+    {
+        // Act
+        var phonemized = GoldenCorpus.RunEndToEnd(sentence);
+        var kokoro = new MisakiRenderer(MisakiProfile.Us, useWeakForms: true).Render(phonemized);
+        var piper = new EspeakIpaRenderer().Render(phonemized);
+
+        // Assert: the word as a whole run, between spaces and punctuation
+        Assert.Contains("fˌɪftˈinθ", kokoro.Split(' ', ',', '.'));
+        Assert.DoesNotContain("fəft", kokoro, StringComparison.Ordinal);
+        Assert.Contains("fˈɪftiːnθ", piper.Split(' ', ',', '.'));
+        Assert.DoesNotContain("fᵻft", piper, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    ///     Gets the base symbol of the phone after an index.
+    /// </summary>
+    /// <param name="phones">The phones.</param>
+    /// <param name="index">The index.</param>
+    /// <returns>The base symbol of the next phone, or an empty string at the end.</returns>
+    private static string SymbolAfter(ReadOnlySpan<Phone> phones, int index) =>
+        index + 1 < phones.Length ? phones[index + 1].BaseSymbol : string.Empty;
 
     /// <summary>Proves a host IPA pronunciation of a word whose symbols both voices know passes through, and an unsupported token produces no sound and no extra space.</summary>
     [Fact]

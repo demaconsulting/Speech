@@ -56,9 +56,9 @@ word, the unstressed `AH0`, `IH0` and `IY0` by environment (`ᵻ` for `-ed` afte
 consonant and the primary stress, the end of a prefix or of the first element of a compound, is lax, `ᵻ` after `r` and
 `ɪ` otherwise: `sˌɛmɪsˈɜːkəl`, `mˌʌltɪkˈʌlɚd`, because the voice reads the tense `i` as the end of a word and pauses
 after it inside one), `ɔ` before `ŋ f θ s`, the secondary stress dropped next to the primary and on a final `-y`, and
-the numbers thirteen to nineteen (and only those) stressed on the first syllable. Brackets and dashes become a comma (a
-pause) because the voice has no symbol for them, quotation marks have no sound and are left out (a pause at every scare
-quote would cut `to "leap" from` into `to, leap, from`), an ellipsis stays three dots, and the clause marks
+the numbers thirteen to nineteen (and only those; see below) stressed on the first syllable. Brackets and dashes become
+a comma (a pause) because the voice has no symbol for them, quotation marks have no sound and are left out (a pause at
+every scare quote would cut `to "leap" from` into `to, leap, from`), an ellipsis stays three dots, and the clause marks
 `, ; : . ! ?` pass through; a clause mark right after a comma made from a bracket or dash replaces it, so two pause
 marks never follow each other (`(033-D), requiring` gives `dˈiː, ɹᵻkwˈaɪɚɹɪŋ`, not `dˈiː,, ...`, and `(hereafter X1).`
 ends in `.`, not `,.`), and the replaced piece is blank, so a long text is not split between the two. The vowels before
@@ -70,15 +70,50 @@ stress, on its first part, and a secondary stress on each later part, written ev
 **Kokoro (misaki) rules.** The same textbook table in the misaki symbols (`A I O W Y ʧ ʤ ɜɹ əɹ`), the flap (the same
 test as for Piper, so not before a syllabic `n` or an unreduced vowel), `ᵻ`, `ᵊ` for a final syllabic `l` after a
 consonant or `m` and `n` after `t d s z p f`, an unstressed `IH0` as a schwa except before another vowel (the hiatus of
-*beyond*, below) and in `-ing`, `-ic`, `-ive`, `-age` and
-`-ish`, an unstressed prefix `IY0` before the stress as a schwa (a prefix: the first vowel of the word or after `R`, `D`
-or `B`, below) except before another vowel and in the `P R IY0` that
-starts a word (below), no secondary stress right before the primary and none on a final `-y`. Kokoro keeps its own
-quotation marks, brackets and ellipsis (`“ ” ( ) …`), writes a dash between spaces, and keeps the stress only on the
-first part of a hyphenated compound or on the root after a prefix (the pronunciation already carries one primary stress
-and secondary stresses on the other elements, so the renderer changes nothing; the item's element starts say where each
-later element starts). A hyphen between two replaced digit groups (`555-0147`) is a pause item: a dash for Kokoro, a
-comma for Piper, so the speaker pauses after the group as a person reading a phone number does.
+*beyond*, below) and in `-ing`, `-ic`, `-ive`, `-age` and `-ish`, an unstressed prefix `IY0` before the stress as a
+schwa (a prefix: the first vowel of the word or after `R`, `D` or `B`, below) except before another vowel and in the
+`P R IY0` that starts a word (below), no secondary stress right before the primary and none on a final `-y`, and the
+numbers thirteen to nineteen with a full first vowel, a secondary stress on it and the primary stress on `-teen`
+(below). Kokoro keeps its own quotation marks, brackets and ellipsis (`“ ” ( ) …`), writes a dash between spaces, and
+keeps the stress only on the first part of a hyphenated compound or on the root after a prefix (the pronunciation
+already carries one primary stress and secondary stresses on the other elements, so the renderer changes nothing; the
+item's element starts say where each later element starts). A hyphen between two replaced digit groups (`555-0147`) is a
+pause item: a dash for Kokoro, a comma for Piper, so the speaker pauses after the group as a person reading a phone
+number does.
+
+**The numbers thirteen to nineteen.** The dictionary writes these seven names inconsistently (*fifteen* and *sixteen*
+have an unstressed first vowel `IH0`, *eighteen* an `EY0` or `EY1`, *fourteen* and *nineteen* two primary stresses, the
+possessive and some plurals a secondary stress on `-teen`), and both voices read that as a defect: Kokoro reduced the
+unstressed `IH0` to a schwa (*fifteenth* `fəftˈinθ`, heard as "fufteenth") and wrote two primary stresses; Piper reduced
+it to `ᵻ` and left the ordinals and plurals on the dictionary stress (*fifteenth* `fᵻftˈiːnθ`). The renderers therefore
+share one detector (`WordShape.IsTeenNumber`): one of the seven stems (the sounds before `-teen`, as base symbols and
+whatever stress digit: `TH ER`, `F AO R`, `F IH F`, `S IH K S`, `S EH V AH N`, `EY`, `N AY N`) followed by `T`, a
+stressed `IY` (the dictionary has `IY2` in
+*seventeens* and *thirteen's*) and `N`, and then the end of the word (the cardinal), `TH` (the ordinal), `Z` (the plural
+and the possessive) or `TH S` (the plural ordinal). The set of seven stems is closed because it is inherent in the names
+of the numbers, and the ending decides the rest: *routine*, *canteen*, *fortini* and *fortino* are not matched, and
+neither are *fifteener*, *fifteenfold*, *nineties* and the other tens. The shipped lexicon has exactly 25 matching
+spellings (a test enumerates them). One pattern covers all forms in both renderers, and the vowel of the first syllable
+is always the full vowel:
+
+- **Kokoro** writes the first vowel full with a secondary stress and the vowel of `-teen` with the primary stress
+  (*fifteen* `fˌɪftˈin`, *nineteen* `nˌIntˈin`, *eighteenth* `ˌAtˈinθ`, *fifteens* `fˌɪftˈinz`). The reference lexicon
+  of misaki (the `us_gold` dictionary, measured locally, not committed) writes all seven cardinals and all seven
+  ordinals this way, 14 of 14 entries; its plurals are not listed, and its *eighteenth* has a doubled `t`, which is not
+  adopted. The `ˌ` right before the `ˈ` is deliberate here and is the one exception to the dropped secondary stress.
+- **Piper** writes the primary stress on the first syllable with the full vowel, no stress on `-teen` (a secondary
+  stress in *seventeen*, which has three syllables), in the cardinal and in the ordinal, plural and possessive alike
+  (*fifteen* `fˈɪftiːn`, *fifteenth* `fˈɪftiːnθ`, *seventeenth* `sˈɛvəntˌiːnθ`, *sixteenths* `sˈɪkstiːnθs`). This is
+  what the espeak-ng en-us voice writes, measured on a developer machine (espeak-ng is not installed in the build and no
+  output is committed); the stem vowel of *fifteen* is treated as stressed when the vowel is chosen, so the unstressed
+  `IH0` is the full `ɪ` and not `ᵻ`.
+
+Out of scope: the attributive stress shift (*fifteen people*), and a hyphenated compound such as *fifteen-year-old*,
+which is one item whose phones end in another element (Kokoro passes no element starts to its rules, so its first
+element keeps the reduced vowel, a known limit). The shared detector replaced the Piper-only one; the Kokoro and Piper
+renderings of the other words did not change (measured by rendering every dictionary pronunciation before and after:
+only the 25 matched spellings are affected: all 25 change in Kokoro and 19 of them in Piper, where six already had the
+target form).
 
 **The unstressed `IY0` in Kokoro.** An unstressed `IY0` before the primary stress was always a schwa (*re-*, *de-*). It
 is now the tense `i` in two places: before another vowel (the hiatus of *create* `kɹiˈAt`, *react*, *physiology*

@@ -522,7 +522,7 @@ overrides:
   # letter-to-sound fallback) and the local-only oracle packages named in the tools README. IPA written in
   # the goldens, the sound-rule tests and the documents is not prose either; no misspelled or British word is added
   - filename: >-
-      {src/DemaConsulting.Speech.Phonemes.En/**,test/DemaConsulting.Speech.Phonemes.En.Tests/**,tools/DemaConsulting.Speech.Phonemes.En.Tools/**,docs/design/speech-phonemes-en.md,docs/design/speech-phonemes-en/**,docs/verification/speech-phonemes-en.md,docs/verification/speech-phonemes-en/**,docs/reqstream/speech-phonemes-en.yaml,docs/reqstream/speech-phonemes-en/**,docs/evaluation/phonemes-en/**,data/phonemes-en/**,.textlint.yaml}
+      {src/DemaConsulting.Speech.Phonemes.En/**,test/DemaConsulting.Speech.Phonemes.En.Tests/**,tools/DemaConsulting.Speech.Phonemes.En.Tools/**,docs/design/speech-phonemes-en.md,docs/design/speech-phonemes-en/**,docs/verification/speech-phonemes-en.md,docs/verification/speech-phonemes-en/**,docs/verification/speech-onnx-kokoro/synthesis-subsystem/kokoro-phoneme-pipeline.md,docs/verification/speech-onnx-piper/synthesis-subsystem/piper-phoneme-pipeline.md,docs/reqstream/speech-phonemes-en.yaml,docs/reqstream/speech-phonemes-en/**,docs/evaluation/phonemes-en/**,data/phonemes-en/**,.textlint.yaml}
     words:
       - aeiouaeiouaeiou
       - aics
@@ -533,7 +533,13 @@ overrides:
       - evtol
       - evtol's
       - evtols
+      - fifteener
+      - fifteenfold
       - fluffernutter
+      - fortini
+      - fortino
+      - fufteen
+      - fufteenth
       - iest
       - incubi
       - ization
