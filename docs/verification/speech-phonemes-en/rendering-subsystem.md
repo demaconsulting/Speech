@@ -125,7 +125,7 @@ word between `the` and `above` in both voices; `vine-clad` (`vˈaɪnklˌæd`) an
 element before the velar stop of the next, while `sunken` and `ink` keep the velar nasal; `a well-known author` and
 `a battle-field and twenty-one self-evident ones` (one primary stress, the later parts secondary, next to the primary or
 not); the compound golden (`compounds-golden.tsv`: `co-operate`, `non-fiction`, `re-enter`, `pre-war`, `anti-war`,
-`ex-wife`, `self-evident`, `battle-field`, `well-known`, `e-mail` with the stress of the design, and `free-range`,
+`ex-wife`, `self-evident`, `battle-field`, `well-known`, `e-mail`, `A-list` with the stress of the design, and `free-range`,
 `tea-room`, `blue-ribbon` with their long vowels kept across the joint, next to `here`, `near`, `poor` and `inspire`
 inside one word); the vowels before `r` (`here`, `ear`, `inspire`, `firing`, `poor`, `square`, `north`, `start`,
 `nurse`) as the espeak-ng en-us voice renders them; the numbers `thirteen` to `nineteen` in all their forms (below) and

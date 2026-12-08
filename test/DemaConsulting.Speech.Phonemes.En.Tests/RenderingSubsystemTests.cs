@@ -607,7 +607,7 @@ public sealed class RenderingSubsystemTests
         var actual = rows.Select(r => (r[0], Item: Assert.Single(Phonemizer.Phonemize(r[0]).Items), Piper: new EspeakIpaRenderer().Render(Phonemizer.Phonemize(r[0])))).ToList();
 
         // Assert
-        Assert.Equal(17, rows.Count);
+        Assert.Equal(18, rows.Count);
         Assert.Equal(rows.Select(r => (r[0], r[1], r[2])), actual.Select(a => (a.Item1, a.Item.Arpabet, a.Piper)));
     }
 

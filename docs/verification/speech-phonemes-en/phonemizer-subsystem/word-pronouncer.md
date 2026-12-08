@@ -185,6 +185,24 @@ whole pronunciation of seven; the seven others differ in the stress digit of the
 124,926 dictionary words, before and after the change: four corpus words change (`hereto`, `hereunder`, `therefor`,
 `thereunder`, each from a guess stressed on the adverb) and no dictionary word changes.
 
+##### Single letter as the first element of a compound
+
+**Tests**: `WordPronouncer_Pronounce_SingleLetterFirstElement_IsTheLetterName`,
+`PhonemizerSubsystem_Phonemize_ACompoundWithTheLetterA_IsStressedOnTheLetter` (see *PhonemizerSubsystem Verification*)
+
+`A-list`, `a-list`, `A-lister`, `A-listers`, `A-frame`, `A-team`, `A-bomb`, `A-OK`, `A-game`, `A-side`, `A-Z`,
+`A-shaped` and `A-line` start with the letter name `EY1` and have the stress of a compound (`A-list` is
+`EY1 L IH2 S T`), where they had the article `AH0` and the stress on the second element. Counter-examples that must not
+change: every letter `b` to `z` before `-ray` is its name and a secondary stress on `ray` (the dictionary's word of the
+letter has the same phones, so only `a` differs, which the test checks for all 25), `B-movie`, `T-shirt`, `X-ray`,
+`U-turn`, `C-section`, `Y-axis`, `e-mail`, `I-beam` and `B-side` are as they were, and the article stays in the archaic
+`a-hunting` and `a-going`, the interjection `a-ha` and `A-ha`, the French `à-la-mode` and `À-la-carte` (written with
+the accented `à`), and where `a` is not the first element (`up-a-tree`,
+`mother-in-law`). A closed dictionary spelling was tried and rejected as the evidence for the article: it would keep
+`a-line` as the article (the dictionary lists `aline` as `AH0 L AY1 N`). The 150 golden sentences and the 115
+out-of-vocabulary words contain no such compound, so no sentence, Kokoro or Piper golden changes (the compound golden
+and the pipeline row `j25` gain the new pins).
+
 ##### Diacritics, compounds and non-words
 
 **Tests**: `WordPronouncer_Pronounce_DiacriticsCompoundsAndNonWords_FollowTheDocumentedRules`,

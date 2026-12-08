@@ -87,7 +87,8 @@ these sources in order and uses the first that answers:
 5. **Morphology.** Rules that derive a word from a known one: inflections (`-s`, `-ed`, `-ing`, `-er`, `-est`, `-ly`),
    stress-neutral derived forms (`-ness`, `-less`, `-ment`, `-able`, `-ence`, `-ance`), the forms of a corrected or
    added productive prefixes (`un-`, `re-`, `over-`), the archaic compounds of `here`, `there` and `where` with a
-   preposition (`whereon`) and hyphenated compounds with one primary stress.
+   preposition (`whereon`) and hyphenated compounds with one primary stress (a single letter as the first element is
+   its letter name: `A-list` starts with the letter A, not the article).
 6. **Letter-to-sound.** A trained model for any word that nothing above knows.
 
 A host pronunciation override comes before all of these, because it replaces the word entirely. The corrections and

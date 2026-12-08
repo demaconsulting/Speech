@@ -28,7 +28,9 @@ internal sealed record PronouncedWord(Pronunciation Pronunciation, Pronunciation
 ///     replaces the word entirely. A hyphenated compound is pronounced as the lexicon's joined spelling when it has
 ///     one and a part is not a word of its own, otherwise part by part, with the stress of one compound word: a primary
 ///     stress on the first element and a secondary stress where a later element had a primary one
-///     (<c>well-known</c>: <c>W EH1 L N OW2 N</c>).
+///     (<c>well-known</c>: <c>W EH1 L N OW2 N</c>). A single letter as the first element (<c>A-list</c>, <c>T-shirt</c>, <c>X-ray</c>)
+///     is spoken by its letter name and not as the dictionary word of that letter (the article for <c>a</c>), except the
+///     archaic prefix of a lower-case <c>a-hunting</c>, the interjection <c>a-ha</c> and the French <c>à-la-carte</c>.
 ///     A word with a diacritic is looked up without it (<c>café</c> as <c>cafe</c>). A word the lexicon and the
 ///     inflection rules do not know is tried as a productive prefix (<c>un</c>, <c>re</c>, <c>over</c> ...) plus a
 ///     known word (<c>unfollowed</c>), then as an archaic compound of <i>here</i>, <i>there</i> or <i>where</i> and a preposition
@@ -179,6 +181,9 @@ internal sealed class WordPronouncer
     /// </summary>
     private static readonly string[] ArchaicPrepositions = ["after", "at", "by", "for", "from", "in", "into", "of", "on", "to", "unto", "upon", "with", "under"];
 
+    /// <summary>The fewest letters of an <i>-ing</i> form that follows the archaic prefix <c>a-</c> (<c>a-going</c>, <c>a-hunting</c>).</summary>
+    private const int MinArchaicStemLength = 4;
+
     /// <summary>The shortest first element of a place name in <c>-mouth</c>.</summary>
     private const int MinPlaceNameStem = 2;
 
@@ -258,7 +263,19 @@ internal sealed class WordPronouncer
 
         // A word written with a capital is treated as a name by the rules that read the spelling of an unknown word
         var capitalized = word.Length > 0 && char.IsUpper(word[0]);
-        return normalized.Contains('-') ? PronounceCompound(normalized, capitalized) : PronounceSimple(normalized, readingId, capitalized, IsInitialismShape(word), InitialismStem(word));
+        return normalized.Contains('-') ? PronounceCompound(normalized, capitalized, StartsWithGraveA(word)) : PronounceSimple(normalized, readingId, capitalized, IsInitialismShape(word), InitialismStem(word));
+    }
+
+    /// <summary>
+    ///     Tells whether a word as written begins with the accented <c>à</c>, the French preposition of <c>à-la-carte</c> and
+    ///     <c>à-la-mode</c>, which is not the letter <c>A</c>.
+    /// </summary>
+    /// <param name="word">The word as written.</param>
+    /// <returns><see langword="true"/> when the first letter is <c>à</c> or <c>À</c>, whether precomposed or with a combining accent.</returns>
+    private static bool StartsWithGraveA(string word)
+    {
+        var folded = word.Normalize(NormalizationForm.FormC);
+        return folded.Length > 0 && folded[0] is '\u00E0' or '\u00C0';
     }
 
     /// <summary>
@@ -797,8 +814,9 @@ internal sealed class WordPronouncer
     /// </summary>
     /// <param name="word">The normalized word with at least one hyphen.</param>
     /// <param name="capitalized">Whether the word was written with a capital letter; it applies to the first part only.</param>
+    /// <param name="accentedFirst">Whether the word was written with the accented <c>à</c> as its first letter (a French preposition, not the letter <c>A</c>).</param>
     /// <returns>The pronounced word.</returns>
-    private PronouncedWord PronounceCompound(string word, bool capitalized)
+    private PronouncedWord PronounceCompound(string word, bool capitalized, bool accentedFirst = false)
     {
         var parts = word.Split('-', StringSplitOptions.RemoveEmptyEntries);
 
@@ -821,6 +839,14 @@ internal sealed class WordPronouncer
         {
             var part = parts[i];
             var prefixForm = i == 0 && parts.Length > 1 && CompoundPrefixForms.TryGetValue(part, out var form0) ? form0 : null;
+
+            // A single letter as the first element (A-list, T-shirt) is the letter, spoken by its name, not the dictionary word of
+            // that letter (a is the article first); a lower-case a that is the archaic or interjection prefix, and the French à (à-la-carte), keep the article
+            if (i == 0 && prefixForm is null && parts.Length > 1 && part.Length == 1 && !accentedFirst && !IsArticlePrefix(parts, capitalized) && LetterNames.TryGet(part[0], out var letterName))
+            {
+                prefixForm = letterName;
+            }
+
             // A combining form has its own sound as a first element (bio- is not the word bio, B AY2 OW1): secondary before a
             // root that keeps its stress (bio-mechanical), primary before any other (bio-weapon, the root then secondary)
             if (i == 0 && prefixForm is null && parts.Length > 1 && CombiningForms.TryGetValue(part, out var combining))
@@ -846,6 +872,35 @@ internal sealed class WordPronouncer
 
         // A single letter as the first element (e-mail) is spoken by its name with its own stress, so the closed spelling's pattern does not apply
         return new PronouncedWord(CompoundStress(result, starts, parts[0].Length == 1 ? Array.Empty<Pronunciation>() : listed), source, starts);
+    }
+
+    /// <summary>
+    ///     Tells whether the <c>a</c> that begins a hyphenated word is the article or the prefix <c>a-</c> and not the letter <c>A</c>.
+    /// </summary>
+    /// <remarks>
+    ///     The letter is the default, as in <c>A-list</c>, <c>A-frame</c>, <c>A-OK</c> and a lower-case <c>a-list</c> (a closed
+    ///     spelling in the dictionary is no evidence: it lists <i>aline</i> as <c>AH0 L AY1 N</c>, which is not <c>A-line</c>). The
+    ///     exceptions are two closed classes: the archaic prefix of a lower-case <i>-ing</i> form (<c>a-hunting</c>, <c>a-going</c>)
+    ///     and the interjection <c>a-ha</c>.
+    /// </remarks>
+    /// <param name="parts">The parts of the compound.</param>
+    /// <param name="capitalized">Whether the word was written with a capital first letter.</param>
+    /// <returns><see langword="true"/> when the first element keeps the sound of the article.</returns>
+    private static bool IsArticlePrefix(string[] parts, bool capitalized)
+    {
+        if (parts[0] != "a" || parts.Length != 2)
+        {
+            return false;
+        }
+
+        // The interjection a-ha, whatever the case
+        if (parts[1] == "ha")
+        {
+            return true;
+        }
+
+        // The archaic prefix before an -ing form (a-hunting, a-fishing)
+        return !capitalized && parts[1].Length > MinArchaicStemLength && parts[1].EndsWith("ing", StringComparison.Ordinal);
     }
 
     /// <summary>

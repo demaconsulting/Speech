@@ -36,7 +36,8 @@ sections:
                   decomposition (ae, oe, o, l, d, th, i, h, t, ng, ss for æ, œ, ø, ł, đ and ð, þ, ı, ħ, ŧ, ŋ, ß) before the lookup; shall pronounce
                   a hyphenated compound part by part with the stress of one word: the stress pattern of the
                   closed dictionary spelling when it has exactly the same sounds (wherever its primary stress
-                  falls: co-operate, non-fiction; not when the first element is a single letter, e-mail);
+                  falls: co-operate, non-fiction; not when the first element is a single letter, e-mail, which is spoken by its
+                  letter name, so A-list starts with the letter A and not with the article, except the archaic lower-case a-hunting, the interjection a-ha and the French à-la-carte);
                   otherwise, after a productive prefix (re-, pre-, un-, dis-, mis-, non-, anti-, semi-, inter-,
                   ex-, de-) the weak stress of the prefix and the primary stress of the root, and in any other
                   compound one primary stress on the first element and a secondary stress on a later element
@@ -49,7 +50,9 @@ sections:
                   come before the model because they are exact where the model guesses, and the minimum
                   remainder keeps a real word that merely begins like a prefix from being split. The
                   compound and diacritic rules are what make "well-known", "state-of-the-art" and "café"
-                  sound like the words they are. The dictionary is wrong about a few words (it lists
+                  sound like the words they are. A listener heard "A-list" as "uh-list": the dictionary's word "a" is the article first, but the first
+                  element of "A-list" is the letter, so a single letter is spoken by its name (only "a" differs, for the letters b to z the word
+                  and the name are the same sounds). The dictionary is wrong about a few words (it lists
                   "nobly" with the vowel of "knobbly", "animating" with a final G sound that the word does not have, "mic", the clipped microphone, as the name "Mick", "vehicle" with an h that American speech does not have, and the name "Zhu" with a voiced fricative where English approximates the pinyin zh with the affricate in "Joe"), so a
                   short reviewed table of corrections speaks the word the writer meant, and a short table of
                   additions speaks the few missing words a listener flagged (agave, papyrus, besmirch, vtol, succubi, erasure, servitor, gibbous, obelisk); the forms of a
@@ -92,3 +95,5 @@ sections:
                   - WordPronouncer_Pronounce_PlaceNameInMouth_HasTheReducedLastElement
                   - WordPronouncer_Pronounce_UnknownCapitals_AreSpelledByTheLetterNames
                   - WordPronouncer_Pronounce_CombiningForm_LeavesTheStressOnALongRoot
+                  - WordPronouncer_Pronounce_SingleLetterFirstElement_IsTheLetterName
+                  - PhonemizerSubsystem_Phonemize_ACompoundWithTheLetterA_IsStressedOnTheLetter

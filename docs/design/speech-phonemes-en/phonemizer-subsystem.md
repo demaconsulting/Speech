@@ -87,7 +87,9 @@ primary stress is kept and a later primary stress becomes a secondary one (`well
 `battle-field` is `B AE1 T AH0 L F IY2 L D`; a voice that reads two primary stresses in one written word pauses between
 them, which is how *battle-field* was heard as *battle ... field*). When the dictionary lists the closed spelling with
 exactly the same sounds, its stress pattern is the word's, wherever its primary stress falls (`cooperate`, `nonfiction`;
-not when the first element is a single letter: `e-mail`). A productive prefix
+not when the first element is a single letter: `e-mail`). A single letter as the first element is spoken by its letter
+name, so `A-list` is `EY1 L IH2 S T` and not the article's `AH0 L IH1 S T` (only `a` changes; `B-movie`, `T-shirt` and
+`X-ray` are as they were; the archaic `a-hunting` and `a-ha` keep the article). A productive prefix
 (`re pre un dis mis non anti semi inter ex de`, those whose root keeps the primary stress in the dictionary) has the
 sound and the weak stress of a prefix and the root keeps its primary stress (`re-enter`, `ex-wife`). A small function
 word in a later part (`of the in to for and or on at by as a an`) is unstressed, `to` as `T AH0` and `of` as `AH2 V`.

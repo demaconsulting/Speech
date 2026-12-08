@@ -163,6 +163,12 @@ sentence of the listening archive) pins a written date and two more teen words i
 `fˌɪftˈinθ` (the ordinal of the day after *March*, the word heard as "fufteenth") and `sˌɪkstˈin`. The golden has 94
 data rows now (93 before `k01`).
 
+The `j25` and later rows come from the word-probe listening round (the owner heard sentences made from a word list; the
+sentences below are written for this repository and are not the heard ones), each added in the commit that fixed its
+root cause. `j25` (`The A-list singer wore a T-shirt and played the A-side first.`) pins a single letter as the first
+element of a hyphenated compound as the letter name, with the stress of a compound: *A-list* and *A-side* start with
+the letter *A*, not the article, and *T-shirt* is as it was.
+
 ##### Heteronym readings reach the model
 
 **Test**: `KokoroPhonemePipeline_HeteronymSentence_UsesTheChosenReadings` (a `[Theory]` over `s01` to `s12`)

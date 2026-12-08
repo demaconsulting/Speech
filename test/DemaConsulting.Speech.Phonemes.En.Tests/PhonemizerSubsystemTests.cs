@@ -235,6 +235,117 @@ public sealed class PhonemizerSubsystemTests
         Assert.Equal("IY1 M EY2 L", result.Items.Single(i => i.Text == "e-mail").Arpabet);
     }
 
+    /// <summary>
+    ///     Proves a single letter as the first element of a hyphenated compound is spoken by its letter name with the
+    ///     compound's stress: the capital <i>A</i> that the dictionary's word <i>a</i> read as the article (<i>A-list</i>,
+    ///     <i>A-frame</i>, <i>A-team</i>, <i>A-bomb</i>, <i>A-OK</i>, <i>A-game</i>, <i>A-side</i>, <i>A-Z</i>, <i>A-shaped</i>,
+    ///     <i>A-listers</i>) and a lower-case <i>a-list</i>, while every letter <i>b</i> to <i>z</i> keeps the name it had
+    ///     (<i>B-movie</i>, <i>T-shirt</i>, <i>X-ray</i>, <i>U-turn</i>, <i>C-section</i>, <i>Y-axis</i>, <i>e-mail</i>, <i>I-beam</i>),
+    ///     the first element that is a word (<i>up-a-tree</i>, <i>mother-in-law</i>, <i>a-hunting</i> with the archaic prefix, the
+    ///     interjection <i>a-ha</i> and the French <i>à-la-mode</i>, whose first element is the accented <i>à</i>) keeps the article, and the source stays the lexicon's.
+    ///     Origin: word probe listening, kokoro-onnx-v1_0-en, voice am_adam, item 21 (<i>A-list</i> as <i>uh-list</i>).
+    /// </summary>
+    [Fact]
+    public void WordPronouncer_Pronounce_SingleLetterFirstElement_IsTheLetterName()
+    {
+        // Arrange
+        var pronouncer = new WordPronouncer(CmuLexicon.Default, ReadingPronunciations.Default, LetterToSound.Default);
+        var letterA = new Dictionary<string, string>
+        {
+            ["A-list"] = "EY1 L IH2 S T",
+            ["a-list"] = "EY1 L IH2 S T",
+            ["A-lister"] = "EY1 L IH2 S T ER0",
+            ["A-listers"] = "EY1 L IH2 S T ER0 Z",
+            ["A-frame"] = "EY1 F R EY2 M",
+            ["A-team"] = "EY1 T IY2 M",
+            ["A-bomb"] = "EY1 B AA2 M",
+            ["A-OK"] = "EY1 OW2 K EY2",
+            ["A-game"] = "EY1 G EY2 M",
+            ["A-side"] = "EY1 S AY2 D",
+            ["A-Z"] = "EY1 Z IY2",
+            ["A-shaped"] = "EY1 SH EY2 P T",
+            ["A-line"] = "EY1 L AY2 N",
+        };
+
+        // Act / Assert: the letter name, the compound's stress, the lexicon's source
+        foreach (var (word, expected) in letterA)
+        {
+            var pronounced = pronouncer.Pronounce(word, null)!;
+            Assert.Equal(expected, pronounced.Pronunciation.ToString());
+            Assert.Equal(word == "A-listers" ? PronunciationSource.Morphology : PronunciationSource.Lexicon, pronounced.Source);
+        }
+
+        // Assert: every other letter is spoken as it was (the dictionary's word of the letter is the letter name), so only a changes
+        var names = new Dictionary<char, string>
+        {
+            ['b'] = "B IY1",
+            ['c'] = "S IY1",
+            ['d'] = "D IY1",
+            ['e'] = "IY1",
+            ['f'] = "EH1 F",
+            ['g'] = "JH IY1",
+            ['h'] = "EY1 CH",
+            ['i'] = "AY1",
+            ['j'] = "JH EY1",
+            ['k'] = "K EY1",
+            ['l'] = "EH1 L",
+            ['m'] = "EH1 M",
+            ['n'] = "EH1 N",
+            ['o'] = "OW1",
+            ['p'] = "P IY1",
+            ['q'] = "K Y UW1",
+            ['r'] = "AA1 R",
+            ['s'] = "EH1 S",
+            ['t'] = "T IY1",
+            ['u'] = "Y UW1",
+            ['v'] = "V IY1",
+            ['x'] = "EH1 K S",
+            ['w'] = "D AH1 B AH0 L Y UW0",
+            ['y'] = "W AY1",
+            ['z'] = "Z IY1",
+        };
+        foreach (var (letter, name) in names)
+        {
+            // The same letter before a word the dictionary lists, with the first element read as the lexicon read it
+            var compound = pronouncer.Pronounce($"{letter}-ray", null)!.Pronunciation.ToString();
+            Assert.Equal($"{name} R EY2", compound);
+        }
+
+        foreach (var (word, expected) in new[]
+        {
+            ("B-movie", "B IY1 M UW2 V IY0"), ("T-shirt", "T IY1 SH ER2 T"), ("X-ray", "EH1 K S R EY2"), ("U-turn", "Y UW1 T ER2 N"),
+            ("C-section", "S IY1 S EH2 K SH AH0 N"), ("Y-axis", "W AY1 AE2 K S AH0 S"), ("e-mail", "IY1 M EY2 L"), ("I-beam", "AY1 B IY2 M"),
+            ("B-side", "B IY1 S AY2 D"),
+        })
+        {
+            Assert.Equal(expected, pronouncer.Pronounce(word, null)!.Pronunciation.ToString());
+        }
+
+        // Assert: a first element that is not the letter keeps the article (the archaic prefix, the interjection, a middle a)
+        foreach (var (word, expected) in new[]
+        {
+            ("a-hunting", "AH0 HH AH1 N T IH0 NG"), ("a-going", "AH0 G OW1 IH0 NG"), ("a-ha", "AH0 HH AA1"), ("A-ha", "AH0 HH AA1"),
+            ("up-a-tree", "AH1 P AH0 T R IY2"), ("mother-in-law", "M AH1 DH ER0 IH0 N L AO2"),
+            ("à-la-mode", "AH0 L AA1 M OW2 D"), ("À-la-carte", "AH0 L AA1 K AA2 R T"),
+        })
+        {
+            Assert.Equal(expected, pronouncer.Pronounce(word, null)!.Pronunciation.ToString());
+        }
+    }
+
+    /// <summary>Proves a hyphenated compound pronounced part by part, with the first element a single letter, is stressed on the letter in both renderings.</summary>
+    [Fact]
+    public void PhonemizerSubsystem_Phonemize_ACompoundWithTheLetterA_IsStressedOnTheLetter()
+    {
+        // Act
+        var result = Phonemizer.Phonemize("An A-list actor in a T-shirt.");
+
+        // Assert
+        Assert.Equal("EY1 L IH2 S T", result.Items.Single(i => i.Text == "A-list").Arpabet);
+        Assert.Equal("T IY1 SH ER2 T", result.Items.Single(i => i.Text == "T-shirt").Arpabet);
+        Assert.Empty(result.OovWords);
+    }
+
     /// <summary>Proves a bare digit string is spoken digit by digit, one item per digit.</summary>
     [Fact]
     public void PhonemizerSubsystem_Phonemize_BareDigits_AreSpokenOneByOne()

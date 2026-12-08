@@ -76,6 +76,7 @@ replacement running past the end of the text and a reading id of the wrong shape
 **Tests**: `PhonemizerSubsystem_Phonemize_Punctuation_PassesThrough`,
 `PhonemizerSubsystem_Phonemize_ContractionsPossessivesAndCompounds_AreOneWord`,
 `PhonemizerSubsystem_Phonemize_HyphenatedCompounds_StressTheFirstPartAndReduceFunctionWords`,
+`PhonemizerSubsystem_Phonemize_ACompoundWithTheLetterA_IsStressedOnTheLetter`,
 `PhonemizerSubsystem_Phonemize_TrailingApostropheOfALexiconWord_StaysInTheWord`,
 `PhonemizerSubsystem_Phonemize_BareDigits_AreSpokenOneByOne`,
 `PhonemizerSubsystem_Phonemize_Diacritics_AreFoldedForLookup`,
@@ -85,11 +86,12 @@ replacement running past the end of the text and a reading id of the wrong shape
 `Wait... what, then? <placeholder> Go!` gives eight items with the marks as punctuation;
 `don't dog's dogs' well-known unfollowed 'tis` gives six words; the compounds `full-time`, `state-of-the-art`,
 `day-to-day`, `wi-fi`, `battle-field`, `self-evident`, `twenty-one` and `e-mail` have the stresses of the design (one
-primary stress, on the first part); the dictionary's dropped-g headwords (all that end in `in'`) are words of their own;
-`42` is `F AO1 R` and `T UW1`; `café` sounds like `cafe`, and a word with a typographic ligature or a Latin letter that
-has no decomposition is pronounced as its folded spelling and never reported or dropped (`ﬁre` is `fire`, `manœuvring`
-is `manoeuvring`, and so are `Œdipus`, `oﬃce`, `Ærial`, `Øre`, `łow`, `Đavid` and `Þor`), while a Greek or Cyrillic
-word is still an unsupported token that is reported.
+primary stress, on the first part), and `A-list` and `T-shirt` in a sentence start with the letter names (`EY1`,
+`T IY1`); the dictionary's dropped-g headwords (all that end in `in'`) are words of their own; `42` is `F AO1 R` and
+`T UW1`; `café` sounds like `cafe`, and a word with a typographic ligature or a Latin letter that has no decomposition
+is pronounced as its folded spelling and never reported or dropped (`ﬁre` is `fire`, `manœuvring` is `manoeuvring`, and
+so are `Œdipus`, `oﬃce`, `Ærial`, `Øre`, `łow`, `Đavid` and `Þor`), while a Greek or Cyrillic word is still an
+unsupported token that is reported.
 
 #### Reporting
 
