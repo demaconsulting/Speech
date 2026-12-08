@@ -16,6 +16,16 @@ prefix `SynthesisSubsystem_` (they are also the subsystem-level tests). `OnnxKok
 `Generate`'s voice-style-vector selection and tensor-wiring end-to-end (via `CreateBackend`), so this class focuses on
 behavior specific to this engine class itself, reachable only through its own internal constructor.
 
+The duration cap is verified without the real model by `FakeKokoroGraph` (in the same folder), a helper that builds
+the bytes of a tiny ONNX model at test time (a hand-written protocol buffers serialization of a graph with the inputs
+`input_ids`, `style`, `speed` and, for the variant that models the modified graph, `max_duration`; no binary is
+checked in). In the `max_duration` variant the waveform is `Cast(max_duration)`, so the audio the engine returns is
+exactly the ceiling vector it fed (index 0 is the leading pad), and the tests read the placement of the cap, the gate
+and the independence of the parts directly from the samples. The variant without the input models the graph of
+bundle `b1`; ONNX Runtime refuses a run with an undeclared input, so a successful run proves that nothing extra was
+fed. Three more tests run a real graph that has the `max_duration` input (see below), with and without the cap
+through the internal constructor parameter `finalSonorantCapFrames`, and assert only thresholds.
+
 One test, `Generate_RealInstalledModel_ProducesNonEmptyAudio`, additionally exercises the real
 production model end-to-end - through `OnnxKokoroEnglishSynthesisModel.CreateBackend` and
 `Generate` together - synthesizing non-empty, real 24000 Hz audio for known English text. It is
@@ -40,6 +50,11 @@ the test runs in CI on every operating system, and it runs whenever a developer 
   depends on the real Kokoro model being installed under this user's default installed-model
   directory (`%LOCALAPPDATA%\DemaConsulting.Speech\Models\kokoro-onnx-v1_0-en\current` on
   Windows), self-skipping when it is not
+- **Real-graph dependency**: the three `Generate_RealDurationGraph_*` tests need a real Kokoro graph that has the
+  `max_duration` input and the installed voices. They use the graph named by the environment variable
+  `SPEECH_KOKORO_DURATION_MODEL` when it is set (a developer can point it at a modified graph without touching the
+  installed model), else the installed model when its graph has the input (the bundle `b2`), and skip otherwise.
+  They run on the CPU execution provider, so the audio is deterministic on one machine
 
 #### Acceptance Criteria
 
@@ -55,7 +70,16 @@ disposed; a second `Dispose` call is a harmless no-op, concurrent calls release 
 overlaps a running synthesis waits for it; `RunProbeInference` runs its representative
 inference successfully, without throwing, against a session that can actually run the graph; and,
 when the real production model is installed in this environment, `CreateBackend` plus `Generate`
-together synthesize non-empty audio at 24000 Hz for a real English sentence.
+together synthesize non-empty audio at 24000 Hz for a real English sentence. With a graph that has the
+`max_duration` input the engine caps the final spoken sonorant token of a part of at most 32 tokens at 4 frames (past
+the closing punctuation and quotes; the position is index of the sonorant plus one for the leading pad) and feeds a
+non-binding ceiling (`1 << 20`) for every other token, for a line that ends in an obstruent, for a part of 33 tokens or
+more, for a part without a spoken symbol, and for every token when the cap seam is 0; every part of a long text has its
+own ceilings; a graph without the input is fed exactly the three old inputs and the probe inference runs on both
+graphs; and, with a real graph that has the input (when available), the last 150 ms of the audible speech of `Nine.`,
+`Morning.` and `“Morning.”` in `am_adam` have a first-difference ratio below 0.3 with the cap and above 0.6 without it,
+the same holds below 0.3 for lines in three more voices, and `Eight.`, `Catch.`, `Yes.` and a long sentence are
+bit-identical with and without the cap.
 
 #### Test Scenarios
 
@@ -169,3 +193,67 @@ Skipped via `Assert.Skip` unless every one of the real model's 30 declared downl
 found installed under this environment's default installed-model directory. When installed,
 constructs the real `OnnxKokoroEnglishSynthesisModel`'s backend and calls `Generate` with "The
 quick brown fox jumps over the lazy dog.", asserting the returned audio is non-empty at 24000 Hz.
+
+##### The final spoken sonorant of a short part is capped, past closing punctuation and quotes
+
+**Test**: `Generate_ModifiedGraphShortSonorantFinalLine_CapsTheFinalSonorantToken` (a `[Theory]` over `Nine.`,
+`Morning.` and `“Morning.”`)
+
+On the fake graph with the `max_duration` input the audio is the ceiling vector: its length is the token count plus
+two, the value 4 stands at the index of the final sonorant (the token before the closing symbols) plus one, and every
+other value is 1048576 (`1 << 20`).
+
+##### Only a short, sonorant-final part is capped
+
+**Tests**: `Generate_ModifiedGraphObstruentFinalLine_FeedsOnlyUnboundedCeilings` (a `[Theory]` over `Eight.`,
+`Catch.` and `Yes.`), `Generate_ModifiedGraphPunctuationOnlyPart_FeedsOnlyUnboundedCeilings`,
+`Generate_ModifiedGraphLongSonorantFinalPart_FeedsOnlyUnboundedCeilings`,
+`Generate_ModifiedGraphPartAtTheTokenLimit_IsCappedUpToThirtyTwoTokens`
+
+A line that ends in an obstruent, a part with nothing spoken and a sonorant-final sentence of more than 32 tokens get
+only non-binding ceilings; a part of exactly 32 tokens is capped at its last token and a part of 33 is not.
+
+##### Every part of a long text gets its own ceilings
+
+**Test**: `Generate_ModifiedGraphSeveralParts_EachPartGetsItsOwnCeilings`
+
+Seventy-three copies of a short sentence and `Nine.` give five parts; the four long parts have no cap and the short
+last part has its cap at its final sonorant.
+
+##### The cap seam sets the cap
+
+**Test**: `Generate_ModifiedGraphWithCapSeam_FeedsTheGivenCap` (a `[Theory]` over 6 and 0)
+
+A cap of 6 is fed as 6; a cap of 0 feeds a non-binding ceiling everywhere (the graph's own behavior).
+
+##### A graph without max_duration is fed the three old inputs
+
+**Test**: `Generate_GraphWithoutMaxDuration_FeedsOnlyTheThreeInputs`
+
+On the fake graph without the input (which forwards the style row), `Generate` succeeds and returns the style row.
+ONNX Runtime refuses a feed of an input that the graph does not declare, so success proves nothing extra was fed.
+
+##### The probe inference feeds max_duration when the graph declares it
+
+**Tests**: `RunProbeInference_ModifiedGraph_FeedsMaxDuration`, `RunProbeInference_GraphWithoutMaxDuration_DoesNotThrow`
+
+ONNX Runtime refuses a run that lacks a declared input, so the first test fails when the probe does not feed it.
+
+##### A real graph with max_duration has no tail burst with the cap (skipped if there is none)
+
+**Tests**: `Generate_RealDurationGraph_ShortSonorantLines_HaveNoTailBurstOnlyWithTheCap`,
+`Generate_RealDurationGraph_ShortSonorantLinesInOtherVoices_HaveNoTailBurst`
+
+The metric is the first-difference ratio of the last 150 ms before the audible end of the audio (the share of the
+energy that a first difference keeps: about 0.02 for a voiced sound, 1 to 2 for noise), after an assertion that more
+than 1,000 samples are audible. Measured on the dev machine (CPU, the spike graph): `am_adam` `Nine.` 0.05 with the
+cap and 1.02 without, `Morning.` 0.14 and 1.16, `“Morning.”` 0.13 and 1.24; over 16 lines and four voices the
+capped ratio is at most 0.18. The tests assert below 0.3 with the cap, above 0.6 without it (so the test is shown to
+discriminate) and that the capped audio is shorter; the other voices only below 0.3.
+
+##### The lines the cap must not touch are bit-identical (skipped if there is no real graph)
+
+**Test**: `Generate_RealDurationGraph_ObstruentFinalAndLongLines_AreIdenticalWithAndWithoutTheCap`
+
+`Eight.`, `Catch.`, `Yes.` and a long sentence in `am_adam` give exactly the same samples with the cap and with the
+cap seam at 0.

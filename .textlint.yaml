@@ -399,6 +399,10 @@ overrides:
   - filename: '**/{PronunciationOverrideEntry.cs,speech-text-en.md,usage.md,text-analysis.md,.textlint.yaml}'
     ignoreRegExpList:
       - /\S*[\u0250-\u02FF]\S*/
+  # The same IPA rule for the Kokoro vocabulary files only (explicit paths, so that no other package's file of the same name is exempt)
+  - filename: '**/{src/DemaConsulting.Speech.Onnx.Kokoro/ModelManagementSubsystem/KokoroPhonemeVocabulary.cs,test/DemaConsulting.Speech.Onnx.Kokoro.Tests/ModelManagementSubsystem/KokoroPhonemeVocabularyTests.cs,docs/design/speech-onnx-kokoro/model-management-subsystem/kokoro-phoneme-vocabulary.md,docs/verification/speech-onnx-kokoro/model-management-subsystem/kokoro-phoneme-vocabulary.md}'
+    ignoreRegExpList:
+      - /\S*[\u0250-\u02FF]\S*/
   # Words with a typographic ligature or with a Latin letter that no decomposition folds (the examples of the folding rule of
   # the phonemizer's word pronouncer): the spelling is the point of the text, and it is not a misspelled or British word
   - filename: '**/{renderers.md,phonemizer-subsystem.yaml,phonemizer-subsystem.md,word-pronouncer.md,kokoro-phoneme-pipeline.md,WordPronouncer.cs,PhonemizerSubsystemTests.cs,.textlint.yaml}'

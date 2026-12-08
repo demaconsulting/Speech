@@ -49,7 +49,9 @@ text of 40 sentences is spoken in at least three runs of the graph; the pipeline
 their reviewed phonemes and token ids; the engine's constructor throws `ArgumentNullException` for each null
 required dependency and `ArgumentException` for an empty voice-styles dictionary; `SampleRate` always reports
 24000 Hz; `Generate` throws `ArgumentNullException` for null text and `ObjectDisposedException` after disposal; a
-second `Dispose` call is a no-op; `RunProbeInference` runs successfully against a runnable session; and, when the
+second `Dispose` call is a no-op; `RunProbeInference` runs successfully against a runnable session; the final
+spoken sonorant of a short part is capped at 4 frames before the decoder, and nothing else is capped, on a graph that
+has the `max_duration` input, and a graph without it is spoken as before; and, when the
 real production model is installed, the real engine produces audible 24000 Hz audio for known English text.
 
 ### Subsystem-Level Test Scenarios
@@ -81,6 +83,18 @@ it shorter than the plain call, which speaks the default (verb) reading.
 
 Forty copies of one sentence (about 1,000 tokens) are spoken in at least three runs of the graph (the fixture
 returns one style row per run, so the audio length is a multiple of 256 and at least three rows long).
+
+#### A short sonorant-final line has its last sound capped before the decoder
+
+**Tests**: `Generate_ModifiedGraphShortSonorantFinalLine_CapsTheFinalSonorantToken`,
+`Generate_ModifiedGraphObstruentFinalLine_FeedsOnlyUnboundedCeilings`,
+`Generate_GraphWithoutMaxDuration_FeedsOnlyTheThreeInputs`,
+`KokoroPhonemePipeline_LastSpokenSonorantIndex_FollowsTheLastSpokenSymbol` (see the unit verification documents)
+
+The engine together with the real pipeline feeds, over a fake graph that returns the duration ceilings it was fed, a
+4-frame ceiling at the final sonorant of `Nine.` and none for `Eight.`; a graph without the input is fed nothing
+extra. With a real graph that has the input (skipped when there is none) the burst of `Nine.`, `Morning.` and
+`“Morning.”` is gone with the cap and present without it, and the lines that end in a consonant are bit-identical.
 
 ### Unit-Level Test Scenarios
 

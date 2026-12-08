@@ -480,6 +480,236 @@ public sealed class OnnxKokoroSynthesisEngineTests
         Assert.Equal(1, session.DisposeCount);
     }
 
+    /// <summary>
+    ///     Proves that, with a graph that has the <c>max_duration</c> input, the engine caps the final spoken sonorant
+    ///     token of a short line at 4 frames and feeds a non-binding ceiling for every other token. The fake graph's
+    ///     waveform is the ceiling vector the engine fed (index 0 is the leading pad), so the position is exact; the
+    ///     closing punctuation and quotes after the sonorant are skipped.
+    /// </summary>
+    [Theory]
+    [InlineData("Nine.", 1)]
+    [InlineData("Morning.", 1)]
+    [InlineData("\u201CMorning.\u201D", 2)]
+    public void Generate_ModifiedGraphShortSonorantFinalLine_CapsTheFinalSonorantToken(string text, int symbolsAfterTheSonorant)
+    {
+        // Arrange
+        var tokenCount = Assert.Single(NewPipeline().ToTokenIds(text, null)).Count;
+
+        // Act
+        var ceilings = Assert.Single(FedCeilings(FakeKokoroGraph.Build(withMaxDuration: true), text));
+
+        // Assert: padded input = leading pad + tokens + trailing pad; the sonorant is the token before the closing symbols
+        Assert.Equal(tokenCount + 2, ceilings.Length);
+        var cappedIndex = tokenCount - symbolsAfterTheSonorant;
+        for (var i = 0; i < ceilings.Length; i++)
+        {
+            Assert.Equal(i == cappedIndex ? 4L : 1L << 20, ceilings[i]);
+        }
+    }
+
+    /// <summary>
+    ///     Proves that a short line that ends in a plosive, fricative or affricate gets only non-binding ceilings: the
+    ///     final obstruent may carry the word's own release.
+    /// </summary>
+    [Theory]
+    [InlineData("Eight.")]
+    [InlineData("Catch.")]
+    [InlineData("Yes.")]
+    public void Generate_ModifiedGraphObstruentFinalLine_FeedsOnlyUnboundedCeilings(string text)
+    {
+        // Act
+        var ceilings = Assert.Single(FedCeilings(FakeKokoroGraph.Build(withMaxDuration: true), text));
+
+        // Assert
+        Assert.All(ceilings, ceiling => Assert.Equal(1L << 20, ceiling));
+    }
+
+    /// <summary>Proves that a part with only closing punctuation and no spoken symbol gets only non-binding ceilings.</summary>
+    [Fact]
+    public void Generate_ModifiedGraphPunctuationOnlyPart_FeedsOnlyUnboundedCeilings()
+    {
+        // Act
+        var ceilings = Assert.Single(FedCeilings(FakeKokoroGraph.Build(withMaxDuration: true), "?!"));
+
+        // Assert
+        Assert.All(ceilings, ceiling => Assert.Equal(1L << 20, ceiling));
+    }
+
+    /// <summary>
+    ///     Proves that a part of more than 32 tokens is not a short utterance: its final sonorant is not capped.
+    /// </summary>
+    [Fact]
+    public void Generate_ModifiedGraphLongSonorantFinalPart_FeedsOnlyUnboundedCeilings()
+    {
+        // Arrange
+        const string text = "The old man walked slowly along the quiet river road every morning before the sun came up and then he went home again.";
+        var ids = Assert.Single(NewPipeline().ToTokenIds(text, null));
+        Assert.True(ids.Count > 32, "The text must be a long part.");
+        Assert.True(NewPipeline().LastSpokenSonorantIndex(ids) >= 0, "The part must end in a sonorant.");
+
+        // Act
+        var ceilings = Assert.Single(FedCeilings(FakeKokoroGraph.Build(withMaxDuration: true), text));
+
+        // Assert
+        Assert.Equal(ids.Count + 2, ceilings.Length);
+        Assert.All(ceilings, ceiling => Assert.Equal(1L << 20, ceiling));
+    }
+
+    /// <summary>Proves that a part of exactly 32 tokens still counts as short and a part of 33 tokens does not.</summary>
+    [Fact]
+    public void Generate_ModifiedGraphPartAtTheTokenLimit_IsCappedUpToThirtyTwoTokens()
+    {
+        // Arrange: "Nine" is 4 tokens and each following " a" adds 2, so 14 of them make 32; "no" is 3 tokens, so 15 make 33
+        var pipeline = NewPipeline();
+        var graph = FakeKokoroGraph.Build(withMaxDuration: true);
+        var shortText = "Nine" + string.Concat(Enumerable.Repeat(" a", 14));
+        var longText = "no" + string.Concat(Enumerable.Repeat(" a", 15));
+        Assert.Equal(32, Assert.Single(pipeline.ToTokenIds(shortText, null)).Count);
+        Assert.Equal(33, Assert.Single(pipeline.ToTokenIds(longText, null)).Count);
+
+        // Act
+        var shortCeilings = Assert.Single(FedCeilings(graph, shortText));
+        var longCeilings = Assert.Single(FedCeilings(graph, longText));
+
+        // Assert
+        Assert.Equal(4L, shortCeilings[32]);
+        Assert.All(longCeilings, ceiling => Assert.Equal(1L << 20, ceiling));
+    }
+
+    /// <summary>
+    ///     Proves that every part of a long text gets its own ceilings: the parts of more than 32 tokens stay
+    ///     non-binding and a short final part is capped at its own sonorant, in the order of the parts.
+    /// </summary>
+    [Fact]
+    public void Generate_ModifiedGraphSeveralParts_EachPartGetsItsOwnCeilings()
+    {
+        // Arrange
+        var text = string.Join(' ', Enumerable.Repeat("The cat sat on the mat.", 73)) + " Nine.";
+        var parts = NewPipeline().ToTokenIds(text, null);
+        Assert.True(parts.Count >= 3, "The text must need several parts.");
+        Assert.True(parts[^1].Count <= 32, "The last part must be short.");
+
+        // Act
+        var fed = FedCeilings(FakeKokoroGraph.Build(withMaxDuration: true), text);
+
+        // Assert
+        Assert.Equal(parts.Count, fed.Count);
+        for (var part = 0; part < parts.Count; part++)
+        {
+            Assert.Equal(parts[part].Count + 2, fed[part].Length);
+            var capped = Array.IndexOf(fed[part], 4L);
+            if (part < parts.Count - 1)
+            {
+                Assert.Equal(-1, capped);
+            }
+            else
+            {
+                Assert.Equal(parts[part].Count - 1, capped);
+            }
+        }
+    }
+
+    /// <summary>
+    ///     Proves the constructor seam for the cap: a cap of 6 frames is fed as 6, and a cap of 0 feeds a non-binding
+    ///     ceiling everywhere, which is the graph's own behavior.
+    /// </summary>
+    [Theory]
+    [InlineData(6, 6L)]
+    [InlineData(0, 1L << 20)]
+    public void Generate_ModifiedGraphWithCapSeam_FeedsTheGivenCap(int capFrames, long expectedAtTheSonorant)
+    {
+        // Act
+        var ceilings = Assert.Single(FedCeilings(FakeKokoroGraph.Build(withMaxDuration: true), "Nine.", capFrames));
+
+        // Assert
+        // Assert: the sonorant is followed by the period and the trailing pad
+        for (var i = 0; i < ceilings.Length; i++)
+        {
+            Assert.Equal(i == ceilings.Length - 3 ? expectedAtTheSonorant : 1L << 20, ceilings[i]);
+        }
+    }
+
+    /// <summary>
+    ///     Proves backward compatibility with the graph that has no <c>max_duration</c> input (the bundle
+    ///     <c>b1</c>): the engine feeds exactly the three inputs it always fed - ONNX Runtime refuses a run with an
+    ///     input the graph does not declare - and the audio is the graph's own output.
+    /// </summary>
+    [Fact]
+    public void Generate_GraphWithoutMaxDuration_FeedsOnlyTheThreeInputs()
+    {
+        // Arrange
+        using var session = new InferenceSession(FakeKokoroGraph.Build(withMaxDuration: false));
+        using ISynthesisBackend engine = new OnnxKokoroSynthesisEngine(
+            session,
+            NewPipeline(),
+            new Dictionary<int, float[]> { [0] = Enumerable.Repeat(3.0f, 256).ToArray() });
+
+        // Act
+        var audio = engine.Generate("Nine.", 1.0f, speakerId: 0);
+
+        // Assert: the graph forwards the style row
+        Assert.Equal(256, audio.Samples.Length);
+        Assert.All(audio.Samples, sample => Assert.Equal(3.0f, sample));
+    }
+
+    /// <summary>
+    ///     Proves that the probe inference feeds the <c>max_duration</c> input when the graph declares it: ONNX
+    ///     Runtime fails a run that lacks a declared input, so a probe that did not feed it would reject the modified
+    ///     graph on every execution provider.
+    /// </summary>
+    [Fact]
+    public void RunProbeInference_ModifiedGraph_FeedsMaxDuration()
+    {
+        // Arrange
+        using var session = new InferenceSession(FakeKokoroGraph.Build(withMaxDuration: true));
+
+        // Act
+        var exception = Record.Exception(() => OnnxKokoroSynthesisEngine.RunProbeInference(session));
+
+        // Assert
+        Assert.Null(exception);
+    }
+
+    /// <summary>Proves that the probe inference feeds nothing extra to a graph without the <c>max_duration</c> input.</summary>
+    [Fact]
+    public void RunProbeInference_GraphWithoutMaxDuration_DoesNotThrow()
+    {
+        // Arrange
+        using var session = new InferenceSession(FakeKokoroGraph.Build(withMaxDuration: false));
+
+        // Act
+        var exception = Record.Exception(() => OnnxKokoroSynthesisEngine.RunProbeInference(session));
+
+        // Assert
+        Assert.Null(exception);
+    }
+
+    /// <summary>
+    ///     Runs <paramref name="text"/> through an engine on the fake graph that has the <c>max_duration</c> input and
+    ///     returns, for each part, the ceiling vector the engine fed (the fake graph's waveform).
+    /// </summary>
+    private static List<long[]> FedCeilings(byte[] graph, string text, int? capFrames = null)
+    {
+        using var session = new InferenceSession(graph);
+        using var engine = capFrames is { } cap
+            ? new OnnxKokoroSynthesisEngine(session, NewPipeline(), SingleVoiceStyles(), cap)
+            : new OnnxKokoroSynthesisEngine(session, NewPipeline(), SingleVoiceStyles());
+
+        var audio = ((ISynthesisBackend)engine).Generate(text, 1.0f, speakerId: 0);
+        var parts = NewPipeline().ToTokenIds(text, null);
+        var result = new List<long[]>();
+        var offset = 0;
+        foreach (var part in parts)
+        {
+            var length = part.Count + 2;
+            result.Add(audio.Samples.Skip(offset).Take(length).Select(sample => (long)sample).ToArray());
+            offset += length;
+        }
+
+        Assert.Equal(offset, audio.Samples.Length);
+        return result;
+    }
+
     /// <summary>Builds a voice of <paramref name="rowCount"/> 256-float rows, each filled with its own row index.</summary>
     private static float[] BuildRowIndexedVoice(int rowCount)
     {
@@ -551,5 +781,177 @@ public sealed class OnnxKokoroSynthesisEngineTests
         Assert.NotEmpty(audio.Samples);
         Assert.Equal(24000, audio.SampleRate);
         Assert.Contains(audio.Samples, sample => Math.Abs(sample) > 0.01f);
+    }
+
+    /// <summary>
+    ///     Proves, against a real graph that has the <c>max_duration</c> input (skipped when there is none - see
+    ///     <see cref="FindDurationModelPath"/>), that a short line that ends in a sonorant no longer ends in the noise
+    ///     burst that was heard as "nine-t", and that the test can tell: with the cap the last 150 ms of the audible
+    ///     speech keep only a small part of their energy in the fast changes of a noise (a first-difference ratio
+    ///     that measured at most 0.14 for these lines with the cap), and without the cap on the same graph, through the
+    ///     constructor seam, the burst is there (the ratio measured 1.0 to 1.2). Only thresholds are asserted, never
+    ///     exact samples.
+    /// </summary>
+    [Fact]
+    public void Generate_RealDurationGraph_ShortSonorantLines_HaveNoTailBurstOnlyWithTheCap()
+    {
+        // Arrange
+        var modelPath = FindDurationModelPath() ?? SkipWithoutDurationModel();
+        using var capped = CreateRealEngine(modelPath, "am_adam", FinalSonorantCapFramesDefault);
+        using var uncapped = CreateRealEngine(modelPath, "am_adam", 0);
+
+        // Act and assert
+        foreach (var text in new[] { "Nine.", "Morning.", "\u201CMorning.\u201D" })
+        {
+            var withCap = capped.Generate(text, 1.0f, speakerId: 0).Samples;
+            var withoutCap = uncapped.Generate(text, 1.0f, speakerId: 0).Samples;
+            Assert.True(withCap.Count(sample => Math.Abs(sample) > 0.01f) > 1000, $"'{text}' with the cap has no audible speech.");
+            Assert.True(withoutCap.Count(sample => Math.Abs(sample) > 0.01f) > 1000, $"'{text}' without the cap has no audible speech.");
+
+            var cappedRatio = TailDifferenceRatio(withCap);
+            var uncappedRatio = TailDifferenceRatio(withoutCap);
+            Assert.True(cappedRatio < 0.3, $"'{text}' still ends in noise with the cap (difference ratio {cappedRatio:F2}).");
+            Assert.True(uncappedRatio > 0.6, $"'{text}' has no tail burst without the cap (difference ratio {uncappedRatio:F2}).");
+            Assert.True(withCap.Length < withoutCap.Length, $"'{text}' does not end earlier with the cap.");
+        }
+    }
+
+    /// <summary>
+    ///     Proves, against a real graph that has the <c>max_duration</c> input (skipped when there is none), that the
+    ///     cap acts on other voices too: a short line that ends in a sonorant ends without noise in four voices (the
+    ///     difference ratio measured at most 0.18 over 16 lines and voices).
+    /// </summary>
+    [Fact]
+    public void Generate_RealDurationGraph_ShortSonorantLinesInOtherVoices_HaveNoTailBurst()
+    {
+        // Arrange
+        var modelPath = FindDurationModelPath() ?? SkipWithoutDurationModel();
+
+        // Act and assert
+        foreach (var (voice, texts) in new[]
+        {
+            ("bm_george", new[] { "Nine.", "\u201CMorning.\u201D" }),
+            ("af_heart", new[] { "One.", "Morning." }),
+            ("am_puck", new[] { "Nine.", "\u201CMorning.\u201D" }),
+        })
+        {
+            using var engine = CreateRealEngine(modelPath, voice, FinalSonorantCapFramesDefault);
+            foreach (var text in texts)
+            {
+                var samples = engine.Generate(text, 1.0f, speakerId: 0).Samples;
+                Assert.True(samples.Count(sample => Math.Abs(sample) > 0.01f) > 1000, $"'{text}' in {voice} has no audible speech.");
+                var ratio = TailDifferenceRatio(samples);
+                Assert.True(ratio < 0.3, $"'{text}' in {voice} still ends in noise (difference ratio {ratio:F2}).");
+            }
+        }
+    }
+
+    /// <summary>
+    ///     Proves, against a real graph that has the <c>max_duration</c> input (skipped when there is none), that the
+    ///     lines the cap must not touch come out bit-identical with and without it: a short line that ends in a
+    ///     plosive, a fricative or an affricate keeps its own release (<c>Eight.</c>, <c>Yes.</c>, <c>Catch.</c>), and
+    ///     a sentence of more than 32 tokens keeps its end.
+    /// </summary>
+    [Fact]
+    public void Generate_RealDurationGraph_ObstruentFinalAndLongLines_AreIdenticalWithAndWithoutTheCap()
+    {
+        // Arrange
+        var modelPath = FindDurationModelPath() ?? SkipWithoutDurationModel();
+        using var capped = CreateRealEngine(modelPath, "am_adam", FinalSonorantCapFramesDefault);
+        using var uncapped = CreateRealEngine(modelPath, "am_adam", 0);
+
+        // Act and assert
+        foreach (var text in new[]
+        {
+            "Eight.",
+            "Catch.",
+            "Yes.",
+            "The quick brown fox jumps over the lazy dog, and then it went home for the night.",
+        })
+        {
+            var withCap = capped.Generate(text, 1.0f, speakerId: 0).Samples;
+            var withoutCap = uncapped.Generate(text, 1.0f, speakerId: 0).Samples;
+            Assert.True(withCap.Count(sample => Math.Abs(sample) > 0.01f) > 1000, $"'{text}' has no audible speech.");
+            Assert.True(withCap.AsSpan().SequenceEqual(withoutCap), $"'{text}' differs with the cap.");
+        }
+    }
+
+    /// <summary>The cap, in frames, the engine uses by default (the one this package ships).</summary>
+    private const int FinalSonorantCapFramesDefault = 4;
+
+    /// <summary>The environment variable that names a graph with the <c>max_duration</c> input for the real-graph tests.</summary>
+    private const string DurationModelVariable = "SPEECH_KOKORO_DURATION_MODEL";
+
+    /// <summary>The graph for the real-graph tests, found once: <see cref="FindDurationModelPath"/>.</summary>
+    private static readonly Lazy<string?> DurationModel = new(LocateDurationModel);
+
+    /// <summary>
+    ///     Finds a real Kokoro graph that has the <c>max_duration</c> input: the file named by the environment variable
+    ///     <c>SPEECH_KOKORO_DURATION_MODEL</c> when it is set (the voices still come from the installed model), else the
+    ///     installed model when its graph has the input (the bundle <c>b2</c>).
+    /// </summary>
+    /// <returns>The path of the graph, or <see langword="null"/> when there is none (the tests skip).</returns>
+    private static string? FindDurationModelPath() => DurationModel.Value;
+
+    private static string? LocateDurationModel()
+    {
+        var named = Environment.GetEnvironmentVariable(DurationModelVariable);
+        if (!string.IsNullOrEmpty(named))
+        {
+            return File.Exists(named) && Directory.Exists(Path.Join(InstalledModelDirectory, "voices")) ? named : null;
+        }
+
+        var installed = Path.Join(InstalledModelDirectory, "onnx", "model_quantized.onnx");
+        if (!IsRealModelInstalled || !File.Exists(installed))
+        {
+            return null;
+        }
+
+        using var session = new InferenceSession(installed);
+        return session.InputMetadata.ContainsKey("max_duration") ? installed : null;
+    }
+
+    private static string SkipWithoutDurationModel()
+    {
+        Assert.Skip(
+            $"No real Kokoro graph with the max_duration input: set {DurationModelVariable} to one, or install the b2 bundle.");
+        return string.Empty;
+    }
+
+    /// <summary>
+    ///     Creates an engine on the real graph <paramref name="modelPath"/> with the style vectors of the installed
+    ///     voice <paramref name="voice"/> as speaker 0.
+    /// </summary>
+    private static OnnxKokoroSynthesisEngine CreateRealEngine(string modelPath, string voice, int capFrames)
+    {
+        var bytes = File.ReadAllBytes(Path.Join(InstalledModelDirectory, "voices", $"{voice}.bin"));
+        var styles = new float[bytes.Length / sizeof(float)];
+        Buffer.BlockCopy(bytes, 0, styles, 0, bytes.Length);
+        return new OnnxKokoroSynthesisEngine(
+            new InferenceSession(modelPath),
+            NewPipeline(),
+            new Dictionary<int, float[]> { [0] = styles },
+            capFrames);
+    }
+
+    /// <summary>
+    ///     Measures how noise-like the last 150 ms of the speech in <paramref name="samples"/> are: the share of the
+    ///     energy that a first difference keeps (about 0.02 for a voiced sound, 1 to 2 for noise), where the speech
+    ///     ends at the last sample above 1 % of the peak.
+    /// </summary>
+    private static double TailDifferenceRatio(float[] samples)
+    {
+        var threshold = 0.01f * samples.Max(sample => Math.Abs(sample));
+        var end = Array.FindLastIndex(samples, sample => Math.Abs(sample) > threshold) + 1;
+        double energy = 0;
+        double differenceEnergy = 0;
+        for (var i = Math.Max(1, end - 3600); i < end; i++)
+        {
+            energy += (double)samples[i] * samples[i];
+            var difference = (double)samples[i] - samples[i - 1];
+            differenceEnergy += difference * difference;
+        }
+
+        return differenceEnergy / (energy + 1e-20);
     }
 }

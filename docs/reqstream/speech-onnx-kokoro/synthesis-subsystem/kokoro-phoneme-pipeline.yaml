@@ -89,3 +89,16 @@ sections:
                   exception.
                 tests:
                   - KokoroPhonemePipeline_EmptyOrSoundlessText_ProducesNoPartsAndNullIsRejected
+
+              - id: SpeechOnnxKokoro-Synthesis-KokoroPhonemePipeline-SonorantEnd
+                title: >-
+                  The KokoroPhonemePipeline class shall give the index of the final voiced sonorant (a
+                  vowel, nasal, liquid or glide) of a part it returned, looking past the closing
+                  punctuation, and -1 when the part does not end in one, so that Nine. gives the index
+                  of its last n and Eight. gives -1.
+                justification: |
+                  The engine decides from the end of the word whether the duration of the last sound may
+                  be capped or is a consonant of the word that must stay, and only the pipeline knows
+                  the phonemes of a part.
+                tests:
+                  - KokoroPhonemePipeline_LastSpokenSonorantIndex_FollowsTheLastSpokenSymbol

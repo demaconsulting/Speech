@@ -2671,6 +2671,7 @@ reviews:
       - "src/DemaConsulting.Speech.Onnx.Kokoro/SynthesisSubsystem/OnnxKokoroSynthesisEngine.cs"
       - "test/DemaConsulting.Speech.Onnx.Kokoro.Tests/SynthesisSubsystem/OnnxKokoroSynthesisEngineTests.cs"
       - "test/DemaConsulting.Speech.Onnx.Kokoro.Tests/SynthesisSubsystem/BlockingAnnotationList.cs"
+      - "test/DemaConsulting.Speech.Onnx.Kokoro.Tests/SynthesisSubsystem/FakeKokoroGraph.cs"
       - "test/DemaConsulting.Speech.Onnx.Kokoro.Tests/ModelManagementSubsystem/DisposalTrackingInferenceSession.cs"
 
   # SpeechOnnxKokoro-SynthesisSubsystem-KokoroPhonemePipeline Review (one per unit)

@@ -70,10 +70,14 @@ the row confirm it: if the phonemes are right but the audio is wrong, the front 
   weak forms and punctuation); a pause caused by where the text is split into utterances belongs to the chunking
   profile of the model package.
 
-The other categories (`missing-or-extra-word`, `voice-glitch` and `other`) are investigated one by one. Past cases
-were fixed in the model package (for example the way the Piper engine framed the start of an utterance) or found to be
-the behavior of the voice itself: a flagged `live` whose phonemes were right was traced to the voice's own sampling,
-not to the front end, and the settings were kept.
+The other categories (`missing-or-extra-word`, `voice-glitch` and `other`) are investigated one by one. Past cases were
+fixed in the model package (for example the way the Piper engine framed the start of an utterance) or found to be the
+behavior of the voice itself: a flagged `live` whose phonemes were right was traced to the voice's own sampling, not to
+the front end, and the settings were kept. A short Kokoro line heard as "nine-t" was first recorded as the voice's own
+behavior and was later fixed in the model package, before the decoder: the duration of the final sound of a short line
+is capped through an optional input of the model graph (*Listening Fixes 15*, class `kokoro-short-utterance-tail`). An
+audio-side detector that was built first was rejected after listening as a harsh cut-off, so the lesson is that a fix
+for a defect of the voice is accepted by the listener, not by a metric.
 
 ## Fix and Lock It In
 

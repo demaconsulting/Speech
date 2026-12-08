@@ -11,7 +11,8 @@ construction from the embedded resource
 object. `MaxPhonemeTokens = 510` (the maximum token ids this class will emit, leaving room for the
 model's leading/trailing pad token within its 512-token context window: `512 - 2 = 510`).
 `PadTokenId = 0` (the pad token id the model expects at both the start and end of `input_ids`; the
-caller, not this class, adds those two tokens).
+caller, not this class, adds those two tokens). A reverse map `_symbolsById` (token id to symbol) and the two
+symbol sets `SonorantSymbols` and `NonSpokenSymbols` serve `LastSpokenSonorantIndex`.
 
 **Key Methods**:
 
@@ -28,8 +29,20 @@ caller, not this class, adds those two tokens).
   into parts of at most 500 symbols first, so this cap is the last guard and not the way long text is
   handled). Never pads with
   `PadTokenId`; the caller adds the leading/trailing pad token itself.
+- **LastSpokenSonorantIndex(ids)**: returns the index in `ids` of the last spoken symbol when that symbol is a voiced
+  sonorant (a vowel, a nasal, a liquid or a glide), else `-1`. It walks back from the end over the symbols that are
+  not spoken on their own (`NonSpokenSymbols`: punctuation, quote marks, the space, the stress marks, the length
+  mark, the aspiration, palatalization and rounding marks, the nasalization mark and the intonation arrows, so that
+  `nʲ.` ends in the sonorant `n` and `tʰ.` in the plosive `t`) using a reverse map of the vocabulary
+  (`_symbolsById`), and answers for the first symbol that is spoken: its index when it is in `SonorantSymbols`
+  (vowels, the diphthong letters, the syllabic mark, nasals, the liquids `l ɹ ɻ r`, the lateral `ʎ` and the glides;
+  the flaps `T ɾ ɽ` are left out on purpose, being short stop-like closures), otherwise `-1`. An id that is not in
+  the vocabulary and a sequence with nothing spoken give `-1`. The engine uses the index to place the duration cap on
+  the final sonorant token (see `OnnxKokoroSynthesisEngine`). A test classifies every symbol of the embedded
+  vocabulary in exactly one category (sonorant, obstruent, punctuation, modifier, other), so a vocabulary change
+  fails it until the new symbol has a decision.
 
-**Error Handling**: `ToTokenIds` throws `ArgumentNullException` for a null `phonemes` argument. The
+**Error Handling**: `ToTokenIds` and `LastSpokenSonorantIndex` throw `ArgumentNullException` for a null argument. The
 constructor throws `InvalidOperationException` only for a missing or malformed embedded resource
 (a build defect). No other exception is expected from normal operation.
 

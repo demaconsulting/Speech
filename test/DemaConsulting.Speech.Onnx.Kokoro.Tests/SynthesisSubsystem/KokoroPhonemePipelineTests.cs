@@ -174,6 +174,22 @@ public sealed class KokoroPhonemePipelineTests
         Assert.Throws<ArgumentNullException>(() => Pipeline.ToTokenIds(null!, null));
     }
 
+    /// <summary>
+    ///     Proves that the pipeline finds the final spoken sonorant through its own token ids: <c>Nine.</c> ends in
+    ///     <c>n</c> (the token before the period), <c>Eight.</c> in <c>t</c> (no sonorant).
+    /// </summary>
+    [Fact]
+    public void KokoroPhonemePipeline_LastSpokenSonorantIndex_FollowsTheLastSpokenSymbol()
+    {
+        // Arrange & Act
+        var nine = Assert.Single(Pipeline.ToTokenIds("Nine.", null));
+        var eight = Assert.Single(Pipeline.ToTokenIds("Eight.", null));
+
+        // Assert
+        Assert.Equal(nine.Count - 2, Pipeline.LastSpokenSonorantIndex(nine));
+        Assert.Equal(-1, Pipeline.LastSpokenSonorantIndex(eight));
+    }
+
     /// <summary>Runs the model's analysis over a text and renders it through the model's capability profile, as the session does (the clause pieces of a sentence are one segment).</summary>
     private static IReadOnlyList<SpeechSegment> ProfileSegments(string text)
     {

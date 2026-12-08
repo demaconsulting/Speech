@@ -1166,7 +1166,8 @@ and nothing of their output is committed. The listener's next pass is the accept
    end trim or a fade would be a hack for one voice and unaudited; the engine stays as it is. For the listener: a line
    of one short word in `am_adam` carries a tail artifact, the other voices do not. An envelope and spectral analysis is
    evidence, not hearing: the Proofreader could not confirm the artifact perceptually, and the owner's next pass is the
-   acceptance test.
+   acceptance test. Follow-up: the item was reopened and fixed in *Listening Fixes 15* (the burst is not exclusive to
+   `am_adam`, and a cap of the duration of the final sound removes it).
 
 10. **The four digits of an identifier are read in year style (flags-5 row 6, a Text.En change on an owner decision).**
     `SCP-2000` was read digit by digit, because `AlphanumericTokenRecognizer` reads a run of one to three digits without
@@ -1466,6 +1467,145 @@ The fine items (`colonel`, `epitome`, `Worcester`, `Houston`, `wound`, `resume`,
 while checking item 6 is not fixed: the metal noun *lead* used bare or as a modifier is read as the verb with a low
 confidence, and the idiom *took the lead* is read as the metal (a follow-up item, in the limits of the class
 `heteronym-lead-verb`).
+
+### Listening Fixes 15
+
+A follow-up to item 9 of *Listening Fixes 11* (flags-5 row 3 and flags-7 row 2, findings `L103-03` and `L103-11`),
+which had measured the tail artifact of a one-word Kokoro line and left the engine unchanged. No new flag was
+reported: the item is reopened because the owner asked for a fix inside the Kokoro package and one that acts before the
+decoder turned out to be measurable. The measurements were made with scratch programs outside the repository (not
+committed) that run the real int8 graph on the CPU execution provider with the production style row (the voice row of
+the token count) and the real pipeline, from the engine and from Python with the same token ids. Every figure below is
+from those runs.
+
+1. **The tail burst of a short Kokoro utterance is prevented by capping the duration of the final sonorant before the
+   decoder (follow-up of item 9; `L103-03`, `L103-11`).**
+
+   **Root cause.** Kokoro predicts, for every input token, a number of frames (a frame is 600 samples, 25 ms at 24 kHz)
+   and the decoder renders that span. For the final sonorant token of a very short line the predictor gives 13 to 15
+   frames (325 to 375 ms), far more than the voiced end of the sound needs, and the decoder fills the unvoiced remainder
+   of the span with high-frequency noise: in `am_adam` `Nine.` ends with the voiced `n` decaying to about -33 dB below
+   the speech peak and then about 80 ms of noise at -22 to -35 dB, with 0.73 to 0.99 of the energy above 3 kHz (a
+   voiced frame has a small share). That noise is the "nine-t": the phonemes are right. It is present for `Nine.`,
+   `One.`, `Morning.`, `“Morning.”` and `Good morning.` in `am_adam` (50 to 80 ms), for `One.` and `“Morning.”` in
+   `af_heart` (40 to 60 ms) and, weaker and more gradual, for `Nine.`, `Morning.` and `“Morning.”` in `bm_george` (60 to
+   90 ms), so the statement of item 9 that the other voices do not have it was too strong. It was measured up to 27
+   tokens and not from 39 (every sentence of 39 to 80 tokens and three long controls were free of it).
+
+   **Measurement before the fix** (the raw model output). Each cell is the share of the energy above 3 kHz in the last
+   150 ms before the audible end of the audio (the last sample above 1 percent of the peak), the first-difference ratio
+   of the same span (the share of the energy that a first difference keeps: about 0.02 for a voiced sound, 1 to 2 for
+   noise), and the length of the audio:
+
+   | Input (`am_adam`) | share above 3 kHz | first-difference ratio | length |
+   | --- | --- | --- | --- |
+   | `Nine.` | 0.78 | 1.02 | 31,200 samples |
+   | `Morning.` | 0.66 | 1.16 | 32,400 |
+   | `“Morning.”` | 0.71 | 1.24 | 34,200 |
+   | `One.` | 0.49 | 0.32 | 27,600 |
+   | control `Eight.` | 0.87 | 1.68 | 24,000 |
+   | control `Catch.` | 0.79 | 1.24 | 29,400 |
+   | control `Yes.` | 0.81 | 1.55 | 30,000 |
+
+   A legitimate final obstruent has the same signature as the burst: the *t* of `Eight.`, the *s* of `Yes.` and the
+   release of `Catch.` are as noise-like, as loud and as long as the "nine-t", so neither the level nor the spectrum nor
+   the length of the noise can tell a burst from a consonant. A remedy that looks at the audio alone would cut the *t*
+   of *eight*; the phoneme class of the end of the word has to decide. Also visible in the same measurement is the
+   opposite artifact, which is a different problem: some voices give a final plosive or affricate no release at all in a
+   one-word line (`bm_george`: `At.`, `Eight.`, `Catch.`, `Change.`, `Damage.`, `Yes.` all with 0.01 to 0.02 of their
+   energy above 3 kHz), the missing final release reported upstream for words ending in *ge* and *ch* (hexgrad/kokoro
+   issue 380, whose workaround is a trailing space and period). It was not flagged by the listener, is not the "t" of
+   this item and is not addressed here.
+
+   **Options that were tried and rejected.** All were run on the five lines that carry the burst in the three voices
+   plus `Eight.` and `Yes.`:
+
+   - (a) change the text: a trailing space token (the burst stayed in 5 of 10 pairs, a new 150 ms burst appeared in
+     `Yes.`), a space and a period (the upstream workaround; stayed in 4 of 10, a new burst in `Good morning.`) or a
+     second period (stayed in 2 of 10, a new burst in `Morning.`). They change the token sequence, so also the style row
+     (the row is the token count) and the length, they only move the burst, and they can create one where there was
+     none.
+   - (b) one or three extra pad tokens at the end: stayed in 3 of 10 pairs and created new bursts in `Morning.` and
+     `“Morning.”`, with the length changing by up to 125 ms.
+   - (c) an energy detector in the audio (closed pull request 114): find the last run of noise-like frames after the
+     voiced end, gate it by the phoneme (a part of at most 32 tokens that ends in a sonorant) and silence it with a
+     release of the voiced end. It was built and measured to work (the burst was gone in every affected pair and every
+     control was unchanged), but it needs a large detector with its own guards (a burst needs a voiced frame before it,
+     a decaying tail may follow, a partial final frame, ...) and, after the owner listened to the pairs, the endings were
+     heard as a harsh cut-off (first the 10 ms fade of the first version, and the owner judged the approach, with its
+     longer release, a harsh cut-off as well). It was rejected by the owner and that pull request was closed.
+
+   **The change (chosen).** The cause is the span that the duration predictor gives the token, so it is limited at its
+   source instead of cleaned in the audio. The ONNX graph is extended (the derivation is part of bundle `b2`, which is
+   the next step of this change and ships separately) with an optional per-token input `max_duration` (`int64`, shape
+   `[1, N]`, in frames, index 0 the leading pad) that limits the predicted frames of each token (a minimum with the
+   prediction), and an extra output `duration` (the frames per token, a diagnostic); the weights are unchanged and, when
+   every ceiling is non-binding, the waveform is bit-identical to the original graph's. `OnnxKokoroSynthesisEngine`
+   feeds the input only when the loaded graph declares it, with a non-binding ceiling (about 1 million frames) for every
+   token except the final spoken sonorant of a part of at most 32 tokens (the burst was found up to 27 and never from
+   39), which is capped at 4 frames (100 ms). The index of that token comes from the new
+   `KokoroPhonemeVocabulary.LastSpokenSonorantIndex` (through `KokoroPhonemePipeline.LastSpokenSonorantIndex`), which
+   looks past the closing punctuation, quote marks, spaces and prosody marks and answers only when the last spoken
+   symbol is a vowel, nasal, liquid or glide (the flaps stay out; a final obstruent keeps its release); a test
+   classifies every symbol of the vocabulary in exactly one category so that a vocabulary change forces a decision. A
+   graph without the input (the b1 graph, still installed on machines that have not downloaded the model again) is fed
+   exactly the three old inputs and speaks as before.
+
+   **Cap sweep** (4 voices, 5 lines each, 20 pairs; the share of the energy above 3 kHz in the last 150 ms before the
+   audible end (the level under -70 dBFS), the decay time from -30 to -60 dBFS, and how much earlier the audible end
+   comes than without the cap):
+
+   | Cap | largest share above 3 kHz | decay min / median / max | audible end earlier (median, range) |
+   | --- | --- | --- | --- |
+   | none | 0.97 (median 0.13) | 70 / 103 / 200 ms | none |
+   | 2 frames | 0.01 | 40 / 58 / 120 ms | 155 ms (80 to 220) |
+   | 3 frames | 0.02 | 45 / 70 / 140 ms | 140 ms (70 to 200) |
+   | **4 frames** | **0.01** | **35 / 70 / 125 ms** | **130 ms (70 to 190)** |
+   | 5 frames | 0.02 | 50 / 70 / 135 ms | 120 ms (60 to 170) |
+   | 6 frames | 0.03 | 50 / 85 / 145 ms | 110 ms (50 to 160) |
+   | 8 frames | 0.17 | 50 / 78 / 175 ms | 80 ms (40 to 130) |
+
+   The burst is gone from 2 to 4 frames, returns in places at 6 and clearly at 8 (`bm_george` `“Morning.”` 0.17,
+   `af_heart` `One.` 0.14). The natural endings of the voices decay from -30 to -60 dBFS in a median of 82 ms (lower
+   quartile 70) in an earlier measurement, so the 4-frame endings (median 70 ms) are in the natural range, where 2
+   frames are shorter than most natural endings; 4 was chosen, 6 frames (150 ms, a decay closer to natural, the burst
+   almost gone) was the alternative that the owner could listen to. The controls `Eight.`, `Catch.`, `Yes.` and a
+   136-token sentence are bit-identical to the unmodified graph's audio, because the gate does not cap them.
+
+   **Side effect (accepted, not padded back).** The capped part is shorter: the audible end comes 70 to 190 ms earlier
+   and, because the trailing span of the capped token is shorter, the whole audio of the part is 225 to 300 ms shorter
+   (for example `am_adam` `Nine.` 31,200 samples without and 24,600 with the cap). The owner accepted the shorter ending
+   after listening; nothing pads it back, because the extra length was the burst. The cap acts on the frames after the
+   speed division, so at a speed above 1 it binds less often.
+
+   **Owner listening.** The owner listened to the pairs before, with the energy detector, and with the duration cap
+   (2026-12-08) and preferred the duration cap: the energy versions were heard as a harsh cut-off, the duration cap was
+   accepted, including the shorter ending described above.
+
+   **Style-row note.** The upstream reference selects the style row with `len(ids) - 1`; this engine uses the row of the
+   token count `len(ids)`. Both were listened to for `am_adam` `Nine.` and
+   `“Morning.”` with and without the cap and the difference was neither audible nor measurable on the burst, and
+   aligning the row would change the audio of every utterance (which the phoneme-level goldens do not cover), so the
+   row is not changed.
+
+   **Limits and risks.** (1) The graph is modified: the engine's fix needs bundle `b2` (a derived, pinned copy of the
+   unmodified upstream int8 graph with the `max_duration` input and the `duration` output) and a machine that keeps the
+   b1 graph keeps the burst until the model is downloaded again. (2) The cap of 4 frames was tuned on four voices
+   (`am_adam`, `af_heart`, `bm_george`, `am_puck`) and the int8 graph; listen again after a voice or model change, and a
+   unusually long final vowel in a short line is shortened to 100 ms. (3) The shorter ending changes the pacing of
+   one-word lines by about a quarter of a second. (4) The missing release of a final plosive or affricate (the opposite
+   artifact, hexgrad/kokoro issue 380) is not addressed. (5) Other execution providers than the CPU one were not
+   measured; the probe inference feeds the new input, so a provider that cannot run the graph is rejected like for any
+   other graph failure. The tests: a fake graph that returns the ceilings it was fed proves the placement, the gate and
+   the compatibility in every build, and three tests on a real graph that has the input (skipped when there is none; the
+   environment variable `SPEECH_KOKORO_DURATION_MODEL` names one) check the first-difference ratio of the last 150 ms
+   (below 0.3 with the cap, where it measured at most 0.18, and above 0.6 without it, where it measured 1.0 to 1.2 in
+   `am_adam`) and that the controls are bit-identical.
+
+   Two related upstream issues were read for the design: hexgrad/kokoro issue 228 (a fixed trim of the start of the
+   audio removes the onset energy of words such as *Apple*, so the start is never touched) and issue 365 (gate a
+   trailing span only when its content is noise; the gate here is the phoneme and the length of the part, not the
+   audio).
 
 ## Residual Classes
 
