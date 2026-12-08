@@ -4,8 +4,8 @@ package ModelBundler_ReleaseNotesWriter {
 
     part def ReleaseNotesWriter {
         doc /* Writes and parses SHA256SUMS (the digests verify and upload work from) and writes release-notes.md, the
-             * models release body: per bundle its file name, model ids, original source and revision, licenses,
-             * attribution, SHA-256 and size, ending with the issues link. */
+             * models release body: per bundle its file name, model ids, original source and revision, any derived
+             * file, licenses, attribution, SHA-256 and size, ending with the issues link. */
 
         metadata info : SoftwareInfo {
             sourceFiles = ("tools/ModelBundler/ReleaseNotesWriter.cs");

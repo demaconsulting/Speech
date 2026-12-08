@@ -14,7 +14,17 @@ internal enum VendorFileOrigin
 
     /// <summary>A fresh HTTPS download of the file's original upstream URL (then cached).</summary>
     Download,
+
+    /// <summary>A file derived from a verified upstream file by a pinned transformation.</summary>
+    Derived,
 }
+
+/// <summary>Where a derived vendor file comes from: the verified upstream file and the transformation applied to it.</summary>
+/// <param name="Upstream">The upstream file as declared by the model package: its original URL and SHA-256 pin.</param>
+/// <param name="UpstreamSize">The verified upstream copy's length in bytes.</param>
+/// <param name="Transform">The id of the transformation.</param>
+/// <param name="Description">The statement of what the transformation changes.</param>
+internal sealed record DerivedFrom(SpeechModelDownloadFile Upstream, long UpstreamSize, string Transform, string Description);
 
 /// <summary>A vendor file whose local copy has been verified against its compiled SHA-256 pin.</summary>
 /// <param name="File">The compiled declaration: original URL, pin and install path.</param>
@@ -22,12 +32,14 @@ internal enum VendorFileOrigin
 /// <param name="LocalPath">The verified local copy.</param>
 /// <param name="Size">The verified copy's length in bytes.</param>
 /// <param name="Origin">Where the copy was found.</param>
+/// <param name="DerivedFrom">The upstream file and transformation of a derived file; <see langword="null"/> for an unmodified copy.</param>
 internal sealed record ResolvedVendorFile(
     SpeechModelDownloadFile File,
     string EntryName,
     string LocalPath,
     long Size,
-    VendorFileOrigin Origin);
+    VendorFileOrigin Origin,
+    DerivedFrom? DerivedFrom = null);
 
 /// <summary>
 ///     Thrown when a vendor file cannot be obtained from any source (not installed, not cached and not downloadable),
@@ -77,6 +89,11 @@ public sealed class VendorFileUnavailableException : Exception
 ///     A download is written to <c>{cache}/{sha256}.download</c>, hashed as it arrives, and renamed to the cache name
 ///     only after it matches its pin, so the cache never holds an unverified file. The source store is only read.
 ///     Not thread-safe for concurrent resolution of the same file.
+///     </para>
+///     <para>
+///     A derived file (see <see cref="ResolveDerivedAsync"/>) is never read from a source: its upstream file is resolved
+///     in the order above, transformed into <c>{cache}/derived/</c> and hashed against the derived pin, so a rebuild
+///     always re-derives the bytes it ships.
 ///     </para>
 /// </remarks>
 internal sealed class VendorFileSource
@@ -135,9 +152,92 @@ internal sealed class VendorFileSource
     ///     Thrown when no source holds the file and the download fails (network, HTTP status or timeout).
     /// </exception>
     /// <exception cref="OperationCanceledException">Thrown when <paramref name="cancellationToken"/> is canceled.</exception>
-    public async Task<ResolvedVendorFile> ResolveAsync(
+    public Task<ResolvedVendorFile> ResolveAsync(
         SpeechModelDownloadFile file,
         IReadOnlyList<string> modelIds,
+        CancellationToken cancellationToken) =>
+        ResolveUnmodifiedAsync(file, modelIds, ignoredSha256: null, cancellationToken);
+
+    /// <summary>
+    ///     Derives a vendor file: finds and verifies its upstream file, applies the pinned transformation to a scratch
+    ///     copy and proves the result equals the derived file's compiled pin.
+    /// </summary>
+    /// <remarks>
+    ///     The upstream file is found like any vendor file (see <see cref="ResolveAsync"/>) and must equal
+    ///     <paramref name="upstream"/>'s pin. An installed copy that already equals the derived pin (an installed copy
+    ///     of the derived bundle) is skipped, never an error, so the file is always re-derived from the upstream bytes.
+    ///     The derived bytes are written to <c>{cache}/derived/{sha256}.partial</c> and renamed to
+    ///     <c>{cache}/derived/{sha256}</c> only after they match the pin.
+    /// </remarks>
+    /// <param name="derived">The compiled declaration of the derived file (its install path and derived pin).</param>
+    /// <param name="upstream">The compiled declaration of the upstream file (original URL and upstream pin).</param>
+    /// <param name="derivation">The transformation to apply and its description.</param>
+    /// <param name="modelIds">The catalog model ids whose installed copies may hold the upstream file, in search order.</param>
+    /// <param name="cancellationToken">A token that aborts hashing or downloading.</param>
+    /// <returns>The derived file, verified against its pin, with its provenance.</returns>
+    /// <exception cref="InvalidDataException">
+    ///     Thrown when the upstream copy differs from its pin, the upstream file is not the graph the transformation
+    ///     expects, or the derived bytes differ from the derived pin (the message names the actual SHA-256).
+    /// </exception>
+    /// <exception cref="VendorFileUnavailableException">Thrown when no source holds the upstream file and the download fails.</exception>
+    /// <exception cref="OperationCanceledException">Thrown when <paramref name="cancellationToken"/> is canceled.</exception>
+    public async Task<ResolvedVendorFile> ResolveDerivedAsync(
+        SpeechModelDownloadFile derived,
+        SpeechModelDownloadFile upstream,
+        BundleDerivation derivation,
+        IReadOnlyList<string> modelIds,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(derived);
+        ArgumentNullException.ThrowIfNull(upstream);
+        ArgumentNullException.ThrowIfNull(derivation);
+        ArgumentNullException.ThrowIfNull(modelIds);
+        var pin = derived.Sha256Checksum.ToLowerInvariant();
+        var source = await ResolveUnmodifiedAsync(upstream, modelIds, pin, cancellationToken).ConfigureAwait(false);
+
+        // Derive into a scratch name, and let only bytes that equal the derived pin take the final name
+        var directory = Path.Combine(_cacheDirectory, "derived");
+        Directory.CreateDirectory(directory);
+        var path = Path.Combine(directory, pin);
+        var partial = path + ".partial";
+        try
+        {
+            VendorFileTransforms.Apply(derivation.Transform, source.LocalPath, partial, upstream.Sha256Checksum.ToLowerInvariant());
+            var actual = await BundleBuilder.HashFileAsync(partial, cancellationToken).ConfigureAwait(false);
+            if (!string.Equals(actual, pin, StringComparison.Ordinal))
+            {
+                throw new InvalidDataException(
+                    $"The file '{GetEntryName(derived)}' derived from '{source.LocalPath}' by '{derivation.Transform}' has SHA-256 {actual}, but the compiled pin is {pin}.");
+            }
+
+            File.Move(partial, path, overwrite: true);
+        }
+        finally
+        {
+            File.Delete(partial);
+        }
+
+        return new ResolvedVendorFile(
+            derived,
+            GetEntryName(derived),
+            path,
+            new FileInfo(path).Length,
+            VendorFileOrigin.Derived,
+            new DerivedFrom(upstream, source.Size, derivation.Transform, derivation.Description));
+    }
+
+    /// <summary>Finds a verified local copy of one unmodified vendor file (the shared source order).</summary>
+    /// <param name="file">The compiled declaration of the file.</param>
+    /// <param name="modelIds">The catalog model ids whose installed copies may hold the file, in search order.</param>
+    /// <param name="ignoredSha256">
+    ///     The lowercase SHA-256 of an installed copy to skip (the derived file's pin), or <see langword="null"/> to skip none.
+    /// </param>
+    /// <param name="cancellationToken">A token that aborts hashing or downloading.</param>
+    /// <returns>The verified copy.</returns>
+    private async Task<ResolvedVendorFile> ResolveUnmodifiedAsync(
+        SpeechModelDownloadFile file,
+        IReadOnlyList<string> modelIds,
+        string? ignoredSha256,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(file);
@@ -149,10 +249,13 @@ internal sealed class VendorFileSource
         if (_sourceStoreRoot is not null)
         {
             var candidates = modelIds.Select(modelId => GetStoreCandidate(modelId, entryName)).ToList();
-            var installed = candidates.FirstOrDefault(File.Exists);
-            if (installed is not null)
+            foreach (var installed in candidates.Where(File.Exists))
             {
-                return await VerifyAsync(file, entryName, installed, VendorFileOrigin.SourceStore, cancellationToken).ConfigureAwait(false);
+                var resolved = await VerifyAsync(file, entryName, installed, VendorFileOrigin.SourceStore, ignoredSha256, cancellationToken).ConfigureAwait(false);
+                if (resolved is not null)
+                {
+                    return resolved;
+                }
             }
         }
 
@@ -160,7 +263,7 @@ internal sealed class VendorFileSource
         var cached = Path.Combine(_cacheDirectory, pin);
         if (File.Exists(cached))
         {
-            return await VerifyAsync(file, entryName, cached, VendorFileOrigin.Cache, cancellationToken).ConfigureAwait(false);
+            return (await VerifyAsync(file, entryName, cached, VendorFileOrigin.Cache, null, cancellationToken).ConfigureAwait(false))!;
         }
 
         // 3. The original upstream URL, verified before it enters the cache
@@ -183,8 +286,8 @@ internal sealed class VendorFileSource
         // A model id is one directory name: never empty, '.', '..', rooted, or holding a separator or invalid character
         if (string.IsNullOrWhiteSpace(modelId)
             || modelId is "." or ".."
-            || Path.IsPathRooted(modelId)
-            || modelId.IndexOfAny(['/', '\\']) >= 0
+            || BundleDefinitions.IsRootedOnAnyPlatform(modelId)
+            || modelId.IndexOfAny(['/', '\\', ':']) >= 0
             || modelId.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)
         {
             throw new ArgumentException($"The model id '{modelId}' is not a single safe directory name.", nameof(modelId));
@@ -211,20 +314,27 @@ internal sealed class VendorFileSource
     /// <param name="entryName">The normalized install path.</param>
     /// <param name="path">The copy to verify.</param>
     /// <param name="origin">Where the copy was found.</param>
+    /// <param name="ignoredSha256">The lowercase SHA-256 of a copy to skip, or <see langword="null"/> to skip none.</param>
     /// <param name="cancellationToken">A token that aborts hashing.</param>
-    /// <returns>The verified copy.</returns>
-    /// <exception cref="InvalidDataException">Thrown when the copy's SHA-256 differs from the pin.</exception>
-    private static async Task<ResolvedVendorFile> VerifyAsync(
+    /// <returns>The verified copy, or <see langword="null"/> when the copy equals <paramref name="ignoredSha256"/>.</returns>
+    /// <exception cref="InvalidDataException">Thrown when the copy's SHA-256 differs from the pin (and is not the ignored one).</exception>
+    private static async Task<ResolvedVendorFile?> VerifyAsync(
         SpeechModelDownloadFile file,
         string entryName,
         string path,
         VendorFileOrigin origin,
+        string? ignoredSha256,
         CancellationToken cancellationToken)
     {
         var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, BufferSize, useAsync: true);
         await using (stream.ConfigureAwait(false))
         {
             var actual = Convert.ToHexStringLower(await SHA256.HashDataAsync(stream, cancellationToken).ConfigureAwait(false));
+            if (ignoredSha256 is not null && string.Equals(actual, ignoredSha256, StringComparison.OrdinalIgnoreCase))
+            {
+                return null;
+            }
+
             if (!string.Equals(actual, file.Sha256Checksum, StringComparison.OrdinalIgnoreCase))
             {
                 throw new InvalidDataException(

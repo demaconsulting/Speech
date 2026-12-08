@@ -92,11 +92,13 @@ sections:
               - id: SpeechOnnxKokoro-Models-OnnxKokoroEnglishSynthesisModel-DownloadDescriptor
                 title: >-
                   The OnnxKokoroEnglishSynthesisModel class shall declare, as its only download,
-                  the SHA-256-pinned kokoro-en-v1.0-int8-b1 bundle on the project's models release.
+                  the SHA-256-pinned kokoro-en-v1.0-int8-b2 bundle on the project's models release.
                 justification: |
-                  Hosting the unmodified files as one verified bundle on GitHub lets users behind
+                  Hosting the files as one verified bundle on GitHub lets users behind
                   a firewall that blocks Hugging Face install the model, and pinning the whole
                   archive rejects a tampered or truncated download before anything is extracted.
+                  The bundle carries the voices unmodified and a derived model graph with the
+                  max_duration input; it is a new revision because the graph bytes changed.
                 tests:
                   - OnnxKokoroEnglishSynthesisModel_DownloadDescriptor_IsModelsReleaseBundle
 
@@ -119,10 +121,13 @@ sections:
                   and a unique relative install path.
                 justification: |
                   The per-file pins are the second, compiled-in proof that the extracted files are
-                  the unmodified upstream files, the source addresses record their provenance, and
+                  the unmodified upstream files (or, for the model graph, the pinned derivation of
+                  the upstream graph, whose own pin is declared beside the upstream file's), the
+                  source addresses record their provenance, and
                   unique install paths prevent files overwriting each other.
                 tests:
                   - OnnxKokoroEnglishSynthesisModel_BundleContents_PinsEveryVendorFile
+                  - OnnxKokoroEnglishSynthesisModel_BundleContents_ModelGraphIsDerivedFromPinnedUpstreamGraph
 
               - id: SpeechOnnxKokoro-Models-OnnxKokoroEnglishSynthesisModel-BundleInstall
                 title: >-

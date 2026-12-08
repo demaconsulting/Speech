@@ -169,20 +169,33 @@ if (device.IsAvailable)
 **Where the files come from.** The DEMA Consulting ONNX models are downloaded as single verified bundles
 from the project's `models` release on GitHub
 (<https://github.com/demaconsulting/Speech/releases/tag/models>). Each bundle is one zip that holds the
-model's unmodified vendor files together with `LICENSE`, `NOTICE`, `README.txt` and `model.json` (which
-records each file's original source and SHA-256). The library checks the zip against its pinned SHA-256,
+model's vendor files together with `LICENSE`, `NOTICE`, `README.txt` and `model.json` (which
+records each file's original source and SHA-256). The vendor files are the unmodified upstream files, except where a
+bundle's `README.txt` marks a file as modified: such a file is derived from its upstream file by a documented, pinned
+transformation (the Kokoro model graph, see below). The library checks the zip against its pinned SHA-256,
 extracts it, checks every extracted file against its own compiled pin, and only then installs the model. The
 license files are kept with the installed model, under `current/licenses/<bundle>/` in the model's folder.
 
 | Model id | Bundle(s) on the `models` release |
 | --- | --- |
-| `kokoro-onnx-v1_0-en` | `kokoro-en-v1.0-int8-b1.zip` |
+| `kokoro-onnx-v1_0-en` | `kokoro-en-v1.0-int8-b2.zip` (the earlier `kokoro-en-v1.0-int8-b1.zip` stays on the release) |
 | `nemotron-3.5-asr-streaming-0.6b-onnx-int4` | `nemotron-3.5-asr-streaming-0.6b-20261011-int4-b1.zip` |
 | `chatterbox-turbo-onnx-en` | `chatterbox-turbo-lm-20261014-fp16-b1.zip` (language model) |
 | `chatterbox-turbo-onnx-en` | `chatterbox-turbo-aux-20261014-int4-b1.zip` (auxiliary graphs) |
 | `piper-onnx-libritts-r-en-us-medium` | `piper-en-us-libritts-r-medium-20261122-fp32-b1.zip` |
 
 No model downloads from Hugging Face. The optional reference-voice pack comes from its own GitHub release.
+
+**The Kokoro bundle b2.** The Kokoro model graph in `kokoro-en-v1.0-int8-b2.zip` is derived from the upstream
+onnx-community `onnx/model_quantized.onnx` (the file that bundle b1 held unmodified): it adds one optional input
+(`max_duration`) and one output (`duration`) and leaves the weights and every other operator as they were, so the audio
+is bit-identical unless the engine limits a duration. The engine uses the input to stop the burst of noise that
+the unmodified graph made at the end of some very short lines (for example "Nine."). `README.txt` and `model.json` in
+the bundle record the upstream file's SHA-256 and the change, and the derivation is reproducible with the
+`tools/ModelBundler` tool. **Upgrading an existing installation:** a model that is already installed is never
+replaced by a plain download, so an installation made from `kokoro-en-v1.0-int8-b1` keeps working (the engine
+detects the old graph and behaves as before) but keeps the burst. To get the fix, run
+`speech-cli download kokoro-onnx-v1_0-en --force` (or uninstall and download the model again).
 
 **Interrupted downloads resume.** If a download is interrupted (a dropped connection, a timeout, or the
 process being stopped), the bytes received so far are kept in a `.partial` folder inside the model's folder in
@@ -201,9 +214,11 @@ model). The zip is deleted as soon as its files are extracted.
 **Mirror layout for bundles.** A `DownloadMirror` serves each declared file at
 `{mirror}/{model-id}/{file}`. For a bundled model the declared file is the bundle zip, so the mirror path is
 `{mirror}/{model-id}/{bundle}.zip`, for example
-`{mirror}/kokoro-onnx-v1_0-en/kokoro-en-v1.0-int8-b1.zip`. This is a **breaking change for existing
+`{mirror}/kokoro-onnx-v1_0-en/kokoro-en-v1.0-int8-b2.zip`. This is a **breaking change for existing
 mirrors** of these models, which used to hold the individual vendor files: copy the bundle zips from the `models`
-release into each model's folder (the Chatterbox Turbo model needs both of its zips).
+release into each model's folder (the Chatterbox Turbo model needs both of its zips). A mirror that already
+serves the Kokoro bundle `kokoro-en-v1.0-int8-b1.zip` must also host `kokoro-en-v1.0-int8-b2.zip`: it is the zip this
+version of the library downloads.
 
 **Firewalled environments.** Allow outbound HTTPS to `github.com`, `release-assets.githubusercontent.com`
 and `objects.githubusercontent.com` (GitHub redirects release downloads to these hosts). That covers every

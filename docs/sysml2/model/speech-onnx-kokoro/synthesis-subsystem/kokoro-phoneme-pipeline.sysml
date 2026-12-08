@@ -8,7 +8,8 @@ package SpeechOnnxKokoro_KokoroPhonemePipeline {
              * SpeechPhonemesEn, rendering as Kokoro's phoneme symbols by the MisakiRenderer (US profile, function
              * words in their weak forms), and conversion through KokoroPhonemeVocabulary. A segment with more tokens
              * than the model accepts is split into parts between words, preferably after a clause mark, and never
-             * truncated; text without a sound gives no part. Immutable and thread-safe. */
+             * truncated; text without a sound gives no part. It also finds the final sonorant token of a part. Immutable and
+             * thread-safe. */
 
         metadata info : SoftwareInfo {
             sourceFiles = ("src/DemaConsulting.Speech.Onnx.Kokoro/SynthesisSubsystem/KokoroPhonemePipeline.cs");

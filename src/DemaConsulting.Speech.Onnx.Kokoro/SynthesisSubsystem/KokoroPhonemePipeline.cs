@@ -79,4 +79,14 @@ internal sealed class KokoroPhonemePipeline
 
         return parts;
     }
+
+    /// <summary>
+    ///     Finds the last spoken symbol of a part returned by <see cref="ToTokenIds"/> and returns its index when it is
+    ///     a voiced sonorant (a vowel, nasal, liquid or glide); see
+    ///     <see cref="KokoroPhonemeVocabulary.LastSpokenSonorantIndex"/>.
+    /// </summary>
+    /// <param name="ids">The token ids of one part. Must not be null.</param>
+    /// <returns>The index of the final sonorant in <paramref name="ids"/>, ignoring closing punctuation, or <c>-1</c>.</returns>
+    /// <exception cref="ArgumentNullException">Thrown when <paramref name="ids"/> is <see langword="null"/>.</exception>
+    public int LastSpokenSonorantIndex(IReadOnlyList<int> ids) => _vocabulary.LastSpokenSonorantIndex(ids);
 }

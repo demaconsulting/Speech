@@ -307,4 +307,155 @@ public sealed class BundleBuilderTests
         Assert.False(identical);
         Assert.Contains($"DIFFERENT  ", log.ToString(), StringComparison.Ordinal);
     }
+
+    /// <summary>Validates that a bundle with a derived file ships the derived bytes, installs through the runtime and records the provenance.</summary>
+    [Fact]
+    public async Task BundleBuilder_BuildAsync_DerivedBundle_ShipsDerivedBytesWithProvenance()
+    {
+        // Arrange: the upstream graph is installed; build the derived fixture
+        using var directory = new TemporaryDirectory();
+        TestBundles.WriteDerivedStore(directory.Combine("store"), TestBundles.ModelId);
+        using var handler = new FakeHttpMessageHandler();
+        using var log = new StringWriter();
+        var builder = TestBundles.CreateDerivedBuilder(directory.Combine("store"), directory.Combine("cache"), handler, log);
+        var built = await builder.BuildAsync(TestBundles.CreateDerivedDefinition(), directory.Combine("out"), TestContext.Current.CancellationToken);
+
+        // Act: read the entries and install the zip as the runtime would
+        using (var zip = await ZipFile.OpenReadAsync(built.Path, TestContext.Current.CancellationToken))
+        {
+            using var model = await zip.GetEntry("onnx/model.onnx")!.OpenAsync(TestContext.Current.CancellationToken);
+            using var copy = new MemoryStream();
+            await model.CopyToAsync(copy, TestContext.Current.CancellationToken);
+            Assert.Equal(TestBundles.DerivedModelBytes, copy.ToArray());
+            using var reader = new StreamReader(await zip.GetEntry("model.json")!.OpenAsync(TestContext.Current.CancellationToken));
+            var json = await reader.ReadToEndAsync(TestContext.Current.CancellationToken);
+            Assert.Contains("\"derivedFrom\"", json, StringComparison.Ordinal);
+            Assert.Contains(TestBundles.UpstreamModelFile.Sha256Checksum, json, StringComparison.Ordinal);
+        }
+
+        var staging = directory.Combine("staging");
+        Directory.CreateDirectory(staging);
+        var bundle = new SpeechModelBundle(
+            new Uri(SpeechModelBundle.ModelsReleaseBaseUri, built.Definition.FileName),
+            built.Sha256,
+            TestBundles.CreateDerivedContents());
+        File.Copy(built.Path, Path.Combine(staging, bundle.FileName));
+        await SpeechModelBundle.InstallAsync([bundle], staging, TestContext.Current.CancellationToken);
+
+        // Assert: the installed graph is the derived file, and the log names the derivation
+        Assert.Equal(TestBundles.DerivedModelBytes, await File.ReadAllBytesAsync(Path.Combine(staging, "onnx", "model.onnx"), TestContext.Current.CancellationToken));
+        Assert.Contains("Derived: onnx/model.onnx", log.ToString(), StringComparison.Ordinal);
+    }
+
+    /// <summary>Validates that a derived bundle is identical whether the upstream graph comes from the store or a download.</summary>
+    [Fact]
+    public async Task BundleBuilder_BuildAsync_DerivedBundleFromDifferentSources_ProducesIdenticalZips()
+    {
+        // Arrange: one builder reads the store, the other downloads into an empty cache
+        using var directory = new TemporaryDirectory();
+        TestBundles.WriteDerivedStore(directory.Combine("store"), TestBundles.ModelId);
+        using var handler = new FakeHttpMessageHandler();
+        handler.Serve(TestBundles.ModelUri, TestBundles.UpstreamModelBytes);
+        handler.Serve(TestBundles.ConfigUri, TestBundles.ConfigBytes);
+        var fromStore = TestBundles.CreateDerivedBuilder(directory.Combine("store"), directory.Combine("cache-a"), handler, TextWriter.Null);
+        var fromDownload = TestBundles.CreateDerivedBuilder(null, directory.Combine("cache-b"), handler, TextWriter.Null);
+
+        // Act: build twice
+        var first = await fromStore.BuildAsync(TestBundles.CreateDerivedDefinition(), directory.Combine("a"), TestContext.Current.CancellationToken);
+        var second = await fromDownload.BuildAsync(TestBundles.CreateDerivedDefinition(), directory.Combine("b"), TestContext.Current.CancellationToken);
+
+        // Assert: byte-identical zips
+        Assert.Equal(first.Sha256, second.Sha256);
+        Assert.Equal(await File.ReadAllBytesAsync(first.Path, TestContext.Current.CancellationToken), await File.ReadAllBytesAsync(second.Path, TestContext.Current.CancellationToken));
+    }
+
+    /// <summary>Validates that a derived bundle reproduces under verify, re-deriving from the upstream file.</summary>
+    [Fact]
+    public async Task BundleBuilder_VerifyAsync_DerivedBundle_ReproducesAndNotesNameTheDerivedFile()
+    {
+        // Arrange: build a derived set
+        using var directory = new TemporaryDirectory();
+        TestBundles.WriteDerivedStore(directory.Combine("store"), TestBundles.ModelId);
+        using var handler = new FakeHttpMessageHandler();
+        using var log = new StringWriter();
+        var builder = TestBundles.CreateDerivedBuilder(directory.Combine("store"), directory.Combine("cache"), handler, log);
+        await builder.BuildSetAsync([TestBundles.CreateDerivedDefinition()], directory.Combine("out"), false, TestContext.Current.CancellationToken);
+
+        // Act: verify it
+        var identical = await builder.VerifyAsync([TestBundles.CreateDerivedDefinition()], directory.Combine("out"), TestContext.Current.CancellationToken);
+
+        // Assert: reproduced, and the release notes name the derived file and generalize the wording
+        Assert.True(identical);
+        var notes = await File.ReadAllTextAsync(directory.Combine("out", ReleaseNotesWriter.ReleaseNotesFileName), TestContext.Current.CancellationToken);
+        Assert.Contains("- Derived file: `onnx/model.onnx` (kokoro-duration-cap): Fixture change.", notes, StringComparison.Ordinal);
+        Assert.Contains("except a file a bundle marks as derived", notes, StringComparison.Ordinal);
+    }
+
+    /// <summary>Validates that the release notes of a bundle without derivations keep the unmodified wording.</summary>
+    [Fact]
+    public async Task BundleBuilder_BuildSetAsync_BundleWithoutDerivations_KeepsUnmodifiedWording()
+    {
+        // Arrange / Act: build the plain fixture
+        using var directory = new TemporaryDirectory();
+        TestBundles.WriteStore(directory.Combine("store"), TestBundles.ModelId);
+        using var handler = new FakeHttpMessageHandler();
+        var builder = TestBundles.CreateBuilder(directory.Combine("store"), directory.Combine("cache"), handler, TextWriter.Null);
+        await builder.BuildSetAsync([TestBundles.CreateDefinition()], directory.Combine("out"), false, TestContext.Current.CancellationToken);
+
+        // Assert: the notes carry the unmodified statement and no derivation
+        var notes = await File.ReadAllTextAsync(directory.Combine("out", ReleaseNotesWriter.ReleaseNotesFileName), TestContext.Current.CancellationToken);
+        Assert.Contains("unmodified upstream vendor files plus LICENSE, NOTICE, model.json and README.txt.", notes, StringComparison.Ordinal);
+        Assert.DoesNotContain("Derived file", notes, StringComparison.Ordinal);
+    }
+
+    /// <summary>Validates that a derivation of a path that is not a vendor file of the bundle is refused.</summary>
+    [Fact]
+    public async Task BundleBuilder_BuildAsync_DerivationOfUnknownPath_ThrowsInvalidDataException()
+    {
+        // Arrange: a derivation of a file the bundle does not hold
+        using var directory = new TemporaryDirectory();
+        using var handler = new FakeHttpMessageHandler();
+        var builder = TestBundles.CreateDerivedBuilder(null, directory.Combine("cache"), handler, TextWriter.Null);
+        var definition = TestBundles.CreateDefinition() with { Derivations = [new BundleDerivation("onnx/other.onnx", "kokoro-duration-cap", "Changed.")] };
+
+        // Act / Assert: the build is refused
+        var exception = await Assert.ThrowsAsync<InvalidDataException>(
+            () => builder.BuildAsync(definition, directory.Combine("out"), TestContext.Current.CancellationToken));
+        Assert.Contains("onnx/other.onnx", exception.Message, StringComparison.Ordinal);
+    }
+
+    /// <summary>Validates that a derivation without a declared upstream file is refused.</summary>
+    [Fact]
+    public async Task BundleBuilder_BuildAsync_DerivationWithoutUpstreamFile_ThrowsInvalidDataException()
+    {
+        // Arrange: a derived definition and a builder that knows no upstream file
+        using var directory = new TemporaryDirectory();
+        using var handler = new FakeHttpMessageHandler();
+        var builder = TestBundles.CreateDerivedBuilder(
+            null,
+            directory.Combine("cache"),
+            handler,
+            TextWriter.Null,
+            new Dictionary<string, IReadOnlyDictionary<string, SpeechModelDownloadFile>>(StringComparer.Ordinal));
+
+        // Act / Assert: the build is refused
+        var exception = await Assert.ThrowsAsync<InvalidDataException>(
+            () => builder.BuildAsync(TestBundles.CreateDerivedDefinition(), directory.Combine("out"), TestContext.Current.CancellationToken));
+        Assert.Contains("upstream file", exception.Message, StringComparison.Ordinal);
+    }
+
+    /// <summary>Validates that an upstream file declared for a file that the definition does not derive is refused.</summary>
+    [Fact]
+    public async Task BundleBuilder_BuildAsync_UpstreamFileWithoutDerivation_ThrowsInvalidDataException()
+    {
+        // Arrange: a definition without derivations and a builder that declares an upstream file
+        using var directory = new TemporaryDirectory();
+        using var handler = new FakeHttpMessageHandler();
+        var builder = TestBundles.CreateDerivedBuilder(null, directory.Combine("cache"), handler, TextWriter.Null);
+
+        // Act / Assert: the build is refused
+        var exception = await Assert.ThrowsAsync<InvalidDataException>(
+            () => builder.BuildAsync(TestBundles.CreateDefinition(), directory.Combine("out"), TestContext.Current.CancellationToken));
+        Assert.Contains("declares no derivation", exception.Message, StringComparison.Ordinal);
+    }
 }

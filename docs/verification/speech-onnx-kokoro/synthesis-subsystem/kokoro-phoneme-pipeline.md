@@ -207,3 +207,9 @@ last ending at a clause mark.
 **Test**: `KokoroPhonemePipeline_EmptyOrSoundlessText_ProducesNoPartsAndNullIsRejected`
 
 Empty text and an emoji give an empty list; a null text throws `ArgumentNullException`.
+
+##### The final sonorant of a part is found
+
+**Test**: `KokoroPhonemePipeline_LastSpokenSonorantIndex_FollowsTheLastSpokenSymbol`
+
+`Nine.` gives the index of its last `n` (the token before the period) and `Eight.` gives -1.

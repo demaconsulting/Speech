@@ -11,7 +11,9 @@ package SpeechOnnxKokoro_OnnxKokoroEnglishSynthesisModel {
              * supplies the shared English text analysis (SpeechTextEn: normalization and heteronym readings) to the
              * session, declares the capability profile that joins the clause pieces of a sentence into one segment
              * (KokoroCapabilityProfile), downloads one SHA-256-pinned bundle from the project's models release (Bundles) whose 30 pinned
-             * vendor files (the ONNX graph plus every voice's style-vector file) its InstallAsync extracts and verifies
+             * vendor files (the ONNX graph, a pinned derivation of the upstream graph with the optional max_duration
+             * input and the duration output, plus every voice's unmodified style-vector file) its InstallAsync extracts
+             * and verifies
              * through SpeechModelBundle, builds its ONNX Runtime session through the sibling SpeechOnnx system's
              * OnnxExecutionProviderSelector (supplying OnnxKokoroSynthesisEngine.RunProbeInference as the
              * session-validation probe for each accelerated candidate), and owns a confirmed voice-to-speaker-id

@@ -15,13 +15,41 @@ a count of the syntheses in progress and a lock that guards them). `SampleRate`
 package's validation spike. `InputIdsTensorName` (`"input_ids"`), `StyleTensorName` (`"style"`), and
 `SpeedTensorName` (`"speed"`) are shared `const string` fields used by both the generation and the static
 `RunProbeInference` probe, so the two call sites can never name the graph's inputs differently from each other.
+The duration cap adds `MaxDurationTensorName` (`"max_duration"`), `ShortUtteranceMaxTokens` (`32`),
+`DefaultFinalSonorantCapFrames` (`4`) and `UnboundedDuration` (`1 << 20`) as code constants (nothing is read from
+the environment), a `_hasMaxDuration` flag read once from `session.InputMetadata`, and the cap in frames
+(`_finalSonorantCapFrames`).
+
+**Duration cap for short utterances**: the duration predictor of Kokoro gives the final sonorant token of a very
+short line ("Nine.", "Morning.") a span of 13 to 15 frames (325 to 375 ms; a frame is 600 samples, 25 ms) and the
+decoder fills the unvoiced remainder of that span with a noise burst that is heard as a final t ("nine-t") although
+the phonemes are right. The unmodified graph cannot be told to shorten one token, so the engine uses a modified copy
+of the graph (bundle `b2`, derived from the pinned upstream int8 graph) that has an optional input `max_duration`
+(`int64`, shape `[1, N]`, one ceiling in frames for each padded input token, index 0 the leading pad) that limits
+the predicted frames of each token, and an extra `duration` output (the frames per token; the engine does not read
+it). The engine feeds the input only when the loaded session declares it. Its value is non-binding
+(`UnboundedDuration`) for every token except the final spoken sonorant token of a part of at most 32 tokens
+(the gate; the burst was measured only on short utterances), which is capped at 4 frames (100 ms): enough for the
+natural decay of the vowel or nasal, too short for the burst. The index of that token comes from
+`KokoroPhonemePipeline.LastSpokenSonorantIndex` (after the closing punctuation, quote marks, spaces and prosody marks
+are skipped), plus one for the leading pad. A line that ends in a plosive, fricative or affricate is not capped
+(the final consonant may carry the word's own release), and a part that is not short is not capped. The cap acts on
+the frames after the speed division, so at a speed above 1 it binds less often. Because the capped token has a
+shorter trailing span, the part ends about 250 ms earlier than before; this is accepted and is not padded back. When
+the graph has no `max_duration` input (the graph of bundle `b1`, still installed on machines that have not
+downloaded `b2` again) nothing is fed and the three inputs are exactly the old ones, so the audio is unchanged.
+The tail burst is deliberately not removed from the audio: an energy-based remover was built and was heard as a harsh
+cut-off (see the Listening Fixes 15 evaluation). The style-vector row index is unchanged (the row for the token
+count).
 
 **Key Methods**:
 
 - **OnnxKokoroSynthesisEngine(session, pipeline, voiceStylesBySpeakerId)**: takes ownership of the supplied
   `InferenceSession` (disposed together with this engine). Throws `ArgumentNullException` for any null parameter
   and `ArgumentException` when `voiceStylesBySpeakerId` is empty. Called only from
-  `OnnxKokoroEnglishSynthesisModel.CreateBackend`.
+  `OnnxKokoroEnglishSynthesisModel.CreateBackend`. An `internal` overload with an extra `finalSonorantCapFrames`
+  (default 4; 0 or less never binds) is the seam the tests use to compare the audio with and without the cap on the
+  same graph.
 - **SampleRate**: the model's own fixed output rate (`24000` Hz); authoritative over the model's best-effort
   `PreferredAudioFormat` hint.
 - **Generate(text, speed, speakerId)**: speaks `text` as written - the pipeline is called without annotations, so
@@ -31,15 +59,18 @@ package's validation spike. `InputIdsTensorName` (`"input_ids"`), `StyleTensorNa
   produced for the segment (offsets relative to `text`): the `en.norm`, `en.spell`, `en.reading` and `en.pron`
   kinds of Text.En are used by the phonemizer and every other kind is ignored. Throws `ArgumentNullException`
   for a null text or null annotations.
-- **Synthesize(text, annotations, speed, speakerId)** (private, shared by both): asks the pipeline for the token
-  id parts of the text, and for each part pads the ids with `KokoroPhonemeVocabulary.PadTokenId` at both ends,
-  selects the requested voice's style-vector row for that part's own token count via `SelectStyleVector`, runs
-  one ONNX Runtime forward pass over the shared `InputIdsTensorName`/`StyleTensorName`/`SpeedTensorName`
-  tensors, and joins the waveforms of the parts in order into one `BackendAudio`. Returns an empty
-  `BackendAudio` without running the graph when the pipeline returns no part (empty text, or text with no sound
-  in this voice). The model is the int8 (`model_quantized`) graph because the fp16 graph overflows to NaN (heard
-  as silence) for roughly one in ten inputs on the CPU execution provider, whereas the int8 graph produced none
-  in a 150-sentence probe.
+- **Synthesize(text, annotations, speed, speakerId)** (private, shared by both): asks the pipeline for the token id
+  parts of the text, and for each part pads the ids with `KokoroPhonemeVocabulary.PadTokenId` at both ends, selects the
+  requested voice's style-vector row for that part's own token count via `SelectStyleVector`, runs one ONNX Runtime
+  forward pass over the shared `InputIdsTensorName`/`StyleTensorName`/`SpeedTensorName` tensors (plus `max_duration`,
+  from `BuildMaxDurations`, when the graph has it), and joins the waveforms of the parts in order into one
+  `BackendAudio`. Returns an empty `BackendAudio` without running the graph when the pipeline returns no part (empty
+  text, or text with no sound in this voice). The model is the int8 (`model_quantized`) graph because the fp16 graph
+  overflows to NaN (heard as silence) for roughly one in ten inputs on the CPU execution provider, whereas the int8
+  graph produced none in a 150-sentence probe.
+- **BuildMaxDurations(ids)** (private): returns `null` when the graph has no `max_duration` input; otherwise the
+  `ids.Count + 2` ceilings of the part, all `UnboundedDuration`, except `last + 1` (the final spoken sonorant token
+  of a part of at most 32 tokens, `last` from the pipeline) which is the cap.
 - **SelectStyleVector(speakerId, tokenCount)** (private): selects the 256-element style-vector row for
   `speakerId` at the row index matching `tokenCount`, clamped to the voice's own row count - exactly mirroring
   the proven Python reference pipeline's own `voices[len(ids)]` lookup. Falls back to the first available voice
@@ -48,7 +79,8 @@ package's validation spike. `InputIdsTensorName` (`"input_ids"`), `StyleTensorNa
 - **RunProbeInference(session)** *(internal static)*: runs one representative, roughly
   sentence-length inference (40 phoneme tokens, padded) directly against a caller-supplied
   session that has not yet been wrapped by this class, over the same shared tensor names
-  `Generate` uses, letting `OnnxExecutionProviderSelector.Create` detect a candidate execution
+  `Generate` uses (and a non-binding `max_duration` when the session declares it, since ONNX Runtime refuses a run
+  that lacks a declared input), letting `OnnxExecutionProviderSelector.Create` detect a candidate execution
   provider that constructs successfully but fails on the actual graph at `Run()` time (observed
   with DirectML and the `ConvTranspose` operator) before accepting that candidate. The probe token
   id is obtained at call time from a fresh `KokoroPhonemeVocabulary.ToTokenIds("a")` rather than a

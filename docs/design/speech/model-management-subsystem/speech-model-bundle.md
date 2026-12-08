@@ -1,10 +1,11 @@
 ### SpeechModelBundle
 
 **Purpose**: Describe a model published as one or more bundle archives on the project's long-lived `models`
-GitHub release (or any HTTPS host): one SHA-256-pinned zip per bundle carrying the model's unmodified vendor files
-plus their license material. It lets a model be downloaded from one firewall-friendly host as a single verified
+GitHub release (or any HTTPS host): one SHA-256-pinned zip per bundle carrying the model's vendor files (the
+unmodified upstream files, or a file derived from one by a documented, pinned transformation) plus their license
+material. It lets a model be downloaded from one firewall-friendly host as a single verified
 file while keeping the original per-file pins as a second, compiled-in proof that every extracted file is the
-unmodified upstream file.
+expected upstream file or its pinned derivation.
 
 **Data Model**: A public, immutable, sealed class:
 

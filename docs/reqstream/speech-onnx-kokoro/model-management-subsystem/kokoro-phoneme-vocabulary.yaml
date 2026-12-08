@@ -70,3 +70,26 @@ sections:
                   conversion.
                 tests:
                   - ToTokenIds_NullPhonemes_ThrowsArgumentNullException
+                  - LastSpokenSonorantIndex_NullIds_ThrowsArgumentNullException
+
+              - id: SpeechOnnxKokoro-Models-KokoroPhonemeVocabulary-SonorantEnd
+                title: >-
+                  The KokoroPhonemeVocabulary class shall give the index of the last spoken symbol of a
+                  token id sequence when it is a voiced sonorant (a vowel, a nasal, a liquid or a
+                  glide), looking past punctuation, quote marks, spaces, stress marks and the modifier
+                  marks of a segment (length, palatalization, aspiration, rounding, nasalization,
+                  intonation arrows), shall classify every symbol of its vocabulary, and shall give -1
+                  for a plosive, fricative or affricate, for an id it does not know and for a
+                  sequence with nothing spoken.
+                justification: |
+                  The duration of the final sound of a short utterance is capped only when the word
+                  does not end in a consonant of its own, which the engine learns from the last spoken
+                  symbol; the vocabulary is the one place that maps token ids back to symbols. A
+                  modifier is not a sound of its own (nʲ ends in n), and a symbol without a decision
+                  would silently count as not a sonorant, so a vocabulary change must fail a test.
+                tests:
+                  - LastSpokenSonorantIndex_SonorantFinalPhonemes_ReturnsTheIndexOfTheSonorant
+                  - LastSpokenSonorantIndex_ObstruentFinalOrEmptyPhonemes_ReturnsMinusOne
+                  - LastSpokenSonorantIndex_VocabularySymbols_AreEachClassifiedInExactlyOneCategory
+                  - LastSpokenSonorantIndex_EveryVocabularySymbol_FollowsItsCategory
+                  - LastSpokenSonorantIndex_UnknownTokenId_ReturnsMinusOne

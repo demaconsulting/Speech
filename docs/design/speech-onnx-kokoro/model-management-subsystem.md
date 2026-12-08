@@ -59,18 +59,21 @@ clause pieces of a sentence into one segment so the voice speaks a sentence as o
 29 options spanning its verified American and British English voices, deliberately excluding the model's remaining 25
 non-English voices because this package's phonemization only handles English text. The British voices speak American
 phonemes in their own voice quality (see *SpeechOnnxKokoro System Design*). Its `DownloadDescriptor` names one HTTPS
-file: the SHA-256-pinned `kokoro-en-v1.0-int8-b1.zip` bundle on the project's `models` GitHub release (the public static
+file: the SHA-256-pinned `kokoro-en-v1.0-int8-b2.zip` bundle on the project's `models` GitHub release (the public static
 `Bundles` list). The bundle's contents are 30 vendor files (the ONNX model graph plus 29 voice style-vector `.bin`
 files), each with its original Hugging Face address, an independently-computed SHA-256 checksum and its own relative
-install path. Its `InstallAsync` override delegates to Speech's `SpeechModelBundle.InstallAsync`, which extracts the
-files, verifies each against its pin and deletes the zip, so the installed layout is unchanged from the earlier per-file
-download. `CreateBackend(installedModelDirectory)` builds the ONNX Runtime session via
-`OnnxExecutionProviderSelector.Create`, reads every declared voice's style-vector file into memory keyed by its resolved
-integer speaker id, and constructs `OnnxKokoroSynthesisEngine` from the session, a `KokoroPhonemePipeline` over a fresh
-`KokoroPhonemeVocabulary`, and the loaded voice styles. `ResolveSpeakerId` maps the selected `voice` parameter value to
-its index in the model's own declared voice order, falling back to the default voice's index for a null bag, a missing
-key, or an unrecognized value - never throwing. See `onnx-kokoro-english-synthesis-model.md` for the full confirmed
-voice ordering and download provenance.
+install path; the model graph is a derived file (derived from the upstream onnx-community graph by the model bundler,
+with one added optional input and output and unchanged weights), the 29 voice files are unmodified upstream files. An
+existing install from the earlier bundle `kokoro-en-v1.0-int8-b1` keeps working and is replaced by
+`speech-cli download kokoro-onnx-v1_0-en --force`. Its `InstallAsync` override delegates to Speech's
+`SpeechModelBundle.InstallAsync`, which extracts the files, verifies each against its pin and deletes the zip, so the
+installed layout is unchanged from the earlier per-file download. `CreateBackend(installedModelDirectory)` builds the
+ONNX Runtime session via `OnnxExecutionProviderSelector.Create`, reads every declared voice's style-vector file into
+memory keyed by its resolved integer speaker id, and constructs `OnnxKokoroSynthesisEngine` from the session, a
+`KokoroPhonemePipeline` over a fresh `KokoroPhonemeVocabulary`, and the loaded voice styles. `ResolveSpeakerId` maps the
+selected `voice` parameter value to its index in the model's own declared voice order, falling back to the default
+voice's index for a null bag, a missing key, or an unrecognized value - never throwing. See
+`onnx-kokoro-english-synthesis-model.md` for the full confirmed voice ordering and download provenance.
 
 **Text analysis.** The model's `TextAnalyzer` is one `EnglishTextAnalyzer` of Text.En, created on first use and
 shared by every instance (the analysis loads trained data, so one instance keeps every model instance cheap).

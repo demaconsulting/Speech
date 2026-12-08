@@ -89,7 +89,8 @@ internal static partial class ReleaseNotesWriter
     }
 
     /// <summary>
-    ///     Creates <c>release-notes.md</c>: for each bundle its file name, model ids, original source, licenses,
+    ///     Creates <c>release-notes.md</c>: for each bundle its file name, model ids, original source, any derived file,
+    ///     licenses,
     ///     attribution, SHA-256 and size, ending with the issues link (suitable for <c>gh release create --notes-file</c>).
     /// </summary>
     /// <param name="bundles">The built bundles.</param>
@@ -99,10 +100,20 @@ internal static partial class ReleaseNotesWriter
         var text = new StringBuilder();
         AppendLine(text, "# Models");
         AppendLine(text);
+        var bundleList = bundles.OrderBy(bundle => bundle.Definition.FileName, StringComparer.Ordinal).ToList();
         AppendLine(text, "Model bundles for DemaConsulting.Speech, repackaged by DEMA Consulting. Each bundle holds the");
-        AppendLine(text, "unmodified upstream vendor files plus LICENSE, NOTICE, model.json and README.txt. Assets on this");
+        if (bundleList.Any(bundle => bundle.Definition.Derivations.Count > 0))
+        {
+            AppendLine(text, "unmodified upstream vendor files (except a file a bundle marks as derived, which is a documented, pinned");
+            AppendLine(text, "modification of an upstream file) plus LICENSE, NOTICE, model.json and README.txt. Assets on this");
+        }
+        else
+        {
+            AppendLine(text, "unmodified upstream vendor files plus LICENSE, NOTICE, model.json and README.txt. Assets on this");
+        }
+
         AppendLine(text, "release are never replaced: a changed bundle is published under a new revision (bN).");
-        foreach (var bundle in bundles.OrderBy(bundle => bundle.Definition.FileName, StringComparer.Ordinal))
+        foreach (var bundle in bundleList)
         {
             var definition = bundle.Definition;
             AppendLine(text);
@@ -110,6 +121,10 @@ internal static partial class ReleaseNotesWriter
             AppendLine(text);
             AppendLine(text, $"- Model ids: {string.Join(", ", definition.ModelIds.Select(id => $"`{id}`"))}");
             AppendLine(text, $"- Source: <{definition.UpstreamRepository}>, {definition.UpstreamRevision}");
+            foreach (var derivation in definition.Derivations)
+            {
+                AppendLine(text, $"- Derived file: `{derivation.Path}` ({derivation.Transform}): {derivation.Description}");
+            }
             foreach (var license in definition.Licenses)
             {
                 AppendLine(text, $"- License: [{license.Name}]({license.Url}), applies to {license.AppliesTo}");

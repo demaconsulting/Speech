@@ -20,16 +20,16 @@ units:
 
 ### Interfaces
 
-The subsystem exposes no public API: `OnnxKokoroSynthesisEngine` is an `internal` class that implements the
-core library's public `ISynthesisBackend` (`SampleRate`, `Generate`, `Dispose`) and `IAnnotatedSynthesisBackend`
-(`GenerateAnnotated`) and produces the core library's equally public `BackendAudio` values - both interfaces
-are public specifically so any package, not only this one, can supply its own implementation.
-`KokoroPhonemePipeline` is an `internal` class with one method, `ToTokenIds(text, annotations)`, that returns
-one token id sequence per part. The subsystem consumes the `Microsoft.ML.OnnxRuntime` managed API
-(`InferenceSession`, `DenseTensor<T>`, `NamedOnnxValue`) and the sibling `DemaConsulting.Speech.Onnx` system's
-`OnnxExecutionProviderSelector` (see *SpeechOnnx Design*) indirectly, through the model that constructs it;
-the Phonemes.En `EnglishPhonemizer` and `MisakiRenderer` and the Speech library's `SegmentAnnotation`; and
-`KokoroPhonemeVocabulary` from the ModelManagementSubsystem. It is constructed only by
+The subsystem exposes no public API: `OnnxKokoroSynthesisEngine` is an `internal` class that implements the core
+library's public `ISynthesisBackend` (`SampleRate`, `Generate`, `Dispose`) and `IAnnotatedSynthesisBackend`
+(`GenerateAnnotated`) and produces the core library's equally public `BackendAudio` values - both interfaces are public
+specifically so any package, not only this one, can supply its own implementation. `KokoroPhonemePipeline` is an
+`internal` class with two methods, `ToTokenIds(text, annotations)`, that returns one token id sequence per part, and
+`LastSpokenSonorantIndex(ids)`, that finds the final sonorant token of a part. The subsystem consumes the
+`Microsoft.ML.OnnxRuntime` managed API (`InferenceSession`, `DenseTensor<T>`, `NamedOnnxValue`) and the sibling
+`DemaConsulting.Speech.Onnx` system's `OnnxExecutionProviderSelector` (see *SpeechOnnx Design*) indirectly, through the
+model that constructs it; the Phonemes.En `EnglishPhonemizer` and `MisakiRenderer` and the Speech library's
+`SegmentAnnotation`; and `KokoroPhonemeVocabulary` from the ModelManagementSubsystem. It is constructed only by
 `OnnxKokoroEnglishSynthesisModel.CreateBackend` (see *SpeechOnnxKokoro ModelManagementSubsystem Design*).
 
 ### Design
@@ -69,6 +69,16 @@ truncated.
 **Output.** The engine returns the model's raw waveform at its own fixed `SampleRate` (24000 Hz), which is
 authoritative over the model's best-effort `PreferredAudioFormat` hint; the core library resamples to the
 playback device's format when they differ.
+
+**Short utterances.** The voices end a very short line that ends in a vowel, nasal, liquid or glide ("Nine.",
+"Morning.") with a noise burst heard as a final t ("nine-t"), because the duration predictor gives the final
+sonorant a span of 13 to 15 frames and the decoder fills it with noise. The subsystem fixes this before the decoder,
+not in the audio: a modified graph (bundle `b2`) has an optional per-token input `max_duration`, and the engine caps
+the final sonorant token (found by `KokoroPhonemePipeline.LastSpokenSonorantIndex`) of a part of at most 32 tokens
+at 4 frames (100 ms) and leaves every other token non-binding. A line that ends in a consonant, a longer part and
+the graph of bundle `b1` (which has no such input) are unchanged. The capped part ends about 250 ms earlier, which
+is accepted. An audio-side remover (energy based) was built and rejected after listening as a harsh cut-off. See
+*OnnxKokoroSynthesisEngine*.
 
 Constructing the engine loads the model into ONNX Runtime, so unusable model files or an unavailable
 execution provider surface as an exception from `CreateBackend`. The core library's `SpeechSynthesizerFactory`

@@ -311,7 +311,8 @@ jobs:
           key: speech-models-${{ matrix.os }}-nemotron-3.5-asr-streaming-0.6b-onnx-int4-nemotron-3.5-asr-streaming-0.6b-20261011-int4-b1
 
       # The ONNX Kokoro synthesis model (about 108 MB) has its own cache entry in its own folder of the
-      # same store, for the same reasons; its key also carries the name of its bundle.
+      # same store, for the same reasons; its key also carries the name of its bundle (b2 holds the derived
+      # graph with the max_duration input, so a cached b1 installation must not be restored).
       - name: Cache Kokoro ONNX speech model
         uses: actions/cache@v6
         with:
@@ -319,7 +320,7 @@ jobs:
             ${{ steps.model-cache-path-windows.outputs.onnx-tts-path ||
             steps.model-cache-path-macos.outputs.onnx-tts-path ||
             steps.model-cache-path-linux.outputs.onnx-tts-path }}
-          key: speech-models-${{ matrix.os }}-kokoro-onnx-v1_0-en-kokoro-en-v1.0-int8-b1
+          key: speech-models-${{ matrix.os }}-kokoro-onnx-v1_0-en-kokoro-en-v1.0-int8-b2
 
       - name: Download real speech models
         run: >

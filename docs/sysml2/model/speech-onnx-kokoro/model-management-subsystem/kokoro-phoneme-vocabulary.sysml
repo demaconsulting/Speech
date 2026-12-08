@@ -4,7 +4,9 @@ package SpeechOnnxKokoro_KokoroPhonemeVocabulary {
     part def KokoroPhonemeVocabulary {
         doc /* Loads Kokoro v1.0's own character-level IPA phoneme vocabulary from an embedded copy of its
              * tokenizer.json, and converts a phoneme string into the integer token id sequence the ONNX model
-             * expects, dropping any unmapped character and truncating to MaxPhonemeTokens (510) entries. */
+             * expects, dropping any unmapped character and truncating to MaxPhonemeTokens (510) entries. It also finds the
+             * last spoken symbol of a token id sequence when it is a voiced sonorant (vowel, nasal, liquid or glide),
+             * which is where the engine caps the duration of a short utterance. */
 
         metadata info : SoftwareInfo {
             sourceFiles = ("src/DemaConsulting.Speech.Onnx.Kokoro/ModelManagementSubsystem/KokoroPhonemeVocabulary.cs");

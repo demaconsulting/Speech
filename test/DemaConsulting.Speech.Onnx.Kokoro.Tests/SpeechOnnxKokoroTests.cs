@@ -152,6 +152,60 @@ public sealed class SpeechOnnxKokoroTests : IClassFixture<SpeechOnnxKokoroTests.
     }
 
     /// <summary>
+    ///     Proves, through the public API over a graph that has the <c>max_duration</c> input, that a very short line
+    ///     that ends in a sonorant has the duration of its final sound capped and a line that ends in a consonant does
+    ///     not. The graph (built by <see cref="SynthesisSubsystem.FakeKokoroGraph"/>) returns the ceilings it was fed as
+    ///     its audio: the position of the one 4-frame ceiling is the final sonorant, every other ceiling is
+    ///     non-binding.
+    /// </summary>
+    [Fact]
+    public async Task SpeechOnnxKokoro_Synthesize_ShortLineOnGraphWithMaxDuration_CapsOnlyTheFinalSonorant()
+    {
+        // Arrange
+        var directory = _installed.InstallWithGraph(SynthesisSubsystem.FakeKokoroGraph.Build(withMaxDuration: true));
+
+        // Act
+        var nine = await SpeakCeilingsAsync(directory, "Nine.");
+        var eight = await SpeakCeilingsAsync(directory, "Eight.");
+
+        // Assert: "Nine." is n-I-n plus the period, with the pad token on both sides
+        Assert.Equal(7, nine.Count);
+        Assert.Equal(4L, nine[4]);
+        Assert.Equal(6, nine.Count(ceiling => ceiling == 1L << 20));
+        Assert.All(eight, ceiling => Assert.Equal(1L << 20, ceiling));
+    }
+
+    /// <summary>
+    ///     Proves that a short line that ends in a sonorant is spoken as before on a graph without the
+    ///     <c>max_duration</c> input (the graph of the bundle <c>b1</c>): the run succeeds, so nothing extra was fed,
+    ///     and it carries the tokens of the line.
+    /// </summary>
+    [Fact]
+    public async Task SpeechOnnxKokoro_Synthesize_ShortSonorantLineOnGraphWithoutMaxDuration_IsSpokenAsBefore()
+    {
+        // Act
+        var runs = await SpeakAsync("Nine.", null);
+
+        // Assert
+        var run = Assert.Single(runs);
+        Assert.Equal(_installed.VoiceIndex("af_heart"), run.Voice);
+        Assert.Equal(5, run.Tokens);
+    }
+
+    /// <summary>Speaks <paramref name="text"/> with the model installed in <paramref name="directory"/> and returns the audio as rounded numbers.</summary>
+    private static async Task<List<long>> SpeakCeilingsAsync(string directory, string text)
+    {
+        await using var engine = await SpeechSynthesizerFactory.LoadAsync(new OnnxKokoroEnglishSynthesisModel(), directory);
+        var result = new List<long>();
+        foreach (var speech in await engine.SynthesizeAsync(text))
+        {
+            result.AddRange(speech.Samples.Select(sample => (long)sample));
+        }
+
+        return result;
+    }
+
+    /// <summary>
     ///     Loads the fixture model into a synthesizer engine, speaks <paramref name="text"/> and returns every run of
     ///     the graph, in order, with the voice and the number of sounds it carried.
     /// </summary>
@@ -239,6 +293,26 @@ public sealed class SpeechOnnxKokoroTests : IClassFixture<SpeechOnnxKokoroTests.
 
         /// <summary>Gets the directory the fixture model is installed to.</summary>
         public string ModelDirectory { get; }
+
+        /// <summary>
+        ///     Installs a copy of the fixture model whose graph is <paramref name="graph"/>, next to the original, and
+        ///     returns its directory.
+        /// </summary>
+        /// <param name="graph">The bytes of the ONNX graph.</param>
+        /// <returns>The directory of the copy.</returns>
+        public string InstallWithGraph(byte[] graph)
+        {
+            var directory = Path.Join(Root, "model-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(Path.Join(directory, "onnx"));
+            Directory.CreateDirectory(Path.Join(directory, "voices"));
+            File.WriteAllBytes(Path.Join(directory, "onnx", "model_quantized.onnx"), graph);
+            foreach (var voice in Directory.GetFiles(Path.Join(ModelDirectory, "voices")))
+            {
+                File.Copy(voice, Path.Join(directory, "voices", Path.GetFileName(voice)));
+            }
+
+            return directory;
+        }
 
         /// <summary>Returns the declaration-order index of a voice.</summary>
         /// <param name="voice">The voice value, for example <c>af_heart</c>.</param>

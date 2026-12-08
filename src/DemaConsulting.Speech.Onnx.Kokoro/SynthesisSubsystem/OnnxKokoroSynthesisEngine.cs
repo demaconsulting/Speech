@@ -23,6 +23,18 @@ namespace DemaConsulting.Speech.Onnx.Kokoro.SynthesisSubsystem;
 ///     single raw waveform tensor at this model's own fixed <see cref="SampleRate"/>
 ///     (<c>24000</c>), confirmed the same way.
 ///     <para>
+///     <b>Duration cap for short utterances.</b> The duration predictor gives the final sonorant of a short line
+///     ("Nine.", "Morning.") a span of 13 to 15 frames (325 to 375 ms) and the decoder fills the unvoiced remainder with
+///     a noise burst, heard as "nine-t". A modified graph (bundle <c>b2</c>) has an optional fourth input,
+///     <c>max_duration</c> (<see cref="long"/>, shape <c>[1, N]</c>, one ceiling in frames per padded token, index 0 the
+///     leading pad), that limits each token's predicted frames. When the session declares it, the engine feeds a
+///     non-binding ceiling for every token except the final spoken sonorant of a part of at most 32 tokens, which is
+///     capped at 4 frames (100 ms); the part then ends about 250 ms earlier because the capped token's trailing span is
+///     shorter, and nothing pads that back. A graph without the input (bundle <c>b1</c>) gets exactly the three inputs
+///     it always got, so the old behavior is unchanged. The graph's extra <c>duration</c> output (the frames per
+///     token) is a diagnostic and is not read.
+///     </para>
+///     <para>
 ///     <b>Phonemization is owned entirely by this class's constructor-supplied
 ///     <see cref="KokoroPhonemePipeline"/></b>, not by the ONNX graph itself (phonemization is not
 ///     bundled inside the model or a native library): English phonemization from the
@@ -58,9 +70,35 @@ internal sealed class OnnxKokoroSynthesisEngine : IAnnotatedSynthesisBackend
     /// </summary>
     private const string SpeedTensorName = "speed";
 
+    /// <summary>
+    ///     The name of the optional per-token duration ceiling input of the modified Kokoro graph (<c>int64</c>, shape
+    ///     <c>[1, N]</c>, one value per padded input token, in output frames). The graph the bundle <c>b1</c> ships has
+    ///     no such input; it is fed only when the loaded session declares it.
+    /// </summary>
+    private const string MaxDurationTensorName = "max_duration";
+
+    /// <summary>Parts with at most this many phoneme tokens (the short utterances) get the final-token cap.</summary>
+    private const int ShortUtteranceMaxTokens = 32;
+
+    /// <summary>
+    ///     The default cap, in frames, of the final spoken sonorant token of a short part: 4 frames of 600 samples are
+    ///     100 ms at 24 kHz, enough for the natural decay of the vowel or nasal and too short for the noise burst that
+    ///     the decoder otherwise fills a 13 to 15 frame span with.
+    /// </summary>
+    private const int DefaultFinalSonorantCapFrames = 4;
+
+    /// <summary>A duration ceiling that never limits any token (about 1 million frames).</summary>
+    private const long UnboundedDuration = 1L << 20;
+
     private readonly InferenceSession _session;
     private readonly KokoroPhonemePipeline _pipeline;
     private readonly IReadOnlyDictionary<int, float[]> _voiceStylesBySpeakerId;
+
+    /// <summary>Whether the session's graph declares the <see cref="MaxDurationTensorName"/> input.</summary>
+    private readonly bool _hasMaxDuration;
+
+    /// <summary>The cap of the final sonorant token in frames; <c>0</c> (or less) never limits any token.</summary>
+    private readonly int _finalSonorantCapFrames;
 
     /// <summary>Guards <see cref="_disposed"/>, <see cref="_activeRuns"/> and the release of the session.</summary>
     private readonly object _lifetimeLock = new();
@@ -97,6 +135,28 @@ internal sealed class OnnxKokoroSynthesisEngine : IAnnotatedSynthesisBackend
         InferenceSession session,
         KokoroPhonemePipeline pipeline,
         IReadOnlyDictionary<int, float[]> voiceStylesBySpeakerId)
+        : this(session, pipeline, voiceStylesBySpeakerId, DefaultFinalSonorantCapFrames)
+    {
+    }
+
+    /// <summary>
+    ///     Initializes a new instance with an explicit cap for the final sonorant token; the seam the tests use to
+    ///     compare the audio with and without the cap on the same graph.
+    /// </summary>
+    /// <param name="session">The loaded ONNX Runtime session for Kokoro v1.0's model graph. Must not be null.</param>
+    /// <param name="pipeline">The text -&gt; phoneme token ids converter. Must not be null.</param>
+    /// <param name="voiceStylesBySpeakerId">Every installed voice's raw style-vector file contents. Must not be null or empty.</param>
+    /// <param name="finalSonorantCapFrames">
+    ///     The cap of the final spoken sonorant token of a short part, in frames of 600 samples; <c>0</c> (or less)
+    ///     feeds a ceiling that never limits anything, which is the graph's own, unmodified behavior.
+    /// </param>
+    /// <exception cref="ArgumentNullException">Thrown when a reference parameter is <see langword="null"/>.</exception>
+    /// <exception cref="ArgumentException">Thrown when <paramref name="voiceStylesBySpeakerId"/> is empty.</exception>
+    internal OnnxKokoroSynthesisEngine(
+        InferenceSession session,
+        KokoroPhonemePipeline pipeline,
+        IReadOnlyDictionary<int, float[]> voiceStylesBySpeakerId,
+        int finalSonorantCapFrames)
     {
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(pipeline);
@@ -109,8 +169,10 @@ internal sealed class OnnxKokoroSynthesisEngine : IAnnotatedSynthesisBackend
         }
 
         _session = session;
+        _hasMaxDuration = session.InputMetadata.ContainsKey(MaxDurationTensorName);
         _pipeline = pipeline;
         _voiceStylesBySpeakerId = voiceStylesBySpeakerId;
+        _finalSonorantCapFrames = finalSonorantCapFrames;
     }
 
     /// <inheritdoc/>
@@ -177,7 +239,7 @@ internal sealed class OnnxKokoroSynthesisEngine : IAnnotatedSynthesisBackend
             }
 
             paddedIds[^1] = KokoroPhonemeVocabulary.PadTokenId;
-            audio.Add(RunInference(paddedIds, SelectStyleVector(speakerId, ids.Count), speed));
+            audio.Add(RunInference(paddedIds, SelectStyleVector(speakerId, ids.Count), speed, BuildMaxDurations(ids)));
         }
 
         return audio.Count switch
@@ -188,7 +250,43 @@ internal sealed class OnnxKokoroSynthesisEngine : IAnnotatedSynthesisBackend
         };
     }
 
-    private float[] RunInference(long[] paddedIds, float[] style, float speed)
+    /// <summary>
+    ///     Builds the per-token duration ceiling of one part (index 0 is the leading pad): unbounded everywhere, except
+    ///     that the final spoken token of a short part (at most <see cref="ShortUtteranceMaxTokens"/> tokens) that is a
+    ///     sonorant is capped at the configured number of frames.
+    /// </summary>
+    /// <param name="ids">The part's token ids without the padding.</param>
+    /// <returns>
+    ///     <c>ids.Count + 2</c> values, or <see langword="null"/> when the graph has no
+    ///     <see cref="MaxDurationTensorName"/> input (nothing is fed then).
+    /// </returns>
+    /// <remarks>
+    ///     The cap acts on the frames after the speed division, so at a speed above 1 a given token is shorter and the
+    ///     cap binds less often.
+    /// </remarks>
+    private long[]? BuildMaxDurations(IReadOnlyList<int> ids)
+    {
+        if (!_hasMaxDuration)
+        {
+            return null;
+        }
+
+        var ceilings = new long[ids.Count + 2];
+        Array.Fill(ceilings, UnboundedDuration);
+        if (_finalSonorantCapFrames > 0 && ids.Count <= ShortUtteranceMaxTokens)
+        {
+            var last = _pipeline.LastSpokenSonorantIndex(ids);
+            if (last >= 0)
+            {
+                // +1: index 0 of the padded input is the leading pad token.
+                ceilings[last + 1] = _finalSonorantCapFrames;
+            }
+        }
+
+        return ceilings;
+    }
+
+    private float[] RunInference(long[] paddedIds, float[] style, float speed, long[]? maxDurations)
     {
         var inputIdsTensor = new DenseTensor<long>(paddedIds, [1, paddedIds.Length]);
         var styleTensor = new DenseTensor<float>(style, [1, StyleVectorWidth]);
@@ -200,6 +298,12 @@ internal sealed class OnnxKokoroSynthesisEngine : IAnnotatedSynthesisBackend
             NamedOnnxValue.CreateFromTensor(StyleTensorName, styleTensor),
             NamedOnnxValue.CreateFromTensor(SpeedTensorName, speedTensor),
         };
+        if (maxDurations is not null)
+        {
+            inputs.Add(NamedOnnxValue.CreateFromTensor(
+                MaxDurationTensorName,
+                new DenseTensor<long>(maxDurations, [1, maxDurations.Length])));
+        }
 
         using var results = _session.Run(inputs);
         return results[0].AsTensor<float>().ToArray();
@@ -272,6 +376,14 @@ internal sealed class OnnxKokoroSynthesisEngine : IAnnotatedSynthesisBackend
             NamedOnnxValue.CreateFromTensor(StyleTensorName, new DenseTensor<float>(new float[StyleVectorWidth], [1, StyleVectorWidth])),
             NamedOnnxValue.CreateFromTensor(SpeedTensorName, new DenseTensor<float>(new[] { 1.0f }, [1])),
         };
+        if (session.InputMetadata.ContainsKey(MaxDurationTensorName))
+        {
+            var ceilings = new long[ids.Length];
+            Array.Fill(ceilings, UnboundedDuration);
+            inputs.Add(NamedOnnxValue.CreateFromTensor(
+                MaxDurationTensorName,
+                new DenseTensor<long>(ceilings, [1, ceilings.Length])));
+        }
 
         using var results = session.Run(inputs);
     }

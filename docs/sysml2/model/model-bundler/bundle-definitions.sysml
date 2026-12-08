@@ -6,7 +6,8 @@ package ModelBundler_BundleDefinitions {
              * revision), the fixed bundle date, the catalog model ids (each one safe directory name), the upstream
              * repository and pinned snapshot, the licenses with their committed texts (normalized to LF; each text
              * path must be relative, free of '..' segments and resolve inside the definitions directory), the
-             * attribution and the NOTICE text. It never declares a vendor file or a SHA-256 pin. */
+             * attribution and the NOTICE text, and optionally the derivations (a vendor file path, the id of a known
+             * transformation and the statement of its change). It never declares a vendor file or a SHA-256 pin. */
 
         metadata info : SoftwareInfo {
             sourceFiles = ("tools/ModelBundler/BundleDefinitions.cs", "tools/ModelBundler/bundles.json");

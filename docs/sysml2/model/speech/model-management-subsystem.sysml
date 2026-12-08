@@ -30,7 +30,8 @@ package Speech_ModelManagementSubsystem {
              * and the model catalog/contract seam: typed tunable-parameter descriptors, the common ISpeechModel
              * contract with its role-marker interfaces (including the ISynthesisModel ResolveSpeakerId hook), and
              * SpeechModelCatalog's enumeration of the models registered with it through AddModels alongside install
-             * state, plus model bundles (one pinned zip of unmodified vendor files, installed with per-file verification
+             * state, plus model bundles (one pinned zip of vendor files, unmodified or a documented pinned derivation,
+             * installed with per-file verification
              * through a shared zip-slip guard) and resumable downloads. The library ships no concrete models itself;
              * packages such as SpeechOnnxKokoro supply them through the IRecognitionModel/ISynthesisModel extension
              * seam. */

@@ -14,6 +14,15 @@ namespace DemaConsulting.Speech.ModelBundler;
 internal sealed record BundleLicense(string Name, string Url, string AppliesTo, string Text);
 
 /// <summary>
+///     One vendor file of a bundle that is derived from an upstream file by a documented, pinned transformation instead
+///     of being copied unmodified, as declared in <c>bundles.json</c>.
+/// </summary>
+/// <param name="Path">The <c>/</c>-separated install path of the derived file, which must be a vendor file of the bundle.</param>
+/// <param name="Transform">The id of the transformation (see <see cref="VendorFileTransforms"/>).</param>
+/// <param name="Description">A short statement of what the transformation changes (written into the bundle's documents).</param>
+internal sealed record BundleDerivation(string Path, string Transform, string Description);
+
+/// <summary>
 ///     The declaration of one model bundle from <c>bundles.json</c>: its name parts, the catalog ids that install it,
 ///     its upstream source, licenses, attribution and notice text.
 /// </summary>
@@ -48,6 +57,12 @@ internal sealed record BundleDefinition(
     string Attribution,
     IReadOnlyList<string> NoticeLines)
 {
+    /// <summary>
+    ///     Gets the vendor files of the bundle that are derived from an upstream file; empty for a bundle of unmodified
+    ///     files. The upstream file of each derivation is declared by the model package (see <see cref="BundleCatalog"/>).
+    /// </summary>
+    public IReadOnlyList<BundleDerivation> Derivations { get; init; } = [];
+
     /// <summary>Gets the bundle zip file name, <c>{Name}.zip</c>.</summary>
     public string FileName => Name + ".zip";
 }
@@ -71,6 +86,19 @@ internal static partial class BundleDefinitions
 
     /// <summary>The path separators recognized in a license text path on every platform.</summary>
     private static readonly char[] PathSeparators = ['/', '\\'];
+
+    /// <summary>
+    ///     Reports whether a path is rooted on any platform: it starts with a separator of either kind, starts with a
+    ///     drive letter and a colon (<c>C:</c>, with or without a following separator), or is rooted on this platform.
+    ///     <see cref="Path.IsPathRooted(string)"/> alone is platform-dependent (on Unix a path that starts with a
+    ///     backslash or a drive letter is not rooted), so validation that must hold everywhere uses this check.
+    /// </summary>
+    /// <param name="path">The path to test. Must not be null.</param>
+    /// <returns><see langword="true"/> when the path is rooted or drive-qualified; otherwise <see langword="false"/>.</returns>
+    internal static bool IsRootedOnAnyPlatform(string path) =>
+        Path.IsPathRooted(path)
+        || (path.Length > 0 && Array.IndexOf(PathSeparators, path[0]) >= 0)
+        || (path.Length >= 2 && char.IsAsciiLetter(path[0]) && path[1] == ':');
 
     /// <summary>
     ///     Loads every bundle definition from a definitions file.
@@ -183,7 +211,54 @@ internal static partial class BundleDefinitions
             GetString(upstream, "revision", name),
             licenses,
             GetString(element, "attribution", name),
-            GetStrings(element, "notice", name));
+            GetStrings(element, "notice", name))
+        {
+            Derivations = ParseDerivations(element, name),
+        };
+    }
+
+    /// <summary>Parses the optional <c>derivations</c> array of a bundle definition.</summary>
+    /// <param name="element">The JSON object of the definition.</param>
+    /// <param name="bundleName">The bundle being parsed, for error messages.</param>
+    /// <returns>The validated derivations; empty when the property is absent.</returns>
+    /// <exception cref="InvalidDataException">
+    ///     Thrown when the property is not an array, an entry is incomplete, a path is not a safe relative path, a
+    ///     transformation is unknown or a path is declared twice.
+    /// </exception>
+    private static List<BundleDerivation> ParseDerivations(JsonElement element, string bundleName)
+    {
+        if (!element.TryGetProperty("derivations", out _))
+        {
+            return [];
+        }
+
+        var derivations = new List<BundleDerivation>();
+        foreach (var entry in GetArray(element, "derivations", bundleName).EnumerateArray())
+        {
+            // The path is normalized like a vendor file's entry name, so it can be matched to one
+            var rawPath = GetString(entry, "path", bundleName);
+            var segments = rawPath.Split(PathSeparators, StringSplitOptions.RemoveEmptyEntries);
+            if (IsRootedOnAnyPlatform(rawPath) || segments.Length == 0 || segments.Any(segment => segment is "." or ".."))
+            {
+                throw new InvalidDataException($"The derivation path '{rawPath}' of bundle '{bundleName}' must be a safe relative path.");
+            }
+
+            var transform = GetString(entry, "transform", bundleName);
+            if (!VendorFileTransforms.IsKnown(transform))
+            {
+                throw new InvalidDataException($"The derivation of '{rawPath}' in bundle '{bundleName}' names the unknown transformation '{transform}'.");
+            }
+
+            var path = string.Join('/', segments);
+            if (derivations.Any(existing => string.Equals(existing.Path, path, StringComparison.Ordinal)))
+            {
+                throw new InvalidDataException($"The bundle '{bundleName}' declares a derivation of '{path}' more than once.");
+            }
+
+            derivations.Add(new BundleDerivation(path, transform, GetString(entry, "description", bundleName)));
+        }
+
+        return derivations;
     }
 
     /// <summary>Parses one license entry and reads its text file.</summary>
@@ -225,7 +300,7 @@ internal static partial class BundleDefinitions
     private static string ResolveLicensePath(string directory, string textFile, string bundleName)
     {
         // Reject the obvious escapes outright: a rooted path replaces the base, a '..' segment climbs out of it
-        if (Path.IsPathRooted(textFile) || textFile.Split(PathSeparators).Any(segment => segment == ".."))
+        if (IsRootedOnAnyPlatform(textFile) || textFile.Split(PathSeparators).Any(segment => segment == ".."))
         {
             throw new InvalidDataException(
                 $"The license text '{textFile}' of bundle '{bundleName}' must be a relative path without '..' segments.");

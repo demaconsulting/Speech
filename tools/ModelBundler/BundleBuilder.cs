@@ -10,8 +10,9 @@ namespace DemaConsulting.Speech.ModelBundler;
 /// <remarks>
 ///     <para>
 ///     A bundle is built in a fixed sequence: check the definition against the compiled contents and the runtime's own
-///     <see cref="SpeechModelBundle"/> rules; resolve and verify every vendor file (see <see cref="VendorFileSource"/>);
-///     create the metadata entries; refuse an archive that would not stay below the size limit (GitHub's 2 GiB release
+///     <see cref="SpeechModelBundle"/> rules; resolve and verify every vendor file (see <see cref="VendorFileSource"/>),
+///     re-deriving a derived file from its verified upstream file; create the metadata entries; refuse an archive that
+///     would not stay below the size limit (GitHub's 2 GiB release
 ///     asset limit); then write <c>README.txt</c>, <c>LICENSE</c>, <c>NOTICE</c>, <c>model.json</c> and the vendor
 ///     files in ordinal path order through <see cref="StoredZipWriter"/>, re-checking each vendor file's SHA-256 as it
 ///     is written. The zip is written under a <c>.partial</c> name and renamed only when complete, so a failed build
@@ -45,6 +46,9 @@ internal sealed class BundleBuilder
     /// <summary>The zip pins the packages publish, keyed by bundle name.</summary>
     private readonly IReadOnlyDictionary<string, string> _publishedChecksums;
 
+    /// <summary>The upstream file of each derived vendor file, by bundle name and install path.</summary>
+    private readonly IReadOnlyDictionary<string, IReadOnlyDictionary<string, SpeechModelDownloadFile>> _upstreamFiles;
+
     /// <summary>The verified source of vendor files.</summary>
     private readonly VendorFileSource _source;
 
@@ -62,13 +66,18 @@ internal sealed class BundleBuilder
     /// <param name="source">The verified source of vendor files.</param>
     /// <param name="log">The writer that receives progress and result lines.</param>
     /// <param name="archiveSizeLimit">The exclusive upper bound of a bundle zip's length; defaults to <see cref="GitHubAssetLimit"/>.</param>
+    /// <param name="upstreamFiles">
+    ///     The upstream file of each derived vendor file, by bundle name and install path (see
+    ///     <see cref="BundleCatalog.GetUpstreamFiles"/>); <see langword="null"/> for none.
+    /// </param>
     /// <exception cref="ArgumentNullException">Thrown when an argument is <see langword="null"/>.</exception>
     public BundleBuilder(
         IReadOnlyDictionary<string, SpeechModelDownloadDescriptor> contents,
         IReadOnlyDictionary<string, string> publishedChecksums,
         VendorFileSource source,
         TextWriter log,
-        long archiveSizeLimit = GitHubAssetLimit)
+        long archiveSizeLimit = GitHubAssetLimit,
+        IReadOnlyDictionary<string, IReadOnlyDictionary<string, SpeechModelDownloadFile>>? upstreamFiles = null)
     {
         ArgumentNullException.ThrowIfNull(contents);
         ArgumentNullException.ThrowIfNull(publishedChecksums);
@@ -79,6 +88,7 @@ internal sealed class BundleBuilder
         _source = source;
         _log = log;
         _archiveSizeLimit = archiveSizeLimit;
+        _upstreamFiles = upstreamFiles ?? new Dictionary<string, IReadOnlyDictionary<string, SpeechModelDownloadFile>>(StringComparer.Ordinal);
     }
 
     /// <summary>
@@ -104,7 +114,11 @@ internal sealed class BundleBuilder
         var files = new List<ResolvedVendorFile>();
         foreach (var file in contents.Files.OrderBy(VendorFileSource.GetEntryName, StringComparer.Ordinal))
         {
-            var resolved = await _source.ResolveAsync(file, definition.ModelIds, cancellationToken).ConfigureAwait(false);
+            var entryName = VendorFileSource.GetEntryName(file);
+            var derivation = definition.Derivations.FirstOrDefault(candidate => string.Equals(candidate.Path, entryName, StringComparison.Ordinal));
+            var resolved = derivation is null
+                ? await _source.ResolveAsync(file, definition.ModelIds, cancellationToken).ConfigureAwait(false)
+                : await _source.ResolveDerivedAsync(file, _upstreamFiles[definition.Name][entryName], derivation, definition.ModelIds, cancellationToken).ConfigureAwait(false);
             await _log.WriteLineAsync($"  {resolved.Origin}: {resolved.EntryName}").ConfigureAwait(false);
             files.Add(resolved);
         }
@@ -293,6 +307,29 @@ internal sealed class BundleBuilder
         catch (ArgumentException ex)
         {
             throw new InvalidDataException($"The bundle '{definition.Name}' breaks a model bundle rule: {ex.Message}", ex);
+        }
+
+        // Every derivation must name a vendor file of the bundle and have a declared upstream file, and vice versa
+        var entryNames = contents.Files.Select(VendorFileSource.GetEntryName).ToHashSet(StringComparer.Ordinal);
+        var upstreams = _upstreamFiles.GetValueOrDefault(definition.Name);
+        foreach (var path in definition.Derivations.Select(derivation => derivation.Path))
+        {
+            if (!entryNames.Contains(path))
+            {
+                throw new InvalidDataException($"The bundle '{definition.Name}' derives '{path}', which is not one of its vendor files.");
+            }
+
+            if (upstreams is null || !upstreams.ContainsKey(path))
+            {
+                throw new InvalidDataException($"No model package declares the upstream file of '{path}' for the bundle '{definition.Name}'.");
+            }
+        }
+
+        var derivedPaths = definition.Derivations.Select(derivation => derivation.Path).ToHashSet(StringComparer.Ordinal);
+        var undeclared = upstreams?.Keys.FirstOrDefault(path => !derivedPaths.Contains(path));
+        if (undeclared is not null)
+        {
+            throw new InvalidDataException($"The bundle '{definition.Name}' has an upstream file for '{undeclared}' but {BundleDefinitions.FileName} declares no derivation of it.");
         }
 
         return contents;

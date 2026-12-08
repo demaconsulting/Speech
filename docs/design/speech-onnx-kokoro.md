@@ -99,14 +99,16 @@ safety role.
 **Model install path:**
 
 1. **Input**: Speech's `SpeechModelDownloader` fetches and checksum-verifies the one bundle this
-   model's `DownloadDescriptor` declares - `kokoro-en-v1.0-int8-b1.zip` on the project's `models`
+   model's `DownloadDescriptor` declares - `kokoro-en-v1.0-int8-b2.zip` on the project's `models`
    GitHub release - into the staged directory, resuming an interrupted transfer on the next attempt
-2. **Output**: The model's `InstallAsync` hands the staged zip to Speech's `SpeechModelBundle`, which
-   extracts the ONNX model graph and every voice's style-vector file to their relative install paths,
-   checks each against its compiled SHA-256 pin, keeps the bundle's license files under
-   `licenses/kokoro-en-v1.0-int8-b1/` and deletes the zip; the staged directory is then promoted to the
-   installed location. The installed layout is the same as before bundles existed, so an earlier install
-   keeps working
+2. **Output**: The model's `InstallAsync` hands the staged zip to Speech's `SpeechModelBundle`, which extracts the ONNX
+   model graph and every voice's style-vector file to their relative install paths, checks each against its compiled
+   SHA-256 pin, keeps the bundle's license files under `licenses/kokoro-en-v1.0-int8-b2/` and deletes the zip; the
+   staged directory is then promoted to the installed location. The installed layout is the same as before bundles
+   existed and the same as with the earlier bundle `kokoro-en-v1.0-int8-b1`, so an earlier install keeps working. The
+   model graph of b2 is derived from the upstream graph (see "Metadata and download descriptors only" under Design
+   Constraints), so the installed graph of an existing b1 install lacks the optional `max_duration` input until the
+   model is downloaded again with `--force`; the engine detects this and behaves as before
 
 **Backend construction path:**
 
@@ -181,9 +183,11 @@ safety role.
 - **Metadata and download descriptors only**: the package embeds no model weights; a consumer
   fetches the ONNX graph and every voice style vector through Speech's download machinery on their
   own explicit action, and the model visibly declares its own license. DEMA Consulting redistributes
-  the unmodified upstream files (Apache-2.0) as one bundle on the project's `models` GitHub release,
+  the voice files unmodified and the model graph in a documented, reproducible derivation of the upstream graph (one
+  added optional input and output, weights unchanged; Apache-2.0 section 4(b) notices in the bundle and in the graph
+  file) as one bundle on the project's `models` GitHub release,
   with the Apache-2.0 text, a `NOTICE`, a `README.txt` and a `model.json` recording each file's
-  original source
+  original source and the derivation
 - **Third-party data and notices**: the package embeds one data file that is not covered by the
   repository's MIT License: the Kokoro v1.0 tokenizer (from the Apache-2.0 licensed
   `onnx-community/Kokoro-82M-v1.0-ONNX` export). The pronunciation data (derived from the CMU

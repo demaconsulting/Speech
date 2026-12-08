@@ -983,7 +983,8 @@ sections:
               matches both the bundle's own declaration and the model's compiled checksum.
             justification: |
               The archive is repackaged content: its pin proves it is the published archive, and the
-              per-file compiled pins prove the vendor files inside are unmodified upstream files.
+              per-file compiled pins prove the vendor files inside are the pinned upstream files or, where a
+              bundle declares a derivation, the pinned derived file.
             children:
               - Speech-Models-SpeechModelBundleInstaller-ExactEntrySet
               - Speech-Models-SpeechModelBundleInstaller-ManifestValidation

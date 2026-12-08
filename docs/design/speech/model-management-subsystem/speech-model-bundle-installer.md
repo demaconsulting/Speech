@@ -2,8 +2,8 @@
 
 **Purpose**: The extraction and verification engine behind `SpeechModelBundle.InstallAsync` (mirroring the
 `ReferenceVoicePack`/`ReferenceVoicePackInstaller` split): turn one verified, staged bundle zip into the model's
-vendor files plus a `licenses/{Name}/` metadata folder, proving every vendor file is the unmodified upstream file,
-then delete the zip.
+vendor files plus a `licenses/{Name}/` metadata folder, proving every vendor file is the pinned upstream file (or its
+pinned derivation: an unknown `model.json` property such as `derivedFrom` is ignored), then delete the zip.
 
 **Data Model**: An internal static class with no state. Constants: the metadata entry names `model.json`,
 `README.txt`, `LICENSE` and `NOTICE`; `RequiredMetadataEntryNames` (the first three) and `MetadataEntryNames` (all

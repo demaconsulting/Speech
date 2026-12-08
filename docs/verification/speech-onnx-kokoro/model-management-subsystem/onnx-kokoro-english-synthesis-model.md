@@ -29,11 +29,13 @@ The model declares its stable `Id`/`DisplayName`/`Role = Synthesis`/`AudioTagSup
 default) and speaks a sentence as one segment, with the sentence end, a pause, silence, different overrides, an analyzer
 sentence boundary and a joined text beyond 300 characters as boundaries; its one voice `ChoiceParameter`
 declares exactly 29 options in the confirmed order with `"af_heart"` as the default; its
-`DownloadDescriptor` declares exactly one file, the `kokoro-en-v1.0-int8-b1.zip` asset on the project's
+`DownloadDescriptor` declares exactly one file, the `kokoro-en-v1.0-int8-b2.zip` asset on the project's
 `models` release at its pinned SHA-256; the bundle's contents declare exactly 30 vendor files (the ONNX model
 graph plus 29 voice style-vector files), each with its original HTTPS `onnx-community` address, a well-formed
 64-character hexadecimal SHA-256 checksum and a unique relative install path, including
-`onnx/model_quantized.onnx` and a `voices/{voice}.bin` entry for every declared voice; `InstallAsync` throws
+`onnx/model_quantized.onnx` and a `voices/{voice}.bin` entry for every declared voice; the model graph entry is
+a derived file with its own pin, different from the pin of the upstream graph that the model declares as
+provenance (same address and install path; no network is involved); `InstallAsync` throws
 `InvalidDataException` for a well-formed bundle whose extracted files do not match their pins;
 `PreferredAudioFormat` reports mono 24000 Hz; the model's text analysis is one analyzer shared by all
 instances whose
@@ -94,6 +96,10 @@ of at most 300 characters that read back as the same text.
 ##### Every vendor file has its HTTPS source, a SHA-256 pin, and a unique install path
 
 **Test**: `OnnxKokoroEnglishSynthesisModel_BundleContents_PinsEveryVendorFile`
+
+##### The shipped model graph is derived from the pinned upstream graph
+
+**Test**: `OnnxKokoroEnglishSynthesisModel_BundleContents_ModelGraphIsDerivedFromPinnedUpstreamGraph`
 
 ##### Installing a bundle whose files do not match their pins fails
 

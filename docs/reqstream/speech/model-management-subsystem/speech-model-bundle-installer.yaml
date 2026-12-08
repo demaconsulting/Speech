@@ -91,7 +91,8 @@ sections:
                   never writing more bytes than model.json declares.
                 justification: |
                   Comparing against both the bundle's own declaration and the compiled pin proves the
-                  extracted file is the unmodified vendor file; the declared size bounds a
+                  extracted file is exactly the pinned file (a vendor file, or the derived file of a bundle that
+                  declares one); the declared size bounds a
                   decompression bomb.
                 tests:
                   - SpeechModelBundleInstaller_InstallAsync_FileHashDiffersFromModelJson_ThrowsInvalidDataException

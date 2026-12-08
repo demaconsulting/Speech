@@ -243,3 +243,65 @@ sections:
                   cannot detect.
                 tests:
                   - RunProbeInference_RunnableSession_DoesNotThrow
+
+              - id: SpeechOnnxKokoro-Synthesis-OnnxKokoroSynthesisEngine-ShortUtteranceTailCap
+                title: >-
+                  The OnnxKokoroSynthesisEngine class shall, when the graph has the max_duration
+                  input, feed for each part a ceiling (in frames, one per padded token with the
+                  leading pad at index 0) that caps the final spoken sonorant token of the part at 4
+                  frames (100 ms), found past the closing punctuation and quote marks, and that is
+                  non-binding for every other token, for each part of a longer text on its own, and
+                  shall feed a non-binding ceiling everywhere when the cap is set to zero.
+                justification: |
+                  The duration predictor gives the final sonorant of a short utterance 13 to 15 frames
+                  and the decoder fills them with a noise burst (heard as "nine-t"). Four frames keep
+                  the natural decay of the vowel or nasal and are too short for the burst (measured
+                  with the burst gone in four voices, and returning from 8 frames). A non-binding
+                  ceiling leaves every other token exactly as predicted, and the audio of a line
+                  without a capped token is bit-identical with and without the cap. The capped part
+                  ends about 250 ms earlier, which is accepted. A fake graph that returns the ceiling it
+                  was fed shows the placement exactly; the real graph shows the effect when one is
+                  available.
+                tests:
+                  - Generate_ModifiedGraphShortSonorantFinalLine_CapsTheFinalSonorantToken
+                  - Generate_ModifiedGraphSeveralParts_EachPartGetsItsOwnCeilings
+                  - Generate_ModifiedGraphWithCapSeam_FeedsTheGivenCap
+                  - Generate_RealDurationGraph_ShortSonorantLines_HaveNoTailBurstOnlyWithTheCap
+                  - Generate_RealDurationGraph_ShortSonorantLinesInOtherVoices_HaveNoTailBurst
+
+              - id: SpeechOnnxKokoro-Synthesis-OnnxKokoroSynthesisEngine-ShortUtteranceTailGate
+                title: >-
+                  The OnnxKokoroSynthesisEngine class shall cap a token only in a part of at most 32
+                  phoneme tokens whose last spoken symbol is a vowel, a nasal, a liquid or a glide, and
+                  shall feed only non-binding ceilings for every other part (a longer one, one that ends
+                  in a plosive, fricative or affricate, or one with nothing spoken).
+                justification: |
+                  A final consonant such as the t of Eight, the s of Yes or the release of Catch is a
+                  noise at the end of the word as well, and it must keep the span the model predicts, so
+                  the phoneme class of the end of the word decides. The burst was measured only on short
+                  utterances (present up to 27 tokens, absent from 39), so a longer part is never
+                  touched; the audio of these lines is bit-identical with and without the cap.
+                tests:
+                  - Generate_ModifiedGraphObstruentFinalLine_FeedsOnlyUnboundedCeilings
+                  - Generate_ModifiedGraphPunctuationOnlyPart_FeedsOnlyUnboundedCeilings
+                  - Generate_ModifiedGraphLongSonorantFinalPart_FeedsOnlyUnboundedCeilings
+                  - Generate_ModifiedGraphPartAtTheTokenLimit_IsCappedUpToThirtyTwoTokens
+                  - Generate_RealDurationGraph_ObstruentFinalAndLongLines_AreIdenticalWithAndWithoutTheCap
+
+              - id: SpeechOnnxKokoro-Synthesis-OnnxKokoroSynthesisEngine-ShortUtteranceTailCompatibility
+                title: >-
+                  The OnnxKokoroSynthesisEngine class shall feed the max_duration input only when the
+                  session's graph declares it, feeding exactly the three inputs input_ids, style and
+                  speed to a graph without it (the graph of an installed bundle b1) so that its audio
+                  is unchanged, and shall feed a non-binding max_duration in the probe inference when
+                  the graph declares it.
+                justification: |
+                  Installed models are not upgraded automatically, so a machine keeps the graph without
+                  the input until the model is downloaded again, and ONNX Runtime refuses a run with an
+                  input the graph does not declare as well as a run that lacks one the graph declares.
+                  The probe must be able to run the modified graph, or an execution provider would be
+                  rejected for it.
+                tests:
+                  - Generate_GraphWithoutMaxDuration_FeedsOnlyTheThreeInputs
+                  - RunProbeInference_ModifiedGraph_FeedsMaxDuration
+                  - RunProbeInference_GraphWithoutMaxDuration_DoesNotThrow

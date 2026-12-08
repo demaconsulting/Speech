@@ -70,6 +70,7 @@ authentication).
 
 **Bundled models on a mirror**: a model distributed as a `SpeechModelBundle` declares one download file per
 bundle archive, whose relative install path is the bundle file name, so the mirror serves it at
-`{BaseUri}/{model-id}/{bundle}.zip` (for example `{BaseUri}/kokoro-onnx-v1_0-en/kokoro-en-v1.0-int8-b1.zip`)
+`{BaseUri}/{model-id}/{bundle}.zip` (for example `{BaseUri}/kokoro-onnx-v1_0-en/kokoro-en-v1.0-int8-b2.zip`)
 rather than one path per vendor file. No mirror-specific code exists for this; it follows from the bundle's
-download file.
+download file. A mirror that served an earlier revision of a bundle (for example the Kokoro bundle `-b1`) must host the
+zip of the revision the package now declares (`-b2`); revisions are separate assets, never replacements.
