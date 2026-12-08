@@ -481,8 +481,9 @@ public sealed class OnnxKokoroSynthesisEngineTests
     }
 
     /// <summary>
-    ///     Proves that, with a graph that has the <c>max_duration</c> input, the engine caps the final spoken sonorant
-    ///     token of a short line at 4 frames and feeds a non-binding ceiling for every other token. The fake graph's
+    ///     Proves that, with a graph that has the <c>max_duration</c> input, the second pass (forced here through the
+    ///     detector seam) caps the final spoken sonorant token of a short line at 4 frames and feeds a non-binding
+    ///     ceiling for every other token. The fake graph's
     ///     waveform is the ceiling vector the engine fed (index 0 is the leading pad), so the position is exact; the
     ///     closing punctuation and quotes after the sonorant are skipped.
     /// </summary>
@@ -685,15 +686,273 @@ public sealed class OnnxKokoroSynthesisEngineTests
     }
 
     /// <summary>
-    ///     Runs <paramref name="text"/> through an engine on the fake graph that has the <c>max_duration</c> input and
-    ///     returns, for each part, the ceiling vector the engine fed (the fake graph's waveform).
+    ///     Proves that the first pass of a part feeds a non-binding ceiling for every token (it is the unmodified graph's
+    ///     own audio) and that the second pass runs only when the burst decision says so: with "no" the audio is that of
+    ///     the first pass, with "yes" it is that of a pass with the final sonorant capped, and the decision is asked
+    ///     once with the audio of the first pass.
     /// </summary>
-    private static List<long[]> FedCeilings(byte[] graph, string text, int? capFrames = null)
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Generate_ModifiedGraphShortSonorantFinalLine_RunsTheSecondPassOnlyWhenTheDetectorSaysSo(bool burst)
+    {
+        // Arrange
+        var tokenCount = Assert.Single(NewPipeline().ToTokenIds("Nine.", null)).Count;
+
+        // Act
+        var (audio, asked) = RunWithSpy(FakeKokoroGraph.Build(withMaxDuration: true), "Nine.", burst);
+
+        // Assert: the decision saw the ceilings of the first pass (the fake graph's waveform), all non-binding
+        var firstPass = Assert.Single(asked);
+        Assert.Equal(tokenCount + 2, firstPass.Length);
+        Assert.All(firstPass, ceiling => Assert.Equal(1L << 20, (long)ceiling));
+
+        // Assert: the used audio is the first pass without a burst and the capped pass with one
+        Assert.Equal(tokenCount + 2, audio.Length);
+        for (var i = 0; i < audio.Length; i++)
+        {
+            var capped = burst && i == audio.Length - 3;
+            Assert.Equal(capped ? 4L : 1L << 20, (long)audio[i]);
+        }
+    }
+
+    /// <summary>
+    ///     Proves that the burst decision is never asked, and no second pass runs, for a part that is not eligible for
+    ///     the cap: one that ends in an obstruent, a punctuation-only part, a part of more than 32 tokens, and any part
+    ///     when the cap is 0.
+    /// </summary>
+    [Theory]
+    [InlineData("Eight.", 4)]
+    [InlineData("?!", 4)]
+    [InlineData("The old man walked slowly along the quiet river road every morning before the sun came up and then he went home again.", 4)]
+    [InlineData("Nine.", 0)]
+    public void Generate_ModifiedGraphIneligiblePart_NeverAsksTheDetectorAndRunsOnePass(string text, int capFrames)
+    {
+        // Act
+        var (audio, asked) = RunWithSpy(FakeKokoroGraph.Build(withMaxDuration: true), text, answer: true, capFrames);
+
+        // Assert
+        Assert.Empty(asked);
+        Assert.All(audio, ceiling => Assert.Equal(1L << 20, (long)ceiling));
+    }
+
+    /// <summary>
+    ///     Proves that a graph without the <c>max_duration</c> input (the bundle <c>b1</c>) is run once, with the three
+    ///     old inputs, even when the burst decision would say yes, and that the decision is not asked.
+    /// </summary>
+    [Fact]
+    public void Generate_GraphWithoutMaxDuration_NeverAsksTheDetector()
+    {
+        // Act
+        var (audio, asked) = RunWithSpy(FakeKokoroGraph.Build(withMaxDuration: false), "Nine.", answer: true);
+
+        // Assert: the graph forwards the all-zero style row of the single voice
+        Assert.Empty(asked);
+        Assert.Equal(256, audio.Length);
+        Assert.All(audio, sample => Assert.Equal(0.0f, sample));
+    }
+
+    /// <summary>
+    ///     Proves the end-to-end flow on a graph that ends in a noise burst unless a ceiling binds: a short line that ends
+    ///     in a sonorant is run again with the cap and comes out quiet, past the closing punctuation and quote marks.
+    /// </summary>
+    [Theory]
+    [InlineData("Nine.")]
+    [InlineData("Morning.")]
+    [InlineData("\u201CMorning.\u201D")]
+    public void Generate_BurstGraphShortSonorantFinalLine_RendersTheCappedSecondPassAndIsQuiet(string text)
+    {
+        // Act
+        var audio = RunOnBurstGraph(text);
+
+        // Assert: the second pass's audio (the quiet tone) replaces the burst of the first pass
+        Assert.Equal(FakeKokoroGraph.BurstGraphSamples, audio.Length);
+        Assert.False(OnnxKokoroSynthesisEngine.HasTailNoiseBurst(audio));
+        Assert.True(audio.Max(sample => Math.Abs(sample)) > 0.2f, "The quiet tone is audible.");
+        Assert.True(audio.Zip(audio.Skip(1), (a, b) => Math.Abs(a - b)).Max() < 0.05f, "The tone is smooth, not an alternating burst.");
+    }
+
+    /// <summary>
+    ///     Proves on the burst graph that the lines the cap must not touch keep their one pass, so the burst of the first
+    ///     pass is the audio: a final obstruent (its noise is the word's own release), a part of more than 32 tokens, a
+    ///     part with nothing spoken, and a cap of 0.
+    /// </summary>
+    [Theory]
+    [InlineData("Eight.", 4)]
+    [InlineData("Catch.", 4)]
+    [InlineData("?!", 4)]
+    [InlineData("The old man walked slowly along the quiet river road every morning before the sun came up and then he went home again.", 4)]
+    [InlineData("Nine.", 0)]
+    public void Generate_BurstGraphIneligiblePart_KeepsTheFirstPassAudio(string text, int capFrames)
+    {
+        // Act
+        var audio = RunOnBurstGraph(text, capFrames);
+
+        // Assert: the alternating burst of the first pass is the output
+        Assert.Equal(FakeKokoroGraph.BurstGraphSamples, audio.Length);
+        Assert.True(OnnxKokoroSynthesisEngine.HasTailNoiseBurst(audio));
+        Assert.Equal(0.3f, audio[0]);
+        Assert.Equal(-0.3f, audio[1]);
+    }
+
+    /// <summary>
+    ///     Proves on the burst graph that every part of a long text is decided on its own: the parts of more than 32
+    ///     tokens keep their burst and the short final part, which ends in a sonorant, is run again and comes out quiet.
+    /// </summary>
+    [Fact]
+    public void Generate_BurstGraphSeveralParts_OnlyTheShortSonorantFinalPartIsRunAgain()
+    {
+        // Arrange
+        var text = string.Join(' ', Enumerable.Repeat("The cat sat on the mat.", 73)) + " Nine.";
+        var partCount = NewPipeline().ToTokenIds(text, null).Count;
+        Assert.True(partCount >= 3, "The text must need several parts.");
+
+        // Act
+        var audio = RunOnBurstGraph(text);
+
+        // Assert
+        Assert.Equal(partCount * FakeKokoroGraph.BurstGraphSamples, audio.Length);
+        for (var part = 0; part < partCount; part++)
+        {
+            var samples = audio.Skip(part * FakeKokoroGraph.BurstGraphSamples).Take(FakeKokoroGraph.BurstGraphSamples).ToArray();
+            Assert.Equal(part < partCount - 1, OnnxKokoroSynthesisEngine.HasTailNoiseBurst(samples));
+        }
+    }
+
+    /// <summary>
+    ///     Proves that the burst detector finds the noise at the end of a burst and not the voiced end of a word:
+    ///     alternating samples (the loudest and noisiest signal) are a burst, a slowly decaying tone is not, and neither
+    ///     is a tone that decays into silence.
+    /// </summary>
+    [Fact]
+    public void HasTailNoiseBurst_NoiseAndVoicedTails_AreToldApart()
+    {
+        // Arrange
+        var noise = Enumerable.Range(0, 4800).Select(i => i % 2 == 0 ? 0.1f : -0.1f).ToArray();
+        var voiced = Enumerable.Range(0, 7200).Select(i => (float)(0.5 * Math.Exp(-i / 4000.0) * Math.Sin(2 * Math.PI * 150 * i / 24000))).ToArray();
+
+        // Act / Assert
+        Assert.True(OnnxKokoroSynthesisEngine.HasTailNoiseBurst(noise));
+        Assert.False(OnnxKokoroSynthesisEngine.HasTailNoiseBurst(voiced));
+    }
+
+    /// <summary>
+    ///     Proves that a burst after a voiced body is found: the last 150 ms (3,600 samples) of the audible speech are
+    ///     measured, whatever precedes them, and silence after the burst does not hide it.
+    /// </summary>
+    [Fact]
+    public void HasTailNoiseBurst_BurstAfterVoicedBodyAndTrailingSilence_IsFound()
+    {
+        // Arrange: 100 ms of tone, then 100 ms of weaker noise, then silence
+        var samples = new float[24000];
+        for (var i = 0; i < 2400; i++)
+        {
+            samples[i] = (float)(0.5 * Math.Sin(2 * Math.PI * 150 * i / 24000));
+        }
+
+        for (var i = 2400; i < 4800; i++)
+        {
+            samples[i] = i % 2 == 0 ? 0.1f : -0.1f;
+        }
+
+        // Act / Assert
+        Assert.True(OnnxKokoroSynthesisEngine.HasTailNoiseBurst(samples));
+    }
+
+    /// <summary>
+    ///     Proves that leading silence does not change the measurement: the burst after it is found and a voiced tone
+    ///     after it is not.
+    /// </summary>
+    [Fact]
+    public void HasTailNoiseBurst_LeadingSilence_IsIgnored()
+    {
+        // Arrange
+        var noise = new float[12000 + 4800];
+        var voiced = new float[12000 + 4800];
+        for (var i = 0; i < 4800; i++)
+        {
+            noise[12000 + i] = i % 2 == 0 ? 0.2f : -0.2f;
+            voiced[12000 + i] = (float)(0.2 * Math.Sin(2 * Math.PI * 200 * i / 24000));
+        }
+
+        // Act / Assert
+        Assert.True(OnnxKokoroSynthesisEngine.HasTailNoiseBurst(noise));
+        Assert.False(OnnxKokoroSynthesisEngine.HasTailNoiseBurst(voiced));
+    }
+
+    /// <summary>
+    ///     Proves that audio with nothing to measure never counts as a burst: no samples, all zeros, noise that stays
+    ///     below the audible floor of -70 dBFS, and audible noise that ends before 150 ms (3,599 samples against
+    ///     exactly 3,600).
+    /// </summary>
+    [Fact]
+    public void HasTailNoiseBurst_EmptySilentQuietOrTooShort_IsNotABurst()
+    {
+        // Arrange
+        float[] AlternatingNoise(int length, float amplitude) => Enumerable.Range(0, length).Select(i => i % 2 == 0 ? amplitude : -amplitude).ToArray();
+
+        // Act / Assert
+        Assert.False(OnnxKokoroSynthesisEngine.HasTailNoiseBurst([]));
+        Assert.False(OnnxKokoroSynthesisEngine.HasTailNoiseBurst(new float[24000]));
+        Assert.False(OnnxKokoroSynthesisEngine.HasTailNoiseBurst(AlternatingNoise(4800, 1e-5f)));
+
+        // The audible end is on a whole 10 ms frame: 3,599 samples have a last whole frame at 3,360, which is too short
+        Assert.False(OnnxKokoroSynthesisEngine.HasTailNoiseBurst(AlternatingNoise(3599, 0.1f)));
+        Assert.True(OnnxKokoroSynthesisEngine.HasTailNoiseBurst(AlternatingNoise(3600, 0.1f)));
+    }
+
+    /// <summary>
+    ///     Proves that samples that are not numbers never make the detector throw or answer yes: audio that is all NaN
+    ///     has no audible end, and a NaN or an infinity inside the measured window is not a burst.
+    /// </summary>
+    [Fact]
+    public void HasTailNoiseBurst_NotANumberOrInfinity_IsNotABurstAndDoesNotThrow()
+    {
+        // Arrange
+        var allNaN = Enumerable.Repeat(float.NaN, 4800).ToArray();
+        var withNaN = Enumerable.Range(0, 4800).Select(i => i % 2 == 0 ? 0.1f : -0.1f).ToArray();
+        withNaN[4000] = float.NaN;
+        var withInfinity = Enumerable.Range(0, 4800).Select(i => i % 2 == 0 ? 0.1f : -0.1f).ToArray();
+        withInfinity[4000] = float.PositiveInfinity;
+
+        // Act / Assert
+        Assert.False(OnnxKokoroSynthesisEngine.HasTailNoiseBurst(allNaN));
+        Assert.False(OnnxKokoroSynthesisEngine.HasTailNoiseBurst(withNaN));
+        Assert.False(OnnxKokoroSynthesisEngine.HasTailNoiseBurst(withInfinity));
+        Assert.Throws<ArgumentNullException>(() => OnnxKokoroSynthesisEngine.HasTailNoiseBurst(null!));
+    }
+
+    /// <summary>
+    ///     Proves the threshold on pure tones, whose second-difference ratio is <c>(2 - 2 cos w)^2</c> at the angular
+    ///     frequency <c>w</c>: 2,500 Hz gives 0.17 (below the threshold of 0.25) and 3,000 Hz gives 0.34 (above it).
+    /// </summary>
+    [Theory]
+    [InlineData(2500, false)]
+    [InlineData(3000, true)]
+    public void HasTailNoiseBurst_PureTone_FollowsTheSecondDifferenceThreshold(int frequency, bool expected)
+    {
+        // Arrange
+        var tone = Enumerable.Range(0, 4800).Select(i => (float)(0.2 * Math.Sin(2 * Math.PI * frequency * i / 24000))).ToArray();
+
+        // Act / Assert
+        Assert.Equal(expected, OnnxKokoroSynthesisEngine.HasTailNoiseBurst(tone));
+    }
+
+    /// <summary>
+    ///     Runs <paramref name="text"/> through an engine on the fake graph that has the <c>max_duration</c> input and
+    ///     returns, for each part, the ceiling vector the engine fed in the pass whose audio was used (the fake graph's
+    ///     waveform). The second pass is forced by default (the detector says burst), so that a part that is eligible
+    ///     shows the cap and a part that is not eligible shows its only, non-binding pass.
+    /// </summary>
+    private static List<long[]> FedCeilings(byte[] graph, string text, int? capFrames = null, Func<float[], bool>? detector = null)
     {
         using var session = new InferenceSession(graph);
-        using var engine = capFrames is { } cap
-            ? new OnnxKokoroSynthesisEngine(session, NewPipeline(), SingleVoiceStyles(), cap)
-            : new OnnxKokoroSynthesisEngine(session, NewPipeline(), SingleVoiceStyles());
+        using var engine = new OnnxKokoroSynthesisEngine(
+            session,
+            NewPipeline(),
+            SingleVoiceStyles(),
+            capFrames ?? FinalSonorantCapFramesDefault,
+            detector ?? (_ => true));
 
         var audio = ((ISynthesisBackend)engine).Generate(text, 1.0f, speakerId: 0);
         var parts = NewPipeline().ToTokenIds(text, null);
@@ -708,6 +967,36 @@ public sealed class OnnxKokoroSynthesisEngineTests
 
         Assert.Equal(offset, audio.Samples.Length);
         return result;
+    }
+
+    /// <summary>
+    ///     Runs <paramref name="text"/> through an engine on <paramref name="graph"/> whose burst decision is the spy
+    ///     <paramref name="answer"/>, and returns the audio together with every audio that the spy was asked about.
+    /// </summary>
+    private static (float[] Audio, List<float[]> Asked) RunWithSpy(byte[] graph, string text, bool answer, int capFrames = FinalSonorantCapFramesDefault)
+    {
+        var asked = new List<float[]>();
+        using var session = new InferenceSession(graph);
+        using var engine = new OnnxKokoroSynthesisEngine(
+            session,
+            NewPipeline(),
+            SingleVoiceStyles(),
+            capFrames,
+            samples =>
+            {
+                asked.Add(samples);
+                return answer;
+            });
+
+        return (((ISynthesisBackend)engine).Generate(text, 1.0f, speakerId: 0).Samples, asked);
+    }
+
+    /// <summary>Renders <paramref name="text"/> on the burst fake graph with the real burst detector.</summary>
+    private static float[] RunOnBurstGraph(string text, int capFrames = FinalSonorantCapFramesDefault)
+    {
+        using var session = new InferenceSession(FakeKokoroGraph.BuildBurstUnlessCapped());
+        using var engine = new OnnxKokoroSynthesisEngine(session, NewPipeline(), SingleVoiceStyles(), capFrames);
+        return ((ISynthesisBackend)engine).Generate(text, 1.0f, speakerId: 0).Samples;
     }
 
     /// <summary>Builds a voice of <paramref name="rowCount"/> 256-float rows, each filled with its own row index.</summary>
@@ -813,6 +1102,48 @@ public sealed class OnnxKokoroSynthesisEngineTests
             Assert.True(cappedRatio < 0.3, $"'{text}' still ends in noise with the cap (difference ratio {cappedRatio:F2}).");
             Assert.True(uncappedRatio > 0.6, $"'{text}' has no tail burst without the cap (difference ratio {uncappedRatio:F2}).");
             Assert.True(withCap.Length < withoutCap.Length, $"'{text}' does not end earlier with the cap.");
+
+            // The trigger of the second pass: the detector finds the burst of the first pass and none after the cap
+            Assert.True(OnnxKokoroSynthesisEngine.HasTailNoiseBurst(withoutCap), $"'{text}': the detector misses the burst of the first pass.");
+            Assert.False(OnnxKokoroSynthesisEngine.HasTailNoiseBurst(withCap), $"'{text}': the detector still finds a burst after the cap.");
+        }
+    }
+
+    /// <summary>
+    ///     Proves, against a real graph that has the <c>max_duration</c> input (skipped when there is none), that the
+    ///     cap acts only where there is a burst: short lines that end in a sonorant and have a long final span but no
+    ///     burst (the end of <c>twenty</c>, <c>happy</c>, <c>tomorrow</c>) come out bit-identical to the audio of the
+    ///     unmodified graph (a non-binding ceiling), so the end of <c>twenty</c> is neither shortened nor quieter. The
+    ///     capped render of <c>Read pages ten to twenty.</c> was audibly clipped to "twe" (the audible end moved from
+    ///     1,850 to 1,640 ms and the end of the word lost 50 dB), which is what this test keeps from returning. The
+    ///     burst detector measured 0.00 to 0.09 on these lines in four voices.
+    /// </summary>
+    [Fact]
+    public void Generate_RealDurationGraph_SonorantFinalLinesWithoutBurst_AreIdenticalToTheUncappedAudio()
+    {
+        // Arrange
+        var modelPath = FindDurationModelPath() ?? SkipWithoutDurationModel();
+        using var capped = CreateRealEngine(modelPath, "am_adam", FinalSonorantCapFramesDefault);
+        using var uncapped = CreateRealEngine(modelPath, "am_adam", 0);
+
+        // Act and assert: the sentences of the regression, and the same word in the other voices
+        foreach (var text in new[] { "Read pages ten to twenty.", "It costs twenty.", "She is happy.", "Call me tomorrow." })
+        {
+            var withCap = capped.Generate(text, 1.0f, speakerId: 0).Samples;
+            var withoutCap = uncapped.Generate(text, 1.0f, speakerId: 0).Samples;
+            Assert.True(withCap.Count(sample => Math.Abs(sample) > 0.01f) > 1000, $"'{text}' has no audible speech.");
+            Assert.False(OnnxKokoroSynthesisEngine.HasTailNoiseBurst(withoutCap), $"'{text}' has a burst that the detector finds.");
+            Assert.True(withCap.AsSpan().SequenceEqual(withoutCap), $"'{text}' differs with the cap.");
+            Assert.True(AudibleEndMilliseconds(withCap) >= AudibleEndMilliseconds(withoutCap), $"'{text}' ends earlier with the cap.");
+        }
+
+        foreach (var voice in new[] { "af_heart", "bm_george", "am_puck" })
+        {
+            using var voiceCapped = CreateRealEngine(modelPath, voice, FinalSonorantCapFramesDefault);
+            using var voiceUncapped = CreateRealEngine(modelPath, voice, 0);
+            var withCap = voiceCapped.Generate("Read pages ten to twenty.", 1.0f, speakerId: 0).Samples;
+            var withoutCap = voiceUncapped.Generate("Read pages ten to twenty.", 1.0f, speakerId: 0).Samples;
+            Assert.True(withCap.AsSpan().SequenceEqual(withoutCap), $"'Read pages ten to twenty.' differs with the cap in {voice}.");
         }
     }
 
@@ -975,6 +1306,29 @@ public sealed class OnnxKokoroSynthesisEngineTests
             NewPipeline(),
             new Dictionary<int, float[]> { [0] = styles },
             capFrames);
+    }
+
+    /// <summary>
+    ///     Measures the audible end of <paramref name="samples"/> in milliseconds: the end of the last 10 ms frame whose
+    ///     RMS is above -70 dBFS.
+    /// </summary>
+    private static int AudibleEndMilliseconds(float[] samples)
+    {
+        for (var frame = samples.Length / 240; frame > 0; frame--)
+        {
+            double energy = 0;
+            for (var i = (frame - 1) * 240; i < frame * 240; i++)
+            {
+                energy += (double)samples[i] * samples[i];
+            }
+
+            if (20 * Math.Log10(Math.Sqrt(energy / 240) + 1e-12) > -70)
+            {
+                return frame * 10;
+            }
+        }
+
+        return 0;
     }
 
     /// <summary>

@@ -190,7 +190,9 @@ No model downloads from Hugging Face. The optional reference-voice pack comes fr
 onnx-community `onnx/model_quantized.onnx` (the file that bundle b1 held unmodified): it adds one optional input
 (`max_duration`) and one output (`duration`) and leaves the weights and every other operator as they were, so the audio
 is bit-identical unless the engine limits a duration. The engine uses the input to stop the burst of noise that
-the unmodified graph made at the end of some very short lines (for example "Nine."). `README.txt` and `model.json` in
+the unmodified graph made at the end of some very short lines (for example "Nine."): the engine speaks every line as
+the unmodified graph does and runs a very short line again with the limit only when the first result ends in that
+noise, so every other line is bit-identical. `README.txt` and `model.json` in
 the bundle record the upstream file's SHA-256 and the change, and the derivation is reproducible with the
 `tools/ModelBundler` tool. **Upgrading an existing installation:** a model that is already installed is never
 replaced by a plain download, so an installation made from `kokoro-en-v1.0-int8-b1` keeps working (the engine

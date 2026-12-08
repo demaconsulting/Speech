@@ -70,15 +70,17 @@ truncated.
 authoritative over the model's best-effort `PreferredAudioFormat` hint; the core library resamples to the
 playback device's format when they differ.
 
-**Short utterances.** The voices end a very short line that ends in a vowel, nasal, liquid or glide ("Nine.",
-"Morning.") with a noise burst heard as a final t ("nine-t"), because the duration predictor gives the final
-sonorant a span of 13 to 15 frames and the decoder fills it with noise. The subsystem fixes this before the decoder,
-not in the audio: a modified graph (bundle `b2`) has an optional per-token input `max_duration`, and the engine caps
-the final sonorant token (found by `KokoroPhonemePipeline.LastSpokenSonorantIndex`) of a part of at most 32 tokens
-at 4 frames (100 ms) and leaves every other token non-binding. A line that ends in a consonant, a longer part and
-the graph of bundle `b1` (which has no such input) are unchanged. The capped part ends about 250 ms earlier, which
-is accepted. An audio-side remover (energy based) was built and rejected after listening as a harsh cut-off. See
-*OnnxKokoroSynthesisEngine*.
+**Short utterances.** The voices end some very short lines that end in a vowel, nasal, liquid or glide ("Nine.",
+"Morning.") with a noise burst heard as a final t ("nine-t"), because the duration predictor gives the final sonorant a
+span of 13 to 15 frames and the decoder fills it with noise. The span is as long in many words that have no burst
+(`twenty`, `happy`), and capping it there clips the word, so the subsystem fixes the burst before the decoder, not in
+the audio, and only where it finds one: a modified graph (bundle `b2`) has an optional per-token input `max_duration`;
+the engine runs a part with a non-binding ceiling (the unmodified graph's audio) and, only for a part of at most 32
+tokens that ends in a sonorant whose audio ends in a noise burst (`HasTailNoiseBurst`), runs it again with the final
+sonorant token (found by `KokoroPhonemePipeline.LastSpokenSonorantIndex`) capped at 4 frames (100 ms). A line that ends
+in a consonant, a longer part, a part without a burst and the graph of bundle `b1` (which has no such input) are
+unchanged. A capped part ends about 250 ms earlier, which is accepted. An audio-side remover (energy based) was built
+and rejected after listening as a harsh cut-off. See *OnnxKokoroSynthesisEngine*.
 
 Constructing the engine loads the model into ONNX Runtime, so unusable model files or an unavailable
 execution provider surface as an exception from `CreateBackend`. The core library's `SpeechSynthesizerFactory`

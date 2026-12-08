@@ -24,15 +24,21 @@ namespace DemaConsulting.Speech.Onnx.Kokoro.SynthesisSubsystem;
 ///     (<c>24000</c>), confirmed the same way.
 ///     <para>
 ///     <b>Duration cap for short utterances.</b> The duration predictor gives the final sonorant of a short line
-///     ("Nine.", "Morning.") a span of 13 to 15 frames (325 to 375 ms) and the decoder fills the unvoiced remainder with
-///     a noise burst, heard as "nine-t". A modified graph (bundle <c>b2</c>) has an optional fourth input,
-///     <c>max_duration</c> (<see cref="long"/>, shape <c>[1, N]</c>, one ceiling in frames per padded token, index 0 the
-///     leading pad), that limits each token's predicted frames. When the session declares it, the engine feeds a
-///     non-binding ceiling for every token except the final spoken sonorant of a part of at most 32 tokens, which is
-///     capped at 4 frames (100 ms); the part then ends about 250 ms earlier because the capped token's trailing span is
-///     shorter, and nothing pads that back. A graph without the input (bundle <c>b1</c>) gets exactly the three inputs
-///     it always got, so the old behavior is unchanged. The graph's extra <c>duration</c> output (the frames per
-///     token) is a diagnostic and is not read.
+///     ("Nine.", "Morning.") a span of 13 to 15 frames (325 to 375 ms) and, for some words and voices, the decoder
+///     fills the unvoiced remainder with a noise burst, heard as "nine-t". A modified graph (bundle <c>b2</c>) has an
+///     optional fourth input, <c>max_duration</c> (<see cref="long"/>, shape <c>[1, N]</c>, one ceiling in frames per
+///     padded token, index 0 the leading pad), that limits each token's predicted frames. The cap is applied only when
+///     the burst is there (a two-pass, burst-triggered re-render): the span is just as long for many words that have
+///     no burst (<c>twenty</c>, <c>happy</c>), and shortening the final token there changes how the decoder renders the
+///     whole word (the end of <c>twenty</c> was clipped to "twe"). When the session declares the input, every part is
+///     first run with a non-binding ceiling for every token, which is the unmodified graph's own audio. Only for a
+///     part of at most 32 tokens whose last spoken symbol is a sonorant, and only when <see cref="HasTailNoiseBurst"/>
+///     finds the noise burst in that audio, the part is run again with the final spoken sonorant capped at 4 frames
+///     (100 ms) and the second audio is used; it ends about 250 ms earlier because the capped token's trailing span is
+///     shorter, and nothing pads that back. Every other part is spoken from the first pass, bit-identical to the
+///     unmodified graph. A graph without the input (bundle <c>b1</c>) gets exactly the three inputs it always got and
+///     one pass, so the old behavior is unchanged. The graph's extra <c>duration</c> output (the frames per token) is a
+///     diagnostic and is not read.
 ///     </para>
 ///     <para>
 ///     <b>Phonemization is owned entirely by this class's constructor-supplied
@@ -90,6 +96,25 @@ internal sealed class OnnxKokoroSynthesisEngine : IAnnotatedSynthesisBackend
     /// <summary>A duration ceiling that never limits any token (about 1 million frames).</summary>
     private const long UnboundedDuration = 1L << 20;
 
+    /// <summary>The length of one level frame of the tail detector, in milliseconds.</summary>
+    private const int TailFrameMilliseconds = 10;
+
+    /// <summary>The length of the span before the audible end that the tail detector measures, in milliseconds.</summary>
+    private const int TailWindowMilliseconds = 150;
+
+    /// <summary>
+    ///     The level, in dBFS (full scale is 1.0), above which the RMS of a frame counts as audible: the audible end of
+    ///     the audio is the end of the last frame above it.
+    /// </summary>
+    private const double AudibleFloorLevel = -70.0;
+
+    /// <summary>
+    ///     The least ratio of the energy of the second difference to the energy of the signal over the tail window that
+    ///     counts as a noise burst. The ratio is 0.00 to 0.16 for every end of a word without a burst and 0.29 to 4.7
+    ///     for every burst measured (four voices, 16 short lines), so 0.25 separates them.
+    /// </summary>
+    private const double TailBurstThreshold = 0.25;
+
     private readonly InferenceSession _session;
     private readonly KokoroPhonemePipeline _pipeline;
     private readonly IReadOnlyDictionary<int, float[]> _voiceStylesBySpeakerId;
@@ -99,6 +124,12 @@ internal sealed class OnnxKokoroSynthesisEngine : IAnnotatedSynthesisBackend
 
     /// <summary>The cap of the final sonorant token in frames; <c>0</c> (or less) never limits any token.</summary>
     private readonly int _finalSonorantCapFrames;
+
+    /// <summary>
+    ///     Decides from the audio of the first pass of an eligible part whether it ends in a noise burst (the second
+    ///     pass is run only then); <see cref="HasTailNoiseBurst"/> unless a test supplied another.
+    /// </summary>
+    private readonly Func<float[], bool> _tailBurstDetector;
 
     /// <summary>Guards <see cref="_disposed"/>, <see cref="_activeRuns"/> and the release of the session.</summary>
     private readonly object _lifetimeLock = new();
@@ -140,23 +171,31 @@ internal sealed class OnnxKokoroSynthesisEngine : IAnnotatedSynthesisBackend
     }
 
     /// <summary>
-    ///     Initializes a new instance with an explicit cap for the final sonorant token; the seam the tests use to
-    ///     compare the audio with and without the cap on the same graph.
+    ///     Initializes a new instance with an explicit cap for the final sonorant token and an optional decision for the
+    ///     second pass; the seam the tests use to compare the audio with and without the cap on the same graph and to
+    ///     force or refuse the second pass.
     /// </summary>
     /// <param name="session">The loaded ONNX Runtime session for Kokoro v1.0's model graph. Must not be null.</param>
     /// <param name="pipeline">The text -&gt; phoneme token ids converter. Must not be null.</param>
     /// <param name="voiceStylesBySpeakerId">Every installed voice's raw style-vector file contents. Must not be null or empty.</param>
     /// <param name="finalSonorantCapFrames">
     ///     The cap of the final spoken sonorant token of a short part, in frames of 600 samples; <c>0</c> (or less)
-    ///     feeds a ceiling that never limits anything, which is the graph's own, unmodified behavior.
+    ///     feeds a ceiling that never limits anything and runs one pass only, which is the graph's own, unmodified
+    ///     behavior.
     /// </param>
-    /// <exception cref="ArgumentNullException">Thrown when a reference parameter is <see langword="null"/>.</exception>
+    /// <param name="tailBurstDetector">
+    ///     The decision whether the audio of the first pass of an eligible part ends in a noise burst, so that the part
+    ///     is run again with the cap; <see langword="null"/> uses <see cref="HasTailNoiseBurst"/>. The seam the tests
+    ///     use to force or refuse the second pass and to see the audio of the first.
+    /// </param>
+    /// <exception cref="ArgumentNullException">Thrown when a reference parameter other than the detector is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentException">Thrown when <paramref name="voiceStylesBySpeakerId"/> is empty.</exception>
     internal OnnxKokoroSynthesisEngine(
         InferenceSession session,
         KokoroPhonemePipeline pipeline,
         IReadOnlyDictionary<int, float[]> voiceStylesBySpeakerId,
-        int finalSonorantCapFrames)
+        int finalSonorantCapFrames,
+        Func<float[], bool>? tailBurstDetector = null)
     {
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(pipeline);
@@ -173,6 +212,7 @@ internal sealed class OnnxKokoroSynthesisEngine : IAnnotatedSynthesisBackend
         _pipeline = pipeline;
         _voiceStylesBySpeakerId = voiceStylesBySpeakerId;
         _finalSonorantCapFrames = finalSonorantCapFrames;
+        _tailBurstDetector = tailBurstDetector ?? HasTailNoiseBurst;
     }
 
     /// <inheritdoc/>
@@ -239,7 +279,7 @@ internal sealed class OnnxKokoroSynthesisEngine : IAnnotatedSynthesisBackend
             }
 
             paddedIds[^1] = KokoroPhonemeVocabulary.PadTokenId;
-            audio.Add(RunInference(paddedIds, SelectStyleVector(speakerId, ids.Count), speed, BuildMaxDurations(ids)));
+            audio.Add(RunPart(paddedIds, ids, SelectStyleVector(speakerId, ids.Count), speed));
         }
 
         return audio.Count switch
@@ -251,39 +291,138 @@ internal sealed class OnnxKokoroSynthesisEngine : IAnnotatedSynthesisBackend
     }
 
     /// <summary>
-    ///     Builds the per-token duration ceiling of one part (index 0 is the leading pad): unbounded everywhere, except
-    ///     that the final spoken token of a short part (at most <see cref="ShortUtteranceMaxTokens"/> tokens) that is a
-    ///     sonorant is capped at the configured number of frames.
+    ///     Runs one part: a first pass with a non-binding ceiling for every token (the unmodified graph's own audio) and,
+    ///     only when the graph has the <see cref="MaxDurationTensorName"/> input, the part is short, its last spoken
+    ///     symbol is a sonorant and the first audio ends in a noise burst, a second pass with that token capped, whose
+    ///     audio replaces the first.
     /// </summary>
+    /// <param name="paddedIds">The part's token ids with the padding.</param>
     /// <param name="ids">The part's token ids without the padding.</param>
+    /// <param name="style">The style vector row of the part.</param>
+    /// <param name="speed">The speed scalar.</param>
+    /// <returns>The samples of the part.</returns>
+    private float[] RunPart(long[] paddedIds, IReadOnlyList<int> ids, float[] style, float speed)
+    {
+        var ceilings = BuildUnboundedCeilings(paddedIds.Length);
+        var samples = RunInference(paddedIds, style, speed, ceilings);
+        var capIndex = FinalSonorantCapIndex(ids);
+        if (ceilings is null || capIndex < 0 || !_tailBurstDetector(samples))
+        {
+            return samples;
+        }
+
+        ceilings[capIndex] = _finalSonorantCapFrames;
+        return RunInference(paddedIds, style, speed, ceilings);
+    }
+
+    /// <summary>
+    ///     Builds the non-binding ceiling of every padded token (index 0 is the leading pad).
+    /// </summary>
+    /// <param name="paddedLength">The number of padded input tokens.</param>
     /// <returns>
-    ///     <c>ids.Count + 2</c> values, or <see langword="null"/> when the graph has no
+    ///     <paramref name="paddedLength"/> values, or <see langword="null"/> when the graph has no
     ///     <see cref="MaxDurationTensorName"/> input (nothing is fed then).
     /// </returns>
-    /// <remarks>
-    ///     The cap acts on the frames after the speed division, so at a speed above 1 a given token is shorter and the
-    ///     cap binds less often.
-    /// </remarks>
-    private long[]? BuildMaxDurations(IReadOnlyList<int> ids)
+    private long[]? BuildUnboundedCeilings(int paddedLength)
     {
         if (!_hasMaxDuration)
         {
             return null;
         }
 
-        var ceilings = new long[ids.Count + 2];
+        var ceilings = new long[paddedLength];
         Array.Fill(ceilings, UnboundedDuration);
-        if (_finalSonorantCapFrames > 0 && ids.Count <= ShortUtteranceMaxTokens)
+        return ceilings;
+    }
+
+    /// <summary>
+    ///     Finds the padded index of the token that the second pass caps: the final spoken sonorant token of a short part
+    ///     (at most <see cref="ShortUtteranceMaxTokens"/> tokens), when the cap is enabled.
+    /// </summary>
+    /// <param name="ids">The part's token ids without the padding.</param>
+    /// <returns>The index in the padded input (index 0 is the leading pad), or <c>-1</c> when no token is capped.</returns>
+    /// <remarks>
+    ///     The cap acts on the frames after the speed division, so at a speed above 1 a given token is shorter and the
+    ///     cap binds less often.
+    /// </remarks>
+    private int FinalSonorantCapIndex(IReadOnlyList<int> ids)
+    {
+        if (_finalSonorantCapFrames <= 0 || ids.Count > ShortUtteranceMaxTokens)
         {
-            var last = _pipeline.LastSpokenSonorantIndex(ids);
-            if (last >= 0)
+            return -1;
+        }
+
+        var last = _pipeline.LastSpokenSonorantIndex(ids);
+
+        // +1: index 0 of the padded input is the leading pad token.
+        return last >= 0 ? last + 1 : -1;
+    }
+
+    /// <summary>
+    ///     Reports whether the audio of a short utterance ends in the noise burst that the decoder fills an overlong
+    ///     final span with (heard as "nine-t"), as opposed to a voiced ending that merely has the same long span.
+    /// </summary>
+    /// <param name="samples">The samples of the part, mono at <see cref="SampleRate"/>.</param>
+    /// <returns>
+    ///     <see langword="true"/> when the audio has an audible end at least 150 ms in and the ratio of the energy of the
+    ///     second difference to the energy of the signal over the last 150 ms before that end is at least
+    ///     <c>0.25</c>; <see langword="false"/> for silence, for audio that is empty, shorter than that, or entirely
+    ///     below the audible floor, for a voiced ending, and for audio with a sample that is not a finite number in the
+    ///     window.
+    /// </returns>
+    /// <remarks>
+    ///     The audible end is the end of the last 10 ms frame (frames from the start of the audio) whose RMS is above
+    ///     -70 dBFS. The second difference <c>x[i] - 2 x[i-1] + x[i-2]</c> weights the high frequencies heavily: the ratio
+    ///     is 0.00 to 0.16 for the voiced decay of a word's end and 0.29 to 4.7 for a burst of noise (measured in four
+    ///     voices on the 16 short lines, see the Listening Fixes 16 evaluation), where the first difference does not
+    ///     separate a strong nasal tail from a burst. A burst whose ratio is below the threshold is not detected.
+    /// </remarks>
+    /// <exception cref="ArgumentNullException">Thrown when <paramref name="samples"/> is <see langword="null"/>.</exception>
+    internal static bool HasTailNoiseBurst(float[] samples)
+    {
+        ArgumentNullException.ThrowIfNull(samples);
+        var frame = SampleRate * TailFrameMilliseconds / 1000;
+        var window = SampleRate * TailWindowMilliseconds / 1000;
+
+        // The audible end: the end of the last whole frame whose level is above the floor (a NaN level never is).
+        var end = 0;
+        for (var frameIndex = samples.Length / frame; frameIndex > 0 && end == 0; frameIndex--)
+        {
+            double energy = 0;
+            for (var i = (frameIndex - 1) * frame; i < frameIndex * frame; i++)
             {
-                // +1: index 0 of the padded input is the leading pad token.
-                ceilings[last + 1] = _finalSonorantCapFrames;
+                energy += (double)samples[i] * samples[i];
+            }
+
+            if (20 * Math.Log10(Math.Sqrt(energy / frame) + 1e-12) > AudibleFloorLevel)
+            {
+                end = frameIndex * frame;
             }
         }
 
-        return ceilings;
+        if (end < window)
+        {
+            return false;
+        }
+
+        double signal = 0;
+        double secondDifference = 0;
+        for (var i = end - window; i < end; i++)
+        {
+            if (!float.IsFinite(samples[i]))
+            {
+                return false;
+            }
+
+            signal += (double)samples[i] * samples[i];
+            if (i >= end - window + 2)
+            {
+                var d = (double)samples[i] - (2.0 * samples[i - 1]) + samples[i - 2];
+                secondDifference += d * d;
+            }
+        }
+
+        return secondDifference / (signal + 1e-20) >= TailBurstThreshold;
     }
 
     private float[] RunInference(long[] paddedIds, float[] style, float speed, long[]? maxDurations)

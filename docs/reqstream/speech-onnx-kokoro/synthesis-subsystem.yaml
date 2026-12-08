@@ -158,20 +158,26 @@ sections:
 
           - id: SpeechOnnxKokoro-Synthesis-ShortUtteranceTailCap
             title: >-
-              The SynthesisSubsystem shall limit the duration of the final spoken sonorant (a vowel,
-              nasal, liquid or glide) of a very short part before the decoder, through the optional
-              per-token duration ceiling of the model graph, shall leave every other part and token
-              as the model predicts it, and shall speak a graph without that input exactly as before.
+              The SynthesisSubsystem shall, for a very short part that ends in a vowel, nasal, liquid
+              or glide and whose audio ends in a noise burst, limit the duration of that final sound
+              before the decoder, through the optional per-token duration ceiling of the model graph,
+              shall leave every other part and token as the model predicts it (a part without a
+              burst included), and shall speak a graph without that input exactly as before.
             justification: |
               The burst is heard as a final t after the word ("nine-t") and the phonemes are right,
               so the front end is not at fault. The decoder fills the long span that the duration
               predictor gives the final sonorant with noise, so limiting the span removes the noise
               at its source, without a judgment on the audio (an energy-based remover was heard as a
-              harsh cut-off). A final consonant has a release of its own that must stay, so the
-              subsystem decides by the phonemes of the end of the part (known to its pipeline) and
-              by the length of the part. Installed models that predate the input must keep working.
+              harsh cut-off). The same long span exists in many words without a burst, and limiting
+              it there clipped the end of "twenty", so the part is rendered first as the model
+              predicts it and again with the limit only when its audio has the burst. A final
+              consonant has a release of its own that must stay, so the subsystem decides by the
+              phonemes of the end of the part (known to its pipeline) and by the length of the part.
+              Installed models that predate the input must keep working.
             children:
               - SpeechOnnxKokoro-Synthesis-OnnxKokoroSynthesisEngine-ShortUtteranceTailCap
+              - SpeechOnnxKokoro-Synthesis-OnnxKokoroSynthesisEngine-ShortUtteranceTailTrigger
+              - SpeechOnnxKokoro-Synthesis-OnnxKokoroSynthesisEngine-ShortUtteranceTailBurstDetector
               - SpeechOnnxKokoro-Synthesis-OnnxKokoroSynthesisEngine-ShortUtteranceTailGate
               - SpeechOnnxKokoro-Synthesis-OnnxKokoroSynthesisEngine-ShortUtteranceTailCompatibility
               - SpeechOnnxKokoro-Synthesis-KokoroPhonemePipeline-SonorantEnd

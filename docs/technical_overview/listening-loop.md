@@ -75,9 +75,14 @@ fixed in the model package (for example the way the Piper engine framed the star
 behavior of the voice itself: a flagged `live` whose phonemes were right was traced to the voice's own sampling, not to
 the front end, and the settings were kept. A short Kokoro line heard as "nine-t" was first recorded as the voice's own
 behavior and was later fixed in the model package, before the decoder: the duration of the final sound of a short line
-is capped through an optional input of the model graph (*Listening Fixes 15*, class `kokoro-short-utterance-tail`). An
+is capped through an optional input of the model graph (*Listening Fixes 15*, class `kokoro-short-utterance-tail`). The
+first version capped every short line that ends in a vowel or nasal, and the owner heard the end of *twenty* clipped
+to "twe": the long final span exists in many words without the noise, and shortening it changed the whole word. The fix
+that followed runs the line as the model predicts it and caps the final sound in a second run only when the audio ends
+in the noise burst (*Listening Fixes 16*). An
 audio-side detector that was built first was rejected after listening as a harsh cut-off, so the lesson is that a fix
-for a defect of the voice is accepted by the listener, not by a metric.
+for a defect of the voice is accepted by the listener, not by a metric, and that a cap that is not triggered by the
+defect itself will act on the lines that did not have it.
 
 ## Fix and Lock It In
 

@@ -152,28 +152,30 @@ public sealed class SpeechOnnxKokoroTests : IClassFixture<SpeechOnnxKokoroTests.
     }
 
     /// <summary>
-    ///     Proves, through the public API over a graph that has the <c>max_duration</c> input, that a very short line
-    ///     that ends in a sonorant has the duration of its final sound capped and a line that ends in a consonant does
-    ///     not. The graph (built by <see cref="SynthesisSubsystem.FakeKokoroGraph"/>) returns the ceilings it was fed as
-    ///     its audio: the position of the one 4-frame ceiling is the final sonorant, every other ceiling is
-    ///     non-binding.
+    ///     Proves, through the public API over a graph that has the <c>max_duration</c> input and ends in a noise burst
+    ///     unless a ceiling binds (built by <see cref="SynthesisSubsystem.FakeKokoroGraph.BuildBurstUnlessCapped"/>),
+    ///     that a very short line that ends in a sonorant is run again with its final sound capped and comes out
+    ///     without the burst, and that a line that ends in a consonant keeps its only pass (and so its noise).
     /// </summary>
     [Fact]
-    public async Task SpeechOnnxKokoro_Synthesize_ShortLineOnGraphWithMaxDuration_CapsOnlyTheFinalSonorant()
+    public async Task SpeechOnnxKokoro_Synthesize_ShortLineOnGraphWithMaxDuration_CapsOnlyTheFinalSonorantOfALineWithABurst()
     {
         // Arrange
-        var directory = _installed.InstallWithGraph(SynthesisSubsystem.FakeKokoroGraph.Build(withMaxDuration: true));
+        var directory = _installed.InstallWithGraph(SynthesisSubsystem.FakeKokoroGraph.BuildBurstUnlessCapped());
 
         // Act
-        var nine = await SpeakCeilingsAsync(directory, "Nine.");
-        var eight = await SpeakCeilingsAsync(directory, "Eight.");
+        var nine = await SpeakSamplesAsync(directory, "Nine.");
+        var eight = await SpeakSamplesAsync(directory, "Eight.");
 
-        // Assert: "Nine." is n-I-n plus the period, with the pad token on both sides
-        Assert.Equal(7, nine.Count);
-        Assert.Equal(4L, nine[4]);
-        Assert.Equal(6, nine.Count(ceiling => ceiling == 1L << 20));
-        Assert.All(eight, ceiling => Assert.Equal(1L << 20, ceiling));
+        // Assert: the second pass of "Nine." is the quiet tone (smooth); "Eight." is the alternating burst of its first pass
+        Assert.Equal(SynthesisSubsystem.FakeKokoroGraph.BurstGraphSamples, nine.Length);
+        Assert.True(MaxStep(nine) < 0.05f, "The tone of the second pass is smooth.");
+        Assert.Equal(SynthesisSubsystem.FakeKokoroGraph.BurstGraphSamples, eight.Length);
+        Assert.True(MaxStep(eight) > 0.5f, "The burst of the only pass alternates.");
     }
+
+    /// <summary>Returns the largest absolute difference between neighboring samples of <paramref name="samples"/>.</summary>
+    private static float MaxStep(float[] samples) => samples.Zip(samples.Skip(1), (a, b) => Math.Abs(a - b)).Max();
 
     /// <summary>
     ///     Proves that a short line that ends in a sonorant is spoken as before on a graph without the
@@ -192,17 +194,17 @@ public sealed class SpeechOnnxKokoroTests : IClassFixture<SpeechOnnxKokoroTests.
         Assert.Equal(5, run.Tokens);
     }
 
-    /// <summary>Speaks <paramref name="text"/> with the model installed in <paramref name="directory"/> and returns the audio as rounded numbers.</summary>
-    private static async Task<List<long>> SpeakCeilingsAsync(string directory, string text)
+    /// <summary>Speaks <paramref name="text"/> with the model installed in <paramref name="directory"/> and returns the audio.</summary>
+    private static async Task<float[]> SpeakSamplesAsync(string directory, string text)
     {
         await using var engine = await SpeechSynthesizerFactory.LoadAsync(new OnnxKokoroEnglishSynthesisModel(), directory);
-        var result = new List<long>();
+        var result = new List<float>();
         foreach (var speech in await engine.SynthesizeAsync(text))
         {
-            result.AddRange(speech.Samples.Select(sample => (long)sample));
+            result.AddRange(speech.Samples);
         }
 
-        return result;
+        return result.ToArray();
     }
 
     /// <summary>

@@ -18,13 +18,19 @@ behavior specific to this engine class itself, reachable only through its own in
 
 The duration cap is verified without the real model by `FakeKokoroGraph` (in the same folder), a helper that builds
 the bytes of a tiny ONNX model at test time (a hand-written protocol buffers serialization of a graph with the inputs
-`input_ids`, `style`, `speed` and, for the variant that models the modified graph, `max_duration`; no binary is
+`input_ids`, `style`, `speed` and, for the variants that model the modified graph, `max_duration`; no binary is
 checked in). In the `max_duration` variant the waveform is `Cast(max_duration)`, so the audio the engine returns is
 exactly the ceiling vector it fed (index 0 is the leading pad), and the tests read the placement of the cap, the gate
-and the independence of the parts directly from the samples. The variant without the input models the graph of
-bundle `b1`; ONNX Runtime refuses a run with an undeclared input, so a successful run proves that nothing extra was
-fed. Three more tests run a real graph that has the `max_duration` input (see below), with and without the cap
-through the internal constructor parameter `finalSonorantCapFrames`, and assert only thresholds.
+and the independence of the parts directly from the samples; the second pass is forced there through the internal
+`tailBurstDetector` parameter of the constructor, and a spy in the same place shows the audio of the first pass (all
+non-binding) and whether the burst decision was asked. A third variant, `BuildBurstUnlessCapped`, ends in a burst of
+noise (alternating samples) unless some ceiling is below 100 frames, when it is a quiet tone, so that the real burst
+detector and the second pass are proven end to end without the real model. The variant without the input models the
+graph of bundle `b1`; ONNX Runtime refuses a run with an undeclared input, so a successful run proves that nothing
+extra was fed. The burst detector `HasTailNoiseBurst` is unit tested on synthetic waveforms (noise, a voiced decay,
+leading and trailing silence, quiet, short, empty, not-a-number and the threshold on pure tones). Four more tests run
+a real graph that has the `max_duration` input (see below), with and without the cap through the internal constructor
+parameter `finalSonorantCapFrames`, and assert only thresholds and bit-identity.
 
 One test, `Generate_RealInstalledModel_ProducesNonEmptyAudio`, additionally exercises the real
 production model end-to-end - through `OnnxKokoroEnglishSynthesisModel.CreateBackend` and
@@ -50,7 +56,7 @@ the test runs in CI on every operating system, and it runs whenever a developer 
   depends on the real Kokoro model being installed under this user's default installed-model
   directory (`%LOCALAPPDATA%\DemaConsulting.Speech\Models\kokoro-onnx-v1_0-en\current` on
   Windows), self-skipping when it is not
-- **Real-graph dependency**: the three `Generate_RealDurationGraph_*` tests need a real Kokoro graph that has the
+- **Real-graph dependency**: the four `Generate_RealDurationGraph_*` tests need a real Kokoro graph that has the
   `max_duration` input and the installed voices. They use the graph named by the environment variable
   `SPEECH_KOKORO_DURATION_MODEL` when it is set (a developer can point it at a modified graph without touching the
   installed model), else the installed model when its graph has the input (the bundle `b2`), and skip otherwise.
@@ -71,15 +77,23 @@ overlaps a running synthesis waits for it; `RunProbeInference` runs its represen
 inference successfully, without throwing, against a session that can actually run the graph; and,
 when the real production model is installed in this environment, `CreateBackend` plus `Generate`
 together synthesize non-empty audio at 24000 Hz for a real English sentence. With a graph that has the
-`max_duration` input the engine caps the final spoken sonorant token of a part of at most 32 tokens at 4 frames (past
-the closing punctuation and quotes; the position is index of the sonorant plus one for the leading pad) and feeds a
-non-binding ceiling (`1 << 20`) for every other token, for a line that ends in an obstruent, for a part of 33 tokens or
-more, for a part without a spoken symbol, and for every token when the cap seam is 0; every part of a long text has its
-own ceilings; a graph without the input is fed exactly the three old inputs and the probe inference runs on both
+`max_duration` input the engine runs every part first with a non-binding ceiling (`1 << 20`) for every token, and
+caps the final spoken sonorant token of a part of at most 32 tokens at 4 frames (past the closing punctuation and
+quotes; the position is index of the sonorant plus one for the leading pad) in a second pass that runs only when the
+first-pass audio ends in a noise burst; it asks for no second pass, and feeds only non-binding ceilings, for a line that
+ends in an obstruent, for a part of 33 tokens or more, for a part without a spoken symbol, and for every token when the
+cap seam is 0; every part of a long text is decided on its own; the burst detector answers yes for a burst of noise at
+the audible end, also after a voiced body, after leading silence and before trailing silence, and no for a voiced
+decay, silence, a quiet signal, audio shorter than 150 ms, an empty array and samples that are not finite numbers, with
+the threshold at 0.25 of the second-difference ratio; on a graph that ends in a burst unless a ceiling binds, a short
+sonorant-final line comes out quiet from the second pass and every line that is not eligible keeps its burst; a graph
+without the input is fed exactly the three old inputs in one pass and the probe inference runs on both
 graphs; and, with a real graph that has the input (when available), the last 150 ms of the audible speech of `Nine.`,
-`Morning.` and `“Morning.”` in `am_adam` have a first-difference ratio below 0.3 with the cap and above 0.6 without it,
-the same holds below 0.3 for lines in three more voices, and `Eight.`, `Catch.`, `Yes.` and a long sentence are
-bit-identical with and without the cap.
+`Morning.` and `“Morning.”` in `am_adam` have a first-difference ratio below 0.3 with the cap and above 0.6 without it
+(and the detector says no and yes), the same holds below 0.3 for lines in three more voices, `Eight.`, `Catch.`,
+`Yes.` and a long sentence are bit-identical with and without the cap, and so are `Read pages ten to twenty.`,
+`It costs twenty.`, `She is happy.` and `Call me tomorrow.` in `am_adam` (and the first of them in three more voices),
+whose audible end is not shortened.
 
 #### Test Scenarios
 
@@ -199,9 +213,49 @@ quick brown fox jumps over the lazy dog.", asserting the returned audio is non-e
 **Test**: `Generate_ModifiedGraphShortSonorantFinalLine_CapsTheFinalSonorantToken` (a `[Theory]` over `Nine.`,
 `Morning.` and `“Morning.”`)
 
-On the fake graph with the `max_duration` input the audio is the ceiling vector: its length is the token count plus
-two, the value 4 stands at the index of the final sonorant (the token before the closing symbols) plus one, and every
-other value is 1048576 (`1 << 20`).
+On the fake graph with the `max_duration` input, with the second pass forced through the detector seam, the audio is
+the ceiling vector: its length is the token count plus two, the value 4 stands at the index of the final sonorant (the
+token before the closing symbols) plus one, and every other value is 1048576 (`1 << 20`).
+
+##### The second pass runs only when the detector says so
+
+**Test**: `Generate_ModifiedGraphShortSonorantFinalLine_RunsTheSecondPassOnlyWhenTheDetectorSaysSo` (a `[Theory]` over
+no and yes)
+
+A spy in place of the detector sees exactly one audio, that of the first pass, whose ceilings are all non-binding. With
+the answer no the used audio is that first pass; with yes it is the pass with the 4-frame ceiling.
+
+##### A part that is not eligible never asks for a burst
+
+**Tests**: `Generate_ModifiedGraphIneligiblePart_NeverAsksTheDetectorAndRunsOnePass` (a `[Theory]` over `Eight.`, `?!`,
+a long sonorant-final sentence and `Nine.` with the cap at 0), `Generate_GraphWithoutMaxDuration_NeverAsksTheDetector`
+
+The spy is never asked, even when it would say yes, and the audio is the only pass (non-binding ceilings; for the graph
+without the input, the style row).
+
+##### The end-to-end flow on a graph that ends in a burst
+
+**Tests**: `Generate_BurstGraphShortSonorantFinalLine_RendersTheCappedSecondPassAndIsQuiet` (a `[Theory]` over `Nine.`,
+`Morning.` and `“Morning.”`), `Generate_BurstGraphIneligiblePart_KeepsTheFirstPassAudio` (`Eight.`, `Catch.`, `?!`, a
+long sentence, `Nine.` with the cap at 0), `Generate_BurstGraphSeveralParts_OnlyTheShortSonorantFinalPartIsRunAgain`
+
+The fake graph returns 4,800 alternating samples (a burst) unless a ceiling below 100 is fed, when it returns a quiet
+tone. With the real detector, a short sonorant-final line is run again and comes out as the tone (no burst); a final
+obstruent, a long part, a part with nothing spoken and a cap of 0 keep the burst of their only pass; in a long text only
+the short final part is run again.
+
+##### The burst detector on synthetic waveforms
+
+**Tests**: `HasTailNoiseBurst_NoiseAndVoicedTails_AreToldApart`,
+`HasTailNoiseBurst_BurstAfterVoicedBodyAndTrailingSilence_IsFound`, `HasTailNoiseBurst_LeadingSilence_IsIgnored`,
+`HasTailNoiseBurst_EmptySilentQuietOrTooShort_IsNotABurst`,
+`HasTailNoiseBurst_NotANumberOrInfinity_IsNotABurstAndDoesNotThrow`,
+`HasTailNoiseBurst_PureTone_FollowsTheSecondDifferenceThreshold`
+
+Alternating samples and a burst after a tone are bursts, with or without leading and trailing silence; a slowly decaying
+tone is not; an empty array, zeros, noise at -100 dBFS and 3,599 samples of noise are not, and 3,600 samples are; a NaN
+or an infinity in the window is not a burst and nothing throws; a 2,500 Hz tone (ratio 0.17) is below the threshold and
+a 3,000 Hz tone (0.34) above it.
 
 ##### Only a short, sonorant-final part is capped
 
@@ -249,7 +303,8 @@ energy that a first difference keeps: about 0.02 for a voiced sound, 1 to 2 for 
 than 1,000 samples are audible. Measured on the dev machine (CPU, the spike graph): `am_adam` `Nine.` 0.05 with the
 cap and 1.02 without, `Morning.` 0.14 and 1.16, `“Morning.”` 0.13 and 1.24; over 16 lines and four voices the
 capped ratio is at most 0.18. The tests assert below 0.3 with the cap, above 0.6 without it (so the test is shown to
-discriminate) and that the capped audio is shorter; the other voices only below 0.3.
+discriminate), that the capped audio is shorter, and that the burst detector says yes before the cap and no after (its
+ratio measured 4.16, 3.75 and 3.82 before and at most 0.09 after); the other voices only below 0.3.
 
 ##### The lines the cap must not touch are bit-identical (skipped if there is no real graph)
 
@@ -257,3 +312,13 @@ discriminate) and that the capped audio is shorter; the other voices only below 
 
 `Eight.`, `Catch.`, `Yes.` and a long sentence in `am_adam` give exactly the same samples with the cap and with the
 cap seam at 0.
+
+##### A short sonorant-final line without a burst is bit-identical (skipped if there is no real graph)
+
+**Test**: `Generate_RealDurationGraph_SonorantFinalLinesWithoutBurst_AreIdenticalToTheUncappedAudio`
+
+`Read pages ten to twenty.`, `It costs twenty.`, `She is happy.` and `Call me tomorrow.` in `am_adam` give exactly the
+same samples with the cap and with the cap seam at 0 (the burst detector says no for each of them: its ratio measured
+0.01 to 0.03), and the audible end of the capped engine's audio is not earlier; `Read pages ten to twenty.` is also
+identical in `af_heart`, `bm_george` and `am_puck`. The first version of the cap clipped `Read pages ten to twenty.` to
+"twe": the audible end moved from 1,850 to 1,640 ms and the span from 1,600 to 1,850 ms fell from -25 to -64 dBFS.
