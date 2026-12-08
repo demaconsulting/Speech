@@ -1425,7 +1425,9 @@ thirteen to nineteen in all their forms, in both voices, so the fix is one rule 
    doubled `t` of `eighteenth`, and the year readings (*nineteen ninety nine*), where the first syllable of the number
    now has the secondary stress of the rule instead of a primary one. The listener's next pass over dates and years is
    the acceptance test.
-The thirteenth round was a listening pass over generated sentences built from a word probe (words from public
+### Listening Fixes 14
+
+The fourteenth round was a listening pass over generated sentences built from a word probe (words from public
 dictionaries and from issue reports of other projects), not over a book: Kokoro v1.0, voice `am_adam`, on 2026-12-07,
 with the CLI run from the main tree (`speak` from a file, built at main `bba10eb8` or later, before the fixes below).
 The owner marked 17 items wrong and 13 fine. Every wrong item but one (item 6) was reproduced on the front end of this
