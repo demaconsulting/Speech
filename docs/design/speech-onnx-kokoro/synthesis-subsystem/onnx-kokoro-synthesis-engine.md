@@ -61,7 +61,10 @@ under `0.2`), the silence floor (`-70` dBFS) and the short-run ceiling (`-60` dB
   is the last run of frames that starts at the last strong noise frame (ratio at least `0.7`, level above `-45` dB),
   extends backwards over frames of ratio at least `0.35` and crossing rate at least `0.15` (one frame that is neither
   may lie inside, unless it is clearly voiced - ratio under `0.2` and above `-70` dBFS - which ends the burst before
-  it), and lasts at least three frames (30 ms) without being at the very start of the audio. Audio that is shorter than
+  it), and lasts at least three frames (30 ms), with at least one voiced frame before it (a frame at or above `-70`
+  dBFS with a first-difference ratio under `0.35`, the classification used after the burst; leading silence, leading
+  noise-like sound or a burst at the start of the audio is the opening sound of the part, not a tail, and is rejected).
+  Audio that is shorter than
   four frames, silent, or holds a NaN or an infinity comes back unchanged. The frames
   from the end of the burst to the end of the part (the last may be a partial one, which is judged with its own length,
   so that every sample that the clearing removes has been judged) are classified by one rule, in this order, the first

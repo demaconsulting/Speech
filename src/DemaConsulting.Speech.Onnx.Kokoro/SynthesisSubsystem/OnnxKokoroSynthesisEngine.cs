@@ -331,6 +331,9 @@ internal sealed class OnnxKokoroSynthesisEngine : IAnnotatedSynthesisBackend
     ///     sonorant and is short; this method itself does not know the phonemes.
     ///     </para>
     ///     <para>
+    ///     A burst is only a tail when speech precedes it: at least one voiced frame (at or above -70 dBFS and not
+    ///     noise-like) must lie before the burst's first frame, see <see cref="HasVoicedFrameBefore"/>. A noise that
+    ///     follows only silence or other noise (the opening sound of the part) is never touched.
     ///     The start of the audio is never touched, the length never changes (so the pause the engine already adds
     ///     after the speech stays as it is) and audio without a burst comes back byte-identical (also audio shorter
     ///     than four frames, silent audio, and audio that holds a NaN or an infinity, which cannot be measured).
@@ -433,7 +436,7 @@ internal sealed class OnnxKokoroSynthesisEngine : IAnnotatedSynthesisBackend
             }
         }
 
-        if (first == 0 || last + 1 - first < TailMinBurstFrames)
+        if (last + 1 - first < TailMinBurstFrames || !HasVoicedFrameBefore(level, ratio, first, peakDecibels))
         {
             return -1;
         }
@@ -449,6 +452,35 @@ internal sealed class OnnxKokoroSynthesisEngine : IAnnotatedSynthesisBackend
         return IsSilentAfter(level, ratio, last + 1, burstLevel, peakDecibels)
             ? first * TailFrameLength
             : -1;
+    }
+
+    /// <summary>
+    ///     Decides whether a voiced frame precedes the noise run, which is the evidence that the noise comes after
+    ///     speech (a tail) and is not the opening sound of the part.
+    /// </summary>
+    /// <param name="level">The level of every frame, in dB below the peak of the part.</param>
+    /// <param name="ratio">The first-difference energy ratio of every frame (low for a voiced frame).</param>
+    /// <param name="first">The first frame of the noise run; only the frames before it are examined.</param>
+    /// <param name="peakDecibels">The peak of the part in dBFS, which turns a level into an absolute one.</param>
+    /// <returns>True when at least one frame before <paramref name="first"/> is voiced.</returns>
+    /// <remarks>
+    ///     A voiced frame is a frame at or above <see cref="TailSilenceFloorDecibels"/> (-70 dBFS) that is not
+    ///     noise-like (a first-difference ratio under <see cref="TailVoicedMaxRatio"/>), the same classification
+    ///     that <see cref="IsSilentAfter"/> uses after the burst. Leading silence, leading noise-like sound and a
+    ///     burst that starts at the first frame therefore have no voiced frame before the burst, and the candidate is
+    ///     rejected.
+    /// </remarks>
+    private static bool HasVoicedFrameBefore(double[] level, double[] ratio, int first, double peakDecibels)
+    {
+        for (var frame = 0; frame < first; frame++)
+        {
+            if (level[frame] + peakDecibels >= TailSilenceFloorDecibels && ratio[frame] < TailVoicedMaxRatio)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /// <summary>

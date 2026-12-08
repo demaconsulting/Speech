@@ -183,7 +183,10 @@ quick brown fox jumps over the lazy dog.", asserting the returned audio is non-e
 A synthetic utterance at 24000 Hz (0.3 s of silence, 0.4 s of a decaying 180 Hz voiced sound, an 80 ms burst of
 uniform noise about 25 dB below the peak, silence to 1 s) comes back with the same number of samples, every sample
 from the start of the burst equal to zero, every sample before the last 10 ms of the voiced part identical to the
-input (so the start of the audio is untouched), and no sample of the 10 ms fade-out raised.
+input (so the start of the audio is untouched), and no sample of the 10 ms fade-out raised. The same burst after a
+leading voiced sound (60 ms of 0.2 or of 0.001 amplitude, -63 dBFS, or a single voiced frame of 10 ms) is removed too
+(the 3 other rows of `SuppressTailNoise_BurstAfterLeadingSilence_IsRemovedOnlyWhenVoicedAudioPrecedesIt`), because a
+voiced frame precedes it.
 
 ##### Audio that is not a tail burst is returned unchanged
 
@@ -197,6 +200,8 @@ input (so the start of the audio is untouched), and no sample of the 10 ms fade-
 `SuppressTailNoise_BurstBelowTheFloor_ReturnsTheSameArray`,
 `SuppressTailNoise_EmptyShortOrSilentAudio_ReturnsTheSameArray` (a `[Theory]` of 0, 1, 256 and 24,000 samples),
 `SuppressTailNoise_NoiseThatStartsAtTheFirstFrame_ReturnsTheSameArray` (a `[Theory]` of 7 rows),
+`SuppressTailNoise_BurstAfterLeadingSilence_IsRemovedOnlyWhenVoicedAudioPrecedesIt` (a `[Theory]` of 7 rows, the 4 rows
+that stay),
 `SuppressTailNoise_NonFiniteSample_ReturnsTheSameArray` (a `[Theory]` of 7 rows),
 `SuppressTailNoise_NullSamples_ThrowsArgumentNullException`
 
@@ -205,7 +210,10 @@ Each returns the very same array (not a copy): a voiced sound with no noise, a n
 noise, which is 9 to 15 dB below it, so the margin of 6 dB alone would pass it) that lasts 150 ms, 100 ms, 80 ms or 60
 ms, with silence after it or running to the end of the part, a quiet voiced sound of 30 ms that gets louder for another
 30 ms, a burst of 20 ms, a burst 64 dB below the peak, empty, very short and silent audio, noise of 1 to 960 samples or
-of a whole second that starts at the first frame, and audio with a NaN or an infinity in the voiced sound, the burst
+of a whole second that starts at the first frame, a burst of 80 ms after leading silence only, after a leading noise (60
+ms of amplitude 0.05 or 0.005, so noise-like only) or after a leading voiced sound under the silence floor (60 ms of
+amplitude 0.0003, -73 dBFS), which have no voiced frame before the burst, and audio with a NaN or an infinity in the
+voiced sound, the burst
 or the silence after it. A null array throws
 `ArgumentNullException`. A steady voiced sound after the burst (the reviewer's case: 60 ms of a constant 0.015 amplitude
 at 180 Hz, then 100 ms of silence) is kept, as is one that falls by less than 2 dB (0.015 to 0.0135 over 60 ms) or is

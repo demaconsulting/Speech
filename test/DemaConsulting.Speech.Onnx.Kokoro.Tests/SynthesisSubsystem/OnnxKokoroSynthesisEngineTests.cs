@@ -1010,6 +1010,66 @@ public sealed class OnnxKokoroSynthesisEngineTests
     }
 
     /// <summary>
+    ///     Proves that a noise burst is only a tail when a voiced frame (at or above -70 dBFS and not noise-like)
+    ///     precedes it: after leading silence only, after a leading sound that is noise-like or under the silence
+    ///     floor, the noise is the opening sound of the part and stays, while any voiced frame before it, even a
+    ///     single quiet one, makes it a tail that is removed.
+    /// </summary>
+    /// <param name="description">What the row shows.</param>
+    /// <param name="leadingNoiseAmplitude">The amplitude of a leading noise of 60 ms (0 for none).</param>
+    /// <param name="leadingVoicedAmplitude">The amplitude of a leading 180 Hz voiced sound (0 for none).</param>
+    /// <param name="leadingVoicedMilliseconds">The length of the leading voiced sound.</param>
+    /// <param name="isBurstRemoved">Whether the burst (80 ms of noise at 7200 samples) is removed.</param>
+    [Theory]
+    [InlineData("leading silence only", 0f, 0f, 0, false)]
+    [InlineData("a loud leading noise", 0.05f, 0f, 0, false)]
+    [InlineData("a quiet leading noise", 0.005f, 0f, 0, false)]
+    [InlineData("a leading voiced sound under the silence floor", 0f, 0.0003f, 60, false)]
+    [InlineData("a voiced body", 0f, 0.2f, 60, true)]
+    [InlineData("a single voiced frame", 0f, 0.2f, 10, true)]
+    [InlineData("a quiet voiced sound above the silence floor", 0f, 0.001f, 60, true)]
+    public void SuppressTailNoise_BurstAfterLeadingSilence_IsRemovedOnlyWhenVoicedAudioPrecedesIt(
+        string description,
+        float leadingNoiseAmplitude,
+        float leadingVoicedAmplitude,
+        int leadingVoicedMilliseconds,
+        bool isBurstRemoved)
+    {
+        // Arrange: 50 ms of silence, the leading sound, silence, an 80 ms burst at 7200 and silence to 1 s
+        const int leadingStart = 1200;
+        const int burstStart = 7200;
+        var samples = new float[24000];
+        var random = new Random(11);
+        for (var i = leadingStart; i < leadingStart + (60 * 24); i++)
+        {
+            samples[i] = (float)(((random.NextDouble() * 2.0) - 1.0) * leadingNoiseAmplitude);
+        }
+
+        for (var i = leadingStart; i < leadingStart + (leadingVoicedMilliseconds * 24); i++)
+        {
+            samples[i] = (float)(leadingVoicedAmplitude * Math.Sin(2.0 * Math.PI * 180.0 * i / 24000.0));
+        }
+
+        for (var i = burstStart; i < burstStart + (80 * 24); i++)
+        {
+            samples[i] = (float)(((random.NextDouble() * 2.0) - 1.0) * 0.05);
+        }
+
+        // Act
+        var result = OnnxKokoroSynthesisEngine.SuppressTailNoise(samples);
+
+        // Assert
+        if (isBurstRemoved)
+        {
+            Assert.True(result.Skip(burstStart).All(sample => sample == 0f), description);
+        }
+        else
+        {
+            Assert.True(ReferenceEquals(samples, result), description);
+        }
+    }
+
+    /// <summary>
     ///     Proves that audio that holds a NaN or an infinity, which cannot be measured, is never conditioned, wherever
     ///     the value lies (in the voiced sound, in the burst, after the burst).
     /// </summary>

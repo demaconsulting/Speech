@@ -289,6 +289,7 @@ sections:
                   - SuppressTailNoise_BurstBelowTheFloor_ReturnsTheSameArray
                   - SuppressTailNoise_EmptyShortOrSilentAudio_ReturnsTheSameArray
                   - SuppressTailNoise_NoiseThatStartsAtTheFirstFrame_ReturnsTheSameArray
+                  - SuppressTailNoise_BurstAfterLeadingSilence_IsRemovedOnlyWhenVoicedAudioPrecedesIt
                   - SuppressTailNoise_NonFiniteSample_ReturnsTheSameArray
                   - SuppressTailNoise_VoicedFrameBetweenNoises_EndsTheBurstBeforeIt
                   - SuppressTailNoise_NullSamples_ThrowsArgumentNullException
