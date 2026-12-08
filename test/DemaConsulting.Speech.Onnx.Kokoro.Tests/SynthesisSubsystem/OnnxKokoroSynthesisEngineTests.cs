@@ -898,24 +898,67 @@ public sealed class OnnxKokoroSynthesisEngineTests
         var named = Environment.GetEnvironmentVariable(DurationModelVariable);
         if (!string.IsNullOrEmpty(named))
         {
-            return File.Exists(named) && Directory.Exists(Path.Join(InstalledModelDirectory, "voices")) ? named : null;
+            // A graph that does not declare the cap (the b1 file, or any other) is skipped, never run.
+            return File.Exists(named) && Directory.Exists(Path.Join(InstalledModelDirectory, "voices")) && DeclaresDurationCap(named)
+                ? named
+                : null;
         }
 
         var installed = Path.Join(InstalledModelDirectory, "onnx", "model_quantized.onnx");
-        if (!IsRealModelInstalled || !File.Exists(installed))
-        {
-            return null;
-        }
+        return IsRealModelInstalled && File.Exists(installed) && DeclaresDurationCap(installed) ? installed : null;
+    }
 
-        using var session = new InferenceSession(installed);
-        return session.InputMetadata.ContainsKey("max_duration") ? installed : null;
+    /// <summary>
+    ///     Reports whether the graph at <paramref name="modelPath"/> declares the <c>max_duration</c> input and the
+    ///     <c>duration</c> output (bundle <c>b2</c>), so that a b1 or otherwise unmodified graph is never used by the
+    ///     real-graph tests.
+    /// </summary>
+    /// <param name="modelPath">The path of an ONNX file.</param>
+    /// <returns><see langword="true"/> when it loads and declares both; <see langword="false"/> otherwise.</returns>
+    private static bool DeclaresDurationCap(string modelPath)
+    {
+        try
+        {
+            using var session = new InferenceSession(modelPath);
+            return session.InputMetadata.ContainsKey("max_duration") && session.OutputMetadata.ContainsKey("duration");
+        }
+        catch (OnnxRuntimeException)
+        {
+            return false;
+        }
     }
 
     private static string SkipWithoutDurationModel()
     {
         Assert.Skip(
-            $"No real Kokoro graph with the max_duration input: set {DurationModelVariable} to one, or install the b2 bundle.");
+            $"No real Kokoro graph that declares the max_duration input and the duration output (bundle b2): set {DurationModelVariable} to one, or install the b2 bundle. A graph without them (the b1 file) is not used.");
         return string.Empty;
+    }
+
+    /// <summary>Validates that the real-graph tests accept only a graph that declares the cap input and output.</summary>
+    [Fact]
+    public void OnnxKokoroSynthesisEngine_DeclaresDurationCap_GraphWithAndWithoutTheInput_OnlyTheModifiedGraphQualifies()
+    {
+        // Arrange: a graph with max_duration (and duration), a graph without (the b1 shape) and a file that is no graph
+        var directory = Directory.CreateTempSubdirectory("kokoro-cap-");
+        try
+        {
+            var modified = Path.Join(directory.FullName, "modified.onnx");
+            var plain = Path.Join(directory.FullName, "plain.onnx");
+            var invalid = Path.Join(directory.FullName, "invalid.onnx");
+            File.WriteAllBytes(modified, FakeKokoroGraph.Build(withMaxDuration: true));
+            File.WriteAllBytes(plain, FakeKokoroGraph.Build(withMaxDuration: false));
+            File.WriteAllBytes(invalid, [1, 2, 3]);
+
+            // Act / Assert: only the modified graph qualifies; an unreadable file does not throw
+            Assert.True(DeclaresDurationCap(modified));
+            Assert.False(DeclaresDurationCap(plain));
+            Assert.False(DeclaresDurationCap(invalid));
+        }
+        finally
+        {
+            directory.Delete(recursive: true);
+        }
     }
 
     /// <summary>

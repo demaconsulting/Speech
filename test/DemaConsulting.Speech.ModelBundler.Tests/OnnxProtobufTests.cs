@@ -49,6 +49,9 @@ public sealed class OnnxProtobufTests
     [InlineData("0A05010203")] // length 5 but 3 bytes follow
     [InlineData("0A")] // length missing
     [InlineData("8080808080808080808001")] // overlong varint tag (11 bytes)
+    [InlineData("08FFFFFFFFFFFFFFFFFF02")] // varint value whose tenth byte holds more than the top bit
+    [InlineData("08FFFFFFFFFFFFFFFFFF7F")] // tenth byte 0x7F: payload bits beyond 64
+    [InlineData("08FFFFFFFFFFFFFFFFFF81")] // tenth byte with a continuation bit (eleven bytes or truncated)
     [InlineData("00")] // field number 0
     [InlineData("0B")] // start-group wire type
     [InlineData("0C")] // end-group wire type
@@ -57,6 +60,22 @@ public sealed class OnnxProtobufTests
     [InlineData("8080")] // tag varint truncated
     public void OnnxProtobuf_ReadFields_MalformedMessage_ThrowsInvalidDataException(string hex) =>
         Assert.Throws<InvalidDataException>(() => OnnxProtobuf.ReadFields(Convert.FromHexString(hex)));
+
+    /// <summary>Validates that a ten-byte varint ending in 0x01 (the maximum 64-bit value) is accepted.</summary>
+    [Fact]
+    public void OnnxProtobuf_ReadFields_TenByteVarintEndingInOne_IsAccepted()
+    {
+        // Arrange: field 1, varint, value ulong.MaxValue
+        var message = Convert.FromHexString("08FFFFFFFFFFFFFFFFFF01");
+
+        // Act: read the fields
+        var fields = OnnxProtobuf.ReadFields(message);
+
+        // Assert: one field that spans the whole message
+        var field = Assert.Single(fields);
+        Assert.Equal(0, field.Start);
+        Assert.Equal(message.Length, field.End);
+    }
 
     /// <summary>Validates that a string accessor rejects a field that is not length-delimited.</summary>
     [Fact]

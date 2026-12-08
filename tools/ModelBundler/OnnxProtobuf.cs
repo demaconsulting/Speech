@@ -261,7 +261,10 @@ internal static class OnnxProtobuf
     /// <param name="span">The buffer.</param>
     /// <param name="offset">The offset to read at; advanced past the varint.</param>
     /// <returns>The value.</returns>
-    /// <exception cref="InvalidDataException">Thrown when the varint is truncated or longer than ten bytes.</exception>
+    /// <exception cref="InvalidDataException">
+    ///     Thrown when the varint is truncated, longer than ten bytes, or does not fit in 64 bits (the tenth byte may
+    ///     only be 0 or 1: it holds the single top bit of the value and has no continuation bit).
+    /// </exception>
     private static ulong ReadVarint(ReadOnlySpan<byte> span, ref int offset)
     {
         var start = offset;
@@ -274,6 +277,11 @@ internal static class OnnxProtobuf
             }
 
             var current = span[offset++];
+            if (index == MaxVarintBytes - 1 && current > 1)
+            {
+                throw new InvalidDataException($"A protobuf varint at offset {start:N0} does not fit in 64 bits.");
+            }
+
             result |= (ulong)(current & 0x7F) << (7 * index);
             if ((current & 0x80) == 0)
             {
