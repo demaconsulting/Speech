@@ -1062,10 +1062,11 @@ public sealed class PhonemizerSubsystemTests
     }
 
     /// <summary>
-    ///     Proves the eight reviewed corrections of single wrong dictionary entries (<i>legit</i> and <i>alchemist</i>, whose first
+    ///     Proves the eleven reviewed corrections of single wrong dictionary entries (<i>legit</i>, <i>alchemist</i> and <i>segue</i>, whose first
     ///     variant is the wrong one, <i>espy</i>, listed as a name, <i>evacuate</i>, <i>figuratively</i>, <i>gravest</i> and
-    ///     <i>immeasurable</i>, whose vowel or stress disagrees with their own stems and forms, and <i>tsunami</i>, whose first variant has the audible <i>t</i>
-    ///     that American speech usually drops and whose second variant is the reading chosen) are read as corrected, from the
+    ///     <i>immeasurable</i>, whose vowel or stress disagrees with their own stems and forms, <i>tsunami</i>, whose first variant has the audible <i>t</i>
+    ///     that American speech usually drops and whose second variant is the reading chosen, and <i>Matisse</i> with its possessive, whose vowels and stress are not
+    ///     the French painter's ma-TEES) are read as corrected, from the
     ///     lexicon step of the priority list and in any case of the first letter, while a pronouncer with no corrections has the
     ///     dictionary's entries, and the words that are spelled alike or are forms of the same stems (<i>espionage</i>,
     ///     <i>spied</i>, <i>graveyard</i>, <i>gravely</i>, <i>legitimate</i>, <i>evacuated</i>, <i>evaluate</i>,
@@ -1089,8 +1090,11 @@ public sealed class PhonemizerSubsystemTests
             ["espy"] = ("IH0 S P AY1", "EH1 S P IY0"),
             ["immeasurable"] = ("IH0 M EH1 ZH ER0 AH0 B AH0 L", "IH2 M EH1 ZH ER0 AE2 B AH0 L"),
             ["tsunami"] = ("S UW0 N AA1 M IY0", "T S UW0 N AA1 M IY0"),
+            ["segue"] = ("S EH1 G W EY0", "S EH1 G"),
+            ["matisse"] = ("M AA0 T IY1 S", "M AE1 T IY0 S"),
+            ["matisse's"] = ("M AA0 T IY1 S IH0 Z", "M AE1 T IY0 S IH0 Z"),
         };
-        var controls = new[] { "espionage", "espresso", "spy", "spied", "graveyard", "gravely", "graves", "gravity", "legitimate", "evacuated", "evacuee", "evaluate", "measurable", "figurative", "alchemy", "tsar", "tsetse", "tsai", "tsuji" };
+        var controls = new[] { "espionage", "espresso", "spy", "spied", "graveyard", "gravely", "graves", "gravity", "legitimate", "evacuated", "evacuee", "evaluate", "measurable", "figurative", "alchemy", "tsar", "tsetse", "tsai", "tsuji", "league", "plague", "vogue", "fatigue", "intrigue", "matis", "sequel", "segment" };
 
         // Act / Assert: each word and its capitalized form are read as corrected, from the lexicon step
         foreach (var (word, pair) in expected)
@@ -1112,13 +1116,13 @@ public sealed class PhonemizerSubsystemTests
     }
 
     /// <summary>
-    ///     Proves the four reviewed additions of single words the dictionary lacks (<i>erasure</i>, <i>servitor</i>,
-    ///     <i>gibbous</i> and <i>obelisk</i>) are read as reviewed from the lexicon step of the priority list, in any case of the
+    ///     Proves the six reviewed additions of single words the dictionary lacks (<i>erasure</i>, <i>servitor</i>,
+    ///     <i>gibbous</i>, <i>obelisk</i>, <i>duvet</i> and <i>qwerty</i>) are read as reviewed from the lexicon step of the priority list, in any case of the
     ///     first letter, while a pronouncer with no additions still falls back to the letter-to-sound model (the guesses that were
     ///     heard), and the dictionary's own related words (<i>erase</i>, <i>erasers</i>, <i>servitude</i>, <i>gibbon</i>) are
     ///     unchanged. These are narrow, single-entry additions, not rules.
     ///     Origin: Proofreader listening flags, kokoro-onnx-v1_0-en, voice am_adam, flags-1 row 5, flags-2 row 1, flags-3 rows 4,
-    ///     6 and 7.
+    ///     6 and 7; word probe listening, items 28 and 29.
     /// </summary>
     [Fact]
     public void WordPronouncer_Pronounce_SingleWordAdditions_AreReadAsReviewedAndRelatedWordsAreUnchanged()
@@ -1132,6 +1136,8 @@ public sealed class PhonemizerSubsystemTests
             ["servitor"] = ("S ER1 V AH0 T ER0", "S ER0 V AY1 T ER0"),
             ["gibbous"] = ("G IH1 B AH0 S", "G IH0 B UW1 S"),
             ["obelisk"] = ("AA1 B AH0 L IH2 S K", "OW1 B AH0 L IH0 S K"),
+            ["duvet"] = ("D UW0 V EY1", "D UW0 V EH1 T"),
+            ["qwerty"] = ("K W ER1 T IY0", "K ER1 T IY0"),
         };
 
         // Act / Assert: each word and its capitalized form are read as reviewed, from the lexicon step; without the additions the model guesses
@@ -1150,6 +1156,59 @@ public sealed class PhonemizerSubsystemTests
         {
             Assert.Equal(CmuLexicon.Default.Lookup(word)[0].ToString(), added.Pronounce(word, null)!.Pronunciation.ToString());
         }
+    }
+
+    /// <summary>
+    ///     Proves the word-probe entries of the lexicon (<i>segue</i>, <i>Matisse</i>, <i>duvet</i>, <i>qwerty</i> and <i>bas</i>, each a narrow
+    ///     reviewed row and none a rule) reach their forms and compounds: <i>segues</i>, <i>segued</i> and <i>segueing</i> keep the second
+    ///     syllable of the corrected stem (the first variant, <c>S EH1 G</c>, had lost it, so the voice said "seg"); <i>duvets</i> and
+    ///     <i>duvet's</i> follow the added stem; <i>bas</i> is the French word without its s, so <i>bas-relief</i> and
+    ///     <i>bas-reliefs</i> are no longer the letter names of the plural of <i>ba</i> (<c>B IY2 EY1 Z</c>), while <i>ba</i>, <i>bah</i> and <i>bass</i>
+    ///     are the dictionary's; and the control words that were heard right (<i>colonel</i>, <i>epitome</i>, <i>Worcester</i>, <i>Houston</i>,
+    ///     <i>papyrus</i>, <i>besmirch</i>, <i>licentious</i>, <i>Volkswagen</i>, <i>Lesotho</i>, <i>midair</i>) keep the dictionary's or the reviewed
+    ///     row's pronunciation. A pronouncer without the tables shows the faults that were heard.
+    ///     Origin: word probe listening, kokoro-onnx-v1_0-en, voice am_adam, items 5, 26, 28, 29 and 30.
+    /// </summary>
+    [Fact]
+    public void WordPronouncer_Pronounce_WordProbeEntries_FormsAndCompoundsFollowTheStem()
+    {
+        // Arrange
+        var reviewed = new WordPronouncer(CmuLexicon.Default, ReadingPronunciations.Default, LetterToSound.Default);
+        var empty = LexiconCorrections.Parse(new StringReader("word\tarpabet\tnote\n"));
+        var bare = new WordPronouncer(CmuLexicon.Default, ReadingPronunciations.Default, LetterToSound.Default, empty, empty);
+        var forms = new (string Word, string Reviewed, string Bare)[]
+        {
+            ("segues", "S EH1 G W EY0 Z", "S EH1 G Z"),
+            ("segued", "S EH1 G W EY0 D", "S EH1 G D"),
+            ("segueing", "S EH1 G W EY0 IH0 NG", "S EH1 G IH0 NG"),
+            ("duvets", "D UW0 V EY1 Z", "D UW1 V AH0 T S"),
+            ("duvet's", "D UW0 V EY1 Z", "D UW0 V EH1 T S"),
+            ("bas", "B AA1", "B IY2 EY1 Z"),
+            ("Bas", "B AA1", "B IY2 EY1 Z"),
+            ("bas-relief", "B AA1 R IH0 L IY2 F", "B IY2 EY1 Z R IH0 L IY2 F"),
+            ("bas-reliefs", "B AA1 R IY0 L IY2 F S", "B IY2 EY1 Z R IY0 L IY2 F S"),
+        };
+
+        // Act / Assert: the forms follow the reviewed stems and the compound reads the French word as a word, where the bare tables gave the faults that were heard
+        foreach (var (word, expectedReviewed, expectedBare) in forms)
+        {
+            Assert.Equal(expectedReviewed, reviewed.Pronounce(word, null)!.Pronunciation.ToString());
+            Assert.Equal(expectedBare, bare.Pronounce(word, null)!.Pronunciation.ToString());
+        }
+
+        Assert.Equal(PronunciationSource.Morphology, reviewed.Pronounce("segues", null)!.Source);
+        Assert.Equal(PronunciationSource.Lexicon, reviewed.Pronounce("bas", null)!.Source);
+
+        // Assert: the neighbors of bas, the other -gue words and the controls are the dictionary's own
+        foreach (var word in new[] { "ba", "bah", "bass", "league", "plague", "vogue", "colonel", "epitome", "Worcester", "Houston", "licentious", "Volkswagen", "Lesotho", "midair" })
+        {
+            Assert.Equal(CmuLexicon.Default.Lookup(word.ToLowerInvariant())[0].ToString(), reviewed.Pronounce(word, null)!.Pronunciation.ToString());
+            Assert.Equal(reviewed.Pronounce(word, null)!.Pronunciation.ToString(), bare.Pronounce(word, null)!.Pronunciation.ToString());
+        }
+
+        // Assert: papyrus and besmirch are reviewed rows of earlier rounds and stay so
+        Assert.Equal("P AH0 P AY1 R AH0 S", reviewed.Pronounce("papyrus", null)!.Pronunciation.ToString());
+        Assert.Equal("B IH0 S M ER1 CH", reviewed.Pronounce("besmirch", null)!.Pronunciation.ToString());
     }
 
     /// <summary>

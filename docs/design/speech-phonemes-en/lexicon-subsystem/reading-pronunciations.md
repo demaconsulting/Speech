@@ -121,26 +121,28 @@ plurals), so the English `-i` plural is not productive; `papyri` stays an additi
 the singular `incubus` is observed but not changed: the model guesses it on the second syllable
 (`IH2 N K Y UW1 B AH0 S`, where the standard is the first syllable), and no listener flagged it.
 
-Eleven further rows are **narrow, single-entry fixes** found by one listening round, each reviewed on its own and none
-of them a rule. In the corrections table, seven dictionary entries are wrong in a way that no general rule can find:
-`legit` and `alchemist` list the wrong variant first (`L EH1 JH IH0 T`, the name, before the slang word
-`L AH0 JH IH1 T`; `AE1 L CH AH0 M IH0 S T` before the `K` form, which is the dictionary's own second variant and is the
-row), `espy` is listed only as the name (`EH1 S P IY0`; the verb is `IH0 S P AY1`), `evacuate` is the only entry without
-the glide that its own forms `evacuated`, `evacuating`, `evacuation` and `evacuee` have (and has an `AH0` before `EY2`
-where `evaluate` has `UW0`; across the dictionary only 15 words have `AH0` directly before a vowel, most of them
-legitimately, as `extraordinary`), `figuratively` stresses `IH0 G Y UH1 R` where its stem `figurative` and every other
-form stress the first syllable (of the 41 `-ly` words whose stress disagrees with a listed stem, all others are real
-shifts of the secondary stress, as `necessarily` and `primarily`), `gravest` has the short vowel `AE1` where the stem
-`grave` has `EY1` (of the 14 silent-e superlatives that disagree with the stem plus `AH0 S T`, the others differ only in
-a reduced vowel or a dropped syllable, as `ablest`, `noblest` and `truest`), and `immeasurable` has `AE2 B` where its
-sibling `measurable` has `AH0 B AH0 L` (of 562 `-able` and `-ible` words, 31 do not end in `AH0 B AH0 L`, and only this
-one is a clear error among the four `-able` words with a stressed or a wrong vowel). In the additions table, `erasure`
-(`IH0 R EY1 SH ER0`, the US /ɪˈreɪʃɚ/ of Cambridge US and Merriam-Webster with SH, where the UK form has ZH; the model
-said `EH1 R AH0 S UH0 R`), `servitor` (`S ER1 V AH0 T ER0`, as `servitude`; the model stressed the second syllable),
-`gibbous` (`G IH1 B AH0 S`, as `gibbon`) and `obelisk` (`AA1 B AH0 L IH2 S K`; the model said `OW1 B AH0 L IH0 S K`,
-with the long vowel of *oboe*) are words the dictionary lacks and no suffix or prefix rule gives. These rows are listed
-together here so that a reader does not mistake them for patterns; the forms of these words (`espied`, `alchemists`,
-`obelisks`, `servitors`) are not rows, they follow the stems through the morphology. **Key Methods**:
+Eighteen further rows are **narrow, single-entry fixes** found by listening rounds, each reviewed on its own and none of
+them a rule (the eighth correction, `tsunami`, and the word-probe rows `segue`, `matisse`, `matisse's`, `duvet`,
+`qwerty` and `bas` are described in the phonemizer design). In the corrections table, seven dictionary entries are wrong
+in a way that no general rule can find: `legit` and `alchemist` list the wrong variant first (`L EH1 JH IH0 T`, the
+name, before the slang word `L AH0 JH IH1 T`; `AE1 L CH AH0 M IH0 S T` before the `K` form, which is the dictionary's
+own second variant and is the row), `espy` is listed only as the name (`EH1 S P IY0`; the verb is `IH0 S P AY1`),
+`evacuate` is the only entry without the glide that its own forms `evacuated`, `evacuating`, `evacuation` and `evacuee`
+have (and has an `AH0` before `EY2` where `evaluate` has `UW0`; across the dictionary only 15 words have `AH0` directly
+before a vowel, most of them legitimately, as `extraordinary`), `figuratively` stresses `IH0 G Y UH1 R` where its stem
+`figurative` and every other form stress the first syllable (of the 41 `-ly` words whose stress disagrees with a listed
+stem, all others are real shifts of the secondary stress, as `necessarily` and `primarily`), `gravest` has the short
+vowel `AE1` where the stem `grave` has `EY1` (of the 14 silent-e superlatives that disagree with the stem plus
+`AH0 S T`, the others differ only in a reduced vowel or a dropped syllable, as `ablest`, `noblest` and `truest`), and
+`immeasurable` has `AE2 B` where its sibling `measurable` has `AH0 B AH0 L` (of 562 `-able` and `-ible` words, 31 do not
+end in `AH0 B AH0 L`, and only this one is a clear error among the four `-able` words with a stressed or a wrong vowel).
+In the additions table, `erasure` (`IH0 R EY1 SH ER0`, the US /ɪˈreɪʃɚ/ of Cambridge US and Merriam-Webster with SH,
+where the UK form has ZH; the model said `EH1 R AH0 S UH0 R`), `servitor` (`S ER1 V AH0 T ER0`, as `servitude`; the
+model stressed the second syllable), `gibbous` (`G IH1 B AH0 S`, as `gibbon`) and `obelisk` (`AA1 B AH0 L IH2 S K`; the
+model said `OW1 B AH0 L IH0 S K`, with the long vowel of *oboe*) are words the dictionary lacks and no suffix or prefix
+rule gives. These rows are listed together here so that a reader does not mistake them for patterns; the forms of these
+words (`espied`, `alchemists`, `obelisks`, `servitors`) are not rows, they follow the stems through the morphology.
+**Key Methods**:
 
 - **Parse(readings, overrides)**: builds the tables from text; throws `FormatException` naming the file and line for a
   wrong column count, a source that is none of the three kinds, a phone that is not ARPAbet, a repeated reading id, an

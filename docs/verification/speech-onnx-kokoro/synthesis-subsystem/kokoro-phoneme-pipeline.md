@@ -174,7 +174,13 @@ an accented *à* in the middle with the primary stress on their last element (th
 the secondary stress), where they had the stress of an English compound on the first element. `j27`
 (`Tsunamis can cross an ocean in a few hours, and a tsunami warning comes by radio.`) pins `Tsunamis` at the start of a
 sentence as the plural of the stem (the rule no longer leaves a capitalized plural to the letter-to-sound model) and
-`tsunami` in the middle of it, both without the audible *t* (*soo-NAH-mee*).
+`tsunami` in the middle of it, both without the audible *t* (*soo-NAH-mee*). `j28`
+(`The host made a quick segue from the news to the weather, and the segues kept coming.`) pins `segue` and `segues` with
+both syllables (*SEG-way*), where the dictionary's first variant, the first syllable only, was spoken as "seg". `j29`
+(`A Matisse print hung over the duvet in the guest room.`) pins the name with the stress on the second syllable
+(*ma-TEES*) and `duvet` as *doo-VAY*, not *doo-VET*. `j30` (`She typed on a qwerty keyboard beside the old bas-relief.`)
+pins `qwerty` as *KWER-tee*, with the *w* sound that the letter-to-sound guess dropped, and `bas-relief` as
+*BAH-ri-leef*, where the first element had been read as the plural of *ba* (the letter names *B A* and *z*).
 
 ##### Heteronym readings reach the model
 

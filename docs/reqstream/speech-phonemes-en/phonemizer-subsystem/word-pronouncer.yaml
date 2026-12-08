@@ -18,9 +18,9 @@ sections:
                 title: >-
                   The WordPronouncer class shall pronounce a word from the reading when the reading table
                   resolves it, else from the reviewed correction of a wrong dictionary entry when the word
-                  has one (nobly, mic, legit, gravest, tsunami), else from the dictionary's first variant (the variant with the velar stop first
+                  has one (nobly, mic, legit, gravest, tsunami, segue), else from the dictionary's first variant (the variant with the velar stop first
                   for the comparative of an adjective in ng, whose dictionary entry lists it with and without
-                  the stop), else from the reviewed addition of a word the dictionary lacks (agave, papyrus, besmirch, obelisk, mics), else from
+                  the stop), else from the reviewed addition of a word the dictionary lacks (agave, papyrus, besmirch, obelisk, duvet, qwerty, bas, mics), else from
                   the morphology rules of a known stem (a stem that is a reviewed correction or addition counts: espied from the
                   corrected espy, obelisks; and a regular stress-neutral ending: hideousness, endurable, malevolence), else from a productive prefix and a known remainder of
                   at least four letters, the remainder being the reviewed correction of a wrong dictionary entry when it has one
@@ -59,11 +59,12 @@ sections:
                   accent (which the lookup folds away) marks the phrase and moves the primary stress. The dictionary is wrong about a few words (it lists
                   "nobly" with the vowel of "knobbly", "animating" with a final G sound that the word does not have, "mic", the clipped microphone, as the name "Mick", "vehicle" with an h that American speech does not have, and the name "Zhu" with a voiced fricative where English approximates the pinyin zh with the affricate in "Joe"), so a
                   short reviewed table of corrections speaks the word the writer meant, and a short table of
-                  additions speaks the few missing words a listener flagged (agave, papyrus, besmirch, vtol, succubi, erasure, servitor, gibbous, obelisk); the forms of a
-                  corrected or added word follow the stem through the morphology (espied, alchemists, mics, besmirched),
-                  except the few the rules would give differently (mic'd). Eight of the corrections (legit, figuratively, evacuate, gravest, alchemist, espy, immeasurable, tsunami) and the four additions
-                  of that list (erasure, servitor, gibbous, obelisk) are narrow, single-entry fixes: each is an isolated dictionary error or gap that no
-                  rule explains (the dictionary's own audits find no other word of the pattern), reviewed one word at a time; for "tsunami" the dictionary's
+                  additions speaks the few missing words a listener flagged (agave, papyrus, besmirch, vtol, succubi, erasure, servitor, gibbous, obelisk, duvet, qwerty, bas); the forms of a
+                  corrected or added word follow the stem through the morphology (espied, alchemists, mics, besmirched, segues, duvets),
+                  except the few the rules would give differently (mic'd). Eleven of the corrections (legit, figuratively, evacuate, gravest, alchemist, espy, immeasurable, tsunami, segue, matisse, matisse's) and the seven additions
+                  of that list (erasure, servitor, gibbous, obelisk, duvet, qwerty, bas) are narrow, single-entry fixes: each is an isolated dictionary error or gap that no
+                  rule explains (the dictionary's own audits find no other word of the pattern: the other words in -gue that it lists ending in G, league, plague and vogue, are right, so segue, whose first variant
+                  is the first syllable only and which a listener heard as "seg", is one word), reviewed one word at a time; for "tsunami" the dictionary's
                   own second variant without the audible t replaces the first, which a listener heard as a distinct sound that American speech
                   usually drops, and "tsunamis" and "tsunami's" follow it, also as the first word of a sentence. The dictionary is American, so a British spelling it lacks would
                   be guessed letter by letter (manoeuvring with the vowels of the letters o, e and u); the two spellings sound the
@@ -92,6 +93,7 @@ sections:
                   - WordPronouncer_Pronounce_BesmirchAdditions_StressTheRootAndLeaveListedBeWordsAlone
                   - WordPronouncer_Pronounce_SingleEntryCorrections_AreReadAsCorrectedAndRelatedWordsAreUnchanged
                   - WordPronouncer_Pronounce_SingleWordAdditions_AreReadAsReviewedAndRelatedWordsAreUnchanged
+                  - WordPronouncer_Pronounce_WordProbeEntries_FormsAndCompoundsFollowTheStem
                   - WordPronouncer_Pronounce_FormsOfReviewedStems_AreDerivedFromTheStem
                   - WordPronouncer_Pronounce_DerivationalEndings_ReadTheStemWithItsStressPlusTheEnding
                   - WordPronouncer_Pronounce_ArchaicCompounds_AreTheAdverbPlusTheStressedPreposition
