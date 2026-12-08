@@ -144,6 +144,8 @@ sections:
           - SpeechOnnxKokoro-Synthesis-ShortUtteranceTailRemoval
         tests:
           - SpeechOnnxKokoro_Synthesize_ShortSonorantLine_KeepsTheAudioLengthAndContent
+          - SpeechOnnxKokoro_Synthesize_ShortSonorantLineWithTailBurst_RemovesTheBurst
+          - SpeechOnnxKokoro_Synthesize_LineThatIsNotShortAndSonorantFinal_KeepsTheTailBurst
 
       - id: SpeechOnnxKokoro-Synthesis-RealBackend
         title: >-

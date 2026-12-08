@@ -641,7 +641,8 @@ public sealed class OnnxKokoroSynthesisEngineTests
     /// <summary>
     ///     Proves that the voiced frames after the burst must fall clearly: a decay of the voice (6 dB over 60 ms, or
     ///     less than 140 ms of it) is silenced together with the burst, a level that falls by less than 2 dB does not
-    ///     count as the dying away of the voice and the sound stays.
+    ///     count as the dying away of the voice and the sound stays, and so does a steady sound of only 10 or 20 ms
+    ///     (one or two frames are no decay) and a sound that is less than 6 dB under the burst.
     /// </summary>
     /// <param name="startAmplitude">The amplitude of the voiced sound at its start.</param>
     /// <param name="endAmplitude">The amplitude of the voiced sound at its end.</param>
@@ -654,7 +655,10 @@ public sealed class OnnxKokoroSynthesisEngineTests
     [InlineData(0.015f, 0.0135f, 60, false)]
     [InlineData(0.015f, 0.015f, 40, false)]
     [InlineData(0.012f, 0.012f, 80, false)]
-    [InlineData(0.015f, 0.015f, 20, true)]
+    [InlineData(0.015f, 0.015f, 20, false)]
+    [InlineData(0.015f, 0.015f, 10, false)]
+    [InlineData(0.026f, 0.008f, 60, false)]
+    [InlineData(0.018f, 0.008f, 60, true)]
     public void SuppressTailNoise_VoiceAfterBurst_IsRemovedOnlyWhenItDecays(
         float startAmplitude,
         float endAmplitude,
@@ -727,7 +731,11 @@ public sealed class OnnxKokoroSynthesisEngineTests
     ///     a decaying voiced tail, so a voiced sound at any level above the floor, however quiet and also far below
     ///     the burst, is kept when it is steady, rises, restarts, runs to the end or is longer than 140 ms. The burst
     ///     is uniform noise of amplitude 0.05 (-31 dBFS), the voiced sound a 180 Hz sine: an amplitude of 0.0006 is
-    ///     -67 dBFS (RMS), 0.0003 is -73 dBFS, 0.003 is -50 dBFS and 0.001 is -63 dBFS (43 dB below the burst).
+    ///     -67 dBFS (RMS), 0.0003 is -73 dBFS, 0.003 is -50 dBFS and 0.001 is -63 dBFS (43 dB below the burst). A run
+    ///     of one or two voiced frames (10 or 20 ms) is silenced only when every frame is at or under -60 dBFS and the
+    ///     second is at least 2 dB below the first; a steady or rising short sound, or one above -60 dBFS, stays. The
+    ///     one row that clears a steady sound is the single 10 ms frame at -63 dBFS, which cannot show a decay (a
+    ///     documented limit of the rule).
     /// </summary>
     /// <param name="description">What the row shows.</param>
     /// <param name="startAmplitude">The amplitude of the voiced sound at its start.</param>
@@ -755,7 +763,15 @@ public sealed class OnnxKokoroSynthesisEngineTests
     [InlineData("decaying for 200 ms, too long", 0.012f, 0.0006f, 200, 100, false)]
     [InlineData("decaying but running to the end of the part", 0.003f, 0.0006f, 60, 0, false)]
     [InlineData("steady quiet running to the end of the part", 0.001f, 0.001f, 60, 0, false)]
-    [InlineData("a 20 ms steady quiet sound", 0.001f, 0.001f, 20, 100, true)]
+    [InlineData("a 20 ms steady quiet sound", 0.001f, 0.001f, 20, 100, false)]
+    [InlineData("a 20 ms steady sound above the short-run ceiling", 0.003f, 0.003f, 20, 100, false)]
+    [InlineData("a 10 ms steady sound above the short-run ceiling", 0.002f, 0.002f, 10, 100, false)]
+    [InlineData("a 10 ms sound at -63 dBFS, one frame that cannot show a decay (documented limit)", 0.001f, 0.001f, 10, 100, true)]
+    [InlineData("a 10 ms sound just above the floor", 0.0006f, 0.0006f, 10, 100, true)]
+    [InlineData("a 20 ms quiet sound that decays by 3 dB", 0.001f, 0.0005f, 20, 100, true)]
+    [InlineData("a 20 ms quiet sound that decays through the floor", 0.002f, 0.0001f, 20, 100, true)]
+    [InlineData("a 20 ms decay above the short-run ceiling", 0.012f, 0.003f, 20, 100, false)]
+    [InlineData("a 20 ms quiet sound that rises", 0.0005f, 0.001f, 20, 100, false)]
     [InlineData("a 30 ms steady quiet sound", 0.001f, 0.001f, 30, 100, false)]
     [InlineData("silence, the padding", 0f, 0f, 60, 100, true)]
     [InlineData("silence to the end of the part", 0f, 0f, 160, 0, true)]
@@ -959,6 +975,113 @@ public sealed class OnnxKokoroSynthesisEngineTests
 
         // Assert
         Assert.Same(samples, result);
+    }
+
+    /// <summary>
+    ///     Proves that audio that is too short to hold a burst after a voiced sound is returned unchanged, whatever it
+    ///     holds: noise of up to four frames (959 samples is three complete frames and a partial one, 960 is four
+    ///     complete frames), and noise that starts at the very first frame (there is no voiced sound before it, so it
+    ///     is the audio, not a tail).
+    /// </summary>
+    /// <param name="length">The number of samples of noise (amplitude 0.05).</param>
+    [Theory]
+    [InlineData(1)]
+    [InlineData(239)]
+    [InlineData(240)]
+    [InlineData(719)]
+    [InlineData(959)]
+    [InlineData(960)]
+    [InlineData(24000)]
+    public void SuppressTailNoise_NoiseThatStartsAtTheFirstFrame_ReturnsTheSameArray(int length)
+    {
+        // Arrange
+        var random = new Random(5);
+        var samples = new float[length];
+        for (var i = 0; i < length; i++)
+        {
+            samples[i] = (float)(((random.NextDouble() * 2.0) - 1.0) * 0.05);
+        }
+
+        // Act
+        var result = OnnxKokoroSynthesisEngine.SuppressTailNoise(samples);
+
+        // Assert
+        Assert.Same(samples, result);
+    }
+
+    /// <summary>
+    ///     Proves that audio that holds a NaN or an infinity, which cannot be measured, is never conditioned, wherever
+    ///     the value lies (in the voiced sound, in the burst, after the burst).
+    /// </summary>
+    /// <param name="position">The index of the non-finite sample.</param>
+    /// <param name="useInfinity">Whether the sample is an infinity (a NaN otherwise).</param>
+    [Theory]
+    [InlineData(10000, false)]
+    [InlineData(10000, true)]
+    [InlineData(UtteranceBurstStart + 100, false)]
+    [InlineData(UtteranceBurstStart + 100, true)]
+    [InlineData(UtteranceBurstStart + 3000, false)]
+    [InlineData(23999, false)]
+    [InlineData(23999, true)]
+    public void SuppressTailNoise_NonFiniteSample_ReturnsTheSameArray(int position, bool useInfinity)
+    {
+        // Arrange
+        var samples = BuildUtterance(burstMilliseconds: 80, burstAmplitude: 0.05f);
+        samples[position] = useInfinity ? float.NegativeInfinity : float.NaN;
+
+        // Act
+        var result = OnnxKokoroSynthesisEngine.SuppressTailNoise(samples);
+
+        // Assert
+        Assert.Same(samples, result);
+    }
+
+    /// <summary>
+    ///     Proves how a single frame that is not noise inside the noise run is judged: a frame of silence or under the
+    ///     floor is a gap in the burst (the burst starts before it and the whole run is removed), but a clearly voiced
+    ///     frame above -70 dBFS is speech between two noises, so the burst starts after it and that sound stays (apart
+    ///     from the 10 ms fade before the burst, which is the voiced frame itself).
+    /// </summary>
+    /// <param name="description">What the row shows.</param>
+    /// <param name="gapAmplitude">The amplitude of the 180 Hz voiced frame of 10 ms between 30 ms and 40 ms of noise.</param>
+    /// <param name="isWholeRunRemoved">Whether the run before the gap is removed too.</param>
+    [Theory]
+    [InlineData("silence", 0f, true)]
+    [InlineData("a voiced frame under the floor", 0.0003f, true)]
+    [InlineData("a quiet voiced frame above the floor", 0.0006f, false)]
+    [InlineData("a loud voiced frame", 0.2f, false)]
+    public void SuppressTailNoise_VoicedFrameBetweenNoises_EndsTheBurstBeforeIt(
+        string description,
+        float gapAmplitude,
+        bool isWholeRunRemoved)
+    {
+        // Arrange
+        const int gapStart = UtteranceBurstStart + (30 * 24);
+        const int burstStart = gapStart + (10 * 24);
+        var samples = BuildUtterance(burstMilliseconds: 0, burstAmplitude: 0f);
+        var random = new Random(31);
+        for (var i = UtteranceBurstStart; i < burstStart + (40 * 24); i++)
+        {
+            var inGap = i >= gapStart && i < burstStart;
+            samples[i] = inGap
+                ? (float)(gapAmplitude * Math.Sin(2.0 * Math.PI * 180.0 * i / 24000.0))
+                : (float)(((random.NextDouble() * 2.0) - 1.0) * 0.05);
+        }
+
+        // Act
+        var result = OnnxKokoroSynthesisEngine.SuppressTailNoise(samples);
+
+        // Assert
+        if (isWholeRunRemoved)
+        {
+            Assert.True(result.Skip(UtteranceBurstStart).All(sample => sample == 0f), description);
+        }
+        else
+        {
+            Assert.True(samples.Take(gapStart).SequenceEqual(result.Take(gapStart)), description);
+            Assert.True(result.Skip(burstStart).All(sample => sample == 0f), description);
+            Assert.True(result.Skip(gapStart).Take(10 * 24).Any(sample => sample != 0f), description);
+        }
     }
 
     /// <summary>Proves that empty, too short and silent audio is returned unchanged, without throwing.</summary>
@@ -1230,13 +1353,17 @@ public sealed class OnnxKokoroSynthesisEngineTests
         foreach (var (voice, text) in new[]
         {
             ("am_adam", "Nine."),
+            ("am_adam", "Morning."),
             ("am_adam", "\u201CMorning.\u201D"),
             ("am_adam", "One."),
             ("bm_george", "Nine."),
+            ("af_heart", "One."),
+            ("am_puck", "Nine."),
         })
         {
             var audio = backend.Generate(text, 1.0f, RealVoiceId(model, voice));
             Assert.NotEmpty(audio.Samples);
+            Assert.Contains(audio.Samples, sample => Math.Abs(sample) > 0.01f);
             var ratio = TailDifferenceRatio(audio.Samples);
             Assert.True(ratio < 0.3, $"'{text}' in {voice} still ends in noise (difference ratio {ratio:F2}).");
         }
@@ -1268,6 +1395,7 @@ public sealed class OnnxKokoroSynthesisEngineTests
         })
         {
             var audio = backend.Generate(text, 1.0f, RealVoiceId(model, voice));
+            Assert.Contains(audio.Samples, sample => Math.Abs(sample) > 0.01f);
             var ratio = TailDifferenceRatio(audio.Samples);
             Assert.True(ratio > 0.5, $"'{text}' in {voice} lost its final release (difference ratio {ratio:F2}).");
         }

@@ -19,7 +19,8 @@ The end-of-utterance conditioning has its own constants: `ShortUtteranceMaxToken
 conditioned; internal so a test can state it), the analysis frame and the fade length (both 10 ms, 240 samples), the
 noise thresholds (a frame is noise from a first-difference energy ratio of `0.7`, joins a burst from `0.35` with a
 zero-crossing rate of `0.15`), the level floor (`-45` dB below the peak of the part), the decay margin (`6` dB) and the
-shortest burst (`3` frames, with at most `1` frame inside it that is not noise).
+shortest burst (`3` frames, with at most `1` frame inside it that is not noise, and that one not clearly voiced: ratio
+under `0.2`), the silence floor (`-70` dBFS) and the short-run ceiling (`-60` dBFS).
 
 **Key Methods**:
 
@@ -59,7 +60,9 @@ shortest burst (`3` frames, with at most `1` frame inside it that is not noise).
   2 for noise, a proxy of the share above 3 kHz that needs no Fourier transform) and its zero-crossing rate. The burst
   is the last run of frames that starts at the last strong noise frame (ratio at least `0.7`, level above `-45` dB),
   extends backwards over frames of ratio at least `0.35` and crossing rate at least `0.15` (one frame that is neither
-  may lie inside), and lasts at least three frames (30 ms) without being at the very start of the audio. The frames
+  may lie inside, unless it is clearly voiced - ratio under `0.2` and above `-70` dBFS - which ends the burst before
+  it), and lasts at least three frames (30 ms) without being at the very start of the audio. Audio that is shorter than
+  four frames, silent, or holds a NaN or an infinity comes back unchanged. The frames
   from the end of the burst to the end of the part (the last may be a partial one, which is judged with its own length,
   so that every sample that the clearing removes has been judged) are classified by one rule, in this order, the first
   that applies deciding: (1) louder than `6` dB below the burst: not a tail, the candidate is rejected; (2) an
@@ -67,14 +70,26 @@ shortest burst (`3` frames, with at most `1` frame inside it that is not noise).
   (3) a first-difference ratio of at least `0.35` (noise-like): more of the noise; (4) otherwise a voiced frame above
   the silence floor, however quiet, which is part of a decaying tail only if all of the following hold, and the
   candidate is rejected otherwise: at most 14 voiced frames (140 ms); none more than `6` dB above the quietest voiced
-  frame before it (no new onset); none in the last 3 frames (30 ms) of the part; and, from 3 voiced frames (30 ms) on,
-  the mean level of the second half at least `2` dB below that of the first half (a steady sound is speech, not the
-  dying away of the voice). There is no other level threshold (in particular none relative to the burst except the
+  frame before it (no new onset); none in the last 3 frames (30 ms) of the part; and a decay: from 3 voiced frames
+  (30 ms) on, the mean level of the second half at least `2` dB below that of the first half (a steady sound is speech,
+  not the dying away of the voice), and with one or two voiced frames (a run too short to show a trend) every frame at
+  or under `-60` dBFS (the short-run ceiling, 10 dB above the silence floor) and, with two, the second at least `2` dB
+  below the first. A steady 10 or 20 ms sound, a rising one and one above `-60` dBFS therefore stay; the one steady
+  sound that is cleared is a single 10 ms frame at or under `-60` dBFS, which cannot show a decay (a documented limit).
+  There is no other level threshold (in particular none relative to the burst except the
   6 dB margin): audio above the silence floor is either more noise or such a tail, or the noise was a sound of the
-  utterance (a fricative inside a word and the weak vowel after it, however quiet) and is not touched. The silence
+  utterance (a fricative inside a word and the weak vowel after it, however quiet) and is not touched. Documented
+  limits: audio under the silence floor is silence however it looks; a noise-like frame after the burst is judged by the
+  first-difference ratio alone (without the zero-crossing rate, which two of the 247 real noise-like frames after a
+  burst, one in a fixed case, do not reach), so a quiet tonal sound of more than 2 kHz is taken as noise; and the voiced
+  sound before the burst loses the loudness of its last 10 ms to the fade. The silence
   floor was measured on 603 real renderings (29 voices): the padding of the decoder lies at -103 dBFS (median) and
   under, the hiss plateau at -80 to -91 dBFS, and 99.9 % of the leading and 97 % of the trailing padding frames lie
-  under -70 dBFS; the burst itself is at -17 to -48 dBFS. When a burst is found, the
+  under -70 dBFS; the burst itself is at -17 to -48 dBFS. The short-run ceiling was measured on the 52 conditioned real
+  tails of three or more voiced frames, whose last voiced frame lies at -69.9 to -52 dBFS (49 of 52 at or under -60);
+  in the 603 renderings the only bursts with one or two voiced frames (15 of 249, 8 with one and 7 with two) are all of
+  words that end in an obstruent (`Yes.`, `Catch.`, `Damage.`), which the gate never conditions: none ends in a sonorant.
+  When a burst is found, the
   result is a copy in which the 10 ms before the burst fade out with a raised cosine and everything from the burst to
   the end is zero (not only the burst itself: the quiet noise and the decaying hum that follow it are part of the same
   artifact and would be left as an isolated ghost after a gap; measured in *Listening Fixes 15*). The number of samples

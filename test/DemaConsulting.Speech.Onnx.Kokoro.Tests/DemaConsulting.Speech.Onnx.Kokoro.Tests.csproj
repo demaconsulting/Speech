@@ -81,7 +81,9 @@
          selection and tensor-wiring logic (not a hand-rolled synthetic waveform) without needing
          the real, much larger production Kokoro model. Copied next to the built test assembly so
          the path resolved via AppContext.BaseDirectory at test run time is always valid
-         regardless of the working directory the test host was launched from. -->
+         regardless of the working directory the test host was launched from. A second such model,
+         fake-kokoro-tail-model.onnx, returns a fixed 200 ms waveform (a voiced sound, a noise burst and silence)
+         times style[0, 0], so SpeechOnnxKokoroTests can prove the removal of a tail burst through the public API. -->
     <None Include="TestData\**" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 

@@ -249,7 +249,9 @@ sections:
                   The OnnxKokoroSynthesisEngine class shall, for the audio of a part, silence a noise
                   burst that follows the voiced end (at least 30 ms of noise-like frames, louder than
                   45 dB below the peak and followed, to the end of the part, only by silence (under
-                  -70 dBFS), more noise or the decaying voiced tail of the voice), fading the voiced
+                  -70 dBFS), more noise or the decaying voiced tail of the voice: from three voiced
+                  frames a fall of 2 dB, with one or two frames every frame at or under -60 dBFS and
+                  a fall of 2 dB between two), fading the voiced
                   end out over 10 ms, leave a noise that is followed by any other audio above -70
                   dBFS, however quiet (a steady voiced sound, a rising one, a longer one, one running
                   to the end of the part, or one in the final partial frame), untouched, return audio
@@ -286,6 +288,9 @@ sections:
                   - SuppressTailNoise_BurstShorterThanThirtyMilliseconds_ReturnsTheSameArray
                   - SuppressTailNoise_BurstBelowTheFloor_ReturnsTheSameArray
                   - SuppressTailNoise_EmptyShortOrSilentAudio_ReturnsTheSameArray
+                  - SuppressTailNoise_NoiseThatStartsAtTheFirstFrame_ReturnsTheSameArray
+                  - SuppressTailNoise_NonFiniteSample_ReturnsTheSameArray
+                  - SuppressTailNoise_VoicedFrameBetweenNoises_EndsTheBurstBeforeIt
                   - SuppressTailNoise_NullSamples_ThrowsArgumentNullException
 
               - id: SpeechOnnxKokoro-Synthesis-OnnxKokoroSynthesisEngine-ShortUtteranceTailGate

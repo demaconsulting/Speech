@@ -126,11 +126,29 @@ internal sealed class OnnxKokoroSynthesisEngine : IAnnotatedSynthesisBackend
     private const double TailMinDecayDecibels = 2.0;
 
     /// <summary>
-    ///     The fewest voiced frames (30 ms) after the burst from which a decay is required; two frames (20 ms) are too
-    ///     short to show a trend (the level of a frame varies by about a dB with the phase of the voice) and too short
-    ///     to be a sound.
+    ///     The fewest voiced frames (30 ms) after the burst from which the trend rule applies (the second half must be
+    ///     <see cref="TailMinDecayDecibels"/> quieter than the first); a run of one or two frames is too short to show
+    ///     a trend (the level of a frame varies by about a dB with the phase of the voice) and follows the short-run
+    ///     rule instead (<see cref="TailShortRunCeilingDecibels"/>).
     /// </summary>
     private const int TailMinDecayFrames = 3;
+
+    /// <summary>
+    ///     The absolute level, in dBFS, that every voiced frame of a short run (one or two frames after the burst) must
+    ///     not exceed. A single frame cannot show a decay and two frames show one only weakly, so a short run counts as
+    ///     the last of the dying away only when it sits within 10 dB of <see cref="TailSilenceFloorDecibels"/>, where
+    ///     the voice has all but died; a louder short sound is speech and stays. Measured on the 52 conditioned real
+    ///     tails of three or more voiced frames (the nearest real thing to a short run, because no real tail has one or
+    ///     two voiced frames), the last voiced frame lies at -69.9 to -52 dBFS (49 of 52 at or under -60 dBFS).
+    /// </summary>
+    private const double TailShortRunCeilingDecibels = -60.0;
+
+    /// <summary>
+    ///     The ratio under which a frame between two noise frames of a burst is clearly voiced (a voiced frame keeps
+    ///     below 0.1): such a frame above the silence floor ends the burst there instead of being swallowed by it. The
+    ///     real non-noise frames inside a burst keep 0.26 to 0.40.
+    /// </summary>
+    private const double TailGapVoicedMaxRatio = 0.2;
 
     /// <summary>The number of frames (30 ms) at the end of the part that must hold no voiced frame.</summary>
     private const int TailMinSilentFrames = 3;
@@ -314,7 +332,11 @@ internal sealed class OnnxKokoroSynthesisEngine : IAnnotatedSynthesisBackend
     ///     </para>
     ///     <para>
     ///     The start of the audio is never touched, the length never changes (so the pause the engine already adds
-    ///     after the speech stays as it is) and audio without a burst comes back byte-identical.
+    ///     after the speech stays as it is) and audio without a burst comes back byte-identical (also audio shorter
+    ///     than four frames, silent audio, and audio that holds a NaN or an infinity, which cannot be measured).
+    ///     Inside the burst, a single frame that is not noise (10 ms between two noise frames) belongs to it, unless it
+    ///     is clearly voiced and above -70 dBFS, which ends the burst before it. The voiced audio before the burst is
+    ///     kept except for its last 10 ms, which fade out to avoid a click.
     ///     </para>
     /// </remarks>
     internal static float[] SuppressTailNoise(float[] samples)
@@ -353,8 +375,15 @@ internal sealed class OnnxKokoroSynthesisEngine : IAnnotatedSynthesisBackend
             return -1;
         }
 
-        var peak = samples.Max(sample => Math.Abs(sample));
-        if (!(peak > 0f) || float.IsInfinity(peak))
+        // A NaN propagates through Math.Max, so one check of the peak finds a NaN or an infinity anywhere: audio that
+        // cannot be measured is left alone
+        var peak = 0f;
+        foreach (var sample in samples)
+        {
+            peak = Math.Max(peak, Math.Abs(sample));
+        }
+
+        if (!(peak > 0f) || !float.IsFinite(peak))
         {
             return -1;
         }
@@ -362,6 +391,7 @@ internal sealed class OnnxKokoroSynthesisEngine : IAnnotatedSynthesisBackend
         // The complete frames find the burst; a final frame shorter than 10 ms is analyzed too, so that the check of
         // what follows the burst sees every sample that the clearing would remove
         var analyzedCount = (samples.Length + TailFrameLength - 1) / TailFrameLength;
+        var peakDecibels = 20.0 * Math.Log10(peak);
         var level = new double[analyzedCount];
         var ratio = new double[analyzedCount];
         var crossing = new double[analyzedCount];
@@ -391,6 +421,12 @@ internal sealed class OnnxKokoroSynthesisEngine : IAnnotatedSynthesisBackend
                 first = frame;
                 gap = 0;
             }
+            else if (ratio[frame] < TailGapVoicedMaxRatio && level[frame] + peakDecibels >= TailSilenceFloorDecibels)
+            {
+                // A clearly voiced frame above the silence floor is speech, not a gap inside the noise: the burst
+                // starts after it
+                break;
+            }
             else
             {
                 gap++;
@@ -410,7 +446,7 @@ internal sealed class OnnxKokoroSynthesisEngine : IAnnotatedSynthesisBackend
             burstLevel = Math.Max(burstLevel, level[frame]);
         }
 
-        return IsSilentAfter(level, ratio, last + 1, burstLevel, 20.0 * Math.Log10(peak))
+        return IsSilentAfter(level, ratio, last + 1, burstLevel, peakDecibels)
             ? first * TailFrameLength
             : -1;
     }
@@ -442,13 +478,21 @@ internal sealed class OnnxKokoroSynthesisEngine : IAnnotatedSynthesisBackend
     ///         <see cref="TailMaxVoicedFrames"/> (14, 140 ms) voiced frames; none more than
     ///         <see cref="TailMaxRiseDecibels"/> (6 dB) above the quietest voiced frame before it (no new onset);
     ///         none in the last <see cref="TailMinSilentFrames"/> (3, 30 ms) frames of the part (a voiced sound that
-    ///         runs to the end is not a tail); and, from <see cref="TailMinDecayFrames"/> (3) voiced frames on, the
-    ///         mean level of the second half at least <see cref="TailMinDecayDecibels"/> (2 dB) below that of the
-    ///         first half (a steady sound is speech, not the dying away of the voice).</item>
+    ///         runs to the end is not a tail); and the frames decay (see <see cref="ShowsDecay"/>): from
+    ///         <see cref="TailMinDecayFrames"/> (3) voiced frames on, the mean level of the second half at least
+    ///         <see cref="TailMinDecayDecibels"/> (2 dB) below that of the first half; with one or two voiced frames
+    ///         every frame at or under <see cref="TailShortRunCeilingDecibels"/> (-60 dBFS) and, with two, the second
+    ///         at least 2 dB below the first (a steady short sound is speech, not the dying away of the voice).</item>
     ///     </list>
     ///     <para>
-    ///     There is no other level threshold: the only boundaries are the absolute silence floor and the relative
-    ///     6 dB margin to the burst.
+    ///     There is no other level threshold: the only boundaries are the absolute silence floor, the relative
+    ///     6 dB margin to the burst and the absolute ceiling of a short run. Limits that remain, by design: a sound
+    ///     under the silence floor is silence however it looks; a noise-like frame (a high share of its energy in the
+    ///     fast changes, measured by the first difference alone, without the zero-crossing rate) between the floor and
+    ///     6 dB under the burst is more of the noise, so a quiet tonal sound of more than 2 kHz is judged as noise
+    ///     (two of the 247 real noise-like frames after a burst cross zero under the burst's rate, one of them in a
+    ///     fixed case, so the rate is not required here); and a single steady voiced frame (10 ms) at or under
+    ///     -60 dBFS is cleared with the burst, because one frame cannot show whether it decays.
     ///     </para>
     /// </remarks>
     private static bool IsSilentAfter(double[] level, double[] ratio, int start, double burstLevel, double peakDecibels)
@@ -478,20 +522,31 @@ internal sealed class OnnxKokoroSynthesisEngine : IAnnotatedSynthesisBackend
             lastVoiced = frame;
         }
 
-        return lastVoiced < level.Length - TailMinSilentFrames && ShowsDecay(voicedLevels);
+        return lastVoiced < level.Length - TailMinSilentFrames && ShowsDecay(voicedLevels, peakDecibels);
     }
 
     /// <summary>
-    ///     Decides whether the levels of the voiced frames after the burst fall: the mean of the second half is at
-    ///     least <see cref="TailMinDecayDecibels"/> below the mean of the first half (the middle frame of an odd
-    ///     count belongs to both halves). Fewer than <see cref="TailMinDecayFrames"/> frames show no trend and count as
-    ///     decaying.
+    ///     Decides whether the voiced frames after the burst (their levels in dB below the peak of the part) are the
+    ///     dying away of the voice.
     /// </summary>
-    private static bool ShowsDecay(List<double> voicedLevels)
+    /// <param name="voicedLevels">The levels of the voiced frames after the burst, in order.</param>
+    /// <param name="peakDecibels">The peak of the part in dBFS, which turns a level into an absolute one.</param>
+    /// <returns>True when the frames decay.</returns>
+    /// <remarks>
+    ///     From <see cref="TailMinDecayFrames"/> (3) frames on, the mean of the second half must be at least
+    ///     <see cref="TailMinDecayDecibels"/> below the mean of the first half (the middle frame of an odd count
+    ///     belongs to both halves). A run of one or two frames is too short to show a trend and must show an explicit
+    ///     rule instead: every frame at or under <see cref="TailShortRunCeilingDecibels"/> (-60 dBFS), and with two
+    ///     frames the second at least <see cref="TailMinDecayDecibels"/> below the first. A steady short sound, or
+    ///     one that is louder than the ceiling, is speech and is not a tail. No frames at all (silence only) is
+    ///     decaying.
+    /// </remarks>
+    private static bool ShowsDecay(List<double> voicedLevels, double peakDecibels)
     {
         if (voicedLevels.Count < TailMinDecayFrames)
         {
-            return true;
+            return voicedLevels.All(level => level + peakDecibels <= TailShortRunCeilingDecibels)
+                && (voicedLevels.Count < 2 || voicedLevels[0] - voicedLevels[1] >= TailMinDecayDecibels);
         }
 
         var half = (voicedLevels.Count + 1) / 2;

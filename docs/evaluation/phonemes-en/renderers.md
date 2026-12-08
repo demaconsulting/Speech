@@ -1601,8 +1601,10 @@ token ids (the two give identical samples for `Nine.` in `am_adam`). Every figur
    burst: not a tail, the candidate is rejected; (2) an absolute level under -70 dBFS: silence; (3) a first-difference
    ratio of at least 0.35: more of the noise; (4) otherwise a voiced frame above the silence floor, however quiet, which
    belongs to a decaying tail only if there are at most 14 of them in all (140 ms), none lies more than 6 dB above the
-   quietest voiced frame before it (no new sound), none is in the last 30 ms and, from 3 of them (30 ms) on, the mean
-   level of the second half is at least 2 dB below that of the first half; the candidate is rejected otherwise. There is
+   quietest voiced frame before it (no new sound), none is in the last 30 ms and they decay (from 3 of them (30 ms) on,
+   the mean level of the second half is at least 2 dB below that of the first half; with one or two of them, every
+   frame is at or under -60 dBFS and, with two, the second is at least 2 dB below the first, the rule added in the
+   fourth review round); the candidate is rejected otherwise. There is
    no other level threshold. The first guard alone (nothing louder than 6 dB below the burst) let a fricative that is
    followed by a quieter voiced sound pass for a tail, and the burst and the speech after it were silenced; the real
    tails measured are a decaying low-frequency hum of 5 to 12 voiced frames above -70 dBFS (`bm_george` `Nine.`: 12
@@ -1714,26 +1716,85 @@ token ids (the two give identical samples for `Nine.` in `am_adam`). Every figur
    `am_puck` `Nine.` tail looks like the `bm_george` `Nine.` one in level and shape, so the change is consistent with
    the data, but these two are the cases where the wider limits condition a rendering that no listening has confirmed.
 
+   **Fourth review round (short voiced runs, a system test over a burst graph, other paths).** Three review comments and
+   a review of the whole detector for any path that clears audio above -70 dBFS that is neither noise-like nor
+   decaying. (1) *A short voiced run was accepted without a decay.* Fewer than 3 voiced frames after the burst counted
+   as decaying, so a steady 10 or 20 ms sound above -70 dBFS followed by padding was cleared with the burst, against the
+   rule that steady speech above the floor stays (the 20 ms row of the tests locked the loss in). A single frame cannot
+   show a decay and two show it only weakly, so a run of one or two voiced frames now needs an explicit rule: every
+   frame at or under -60 dBFS (10 dB above the silence floor, where the voice has all but died; a louder short sound is
+   speech) and, with two frames, the second at least 2 dB below the first (the 2 dB of the longer tails). *Measured.* Of
+   the 603 real renderings, 249 have a burst with nothing within 6 dB of it after it; **15 of them have one (8) or
+   two (7) voiced frames after the burst, all in words that end in an obstruent or an affricate** (`Yes.`, `Catch.`,
+   `Damage.` and the `yes` control), which the gate never conditions; **none of the 73 gated detections has one or two**
+   (they have 0 voiced frames, 8 of them, or 3 to 13). The single frames lie at -60.6 to -69.4 dBFS (23 to 40 dB below
+   the burst); of the pairs the first frame lies at -55.3 to -69.8 dBFS, and the second lies 5.1, 0.6, 1.3, 8.3, 0.1 and
+   6.4 dB below the first and once 2.2 dB above it. The rule clears the 8 single frames and the one pair that falls by
+   5.1 dB at -64 dBFS (the `af` voice, `Yes.`) and keeps the other 6 pairs (flat at -66 to -70 dBFS, or above -60 dBFS),
+   so 6 of the 249 bursts that the gate never conditions and that the third round would have cleared are now left alone
+   (no change in production). The nearest real thing to a short run in a sonorant-final part is the end of a longer
+   tail: the last voiced frame of the 52 conditioned tails with three or more voiced frames lies at -69.9 to -52 dBFS
+   (median -67.7, 10 / 90 percentiles -69.6 / -63.5; 49 of 52 at or under -60). *Result on the real model.* The 48
+   renderings (3 voices, 16 inputs) are sample-for-sample identical to the third round (the same 9 changed, 39 identical
+   to before), `am_puck` `Nine.` and `af_heart` `One.` stay fixed, the whole cache keeps **60 of 73 gated detections**
+   and the survey **32 of 45 renderings (12 voices)**, 15 of the 29 voices; the rule loses no real fixed case. Its
+   limit: a single steady 10 ms frame at or under -60 dBFS is still cleared with the burst, because one frame cannot
+   show a decay; at that level the loss is 10 ms of sound that is 30 dB or more below the burst. (2) *The system test
+   only covered the no-burst fixture.* A second fixture graph (`fake-kokoro-tail-model.onnx`: a `Slice` of the style row
+   and a `Mul` with a constant waveform of 20 ms of silence, 60 ms of a 180 Hz voiced sound, 60 ms of noise and 60 ms of
+   silence) is spoken through the public API: `Nine.`, `One.` and `“Morning.”` lose the burst (zero from its start, the
+   voiced sound unchanged before the fade, the length kept), while `Eight.`, `Yes.`, `Catch.` and a sonorant-final line
+   of more than 32 tokens keep it; skipping `ConditionPartAudio` fails the first three tests and an engine that
+   conditions regardless of the gate fails the other four. (3) The two real-model tests now assert an audible sample
+   before they compute the difference ratio (an all-silent array has a ratio of 0), and the sonorant test covers
+   `am_adam` `Nine.`, `Morning.`, `“Morning.”` and `One.`, `bm_george` `Nine.`, `af_heart` `One.` and `am_puck` `Nine.`.
+   *Other paths found by the review of the whole detector.* (a) **A voiced frame inside the burst run**: the run extends
+   backwards over at most one frame that is not noise, and that frame was cleared whatever it was, so a clear voiced
+   frame above -70 dBFS between two noises was swallowed. A frame with a first-difference ratio under 0.2 (a voiced
+   frame keeps below 0.1) above -70 dBFS now ends the extension, so the burst starts after it and the frame stays (apart
+   from the fade). The real non-noise frames inside bursts (5 in the 73 gated detections) keep 0.26 to 0.40 and are not
+   affected; a frame of silence or under the floor is still a gap. (b) **Non-finite samples**: the peak is now taken
+   with a loop (a NaN propagates through `Math.Max`) and audio with a NaN or an infinity comes back unchanged; the tests
+   place the value in the voiced sound, the burst and the silence after it (the check is a defense that the rest of the
+   detector already implies, so removing it does not fail a test). (c) **The first frame, very short audio and an
+   unmeasurable peak**: a burst that starts at the first frame, audio of up to four frames and silent audio are returned
+   unchanged (tests at 1, 239, 240, 719, 959, 960 and 24000 samples of noise). (d) **The 6 dB margin and partial
+   frames**: covered by the existing rows (a voiced sound within 6 dB of the burst keeps it, the partial-frame table)
+   and by new rows (a decay starting about 5 dB under the burst keeps it, one starting about 8 dB under clears it). (e)
+   **Documented limits, not changed**: noise-likeness after the burst is the first-difference ratio alone (at least
+   0.35), without the zero-crossing rate that the burst itself requires: of the 247 real noise-like frames after a burst
+   two have a rate under 0.15, one of them in a fixed case (`am_puck` `Nine.`, 0.12 at -38 dBFS), so requiring the rate
+   would lose a fixed case; a quiet tonal sound above 2 kHz is therefore taken as noise; any amount of noise-like audio
+   between the floor and 6 dB under the burst is more of the noise (the real tails hold up to 19 such frames); a sound
+   under -70 dBFS is silence whatever it is; and the voiced sound before the burst loses the loudness of its last 10 ms
+   to the fade. *Mutation checks* (each reverted): the short-run ceiling off fails 3 tests; the two-frame decay off
+   fails 2 (the reviewer's 20 ms case among them); the gap guard off fails 2, and the gap guard without the floor fails
+   2; skipping `ConditionPartAudio` fails 4 (3 of the system tests and the real-model test); an OR instead of the AND in
+   the gate fails 12.
+
    **Limits and risks.** The thresholds are fitted to the int8 model on the CPU provider and to three voices (the survey
    only checks them); a model or provider change needs a listening pass and a new measurement. Some conditioned cases in
-   the survey are quiet 30 to 40 ms noises that are barely audible (for example `af_sarah` `Nine.`), where the change
-   is harmless but not needed. The owner listened to the before and after pairs of `Nine.`, `Morning.` and
-   `“Morning.”` in `am_adam` on 2026-12-07 and confirmed that the after versions no longer have the t; the one method
-   and its one call can be removed to restore the previous behavior. The final-release
-   artifact above is not addressed. **Locked in by** the unit tests of the engine (a synthetic burst is removed with
-   the sample count kept, audio without a burst, a noise followed by voiced sound, a click of 20 ms and a burst below
-   the floor are the same array; a noise followed by a quieter voiced sound, one that lasts 60 to 220 ms or runs to the
-   end of the part, or one that starts again, is the same array, as are a steady voiced sound after the burst at any
-   level above -70 dBFS (also far below the burst), a rising one, one that falls by less than 2 dB, one that decays for
-   more than 140 ms and a voiced sound in a final partial frame above the floor, while a burst followed by silence,
-   more noise, a decaying voice of up to 140 ms or any audio under -70 dBFS is silenced (a table of 44 rows with the
-   quiet levels just above and just below the floor); the gate: `Nine.` and `“Morning.”` are conditioned, `Eight.`,
-   `Yes.`, `Catch.` and a
-   sentence of more than 32 tokens are not), the tests of `EndsWithSonorant` in the vocabulary (including the
-   classification of every vocabulary symbol and the modifier marks) and the pipeline, a
-   system test through the public API and two skip-conditional tests against the real model (the tail of `Nine.`,
-   `“Morning.”` and `One.` in `am_adam` and `Nine.` in `bm_george` has a first-difference ratio below 0.3, the end of
-   `Eight.`, `Yes.` and `Catch.` above 0.5). `L103-03` and `L103-11` are `fixed` in the archive, in the new class
+   the survey are quiet 30 to 40 ms noises that are barely audible (for example `af_sarah` `Nine.`), where the change is
+   harmless but not needed. The owner listened to the before and after pairs of `Nine.`, `Morning.` and `“Morning.”` in
+   `am_adam` on 2026-12-07 and confirmed that the after versions no longer have the t; the one method and its one call
+   can be removed to restore the previous behavior. The final-release artifact above is not addressed. **Locked in by**
+   the unit tests of the engine (a synthetic burst is removed with the sample count kept, audio without a burst, a noise
+   followed by voiced sound, a click of 20 ms and a burst below the floor are the same array; a noise followed by a
+   quieter voiced sound, one that lasts 60 to 220 ms or runs to the end of the part, or one that starts again, is the
+   same array, as are a steady voiced sound after the burst at any level above -70 dBFS (also far below the burst), a
+   rising one, one that falls by less than 2 dB, one that decays for more than 140 ms, a steady or rising sound of 10 or
+   20 ms and a short decay above -60 dBFS, and a voiced sound in a final partial frame above the floor, while a burst
+   followed by silence, more noise, a decaying voice of up to 140 ms, a short run that decays at or under -60 dBFS or
+   any audio under -70 dBFS is silenced (tables of 31, 6 and 11 rows with the quiet levels just above and just below the
+   floor); a clear voiced frame between two noises ends the burst before it, and audio with a NaN or an infinity, noise
+   from the first frame and audio of up to four frames come back unchanged; the gate: `Nine.` and `“Morning.”` are
+   conditioned, `Eight.`, `Yes.`, `Catch.` and a sentence of more than 32 tokens are not), the tests of
+   `EndsWithSonorant` in the vocabulary (including the classification of every vocabulary symbol and the modifier marks)
+   and the pipeline, system tests through the public API (the burst of `Nine.`, `One.` and `“Morning.”` over a burst
+   graph is removed, that of `Eight.`, `Yes.`, `Catch.` and a long sonorant-final line is kept) and two skip-conditional
+   tests against the real model (the tail of `Nine.`, `Morning.`, `“Morning.”` and `One.` in `am_adam`, `Nine.` in
+   `bm_george` and `am_puck` and `One.` in `af_heart` has a first-difference ratio below 0.3, the end of `Eight.`,
+   `Yes.` and `Catch.` above 0.5). `L103-03` and `L103-11` are `fixed` in the archive, in the new class
    `kokoro-short-utterance-tail`.
 
 ## Residual Classes

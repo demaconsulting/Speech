@@ -20,7 +20,9 @@ that all equal the voice's marker plus the number of phoneme tokens of that run 
 token count). That makes two things observable through the public API without a model of 88 MiB: which voice
 spoke, and how many sounds were spoken - so a test can show that a reading, a spoken number, a word absent from
 the dictionary or a long text changes what the model is asked to say, and that the right voice was used. The
-phonemes themselves are never mocked.
+phonemes themselves are never mocked. A second tiny graph (`TestData/fake-kokoro-tail-model.onnx`) returns a fixed
+waveform (a voiced sound, a noise burst and silence) times the first value of its style row, which makes the removal
+of the tail burst of a short line observable through the public API.
 
 Below the system level, `OnnxKokoroEnglishSynthesisModel`'s identity, `models`-release bundle (30 pinned vendor files),
 speaker-id resolution and text analysis are verified deterministically with no network access (see *SpeechOnnxKokoro
@@ -60,7 +62,8 @@ every scenario below passes on every target framework, the FileAssert test passe
 subsystem-level suite
 passes, and the automated verification boundary stays honest: catalog registration, voice selection, reading-aware
 and normalized speech, the speaking of unknown words, the splitting of long text, the keeping of the audio of a
-short sonorant-final line and the package license files are
+short sonorant-final line (kept when it has no burst, cleaned of a burst, and kept again after an obstruent or in a
+long line) and the package license files are
 claimed as automated coverage, while real speech intelligibility and physical audio I/O are left to the listening
 check and manual verification.
 
@@ -118,9 +121,31 @@ runs of the graph, each of at most 510 tokens, which together carry at least for
 
 `Nine.` is spoken through the public API over the fixture graph: one run of 256 samples with the marker of the
 default voice and the five tokens of the line, so the tail conditioning of a short sonorant-final part leaves audio
-without a burst whole. The removal of a real burst needs audio longer than the fixture's 256 samples and is verified
-in the unit tests of the engine (*OnnxKokoroSynthesisEngine Verification*), with the real model in the two
+without a burst whole. The removal of a real burst is verified in the next two scenarios and, at the level of the
+detector, in the unit tests of the engine (*OnnxKokoroSynthesisEngine Verification*), with the real model in the two
 skip-conditional tests there.
+
+### The burst of a short sonorant-final line is removed
+
+**Tests**: `SpeechOnnxKokoro_Synthesize_ShortSonorantLineWithTailBurst_RemovesTheBurst` (a `[Theory]` over `Nine.`,
+`One.` and `“Morning.”`)
+
+A second fixture graph (`TestData/fake-kokoro-tail-model.onnx`, installed with voices of unit gain) returns a fixed
+waveform of 4800 samples times `style[0, 0]`: 20 ms of silence, 60 ms of a 180 Hz voiced sound of amplitude 0.5, 60 ms
+of uniform noise of amplitude 0.05 (the tail burst) and 60 ms of silence. Spoken through the public API, each line
+returns 4800 samples, every sample from the start of the burst (sample 1920) on is zero, and the voiced sound before
+the 10 ms fade is identical to the unconditioned audio of the graph (the audio of `Eight.`, which is never conditioned).
+A pipeline that does not apply the conditioning fails these three tests.
+
+### The burst of any other line is kept
+
+**Tests**: `SpeechOnnxKokoro_Synthesize_LineThatIsNotShortAndSonorantFinal_KeepsTheTailBurst` (a `[Theory]` over
+`Eight.`, `Yes.`, `Catch.` and a sonorant-final sentence of more than 32 tokens)
+
+The same fixture graph and the same burst: a line that ends in a plosive, fricative or affricate and a sonorant-final
+line of more than 32 sounds return the 4800 samples with the burst intact (more than half of the 1440 burst samples
+are non-zero and at least one is above 0.04). An engine that conditions regardless of the phoneme class or the length
+fails these four tests, so the pair of scenarios proves both conditions of the gate through the public API.
 
 ### Package license files
 

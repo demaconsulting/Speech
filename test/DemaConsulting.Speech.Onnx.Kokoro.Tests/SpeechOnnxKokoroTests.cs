@@ -16,11 +16,28 @@ namespace DemaConsulting.Speech.Onnx.Kokoro.Tests;
 ///     equal the voice's marker plus the number of phoneme tokens of that run (the row index is the token
 ///     count), which makes the voice that spoke and how much was spoken directly observable. The phonemes
 ///     themselves are the real ones - real text analysis, real phonemizer, real renderer and vocabulary.
+///     A second fixture graph, <c>TestData/fake-kokoro-tail-model.onnx</c> (installed with voices whose every value
+///     is 1), returns a fixed 4800-sample waveform times <c>style[0, 0]</c>: 20 ms of silence, 60 ms of a 180 Hz
+///     voiced sound of amplitude 0.5, 60 ms of uniform noise of amplitude 0.05 (the tail burst) and 60 ms of
+///     silence. It is generated offline with the Python <c>onnx</c> package (a <c>Slice</c> of the style row and a
+///     <c>Mul</c> with the constant waveform, operator set 13).
 /// </remarks>
 public sealed class SpeechOnnxKokoroTests : IClassFixture<SpeechOnnxKokoroTests.InstalledFakeModel>
 {
     /// <summary>The length of the audio one run of the fixture graph returns (one style row).</summary>
     private const int SamplesPerRun = 256;
+
+    /// <summary>The length of the audio the burst fixture graph returns: 200 ms at 24000 Hz.</summary>
+    private const int TailSamples = 4800;
+
+    /// <summary>The first sample of the noise burst in the audio of the burst fixture graph (80 ms).</summary>
+    private const int TailBurstStart = 1920;
+
+    /// <summary>The length of the noise burst in the audio of the burst fixture graph (60 ms).</summary>
+    private const int TailBurstLength = 1440;
+
+    /// <summary>The length of the fade-out that ends the voiced sound before a removed burst (10 ms).</summary>
+    private const int TailFadeLength = 240;
 
     /// <summary>The installed fixture model shared by the tests of this class.</summary>
     private readonly InstalledFakeModel _installed;
@@ -152,9 +169,10 @@ public sealed class SpeechOnnxKokoroTests : IClassFixture<SpeechOnnxKokoroTests.
     }
 
     /// <summary>
-    ///     Proves that a short line that ends in a sonorant goes through the whole path with its audio kept: the
-    ///     fixture returns a constant, which has no burst, so the run must come back whole (same length, same voice and
-    ///     token marker), as for any line without a tail burst.
+    ///     Proves that a short line that ends in a sonorant goes through the whole path with its audio kept when the
+    ///     audio has no burst: the fixture returns a constant, so the run must come back whole (same length, same voice
+    ///     and token marker), as for any line without a tail burst. The removal of a real burst is proven over the burst
+    ///     fixture graph by the tests below.
     /// </summary>
     [Fact]
     public async Task SpeechOnnxKokoro_Synthesize_ShortSonorantLine_KeepsTheAudioLengthAndContent()
@@ -166,6 +184,62 @@ public sealed class SpeechOnnxKokoroTests : IClassFixture<SpeechOnnxKokoroTests.
         var run = Assert.Single(runs);
         Assert.Equal(_installed.VoiceIndex("af_heart"), run.Voice);
         Assert.Equal(5, run.Tokens);
+    }
+
+    /// <summary>
+    ///     Proves, through the public API over a fixture graph whose audio is a voiced sound, a noise burst and silence,
+    ///     that the burst of a short line that ends in a sonorant is removed: the audio keeps its length, the voiced
+    ///     sound before the burst stays (but for the 10 ms fade), and everything from the start of the burst is silent.
+    ///     Without the conditioning of the engine the burst region would carry the noise of the graph, so the test also
+    ///     detects a pipeline that skips it.
+    /// </summary>
+    /// <param name="text">A short line that ends in a sonorant.</param>
+    [Theory]
+    [InlineData("Nine.")]
+    [InlineData("One.")]
+    [InlineData("\u201CMorning.\u201D")]
+    public async Task SpeechOnnxKokoro_Synthesize_ShortSonorantLineWithTailBurst_RemovesTheBurst(string text)
+    {
+        // Arrange
+        var reference = await SpeakSamplesAsync("Eight.", _installed.TailModelDirectory);
+
+        // Act
+        var samples = await SpeakSamplesAsync(text, _installed.TailModelDirectory);
+
+        // Assert
+        Assert.Equal(TailSamples, samples.Length);
+        Assert.Equal(TailSamples, reference.Length);
+        Assert.True(reference.Skip(TailBurstStart).Take(TailBurstLength).Count(sample => sample != 0f) > TailBurstLength / 2, "The graph's burst must be there to remove.");
+        Assert.True(
+            reference.Take(TailBurstStart - TailFadeLength).SequenceEqual(samples.Take(TailBurstStart - TailFadeLength)),
+            $"'{text}' changed the voiced sound before the fade.");
+        Assert.Contains(samples.Take(TailBurstStart - TailFadeLength), sample => Math.Abs(sample) > 0.4f);
+        Assert.True(samples.Skip(TailBurstStart).All(sample => sample == 0f), $"'{text}' kept some of the burst.");
+    }
+
+    /// <summary>
+    ///     Proves, through the public API over the burst fixture graph, that the burst is kept when the line is not a
+    ///     short sonorant-final one: a final plosive, fricative or affricate (the burst is the word's own release) and a
+    ///     sonorant-final line of more than 32 sounds (the artifact does not occur in a long line). It is the
+    ///     counterpart of the removal test, so a conditioning that ignores either condition fails one of the two.
+    /// </summary>
+    /// <param name="text">A line that must keep its audio as the graph returned it.</param>
+    [Theory]
+    [InlineData("Eight.")]
+    [InlineData("Yes.")]
+    [InlineData("Catch.")]
+    [InlineData("After the long count was finally done, we agreed that the total number was nine.")]
+    public async Task SpeechOnnxKokoro_Synthesize_LineThatIsNotShortAndSonorantFinal_KeepsTheTailBurst(string text)
+    {
+        // Act
+        var samples = await SpeakSamplesAsync(text, _installed.TailModelDirectory);
+
+        // Assert
+        Assert.Equal(TailSamples, samples.Length);
+        Assert.True(
+            samples.Skip(TailBurstStart).Take(TailBurstLength).Count(sample => sample != 0f) > TailBurstLength / 2,
+            $"'{text}' lost the burst of the graph.");
+        Assert.Contains(samples.Skip(TailBurstStart).Take(TailBurstLength), sample => Math.Abs(sample) > 0.04f);
     }
 
     /// <summary>
@@ -200,6 +274,20 @@ public sealed class SpeechOnnxKokoroTests : IClassFixture<SpeechOnnxKokoroTests.
         return runs;
     }
 
+    /// <summary>
+    ///     Loads the model installed in <paramref name="modelDirectory"/> into a synthesizer engine, speaks
+    ///     <paramref name="text"/> with the default voice and returns all samples of all speech segments, in order.
+    /// </summary>
+    /// <param name="text">The text to speak.</param>
+    /// <param name="modelDirectory">The directory of the installed fixture model.</param>
+    /// <returns>The samples of the speech.</returns>
+    private static async Task<float[]> SpeakSamplesAsync(string text, string modelDirectory)
+    {
+        await using var engine = await SpeechSynthesizerFactory.LoadAsync(new OnnxKokoroEnglishSynthesisModel(), modelDirectory);
+        Assert.True(engine.IsAvailable);
+        return (await engine.SynthesizeAsync(text)).SelectMany(speech => speech.Samples).ToArray();
+    }
+
     /// <summary>One run of the fixture graph: the voice that spoke and the number of phoneme tokens it carried.</summary>
     /// <param name="Voice">The index of the voice, in declaration order.</param>
     /// <param name="Tokens">The number of phoneme tokens of the run.</param>
@@ -229,6 +317,19 @@ public sealed class SpeechOnnxKokoroTests : IClassFixture<SpeechOnnxKokoroTests.
                 Path.Combine(AppContext.BaseDirectory, "TestData", "fake-kokoro-model.onnx"),
                 Path.Join(onnxDirectory, "model_quantized.onnx"));
 
+            // The burst fixture: its own model directory, with the voices of unit gain
+            TailModelDirectory = Path.Join(Root, "tail-model");
+            var tailOnnxDirectory = Path.Join(TailModelDirectory, "onnx");
+            Directory.CreateDirectory(tailOnnxDirectory);
+            Directory.CreateDirectory(Path.Join(TailModelDirectory, "voices"));
+            File.Copy(
+                Path.Combine(AppContext.BaseDirectory, "TestData", "fake-kokoro-tail-model.onnx"),
+                Path.Join(tailOnnxDirectory, "model_quantized.onnx"));
+            var unitGainStyle = new float[RowsPerVoice * SamplesPerRun];
+            Array.Fill(unitGainStyle, 1f);
+            var unitGainBytes = new byte[unitGainStyle.Length * sizeof(float)];
+            Buffer.BlockCopy(unitGainStyle, 0, unitGainBytes, 0, unitGainBytes.Length);
+
             // The declared voice files, in declaration (speaker id) order
             foreach (var file in OnnxKokoroEnglishSynthesisModel.Bundles.SelectMany(bundle => bundle.Contents.Files))
             {
@@ -248,6 +349,7 @@ public sealed class SpeechOnnxKokoroTests : IClassFixture<SpeechOnnxKokoroTests.
                 var bytes = new byte[style.Length * sizeof(float)];
                 Buffer.BlockCopy(style, 0, bytes, 0, bytes.Length);
                 File.WriteAllBytes(Path.Join(ModelDirectory, file.RelativeInstallPath), bytes);
+                File.WriteAllBytes(Path.Join(TailModelDirectory, file.RelativeInstallPath), unitGainBytes);
             }
         }
 
@@ -256,6 +358,9 @@ public sealed class SpeechOnnxKokoroTests : IClassFixture<SpeechOnnxKokoroTests.
 
         /// <summary>Gets the directory the fixture model is installed to.</summary>
         public string ModelDirectory { get; }
+
+        /// <summary>Gets the directory the burst fixture model (a voiced sound, a noise burst and silence) is installed to.</summary>
+        public string TailModelDirectory { get; }
 
         /// <summary>Returns the declaration-order index of a voice.</summary>
         /// <param name="voice">The voice value, for example <c>af_heart</c>.</param>
