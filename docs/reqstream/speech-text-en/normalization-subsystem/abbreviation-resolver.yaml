@@ -31,7 +31,11 @@ sections:
                   Del. and Sec., the last never after a number) and the noun abbreviations of the
                   closed table (Govt., Univ., Avg., Incl., Qty and their listed case forms) in full,
                   shall speak the world war initialisms of the closed table (WWI, WWII, WWIII, WW1,
-                  WW2, WW3) as the words World War and their number, shall not treat an ordinary word as an abbreviation, shall build its lexicon from a
+                  WW2, WW3) as the words World War and their number, shall speak the chat
+                  abbreviations of the closed table (fwiw, imo, imho, tbh, btw, afaik, afaict, iirc, each in its
+                  lower-case, capitalized and shouted spelling, which have neither a period nor a slash) as
+                  their words and omg as its letters, rejecting an ordinary lower-case word without a
+                  lookup or an allocation, shall not treat an ordinary word as an abbreviation, shall build its lexicon from a
                   table in the documented tab-separated format (accepting comments, blank lines and
                   CRLF) and throw InvalidDataException naming the line for a malformed row and
                   ArgumentNullException for a null reader, and shall give the documented
@@ -49,7 +53,11 @@ sections:
                   Ireland) off ordinary text. A listener heard "WWII" as the letters W W I I (word-probe
                   listening 2026-12-07, item 16) while "World War II" was already read as words, so the
                   six world war forms are rows of the same closed table; the spelled prefixed forms
-                  (pre-WWII) stay as they were. A defective table is a
+                  (pre-WWII) stay as they were. A listener heard "fwiw" as a made-up word
+                  (word-probe listening 2026-12-07, item 20): a lower-case form has no period to mark it, so
+                  the resolver admits the few lower-case forms the table lists after a first-letter and
+                  length pre-check that keeps every other lower-case word on the allocation-free path; the
+                  list is closed by nature (lol, idk and brb are not added). A defective table is a
                   build defect and must fail at once and point at the row, and several requests
                   may be the first to need the embedded lexicon at the same time, so every one of
                   them must get the same answer.
@@ -57,6 +65,8 @@ sections:
                   - AbbreviationResolver_TryResolve_ListedForm_ReturnsSpokenForm
                   - AbbreviationResolver_TryResolve_TitleAndNounRows_ResolveWithTheirGuards
                   - AbbreviationResolver_TryResolve_WorldWarForms_ResolveToWords
+                  - AbbreviationResolver_TryResolve_ChatAbbreviations_ResolveInEveryCaseForm
+                  - AbbreviationResolver_TryResolve_PlainLowerCaseWords_AreRejectedWithoutALookup
                   - AbbreviationResolver_TryResolve_PeriodShapes_AreReported
                   - AbbreviationResolver_TryResolve_OrdinaryWords_AreNotAbbreviations
                   - AbbreviationResolver_TryResolve_MonthAndWeekdayAbbreviations_ResolveToFullNamesInDateAndNonDateContexts

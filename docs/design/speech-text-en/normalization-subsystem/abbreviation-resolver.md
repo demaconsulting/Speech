@@ -72,6 +72,12 @@ The lexicon covers these groups (US English spoken forms):
   six forms; the rows come before the acronym rule, so they win over the spelled `WWI` and `WWII` of `acronyms.tsv`,
   which remain for the prefixed forms (`pre-WWII` is still spelled `pre W W I I`)
 - **Slash forms** (free): `w/` with, `w/o` without, `N/A` and `n/a` not applicable, `c/o` care of, `and/or` and or
+- **Chat abbreviations** (free; each in its lower-case, capitalized and shouted spelling, so `fwiw`, `Fwiw`, `FWIW`):
+  `fwiw` for what it's worth, `imo` in my opinion, `imho` in my humble opinion, `tbh` to be honest, `btw` by the way,
+  `afaik` as far as I know, `afaict` as far as I can tell, `iirc` if I recall correctly, and `omg`, which is spelled
+  `O M G` rather than expanded (a per-item decision, like the others a closed list; `lol`, `idk` and `brb` are not
+  listed). The shouted `BTW` was a spelled initialism and `IMO` the name of the lexicon (both wrong for the listener);
+  they now read as words, and the maritime organization `IMO` is the known cost
 
 `Fig.` and `Vol.` are class `prefix` rather than `free` because the tokenizer splits `Fig` from its period
 and breaks before the digit: a prefix period is consumed and that break suppressed, so `Fig. 3` is spoken
@@ -118,15 +124,17 @@ token (the tokenizer emits `Ave` and `.` as two tokens but keeps `Dr.` whole).
   reading (the same class and spoken text for a form) and a form that does not have exactly one default
   reading. A null reader throws `ArgumentNullException`
 - **Default**: the resolver over the embedded lexicon, created once on first use under `Lazy<T>`
-- **TryResolve(text, tokens, index, out match)**: tries the token plus its adjacent period token first (when
-  the next token is a single `.` that touches it), then the token alone, then the single-letter initial rule.
-  The lookup rejects, without allocating, a candidate longer than the longest form, one that does not start
-  with a letter, and a lower-case candidate that has neither a period nor a slash. Each reading's guards are
-  checked against the next token (after skipping closing tokens) and the previous token; a guarded reading that
-  passes replaces the unguarded alternatives of the same form (this is how `No.` before a digit becomes
-  `Number`). No passing reading means no match; exactly one means that reading, not ambiguous; with several
-  readings that are not a prefix and a suffix pair, the default is used and is not counted; a prefix and suffix
-  pair is chosen by the decision order below
+- **TryResolve(text, tokens, index, out match)**: tries the token plus its adjacent period token first (when the next
+  token is a single `.` that touches it), then the token alone, then the single-letter initial rule. The lookup rejects,
+  without allocating, a candidate longer than the longest form, one that does not start with a letter, and a lower-case
+  candidate that has neither a period nor a slash unless it is one of the listed bare lower-case forms (the chat
+  abbreviations): the resolver keeps those forms, the bit mask of their first letters and their shortest and longest
+  length from loading, so an ordinary lower-case word is rejected by one mask test and two length comparisons and only a
+  candidate that passes them is compared with the few forms. Each reading's guards are checked against the next token
+  (after skipping closing tokens) and the previous token; a guarded reading that passes replaces the unguarded
+  alternatives of the same form (this is how `No.` before a digit becomes `Number`). No passing reading means no match;
+  exactly one means that reading, not ambiguous; with several readings that are not a prefix and a suffix pair, the
+  default is used and is not counted; a prefix and suffix pair is chosen by the decision order below
 - **Initial rule**: a token that is exactly one upper-case letter and a period (`J.`), followed by a
   name-like token or another initial, is class `prefix` with the letter itself as the spoken form (`J. Smith`
   becomes `J Smith`). Before a sentence-starting word it is left alone (`Add vitamin C. The end.` keeps its

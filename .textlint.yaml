@@ -71,6 +71,9 @@ words:
   # The world war initialisms of the Text.En abbreviation table and their tests
   - wwiii
   - wwiv
+  # The chat abbreviations of the Text.En abbreviation table (initialisms that are pronounced by their expansion)
+  - afaict
+  - iirc
   # The ARPAbet phoneme notation (a pronunciation scheme of the Text.En overrides)
   - arpabet
   - autoregressive
@@ -338,6 +341,13 @@ overrides:
       - bcdfghj
       - cdxl
       - xlvii
+      # Test data of the Text.En abbreviation tests: near-misses of a chat abbreviation that must not be read
+      - afai
+      - afaikk
+      - btwn
+      - fwiwx
+      - omgs
+      - tbhs
   # The Text.En tests use an invented spelling that the tagger's lexicon cannot know, to prove the known-word flag
   - filename: '**/{EnglishTextAnalyzerTests.cs,PartOfSpeechAdapterTests.cs,PartOfSpeechTests.cs,part-of-speech.md,.textlint.yaml}'
     words:

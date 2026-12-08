@@ -127,6 +127,33 @@ N/A	not applicable	free	yes	-	slash form
 n/a	not applicable	free	yes	-	slash form
 c/o	care of	free	yes	-	slash form
 and/or	and or	free	yes	-	slash form
+fwiw	for what it's worth	free	yes	-	chat abbreviation, lower case (the only lower-case forms without a period or slash)
+Fwiw	For what it's worth	free	yes	-	chat abbreviation, capitalized
+FWIW	For what it's worth	free	yes	-	chat abbreviation, shouted
+imo	in my opinion	free	yes	-	chat abbreviation
+Imo	In my opinion	free	yes	-	chat abbreviation
+IMO	In my opinion	free	yes	-	chat abbreviation; the maritime body is the known cost
+imho	in my humble opinion	free	yes	-	chat abbreviation
+Imho	In my humble opinion	free	yes	-	chat abbreviation
+IMHO	In my humble opinion	free	yes	-	chat abbreviation
+tbh	to be honest	free	yes	-	chat abbreviation
+Tbh	To be honest	free	yes	-	chat abbreviation
+TBH	To be honest	free	yes	-	chat abbreviation
+btw	by the way	free	yes	-	chat abbreviation
+Btw	By the way	free	yes	-	chat abbreviation
+BTW	By the way	free	yes	-	chat abbreviation
+afaik	as far as I know	free	yes	-	chat abbreviation
+Afaik	As far as I know	free	yes	-	chat abbreviation
+AFAIK	As far as I know	free	yes	-	chat abbreviation
+afaict	as far as I can tell	free	yes	-	chat abbreviation
+Afaict	As far as I can tell	free	yes	-	chat abbreviation
+AFAICT	As far as I can tell	free	yes	-	chat abbreviation
+iirc	if I recall correctly	free	yes	-	chat abbreviation
+Iirc	If I recall correctly	free	yes	-	chat abbreviation
+IIRC	If I recall correctly	free	yes	-	chat abbreviation
+omg	O M G	free	yes	-	chat abbreviation, spelled out rather than expanded
+Omg	O M G	free	yes	-	chat abbreviation, spelled out rather than expanded
+OMG	O M G	free	yes	-	chat abbreviation, spelled out rather than expanded
 Jan.	January	prefix	no	next-date	month before a date; never ends a sentence
 Jan.	January	suffix	yes	-	month at the end of a clause
 Feb.	February	prefix	no	next-date	month before a date; never ends a sentence

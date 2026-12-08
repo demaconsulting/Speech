@@ -362,6 +362,76 @@ public sealed class AbbreviationResolverTests
     }
 
     /// <summary>
+    ///     Proves the lower-case chat abbreviations of the table resolve, though they have neither a period nor a slash: each of the
+    ///     nine forms in its lower-case, capitalized and shouted spelling is spoken in full (<c>omg</c> as its letters), the form
+    ///     also resolves before a comma, a period or the end of the text, and is never counted as ambiguous.
+    ///     Origin: Word-probe listening 2026-12-07, kokoro-onnx-v1_0-en, voice=am_adam, item 20 (<c>fwiw</c> read as a word); the
+    ///     sentences here are authored for the test.
+    /// </summary>
+    [Fact]
+    public void AbbreviationResolver_TryResolve_ChatAbbreviations_ResolveInEveryCaseForm()
+    {
+        // Arrange: (lower-case form, spoken in lower case)
+        (string Form, string Spoken)[] forms =
+        [
+            ("fwiw", "for what it's worth"), ("imo", "in my opinion"), ("imho", "in my humble opinion"), ("tbh", "to be honest"),
+            ("btw", "by the way"), ("afaik", "as far as I know"), ("afaict", "as far as I can tell"), ("iirc", "if I recall correctly"),
+            ("omg", "O M G"),
+        ];
+
+        // Act / Assert
+        foreach (var (form, spoken) in forms)
+        {
+            var capitalized = char.ToUpperInvariant(form[0]) + form[1..];
+            var expectedCapitalized = form == "omg" ? spoken : char.ToUpperInvariant(spoken[0]) + spoken[1..];
+            foreach (var (written, expected) in new[] { (form, spoken), (capitalized, expectedCapitalized), (form.ToUpperInvariant(), expectedCapitalized) })
+            {
+                foreach (var text in new[] { $"Well {written} it is.", $"Well {written}, it is.", $"It is so {written}.", $"It is so {written}" })
+                {
+                    var (found, match) = Resolve(text, written);
+                    Assert.True(found, text);
+                    Assert.Equal(expected, match.Spoken);
+                    Assert.False(match.UsedDefault, text);
+                    Assert.Equal(AbbreviationClass.Free, match.Class);
+                }
+            }
+        }
+    }
+
+    /// <summary>
+    ///     Proves a plain lower-case word is rejected before any lookup: ordinary words, words that start with the letter of a chat
+    ///     abbreviation or have its length, and near-misses of the forms do not resolve, and resolving them allocates nothing, so the
+    ///     hot path of every lower-case word stays free.
+    /// </summary>
+    [Fact]
+    public void AbbreviationResolver_TryResolve_PlainLowerCaseWords_AreRejectedWithoutALookup()
+    {
+        // Arrange: words with the first letters (a b f i o t) and lengths (3 to 6) of the bare forms, and near-misses
+        string[] words = ["the", "it", "in", "bat", "tab", "oat", "bit", "fit", "imp", "fwi", "fwiwx", "btwn", "tbhs", "afai", "afaikk", "irc", "omgs", "bye", "ten", "ant"];
+        var text = string.Join(' ', words);
+        var tokens = NormalizationHarness.Tokenize(text);
+        var resolver = AbbreviationResolver.Default;
+
+        // Act / Assert: none resolves
+        for (var index = 0; index < tokens.Length; index++)
+        {
+            Assert.False(resolver.TryResolve(text, tokens, index, out _), words[index]);
+        }
+
+        // Assert: after one warm-up pass, many passes allocate nothing
+        var before = GC.GetAllocatedBytesForCurrentThread();
+        for (var pass = 0; pass < 200; pass++)
+        {
+            for (var index = 0; index < tokens.Length; index++)
+            {
+                resolver.TryResolve(text, tokens, index, out _);
+            }
+        }
+
+        Assert.True(GC.GetAllocatedBytesForCurrentThread() - before < 4096, "plain lower-case words must not allocate");
+    }
+
+    /// <summary>
     ///     Proves ordinary words, lower-case words and words that merely start like a form are not abbreviations, among them the
     ///     forms without their period or in lower case of the title and noun rows (<c>reps</c>, <c>rep</c>, <c>sec</c>, <c>Avg</c>, <c>Govt</c>).
     /// </summary>

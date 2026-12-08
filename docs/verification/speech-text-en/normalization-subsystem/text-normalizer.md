@@ -172,6 +172,10 @@ golden rows `roman-*` and the three `id-roman-*` rows of the number cases pin th
 `TextNormalizer_Normalize_WorldWarInitialisms_AreSpokenAsWordsWhenStandalone` (a seven-row theory: `WWII.`, `WWI`,
 `WWIII`, `WW1`, `WW2`, `WW3`, a possessive, `World War II` beside `WWII`, and the unchanged `pre-WWII`, `post-WWI`,
 `WWE`, `WWW` and `WWIV`; the golden rows `acr-wwii` and `abbr-world-war` pin the same),
+`TextNormalizer_Normalize_ChatAbbreviations_AreSpokenInFullOrSpelled` (a nine-row theory: `Fwiw, I agree.`,
+`I think so, fwiw.`, `imo` and `imho` between commas, `BTW` and `tbh`, `afaik`, `afaict` and `iirc`, the shouted
+`FWIW IMO`, the spelled `Omg` and `OMG`, and the unchanged `bat`, `tab`, `oat` and near-misses of the forms; the golden
+rows `chat-*` pin the same in all three case forms),
 `TextNormalizer_Normalize_WordReading_ForcesBreakWithoutSpan`,
 `TextNormalizer_Normalize_DottedInitialismWithSeparatePeriod_IsHandled`,
 `TextNormalizer_Normalize_NameSuffixBeforeCredential_ConsumesPeriodAndKeepsNameTogether`,

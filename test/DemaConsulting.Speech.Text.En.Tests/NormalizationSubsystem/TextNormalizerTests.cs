@@ -1245,6 +1245,36 @@ public sealed class TextNormalizerTests
         Assert.Equal(spoken, Spoken(text));
     }
 
+    /// <summary>
+    ///     Proves the chat abbreviations are spoken in full in the lower-case, capitalized and shouted spellings, before a comma and a
+    ///     period (which stays the sentence end), that <c>omg</c> is spelled and flagged so, that <c>BTW</c> and <c>IMO</c>, which were a
+    ///     spelled initialism and a name, are the words, and that ordinary lower-case words, and a near-miss, are left as written.
+    ///     Origin: Word-probe listening 2026-12-07, kokoro-onnx-v1_0-en, voice=am_adam, item 20 (<c>fwiw</c>); the sentences here are
+    ///     authored for the test.
+    /// </summary>
+    /// <param name="text">The text.</param>
+    /// <param name="spoken">The expected spoken form.</param>
+    [Theory]
+    [InlineData("Fwiw, I agree.", "For what it's worth, I agree.")]
+    [InlineData("I think so, fwiw.", "I think so, for what it's worth.")]
+    [InlineData("The plan works, imo, and imho it is cheap.", "The plan works, in my opinion, and in my humble opinion it is cheap.")]
+    [InlineData("BTW the move is done, tbh I forgot.", "By the way the move is done, to be honest I forgot.")]
+    [InlineData("Afaik it is done, afaict too, iirc.", "As far as I know it is done, as far as I can tell too, if I recall correctly.")]
+    [InlineData("FWIW IMO THIS IS FINE.", "For what it's worth In my opinion THIS IS FINE.")]
+    [InlineData("Omg, that is wild! OMG.", "O M G, that is wild! O M G.")]
+    [InlineData("The bat in the tab is by it, not the oat.", "The bat in the tab is by it, not the oat.")]
+    [InlineData("A fwiwx and a btwn and the tbhs stay.", "A fwiwx and a btwn and the tbhs stay.")]
+    public void TextNormalizer_Normalize_ChatAbbreviations_AreSpokenInFullOrSpelled(string text, string spoken)
+    {
+        // Act
+        var aligned = NormalizationHarness.Normalize(text);
+
+        // Assert
+        Assert.Equal(spoken, aligned.ApplySpokenForms());
+        Assert.Equal(0, aligned.AmbiguousCount);
+        Assert.All(aligned.Spans.Where(span => span.Spoken.Trim() == "O M G"), span => Assert.True(span.Spelled));
+    }
+
     /// <summary>Proves bad arguments are rejected: null text, null collaborators, and malformed token lists.</summary>
     [Fact]
     public void TextNormalizer_NormalizeAndConstructor_InvalidArguments_Throw()
