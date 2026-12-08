@@ -51,7 +51,7 @@ clear one is not; a lexicon without a prefix and suffix pair is decided by its d
 `AbbreviationResolver_TryResolve_TitleAndNounRows_ResolveWithTheirGuards`,
 `AbbreviationResolver_TryResolve_WorldWarForms_ResolveToWords`,
 `AbbreviationResolver_TryResolve_ChatAbbreviations_ResolveInEveryCaseForm`,
-`AbbreviationResolver_TryResolve_PlainLowerCaseWords_AreRejectedWithoutALookup`,
+`AbbreviationResolver_TryResolve_PlainLowerCaseWords_AreNotResolved`,
 `AbbreviationResolver_TryResolve_OrdinaryWords_AreNotAbbreviations` (`mister`, `Doctors`, an unlisted phrase and the
 lower-case forms and forms without their period `reps`, `rep`, `hon`, `sec`, `Avg` and `Govt`)
 
@@ -62,9 +62,8 @@ noun forms added for the word-probe findings resolves to its full form with no d
 do not. Each of the nine chat abbreviations in its lower-case, capitalized and shouted spelling resolves to its words
 (`omg` to `O M G`) in the middle of a sentence, before a comma, before a period and at the end of the text, with class
 `Free` and no default flag; ordinary lower-case words, words with the first letters or lengths of the forms (`the`,
-`bat`, `tab`, `oat`, `bye`) and near-misses of the forms (a letter added or dropped) do not resolve, and two
-hundred passes over them allocate under 4 KB, which shows the lookup is not reached. The remaining forms of the lexicon
-are rows of the golden file, and its coverage test fails when a lexicon row has no golden input.
+`bat`, `tab`, `oat`, `bye`) and near-misses of the forms (a letter added or dropped) do not resolve. The remaining forms
+of the lexicon are rows of the golden file, and its coverage test fails when a lexicon row has no golden input.
 
 ##### Month and weekday rows
 

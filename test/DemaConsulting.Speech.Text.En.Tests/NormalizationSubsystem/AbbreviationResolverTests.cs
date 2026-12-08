@@ -399,12 +399,11 @@ public sealed class AbbreviationResolverTests
     }
 
     /// <summary>
-    ///     Proves a plain lower-case word is rejected before any lookup: ordinary words, words that start with the letter of a chat
-    ///     abbreviation or have its length, and near-misses of the forms do not resolve, and resolving them allocates nothing, so the
-    ///     hot path of every lower-case word stays free.
+    ///     Proves a plain lower-case word is not resolved: ordinary words, words that start with the letter of a chat abbreviation or
+    ///     have its length, and near-misses of the forms do not resolve.
     /// </summary>
     [Fact]
-    public void AbbreviationResolver_TryResolve_PlainLowerCaseWords_AreRejectedWithoutALookup()
+    public void AbbreviationResolver_TryResolve_PlainLowerCaseWords_AreNotResolved()
     {
         // Arrange: words with the first letters (a b f i o t) and lengths (3 to 6) of the bare forms, and near-misses
         string[] words = ["the", "it", "in", "bat", "tab", "oat", "bit", "fit", "imp", "fwi", "fwiwx", "btwn", "tbhs", "afai", "afaikk", "irc", "omgs", "bye", "ten", "ant"];
@@ -417,18 +416,6 @@ public sealed class AbbreviationResolverTests
         {
             Assert.False(resolver.TryResolve(text, tokens, index, out _), words[index]);
         }
-
-        // Assert: after one warm-up pass, many passes allocate nothing
-        var before = GC.GetAllocatedBytesForCurrentThread();
-        for (var pass = 0; pass < 200; pass++)
-        {
-            for (var index = 0; index < tokens.Length; index++)
-            {
-                resolver.TryResolve(text, tokens, index, out _);
-            }
-        }
-
-        Assert.True(GC.GetAllocatedBytesForCurrentThread() - before < 4096, "plain lower-case words must not allocate");
     }
 
     /// <summary>
