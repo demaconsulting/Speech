@@ -72,12 +72,33 @@ its tokens (the next token processed is the one after it):
   initialisms*); a lower-case prefix before an initialism (`pre-SCP`, `ex-FBI`) stays as written and the spelled span
   starts at the hyphen, so the prefix and the letters are separated by exactly one space (`pre S C P`)
 - **4a. Roman numeral**: `AlphanumericTokenRecognizer.TryReadRomanNumeral` reads the token as a canonical numeral
-  of 2 to 39 (a single letter only as the `I` of `World War I`); the word before it, one space away, must be a
-  designator noun (`AlphanumericTokenRecognizer.IsRomanDesignator`: `class`, `level`, `type`, ... in any letter case) or
-  `World War`. One `Number` span with the cardinal (`Class III` is `Class three`, `World War II` is `World War two`),
-  also before a comma or at the end of a sentence; a mark, a line break or a second space between the two words is not
-  a context. A numeral in any other context (`Henry VIII`, `Rocky II`, `IV fluids`, a single letter such as `Vitamin C`)
-  is left as written. It runs after the acronym rule, so a listed initialism wins, and before rule 4b
+  of 2 to 39 (a single letter only where stated below). The word before it, one space away, decides the reading,
+  tried in this order:
+  - a designator noun (`AlphanumericTokenRecognizer.IsRomanDesignator`: `class`, `level`, `type`, ... in any letter
+    case) or `World War` (a single `I` only: `World War I`): the cardinal (`Class III` is `Class three`,
+    `World War II` is `World War two`). `Super Bowl` is a two-word designator in the same way and takes a numeral up
+    to 99 (`Super Bowl LVIII` is `Super Bowl fifty eight`, `TryReadRomanNumeral` with a maximum of 99), a single
+    letter included (`Super Bowl L`, `Super Bowl I`; `C` is 100 and is left);
+  - a **regnal number**: the numeral stands directly after the given name of a ruler of a closed list
+    (`AlphanumericTokenRecognizer.IsRegnalName`: Henry, Edward, Louis, Elizabeth, Pius, ...), or (two or more letters)
+    after one to three capitalized words that follow a title (`IsRegnalTitle`: King, Queen, Pope, Emperor, ...), so an
+    unlisted name after a title is read too (`King Zog II`). The spoken form is `the` and the ordinal (`Henry VIII` is
+    `Henry the eighth`, `Elizabeth II` is `Elizabeth the second`, `Louis XIV` is `Louis the fourteenth`), one `Number`
+    span over the numeral alone, so a possessive stays as written (`Henry VIII's`). A single letter is more careful: `I`
+    is read only after a title and a listed name (`King Henry I`, `Queen Elizabeth I`), because the pronoun is otherwise
+    the likelier reading (`Then Henry I went home` is left), and `V` or `X` only directly after a listed name and not
+    when a capitalized word follows (`Henry V was` is read, `Francis X Bushman` and `Henry V Smith` are initials and are
+    left). The general rule is that the context must say *ruler*: the name list is closed because a regnal name is a
+    finite historical fact and the same words are the names of people and series elsewhere (`Malcolm X`, `Rocky II`,
+    `Apollo XI`, `Henry Ford II`, `Victoria II`); the cost is documented rather than hidden: `King John I think so` is
+    read as `the first`, and `Apollo XI` (the lexicon word *Xi*), a surname with a generational suffix
+    (`Martin Luther King III`) and a numeral after an unlisted name without a title are left as written, as are a
+    numeral above 39 (`Edward XL`), a non-canonical one (`Henry IIII`) and lower or mixed case. `Henry V.` before a word
+    is the abbreviation rule's initial (rule 3) and stays as it was; at the end of the text it is read;
+
+  A mark, a line break or a second space between the two words is not a context. A numeral in any other context
+  (`Rocky II`, `IV fluids`, a single letter such as `Vitamin C`) is left as written. It runs after the acronym rule, so
+  a listed initialism wins, and before rule 4b
 - **4b. Mixed letters and digits**: `AlphanumericTokenRecognizer` accepts an identifier of capital letters and digits
   (`A4`, `B12`, `H2O`, `R2D2`, `MP3`: alternating runs of one to three letters and one to four digits) or a name joined
   to one to three digits by a hyphen (`COVID-19`, `Catch-22`). Each letter run is a spelled `Initialism` span, each

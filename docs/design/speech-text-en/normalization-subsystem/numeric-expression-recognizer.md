@@ -453,24 +453,22 @@ month abbreviation, with no retained sentence boundary between them) or directly
   `three eighths`, `five eighths`, `seven eighths`; `five and one half`
 
 **Left as written (identity, asserted by golden rows).** Roman numerals (the recognizer reads none; the normalizer reads
-a numeral of 2 to 39 after a designator noun or `World War`, see *TextNormalizer Design*, and leaves `Henry VIII`);
-`mid-1990s` (a name before the number); `US$5` and `USD 5`; `h:mm:ss` and ratios
-(`3:2`); non-ASCII digits and digits with combining marks, emoji or surrogate pairs next to them; `1e5`,
-`0x1F`, `1_000`; bare `1.5M`; `5'10"`; decimal-comma locales;
-markup; a token that contains an invisible character (the normalizer drops the invisible
-character and the number is not read). A number with a capital letter glued to it (`10K`, `5G`, `3D`) is read as
-the number and the spelled letter, and `10k` as `ten K`; a plain integer joined to exactly one capital letter by a
-hyphen (`033-D`, `12-C`, `3-D`) is read the same way, as the number and the spelled letter, the hyphen being consumed
-with the letter (`3-D` gives `three D`, the same as `3D`), because the phonemizer would otherwise rebuild the compound
-`three-D` from the spoken number and the left-over letter and give the letter a weak vowel (`033-A` was heard as
-"zero three three-uh"); a lower case letter (`033-a`, `9-a-side`, `5-m` are ambiguous with the article and the units),
-a longer word (`033-Safe`) and a longer compound (`3-D-printed`, `3-D's`) keep the compound reading. The number of any
-other hyphenated compound is read and the rest left as written (`12-year-old` gives `twelve-year-old`, `2.5-inch`; a
-four-digit integer in
-the year range is read like a year, `1500-word` as `fifteen hundred`); names joined to a number by a hyphen
-(`F-16`, `COVID-19`) and identifiers such as `Q3` and `A4` are read by rule 4b of the text normalizer, and URLs and
-e-mail addresses by its rule 1b. A glued capital letter is not a complete number, so a range endpoint such as the
-`2D` of `1–2D` is still not read as one and the en dash stays.
+a numeral of 2 to 39 after a designator noun or `World War`, and a regnal number after a ruler's name, see
+*TextNormalizer Design*, and leaves `Rocky II`); `mid-1990s` (a name before the number); `US$5` and `USD 5`; `h:mm:ss`
+and ratios (`3:2`); non-ASCII digits and digits with combining marks, emoji or surrogate pairs next to them; `1e5`,
+`0x1F`, `1_000`; bare `1.5M`; `5'10"`; decimal-comma locales; markup; a token that contains an invisible character (the
+normalizer drops the invisible character and the number is not read). A number with a capital letter glued to it (`10K`,
+`5G`, `3D`) is read as the number and the spelled letter, and `10k` as `ten K`; a plain integer joined to exactly one
+capital letter by a hyphen (`033-D`, `12-C`, `3-D`) is read the same way, as the number and the spelled letter, the
+hyphen being consumed with the letter (`3-D` gives `three D`, the same as `3D`), because the phonemizer would otherwise
+rebuild the compound `three-D` from the spoken number and the left-over letter and give the letter a weak vowel (`033-A`
+was heard as "zero three three-uh"); a lower case letter (`033-a`, `9-a-side`, `5-m` are ambiguous with the article and
+the units), a longer word (`033-Safe`) and a longer compound (`3-D-printed`, `3-D's`) keep the compound reading. The
+number of any other hyphenated compound is read and the rest left as written (`12-year-old` gives `twelve-year-old`,
+`2.5-inch`; a four-digit integer in the year range is read like a year, `1500-word` as `fifteen hundred`); names joined
+to a number by a hyphen (`F-16`, `COVID-19`) and identifiers such as `Q3` and `A4` are read by rule 4b of the text
+normalizer, and URLs and e-mail addresses by its rule 1b. A glued capital letter is not a complete number, so a range
+endpoint such as the `2D` of `1–2D` is still not read as one and the en dash stays.
 
 **Counts.** A match is counted at most once as **ambiguous** (a bare year or 1000 to 1099 cardinal that the cues did not
 decide; a numeric date with both parts at most 12 and different, whichever order is used; a fraction that could be a

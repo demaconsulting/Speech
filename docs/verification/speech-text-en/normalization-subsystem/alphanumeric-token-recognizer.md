@@ -44,8 +44,12 @@ recognized.
 comes from an independent subtractive table); over every string of one to five numeral letters (19,607 strings) exactly
 the canonical numerals of up to five letters are accepted, so `MIX`, `DID`, `MI`, `DC`, `CD`, `MD`, `CV`, `LCD`, `XL`
 and `LVII` never are, nor lower or mixed case, `IIII`, `VX`, `XXXX`, a digit, a space, a period or a Unicode numeral.
-The designator nouns are matched whole and in any letter case (`class`, `Class`, `CLASS`) while `Classes`, `Class's`,
-`Subclass`, `the` and the empty string are not designators. A short name and a numeral joined by a hyphen are the
+The reader with a maximum is checked over the same strings against the canonical numerals from I to XCIX (`XL`, `L`,
+`LVIII` and `XCIX` are read with a maximum of 99, none with 39, and `XIV` only with a maximum of 14 or more). The
+designator nouns are matched whole and in any letter case (`class`, `Class`, `CLASS`) while `Classes`, `Class's`,
+`Subclass`, `the` and the empty string are not designators. The ruler names and titles are matched as capitalized words
+of their closed lists (`Henry`, `HENRY`, `King`, `KING`) and a lower-case word, a plural, a surname (`Ford`), a sequel
+(`Rocky`, `Apollo`) and the empty string are not. A short name and a numeral joined by a hyphen are the
 spelled letters and the cardinal, the number span starting at the hyphen, and a name of numeral letters only, a
 single-letter or large or non-canonical or lower-case numeral, a name of four capitals and a longer chain are not
 recognized.
@@ -115,6 +119,9 @@ offset 20 `pre-SCP-035` gives spans at 23 and 27, each of length 4. `pre-COVID-1
 `AlphanumericTokenRecognizer_TryReadRomanNumeral_EveryNumeralLetterString_IsReadExactlyWhenCanonicalFrom1To39` (all
 19,607 strings of one to five numeral letters: exactly the 35 canonical numerals of up to five letters are accepted),
 `AlphanumericTokenRecognizer_TryReadRomanNumeral_OtherTokens_AreNotRead` (a twenty-one-row theory),
+`AlphanumericTokenRecognizer_TryReadRomanNumeral_WithAMaximum_ReadsExactlyTheCanonicalNumeralsUpToIt`,
+`AlphanumericTokenRecognizer_IsRegnalName_MatchesTheClosedListOfCapitalizedNames` (a fourteen-row theory),
+`AlphanumericTokenRecognizer_IsRegnalTitle_MatchesTheClosedListOfCapitalizedTitles` (an eleven-row theory),
 `AlphanumericTokenRecognizer_IsRomanDesignator_MatchesTheClosedClassOfSingularNouns` (a fifteen-row theory),
 `AlphanumericTokenRecognizer_RecognizeHyphenatedRoman_NameAndNumeral_AreLettersAndCardinal` (a six-row theory) and
 `AlphanumericTokenRecognizer_RecognizeHyphenatedRoman_OtherShapes_ReturnNull` (a twenty-nine-row theory)

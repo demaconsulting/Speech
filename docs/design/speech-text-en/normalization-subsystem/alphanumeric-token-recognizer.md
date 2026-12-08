@@ -53,19 +53,28 @@ text order, or `null`; every span indexes the text (`tokenStart` plus the offset
   hyphen is left for the phonemizer to read as a dash with a pause. A tail whose name is not spelled capitals
   (`pre-COVID-19`, `pre-Catch-22`) and a lower-case tail are left to the other rules
 
-- **Roman numeral** (`TryReadRomanNumeral`, `IsRomanDesignator`, `RecognizeHyphenatedRoman`): a numeral of capitals in
-  its canonical form only - up to three `X` and one of `I`, `II`, `III`, `IV`, `V`, `VI`, `VII`, `VIII` or `IX` - so
-  its value is 1 to 39 (`XXXIX`). Nothing else is a numeral: not lower or mixed case, not a non-canonical order
-  (`IIII`, `VX`, `IXX`), not a value above 39 (`XL`, `LVII`), and so not a word or an initialism that only has numeral
-  letters (`MIX`, `DID`, `MI`, `DC`, `CD`, `MD`, `CV`, `LCD`; `CIVIL` and `LIVID` also have other letters). A designator
-  is one of the singular nouns `class`, `level`, `type`, `phase`, `chapter`, `part`, `volume`, `act`, `scene`, `stage`,
-  `tier`, `grade`, `category`, `section`, `book`, `appendix`, `article`, `mark` in any letter case: the nouns that
-  number a member of a series. The unit only reads the numeral and knows the class of nouns; whether a numeral stands
-  after a designator is decided by `TextNormalizer`. A **hyphenated Roman name** (`AR-II`, `MK-IV`, `SU-XXVII`, with
-  an optional possessive `'s` left as written) is one to three capitals of which at least one is not a numeral letter
-  (so `CD-II` and `X-II` are left), a hyphen and a canonical numeral of two or more letters with a value of 2 to
-  39: the spelled `Initialism` span of the letters, then a `Number` span from the hyphen over the numeral, read as the
-  cardinal (`AR-II` is `A R two`); a single letter, a value above 39 or lower case is left to the other rules
+- **Roman numeral** (`TryReadRomanNumeral`, `IsRomanDesignator`, `IsRegnalName`, `IsRegnalTitle`,
+  `RecognizeHyphenatedRoman`): a numeral of capitals in its canonical form only - a tens group (`X`, `XX`, `XXX`, and
+  for the overload with a maximum `XL`, `L`, `LX`, `LXX`, `LXXX`, `XC`) and one of `I`, `II`, `III`, `IV`, `V`, `VI`,
+  `VII`, `VIII` or `IX` - so its value is 1 to 39 (`XXXIX`) by default and up to the given maximum (at most 99, used for
+  `Super Bowl`) with it. Nothing else is a numeral: not lower or mixed case, not a non-canonical order (`IIII`, `VX`,
+  `IXX`), not a value above the maximum (`XL`, `LVII` by default), and so not a word or an initialism that only has
+  numeral letters (`MIX`, `DID`, `MI`, `DC`, `CD`, `MD`, `CV`, `LCD`; `CIVIL` and `LIVID` also have other letters). A
+  designator is one of the singular nouns `class`, `level`, `type`, `phase`, `chapter`, `part`, `volume`, `act`,
+  `scene`, `stage`, `tier`, `grade`, `category`, `section`, `book`, `appendix`, `article`, `mark` in any letter case:
+  the nouns that number a member of a series. A **regnal name** is one of about sixty given names of rulers (Henry,
+  Edward, Richard, John, William, George, Charles, James, Elizabeth, Mary, Louis, Philip, Francis, Peter, Catherine,
+  Paul, Pius, Leo, Gregory, Wilhelm, Ivan, Ramesses, ...) and a **regnal title** one of `King`, `Queen`, `Pope`,
+  `Emperor`, `Empress`, `Tsar`, `Czar`, `Sultan`, `Shah`, `Pharaoh`, `Kaiser`, each a capitalized word (any case after
+  the first letter). Both are closed lists by necessity (a regnal name is a finite historical fact, and the same words
+  name people and series everywhere else); names whose only numeral is a sequel or a brand (`Victoria II`) or a person
+  (`Malcolm X`) are deliberately not on the list. The unit only reads the numeral and knows the classes of words;
+  whether a numeral stands after a designator, a ruler's name or a title is decided by `TextNormalizer`. A **hyphenated
+  Roman name** (`AR-II`, `MK-IV`, `SU-XXVII`, with an optional possessive `'s` left as written) is one to three capitals
+  of which at least one is not a numeral letter (so `CD-II` and `X-II` are left), a hyphen and a canonical numeral of
+  two or more letters with a value of 2 to 39: the spelled `Initialism` span of the letters, then a `Number` span from
+  the hyphen over the numeral, read as the cardinal (`AR-II` is `A R two`); a single letter, a value above 39 or lower
+  case is left to the other rules
 
 **Key Methods**:
 
@@ -76,8 +85,10 @@ text order, or `null`; every span indexes the text (`tokenStart` plus the offset
   hyphen and the digits
 - **RecognizeHyphenatedRoman(token, tokenStart)**: the same split for a Roman numeral after the hyphen: the name
   must be capitals with a letter that is not a numeral letter, the numeral two or more letters of value 2 to 39
-- **TryReadRomanNumeral(token, out value)**: counts up to three leading `X` and compares the rest with the nine unit
-  numerals; **IsRomanDesignator(word)**: a case-insensitive whole-word comparison with the closed list
+- **TryReadRomanNumeral(token, out value)** and **TryReadRomanNumeral(token, maxValue, out value)**: compare the token
+  with the ten tens groups and the nine unit numerals and accept a value up to the maximum (39 for the first form);
+  **IsRomanDesignator(word)**, **IsRegnalName(word)** and **IsRegnalTitle(word)**: whole-word comparisons with the
+  closed lists, the last two requiring a capital first letter
 - **RecognizePrefixed(token, tokenStart)**: checks the prefix (through `AcronymRecognizer.IsPrefix`) and a capital
   first letter of the tail, reads the tail with the two methods above (the first must give a spelled span), and
   widens the first span of the tail to cover the hyphen

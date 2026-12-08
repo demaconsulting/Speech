@@ -128,15 +128,20 @@ spoken differently from how it is written:
   four-digit numbers (`2024-2020`). A left number of five or more digits is always an identifier, so
   `10000-20000` is `one zero zero zero zero dash two zero zero zero zero`; an en dash (`10000–20000`) keeps the
   range reading
-- Roman numerals in the two contexts where they are numbers: a numeral from `II` to `XXXIX` (capitals, canonical form)
-  after a designator noun (`class`, `level`, `type`, `phase`, `chapter`, `part`, `volume`, `act`, `scene`, `stage`,
-  `tier`, `grade`, `category`, `section`, `book`, `appendix`, `article`, `mark`, in any letter case) or after
-  `World War` is its cardinal (`Class III` is `Class three`, `Chapter IV` is `Chapter four`, `World War II` is
-  `World War two`, and the single `I` only in `World War I`), and a short name joined to such a numeral by a hyphen
-  (`AR-II` is `A R two`, `MK-IV`) is its spelled letters and the cardinal. A single letter (`Vitamin C`, `Type D`,
-  `Level V`, `Chapter I`, `Malcolm X`), a word or initialism made of numeral letters (`MIX`, `CIVIL`, `DID`, `MD`), a
-  numeral above 39 (`Class XL`) and a numeral with no such word before it (`Henry VIII`, `Rocky II`, `IV fluids`) are
-  left as written
+- Roman numerals in the contexts where they are numbers: a numeral from `II` to `XXXIX` (capitals, canonical form) after
+  a designator noun (`class`, `level`, `type`, `phase`, `chapter`, `part`, `volume`, `act`, `scene`, `stage`, `tier`,
+  `grade`, `category`, `section`, `book`, `appendix`, `article`, `mark`, in any letter case) or after `World War` is its
+  cardinal (`Class III` is `Class three`, `Chapter IV` is `Chapter four`, `World War II` is `World War two`, and the
+  single `I` only in `World War I`), a numeral up to `XCIX` after `Super Bowl` is its cardinal (`Super Bowl LVIII` is
+  `Super Bowl fifty eight`), and a short name joined to such a numeral by a hyphen (`AR-II` is `A R two`, `MK-IV`) is
+  its spelled letters and the cardinal. A **regnal number** is read as *the* and an ordinal: a numeral directly after
+  the given name of a ruler from a closed list (`Henry VIII` is `Henry the eighth`, `Elizabeth II`, `Louis XIV`,
+  `Charles III`, `Pius XII`, `Henry VIII's`), or after a title and a name (`King Zog II`, `Pope John Paul II`); a single
+  letter is read only after a title and a listed name for `I` (`Queen Elizabeth I`) and directly after a listed name for
+  `V` and `X` (`Henry V`). A sequel, a brand or a person with a numeral (`Rocky II`, `Final Fantasy VII`, `Apollo XI`,
+  `Malcolm X`, `Henry Ford II`), a single letter (`Vitamin C`, `Type D`, `Level V`, `Chapter I`,
+  `Then Henry I went home`), a word or initialism made of numeral letters (`MIX`, `CIVIL`, `DID`, `MD`), a numeral above
+  39 (`Class XL`, `Edward XL`) and a numeral with no such word before it (`IV fluids`) are left as written
 - bracketed asides that are not meant to be read: an editorial `(?)` or `(!)`, and a numeral that restates the number
   before it (`One (1)` is read once; so are a decimal, a number with separators and a fraction,
   `eight point five (8.5)`)
@@ -362,9 +367,10 @@ These numbers come with limits that you should know:
   other conventions (`1,23`) is left as written and counted. The one culture-dependent choice is the day/month order of
   a numeric date that could be read either way, which follows the `Culture` option (month first for the invariant
   culture); a numeric date written with periods (`07.12.2026`) is not read as a date.
-- **Not read yet; passed through unchanged.** Roman numerals other than a numeral from `II` to `XXXIX` after a
-  designator noun or `World War` or behind a short name and a hyphen (see *What gets annotated*): `Henry VIII`,
-  `Elizabeth II`, `Rocky II`, `Super Bowl LVII`, `IV fluids`, `Class XL`, `Chapter I`, names before a number
+- **Not read yet; passed through unchanged.** Roman numerals other than those read above (see *What gets
+  annotated*): a sequel or a person with a numeral (`Rocky II`, `Apollo XI`, `Malcolm X`), a surname with a generational
+  suffix (`Henry Ford II`), a regnal number of a ruler who is not on the closed list of names and has no title before
+  it, `Henry V.` before a word, `IV fluids`, `Class XL`, `Chapter I`, names before a number
   (`mid-1990s`), prefix currency codes (`USD 5`), `h:mm:ss` times, ratios, `1.5M`, feet and inches written with primes
   (`5'10"`), the ampere, kelvin, newton and watt letters (`5 A`, `300 K`, `5 N`, `60 W`), non-ASCII digits, file names
   and dotted names such as `report.pdf` or `Node.js`, a domain with a top-level domain outside the short list, and

@@ -23,6 +23,9 @@ Each annotation names a span of the text and the words to say instead (`en.norm`
   (`$5.50`), a closed list of units (`5 kg`, `72°F`), dimensions, clock times, dates, ranges, phone numbers, the number
   of a hyphenated compound (`12-year-old`) and a number with a glued capital (`10K`, `3D`).
 - **Web addresses**: URLs, e-mail addresses and bare domains are spoken with their separators as words.
+- **Roman numerals**: after a designator (`Class III`, `World War II`, `Super Bowl LVIII`) a cardinal, and a regnal
+  number after the name of a ruler (`Henry VIII` is `Henry the eighth`); a closed list of names, so a sequel or a person
+  with a numeral (`Rocky II`, `Malcolm X`) is left as written.
 - **Identifiers**: letter and digit identifiers (`A4`, `MP3`) and names joined to a number (`COVID-19`).
 - **Host overrides**: a host can supply a pronunciation override dictionary for words the built-in rules get wrong.
 

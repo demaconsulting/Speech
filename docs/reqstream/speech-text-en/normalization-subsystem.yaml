@@ -343,17 +343,21 @@ sections:
               The NormalizationSubsystem shall speak a canonical Roman numeral from II to XXXIX
               as its cardinal when a designator noun (class, level, type, phase, chapter, part,
               volume, act, scene, stage, tier, grade, category, section, book, appendix, article,
-              mark) or World War stands one space before it, and a short name joined to such a
+              mark) or World War stands one space before it (up to 99 after Super Bowl), a regnal
+              number as the word "the" and its ordinal when it follows the given name of a ruler or a
+              title and a name (Henry VIII, Elizabeth II, King Zog II), and a short name joined to such a
               numeral by a hyphen (AR-II) as its spelled letters and the cardinal, and shall leave
               every other Roman numeral as written: a single letter, a word or initialism that only
-              has numeral letters, a numeral above 39 or in a non-canonical form, a numeral with no
-              designator before it and a regnal or name numeral (Henry VIII).
+              has numeral letters, a numeral above 39 or in a non-canonical form, and a numeral with no
+              designator, ruler's name or title before it (Rocky II, Apollo XI).
             justification: |
-              A listener heard "Class III" as three letters and "AR-II" as one made-up word. A
-              numeral is clearly a number only after a word that numbers a member of a series, while
-              the same letters are words and initialisms elsewhere (MIX, DID, CD, MD, Vitamin C) and a
-              regnal number would need a list of names to be read as an ordinal, so the rule is
-              limited to the contexts where it cannot be wrong and strict about the numeral itself.
+              A listener heard "Class III" as three letters and "AR-II" as one made-up word, and
+              "Henry VIII" and "Elizabeth II" as letters (word-probe listening 2026-12-07). A
+              numeral is clearly a number only after a word that numbers a member of a series or
+              names a ruler, while the same letters are words and initialisms elsewhere (MIX, DID, CD,
+              MD, Vitamin C) and a sequel or a person with a numeral is no ruler (Rocky II, Malcolm X),
+              so the rule is limited to the contexts where it cannot be wrong, with closed lists of
+              ruler names and titles, and strict about the numeral itself.
             children:
               - SpeechTextEn-Normalization-AlphanumericTokenRecognizer-RomanNumerals
               - SpeechTextEn-Normalization-TextNormalizer-RomanNumerals

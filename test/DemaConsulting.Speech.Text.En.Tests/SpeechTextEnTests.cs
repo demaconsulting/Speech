@@ -583,7 +583,7 @@ public sealed class SpeechTextEnTests
             ("Mail john.smith@example.com, now.", "Mail john dot smith at example dot com, now."),
             ("Open report.pdf or Node.js now.", "Open report.pdf or Node.js now."),
             ("Paper A4, vitamin B12 and COVID-19 hit the 12-year-old, 10K runner.", "Paper A four, vitamin B twelve and COVID nineteen hit the twelve-year-old, ten K runner."),
-            ("In a Class III harness near AR-II sites after World War II, Henry VIII and Vitamin C.", "In a Class three harness near A R two sites after World War two, Henry VIII and Vitamin C."),
+            ("In a Class III harness near AR-II sites after World War II, Henry VIII and Vitamin C.", "In a Class three harness near A R two sites after World War two, Henry the eighth and Vitamin C."),
         ];
         var analyzer = new EnglishTextAnalyzer(new EnglishTextAnalyzerOptions { Annotations = TextEnAnnotationSelection.Normalization });
 

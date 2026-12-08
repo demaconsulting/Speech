@@ -48,13 +48,20 @@ namespace DemaConsulting.Speech.Text.En.NormalizationSubsystem;
 ///     (<c>pre-COVID-19</c>) is left to the other rules.
 ///     </para>
 ///     <para>
-///     A Roman numeral is read as a cardinal in two contexts only. A short name joined to a numeral by a hyphen
+///     A Roman numeral is read in four contexts only. After a designator noun (<c>Class III</c>, <c>Chapter IV</c>; see
+///     <see cref="IsRomanDesignator"/>) and after <c>World War</c> it is a cardinal, and after <c>Super Bowl</c> it is a
+///     cardinal up to 99 (<c>Super Bowl LVIII</c>); after the given name of a ruler (<see cref="IsRegnalName"/>) or after
+///     one to three capitalized words that follow a ruler's title (<see cref="IsRegnalTitle"/>) it is
+///     <i>the</i> and an ordinal (<c>Henry VIII</c> is <i>Henry the eighth</i>). Those four contexts are decided by the
+///     caller, which also decides where a single letter counts as a numeral. A short name joined to a numeral by a hyphen
 ///     (<c>AR-II</c>, <c>MK-IV</c>: one to three capitals, at least one of them not a numeral letter, a hyphen and a
 ///     canonical numeral of two or more letters, value 2 to 39) is the spelled letters and the cardinal
 ///     (<i>A R two</i>), like the digits of <c>SCP-184</c>. The numeral itself is read by
-///     <see cref="TryReadRomanNumeral"/>, which accepts only the canonical form and only 1 to 39, so a word that has
-///     only numeral letters (<c>MIX</c>, <c>CIVIL</c>, <c>DID</c>, <c>LCD</c>, <c>MD</c>) never matches; the context of
-///     a numeral after a designator noun (<see cref="IsRomanDesignator"/>) is decided by the caller.
+///     <see cref="TryReadRomanNumeral(ReadOnlySpan{char}, out int)"/>, which accepts only the canonical form and only 1
+///     to 39 (the overload with a maximum reads up to 99), so a word that has only numeral letters (<c>MIX</c>,
+///     <c>CIVIL</c>, <c>DID</c>, <c>LCD</c>, <c>MD</c>) never matches. The lists of names and titles are closed lists by
+///     necessity: a regnal name is a finite historical fact and the same words are everywhere else the names of people and
+///     series (<c>Malcolm X</c>, <c>Rocky II</c>).
 ///     </para>
 ///     The class is stateless and thread-safe. Every span has only capital letters or letters, single spaces and no digit,
 ///     comma, colon, semicolon or whitespace.
@@ -73,14 +80,47 @@ internal static class AlphanumericTokenRecognizer
     /// <summary>The most digits that are read as a cardinal; a run of four digits is read in year style, a longer one is not recognized.</summary>
     private const int MaxCardinalRun = 3;
 
-    /// <summary>The most tens (<c>X</c>) of a Roman numeral that is read: XXXIX is 39.</summary>
-    private const int MaxRomanTens = 3;
+    /// <summary>The largest Roman numeral read by default: XXXIX is 39.</summary>
+    internal const int MaxRomanValue = 39;
+
+    /// <summary>The largest Roman numeral read after a designator that numbers a long series (<c>Super Bowl</c>): XCIX is 99.</summary>
+    internal const int MaxSeriesRomanValue = 99;
 
     /// <summary>The fewest letters of a Roman numeral read after a hyphen: a single letter is never a numeral there.</summary>
     private const int MinRomanLetters = 2;
 
     /// <summary>The Roman numerals of the units, I to IX, at the index of their value (index 0 is no units).</summary>
     private static readonly string[] RomanUnits = ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX"];
+
+    /// <summary>The Roman numerals of the tens, X to XC, at the index of their tens digit (index 0 is no tens).</summary>
+    private static readonly string[] RomanTens = ["", "X", "XX", "XXX", "XL", "L", "LX", "LXX", "LXXX", "XC"];
+
+    /// <summary>
+    ///     The given names of the rulers who are known by a regnal number (<c>Henry VIII</c>, <c>Elizabeth II</c>,
+    ///     <c>Louis XIV</c>, <c>Pius XII</c>): kings, queens, emperors and popes of the European, Byzantine, Ottoman, ancient
+    ///     Near Eastern and Hawaiian traditions. A closed list is inherent to the rule: a regnal name is a finite historical
+    ///     fact and the same words are the names of people and series everywhere else (<c>Malcolm X</c>, <c>Rocky II</c>),
+    ///     so only the names of the list are read, and only when the numeral stands directly after one.
+    /// </summary>
+    private static readonly string[] RegnalNames =
+    [
+        "Henry", "Edward", "Richard", "John", "William", "George", "Charles", "James", "Elizabeth", "Mary", "Stephen", "Louis",
+        "Philip", "Francis", "Frederick", "Napoleon", "Peter", "Catherine", "Alexander", "Nicholas", "Paul", "Pius",
+        "Benedict", "Gregory", "Leo", "Clement", "Innocent", "Urban", "Boniface", "Julius", "Sixtus", "Adrian",
+        "Leopold", "Wilhelm", "Ferdinand", "Ivan", "Mehmed", "Suleiman", "Ramesses", "Ramses", "Thutmose", "Amenhotep",
+        "Ptolemy", "Darius", "Xerxes", "Nebuchadnezzar", "Kamehameha", "Haakon", "Olav", "Harald", "Christian", "Gustav",
+        "Constantine", "Otto", "Maximilian", "Joseph", "Albert",
+    ];
+
+    /// <summary>
+    ///     The titles of a ruler (<c>King</c>, <c>Queen</c>, <c>Pope</c>, <c>Emperor</c>): a numeral after one to three
+    ///     capitalized words that follow one of them is a regnal number whatever the name (<c>King Zog II</c>). A closed list
+    ///     of the titles that carry a regnal number.
+    /// </summary>
+    private static readonly string[] RegnalTitles =
+    [
+        "King", "Queen", "Pope", "Emperor", "Empress", "Tsar", "Czar", "Sultan", "Shah", "Pharaoh", "Kaiser",
+    ];
 
     /// <summary>
     ///     The singular nouns that number a member of a series, so that a numeral after one of them is its number
@@ -327,22 +367,43 @@ internal static class AlphanumericTokenRecognizer
     ///     word that only has the letters of a numeral (<c>MIX</c>, <c>CIVIL</c>, <c>DID</c>, <c>LIVID</c>, <c>MI</c>, <c>DC</c>,
     ///     <c>CD</c>, <c>MD</c>, <c>CV</c>, <c>LCD</c>).
     /// </returns>
-    internal static bool TryReadRomanNumeral(ReadOnlySpan<char> token, out int value)
+    internal static bool TryReadRomanNumeral(ReadOnlySpan<char> token, out int value) =>
+        TryReadRomanNumeral(token, MaxRomanValue, out value);
+
+    /// <summary>
+    ///     Reads a Roman numeral written in capitals, strictly in its canonical form, from I (1) up to a given value of at
+    ///     most XCIX (99).
+    /// </summary>
+    /// <param name="token">The token's characters.</param>
+    /// <param name="maxValue">The largest value that is read, at most 99; a numeral above it is not read.</param>
+    /// <param name="value">The value, 1 to <paramref name="maxValue"/>, when this method returns <see langword="true"/>.</param>
+    /// <returns>
+    ///     <see langword="true"/> for a canonical numeral (a tens group of <c>X</c>, <c>XX</c>, <c>XXX</c>, <c>XL</c>, <c>L</c>,
+    ///     <c>LX</c>, <c>LXX</c>, <c>LXXX</c> or <c>XC</c>, then one of <c>I</c> to <c>IX</c>) whose value is at most
+    ///     <paramref name="maxValue"/>; <see langword="false"/> for everything else, with the exceptions listed at
+    ///     <see cref="TryReadRomanNumeral(ReadOnlySpan{char}, out int)"/>. A word that only has numeral letters and is not
+    ///     canonical below 100 (<c>MIX</c>, <c>CIVIL</c>, <c>DID</c>, <c>LCD</c>) never matches.
+    /// </returns>
+    internal static bool TryReadRomanNumeral(ReadOnlySpan<char> token, int maxValue, out int value)
     {
         value = 0;
-        var tens = 0;
-        while (tens < token.Length && tens < MaxRomanTens && token[tens] == 'X')
+        for (var tens = 0; tens < RomanTens.Length; tens++)
         {
-            tens++;
-        }
-
-        var rest = token[tens..];
-        for (var unit = 0; unit < RomanUnits.Length; unit++)
-        {
-            if (rest.SequenceEqual(RomanUnits[unit]) && (tens > 0 || unit > 0))
+            var group = RomanTens[tens];
+            if (!token.StartsWith(group, StringComparison.Ordinal))
             {
-                value = (tens * 10) + unit;
-                return true;
+                continue;
+            }
+
+            // The tens groups are tried in turn, so XL is 40 and not an X followed by an L
+            var rest = token[group.Length..];
+            for (var unit = 0; unit < RomanUnits.Length; unit++)
+            {
+                if (rest.SequenceEqual(RomanUnits[unit]) && (tens > 0 || unit > 0) && (tens * 10) + unit <= maxValue)
+                {
+                    value = (tens * 10) + unit;
+                    return true;
+                }
             }
         }
 
@@ -360,6 +421,45 @@ internal static class AlphanumericTokenRecognizer
         foreach (var designator in RomanDesignators)
         {
             if (word.Equals(designator, StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    ///     Tells whether a word is the given name of a ruler known by a regnal number (<c>Henry</c>, <c>Elizabeth</c>,
+    ///     <c>Louis</c>, <c>Pius</c>), a closed list.
+    /// </summary>
+    /// <param name="word">The word's characters; it must start with a capital letter.</param>
+    /// <returns><see langword="true"/> for a capitalized word of the list.</returns>
+    internal static bool IsRegnalName(ReadOnlySpan<char> word) => IsCapitalWordOf(word, RegnalNames);
+
+    /// <summary>
+    ///     Tells whether a word is the title of a ruler (<c>King</c>, <c>Queen</c>, <c>Pope</c>, <c>Emperor</c>), a closed list.
+    /// </summary>
+    /// <param name="word">The word's characters; it must start with a capital letter.</param>
+    /// <returns><see langword="true"/> for a capitalized word of the list.</returns>
+    internal static bool IsRegnalTitle(ReadOnlySpan<char> word) => IsCapitalWordOf(word, RegnalTitles);
+
+    /// <summary>
+    ///     Tells whether a word starts with a capital letter and is one of the words of a list, ignoring case after the first letter.
+    /// </summary>
+    /// <param name="word">The word's characters.</param>
+    /// <param name="list">The list.</param>
+    /// <returns><see langword="true"/> when the word is capitalized and in the list.</returns>
+    private static bool IsCapitalWordOf(ReadOnlySpan<char> word, string[] list)
+    {
+        if (word.Length == 0 || !char.IsUpper(word[0]))
+        {
+            return false;
+        }
+
+        foreach (var entry in list)
+        {
+            if (word.Equals(entry, StringComparison.OrdinalIgnoreCase))
             {
                 return true;
             }
@@ -419,7 +519,7 @@ internal static class AlphanumericTokenRecognizer
     /// </summary>
     /// <param name="token">The token's characters.</param>
     /// <returns>The token without the tail, or the token itself when it has none.</returns>
-    private static ReadOnlySpan<char> WithoutPossessive(ReadOnlySpan<char> token) =>
+    internal static ReadOnlySpan<char> WithoutPossessive(ReadOnlySpan<char> token) =>
         token.Length > 2 && token[^1] == 's' && token[^2] is '\'' or '\u2019' ? token[..^2] : token;
 
     /// <summary>

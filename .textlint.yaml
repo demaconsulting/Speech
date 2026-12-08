@@ -60,6 +60,14 @@ words:
   - approximators
   - aoede
   - argmax
+  # The given names and titles of rulers and the Roman numerals of the Text.En regnal-number rule (a closed list)
+  - haakon
+  - harald
+  - lviii
+  - lxxx
+  - mehmed
+  - sixtus
+  - tsar
   # The ARPAbet phoneme notation (a pronunciation scheme of the Text.En overrides)
   - arpabet
   - autoregressive

@@ -24,9 +24,10 @@ namespace DemaConsulting.Speech.Text.En.NormalizationSubsystem;
 ///     hyphenated compound (<c>12-year-old</c>) and a number with a capital letter glued to it (<c>10K</c>);
 ///     URLs, e-mail addresses and bare domains are read by <see cref="WebAddressRecognizer"/> and
 ///     identifiers such as <c>A4</c> or <c>COVID-19</c> by <see cref="AlphanumericTokenRecognizer"/>, which also
-///     reads a Roman numeral from 2 to 39 after a designator noun (<c>Class III</c>) or <c>World War</c> and in a
-///     name joined to it by a hyphen (<c>AR-II</c>); every other Roman numeral (a regnal number such as
-///     <c>Henry VIII</c>, a single letter) passes through unchanged.
+///     reads a Roman numeral from 2 to 39 after a designator noun (<c>Class III</c>) or <c>World War</c>, up to 99 after
+///     <c>Super Bowl</c>, and as <i>the</i> and an ordinal when it is a regnal number (<c>Henry VIII</c>, <c>King Zog II</c>;
+///     the given names and titles of rulers are a closed list), and in a name joined to it by a hyphen
+///     (<c>AR-II</c>); every other Roman numeral (a sequel such as <c>Rocky II</c>, a single letter) passes through unchanged.
 ///     Markup and the hyphen policy are deliberately not handled yet and pass
 ///     through untouched. An instance keeps no per-request state and is thread-safe.
 /// </remarks>
@@ -471,33 +472,136 @@ internal sealed class TextNormalizer
         }
 
         /// <summary>
-        ///     Reads a Roman numeral as its cardinal when the word before it says it is a number: a designator noun one
-        ///     space before (<c>Class III</c>, <c>Chapter IV</c>), or <c>World War</c> before it (<c>World War II</c>,
-        ///     <c>World War I</c>, the only place a single letter is a numeral).
+        ///     Reads a Roman numeral when the words before it say it is a number: as its cardinal after a designator noun one
+        ///     space before (<c>Class III</c>, <c>Chapter IV</c>), after <c>World War</c> (<c>World War II</c>, <c>World War I</c>,
+        ///     the only place a single letter is a numeral there) and after <c>Super Bowl</c> (<c>Super Bowl LVIII</c>, up to 99);
+        ///     as <i>the</i> and its ordinal when it is a regnal number, directly after the given name of a ruler
+        ///     (<c>Henry VIII</c>, <c>Louis XIV</c>) or after one to three capitalized words that follow a ruler's title
+        ///     (<c>King Zog II</c>).
         /// </summary>
         /// <param name="index">The token's index.</param>
         /// <param name="span">The token's characters.</param>
         /// <returns><see langword="true"/> when the numeral was emitted as a number.</returns>
         private bool TryApplyRomanNumeral(int index, ReadOnlySpan<char> span)
         {
-            if (index == 0 || !AlphanumericTokenRecognizer.TryReadRomanNumeral(span, out var value) || !TouchesBySpace(index - 1, index))
+            if (index == 0 || !TouchesBySpace(index - 1, index))
             {
                 return false;
             }
 
             var before = _tokens[index - 1].In(_text);
-            var worldWar = before.Equals("War", StringComparison.OrdinalIgnoreCase)
-                && index >= 2 && TouchesBySpace(index - 2, index - 1) && _tokens[index - 2].In(_text).Equals("World", StringComparison.OrdinalIgnoreCase);
+            var twoWordsBefore = index >= 2 && TouchesBySpace(index - 2, index - 1) ? _tokens[index - 2].In(_text) : default;
+            var worldWar = before.Equals("War", StringComparison.OrdinalIgnoreCase) && twoWordsBefore.Equals("World", StringComparison.OrdinalIgnoreCase);
+            var superBowl = before.Equals("Bowl", StringComparison.OrdinalIgnoreCase) && twoWordsBefore.Equals("Super", StringComparison.OrdinalIgnoreCase);
+            var token = _tokens[index];
 
-            // A single letter is a numeral only as the I of World War I; every other letter is a letter (Vitamin C, Type D)
-            var readable = span.Length >= 2 ? worldWar || AlphanumericTokenRecognizer.IsRomanDesignator(before) : worldWar && value == 1;
-            if (!readable)
+            // A cardinal: a numeral after a designator, a World War or a Super Bowl
+            var maximum = superBowl ? AlphanumericTokenRecognizer.MaxSeriesRomanValue : AlphanumericTokenRecognizer.MaxRomanValue;
+            if (AlphanumericTokenRecognizer.TryReadRomanNumeral(span, maximum, out var value))
+            {
+                // A single letter is a numeral only as the I of World War I or as a Super Bowl number; every other letter is a letter (Vitamin C, Type D)
+                var readable = span.Length >= 2 ? worldWar || superBowl || AlphanumericTokenRecognizer.IsRomanDesignator(before) : superBowl || (worldWar && value == 1);
+                if (readable)
+                {
+                    Emit(token.Start, token.Length, NumberVerbalizer.Cardinal(value.ToString(CultureInfo.InvariantCulture)), NormalizationKind.Number);
+                    return true;
+                }
+            }
+
+            // A regnal number: the ordinal after the name or title of a ruler, before a possessive too (Henry VIII's)
+            var numeral = AlphanumericTokenRecognizer.WithoutPossessive(span);
+            if (!AlphanumericTokenRecognizer.TryReadRomanNumeral(numeral, out var regnal) || !IsRegnalNumber(index, numeral.Length, regnal))
             {
                 return false;
             }
 
-            var token = _tokens[index];
-            Emit(token.Start, token.Length, NumberVerbalizer.Cardinal(value.ToString(CultureInfo.InvariantCulture)), NormalizationKind.Number);
+            Emit(token.Start, numeral.Length, "the " + NumberVerbalizer.Ordinal(regnal.ToString(CultureInfo.InvariantCulture)), NormalizationKind.Number);
+            return true;
+        }
+
+        /// <summary>
+        ///     Tells whether a canonical Roman numeral is the regnal number of a ruler: it stands directly after the given name
+        ///     of a ruler from the closed list, or (two or more letters only) after one to three capitalized words that follow
+        ///     a ruler's title. A single <c>I</c> needs both a listed name and a title (<c>King Henry I</c>), because the
+        ///     pronoun is otherwise the likelier reading; a single <c>V</c> or <c>X</c> needs a listed name and is left when a
+        ///     capitalized word follows it, which makes it a middle initial (<c>Francis X Bushman</c>).
+        /// </summary>
+        /// <param name="index">The numeral's token index.</param>
+        /// <param name="letters">The number of letters of the numeral.</param>
+        /// <param name="value">The numeral's value.</param>
+        /// <returns><see langword="true"/> when the numeral is read as <i>the</i> and an ordinal.</returns>
+        private readonly bool IsRegnalNumber(int index, int letters, int value)
+        {
+            if (index == 0 || !TouchesBySpace(index - 1, index))
+            {
+                return false;
+            }
+
+            var listedName = AlphanumericTokenRecognizer.IsRegnalName(_tokens[index - 1].In(_text));
+            if (letters >= 2)
+            {
+                return listedName || FollowsRulerTitle(index - 1);
+            }
+
+            if (!listedName)
+            {
+                return false;
+            }
+
+            if (value == 1)
+            {
+                return FollowsRulerTitle(index - 1);
+            }
+
+            var next = index + 1;
+            return !(next < _tokens.Length && TouchesBySpace(index, next) && char.IsUpper(_text[_tokens[next].Start]));
+        }
+
+        /// <summary>
+        ///     Tells whether a run of one to three capitalized words that ends at a token follows a ruler's title (<c>King</c>,
+        ///     <c>Queen</c>, <c>Pope</c>), each word one space after the one before.
+        /// </summary>
+        /// <param name="last">The index of the last word of the run.</param>
+        /// <returns><see langword="true"/> when a title stands one space before the run, which is no longer than three words.</returns>
+        private readonly bool FollowsRulerTitle(int last)
+        {
+            const int MaxNameWords = 3;
+            for (var first = last; first > last - MaxNameWords && first >= 0; first--)
+            {
+                if (!IsCapitalizedWord(_tokens[first].In(_text)) || (first < last && !TouchesBySpace(first, first + 1)))
+                {
+                    return false;
+                }
+
+                if (first >= 1 && TouchesBySpace(first - 1, first) && AlphanumericTokenRecognizer.IsRegnalTitle(_tokens[first - 1].In(_text)))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>
+        ///     Tells whether a token is a word of letters that starts with a capital letter.
+        /// </summary>
+        /// <param name="word">The token's characters.</param>
+        /// <returns><see langword="true"/> for <c>Zog</c>, <c>Paul</c>; <see langword="false"/> for a mark, a number or a lower-case word.</returns>
+        private static bool IsCapitalizedWord(ReadOnlySpan<char> word)
+        {
+            if (word.Length == 0 || !char.IsUpper(word[0]))
+            {
+                return false;
+            }
+
+            foreach (var character in word)
+            {
+                if (!char.IsLetter(character))
+                {
+                    return false;
+                }
+            }
+
             return true;
         }
 

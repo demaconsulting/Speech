@@ -607,13 +607,15 @@ pass-through items are asserted by golden rows, so a later increment changes the
   `Node.js` stay as written, and so does a domain such as `example.xyz`); a colon is never inside a span, so the
   colon of a URL stays a pause mark for the core chunker (the pieces that are read are described in
   *WebAddressRecognizer Design*)
-- Roman numerals outside the designator contexts and names before a number (`mid-1990s`): no safe lexical rule exists
-  without a name and part-of-speech lexicon. A numeral from 2 to 39 after a designator noun or `World War`, and after a
-  hyphen behind a short name (`Class III`, `World War II`, `AR-II`), is read as a cardinal; a regnal or name numeral
-  (`Henry VIII`, `Rocky II`, `Elizabeth II`), a numeral above 39, a single letter and a numeral with no designator are
-  left as written, because reading them as ordinals needs a list of names (the number of a hyphenated compound such as
-  `12-year-old`, identifiers such as `A4` and
-  names joined to a number such as `COVID-19` are read, see *AlphanumericTokenRecognizer Design*)
+- Roman numerals outside the contexts below and names before a number (`mid-1990s`): no safe lexical rule exists without
+  a name and part-of-speech lexicon. A numeral from 2 to 39 after a designator noun or `World War`, up to 99 after
+  `Super Bowl`, and after a hyphen behind a short name (`Class III`, `World War II`, `Super Bowl LVIII`, `AR-II`), is
+  read as a cardinal; a regnal number, after the given name of a ruler of a closed list or after a title and a name
+  (`Henry VIII`, `Elizabeth II`, `King Zog II`), is read as *the* and an ordinal (`Henry the eighth`). A closed list is
+  inherent to that rule; a sequel or a name that is not a ruler (`Rocky II`, `Apollo XI`, `Henry Ford II`), a numeral
+  above 39, a single letter in most places and a numeral with no such word before it are left as written (the number of
+  a hyphenated compound such as `12-year-old`, identifiers such as `A4` and names joined to a number such as `COVID-19`
+  are read, see *AlphanumericTokenRecognizer Design*)
 - Prefix currency codes (`USD 5`); `h:mm:ss` times, ratios, non-ASCII digits, `1e5`, `0x1F`, bare magnitude letters
   after a decimal (`1.5M`), feet and inches, decimal-comma locales, and single-letter or word-like units (`m`, `g`,
   `in`), which are too ambiguous after a number
