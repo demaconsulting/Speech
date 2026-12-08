@@ -116,6 +116,12 @@ misc.	miscellaneous	free	yes	-	general
 cf.	compare	free	yes	-	Latin
 Ph.D.	P H D	free	yes	-	degree, spelled out
 w/	with	free	yes	-	slash form
+WWI	World War one	free	yes	-	the world wars are expanded to words, in step with 'World War I'; the prefixed forms (pre-WWII) stay in acronyms.tsv
+WWII	World War two	free	yes	-	the second world war
+WWIII	World War three	free	yes	-	the third world war
+WW1	World War one	free	yes	-	digit form of the first world war
+WW2	World War two	free	yes	-	digit form of the second world war
+WW3	World War three	free	yes	-	digit form of the third world war
 w/o	without	free	yes	-	slash form
 N/A	not applicable	free	yes	-	slash form
 n/a	not applicable	free	yes	-	slash form

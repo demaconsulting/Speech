@@ -30,7 +30,8 @@ sections:
                   Pvt., Cdr., Insp., Atty., Msgr., Amb. and, only before a capitalized word, Fr.,
                   Del. and Sec., the last never after a number) and the noun abbreviations of the
                   closed table (Govt., Univ., Avg., Incl., Qty and their listed case forms) in full,
-                  shall not treat an ordinary word as an abbreviation, shall build its lexicon from a
+                  shall speak the world war initialisms of the closed table (WWI, WWII, WWIII, WW1,
+                  WW2, WW3) as the words World War and their number, shall not treat an ordinary word as an abbreviation, shall build its lexicon from a
                   table in the documented tab-separated format (accepting comments, blank lines and
                   CRLF) and throw InvalidDataException naming the line for a malformed row and
                   ArgumentNullException for a null reader, and shall give the documented
@@ -45,13 +46,17 @@ sections:
                   guesses (word-probe listening 2026-12-07, items 17 to 19); the title and noun
                   rows are data in the table, and a closed table is inherent to abbreviations:
                   the guards keep the titles that collide with a word (Fr., Del., Sec., Rep. of
-                  Ireland) off ordinary text. A defective table is a
+                  Ireland) off ordinary text. A listener heard "WWII" as the letters W W I I (word-probe
+                  listening 2026-12-07, item 16) while "World War II" was already read as words, so the
+                  six world war forms are rows of the same closed table; the spelled prefixed forms
+                  (pre-WWII) stay as they were. A defective table is a
                   build defect and must fail at once and point at the row, and several requests
                   may be the first to need the embedded lexicon at the same time, so every one of
                   them must get the same answer.
                 tests:
                   - AbbreviationResolver_TryResolve_ListedForm_ReturnsSpokenForm
                   - AbbreviationResolver_TryResolve_TitleAndNounRows_ResolveWithTheirGuards
+                  - AbbreviationResolver_TryResolve_WorldWarForms_ResolveToWords
                   - AbbreviationResolver_TryResolve_PeriodShapes_AreReported
                   - AbbreviationResolver_TryResolve_OrdinaryWords_AreNotAbbreviations
                   - AbbreviationResolver_TryResolve_MonthAndWeekdayAbbreviations_ResolveToFullNamesInDateAndNonDateContexts

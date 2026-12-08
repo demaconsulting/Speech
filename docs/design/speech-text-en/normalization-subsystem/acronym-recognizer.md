@@ -22,8 +22,11 @@ NBC, NPR, HBO, MBA, LLC, VIP, FAQ, ASAP, DIY, FYI, KIA, MIA, WIA, POW, DOA, AKA,
 WWII; `US`, `IT`, `AM` and `POW` are marked ambiguous. The last fourteen are initialisms with a vowel that the
 pronunciation dictionary has as a word or a name (`KIA` the car brand, `MIA` and `IRA` names, `POW` and `GED` words,
 `AKA` read as a word) or lacks; a reviewed list rather than a rule decides them, because no rule tells `KIA` from
-`NASA`. An unlisted capital word with a vowel that the dictionary also lacks is spelled by the phonemizer (see
-*WordPronouncer Design* of `DemaConsulting.Speech.Phonemes.En`).
+`NASA`. `WWI` and `WWII` are in the table for their prefixed forms (`pre-WWII`, `post-WWI`) only: a standalone `WWII` is
+expanded to `World War two` by the abbreviation table, which `TextNormalizer` consults before this recognizer, so the
+prefixed form (spelled `pre W W I I`) and the standalone form differ, a documented inconsistency that a separate
+decision may resolve. An unlisted capital word with a vowel that the dictionary also lacks is spelled by the phonemizer
+(see *WordPronouncer Design* of `DemaConsulting.Speech.Phonemes.En`).
 `AcronymMatch(Spoken, TokenEndsWithPeriod, Plural, PrefixLength)` is the result: the letters to speak, whether the token
 itself ends with the period of a dotted form, whether the token is the plural of an initialism (its last character, a
 lower-case `s`, is not part of `Spoken`), and how many leading characters are a lower-case prefix that stays as written

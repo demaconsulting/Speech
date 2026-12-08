@@ -49,13 +49,16 @@ clear one is not; a lexicon without a prefix and suffix pair is decided by its d
 **Tests**: `AbbreviationResolver_TryResolve_ListedForm_ReturnsSpokenForm` (an eight-row theory: `Rev.`, `Mrs`, `Ln`,
 `Ltd`, `viz`, `Vol.` before a digit, `E.g.` and `n/a`), `AbbreviationResolver_TryResolve_PeriodShapes_AreReported`,
 `AbbreviationResolver_TryResolve_TitleAndNounRows_ResolveWithTheirGuards`,
+`AbbreviationResolver_TryResolve_WorldWarForms_ResolveToWords`,
 `AbbreviationResolver_TryResolve_OrdinaryWords_AreNotAbbreviations` (`mister`, `Doctors`, an unlisted phrase and the
 lower-case forms and forms without their period `reps`, `rep`, `hon`, `sec`, `Avg` and `Govt`)
 
 `Ave` followed by its own period token reports that shape and `Mr.` as a whole token does not. Each of the 25 title and
 noun forms added for the word-probe findings resolves to its full form with no default flag, while `Rep. of Ireland`,
-`Hon.`, `Fr.`, `Del.` and `Sec.` before a lower-case word and `5 Sec. Clark` do not resolve. The remaining forms of
-the lexicon are rows of the golden file, and its coverage test fails when a lexicon row has no golden input.
+`Hon.`, `Fr.`, `Del.` and `Sec.` before a lower-case word and `5 Sec. Clark` do not resolve. The six world war forms
+(`WWI`, `WWII`, `WWIII`, `WW1`, `WW2`, `WW3`) resolve to `World War one`, `two` or `three`, and `WWE`, `WWIV` and `WW4`
+do not. The remaining forms of the lexicon are rows of the golden file, and its coverage test fails when a lexicon row
+has no golden input.
 
 ##### Month and weekday rows
 

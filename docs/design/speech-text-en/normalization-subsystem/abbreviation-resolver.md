@@ -67,6 +67,10 @@ The lexicon covers these groups (US English spoken forms):
 - **Latin and general** (free): `vs.` versus, `etc.` et cetera, `e.g.` for example, `E.g.` For example, `i.e.`
   that is, `I.e.` That is, `a.k.a.` also known as, `viz.` namely, `approx.` approximately, `misc.` miscellaneous,
   `cf.` compare, `Ph.D.` P H D
+- **World wars** (free): `WWI`, `WWII`, `WWIII`, `WW1`, `WW2`, `WW3` are `World War one`, `World War two` and `World War
+  three`, the numeral lower case like the `World War two` that the numeric rule gives `World War II`. A closed list of
+  six forms; the rows come before the acronym rule, so they win over the spelled `WWI` and `WWII` of `acronyms.tsv`,
+  which remain for the prefixed forms (`pre-WWII` is still spelled `pre W W I I`)
 - **Slash forms** (free): `w/` with, `w/o` without, `N/A` and `n/a` not applicable, `c/o` care of, `and/or` and or
 
 `Fig.` and `Vol.` are class `prefix` rather than `free` because the tokenizer splits `Fig` from its period

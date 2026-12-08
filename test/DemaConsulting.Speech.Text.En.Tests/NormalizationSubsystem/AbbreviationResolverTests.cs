@@ -334,6 +334,34 @@ public sealed class AbbreviationResolverTests
     }
 
     /// <summary>
+    ///     Proves the world war initialisms of the table resolve to words in their letter and digit forms, with no ambiguity, and
+    ///     that a form without a row (<c>WWE</c>, <c>WWIV</c>, <c>WW4</c>) does not resolve.
+    /// </summary>
+    [Fact]
+    public void AbbreviationResolver_TryResolve_WorldWarForms_ResolveToWords()
+    {
+        // Assert: each listed form, in a neutral context
+        (string Word, string Spoken)[] rows =
+        [
+            ("WWI", "World War one"), ("WWII", "World War two"), ("WWIII", "World War three"),
+            ("WW1", "World War one"), ("WW2", "World War two"), ("WW3", "World War three"),
+        ];
+        foreach (var (word, spoken) in rows)
+        {
+            var (found, match) = Resolve($"The {word} veterans left.", word);
+            Assert.True(found, word);
+            Assert.Equal(spoken, match.Spoken);
+            Assert.False(match.UsedDefault, word);
+        }
+
+        // Assert: forms with no row are left to the other rules
+        foreach (var word in new[] { "WWE", "WWIV", "WW4", "WWw2" })
+        {
+            Assert.False(Resolve($"The {word} veterans left.", word).Found, word);
+        }
+    }
+
+    /// <summary>
     ///     Proves ordinary words, lower-case words and words that merely start like a form are not abbreviations, among them the
     ///     forms without their period or in lower case of the title and noun rows (<c>reps</c>, <c>rep</c>, <c>sec</c>, <c>Avg</c>, <c>Govt</c>).
     /// </summary>

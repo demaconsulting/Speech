@@ -155,8 +155,8 @@ without a title (`Then Henry I went home`), a single `V` or `X` before a capital
 (`Classes III`), a lower-case or mixed-case numeral (`Class iii`, `Class Iii`, `henry viii`), a numeral that a comma,
 a period, a hyphen, a line break or a second space separates from the word before it, `CD-II`, `V-neck`, `X-ray`,
 `T-SQL`, `AC-DC`, `WI-FI` and the hyphen names whose numeral is a single letter, above 39 or not in capitals. The
-documented residue is `King John I think so`, which reads `the first`. The listed `CD`, `LCD` and `WWII` keep their own
-spelling (`C D`, `L C D`, `W W I I`). The independent checks: every value from 2 to 39 with a two-letter-or-longer
+documented residue is `King John I think so`, which reads `the first`. The listed `CD` and `LCD` keep their own
+spelling (`C D`, `L C D`). The independent checks: every value from 2 to 39 with a two-letter-or-longer
 numeral after each of the 18 designators in three letter cases reads the cardinal of an independent reference of the
 number words; over every string of one to four numeral letters (2,800) alone and after a plain word nothing changes but
 a listed initialism, and after `Class` exactly the canonical numerals from 2 to 39 of two or more letters are read. The
@@ -169,6 +169,9 @@ golden rows `roman-*` and the three `id-roman-*` rows of the number cases pin th
 `TextNormalizer_Normalize_TitleAndNounAbbreviations_AreSpokenInFull` (an eight-row theory),
 `TextNormalizer_Normalize_NewTitleAndNounRows_KeepTheSentenceStructure`,
 `TextNormalizer_Normalize_TitleAndNounLookalikes_AreLeftAsWritten` (a five-row theory),
+`TextNormalizer_Normalize_WorldWarInitialisms_AreSpokenAsWordsWhenStandalone` (a seven-row theory: `WWII.`, `WWI`,
+`WWIII`, `WW1`, `WW2`, `WW3`, a possessive, `World War II` beside `WWII`, and the unchanged `pre-WWII`, `post-WWI`,
+`WWE`, `WWW` and `WWIV`; the golden rows `acr-wwii` and `abbr-world-war` pin the same),
 `TextNormalizer_Normalize_WordReading_ForcesBreakWithoutSpan`,
 `TextNormalizer_Normalize_DottedInitialismWithSeparatePeriod_IsHandled`,
 `TextNormalizer_Normalize_NameSuffixBeforeCredential_ConsumesPeriodAndKeepsNameTogether`,

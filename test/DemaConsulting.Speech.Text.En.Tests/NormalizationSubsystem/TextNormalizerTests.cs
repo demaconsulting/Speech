@@ -1220,6 +1220,31 @@ public sealed class TextNormalizerTests
         Assert.All(aligned.Spans, span => Assert.DoesNotContain("-", span.Spoken, StringComparison.Ordinal));
     }
 
+    /// <summary>
+    ///     Proves the world war initialisms are spoken as words where they stand alone (<c>WWII</c> is <i>World War two</i>, the way
+    ///     <c>World War II</c> is read), in the letter and the digit forms and at a sentence end, and that the forms with a
+    ///     prefix, the other three-letter shapes and the unlisted forms are not: <c>pre-WWII</c> stays spelled (a documented
+    ///     inconsistency), <c>WWW</c> is spelled by its own rule, and <c>WWE</c> and <c>WWIV</c>, which have no row, are left
+    ///     exactly as they were.
+    ///     Origin: Word-probe listening 2026-12-07, kokoro-onnx-v1_0-en, voice=am_adam, item 16 (<c>WWII</c> spelled as letters);
+    ///     the sentences here are authored for the test.
+    /// </summary>
+    /// <param name="text">The text.</param>
+    /// <param name="spoken">The expected spoken form.</param>
+    [Theory]
+    [InlineData("He fought in WWII.", "He fought in World War two.")]
+    [InlineData("WWI began in 1914.", "World War one began in nineteen fourteen.")]
+    [InlineData("WWIII and WW1 and WW2 and WW3.", "World War three and World War one and World War two and World War three.")]
+    [InlineData("A WWII veteran and WWII's end.", "A World War two veteran and World War two's end.")]
+    [InlineData("World War II and WWII agree.", "World War two and World War two agree.")]
+    [InlineData("The pre-WWII and post-WWI years.", "The pre W W I I and post W W I years.")]
+    [InlineData("The WWE and WWW and WWIV sites.", "The WWE and W W W and WWIV sites.")]
+    public void TextNormalizer_Normalize_WorldWarInitialisms_AreSpokenAsWordsWhenStandalone(string text, string spoken)
+    {
+        // Act / Assert
+        Assert.Equal(spoken, Spoken(text));
+    }
+
     /// <summary>Proves bad arguments are rejected: null text, null collaborators, and malformed token lists.</summary>
     [Fact]
     public void TextNormalizer_NormalizeAndConstructor_InvalidArguments_Throw()

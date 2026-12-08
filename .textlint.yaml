@@ -68,6 +68,9 @@ words:
   - mehmed
   - sixtus
   - tsar
+  # The world war initialisms of the Text.En abbreviation table and their tests
+  - wwiii
+  - wwiv
   # The ARPAbet phoneme notation (a pronunciation scheme of the Text.En overrides)
   - arpabet
   - autoregressive
