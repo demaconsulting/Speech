@@ -51,6 +51,28 @@ public sealed class NumericExpressionRecognizerTests
     }
 
     /// <summary>
+    ///     Proves a glued measure is a token of a number and a unit that the numeric rules read as a measure, over the units
+    ///     of the tables and the meter, with separators and decimals, and that a spelled capital, a letter that is not a
+    ///     unit, a plain number, a word, a spaced measure and an over-long token are not.
+    ///     Origin: Listening batch 122 (finding L122-17); every example here is authored for the test.
+    /// </summary>
+    [Fact]
+    public void NumericExpressionRecognizer_IsGluedMeasure_NumberWithAUnit_IsAMeasure()
+    {
+        // Assert: a number with a glued unit
+        foreach (var measure in new[] { "10m", "5kg", "3ft", "2.5cm", "1,000m", "10km", "72\u00B0F", "5in", "9MB", "30mph" })
+        {
+            Assert.True(NumericExpressionRecognizer.IsGluedMeasure(measure), measure);
+        }
+
+        // Assert: not a measure
+        foreach (var other in new[] { "5K", "10", "10x", "m", "kg", "10apples", "5s", "x10", "10m5", "", "1", new string('1', 200) + "m", "5 m" })
+        {
+            Assert.False(NumericExpressionRecognizer.IsGluedMeasure(other), other);
+        }
+    }
+
+    /// <summary>
     ///     Describes the spans of a match as their spoken words joined by a bar.
     /// </summary>
     /// <param name="text">The text.</param>

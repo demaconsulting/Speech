@@ -654,6 +654,28 @@ internal static class NumericExpressionRecognizer
     }
 
     /// <summary>
+    ///     Tells whether a token is one number with a unit glued to it that the numeric rules read as a measure
+    ///     (<c>10m</c>, <c>5kg</c>, <c>3ft</c>, <c>2.5cm</c>): the same reading as for the token on its own, so the unit tables
+    ///     stay the single source. A spelled capital after a number (<c>5K</c>) and a letter that is not a unit are not a
+    ///     measure.
+    /// </summary>
+    /// <param name="token">The token's characters.</param>
+    /// <returns><see langword="true"/> when the token starts with a digit and is read as a number and a unit.</returns>
+    internal static bool IsGluedMeasure(ReadOnlySpan<char> token)
+    {
+        if (token.Length < 2 || token.Length > MaxTokenLength || !IsDigit(token[0]) || IsDigit(token[^1]))
+        {
+            return false;
+        }
+
+        var text = token.ToString();
+        return TryRecognize(text, [new NormalizationToken(0, text.Length, false)], 0, DateFieldOrder.MonthFirst, out var match)
+            && match.TokensConsumed == 1
+            && match.SpanCount > 0
+            && match[match.SpanCount - 1].Kind == NormalizationKind.Unit;
+    }
+
+    /// <summary>
     ///     Tells whether a word is the written form of a unit, of either table, with or without its period.
     /// </summary>
     /// <param name="word">The word.</param>

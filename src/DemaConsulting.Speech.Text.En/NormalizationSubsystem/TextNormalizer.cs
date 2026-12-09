@@ -836,8 +836,9 @@ internal sealed class TextNormalizer
         /// <param name="index">The token's index.</param>
         /// <param name="word">The word, <i>by</i> or <i>times</i>, when this method returns <see langword="true"/>.</param>
         /// <returns>
-        ///     <see langword="true"/> for a lone <c>x</c> or <c>×</c> with one space on each side, after a number or after a
-        ///     unit word after a number (<c>2 x 4</c>, <c>5 m x 5 m</c>), and before a number; <i>times</i> when an
+        ///     <see langword="true"/> for a lone <c>x</c> or <c>×</c> with one space on each side, after a number, after a
+        ///     number with a glued unit (<c>10m x 10m</c>, <c>5kg x 3</c>) or after a unit word after a number
+        ///     (<c>2 x 4</c>, <c>5 m x 5 m</c>), and before a number; <i>times</i> when an
         ///     arithmetic operator or relation follows the second number (<c>3 x 4 = 12</c>, <c>3 × 4 ÷ 2</c>), otherwise
         ///     <i>by</i>.
         /// </returns>
@@ -851,9 +852,10 @@ internal sealed class TextNormalizer
                 return false;
             }
 
-            // A number, or a short unit word after a number, before the sign
+            // A number, a number with a glued unit, or a short unit word after a number, before the sign
             var previous = _tokens[index - 1].In(_text);
             var afterNumber = char.IsAsciiDigit(previous[^1])
+                || NumericExpressionRecognizer.IsGluedMeasure(previous)
                 || (index >= 2 && SpacedBy(index - 2, index - 1) && char.IsAsciiDigit(_text[_tokens[index - 2].End - 1]) && NumericExpressionRecognizer.IsUnitWord(previous));
             if (!afterNumber)
             {

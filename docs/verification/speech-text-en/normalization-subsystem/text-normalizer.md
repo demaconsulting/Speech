@@ -217,8 +217,14 @@ detected). The golden rows `acr-shouted-run*` and `acr-run-*` pin the same with 
 `TextNormalizer_NumberValues_DigitsAndWordsGiveTheSameExactValue`,
 `TextNormalizer_Normalize_NumberHyphenCapitalLetter_IsTheNumberAndTheSpelledLetter` (an eight-row theory),
 `TextNormalizer_Normalize_DimensionSign_IsByBetweenMeasures` (an eight-row theory),
-`TextNormalizer_Normalize_Apostrophes_AreCanonicalizedOnlyInsideWords` (a four-row theory),
-`TextNormalizer_Normalize_Clitics_AreClassifiedFromContext` (one row per role plus negatives),
+`TextNormalizer_Normalize_DimensionSign_AfterAGluedMeasureIsBy` (an eleven-row theory, listening finding L122-17:
+`4m x 5m x 2m`, `10m x 10m x 10m`, `5kg x 3`, `2.5cm x 4`, `3ft × 4ft`, `1,000m x 2` read `by` and `3m x 4 = 12`
+`times`, `A 10m x 10m room` keeps the plural unit; `1920x1080` and `2 x 4` unchanged; `Xbox`, `x-ray`, `0x1F`,
+`let x = 5`, `5K x 3`, `10 apples x 3`, `x 5`, `2 x`, `5s x 4`, `x2`, `10mx10m` and `10m ×10m` keep the letter),
+`NumericExpressionRecognizer_IsGluedMeasure_NumberWithAUnit_IsAMeasure` (the glued units of the tables, with separators
+and decimals, are measures; `5K`, a plain number, `5s`, a word, a spaced measure and an over-long token are not) and the
+golden row `unit-glued-dimensions`, `TextNormalizer_Normalize_Apostrophes_AreCanonicalizedOnlyInsideWords` (a four-row
+theory), `TextNormalizer_Normalize_Clitics_AreClassifiedFromContext` (one row per role plus negatives),
 `TextNormalizer_Normalize_CliticsNotRequested_RecordsNoCliticsButStillCanonicalizes`
 
 Examples: `Date:  June 12th(?), done` becomes `Date:  June twelfth, done` and `(!)` is dropped while `(not?)` stays;

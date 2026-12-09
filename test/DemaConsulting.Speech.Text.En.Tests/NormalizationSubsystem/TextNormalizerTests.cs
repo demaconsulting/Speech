@@ -308,6 +308,33 @@ public sealed class TextNormalizerTests
         Assert.Equal(spoken, Spoken(text));
     }
 
+    /// <summary>
+    ///     Proves a lone dimension sign after a number with a glued unit is <i>by</i> too (the same rule as for a spaced
+    ///     measure), for the units of the table and for a number with thousands separators or a fraction, with <i>times</i>
+    ///     before an arithmetic operator, while a spelled capital after a number, a letter that is not a unit, a word, a
+    ///     variable, a sign without spaces, a hexadecimal number, a name and a bare sign are left as written.
+    ///     Origin: owner listening of issue #119 (finding L122-17); the sentences here are authored for the test.
+    /// </summary>
+    /// <param name="text">The text.</param>
+    /// <param name="spoken">The expected spoken form.</param>
+    [Theory]
+    [InlineData("The pit is 4m x 5m x 2m deep.", "The pit is four meters by five meters by two meters deep.")]
+    [InlineData("Make it 10m x 10m x 10m.", "Make it ten meters by ten meters by ten meters.")]
+    [InlineData("Cut 5kg x 3 and 2.5cm x 4.", "Cut five kilograms by three and two point five centimeters by four.")]
+    [InlineData("Order 3ft \u00D7 4ft and 1,000m x 2.", "Order three feet by four feet and one thousand meters by two.")]
+    [InlineData("Check 3m x 4 = 12.", "Check three meters times four equals twelve.")]
+    [InlineData("A 10m x 10m room.", "A ten meters by ten meters room.")]
+    [InlineData("Use 1920x1080 and 2 x 4.", "Use one thousand nine hundred twenty by one thousand eighty and two by four.")]
+    [InlineData("An Xbox, an x-ray, 0x1F and let x = 5.", "An Xbox, an x-ray, 0x1F and let x equals five.")]
+    [InlineData("It is 5K x 3, 10 apples x 3, x 5 and 2 x.", "It is five K x three, ten apples x three, x five and two x.")]
+    [InlineData("The 5s x 4 and the x2 model.", "The 5s x four and the x2 model.")]
+    [InlineData("Joined 10mx10m and 10m \u00D710m.", "Joined 10mx10m and ten meters \u00D710m.")]
+    public void TextNormalizer_Normalize_DimensionSign_AfterAGluedMeasureIsBy(string text, string spoken)
+    {
+        // Act / Assert
+        Assert.Equal(spoken, Spoken(text));
+    }
+
     /// <summary>Proves adjacent word-producing replacements are separated by exactly one space, with the source offsets unchanged.</summary>
     [Fact]
     public void TextNormalizer_Normalize_AdjacentMarks_PadExactlyOneSpaceAndKeepOffsets()

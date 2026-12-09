@@ -135,7 +135,9 @@ the four characters of `12th`, `50)` gives `fifty`; `5x5`, `1920x1080` and `10×
 **Tests**: `NumericExpressionRecognizer_Units_AttributiveBeforeANoun_AreSingular` (a twenty-eight-row theory),
 `NumericExpressionRecognizer_Units_NotAttributive_StayPlural` (a thirty-row theory),
 `NumericExpressionRecognizer_Units_LettersAfterANumber_AreNotReadByTheFrame` (an eight-row theory),
-`NumericExpressionRecognizer_HyphenatedUnitAbbreviation_IsSingularUnit` (a twelve-row theory),
+`NumericExpressionRecognizer_IsGluedMeasure_NumberWithAUnit_IsAMeasure` (listening finding L122-17: the glued units of
+the tables, with separators and decimals, are measures; `5K`, a plain number, `5s`, a word, a spaced measure and an
+over-long token are not), `NumericExpressionRecognizer_HyphenatedUnitAbbreviation_IsSingularUnit` (a twelve-row theory),
 `NumericExpressionRecognizer_HyphenatedCompound_ReadsOnlyTheNumber` (the compounds that keep their reading),
 `SpeechTextEn_Analyze_AttributiveUnit_IsSingularWhateverTheSelection`, and the golden rows `unit-attrib-*`,
 `unit-plural-*`, `unit-min-mid` and `unit-m-glued-drop` of `number-cases.tsv`

@@ -53,11 +53,15 @@ its tokens (the next token processed is the one after it):
   singular after one and a plural after two or more); a restated number such as `three and a half (3.5)`, `a million`
   or `ten percent (10%)` is not covered. A flagged listener heard "eight point five, eight point five" for
   `eight point five (8.5)` (Proofreader listening flags, SCP-033)
-- **1e. Dimension sign**: a lone `x` or `×` with one space on each side, after a number or after a unit word (either
-  table of the numeric rule) that follows a number, and before a number (`2 x 4`, `5 m x 5 m`, `10 × 20`), is `by`
-  (`Symbol` span), or `times` when an arithmetic operator or relation follows the second number (`3 x 4 = 12`,
-  `3 × 4 ÷ 2`). A variable (`x = 5`), a letter of a name (`Malcolm X`), a word (`X-ray`) and a count (`5 cats x 3`) are
-  left alone
+- **1e. Dimension sign**: a lone `x` or `×` with one space on each side, after a number, after a number with a glued
+  unit (`NumericExpressionRecognizer.IsGluedMeasure`: the numeric rules read the token as a number and a unit, so the
+  unit tables stay the single source: `10m x 10m`, `5kg x 3`) or after a unit word (either table of the numeric rule)
+  that follows a number, and before a number (`2 x 4`, `5 m x 5 m`, `10m x 10m x 10m`, `10 × 20`), is `by` (`Symbol`
+  span), or `times` when an arithmetic operator or relation follows the second number (`3 x 4 = 12`, `3 × 4 ÷ 2`). A
+  variable (`x = 5`), a letter of a name (`Malcolm X`), a word (`X-ray`, `Xbox`), a hexadecimal number (`0x1F`), a count
+  (`5 cats x 3`), a spelled capital after a number (`5K x 3`), a letter that is not a unit (`5s x 4`) and a sign without
+  spaces (`10mx10m`, `10m ×10m`) are left alone. A glued measure before a noun keeps the plural unit (`a 10m x 10m room`
+  is `a ten meters by ten meters room`: the attributive-unit rule needs a noun-like word directly after the unit)
 - **2. Clitic**: `n't`, `'re`, `'ve`, `'ll`, `'m`, `'s` or `'d` (any apostrophe style, any case). A typographic
   apostrophe becomes an `Apostrophe` span with the replacement `'`; when roles are requested, the role is
   recorded

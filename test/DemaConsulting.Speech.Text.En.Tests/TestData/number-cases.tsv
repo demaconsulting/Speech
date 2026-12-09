@@ -298,6 +298,7 @@ unit-in-preposition-row	2 in a row	two in a row	2 in a row	0	0	the preposition b
 unit-in-preposition-total	3 in total	three in total	3 in total	0	0	the preposition before its object stays
 unit-m-end	5 m	five meters	5 m	0	0	a single-letter unit at the end of the text is the unit
 unit-m-bracket	300 m (~1000 ft) of rope	three hundred meters (approximately one thousand feet) of rope	300 m (~1000 ft) of rope	0	0	a letter before a bracket is the unit; a tilde before a number is approximately
+unit-glued-dimensions	The pit is 4m x 5m x 2m deep and 10 apples x 3 stay.	The pit is four meters by five meters by two meters deep and ten apples x three stay.	The pit is 4m x 5m x 2m deep and 10 apples x 3 stay.	3	0	a number with a glued unit before a dimension sign is a measure: the sign is by; a word before it is not; each glued meter is counted as an ambiguous reading, as before (batch 122)
 unit-m-dimensions	5 m x 5 m x 5 m.	five meters by five meters by five meters.	5 m x 5 m x 5 m.	0	0	a letter before a dimension sign and a measure is the unit; the sign is by
 unit-m-word	5 m of rope	five meters of rope	5 m of rope	0	0	a letter before a word of distance or direction (of, from, to, above ...) is the unit
 unit-m-from	The tower stood 300 m from the station, a mast.	The tower stood three hundred meters from the station, a mast.	The tower stood 300 m from the station, a mast.	0	0	the meter before from is the unit (the flagged sentence)

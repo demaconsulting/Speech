@@ -338,18 +338,22 @@ by `s` or `'s`, is a decade; `5s`, `10000s`, `1995s`, `2100s`, `00s` and `rock'9
   `three hundred meters (approximately one thousand feet)`, `5 m x 5 m x 5 m.` is `meters` three times, `1 in wide` is
   `one inch`, `10in tall` is `ten inches`, `300 m from the station` and `5 m of rope` are `meters`; `4 in 10 cases`,
   `4 in the morning`, `2 in a row`, `3 in total`, `5 g of it`, `5 m is` and `5 s and` keep the word or the letter.
-  Glued, only the inch and the meter are read (`5s` is the plural of five, `5g` is as often `5G`, and a glued `l`, `L`,
-  `V` or `J` is a number and a spelled letter). The meter follows the rule of the general case for a glued unit, which
-  is a deliberate spelling: `10m` is `ten meters` where nothing modifies a noun (`10m.`, `2.5m`, `1,000m`, `-5m`, `1m`
-  is `one meter`), and `ten meter` in the attributive frame (`a 10m drop`), counted as ambiguous because `10m` for ten
-  minutes and `10m` for ten million are possible (the first is not supported, `10min` is); the exception is a counted
-  noun of the quantity list after it (`10m people`, `3m users`, `2.5m dollars`), where the letter is the magnitude and
-  `10m` is `ten million`, unambiguous (a capital `3M users` too; a capital with no such noun is a number and a spelled
-  letter, and `1.5M` bare stays as written). A currency symbol before the number is read by the currency rule (`$10m` is
-  `ten million dollars`). The closed noun list is the existing list of counted nouns of the year rule. The separate form
-  keeps its stricter rule (`10 m drop` with no determiner before the number stays `ten m`; after one, `a 10 m drop`, the
-  attributive frame reads `ten meter`), because a spaced `m` can be an initial (`Section 5 M.`). `pt` is not added:
-  after a number it is a pint or a typographic point, and the text does not say which
+  `IsGluedMeasure(token)` (internal) tells the text normalizer whether a token is one number with a glued unit that
+  these rules read as a unit (`10m`, `5kg`, `3ft`: the token on its own is read with a `Unit` span; `5K`, `5s` and a
+  plain number are not), so that a dimension sign after such a token is `by` (`10m x 10m x 10m`; see *TextNormalizer
+  Design*, rule 1e) while the unit tables stay the single source. Glued, only the inch and the meter are read (`5s` is
+  the plural of five, `5g` is as often `5G`, and a glued `l`, `L`, `V` or `J` is a number and a spelled letter). The
+  meter follows the rule of the general case for a glued unit, which is a deliberate spelling: `10m` is `ten meters`
+  where nothing modifies a noun (`10m.`, `2.5m`, `1,000m`, `-5m`, `1m` is `one meter`), and `ten meter` in the
+  attributive frame (`a 10m drop`), counted as ambiguous because `10m` for ten minutes and `10m` for ten million are
+  possible (the first is not supported, `10min` is); the exception is a counted noun of the quantity list after it
+  (`10m people`, `3m users`, `2.5m dollars`), where the letter is the magnitude and `10m` is `ten million`, unambiguous
+  (a capital `3M users` too; a capital with no such noun is a number and a spelled letter, and `1.5M` bare stays as
+  written). A currency symbol before the number is read by the currency rule (`$10m` is `ten million dollars`). The
+  closed noun list is the existing list of counted nouns of the year rule. The separate form keeps its stricter rule
+  (`10 m drop` with no determiner before the number stays `ten m`; after one, `a 10 m drop`, the attributive frame reads
+  `ten meter`), because a spaced `m` can be an initial (`Section 5 M.`). `pt` is not added: after a number it is a pint
+  or a typographic point, and the text does not say which
 - The optional abbreviation period of the period-bearing units uses the suffix period rules of `TextNormalizer`:
   `He is 6 ft. tall.` consumes the period, `He is 6 ft.` and `He is 6 ft. Then he left.` keep it (and force a
   break before the capitalized word), `5ft. tall` is `five feet tall`, and `5 Ft. Worth` is `five feet. Worth`

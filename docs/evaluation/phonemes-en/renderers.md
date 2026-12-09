@@ -2089,6 +2089,30 @@ committed); the "after" figures are the committed tests.
    **Limits.** The en dash form and a spaced hash (`# 217-6`: the hash is its own token, read as before) are not
    covered.
 
+4. **The dimension sign between glued measures is `by` (`L122-17`, class `dimension-sign`).**
+
+   **Root cause.** `TextNormalizer.IsDimensionSign` (batch 115) reads a lone `x` or `×` with a space on each side as
+   `by`, but only when the token before it ends in a digit or is a unit word that follows a number token. A **glued**
+   measure (`10m`, `5kg`, `3ft`) is one token that ends in a letter, so `10m x 10m x 10m` fell through and the `x` was
+   spelled (Kokoro `mˈiɾəɹz ˈɛks fˈIv mˈiɾəɹz ˈɛks tˈu`). `1920x1080` and `2 x 4` were already `by`.
+
+   **Rule.** The token before the sign may be a number with a glued unit: `NumericExpressionRecognizer.IsGluedMeasure`
+   asks the numeric rules whether the token on its own is read as a number and a unit (the unit tables stay the single
+   source, so every unit of the tables works, with separators and decimals). The sign must still have a space on each
+   side and a digit directly after it, so a variable stays a letter. After: Kokoro `mˈiɾəɹz bI fˈIv mˈiɾəɹz bI tˈu`;
+   `times` before an arithmetic operator is unchanged.
+
+   **Options considered.** Accepting any token that ends in a letter after a digit (`5K`, `5s`, `0x1F`) was rejected: a
+   spelled capital, a letter that is not a unit and a hexadecimal number are not measures; asking the unit tables
+   through the numeric reader is the same decision the rest of the normalizer makes.
+
+   **Counter-examples (asserted).** `Xbox`, `x-ray`, `0x1F`, `let x = 5`, `5K x 3`, `10 apples x 3`, `x 5`, `2 x`,
+   `5s x 4`, `x2`, `10mx10m` and `10m ×10m` keep the letter; `1920x1080`, `2 x 4` and `5 m x 5 m` are unchanged.
+
+   **Limits.** A glued measure before a noun keeps the plural unit (`a 10m x 10m room` is
+   `a ten meters by ten meters room`): the attributive-unit rule needs a noun-like word directly after the unit. A sign
+   with no space on a side is not read.
+
 ## Residual Classes
 
 The largest disagreements that remain are idiosyncrasies of the two engines, not renderer faults, and no phone-only rule

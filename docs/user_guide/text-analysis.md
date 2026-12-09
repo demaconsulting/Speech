@@ -89,11 +89,13 @@ spoken differently from how it is written:
   `ran 10 km yesterday`, `10 km away`, `it dropped 10 m` and `10 m tall`; the rule is lexical (a determiner or
   possessive before the number, a noun after the unit, closed lists of function words and verbs that follow a measure,
   with no part of speech involved), so a verb that is not in the lists, such as `the 5 km glimmered`, reads the unit
-  singular), dimensions (`2 x 4`, `1920x1080` with `by`), `~1000` as `approximately one thousand`, clock times, numeric
-  and month-name dates, ranges, phone numbers and dotted numbers (`1,234` is `one thousand two hundred thirty four`,
-  `1990s` is `nineteen nineties`), the number of a hyphenated compound (`12-year-old`), a plain integer joined to one
-  capital letter by a hyphen (`033-D` is `zero three three D`, `3-D` is `three D`), and a number with a glued capital
-  letter or `k` (`10K` is `ten K`, `5G`, `3D`)
+  singular), dimensions (`2 x 4`, `1920x1080` with `by`, and between glued measures `10m x 10m x 10m` is
+  `ten meters by ten meters by ten meters`; a spelled capital or a word before the sign, a variable and a sign without
+  spaces are left as written), `~1000` as `approximately one thousand`, clock times, numeric and month-name dates,
+  ranges, phone numbers and dotted numbers (`1,234` is `one thousand two hundred thirty four`, `1990s` is
+  `nineteen nineties`), the number of a hyphenated compound (`12-year-old`), a plain integer joined to one capital
+  letter by a hyphen (`033-D` is `zero three three D`, `3-D` is `three D`), and a number with a glued capital letter or
+  `k` (`10K` is `ten K`, `5G`, `3D`)
 - telephone numbers, each digit by digit with its hyphens and brackets kept as pauses: a local number (`567-8901`),
   ten digits as 3, 3 and 4 with hyphens or periods and an optional country prefix 1 (`234-567-8901`,
   `1-234-567-8901`, `234.567.8901`), the same with the area code in brackets (`(234) 567-8901`, `(234)-567-8901`,

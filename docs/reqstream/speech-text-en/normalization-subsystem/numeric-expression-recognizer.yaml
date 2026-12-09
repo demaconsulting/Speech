@@ -171,6 +171,7 @@ sections:
                   - NumericExpressionRecognizer_Units_AttributiveBeforeANoun_AreSingular
                   - NumericExpressionRecognizer_Units_NotAttributive_StayPlural
                   - NumericExpressionRecognizer_Units_LettersAfterANumber_AreNotReadByTheFrame
+                  - NumericExpressionRecognizer_IsGluedMeasure_NumberWithAUnit_IsAMeasure
                   - NumericExpressionRecognizer_HyphenatedUnitAbbreviation_IsSingularUnit
                   - NumericExpressionRecognizer_HyphenatedCompound_ReadsOnlyTheNumber
                   - SpeechTextEn_Analyze_AttributiveUnit_IsSingularWhateverTheSelection
