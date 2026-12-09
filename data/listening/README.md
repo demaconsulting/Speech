@@ -182,9 +182,8 @@ decided the rule (three numeric parts, day first by default, month first when da
 date reused), and the version-number collision of that range is a recorded limit of the class. `L118-03` is the metal noun `lead`
 read as the verb or guide where the metal was meant, as a bare noun or a modifier (class `heteronym-material-context`): it is the
 open residual of batch 115, fixed by a context cue prior with a closed material vocabulary (its limits, including the
-opposite uses that are not fixed, are in the class record) and no training rows. The `commit` column holds `00000000` until a bookkeeping commit of the branch replaces it with
-the 8-character hash of the branch commit with the code (a commit cannot contain its own hash); it changes if the branch is
-rebased before it is merged. The pull request number 118 is the planned number: if the pull request gets another number,
+opposite uses that are not fixed, are in the class record) and no training rows. The `commit` column holds the 8-character hash of the branch commit of each fix (a commit cannot contain
+its own hash, so a bookkeeping commit recorded them); the hashes change if the branch is rebased before it is merged. The pull request number 118 is the planned number: if the pull request gets another number,
 rename the ids, the batch column and the test registry before it is merged.
 
 Batch 117 notes. One finding, heard live by the owner with the build of PR #116 (`speech-cli`, Kokoro v1.0, `am_adam`, model
