@@ -1259,6 +1259,66 @@ public sealed class TextNormalizerTests
         Assert.Equal(spoken, Spoken(text));
     }
 
+    /// <summary>
+    ///     Proves a lone capital <c>A</c> is the spelled letter (a one-letter initialism span, so the phonemizer says the letter
+    ///     name) when it is a label and not the article: after a noun that is not shouted and not followed by a capitalized
+    ///     word (<c>Lid A</c>, <c>Plan A</c>, <c>Vitamin A</c>, <c>Grade A</c>, <c>Appendix D and Option A</c>), after an
+    ///     article or a determiner (<c>an A</c>, <c>the A team</c>), after a lower-case grammar word or the first word of a
+    ///     sentence (<c>the answer is A</c>, <c>Choose A, B or C</c>), at the end of a sentence; and is left to the article in a
+    ///     title case phrase (<c>Make A Wish</c>, <c>Return Of A King</c>, <c>Have A Nice Day</c>, <c>Alice Has A Cat</c>), a
+    ///     sentence start, a shouted sentence, a hyphenated word (<c>A-list</c>), a lower-case <c>a</c>, a name with an initial
+    ///     (<c>Mark A Smith</c>) and a word of one letter before it. The marked text shows each letter span in brackets.
+    ///     Origin: Proofreader listening, kokoro-onnx-v1_0-en, voice=am_adam, issue 119 additional items (<c>Lid A</c>).
+    /// </summary>
+    /// <param name="text">The text.</param>
+    /// <param name="marked">The text with each lone-A letter span in square brackets.</param>
+    [Theory]
+    [InlineData("Lid A fits over tank B.", "Lid [A] fits over tank B.")]
+    [InlineData("Plan A is ready, and Exhibit B follows.", "Plan [A] is ready, and Exhibit B follows.")]
+    [InlineData("Take Vitamin A, Building C and Type O blood.", "Take Vitamin [A], Building C and Type O blood.")]
+    [InlineData("Grade A beef and Appendix D and Option A.", "Grade [A] beef and Appendix D and Option [A].")]
+    [InlineData("He got an A on the test, and she earned the A.", "He got an [A] on the test, and she earned the [A].")]
+    [InlineData("This is a test of the A team and my A grade.", "This is a test of the [A] team and my [A] grade.")]
+    [InlineData("I think the answer is A.", "I think the answer is [A].")]
+    [InlineData("Choose A, B or C.", "Choose [A], B or C.")]
+    [InlineData("He said A is for apple, in A major.", "He said [A] is for apple, in [A] major.")]
+    [InlineData("Section A of the plan covers Plan A.", "Section [A] of the plan covers Plan [A].")]
+    [InlineData("Make A Wish and WHAT A DAY.", "Make A Wish and WHAT A DAY.")]
+    [InlineData("Have A Nice Day. Alice Has A Cat. Return Of A King. In A Nutshell.", "Have A Nice Day. Alice Has A Cat. Return Of A King. In A Nutshell.")]
+    [InlineData("Sing Row A Boat and Get A Grip. It was A Tale Of Two Cities.", "Sing Row A Boat and Get A Grip. It was A Tale Of Two Cities.")]
+    [InlineData("A Lid Was Found. A man came with a lid, a plan and a wish.", "A Lid Was Found. A man came with a lid, a plan and a wish.")]
+    [InlineData("THE LID A FITS HERE. THE PLAN A IS READY NOW.", "THE LID A FITS HERE. THE PLAN A IS READY NOW.")]
+    [InlineData("The A-list and the A-team, then Mark A Smith.", "The A-list and the A-team, then Mark A Smith.")]
+    [InlineData("I A and so on.", "I A and so on.")]
+    public void TextNormalizer_Normalize_LoneCapitalA_IsTheLetterOnlyAsALabel(string text, string marked)
+    {
+        // Act
+        var aligned = NormalizationHarness.Normalize(text);
+
+        // Assert: the text itself is never rewritten and each letter span is one spelled initialism of the letter A
+        var builder = new System.Text.StringBuilder(text);
+        foreach (var span in aligned.Spans.Where(s => s.Kind == NormalizationKind.Initialism && s.Spelled && s.Length == 1 && s.Spoken.Trim() == "A").OrderByDescending(s => s.Start))
+        {
+            builder.Insert(span.Start + 1, ']').Insert(span.Start, '[');
+        }
+
+        Assert.Equal(marked, builder.ToString());
+        Assert.Equal(text, aligned.ApplySpokenForms());
+        Assert.Equal(0, aligned.AmbiguousCount);
+    }
+
+    /// <summary>Proves the spans of a label letter: one spelled one-character initialism span over the capital, nothing else changed.</summary>
+    [Fact]
+    public void TextNormalizer_Normalize_LabelLetterA_IsOneSpelledInitialismSpan()
+    {
+        // Act
+        var aligned = NormalizationHarness.Normalize("Lid A fits.");
+
+        // Assert
+        var span = Assert.Single(aligned.Spans);
+        Assert.Equal((4, 1, "A", NormalizationKind.Initialism, true), (span.Start, span.Length, span.Spoken.Trim(), span.Kind, span.Spelled));
+    }
+
     /// <summary>Proves the plural of an initialism is two touching spans: the letters, not padded on the right, and the <c>'s</c>.</summary>
     [Fact]
     public void TextNormalizer_Normalize_PluralInitialism_EmitsStemAndClitic()

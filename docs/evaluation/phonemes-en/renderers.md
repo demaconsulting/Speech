@@ -2179,6 +2179,40 @@ committed); the "after" figures are the committed tests.
    **Limits.** A currency list of three codes that each carry a vowel (`EUR AUD TRY`) is enough evidence to read `TRY`
    as the word. A short shout of two other words or fewer is not detected, as before.
 
+7. **A lone capital `A` that labels a noun is the letter name (`L122-19`, class `letter-label`).**
+
+   **Root cause.** The one-letter words `b` to `z` of the lexicon have the letter-name phones, but `a` is the article,
+   so a bare `A` after a noun was pronounced as the article (the weak vowel `ɐ`): `Lid A fits over tank B.` was Kokoro
+   `lˈɪd ɐ fˈɪts ˌOvəɹ tˈæŋk bˈi`, heard as *lid-uh*. Normalization had no rule for a lone capital `A`.
+
+   **Rule (grammar plus a closed list, an owner decision for a heuristic).** The article is a lower-case word in running
+   text, so a capital `A` is a label when the words around it say so (`TextNormalizer.TryApplyLetterLabel`, emitting a
+   spelled one-letter span so the phonemizer says the letter name). It is the letter (1) directly after an article or a
+   determiner (`an A`, `the A team`, `my A`: an article never follows one), or (2) after any other word of two or more
+   letters that is not shouted, when no capitalized word follows it (`Lid A`, `Plan A`, `Vitamin A`, `Grade A beef`,
+   `Option A`, `the answer is A`, `Choose A, B or C`, `in A major`). After: Kokoro `lˈɪd ˈA fˈɪts` and Piper
+   `lˈɪd ˈeɪ fˈɪts`. A capitalized word after it (a title: `Make A Wish`, `Return Of A King`), a capitalized grammar
+   word before it in the middle of a sentence (`Have A Nice Day`, `Alice Has A Cat`; a closed list of prepositions,
+   conjunctions, auxiliaries, wh-words, adverbs and common title verbs), a sentence start, a shouted sentence and a
+   one-letter word before it keep the article. The other letters needed no rule (`Exhibit B`, `Plan C`, `Type O` and
+   `Appendix D` already read as letter names).
+
+   **Options considered.** (a) *Every capital `A` after a word.* Rejected: a title-case phrase (`Make A Wish`) would
+   read the letter. (b) *Only after designator nouns (`Plan`, `Exhibit`, `Appendix`).* Rejected as a closed list that
+   misses `Lid A`, `Building A` and every other noun; the grammar rule covers the class. (c) *A tagger.* Not available
+   at this stage of the text analysis. (d) *Block every grammar word, capitalized or not.* Rejected: it stopped
+   `the answer is A` and `Choose A, B or C`, where the lower-case verb or the first word of a sentence shows a label.
+
+   **Counter-examples (asserted).** The lower-case article (`a lid`), a sentence-initial `A`, `I`, `A-list`, `A-team`,
+   `Make A Wish`, `WHAT A DAY`, `Have A Nice Day`, `Alice Has A Cat`, `Return Of A King`, `In A Nutshell`, `Get A Grip`,
+   `Sing Row A Boat`, `THE LID A FITS HERE`, `Mark A Smith` and the other letters are unchanged.
+
+   **Limits.** The grammar list is closed by necessity. A title with a lower-case continuation (`Make A wish`) reads the
+   letter; a name that ends a title or an initial before a capitalized word (`Lid A Smith`, `Mark A Smith`) reads the
+   article; a capital `A` before a capitalized sentence (`Lid A. The next one fits.`) is an initial of the tokenizer and
+   not a label; a capital `A` after a lower-case word in text that is not title case (`and A man came`) reads the
+   letter.
+
 ## Residual Classes
 
 The largest disagreements that remain are idiosyncrasies of the two engines, not renderer faults, and no phone-only rule

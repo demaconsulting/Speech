@@ -222,7 +222,9 @@ sections:
                   token of its own, spelled as its letters, as in missing/KIA), and a lone number sign as the word "number" only after a
                   word and before a colon or a number, a lone x or multiplication sign between measures (a number, a number with
                   a glued unit or a unit word after a number, and a number) as
-                  "by" (or "times" before an arithmetic operator), shall drop an editorial question or
+                  "by" (or "times" before an arithmetic operator), shall speak a lone capital A as the letter
+                  name when it labels a noun (Lid A, Plan A, an A) and not when the words around it say it is the
+                  article of a title or a sentence (Make A Wish, A man came, WHAT A DAY), shall drop an editorial question or
                   exclamation mark in brackets and a bracketed numeral that restates the number before it
                   with the same value (a whole number, a decimal, a number with thousands separators or
                   a fraction, written once in digits and once in words, compared exactly and never the end
@@ -240,7 +242,11 @@ sections:
                   listening of issue #119, finding L122-17: the sign is the same, only the measure is written as one
                   token), "June 12th(?)" read with the stray marks and "One (1)"
                   read twice: legal and technical text restates numbers and editors mark doubts, and
-                  neither is meant to be read aloud. A listener heard "eight point five (8.5)" read twice
+                  neither is meant to be read aloud. A listener heard "Lid A" as one word, lid-uh (owner
+                  listening of issue #119): a capital A after a noun is a label, a letter name, as the other
+                  capital letters already read, and the article is a lower-case word in running text; only
+                  the words around it tell a label from the article of a title, so a capitalized word after it,
+                  a grammar word before it, a sentence start and a shouted sentence keep the article. A listener heard "eight point five (8.5)" read twice
                   (a decimal, like a number with separators or a fraction, is restated the same way), so
                   the comparison is exact and a bracket that repeats only the end of a longer number
                   stays. A listener heard "missing/KIA" with the initialism read as a made-up word (Proofreader listening flags,
@@ -259,6 +265,8 @@ sections:
                   - TextNormalizer_NumberValues_DigitsAndWordsGiveTheSameExactValue
                   - TextNormalizer_Normalize_DimensionSign_IsByBetweenMeasures
                   - TextNormalizer_Normalize_DimensionSign_AfterAGluedMeasureIsBy
+                  - TextNormalizer_Normalize_LoneCapitalA_IsTheLetterOnlyAsALabel
+                  - TextNormalizer_Normalize_LabelLetterA_IsOneSpelledInitialismSpan
                   - TextNormalizer_Normalize_Apostrophes_AreCanonicalizedOnlyInsideWords
                   - TextNormalizer_Normalize_Clitics_AreClassifiedFromContext
                   - TextNormalizer_Normalize_CliticsNotRequested_RecordsNoCliticsButStillCanonicalizes

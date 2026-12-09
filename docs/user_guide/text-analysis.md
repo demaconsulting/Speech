@@ -81,6 +81,13 @@ spoken differently from how it is written:
   `the US FBI CIA`); likewise an ordinary English word without a vowel letter, of a closed list (`BY`, `MY`, `WHY`,
   `TRY`, `SKY`), is left as a word in a shouted run with two other capital words (`Read the sign: NOTE BY TEST
   SUBJECT.`) and spelled as letters otherwise (`BY 2026`, `TRY AGAIN please`)
+- a lone capital `A` that labels a noun, as `en.spell` (`Lid A`, `Plan A`, `Vitamin A`, `Grade A beef`, `an A`,
+  `the answer is A` are the letter name, like `Exhibit B` and `Type O`): the article is a lower-case word in running
+  text, so the capital is the letter when it follows an article or a determiner, or an ordinary word that is not
+  shouted, with no capitalized word after it. A title (`Make A Wish`, `Return Of A King`, `Have A Nice Day`), a sentence
+  start (`A man came`), a shouted sentence (`WHAT A DAY`), `I A`, `A-list` and a name with an initial (`Mark A Smith`)
+  keep the article; the list of grammar words that guard a title is closed (there is no tagger at this stage), and a
+  title with a lower-case continuation (`Make A wish`) reads the letter
 - en-US numbers: cardinals, thousands separators, negatives, decimals, ordinals, percentages, fractions, years and
   decades, currency (`$5.50` is `five dollars and fifty cents`), a closed list of units (`5 kg`, `72°F`, `205 kPa`; the
   units written like a word or a letter, such as `in`, `m` and `s`, only where nothing else can stand:

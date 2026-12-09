@@ -246,6 +246,17 @@ keep the spelled reading.
 and decimals, are measures; `5K`, a plain number, `5s`, a word, a spaced measure and an over-long token are not) and the
 golden row `unit-glued-dimensions`, `TextNormalizer_Normalize_Apostrophes_AreCanonicalizedOnlyInsideWords` (a four-row
 theory), `TextNormalizer_Normalize_Clitics_AreClassifiedFromContext` (one row per role plus negatives),
+`TextNormalizer_Normalize_LoneCapitalA_IsTheLetterOnlyAsALabel` (a seventeen-row theory, listening finding L122-19:
+`Lid A`, `Plan A`, `Vitamin A`, `Grade A beef`, `Option A`, `an A`, `the A team`, `my A grade`, `the answer is A`,
+`Choose A, B or C`, `in A major` and `Section A` are the spelled letter, with the other letters (`Exhibit B`, `Type O`)
+unchanged; `Make A Wish`, `WHAT A DAY`, `Have A Nice Day`, `Alice Has A Cat`, `Return Of A King`, `In A Nutshell`,
+`Get A Grip`, `Sing Row A Boat`, `A Lid Was Found.`, `A man came`, the lower-case `a`, a shouted sentence
+(`THE LID A FITS HERE`), `A-list`, `A-team`, `I A` and `Mark A Smith` stay the article, and the text itself is never
+rewritten), `TextNormalizer_Normalize_LabelLetterA_IsOneSpelledInitialismSpan` (one span at offset 4, length 1, spoken
+`A`, spelled, kind `Initialism`), the Phonemes.En test
+`SpeechPhonemesEn_Phonemize_LoneCapitalLetterAfterANoun_IsSpokenByItsLetterNameInBothVoices` (`Lid A` is the spelled
+item `EY1`, rendered `ˈA` by Kokoro and `ˈeɪ` by Piper; the title-case `A` and the lower-case `a` are lexicon items) and
+the golden rows `letter-label-after-noun` and `letter-label-title-case`,
 `TextNormalizer_Normalize_CliticsNotRequested_RecordsNoCliticsButStillCanonicalizes`
 
 Examples: `Date:  June 12th(?), done` becomes `Date:  June twelfth, done` and `(!)` is dropped while `(not?)` stays;

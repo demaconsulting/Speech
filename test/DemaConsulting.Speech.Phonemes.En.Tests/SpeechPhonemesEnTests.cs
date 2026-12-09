@@ -225,6 +225,29 @@ public sealed partial class SpeechPhonemesEnTests
         Assert.Equal("R EH1 K ER0 D", record.Arpabet);
     }
 
+    /// <summary>
+    ///     Proves a lone capital <c>A</c> that the text analysis marks as a label letter (<c>Lid A</c>, <c>an A</c>) is spoken by
+    ///     its letter name in both voices, while the article <c>a</c> and a title-case <c>A</c> keep the weak article vowel and
+    ///     the other letters (<c>tank B</c>) are unchanged.
+    /// </summary>
+    [Fact]
+    public void SpeechPhonemesEn_Phonemize_LoneCapitalLetterAfterANoun_IsSpokenByItsLetterNameInBothVoices()
+    {
+        // Act
+        var label = GoldenCorpus.RunEndToEnd("Lid A fits over tank B and a lid.");
+        var title = GoldenCorpus.RunEndToEnd("Make A Wish and a wish.");
+
+        // Assert: the label is the letter name (a spelled item), so both renderers say the letter and not the article
+        var letter = Assert.Single(label.Items, i => i.Text == "A");
+        Assert.Equal(PronunciationSource.Spelled, letter.Source);
+        Assert.Equal("EY1", letter.Arpabet);
+        Assert.Contains("ˈA", new MisakiRenderer(MisakiProfile.Us, useWeakForms: true).Render(label), StringComparison.Ordinal);
+        Assert.Contains("ˈeɪ", new EspeakIpaRenderer(EspeakIpaProfile.EnUs, useWeakForms: true).Render(label), StringComparison.Ordinal);
+
+        // Assert: a title-case A and the lower-case article are the article
+        Assert.All(title.Items.Where(i => i.Text is "A" or "a"), i => Assert.Equal(PronunciationSource.Lexicon, i.Source));
+    }
+
     /// <summary>Proves a reading the real analysis chose for the headword of a possessive is applied the same with a straight and with a typographic apostrophe (the analysis also normalizes the typographic one).</summary>
     [Theory]
     [InlineData("The fish's bass's fin was big.")]

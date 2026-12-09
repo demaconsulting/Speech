@@ -129,6 +129,25 @@ its tokens (the next token processed is the one after it):
   (`Item #:`) or by a number after one space (`Case # 12`), is the word `number` (`Symbol` span); a `#` at the start
   of a line or before a word is a heading mark or a hashtag and is left alone, and a sign glued to its number (`#5`)
   is read by the numeric rule
+- **4d. Label letter A** (`TryApplyLetterLabel`; it runs after rule 4a and before rule 4b): a token that is exactly the
+  capital `A`, not at a sentence start, one space after a word of two or more letters, is emitted as a spelled
+  one-letter `Initialism` span, so the phonemizer says the letter name (`ay`) and not the weak article vowel. The
+  general rule: the article is a lower-case word in running text, so a capital `A` is a label when the words around it
+  say so. It is a letter (1) directly after an article or a determiner (`an A`, `the A team`, `my A`; an article never
+  follows one; the closed list is `a`, `an`, `the`, `this`, `that`, `my`, `your`, `his`, `her`, `our`, `their`, `its`,
+  `no`, `every`, `each`, `any`, `some`), or (2) after any other word of two or more letters that is not shouted, when no
+  capitalized word follows it (`Lid A fits`, `Plan A`, `Vitamin A`, `Grade A beef`, `Appendix D and Option A`, `the
+  answer is A`, `Choose A, B or C`, `in A major`; a following punctuation mark or lower-case word is no capitalized
+  word). It stays the article when a capitalized word follows (a title: `Make A Wish`, `Return Of A King`), when the
+  word before it is a capitalized grammar word in the middle of a sentence (`Have A Nice Day`, `Alice Has A Cat`: a
+  closed list of prepositions, conjunctions, auxiliaries, wh-words, adverbs and common title verbs, which is closed by
+  necessity because Text.En has no tagger at this stage; a lower-case grammar word or the first word of a sentence is
+  not a guard), in a shouted sentence (`WHAT A DAY`, `THE LID A FITS`), at a sentence start (`A man came`), after a
+  word of one letter (`I A`), in a hyphenated word (`A-list`, one token) and for the lower-case `a`. The other
+  letters need no rule (`Exhibit B`, `Plan C`, `Type O` already read as letter names). Limits: a title with a lower-case
+  continuation (`Make A wish`) reads the letter, a name that ends a title or an initial before a capitalized word
+  (`Lid A Smith`, `Mark A Smith`) reads the article, and a capital `A` before a capitalized sentence (`Lid A. The next
+  one fits.`) is an initial of the tokenizer and not a label
 - **5. Symbol or mark**: a standalone operator or mark, or a mark, `&` or `/` inside a word. `Symbol` spans
 - **6. Elision apostrophe**: a typographic apostrophe between two letters, or leading `'tis`, `'twas`, `'til`,
   `'cause`, `'em`. `Apostrophe` spans

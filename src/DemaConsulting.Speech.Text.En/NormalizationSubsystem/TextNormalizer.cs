@@ -25,9 +25,12 @@ namespace DemaConsulting.Speech.Text.En.NormalizationSubsystem;
 ///     URLs, e-mail addresses and bare domains are read by <see cref="WebAddressRecognizer"/> and
 ///     identifiers such as <c>A4</c> or <c>COVID-19</c> by <see cref="AlphanumericTokenRecognizer"/>, which also
 ///     reads a Roman numeral from 2 to 39 after a designator noun (<c>Class III</c>) or <c>World War</c>, up to 99 after
-///     <c>Super Bowl</c>, and as <i>the</i> and an ordinal when it is a regnal number (<c>Henry VIII</c>, <c>King Zog II</c>;
+///     <c>Super Bowl</c> and after the nouns that number the divisions of a written work (<c>Chapter XLII</c>, <c>Title IX</c>),
+///     and as <i>the</i> and an ordinal when it is a regnal number (<c>Henry VIII</c>, <c>King Zog II</c>;
 ///     the given names and titles of rulers are a closed list), and in a name joined to it by a hyphen
-///     (<c>AR-II</c>); every other Roman numeral (a sequel such as <c>Rocky II</c>, a single letter) passes through unchanged.
+///     (<c>AR-II</c>) or after the digits of an identifier (<c>SCP-045-IV</c>); every other Roman numeral (a sequel such as
+///     <c>Rocky II</c>, a single letter) passes through unchanged. A lone capital <c>A</c> that labels a noun
+///     (<c>Lid A</c>, <c>Plan A</c>) is marked as the spelled letter, so it is not the article.
 ///     Markup and the hyphen policy are deliberately not handled yet and pass
 ///     through untouched. An instance keeps no per-request state and is thread-safe.
 /// </remarks>
@@ -79,6 +82,40 @@ internal sealed class TextNormalizer
     private static readonly HashSet<string> LeadingElisions = new(StringComparer.OrdinalIgnoreCase)
     {
         "tis", "twas", "til", "cause", "em",
+    };
+
+    /// <summary>
+    ///     The articles and determiners after which a capital <c>A</c> is a letter (<c>an A</c>, <c>the A team</c>): an
+    ///     article never follows one. A closed class of function words.
+    /// </summary>
+    private static readonly HashSet<string> LetterLabelDeterminers = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "a", "an", "the", "this", "that", "my", "your", "his", "her", "our", "their", "its", "no", "every", "each", "any", "some",
+    };
+
+    /// <summary>
+    ///     The grammar words and the common verbs after which a capital <c>A</c> stays the article of a title-case phrase
+    ///     (<c>Have A Nice Day</c>, <c>Alice Has A Cat</c>, <c>Return Of A King</c>) when the word is capitalized in the middle of a
+    ///     sentence and not a label: prepositions,
+    ///     conjunctions, auxiliaries, wh-words, adverbs and the verbs that most often head such a phrase. Closed by
+    ///     necessity: Text.En has no dictionary or tagger at this stage, so the verbs of a title cannot be told apart from the
+    ///     nouns of a label in general; the capitalized word after the <c>A</c> catches the rest.
+    /// </summary>
+    private static readonly HashSet<string> LetterLabelGrammarWords = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "of", "in", "on", "at", "by", "for", "with", "to", "from", "as", "into", "onto", "over", "under", "about", "after",
+        "before", "between", "through", "during", "without", "within", "upon", "via", "per", "than", "like", "near", "off",
+        "up", "down", "out", "against", "among", "around", "behind", "beyond", "toward", "towards", "across", "along",
+        "and", "or", "but", "nor", "yet", "so", "if", "when", "while", "because", "although", "though", "whether", "until",
+        "is", "are", "was", "were", "be", "been", "being", "am", "has", "have", "had", "having", "do", "does", "did", "done",
+        "will", "would", "can", "could", "shall", "should", "may", "might", "must",
+        "what", "who", "whom", "whose", "which", "where", "why", "how", "there", "here", "then", "now", "just", "only", "also",
+        "even", "still", "ever", "never", "always", "not", "such", "quite", "half", "many", "once", "rather",
+        "get", "gets", "got", "make", "makes", "made", "take", "takes", "took", "give", "gives", "gave", "let", "lets",
+        "see", "sees", "saw", "find", "finds", "found", "want", "wants", "need", "needs", "become", "became", "look", "looks",
+        "go", "goes", "going", "come", "comes", "came", "buy", "build", "bring", "call", "play", "run", "say", "tell", "think",
+        "use", "win", "write", "own", "keep", "show", "start", "put", "set", "send", "hold", "pay", "ask", "try",
+        "love", "hate", "meet", "join", "choose", "pick", "read", "watch", "hear", "feel", "live", "work",
     };
 
     /// <summary>The lazily created default normalizer; creation loads both embedded lexicons.</summary>
@@ -450,6 +487,12 @@ internal sealed class TextNormalizer
                 return index + 1;
             }
 
+            // Rule 4d: a lone capital A after a noun is the letter, not the article (Lid A, Plan A, an A).
+            if (TryApplyLetterLabel(index, span))
+            {
+                return index + 1;
+            }
+
             // Rule 4b: identifiers and names that mix letters and digits (A4, H2O, MP3, COVID-19), after the lexicons
             // so an entry of either wins; a lower-case prefix before one of them (pre-SCP-035, pre-WW2) is its own word.
             if ((AlphanumericTokenRecognizer.RecognizeIdentifier(span, token.Start)
@@ -526,6 +569,71 @@ internal sealed class TextNormalizer
             Emit(token.Start, numeral.Length, "the " + NumberVerbalizer.Ordinal(regnal.ToString(CultureInfo.InvariantCulture)), NormalizationKind.Number);
             return true;
         }
+
+        /// <summary>
+        ///     Reads a lone capital <c>A</c> as the letter name when the words around it say it is a label and not the
+        ///     article (<c>Lid A</c>, <c>Plan A</c>, <c>Vitamin A</c>, <c>an A</c> on a test, <c>the answer is A</c>). The
+        ///     article is a lower-case word in running text, so the capital is a letter in these places only: directly after
+        ///     an article or a determiner (<c>an A</c>, <c>the A team</c>, <c>my A</c>: an article never follows one), or
+        ///     after an ordinary word of two or more letters that is not shouted, when no capitalized word follows. A
+        ///     capitalized grammar word in the middle of a sentence (a preposition, conjunction, auxiliary, wh-word or one of
+        ///     the common verbs that head a title-case phrase) before it keeps the article, because it is the middle of a title
+        ///     (<c>Have A Nice Day</c>, <c>Alice Has A Cat</c>); the same word in lower case or as the first word of a sentence
+        ///     does not (<c>choose A</c>, <c>Choose A, B or C</c>). The
+        ///     capitalized word after the <c>A</c> is what tells a label from a title (<c>Make A Wish</c>,
+        ///     <c>Return Of A King</c>). A sentence start, a shouted sentence, a token with any other character
+        ///     (<c>A-list</c>, <c>A.</c>) and a word of one letter before it (<c>I A</c>) are left alone.
+        /// </summary>
+        /// <param name="index">The token's index.</param>
+        /// <param name="span">The token's characters.</param>
+        /// <returns><see langword="true"/> when the letter was emitted as a spelled letter.</returns>
+        private bool TryApplyLetterLabel(int index, ReadOnlySpan<char> span)
+        {
+            if (span.Length != 1 || span[0] != 'A' || index == 0 || _tokens[index].StartsSentence || !TouchesBySpace(index - 1, index))
+            {
+                return false;
+            }
+
+            var before = _tokens[index - 1].In(_text);
+            if (before.Length < 2 || !IsAllLetters(before) || IsSentenceAllCapitals())
+            {
+                return false;
+            }
+
+            if (!IsLetterLabelDeterminer(before))
+            {
+                // An ordinary word before it, not shouting; a capitalized grammar word in the middle of a sentence is the middle
+                // of a title (Have A Nice Day), a lower-case one or the first word of a sentence is not (the answer is A,
+                // Choose A, B or C), and no capitalized word after it
+                if (IsAllUpper(before) || (char.IsUpper(before[0]) && !_tokens[index - 1].StartsSentence && IsLetterLabelGrammarWord(before)))
+                {
+                    return false;
+                }
+
+                if (index + 1 < _tokens.Length && !_tokens[index + 1].StartsSentence && char.IsUpper(_text[_tokens[index + 1].Start]))
+                {
+                    return false;
+                }
+            }
+
+            var token = _tokens[index];
+            Emit(token.Start, token.Length, "A", NormalizationKind.Initialism, spelled: true);
+            return true;
+        }
+
+        /// <summary>
+        ///     Tells whether a word is an article or determiner after which a capital <c>A</c> is a letter.
+        /// </summary>
+        /// <param name="word">The word's characters, in any letter case.</param>
+        /// <returns><see langword="true"/> for <c>an</c>, <c>the</c>, <c>my</c> and the others of the closed class.</returns>
+        private static bool IsLetterLabelDeterminer(ReadOnlySpan<char> word) => LetterLabelDeterminers.Contains(word.ToString());
+
+        /// <summary>
+        ///     Tells whether a word is a grammar word or a common title verb after which a capital <c>A</c> stays the article.
+        /// </summary>
+        /// <param name="word">The word's characters, in any letter case.</param>
+        /// <returns><see langword="true"/> for <c>of</c>, <c>have</c>, <c>make</c> and the others of the closed list.</returns>
+        private static bool IsLetterLabelGrammarWord(ReadOnlySpan<char> word) => LetterLabelGrammarWords.Contains(word.ToString());
 
         /// <summary>
         ///     Tells whether a canonical Roman numeral is the regnal number of a ruler: it stands directly after the given name
