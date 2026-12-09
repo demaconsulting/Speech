@@ -253,15 +253,16 @@ accuracy minus the model-only accuracy, in points.
 
 | Slice | Rows | Families | Correct | With cues | Model only | Cue effect | Cues |
 | --- | ---: | ---: | ---: | --- | --- | --- | ---: |
-| all | 242 | 64 | 178 / 178 | 73.55 [67.40, 79.52] | 73.55 [67.51, 79.34] | 0.00 [-1.21, 1.24] | 16, 2 |
-| `novel-vocabulary` | 135 | 51 | 101 / 100 | 74.81 [65.93, 82.95] | 74.07 [65.22, 82.17] | +0.74 [0.00, +2.33] | 10, 1 |
-| `novel-construction` | 107 | 39 | 77 / 78 | 71.96 [63.71, 80.00] | 72.90 [64.56, 81.00] | -0.93 [-3.30, 0.00] | 6, 1 |
-| cue-unsolvable | 80 | 51 | 65 / 65 | 81.25 [71.79, 89.87] | 81.25 [71.79, 89.87] | 0.00 [0.00, 0.00] | 0, 0 |
-| cue-solvable | 162 | 64 | 113 / 113 | 69.75 [62.15, 77.07] | 69.75 [62.33, 76.82] | 0.00 [-1.75, +1.88] | 16, 2 |
+| all | 242 | 64 | 178 / 178 | 73.55 [67.40, 79.52] | 73.55 [67.51, 79.34] | 0.00 [-1.21, 1.24] | 16/2 |
+| `novel-vocabulary` | 135 | 51 | 101 / 100 | 74.81 [65.93, 82.95] | 74.07 [65.22, 82.17] | +0.74 [0.00, +2.33] | 10/1 |
+| `novel-construction` | 107 | 39 | 77 / 78 | 71.96 [63.71, 80.00] | 72.90 [64.56, 81.00] | -0.93 [-3.30, 0.00] | 6/1 |
+| cue-unsolvable | 80 | 51 | 65 / 65 | 81.25 [71.79, 89.87] | 81.25 [71.79, 89.87] | 0.00 [0.00, 0.00] | 0/0 |
+| cue-solvable | 162 | 64 | 113 / 113 | 69.75 [62.15, 77.07] | 69.75 [62.33, 76.82] | 0.00 [-1.75, +1.88] | 16/2 |
 
-"Correct" is with cues / model only; "Cues" is the rows a cue prior acts on, then the rows whose reading it changes. The
-own-part-of-speech baseline gets 157 of 242 (64.88 percent); the shipped model's improvement over it is +8.68 points
-[0.00, +17.21] over 64 families. Parity: 242 compared, none mismatched. The two rows whose reading a cue prior changes
+"Correct" is with cues / model only; "Cues" is the rows a cue prior acts on, then (after the slash) the rows whose
+reading it changes. The own-part-of-speech baseline gets 157 of 242 (64.88 percent); the shipped model's improvement
+over it is +8.68 points [0.00, +17.21] over 64 families. Parity: 242 compared, none mismatched. The two rows whose
+reading a cue prior changes
 are `gen-0060` (*Beneath the pulley, the cord wound.*): the noun-form cue turns the model's right `wind.coil` into
 `wound.injury`, for the worse; and `gen-0147` (*A lead isotope revealed the ore's provenance.*): the material cue turns
 the model's `lead.guide` into the right `lead.metal`, for the better. The weakest readings are `tear.rip` (0 of 9),
