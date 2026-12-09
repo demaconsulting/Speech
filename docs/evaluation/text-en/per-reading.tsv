@@ -433,7 +433,6 @@ holdout-independent	dive.past	5	4	8000	5
 holdout-independent	exploit.noun	5	4	8000	4
 holdout-independent	invalid.noun	5	4	8000	4
 holdout-independent	job.bible	5	4	8000	3
-holdout-independent	lead.metal	5	4	8000	0
 holdout-independent	learned.adj	5	4	8000	4
 holdout-independent	mobile.city	5	4	8000	3
 holdout-independent	offset.noun	5	4	8000	4
@@ -654,6 +653,7 @@ holdout-independent	job.work	5	5	10000	5
 holdout-independent	laminate.noun	5	5	10000	5
 holdout-independent	laminate.verb	5	5	10000	5
 holdout-independent	lead.guide	5	5	10000	5
+holdout-independent	lead.metal	5	5	10000	0
 holdout-independent	learn.verb	5	5	10000	5
 holdout-independent	legitimate.adj	5	5	10000	5
 holdout-independent	legitimate.verb	5	5	10000	5
@@ -791,7 +791,6 @@ holdout-natural	bass.fish	1	0	0	1
 holdout-natural	bow.bend	1	0	0	1
 holdout-natural	bow.weapon	1	0	0	0
 holdout-natural	buffet.strike	1	0	0	0
-holdout-natural	lead.metal	1	0	0	0
 holdout-natural	blessed.adj	2	1	5000	0
 holdout-natural	minute.tiny	2	1	5000	1
 holdout-natural	live.adj	5	3	6000	3
@@ -897,6 +896,7 @@ holdout-natural	isolate.verb	1	1	10000	1
 holdout-natural	jesus.english	2	2	10000	2
 holdout-natural	job.work	31	31	10000	31
 holdout-natural	lead.guide	18	18	10000	18
+holdout-natural	lead.metal	1	1	10000	0
 holdout-natural	learn.verb	4	4	10000	4
 holdout-natural	legitimate.adj	1	1	10000	1
 holdout-natural	life.plural	13	13	10000	13
@@ -962,10 +962,10 @@ generalization	bow.weapon	9	5	5556	0
 generalization	content.satisfied	9	5	5556	3
 generalization	wind.coil	27	17	6296	22
 generalization	lead.guide	9	6	6667	9
-generalization	lead.metal	9	6	6667	0
 generalization	minute.time	9	6	6667	9
 generalization	read.present	9	6	6667	1
 generalization	content.noun	9	7	7778	8
+generalization	lead.metal	9	7	7778	0
 generalization	minute.tiny	9	7	7778	1
 generalization	row.argument	9	7	7778	9
 generalization	row.line	9	7	7778	0
@@ -1218,8 +1218,8 @@ regression	job.bible	1	1	10000	1
 regression	job.work	1	1	10000	1
 regression	laminate.noun	1	1	10000	1
 regression	laminate.verb	1	1	10000	1
-regression	lead.guide	3	3	10000	3
-regression	lead.metal	4	4	10000	0
+regression	lead.guide	7	7	10000	7
+regression	lead.metal	9	9	10000	0
 regression	learn.verb	1	1	10000	1
 regression	learned.adj	1	1	10000	1
 regression	legitimate.adj	1	1	10000	1

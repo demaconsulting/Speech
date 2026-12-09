@@ -37,13 +37,17 @@ two fraction digits), a magnitude word or letter is a follow-up span, a suffix c
 and a prefix code is left alone. Percent is read only after a number; a unit of the closed, case-sensitive table is read
 with its singular and plural and period flag; a strict unit (`in`, `m`, `g`, `s`, `l`, `L`, `V`, `J`) only where nothing
 but a unit can stand; unlisted letters and unknown units are left alone. A tilde before a number is `approximately`,
-glued dimensions are read with `by`, and a number with glued brackets or a possessive is read without them.
+glued dimensions are read with `by`, and a number with glued brackets or a possessive is read without them. A number and
+a unit that modify the noun after them (a determiner or possessive before the number, a noun-like word after the unit)
+take the singular unit, for every kind of unit and for the glued and hyphenated forms; a measure that stands alone, a
+distributive `every`, a sign, and the letters other than the meter keep the plural or the letter.
 
 **Times and dates.** Valid `h:mm` times are read with the glued, separate and dotted meridiem forms and invalid shapes
 are identity without a fallback. Numeric dates follow the three orders with the ambiguity flag where month and day could
-be exchanged; a date with a month name is read per token with the month and the comma untouched; an ordinal day next to
-a month is a date part; only a Title Case month name is a month; and the date context stops at a sentence boundary the
-normalizer keeps (the period after `May` or a full month name), not at the period of a month abbreviation.
+be exchanged; a date written with periods (day, month and a four-digit year) is read day first under every order; a date
+with a month name is read per token with the month and the comma untouched; an ordinal day next to a month is a date
+part; only a Title Case month name is a month; and the date context stops at a sentence boundary the normalizer keeps
+(the period after `May` or a full month name), not at the period of a month abbreviation.
 
 **Digit groups.** Ranges, hyphen-separated identifiers, dotted numbers, slash fractions (ambiguous
 when they could be a date), mixed numbers and vulgar fractions are read as documented, and the en dash is read as `to`
@@ -100,7 +104,8 @@ cardinals, `2134's` a cardinal and `1,989's` unread. The above-range test reads 
 
 **Tests**: `NumericExpressionRecognizer_Currency_SymbolsCentsAndSingular`,
 `NumericExpressionRecognizer_Units_TableSingularPluralAndPeriod`,
-`NumericExpressionRecognizer_TildeBracketsDimensionsAndPossessive_AreReadAroundTheNumber`
+`NumericExpressionRecognizer_TildeBracketsDimensionsAndPossessive_AreReadAroundTheNumber` (the attributive singular
+unit has its own scenario below)
 
 The currency test checks `$5`, `$1`, `$5.50`, `$5.5`, `$5.123`, `€5.50`, `¥5.25`, a magnitude word and letter after a
 symbol amount, the per-token suffix code (`5 USD`, `5.50 EUR`, `5 million USD`) without cents, and `USD 5` left alone.
@@ -115,15 +120,47 @@ preposition; `5 m`, `1 m.`, `300 m (`, `5 m x 5 m`, `5 m away`, `300 m from the 
 `5 M from`, `5 m by hand`, `5 g from`, `5 A`, `5 A.`, `5 a day`, `5 K`, `5 N,`, `74 W.`, `5 m` before a line break and
 `5 m` and a line break before `from`, and the glued `5g`, `5s`, `5l`, `5in the`, `5Kg` and `5KG`, keep the letter; the
 glued meter is its own test (`NumericExpressionRecognizer_GluedMeter_IsMetersOrMillionBeforeACountedNoun`): `10m`,
-`10m drop`, `10m.`, `10m,`, `10m from the edge`, `1m`, `2.5m`, `1.0m`, `1,000m` and `-5m` are meters (singular for
-exactly one, a `Unit` span over the whole token, counted as ambiguous), `10m people`, `3m users`, `2.5m dollars`,
-`1m copies`, `3M users`, `1.5M people` and `10m Meters` are million (a `Number` span, not counted), `5g`, `5s`, `5l`,
-`5L`, `5V`, `5J`, `5M` and `10M.` with no counted noun are not units, and `$10m`, `£5m` and `$5M` stay the currency
-rule's million reading; the percent forms (`50%`, `50 %`, a `%` alone) are part of it. The fourth test reads `~1000 ft`
-as `approximately`, `one thousand` and `feet`, a lone `~` before `5` as `approximately` and leaves `~ word` and `~x`
-alone; `June 12th(` gives `twelfth` over the four characters of `12th`, `50)` gives `fifty`; `5x5`, `1920x1080` and
-`10×20` give the two numbers and `by`, while `0x10` and `2x` are left alone; `747's` and `3’s` give the number over the
-digits only.
+`10m drop` (no determiner before the number), `10m.`, `10m,`, `10m from the edge`, `1m`, `2.5m`, `1.0m`, `1,000m` and
+`-5m` are meters (singular for exactly one, a `Unit` span over the whole token, counted as ambiguous), and `a 10m drop`
+is `ten meter` over the same span, `10m people`, `3m users`, `2.5m dollars`, `1m copies`, `3M users`, `1.5M people` and
+`10m Meters` are million (a `Number` span, not counted), `5g`, `5s`, `5l`, `5L`, `5V`, `5J`, `5M` and `10M.` with no
+counted noun are not units, and `$10m`, `£5m` and `$5M` stay the currency rule's million reading; the percent forms
+(`50%`, `50 %`, a `%` alone) are part of it. The fourth test reads `~1000 ft` as `approximately`, `one thousand` and
+`feet`, a lone `~` before `5` as `approximately` and leaves `~ word` and `~x` alone; `June 12th(` gives `twelfth` over
+the four characters of `12th`, `50)` gives `fifty`; `5x5`, `1920x1080` and `10×20` give the two numbers and `by`, while
+`0x10` and `2x` are left alone; `747's` and `3’s` give the number over the digits only.
+
+##### Attributive units (the singular modifier)
+
+**Tests**: `NumericExpressionRecognizer_Units_AttributiveBeforeANoun_AreSingular` (a twenty-eight-row theory),
+`NumericExpressionRecognizer_Units_NotAttributive_StayPlural` (a thirty-row theory),
+`NumericExpressionRecognizer_Units_LettersAfterANumber_AreNotReadByTheFrame` (an eight-row theory),
+`NumericExpressionRecognizer_HyphenatedUnitAbbreviation_IsSingularUnit` (a twelve-row theory),
+`NumericExpressionRecognizer_HyphenatedCompound_ReadsOnlyTheNumber` (the compounds that keep their reading),
+`SpeechTextEn_Analyze_AttributiveUnit_IsSingularWhateverTheSelection`, and the golden rows `unit-attrib-*`,
+`unit-plural-*`, `unit-min-mid` and `unit-m-glued-drop` of `number-cases.tsv`
+
+The first theory runs units that are not the one that was heard (kilometer, kilogram, foot, ounce, pound, minute,
+millimeter, gigabyte, mile per hour, kilometer per hour, revolution per minute, degrees Fahrenheit and Celsius, the
+degree sign), the glued forms (`a 7m wall`, `a 5kg sack`, `a 30°C day`), a decimal, the spaced meter (`the 100 m race`,
+`a 3 m pole`), one ordinal-like modifier (`the first 100 m race`, `a new 5 kg bag`), a possessive (`Tom's 10 km run`), a
+plural noun, a dimension adjective before the noun (`a 10 m long pole`, `a 6 ft tall man`, `the 4 in. thick board`) and
+the unit with its period (`a 5 min. read`); each is the number and the singular unit. The second theory is the
+counter-example set, which must keep the plural: no determiner before the number (`She carried 300 m of rope`,
+`She ran 10 km yesterday.`, `It is 10 m tall.`, `It dropped 10 m.`, `about 5 kg`), a preposition, an adverb, a
+conjunction, a verb or an auxiliary after the unit (`The 10 km took an hour.`, `The 5 kg is heavy.`,
+`The 5 kg isn't heavy.`, `The 5 kg costs more.`, `The 3 mi per day was enough.`, `The 5 km and the 8 km ended.`), a mark
+or a new sentence after the unit, nothing after it, a dimension adjective with no noun after it, a distributive `every`
+or `each`, a number before the number (`two 5 kg bags`), a contracted `is` (`It's 5 km uphill`, `That's 5 kg sugar`), a
+modifier outside the closed list (`a challenging 10 km walk`), a sign (`a -5 °C day`) and a glued unit with nothing
+noun-like after it. The third theory shows that the letters and the preposition are not read by the frame
+(`the 2 L train`, `a 4 in nail`, `the 4 in the box`, `a 5 g sample`, `a 12 V battery`, `the 5 s pause`,
+`the 100 m is a sprint`, `the 5 M gap`): the number is the only span. The hyphen theory reads `10-km`, `5-kg`, `3-ft`,
+`5-mi`, `5-m`, `90-min`, `2.5-kg`, `1,500-m`, `1500-m`, `10-km/h`, `50-Hz` and `8-oz` as the number and the singular
+unit, the second span covering the hyphen and the unit, and the compound theory above keeps `5-km-long`, `5-g`, `5-s`,
+`5-in` and `10-minutes` as the number only. The system test reads one text with a determiner-led measure and a measure
+that stands alone with the full annotation selection and with normalization only, and gets the same spoken text from
+both.
 
 ##### Times and dates
 
@@ -147,7 +184,7 @@ both `DateFieldOrder` values (and through the four-argument overload, which is m
 `03-04-2024`, `1/2/05`, `3/4/2024` and `12/01/1999` change the same way and are counted under both, `07/07/2026` changes
 its form but is not counted, while `25/12/2026`, `12/25/2026`, `25-12-2026`, `2026-12-07` and `2026/07/12` read the same
 under both; `13/13/2024`, `0/5/2024`, `2/32/2024`, `1/1/00` and `32/12/2024` are not dates under day first either;
-`3/4`, `07.12.2026`, `1,200`, `12.5` and `$5.50` read identically (and with the same count) under both; and
+`3/4`, `07.12.26`, `1,200`, `12.5` and `$5.50` read identically (and with the same count) under both; and
 `~07/12/2026` reads `approximately` and then the day-first date, so the order reaches a date behind an approximation
 sign. The pattern test feeds cloned invariant cultures with explicit short date patterns (no globalization data needed):
 `M/d/yyyy`, `MM/dd/yyyy`, `yyyy/MM/dd`, `yyyy-MM-dd`, `yyyy'年'M'月'd'日'`, `MM/yyyy`, `yyyy`, `dd/mm/yyyy` (minutes,
@@ -174,7 +211,11 @@ blank line between a month and a number ends it.
 `NumericExpressionRecognizer_HyphenIdentifiers_TheHyphenBetweenGroupsIsTheWordDash` (a seven-row theory),
 `NumericExpressionRecognizer_HyphenIdentifiers_LeaveTheOtherHyphenShapesAlone` (a fourteen-row theory),
 `NumericExpressionRecognizer_DottedGroups_VersionAndAddress`,
-`NumericExpressionRecognizer_SlashForms_FractionsDatesAndIdentity`,
+`NumericExpressionRecognizer_DottedDates_ThreePartsDayFirst_AreDates`,
+`NumericExpressionRecognizer_DottedDates_NotDates_AreUnchanged`,
+`NumericExpressionRecognizer_DottedDates_YearRangeIsTheSlashDatesRange`,
+`NumericExpressionRecognizer_DottedDates_IgnoreTheCultureOrder`,
+`SpeechTextEn_Analyze_DottedDate_IsADayFirstDateWhateverTheSelection`,`NumericExpressionRecognizer_SlashForms_FractionsDatesAndIdentity`,
 `NumericExpressionRecognizer_VulgarFractionsAndMixedNumbers`,
 `NumericExpressionRecognizer_EnDashRange_RequiresBothEndpointsRead`,
 `TextNormalizer_Normalize_HyphenBetweenDigitGroups_IsTheWordDash` (an eight-row theory),
@@ -191,14 +232,25 @@ scores that read `to` today are unchanged (`10-20`, `3-5`, `5-10`, `12-3456`, `1
 `1914-1918`, `3-2`, `4-2`, `5-3`, `12-3`, `100-50`, `102-98`, `10-10`), as are the phone shapes `555-0137` and
 `123-4567`. The sentence theory repeats the part numbers, scores and year spans in running text next to `12-year-old`,
 `O5-2` and `SCP-049-2`, which keep their readings. Dotted groups read versions and addresses (`3.2.1`, `192.168.0.1`)
-with the cardinal and digit-by-digit group rules and the eight-group cap; slash forms read fractions (`7/16` ambiguous,
-`3/32` not), dates, and leave `24/7` and `9/11` alone; vulgar fractions are read alone, glued (`5½`) and after a whole
-number (`3 ½`, `3 1/2`). The en dash is read as `to` only when both neighbors are read as numbers (`5–10`,
-`1,234–5,678`, `5:30–6:30`, `5–10kg`, every dash of `1–2–3`); `1–2D` (its `2D` is a number with a glued letter, not a
-complete number), `1,23–5`, `5–25:99` and `5–10x` keep the dash and every token follows its own rule. In the identifier
-theory every second span is the dash over exactly one hyphen, and the others are digits only; in the other theory the
-ranges, scores, year ranges and dates keep their words, and `10-20kg`, `1,000-2,000`, `1.5-2.5`, `10:30-11:30`, `-5-3`
-and the spaced `1 - 2` are not read and keep their hyphen (not changed by the dash rule).
+with the cardinal and digit-by-digit group rules and the eight-group cap, and `12.25.2024` is a date. The dotted date
+tests (listening finding L118-02) read eleven unflagged dates (one and two digit parts, a leading zero, a day above
+twelve, the month-first fallback `12.25.2026`, equal parts, years from 1850 to 2031) under both `DateFieldOrder` values
+with the same day-first reading and the ambiguity flag; in a sentence, through the tokenizer, and before the period that
+ends it (`on 7.12.2026.`); they leave twenty-one forms as the numbers they were (`1.2.3`, `1.2.30`, `1.2.10`,
+`192.168.1.1`, `10.0.2026`, `07.12.26`, `13.13.2026`, `07.12.0999`, a fourth group, a decimal, and the year-first forms
+`2026.12.07`, `2024.1.15` and `2026.12.31`) and a sign, a currency sign, a prefix or a suffix as identity; they compare
+the dotted and the slash reading of one day and month with twelve different last parts to pin that the year range is the
+slash date's, and record the known limit that `2.1.1234` is read as a date (the test pins the range and does not assert
+that a version is a date); and they check that the culture order never changes a dotted date while it changes
+`07/12/2026`; the analyzer test `SpeechTextEn_Analyze_DottedDate_IsADayFirstDateWhateverTheSelection` runs the whole
+analyzer with all annotations and with normalization only and reads the dotted dates the same way in both. Slash forms
+read fractions (`7/16` ambiguous, `3/32` not), dates, and leave `24/7` and `9/11` alone; vulgar fractions are read
+alone, glued (`5½`) and after a whole number (`3 ½`, `3 1/2`). The en dash is read as `to` only when both neighbors are
+read as numbers (`5–10`, `1,234–5,678`, `5:30–6:30`, `5–10kg`, every dash of `1–2–3`); `1–2D` (its `2D` is a number with
+a glued letter, not a complete number), `1,23–5`, `5–25:99` and `5–10x` keep the dash and every token follows its own
+rule. In the identifier theory every second span is the dash over exactly one hyphen, and the others are digits only; in
+the other theory the ranges, scores, year ranges and dates keep their words, and `10-20kg`, `1,000-2,000`, `1.5-2.5`,
+`10:30-11:30`, `-5-3` and the spaced `1 - 2` are not read and keep their hyphen (not changed by the dash rule).
 
 ##### Phone numbers
 
@@ -220,7 +272,7 @@ it); the closing brackets of a bracketed phrase stay with the last token.
 
 ##### Hyphenated compounds and glued letters
 
-**Tests**: `NumericExpressionRecognizer_HyphenatedCompound_ReadsOnlyTheNumber` (a fifteen-row theory),
+**Tests**: `NumericExpressionRecognizer_HyphenatedCompound_ReadsOnlyTheNumber` (a nineteen-row theory),
 `NumericExpressionRecognizer_HyphenatedCapitalLetter_ReadsTheNumberAndSpellsTheLetter` (a six-row theory),
 `NumericExpressionRecognizer_HyphenatedCapitalLetter_LeavesOtherShapesAlone`,
 `TextNormalizer_Normalize_NumberHyphenCapitalLetter_IsTheNumberAndTheSpelledLetter` (an eight-row theory, with the
@@ -229,13 +281,14 @@ three D), requiring`),
 `NumericExpressionRecognizer_CapitalLetterGlued_ReadsTheNumberAndSpellsTheLetter` (a six-row theory),
 `NumericExpressionRecognizer_CapitalLetterGlued_LeavesOtherShapesAlone`
 
-`12-year-old`, `24-hour`, `2.5-inch` and `1,500-seat` give one `Number` span over the digits (`twelve`,
-`twenty four`, `two point five`, `one thousand five hundred`) with the hyphen as the next character, and
-`1500-word` and `2000-seat` read like years (`fifteen hundred`, `two thousand`); the same one span is the whole
-reading of `3-D-printed`, `3-D's`, `9-a-side`, `5-m`, `033-Safe`, `1.5-D` and `1,000-D`. `3-D`, `033-D`, `033-A`,
-`12-C`, `100-W` and `2000-A` give a `Number` span over the digits and an `Initialism` span over the hyphen and the
-letter (`three` and `D`, `zero three three` and `D`); `3-d`, `3-D-printed`, `3-D's`, `1.5-D`, `1,000-D` and `5-D1` give
-the one span of a compound, and `-5-D` and `5-` are not read by this rule. `10K`, `10k`, `5G`, `3D`, `12B` and
+`12-year-old`, `24-hour`, `2.5-inch` and `1,500-seat` give one `Number` span over the digits (`twelve`, `twenty four`,
+`two point five`, `one thousand five hundred`) with the hyphen as the next character, and `1500-word` and `2000-seat`
+read like years (`fifteen hundred`, `two thousand`); the same one span is the whole reading of `3-D-printed`, `3-D's`,
+`9-a-side`, `5-km-long`, `5-g`, `5-s`, `5-in`, `10-minutes`, `033-Safe`, `1.5-D` and `1,000-D` (a number, a hyphen and
+exactly a unit, `10-km` or `5-m`, is the number and the singular unit instead; see *Attributive units*). `3-D`, `033-D`,
+`033-A`, `12-C`, `100-W` and `2000-A` give a `Number` span over the digits and an `Initialism` span over the hyphen and
+the letter (`three` and `D`, `zero three three` and `D`); `3-d`, `3-D-printed`, `3-D's`, `1.5-D`, `1,000-D` and `5-D1`
+give the one span of a compound, and `-5-D` and `5-` are not read by this rule. `10K`, `10k`, `5G`, `3D`, `12B` and
 `401K` give a `Number` span and a one-character `Initialism` span (`ten` and `K`); `10x`, `5a`, `10KB2`, `1.5M`,
 `1,000K`, `-5K` and `10Kx` are not read by this rule, and `5MB` stays the unit `five megabytes`. The range test above
 shows `2D` of `1–2D` read as `two` and `D` while the en dash stays.

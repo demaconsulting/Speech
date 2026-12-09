@@ -1090,7 +1090,7 @@ public sealed class EnglishTextAnalyzerTests
         }
     }
 
-    /// <summary>Proves the culture changes nothing but the day/month order: under a de-DE style culture (comma decimal, period thousands, day-first dates) <c>1,200</c>, <c>3.5</c>, <c>$5.50</c>, a fraction and a time read exactly as under the month-first culture.</summary>
+    /// <summary>Proves the culture changes nothing but the day/month order of a slash date: under a de-DE style culture (comma decimal, period thousands, day-first dates) <c>1,200</c>, <c>3.5</c>, <c>$5.50</c>, a fraction, a time and the dotted date <c>07.12.2026</c> (day first under every culture) read exactly as under the month-first culture.</summary>
     [Fact]
     public void EnglishTextAnalyzer_AnalyzeDetailed_Culture_DoesNotAffectNumberParsing()
     {
@@ -1112,6 +1112,10 @@ public sealed class EnglishTextAnalyzerTests
             withGerman.Normalizations.Select(normalization => (normalization.Start, normalization.Length, normalization.SpokenText)));
         Assert.Contains(withGerman.Normalizations, normalization => normalization.Text == "1,200" && normalization.SpokenText == "one thousand two hundred");
         Assert.Contains(withGerman.Normalizations, normalization => normalization.Text == "3.5" && normalization.SpokenText == "three point five");
+
+        // The dotted date is day first under every culture (a de-DE style culture is day first, the invariant one month first)
+        Assert.Contains(withGerman.Normalizations, normalization => normalization.Text == "07.12.2026" && normalization.SpokenText == "the seventh of December twenty twenty six");
+        Assert.Contains(withInvariant.Normalizations, normalization => normalization.Text == "07.12.2026" && normalization.SpokenText == "the seventh of December twenty twenty six");
     }
 
     /// <summary>Builds a comparable key of a result's annotations and breaks.</summary>

@@ -134,10 +134,10 @@ minimum: that seed is simply not shippable, and the shipped model must stay at o
 
 | Gate set | Rows | Threshold | Shipped model |
 | --- | ---: | ---: | ---: |
-| `generalization` | 242 | 69.02% | 73.14% |
-| `holdout-independent` | 1,972 | 94.83% | 95.49% |
-| `holdout-natural` | 1,167 | 95.20% | 96.32% |
-| `regression` | 550 | 96.01% | 98.18% |
+| `generalization` | 242 | 69.02% | 73.55% |
+| `holdout-independent` | 1,972 | 94.83% | 95.54% |
+| `holdout-natural` | 1,167 | 95.20% | 96.40% |
+| `regression` | 559 | 96.01% | 98.21% |
 
 To change the recipe or the data: run `evaluate --gate --model <candidate>` and review every `broken` flip of a
 `listening` or golden row; to re-derive the thresholds after a deliberate recipe change, run `evaluate --seeds` once,

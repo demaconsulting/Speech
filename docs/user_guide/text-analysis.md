@@ -82,11 +82,17 @@ spoken differently from how it is written:
   decades, currency (`$5.50` is `five dollars and fifty cents`), a closed list of units (`5 kg`, `72°F`, `205 kPa`; the
   units written like a word or a letter, such as `in`, `m` and `s`, only where nothing else can stand:
   `10 cm (4 in) tall`, `5 m x 5 m`, `300 m from the station`; a glued `10m` is `ten meters` and a glued `10m` before a
-  counted noun is `ten million`, `10m people`), dimensions (`2 x 4`, `1920x1080` with `by`), `~1000` as
-  `approximately one thousand`, clock times, numeric and month-name dates, ranges, phone numbers and dotted numbers
-  (`1,234` is `one thousand two hundred thirty four`, `1990s` is `nineteen nineties`), the number of a hyphenated
-  compound (`12-year-old`), a plain integer joined to one capital letter by a hyphen (`033-D` is `zero three three D`,
-  `3-D` is `three D`), and a number with a glued capital letter or `k` (`10K` is `ten K`, `5G`, `3D`)
+  counted noun is `ten million`, `10m people`; a number and a unit that modify the noun after them take the singular
+  unit, `a 5 km walk` is `a five kilometer walk`, `the 100 m race`, `a 10m drop`, `a 12 kg bag`, `a 90 min drive` and
+  the hyphenated `10-km` and `5-kg`, while a measure that stands alone keeps the plural, `300 m of rope`,
+  `ran 10 km yesterday`, `10 km away`, `it dropped 10 m` and `10 m tall`; the rule is lexical (a determiner or
+  possessive before the number, a noun after the unit, closed lists of function words and verbs that follow a measure,
+  with no part of speech involved), so a verb that is not in the lists, such as `the 5 km glimmered`, reads the unit
+  singular), dimensions (`2 x 4`, `1920x1080` with `by`), `~1000` as `approximately one thousand`, clock times, numeric
+  and month-name dates, ranges, phone numbers and dotted numbers (`1,234` is `one thousand two hundred thirty four`,
+  `1990s` is `nineteen nineties`), the number of a hyphenated compound (`12-year-old`), a plain integer joined to one
+  capital letter by a hyphen (`033-D` is `zero three three D`, `3-D` is `three D`), and a number with a glued capital
+  letter or `k` (`10K` is `ten K`, `5G`, `3D`)
 - telephone numbers, each digit by digit with its hyphens and brackets kept as pauses: a local number (`567-8901`),
   ten digits as 3, 3 and 4 with hyphens or periods and an optional country prefix 1 (`234-567-8901`,
   `1-234-567-8901`, `234.567.8901`), the same with the area code in brackets (`(234) 567-8901`, `(234)-567-8901`,
@@ -125,6 +131,13 @@ spoken differently from how it is written:
   `Culture` option (see *Options and Diagnostics*): month first (`July twelfth twenty twenty six`) or day first (`the
   seventh of December twenty twenty six`). A date that only one order makes valid (`25/12/2026`, `12/25/2026`) and a
   year-first date (`2026-12-07`) read the same under every culture
+- a numeric date written with periods (`07.12.2026`, `7.1.2026`) is read as a date, **day first under every culture**
+  (`the seventh of December twenty twenty six`), or month first when only that order is valid (`12.25.2026` is
+  `December twenty fifth twenty twenty six`): it needs exactly three parts, a one or two digit day, a one or two digit
+  month and a four-digit year with the year range of a slash date (1000 to 9999), and a valid day and month. A two-digit
+  year (`07.12.26`), a year-first form (`2026.12.07`, `2024.1.15`), a month of zero (`10.0.2026`), a version (`1.2.3`,
+  `1.2.30`), an address (`192.168.1.1`) and a decimal (`3.14`) stay the numbers they were. A version number whose last
+  part has four digits (`2.1.1234`) is read as a date: that is a known limit of the shared year range
 - a hyphen between two numbers is a range (`to`) only when it is plausible: the left number has at most four digits
   and the right number is larger (`pages 10-20`, `1990-1995`), or both have at most three digits (a score such as
   `4-2`), or the pair is a year span in shorthand (a left year from 1100 to 2099 and two digits above its last two,
@@ -371,7 +384,10 @@ These numbers come with limits that you should know:
   English: a comma separates thousands and the period is the decimal point, whatever the `Culture` option says. Text in
   other conventions (`1,23`) is left as written and counted. The one culture-dependent choice is the day/month order of
   a numeric date that could be read either way, which follows the `Culture` option (month first for the invariant
-  culture); a numeric date written with periods (`07.12.2026`) is not read as a date.
+  culture); a date written with periods (`07.12.2026`) is always day first, under every culture (`the seventh of
+  December twenty twenty six`), or month first when only that order is valid (`12.25.2026`), and only when it has a
+  four-digit year in the range of a slash date, so `07.12.26` stays a number and a version number such as `2.1.1234`
+  is read as the date it looks like.
 - **Not read yet; passed through unchanged.** Roman numerals other than those read above (see *What gets
   annotated*): a sequel or a person with a numeral (`Rocky II`, `Apollo XI`, `Malcolm X`), a surname with a generational
   suffix (`Henry Ford II`), a regnal number of a ruler who is not on the closed list of names and has no title before

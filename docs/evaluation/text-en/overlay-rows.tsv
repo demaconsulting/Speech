@@ -144,8 +144,8 @@ generalization	gen-0143	lead:syntax	novel-construction	-	no	lead.guide	lead.guid
 generalization	gen-0144	lead:syntax	novel-construction	-	no	lead.guide	lead.guide	lead.guide	no
 generalization	gen-0145	lead:geology	novel-vocabulary	-	yes	lead.metal	lead.metal	lead.metal	no
 generalization	gen-0146	lead:geology	novel-vocabulary	-	yes	lead.metal	lead.metal	lead.metal	no
-generalization	gen-0147	lead:geology	novel-vocabulary	-	no	lead.metal	lead.guide	lead.guide	no
-generalization	gen-0148	lead:plumbing	novel-vocabulary	-	no	lead.metal	lead.metal	lead.metal	no
+generalization	gen-0147	lead:geology	novel-vocabulary	-	no	lead.metal	lead.metal	lead.guide	yes
+generalization	gen-0148	lead:plumbing	novel-vocabulary	-	no	lead.metal	lead.metal	lead.metal	yes
 generalization	gen-0149	lead:plumbing	novel-vocabulary	-	no	lead.metal	lead.metal	lead.metal	no
 generalization	gen-0150	lead:plumbing	novel-construction	-	yes	lead.metal	lead.metal	lead.metal	no
 generalization	gen-0151	lead:syntax	novel-construction	-	no	lead.metal	lead.guide	lead.guide	no
@@ -266,7 +266,7 @@ regression	reg-0022	golden-pipeline	-	no	-	live.adj	live.adj	live.adj	no
 regression	reg-0023	golden-pipeline	-	no	-	read.past	read.past	read.past	yes
 regression	reg-0024	golden-pipeline	-	no	-	read.present	read.present	read.present	no
 regression	reg-0025	golden-pipeline	-	no	-	lead.guide	lead.guide	lead.guide	no
-regression	reg-0026	golden-pipeline	-	no	-	lead.metal	lead.metal	lead.metal	no
+regression	reg-0026	golden-pipeline	-	no	-	lead.metal	lead.metal	lead.metal	yes
 regression	reg-0027	golden-pipeline	-	no	-	wind.air	wind.air	wind.air	no
 regression	reg-0028	golden-pipeline	-	no	-	wind.coil	wind.coil	wind.coil	no
 regression	reg-0029	golden-pipeline	-	no	-	tear.drop	tear.drop	tear.drop	no
@@ -791,3 +791,12 @@ regression	reg-0554	analyzer-test	-	no	-	read.past	read.past	read.present	yes
 regression	reg-0555	analyzer-test	-	no	-	read.present	read.present	read.present	no
 regression	reg-0556	analyzer-test	-	no	-	read.present	read.present	read.present	no
 regression	reg-0557	analyzer-test	-	no	-	read.past	read.past	read.past	yes
+regression	reg-0558	listening	-	no	-	lead.metal	lead.metal	lead.guide	yes
+regression	reg-0559	analyzer-test	-	no	-	lead.metal	lead.metal	lead.guide	yes
+regression	reg-0560	analyzer-test	-	no	-	lead.metal	lead.metal	lead.guide	yes
+regression	reg-0561	analyzer-test	-	no	-	lead.metal	lead.metal	lead.guide	yes
+regression	reg-0562	analyzer-test	-	no	-	lead.metal	lead.metal	lead.guide	yes
+regression	reg-0563	analyzer-test	-	no	-	lead.guide	lead.guide	lead.guide	no
+regression	reg-0564	analyzer-test	-	no	-	lead.guide	lead.guide	lead.guide	no
+regression	reg-0565	analyzer-test	-	no	-	lead.guide	lead.guide	lead.guide	no
+regression	reg-0566	analyzer-test	-	no	-	lead.guide	lead.guide	lead.guide	no

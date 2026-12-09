@@ -549,3 +549,12 @@ reg-0554	read	read.past	He reread the letter yesterday.	3	9	analyzer-test	Englis
 reg-0555	read	read.present	I will reread it tomorrow.	7	13	analyzer-test	EnglishTextAnalyzerReadingTests.cs:254	no	CC0-1.0
 reg-0556	read	read.present	He said I read too much.	10	14	analyzer-test	EnglishTextAnalyzerReadingTests.cs:259	no	CC0-1.0
 reg-0557	read	read.past	The old man was alone, and the children read quietly by the fire.	40	44	analyzer-test	EnglishTextAnalyzerReadingTests.cs:250	no	CC0-1.0
+reg-0558	lead	lead.metal	The lead pipe leaked.	4	8	listening	RUN-LOG.md:2564	no	CC0-1.0
+reg-0559	lead	lead.metal	Lead pipes leak.	0	4	analyzer-test	EnglishTextAnalyzerReadingTests.cs:287	no	CC0-1.0
+reg-0560	lead	lead.metal	Lead paint is dangerous.	0	4	analyzer-test	EnglishTextAnalyzerReadingTests.cs:288	no	CC0-1.0
+reg-0561	lead	lead.metal	The lead weight sank.	4	8	analyzer-test	EnglishTextAnalyzerReadingTests.cs:289	no	CC0-1.0
+reg-0562	lead	lead.metal	Lead poisoning is serious.	0	4	analyzer-test	EnglishTextAnalyzerReadingTests.cs:290	no	CC0-1.0
+reg-0563	lead	lead.guide	The lead singer quit.	4	8	analyzer-test	EnglishTextAnalyzerReadingTests.cs:296	no	CC0-1.0
+reg-0564	lead	lead.guide	The lead role went to her.	4	8	analyzer-test	EnglishTextAnalyzerReadingTests.cs:297	no	CC0-1.0
+reg-0565	lead	lead.guide	The lead investigator arrived.	4	8	analyzer-test	EnglishTextAnalyzerReadingTests.cs:300	no	CC0-1.0
+reg-0566	lead	lead.guide	They lead the pipe fitters to the site.	5	9	analyzer-test	EnglishTextAnalyzerReadingTests.cs:302	no	CC0-1.0

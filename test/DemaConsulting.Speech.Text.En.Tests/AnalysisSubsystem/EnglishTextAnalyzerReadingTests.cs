@@ -274,6 +274,51 @@ public sealed class EnglishTextAnalyzerReadingTests
         Assert.True(reading.Confidence > 0.5, $"{word}: {reading.Id} at {reading.Confidence}");
     }
 
+    /// <summary>
+    ///     Proves the embedded model reads the metal <i>lead</i> as the metal when it is a bare noun or a modifier in a
+    ///     material context (the owner-flagged <i>the lead pipe leaked</i> was read as the verb and guide, as were <i>Lead
+    ///     paint</i>, <i>Lead is toxic</i> and <i>Lead poisoning</i>), while the guide, the verb and the idioms keep their
+    ///     reading when no word of the material vocabulary is within three words or the tagger tags the word as a verb.
+    /// </summary>
+    /// <param name="text">The sentence.</param>
+    /// <param name="expected">The reading of <i>lead</i> that the sentence must get.</param>
+    [Theory]
+    [InlineData("The lead pipe leaked.", "lead.metal")]
+    [InlineData("Lead pipes leak.", "lead.metal")]
+    [InlineData("Lead paint is dangerous.", "lead.metal")]
+    [InlineData("The lead weight sank.", "lead.metal")]
+    [InlineData("Lead poisoning is serious.", "lead.metal")]
+    [InlineData("Lead is toxic.", "lead.metal")]
+    [InlineData("The lead sinker pulled the line down.", "lead.metal")]
+    [InlineData("Lead solder joined the old copper pipes.", "lead.metal")]
+    [InlineData("They melted lead.", "lead.metal")]
+    [InlineData("He put lead in the paint.", "lead.metal")]
+    [InlineData("The lead singer quit.", "lead.guide")]
+    [InlineData("The lead role went to her.", "lead.guide")]
+    [InlineData("The lead actor smiled.", "lead.guide")]
+    [InlineData("The lead guitarist left.", "lead.guide")]
+    [InlineData("The lead investigator arrived.", "lead.guide")]
+    [InlineData("The lead time is long.", "lead.guide")]
+    [InlineData("They lead the pipe fitters to the site.", "lead.guide")]
+    [InlineData("She will lead the paint crew.", "lead.guide")]
+    [InlineData("Lead the paint crew now.", "lead.guide")]
+    [InlineData("He took the lead in the race.", "lead.guide")]
+    [InlineData("She has a lead of ten points.", "lead.guide")]
+    public void EnglishTextAnalyzer_Analyze_LeadInAMaterialContext_IsTheMetalAndTheGuideKeepsItsReading(string text, string expected)
+    {
+        // Arrange
+        var analyzer = new EnglishTextAnalyzer();
+        var start = text.IndexOf("lead", StringComparison.OrdinalIgnoreCase);
+
+        // Act
+        var result = analyzer.Analyze(text, TestContext.Current.CancellationToken);
+
+        // Assert: the reading of lead is the expected one and the model is more sure of it than of the other reading
+        var reading = Assert.Single(Readings(result.Annotations), annotation => annotation.Start == start);
+        Assert.Equal(expected, reading.Id);
+        Assert.True(reading.Confidence > 0.5, $"lead: {reading.Id} at {reading.Confidence}");
+    }
+
     /// <summary>Proves the auxiliary cue changes only <i>does</i>: another heteronym after a subject keeps its reading.</summary>
     [Fact]
     public void EnglishTextAnalyzer_Analyze_OtherHeteronymAfterASubject_KeepsItsReading()

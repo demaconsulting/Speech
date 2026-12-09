@@ -117,7 +117,8 @@ sections:
                 title: >-
                   The NumericExpressionRecognizer class shall read a number glued to the single letter
                   m (an integer or a decimal, with thousands separators and an optional sign) as the
-                  meter, singular for exactly one and plural otherwise, as one Unit span over the whole
+                  meter, singular for exactly one and plural otherwise (singular where it modifies the
+                  noun after it, see AttributiveUnits), as one Unit span over the whole
                   token that is counted as ambiguous, shall read it as the word "million" (a Number
                   span, not counted) when a noun of the counted-noun list follows it directly and also
                   for a capital M before such a noun, and shall leave every other glued single letter
@@ -135,6 +136,45 @@ sections:
                 tests:
                   - NumericExpressionRecognizer_GluedMeter_IsMetersOrMillionBeforeACountedNoun
                   - NumericExpressionRecognizer_Units_TableSingularPluralAndPeriod
+
+              - id: SpeechTextEn-Normalization-NumericExpressionRecognizer-AttributiveUnits
+                title: >-
+                  The NumericExpressionRecognizer class shall read the unit of a number and a unit
+                  that modify the noun after them (a determiner or possessive directly before a plain
+                  unsigned number, with at most one ordinal-like word between, a unit of the table, a
+                  glued unit, the inch or the spaced meter, and a word that can head a noun directly
+                  after the unit) as the singular unit whatever the number, shall read a dimension
+                  adjective (tall, wide, long, high, deep, thick) between the unit and the noun the
+                  same way, shall keep the plural for a measure that stands alone (no determiner before
+                  the number, a preposition, conjunction, pronoun, adverb, auxiliary or finite verb of
+                  a closed list after the unit, a mark, a sentence start or nothing after it, a
+                  distributive every or each, a sign or a currency before the number), shall read the
+                  meter, and no other single letter, in that frame when it is spaced, and shall read a
+                  plain number, a hyphen and exactly a written unit of the table or the meter (10-km,
+                  5-kg, 3-ft, 5-m) as the number and the singular unit, leaving a unit inside a longer
+                  compound and the other letters after a hyphen to the compound reading.
+                justification: |
+                  A modifier is singular in English: a five kilometer walk, a ten meter drop, a twelve
+                  kilogram bag. A listener heard a glued meter before a noun read as the plural "ten
+                  meters" (listening batch 118, finding L118-01), and the same shape is common for every
+                  unit of the table. The rule is lexical because normalization has no tagger and a tag
+                  cannot separate the frame from a measure that is the subject of a verb (the part of
+                  speech of the noun in "a 5 km walk" and of the verb in "the 10 km took an hour" is the
+                  same); the closed lists of function words, auxiliaries and finite verbs after a measure
+                  are inherent to that choice, and the cost of a verb that is missing is one wrong
+                  grammatical number, never a dropped word. A measure that stands alone ("300 m of
+                  rope", "ran 10 km yesterday", "10 m tall") stays plural, and so does the distributive
+                  "every 10 min". Only the meter is read as a spaced letter in the frame ("the 100 m
+                  race"); "the 2 L train" and "the 4 in the box" keep the letter and the preposition.
+                  A hyphenated modifier is attributive by construction, so "10-km" needs no determiner.
+                tests:
+                  - NumericExpressionRecognizer_Units_AttributiveBeforeANoun_AreSingular
+                  - NumericExpressionRecognizer_Units_NotAttributive_StayPlural
+                  - NumericExpressionRecognizer_Units_LettersAfterANumber_AreNotReadByTheFrame
+                  - NumericExpressionRecognizer_HyphenatedUnitAbbreviation_IsSingularUnit
+                  - NumericExpressionRecognizer_HyphenatedCompound_ReadsOnlyTheNumber
+                  - SpeechTextEn_Analyze_AttributiveUnit_IsSingularWhateverTheSelection
+                  - NormalizationSubsystem_GoldenFile_NumberCases_EveryRow_MatchesExpectedSpokenTextSentencesAndCounts
 
               - id: SpeechTextEn-Normalization-NumericExpressionRecognizer-TimesAndDates
                 title: >-
@@ -158,8 +198,12 @@ sections:
                   month-first date, a lowercase month name and a month that starts a sentence as
                   before), shall match month names in Title Case only,
                   shall give no date reading to a number after the period of a full month name or May
-                  (the period ends the sentence), and shall leave a group combination that is not a
-                  date unchanged.
+                  (the period ends the sentence), shall leave a group combination that is not a
+                  date unchanged, and shall read three period-separated parts (a one or two digit
+                  day, a one or two digit month and a four-digit year in the range of the slash
+                  date, so a two-digit year stays a number) as a date, day first whatever the
+                  culture and month first where only that order is valid, leaving a version, an
+                  address and a decimal as numbers.
                 justification: |
                   A time is easily confused with a ratio or a score, so only the valid h:mm form is
                   read, and the meridiem is read per token so that the initialism rule spells "p.m."
@@ -173,11 +217,22 @@ sections:
                   date context must not reach across it. A day written before a month ("15 March
                   2027") is spoken as a date in English ("the fifteenth of March"), and the month
                   and year spans stay untouched so that no comma is invented and the span rules
-                  hold.
+                  hold. A date written with periods (07.12.2026) is the common European way to
+                  write a date and was heard as numbers with points; its shape (a day, a month and
+                  a year of four digits) is told from a version or an address by the part counts
+                  and the valid day and month, the order is day first because the form is, so the
+                  culture does not decide it (no culture writes it month first with the year last),
+                  and the year range is the slash date's, which accepts a version number whose last
+                  part has four digits as a date (a known limit, recorded and tested).
                 tests:
                   - NumericExpressionRecognizer_Times_ValidAndInvalidShapes
                   - NumericExpressionRecognizer_NumericDates_OrderAndValidation
                   - NumericExpressionRecognizer_NumericDates_FollowTheDateFieldOrder
+                  - NumericExpressionRecognizer_DottedDates_ThreePartsDayFirst_AreDates
+                  - NumericExpressionRecognizer_DottedDates_NotDates_AreUnchanged
+                  - NumericExpressionRecognizer_DottedDates_YearRangeIsTheSlashDatesRange
+                  - NumericExpressionRecognizer_DottedDates_IgnoreTheCultureOrder
+                  - SpeechTextEn_Analyze_DottedDate_IsADayFirstDateWhateverTheSelection
                   - NumericExpressionRecognizer_DateFieldOrderOf_ReadsTheShortDatePattern
                   - NumericExpressionRecognizer_DateFieldOrderOf_InvariantCulture_IsMonthFirstAndNullThrows
                   - NumericExpressionRecognizer_MonthNameDates_DecomposePerToken
@@ -299,7 +354,8 @@ sections:
                   integer in the year range like a year (1500-word is fifteen hundred), shall read a
                   plain integer joined by a hyphen to exactly one capital letter (033-D, 12-C, 3-D)
                   as the number and, in a second span over the hyphen and the letter, the spelled
-                  letter, leaving a lower-case letter, a longer word or compound (033-Safe, 3-D-printed),
+                  letter, leaving a lower-case letter that is not a unit, a longer word or compound
+                  (033-Safe, 3-D-printed, 5-km-long),
                   a fraction, thousands separators and a sign to the compound reading, shall read a
                   number with one capital letter or a lower-case k glued to it (10K, 5G, 3D, 401K) as
                   the number and the spelled letter in two adjacent spans, shall leave a lower-case

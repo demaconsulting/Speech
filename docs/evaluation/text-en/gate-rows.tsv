@@ -144,7 +144,7 @@ generalization	gen-0143	lead.guide	lead.guide	lead.guide
 generalization	gen-0144	lead.guide	lead.guide	lead.guide
 generalization	gen-0145	lead.metal	lead.metal	lead.metal
 generalization	gen-0146	lead.metal	lead.metal	lead.metal
-generalization	gen-0147	lead.metal	lead.guide	lead.guide
+generalization	gen-0147	lead.metal	lead.guide	lead.metal
 generalization	gen-0148	lead.metal	lead.metal	lead.metal
 generalization	gen-0149	lead.metal	lead.metal	lead.metal
 generalization	gen-0150	lead.metal	lead.metal	lead.metal
@@ -431,7 +431,7 @@ holdout-independent	hind-1169	lead.guide	lead.guide	lead.guide
 holdout-independent	hind-117	analysis.plural	analysis.plural	analysis.plural
 holdout-independent	hind-1170	lead.guide	lead.guide	lead.guide
 holdout-independent	hind-1171	lead.metal	lead.metal	lead.metal
-holdout-independent	hind-1172	lead.metal	lead.guide	lead.guide
+holdout-independent	hind-1172	lead.metal	lead.guide	lead.metal
 holdout-independent	hind-1173	lead.metal	lead.metal	lead.metal
 holdout-independent	hind-1174	lead.metal	lead.metal	lead.metal
 holdout-independent	hind-1175	lead.metal	lead.metal	lead.metal
@@ -3352,7 +3352,7 @@ holdout-natural	harvest-u01130	mobile.city	mobile.city	mobile.city
 holdout-natural	harvest-u01141	sake.purpose	sake.purpose	sake.purpose
 holdout-natural	harvest-u01144	wind.air	wind.air	wind.air
 holdout-natural	harvest-u01155	reading.act	reading.act	reading.act
-holdout-natural	harvest-u01169	lead.metal	lead.guide	lead.guide
+holdout-natural	harvest-u01169	lead.metal	lead.guide	lead.metal
 holdout-natural	harvest-u01170	wind.air	wind.air	wind.air
 holdout-natural	harvest-u01180	wind.air	wind.air	wind.air
 holdout-natural	harvest-u01206	read.present	read.present	read.present
@@ -3930,3 +3930,12 @@ regression	reg-0554	read.past	-	read.past
 regression	reg-0555	read.present	-	read.present
 regression	reg-0556	read.present	-	read.present
 regression	reg-0557	read.past	-	read.past
+regression	reg-0558	lead.metal	-	lead.metal
+regression	reg-0559	lead.metal	-	lead.metal
+regression	reg-0560	lead.metal	-	lead.metal
+regression	reg-0561	lead.metal	-	lead.metal
+regression	reg-0562	lead.metal	-	lead.metal
+regression	reg-0563	lead.guide	-	lead.guide
+regression	reg-0564	lead.guide	-	lead.guide
+regression	reg-0565	lead.guide	-	lead.guide
+regression	reg-0566	lead.guide	-	lead.guide

@@ -303,6 +303,12 @@ internal static class NumericExpressionRecognizer
     private static readonly UnitEntry Inch = new("in", "inch", "inches", true);
 
     /// <summary>
+    ///     The meter, written <c>m</c> like the letter. The only strict unit that is also read before a noun that follows a
+    ///     determiner-led number (<c>the 100 m race</c>, <c>a 10 m drop</c>; see <see cref="IsAttributive"/>).
+    /// </summary>
+    private static readonly UnitEntry Meter = new("m", "meter", "meters", true);
+
+    /// <summary>
     ///     The units written like a word or a letter (<c>in</c>, <c>m</c>, <c>g</c>, <c>s</c>, <c>l</c>, <c>L</c>, <c>V</c>,
     ///     <c>J</c>), so they are not in <see cref="UnitTable"/>: each is read only where <see cref="TryGetStrictUnitAt"/> finds
     ///     that nothing but a unit can stand there (<c>4 in tall</c>, <c>300 m (</c>, <c>5 m x 5 m</c>, <c>10 s.</c>).
@@ -314,7 +320,7 @@ internal static class NumericExpressionRecognizer
     private static readonly UnitEntry[] StrictUnitTable =
     [
         Inch,
-        new("m", "meter", "meters", true),
+        Meter,
         new("g", "gram", "grams", true),
         new("s", "second", "seconds", true),
         new("l", "liter", "liters", true),
@@ -343,6 +349,115 @@ internal static class NumericExpressionRecognizer
             "under", "over", "north", "south", "east", "west", "upstream", "downstream", "inland", "offshore",
         ],
     };
+
+    /// <summary>
+    ///     The determiners and possessives that, directly before a number, open the attributive frame of a number and a
+    ///     unit (<c>a 5 km walk</c>, <c>the 100 m race</c>, <c>her 12 kg bag</c>). <c>each</c> and <c>every</c> are not here:
+    ///     <i>every 10 min</i> and <i>each 5 km</i> are the distributive plural far more often than a modifier. A possessive
+    ///     <c>'s</c> also opens the frame (<see cref="IsDeterminerAt"/>). A closed grammar-word class, inherent to the rule.
+    /// </summary>
+    private static readonly string[] AttributiveDeterminers =
+    [
+        "a", "an", "the", "this", "that", "another", "my", "your", "his", "her", "its", "our", "their", "whose",
+    ];
+
+    /// <summary>
+    ///     The one word that may stand between the determiner and the number of the attributive frame (<c>the first 100 m
+    ///     race</c>, <c>a new 5 kg bag</c>). A closed list of the ordinals and the few modifiers of a number; a modifier
+    ///     outside it (<c>a challenging 10 km walk</c>) leaves the unit plural.
+    /// </summary>
+    private static readonly string[] AttributiveModifiers =
+    [
+        "first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth",
+        "next", "last", "final", "new", "same", "other", "whole", "entire", "full", "extra", "additional",
+    ];
+
+    /// <summary>
+    ///     The words before a possessive <c>'s</c> that make it the contracted <i>is</i> or <i>has</i> (<c>it's 5 km
+    ///     uphill</c>, <c>that's 10 m</c>), not a possessive: the <c>'s</c> after one of them does not open the attributive
+    ///     frame. A closed grammar-word class.
+    /// </summary>
+    private static readonly string[] ContractionHosts =
+    [
+        "it", "he", "she", "that", "this", "there", "here", "what", "who", "where", "when", "why", "how", "let", "one",
+    ];
+
+    /// <summary>
+    ///     The function words that never head the noun of the attributive frame: the word after the unit is one of them
+    ///     when the number and unit is a measure standing alone (<c>300 m of rope</c>, <c>10 km away</c>, <c>5 kg per
+    ///     bag</c>, <c>10 km and</c>, <c>the 5 km that</c>). Prepositions, conjunctions, determiners, pronouns, wh-words
+    ///     and the adverbs of time, place and degree. A closed grammar-word class, inherent to the rule: no other class
+    ///     of word is listed, so every other word (a noun, an adjective, an <c>-ed</c> or <c>-ing</c> form) is taken to
+    ///     modify.
+    /// </summary>
+    private static readonly string[] MeasureFunctionWords =
+    [
+        // Prepositions, particles and conjunctions
+        "of", "in", "on", "at", "by", "for", "from", "to", "with", "without", "into", "onto", "over", "under", "above",
+        "below", "through", "across", "along", "around", "about", "against", "among", "between", "behind", "beyond",
+        "near", "off", "out", "past", "per", "since", "than", "till", "until", "up", "upon", "within", "via", "as",
+        "and", "or", "but", "nor", "so", "yet", "if", "because", "while", "whereas", "although", "though", "unless",
+        "whether", "plus", "minus", "versus", "vs", "x", "after", "before", "like", "during", "toward", "towards",
+        "inside", "outside", "down", "uphill", "downhill",
+
+        // Determiners, quantifiers, pronouns and wh-words
+        "the", "a", "an", "this", "that", "these", "those", "some", "any", "no", "all", "both", "each", "every",
+        "either", "neither", "much", "many", "more", "most", "few", "less", "least", "i", "you", "he", "she", "it", "we",
+        "they", "me", "him", "her", "us", "them", "my", "your", "his", "its", "our", "their", "there", "here", "which",
+        "who", "whom", "whose", "what", "why", "how", "when", "where", "someone", "something", "somebody", "anyone",
+        "anything", "everyone", "everything", "nothing", "nobody", "none",
+
+        // Adverbs of time, place and degree
+        "then", "also", "not", "just", "only", "even", "still", "already", "again", "too", "very", "quite", "almost",
+        "nearly", "soon", "now", "once", "twice", "ago", "later", "earlier", "away", "apart", "ahead", "back", "forward",
+        "home", "yesterday", "today", "tomorrow", "tonight", "always", "never", "often", "sometimes", "usually",
+        "afterward", "afterwards", "nowadays", "together", "alone", "further", "farther",
+    ];
+
+    /// <summary>
+    ///     The auxiliary, modal and copula verbs, in every form: the number and unit is then the subject of a clause
+    ///     (<c>the 10 km is</c>, <c>a 5 kg can</c>, <c>her 3 m had</c>), not a modifier of a noun. A closed grammar-word
+    ///     class, inherent to the rule; the negated contractions (<c>isn't</c>) and the clitic forms are recognized by
+    ///     their apostrophe in <see cref="IsNounLike"/>.
+    /// </summary>
+    private static readonly string[] MeasureAuxiliaries =
+    [
+        "is", "are", "was", "were", "be", "been", "being", "am", "has", "have", "had", "having", "do", "does", "did",
+        "will", "would", "shall", "should", "can", "could", "may", "might", "must", "ought", "seem",
+    ];
+
+    /// <summary>
+    ///     The finite verbs that take a measure as their subject, in the past and in the third person singular present
+    ///     (<c>the 10 km took an hour</c>, <c>the 5 kg costs more</c>). A noun that modifies can never be one of these
+    ///     words after a measure, and nothing else tells the verb from the noun without a tagger, which normalization does
+    ///     not have (the part of speech of <i>walk</i> in <i>a 5 km walk</i> and of <i>took</i> in <i>the 10 km took</i> is
+    ///     the same tag). A closed list, inherent to the rule and extended by one word where a miss is heard: a verb that is
+    ///     not listed (<c>the 5 km glimmered</c>) reads the unit singular.
+    /// </summary>
+    private static readonly string[] MeasureVerbs =
+    [
+        "took", "ran", "went", "came", "got", "made", "cost", "became", "fell", "rose", "stood", "lay", "left", "kept",
+        "held", "saw", "gave", "felt", "grew", "passed", "ended", "began", "started", "followed", "proved", "turned",
+        "seemed", "stretched", "extended", "remained", "lasted", "covered", "weighed", "measured", "sat",
+        "takes", "costs", "weighs", "measures", "covers", "runs", "lasts", "remains", "seems", "becomes", "means",
+        "goes", "comes", "gets", "makes", "stands", "lies", "keeps", "holds", "gives", "grows", "falls", "rises",
+        "ends", "begins", "starts", "follows", "proves", "turns", "stretches", "extends", "sits", "feels", "equals",
+        "exceeds", "separates",
+    ];
+
+    /// <summary>
+    ///     The endings after an apostrophe that make a word the clitic form of an auxiliary, a modal or a pronoun
+    ///     (<c>isn't</c>, <c>they'll</c>, <c>we've</c>, <c>you're</c>, <c>I'd</c>, <c>I'm</c>): such a word after a measure is
+    ///     a clause, never the noun the measure modifies. A closed grammar-word class.
+    /// </summary>
+    private static readonly string[] CliticEndings = ["t", "ll", "re", "ve", "d", "m"];
+
+    /// <summary>
+    ///     The adjectives of a dimension that, directly after the unit, are themselves followed by the noun that the
+    ///     measure modifies (<c>a 10 m long pole</c>, <c>a 6 ft tall man</c>): the word after one of them must satisfy the
+    ///     same test, so <c>10 m tall</c> with no noun after it stays plural.
+    /// </summary>
+    private static readonly string[] DimensionAdjectives = ["tall", "wide", "long", "high", "deep", "thick"];
 
     /// <summary>The currencies, by symbol and code.</summary>
     private static readonly CurrencyEntry[] CurrencyTable =
@@ -1253,22 +1368,24 @@ internal static class NumericExpressionRecognizer
 
         // A unit or a currency glued to the number: 5kg, 72°F, 5USD, 5$; inches by the rule of the separate form (4in tall).
         // The other word-like units are not read glued: 5s is the plural of five, 5g is as often 5G, and a glued l, L, V or J is
-        // a number and a spelled letter (the m is read below, as the meter or, before a counted noun, as million).
-        if (TryGetUnit(rest, out var unit, out _))
+        // a number and a spelled letter (the m is read below, as the meter or, before a counted noun, as million). A unit
+        // that modifies the noun after it is singular (a 10kg bag, a 5km walk); see IsAttributive.
+        if (TryGetUnit(rest, out var unit, out var gluedPeriod))
         {
-            return TryGluedWord(ref c, integerDigits, fraction, unit.Singular, unit.Plural, unit.AllowsPeriod, NormalizationKind.Unit, out match);
+            return TryGluedWord(ref c, integerDigits, fraction, unit.Singular, IsAttributive(ref c, c.Index, unit.AllowsPeriod && !gluedPeriod) ? unit.Singular : unit.Plural, unit.AllowsPeriod, NormalizationKind.Unit, out match);
         }
 
         if (TryGetStrictUnitAt(c.Text, c.Tokens, c.Index, rest, out var strictUnit) && strictUnit == Inch)
         {
-            return TryGluedWord(ref c, integerDigits, fraction, Inch.Singular, Inch.Plural, Inch.AllowsPeriod, NormalizationKind.Unit, out match);
+            return TryGluedWord(ref c, integerDigits, fraction, Inch.Singular, IsAttributive(ref c, c.Index, Inch.AllowsPeriod && rest.Length == Inch.Written.Length) ? Inch.Singular : Inch.Plural, Inch.AllowsPeriod, NormalizationKind.Unit, out match);
         }
 
         // A number glued to the letter m (10m, 2.5m, 1,000m): a glued unit is a deliberate spelling, so it is read. With
         // a counted noun after it (10m people, 3m users) the letter is the magnitude, million (a capital M too, which is
         // otherwise a spelled letter); with no such noun a lower-case m is the meter, a documented default that is
-        // counted as ambiguous (10m for ten minutes is not supported; 10min is). A currency sign or code before the
-        // number is read by the currency rule instead ($10m is ten million dollars).
+        // counted as ambiguous (10m for ten minutes is not supported; 10min is), singular where it modifies the noun after
+        // it (a 10m drop). A currency sign or code before the number is read by the currency rule instead ($10m is ten
+        // million dollars).
         if (rest.Length == 1 && rest[0] is 'm' or 'M')
         {
             var nextWord = NextWord(ref c, out var nextPresent);
@@ -1279,7 +1396,7 @@ internal static class NumericExpressionRecognizer
 
             if (rest[0] == 'm')
             {
-                return TryGluedWord(ref c, integerDigits, fraction, "meter", "meters", true, NormalizationKind.Unit, out match, ambiguous: true);
+                return TryGluedWord(ref c, integerDigits, fraction, Meter.Singular, IsAttributive(ref c, c.Index, Meter.AllowsPeriod) ? Meter.Singular : Meter.Plural, true, NormalizationKind.Unit, out match, ambiguous: true);
             }
         }
 
@@ -1358,7 +1475,9 @@ internal static class NumericExpressionRecognizer
     ///     Reads the number at the start of a hyphenated compound such as <c>12-year-old</c>: one span over the
     ///     digits, nothing over the hyphen and the word after it, except that a plain integer followed by exactly a hyphen
     ///     and one capital letter (<c>033-D</c>, <c>12-C</c>, <c>3-D</c>) is the number and a second span over the hyphen
-    ///     and the letter, spelled by its name like the glued form (<c>3D</c>).
+    ///     and the letter, spelled by its name like the glued form (<c>3D</c>). A plain number, a hyphen and exactly a
+    ///     written unit of <see cref="UnitTable"/> or the meter (<c>10-km</c>, <c>5-kg</c>, <c>3-ft</c>, <c>5-m</c>) is the
+    ///     number and a second span over the hyphen and the unit, read as the singular unit (<i>ten kilometer</i>).
     /// </summary>
     /// <param name="c">The scanned token, whose rest starts with a hyphen and a letter.</param>
     /// <param name="integerDigits">The integer digits.</param>
@@ -1372,8 +1491,10 @@ internal static class NumericExpressionRecognizer
     ///     is read as a cardinal or decimal. The hyphen and the letter are consumed together, so the phonemizer does not
     ///     rebuild the compound <i>three-D</i> from the spoken number and the left-over letter, whose unstressed letter
     ///     was heard as <i>three-di</i> and <i>three-uh</i> (SCP-033-D, SCP-033-A). Only a capital letter that ends the
-    ///     token is spelled: <c>033-Safe</c>, <c>3-D-printed</c>, <c>3-D's</c> and a lower case letter (<c>9-a-side</c>,
-    ///     <c>5-m</c>) keep the compound reading.
+    ///     token is spelled: <c>033-Safe</c>, <c>3-D-printed</c>, <c>3-D's</c> and a lower case letter that is not a unit
+    ///     (<c>9-a-side</c>) keep the compound reading, as does a unit inside a longer compound (<c>5-km-long</c>); the
+    ///     single letters other than the meter (<c>5-g</c>, <c>5-s</c>, <c>5-l</c>) and <c>in</c> are not read after a hyphen
+    ///     either, because they are too often not a unit.
     /// </remarks>
     private static bool TryHyphenatedPrefix(ref Ctx c, ReadOnlySpan<char> integerDigits, ReadOnlySpan<char> fraction, bool hasThousands, out NumericMatch match)
     {
@@ -1381,6 +1502,26 @@ internal static class NumericExpressionRecognizer
         var writer = new SpokenWriter(stackalloc char[NumberVerbalizer.MaxSpokenLength]);
         var fallback = false;
         var rest = c.Rest;
+
+        // A number, a hyphen and exactly a written unit (10-km, 5-kg, 3-ft, 5-m): a hyphenated modifier is attributive by
+        // construction, so the number is read as a cardinal and the hyphen and the unit are read as the singular unit
+        // (ten kilometer). The unit must be the whole rest of the token, so a longer compound (5-km-long, 10-minutes) and a
+        // letter that is not a unit (3-D, 5-a-side) keep their own readings.
+        if (TryGetHyphenatedUnit(rest[1..], out var hyphenUnit))
+        {
+            if (!TryAppendNumber(ref writer, c.Sign, integerDigits, fraction, ref fallback))
+            {
+                match = FallbackMatch();
+                return true;
+            }
+
+            var unitBuilder = new Builder { Consumed = 1, Fallback = fallback };
+            unitBuilder.Add(c.Token.Start, c.RestStart, writer.ToString(), NormalizationKind.Number);
+            unitBuilder.Add(c.Token.Start + c.RestStart, rest.Length, hyphenUnit.Singular, NormalizationKind.Unit);
+            match = unitBuilder.ToMatch();
+            return true;
+        }
+
         var letter = fraction.IsEmpty && !hasThousands && c.GroupCount == 1 && rest.Length == 2 && rest[1] is >= 'A' and <= 'Z';
         if (letter)
         {
@@ -1631,19 +1772,31 @@ internal static class NumericExpressionRecognizer
             }
         }
 
-        // A unit: 5 kg, 6 ft., 72 °F.
-        if (TryGetUnit(word, out var unit, out _))
+        // A unit: 5 kg, 6 ft., 72 °F. Singular where it modifies the noun after it (a 5 km walk): see IsAttributive.
+        if (TryGetUnit(word, out var unit, out var unitPeriod))
         {
-            builder.Add(next.Start, next.Length, one ? unit.Singular : unit.Plural, NormalizationKind.Unit);
+            var singular = one || IsAttributive(ref c, nextIndex, unit.AllowsPeriod && !unitPeriod);
+            builder.Add(next.Start, next.Length, singular ? unit.Singular : unit.Plural, NormalizationKind.Unit);
             builder.Consumed = 2;
             builder.PeriodUnit = unit.AllowsPeriod;
             return;
         }
 
         // A unit written like a word or a letter: only where nothing else can stand (4 in), 4 in tall, 300 m (, 5 m x 5 m.
-        if (TryGetStrictUnitAt(c.Text, c.Tokens, nextIndex, word, out var strict))
+        // The meter is also the unit in the attributive frame (the 100 m race), which no other letter is.
+        var strictFound = TryGetStrictUnitAt(c.Text, c.Tokens, nextIndex, word, out var strict);
+        var strictAttributive = false;
+        if (!strictFound && word.SequenceEqual(Meter.Written) && IsAttributive(ref c, nextIndex, Meter.AllowsPeriod))
         {
-            builder.Add(next.Start, next.Length, one ? strict.Singular : strict.Plural, NormalizationKind.Unit);
+            strict = Meter;
+            strictFound = true;
+            strictAttributive = true;
+        }
+
+        if (strictFound)
+        {
+            var singular = one || strictAttributive || IsAttributive(ref c, nextIndex, strict.AllowsPeriod && word.Length == strict.Written.Length);
+            builder.Add(next.Start, next.Length, singular ? strict.Singular : strict.Plural, NormalizationKind.Unit);
             builder.Consumed = 2;
             builder.PeriodUnit = strict.AllowsPeriod;
             return;
@@ -2400,17 +2553,28 @@ internal static class NumericExpressionRecognizer
     }
 
     /// <summary>
-    ///     Reads three or more period-separated digit groups (a version or an address).
+    ///     Reads three or more period-separated digit groups: a dotted numeric date (exactly three groups, a day, a month
+    ///     and a four-digit year: <c>07.12.2026</c>), otherwise a version or an address.
     /// </summary>
     /// <param name="c">The scanned token, of shape <see cref="Shape.Dotted"/>.</param>
     /// <param name="match">The match when this method returns <see langword="true"/>.</param>
-    /// <returns><see langword="true"/> for a valid dotted number.</returns>
+    /// <returns><see langword="true"/> for a dotted date or a valid dotted number.</returns>
     private static bool TryDotted(ref Ctx c, out NumericMatch match)
     {
         match = default;
         if (c.Sign != '\0' || c.Symbol != '\0' || c.Hash || c.Rest.Length > 0)
         {
             return false;
+        }
+
+        // Three parts that fit a day, a month and a year are a date (the year range is the slash date's, so a version
+        // such as 2.1.1234 is read as one: a known limit); every other dotted form is a number.
+        if (c.GroupCount == 3 && TryDate(ref c, allowTwoDigitYear: false, dotted: true, out var dateWords, out var ambiguous))
+        {
+            var dateBuilder = new Builder { Consumed = 1, Ambiguous = ambiguous };
+            dateBuilder.Add(c.Token.Start, c.Token.Length, dateWords, NormalizationKind.DateTime);
+            match = dateBuilder.ToMatch();
+            return true;
         }
 
         var writer = new SpokenWriter(stackalloc char[NumberVerbalizer.MaxSpokenLength]);
@@ -2481,7 +2645,7 @@ internal static class NumericExpressionRecognizer
             return true;
         }
 
-        if (c.GroupCount != 3 || !TryDate(ref c, allowTwoDigitYear: true, out var spoken, out var ambiguous))
+        if (c.GroupCount != 3 || !TryDate(ref c, allowTwoDigitYear: true, dotted: false, out var spoken, out var ambiguous))
         {
             return false;
         }
@@ -2523,7 +2687,7 @@ internal static class NumericExpressionRecognizer
         var kind = NormalizationKind.Number;
         var ambiguous = false;
         string spoken;
-        if (c.GroupCount == 3 && TryDate(ref c, allowTwoDigitYear: false, out var dateWords, out ambiguous))
+        if (c.GroupCount == 3 && TryDate(ref c, allowTwoDigitYear: false, dotted: false, out var dateWords, out ambiguous))
         {
             spoken = dateWords;
             kind = NormalizationKind.DateTime;
@@ -2905,14 +3069,16 @@ internal static class NumericExpressionRecognizer
 
     /// <summary>
     ///     Reads three digit groups as a calendar date: year first (always year, month, day), or with the day and the
-    ///     month in the order of <see cref="Ctx.DateOrder"/> when both parts could be either.
+    ///     month in the order of <see cref="Ctx.DateOrder"/> when both parts could be either (a dotted date is always
+    ///     day first in that case, whatever the culture).
     /// </summary>
     /// <param name="c">The scanned token with three groups.</param>
     /// <param name="allowTwoDigitYear">Whether the year of a non-ISO date may have two digits (slash dates only).</param>
+    /// <param name="dotted">Whether the groups are separated by periods: day first when both parts could be either.</param>
     /// <param name="spoken">The spoken date when this method returns <see langword="true"/>.</param>
     /// <param name="ambiguous">Whether month and day could be read either way.</param>
     /// <returns><see langword="true"/> for a valid date.</returns>
-    private static bool TryDate(ref Ctx c, bool allowTwoDigitYear, out string spoken, out bool ambiguous)
+    private static bool TryDate(ref Ctx c, bool allowTwoDigitYear, bool dotted, out string spoken, out bool ambiguous)
     {
         spoken = string.Empty;
         ambiguous = false;
@@ -2925,8 +3091,9 @@ internal static class NumericExpressionRecognizer
 
         if (first.Length == 4)
         {
-            // Year first (ISO): 2024-12-25, 2024/12/25.
-            if (second.Length is < 1 or > 2 || third.Length is < 1 or > 2 || first[0] == '0')
+            // Year first (ISO): 2024-12-25, 2024/12/25. A dotted date is day, month, year only: 2026.12.07 and the
+            // calendar version 2024.1.15 keep their reading as a number.
+            if (dotted || second.Length is < 1 or > 2 || third.Length is < 1 or > 2 || first[0] == '0')
             {
                 return false;
             }
@@ -2961,7 +3128,7 @@ internal static class NumericExpressionRecognizer
             {
                 // Valid in both orders: the culture's order decides which part is the day, and the date is then
                 // spoken in that order's form ("July twelfth" or "the twelfth of July").
-                dayFirst = c.DateOrder == DateFieldOrder.DayFirst;
+                dayFirst = dotted || c.DateOrder == DateFieldOrder.DayFirst;
                 month = dayFirst ? b : a;
                 day = dayFirst ? a : b;
                 ambiguous = a != b;
@@ -3338,6 +3505,218 @@ internal static class NumericExpressionRecognizer
         var third = ValidToken(text, tokens, after + 1);
         return text.AsSpan(third.Start, third.Length).Equals("diameter", StringComparison.OrdinalIgnoreCase);
     }
+
+    /// <summary>
+    ///     Tells whether the number and the unit at hand modify the noun right after them (<i>a 5 km walk</i>, <i>the 100 m
+    ///     race</i>, <i>a 10m drop</i>), so the unit is read singular, as a modifier is (<i>a five kilometer walk</i>).
+    /// </summary>
+    /// <param name="c">The scanned number token; its index is the number the unit follows.</param>
+    /// <param name="unitIndex">The index of the token that holds the unit (the number's own token for a unit glued to it).</param>
+    /// <param name="allowsPeriod">Whether a separate adjacent period token after the unit token is the abbreviation period of the unit (it is then skipped), which is the case for a unit that may carry a period and does not carry it inside its token.</param>
+    /// <returns><see langword="true"/> when the frame holds; <see langword="false"/> keeps the plural.</returns>
+    /// <remarks>
+    ///     <para>
+    ///     The rule is lexical because normalization has no tagger (it gives one spoken text whatever annotation families
+    ///     are selected), and a tag could not separate the frame anyway: <i>walk</i> in <i>a 5 km walk</i> and <i>took</i>
+    ///     in <i>the 10 km took an hour</i> are both tagged as a verb after a noun. The frame is a determiner or a
+    ///     possessive directly before a plain number (<see cref="AttributiveDeterminers"/>, a possessive <c>'s</c>, with one
+    ///     word of <see cref="AttributiveModifiers"/> allowed between: <i>the first 100 m race</i>), and a word that can head
+    ///     a modified noun directly after the unit (<see cref="IsNounLike"/>); a dimension adjective after the unit
+    ///     (<i>a 10 m long pole</i>) needs the noun after it. A number with a sign, a currency or a hash, a number that
+    ///     starts its sentence, and a unit with nothing after it, or only a clause mark or a sentence boundary, are never
+    ///     the frame, so <i>10 m tall</i>, <i>it dropped 10 m.</i>, <i>she ran 10 km yesterday</i> and <i>300 m of rope</i>
+    ///     stay plural.
+    ///     </para>
+    ///     <para>
+    ///     The word lists are closed lists of grammar words (determiners, prepositions, auxiliaries, pronouns, adverbs) and
+    ///     of the finite verbs that take a measure as their subject: they are inherent to a rule that has no tagger, and a
+    ///     verb that is not listed reads the unit singular (the cost is one wrong grammatical number, never a dropped word).
+    ///     </para>
+    /// </remarks>
+    private static bool IsAttributive(ref Ctx c, int unitIndex, bool allowsPeriod)
+    {
+        // The number: unsigned, not a currency amount, not a hash number, and inside its sentence after a word.
+        if (c.Sign != '\0' || c.Symbol != '\0' || c.Hash || c.Index < 1 || c.Tokens[c.Index].StartsSentence)
+        {
+            return false;
+        }
+
+        // A determiner or a possessive directly before the number, with at most one closed-list modifier between.
+        var before = c.Index - 1;
+        if (!IsJoinedToNext(ref c, before))
+        {
+            return false;
+        }
+
+        if (!IsDeterminerAt(ref c, before)
+            && (before < 1 || c.Tokens[before].StartsSentence || !IsJoinedToNext(ref c, before - 1) || !IsModifierAt(ref c, before) || !IsDeterminerAt(ref c, before - 1)))
+        {
+            return false;
+        }
+
+        // The word after the unit: past the abbreviation period of the unit when that is a token of its own.
+        var after = NextJoined(c.Text, c.Tokens, unitIndex);
+        if (after >= 0 && allowsPeriod && c.Tokens[after].Length == 1 && c.Text[c.Tokens[after].Start] == '.' && c.Tokens[after].Start == ValidToken(c.Text, c.Tokens, unitIndex).End)
+        {
+            after = NextJoined(c.Text, c.Tokens, after);
+        }
+
+        if (after < 0 || !IsNounLike(ref c, after))
+        {
+            return false;
+        }
+
+        // A dimension adjective only describes the measure (a 10 m long pole, a 6 ft tall man): the noun follows it.
+        var adjective = ValidToken(c.Text, c.Tokens, after);
+        if (!IsOneOf(c.Text.AsSpan(adjective.Start, adjective.Length), DimensionAdjectives, ignoreCase: true))
+        {
+            return true;
+        }
+
+        var noun = NextJoined(c.Text, c.Tokens, after);
+        return noun >= 0 && IsNounLike(ref c, noun)
+            && !IsOneOf(c.Text.AsSpan(c.Tokens[noun].Start, c.Tokens[noun].Length), DimensionAdjectives, ignoreCase: true);
+    }
+
+    /// <summary>
+    ///     Tells whether a token is followed, without a gap other than one space, by the token after it.
+    /// </summary>
+    /// <param name="c">The scanned token, for the text and the tokens.</param>
+    /// <param name="index">The index of the first token; below the last token.</param>
+    /// <returns><see langword="true"/> when the next token is joined to this one (<see cref="NextJoined"/>) and the two are in one sentence.</returns>
+    private static bool IsJoinedToNext(ref Ctx c, int index) =>
+        NextJoined(c.Text, c.Tokens, index) == index + 1 && !c.Tokens[index + 1].StartsSentence;
+
+    /// <summary>
+    ///     Tells whether the token at an index is a determiner or a possessive that opens the attributive frame.
+    /// </summary>
+    /// <param name="c">The scanned token, for the text and the tokens.</param>
+    /// <param name="index">The token index.</param>
+    /// <returns>
+    ///     <see langword="true"/> for a word of <see cref="AttributiveDeterminers"/>, or a possessive <c>'s</c> (a word ending in
+    ///     <c>'s</c> or a token <c>'s</c> after its host) whose host is not one of <see cref="ContractionHosts"/>, where the
+    ///     <c>'s</c> is the contracted <i>is</i> (<i>it's 5 km uphill</i>).
+    /// </returns>
+    private static bool IsDeterminerAt(ref Ctx c, int index)
+    {
+        var token = ValidToken(c.Text, c.Tokens, index);
+        if (token.Length > MaxWordLength)
+        {
+            return false;
+        }
+
+        var word = c.Text.AsSpan(token.Start, token.Length);
+        if (IsOneOf(word, AttributiveDeterminers, ignoreCase: true))
+        {
+            return true;
+        }
+
+        // A possessive: Tom's, the dog's, or a separate 's token right after its host.
+        if (word.Length < 2 || word[^1] != 's' || word[^2] is not ('\'' or '\u2019'))
+        {
+            return false;
+        }
+
+        ReadOnlySpan<char> host;
+        if (word.Length == 2)
+        {
+            if (index < 1)
+            {
+                return false;
+            }
+
+            var hostToken = ValidToken(c.Text, c.Tokens, index - 1);
+            if (hostToken.End != token.Start || hostToken.Length > MaxWordLength || c.Tokens[index].StartsSentence)
+            {
+                return false;
+            }
+
+            host = c.Text.AsSpan(hostToken.Start, hostToken.Length);
+        }
+        else
+        {
+            host = word[..^2];
+        }
+
+        return !IsOneOf(host, ContractionHosts, ignoreCase: true);
+    }
+
+    /// <summary>
+    ///     Tells whether the token at an index is the one modifier that may stand between a determiner and the number.
+    /// </summary>
+    /// <param name="c">The scanned token, for the text and the tokens.</param>
+    /// <param name="index">The token index.</param>
+    /// <returns><see langword="true"/> for a word of <see cref="AttributiveModifiers"/>.</returns>
+    private static bool IsModifierAt(ref Ctx c, int index)
+    {
+        var token = ValidToken(c.Text, c.Tokens, index);
+        return token.Length <= MaxWordLength && IsOneOf(c.Text.AsSpan(token.Start, token.Length), AttributiveModifiers, ignoreCase: true);
+    }
+
+    /// <summary>
+    ///     Tells whether the token at an index can head the noun that a number and a unit modify: a word that starts with a
+    ///     letter, does not start a retained sentence, and is not one of the grammar words and finite verbs that follow a
+    ///     measure standing on its own.
+    /// </summary>
+    /// <param name="c">The scanned token, for the text and the tokens.</param>
+    /// <param name="index">The token index.</param>
+    /// <returns>
+    ///     <see langword="false"/> for a digit, a mark, a bracket, a single letter, a token that starts a sentence, a word of
+    ///     <see cref="MeasureFunctionWords"/>, <see cref="MeasureAuxiliaries"/> or <see cref="MeasureVerbs"/>, and a clitic
+    ///     form of an auxiliary (<c>isn't</c>, <c>it'll</c>, <c>they've</c>); <see langword="true"/> for any other word,
+    ///     including a plural noun and an <c>-ed</c> or <c>-ing</c> form.
+    /// </returns>
+    private static bool IsNounLike(ref Ctx c, int index)
+    {
+        var token = ValidToken(c.Text, c.Tokens, index);
+        if (c.Tokens[index].StartsSentence || token.Length > MaxWordLength)
+        {
+            return false;
+        }
+
+        var word = c.Text.AsSpan(token.Start, token.Length);
+
+        // A single letter is a label, a list marker or the sign of a dimension (a 2 yd. b 2 mi.; a 5 km x 3 km), not a noun.
+        if (word.Length == 1 || !char.IsLetter(word[0]))
+        {
+            return false;
+        }
+
+        // A clitic form of an auxiliary or a pronoun: isn't, wouldn't, they'll, we've, you're, I'd, I'm. A possessive 's is a noun.
+        var apostrophe = word.IndexOfAny('\'', '\u2019');
+        if (apostrophe >= 0 && IsOneOf(word[(apostrophe + 1)..], CliticEndings, ignoreCase: true))
+        {
+            return false;
+        }
+
+        var core = apostrophe >= 0 ? word[..apostrophe] : word;
+        return !IsOneOf(core, MeasureFunctionWords, ignoreCase: true)
+            && !IsOneOf(core, MeasureAuxiliaries, ignoreCase: true)
+            && !IsOneOf(core, MeasureVerbs, ignoreCase: true);
+    }
+
+    /// <summary>
+    ///     Finds the unit that a hyphenated number names: exactly a written unit of <see cref="UnitTable"/> without its
+    ///     period, or the meter.
+    /// </summary>
+    /// <param name="word">The text after the hyphen.</param>
+    /// <param name="unit">The unit when this method returns <see langword="true"/>.</param>
+    /// <returns><see langword="true"/> when the whole word is the written form of the unit.</returns>
+    /// <remarks>
+    ///     The other single letters of <see cref="StrictUnitTable"/> and <c>in</c> are not units after a hyphen: <c>3-D</c>,
+    ///     <c>5-a-side</c>, <c>2-in-1</c> and <c>12-V</c> are not about a measure often enough to read them.
+    /// </remarks>
+    private static bool TryGetHyphenatedUnit(ReadOnlySpan<char> word, out UnitEntry unit)
+    {
+        if (word.SequenceEqual(Meter.Written))
+        {
+            unit = Meter;
+            return true;
+        }
+
+        return TryGetUnit(word, out unit, out var hasPeriod) && !hasPeriod;
+    }
+
     /// <summary>
     ///     Finds the unit a written form names.
     /// </summary>

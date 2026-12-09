@@ -472,6 +472,129 @@ public sealed class HeteronymClassifierTests
     }
 
     /// <summary>
+    ///     Proves the material cue of the metal <i>lead</i>: a word of the material vocabulary within three words (a product
+    ///     of the metal, a mined or chemical form, contamination, another metal) gives <c>lead.metal</c> the prior when the
+    ///     model leans weakly toward <c>lead.guide</c>, which is what the model reads for the metal used as a modifier or at
+    ///     the start of a sentence (the owner-flagged <i>the lead pipe leaked</i>).
+    /// </summary>
+    /// <param name="sentence">The space-separated tokens.</param>
+    /// <param name="tags">The tag of each token.</param>
+    [Theory]
+    [InlineData("the lead pipe leaked", "DET NOUN NOUN VERB")]
+    [InlineData("the lead pipes leaked", "DET NOUN NOUN VERB")]
+    [InlineData("lead pipes leak", "NOUN NOUN VERB")]
+    [InlineData("lead paint is dangerous", "NOUN NOUN AUX ADJ")]
+    [InlineData("a lead apron protects you", "DET NOUN NOUN VERB PRON")]
+    [InlineData("the lead weight sank", "DET NOUN NOUN VERB")]
+    [InlineData("lead shot was banned", "NOUN NOUN AUX VERB")]
+    [InlineData("lead crystal glasses are heavy", "NOUN NOUN NOUN AUX ADJ")]
+    [InlineData("lead poisoning is serious", "NOUN NOUN AUX ADJ")]
+    [InlineData("lead is toxic", "NOUN AUX ADJ")]
+    [InlineData("the lead and tin alloy melted", "DET NOUN CCONJ NOUN NOUN VERB")]
+    [InlineData("mercury and lead are poisonous", "NOUN CCONJ NOUN AUX ADJ")]
+    [InlineData("old lead water pipes were replaced", "ADJ NOUN NOUN NOUN AUX VERB")]
+    [InlineData("the lead investigator studied poisoning", "DET NOUN NOUN VERB NOUN")]
+    public void HeteronymClassifier_Classify_LeadMaterialCue_DecidesTheMetal(string sentence, string tags)
+    {
+        // Arrange: a model that prefers the guide reading by a small margin (a quarter of the cue's odds)
+        var inventory = ReadingInventory.Default;
+        var (context, target, form) = PrepareTagged(inventory, sentence, tags.Split(' '), "lead");
+        var margin = (short)(Scale * HeteronymClassifier.LeadMetalCueLogOdds / 4);
+        var (_, classifier) = Create([BiasWeight(inventory, "lead.guide", margin)]);
+
+        // Act
+        var prediction = classifier.Classify(context, target, form);
+
+        // Assert
+        Assert.Equal("lead.metal", inventory.ReadingIdAt(prediction.ReadingIndex));
+    }
+
+    /// <summary>
+    ///     Proves the material cue is blocked when the tagger tags <i>lead</i> as a verb or an auxiliary (the verb that has
+    ///     a material word in its object, <i>lead the pipe fitters</i>, <i>lead the paint crew</i>), so the same model
+    ///     keeps the guide reading.
+    /// </summary>
+    /// <param name="sentence">The space-separated tokens.</param>
+    /// <param name="tags">The tag of each token.</param>
+    [Theory]
+    [InlineData("they lead the pipe fitters to the site", "PRON VERB DET NOUN NOUN ADP DET NOUN")]
+    [InlineData("she will lead the paint crew", "PRON AUX VERB DET NOUN NOUN")]
+    [InlineData("lead the paint crew now", "VERB DET NOUN NOUN ADV")]
+    [InlineData("we lead the tin miners", "PRON AUX DET NOUN NOUN")]
+    public void HeteronymClassifier_Classify_LeadMaterialCue_BlockedForAVerbTag(string sentence, string tags)
+    {
+        // Arrange: the same weakly guide-leaning model as the cue theory
+        var inventory = ReadingInventory.Default;
+        var (context, target, form) = PrepareTagged(inventory, sentence, tags.Split(' '), "lead");
+        var margin = (short)(Scale * HeteronymClassifier.LeadMetalCueLogOdds / 4);
+        var (_, classifier) = Create([BiasWeight(inventory, "lead.guide", margin)]);
+
+        // Act
+        var prediction = classifier.Classify(context, target, form);
+
+        // Assert: the cue does not act and the model's reading stands
+        Assert.Equal(0.0, HeteronymClassifier.ContextCuePrior(context, target, "lead.metal"));
+        Assert.Equal("lead.guide", inventory.ReadingIdAt(prediction.ReadingIndex));
+    }
+
+    /// <summary>
+    ///     Proves the material cue needs a word of the closed vocabulary within three words: the guide uses (<i>lead
+    ///     singer</i>, <i>lead role</i>, <i>lead actor</i>, <i>took the lead</i>), words of the domain that were left out of
+    ///     the vocabulary on purpose (<i>metal</i>, <i>heavy</i>, <i>iron</i>, <i>mine</i>, <i>sheet</i>) and a material
+    ///     word four words away (outside the window) keep the guide reading of the weakly guide-leaning model.
+    /// </summary>
+    /// <param name="sentence">The space-separated tokens.</param>
+    /// <param name="tags">The tag of each token.</param>
+    [Theory]
+    [InlineData("the lead singer quit", "DET ADJ NOUN VERB")]
+    [InlineData("the lead role went to her", "DET ADJ NOUN VERB ADP PRON")]
+    [InlineData("the lead actor smiled", "DET ADJ NOUN VERB")]
+    [InlineData("the lead guitarist left", "DET ADJ NOUN VERB")]
+    [InlineData("the lead investigator arrived", "DET ADJ NOUN VERB")]
+    [InlineData("the lead time is long", "DET NOUN NOUN AUX ADJ")]
+    [InlineData("he took the lead in the race", "PRON VERB DET NOUN ADP DET NOUN")]
+    [InlineData("she has a lead of ten points", "PRON VERB DET NOUN ADP NUM NOUN")]
+    [InlineData("a heavy metal lead guitarist joined", "DET ADJ NOUN NOUN NOUN VERB")]
+    [InlineData("the lead iron workers left", "DET ADJ NOUN NOUN VERB")]
+    [InlineData("the lead role is mine", "DET ADJ NOUN AUX PRON")]
+    [InlineData("the lead sheet was lost", "DET NOUN NOUN AUX VERB")]
+    [InlineData("the lead investigator studied the poisoning case", "DET ADJ NOUN VERB DET NOUN NOUN")]
+    public void HeteronymClassifier_Classify_LeadNoCueWord_KeepsTheModel(string sentence, string tags)
+    {
+        // Arrange: the same weakly guide-leaning model as the cue theory
+        var inventory = ReadingInventory.Default;
+        var (context, target, form) = PrepareTagged(inventory, sentence, tags.Split(' '), "lead");
+        var margin = (short)(Scale * HeteronymClassifier.LeadMetalCueLogOdds / 4);
+        var (_, classifier) = Create([BiasWeight(inventory, "lead.guide", margin)]);
+
+        // Act
+        var prediction = classifier.Classify(context, target, form);
+
+        // Assert
+        Assert.Equal("lead.guide", inventory.ReadingIdAt(prediction.ReadingIndex));
+    }
+
+    /// <summary>
+    ///     Proves the material cue is the prior of its own reading only and is not the tear cue: <i>tear</i> near a word
+    ///     of the material vocabulary keeps its reading, and <i>lead</i> near a word of the tear vocabulary keeps its.
+    /// </summary>
+    [Fact]
+    public void HeteronymClassifier_ContextCuePrior_IsPerReading()
+    {
+        // Arrange
+        var inventory = ReadingInventory.Default;
+        var (fabricContext, fabricTarget, _) = PrepareTagged(inventory, "the lead fabric bag", ["DET", "NOUN", "NOUN", "NOUN"], "lead");
+        var (pipeContext, pipeTarget, _) = PrepareTagged(inventory, "a tear in the lead pipe", ["DET", "NOUN", "ADP", "DET", "NOUN", "NOUN"], "tear");
+        var (tearContext, tearTarget, _) = PrepareTagged(inventory, "a tear in the fabric", ["DET", "NOUN", "ADP", "DET", "NOUN"], "tear");
+
+        // Act and Assert: the metal gets nothing from fabric and the rip reading nothing from pipe or lead
+        Assert.Equal(0.0, HeteronymClassifier.ContextCuePrior(fabricContext, fabricTarget, "lead.metal"));
+        Assert.Equal(0.0, HeteronymClassifier.ContextCuePrior(pipeContext, pipeTarget, "tear.rip"));
+        Assert.Equal(HeteronymClassifier.LeadMetalCueLogOdds, HeteronymClassifier.ContextCuePrior(pipeContext, 4, "lead.metal"));
+        Assert.Equal(HeteronymClassifier.ContextCueLogOdds, HeteronymClassifier.ContextCuePrior(tearContext, tearTarget, "tear.rip"));
+    }
+
+    /// <summary>
     ///     Proves the past-time cue: <i>read</i> in a sentence placed in the past by <i>yesterday</i>, <i>ago</i> or <i>last</i>
     ///     and a word of time gets the past reading when the model leans weakly toward the present, but not after an
     ///     auxiliary or a particle (which take the base form) or without such a word.

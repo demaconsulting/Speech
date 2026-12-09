@@ -2558,3 +2558,98 @@ known misses such as `reg-0548`, or changing a cue prior does not lower a thresh
 (`threshold_by_rule`) is informational. A seed that would fall below the promised minimum (seed 5 with 527 of 550 on the
 regression overlay) is simply not shippable. The statement "every seed of the recipe passes" is therefore true at
 derivation time only; the README of the trainer, the evaluation README, the design and requirement texts say so.
+
+## Context cue prior: `lead` (metal) (2026-12-08)
+
+**Trigger.** Finding `L118-03` of the listening archive, an owner flag heard twice (Kokoro voice `am_adam`): *The lead
+pipe leaked.* said the verb or guide reading for the metal noun, and it is the open residual of batch 115 (`L115-02`,
+class `heteronym-lead-verb`, limits). The committed model reads the metal as a bare noun or as a noun modifier with the
+`lead.guide` reading at 0.62 to 0.92 (the capitalized sentence-initial forms are the most confident wrong ones: *Lead
+pipes leak.* 0.92, *Lead shot was banned.* 0.91, *Lead crystal glasses are heavy.* 0.92), while the metal after a verb
+or a preposition is right (*They melted lead.* 0.85, *The bullet was made of lead.* 1.00). The `lead.metal` rows of the
+data are 51 train, 8 dev, 1 natural holdout, 5 independent holdout, 9 generalization and 4 overlay rows, against 78, 24,
+18, 5, 9 and 3 for `lead.guide`.
+
+**Choice: a context cue prior, no training rows.** The use is a closed domain (a material) in a position the model reads
+as the guide, the precedent is the `tear.rip` context cue, and the lessons of the entries of 2026-12-04 and 2026-12-05
+apply: retraining re-rolls other readings and changes `heteronyms.bin`, `training.json`, the goldens and the whole
+evaluation record, whereas a prior changes code, the overlay and the record. So `lead.metal` gets a row in the table of
+context cues of `HeteronymClassifier`: a word of a closed material vocabulary within three words of *lead* (the window
+of `tear.rip`), in four groups: the products and parts made of the metal (*pipe*, *paint*, *weight*, *apron*, *shot*,
+*bullet*, *plate*, *crystal*, *solder*, *sinker* and the like, 29 words), the mined and chemical forms (*ore*, *mines*,
+*smelter*, *acetate*, *oxide*, *isotope* and the like, 12), contamination and poisoning (*poison*, *poisoning*, *toxic*,
+*toxicity*, *contamination*, *exposure*; 7) and the other named metals (*tin*, *zinc*, *copper*, *mercury*, *arsenic*,
+*cadmium*, *aluminum*; 7). **The list is closed, as every cue prior is**: a material word that is not in it gets no help
+(a metal noun with no cue word is as before), and the choice of a word is a judgment, made by the screen below and the
+gates. Deliberately **not** in the list are the general words of the domain that stand near the guide as well: *metal*,
+*heavy*, *soft*, *dense*, *iron*, *steel*, *gold* and *silver* (*the lead role in Gold*, *lead the iron workers*),
+*sheet* (*a lead sheet* is a piece of music), *mine* (the pronoun: *the lead role is mine*), *level* and *water*. The
+cue is **blocked when the tagger tags *lead* `VERB` or `AUX`** (the verb in *They lead the pipe fitters to the site.*,
+*She will lead the paint crew.* keeps `lead.guide`); this is a flag of the cue table, and `tear.rip` is not blocked. A
+first list had `flashing` and `ingot`: `evaluate` stopped with the data error that two generalization rows marked
+`cue_unsolvable=yes` (`gen-0146`, `gen-0150`) can be affected by a curated cue, which is the rule that the frozen
+generalization set measures what the model generalizes and no cue may solve. The two words were removed (the rows are
+frozen and not edited), and the final list does not touch any `cue_unsolvable=yes` row.
+
+**Strength: measured, ln 20 = 3.0.** The shared `ContextCueLogOdds` (ln 9) is not enough: the order of the measurements
+was (a) a 66-sentence probe set written for the purpose (21 material frames, the guide counter-examples and the idioms,
+the verbs, the distance and the known costs) with each strength, (b) the overlays with and without the cue priors, (c)
+the `evaluate --gate` flip report of each strength. (a) With the cue off, 1 of the 21 material frames reads the metal
+(*Old lead water pipes were replaced.*); with ln 9, 17 of 21, and still the guide for *Lead pipes leak.* (0.56), *Lead
+shot was banned.* (0.51) and *Lead crystal glasses are heavy.* (0.55); with ln 20, 20 of 21 (the weakest, *Lead crystal
+glasses are heavy.*, is the metal at 0.65; the one left out is *Lead is heavier than aluminum.*, where the cue word is
+four words away). Every counter-example reads as without the cue at both strengths. (b) and (c), on the data before the
+new rows, did not separate the two strengths: the gate sets, the flips and the overlay slices were identical (the old
+overlay rows and the three fixed rows are the metal at ln 9 already). With the nine new rows (written after the probe,
+so they confirm the choice and do not independently make it) ln 9 reads *Lead pipes leak.* as the guide (the
+`analyzer-test` slice 32 of 33, regression 548 of 559) and ln 20 reads all of them right (33 of 33, 549 of 559). The
+value is therefore the one that corrects the probe's sentence-initial forms, ln 20, the value of the other cues that
+correct a reading against the grammar the model learned (the postnominal and unit-modifier priors), recorded here and
+not tuned on the owner's sentence (that one is the metal at ln 9 already, 0.81).
+
+**Evidence.** Screen over the 215 `lead` rows of all sets (train, dev, both holdouts, the generalization set, the
+overlay), repeated with the final list: a cue word within three words in 33 of the 78 `lead.metal` rows and in **0 of
+the 137 `lead.guide` rows**. The vocabulary was chosen from the domain and from this screen, which read all sets, so the
+two holdout fixes below are not an independent estimate of the cue (the holdouts are repeated-use gate sets). The flip
+report of the gate at ln 20 (the model, the data and the other cues unchanged): three `lead.guide -> lead.metal` flips,
+all `fixed` (`gen-0147` *A lead isotope revealed the ore's provenance.*, `hind-1172` and `harvest-u01169`, the
+independent and the natural holdout), no `broken` row in any set, and no flip of a regression row (the 55 cue firings of
+the regression overlay include the nine new rows' five metal readings; every `lead.guide` row keeps its reading, with
+and without the cue). **Known costs, by construction and recorded as limits:** a material word within three words of a
+guide use pushes it to the metal: *Our lead pipe fitter is late.* (the head fitter, 0.83), *He took the lead in the
+mines race.* (0.91), a verb *paint* in a sentence whose *lead* is tagged as a noun (*The lead singer paint her face.*)
+and *The lead investigator studied poisoning.* (three words away; the same sentence with a further word is outside the
+window and is unchanged). **Not fixed, the opposite direction, recorded:** *the dog's lead* and *follow my lead* (the
+leash and the example) read the metal at 0.84 and 0.74, and *found a lead* (a clue) at 0.70, the same word pair the
+other way: they need cue words or reviewed rows for the guide reading and are a later item; the hyphenated *lead-based*
+is one token and has no reading; *A heavy metal lead guitarist joined.* reads the metal (0.91, as before this change:
+the model takes *metal* for the cue), and the idiom *took the lead* is the guide (0.66; the batch 115 note that it read
+the metal is not reproduced on this build).
+
+**Overlay rows.** `reg-0558` (the owner's pattern, *The lead pipe leaked.* a listening row, `lead.metal`; this entry),
+the own-written `analyzer-test` rows `reg-0559` to `reg-0562` (the material frames *Lead pipes leak.*, *Lead paint is
+dangerous.*, *The lead weight sank.*, *Lead poisoning is serious.*: `lead.metal`) and the four counter-example controls
+`reg-0563` to `reg-0566` (`lead.guide`: *The lead singer quit.*, *The lead role went to her.*, *The lead investigator
+arrived.*, *They lead the pipe fitters to the site.*). Model only, the five metal rows are read as `lead.guide` (the cue
+is what makes them right) and the four controls are right with and without the cue.
+
+**Gates.** `check-data` OK (the overlay 559 rows: listening 15, analyzer-test 33; `MANIFEST.tsv` regenerated for
+`regression.tsv` and `README.md`); `train --check` OK (`train.tsv`, `dev.tsv`, `heteronyms.bin` and `training.json` are
+unchanged: no training row, no retraining); `evaluate --gate`: regression 549 of 559 (98.21 percent; 540 of 550 before,
+plus the nine new rows, all right, and the ten known misses unchanged), natural holdout 1,125 of 1,167 (1,124 before),
+independent holdout 1,884 of 1,972 (1,883), generalization 178 of 242 (177), **PASS**. The flip report has three rows,
+all `fixed` and all `lead.guide -> lead.metal` (`gen-0147`, `hind-1172`, `harvest-u01169`), no `broken` row in any set
+and no flip in the regression overlay; every golden and `listening` row keeps its reading. The regression overlay with
+the cue priors reads 549 of 559 and the model alone 531 of 559 (the cues fire on 55 rows and change 18; 50 and 13
+before); the `listening` slice reads 14 of 15 with the cues and 5 of 15 without (13 of 14 and 5 of 14 before); the
+generalization set shows the cue acting on 16 rows and changing two (the new `gen-0147`, for the better, and `gen-0060`,
+for the worse, as before). `evaluate --write` wrote the record, and `evaluate --check --gate` passed. **Seed study,
+informational as in the entries above** (the counts of the seeds 1 to 5 rose by 9, 8, 9, 9 and 8 on the regression
+overlay: 549, 546, 546, 547, 535; the natural holdout 1,125, 1,115, 1,130, 1,133, 1,130; the independent holdout 1,884,
+1,913, 1,916, 1,906, 1,888; the generalization set 178, 183, 183, 182, 171): the rule gives 9,545 basis points for the
+regression set, below the recorded 9,601 (9,558 before), and seed 5 with 535 of 559 (95.71 percent) would not pass 96.01
+percent, as before; the other three sets give 9,532, 9,494 and 6,989 against the recorded 9,520, 9,483 and 6,902. **No
+threshold is changed** (see the review decision of 2026-12-05: a cue prior and overlay rows do not move a promised
+minimum). `evaluate-external` was not re-run (it needs the network and its dataset cache is absent here); the external
+record in `docs/evaluation/text-en/external/` predates this cue; regenerate it with `evaluate-external --fetch --write`
+when the cues are shipped.

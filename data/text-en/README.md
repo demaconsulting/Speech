@@ -29,7 +29,7 @@ recorded per file and per row. Nothing here is legal advice.
 | [extension-candidates.tsv](extension-candidates.tsv) | 60 | the ranked proposal of heteronyms that inventory v1 did not cover (natural frequency, class Y/R/S) | CC0-1.0 |
 | [extension-decisions.tsv](extension-decisions.tsv) | 60 | the decision per candidate (add or defer) with the CMUdict evidence | CC0-1.0 |
 | [leakage-report.tsv](leakage-report.tsv) | 96 | per evaluation set and split: exact, near-duplicate and 5-gram overlap counts | CC0-1.0 |
-| [regression.tsv](regression.tsv) | 550 | evaluation overlay and gate set: owner-flagged sentences, analyzer and golden test sentences and selected training and development rows, each referenced and marked seen or unseen in training (see "Evaluation Overlays") | per row |
+| [regression.tsv](regression.tsv) | 559 | evaluation overlay and gate set: owner-flagged sentences, analyzer and golden test sentences and selected training and development rows, each referenced and marked seen or unseen in training (see "Evaluation Overlays") | per row |
 | [generalization.tsv](generalization.tsv) | 242 | the blind generalization test set: 13 target words, 64 families, 135 `novel-vocabulary` and 107 `novel-construction` rows, 80 rows the curated cues cannot solve (see "Evaluation Overlays") | CC0-1.0 |
 | [cluster-sources.tsv](cluster-sources.tsv) | 336 | the public-domain corpus: every candidate Project Gutenberg book with its US public-domain basis, mirror URL and, for the 280 used books, the SHA-256 and size of its normalized body; 45 development and holdout books excluded and 11 domain candidates rejected, each with the reason; for every domain book, the publication year and its evidence (see "Public-Domain Corpus") | CC0-1.0 |
 | [cluster-removals.tsv](cluster-removals.tsv) | 6 | the corpus sentences the leakage audit removed, by book, paragraph, sentence and SHA-256 (no text) | CC0-1.0 |
@@ -200,15 +200,15 @@ findings). The protocol and the pre-registered use of both are in the trainer's 
 subsystem (PR A)". Since the cleanup after PR B both are gate sets of the trainer's statistical quality gate, with the
 two holdouts (`evaluate --gate`; thresholds and figures in `docs/evaluation/text-en/README.md`).
 
-### Regression overlay: 550 rows
+### Regression overlay: 559 rows
 
 `regression.tsv` (`id lemma reading_id sentence start end origin ref seen_in_training license`) collects the sentences the
 model has to keep getting right. Every row refers to where it comes from (`origin` and `ref`):
 
 | Origin | Rows | Seen in training | Reference |
 | --- | ---: | ---: | --- |
-| `listening` | 14 | 0 | the owner's listening flags and their controls: *grey and very minute and clear*, *The difference was extremely minute*, *a knife wound or a deep muscle tear* (two targets), *Yesterday I read the whole book*, *The tape wound onto the spool*, *A tear ran down her cheek*, *despite this, SCP-049 does have a humanoid skeletal structure* (`do.verb`, `reg-0537`), *in order to kill everyone present* (`present.adj-noun`, `reg-0540`), *a member of Mobile Task Force Omega-2* (`mobile.movable`, `reg-0544`), *The area SCP-610 affects is close to ...* (`affect.verb`, a known miss of the model, `reg-0548`), *the words which I read* (`read.past`, `reg-0549`), *Yet read as I might* (`read.present`, `reg-0550`) and the `reread` of a long sentence (`read.past`, `reg-0551`) (`RUN-LOG.md:<line>` or `<Name>Tests.cs:<line>`) |
-| `analyzer-test` | 25 | 0 | the analyzer tests that assert a reading with the embedded model (`<Name>Tests.cs:<line>`) |
+| `listening` | 15 | 0 | the owner's listening flags and their controls: *grey and very minute and clear*, *The difference was extremely minute*, *a knife wound or a deep muscle tear* (two targets), *Yesterday I read the whole book*, *The tape wound onto the spool*, *A tear ran down her cheek*, *despite this, SCP-049 does have a humanoid skeletal structure* (`do.verb`, `reg-0537`), *in order to kill everyone present* (`present.adj-noun`, `reg-0540`), *a member of Mobile Task Force Omega-2* (`mobile.movable`, `reg-0544`), *The area SCP-610 affects is close to ...* (`affect.verb`, a known miss of the model, `reg-0548`), *the words which I read* (`read.past`, `reg-0549`), *Yet read as I might* (`read.present`, `reg-0550`), the `reread` of a long sentence (`read.past`, `reg-0551`) and *The lead pipe leaked.* (`lead.metal`, `reg-0558`) (`RUN-LOG.md:<line>` or `<Name>Tests.cs:<line>`) |
+| `analyzer-test` | 33 | 0 | the analyzer tests that assert a reading with the embedded model (`<Name>Tests.cs:<line>`) |
 | `golden-pipeline` | 38 | 0 | the heteronym targets of the Piper pipeline golden sentences (the Kokoro golden has the same sentences), labeled from the reviewed expected phonemes (`piper-pipeline-golden.tsv:<id>`) |
 | `golden-sentences` | 61 | 0 | the heteronym targets of the sentence golden whose expected phonemes match the reviewed readings golden of exactly one candidate, plus six inflected forms labeled from their phonemes and sentence (`sentences-golden.tsv:<id>`) |
 | `golden-readings` | 391 | 6 | the end-to-end rows of the readings golden, one per reading, and the 9 rows that were `forced` (the shipped model's misses, so the suite is not selected only for its correct answers; the ungrammatical one, `nominate.adj`, got a new sentence that the model reads right; `readings-golden.tsv:<line>`); 3 rows are already in the overlay as listening or analyzer rows |
@@ -270,6 +270,14 @@ to it. It is the listening flag *The area SCP-610 affects is close to Lake Baika
 a **known miss** of the shipped model, which reads `affect.psych` at 1.00 because the tagger tags the verb as a plural
 noun; no cue prior can fix it (see the trainer's `RUN-LOG.md`). The row stays in the overlay so the miss is visible in the
 committed record and a later tagger or model fix shows as a `fixed` flip. It is not in training and may never be.
+
+**Rows added with the material cue of `lead` (2026-12-08).** `reg-0558` to `reg-0566` are not in the blind screen either: the
+listening flag *The lead pipe leaked.* (`lead.metal`, read as the guide at 0.68 before the cue, `reg-0558`), four own-written
+analyzer-test positives of the same use as a bare noun or a modifier (*Lead pipes leak.*, *Lead paint is dangerous.*,
+*The lead weight sank.*, *Lead poisoning is serious.*, `reg-0559` to `reg-0562`) and four analyzer-test controls that must
+keep `lead.guide` (*The lead singer quit.*, *The lead role went to her.*, *The lead investigator arrived.*, and the verb
+with a material word in its object, *They lead the pipe fitters to the site.*, `reg-0563` to `reg-0566`). None of them is in
+training or may ever be.
 
 ### Generalization set (written blind)
 

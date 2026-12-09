@@ -668,9 +668,11 @@ public sealed class NumericExpressionRecognizerTests
             Assert.Equal(1, match.TokensConsumed);
         }
 
-        // Assert: the span covers the whole glued token, so the written number and letter are replaced together
+        // Assert: the span covers the whole glued token, so the written number and letter are replaced together; the unit
+        // modifies the noun after it, so it is singular (a determiner before the number, a noun after the unit)
         Assert.True(Try("a 10m drop", 1, out var covered));
         Assert.Equal((2, 3), (covered[0].Start, covered[0].Length));
+        Assert.Equal("ten meter", covered[0].Spoken);
 
         // Assert: the other glued single letters keep their reading, and a capital M with no counted noun is a spelled letter
         foreach (var kept in new[] { "5g", "5s", "5l", "5L", "5V", "5J", "5M", "5M from", "10M." })
@@ -682,6 +684,165 @@ public sealed class NumericExpressionRecognizerTests
         Assert.Equal("ten million dollars", SpokenAt("$10m", 0));
         Assert.Equal("five million pounds", SpokenAt("\u00A35m", 0));
         Assert.Equal("five million dollars", SpokenAt("$5M", 0));
+    }
+
+    /// <summary>
+    ///     Proves a number and a unit that modify the noun right after them take the singular unit (the general rule: a
+    ///     determiner or possessive before the number, with at most one ordinal-like word between, a noun-like word after the
+    ///     unit), for every kind of unit: the table units written apart or glued, the temperature units, a decimal, the meter
+    ///     (the only single letter that gains the frame), a dimension adjective before the noun, and a unit with its period.
+    ///     Origin: Listening batch 118 (finding L118-01, kokoro-onnx-v1_0-en, voice=am_adam): a glued meter before a noun was
+    ///     read plural; the sentences here are authored for the test.
+    /// </summary>
+    /// <param name="text">The text.</param>
+    /// <param name="spoken">The spoken words of the number and the unit joined by <c>|</c> (one word group when glued).</param>
+    [Theory]
+    [InlineData("a 7m wall", "seven meter")]
+    [InlineData("A 5 km walk", "five|kilometer")]
+    [InlineData("the 12 kg bag", "twelve|kilogram")]
+    [InlineData("a 3 ft wall", "three|foot")]
+    [InlineData("an 8 oz cup", "eight|ounce")]
+    [InlineData("her 20 lb weights", "twenty|pound")]
+    [InlineData("a 90 min drive", "ninety|minute")]
+    [InlineData("a 3 mm gap", "three|millimeter")]
+    [InlineData("their 2 GB limit", "two|gigabyte")]
+    [InlineData("a 20 mph wind", "twenty|mile per hour")]
+    [InlineData("a 10 km/h breeze", "ten|kilometer per hour")]
+    [InlineData("a 3000 rpm motor", "three thousand|revolution per minute")]
+    [InlineData("a 72 \u00B0F day", "seventy two|degree Fahrenheit")]
+    [InlineData("a 30\u00B0C day", "thirty degree Celsius")]
+    [InlineData("a 90\u00B0 turn", "ninety degree")]
+    [InlineData("a 5kg sack", "five kilogram")]
+    [InlineData("a 2.5 kg bag", "two point five|kilogram")]
+    [InlineData("the 100 m race", "one hundred|meter")]
+    [InlineData("a 3 m pole", "three|meter")]
+    [InlineData("the first 100 m race", "one hundred|meter")]
+    [InlineData("a new 5 kg bag", "five|kilogram")]
+    [InlineData("Tom's 10 km run", "ten|kilometer")]
+    [InlineData("the 5 kg bags", "five|kilogram")]
+    [InlineData("a 10 m long pole", "ten|meter")]
+    [InlineData("a 6 ft tall man", "six|foot")]
+    [InlineData("the 4 in. thick board", "four|inch")]
+    [InlineData("a 5 min. read", "five|minute")]
+    [InlineData("a 5 min read", "five|minute")]
+    public void NumericExpressionRecognizer_Units_AttributiveBeforeANoun_AreSingular(string text, string spoken)
+    {
+        // Act / Assert: some token of the text is the number and the singular unit
+        Assert.True(AnyTokenSpeaks(text, spoken), text);
+    }
+
+    /// <summary>
+    ///     Proves a number and a unit that do not modify a noun keep the plural: no determiner before the number, a
+    ///     preposition, an adverb, a verb or an auxiliary after the unit, nothing or a mark or a new sentence after it, a
+    ///     modifier outside the closed list, a distributive <i>every</i> or <i>each</i>, a contracted <i>is</i> before the
+    ///     number, a sign, and a letter or a preposition that is not read as a unit at all.
+    /// </summary>
+    /// <param name="text">The text.</param>
+    /// <param name="spoken">The spoken words of the number and the unit joined by <c>|</c> (one word group when glued).</param>
+    [Theory]
+    [InlineData("She carried 300 m of rope", "three hundred|meters")]
+    [InlineData("She ran 10 km yesterday.", "ten|kilometers")]
+    [InlineData("The tower is 10 km away.", "ten|kilometers")]
+    [InlineData("It dropped 10 m.", "ten|meters")]
+    [InlineData("It weighed about 5 kg", "five|kilograms")]
+    [InlineData("It was a 5 km.", "five|kilometers")]
+    [InlineData("The 10 km took an hour.", "ten|kilometers")]
+    [InlineData("The 5 kg is heavy.", "five|kilograms")]
+    [InlineData("The 5 kg isn't heavy.", "five|kilograms")]
+    [InlineData("The 5 kg costs more.", "five|kilograms")]
+    [InlineData("The 10 km, though, was easy.", "ten|kilometers")]
+    [InlineData("The 3 mi per day was enough.", "three|miles")]
+    [InlineData("The 5 km and the 8 km ended.", "five|kilometers")]
+    [InlineData("The 10 km that she swam was cold.", "ten|kilometers")]
+    [InlineData("He ran the 10 km. Then he rested.", "ten|kilometers")]
+    [InlineData("It is 10 m tall.", "ten|meters")]
+    [InlineData("The tree is a 10 m tall.", "ten|meters")]
+    [InlineData("The sail is a 10 m wide.", "ten|meters")]
+    [InlineData("A 10 m long and 4 m wide room", "ten|meters")]
+    [InlineData("Every 10 min Tom checked it.", "ten|minutes")]
+    [InlineData("Each 5 km, rest.", "five|kilometers")]
+    [InlineData("two 5 kg bags", "five|kilograms")]
+    [InlineData("It's 5 km uphill", "five|kilometers")]
+    [InlineData("That's 5 kg sugar for the cake.", "five|kilograms")]
+    [InlineData("a challenging 10 km walk", "ten|kilometers")]
+    [InlineData("a -5 \u00B0C day", "minus five|degrees Celsius")]
+    [InlineData("He ran 10m yesterday", "ten meters")]
+    [InlineData("It fell 10m.", "ten meters")]
+    [InlineData("a 10m", "ten meters")]
+    [InlineData("the 5kg is heavy", "five kilograms")]
+    public void NumericExpressionRecognizer_Units_NotAttributive_StayPlural(string text, string spoken)
+    {
+        // Act / Assert: some token of the text is the number and the plural unit
+        Assert.True(AnyTokenSpeaks(text, spoken), text);
+    }
+
+    /// <summary>
+    ///     Proves the letters and the preposition that are units only where nothing else can stand are not read after a
+    ///     determiner-led number just because a noun follows (<c>the 2 L train</c>, <c>a 4 in nail</c>, <c>the 4 in the
+    ///     box</c>, <c>a 5 g of it</c>): only the meter gains the frame, and the number is the only span.
+    /// </summary>
+    /// <param name="text">The text.</param>
+    [Theory]
+    [InlineData("the 2 L train")]
+    [InlineData("a 4 in nail")]
+    [InlineData("the 4 in the box")]
+    [InlineData("a 5 g sample")]
+    [InlineData("a 12 V battery")]
+    [InlineData("the 5 s pause")]
+    [InlineData("the 100 m is a sprint")]
+    [InlineData("the 5 M gap")]
+    public void NumericExpressionRecognizer_Units_LettersAfterANumber_AreNotReadByTheFrame(string text)
+    {
+        // Act
+        var recognized = Try(text, 1, out var match);
+
+        // Assert
+        Assert.True(recognized, text);
+        Assert.Equal(1, match.SpanCount);
+        Assert.NotEqual(NormalizationKind.Unit, match[0].Kind);
+        Assert.Equal(1, match.TokensConsumed);
+    }
+
+    /// <summary>
+    ///     Proves a plain number, a hyphen and exactly a written unit (or the meter) are the number and the singular unit
+    ///     (the hyphenated modifier is attributive by construction, no determiner needed): two spans, the second covering the
+    ///     hyphen and the unit.
+    ///     Origin: Listening batch 118 (finding L118-01); before it the hyphen and the unit were left as written.
+    /// </summary>
+    /// <param name="text">The token.</param>
+    /// <param name="number">The expected words of the number.</param>
+    /// <param name="unit">The expected words of the unit.</param>
+    /// <param name="digits">The length of the number (the first span).</param>
+    [Theory]
+    [InlineData("10-km", "ten", "kilometer", 2)]
+    [InlineData("5-kg", "five", "kilogram", 1)]
+    [InlineData("3-ft", "three", "foot", 1)]
+    [InlineData("5-mi", "five", "mile", 1)]
+    [InlineData("5-m", "five", "meter", 1)]
+    [InlineData("90-min", "ninety", "minute", 2)]
+    [InlineData("2.5-kg", "two point five", "kilogram", 3)]
+    [InlineData("1,500-m", "one thousand five hundred", "meter", 5)]
+    [InlineData("1500-m", "one thousand five hundred", "meter", 4)]
+    [InlineData("10-km/h", "ten", "kilometer per hour", 2)]
+    [InlineData("50-Hz", "fifty", "hertz", 2)]
+    [InlineData("8-oz", "eight", "ounce", 1)]
+    public void NumericExpressionRecognizer_HyphenatedUnitAbbreviation_IsSingularUnit(string text, string number, string unit, int digits)
+    {
+        // Act
+        var recognized = TryToken(text, out var match);
+
+        // Assert
+        Assert.True(recognized);
+        Assert.Equal(2, match.SpanCount);
+        Assert.Equal(number, match[0].Spoken);
+        Assert.Equal(NormalizationKind.Number, match[0].Kind);
+        Assert.Equal((0, digits), (match[0].Start, match[0].Length));
+        Assert.Equal(unit, match[1].Spoken);
+        Assert.Equal(NormalizationKind.Unit, match[1].Kind);
+        Assert.Equal((digits, text.Length - digits), (match[1].Start, match[1].Length));
+        Assert.Equal(1, match.TokensConsumed);
+        Assert.False(match.PeriodUnit);
+        Assert.False(match.Fallback);
     }
 
     /// <summary>Proves valid times are read in both clocks, invalid shapes are identity without a fallback, and a meridiem glued to the time, as a separate lowercase token, or dotted (the existing initialism rule) is read per token.</summary>
@@ -780,7 +941,7 @@ public sealed class NumericExpressionRecognizerTests
         Assert.Equal("two zero two four|dash|one three|dash|zero one", SpokenAt("2024-13-01", 0));
     }
 
-    /// <summary>Proves the day/month order decides only a numeric date that is valid in both orders (slash, hyphen and two-digit-year forms): the same token is read month first or day first (and spoken in that order's form), a date valid in one order only is read in that order and spoken the same under both orders, year-first dates and equal parts do not change, and fractions, dotted dates and an approximation sign do not depend on the order.</summary>
+    /// <summary>Proves the day/month order decides only a numeric date that is valid in both orders (slash, hyphen and two-digit-year forms): the same token is read month first or day first (and spoken in that order's form), a date valid in one order only is read in that order and spoken the same under both orders, year-first dates and equal parts do not change, and fractions, numbers and an approximation sign do not depend on the order (a dotted date is day first under either order: see the dotted date tests).</summary>
     [Fact]
     public void NumericExpressionRecognizer_NumericDates_FollowTheDateFieldOrder()
     {
@@ -825,8 +986,10 @@ public sealed class NumericExpressionRecognizerTests
             Assert.False(NumericExpressionRecognizer.TryRecognize(notDate, [new NormalizationToken(0, notDate.Length, true)], 0, DateFieldOrder.DayFirst, out _), notDate);
         }
 
-        // Assert: everything else reads the same under both orders (a fraction that could be a date, dotted dates, plain numbers)
-        foreach (var same in new[] { "3/4", "07.12.2026", "1,200", "12.5", "$5.50" })
+        // Assert: everything else reads the same under both orders (a fraction that could be a date, a dotted number, plain numbers);
+        // a dotted date is read day first under both orders and has its own tests (07.12.2026 was in this list before batch 118,
+        // when a dotted form was never a date; it reads the same under both orders still, as a date)
+        foreach (var same in new[] { "3/4", "07.12.2026", "07.12.26", "1,200", "12.5", "$5.50" })
         {
             Assert.True(NumericExpressionRecognizer.TryRecognize(same, [new NormalizationToken(0, same.Length, true)], 0, DateFieldOrder.MonthFirst, out var monthOrder), same);
             Assert.True(NumericExpressionRecognizer.TryRecognize(same, [new NormalizationToken(0, same.Length, true)], 0, DateFieldOrder.DayFirst, out var dayOrder), same);
@@ -1436,7 +1599,7 @@ public sealed class NumericExpressionRecognizerTests
         return match;
     }
 
-    /// <summary>Proves dotted groups: versions and addresses, the cardinal and digit-by-digit group rules, and the eight-group cap.</summary>
+    /// <summary>Proves dotted groups: versions and addresses, the cardinal and digit-by-digit group rules, and the eight-group cap; a three-group form with a four-digit year (12.25.2024) is a date, so it is not one of them.</summary>
     [Fact]
     public void NumericExpressionRecognizer_DottedGroups_VersionAndAddress()
     {
@@ -1445,7 +1608,7 @@ public sealed class NumericExpressionRecognizerTests
         Assert.Equal("two point zero point one", SpokenAt("2.0.1", 0));
         Assert.Equal("one hundred ninety two point one hundred sixty eight point zero point one", SpokenAt("192.168.0.1", 0));
         Assert.Equal("one point zero two point three", SpokenAt("1.02.3", 0));
-        Assert.Equal("twelve point twenty five point two zero two four", SpokenAt("12.25.2024", 0));
+        Assert.Equal("December twenty fifth twenty twenty four", SpokenAt("12.25.2024", 0));
         Assert.Equal("one point two point three point four point five point six point seven point eight", SpokenAt("1.2.3.4.5.6.7.8", 0));
 
         // Assert: nine groups is a fallback; a leading point, a sign or a suffix is identity
@@ -1456,6 +1619,162 @@ public sealed class NumericExpressionRecognizerTests
         {
             Assert.False(TryToken(identity, out _), identity);
         }
+    }
+
+    /// <summary>
+    ///     Proves three dotted numeric parts that are a day, a month and a four-digit year are a date, read day first
+    ///     whenever both parts could be the month (whatever the order of the culture) and in the only valid order
+    ///     otherwise, with one and two digit parts, leading zeros, any day and month, and a year of any decade.
+    ///     Origin: Listening batch 118 (finding L118-02); every example here is authored for the test.
+    /// </summary>
+    [Fact]
+    public void NumericExpressionRecognizer_DottedDates_ThreePartsDayFirst_AreDates()
+    {
+        // Arrange: (text, spoken, ambiguous: both parts at most 12 and different)
+        (string Text, string Spoken, bool Ambiguous)[] dates =
+        [
+            ("07.12.2026", "the seventh of December twenty twenty six", true),
+            ("7.12.2026", "the seventh of December twenty twenty six", true),
+            ("7.1.2026", "the seventh of January twenty twenty six", true),
+            ("03.04.1987", "the third of April nineteen eighty seven", true),
+            ("1.9.2031", "the first of September twenty thirty one", true),
+            ("12.01.1999", "the twelfth of January nineteen ninety nine", true),
+            ("07.07.2026", "the seventh of July twenty twenty six", false),
+            ("31.12.1999", "December thirty first nineteen ninety nine", false),
+            ("15.6.1850", "June fifteenth eighteen fifty", false),
+            ("12.25.2026", "December twenty fifth twenty twenty six", false),
+            ("5.30.2030", "May thirtieth twenty thirty", false),
+        ];
+
+        // Act / Assert: the same reading under both orders, one DateTime span over the whole token
+        foreach (var (text, spoken, ambiguous) in dates)
+        {
+            foreach (var order in new[] { DateFieldOrder.MonthFirst, DateFieldOrder.DayFirst })
+            {
+                Assert.True(NumericExpressionRecognizer.TryRecognize(text, [new NormalizationToken(0, text.Length, true)], 0, order, out var match), text);
+                Assert.Equal(1, match.SpanCount);
+                Assert.Equal(spoken, match[0].Spoken);
+                Assert.Equal(NormalizationKind.DateTime, match[0].Kind);
+                Assert.Equal(0, match[0].Start);
+                Assert.Equal(text.Length, match[0].Length);
+                Assert.Equal(ambiguous, match.Ambiguous);
+                Assert.False(match.Fallback);
+            }
+        }
+
+        // Assert: through the tokenizer, in a sentence, and before the period that ends the sentence (a token of its own)
+        Assert.True(Try("The form was signed on 7.12.2026.", 5, out var final));
+        Assert.Equal("the seventh of December twenty twenty six", final[0].Spoken);
+        Assert.Equal(1, final.TokensConsumed);
+        Assert.True(AnyTokenSpeaks("Pay by 03.04.1987 or 25.12.2026, please.", "the third of April nineteen eighty seven"));
+        Assert.True(AnyTokenSpeaks("Pay by 03.04.1987 or 25.12.2026, please.", "December twenty fifth twenty twenty six"));
+    }
+
+    /// <summary>
+    ///     Proves the dotted forms that are not a day, a month and a four-digit year keep their reading as a number, a
+    ///     version or an address (digits with points), among them the year-first forms (<c>2026.12.07</c>, the calendar
+    ///     version <c>2024.1.15</c>), and a dotted form with a sign, a currency sign, a suffix or a fourth group is no
+    ///     date either.
+    ///     Origin: Listening batch 118 (finding L118-02).
+    /// </summary>
+    [Fact]
+    public void NumericExpressionRecognizer_DottedDates_NotDates_AreUnchanged()
+    {
+        // Arrange: the reading before the rule, as digits with points
+        (string Text, string Spoken)[] numbers =
+        [
+            ("1.2.3", "one point two point three"),
+            ("1.2.30", "one point two point thirty"),
+            ("1.2.10", "one point two point ten"),
+            ("192.168.1.1", "one hundred ninety two point one hundred sixty eight point one point one"),
+            ("07.12.26", "zero seven point twelve point twenty six"),
+            ("7.12.26", "seven point twelve point twenty six"),
+            ("31.12.99", "thirty one point twelve point ninety nine"),
+            ("10.0.2026", "ten point zero point two zero two six"),
+            ("0.5.2026", "zero point five point two zero two six"),
+            ("00.12.2026", "zero zero point twelve point two zero two six"),
+            ("13.13.2026", "thirteen point thirteen point two zero two six"),
+            ("32.12.2026", "thirty two point twelve point two zero two six"),
+            ("07.32.2026", "zero seven point thirty two point two zero two six"),
+            ("07.12.0999", "zero seven point twelve point zero nine nine nine"),
+            ("07.12.20266", "zero seven point twelve point two zero two six six"),
+            ("007.12.2026", "zero zero seven point twelve point two zero two six"),
+            ("07.12.2026.5", "zero seven point twelve point two zero two six point five"),
+            ("3.14.15.92", "three point fourteen point fifteen point ninety two"),
+            ("2026.12.07", "two zero two six point twelve point zero seven"),
+            ("2024.1.15", "two zero two four point one point fifteen"),
+            ("2026.12.31", "two zero two six point twelve point thirty one"),
+        ];
+
+        // Act / Assert
+        foreach (var (text, spoken) in numbers)
+        {
+            Assert.Equal(spoken, SpokenAt(text, 0));
+            Assert.True(TryToken(text, out var match), text);
+            Assert.All(Enumerable.Range(0, match.SpanCount), i => Assert.Equal(NormalizationKind.Number, match[i].Kind));
+        }
+
+        // Assert: two groups are a decimal, never a date
+        Assert.Equal("three point one four", SpokenAt("3.14", 0));
+        Assert.Equal("fourteen point three zero", SpokenAt("14.30", 0));
+
+        // Assert: a sign, a currency sign, a suffix or a prefix is no dotted number and no dotted date (identity, as before)
+        foreach (var identity in new[] { "-07.12.2026", "$07.12.2026", "07.12.2026th", "07.12.2026x", "v2.0.2026", "v07.12.2026", "07.12.2026-", ".07.12.2026" })
+        {
+            Assert.False(TryToken(identity, out _), identity);
+        }
+
+        // Assert: the other date shapes are not read as dotted (a dotted range is identity)
+        Assert.False(TryToken("1.5.2026-2.5.2026", out _));
+    }
+
+    /// <summary>
+    ///     Proves the year of a dotted date is exactly the year of the slash date (four digits, no leading zero, any
+    ///     value from 1000 to 9999), so a version-like form whose last part has four digits follows it: this is the
+    ///     documented limit of the rule (such a version is read as a date; the test pins what the shared range produces
+    ///     and does not assert that a version is a date).
+    ///     Origin: Listening batch 118 (finding L118-02).
+    /// </summary>
+    [Fact]
+    public void NumericExpressionRecognizer_DottedDates_YearRangeIsTheSlashDatesRange()
+    {
+        // Act / Assert: for every year form the dotted and the slash reading of the same parts agree, whether a date or not
+        foreach (var year in new[] { "0000", "0999", "1000", "1234", "1999", "2026", "2099", "2100", "5000", "9999", "99999", "202" })
+        {
+            var dotted = "07.12." + year;
+            var slashed = "07/12/" + year;
+            var dottedIsDate = NumericExpressionRecognizer.TryRecognize(dotted, [new NormalizationToken(0, dotted.Length, true)], 0, DateFieldOrder.DayFirst, out var dottedMatch) && dottedMatch[0].Kind == NormalizationKind.DateTime;
+            var slashIsDate = NumericExpressionRecognizer.TryRecognize(slashed, [new NormalizationToken(0, slashed.Length, true)], 0, DateFieldOrder.DayFirst, out var slashMatch) && slashMatch[0].Kind == NormalizationKind.DateTime;
+            Assert.Equal(slashIsDate, dottedIsDate);
+        }
+
+        // Assert: what the shared range produces at its edges and for a version-like form (a known limit, see the design)
+        Assert.Equal("the seventh of December one thousand", SpokenAt("07.12.1000", 0));
+        Assert.Equal("the second of January twelve thirty four", SpokenAt("2.1.1234", 0));
+        Assert.Equal("zero seven point twelve point zero nine nine nine", SpokenAt("07.12.0999", 0));
+    }
+
+    /// <summary>
+    ///     Proves the order of the culture never decides a dotted date: it is day first under both orders (where the
+    ///     slash form of the same parts follows the order), and the month-first fallback needs no order either.
+    ///     Origin: Listening batch 118 (finding L118-02).
+    /// </summary>
+    [Fact]
+    public void NumericExpressionRecognizer_DottedDates_IgnoreTheCultureOrder()
+    {
+        foreach (var text in new[] { "07.12.2026", "3.4.1987", "12.25.2026", "25.12.2026", "07.07.2026" })
+        {
+            Assert.True(NumericExpressionRecognizer.TryRecognize(text, [new NormalizationToken(0, text.Length, true)], 0, DateFieldOrder.MonthFirst, out var monthFirst), text);
+            Assert.True(NumericExpressionRecognizer.TryRecognize(text, [new NormalizationToken(0, text.Length, true)], 0, DateFieldOrder.DayFirst, out var dayFirst), text);
+            Assert.Equal(monthFirst[0].Spoken, dayFirst[0].Spoken);
+            Assert.Equal(monthFirst.Ambiguous, dayFirst.Ambiguous);
+        }
+
+        // Assert: the slash form of the same parts does follow the order, the dotted form is day first under both
+        const string slash = "07/12/2026";
+        Assert.True(NumericExpressionRecognizer.TryRecognize(slash, [new NormalizationToken(0, slash.Length, true)], 0, DateFieldOrder.MonthFirst, out var slashMonthFirst));
+        Assert.Equal("July twelfth twenty twenty six", slashMonthFirst[0].Spoken);
+        Assert.Equal("the seventh of December twenty twenty six", SpokenAtTokens("07.12.2026", [new NormalizationToken(0, 10, true)], 0));
     }
 
     /// <summary>Proves slash forms: simple fractions with their ambiguity rule, dates, and the forms that are neither.</summary>
@@ -1847,7 +2166,11 @@ public sealed class NumericExpressionRecognizerTests
     [InlineData("3-D-printed", "three", 1)]
     [InlineData("3-D's", "three", 1)]
     [InlineData("9-a-side", "nine", 1)]
-    [InlineData("5-m", "five", 1)]
+    [InlineData("5-km-long", "five", 1)]
+    [InlineData("5-g", "five", 1)]
+    [InlineData("5-s", "five", 1)]
+    [InlineData("5-in", "five", 1)]
+    [InlineData("10-minutes", "ten", 2)]
     [InlineData("033-Safe", "zero three three", 3)]
     [InlineData("1.5-D", "one point five", 3)]
     [InlineData("1,000-D", "one thousand", 5)]

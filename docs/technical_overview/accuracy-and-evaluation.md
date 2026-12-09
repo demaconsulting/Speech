@@ -13,8 +13,8 @@ the tagger for free (source: the Text.En evaluation record, [REF-3]).
 
 | Set | Words | Model | Tag alone | Majority reading |
 | --- | ---: | ---: | ---: | ---: |
-| Natural holdout (a gate set) | 1,167 | 96.32% | 90.66% | 82.01% |
-| Independent holdout, written blind by another model family (a gate set) | 1,972 | 95.49% | 91.23% | 51.37% |
+| Natural holdout (a gate set) | 1,167 | 96.40% | 90.66% | 82.01% |
+| Independent holdout, written blind by another model family (a gate set) | 1,972 | 95.54% | 91.23% | 51.37% |
 | Development set (used to choose settings; optimistic) | 3,235 | 95.30% | 88.56% | 65.87% |
 
 - **The statistical gate passed.** Each of four scored sets must reach a promised minimum. The thresholds were derived
@@ -23,10 +23,10 @@ the tagger for free (source: the Text.En evaluation record, [REF-3]).
 
   | Gate set | Rows | Model | 95 percent interval | Threshold |
   | --- | ---: | ---: | --- | ---: |
-  | Regression overlay (goldens, analyzer tests, listening flags) | 550 | 98.18% | 96.91% to 99.27% | 96.01% |
-  | Natural holdout | 1,167 | 96.32% | 94.42% to 98.05% | 95.20% |
-  | Independent holdout | 1,972 | 95.49% | 94.57% to 96.35% | 94.83% |
-  | Generalization set | 242 | 73.14% | 67.05% to 79.10% | 69.02% |
+  | Regression overlay (goldens, analyzer tests, listening flags) | 559 | 98.21% | 96.96% to 99.28% | 96.01% |
+  | Natural holdout | 1,167 | 96.40% | 94.51% to 98.14% | 95.20% |
+  | Independent holdout | 1,972 | 95.54% | 94.62% to 96.40% | 94.83% |
+  | Generalization set | 242 | 73.55% | 67.40% to 79.52% | 69.02% |
 
   A flip report lists every scored row whose reading a model change fixes or breaks. On the natural holdout the
   improvement over the tag alone is +5.66 points with a 95 percent interval of +3.25 to +8.22 points (266 document
@@ -54,13 +54,13 @@ cover only part of the inventory and follow their own labeling, so they are info
 Two further sets measure the flagged sentences and unseen words and constructions (source: [REF-3]). Both are gate sets,
 and nothing is trained on either:
 
-- **The regression overlay** (550 sentences: listening flags, analyzer and golden test targets, the readings-golden
-  sentences the model gets wrong, and selected training and development rows) is read correctly in 540 cases with the
+- **The regression overlay** (559 sentences: listening flags, analyzer and golden test targets, the readings-golden
+  sentences the model gets wrong, and selected training and development rows) is read correctly in 549 cases with the
   cue priors. Its golden *I read every night before bed.* allowed both readings, so it was split into a present and a
   past sentence; the model reads the present one, *Nowadays I read every night before bed.*, as past.
 - **The generalization set** (242 sentences written blind by another model family around cue words and constructions
-  that the training data does not contain) is read correctly in 177 cases, 73.14 percent, against 64.88 percent for the
-  tag alone. New cue words and constructions are where the model is weakest, far below its 96.32 percent on the natural
+  that the training data does not contain) is read correctly in 178 cases, 73.55 percent, against 64.88 percent for the
+  tag alone. New cue words and constructions are where the model is weakest, far below its 96.40 percent on the natural
   holdout.
 - **Word classes were tried and not adopted.** Context features from word classes of a public-domain corpus gave no
   gain on the generalization set (−2.89 points against the same model without them, 95 percent interval −6.61 to +0.79),

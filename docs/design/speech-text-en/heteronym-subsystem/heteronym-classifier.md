@@ -178,6 +178,30 @@ retraining the single-epoch model re-rolled other readings (*the bass player cau
 read every night*), so the data round was not kept. All the cues, like the adjective cue, are priors that the trainer
 never sees and that leave a confident model its reading.
 
+**Material cue of `lead`.** The same table carries a second entry, `lead.metal`, with its own strength and a flag that
+blocks the cue for a verb. Each entry of the table is `(reading, words, log-odds, blocked-for-verbs)`; `tear.rip` has
+`ContextCueLogOdds` (ln 9) and no block, `lead.metal` has `LeadMetalCueLogOdds` = ln 20 = 3.0 and the block.
+`ContextCuePrior` returns the log-odds of the entry when the reading has cue words and one is within three words of the
+target and, for a blocked entry, the tagger does not tag the target `VERB` or `AUX`, and 0 otherwise; `HasContextCue`
+(used by the trainer's cue mirror) is `ContextCuePrior > 0`, so the evaluator needs no change. The vocabulary is
+**closed**, as every cue prior is: 55 words in four groups, the products and parts made of the metal (*pipe*, *paint*,
+*weight*, *apron*, *shot*, *bullet*, *plate*, *crystal*, *solder*, *sinker* and the like, 29), the mined and chemical
+forms (*ore*, *mines*, *smelter*, *acetate*, *oxide*, *isotope* and the like, 12), contamination and poisoning
+(*poison*, *poisoning*, *toxic*, *contamination*, *exposure*, 7) and the other named metals (*tin*, *zinc*, *copper*,
+*mercury*, *arsenic*, *cadmium*, *aluminum*, 7). A metal noun with no listed word near it is read as before. Left out on
+purpose are the general words of the domain that stand near the guide as well (*metal*, *heavy*, *soft*, *iron*, *gold*,
+*sheet* for the music, *mine* the pronoun) and *flashing* and *ingot*, which two frozen generalization rows marked
+`cue_unsolvable=yes` contain. Decision: the committed model reads the metal as a bare noun or a modifier as `lead.guide`
+at 0.62 to 0.92 (the flagged *the lead pipe leaked*, and *lead paint*, *lead poisoning*); no training row, because
+retraining re-rolls other readings. The shared ln 9 was measured on a 66-sentence probe and left three of 21 material
+frames wrong (the sentence-initial *Lead pipes leak*, *Lead shot*, *Lead crystal*); ln 20 left one (a cue word four
+words away); the gate sets and the old overlay rows did not separate the two, so the value follows the probe. The tag
+block keeps the verb in *They lead the pipe fitters to the site* and *She will lead the paint crew*. Evidence: over all
+sets a cue word is in the window of 33 of 78 `lead.metal` rows and of none of the 137 `lead.guide` rows, and the gate
+flip report has three `lead.guide -> lead.metal` fixes and no broken row. Known costs: a material word within three
+words of a guide use (*the lead pipe fitter*, *took the lead in the mines race*). Not fixed, the opposite direction:
+*the dog's lead*, *follow my lead*, *found a lead*, and the hyphenated *lead-based*.
+
 **Confidence.** With the candidate scores `s`, the top score `m`, and the model's `scale` and `temperature`, the
 confidence is `1 / sum(exp((s - m) / (scale * temperature)))` over the candidates, computed in `double` and clamped to
 the range 0 to 1; it is the softmax probability of the winning candidate at the model's temperature. With no weights at

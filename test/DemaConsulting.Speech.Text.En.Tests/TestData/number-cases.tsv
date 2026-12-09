@@ -285,7 +285,7 @@ unit-1ft-end	1 ft.	one foot.	1 ft.	0	0	one foot, period kept
 unit-Ft-break	5 Ft. Worth	five feet. Worth	5 Ft.¦Worth	0	0	the number before wins over Fort
 unit-lbs-end	180 lbs.	one hundred eighty pounds.	180 lbs.	0	0	separate period token kept at the end
 unit-lbs-mid	180 lbs. now	one hundred eighty pounds now	180 lbs. now	0	0	separate period token consumed
-unit-min-mid	a 5 min. read	a five minutes read	a 5 min. read	0	0	period consumed
+unit-min-mid	a 5 min. read	a five minute read	a 5 min. read	0	0	period consumed; the unit modifies the noun after it, so it is singular (batch 118)
 unit-glued-ft	5ft. tall	five feet tall	5ft. tall	0	0	glued unit with its period
 unit-glued-ft-end	Height: 5ft.	Height: five feet.	Height: 5ft.	0	0	glued unit, period kept
 unit-in-end	5 in	five inches	5 in	0	0	in after a number at the end of the text is the inch
@@ -303,7 +303,7 @@ unit-m-word	5 m of rope	five meters of rope	5 m of rope	0	0	a letter before a wo
 unit-m-from	The tower stood 300 m from the station, a mast.	The tower stood three hundred meters from the station, a mast.	The tower stood 300 m from the station, a mast.	0	0	the meter before from is the unit (the flagged sentence)
 unit-m-by	2 m by 3 m	two meters by three meters	2 m by 3 m	0	0	by and a number after the meter: both sides are meters
 unit-m-glued	300m from	three hundred meters from	300m from	1	0	a glued m is the meter by default and counted as ambiguous (10m for ten minutes is not supported)
-unit-m-glued-drop	The cliff was a 10m drop.	The cliff was a ten meters drop.	The cliff was a 10m drop.	1	0	a glued m is read; the word after it does not matter (the flagged sentence)
+unit-m-glued-drop	The cliff was a 10m drop.	The cliff was a ten meter drop.	The cliff was a 10m drop.	1	0	a glued m is read, singular because it modifies the noun after it (batch 118)
 unit-m-glued-million	The city has 10m people and 3M users.	The city has ten million people and three million users.	The city has 10m people and 3M users.	0	0	a counted noun after a glued m or M makes it million
 unit-m-glued-currency	She paid $10m and £5m.	She paid ten million dollars and five million pounds.	She paid $10m and £5m.	0	0	a currency sign before the number keeps the million reading
 unit-m-glued-capital	A 5M gap and 5g, 5s.	A five M gap and 5g, 5s.	A 5M gap and 5g, 5s.	0	0	a capital M with no counted noun stays a spelled letter, and a glued g or s is not read
@@ -382,7 +382,16 @@ date-invalid-32	2/32/2024	2/32/2024	2/32/2024	0	0	day 32
 date-invalid-year-00	1/1/00	1/1/00	1/1/00	0	0	year 00 is not a year
 date-invalid-short-year	5/5/5	5/5/5	5/5/5	0	0	one-digit year
 date-iso-bad-month	2024-13-01	two zero two four dash one three dash zero one	2024-13-01	0	0	not a date: an identifier read digit by digit, a group at a time, the hyphens spoken as dash
-date-dotted	12.25.2024	twelve point twenty five point two zero two four	12.25.2024	0	0	dots are never a date
+date-dotted	12.25.2024	December twenty fifth twenty twenty four	12.25.2024	0	0	three dotted parts with a four-digit year are a date; day first is impossible, so month first (batch 118)
+date-dotted-day-first	It was signed on 07.12.2026.	It was signed on the seventh of December twenty twenty six.	It was signed on 07.12.2026.	1	0	day first by default, whatever the culture; counted as ambiguous; the final period is kept (batch 118)
+date-dotted-single-digits	Due 3.4.2027 sharp	Due the third of April twenty twenty seven sharp	Due 3.4.2027 sharp	1	0	one-digit day and month
+date-dotted-day-only	Filed 31.12.1999.	Filed December thirty first nineteen ninety nine.	Filed 31.12.1999.	0	0	only day first is valid: not ambiguous
+date-dotted-equal	Born 07.07.2026	Born the seventh of July twenty twenty six	Born 07.07.2026	0	0	equal parts are not ambiguous
+date-dotted-two-digit-year	On 07.12.26 or 7.8.25	On zero seven point twelve point twenty six or seven point eight point twenty five	On 07.12.26 or 7.8.25	0	0	a two-digit year is no dotted date (it stays a number, as a version or a score may be)
+date-dotted-version	Version 1.2.3 and 1.2.30 and 1.2.10	Version one point two point three and one point two point thirty and one point two point ten	Version 1.2.3 and 1.2.30 and 1.2.10	0	0	short versions stay numbers: the last part is not a four-digit year
+date-dotted-month-zero	Build 10.0.2026	Build ten point zero point two zero two six	Build 10.0.2026	0	0	month zero is no date
+date-dotted-four-groups	Address 07.12.2026.5	Address zero seven point twelve point two zero two six point five	Address 07.12.2026.5	0	0	four groups are no date
+date-dotted-year-first	It was 2026.12.07 today and Build 2024.1.15 shipped on 2026.12.31	It was two zero two six point twelve point zero seven today and Build two zero two four point one point fifteen shipped on two zero two six point twelve point thirty one	It was 2026.12.07 today and Build 2024.1.15 shipped on 2026.12.31	0	0	a dotted date is day, month, year only: a year-first form (a calendar version) stays a number (batch 118)
 date-sentence	Due 12/25/2024. Then rest.	Due December twenty fifth twenty twenty four. Then rest.	Due 12/25/2024.¦Then rest.	0	0	date before a period
 mdate-comma	January 5, 2024	January fifth, twenty twenty four	January 5, 2024	0	0	month day, year
 mdate-ordinal	January 5th, 2024	January fifth, twenty twenty four	January 5th, 2024	0	0	ordinal day
@@ -662,4 +671,16 @@ unit-singular-weight-volume	1 mg and 1 oz and 1 ml and 1 lbs	one milligram and o
 unit-singular-data	1 KB and 1 MB and 1 GB and 1 TB	one kilobyte and one megabyte and one gigabyte and one terabyte	1 KB and 1 MB and 1 GB and 1 TB	0	0	singular data units
 unit-singular-time-speed	1 hr and 1 hrs and 1 min and 1 km/h and 1\u00B0F	one hour and one hour and one minute and one kilometer per hour and one degree Fahrenheit	1 hr and 1 hrs and 1 min and 1 km/h and 1\u00B0F	0	0	singular time, speed and temperature units
 unit-plural-hrs	2 hrs	two hours	2 hrs	0	0	hours plural
-unit-period-mid-sentence	a 2 yd. b 2 mi. c 2 lb. d 2 oz. e 2 hr. f 2 hrs. g	a two yards b two miles c two pounds d two ounces e two hours f two hours g	a 2 yd. b 2 mi. c 2 lb. d 2 oz. e 2 hr. f 2 hrs. g	0	0	the period of every unit that may carry one is consumed mid-sentence
+unit-period-mid-sentence	a 2 yd. b 2 mi. c 2 lb. d 2 oz. e 2 hr. f 2 hrs. g	a two yards b two miles c two pounds d two ounces e two hours f two hours g	a 2 yd. b 2 mi. c 2 lb. d 2 oz. e 2 hr. f 2 hrs. g	0	0	the period of every unit that may carry one is consumed mid-sentence; a single letter after the unit is not a noun, so the units stay plural
+unit-attrib-km	A 5 km walk to the village.	A five kilometer walk to the village.	A 5 km walk to the village.	0	0	a unit that modifies the noun after a determiner-led number is singular (batch 118)
+unit-attrib-kg	She bought a 12 kg bag of flour.	She bought a twelve kilogram bag of flour.	She bought a 12 kg bag of flour.	0	0	same rule, another unit and another noun
+unit-attrib-hyphen	A 10-km run and a 3-ft wall.	A ten kilometer run and a three foot wall.	A 10-km run and a 3-ft wall.	0	0	a hyphenated number and unit is the singular unit
+unit-attrib-m-spaced	The 100 m race starts soon.	The one hundred meter race starts soon.	The 100 m race starts soon.	0	0	the spaced meter is read in the attributive frame
+unit-attrib-temp	A 72 \u00B0F day.	A seventy two degree Fahrenheit day.	A 72 \u00B0F day.	0	0	the temperature units follow the rule too
+unit-attrib-dimension	A 10 m long pole and a 6 ft tall man.	A ten meter long pole and a six foot tall man.	A 10 m long pole and a 6 ft tall man.	0	0	a dimension adjective between the unit and the noun
+unit-plural-took	The 10 km took an hour.	The ten kilometers took an hour.	The 10 km took an hour.	0	0	a finite verb after the measure: the measure is the subject, so the unit stays plural
+unit-plural-of	She had 300 m of rope.	She had three hundred meters of rope.	She had 300 m of rope.	0	0	no determiner before the number and a preposition after the unit
+unit-plural-adverb	He ran 10 km yesterday.	He ran ten kilometers yesterday.	He ran 10 km yesterday.	0	0	an adverb after the unit
+unit-plural-tall	The pole is 10 m tall.	The pole is ten meters tall.	The pole is 10 m tall.	0	0	a dimension adjective with no noun after it
+unit-plural-end	It dropped 10 m.	It dropped ten meters.	It dropped 10 m.	0	0	nothing after the unit
+unit-plural-letter-train	Take the 2 L train.	Take the two L train.	Take the 2 L train.	0	0	a letter other than the meter is not read as a unit in the attributive frame

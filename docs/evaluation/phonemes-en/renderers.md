@@ -1464,9 +1464,9 @@ request is opened). The sentences of the round are not stored. The item numbers 
 The fine items (`colonel`, `epitome`, `Worcester`, `Houston`, `wound`, `resume`, `read`, `papyrus`, `besmirch`,
 `licentious`, `Volkswagen`, `Lesotho`, `midair`) were checked unchanged. The word probe had called `licentious`,
 `Volkswagen`, `Lesotho` and `midair` defects; the owner overruled it, so nothing was changed for them. One defect found
-while checking item 6 is not fixed: the metal noun *lead* used bare or as a modifier is read as the verb with a low
-confidence, and the idiom *took the lead* is read as the metal (a follow-up item, in the limits of the class
-`heteronym-lead-verb`).
+while checking item 6 was not fixed in that batch: the metal noun *lead* used bare or as a modifier was read as the verb
+with a low confidence (fixed in *Listening Fixes 17*, item 3, finding `L118-03`, class `heteronym-material-context`);
+the remark that the idiom *took the lead* is read as the metal is not reproduced on the later build.
 
 ### Listening Fixes 15
 
@@ -1754,6 +1754,224 @@ below is from those runs.
    (complete and natural). The other fixed files (`“Morning.”` and `One.` in `am_adam`, `One.` in `af_heart`, `Nine.` in
    `bm_george`, the controls and the remaining twenty-like sentences) were not listened to again; they are covered by
    the measurements above.
+
+### Listening Fixes 17
+
+Findings of batch 118, heard live by the owner with `speech-cli` (Kokoro v1.0, `am_adam`) built at main `abd2b757`; the
+batch is planned as PR #118. This section covers the three findings, `L118-01` (item 1), `L118-02` (item 2) and
+`L118-03` (item 3). There is no export file, so the rows are `reconstructed`. The "before" figures below are from a
+probe of the real `EnglishTextAnalyzer` made while planning the batch (a scratch program outside the repository, not
+committed) that read the spoken form of the unit span, and, for item 2, from a throwaway probe of the real front end and
+the Kokoro renderer run on the build before the change (deleted), and, for item 3, from a throwaway probe test of the
+real analyzer (deleted); the "after" figures are the committed tests.
+
+1. **A number and a unit that modify the noun after them take the singular unit (`L118-01`).**
+
+   **Root cause.** A sentence with a glued meter before a noun (a measure of a drop) was read with the plural, "ten
+   meters drop"; the owner expected "ten meter drop", the form of a modifier. The cause is not the glued meter alone:
+   every unit of the table is read plural after any number but exactly one, whether the number and unit stand alone
+   (`300 m of rope`) or modify a noun (`a 5 km walk` read "five kilometers walk"). Three related gaps were found by
+   probing the same frame: a hyphenated number and abbreviation (`a 10-km run`, `a 5-kg bag`, `a 3-ft wall`) was not
+   read at all, the digits being read and the hyphen and the letters left as written; the spaced meter
+   (`the 100 m race`, `a 3 m pole`) was not read at all, because a spaced `m` is read only before the closed
+   continuation list; and `a 5 min. read` read "five minutes read". Words such as `5-mile`, `2-liter` and `30-minute`
+   were already singular words.
+
+   **Rule (the general rule, not the sentence).** The unit is singular when the number and the unit modify the noun
+   right after them. The decision is made by one helper, `IsAttributive`, from the tokens alone: a determiner or a
+   possessive (`a`, `an`, `the`, `this`, `that`, `another`, `my`, `your`, `his`, `her`, `its`, `our`, `their`, `whose`,
+   a possessive `'s`) directly before a plain unsigned number, with at most one ordinal-like modifier between
+   (`the first 100 m race`), and a word that can head a noun directly after the unit (past the abbreviation period of
+   the unit): not a single letter, not a sentence start, and not a function word, an auxiliary, a clitic form or a
+   finite verb that takes a measure as its subject. A dimension adjective after the unit needs a noun after it
+   (`a 10 m long pole`). The rule applies to every unit of the table (including the temperature units, `a 72 °F day`),
+   the glued forms, the inch and a decimal number; the spaced meter, and no other single letter, is read in the frame;
+   and a number, a hyphen and exactly a written unit (`10-km`, `5-m`) is the number and the singular unit, without a
+   determiner.
+
+   **Options considered.** (a) *Use the part-of-speech tags* (the owner's suggestion). Rejected: normalization is
+   tag-free by design (one spoken text whatever annotation families are selected; a normalization-only request does not
+   run the tagger), and the tags could not decide the frame in any case: the tagger gives `A 5 km walk` and
+   `The 10 km took an hour` the same tags, noun and then verb. (b) *Singular for every unit before any word.* Rejected:
+   `300 m of rope`, `ran 10 km yesterday` and `10 km away` are plural. (c) *A lexical frame with closed word lists*
+   (chosen). The closed lists of function words, auxiliaries and finite verbs after a measure are inherent to a rule
+   without a tagger and are tables, so a missed verb is added with one word; a verb that is not listed
+   (`the 5 km glimmered`) reads the unit singular, the cost being one wrong grammatical number and never a dropped word.
+   `every` and `each` before a number are not a frame: `every 10 min` and `each 5 km` are the distributive plural far
+   more often than a modifier (the plan listed them; this is a deliberate narrowing toward the existing reading).
+
+   **Measurement (before the change, spoken form of the unit span).** `The 10m ...` (a glued meter before a noun)
+   `ten meters`; `A 5 km walk` `five kilometers`; `a 12 kg bag`, `a 5 lb bag`, `a 3 mm gap`, `an 8 oz cup`,
+   `a 90 min drive` plural; `A 72 °F day` `seventy two degrees Fahrenheit`; `A 10-km run`, `a 3-ft wall`, `a 5-kg bag`
+   the digits only; `the 100 m race`, `a 3 m pole`, `a 10 m drop` the `m` unread. The cases that were right and must not
+   change: `The 10 km took an hour`, `The 300 m of rope was heavy`, `She ran 10 km yesterday`, `It is 10 m tall`,
+   `It dropped 10 m`, all plural. After the change the first group is singular and the second is unchanged. Phonemes of
+   the span in the Kokoro renderer for the replay example of `L118-01` (a sentence of the archive): `tˈɛn mˈiɾəɹz`
+   before and `tˈɛn mˈiɾəɹ` after.
+
+   **Counter-examples (asserted).** The measures that stand alone and must keep the plural (`300 m of rope`,
+   `ran 10 km yesterday`, `10 km away`, `it dropped 10 m.`, `about 5 kg`, `The 10 km took an hour`, `The 5 kg is heavy`,
+   `The 5 kg isn't heavy`, `10 m tall`, `The tree is a 10 m tall.`, `Every 10 min ...`, `two 5 kg bags`,
+   `It's 5 km uphill`, `a -5 °C day`, `a challenging 10 km walk`, sentence-final and mark-final units, `a 10 km.` and a
+   unit before a new sentence); the letters and the preposition that must keep their reading in the frame
+   (`the 2 L train`, `a 4 in nail`, `the 4 in the box`, `a 5 g sample`, `a 12 V battery`, `the 5 s pause`,
+   `the 5 M gap`, `the 100 m is a sprint`); and the compounds that must keep the compound reading after a hyphen
+   (`5-km-long`, `5-g`, `5-s`, `5-in`, `3-D`, `9-a-side`, `10-minutes`). They are the
+   `NumericExpressionRecognizer_Units_NotAttributive_StayPlural`,
+   `NumericExpressionRecognizer_Units_LettersAfterANumber_AreNotReadByTheFrame` and
+   `NumericExpressionRecognizer_HyphenatedCompound_ReadsOnlyTheNumber` theories, with the `unit-plural-*` rows of
+   `number-cases.tsv`; the singular side is `NumericExpressionRecognizer_Units_AttributiveBeforeANoun_AreSingular`
+   (units, nouns and frames other than the one heard), the hyphen theory
+   `NumericExpressionRecognizer_HyphenatedUnitAbbreviation_IsSingularUnit` and the system test
+   `SpeechTextEn_Analyze_AttributiveUnit_IsSingularWhateverTheSelection` (the same text with the full annotation
+   selection and with normalization only).
+
+   **Golden and test effects (reviewed line by line).** No pipeline golden changed: the Kokoro and Piper pipeline
+   goldens, `kokoro-misaki-golden`, `piper-ipa-golden`, `sentences-golden` and `readings-golden` pass unchanged. Four
+   expectations that pinned the old plural were changed, each by the rule and each intended: `number-cases.tsv`
+   `unit-min-mid` (`a 5 min. read`, "five minutes read" to "five minute read"), `unit-m-glued-drop` (a glued meter
+   before a noun, "ten meters drop" to "ten meter drop"), the `a 10m drop` covered-span assertion of the glued-meter
+   test (it gains the spoken text `ten meter`), and the replay of `L115-06` (its example is the glued meter before a
+   noun, so it now pins `tˈɛn mˈiɾəɹ`; the finding itself, the letters read as digits and a letter, stays fixed, and its
+   record carries the note). The `5-m` row of the compound theory moved to the unit theory (`5-m` is now the number and
+   the singular unit); a row that listed single letters as artificial list markers (`a 2 yd. b 2 mi. ...`) kept the
+   plural because a single letter after a unit is not a noun.
+
+   **Limits.** (1) A finite verb or an adverb that is not in the closed lists reads the unit singular (`the 5 km glimmered`).
+   (2) A modifier before the number that is not in the closed list (`a challenging 10 km walk`) keeps the plural, and so does
+   a number before the number (`two 5 kg bags`). (3) `the 100 m is a sprint` and `the 100 m in ten seconds` still leave the
+   meter unread (before a verb or a preposition), and `a 5 m x 5 m room` keeps a plural first unit. (4) A noun that follows a
+   unit by accident (`the 10 km Tom ran`) reads singular. (5) A hyphenated `5-g`, `5-l`, `12-V` and `5-in` are not read
+   (too often not a unit), and `1500-m` is a cardinal, not a year. (6) `every` and `each` before a number are not a frame.
+   The limits are recorded in the class `attributive-unit-singular`.
+
+2. **A date written with periods is a date, read day first (`L118-02`).**
+
+   **Root cause.** The owner heard a date written `07.12.2026` read as numbers with points ("zero seven point twelve
+   point two zero two six"). A token of three or more period-separated groups was always a dotted number (a version or
+   an address), read group by group with the word *point*; only slash, hyphen and ISO dates were dates, so the common
+   European way to write a date was read as a version. The same held for every such date (`7.1.2026`, `31.12.1999`,
+   `12.25.2024`).
+
+   **Rule (the general rule, not the sentence).** Exactly three period-separated numeric parts, a one or two digit
+   day, a one or two digit month and a four-digit year, with a valid day (1 to 31) and month (1 to 12), are a date. The
+   change reuses the validity and the year range of the slash date (`TryDate` with a dotted flag, so the year is four
+   digits, not starting with zero, 1000 to 9999, and there is no per-month day check). The order is day first by
+   default and does not depend on the culture; where day first is impossible and month first is valid (`12.25.2026`)
+   the date is read month first, and the words are those of the slash date (`the seventh of December twenty twenty six`
+   for `07.12.2026`, counted as an ambiguous choice because the parts could be exchanged; `December twenty fifth twenty
+   twenty six` for `12.25.2026` and `25.12.2026`, not counted). A two-digit year stays a number (`07.12.26`).
+
+   **Owner decisions.** (a) The year range is the slash date's, as the owner asked ("reuse the year range the
+   slash-date recognizer uses"). The planning report proposed the narrower 1000 to 2099, because the dotted shape is
+   shared with versions and build numbers and the slash shape is not; the owner's decision overrides it, and the cost
+   is recorded as a limit (see below). (b) Day first, independent of the culture, with the month-first fallback.
+   (c) No culture option: a scan of the 79 specific cultures of the platform whose short date pattern has a period found
+   none that writes a dotted date month first with the year last (the only month-before-day dotted patterns are year
+   first: `hu-HU`, `ko-KR`, `ko-KP`, `mn-MN`), so an override would be dead code. (d) A two-digit year stays a number:
+   `7.12.26` is as often a version or a score, and a two-digit year cannot be told from a day.
+
+   **Measurement (before the change, the front end and the Kokoro renderer; after: the committed tests).** `07.12.2026`
+   in a sentence rendered `zˈɪɹO sˈɛvən pˈYnt twˈɛlv pˈYnt tˈu zˈɪɹO tˈu sˈɪks` before and
+   `ðə sˈɛvənθ ʌv dəsˈɛmbəɹ twˈɛnti twˈɛnti sˈɪks` after. The replay example of `L118-02` is a self-authored sentence
+   with another day and month, `05.11.2025`, which rendered `zˈɪɹO fˈIv pˈYnt əlˈɛvən pˈYnt tˈu zˈɪɹO tˈu fˈIv` before
+   and `ðə fˈɪfθ ʌv nOvˈɛmbəɹ twˈɛnti twˈɛnti fˈIv` after (the fifth of November twenty twenty five). `12.25.2026` read
+   `twˈɛlv pˈYnt twˈɛnti fˈIv pˈYnt tˈu zˈɪɹO tˈu sˈɪks` before and `dəsˈɛmbəɹ twˈɛnti fˈɪfθ twˈɛnti twˈɛnti sˈɪks`
+   after. The forms that must not change were probed too: `1.2.3`, `192.168.1.1` and `07.12.26` render as before.
+
+   **Counter-examples (asserted).** `NumericExpressionRecognizer_DottedDates_NotDates_AreUnchanged` compares twenty-one
+   forms with the digits-and-points reading they had (`1.2.3`, `1.2.30`, `1.2.10`, `192.168.1.1`, `3.14.15.92`,
+   `10.0.2026` with month 0, `0.5.2026`, `00.12.2026`, `13.13.2026`, `32.12.2026`, `07.32.2026`, `07.12.0999`,
+   `07.12.20266`, `007.12.2026`, the four-group `07.12.2026.5`, the year-first `2026.12.07`, `2024.1.15` and
+   `2026.12.31`, and the two-digit years `07.12.26`, `7.12.26`,
+   `31.12.99`), the decimals `3.14` and `14.30`, and leaves `-07.12.2026`, `$07.12.2026`, `07.12.2026th`, `v2.0.2026`,
+   `v07.12.2026` and a dotted range as identity. The date side is
+   `NumericExpressionRecognizer_DottedDates_ThreePartsDayFirst_AreDates` (eleven dates other than the heard one: one
+   and two digit parts, a day above 12, month first, equal parts, years from 1850 to 2031, in a sentence and before the
+   sentence period `on 7.12.2026.`), `..._IgnoreTheCultureOrder` and the system test
+   `SpeechTextEn_Analyze_DottedDate_IsADayFirstDateWhateverTheSelection`, with the `date-dotted*` rows of
+   `number-cases.tsv`. The slash, hyphen and ISO date tests pass untouched.
+
+   **Golden and test effects (reviewed).** Expectations that pinned the old behavior were changed, each intended: the
+   `date-dotted` row of `number-cases.tsv` (`12.25.2024` was "twelve point twenty five point two zero two four", "dots
+   are never a date"; it is now a date, month first because day first is impossible), the `12.25.2024` assertion of
+   `NumericExpressionRecognizer_DottedGroups_VersionAndAddress`, and the `07.12.2026` member of the "reads the same
+   under both orders" list of `NumericExpressionRecognizer_NumericDates_FollowTheDateFieldOrder` (a dotted date still
+   reads the same under both orders, as a date; the list now holds `07.12.26`, a number). The analyzer culture test
+   keeps its text and gains the date reading under both cultures. The pipeline goldens are run unchanged (see the batch
+   record); none contains a dotted date.
+
+   **Limits.** (1) A version number or a build number whose first two parts are a valid day and month and whose last
+   part has four digits (`2.1.1234`) has the shape of a date and is read as one ("the second of January twelve thirty
+   four"): the shared year range is the owner's choice, and
+   `NumericExpressionRecognizer_DottedDates_YearRangeIsTheSlashDatesRange` pins what the range produces without
+   asserting that a version is a date (narrowing it to 1000 to 2099 would be one constant but is not done). (2) A
+   two-digit year is never read as a dotted date. (3) The day is not checked against the month (`31.04.2026` is read, as
+   `31/04/2026` is). (4) There is no culture override. The limits are recorded in the class `dotted-date`.
+
+3. **The metal `lead` as a bare noun or a modifier is read as the metal, from a material context (`L118-03`).**
+
+   **Root cause.** The owner heard the metal noun read with the verb and guide sound (`lˈid`) where the metal
+   (`lˈɛd`) was meant, confirmed twice, for the metal used as a modifier before a product made of it and at the start of
+   a sentence. It is the open residual of batch 115 (`L115-02`, class `heteronym-lead-verb`). The heteronym model reads
+   the guide reading `lead.guide` for these uses at 0.62 to 0.92 (the capitalized sentence-initial forms are the most
+   confident wrong ones) while the metal after a verb or a preposition is right. The data has 51 train rows of the metal
+   against 78 of the guide; the use is a closed domain that the single-epoch model does not learn, as for `tear`.
+
+   **Rule (the general rule, not the sentence).** A context cue prior for `lead.metal`, in the table of context cues of
+   `HeteronymClassifier` beside `tear.rip`: a word of a closed material vocabulary within three words of *lead* gives
+   the metal reading a prior of ln 20 = 3.0 (`LeadMetalCueLogOdds`), unless the tagger tags *lead* `VERB` or `AUX`. The
+   vocabulary has four groups: the products and parts made of the metal (*pipe*, *paint*, *weight*, *apron*, *shot*,
+   *bullet*, *plate*, *crystal*, *solder*, *sinker*, 29 words), the mined and chemical forms (*ore*, *mines*, *smelter*,
+   *acetate*, *oxide*, *isotope*, 12), contamination and poisoning (*poison*, *poisoning*, *toxic*, *contamination*,
+   *exposure*, 7) and the other named metals (*tin*, *zinc*, *copper*, *mercury*, *arsenic*, *cadmium*, *aluminum*, 7).
+   **The vocabulary is closed, as every cue prior is**: a metal noun with no word of the list near it gets no help (it
+   is read as before). The general words of the domain that stand near the guide as well are left out on purpose
+   (*metal*, *heavy*, *soft*, *iron*, *gold*, *sheet* for the music, *mine* the pronoun), and so are *flashing* and
+   *ingot*, which a first version had: two generalization rows marked `cue_unsolvable=yes` name them, and the evaluation
+   refuses a cue that fires on such a row (exit 2), so the frozen set stays a measure of the model alone. The cue needs
+   no training row, so `heteronyms.bin` and `training.json` are unchanged and `train --check` stays green.
+
+   **Options considered.** (a) *Reviewed training rows and a retrain.* Not chosen: the heteronym flags so far were fixed
+   by cue priors, retraining re-rolls other readings (the entries of 2026-12-04 and 2026-12-05 of the trainer's
+   `RUN-LOG.md`) and changes the model, the goldens and the whole evaluation record. (b) *The shared ln 9 prior.*
+   Measured and not enough (below). (c) *A cue prior with the per-entry strength ln 20* (chosen); the cue table now
+   carries its strength and a block-for-verbs flag per entry, and `tear.rip` keeps ln 9 and no block.
+
+   **Measurement (the order of the plan: the probe, then the overlays, then the gate flip report).** A 66-sentence probe
+   written for the purpose, read through the real analyzer with the embedded model: of 21 material frames the metal is
+   read in 1 with the cue off, in 17 with ln 9 (*Lead pipes leak.*, *Lead shot was banned.*, *Lead crystal glasses are
+   heavy.* stay the guide at 0.51 to 0.56) and in 20 with ln 20 (the one left is a cue word four words away). The guide
+   counter-examples read as without the cue at both strengths. The gates did not separate the strengths on the data
+   before the new rows; with the nine new overlay rows (written after the probe) ln 9 reads one wrong and ln 20 none.
+   The screen over the 215 `lead` rows of all sets: a cue word in the window of 33 of 78 metal rows and of **0 of 137
+   guide rows**. `evaluate --gate`: three flips, all `lead.guide -> lead.metal` and `fixed` (`gen-0147`, `hind-1172`,
+   `harvest-u01169`), none broken, none in the regression overlay; the regression overlay reads 549 of 559 with the cues
+   and 531 without; the three goldens that contain *lead* keep their reading. Phonemes of the replay example of
+   `L118-03` (a sentence of the archive, not the listened one): `lˈid` before and `lˈɛd` after.
+
+   **Counter-examples (asserted).** `HeteronymClassifier_Classify_LeadNoCueWord_KeepsTheModel` (*the lead singer*,
+   *role*, *actor*, *guitarist*, *investigator*, *time*, *took the lead*, *a lead of ten points*, *a heavy metal lead
+   guitarist*, *the lead iron workers*, *the lead role is mine*, *the lead sheet*, and a poisoning word four words
+   away), `HeteronymClassifier_Classify_LeadMaterialCue_BlockedForAVerbTag` (the verb with a material word in its
+   object, tagged `VERB` or `AUX`) and the end-to-end theory
+   `EnglishTextAnalyzer_Analyze_LeadInAMaterialContext_IsTheMetalAndTheGuideKeepsItsReading`, which also holds the metal
+   that was already right (*They melted lead*, *He put lead in the paint*). The metal side is
+   `HeteronymClassifier_Classify_LeadMaterialCue_DecidesTheMetal` and the overlay rows `reg-0558` to `reg-0566` (five
+   metal frames and four `lead.guide` controls).
+
+   **Golden and test effects (reviewed).** No golden changed: the Kokoro and Piper pipeline goldens,
+   `kokoro-misaki-golden`, `piper-ipa-golden`, `sentences-golden`, `readings-golden` and the replay of `L115-02` pass
+   unchanged, because the goldens that contain *lead* already read the metal or the verb. The evaluation record gains
+   the nine rows and the three flips.
+
+   **Limits.** (1) A material word within three words of a guide use pushes it to the metal (*the lead pipe fitter*
+   meaning the head fitter, *took the lead in the mines race*, a verb *paint* next to a *lead* tagged as a noun, *the
+   lead investigator studied poisoning*: three words away). (2) A metal with no word of the list near it, or a cue word
+   four or more words away (*Lead is heavier than aluminum.*), is read as before. (3) The opposite uses are **not
+   fixed**: *the dog's lead* and *follow my lead* (the leash and the example) read the metal, a *lead* meaning a clue is
+   read the metal in one frame, and the hyphenated *lead-based* is one token with no reading. (4) *A heavy metal lead
+   guitarist* reads the metal, as before this change. The limits are recorded in the class `heteronym-material-context`.
 
 ## Residual Classes
 
