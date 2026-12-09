@@ -1973,6 +1973,49 @@ real analyzer (deleted); the "after" figures are the committed tests.
    read the metal in one frame, and the hyphenated *lead-based* is one token with no reading. (4) *A heavy metal lead
    guitarist* reads the metal, as before this change. The limits are recorded in the class `heteronym-material-context`.
 
+### Listening Fixes 18
+
+Findings of batch 122, heard live by the owner with `speech-cli` (Kokoro v1.0, `am_adam`) built at main `9773f545` and
+reported in issue #119; the batch is planned as PR #122. There is no export file, so the rows are `reconstructed`. The
+items keep the numbers of the batch plan (the issue lists them in another order), and each is a general rule, with its
+unflagged siblings and its counter-examples, and never the heard sentence alone. The "before" figures are from a
+throwaway probe test of the real front end and the Kokoro renderer run on the build before the change (never
+committed); the "after" figures are the committed tests.
+
+4. **Words: `doorknob`, `dodecahedron`, `wendigo`, `readme` (`L122-08` to `L122-11`, class `lexicon-single-entry`).**
+
+   **Root cause.** The four words are four different faults of the dictionary, and none is a rule. `doorknob` and
+   `doorknobs` are listed with the vowel of *do* (`D UW1 R N AA0 B`), while every other word of the dictionary that
+   begins with *door* has the vowel of *door* (`D AO1 R`), except two names of other languages (*Doordarshan*,
+   *Doorenbos*): a transcription slip in two entries. `dodecahedron` is absent: the dictionary lists *tetrahedron*,
+   *octahedron* and *polyhedron* but not the other Platonic solids, and the letter-to-sound model guessed a short *e*
+   in the ending (Kokoro `dˌɑdəkəhˈɛdɹən`); its siblings *icosahedron* and *hexahedron* were guessed the same way.
+   `wendigo` is absent and was stressed on the second syllable (`wɛndˈiɡO`). `readme` is absent and was guessed as the
+   past tense of *read* (`ɹˈɛdmi`).
+
+   **Rule.** Reviewed rows, a narrow decision each: the corrections `doorknob` and `doorknobs` (`D AO1 R N AA2 B`, the
+   vowel of *door* and the secondary stress of *doormat*), and the additions `dodecahedron`, `icosahedron` and
+   `hexahedron` (the hedron ending of *octahedron*: the five Platonic solids are a closed set, so the family is added
+   and a rule for the ending would match no other word), `wendigo` (`W EH1 N D IH0 G OW2`) and `readme`
+   (`R IY1 D M IY2`, the imperative *read me*; the table is case-insensitive, so `README` and `Readme` follow, and a
+   word with a vowel written in capitals is a word and not letters). The plurals (`dodecahedrons`, `readmes`) are
+   derived from the stems by the morphology. After: Kokoro `dˈɔɹnˌɑb` (*doorknob*), `dˌOdˌɛkəhˈidɹən`, `wˈɛndəɡˌO` and
+   `ɹˈidmi`.
+
+   **Options considered.** A general splitter for unlisted closed compounds (*readme* as *read* plus *me*) was
+   considered and **not adopted**: none of the four words needs one (*doorknob* is listed, the others are not compounds
+   of correct parts), a part-by-part reading takes the first dictionary variant of each part (the past tense of *read*,
+   which is wrong here) and a splitter would split rare words falsely. The audit of the door words is asserted by a
+   test, so a later dictionary change that adds a wrong *door* word is caught.
+
+   **Counter-examples (asserted).** `WordPronouncer_Pronounce_Batch122Words_AreReadAsReviewedAndNeighborsAreUnchanged`:
+   `door`, `doors`, `doorbell`, `doormat`, `doorstep`, `doorway`, the two names, `knob`, `octahedron`, `polyhedron`,
+   `tetrahedron`, `readily`, `reading` and `readmit` are the dictionary's own, with and without the tables.
+
+   **Limits.** *Windigo* (a variant spelling) and the Latin plural *dodecahedra* were not flagged and are not rows. A
+   compound that is not listed is read part by part. A probe sentence in which the word *read* comes before the
+   all-capitals `README` read the verb in the past tense (the heteronym model; not changed, unflagged).
+
 ## Residual Classes
 
 The largest disagreements that remain are idiosyncrasies of the two engines, not renderer faults, and no phone-only rule

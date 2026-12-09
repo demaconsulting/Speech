@@ -1159,6 +1159,81 @@ public sealed class PhonemizerSubsystemTests
     }
 
     /// <summary>
+    ///     Proves the batch 122 word fixes of the lexicon: the corrected <i>doorknob</i> and <i>doorknobs</i> (CMUdict lists the vowel of
+    ///     <i>do</i>, where every other word that begins with <i>door</i> has the vowel of <i>door</i>, and the audit of those words finds
+    ///     only two names, <i>Doordarshan</i> and <i>Doorenbos</i>, that differ), and the reviewed additions <i>dodecahedron</i>, <i>icosahedron</i>,
+    ///     <i>hexahedron</i> (the other Platonic solids, which the dictionary lacks beside its tetrahedron and octahedron), <i>wendigo</i> and
+    ///     <i>readme</i> (the present tense of <i>read</i>, where a part-by-part reading would take the past tense), are read as reviewed from the
+    ///     lexicon step in any case, with their plurals derived from the stem, while a pronouncer without the tables gives the faults
+    ///     that were heard and the neighbors (<i>doorbell</i>, <i>doormat</i>, <i>doorstep</i>, <i>knob</i>, <i>octahedron</i>,
+    ///     <i>polyhedron</i>, <i>readily</i>, <i>reading</i>) are the dictionary's own. These are narrow, single-entry fixes and a closed family, not rules.
+    ///     Origin: owner listening of issue #119, kokoro-onnx-v1_0-en, voice am_adam, additional items.
+    /// </summary>
+    [Fact]
+    public void WordPronouncer_Pronounce_Batch122Words_AreReadAsReviewedAndNeighborsAreUnchanged()
+    {
+        // Arrange
+        var reviewed = new WordPronouncer(CmuLexicon.Default, ReadingPronunciations.Default, LetterToSound.Default);
+        var empty = LexiconCorrections.Parse(new StringReader("word\tarpabet\tnote\n"));
+        var bare = new WordPronouncer(CmuLexicon.Default, ReadingPronunciations.Default, LetterToSound.Default, empty, empty);
+        var corrected = new Dictionary<string, (string Corrected, string Dictionary)>
+        {
+            ["doorknob"] = ("D AO1 R N AA2 B", "D UW1 R N AA0 B"),
+            ["doorknobs"] = ("D AO1 R N AA2 B Z", "D UW1 R N AA0 B Z"),
+        };
+        var added = new Dictionary<string, (string Added, string Guessed)>
+        {
+            ["dodecahedron"] = ("D OW2 D EH2 K AH0 HH IY1 D R AH0 N", "D AA2 D IH0 K AH0 HH EH1 D R AH0 N"),
+            ["icosahedron"] = ("AY2 K AA2 S AH0 HH IY1 D R AH0 N", "AY2 K OW0 S AA1 HH IH0 D R AH0 N"),
+            ["hexahedron"] = ("HH EH2 K S AH0 HH IY1 D R AH0 N", "HH EH2 K S AH0 HH EH1 D R AH0 N"),
+            ["wendigo"] = ("W EH1 N D IH0 G OW2", "W EH0 N D IY1 G OW0"),
+            ["readme"] = ("R IY1 D M IY2", "R EH1 D M IY0"),
+        };
+
+        // Act / Assert: each corrected word, in any case, is the correction from the lexicon step; the bare tables give the dictionary's fault
+        foreach (var (word, pair) in corrected)
+        {
+            var upper = char.ToUpperInvariant(word[0]) + word[1..];
+            Assert.Equal(pair.Corrected, reviewed.Pronounce(word, null)!.Pronunciation.ToString());
+            Assert.Equal(pair.Corrected, reviewed.Pronounce(upper, null)!.Pronunciation.ToString());
+            Assert.Equal(PronunciationSource.Lexicon, reviewed.Pronounce(word, null)!.Source);
+            Assert.Equal(pair.Dictionary, bare.Pronounce(word, null)!.Pronunciation.ToString());
+        }
+
+        // Act / Assert: each added word, in any case, is the addition from the lexicon step; the bare tables give the letter-to-sound guess that was heard
+        foreach (var (word, pair) in added)
+        {
+            var upper = char.ToUpperInvariant(word[0]) + word[1..];
+            Assert.Equal(pair.Added, reviewed.Pronounce(word, null)!.Pronunciation.ToString());
+            Assert.Equal(pair.Added, reviewed.Pronounce(upper, null)!.Pronunciation.ToString());
+            Assert.Equal(pair.Added, reviewed.Pronounce(word.ToUpperInvariant(), null)!.Pronunciation.ToString());
+            Assert.Equal(PronunciationSource.Lexicon, reviewed.Pronounce(word, null)!.Source);
+            Assert.Equal(pair.Guessed, bare.Pronounce(word, null)!.Pronunciation.ToString());
+            Assert.Equal(PronunciationSource.LetterToSound, bare.Pronounce(word, null)!.Source);
+        }
+
+        // Assert: the plurals of the added words follow the stem (morphology), not the guess
+        Assert.Equal("D OW2 D EH2 K AH0 HH IY1 D R AH0 N Z", reviewed.Pronounce("dodecahedrons", null)!.Pronunciation.ToString());
+        Assert.Equal("R IY1 D M IY2 Z", reviewed.Pronounce("readmes", null)!.Pronunciation.ToString());
+        Assert.Equal(PronunciationSource.Morphology, reviewed.Pronounce("readmes", null)!.Source);
+
+        // Assert: the audit of the door words: only the two corrected words had the vowel of do; the other words of the dictionary
+        // that begin with door have the vowel of door, except two names of other languages (the set is the dictionary's, so it is closed by the audit)
+        var names = new[] { "doordarshan", "doorenbos" };
+        var doorWords = CmuLexicon.Default.Entries().Where(e => e.Word.StartsWith("door", StringComparison.Ordinal) && !corrected.ContainsKey(e.Word) && !names.Contains(e.Word)).ToList();
+        Assert.NotEmpty(doorWords);
+        Assert.All(doorWords, e => Assert.StartsWith("D AO1 R", e.Pronunciations[0].ToString(), StringComparison.Ordinal));
+
+        // Assert: the neighbors are the dictionary's own, with and without the tables
+        foreach (var word in new[] { "door", "doors", "doorbell", "doormat", "doorstep", "doorway", "knob", "knobs", "octahedron", "polyhedron", "tetrahedron", "readily", "reading", "readmit", "doordarshan" })
+        {
+            Assert.Equal(CmuLexicon.Default.Lookup(word)[0].ToString(), reviewed.Pronounce(word, null)!.Pronunciation.ToString());
+            Assert.Equal(PronunciationSource.Lexicon, reviewed.Pronounce(word, null)!.Source);
+            Assert.Equal(bare.Pronounce(word, null)!.Pronunciation.ToString(), reviewed.Pronounce(word, null)!.Pronunciation.ToString());
+        }
+    }
+
+    /// <summary>
     ///     Proves the word-probe entries of the lexicon (<i>segue</i>, <i>Matisse</i>, <i>duvet</i>, <i>qwerty</i> and <i>bas</i>, each a narrow
     ///     reviewed row and none a rule) reach their forms and compounds: <i>segues</i>, <i>segued</i> and <i>segueing</i> keep the second
     ///     syllable of the corrected stem (the first variant, <c>S EH1 G</c>, had lost it, so the voice said "seg"); <i>duvets</i> and

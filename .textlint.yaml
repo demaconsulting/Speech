@@ -554,6 +554,8 @@ overrides:
       - bokeh
       - cmul
       - djembe
+      - doordarshan
+      - doorenbos
       - espeakng
       - evtol
       - evtol's
@@ -565,6 +567,7 @@ overrides:
       - fortino
       - fufteen
       - fufteenth
+      - hedron
       - hsus
       - iest
       - incubi

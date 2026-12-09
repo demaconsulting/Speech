@@ -123,10 +123,15 @@ lacks (`agave`, `aquiver`, `papyrus` and `besmirch`, the verb form `mic'd`, the 
 single-word additions `erasure`, `servitor`, `gibbous`, `obelisk`, `duvet` (the US doo-VAY; the model said doo-VET),
 `qwerty` (KWER-tee; the model dropped the w sound) and `bas` (the French word of *bas-relief* without its s: without a
 row the morphology read it as the plural of *ba*, the letter names), which no suffix or prefix rule gives), consulted
-after the dictionary. The other forms of a corrected or added word are not rows: the morphology and the prefix rule read
-the corrections and the additions as stems, in the order of a word on its own, so `espied`, `alchemists`, `obelisks`,
-`servitors`, `mics`, `besmirched`, `segues` and `duvets` follow their stems (see *Morphology Design*), while a listed
-word is never derived.
+after the dictionary. Batch 122 adds two corrections, `doorknob` and `doorknobs` (the dictionary lists the vowel of
+*do*; every other word that begins with *door* has the vowel of *door*, except two names of other languages), and the
+additions `dodecahedron`, `icosahedron` and `hexahedron` (the Platonic solids that the dictionary lacks beside its
+tetrahedron and octahedron: a closed family), `wendigo` and `readme` (the imperative *read me*, whose present tense a
+part-by-part reading would not give); a general splitter for unlisted compounds was considered and not adopted, because
+none of these words needs one. The other forms of a corrected or added word are not rows: the morphology and the prefix
+rule read the corrections and the additions as stems, in the order of a word on its own, so `espied`, `alchemists`,
+`obelisks`, `servitors`, `mics`, `besmirched`, `segues` and `duvets` follow their stems (see *Morphology Design*), while
+a listed word is never derived.
 
 **Words the dictionary lacks.** Before the letter-to-sound model, a word not written with a capital is tried as a
 British spelling of a dictionary word (`manoeuvring` as `maneuvering`), and a word written with a capital that ends in
