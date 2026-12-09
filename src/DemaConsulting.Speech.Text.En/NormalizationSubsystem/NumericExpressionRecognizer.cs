@@ -2882,7 +2882,9 @@ internal static class NumericExpressionRecognizer
     }
 
     /// <summary>
-    ///     Reads a hyphen form: a range, a date, or an identifier (digit by digit, the hyphens spoken as <i>dash</i>).
+    ///     Reads a hyphen form: a range, a date, or an identifier (digit by digit, the hyphens spoken as <i>dash</i>). A
+    ///     <c>#</c> glued before the groups (<c>#217-6</c>) is an identifier label: it is the word <i>number</i> and the
+    ///     groups are always read as an identifier, never as a range, a score or a date.
     /// </summary>
     /// <param name="c">The scanned token, of shape <see cref="Shape.Hyphen"/>.</param>
     /// <param name="match">The match when this method returns <see langword="true"/>.</param>
@@ -2890,7 +2892,7 @@ internal static class NumericExpressionRecognizer
     private static bool TryHyphen(ref Ctx c, out NumericMatch match)
     {
         match = default;
-        if (c.Sign != '\0' || c.Symbol != '\0' || c.Hash || c.Rest.Length > 0)
+        if (c.Sign != '\0' || c.Symbol != '\0' || c.Rest.Length > 0)
         {
             return false;
         }
@@ -2912,12 +2914,12 @@ internal static class NumericExpressionRecognizer
         var kind = NormalizationKind.Number;
         var ambiguous = false;
         string spoken;
-        if (c.GroupCount == 3 && TryDate(ref c, allowTwoDigitYear: false, dotted: false, out var dateWords, out ambiguous))
+        if (!c.Hash && c.GroupCount == 3 && TryDate(ref c, allowTwoDigitYear: false, dotted: false, out var dateWords, out ambiguous))
         {
             spoken = dateWords;
             kind = NormalizationKind.DateTime;
         }
-        else if (c.GroupCount == 2 && TryRange(ref c, out var rangeWords))
+        else if (!c.Hash && c.GroupCount == 2 && TryRange(ref c, out var rangeWords))
         {
             spoken = rangeWords;
         }
@@ -2925,13 +2927,17 @@ internal static class NumericExpressionRecognizer
         {
             // An identifier (a telephone number is read before this reader): every digit on its own, one span per
             // group, and the hyphen between two groups is the word dash in a span of its own (049-2 is "zero four
-            // nine dash two"), so it is neither a pause nor lost
+            // nine dash two"), so it is neither a pause nor lost; a hash label before the groups is the word number
             if (total > NumberVerbalizer.MaxSpelledDigits)
             {
                 match = FallbackMatch();
                 return true;
             }
 
+            if (c.Hash)
+            {
+                builder.Add(c.Token.Start, 1, "number", NormalizationKind.Symbol);
+            }
             for (var group = 0; group < c.GroupCount; group++)
             {
                 if (group > 0)

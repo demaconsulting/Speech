@@ -2068,6 +2068,27 @@ committed); the "after" figures are the committed tests.
    row; the hyphenated `speech-cli` is one token and is left as written; the lower-case and capitalized forms are a
    closed pair of rows.
 
+3. **A hash before dash-separated digit groups (`#217-6`) is the word number and an identifier (`L122-16`, class
+   `digit-group-dash`).**
+
+   **Root cause.** `TryHyphen` declined any token with a hash, so `#217-6` was left to the symbol rule: the hash and the
+   hyphen were lost or only a pause (Kokoro `tˈu wˈʌn sˈɛvən — sˈɪks`). Had it been allowed, the two-group reader would
+   have taken `217-6` for a score (`two hundred seventeen to six`).
+
+   **Rule.** A `#` glued before hyphen-separated digit groups is an identifier label: the word `number` over the hash
+   (kind `Symbol`, as for `#5`), then every group digit by digit with the word `dash` over each hyphen (the identifier
+   rule of batch 103): `#217-6` is Kokoro `nˈʌmbəɹ tˈu wˈʌn sˈɛvən dˈæʃ sˈɪks`. A hash label is **never a range, a
+   score, a date or a phone number**, whatever the groups: `#1-3` is `number one dash three` and `#555-1234` is
+   `number five five five dash one two three four`.
+
+   **Counter-examples (asserted).** The same groups without a hash keep their readings (`555-1234` phone, `5-10` range,
+   `3-2` score, `1990-1995` year range, `217-6` score, `049-2` identifier), and `#5`, a hash with a letter suffix
+   (`#217-6x`), a hashtag (`#2024-goals`, `#hashtag`), a doubled hash, a hash with a trailing or leading hyphen and the
+   en dash form (`#217–6`) are not read by this rule.
+
+   **Limits.** The en dash form and a spaced hash (`# 217-6`: the hash is its own token, read as before) are not
+   covered.
+
 ## Residual Classes
 
 The largest disagreements that remain are idiosyncrasies of the two engines, not renderer faults, and no phone-only rule

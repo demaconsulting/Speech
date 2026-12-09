@@ -1303,6 +1303,26 @@ public sealed class TextNormalizerTests
         Assert.Equal(spoken, aligned.ApplySpokenForms());
     }
 
+    /// <summary>
+    ///     Proves a <c>#</c> glued before hyphen-separated digit groups is read as the word number and the groups digit by
+    ///     digit with the word dash, in a sentence, before a comma, a period and in a list, while a phone number, a range, a
+    ///     score, a year range and a hashtag keep their readings.
+    ///     Origin: owner listening of issue #119 (finding L122-16); the sentences here are authored for the test.
+    /// </summary>
+    /// <param name="text">The text.</param>
+    /// <param name="spoken">The expected spoken form.</param>
+    [Theory]
+    [InlineData("See ticket #217-6 for details.", "See ticket number two one seven dash six for details.")]
+    [InlineData("Tickets #217-6, #12-34-56 and #5.", "Tickets number two one seven dash six, number one two dash three four dash five six and number five.")]
+    [InlineData("Close #217-6.", "Close number two one seven dash six.")]
+    [InlineData("Call 555-1234, see 5-10 and 3-2 and 1990-1995.", "Call five five five-one two three four, see five to ten and three to two and nineteen ninety to nineteen ninety five.")]
+    [InlineData("The #2024-goals hashtag and #hashtag stay.", "The #2024-goals hashtag and #hashtag stay.")]
+    public void TextNormalizer_Normalize_HashIdentifier_IsNumberAndDashSeparatedDigits(string text, string spoken)
+    {
+        // Act / Assert
+        Assert.Equal(spoken, Spoken(text));
+    }
+
     /// <summary>Proves bad arguments are rejected: null text, null collaborators, and malformed token lists.</summary>
     [Fact]
     public void TextNormalizer_NormalizeAndConstructor_InvalidArguments_Throw()

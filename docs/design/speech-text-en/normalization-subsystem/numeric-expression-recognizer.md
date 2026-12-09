@@ -516,14 +516,19 @@ month abbreviation, with no retained sentence boundary between them) or directly
   score), a 3-3-5 or 3-2-4 grouping (`123-45-6789`) and other hyphen groups (the identifier reading below), groups
   separated by spaces only (`234 567 8901` are three cardinals), `+5 10 15 20` (fewer than 8 digits), `+1 234 567 890`
   (nine digits after `+1`), versions and addresses with periods (`1.234.5678`, `192.168.0.1`)
-- Other hyphen groups (`049-2`, `035-04`, `123-45-6789`, `01-02`, `2024-13-01`): an identifier, digits one by
-  one, **one span per group and the word `dash` in a span of its own over each hyphen between two groups**
-  (`049-2` is `zero four nine dash two`, `123-45-6789` is `one two three dash four five dash six seven eight nine`),
-  so the hyphen is neither lost nor turned into a pause; the same rule as the later groups of `SCP-049-2` (see
+- Other hyphen groups (`049-2`, `035-04`, `123-45-6789`, `01-02`, `2024-13-01`): an identifier, digits one by one, **one
+  span per group and the word `dash` in a span of its own over each hyphen between two groups** (`049-2` is
+  `zero four nine dash two`, `123-45-6789` is `one two three dash four five dash six seven eight nine`), so the hyphen
+  is neither lost nor turned into a pause; the same rule as the later groups of `SCP-049-2` (see
   *AlphanumericTokenRecognizer Design*), where the hyphen between the letters and the digits is not spoken. Any other
   hyphen shape of two or more groups is read this way, not a fallback (over 64 digits in total is); a form that has
   another separator, a sign or a suffix (`10-20kg`, `1,000-2,000`, `1.5-2.5`, `10:30-11:30`, `-5-3`) is not read and
-  keeps its hyphen. A match with more than two spans is the only one that carries an array
+  keeps its hyphen. A match with more than two spans is the only one that carries an array. **A hash glued before the
+  groups is an identifier label** (`#217-6`, `#1-3`, `#555-1234`, `#12-34-56`): the span over the `#` is the word
+  `number` (kind `Symbol`, the word of `#5`), then the groups are read as an identifier, one span per group with `dash`
+  over each hyphen (`#217-6` is `number two one seven dash six`); a hash label is never a range, a score, a date or a
+  phone number (`#1-3` is `number one dash three`, where `1-3` is `one to three`); a hash before a letter suffix, a
+  hashtag (`#2024-goals`), a doubled hash and an en dash (`#217–6`) are not read here and keep their reading
 - `3.2.1`, `192.168.0.1`, `1.02.3`, `1.10.2`: `three dot two dot one`;
   `one nine two dot one six eight dot zero dot one`; `one dot zero two dot three`; `one dot ten dot two`; three or more
   period groups are joined by the word **dot** (a decimal, exactly two groups, keeps `point`). **Exactly four groups of

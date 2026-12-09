@@ -249,7 +249,9 @@ sections:
                   in order), any other
                   hyphen-separated groups, including a part number such as 10029-116 or 5495-22, digit by
                   digit with one span per group and the word dash in a
-                  span of its own for each hyphen between two groups, a slash form as a fraction when its numerator is below its
+                  span of its own for each hyphen between two groups (a hash glued before such groups is the
+                  word number and the groups are always the identifier, never a range, a score or a date, as in
+                  #217-6), a slash form as a fraction when its numerator is below its
                   denominator and the denominator is in its documented set (reporting it as
                   ambiguous when it could be a date), a mixed number per token, and a vulgar
                   fraction character, shall read an en dash directly between two numbers that are
@@ -268,13 +270,18 @@ sections:
                   twenty two", so a hyphen is the word to only for a plausible range or score ("10-20",
                   "4-2", "1990-1995") and for the year-span shorthand ("1995-97" is "nineteen ninety five
                   to ninety seven"); a left number of five or more digits, or a reversed or equal pair of
-                  four-digit numbers, is an identifier.
+                  four-digit numbers, is an identifier. A listener heard "#217-6" with the hash lost and the
+                  hyphen a pause (owner listening of issue #119, finding L122-16): a hash label before such groups
+                  says it is an identifier (a ticket, an item), so it is the word number, as the hash of "#5" is,
+                  and the groups are never a range or a date, whatever the sizes.
                 tests:
                   - NumericExpressionRecognizer_HyphenGroups_RangePhoneIdAndDate
                   - NumericExpressionRecognizer_HyphenRange_PlausibilityAndYearSpans
                   - NumericExpressionRecognizer_HyphenIdentifiers_TheHyphenBetweenGroupsIsTheWordDash
                   - NumericExpressionRecognizer_HyphenIdentifiers_LeaveTheOtherHyphenShapesAlone
+                  - NumericExpressionRecognizer_HashIdentifier_IsTheWordNumberAndDashSeparatedDigits
                   - TextNormalizer_Normalize_HyphenBetweenDigitGroups_IsTheWordDash
+                  - TextNormalizer_Normalize_HashIdentifier_IsNumberAndDashSeparatedDigits
                   - TextNormalizer_Normalize_PartNumbers_AreDigitIdentifiersNotRanges
                   - NumericExpressionRecognizer_SlashForms_FractionsDatesAndIdentity
                   - NumericExpressionRecognizer_VulgarFractionsAndMixedNumbers

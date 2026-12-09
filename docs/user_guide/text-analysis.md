@@ -115,14 +115,17 @@ spoken differently from how it is written:
   (`pre-SCP-035` is `pre S C P zero three five`, `anti-SCP`, `ex-FBI`, `pre-WW2`), while `anti-NATO` and `pre-COVID-19`
   are left as written
 - digit groups joined by a hyphen that are not a telephone number, a date or a range are read digit by digit with the
-  hyphen spoken as the word `dash`: `049-2` is `zero four nine dash two`, `035-04` is `zero three five dash zero
-  four`, `123-45-6789` is `one two three dash four five dash six seven eight nine`, and the same hyphen inside an
-  identifier after letters (`SCP-049-2` is `S C P zero four nine dash two`, `MK-12-3`, `ID-123-45`) and after an
-  identifier of letters and digits (`O5-2` is `O five dash two`, `B12-3`) while the hyphen
-  between the letters and the first number (`SCP-049`) is not spoken. A plausible range (`5-10`, `10-20`), a year range
-  (`1990-1995`, and the shorthand `1995-97`, which is `nineteen ninety five to ninety seven`), a score (`3-2`, `4-2`)
-  and a date (`2024-01-15`) keep their own words, and a form that is not read at all (`10-20kg`,
-  `1,000-2,000`) keeps its hyphen as written
+  hyphen spoken as the word `dash`: `049-2` is `zero four nine dash two`, `035-04` is `zero three five dash zero four`,
+  `123-45-6789` is `one two three dash four five dash six seven eight nine`, and the same hyphen inside an identifier
+  after letters (`SCP-049-2` is `S C P zero four nine dash two`, `MK-12-3`, `ID-123-45`) and after an identifier of
+  letters and digits (`O5-2` is `O five dash two`, `B12-3`) while the hyphen between the letters and the first number
+  (`SCP-049`) is not spoken. A `#` glued before such groups is a label: the word `number`, then the groups as an
+  identifier whatever they are (`#217-6` is `number two one seven dash six`, `#1-3` is `number one dash three`,
+  `#555-1234` is `number five five five dash one two three four`), never a range, a score, a date or a telephone number;
+  the same groups without the `#` keep their readings, and `#5`, `#2024-goals` and a hashtag are unchanged. A plausible
+  range (`5-10`, `10-20`), a year range (`1990-1995`, and the shorthand `1995-97`, which is
+  `nineteen ninety five to ninety seven`), a score (`3-2`, `4-2`) and a date (`2024-01-15`) keep their own words, and a
+  form that is not read at all (`10-20kg`, `1,000-2,000`) keeps its hyphen as written
 - a date written with a month name is read per token: `January 5, 2024` is `January fifth, twenty twenty four`, and a
   day written before the month is spoken as a date in English (`15 March 2027` is `the fifteenth of March twenty twenty
   seven`, `1st March` is `the first of March`, `15 Mar 2027` is `the fifteenth of March twenty twenty seven`); no

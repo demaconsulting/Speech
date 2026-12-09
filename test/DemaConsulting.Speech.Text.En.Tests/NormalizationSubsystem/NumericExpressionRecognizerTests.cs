@@ -1506,6 +1506,61 @@ public sealed class NumericExpressionRecognizerTests
     }
 
     /// <summary>
+    ///     Proves a <c>#</c> glued before hyphen-separated digit groups is an identifier label: it is the word number
+    ///     and every group is read digit by digit with the word dash over each hyphen, never as a range, a score, a date
+    ///     or a telephone number, whatever the groups (<c>#217-6</c>, <c>#1-3</c>, <c>#555-1234</c>, a three-group form and a
+    ///     year-first form), each as a span of its own, while the same groups without the hash keep their readings, and the
+    ///     hash forms that are not a hyphen identifier (<c>#5</c>, a hash with a letter suffix, a hashtag, an en dash)
+    ///     keep theirs.
+    ///     Origin: Listening batch 122 (finding L122-16); every example here is authored for the test.
+    /// </summary>
+    [Fact]
+    public void NumericExpressionRecognizer_HashIdentifier_IsTheWordNumberAndDashSeparatedDigits()
+    {
+        // Assert: the label rule over the shape, in every group count and group size
+        Assert.Equal("number|two one seven|dash|six", SpokenAtToken("#217-6"));
+        Assert.Equal("number|one|dash|three", SpokenAtToken("#1-3"));
+        Assert.Equal("number|five five five|dash|one two three four", SpokenAtToken("#555-1234"));
+        Assert.Equal("number|one two|dash|three four|dash|five six", SpokenAtToken("#12-34-56"));
+        Assert.Equal("number|two zero two four|dash|zero one|dash|one five", SpokenAtToken("#2024-01-15"));
+        Assert.Equal("number|zero zero four two|dash|seven", SpokenAtToken("#0042-7"));
+        Assert.Equal("number|one nine nine zero|dash|one nine nine five", SpokenAtToken("#1990-1995"));
+
+        // Assert: the spans, the kinds and the offsets
+        Assert.True(TryToken("#217-6", out var match));
+        Assert.Equal(4, match.SpanCount);
+        Assert.Equal((0, 1, NormalizationKind.Symbol), (match[0].Start, match[0].Length, match[0].Kind));
+        Assert.Equal((1, 3, NormalizationKind.Number), (match[1].Start, match[1].Length, match[1].Kind));
+        Assert.Equal((4, 1, NormalizationKind.Symbol), (match[2].Start, match[2].Length, match[2].Kind));
+        Assert.Equal((5, 1, NormalizationKind.Number), (match[3].Start, match[3].Length, match[3].Kind));
+        Assert.Equal(1, match.TokensConsumed);
+
+        // Assert: through the tokenizer, in a sentence
+        Assert.Equal("number|two one seven|dash|six", SpokenAt("See ticket #217-6 for details.", 2));
+
+        // Assert: the same groups without the hash keep their readings (a range, a score, a phone number, a date, an identifier)
+        Assert.Equal("two hundred seventeen to six", SpokenAt("217-6", 0));
+        Assert.Equal("one to three", SpokenAt("1-3", 0));
+        Assert.Equal("five five five|one two three four", SpokenAt("555-1234", 0));
+        Assert.Equal("five to ten", SpokenAt("5-10", 0));
+        Assert.Equal("three to two", SpokenAt("3-2", 0));
+        Assert.Equal("nineteen ninety to nineteen ninety five", SpokenAt("1990-1995", 0));
+        Assert.Equal("zero four nine|dash|two", SpokenAt("049-2", 0));
+
+        // Assert: the other hash forms keep their readings
+        Assert.Equal("number five", SpokenAt("#5", 0));
+        foreach (var identity in new[] { "#217-6x", "#2024-goals", "#hashtag", "##5", "#217-", "#-6", "#217--6", "#217\u20136" })
+        {
+            Assert.False(TryToken(identity, out _), identity);
+        }
+
+        // Assert: more than 64 digits is a fallback, as for any identifier
+        Assert.True(TryToken("#" + new string('1', 40) + "-" + new string('2', 40), out var tooLong));
+        Assert.True(tooLong.Fallback);
+        Assert.Equal(0, tooLong.SpanCount);
+    }
+
+    /// <summary>
     ///     Proves a telephone number needs a start of its own and an end of a token: a symbol or letter before it, a
     ///     suffix or a longer hyphen chain after it keep it from being one, and a number after it is not a group of it.
     /// </summary>
@@ -1519,7 +1574,7 @@ public sealed class NumericExpressionRecognizerTests
         Assert.Equal(1, TryMatch("(555-1234)", 1).TokensConsumed);
         Assert.False(Try("555-1234x", 0, out _));
         Assert.False(Try("555-1234-5", 0, out var chain) && chain.SpanCount == 2);
-        Assert.False(Try("#555-1234", 0, out _));
+        Assert.Equal("number|five five five|dash|one two three four", SpokenAt("#555-1234", 0));
 
         // Assert: closing brackets that end the last token stay with it, as written
         var bracketed = TryMatch("(Call (555) 123-4567)", 2);
@@ -2056,7 +2111,7 @@ public sealed class NumericExpressionRecognizerTests
                 }
             }
 
-            if (IsDash(text, span))
+            if (IsDash(text, span) || IsHashLabel(text, span))
             {
                 continue;
             }
@@ -2080,6 +2135,15 @@ public sealed class NumericExpressionRecognizerTests
         span.Kind == NormalizationKind.Symbol && span.Spoken == "dash" && span.Length == 1 && text[span.Start] == '-';
 
     /// <summary>
+    ///     Tells whether a span is the word <i>number</i> over exactly one hash sign (the label of <c>#217-6</c>).
+    /// </summary>
+    /// <param name="text">The text.</param>
+    /// <param name="span">The span.</param>
+    /// <returns><see langword="true"/> for the span of a hash label.</returns>
+    private static bool IsHashLabel(string text, NumericSpan span) =>
+        span.Kind == NormalizationKind.Symbol && span.Spoken == "number" && span.Length == 1 && text[span.Start] == '#';
+
+    /// <summary>
     ///     Proves over generated token streams that every match has only the documented shapes: whitespace-free spans of one
     ///     token or two adjacent tokens, <c>,</c> and <c>:</c> only between digits, no <c>;</c>, spoken words from the closed shape,
     ///     ascending disjoint spans inside the consumed tokens.
@@ -2098,6 +2162,7 @@ public sealed class NumericExpressionRecognizerTests
             "10K", "10k", "3D", "12-year-old", "2.5-inch", "1500-word", "5-D", "12-C", "5-", "5-1",
             "~5", "~", "~$5", "5x5", "1920x1080", "0x10", "5\u00D72", "3's", "747's", "12th(", "5)", "50(", "m", "s", "x", "in",
             "234-567-8901", "567-8901", "1-(234)-567-8901", "234.567.8901", "234)-567-8901", "+1", "+44", "+1-234-567-8901", "20", "7946", "0958", "8901", "567-8901)", "(234)", "049-2", "123-45-6789", "035-04", "1-2-3",
+            "v1.2.3", "V2.0", "v2", "1.2.3-beta", "1.2.3-rc", "192.168.1.1", "#217-6", "#12-34-56",
         ];
         string[] gaps = ["", " ", " ", "\u00A0", "\u202F", "  ", "\t", "\n"];
         var random = new Random(20260802);
@@ -2163,7 +2228,7 @@ public sealed class NumericExpressionRecognizerTests
                     if (groupsMatch)
                     {
                         // The groups of a phone number or identifier: only digits (and a plus sign or period) in each span
-                        Assert.All(covered, character => Assert.True(character is >= '0' and <= '9' or '.' or '+' || IsDash(text, span), $"{context}: group span '{covered}'"));
+                        Assert.All(covered, character => Assert.True(character is >= '0' and <= '9' or '.' or '+' || IsDash(text, span) || IsHashLabel(text, span), $"{context}: group span '{covered}'"));
                     }
                     else if (coveredTokens == 0)
                     {
@@ -2181,8 +2246,11 @@ public sealed class NumericExpressionRecognizerTests
                         var isBeforeBrackets = ownText[^1] is '(' or ')' or '[' or ']' or '{' or '}' && span.Start + span.Length < own.Start + own.Length;
                         var isApproximation = ownText[0] is '~' && (span.Spoken == "approximately" || span.Start > own.Start);
                         var isDimension = ownText.ContainsAny('x', '\u00D7') && (span.Spoken == "by" || span.Kind == NormalizationKind.Number);
+                        var isVersionPart = match.SpanCount >= 2 && span.Start >= own.Start && span.Start + span.Length <= own.Start + own.Length
+                            && ((ownText[0] is 'v' or 'V' && (span.Start == own.Start || span.Start == own.Start + 1 || text[span.Start] == '-'))
+                                || (ownText.Contains('-') && char.IsAsciiLetter(ownText[^1]) && (span.Start == own.Start || text[span.Start] == '-')));
                         var isPossessive = ownText.EndsWith("'s", StringComparison.Ordinal) && span.Start == own.Start && span.Start + span.Length == own.Start + own.Length - 2;
-                        Assert.True(isTimePart || isMeridiemPart || isHyphenNumber || isHyphenGroup || isLetterNumber || isGluedLetter || isHyphenLetter || isBeforeBrackets || isApproximation || isDimension || isPossessive, $"{context}: sub-token span '{covered}'");
+                        Assert.True(isTimePart || isMeridiemPart || isHyphenNumber || isHyphenGroup || isLetterNumber || isGluedLetter || isHyphenLetter || isBeforeBrackets || isApproximation || isDimension || isVersionPart || isPossessive, $"{context}: sub-token span '{covered}'");
                     }
                     else
                     {
@@ -2198,7 +2266,7 @@ public sealed class NumericExpressionRecognizerTests
                     Assert.Matches(SpokenShape, span.Spoken);
                     Assert.True(span.Spoken.Length <= NumberVerbalizer.MaxSpokenLength, context);
                     Assert.True(span.Kind is NormalizationKind.Number or NormalizationKind.Currency or NormalizationKind.DateTime or NormalizationKind.Unit or NormalizationKind.Initialism
-                        || (span.Kind == NormalizationKind.Symbol && span.Spoken is "by" or "dash"), context);
+                        || (span.Kind == NormalizationKind.Symbol && span.Spoken is "by" or "dash" or "number" or "version" or "alpha" or "beta" or "preview" or "dev" or "snapshot" or "nightly" or "final" or "stable"), context);
                 }
             }
         }
