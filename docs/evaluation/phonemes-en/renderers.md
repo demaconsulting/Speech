@@ -2297,6 +2297,28 @@ committed); the "after" figures are the committed tests.
    `lead-in`, `lead-off`, `lead-up` and `lead-time`, where the guide vowel is right: unflagged and not part of this
    item.
 
+10. **The verb `lead` before `the` is said as the metal by the voice (`L122-03`, class `heteronym-lead-verb`, second
+    class `voice-behavior`): re-checked, no front-end change.**
+
+    **Re-check.** The front end is right: `She will lead the team.` is Kokoro `ʃi wɪl lˈid ðə tˈim`, the reading is
+    `lead.guide` (0.99, the verb after a modal), and `She will read the book.` is `ʃi wɪl ɹˈid ðə bˈʊk`, the same shape
+    to the first consonant. The owner hears the verb in the middle of a sentence directly before `the` as the metal
+    (*laid*), while `Lead the team.`, `She will lead.`, `She will guide the team.` and `She will read the book.` are
+    fine. The whole-file and prefix effects were excluded in `L115-02` (sample-identical audio, alone and in a file).
+
+    **Why no renderer-level mitigation.** `read the` (fine) and `lead the` (heard *laid*) both end in `d` before the
+    same weak `ðə`, so a d + th hiatus or linking explanation does not separate them; a boundary rule (a pause mark, a
+    vowel epenthesis, a full form of *the*) would change `read the` and every other word that ends in `d` before `the`,
+    which is the change `L115-02` refused ("any other change of the phonemes to steer the voice would move other
+    words"); and a rule for the lexical item `lead` is a hack for one word. No Kokoro renderer rule (`MisakiRenderer`,
+    `WeakForms`) depends on the lexical item. **Decision: leave it as voice behavior and record it again** (the optional
+    listening test of the synthesized vowel was not run; adopt nothing unless the owner hears it fixed and no other word
+    moves, which a boundary rule cannot promise).
+
+    **Record.** `L122-03` (`voice`, replay `The pilot will lead the group north.` pins `lˈid`, pinned by
+    `overlay:reg-0345`), and the `limits` of the class `heteronym-lead-verb`. Listen again after a voice or model
+    change.
+
 ## Residual Classes
 
 The largest disagreements that remain are idiosyncrasies of the two engines, not renderer faults, and no phone-only rule

@@ -171,24 +171,26 @@ the regression overlay row of the text analysis, which holds the correct label a
 | 115 | #115 (provisional number), *Listening Fixes 14* | 2026-12-07 | Kokoro v1.0, `am_adam` | 25 (`L115-01` to `L115-25`): 17 findings and 8 controls | probe |
 | 117 | #117 (planned number), *Listening Fixes 16* | <=2026-12-08 | Kokoro v1.0, `am_adam` | 1 (`L117-01`) | reconstructed |
 | 118 | #118 (planned number), *Listening Fixes 17* | <=2026-12-08 | Kokoro v1.0, `am_adam` | 3 (`L118-01` to `L118-03`) | reconstructed |
-| 122 | #122 (planned number), *Listening Fixes 18* | <=2026-12-09 | Kokoro v1.0, `am_adam` | 19 planned (`L122-01` to `L122-19`), entered as their commits are made | reconstructed |
+| 122 | #122 (planned number), *Listening Fixes 18* | <=2026-12-09 | Kokoro v1.0, `am_adam` | 19 (`L122-01` to `L122-19`): 17 findings, 1 voice finding and 1 control | reconstructed |
 
 Batch 122 notes. The owner listened live with `speech-cli` (Kokoro v1.0, `am_adam`) built at main `9773f545` and reported the
 items in issue #119 (the numbering of the issue is in the `note` column where it matters): there is no export file, so every row is
 `reconstructed` with the export reference `-`, the date is `<=2026-12-09`, the day of the batch work, and the phonemes at the time are
-what the front end of `9773f545` gave for the same frame (a throwaway probe). The batch is entered one finding at a time as its
-commit is made, like batch 118 (the test registry `ArchivedBatches` carries the count that is entered). Entered so far: `L122-08` to
-`L122-11`, the words `doorknob`, `dodecahedron`, `wendigo` and `readme` (class `lexicon-single-entry`), and `L122-12`, the
-initialism `CLI` (class `abbreviation-table-gap`), `L122-16`, the hash label before dash-separated digit groups (class
-`digit-group-dash`), `L122-17`, the dimension sign between glued measures (class `dimension-sign`), `L122-18`, the ordinary word BY inside a shouted run (class `shouted-run`), `L122-19`, the label letter A after a noun (class `letter-label`), `L122-14` and `L122-15`, the Roman numeral after the designator Title and the one after a digit group of an identifier (class `roman-numeral`), and `L122-01` and `L122-02`, the dotted address and version numbers read with
-dot (class `dotted-number-dot`; the first rows of the batch by id and the third commit by order), and `L122-13`, the noun
-row for a place in a table or a seating plan, read as the quarrel (class `heteronym-row-line-context`), and `L122-04` to
-`L122-07`, the guide `lead` after a possessive or an article (the leash of a dog, the example, the clue; class
-`heteronym-guide-context`) and the control `lead-based` (class `heteronym-material-context`). The ids follow the items of the batch plan and not the order of entry, so the
-test also holds the planned size of the batch (`PlannedBatchSizes`) and accepts gaps in the ids until the batch is complete. The `commit` column of a row
-holds the placeholder `00000000` until a bookkeeping commit records the 8-character hash of the branch commit of its fix (a commit
-cannot contain its own hash). The pull request number 122 is the planned number: if the pull request gets another number, rename
-the ids, the batch column and the test registry before it is merged.
+what the front end of `9773f545` gave for the same frame (a throwaway probe). The ids follow the items of the batch plan:
+`L122-01` and `L122-02` are the dotted address and version numbers read with dot (class `dotted-number-dot`); `L122-03` is the
+verb `lead` before *the*, re-checked in this batch and still voice behavior (class `heteronym-lead-verb`, second class
+`voice-behavior`); `L122-04` to `L122-06` are the guide `lead` after a possessive or an article (the leash of a dog, the example, the clue;
+class `heteronym-guide-context`) and `L122-07` is the control `lead-based` (class `heteronym-material-context`); `L122-08` to
+`L122-11` are the words `doorknob`, `dodecahedron`, `wendigo` and `readme` (class `lexicon-single-entry`); `L122-12` is the
+initialism `CLI` (class `abbreviation-table-gap`); `L122-13` is the noun `row` for a place in a table or a seating plan, read as
+the quarrel (class `heteronym-row-line-context`); `L122-14` and `L122-15` are the Roman numeral after the designator Title and the
+one after a digit group of an identifier (class `roman-numeral`); `L122-16` is the hash label before dash-separated digit groups
+(class `digit-group-dash`); `L122-17` is the dimension sign between glued measures (class `dimension-sign`); `L122-18` is the
+ordinary word BY inside a shouted run (class `shouted-run`) and `L122-19` is the label letter A after a noun (class `letter-label`).
+The `commit` column of a row holds the 8-character hash of the branch commit of its fix (a commit cannot contain its own hash, so
+a bookkeeping commit recorded them; they change if the branch is rebased before it is merged), and `-` for the voice finding and the
+control. The pull request number 122 is the planned number: if the pull request gets another number, rename the ids, the batch
+column and the test registry before it is merged.
 
 Batch 118 notes. The owner listened live with `speech-cli` (Kokoro v1.0, `am_adam`) built at main `abd2b757`, as for batches 113 and
 117: there is no export file, so every row is `reconstructed` with the export reference `-`, the date is `<=2026-12-08`, the day
