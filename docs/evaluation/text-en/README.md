@@ -72,10 +72,10 @@ seed 7) is reported and does not decide.
 
 | Gate set | Rows | Clusters | Correct | Accuracy | 95 % interval | Threshold | Pass |
 | --- | ---: | ---: | ---: | ---: | --- | ---: | --- |
-| `regression` | 576 | 576 | 566 | 98.26% | 97.05% to 99.31% | 96.01% | yes |
+| `regression` | 588 | 588 | 578 | 98.30% | 97.28% to 99.32% | 96.01% | yes |
 | `holdout-natural` | 1,167 | 266 | 1,125 | 96.40% | 94.51% to 98.14% | 95.20% | yes |
 | `holdout-independent` | 1,972 | 1,972 | 1,884 | 95.54% | 94.62% to 96.40% | 94.83% | yes |
-| `generalization` | 242 | 64 | 178 | 73.55% | 67.40% to 79.52% | 69.02% | yes |
+| `generalization` | 242 | 64 | 180 | 74.38% | 68.25% to 80.33% | 69.02% | yes |
 
 The `regression` set is the regression overlay: goldens, analyzer tests, listening flags and selected data rows.
 **Verdict: pass.** The model is the one of the first record of the statistical gate (its weights are unchanged by the
@@ -103,10 +103,10 @@ once (`evaluate --seeds`, entry "Cleanup after PR B: the seed study and the gate
 
 | Gate set | Seeds 1 to 5 (correct) | Mean | Sample SD | Threshold |
 | --- | --- | ---: | ---: | ---: |
-| `regression` (576) | 566, 563, 563, 563, 549 | 560.8 | 6.72 | 9,601 bp |
+| `regression` (588) | 578, 569, 570, 575, 557 | 569.8 | 8.04 | 9,601 bp |
 | `holdout-natural` (1,167) | 1,125, 1,115, 1,130, 1,133, 1,130 | 1,126.6 | 7.09 | 9,520 bp |
 | `holdout-independent` (1,972) | 1,884, 1,913, 1,916, 1,906, 1,888 | 1,901.4 | 14.59 | 9,483 bp |
-| `generalization` (242) | 178, 183, 183, 182, 171 | 179.4 | 5.13 | 6,902 bp |
+| `generalization` (242) | 180, 184, 184, 184, 173 | 181.0 | 4.80 | 6,902 bp |
 
 The thresholds live in `EvaluationSettings.Default` of the trainer and in `training.json`; `train --check` fails when
 the two differ. The regression overlay is not selected only for the shipped model's correct answers: it holds 8 `forced`
@@ -135,14 +135,20 @@ recorded thresholds are unchanged. The seventeen rows `reg-0567` to `reg-0583` o
 line `row` were added after that and no row of the other gate sets changes (the cues touch none of them): the counts of
 the seeds 1 to 5 rose by 17, 17, 17, 16 and 14 on the regression set (566, 563, 563, 563, 549; the seeds 4 and 5 read a
 new row or a row that the cues touch wrong), so the rule now gives 9,502 basis points for 576 rows on the regression
-set; the other three sets and the recorded thresholds are unchanged. **The regression threshold is above the rule's
-current value** (9,601 against 9,502), as since the known miss `affects`, and that is by decision: the threshold is a
-promised minimum, and the overlay rows and cue priors added since the derivation do not lower it. The shipped seed 1
-passes with 566 of 576 (98.26 percent); seed 5 with 549 of 576 (95.31 percent) would not pass 96.01 percent and is
-therefore not shippable as it stands, so the
-statement "every seed passes" held when the thresholds were derived and holds now for the three other sets only. Only a
-deliberate recipe change re-derives the thresholds: run `evaluate --seeds` once, log it before anything else, and update
-`EvaluationSettings.Default`, `training.json` and the record together (see `RUN-LOG.md`).
+set; the other three sets and the recorded thresholds are unchanged. The twelve rows `reg-0584` to `reg-0595` of the
+structural cue of the guide `lead` (the possessed, indefinite and leash uses) were added last, and the cue fixes two
+rows of the generalization set (`gen-0138` and `gen-0140`, the guide read as the metal) for seed 1 and the same or one
+more for the others: the counts of the seeds 1 to 5 rose by 12, 6, 7, 12 and 8 on the regression set (578, 569, 570,
+575, 557; the other seeds read some of the new rows wrong) and by 2, 1, 1, 2 and 2 on the generalization set (180, 184,
+184, 184, 173), and not at all on the two holdouts, so the rule now gives 9,416 basis points for 588 rows on the
+regression set and 7,082 on the generalization set (the rule is a promised minimum only when a recipe is derived, and
+the recorded 6,902 stays below it). **The regression threshold is above the rule's current value** (9,601 against
+9,416), as since the known miss `affects`, and that is by decision: the threshold is a promised minimum, and the overlay
+rows and cue priors added since the derivation do not lower it. The shipped seed 1 passes with 578 of 588 (98.30
+percent); seed 5 with 557 of 588 (94.73 percent) would not pass 96.01 percent and is therefore not shippable as it
+stands, so the statement "every seed passes" held when the thresholds were derived and holds now for the three other
+sets only. Only a deliberate recipe change re-derives the thresholds: run `evaluate --seeds` once, log it before
+anything else, and update `EvaluationSettings.Default`, `training.json` and the record together (see `RUN-LOG.md`).
 
 ### Flip Report
 
@@ -224,10 +230,11 @@ README, "Evaluation Overlays"): the **regression overlay** (`regression.tsv`: ow
 golden test targets and selected training and development rows, each marked as seen or unseen in training) and the
 **generalization set** (`generalization.tsv`: 242 rows written blind by another model family, frozen before any model
 output on it existed, and checked new against the training and development data). Both are gate sets of the statistical
-gate (see "Quality Gate"). The regression overlay has 576 rows (529 since the cleanup after PR B, plus three rows of the
+gate (see "Quality Gate"). The regression overlay has 588 rows (529 since the cleanup after PR B, plus three rows of the
 auxiliary cue, four of the postnominal adjective cue, four of the unit-modifier cue, the known miss of `affects`, which
 no cue applies to, nine rows of the read cues and the `reread` forms, nine rows of the material cue of the metal
-`lead` and seventeen rows of the table and position cues of the line `row`): the ambiguous golden *I read every night
+`lead` and seventeen rows of the table and position cues of the line `row` and twelve rows of the structural cue of the
+guide `lead`): the ambiguous golden *I read every night
 before bed.* was forked into a present and a past sentence, and 9 formerly forced readings-golden rows were added.
 
 Each overlay is measured twice with the same shipped model on the same path:

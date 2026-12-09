@@ -595,6 +595,103 @@ public sealed class HeteronymClassifierTests
     }
 
     /// <summary>
+    ///     Proves the structural cue of the guide <i>lead</i> (the example, the clue, the leash): a possessive determiner, an
+    ///     indefinite article (also with an adjective, and a degree adverb, between), or the possessive of a dog or a puppy
+    ///     directly before <i>lead</i>, with no noun or adjective after it, gives <c>lead.guide</c> the prior when the model
+    ///     leans weakly toward <c>lead.metal</c>, which is what the model reads for the possessed or indefinite noun.
+    /// </summary>
+    /// <param name="sentence">The space-separated tokens.</param>
+    /// <param name="tags">The tag of each token.</param>
+    [Theory]
+    [InlineData("follow my lead", "VERB PRON NOUN")]
+    [InlineData("she followed his lead", "PRON VERB PRON NOUN")]
+    [InlineData("we will follow their lead", "PRON AUX VERB PRON NOUN")]
+    [InlineData("the company lost its lead", "DET NOUN VERB PRON NOUN")]
+    [InlineData("her lead widened in the second half", "PRON NOUN VERB ADP DET ADJ NOUN")]
+    [InlineData("the dog 's lead was red", "DET NOUN PART NOUN AUX ADJ")]
+    [InlineData("the puppy 's lead was too short", "DET NOUN PART NOUN AUX ADV ADJ")]
+    [InlineData("the dogs ' lead broke", "DET NOUN PART NOUN VERB")]
+    [InlineData("the detective had a lead", "DET NOUN VERB DET NOUN")]
+    [InlineData("a promising lead was found", "DET ADJ NOUN AUX VERB")]
+    [InlineData("that is a very good lead", "PRON AUX DET ADV ADJ NOUN")]
+    [InlineData("that is another lead", "PRON AUX DET NOUN")]
+    [InlineData("keep the dog on a lead", "VERB DET NOUN ADP DET NOUN")]
+    public void HeteronymClassifier_Classify_LeadGuideCue_DecidesTheGuide(string sentence, string tags)
+    {
+        // Arrange: a model that prefers the metal by a small margin (a quarter of the cue's odds)
+        var inventory = ReadingInventory.Default;
+        var (context, target, form) = PrepareTagged(inventory, sentence, tags.Split(' '), "lead");
+        var margin = (short)(Scale * HeteronymClassifier.LeadGuideCueLogOdds / 4);
+        var (_, classifier) = Create([BiasWeight(inventory, "lead.metal", margin)]);
+
+        // Act
+        var prediction = classifier.Classify(context, target, form);
+
+        // Assert
+        Assert.Equal("lead.guide", inventory.ReadingIdAt(prediction.ReadingIndex));
+    }
+
+    /// <summary>
+    ///     Proves the structural cue of the guide <i>lead</i> leaves the metal and the modifier alone: a noun, a proper noun
+    ///     or an adjective after <i>lead</i> makes it a modifier (<i>a lead pipe</i>, <i>my lead pencil</i>, <i>a small lead
+    ///     fragment</i>), a word of the material vocabulary near keeps the metal (<i>a toxic lead</i>), the possessive of
+    ///     any noun but a dog or a puppy is no cue (<i>the team's lead</i>, <i>the guide's lead</i>), and a mass-noun
+    ///     determiner (<i>no</i>, <i>any</i>, <i>the</i>), a bare noun or a verb is none, so the same weakly metal-leaning
+    ///     model keeps the metal.
+    /// </summary>
+    /// <param name="sentence">The space-separated tokens.</param>
+    /// <param name="tags">The tag of each token.</param>
+    [Theory]
+    [InlineData("my lead pencil broke", "PRON NOUN NOUN VERB")]
+    [InlineData("a lead pipe ran under the kitchen", "DET NOUN NOUN VERB ADP DET NOUN")]
+    [InlineData("even a small lead fragment can contaminate soil", "ADV DET ADJ NOUN NOUN AUX VERB NOUN")]
+    [InlineData("the dog 's lead pipe was bent", "DET NOUN PART NOUN NOUN AUX VERB")]
+    [InlineData("her lead role was praised", "PRON ADJ NOUN AUX VERB")]
+    [InlineData("he found a toxic lead", "PRON VERB DET ADJ NOUN")]
+    [InlineData("a lead in the pipe was found", "DET NOUN ADP DET NOUN AUX VERB")]
+    [InlineData("the team 's lead grew", "DET NOUN PART NOUN VERB")]
+    [InlineData("the guide 's lead brought scouts to the cairn", "DET NOUN PART NOUN VERB NOUN ADP DET NOUN")]
+    [InlineData("there is no lead in the paint", "PRON AUX DET NOUN ADP DET NOUN")]
+    [InlineData("any lead would help", "DET NOUN AUX VERB")]
+    [InlineData("they melted lead", "PRON VERB NOUN")]
+    [InlineData("the lead was melted down", "DET NOUN AUX VERB ADV")]
+    [InlineData("lead is toxic", "NOUN AUX ADJ")]
+    public void HeteronymClassifier_Classify_LeadGuideCue_KeepsTheMetalAndTheModifier(string sentence, string tags)
+    {
+        // Arrange: the same weakly metal-leaning model as the cue theory
+        var inventory = ReadingInventory.Default;
+        var (context, target, form) = PrepareTagged(inventory, sentence, tags.Split(' '), "lead");
+        var margin = (short)(Scale * HeteronymClassifier.LeadGuideCueLogOdds / 4);
+        var (_, classifier) = Create([BiasWeight(inventory, "lead.metal", margin)]);
+
+        // Act
+        var prediction = classifier.Classify(context, target, form);
+
+        // Assert: the cue does not act and the model's reading stands
+        Assert.Equal(0.0, HeteronymClassifier.ContextCuePrior(context, target, "lead.guide"));
+        Assert.Equal("lead.metal", inventory.ReadingIdAt(prediction.ReadingIndex));
+    }
+
+    /// <summary>
+    ///     Proves the guide cue and the metal cue are each the prior of their own reading and do not act on one another: in
+    ///     <i>follow my lead</i> only the guide gets a prior, and in <i>the lead pipe</i> only the metal.
+    /// </summary>
+    [Fact]
+    public void HeteronymClassifier_ContextCuePrior_LeadGuide_IsPerReading()
+    {
+        // Arrange
+        var inventory = ReadingInventory.Default;
+        var (possessed, possessedTarget, _) = PrepareTagged(inventory, "follow my lead", ["VERB", "PRON", "NOUN"], "lead");
+        var (pipe, pipeTarget, _) = PrepareTagged(inventory, "the lead pipe leaked", ["DET", "NOUN", "NOUN", "VERB"], "lead");
+
+        // Act and Assert
+        Assert.Equal(HeteronymClassifier.LeadGuideCueLogOdds, HeteronymClassifier.ContextCuePrior(possessed, possessedTarget, "lead.guide"));
+        Assert.Equal(0.0, HeteronymClassifier.ContextCuePrior(possessed, possessedTarget, "lead.metal"));
+        Assert.Equal(HeteronymClassifier.LeadMetalCueLogOdds, HeteronymClassifier.ContextCuePrior(pipe, pipeTarget, "lead.metal"));
+        Assert.Equal(0.0, HeteronymClassifier.ContextCuePrior(pipe, pipeTarget, "lead.guide"));
+    }
+
+    /// <summary>
     ///     Proves the cue of the line <i>row</i> (a place in a table, a seating plan or a series): a word of a table near it
     ///     (<i>column</i>, <i>seat</i>, <i>grid</i> ...), a word of position right before it (<i>each</i>, <i>every</i>, <i>first</i>,
     ///     <i>front</i> ...) or the idiom <i>in a row</i> gives <c>row.line</c> the prior when the model leans

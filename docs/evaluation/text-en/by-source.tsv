@@ -45,13 +45,13 @@ holdout-natural	harvest-tech-steps-llm	1	1	10000	1
 holdout-natural	harvest-tech-terms	11	11	10000	11
 generalization	generalization/novel-construction/cue-solvable	81	56	6914	51
 generalization	generalization/novel-construction/cue-unsolvable	26	21	8077	16
-generalization	generalization/novel-vocabulary/cue-solvable	81	57	7037	53
+generalization	generalization/novel-vocabulary/cue-solvable	81	59	7284	53
 generalization	generalization/novel-vocabulary/cue-unsolvable	54	44	8148	37
-regression	regression/analyzer-test/unseen	49	49	10000	29
+regression	regression/analyzer-test/unseen	58	58	10000	34
 regression	regression/data-row/seen	19	19	10000	16
 regression	regression/data-row/unseen	2	2	10000	2
 regression	regression/golden-pipeline/unseen	38	37	9737	32
 regression	regression/golden-readings/seen	6	6	10000	6
 regression	regression/golden-readings/unseen	385	377	9792	351
 regression	regression/golden-sentences/unseen	61	61	10000	53
-regression	regression/listening/unseen	16	15	9375	8
+regression	regression/listening/unseen	19	18	9474	11

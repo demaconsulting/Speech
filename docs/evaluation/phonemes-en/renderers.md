@@ -2257,6 +2257,46 @@ committed); the "after" figures are the committed tests.
    model alone reads the line). The verb `row` across a lake (`We row across the lake every morning.`) is read as the
    quarrel by the model alone, as before.
 
+9. **The guide `lead` after a possessive or an article is not the metal (`L122-04` to `L122-07`, classes
+   `heteronym-guide-context` and `heteronym-material-context`).**
+
+   **Root cause.** Batch 118 gave the metal `lead` a cue prior; the opposite direction stayed open: the committed model
+   reads the noun `lead` after a possessive or an indefinite article as the metal (the commonest noun use of the form;
+   51 metal against 78 guide train rows), so the leash, the example and the clue were said as the metal:
+   `The puppy's lead was too short.` was Kokoro `ðə pˈʌpiz lˈɛd wʌz tˈu ʃˈɔɹt`, `I will follow your lead.` was
+   `ˌI wɪl fˈɑlO jʊɹ lˈɛd` and `He followed up on a new lead.` was `hi fˈɑlOd ˌʌp ˌɔn ɐ nˈu lˈɛd` (the metal at 0.74 to
+   0.89). The hyphenated `lead-based` is one token with no reading and the compound rule pronounces it part by part with
+   the first variant of `lead`, the metal, so it was already right (`L122-07`, a control).
+
+   **Rule (grammar, no word list for the cue).** `lead.guide` gets a prior of ln 20 (`LeadGuideCueLogOdds`) when the
+   token directly before `lead` is a possessive determiner (`my`, `your`, `his`, `her`, `its`, `our`, `their`), `a`,
+   `an` or `another` (also with one adjective and an optional degree adverb between: `a promising lead`,
+   `a very good lead`), or the possessive clitic of `dog`, `dogs`, `puppy` or `puppies`, and no noun, proper noun or
+   adjective follows `lead`; the cue is blocked when a word of the material vocabulary of the metal is within three
+   words. The metal is a mass noun that takes no indefinite article, and a possessive names the owner of one lead.
+   After: `ðə pˈʌpiz lˈid wʌz tˈu ʃˈɔɹt`, `ˌI wɪl fˈɑlO jʊɹ lˈid` and `hi fˈɑlOd ˌʌp ˌɔn ɐ nˈu lˈid`.
+
+   **Options considered.** (a) *The possessive clitic of any noun.* Rejected: the structure of `the guide's lead` and
+   `the team's lead` is the same, and the frozen generalization row `gen-0137` (*The guide's lead brought scouts toward
+   the cairn.*) is marked `cue_unsolvable=yes`, so the evaluation refuses a cue that fires on it; only the possessive of
+   a dog or a puppy (a closed list) is a cue. (b) *A leash vocabulary (`dog`, `leash`, `collar` within the window).*
+   Rejected: the same words stand near the metal (*Dog toys contain lead.*). (c) *The shared ln 9.* Measured on a probe
+   of 122 sentences: the same 33 frames are fixed, but several sit at 0.51 to 0.55, too close to the metal, so ln 20
+   (the value of the metal cue) is used. (d) *New training rows.* Rejected as for the metal: retraining re-rolls other
+   readings.
+
+   **Counter-examples (asserted).** The metal and the modifier keep their reading: `A lead pipe ran under the kitchen.`,
+   `My lead pencil broke.`, `The dog's lead pipe was bent.`, `The pipe's lead lining was removed.`,
+   `There is no lead in the paint.` and `The dog ate lead paint.`, and the guide uses (`The lead singer quit.`,
+   `He took the lead in the race.`, the verb) are unchanged. Over all data the cue fires on none of the `lead.metal`
+   rows; the gate flips are two fixed generalization rows and no broken row.
+
+   **Limits.** The possessive of any other noun (`the team's lead`, `the chief's lead`, `Jane's lead`), `the lead` after
+   a plain `the` (`He held the lead tight.`, `Take your dog off the lead.`), `no lead` and `any lead`, and
+   `dogs' lead ropes` stay as the model reads them (some are the metal). The compound rule also gives the metal vowel to
+   `lead-in`, `lead-off`, `lead-up` and `lead-time`, where the guide vowel is right: unflagged and not part of this
+   item.
+
 ## Residual Classes
 
 The largest disagreements that remain are idiosyncrasies of the two engines, not renderer faults, and no phone-only rule

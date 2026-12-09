@@ -278,7 +278,12 @@ public sealed class EnglishTextAnalyzerReadingTests
     ///     Proves the embedded model reads the metal <i>lead</i> as the metal when it is a bare noun or a modifier in a
     ///     material context (the owner-flagged <i>the lead pipe leaked</i> was read as the verb and guide, as were <i>Lead
     ///     paint</i>, <i>Lead is toxic</i> and <i>Lead poisoning</i>), while the guide, the verb and the idioms keep their
-    ///     reading when no word of the material vocabulary is within three words or the tagger tags the word as a verb.
+    ///     reading when no word of the material vocabulary is within three words or the tagger tags the word as a verb. It
+    ///     also proves the guide, the example, the clue and the leash where a possessive determiner, an indefinite article or
+    ///     the possessive of a dog stands right before <i>lead</i> and no noun follows (the owner-flagged <i>the dog's
+    ///     lead</i> and <i>follow my lead</i> were read as the metal, as was the clue), while the metal and the modifier keep
+    ///     their reading (a noun after <i>lead</i>, a word of the material vocabulary near; the possessive of a noun that is
+    ///     not a dog is a recorded limit and not asserted).
     /// </summary>
     /// <param name="text">The sentence.</param>
     /// <param name="expected">The reading of <i>lead</i> that the sentence must get.</param>
@@ -304,6 +309,22 @@ public sealed class EnglishTextAnalyzerReadingTests
     [InlineData("Lead the paint crew now.", "lead.guide")]
     [InlineData("He took the lead in the race.", "lead.guide")]
     [InlineData("She has a lead of ten points.", "lead.guide")]
+    [InlineData("Follow my lead.", "lead.guide")]
+    [InlineData("She followed his lead.", "lead.guide")]
+    [InlineData("The company lost its lead.", "lead.guide")]
+    [InlineData("The dog's lead was red.", "lead.guide")]
+    [InlineData("The puppy's lead was too short.", "lead.guide")]
+    [InlineData("Keep the dog on a lead.", "lead.guide")]
+    [InlineData("The detective had a lead.", "lead.guide")]
+    [InlineData("The police have a promising lead.", "lead.guide")]
+    [InlineData("He followed up on a new lead.", "lead.guide")]
+    [InlineData("A lead is not a clue until it is checked.", "lead.guide")]
+    [InlineData("The dog's lead pipe was bent.", "lead.metal")]
+    [InlineData("My lead pencil broke.", "lead.metal")]
+    [InlineData("A lead pipe ran under the kitchen.", "lead.metal")]
+    [InlineData("The pipe's lead lining was removed.", "lead.metal")]
+    [InlineData("There is no lead in the paint.", "lead.metal")]
+    [InlineData("The dog ate lead paint.", "lead.metal")]
     public void EnglishTextAnalyzer_Analyze_LeadInAMaterialContext_IsTheMetalAndTheGuideKeepsItsReading(string text, string expected)
     {
         // Arrange

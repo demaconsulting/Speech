@@ -248,6 +248,25 @@ public sealed partial class SpeechPhonemesEnTests
         Assert.All(title.Items.Where(i => i.Text is "A" or "a"), i => Assert.Equal(PronunciationSource.Lexicon, i.Source));
     }
 
+    /// <summary>
+    ///     Proves the hyphenated compounds of the metal <i>lead</i> (<i>lead-based</i>, <i>lead-free</i>, <i>lead-lined</i>) are
+    ///     pronounced part by part with the first variant of <i>lead</i> in the dictionary, the metal (<i>led</i>), so the
+    ///     one token that has no heteronym reading is already right; it is the control of finding <c>L122-07</c>.
+    /// </summary>
+    /// <param name="sentence">The sentence with the compound.</param>
+    [Theory]
+    [InlineData("The house was painted with lead-based paint.")]
+    [InlineData("A lead-free solder is used.")]
+    [InlineData("The tank has a lead-lined wall.")]
+    public void SpeechPhonemesEn_Phonemize_HyphenatedLeadCompound_KeepsTheMetalVowel(string sentence)
+    {
+        // Act
+        var result = GoldenCorpus.RunEndToEnd(sentence);
+
+        // Assert
+        Assert.Contains("lˈɛd", new MisakiRenderer(MisakiProfile.Us, useWeakForms: true).Render(result), StringComparison.Ordinal);
+    }
+
     /// <summary>Proves a reading the real analysis chose for the headword of a possessive is applied the same with a straight and with a typographic apostrophe (the analysis also normalizes the typographic one).</summary>
     [Theory]
     [InlineData("The fish's bass's fin was big.")]

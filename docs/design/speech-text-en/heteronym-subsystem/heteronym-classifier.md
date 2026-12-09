@@ -199,8 +199,29 @@ words away); the gate sets and the old overlay rows did not separate the two, so
 block keeps the verb in *They lead the pipe fitters to the site* and *She will lead the paint crew*. Evidence: over all
 sets a cue word is in the window of 33 of 78 `lead.metal` rows and of none of the 137 `lead.guide` rows, and the gate
 flip report has three `lead.guide -> lead.metal` fixes and no broken row. Known costs: a material word within three
-words of a guide use (*the lead pipe fitter*, *took the lead in the mines race*). Not fixed, the opposite direction:
-*the dog's lead*, *follow my lead*, *found a lead*, and the hyphenated *lead-based*.
+words of a guide use (*the lead pipe fitter*, *took the lead in the mines race*). Not fixed with it, the opposite
+direction: *the dog's lead*, *follow my lead*, *found a lead*, and the hyphenated *lead-based*. The opposite direction
+is fixed in batch 122 by a structural cue (the next paragraph).
+
+**Structural cue of the guide `lead`.** `ContextCuePrior` also handles `lead.guide`: it adds `LeadGuideCueLogOdds` (ln
+20 = 3.0, the value of the metal cue, the same word pair the other way) when `HasLeadGuideCue` holds and no word of the
+material vocabulary of `lead.metal` is within three words. The cue is grammar and not a word list: the metal is a mass
+noun that takes no indefinite article, and a possessive names the owner of one lead (the example, the leash). The token
+directly before *lead* is (a) a possessive determiner (*my*, *your*, *his*, *her*, *its*, *our*, *their*), (b) *a*, *an*
+or *another*, also with one adjective and an optional degree adverb between (*a promising lead*, *a very good lead*),
+or (c) the possessive clitic *'s* or *'* after *dog*, *dogs*, *puppy* or *puppies* (a closed list, inherent to its
+lexical part), and no noun, proper noun or adjective follows *lead* (*a lead pipe*, *my lead pencil*, *her lead role*
+keep the model). **The possessive clitic of any other noun is not a cue**: *the guide's lead* and *the team's lead* have
+the same structure, and the frozen generalization row `gen-0137` (*The guide's lead brought scouts toward the cairn.*)
+is marked as one that no cue may solve, so the evaluation refuses a cue that fires on it. Decision: the committed model
+reads the noun after a possessive or an article as the metal at 0.5 to 0.9 (51 metal against 78 guide train rows); no
+training row, because retraining re-rolls other readings. A probe of 122 sentences showed ln 9 and ln 20 fixing the same
+33 frames with several of them left at 0.51 to 0.55 at ln 9, so ln 20 is used. Evidence: the cue fires on none of the
+`lead.metal` rows of any set, and the gate flip report has two `lead.metal -> lead.guide` fixes (`gen-0138`, `gen-0140`)
+and no broken row. Not fixed: the possessive of other nouns (*the team's lead*), *the lead* after a plain *the*, *no
+lead* and *any lead*, and *dogs' lead ropes*; a leash vocabulary (*dog*, *leash*, *collar* within the window) was left
+out because the same words stand near the metal (*Dog toys contain lead*). The hyphenated *lead-based* is a control and
+is already right.
 
 **Table and position cue of `row`.** A third entry of the table, `row.line` (blocked for verbs), holds a closed
 vocabulary of tables and seating (*column*, *columns*, *seat*, *seats*, *seating*, *aisle*, *aisles*, *grid*,

@@ -550,28 +550,40 @@ reg-0555	read	read.present	I will reread it tomorrow.	7	13	analyzer-test	English
 reg-0556	read	read.present	He said I read too much.	10	14	analyzer-test	EnglishTextAnalyzerReadingTests.cs:259	no	CC0-1.0
 reg-0557	read	read.past	The old man was alone, and the children read quietly by the fire.	40	44	analyzer-test	EnglishTextAnalyzerReadingTests.cs:250	no	CC0-1.0
 reg-0558	lead	lead.metal	The lead pipe leaked.	4	8	listening	RUN-LOG.md:2564	no	CC0-1.0
-reg-0559	lead	lead.metal	Lead pipes leak.	0	4	analyzer-test	EnglishTextAnalyzerReadingTests.cs:287	no	CC0-1.0
-reg-0560	lead	lead.metal	Lead paint is dangerous.	0	4	analyzer-test	EnglishTextAnalyzerReadingTests.cs:288	no	CC0-1.0
-reg-0561	lead	lead.metal	The lead weight sank.	4	8	analyzer-test	EnglishTextAnalyzerReadingTests.cs:289	no	CC0-1.0
-reg-0562	lead	lead.metal	Lead poisoning is serious.	0	4	analyzer-test	EnglishTextAnalyzerReadingTests.cs:290	no	CC0-1.0
-reg-0563	lead	lead.guide	The lead singer quit.	4	8	analyzer-test	EnglishTextAnalyzerReadingTests.cs:296	no	CC0-1.0
-reg-0564	lead	lead.guide	The lead role went to her.	4	8	analyzer-test	EnglishTextAnalyzerReadingTests.cs:297	no	CC0-1.0
-reg-0565	lead	lead.guide	The lead investigator arrived.	4	8	analyzer-test	EnglishTextAnalyzerReadingTests.cs:300	no	CC0-1.0
-reg-0566	lead	lead.guide	They lead the pipe fitters to the site.	5	9	analyzer-test	EnglishTextAnalyzerReadingTests.cs:302	no	CC0-1.0
+reg-0559	lead	lead.metal	Lead pipes leak.	0	4	analyzer-test	EnglishTextAnalyzerReadingTests.cs:292	no	CC0-1.0
+reg-0560	lead	lead.metal	Lead paint is dangerous.	0	4	analyzer-test	EnglishTextAnalyzerReadingTests.cs:293	no	CC0-1.0
+reg-0561	lead	lead.metal	The lead weight sank.	4	8	analyzer-test	EnglishTextAnalyzerReadingTests.cs:294	no	CC0-1.0
+reg-0562	lead	lead.metal	Lead poisoning is serious.	0	4	analyzer-test	EnglishTextAnalyzerReadingTests.cs:295	no	CC0-1.0
+reg-0563	lead	lead.guide	The lead singer quit.	4	8	analyzer-test	EnglishTextAnalyzerReadingTests.cs:301	no	CC0-1.0
+reg-0564	lead	lead.guide	The lead role went to her.	4	8	analyzer-test	EnglishTextAnalyzerReadingTests.cs:302	no	CC0-1.0
+reg-0565	lead	lead.guide	The lead investigator arrived.	4	8	analyzer-test	EnglishTextAnalyzerReadingTests.cs:305	no	CC0-1.0
+reg-0566	lead	lead.guide	They lead the pipe fitters to the site.	5	9	analyzer-test	EnglishTextAnalyzerReadingTests.cs:307	no	CC0-1.0
 reg-0567	row	row.line	Each row of the table has a column.	5	8	listening	RUN-LOG.md:2662	no	CC0-1.0
-reg-0568	row	row.line	Every row in the grid is numbered.	6	9	analyzer-test	EnglishTextAnalyzerReadingTests.cs:333	no	CC0-1.0
-reg-0569	row	row.line	Insert a row above the header.	9	12	analyzer-test	EnglishTextAnalyzerReadingTests.cs:334	no	CC0-1.0
-reg-0570	row	row.line	Select the row and the column you want.	11	14	analyzer-test	EnglishTextAnalyzerReadingTests.cs:335	no	CC0-1.0
-reg-0571	row	row.line	Delete every row that is empty.	13	16	analyzer-test	EnglishTextAnalyzerReadingTests.cs:336	no	CC0-1.0
-reg-0572	row	row.line	The top row is the header.	8	11	analyzer-test	EnglishTextAnalyzerReadingTests.cs:338	no	CC0-1.0
-reg-0573	row	row.line	He has won three games in a row.	28	31	analyzer-test	EnglishTextAnalyzerReadingTests.cs:340	no	CC0-1.0
-reg-0574	row	row.line	A row of trees lined the road.	2	5	analyzer-test	EnglishTextAnalyzerReadingTests.cs:341	no	CC0-1.0
-reg-0575	row	row.line	I can row a boat.	6	9	analyzer-test	EnglishTextAnalyzerReadingTests.cs:343	no	CC0-1.0
-reg-0576	row	row.argument	They had a row about money.	11	14	analyzer-test	EnglishTextAnalyzerReadingTests.cs:345	no	CC0-1.0
-reg-0577	row	row.argument	They had a row with the neighbors.	11	14	analyzer-test	EnglishTextAnalyzerReadingTests.cs:346	no	CC0-1.0
-reg-0578	row	row.argument	They had a noisy row.	17	20	analyzer-test	EnglishTextAnalyzerReadingTests.cs:347	no	CC0-1.0
-reg-0579	row	row.argument	They are in a row over the hedge.	14	17	analyzer-test	EnglishTextAnalyzerReadingTests.cs:348	no	CC0-1.0
-reg-0580	row	row.argument	The row about the spreadsheet cost him his job.	4	7	analyzer-test	EnglishTextAnalyzerReadingTests.cs:351	no	CC0-1.0
-reg-0581	row	row.argument	Her first row with him was awful.	10	13	analyzer-test	EnglishTextAnalyzerReadingTests.cs:353	no	CC0-1.0
-reg-0582	row	row.argument	Their last row was about money.	11	14	analyzer-test	EnglishTextAnalyzerReadingTests.cs:354	no	CC0-1.0
-reg-0583	row	row.argument	We had a row over the seats.	9	12	analyzer-test	EnglishTextAnalyzerReadingTests.cs:350	no	CC0-1.0
+reg-0568	row	row.line	Every row in the grid is numbered.	6	9	analyzer-test	EnglishTextAnalyzerReadingTests.cs:354	no	CC0-1.0
+reg-0569	row	row.line	Insert a row above the header.	9	12	analyzer-test	EnglishTextAnalyzerReadingTests.cs:355	no	CC0-1.0
+reg-0570	row	row.line	Select the row and the column you want.	11	14	analyzer-test	EnglishTextAnalyzerReadingTests.cs:356	no	CC0-1.0
+reg-0571	row	row.line	Delete every row that is empty.	13	16	analyzer-test	EnglishTextAnalyzerReadingTests.cs:357	no	CC0-1.0
+reg-0572	row	row.line	The top row is the header.	8	11	analyzer-test	EnglishTextAnalyzerReadingTests.cs:359	no	CC0-1.0
+reg-0573	row	row.line	He has won three games in a row.	28	31	analyzer-test	EnglishTextAnalyzerReadingTests.cs:361	no	CC0-1.0
+reg-0574	row	row.line	A row of trees lined the road.	2	5	analyzer-test	EnglishTextAnalyzerReadingTests.cs:362	no	CC0-1.0
+reg-0575	row	row.line	I can row a boat.	6	9	analyzer-test	EnglishTextAnalyzerReadingTests.cs:364	no	CC0-1.0
+reg-0576	row	row.argument	They had a row about money.	11	14	analyzer-test	EnglishTextAnalyzerReadingTests.cs:366	no	CC0-1.0
+reg-0577	row	row.argument	They had a row with the neighbors.	11	14	analyzer-test	EnglishTextAnalyzerReadingTests.cs:367	no	CC0-1.0
+reg-0578	row	row.argument	They had a noisy row.	17	20	analyzer-test	EnglishTextAnalyzerReadingTests.cs:368	no	CC0-1.0
+reg-0579	row	row.argument	They are in a row over the hedge.	14	17	analyzer-test	EnglishTextAnalyzerReadingTests.cs:369	no	CC0-1.0
+reg-0580	row	row.argument	The row about the spreadsheet cost him his job.	4	7	analyzer-test	EnglishTextAnalyzerReadingTests.cs:372	no	CC0-1.0
+reg-0581	row	row.argument	Her first row with him was awful.	10	13	analyzer-test	EnglishTextAnalyzerReadingTests.cs:374	no	CC0-1.0
+reg-0582	row	row.argument	Their last row was about money.	11	14	analyzer-test	EnglishTextAnalyzerReadingTests.cs:375	no	CC0-1.0
+reg-0583	row	row.argument	We had a row over the seats.	9	12	analyzer-test	EnglishTextAnalyzerReadingTests.cs:371	no	CC0-1.0
+reg-0584	lead	lead.guide	The dog's lead was red.	10	14	listening	RUN-LOG.md:2745	no	CC0-1.0
+reg-0585	lead	lead.guide	Follow my lead.	10	14	listening	RUN-LOG.md:2746	no	CC0-1.0
+reg-0586	lead	lead.guide	The police have a promising lead.	28	32	listening	RUN-LOG.md:2747	no	CC0-1.0
+reg-0587	lead	lead.guide	She followed his lead.	17	21	analyzer-test	EnglishTextAnalyzerReadingTests.cs:313	no	CC0-1.0
+reg-0588	lead	lead.guide	The company lost its lead.	21	25	analyzer-test	EnglishTextAnalyzerReadingTests.cs:314	no	CC0-1.0
+reg-0589	lead	lead.guide	Keep the dog on a lead.	18	22	analyzer-test	EnglishTextAnalyzerReadingTests.cs:317	no	CC0-1.0
+reg-0590	lead	lead.guide	The detective had a lead.	20	24	analyzer-test	EnglishTextAnalyzerReadingTests.cs:318	no	CC0-1.0
+reg-0591	lead	lead.guide	A lead is not a clue until it is checked.	2	6	analyzer-test	EnglishTextAnalyzerReadingTests.cs:321	no	CC0-1.0
+reg-0592	lead	lead.metal	The dog's lead pipe was bent.	10	14	analyzer-test	EnglishTextAnalyzerReadingTests.cs:322	no	CC0-1.0
+reg-0593	lead	lead.metal	My lead pencil broke.	3	7	analyzer-test	EnglishTextAnalyzerReadingTests.cs:323	no	CC0-1.0
+reg-0594	lead	lead.metal	A lead pipe ran under the kitchen.	2	6	analyzer-test	EnglishTextAnalyzerReadingTests.cs:324	no	CC0-1.0
+reg-0595	lead	lead.metal	There is no lead in the paint.	12	16	analyzer-test	EnglishTextAnalyzerReadingTests.cs:326	no	CC0-1.0

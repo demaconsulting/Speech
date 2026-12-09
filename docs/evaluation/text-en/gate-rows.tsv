@@ -135,9 +135,9 @@ generalization	gen-0134	bow.weapon	bow.bend	bow.bend
 generalization	gen-0135	bow.weapon	bow.weapon	bow.weapon
 generalization	gen-0136	lead.guide	lead.guide	lead.guide
 generalization	gen-0137	lead.guide	lead.metal	lead.metal
-generalization	gen-0138	lead.guide	lead.metal	lead.metal
+generalization	gen-0138	lead.guide	lead.metal	lead.guide
 generalization	gen-0139	lead.guide	lead.guide	lead.guide
-generalization	gen-0140	lead.guide	lead.metal	lead.metal
+generalization	gen-0140	lead.guide	lead.metal	lead.guide
 generalization	gen-0141	lead.guide	lead.guide	lead.guide
 generalization	gen-0142	lead.guide	lead.guide	lead.guide
 generalization	gen-0143	lead.guide	lead.guide	lead.guide
@@ -3956,3 +3956,15 @@ regression	reg-0580	row.argument	-	row.argument
 regression	reg-0581	row.argument	-	row.argument
 regression	reg-0582	row.argument	-	row.argument
 regression	reg-0583	row.argument	-	row.argument
+regression	reg-0584	lead.guide	-	lead.guide
+regression	reg-0585	lead.guide	-	lead.guide
+regression	reg-0586	lead.guide	-	lead.guide
+regression	reg-0587	lead.guide	-	lead.guide
+regression	reg-0588	lead.guide	-	lead.guide
+regression	reg-0589	lead.guide	-	lead.guide
+regression	reg-0590	lead.guide	-	lead.guide
+regression	reg-0591	lead.guide	-	lead.guide
+regression	reg-0592	lead.metal	-	lead.metal
+regression	reg-0593	lead.metal	-	lead.metal
+regression	reg-0594	lead.metal	-	lead.metal
+regression	reg-0595	lead.metal	-	lead.metal

@@ -961,7 +961,6 @@ generalization	bass.music	9	4	4444	0
 generalization	bow.weapon	9	5	5556	0
 generalization	content.satisfied	9	5	5556	3
 generalization	wind.coil	27	17	6296	22
-generalization	lead.guide	9	6	6667	9
 generalization	minute.time	9	6	6667	9
 generalization	read.present	9	6	6667	1
 generalization	content.noun	9	7	7778	8
@@ -972,6 +971,7 @@ generalization	row.line	9	7	7778	0
 generalization	wound.injury	9	7	7778	0
 generalization	bow.bend	8	7	8750	8
 generalization	close.adj-noun	9	8	8889	9
+generalization	lead.guide	9	8	8889	9
 generalization	live.adj	9	8	8889	8
 generalization	read.past	9	8	8889	9
 generalization	sow.plant	9	8	8889	8
@@ -1218,8 +1218,8 @@ regression	job.bible	1	1	10000	1
 regression	job.work	1	1	10000	1
 regression	laminate.noun	1	1	10000	1
 regression	laminate.verb	1	1	10000	1
-regression	lead.guide	7	7	10000	7
-regression	lead.metal	9	9	10000	0
+regression	lead.guide	15	15	10000	15
+regression	lead.metal	13	13	10000	0
 regression	learn.verb	1	1	10000	1
 regression	learned.adj	1	1	10000	1
 regression	legitimate.adj	1	1	10000	1

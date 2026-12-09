@@ -135,9 +135,9 @@ generalization	gen-0134	bow:syntax	novel-construction	-	no	bow.weapon	bow.bend	b
 generalization	gen-0135	bow:syntax	novel-construction	-	no	bow.weapon	bow.weapon	bow.weapon	no
 generalization	gen-0136	lead:navigation	novel-vocabulary	-	yes	lead.guide	lead.guide	lead.guide	no
 generalization	gen-0137	lead:navigation	novel-vocabulary	-	yes	lead.guide	lead.metal	lead.metal	no
-generalization	gen-0138	lead:navigation	novel-vocabulary	-	no	lead.guide	lead.metal	lead.metal	no
+generalization	gen-0138	lead:navigation	novel-vocabulary	-	no	lead.guide	lead.guide	lead.metal	yes
 generalization	gen-0139	lead:signal	novel-vocabulary	-	no	lead.guide	lead.guide	lead.guide	no
-generalization	gen-0140	lead:signal	novel-vocabulary	-	no	lead.guide	lead.metal	lead.metal	no
+generalization	gen-0140	lead:signal	novel-vocabulary	-	no	lead.guide	lead.guide	lead.metal	yes
 generalization	gen-0141	lead:signal	novel-construction	-	yes	lead.guide	lead.guide	lead.guide	no
 generalization	gen-0142	lead:syntax	novel-construction	-	no	lead.guide	lead.guide	lead.guide	no
 generalization	gen-0143	lead:syntax	novel-construction	-	no	lead.guide	lead.guide	lead.guide	no
@@ -817,3 +817,15 @@ regression	reg-0580	analyzer-test	-	no	-	row.argument	row.argument	row.argument	
 regression	reg-0581	analyzer-test	-	no	-	row.argument	row.argument	row.argument	no
 regression	reg-0582	analyzer-test	-	no	-	row.argument	row.argument	row.argument	no
 regression	reg-0583	analyzer-test	-	no	-	row.argument	row.argument	row.argument	no
+regression	reg-0584	listening	-	no	-	lead.guide	lead.guide	lead.metal	yes
+regression	reg-0585	listening	-	no	-	lead.guide	lead.guide	lead.metal	yes
+regression	reg-0586	listening	-	no	-	lead.guide	lead.guide	lead.metal	yes
+regression	reg-0587	analyzer-test	-	no	-	lead.guide	lead.guide	lead.metal	yes
+regression	reg-0588	analyzer-test	-	no	-	lead.guide	lead.guide	lead.metal	yes
+regression	reg-0589	analyzer-test	-	no	-	lead.guide	lead.guide	lead.metal	yes
+regression	reg-0590	analyzer-test	-	no	-	lead.guide	lead.guide	lead.metal	yes
+regression	reg-0591	analyzer-test	-	no	-	lead.guide	lead.guide	lead.metal	yes
+regression	reg-0592	analyzer-test	-	no	-	lead.metal	lead.metal	lead.metal	yes
+regression	reg-0593	analyzer-test	-	no	-	lead.metal	lead.metal	lead.guide	yes
+regression	reg-0594	analyzer-test	-	no	-	lead.metal	lead.metal	lead.guide	yes
+regression	reg-0595	analyzer-test	-	no	-	lead.metal	lead.metal	lead.guide	yes

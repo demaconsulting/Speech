@@ -2734,3 +2734,91 @@ against the recorded 9,520, 9,483 and 6,902. **No threshold is changed** (see th
 prior and overlay rows do not move a promised minimum). `evaluate-external` was not re-run (it needs the network and its
 dataset cache is absent here); the external record in `docs/evaluation/text-en/external/` predates this cue; regenerate
 it with `evaluate-external --fetch --write` when the cues are shipped.
+
+## Context cue prior: `lead` (guide) (2026-12-09)
+
+**Trigger.** The opposite direction of `L118-03` of the listening archive, which was recorded as not fixed and is the
+residual of issue #119, item 3: the guide, the example and the leash `lead` were read as the metal, because the
+committed model reads the noun `lead` after a possessive or an indefinite article as the commonest noun use of the form
+(the metal; 51 `lead.metal` against 78 `lead.guide` train rows). Three self-authored frames stand for the finding:
+
+- *The dog's lead was red.* is the leash (the metal at 0.89 before the cue);
+- *Follow my lead.* is the example (the metal at 0.74);
+- *The police have a promising lead.* is the clue (the metal at 0.88).
+
+The family is every `lead` that is a countable
+noun and no modifier.
+
+**Choice: a structural cue prior, almost no vocabulary, no training rows**, as for `lead.metal` and `row.line`. One cue,
+`HasLeadGuideCue`, a general fact of the grammar and not a word list: the metal is a mass noun that takes no indefinite
+article, and a possessive names the owner of one lead (the example, the leash). `lead.guide` gets the prior when the
+token directly before `lead` is (a) a possessive determiner (*my*, *your*, *his*, *her*, *its*, *our*, *their*), (b) the
+indefinite article (*a*, *an*, *another*), also with one adjective and a degree adverb between (*a promising lead*, *a
+very good lead*), or (c) the possessive clitic `'s` or `'` after *dog*, *dogs*, *puppy* or *puppies*, and **no noun,
+proper noun or adjective follows `lead`** (so *a lead pipe*, *my lead pencil*, *her lead role* keep the model's reading,
+which is the metal or the modifier). It is blocked when a word of the material vocabulary of `lead.metal` is within the
+window of three words (*a toxic lead*). **Closed lists, inherent to the cue:** the determiners and the animals of (c).
+**Deliberately not a cue: the possessive clitic of any other noun** (*the team's lead grew*, *the chief's lead*, *Jane's
+lead*). A first version had it, and `evaluate` stopped with the data error that the generalization row `gen-0137` (*The
+guide's lead brought scouts toward the cairn.*, marked `cue_unsolvable=yes`) can be affected by a curated cue: the
+structure of *the guide's lead* and *the team's lead* is the same, the frozen row says no cue may solve it, and the
+model reads it alone. The clitic is therefore a cue only after a dog or a puppy (the leash, the owner's own item), and
+those other possessors stay recorded limits. Vocabulary that was considered and left out: *leash*, *collar*, *dog* and
+*walk* within the window as words of the leash (*Dog toys contain lead.* would read the guide), and the mass-noun
+determiners *no*, *any*, *the* (*no lead in the paint* is the metal).
+
+**Strength: measured, ln 20 = 3.0.** Two probes of 71 and 51 sentences (the leash, the example, the clue, the indefinite
+and possessive uses, the metal and the verb counter-examples) were run on the build before the change and with the cue
+at ln 9 and at ln 20. The unfixed build read 33 of them as the metal where the guide was meant (17 and 16); ln 9 and ln
+20 fix the same frames, and with the first version of the cue (which also had the clitic of any noun) ln 20 fixed two
+more (*The chief's lead was followed by everyone.* and *The children's lead was followed.* stayed the metal at ln 9, at
+0.50 and 0.55). With the weaker prior several fixed frames sit at 0.51 to 0.55 (*He followed up on a new lead.*, *That
+is a good lead.*, *The dog's lead was red.*), which is too close to the metal to hold when the sentence changes, so ln
+20 (the value of the metal cue, the same word pair the other way) is used and recorded as the constant
+`LeadGuideCueLogOdds`. Every metal frame, every verb and every counter-example reads as without the cue at both
+strengths.
+
+**Evidence.** Gate flips: `gen-0138` (*Her lead clarified the negotiation's hidden sequence.*) and `gen-0140` (*The
+tracer dye gave researchers a lead through the aquifer.*), the guide read as the metal, both `fixed`; **no `broken` row
+in any set**, no flip of a regression row, no row of the two holdouts moves, and no `cue_unsolvable=yes` row of the
+generalization set is touched. Screen over the `lead.metal` rows of all sets (train, dev, both holdouts, the
+generalization set, the overlay): the structural cue fires on none of them (a noun follows `lead` in every metal row
+that has a possessive or an article before it: *a lead pipe*, *a lead weight*, *a small lead fragment*, *a lead
+isotope*, *her necklace had a small lead charm*). **Known costs, by construction and recorded as limits:** a guide
+`lead` after the possessive of any noun but a dog (*the team's lead*, *the chief's lead*, *Jane's lead*), `the lead`
+after a plain *the* (*He held the lead tight*, *Take your dog off the lead*, *The puppy chewed through the lead*), and
+*any lead* and *no lead* stay as the model reads them (some are the metal, some the clue); *a very good lead* is fixed
+only partly (the metal at 0.74 against 0.98 before). **Not fixed, recorded:** *the lead-based* compound is not a
+heteronym case: the hyphenated word is one token with no reading, the phonemizer pronounces it part by part with the
+first dictionary variant of `lead`, which is the metal, and it was already right (a control, `L122-07`, pinned by a
+test); the same compound rule reads *lead-in*, *lead-off*, *lead-up* and *lead-time* with the metal vowel, which is
+wrong for them and is not part of this item.
+
+**Overlay rows.** `reg-0584` to `reg-0586` (the self-authored frames of the finding, `listening`, `lead.guide`; this
+entry, the lines below), the own-written `analyzer-test` positives `reg-0587` to `reg-0591` (*She followed his lead.*,
+*The company lost its lead.*, *Keep the dog on a lead.*, *The detective had a lead.*, *A lead is not a clue until it is
+checked.*; `lead.guide`) and the four metal controls `reg-0592` to `reg-0595` (*The dog's lead pipe was bent.*, *My lead
+pencil broke.*, *A lead pipe ran under the kitchen.*, *There is no lead in the paint.*; `lead.metal`: a noun after
+`lead`, and the mass noun). Model only, the guide rows are read as the metal and the controls are right with and without
+the cue. The reference of the three listening rows is the trigger paragraph above.
+
+**Gates.** `check-data` OK (the overlay 588 rows: listening 19, analyzer-test 58; `MANIFEST.tsv` regenerated for
+`regression.tsv` and `README.md`); `train --check` OK (`train.tsv`, `dev.tsv`, `heteronyms.bin` and `training.json` are
+unchanged: no training row, no retraining); `evaluate --gate`: regression 578 of 588 (98.30 percent; 566 of 576 before,
+plus the 12 new rows, all right, and the ten known misses unchanged), natural holdout 1,125 of 1,167 and independent
+holdout 1,884 of 1,972 (both as before), generalization 180 of 242 (178 before, the two fixes above), **PASS**. The flip
+report has two rows, both `fixed` (`gen-0138`, `gen-0140`), no `broken` row in any set; every golden and `listening` row
+keeps its reading. The regression overlay with the cue priors reads 578 of 588 and the model alone 543 of 588 (the cues
+fire on 76 rows and change 35; 64 and 24 before); the `analyzer-test` slice reads 58 of 58 with the cues and 37 of 58
+without, the `listening` slice 18 of 19 with and 5 of 19 without; the generalization set shows the cues acting on 19
+rows and changing four (two for the better as above, `gen-0147` and `gen-0060` as before) and on no `cue_unsolvable=yes`
+row. `evaluate --write` wrote the record, and `evaluate --check --gate` passed. **Seed study, informational as in the
+entries above** (the counts of the seeds 1 to 5 rose by 12, 6, 7, 12 and 8 on the regression overlay: 578, 569, 570,
+575, 557, and by 2, 1, 1, 2 and 2 on the generalization set: 180, 184, 184, 184, 173; the holdouts are unchanged: 1,125,
+1,115, 1,130, 1,133, 1,130 on the natural one and 1,884, 1,913, 1,916, 1,906, 1,888 on the independent one): the rule
+gives 9,416 basis points for the regression set, below the recorded 9,601 (9,502 before), and seed 5 with 557 of 588
+(94.73 percent) would not pass 96.01 percent, as before; the other three sets give 7,082, 9,494 and 9,532 against the
+recorded 6,902, 9,483 and 9,520. **No threshold is changed** (see the review decision of 2026-12-05: a cue prior and
+overlay rows do not move a promised minimum). `evaluate-external` was not re-run (it needs the network and its dataset
+cache is absent here); the external record in `docs/evaluation/text-en/external/` predates this cue; regenerate it with
+`evaluate-external --fetch --write` when the cues are shipped.
