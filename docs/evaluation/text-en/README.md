@@ -253,22 +253,19 @@ accuracy minus the model-only accuracy, in points.
 
 | Slice | Rows | Families | Correct | With cues | Model only | Cue effect | Cues |
 | --- | ---: | ---: | ---: | --- | --- | --- | ---: |
-| all | 242 | 64 | 178 / 178 | 73.55 [67.40, 79.52] | 73.55 [67.51, 79.34] | 0.00 [-1.21, 1.24] | 16/2 |
-| `novel-vocabulary` | 135 | 51 | 101 / 100 | 74.81 [65.93, 82.95] | 74.07 [65.22, 82.17] | +0.74 [0.00, +2.33] | 10/1 |
-| `novel-construction` | 107 | 39 | 77 / 78 | 71.96 [63.71, 80.00] | 72.90 [64.56, 81.00] | -0.93 [-3.30, 0.00] | 6/1 |
-| cue-unsolvable | 80 | 51 | 65 / 65 | 81.25 [71.79, 89.87] | 81.25 [71.79, 89.87] | 0.00 [0.00, 0.00] | 0/0 |
-| cue-solvable | 162 | 64 | 113 / 113 | 69.75 [62.15, 77.07] | 69.75 [62.33, 76.82] | 0.00 [-1.75, +1.88] | 16/2 |
+| all | 242 | 64 | 177 / 178 | 73.14 [67.05, 79.10] | 73.55 [67.51, 79.34] | -0.41 [-1.29, 0.00] | 13, 1 |
+| `novel-vocabulary` | 135 | 51 | 100 / 100 | 74.07 [65.22, 82.17] | 74.07 [65.22, 82.17] | 0.00 [0.00, 0.00] | 8, 0 |
+| `novel-construction` | 107 | 39 | 77 / 78 | 71.96 [63.71, 80.00] | 72.90 [64.56, 81.00] | -0.93 [-3.30, 0.00] | 5, 1 |
+| cue-unsolvable | 80 | 51 | 65 / 65 | 81.25 [71.79, 89.87] | 81.25 [71.79, 89.87] | 0.00 [0.00, 0.00] | 0, 0 |
+| cue-solvable | 162 | 64 | 112 / 113 | 69.14 [61.44, 76.47] | 69.75 [62.33, 76.82] | -0.62 [-2.01, 0.00] | 13, 1 |
 
-"Correct" is with cues / model only; "Cues" is the rows a cue prior acts on, then (after the slash) the rows whose
-reading it changes. The own-part-of-speech baseline gets 157 of 242 (64.88 percent); the shipped model's improvement
-over it is +8.68 points [0.00, +17.21] over 64 families. Parity: 242 compared, none mismatched. The two rows whose
-reading a cue prior changes
-are `gen-0060` (*Beneath the pulley, the cord wound.*): the noun-form cue turns the model's right `wind.coil` into
-`wound.injury`, for the worse; and `gen-0147` (*A lead isotope revealed the ore's provenance.*): the material cue turns
-the model's `lead.guide` into the right `lead.metal`, for the better. The weakest readings are `tear.rip` (0 of 9),
-`bass.fish` and `bass.music` (4 of 9 each) and `bow.weapon` and `content.satisfied` (5 of 9 each); the full list is
-`per-reading.tsv`. The pre-registered guard of PR B is its shipped figure at that time: 177 of 242 (73.14 percent); the
-shipped model now reads 178 of 242 (73.55 percent), the one row more being `gen-0147`.
+"Correct" is with cues / model only; "Cues" is the rows a cue prior acts on, then the rows whose reading it changes.
+The own-part-of-speech baseline gets 157 of 242 (64.88 percent); the shipped model's improvement over it is +8.26
+points [0.00, +16.53] over 64 families. Parity: 242 compared, none mismatched.
+The one row whose reading a cue prior changes is `gen-0060` (*Beneath the pulley, the cord wound.*): the noun-form
+cue turns the model's right `wind.coil` into `wound.injury`. The weakest readings are `tear.rip` (0 of 9), `bass.fish`
+and `bass.music` (4 of 9 each) and `bow.weapon` and `content.satisfied` (5 of 9 each); the full list is
+`per-reading.tsv`. The pre-registered guard of PR B is this shipped figure: 177 of 242 (73.14 percent).
 
 **Regression overlay** (519 rows; each row its own cluster):
 
@@ -290,11 +287,11 @@ compared, none mismatched. The four rows the cue priors change are three owner-f
 the model alone gets each of them wrong.
 
 **Reading the baseline.** The cue priors were written for the flagged sentences and fix exactly those; on the blind
-generalization set they act on 16 rows and change two, one for the worse and one for the better. The rows the curated
-cues cannot solve score higher (81.25 percent) than the others (69.75 percent), so that subset is not harder for the
-model alone. The generalization accuracy of the shipped model (73.55 percent) is far below its holdout accuracy (96.40
-percent): new cue words and constructions are where the model is weak, which is what the word-cluster features of PR B
-were meant to address.
+generalization set they act on 13 rows and change one, for the worse. The rows the curated cues cannot solve score
+higher (81.25 percent) than the others (69.14 percent), so that subset is not harder for the model alone. The
+generalization accuracy of the shipped model (73.14 percent) is far below its holdout accuracy (96.32 percent): new cue
+words and constructions are where the model is weak, which is what the word-cluster features of PR B were meant to
+address.
 
 ## Word Clusters (PR B): Negative Result
 
