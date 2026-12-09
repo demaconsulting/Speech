@@ -1758,10 +1758,12 @@ below is from those runs.
 ### Listening Fixes 17
 
 Findings of batch 118, heard live by the owner with `speech-cli` (Kokoro v1.0, `am_adam`) built at main `abd2b757`; the
-batch is planned as PR #118. This section covers the first finding, `L118-01` (item 1); the other items of the batch are
-added with their own commits. There is no export file, so the row is `reconstructed`. The "before" figures below are
-from a probe of the real `EnglishTextAnalyzer` made while planning the batch (a scratch program outside the repository,
-not committed) that read the spoken form of the unit span; the "after" figures are the committed tests.
+batch is planned as PR #118. This section covers the first two findings, `L118-01` (item 1) and `L118-02` (item 2); the
+other items of the batch are added with their own commits. There is no export file, so the rows are `reconstructed`. The
+"before" figures below are from a probe of the real `EnglishTextAnalyzer` made while planning the batch (a scratch
+program outside the repository, not committed) that read the spoken form of the unit span, and, for item 2, from a
+throwaway probe of the real front end and the Kokoro renderer run on the build before the change (deleted); the "after"
+figures are the committed tests.
 
 1. **A number and a unit that modify the noun after them take the singular unit (`L118-01`).**
 
@@ -1842,6 +1844,69 @@ not committed) that read the spoken form of the unit span; the "after" figures a
    unit by accident (`the 10 km Tom ran`) reads singular. (5) A hyphenated `5-g`, `5-l`, `12-V` and `5-in` are not read
    (too often not a unit), and `1500-m` is a cardinal, not a year. (6) `every` and `each` before a number are not a frame.
    The limits are recorded in the class `attributive-unit-singular`.
+
+2. **A date written with periods is a date, read day first (`L118-02`).**
+
+   **Root cause.** The owner heard a date written `07.12.2026` read as numbers with points ("zero seven point twelve
+   point two zero two six"). A token of three or more period-separated groups was always a dotted number (a version or
+   an address), read group by group with the word *point*; only slash, hyphen and ISO dates were dates, so the common
+   European way to write a date was read as a version. The same held for every such date (`7.1.2026`, `31.12.1999`,
+   `12.25.2024`).
+
+   **Rule (the general rule, not the sentence).** Exactly three period-separated numeric parts, a one or two digit
+   day, a one or two digit month and a four-digit year, with a valid day (1 to 31) and month (1 to 12), are a date. The
+   change reuses the validity and the year range of the slash date (`TryDate` with a dotted flag, so the year is four
+   digits, not starting with zero, 1000 to 9999, and there is no per-month day check). The order is day first by
+   default and does not depend on the culture; where day first is impossible and month first is valid (`12.25.2026`)
+   the date is read month first, and the words are those of the slash date (`the seventh of December twenty twenty six`
+   for `07.12.2026`, counted as an ambiguous choice because the parts could be exchanged; `December twenty fifth twenty
+   twenty six` for `12.25.2026` and `25.12.2026`, not counted). A two-digit year stays a number (`07.12.26`).
+
+   **Owner decisions.** (a) The year range is the slash date's, as the owner asked ("reuse the year range the
+   slash-date recognizer uses"). The planning report proposed the narrower 1000 to 2099, because the dotted shape is
+   shared with versions and build numbers and the slash shape is not; the owner's decision overrides it, and the cost
+   is recorded as a limit (see below). (b) Day first, independent of the culture, with the month-first fallback.
+   (c) No culture option: a scan of the 79 specific cultures of the platform whose short date pattern has a period found
+   none that writes a dotted date month first with the year last (the only month-before-day dotted patterns are year
+   first: `hu-HU`, `ko-KR`, `ko-KP`, `mn-MN`), so an override would be dead code. (d) A two-digit year stays a number:
+   `7.12.26` is as often a version or a score, and a two-digit year cannot be told from a day.
+
+   **Measurement (before the change, the front end and the Kokoro renderer; after: the committed tests).** `07.12.2026`
+   in a sentence rendered `zˈɪɹO sˈɛvən pˈYnt twˈɛlv pˈYnt tˈu zˈɪɹO tˈu sˈɪks` before and
+   `ðə sˈɛvənθ ʌv dəsˈɛmbəɹ twˈɛnti twˈɛnti sˈɪks` after. The replay example of `L118-02` is a self-authored sentence
+   with another day and month, `05.11.2025`, which rendered `zˈɪɹO fˈIv pˈYnt əlˈɛvən pˈYnt tˈu zˈɪɹO tˈu fˈIv` before
+   and `ðə fˈɪfθ ʌv nOvˈɛmbəɹ twˈɛnti twˈɛnti fˈIv` after (the fifth of November twenty twenty five). `12.25.2026` read
+   `twˈɛlv pˈYnt twˈɛnti fˈIv pˈYnt tˈu zˈɪɹO tˈu sˈɪks` before and `dəsˈɛmbəɹ twˈɛnti fˈɪfθ twˈɛnti twˈɛnti sˈɪks`
+   after. The forms that must not change were probed too: `1.2.3`, `192.168.1.1` and `07.12.26` render as before.
+
+   **Counter-examples (asserted).** `NumericExpressionRecognizer_DottedDates_NotDates_AreUnchanged` compares eighteen
+   forms with the digits-and-points reading they had (`1.2.3`, `1.2.30`, `1.2.10`, `192.168.1.1`, `3.14.15.92`,
+   `10.0.2026` with month 0, `0.5.2026`, `00.12.2026`, `13.13.2026`, `32.12.2026`, `07.32.2026`, `07.12.0999`,
+   `07.12.20266`, `007.12.2026`, the four-group `07.12.2026.5`, and the two-digit years `07.12.26`, `7.12.26`,
+   `31.12.99`), the decimals `3.14` and `14.30`, and leaves `-07.12.2026`, `$07.12.2026`, `07.12.2026th`, `v2.0.2026`,
+   `v07.12.2026` and a dotted range as identity. The date side is
+   `NumericExpressionRecognizer_DottedDates_ThreePartsDayFirst_AreDates` (eleven dates other than the heard one: one
+   and two digit parts, a day above 12, month first, equal parts, years from 1850 to 2031, in a sentence and before the
+   sentence period `on 7.12.2026.`), `..._IgnoreTheCultureOrder` and the system test
+   `SpeechTextEn_Analyze_DottedDate_IsADayFirstDateWhateverTheSelection`, with the `date-dotted*` rows of
+   `number-cases.tsv`. The slash, hyphen and ISO date tests pass untouched.
+
+   **Golden and test effects (reviewed).** Expectations that pinned the old behavior were changed, each intended: the
+   `date-dotted` row of `number-cases.tsv` (`12.25.2024` was "twelve point twenty five point two zero two four", "dots
+   are never a date"; it is now a date, month first because day first is impossible), the `12.25.2024` assertion of
+   `NumericExpressionRecognizer_DottedGroups_VersionAndAddress`, and the `07.12.2026` member of the "reads the same
+   under both orders" list of `NumericExpressionRecognizer_NumericDates_FollowTheDateFieldOrder` (a dotted date still
+   reads the same under both orders, as a date; the list now holds `07.12.26`, a number). The analyzer culture test
+   keeps its text and gains the date reading under both cultures. The pipeline goldens are run unchanged (see the batch
+   record); none contains a dotted date.
+
+   **Limits.** (1) A version number or a build number whose first two parts are a valid day and month and whose last
+   part has four digits (`2.1.1234`) has the shape of a date and is read as one ("the second of January twelve thirty
+   four"): the shared year range is the owner's choice, and
+   `NumericExpressionRecognizer_DottedDates_YearRangeIsTheSlashDatesRange` pins what the range produces without
+   asserting that a version is a date (narrowing it to 1000 to 2099 would be one constant but is not done). (2) A
+   two-digit year is never read as a dotted date. (3) The day is not checked against the month (`31.04.2026` is read, as
+   `31/04/2026` is). (4) There is no culture override. The limits are recorded in the class `dotted-date`.
 
 ## Residual Classes
 

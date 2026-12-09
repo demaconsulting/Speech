@@ -489,6 +489,30 @@ public sealed class SpeechTextEnTests
         Assert.Equal(expected, NormalizationHarness.ApplyNormalizations(text, withoutTags.Annotations));
     }
 
+    /// <summary>
+    ///     Proves a dotted numeric date (day, month and a four-digit year) is read as a date, day first, by the same rule
+    ///     whatever annotation families are selected, while a version, an address and a two-digit-year dotted form stay
+    ///     numbers, in one text.
+    ///     Origin: Listening batch 118 (finding L118-02, kokoro-onnx-v1_0-en, voice=am_adam); the text here is authored for the test.
+    /// </summary>
+    [Fact]
+    public void SpeechTextEn_Analyze_DottedDate_IsADayFirstDateWhateverTheSelection()
+    {
+        // Arrange
+        const string text = "Sign by 4.9.2031 or 28.2.1999, not by 12.25.2027; keep v1.0.3, 192.168.1.1 and 7.8.25 as they are.";
+        const string expected = "Sign by the fourth of September twenty thirty one or February twenty eighth nineteen ninety nine, not by December twenty fifth twenty twenty seven; keep v1.0.3, one hundred ninety two point one hundred sixty eight point one point one and seven point eight point twenty five as they are.";
+        var full = new EnglishTextAnalyzer();
+        var normalizationOnly = new EnglishTextAnalyzer(new EnglishTextAnalyzerOptions { Annotations = TextEnAnnotationSelection.Normalization });
+
+        // Act
+        var withTags = full.Analyze(text, TestContext.Current.CancellationToken);
+        var withoutTags = normalizationOnly.Analyze(text, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(expected, NormalizationHarness.ApplyNormalizations(text, withTags.Annotations));
+        Assert.Equal(expected, NormalizationHarness.ApplyNormalizations(text, withoutTags.Annotations));
+    }
+
     /// <summary>Proves an ambiguous abbreviation (St. and Dr. here) is resolved from its neighbors.</summary>
     /// <param name="text">The text.</param>
     /// <param name="source">The abbreviation as written.</param>

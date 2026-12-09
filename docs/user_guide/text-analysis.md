@@ -131,6 +131,13 @@ spoken differently from how it is written:
   `Culture` option (see *Options and Diagnostics*): month first (`July twelfth twenty twenty six`) or day first (`the
   seventh of December twenty twenty six`). A date that only one order makes valid (`25/12/2026`, `12/25/2026`) and a
   year-first date (`2026-12-07`) read the same under every culture
+- a numeric date written with periods (`07.12.2026`, `7.1.2026`) is read as a date, **day first under every culture**
+  (`the seventh of December twenty twenty six`), or month first when only that order is valid (`12.25.2026` is
+  `December twenty fifth twenty twenty six`): it needs exactly three parts, a one or two digit day, a one or two digit
+  month and a four-digit year with the year range of a slash date (1000 to 9999), and a valid day and month. A
+  two-digit year (`07.12.26`), a month of zero (`10.0.2026`), a version (`1.2.3`, `1.2.30`), an address
+  (`192.168.1.1`) and a decimal (`3.14`) stay the numbers they were. A version number whose last part has four digits
+  (`2.1.1234`) is read as a date: that is a known limit of the shared year range
 - a hyphen between two numbers is a range (`to`) only when it is plausible: the left number has at most four digits
   and the right number is larger (`pages 10-20`, `1990-1995`), or both have at most three digits (a score such as
   `4-2`), or the pair is a year span in shorthand (a left year from 1100 to 2099 and two digits above its last two,
@@ -377,7 +384,10 @@ These numbers come with limits that you should know:
   English: a comma separates thousands and the period is the decimal point, whatever the `Culture` option says. Text in
   other conventions (`1,23`) is left as written and counted. The one culture-dependent choice is the day/month order of
   a numeric date that could be read either way, which follows the `Culture` option (month first for the invariant
-  culture); a numeric date written with periods (`07.12.2026`) is not read as a date.
+  culture); a date written with periods (`07.12.2026`) is always day first, under every culture (`the seventh of
+  December twenty twenty six`), or month first when only that order is valid (`12.25.2026`), and only when it has a
+  four-digit year in the range of a slash date, so `07.12.26` stays a number and a version number such as `2.1.1234`
+  is read as the date it looks like.
 - **Not read yet; passed through unchanged.** Roman numerals other than those read above (see *What gets
   annotated*): a sequel or a person with a numeral (`Rocky II`, `Apollo XI`, `Malcolm X`), a surname with a generational
   suffix (`Henry Ford II`), a regnal number of a ruler who is not on the closed list of names and has no title before

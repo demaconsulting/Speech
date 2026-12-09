@@ -196,7 +196,7 @@ sections:
               brackets, a plus sign with a country code) digit by digit with its hyphens and brackets
               kept between the digit groups, other hyphen-separated digit groups digit by digit with each
               hyphen spoken as the word dash, period-separated groups
-              as a dotted number, simple fractions, mixed numbers and the vulgar fraction
+              as a dotted number (three groups of a day, a month and a four-digit year as a date, day first), simple fractions, mixed numbers and the vulgar fraction
               characters as fractions and an en dash between two numbers as the word to while
               leaving a slash form that is not a fraction or a date unchanged, shall count as
               ambiguous, once per reading, a four-digit number read by default as a year or a

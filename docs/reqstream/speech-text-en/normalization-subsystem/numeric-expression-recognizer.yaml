@@ -198,8 +198,12 @@ sections:
                   month-first date, a lowercase month name and a month that starts a sentence as
                   before), shall match month names in Title Case only,
                   shall give no date reading to a number after the period of a full month name or May
-                  (the period ends the sentence), and shall leave a group combination that is not a
-                  date unchanged.
+                  (the period ends the sentence), shall leave a group combination that is not a
+                  date unchanged, and shall read three period-separated parts (a one or two digit
+                  day, a one or two digit month and a four-digit year in the range of the slash
+                  date, so a two-digit year stays a number) as a date, day first whatever the
+                  culture and month first where only that order is valid, leaving a version, an
+                  address and a decimal as numbers.
                 justification: |
                   A time is easily confused with a ratio or a score, so only the valid h:mm form is
                   read, and the meridiem is read per token so that the initialism rule spells "p.m."
@@ -213,11 +217,22 @@ sections:
                   date context must not reach across it. A day written before a month ("15 March
                   2027") is spoken as a date in English ("the fifteenth of March"), and the month
                   and year spans stay untouched so that no comma is invented and the span rules
-                  hold.
+                  hold. A date written with periods (07.12.2026) is the common European way to
+                  write a date and was heard as numbers with points; its shape (a day, a month and
+                  a year of four digits) is told from a version or an address by the part counts
+                  and the valid day and month, the order is day first because the form is, so the
+                  culture does not decide it (no culture writes it month first with the year last),
+                  and the year range is the slash date's, which accepts a version number whose last
+                  part has four digits as a date (a known limit, recorded and tested).
                 tests:
                   - NumericExpressionRecognizer_Times_ValidAndInvalidShapes
                   - NumericExpressionRecognizer_NumericDates_OrderAndValidation
                   - NumericExpressionRecognizer_NumericDates_FollowTheDateFieldOrder
+                  - NumericExpressionRecognizer_DottedDates_ThreePartsDayFirst_AreDates
+                  - NumericExpressionRecognizer_DottedDates_NotDates_AreUnchanged
+                  - NumericExpressionRecognizer_DottedDates_YearRangeIsTheSlashDatesRange
+                  - NumericExpressionRecognizer_DottedDates_IgnoreTheCultureOrder
+                  - SpeechTextEn_Analyze_DottedDate_IsADayFirstDateWhateverTheSelection
                   - NumericExpressionRecognizer_DateFieldOrderOf_ReadsTheShortDatePattern
                   - NumericExpressionRecognizer_DateFieldOrderOf_InvariantCulture_IsMonthFirstAndNullThrows
                   - NumericExpressionRecognizer_MonthNameDates_DecomposePerToken

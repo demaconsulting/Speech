@@ -2554,17 +2554,28 @@ internal static class NumericExpressionRecognizer
     }
 
     /// <summary>
-    ///     Reads three or more period-separated digit groups (a version or an address).
+    ///     Reads three or more period-separated digit groups: a dotted numeric date (exactly three groups, a day, a month
+    ///     and a four-digit year: <c>07.12.2026</c>), otherwise a version or an address.
     /// </summary>
     /// <param name="c">The scanned token, of shape <see cref="Shape.Dotted"/>.</param>
     /// <param name="match">The match when this method returns <see langword="true"/>.</param>
-    /// <returns><see langword="true"/> for a valid dotted number.</returns>
+    /// <returns><see langword="true"/> for a dotted date or a valid dotted number.</returns>
     private static bool TryDotted(ref Ctx c, out NumericMatch match)
     {
         match = default;
         if (c.Sign != '\0' || c.Symbol != '\0' || c.Hash || c.Rest.Length > 0)
         {
             return false;
+        }
+
+        // Three parts that fit a day, a month and a year are a date (the year range is the slash date's, so a version
+        // such as 2.1.1234 is read as one: a known limit); every other dotted form is a number.
+        if (c.GroupCount == 3 && TryDate(ref c, allowTwoDigitYear: false, dotted: true, out var dateWords, out var ambiguous))
+        {
+            var dateBuilder = new Builder { Consumed = 1, Ambiguous = ambiguous };
+            dateBuilder.Add(c.Token.Start, c.Token.Length, dateWords, NormalizationKind.DateTime);
+            match = dateBuilder.ToMatch();
+            return true;
         }
 
         var writer = new SpokenWriter(stackalloc char[NumberVerbalizer.MaxSpokenLength]);
@@ -2635,7 +2646,7 @@ internal static class NumericExpressionRecognizer
             return true;
         }
 
-        if (c.GroupCount != 3 || !TryDate(ref c, allowTwoDigitYear: true, out var spoken, out var ambiguous))
+        if (c.GroupCount != 3 || !TryDate(ref c, allowTwoDigitYear: true, dotted: false, out var spoken, out var ambiguous))
         {
             return false;
         }
@@ -2677,7 +2688,7 @@ internal static class NumericExpressionRecognizer
         var kind = NormalizationKind.Number;
         var ambiguous = false;
         string spoken;
-        if (c.GroupCount == 3 && TryDate(ref c, allowTwoDigitYear: false, out var dateWords, out ambiguous))
+        if (c.GroupCount == 3 && TryDate(ref c, allowTwoDigitYear: false, dotted: false, out var dateWords, out ambiguous))
         {
             spoken = dateWords;
             kind = NormalizationKind.DateTime;
@@ -3059,14 +3070,16 @@ internal static class NumericExpressionRecognizer
 
     /// <summary>
     ///     Reads three digit groups as a calendar date: year first (always year, month, day), or with the day and the
-    ///     month in the order of <see cref="Ctx.DateOrder"/> when both parts could be either.
+    ///     month in the order of <see cref="Ctx.DateOrder"/> when both parts could be either (a dotted date is always
+    ///     day first in that case, whatever the culture).
     /// </summary>
     /// <param name="c">The scanned token with three groups.</param>
     /// <param name="allowTwoDigitYear">Whether the year of a non-ISO date may have two digits (slash dates only).</param>
+    /// <param name="dotted">Whether the groups are separated by periods: day first when both parts could be either.</param>
     /// <param name="spoken">The spoken date when this method returns <see langword="true"/>.</param>
     /// <param name="ambiguous">Whether month and day could be read either way.</param>
     /// <returns><see langword="true"/> for a valid date.</returns>
-    private static bool TryDate(ref Ctx c, bool allowTwoDigitYear, out string spoken, out bool ambiguous)
+    private static bool TryDate(ref Ctx c, bool allowTwoDigitYear, bool dotted, out string spoken, out bool ambiguous)
     {
         spoken = string.Empty;
         ambiguous = false;
@@ -3115,7 +3128,7 @@ internal static class NumericExpressionRecognizer
             {
                 // Valid in both orders: the culture's order decides which part is the day, and the date is then
                 // spoken in that order's form ("July twelfth" or "the twelfth of July").
-                dayFirst = c.DateOrder == DateFieldOrder.DayFirst;
+                dayFirst = dotted || c.DateOrder == DateFieldOrder.DayFirst;
                 month = dayFirst ? b : a;
                 day = dayFirst ? a : b;
                 ambiguous = a != b;

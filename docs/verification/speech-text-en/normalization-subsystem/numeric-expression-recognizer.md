@@ -44,9 +44,10 @@ distributive `every`, a sign, and the letters other than the meter keep the plur
 
 **Times and dates.** Valid `h:mm` times are read with the glued, separate and dotted meridiem forms and invalid shapes
 are identity without a fallback. Numeric dates follow the three orders with the ambiguity flag where month and day could
-be exchanged; a date with a month name is read per token with the month and the comma untouched; an ordinal day next to
-a month is a date part; only a Title Case month name is a month; and the date context stops at a sentence boundary the
-normalizer keeps (the period after `May` or a full month name), not at the period of a month abbreviation.
+be exchanged; a date written with periods (day, month and a four-digit year) is read day first under every order; a date
+with a month name is read per token with the month and the comma untouched; an ordinal day next to a month is a date
+part; only a Title Case month name is a month; and the date context stops at a sentence boundary the normalizer keeps
+(the period after `May` or a full month name), not at the period of a month abbreviation.
 
 **Digit groups.** Ranges, hyphen-separated identifiers, dotted numbers, slash fractions (ambiguous
 when they could be a date), mixed numbers and vulgar fractions are read as documented, and the en dash is read as `to`
@@ -183,7 +184,7 @@ both `DateFieldOrder` values (and through the four-argument overload, which is m
 `03-04-2024`, `1/2/05`, `3/4/2024` and `12/01/1999` change the same way and are counted under both, `07/07/2026` changes
 its form but is not counted, while `25/12/2026`, `12/25/2026`, `25-12-2026`, `2026-12-07` and `2026/07/12` read the same
 under both; `13/13/2024`, `0/5/2024`, `2/32/2024`, `1/1/00` and `32/12/2024` are not dates under day first either;
-`3/4`, `07.12.2026`, `1,200`, `12.5` and `$5.50` read identically (and with the same count) under both; and
+`3/4`, `07.12.26`, `1,200`, `12.5` and `$5.50` read identically (and with the same count) under both; and
 `~07/12/2026` reads `approximately` and then the day-first date, so the order reaches a date behind an approximation
 sign. The pattern test feeds cloned invariant cultures with explicit short date patterns (no globalization data needed):
 `M/d/yyyy`, `MM/dd/yyyy`, `yyyy/MM/dd`, `yyyy-MM-dd`, `yyyy'年'M'月'd'日'`, `MM/yyyy`, `yyyy`, `dd/mm/yyyy` (minutes,
@@ -210,6 +211,10 @@ blank line between a month and a number ends it.
 `NumericExpressionRecognizer_HyphenIdentifiers_TheHyphenBetweenGroupsIsTheWordDash` (a seven-row theory),
 `NumericExpressionRecognizer_HyphenIdentifiers_LeaveTheOtherHyphenShapesAlone` (a fourteen-row theory),
 `NumericExpressionRecognizer_DottedGroups_VersionAndAddress`,
+`NumericExpressionRecognizer_DottedDates_ThreePartsDayFirst_AreDates`,
+`NumericExpressionRecognizer_DottedDates_NotDates_AreUnchanged`,
+`NumericExpressionRecognizer_DottedDates_YearRangeIsTheSlashDatesRange`,
+`NumericExpressionRecognizer_DottedDates_IgnoreTheCultureOrder`,
 `NumericExpressionRecognizer_SlashForms_FractionsDatesAndIdentity`,
 `NumericExpressionRecognizer_VulgarFractionsAndMixedNumbers`,
 `NumericExpressionRecognizer_EnDashRange_RequiresBothEndpointsRead`,
@@ -227,14 +232,23 @@ scores that read `to` today are unchanged (`10-20`, `3-5`, `5-10`, `12-3456`, `1
 `1914-1918`, `3-2`, `4-2`, `5-3`, `12-3`, `100-50`, `102-98`, `10-10`), as are the phone shapes `555-0137` and
 `123-4567`. The sentence theory repeats the part numbers, scores and year spans in running text next to `12-year-old`,
 `O5-2` and `SCP-049-2`, which keep their readings. Dotted groups read versions and addresses (`3.2.1`, `192.168.0.1`)
-with the cardinal and digit-by-digit group rules and the eight-group cap; slash forms read fractions (`7/16` ambiguous,
-`3/32` not), dates, and leave `24/7` and `9/11` alone; vulgar fractions are read alone, glued (`5½`) and after a whole
-number (`3 ½`, `3 1/2`). The en dash is read as `to` only when both neighbors are read as numbers (`5–10`,
-`1,234–5,678`, `5:30–6:30`, `5–10kg`, every dash of `1–2–3`); `1–2D` (its `2D` is a number with a glued letter, not a
-complete number), `1,23–5`, `5–25:99` and `5–10x` keep the dash and every token follows its own rule. In the identifier
-theory every second span is the dash over exactly one hyphen, and the others are digits only; in the other theory the
-ranges, scores, year ranges and dates keep their words, and `10-20kg`, `1,000-2,000`, `1.5-2.5`, `10:30-11:30`, `-5-3`
-and the spaced `1 - 2` are not read and keep their hyphen (not changed by the dash rule).
+with the cardinal and digit-by-digit group rules and the eight-group cap, and `12.25.2024` is a date. The dotted date
+tests (listening finding L118-02) read eleven unflagged dates (one and two digit parts, a leading zero, a day above
+twelve, the month-first fallback `12.25.2026`, equal parts, years from 1850 to 2031) under both `DateFieldOrder` values
+with the same day-first reading and the ambiguity flag; in a sentence, through the tokenizer, and before the period that
+ends it (`on 7.12.2026.`); they leave eighteen forms as the numbers they were (`1.2.3`, `1.2.30`, `1.2.10`,
+`192.168.1.1`, `10.0.2026`, `07.12.26`, `13.13.2026`, `07.12.0999`, a fourth group, a decimal) and a sign, a currency
+sign, a prefix or a suffix as identity; they compare the dotted and the slash reading of one day and month with twelve
+different last parts to pin that the year range is the slash date's, and record the known limit that `2.1.1234` is read
+as a date (the test pins the range and does not assert that a version is a date); and they check that the culture order
+never changes a dotted date while it changes `07/12/2026`. Slash forms read fractions (`7/16` ambiguous, `3/32` not),
+dates, and leave `24/7` and `9/11` alone; vulgar fractions are read alone, glued (`5½`) and after a whole number (`3 ½`,
+`3 1/2`). The en dash is read as `to` only when both neighbors are read as numbers (`5–10`, `1,234–5,678`, `5:30–6:30`,
+`5–10kg`, every dash of `1–2–3`); `1–2D` (its `2D` is a number with a glued letter, not a complete number), `1,23–5`,
+`5–25:99` and `5–10x` keep the dash and every token follows its own rule. In the identifier theory every second span is
+the dash over exactly one hyphen, and the others are digits only; in the other theory the ranges, scores, year ranges
+and dates keep their words, and `10-20kg`, `1,000-2,000`, `1.5-2.5`, `10:30-11:30`, `-5-3` and the spaced `1 - 2` are
+not read and keep their hyphen (not changed by the dash rule).
 
 ##### Phone numbers
 

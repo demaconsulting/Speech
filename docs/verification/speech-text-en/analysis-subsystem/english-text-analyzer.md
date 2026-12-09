@@ -270,7 +270,8 @@ culture is resolved per call), an analyzer with an explicit month-first culture 
 current culture, and an analyzer built with a culture object whose pattern is changed afterwards keeps the order it had
 at construction. The last test reads `It cost 1,200 or 3.5 or $5.50, 3/4 of it, at 5:30 on 07.12.2026.` under a
 de-DE style culture (comma decimal, period thousands, `dd.MM.yyyy`) and under the invariant culture and gets identical
-normalizations, with `1,200` read as `one thousand two hundred` and `3.5` as `three point five`.
+normalizations, with `1,200` read as `one thousand two hundred`, `3.5` as `three point five` and `07.12.2026` as the
+dotted date `the seventh of December twenty twenty six` under both (day first under every culture).
 
 ##### Diagnostics supplied by the analyzer
 

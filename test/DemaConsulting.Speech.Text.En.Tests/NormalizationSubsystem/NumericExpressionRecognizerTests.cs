@@ -941,7 +941,7 @@ public sealed class NumericExpressionRecognizerTests
         Assert.Equal("two zero two four|dash|one three|dash|zero one", SpokenAt("2024-13-01", 0));
     }
 
-    /// <summary>Proves the day/month order decides only a numeric date that is valid in both orders (slash, hyphen and two-digit-year forms): the same token is read month first or day first (and spoken in that order's form), a date valid in one order only is read in that order and spoken the same under both orders, year-first dates and equal parts do not change, and fractions, dotted dates and an approximation sign do not depend on the order.</summary>
+    /// <summary>Proves the day/month order decides only a numeric date that is valid in both orders (slash, hyphen and two-digit-year forms): the same token is read month first or day first (and spoken in that order's form), a date valid in one order only is read in that order and spoken the same under both orders, year-first dates and equal parts do not change, and fractions, numbers and an approximation sign do not depend on the order (a dotted date is day first under either order: see the dotted date tests).</summary>
     [Fact]
     public void NumericExpressionRecognizer_NumericDates_FollowTheDateFieldOrder()
     {
@@ -986,8 +986,10 @@ public sealed class NumericExpressionRecognizerTests
             Assert.False(NumericExpressionRecognizer.TryRecognize(notDate, [new NormalizationToken(0, notDate.Length, true)], 0, DateFieldOrder.DayFirst, out _), notDate);
         }
 
-        // Assert: everything else reads the same under both orders (a fraction that could be a date, dotted dates, plain numbers)
-        foreach (var same in new[] { "3/4", "07.12.2026", "1,200", "12.5", "$5.50" })
+        // Assert: everything else reads the same under both orders (a fraction that could be a date, a dotted number, plain numbers);
+        // a dotted date is read day first under both orders and has its own tests (07.12.2026 was in this list before batch 118,
+        // when a dotted form was never a date; it reads the same under both orders still, as a date)
+        foreach (var same in new[] { "3/4", "07.12.2026", "07.12.26", "1,200", "12.5", "$5.50" })
         {
             Assert.True(NumericExpressionRecognizer.TryRecognize(same, [new NormalizationToken(0, same.Length, true)], 0, DateFieldOrder.MonthFirst, out var monthOrder), same);
             Assert.True(NumericExpressionRecognizer.TryRecognize(same, [new NormalizationToken(0, same.Length, true)], 0, DateFieldOrder.DayFirst, out var dayOrder), same);
@@ -1597,7 +1599,7 @@ public sealed class NumericExpressionRecognizerTests
         return match;
     }
 
-    /// <summary>Proves dotted groups: versions and addresses, the cardinal and digit-by-digit group rules, and the eight-group cap.</summary>
+    /// <summary>Proves dotted groups: versions and addresses, the cardinal and digit-by-digit group rules, and the eight-group cap; a three-group form with a four-digit year (12.25.2024) is a date, so it is not one of them.</summary>
     [Fact]
     public void NumericExpressionRecognizer_DottedGroups_VersionAndAddress()
     {
@@ -1606,7 +1608,7 @@ public sealed class NumericExpressionRecognizerTests
         Assert.Equal("two point zero point one", SpokenAt("2.0.1", 0));
         Assert.Equal("one hundred ninety two point one hundred sixty eight point zero point one", SpokenAt("192.168.0.1", 0));
         Assert.Equal("one point zero two point three", SpokenAt("1.02.3", 0));
-        Assert.Equal("twelve point twenty five point two zero two four", SpokenAt("12.25.2024", 0));
+        Assert.Equal("December twenty fifth twenty twenty four", SpokenAt("12.25.2024", 0));
         Assert.Equal("one point two point three point four point five point six point seven point eight", SpokenAt("1.2.3.4.5.6.7.8", 0));
 
         // Assert: nine groups is a fallback; a leading point, a sign or a suffix is identity
@@ -1617,6 +1619,158 @@ public sealed class NumericExpressionRecognizerTests
         {
             Assert.False(TryToken(identity, out _), identity);
         }
+    }
+
+    /// <summary>
+    ///     Proves three dotted numeric parts that are a day, a month and a four-digit year are a date, read day first
+    ///     whenever both parts could be the month (whatever the order of the culture) and in the only valid order
+    ///     otherwise, with one and two digit parts, leading zeros, any day and month, and a year of any decade.
+    ///     Origin: Listening batch 118 (finding L118-02); every example here is authored for the test.
+    /// </summary>
+    [Fact]
+    public void NumericExpressionRecognizer_DottedDates_ThreePartsDayFirst_AreDates()
+    {
+        // Arrange: (text, spoken, ambiguous: both parts at most 12 and different)
+        (string Text, string Spoken, bool Ambiguous)[] dates =
+        [
+            ("07.12.2026", "the seventh of December twenty twenty six", true),
+            ("7.12.2026", "the seventh of December twenty twenty six", true),
+            ("7.1.2026", "the seventh of January twenty twenty six", true),
+            ("03.04.1987", "the third of April nineteen eighty seven", true),
+            ("1.9.2031", "the first of September twenty thirty one", true),
+            ("12.01.1999", "the twelfth of January nineteen ninety nine", true),
+            ("07.07.2026", "the seventh of July twenty twenty six", false),
+            ("31.12.1999", "December thirty first nineteen ninety nine", false),
+            ("15.6.1850", "June fifteenth eighteen fifty", false),
+            ("12.25.2026", "December twenty fifth twenty twenty six", false),
+            ("5.30.2030", "May thirtieth twenty thirty", false),
+        ];
+
+        // Act / Assert: the same reading under both orders, one DateTime span over the whole token
+        foreach (var (text, spoken, ambiguous) in dates)
+        {
+            foreach (var order in new[] { DateFieldOrder.MonthFirst, DateFieldOrder.DayFirst })
+            {
+                Assert.True(NumericExpressionRecognizer.TryRecognize(text, [new NormalizationToken(0, text.Length, true)], 0, order, out var match), text);
+                Assert.Equal(1, match.SpanCount);
+                Assert.Equal(spoken, match[0].Spoken);
+                Assert.Equal(NormalizationKind.DateTime, match[0].Kind);
+                Assert.Equal(0, match[0].Start);
+                Assert.Equal(text.Length, match[0].Length);
+                Assert.Equal(ambiguous, match.Ambiguous);
+                Assert.False(match.Fallback);
+            }
+        }
+
+        // Assert: through the tokenizer, in a sentence, and before the period that ends the sentence (a token of its own)
+        Assert.True(Try("The form was signed on 7.12.2026.", 5, out var final));
+        Assert.Equal("the seventh of December twenty twenty six", final[0].Spoken);
+        Assert.Equal(1, final.TokensConsumed);
+        Assert.True(AnyTokenSpeaks("Pay by 03.04.1987 or 25.12.2026, please.", "the third of April nineteen eighty seven"));
+        Assert.True(AnyTokenSpeaks("Pay by 03.04.1987 or 25.12.2026, please.", "December twenty fifth twenty twenty six"));
+    }
+
+    /// <summary>
+    ///     Proves the dotted forms that are not a day, a month and a four-digit year keep their reading as a number, a
+    ///     version or an address (digits with points), and a dotted form with a sign, a currency sign, a suffix or a
+    ///     fourth group is no date either.
+    ///     Origin: Listening batch 118 (finding L118-02).
+    /// </summary>
+    [Fact]
+    public void NumericExpressionRecognizer_DottedDates_NotDates_AreUnchanged()
+    {
+        // Arrange: the reading before the rule, as digits with points
+        (string Text, string Spoken)[] numbers =
+        [
+            ("1.2.3", "one point two point three"),
+            ("1.2.30", "one point two point thirty"),
+            ("1.2.10", "one point two point ten"),
+            ("192.168.1.1", "one hundred ninety two point one hundred sixty eight point one point one"),
+            ("07.12.26", "zero seven point twelve point twenty six"),
+            ("7.12.26", "seven point twelve point twenty six"),
+            ("31.12.99", "thirty one point twelve point ninety nine"),
+            ("10.0.2026", "ten point zero point two zero two six"),
+            ("0.5.2026", "zero point five point two zero two six"),
+            ("00.12.2026", "zero zero point twelve point two zero two six"),
+            ("13.13.2026", "thirteen point thirteen point two zero two six"),
+            ("32.12.2026", "thirty two point twelve point two zero two six"),
+            ("07.32.2026", "zero seven point thirty two point two zero two six"),
+            ("07.12.0999", "zero seven point twelve point zero nine nine nine"),
+            ("07.12.20266", "zero seven point twelve point two zero two six six"),
+            ("007.12.2026", "zero zero seven point twelve point two zero two six"),
+            ("07.12.2026.5", "zero seven point twelve point two zero two six point five"),
+            ("3.14.15.92", "three point fourteen point fifteen point ninety two"),
+        ];
+
+        // Act / Assert
+        foreach (var (text, spoken) in numbers)
+        {
+            Assert.Equal(spoken, SpokenAt(text, 0));
+            Assert.True(TryToken(text, out var match), text);
+            Assert.All(Enumerable.Range(0, match.SpanCount), i => Assert.Equal(NormalizationKind.Number, match[i].Kind));
+        }
+
+        // Assert: two groups are a decimal, never a date
+        Assert.Equal("three point one four", SpokenAt("3.14", 0));
+        Assert.Equal("fourteen point three zero", SpokenAt("14.30", 0));
+
+        // Assert: a sign, a currency sign, a suffix or a prefix is no dotted number and no dotted date (identity, as before)
+        foreach (var identity in new[] { "-07.12.2026", "$07.12.2026", "07.12.2026th", "07.12.2026x", "v2.0.2026", "v07.12.2026", "07.12.2026-", ".07.12.2026" })
+        {
+            Assert.False(TryToken(identity, out _), identity);
+        }
+
+        // Assert: the other date shapes are not read as dotted (a dotted range is identity)
+        Assert.False(TryToken("1.5.2026-2.5.2026", out _));
+    }
+
+    /// <summary>
+    ///     Proves the year of a dotted date is exactly the year of the slash date (four digits, no leading zero, any
+    ///     value from 1000 to 9999), so a version-like form whose last part has four digits follows it: this is the
+    ///     documented limit of the rule (such a version is read as a date; the test pins what the shared range produces
+    ///     and does not assert that a version is a date).
+    ///     Origin: Listening batch 118 (finding L118-02).
+    /// </summary>
+    [Fact]
+    public void NumericExpressionRecognizer_DottedDates_YearRangeIsTheSlashDatesRange()
+    {
+        // Act / Assert: for every year form the dotted and the slash reading of the same parts agree, whether a date or not
+        foreach (var year in new[] { "0000", "0999", "1000", "1234", "1999", "2026", "2099", "2100", "5000", "9999", "99999", "202" })
+        {
+            var dotted = "07.12." + year;
+            var slashed = "07/12/" + year;
+            var dottedIsDate = NumericExpressionRecognizer.TryRecognize(dotted, [new NormalizationToken(0, dotted.Length, true)], 0, DateFieldOrder.DayFirst, out var dottedMatch) && dottedMatch[0].Kind == NormalizationKind.DateTime;
+            var slashIsDate = NumericExpressionRecognizer.TryRecognize(slashed, [new NormalizationToken(0, slashed.Length, true)], 0, DateFieldOrder.DayFirst, out var slashMatch) && slashMatch[0].Kind == NormalizationKind.DateTime;
+            Assert.Equal(slashIsDate, dottedIsDate);
+        }
+
+        // Assert: what the shared range produces at its edges and for a version-like form (a known limit, see the design)
+        Assert.Equal("the seventh of December one thousand", SpokenAt("07.12.1000", 0));
+        Assert.Equal("the second of January twelve thirty four", SpokenAt("2.1.1234", 0));
+        Assert.Equal("zero seven point twelve point zero nine nine nine", SpokenAt("07.12.0999", 0));
+    }
+
+    /// <summary>
+    ///     Proves the order of the culture never decides a dotted date: it is day first under both orders (where the
+    ///     slash form of the same parts follows the order), and the month-first fallback needs no order either.
+    ///     Origin: Listening batch 118 (finding L118-02).
+    /// </summary>
+    [Fact]
+    public void NumericExpressionRecognizer_DottedDates_IgnoreTheCultureOrder()
+    {
+        foreach (var text in new[] { "07.12.2026", "3.4.1987", "12.25.2026", "25.12.2026", "07.07.2026" })
+        {
+            Assert.True(NumericExpressionRecognizer.TryRecognize(text, [new NormalizationToken(0, text.Length, true)], 0, DateFieldOrder.MonthFirst, out var monthFirst), text);
+            Assert.True(NumericExpressionRecognizer.TryRecognize(text, [new NormalizationToken(0, text.Length, true)], 0, DateFieldOrder.DayFirst, out var dayFirst), text);
+            Assert.Equal(monthFirst[0].Spoken, dayFirst[0].Spoken);
+            Assert.Equal(monthFirst.Ambiguous, dayFirst.Ambiguous);
+        }
+
+        // Assert: the slash form of the same parts does follow the order, the dotted form is day first under both
+        const string slash = "07/12/2026";
+        Assert.True(NumericExpressionRecognizer.TryRecognize(slash, [new NormalizationToken(0, slash.Length, true)], 0, DateFieldOrder.MonthFirst, out var slashMonthFirst));
+        Assert.Equal("July twelfth twenty twenty six", slashMonthFirst[0].Spoken);
+        Assert.Equal("the seventh of December twenty twenty six", SpokenAtTokens("07.12.2026", [new NormalizationToken(0, 10, true)], 0));
     }
 
     /// <summary>Proves slash forms: simple fractions with their ambiguity rule, dates, and the forms that are neither.</summary>
