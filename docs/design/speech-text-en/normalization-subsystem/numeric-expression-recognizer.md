@@ -312,7 +312,7 @@ by `s` or `'s`, is a decade; `5s`, `10000s`, `1995s`, `2100s`, `00s` and `rock'9
   singular as before.
 - **Strict units in the frame.** Of the strict units only the **meter** is also read in the frame: a spaced `m` after a
   determiner-led number and before a noun is `meter` (`the 100 m race`, `a 3 m pole`, `the 400 m hurdles`), a flag on
-  the strict table entry (`AttributiveOk`) that keeps this extensible by one line. `g`, `s`, `l`, `L`, `V`, `J` and `in`
+  the meter is the single strict-table exception, a fixed rule of the frame. `g`, `s`, `l`, `L`, `V`, `J` and `in`
   keep their rules, because a letter or the preposition is a plausible reading there (`the 2 L train`, `a 4 in nail`,
   `the 4 in the box`, `a 5 g sample`); a strict unit that is read for its own reasons (`a 4 in. thick board`,
   `a 10 m long pole`) is singular by the same rule. `the 100 m is a sprint` and `the 100 m in ten seconds` still leave
@@ -419,7 +419,8 @@ of the platform's specific cultures found none that writes a dotted date month f
 month-before-day dotted patterns are year first), so an override would be dead code; the sentence that the culture does
 not change a dotted date stays true in the sense that it is day first under every culture. A two-digit year is never
 read as a dotted date (`07.12.26` reads as the number it did: a version or a score has the same shape and a two-digit
-year cannot be told from a day), and neither is a form with a sign, a currency sign, a prefix (`v2.0.2026`), a suffix
+year cannot be told from a day), nor is a year-first form (`2026.12.07`, the calendar version `2024.1.15`: a dotted date
+is day, month, then the year last), and neither is a form with a sign, a currency sign, a prefix (`v2.0.2026`), a suffix
 (`07.12.2026th`) or a fourth group (`192.168.1.1`, `07.12.2026.5`), a month of zero (`10.0.2026`), a day or month out of
 range or a decimal (`3.14`, `14.30`). The final period of a sentence is a token of its own and is kept. **Known limit:**
 a version number or a build number whose last part has four digits and whose first two parts are a valid day and month

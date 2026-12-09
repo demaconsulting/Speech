@@ -1879,10 +1879,11 @@ real analyzer (deleted); the "after" figures are the committed tests.
    `twˈɛlv pˈYnt twˈɛnti fˈIv pˈYnt tˈu zˈɪɹO tˈu sˈɪks` before and `dəsˈɛmbəɹ twˈɛnti fˈɪfθ twˈɛnti twˈɛnti sˈɪks`
    after. The forms that must not change were probed too: `1.2.3`, `192.168.1.1` and `07.12.26` render as before.
 
-   **Counter-examples (asserted).** `NumericExpressionRecognizer_DottedDates_NotDates_AreUnchanged` compares eighteen
+   **Counter-examples (asserted).** `NumericExpressionRecognizer_DottedDates_NotDates_AreUnchanged` compares twenty-one
    forms with the digits-and-points reading they had (`1.2.3`, `1.2.30`, `1.2.10`, `192.168.1.1`, `3.14.15.92`,
    `10.0.2026` with month 0, `0.5.2026`, `00.12.2026`, `13.13.2026`, `32.12.2026`, `07.32.2026`, `07.12.0999`,
-   `07.12.20266`, `007.12.2026`, the four-group `07.12.2026.5`, and the two-digit years `07.12.26`, `7.12.26`,
+   `07.12.20266`, `007.12.2026`, the four-group `07.12.2026.5`, the year-first `2026.12.07`, `2024.1.15` and
+   `2026.12.31`, and the two-digit years `07.12.26`, `7.12.26`,
    `31.12.99`), the decimals `3.14` and `14.30`, and leaves `-07.12.2026`, `$07.12.2026`, `07.12.2026th`, `v2.0.2026`,
    `v07.12.2026` and a dotted range as identity. The date side is
    `NumericExpressionRecognizer_DottedDates_ThreePartsDayFirst_AreDates` (eleven dates other than the heard one: one

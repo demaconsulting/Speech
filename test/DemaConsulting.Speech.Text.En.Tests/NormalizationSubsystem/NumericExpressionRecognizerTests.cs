@@ -1672,8 +1672,9 @@ public sealed class NumericExpressionRecognizerTests
 
     /// <summary>
     ///     Proves the dotted forms that are not a day, a month and a four-digit year keep their reading as a number, a
-    ///     version or an address (digits with points), and a dotted form with a sign, a currency sign, a suffix or a
-    ///     fourth group is no date either.
+    ///     version or an address (digits with points), among them the year-first forms (<c>2026.12.07</c>, the calendar
+    ///     version <c>2024.1.15</c>), and a dotted form with a sign, a currency sign, a suffix or a fourth group is no
+    ///     date either.
     ///     Origin: Listening batch 118 (finding L118-02).
     /// </summary>
     [Fact]
@@ -1700,6 +1701,9 @@ public sealed class NumericExpressionRecognizerTests
             ("007.12.2026", "zero zero seven point twelve point two zero two six"),
             ("07.12.2026.5", "zero seven point twelve point two zero two six point five"),
             ("3.14.15.92", "three point fourteen point fifteen point ninety two"),
+            ("2026.12.07", "two zero two six point twelve point zero seven"),
+            ("2024.1.15", "two zero two four point one point fifteen"),
+            ("2026.12.31", "two zero two six point twelve point thirty one"),
         ];
 
         // Act / Assert

@@ -306,7 +306,7 @@ internal static class NumericExpressionRecognizer
     ///     The meter, written <c>m</c> like the letter. The only strict unit that is also read before a noun that follows a
     ///     determiner-led number (<c>the 100 m race</c>, <c>a 10 m drop</c>; see <see cref="IsAttributive"/>).
     /// </summary>
-    private static readonly UnitEntry Meter = new("m", "meter", "meters", true, true);
+    private static readonly UnitEntry Meter = new("m", "meter", "meters", true);
 
     /// <summary>
     ///     The units written like a word or a letter (<c>in</c>, <c>m</c>, <c>g</c>, <c>s</c>, <c>l</c>, <c>L</c>, <c>V</c>,
@@ -501,8 +501,7 @@ internal static class NumericExpressionRecognizer
     /// <param name="Singular">The spoken singular, used for exactly one.</param>
     /// <param name="Plural">The spoken plural.</param>
     /// <param name="AllowsPeriod">Whether the written form may carry an abbreviation period.</param>
-    /// <param name="AttributiveOk">Whether a word-like or letter unit of the strict table is also the unit where only the attributive frame (a determiner-led number, the unit, a noun) shows that nothing else can stand there; the unit of <see cref="UnitTable"/> is always read.</param>
-    private readonly record struct UnitEntry(string Written, string Singular, string Plural, bool AllowsPeriod, bool AttributiveOk = false);
+    private readonly record struct UnitEntry(string Written, string Singular, string Plural, bool AllowsPeriod);
 
     /// <summary>One row of the currency table.</summary>
     /// <param name="Symbol">The currency symbol.</param>
@@ -1787,7 +1786,7 @@ internal static class NumericExpressionRecognizer
         // The meter is also the unit in the attributive frame (the 100 m race), which no other letter is.
         var strictFound = TryGetStrictUnitAt(c.Text, c.Tokens, nextIndex, word, out var strict);
         var strictAttributive = false;
-        if (!strictFound && word.SequenceEqual(Meter.Written) && Meter.AttributiveOk && IsAttributive(ref c, nextIndex, Meter.AllowsPeriod))
+        if (!strictFound && word.SequenceEqual(Meter.Written) && IsAttributive(ref c, nextIndex, Meter.AllowsPeriod))
         {
             strict = Meter;
             strictFound = true;
@@ -3092,8 +3091,9 @@ internal static class NumericExpressionRecognizer
 
         if (first.Length == 4)
         {
-            // Year first (ISO): 2024-12-25, 2024/12/25.
-            if (second.Length is < 1 or > 2 || third.Length is < 1 or > 2 || first[0] == '0')
+            // Year first (ISO): 2024-12-25, 2024/12/25. A dotted date is day, month, year only: 2026.12.07 and the
+            // calendar version 2024.1.15 keep their reading as a number.
+            if (dotted || second.Length is < 1 or > 2 || third.Length is < 1 or > 2 || first[0] == '0')
             {
                 return false;
             }
@@ -3688,6 +3688,7 @@ internal static class NumericExpressionRecognizer
         {
             return false;
         }
+
         var core = apostrophe >= 0 ? word[..apostrophe] : word;
         return !IsOneOf(core, MeasureFunctionWords, ignoreCase: true)
             && !IsOneOf(core, MeasureAuxiliaries, ignoreCase: true)
@@ -3715,6 +3716,7 @@ internal static class NumericExpressionRecognizer
 
         return TryGetUnit(word, out unit, out var hasPeriod) && !hasPeriod;
     }
+
     /// <summary>
     ///     Finds the unit a written form names.
     /// </summary>

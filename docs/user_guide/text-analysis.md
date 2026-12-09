@@ -134,10 +134,10 @@ spoken differently from how it is written:
 - a numeric date written with periods (`07.12.2026`, `7.1.2026`) is read as a date, **day first under every culture**
   (`the seventh of December twenty twenty six`), or month first when only that order is valid (`12.25.2026` is
   `December twenty fifth twenty twenty six`): it needs exactly three parts, a one or two digit day, a one or two digit
-  month and a four-digit year with the year range of a slash date (1000 to 9999), and a valid day and month. A
-  two-digit year (`07.12.26`), a month of zero (`10.0.2026`), a version (`1.2.3`, `1.2.30`), an address
-  (`192.168.1.1`) and a decimal (`3.14`) stay the numbers they were. A version number whose last part has four digits
-  (`2.1.1234`) is read as a date: that is a known limit of the shared year range
+  month and a four-digit year with the year range of a slash date (1000 to 9999), and a valid day and month. A two-digit
+  year (`07.12.26`), a year-first form (`2026.12.07`, `2024.1.15`), a month of zero (`10.0.2026`), a version (`1.2.3`,
+  `1.2.30`), an address (`192.168.1.1`) and a decimal (`3.14`) stay the numbers they were. A version number whose last
+  part has four digits (`2.1.1234`) is read as a date: that is a known limit of the shared year range
 - a hyphen between two numbers is a range (`to`) only when it is plausible: the left number has at most four digits
   and the right number is larger (`pages 10-20`, `1990-1995`), or both have at most three digits (a score such as
   `4-2`), or the pair is a year span in shorthand (a left year from 1100 to 2099 and two digits above its last two,

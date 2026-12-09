@@ -391,6 +391,7 @@ date-dotted-two-digit-year	On 07.12.26 or 7.8.25	On zero seven point twelve poin
 date-dotted-version	Version 1.2.3 and 1.2.30 and 1.2.10	Version one point two point three and one point two point thirty and one point two point ten	Version 1.2.3 and 1.2.30 and 1.2.10	0	0	short versions stay numbers: the last part is not a four-digit year
 date-dotted-month-zero	Build 10.0.2026	Build ten point zero point two zero two six	Build 10.0.2026	0	0	month zero is no date
 date-dotted-four-groups	Address 07.12.2026.5	Address zero seven point twelve point two zero two six point five	Address 07.12.2026.5	0	0	four groups are no date
+date-dotted-year-first	It was 2026.12.07 today and Build 2024.1.15 shipped on 2026.12.31	It was two zero two six point twelve point zero seven today and Build two zero two four point one point fifteen shipped on two zero two six point twelve point thirty one	It was 2026.12.07 today and Build 2024.1.15 shipped on 2026.12.31	0	0	a dotted date is day, month, year only: a year-first form (a calendar version) stays a number (batch 118)
 date-sentence	Due 12/25/2024. Then rest.	Due December twenty fifth twenty twenty four. Then rest.	Due 12/25/2024.¦Then rest.	0	0	date before a period
 mdate-comma	January 5, 2024	January fifth, twenty twenty four	January 5, 2024	0	0	month day, year
 mdate-ordinal	January 5th, 2024	January fifth, twenty twenty four	January 5th, 2024	0	0	ordinal day
