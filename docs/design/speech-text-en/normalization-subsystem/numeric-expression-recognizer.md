@@ -154,7 +154,8 @@ separators decide the shape, and the shape decides the reader, in this order:
 2. commas and periods only but not a valid en-US number (`1,23`, `1.234,5`, `12,34,567`, `1,2,3`): left as
    written, **fallback**;
 3. a colon: a time; slashes: a fraction or a date; hyphens: a range, identifier or date; three
-   or more periods: a dotted number, or a date when there are exactly three groups of a day, a month and a four-digit
+   or more periods: a dotted number (an address or a version, groups joined by `dot`), or a date when there are exactly
+   three groups of a day, a month and a four-digit
    year (see *Dotted dates* below); any other mixture of separators (`10.0.0.1/24`): identity.
 
 **Integers, decimals, ordinals, digit sequences.**
@@ -420,13 +421,15 @@ month-before-day dotted patterns are year first), so an override would be dead c
 not change a dotted date stays true in the sense that it is day first under every culture. A two-digit year is never
 read as a dotted date (`07.12.26` reads as the number it did: a version or a score has the same shape and a two-digit
 year cannot be told from a day), nor is a year-first form (`2026.12.07`, the calendar version `2024.1.15`: a dotted date
-is day, month, then the year last), and neither is a form with a sign, a currency sign, a prefix (`v2.0.2026`), a suffix
-(`07.12.2026th`) or a fourth group (`192.168.1.1`, `07.12.2026.5`), a month of zero (`10.0.2026`), a day or month out of
-range or a decimal (`3.14`, `14.30`). The final period of a sentence is a token of its own and is kept. **Known limit:**
-a version number or a build number whose last part has four digits and whose first two parts are a valid day and month
-(`2.1.1234`) has the shape of a date and is read as one (`the second of January twelve thirty four`); the year range is
-the slash date's on purpose and is pinned by a test that compares it with the slash form (narrowing it to 1000 to 2099
-would keep more versions as numbers, at the price of a year outside it, and is one constant to change).
+is day, month, then the year last), and neither is a form with a sign, a currency sign, a suffix (`07.12.2026th`) or a
+fourth group (`192.168.1.1`, `07.12.2026.5`), a month of zero (`10.0.2026`), a day or month out of range or a decimal
+(`3.14`, `14.30`); a form with a version marker (`v2.0.2026`) is the marked version, and a pre-release tag makes the
+shape a version (see the dotted numbers below). The dotted number that is not a date is read with the word dot since
+batch 122. The final period of a sentence is a token of its own and is kept. **Known limit:** a version number or a
+build number whose last part has four digits and whose first two parts are a valid day and month (`2.1.1234`) has the
+shape of a date and is read as one (`the second of January twelve thirty four`); the year range is the slash date's on
+purpose and is pinned by a test that compares it with the slash form (narrowing it to 1000 to 2099 would keep more
+versions as numbers, at the price of a year outside it, and is one constant to change).
 
 Dates with a month name: month names are matched in Title Case only. A day token is one or two digits from 1 to
 31, without a leading zero, optionally with an ordinal suffix, directly after a month (or the period after a
@@ -521,10 +524,24 @@ month abbreviation, with no retained sentence boundary between them) or directly
   hyphen shape of two or more groups is read this way, not a fallback (over 64 digits in total is); a form that has
   another separator, a sign or a suffix (`10-20kg`, `1,000-2,000`, `1.5-2.5`, `10:30-11:30`, `-5-3`) is not read and
   keeps its hyphen. A match with more than two spans is the only one that carries an array
-- `3.2.1`, `192.168.0.1`, `1.02.3`: `three point two point one`; `one hundred ninety two point one hundred sixty
-  eight point zero point one`; `one point zero two point three`; three or more period groups: a group of one to
-  three digits without a leading zero (or exactly `0`) is a cardinal, **any other group digit by digit**; at
-  most 64 digits; over 8 groups is a fallback
+- `3.2.1`, `192.168.0.1`, `1.02.3`, `1.10.2`: `three dot two dot one`;
+  `one nine two dot one six eight dot zero dot one`; `one dot zero two dot three`; `one dot ten dot two`; three or more
+  period groups are joined by the word **dot** (a decimal, exactly two groups, keeps `point`). **Exactly four groups of
+  one to three digits, each 0 to 255, are an address and every group is read digit by digit**; every other dotted number
+  is a version: a group of one to three digits without a leading zero (or exactly `0`) is a cardinal, **any other group
+  digit by digit**; at most 64 digits; over 8 groups is a fallback. A four-group form whose parts are all at most 255 is
+  an address by shape, so a four-part version (`1.10.2.3`) is read digit by digit unless the word directly before it
+  (one space or none away, any case) is one of `version`, `release`, `build`, `revision`, `ver` and `rev`
+  (`build 1.10.2.3` is `one dot ten dot two dot three`): a known limit. A **version marker** `v` or `V` glued to a
+  number of two or more period groups (`v1.2.3`, `V2.0`) is the word `version` in a span over the marker, then the
+  number as a version (`version one dot two dot three`; two groups are a version with an explicit marker, so `v2.0` is
+  `version two dot zero`, where `2.0` alone is a decimal); `v2` without a dot, a marker before another separator and a
+  word that starts with `v` are not read. A **pre-release tag** after a hyphen is part of a dotted version of three or
+  more groups (and of a marked one): `alpha`, `beta`, `rc`, `preview`, `dev`, `snapshot`, `nightly`, `final` and
+  `stable` in any case, one span over the hyphen and the tag (the word, or `R C` as an `Initialism` span for `rc`), so
+  nothing is left unspoken (`1.2.3-beta` is `one dot two dot three` and `beta`); the list is closed by nature of the
+  construct, and a tag with a number or a further group (`1.2.3-rc1`, `1.2.3-alpha.2`) leaves the token as written. A
+  tag makes a date-shaped form a version (`2.1.1234-beta`)
 - `1/2`, `2/3`, `3/4`, `7/16`, `63/64`, `1/100`, `37/100`: `one half`, `two thirds`, `three quarters`, `seven
   sixteenths`, `sixty three sixty fourths`, `one hundredth`, `thirty seven hundredths`; numerator at least 1 and
   below the denominator, no leading zeros, denominator 2 to 10, 16, 32, 64 or 100; **ambiguous +1** when the

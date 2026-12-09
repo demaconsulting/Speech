@@ -249,14 +249,13 @@ sections:
                   in order), any other
                   hyphen-separated groups, including a part number such as 10029-116 or 5495-22, digit by
                   digit with one span per group and the word dash in a
-                  span of its own for each hyphen between two groups, three or more period-separated groups with
-                  a one-to-three-digit group without a leading zero as a cardinal and any other group
-                  digit by digit, a slash form as a fraction when its numerator is below its
+                  span of its own for each hyphen between two groups, a slash form as a fraction when its numerator is below its
                   denominator and the denominator is in its documented set (reporting it as
                   ambiguous when it could be a date), a mixed number per token, and a vulgar
                   fraction character, shall read an en dash directly between two numbers that are
                   both read as numbers as the word to (leaving the dash and an unread neighbor as
-                  written), and shall leave every other slash or mixed-separator form unchanged.
+                  written), shall read three or more period-separated groups as an address or a
+                  version (see the dotted numbers requirement), and shall leave every other slash or mixed-separator form unchanged.
                 justification: |
                   Ranges, identifiers, versions and fractions share their characters with dates
                   and with ordinary text ("24/7", "10.0.0.1/24"), so each shape has a fixed rule and
@@ -277,10 +276,46 @@ sections:
                   - NumericExpressionRecognizer_HyphenIdentifiers_LeaveTheOtherHyphenShapesAlone
                   - TextNormalizer_Normalize_HyphenBetweenDigitGroups_IsTheWordDash
                   - TextNormalizer_Normalize_PartNumbers_AreDigitIdentifiersNotRanges
-                  - NumericExpressionRecognizer_DottedGroups_VersionAndAddress
                   - NumericExpressionRecognizer_SlashForms_FractionsDatesAndIdentity
                   - NumericExpressionRecognizer_VulgarFractionsAndMixedNumbers
                   - NumericExpressionRecognizer_EnDashRange_RequiresBothEndpointsRead
+
+              - id: SpeechTextEn-Normalization-NumericExpressionRecognizer-DottedNumbers
+                title: >-
+                  The NumericExpressionRecognizer class shall read three or more period-separated digit
+                  groups that are not a date as an address or a version with the word dot between the
+                  groups (a decimal of exactly two groups keeping point): exactly four groups of one to
+                  three digits each at most 255 as an address with every group digit by digit, unless a
+                  version word (version, release, build, revision, ver, rev) directly precedes them, and
+                  every other dotted number as a version in which a group of one to three digits without
+                  a leading zero is a cardinal and any other group digit by digit; shall read a version
+                  marker v or V glued to two or more period groups as the word version followed by the
+                  number read as a version; shall read a pre-release tag of the closed list (alpha, beta,
+                  rc spelled as the letters R C, preview, dev, snapshot, nightly, final, stable, in any
+                  case) after a hyphen as part of the version in a span of its own; and shall leave
+                  decimals, money, thousands, times, dotted dates, phone numbers, a version marker before a
+                  single number, and a tag outside the list, with a number or with a further group as they
+                  were.
+                justification: |
+                  A listener heard an address read as cardinals with the word point and expects every
+                  digit on its own and the word dot, and a version read the same way with dot (owner
+                  listening of issue #119, findings L122-01 and L122-02). The rule is the shape and not
+                  the example: four groups of at most 255 are an address, which is the digit-by-digit
+                  case, and every other dotted number is a version, so the counter-examples (a decimal,
+                  a date, a phone number, money) are the shapes that keep their reading. A four-part
+                  version of small parts has the shape of an address, so a version word before it decides
+                  (a known limit otherwise), and a version whose last part has four digits is still a date
+                  (the documented limit of the date rule). The version marker and the pre-release tag are
+                  the same family written with a letter before or a word after, so they are the same rule,
+                  and the tag list is closed by nature of the construct (the word identifiers of a semantic
+                  version).
+                tests:
+                  - NumericExpressionRecognizer_DottedGroups_VersionAndAddress
+                  - NumericExpressionRecognizer_DottedGroups_AddressIsDigitByDigit
+                  - NumericExpressionRecognizer_DottedGroups_VersionUsesDot
+                  - NumericExpressionRecognizer_DottedGroups_VersionMarkerIsTheWordVersion
+                  - NumericExpressionRecognizer_DottedGroups_PreReleaseTagIsPartOfTheVersion
+                  - SpeechTextEn_Analyze_DottedNumber_AddressAndVersionUseDotWhateverTheSelection
 
               - id: SpeechTextEn-Normalization-NumericExpressionRecognizer-PhoneNumbers
                 title: >-

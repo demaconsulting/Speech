@@ -387,11 +387,11 @@ date-dotted-day-first	It was signed on 07.12.2026.	It was signed on the seventh 
 date-dotted-single-digits	Due 3.4.2027 sharp	Due the third of April twenty twenty seven sharp	Due 3.4.2027 sharp	1	0	one-digit day and month
 date-dotted-day-only	Filed 31.12.1999.	Filed December thirty first nineteen ninety nine.	Filed 31.12.1999.	0	0	only day first is valid: not ambiguous
 date-dotted-equal	Born 07.07.2026	Born the seventh of July twenty twenty six	Born 07.07.2026	0	0	equal parts are not ambiguous
-date-dotted-two-digit-year	On 07.12.26 or 7.8.25	On zero seven point twelve point twenty six or seven point eight point twenty five	On 07.12.26 or 7.8.25	0	0	a two-digit year is no dotted date (it stays a number, as a version or a score may be)
-date-dotted-version	Version 1.2.3 and 1.2.30 and 1.2.10	Version one point two point three and one point two point thirty and one point two point ten	Version 1.2.3 and 1.2.30 and 1.2.10	0	0	short versions stay numbers: the last part is not a four-digit year
-date-dotted-month-zero	Build 10.0.2026	Build ten point zero point two zero two six	Build 10.0.2026	0	0	month zero is no date
-date-dotted-four-groups	Address 07.12.2026.5	Address zero seven point twelve point two zero two six point five	Address 07.12.2026.5	0	0	four groups are no date
-date-dotted-year-first	It was 2026.12.07 today and Build 2024.1.15 shipped on 2026.12.31	It was two zero two six point twelve point zero seven today and Build two zero two four point one point fifteen shipped on two zero two six point twelve point thirty one	It was 2026.12.07 today and Build 2024.1.15 shipped on 2026.12.31	0	0	a dotted date is day, month, year only: a year-first form (a calendar version) stays a number (batch 118)
+date-dotted-two-digit-year	On 07.12.26 or 7.8.25	On zero seven dot twelve dot twenty six or seven dot eight dot twenty five	On 07.12.26 or 7.8.25	0	0	a two-digit year is no dotted date (it stays a number, as a version or a score may be)
+date-dotted-version	Version 1.2.3 and 1.2.30 and 1.2.10	Version one dot two dot three and one dot two dot thirty and one dot two dot ten	Version 1.2.3 and 1.2.30 and 1.2.10	0	0	short versions stay numbers: the last part is not a four-digit year, and the groups are joined by dot (batch 122)
+date-dotted-month-zero	Build 10.0.2026	Build ten dot zero dot two zero two six	Build 10.0.2026	0	0	month zero is no date
+date-dotted-four-groups	Address 07.12.2026.5	Address zero seven dot twelve dot two zero two six dot five	Address 07.12.2026.5	0	0	four groups are no date
+date-dotted-year-first	It was 2026.12.07 today and Build 2024.1.15 shipped on 2026.12.31	It was two zero two six dot twelve dot zero seven today and Build two zero two four dot one dot fifteen shipped on two zero two six dot twelve dot thirty one	It was 2026.12.07 today and Build 2024.1.15 shipped on 2026.12.31	0	0	a dotted date is day, month, year only: a year-first form (a calendar version) stays a number (batch 118)
 date-sentence	Due 12/25/2024. Then rest.	Due December twenty fifth twenty twenty four. Then rest.	Due 12/25/2024.¦Then rest.	0	0	date before a period
 mdate-comma	January 5, 2024	January fifth, twenty twenty four	January 5, 2024	0	0	month day, year
 mdate-ordinal	January 5th, 2024	January fifth, twenty twenty four	January 5th, 2024	0	0	ordinal day
@@ -524,7 +524,7 @@ phone-not-short-intl	+5 10 15 20	plus five ten fifteen twenty	+5 10 15 20	0	0	fe
 phone-not-year-range	Call 1990-1995 now.	Call nineteen ninety to nineteen ninety five now.	Call 1990-1995 now.	0	0	two four-digit groups are a year range, not a phone number
 phone-not-date	Call 2024-01-15 now.	Call January fifteenth twenty twenty four now.	Call 2024-01-15 now.	0	0	a date is read before a phone number
 phone-not-range	Read pages 10-20 and 3-2.	Read pages ten to twenty and three to two.	Read pages 10-20 and 3-2.	0	0	two short groups are a range or a score
-phone-not-version	Version 1.234.5678 and 192.168.0.1.	Version one point two hundred thirty four point five six seven eight and one hundred ninety two point one hundred sixty eight point zero point one.	Version 1.234.5678 and 192.168.0.1.	0	0	dotted groups that are not 3, 3 and 4 digits stay a version or an address
+phone-not-version	Version 1.234.5678 and 192.168.0.1.	Version one dot two hundred thirty four dot five six seven eight and one nine two dot one six eight dot zero dot one.	Version 1.234.5678 and 192.168.0.1.	0	0	dotted groups that are not 3, 3 and 4 digits stay a version or an address (the address is read digit by digit)
 dash-049-2	049-2	zero four nine dash two	049-2	0	0	digit groups that are not a phone number, a date or a range: the hyphen is the word dash
 dash-035-04	035-04	zero three five dash zero four	035-04	0	0	a leading zero in each group
 dash-049-02	049-02	zero four nine dash zero two	049-02	0	0	a leading zero in the second group
@@ -537,11 +537,17 @@ dash-keeps-date	Dated 2024-01-15 and 12-25-2024.	Dated January fifteenth twenty 
 dash-not-read-unit	10-20kg	10-20kg	10-20kg	0	0	a unit glued to the second group: not read, left as written
 dash-not-read-thousands	1,000-2,000	1,000-2,000	1,000-2,000	0	0	groups with thousands separators: not read, left as written
 dash-not-read-spaced	1 - 2	one - two	1 - 2	0	0	a spaced hyphen is not between two groups: left as written
-dot-version	3.2.1	three point two point one	3.2.1	0	0	version
-dot-version-2	2.0.1	two point zero point one	2.0.1	0	0	version with zero
-dot-address	192.168.0.1	one hundred ninety two point one hundred sixty eight point zero point one	192.168.0.1	0	0	address
-dot-four	1.2.3.4	one point two point three point four	1.2.3.4	0	0	four groups
-dot-leading-zero	1.02.3	one point zero two point three	1.02.3	0	0	a group with a leading zero is read digit by digit
+dot-version	3.2.1	three dot two dot one	3.2.1	0	0	version
+dot-version-2	2.0.1	two dot zero dot one	2.0.1	0	0	version with zero
+dot-address	192.168.0.1	one nine two dot one six eight dot zero dot one	192.168.0.1	0	0	address: four groups of at most 255, every group digit by digit
+dot-four	1.2.3.4	one dot two dot three dot four	1.2.3.4	0	0	four groups
+dot-leading-zero	1.02.3	one dot zero two dot three	1.02.3	0	0	a group with a leading zero is read digit by digit
+dot-address-ten	Connect to 10.20.30.40 now.	Connect to one zero dot two zero dot three zero dot four zero now.	Connect to 10.20.30.40 now.	0	0	an address is read digit by digit whatever the groups (batch 122)
+dot-version-ten	Release 1.10.2 and 4.12.7.	Release one dot ten dot two and four dot twelve dot seven.	Release 1.10.2 and 4.12.7.	0	0	a version keeps cardinal groups and says dot (batch 122)
+dot-version-marker	Install v1.2.3 or V2.0 now.	Install version one dot two dot three or version two dot zero now.	Install v1.2.3 or V2.0 now.	0	0	a marker glued to the number is the word version, also for two groups (batch 122)
+dot-prerelease	Try 1.2.3-beta and v2.0.0-RC and 1.2.3-rc1 now.	Try one dot two dot three beta and version two dot zero dot zero R C and 1.2.3-rc1 now.	Try 1.2.3-beta and v2.0.0-RC and 1.2.3-rc1 now.	0	0	a tag of the closed list is part of the version (rc is spelled); a tag with a number is left (batch 122)
+dot-four-version-cue	Build 1.10.2.3 and the 1.10.2.3.	Build one dot ten dot two dot three and the one dot one zero dot two dot three.	Build 1.10.2.3 and the 1.10.2.3.	0	0	four groups of at most 255 are an address unless a version word is directly before them: the documented limit (batch 122)
+dot-decimals-unchanged	Pi is 3.14 and 2.1 and 14.30 today	Pi is three point one four and two point one and fourteen point three zero today	Pi is 3.14 and 2.1 and 14.30 today	0	0	two groups are a decimal and keep point (batch 122)
 dot-slash-mask	10.0.0.1/24	10.0.0.1/24	10.0.0.1/24	0	0	mixed separators stay
 dot-too-many	1.1.1.1.1.1.1.1.1	1.1.1.1.1.1.1.1.1	1.1.1.1.1.1.1.1.1	0	1	more than eight groups
 frac-1-2	1/2	one half	1/2	1	0	could be a date
@@ -634,7 +640,7 @@ ctx-item-sentence-2	Item 5. Then item 6.	Item five. Then item six.	Item 5.¦Then
 ctx-no-dot	No. 5 is here.	Number five is here.	No. 5 is here.	0	0	number reference
 ctx-pm-break	He left at 5 p.m. Then slept.	He left at five P M. Then slept.	He left at 5 p.m.¦Then slept.	0	0	the break after p.m. is kept
 ctx-pm-break-2	He left at 5 p.m. He left.	He left at five P M. He left.	He left at 5 p.m.¦He left.	0	0	the break after p.m. is kept
-ctx-version-sentence	Version 3.2.1 is out.	Version three point two point one is out.	Version 3.2.1 is out.	0	0	version in a sentence
+ctx-version-sentence	Version 3.2.1 is out.	Version three dot two dot one is out.	Version 3.2.1 is out.	0	0	version in a sentence
 ctx-ellipsis	5...	five...	5...	0	0	ellipsis after a number
 ctx-trailing-dots	5..	five..	5..	0	0	two periods after a number
 ctx-two-sentences-numbers	It is 5. It was 6.	It is five. It was six.	It is 5.¦It was 6.	0	0	numbers at sentence ends

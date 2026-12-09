@@ -137,8 +137,20 @@ spoken differently from how it is written:
   `December twenty fifth twenty twenty six`): it needs exactly three parts, a one or two digit day, a one or two digit
   month and a four-digit year with the year range of a slash date (1000 to 9999), and a valid day and month. A two-digit
   year (`07.12.26`), a year-first form (`2026.12.07`, `2024.1.15`), a month of zero (`10.0.2026`), a version (`1.2.3`,
-  `1.2.30`), an address (`192.168.1.1`) and a decimal (`3.14`) stay the numbers they were. A version number whose last
-  part has four digits (`2.1.1234`) is read as a date: that is a known limit of the shared year range
+  `1.2.30`), an address (`192.168.1.1`) and a decimal (`3.14`) are not dates and stay numbers. A version number whose
+  last part has four digits (`2.1.1234`) is read as a date: that is a known limit of the shared year range
+- an address or a version written with periods (three or more groups that are not a date) is read with the word `dot`
+  between the groups: an address of exactly four groups of one to three digits, each at most 255, digit by digit
+  (`192.168.1.1` is `one nine two dot one six eight dot one dot one`), and every other version with cardinal groups
+  (`1.10.2` is `one dot ten dot two`, `4.12.7` is `four dot twelve dot seven`) and a group with a leading zero or more
+  than three digits digit by digit (`10.0.19045` is `ten dot zero dot one nine zero four five`). A `v` or `V` glued to
+  the number is the word version (`v1.2.3` is `version one dot two dot three`, and `v2.0` is `version two dot zero`),
+  and a pre-release tag after a hyphen is part of the version when it is one of `alpha`, `beta`, `rc` (spelled `R C`),
+  `preview`, `dev`, `snapshot`, `nightly`, `final` and `stable` (`1.2.3-beta` is `one dot two dot three beta`). A
+  decimal of two groups keeps `point` (`3.14`, `2.1`), and a section number such as `2.1.1` is read as a version. Known
+  limits: a four-part version of small parts (`1.10.2.3`) is read as an address unless a version word (`version`,
+  `release`, `build`, `revision`, `ver`, `rev`) is directly before it, a tag with a number (`1.2.3-rc1`) and `v2`
+  without a dot are left as written
 - a hyphen between two numbers is a range (`to`) only when it is plausible: the left number has at most four digits
   and the right number is larger (`pages 10-20`, `1990-1995`), or both have at most three digits (a score such as
   `4-2`), or the pair is a year span in shorthand (a left year from 1100 to 2099 and two digits above its last two,

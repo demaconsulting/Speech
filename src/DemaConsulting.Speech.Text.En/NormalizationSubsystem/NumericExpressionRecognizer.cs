@@ -26,8 +26,8 @@ internal enum DateFieldOrder
 /// </summary>
 /// <param name="Start">The UTF-16 offset of the first covered character.</param>
 /// <param name="Length">The number of covered UTF-16 code units; positive.</param>
-/// <param name="Spoken">The spoken words: lowercase letters and single spaces (capitals only in month names, the separate spelled meridiem span <c>P M</c> or <c>A M</c>, <c>Celsius</c> and <c>Fahrenheit</c>), an apostrophe only in <c>o'clock</c>, never a digit.</param>
-/// <param name="Kind">One of <see cref="NormalizationKind.Number"/>, <see cref="NormalizationKind.Currency"/>, <see cref="NormalizationKind.DateTime"/> or <see cref="NormalizationKind.Unit"/>; the one spelled capital letter glued to a number (<c>10K</c>) or joined by a hyphen (<c>033-D</c>, whose span covers the hyphen and the letter) is <see cref="NormalizationKind.Initialism"/>. A <c>DateTime</c> span whose spoken text is a letter sequence (the meridiem letters) is the spelled span; a glued meridiem is always its own span, never part of the words of the number.</param>
+/// <param name="Spoken">The spoken words: lowercase letters and single spaces (capitals only in month names, the separate spelled meridiem span <c>P M</c> or <c>A M</c>, the spelled pre-release tag <c>R C</c>, <c>Celsius</c> and <c>Fahrenheit</c>), an apostrophe only in <c>o'clock</c>, never a digit.</param>
+/// <param name="Kind">One of <see cref="NormalizationKind.Number"/>, <see cref="NormalizationKind.Currency"/>, <see cref="NormalizationKind.DateTime"/> or <see cref="NormalizationKind.Unit"/>; the one spelled capital letter glued to a number (<c>10K</c>) or joined by a hyphen (<c>033-D</c>, whose span covers the hyphen and the letter) is <see cref="NormalizationKind.Initialism"/>, and so is the spelled pre-release tag <c>-rc</c> of a version. The word <i>version</i> over a glued marker (<c>v1.2.3</c>) and the hyphen and word of any other pre-release tag (<c>-beta</c>) are <see cref="NormalizationKind.Symbol"/>. A <c>DateTime</c> span whose spoken text is a letter sequence (the meridiem letters) is the spelled span; a glued meridiem is always its own span, never part of the words of the number.</param>
 internal readonly record struct NumericSpan(int Start, int Length, string Spoken, NormalizationKind Kind);
 
 /// <summary>
@@ -189,6 +189,25 @@ internal static class NumericExpressionRecognizer
     private static readonly string[] YearCues =
     [
         "in", "since", "until", "till", "by", "during", "circa", "before", "after", "year",
+    ];
+
+    /// <summary>
+    ///     The words directly before a four-group dotted number that make it a version and not an address (<c>build
+    ///     1.10.2.3</c>). A closed list of the words that introduce a version number.
+    /// </summary>
+    private static readonly string[] VersionCues =
+    [
+        "version", "release", "build", "revision", "ver", "rev",
+    ];
+
+    /// <summary>
+    ///     The pre-release tags that may follow a version after a hyphen (<c>1.2.3-beta</c>), compared in any case. A closed
+    ///     list of the pre-release identifiers of a semantic version that are words; a tag with a number or a further group
+    ///     (<c>-rc1</c>, <c>-alpha.2</c>) is not on it.
+    /// </summary>
+    private static readonly string[] PreReleaseTags =
+    [
+        "alpha", "beta", "rc", "preview", "dev", "snapshot", "nightly", "final", "stable",
     ];
 
     /// <summary>
@@ -834,6 +853,12 @@ internal static class NumericExpressionRecognizer
         // The cheap first-character test: only tokens that can start a number are scanned.
         if (ParsePrefix(span, true, out _, out _, out _) < 0)
         {
+            // A version marker glued to its number (v1.2.3): "version", then the number read as a version.
+            if (first is 'v' or 'V' && token.Length is >= 4 and <= MaxTokenLength && IsDigit(span[1]))
+            {
+                return TryVersionPrefixed(text, tokens, index, dateOrder, out match);
+            }
+
             return false;
         }
 
@@ -2554,22 +2579,44 @@ internal static class NumericExpressionRecognizer
 
     /// <summary>
     ///     Reads three or more period-separated digit groups: a dotted numeric date (exactly three groups, a day, a month
-    ///     and a four-digit year: <c>07.12.2026</c>), otherwise a version or an address.
+    ///     and a four-digit year: <c>07.12.2026</c>), otherwise an address or a version, whose groups are joined by the word
+    ///     <i>dot</i> (a decimal, exactly two groups, keeps <i>point</i>). A pre-release tag of the closed list after a hyphen
+    ///     (<c>1.2.3-beta</c>) is part of the version.
     /// </summary>
     /// <param name="c">The scanned token, of shape <see cref="Shape.Dotted"/>.</param>
     /// <param name="match">The match when this method returns <see langword="true"/>.</param>
     /// <returns><see langword="true"/> for a dotted date or a valid dotted number.</returns>
+    /// <remarks>
+    ///     <para>
+    ///     Four groups of one to three digits each at most 255 are an address and every group is read digit by digit
+    ///     (<c>192.168.1.1</c> is <i>one nine two dot one six eight dot one dot one</i>); every other dotted number is a
+    ///     version, where a group of one to three digits without a leading zero is a cardinal and any other group is read
+    ///     digit by digit (<c>1.10.2</c> is <i>one dot ten dot two</i>, <c>10.0.19045</c> is <i>ten dot zero dot one nine
+    ///     zero four five</i>). A four-group form whose parts are all at most 255 is an address by shape, so a four-part
+    ///     version (<c>1.10.2.3</c>) is read digit by digit unless the word before it is a version cue
+    ///     (<see cref="VersionCues"/>): a known limit, as is the date reading of a version such as <c>2.1.1234</c>.
+    ///     </para>
+    /// </remarks>
     private static bool TryDotted(ref Ctx c, out NumericMatch match)
     {
         match = default;
-        if (c.Sign != '\0' || c.Symbol != '\0' || c.Hash || c.Rest.Length > 0)
+        if (c.Sign != '\0' || c.Symbol != '\0' || c.Hash)
+        {
+            return false;
+        }
+
+        var tagWords = string.Empty;
+        var tagKind = NormalizationKind.Symbol;
+        var tagged = c.Rest.Length > 0;
+        if (tagged && !TryPreReleaseTag(c.Rest, out tagWords, out tagKind))
         {
             return false;
         }
 
         // Three parts that fit a day, a month and a year are a date (the year range is the slash date's, so a version
-        // such as 2.1.1234 is read as one: a known limit); every other dotted form is a number.
-        if (c.GroupCount == 3 && TryDate(ref c, allowTwoDigitYear: false, dotted: true, out var dateWords, out var ambiguous))
+        // such as 2.1.1234 is read as one: a known limit); a pre-release tag makes it a version; every other dotted form
+        // is a number.
+        if (!tagged && c.GroupCount == 3 && TryDate(ref c, allowTwoDigitYear: false, dotted: true, out var dateWords, out var ambiguous))
         {
             var dateBuilder = new Builder { Consumed = 1, Ambiguous = ambiguous };
             dateBuilder.Add(c.Token.Start, c.Token.Length, dateWords, NormalizationKind.DateTime);
@@ -2577,6 +2624,24 @@ internal static class NumericExpressionRecognizer
             return true;
         }
 
+        var address = IsAddressShape(ref c) && !PreviousWordIsOneOf(ref c, VersionCues);
+        return TryAppendDotted(ref c, address, tagged, tagWords, tagKind, out match);
+    }
+
+    /// <summary>
+    ///     Speaks the groups of a dotted number, joined by <i>dot</i>, as one span over the digits and, for a pre-release
+    ///     tag, a second span over the hyphen and the tag.
+    /// </summary>
+    /// <param name="c">The scanned token of three or more period-separated groups (or two, after a version marker).</param>
+    /// <param name="address">Whether every group is read digit by digit.</param>
+    /// <param name="tagged">Whether the rest of the token is a pre-release tag.</param>
+    /// <param name="tagWords">The spoken tag.</param>
+    /// <param name="tagKind">The kind of the tag span.</param>
+    /// <param name="match">The match when this method returns <see langword="true"/>.</param>
+    /// <returns><see langword="true"/> for a number or a fallback; <see langword="false"/> for an empty group.</returns>
+    private static bool TryAppendDotted(ref Ctx c, bool address, bool tagged, string tagWords, NormalizationKind tagKind, out NumericMatch match)
+    {
+        match = default;
         var writer = new SpokenWriter(stackalloc char[NumberVerbalizer.MaxSpokenLength]);
         var total = 0;
         for (var group = 0; group < c.GroupCount; group++)
@@ -2596,11 +2661,12 @@ internal static class NumericExpressionRecognizer
 
             if (group > 0)
             {
-                writer.Append("point");
+                writer.Append("dot");
             }
 
-            // A short group without a leading zero is a cardinal; any other group is read digit by digit.
-            if (digits.Length <= 3 && (digits.Length == 1 || digits[0] != '0'))
+            // In a version a short group without a leading zero is a cardinal; any other group, and every group of an
+            // address, is read digit by digit.
+            if (!address && digits.Length <= 3 && (digits.Length == 1 || digits[0] != '0'))
             {
                 NumberVerbalizer.AppendCardinal(ref writer, digits);
             }
@@ -2611,7 +2677,166 @@ internal static class NumericExpressionRecognizer
         }
 
         var builder = new Builder { Consumed = 1 };
-        builder.Add(c.Token.Start, c.Token.Length, writer.ToString(), NormalizationKind.Number);
+        builder.Add(c.Token.Start, c.RestStart, writer.ToString(), NormalizationKind.Number);
+        if (tagged)
+        {
+            builder.Add(c.Token.Start + c.RestStart, c.Rest.Length, tagWords, tagKind);
+        }
+
+        match = builder.ToMatch();
+        return true;
+    }
+
+    /// <summary>
+    ///     Tells whether a dotted token is the shape of an address: exactly four groups of one to three digits, each at most
+    ///     255.
+    /// </summary>
+    /// <param name="c">The scanned token.</param>
+    /// <returns><see langword="true"/> for an address shape.</returns>
+    private static bool IsAddressShape(ref Ctx c)
+    {
+        if (c.GroupCount != 4)
+        {
+            return false;
+        }
+
+        for (var group = 0; group < 4; group++)
+        {
+            var digits = c.Group(group);
+            if (digits.Length is < 1 or > 3 || (digits.Length == 3 && (digits[0] > '2' || (digits[0] == '2' && (digits[1] > '5' || (digits[1] == '5' && digits[2] > '5'))))))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /// <summary>
+    ///     Tells whether the token directly before the scanned token, one space or none away, is one of a closed list of
+    ///     words (ignoring case).
+    /// </summary>
+    /// <param name="c">The scanned token.</param>
+    /// <param name="words">The words.</param>
+    /// <returns><see langword="true"/> when the previous token is one of them.</returns>
+    private static bool PreviousWordIsOneOf(ref Ctx c, string[] words)
+    {
+        var previousIndex = c.Index - 1;
+        if (previousIndex < 0)
+        {
+            return false;
+        }
+
+        var previous = ValidToken(c.Text, c.Tokens, previousIndex);
+        var gap = c.Token.Start - previous.End;
+        return (gap == 1 && IsGapCharacter(c.Text[previous.End]))
+            && previous.Length <= MaxWordLength
+            && IsOneOf(c.Text.AsSpan(previous.Start, previous.Length), words, ignoreCase: true);
+    }
+
+    /// <summary>
+    ///     Reads a pre-release tag after a version: a hyphen and one word of the closed list of the pre-release identifiers
+    ///     of a semantic version, in any case.
+    /// </summary>
+    /// <param name="rest">The text after the digits of the token.</param>
+    /// <param name="words">The spoken tag.</param>
+    /// <param name="kind">The kind of the span: <see cref="NormalizationKind.Initialism"/> for the spelled <c>rc</c>, otherwise <see cref="NormalizationKind.Symbol"/>.</param>
+    /// <returns><see langword="true"/> when the rest is a hyphen and a listed tag.</returns>
+    private static bool TryPreReleaseTag(ReadOnlySpan<char> rest, out string words, out NormalizationKind kind)
+    {
+        words = string.Empty;
+        kind = NormalizationKind.Symbol;
+        if (rest.Length < 3 || rest[0] != '-')
+        {
+            return false;
+        }
+
+        var tag = rest[1..];
+        foreach (var candidate in PreReleaseTags)
+        {
+            if (tag.Equals(candidate, StringComparison.OrdinalIgnoreCase))
+            {
+                if (candidate == "rc")
+                {
+                    words = "R C";
+                    kind = NormalizationKind.Initialism;
+                }
+                else
+                {
+                    words = candidate;
+                }
+
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    ///     Reads a version written with a marker glued to its number (<c>v1.2.3</c>, <c>V2.0</c>, <c>v1.2.3-beta</c>): the
+    ///     word <i>version</i> over the marker, then the number read as a version, its groups joined by <i>dot</i>.
+    /// </summary>
+    /// <param name="text">The text.</param>
+    /// <param name="tokens">The tokens.</param>
+    /// <param name="index">The index of the token that starts with <c>v</c> or <c>V</c> and a digit.</param>
+    /// <param name="dateOrder">The day/month order of an ambiguous numeric date.</param>
+    /// <param name="match">The match when this method returns <see langword="true"/>.</param>
+    /// <returns><see langword="true"/> when the token is a marker and two or more period-separated groups.</returns>
+    /// <remarks>
+    ///     With an explicit marker two groups are a version (<c>v2.0</c> is <i>version two dot zero</i>), where the same
+    ///     two groups without a marker are a decimal. A marker before a single number (<c>v2</c>), before a group of another
+    ///     separator or before groups with text after them that is not a listed tag is not read.
+    /// </remarks>
+    private static bool TryVersionPrefixed(string text, ReadOnlySpan<NormalizationToken> tokens, int index, DateFieldOrder dateOrder, out NumericMatch match)
+    {
+        match = default;
+        var token = ValidToken(text, tokens, index);
+        var number = new NormalizationToken(token.Start + 1, token.Length - 1, token.StartsSentence);
+        Span<char> scratch = stackalloc char[MaxTokenLength];
+        Span<int> groups = stackalloc int[2 * MaxGroups];
+        var c = new Ctx { Text = text, Tokens = tokens, Index = index, Token = number, Span = text.AsSpan(number.Start, number.Length), Groups = groups, Scratch = scratch, DateOrder = dateOrder };
+        Scan(ref c, false);
+        if (c.TooMany || c.GroupCount < 2 || c.Sign != '\0' || c.Symbol != '\0' || c.Hash)
+        {
+            return false;
+        }
+
+        for (var group = 1; group < c.GroupCount; group++)
+        {
+            if (c.Separator(group) != '.')
+            {
+                return false;
+            }
+        }
+
+        var tagWords = string.Empty;
+        var tagKind = NormalizationKind.Symbol;
+        var tagged = c.Rest.Length > 0;
+        if (tagged && !TryPreReleaseTag(c.Rest, out tagWords, out tagKind))
+        {
+            return false;
+        }
+
+        if (!TryAppendDotted(ref c, address: false, tagged, tagWords, tagKind, out var dotted))
+        {
+            return false;
+        }
+
+        if (dotted.SpanCount == 0)
+        {
+            match = dotted;
+            return true;
+        }
+
+        var builder = new Builder { Consumed = 1 };
+        builder.Add(token.Start, 1, "version", NormalizationKind.Symbol);
+        for (var s = 0; s < dotted.SpanCount; s++)
+        {
+            var span = dotted[s];
+            builder.Add(span.Start, span.Length, span.Spoken, span.Kind);
+        }
+
         match = builder.ToMatch();
         return true;
     }

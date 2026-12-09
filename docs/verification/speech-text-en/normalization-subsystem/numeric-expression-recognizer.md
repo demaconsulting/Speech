@@ -231,20 +231,37 @@ proves the plausibility rule: part numbers and implausible pairs are identifiers
 scores that read `to` today are unchanged (`10-20`, `3-5`, `5-10`, `12-3456`, `1-100000`, `1990-1995`, `1999-2001`,
 `1914-1918`, `3-2`, `4-2`, `5-3`, `12-3`, `100-50`, `102-98`, `10-10`), as are the phone shapes `555-0137` and
 `123-4567`. The sentence theory repeats the part numbers, scores and year spans in running text next to `12-year-old`,
-`O5-2` and `SCP-049-2`, which keep their readings. Dotted groups read versions and addresses (`3.2.1`, `192.168.0.1`)
-with the cardinal and digit-by-digit group rules and the eight-group cap, and `12.25.2024` is a date. The dotted date
-tests (listening finding L118-02) read eleven unflagged dates (one and two digit parts, a leading zero, a day above
-twelve, the month-first fallback `12.25.2026`, equal parts, years from 1850 to 2031) under both `DateFieldOrder` values
-with the same day-first reading and the ambiguity flag; in a sentence, through the tokenizer, and before the period that
-ends it (`on 7.12.2026.`); they leave twenty-one forms as the numbers they were (`1.2.3`, `1.2.30`, `1.2.10`,
-`192.168.1.1`, `10.0.2026`, `07.12.26`, `13.13.2026`, `07.12.0999`, a fourth group, a decimal, and the year-first forms
-`2026.12.07`, `2024.1.15` and `2026.12.31`) and a sign, a currency sign, a prefix or a suffix as identity; they compare
-the dotted and the slash reading of one day and month with twelve different last parts to pin that the year range is the
-slash date's, and record the known limit that `2.1.1234` is read as a date (the test pins the range and does not assert
-that a version is a date); and they check that the culture order never changes a dotted date while it changes
-`07/12/2026`; the analyzer test `SpeechTextEn_Analyze_DottedDate_IsADayFirstDateWhateverTheSelection` runs the whole
-analyzer with all annotations and with normalization only and reads the dotted dates the same way in both. Slash forms
-read fractions (`7/16` ambiguous, `3/32` not), dates, and leave `24/7` and `9/11` alone; vulgar fractions are read
+`O5-2` and `SCP-049-2`, which keep their readings. Dotted groups read versions and addresses with the word dot (`3.2.1`,
+`192.168.0.1`) and the cardinal and digit-by-digit group rules and the eight-group cap, and `12.25.2024` is a date. The
+batch 122 tests (listening findings L122-01 and L122-02, authored examples) are
+`NumericExpressionRecognizer_DottedGroups_AddressIsDigitByDigit` (four groups of one to three digits, each at most 255,
+are read digit by digit, including `10.20.30.40`, `255.255.255.255`, `0.0.0.0` and `127.0.0.1`; a group above 255 or of
+four digits, three groups and five groups are a version; and a version word before a four-group number, in any case,
+makes it a version while another word does not), `NumericExpressionRecognizer_DottedGroups_VersionUsesDot` (`1.10.2`,
+`4.12.7`, `10.0.19045` and `2.1.1`; the decimals `3.14`, `14.30` and `2.1`, money, thousands and times keep their
+reading, and so do the date and phone readings),
+`NumericExpressionRecognizer_DottedGroups_VersionMarkerIsTheWordVersion` (`v1.2.3`, `V1.2.3`, `v2.0`, `v1.10.2.3`,
+`v2.0.2026` and `v07.12.2026` are the word version over the marker and the number read as a version; `v2`, `v1,2,3`,
+`v1:2`, `v1-2-3`, `v1.2.3x`, `v1.2.3-rc1` and a word that starts with v are not read) and
+`NumericExpressionRecognizer_DottedGroups_PreReleaseTagIsPartOfTheVersion` (each of the nine tags of the closed list in
+lower and upper case, with and without a marker, as a span of its own over the hyphen and the tag, `rc` spelled `R C` as
+an `Initialism` span; `2.1.1234-beta` is a version; a tag outside the list, with a number, a second tag or a further
+group is left as written; `2.1-beta` has no dot), and the analyzer test
+`SpeechTextEn_Analyze_DottedNumber_AddressAndVersionUseDotWhateverTheSelection` reads an address, a marked version with
+a tag, a version, money, a decimal, a date and a phone number in one text under both annotation selections; the golden
+rows `dot-*` and `date-dotted-*` of `number-cases.tsv` pin the same through the normalizer. The dotted date tests
+(listening finding L118-02) read eleven unflagged dates (one and two digit parts, a leading zero, a day above twelve,
+the month-first fallback `12.25.2026`, equal parts, years from 1850 to 2031) under both `DateFieldOrder` values with the
+same day-first reading and the ambiguity flag; in a sentence, through the tokenizer, and before the period that ends it
+(`on 7.12.2026.`); they leave twenty-one forms as the numbers they were, now read with the word dot (`1.2.3`, `1.2.30`,
+`1.2.10`, `192.168.1.1`, `10.0.2026`, `07.12.26`, `13.13.2026`, `07.12.0999`, a fourth group, a decimal, and the
+year-first forms `2026.12.07`, `2024.1.15` and `2026.12.31`) and a sign, a currency sign or a suffix as identity; they
+compare the dotted and the slash reading of one day and month with twelve different last parts to pin that the year
+range is the slash date's, and record the known limit that `2.1.1234` is read as a date (the test pins the range and
+does not assert that a version is a date); and they check that the culture order never changes a dotted date while it
+changes `07/12/2026`; the analyzer test `SpeechTextEn_Analyze_DottedDate_IsADayFirstDateWhateverTheSelection` runs the
+whole analyzer with all annotations and with normalization only and reads the dotted dates the same way in both. Slash
+forms read fractions (`7/16` ambiguous, `3/32` not), dates, and leave `24/7` and `9/11` alone; vulgar fractions are read
 alone, glued (`5½`) and after a whole number (`3 ½`, `3 1/2`). The en dash is read as `to` only when both neighbors are
 read as numbers (`5–10`, `1,234–5,678`, `5:30–6:30`, `5–10kg`, every dash of `1–2–3`); `1–2D` (its `2D` is a number with
 a glued letter, not a complete number), `1,23–5`, `5–25:99` and `5–10x` keep the dash and every token follows its own

@@ -1982,7 +1982,48 @@ unflagged siblings and its counter-examples, and never the heard sentence alone.
 throwaway probe test of the real front end and the Kokoro renderer run on the build before the change (never
 committed); the "after" figures are the committed tests.
 
-4. **Words: `doorknob`, `dodecahedron`, `wendigo`, `readme`, and the initialism `CLI` (`L122-08` to `L122-12`, classes
+1. **Addresses and versions say `dot` (`L122-01`, `L122-02`, class `dotted-number-dot`).**
+
+   **Root cause.** `NumericExpressionRecognizer.TryDotted` read any three or more period-separated digit groups that are
+   not a date (the date rule of batch 118 comes first) with the word `point` between the groups, a group of one to three
+   digits without a leading zero as a cardinal and any other group digit by digit: `192.168.1.1` was
+   `one hundred ninety two point one hundred sixty eight point one point one`. A version with a marker glued before it
+   (`v1.2.3`) did not start like a number, so it fell through to the letter rules (Kokoro `vˈi wˈʌn. tˈu. θɹˈi`: the
+   letter v and the digits with pauses), and a version with a pre-release tag (`1.2.3-beta`) has a rest after the
+   digits, which the dotted reader refused (`θɹˈi — bˈAɾə`: a long pause before the tag).
+
+   **Rule (the shape, not the example).** Three or more period groups are joined by **`dot`** (a decimal, exactly two
+   groups, keeps `point`). **Exactly four groups of one to three digits, each 0 to 255, are an address and every group
+   is read digit by digit** (`192.168.1.1` is `one nine two dot one six eight dot one dot one`). Every other dotted
+   number is a version: a group of one to three digits without a leading zero is a cardinal and any other group is digit
+   by digit (`1.10.2` is `one dot ten dot two`, `4.12.7` is Kokoro `fˈɔɹ dˈɑt twˈɛlv dˈɑt sˈɛvən`, `10.0.19045` is
+   `ten dot zero dot one nine zero four five`). A marker `v` or `V` glued to two or more groups is the word `version`
+   over the marker and then the version (`v2.0` is `version two dot zero`: with an explicit marker two groups are a
+   version), and a pre-release tag of a closed list (`alpha`, `beta`, `rc` spelled `R C`, `preview`, `dev`, `snapshot`,
+   `nightly`, `final`, `stable`, in any case) after a hyphen is a span of its own over the hyphen and the tag, so
+   nothing is left unspoken, and a date-shaped form with a tag is a version (`2.1.1234-beta`). A version word directly
+   before a four-group number (`version`, `release`, `build`, `revision`, `ver`, `rev`) makes it a version and not an
+   address.
+
+   **Options considered.** (a) *Digit by digit for every dotted number.* Rejected: the cardinal groups of a version
+   (`1.10.2`, `4.12.7`) are how it is said, and both readings give the owner's own `one dot two dot three`. (b) *`point`
+   for a version.* Rejected by the owner: `dot` for every separator of three or more groups. (c) *Tags or a vocabulary
+   of host words.* Not needed: the shape (four groups of at most 255) is the address and a version word is a cue. (d)
+   *Any word after the hyphen as a tag.* Rejected: the tags are a closed set of the pre-release identifiers of a
+   semantic version, and an unknown word (`-gamma`) or an identifier with a number (`-rc1`, `-alpha.2`) is left as it
+   was.
+
+   **Counter-examples (asserted).** `3.14`, `14.30` and `2.1` (decimals), `$5.50`, `1,234.5`, `5:30`, every dotted date
+   of batch 118 (`07.12.2026`, `12.25.2026`, and `2.1.1234`, the known limit of the date rule), `234.567.8901` and
+   `+1.234.567.8901` (phone numbers), `1.2.3.4.5.6.7.8` (eight groups) and nine groups (fallback), `.1.2.3`, `-1.2.3`,
+   `1.2.3x`, `1.2..3`, and a marker before a single number (`v2`).
+
+   **Limits.** A four-part version whose parts are all at most 255 (`1.10.2.3`) is an address by shape, read digit by
+   digit, unless a version word is directly before it. A section number such as `2.1.1` is the same shape and is read as
+   a version (`two dot one dot one`). A tag with a number or a further group (`1.2.3-rc1`, `1.2.3-alpha.2`) and `v2`
+   without a dot stay as they were. `version 2.1` reads `two point one` (two groups are a decimal without a marker).
+
+2. **Words: `doorknob`, `dodecahedron`, `wendigo`, `readme`, and the initialism `CLI` (`L122-08` to `L122-12`, classes
    `lexicon-single-entry` and `abbreviation-table-gap`).**
 
    **Root cause.** The four words are four different faults of the dictionary, and none is a rule. `doorknob` and

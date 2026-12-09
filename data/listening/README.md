@@ -179,7 +179,8 @@ items in issue #119 (the numbering of the issue is in the `note` column where it
 what the front end of `9773f545` gave for the same frame (a throwaway probe). The batch is entered one finding at a time as its
 commit is made, like batch 118 (the test registry `ArchivedBatches` carries the count that is entered). Entered so far: `L122-08` to
 `L122-11`, the words `doorknob`, `dodecahedron`, `wendigo` and `readme` (class `lexicon-single-entry`), and `L122-12`, the
-initialism `CLI` (class `abbreviation-table-gap`). The ids follow the items of the batch plan and not the order of entry, so the
+initialism `CLI` (class `abbreviation-table-gap`), and `L122-01` and `L122-02`, the dotted address and version numbers read with
+dot (class `dotted-number-dot`; the first rows of the batch by id and the third commit by order). The ids follow the items of the batch plan and not the order of entry, so the
 test also holds the planned size of the batch (`PlannedBatchSizes`) and accepts gaps in the ids until the batch is complete. The `commit` column of a row
 holds the placeholder `00000000` until a bookkeeping commit records the 8-character hash of the branch commit of its fix (a commit
 cannot contain its own hash). The pull request number 122 is the planned number: if the pull request gets another number, rename
