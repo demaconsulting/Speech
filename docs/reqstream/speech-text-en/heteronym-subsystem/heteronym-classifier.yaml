@@ -154,8 +154,10 @@ sections:
                   the form itself rules out another candidate's noun use, a prior worth odds of about 9
                   to 1 to a past-tense candidate when the word's clause (up to a conjunction or a
                   semicolon) has a past-time word and the word does not follow an auxiliary or a
-                  particle, and a prior worth odds of about 9 to 1 to
-                  a candidate with one of its cue words within three words, and nothing otherwise.
+                  particle, a prior worth odds of about 9 to 1 to
+                  a candidate with one of its cue words within three words, a prior worth odds of about
+                  20 to 1 to the metal reading of lead when a word of its closed material vocabulary is
+                  within three words and the tagger does not tag lead VERB or AUX, and nothing otherwise.
                 justification: |
                   A listener flagged "a knife wound" read as the past of wind, which is never a noun in
                   that form, and "a deep muscle tear" read as the drop from the eye, a use of the rip
@@ -163,11 +165,25 @@ sections:
                   yesterday that the sparse features rarely see with it. Retraining with added rows
                   re-rolled other readings of the single-epoch model, so the evidence is added as
                   priors that leave a confident model its reading; the noun-form prior is small
-                  because a strong one lost a development row to a tagging error.
+                  because a strong one lost a development row to a tagging error. A listener flagged
+                  the metal lead, as a bare noun or a modifier ("the lead pipe"), read as the verb or
+                  guide reading at 0.62 to 0.92 (the sentence-initial forms were the most confident
+                  wrong ones); a closed vocabulary of the material domain (products made of the metal,
+                  its mined and chemical forms, poisoning words and other metals) marks the use, with a
+                  stronger prior than the shared one (measured on a probe set, the shared prior left
+                  three sentence-initial frames wrong), and a verb tag blocks it so that the verb with a
+                  material word in its object keeps its reading. The vocabulary is closed, as every
+                  cue prior is, and a general word that stands near the guide too (metal, heavy, iron,
+                  sheet, mine) is left out.
                 tests:
                   - HeteronymClassifier_Classify_NounFormCue_DecidesAFormThatOnlyOneReadingMakesANoun
                   - HeteronymClassifier_Classify_PastTimeCue_DecidesTheTenseOfAWeaklyContestedVerb
                   - HeteronymClassifier_Classify_ContextCue_DecidesAReadingTheTrainingDataSeldomShows
+                  - HeteronymClassifier_Classify_LeadMaterialCue_DecidesTheMetal
+                  - HeteronymClassifier_Classify_LeadMaterialCue_BlockedForAVerbTag
+                  - HeteronymClassifier_Classify_LeadNoCueWord_KeepsTheModel
+                  - HeteronymClassifier_ContextCuePrior_IsPerReading
+                  - EnglishTextAnalyzer_Analyze_LeadInAMaterialContext_IsTheMetalAndTheGuideKeepsItsReading
 
               - id: SpeechTextEn-Heteronym-HeteronymClassifier-ReadTenseCues
                 title: >-

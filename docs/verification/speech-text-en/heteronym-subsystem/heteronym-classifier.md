@@ -64,7 +64,10 @@ stream, and the real fixture model for the success path. No fake of the classifi
   cue; `read` with *yesterday*, *ago* or *last night* in its clause gets `read.past` but not after an auxiliary or a
   particle, not without a past-time word, not after *at last* and not when the past-time word is in another clause;
   `tear` within three words of *muscle*, *fabric* or *wear* gets `tear.rip`, while a cue word four words away or none
-  keeps `tear.drop`
+  keeps `tear.drop`; `lead` within three words of a word of the closed material vocabulary (*pipe*, *paint*,
+  *poisoning*, *tin* ...) gets `lead.metal` when the model leans weakly toward `lead.guide`, unless the tagger tags it
+  `VERB` or `AUX`, and the guide uses (*lead singer*, *role*, *took the lead*), the general words left out of the
+  vocabulary (*heavy metal*, *iron*, *sheet*, *mine*) and a cue word four words away keep `lead.guide`
 - **Read-tense cues**: with a model that leans weakly toward the past reading of `read`, a verb that starts a concessive
   clause (`yet read as I might , ...`, `read as he might`, `but read as we may`, `read as you will`,
   `read as Anna could` and `" read as I might "`) gets `read.present`, while the same model keeps `read.past` when a
@@ -195,7 +198,12 @@ Mobile.* give `mobile.city`, and *The Content Division published the report.* gi
 
 **Tests**: `HeteronymClassifier_Classify_NounFormCue_DecidesAFormThatOnlyOneReadingMakesANoun`,
 `HeteronymClassifier_Classify_PastTimeCue_DecidesTheTenseOfAWeaklyContestedVerb`,
-`HeteronymClassifier_Classify_ContextCue_DecidesAReadingTheTrainingDataSeldomShows`
+`HeteronymClassifier_Classify_ContextCue_DecidesAReadingTheTrainingDataSeldomShows`,
+`HeteronymClassifier_Classify_LeadMaterialCue_DecidesTheMetal`,
+`HeteronymClassifier_Classify_LeadMaterialCue_BlockedForAVerbTag`,
+`HeteronymClassifier_Classify_LeadNoCueWord_KeepsTheModel`,
+`HeteronymClassifier_ContextCuePrior_IsPerReading`, and, end to end with the embedded model,
+`EnglishTextAnalyzer_Analyze_LeadInAMaterialContext_IsTheMetalAndTheGuideKeepsItsReading`
 
 The contexts are built with explicit tags and a bias weight for one reading below the cue's odds: `a knife wound or`
 (`DET NOUN NOUN CCONJ`) gets `wound.injury` and `she wound the clock` keeps `wind.coil`; `yesterday I read the book`,
@@ -203,6 +211,16 @@ The contexts are built with explicit tags and a bias weight for one reading belo
 `read.past`, while `yesterday I wanted to read`, `last night I did not read`, `I read the book`, `at last we read it`
 and a past-time word after `and`, `because` or `;` keep `read.present`; `a deep muscle tear and`, `a tear in the fabric`
 and `wear and tear` get `tear.rip`, while `a tear ran down her cheek` and a cue word four words away keep `tear.drop`.
+For `lead`, with a model that leans weakly toward `lead.guide`: `the lead pipe leaked`, `lead pipes leak`,
+`lead paint is dangerous`, `lead shot was banned`, `lead is toxic`, `the lead and tin alloy melted` and
+`the lead investigator studied poisoning` (three words away, the accepted cost) get `lead.metal`;
+`they lead the pipe fitters`, `she will lead the paint crew`, `lead the paint crew now` and a `lead` tagged `AUX` keep
+`lead.guide` (the block), and so do `the lead singer quit`, `the lead role is mine`, `he took the lead in the race`,
+`a heavy metal lead guitarist`, `the lead sheet` and a poisoning word four words away (no cue word in the window).
+`HeteronymClassifier_ContextCuePrior_IsPerReading` shows that the two vocabularies do not mix: *fabric* gives
+`lead.metal` nothing and *pipe* gives `tear.rip` nothing. The end-to-end theory reads the embedded model's `lead` in the
+same sentences and the idioms (*They melted lead*, *He put lead in the paint*) and expects the metal or the guide as
+listed; the regression overlay rows `reg-0558` to `reg-0566` and the replay of `L118-03` keep it from returning.
 
 ##### Read-tense cues
 

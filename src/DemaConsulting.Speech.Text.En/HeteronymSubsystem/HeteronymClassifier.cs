@@ -57,7 +57,11 @@ internal readonly record struct HeteronymPrediction(int ReadingIndex, double Con
 ///     the body or of a material within <see cref="ContextCueWindow"/> words of <i>tear</i> (<i>a deep muscle tear</i>, <i>a
 ///     tear in the fabric</i>, <i>wear and tear</i>) gives the rip reading a prior of <see cref="ContextCueLogOdds"/>. The
 ///     training data has one noun use of that reading; adding rows was tried, but retraining the single-epoch model
-///     re-rolled other readings, so the evidence is a prior instead.
+///     re-rolled other readings, so the evidence is a prior instead. The same table holds the material cue of the metal
+///     <i>lead</i>: a word of a closed vocabulary of the material domain (<i>pipe</i>, <i>paint</i>, <i>poisoning</i>,
+///     <i>tin</i> ...) within the window gives <c>lead.metal</c> a prior of <see cref="LeadMetalCueLogOdds"/> (<i>the lead
+///     pipe leaked</i>, <i>lead paint</i>), unless the tagger tags <i>lead</i> <c>VERB</c> or <c>AUX</c> (<i>lead the
+///     pipe fitters</i>). The vocabulary is closed by nature of a cue prior: a material word that is not in it gets no help.
 ///     </para>
 ///     <para>
 ///     <b>Auxiliary cue.</b> When the tagger tags the word <c>AUX</c> and the word right before it is a subject-like word
@@ -270,18 +274,64 @@ internal sealed class HeteronymClassifier
     internal const int ContextCueWindow = 3;
 
     /// <summary>
-    ///     The words that, near a word, mark one of its readings where the training data has too few examples of that use
-    ///     for the model to have learned it: a rip of the body or of a material (<i>a deep muscle tear</i>, <i>a tear in the
-    ///     fabric</i>, <i>wear and tear</i>), whose noun use the training data has once, against the verb uses of the rip
-    ///     reading and the noun uses of the drop from the eye.
+    ///     The prior log-odds the material cue of <c>lead.metal</c> adds (ln 20: odds of about 20 to 1, the value of the other
+    ///     cues that correct a reading against the grammar the model learned). The shared <see cref="ContextCueLogOdds"/>
+    ///     is not enough here: the metal used as a modifier or a bare noun at the start of a sentence (<i>Lead pipes
+    ///     leak</i>, <i>Lead paint is dangerous</i>) is read as the verb or adjective <c>lead.guide</c> with a confidence
+    ///     of up to 0.92.
     /// </summary>
-    private static readonly (string ReadingId, HashSet<uint> Words)[] ContextCues =
+    internal const double LeadMetalCueLogOdds = 3.0;
+
+    /// <summary>
+    ///     The words that, near a word, mark one of its readings where the training data has too few examples of that use
+    ///     for the model to have learned it, with the prior each cue adds and whether the cue is blocked when the tagger
+    ///     tags the word <c>VERB</c> or <c>AUX</c>:
+    ///     <list type="bullet">
+    ///     <item>
+    ///     <description>
+    ///     A rip of the body or of a material (<i>a deep muscle tear</i>, <i>a tear in the fabric</i>, <i>wear and tear</i>),
+    ///     whose noun use the training data has once, against the verb uses of the rip reading and the noun uses of the drop
+    ///     from the eye.
+    ///     </description>
+    ///     </item>
+    ///     <item>
+    ///     <description>
+    ///     The metal <i>lead</i> (<i>the lead pipe</i>, <i>lead paint</i>, <i>lead poisoning</i>): a closed vocabulary of
+    ///     the material domain, in four groups: products and parts made of the metal, its mined and chemical forms,
+    ///     contamination and poisoning, and the other named metals it is alloyed with. The list is deliberately closed and
+    ///     small, and a general word of the domain is left out (<i>metal</i>, <i>heavy</i>, <i>soft</i>, <i>iron</i>,
+    ///     <i>gold</i>, <i>sheet</i>, <i>mine</i>), because the same word stands near the guide (<i>a heavy metal lead
+    ///     guitarist</i>, <i>a lead sheet</i>, <i>the lead role is mine</i>). The cue is blocked when <i>lead</i> is
+    ///     tagged <c>VERB</c> or <c>AUX</c>, so the verb in <i>lead the pipe fitters</i> and <i>lead the paint crew</i>
+    ///     keeps its reading.
+    ///     </description>
+    ///     </item>
+    /// </list>
+    /// </summary>
+    private static readonly (string ReadingId, HashSet<uint> Words, double LogOdds, bool BlockedForVerbs)[] ContextCues =
     [
         ("tear.rip", [.. new[]
         {
             "muscle", "muscles", "ligament", "ligaments", "tendon", "tendons", "hamstring", "meniscus", "cartilage", "rotator",
             "cuff", "acl", "labrum", "groin", "fabric", "cloth", "canvas", "sail", "seam", "sleeve", "lining", "denim", "wear",
-        }.Select(word => FeatureHashing.Fnv1a(word))]),
+        }.Select(word => FeatureHashing.Fnv1a(word))], ContextCueLogOdds, false),
+        ("lead.metal", [.. new[]
+        {
+            // Products and parts made of the metal
+            "pipe", "pipes", "plumbing", "paint", "paints", "weight", "weights", "apron", "aprons", "shot", "pellet", "pellets",
+            "bullet", "bullets", "ammunition", "sheeting", "foil", "plate", "plates", "crystal", "solder", "soldering",
+            "shielding", "fillings", "pencil", "pencils", "sinker", "sinkers", "roofing",
+
+            // The mined and chemical forms
+            "ore", "mines", "smelter", "smelting", "acetate", "oxide", "carbonate", "sulfide", "nitrate", "chromate",
+            "isotope", "isotopes",
+
+            // Contamination and poisoning
+            "poison", "poisoning", "toxic", "toxicity", "contamination", "contaminated", "exposure",
+
+            // The other named metals
+            "tin", "zinc", "copper", "mercury", "arsenic", "cadmium", "aluminum",
+        }.Select(word => FeatureHashing.Fnv1a(word))], LeadMetalCueLogOdds, true),
     ];
 
     /// <summary>The hash of <i>last</i>, which places a clause in the past before a word of time (<i>last night</i>).</summary>
@@ -333,8 +383,8 @@ internal sealed class HeteronymClassifier
     /// <summary>The integer score the past-time cue adds: <see cref="PastTimeCueLogOdds"/> on the model's scale.</summary>
     private readonly int _pastTimeCueBonus;
 
-    /// <summary>The integer score a context cue adds: <see cref="ContextCueLogOdds"/> on the model's scale.</summary>
-    private readonly int _contextCueBonus;
+    /// <summary>The scale of the model's integer scores times its calibration temperature, which turns the log-odds prior of a context cue into an integer score.</summary>
+    private readonly double _priorScale;
 
     /// <summary>The integer score the fronted base-form cue adds: <see cref="FrontedBaseFormCueLogOdds"/> on the model's scale.</summary>
     private readonly int _frontedBaseFormCueBonus;
@@ -387,7 +437,7 @@ internal sealed class HeteronymClassifier
         _unitModifierCueBonus = (int)Math.Round((double)model.Scale * model.Temperature * UnitModifierCueLogOdds, MidpointRounding.AwayFromZero);
         _nounFormCueBonus = (int)Math.Round((double)model.Scale * model.Temperature * NounFormCueLogOdds, MidpointRounding.AwayFromZero);
         _pastTimeCueBonus = (int)Math.Round((double)model.Scale * model.Temperature * PastTimeCueLogOdds, MidpointRounding.AwayFromZero);
-        _contextCueBonus = (int)Math.Round((double)model.Scale * model.Temperature * ContextCueLogOdds, MidpointRounding.AwayFromZero);
+        _priorScale = (double)model.Scale * model.Temperature;
         _frontedBaseFormCueBonus = (int)Math.Round((double)model.Scale * model.Temperature * FrontedBaseFormCueLogOdds, MidpointRounding.AwayFromZero);
         _pastNarrativeCueBonus = (int)Math.Round((double)model.Scale * model.Temperature * PastNarrativeCueLogOdds, MidpointRounding.AwayFromZero);
     }
@@ -472,9 +522,10 @@ internal sealed class HeteronymClassifier
                 score += _unitModifierCueBonus;
             }
 
-            if (HasContextCue(sentence, target, Inventory.ReadingIdAt(candidates[c])))
+            var contextPrior = ContextCuePrior(sentence, target, Inventory.ReadingIdAt(candidates[c]));
+            if (contextPrior > 0)
             {
-                score += _contextCueBonus;
+                score += (int)Math.Round(_priorScale * contextPrior, MidpointRounding.AwayFromZero);
             }
 
             if (frontedBase && !Inventory.IsPastTense(candidates[c]))
@@ -732,26 +783,48 @@ internal sealed class HeteronymClassifier
     /// <param name="sentence">The tokens of the sentence.</param>
     /// <param name="target">The index of the word.</param>
     /// <param name="readingId">The candidate reading.</param>
-    /// <returns><see langword="true"/> when the reading has cue words and one is within <see cref="ContextCueWindow"/> words of the target.</returns>
-    internal static bool HasContextCue(ReadOnlySpan<ContextToken> sentence, int target, string readingId)
+    /// <returns>
+    ///     <see langword="true"/> when the reading has cue words, one is within <see cref="ContextCueWindow"/> words of the
+    ///     target, and the cue is not blocked by the tag of the target (see <see cref="ContextCuePrior"/>).
+    /// </returns>
+    internal static bool HasContextCue(ReadOnlySpan<ContextToken> sentence, int target, string readingId) =>
+        ContextCuePrior(sentence, target, readingId) > 0;
+
+    /// <summary>
+    ///     Gets the prior a context cue adds to a reading.
+    /// </summary>
+    /// <param name="sentence">The tokens of the sentence.</param>
+    /// <param name="target">The index of the word.</param>
+    /// <param name="readingId">The candidate reading.</param>
+    /// <returns>
+    ///     The log-odds of the cue (<see cref="ContextCueLogOdds"/>, or <see cref="LeadMetalCueLogOdds"/> for the metal
+    ///     <i>lead</i>) when the reading has cue words and one is within <see cref="ContextCueWindow"/> words of the target
+    ///     and, for a cue that is blocked for verbs, the tagger does not tag the target <c>VERB</c> or <c>AUX</c>; otherwise 0.
+    /// </returns>
+    internal static double ContextCuePrior(ReadOnlySpan<ContextToken> sentence, int target, string readingId)
     {
-        foreach (var (cueReading, words) in ContextCues)
+        foreach (var (cueReading, words, logOdds, blockedForVerbs) in ContextCues)
         {
             if (!string.Equals(cueReading, readingId, StringComparison.Ordinal))
             {
                 continue;
             }
 
+            if (blockedForVerbs && (sentence[target].Upos == VerbTag || sentence[target].Upos == AuxiliaryTag))
+            {
+                return 0;
+            }
+
             for (var i = Math.Max(0, target - ContextCueWindow); i <= Math.Min(sentence.Length - 1, target + ContextCueWindow); i++)
             {
                 if (i != target && words.Contains(sentence[i].LowerHash))
                 {
-                    return true;
+                    return logOdds;
                 }
             }
         }
 
-        return false;
+        return 0;
     }
 
     /// <summary>

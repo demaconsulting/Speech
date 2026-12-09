@@ -170,7 +170,7 @@ the regression overlay row of the text analysis, which holds the correct label a
 | 113 | #113 (planned number), *Listening Fixes 13* | <=2026-12-07 | Kokoro v1.0, `am_adam` (3 findings), and Piper LibriTTS-R, `speaker=0` (1) | 4 (`L113-01` to `L113-04`) | reconstructed |
 | 115 | #115 (provisional number), *Listening Fixes 14* | 2026-12-07 | Kokoro v1.0, `am_adam` | 25 (`L115-01` to `L115-25`): 17 findings and 8 controls | probe |
 | 117 | #117 (planned number), *Listening Fixes 16* | <=2026-12-08 | Kokoro v1.0, `am_adam` | 1 (`L117-01`) | reconstructed |
-| 118 | #118 (planned number), *Listening Fixes 17* | <=2026-12-08 | Kokoro v1.0, `am_adam` | 2 so far (`L118-01`, `L118-02`) | reconstructed |
+| 118 | #118 (planned number), *Listening Fixes 17* | <=2026-12-08 | Kokoro v1.0, `am_adam` | 3 (`L118-01` to `L118-03`) | reconstructed |
 
 Batch 118 notes. The owner listened live with `speech-cli` (Kokoro v1.0, `am_adam`) built at main `abd2b757`, as for batches 113 and
 117: there is no export file, so every row is `reconstructed` with the export reference `-`, the date is `<=2026-12-08`, the day
@@ -179,7 +179,10 @@ entered one finding at a time as its commit is made (the test registry `Archived
 table says how many are planned in the pull request when the last one is in). `L118-01` is the plural unit before a noun
 (class `attributive-unit-singular`). `L118-02` is the dotted numeric date read as numbers with points (class `dotted-date`): the owner
 decided the rule (three numeric parts, day first by default, month first when day first is impossible, the year range of the slash
-date reused), and the version-number collision of that range is a recorded limit of the class. The `commit` column holds `00000000` until a bookkeeping commit of the branch replaces it with
+date reused), and the version-number collision of that range is a recorded limit of the class. `L118-03` is the metal noun `lead`
+read as the verb or guide where the metal was meant, as a bare noun or a modifier (class `heteronym-material-context`): it is the
+open residual of batch 115, fixed by a context cue prior with a closed material vocabulary (its limits, including the
+opposite uses that are not fixed, are in the class record) and no training rows. The `commit` column holds `00000000` until a bookkeeping commit of the branch replaces it with
 the 8-character hash of the branch commit with the code (a commit cannot contain its own hash); it changes if the branch is
 rebased before it is merged. The pull request number 118 is the planned number: if the pull request gets another number,
 rename the ids, the batch column and the test registry before it is merged.
@@ -200,10 +203,10 @@ and in the 4-line and the 32-line files, and its audio is identical to the sente
 current build and the phonemes (the verb reading) are right, but the voice says the metal (heard as *laid*) for the verb in the middle of
 a sentence directly followed by *the* (`They lead the team.`, `She will lead the team.`), while `Lead the team.`,
 `She will lead.`, `She will guide the team.` and `She will read the book.` are fine; so the finding is voice behavior
-(class `heteronym-lead-verb`, second class `voice-behavior`), with no front-end workaround. A separate defect is open and
-not fixed: the metal noun `lead` as a bare noun or modifier (`The lead pipe leaked.`, `Lead is toxic.`) reads the verb
-form at 0.65 to 0.92, and the idiom `took the lead` reads the metal (class `heteronym-lead-verb`, limits); it is a
-follow-up item (a cue prior or reviewed training rows, with the trainer gates). The batch
+(class `heteronym-lead-verb`, second class `voice-behavior`), with no front-end workaround. A separate defect was open and
+not fixed in that batch: the metal noun `lead` as a bare noun or modifier (`The lead pipe leaked.`, `Lead is toxic.`) read the
+verb form at 0.65 to 0.92; it is fixed in batch 118 (`L118-03`, class `heteronym-material-context`, a context cue prior with
+a closed vocabulary), and the remark that the idiom `took the lead` read the metal is not reproduced on that build. The batch
 number is the number that the pull request is expected to get and is provisional; the ids never change once the pull
 request is opened, so confirm the number when it is opened and, if it differs, rename the ids, the batch column and the
 test registry before the merge. The `commit` column holds the hashes of the branch commits, which

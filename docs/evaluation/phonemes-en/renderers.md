@@ -1464,9 +1464,9 @@ request is opened). The sentences of the round are not stored. The item numbers 
 The fine items (`colonel`, `epitome`, `Worcester`, `Houston`, `wound`, `resume`, `read`, `papyrus`, `besmirch`,
 `licentious`, `Volkswagen`, `Lesotho`, `midair`) were checked unchanged. The word probe had called `licentious`,
 `Volkswagen`, `Lesotho` and `midair` defects; the owner overruled it, so nothing was changed for them. One defect found
-while checking item 6 is not fixed: the metal noun *lead* used bare or as a modifier is read as the verb with a low
-confidence, and the idiom *took the lead* is read as the metal (a follow-up item, in the limits of the class
-`heteronym-lead-verb`).
+while checking item 6 was not fixed in that batch: the metal noun *lead* used bare or as a modifier was read as the verb
+with a low confidence (fixed in *Listening Fixes 17*, item 3, finding `L118-03`, class `heteronym-material-context`);
+the remark that the idiom *took the lead* is read as the metal is not reproduced on the later build.
 
 ### Listening Fixes 15
 
@@ -1758,12 +1758,12 @@ below is from those runs.
 ### Listening Fixes 17
 
 Findings of batch 118, heard live by the owner with `speech-cli` (Kokoro v1.0, `am_adam`) built at main `abd2b757`; the
-batch is planned as PR #118. This section covers the first two findings, `L118-01` (item 1) and `L118-02` (item 2); the
-other items of the batch are added with their own commits. There is no export file, so the rows are `reconstructed`. The
-"before" figures below are from a probe of the real `EnglishTextAnalyzer` made while planning the batch (a scratch
-program outside the repository, not committed) that read the spoken form of the unit span, and, for item 2, from a
-throwaway probe of the real front end and the Kokoro renderer run on the build before the change (deleted); the "after"
-figures are the committed tests.
+batch is planned as PR #118. This section covers the three findings, `L118-01` (item 1), `L118-02` (item 2) and
+`L118-03` (item 3). There is no export file, so the rows are `reconstructed`. The "before" figures below are from a
+probe of the real `EnglishTextAnalyzer` made while planning the batch (a scratch program outside the repository, not
+committed) that read the spoken form of the unit span, and, for item 2, from a throwaway probe of the real front end and
+the Kokoro renderer run on the build before the change (deleted), and, for item 3, from a throwaway probe test of the
+real analyzer (deleted); the "after" figures are the committed tests.
 
 1. **A number and a unit that modify the noun after them take the singular unit (`L118-01`).**
 
@@ -1907,6 +1907,70 @@ figures are the committed tests.
    asserting that a version is a date (narrowing it to 1000 to 2099 would be one constant but is not done). (2) A
    two-digit year is never read as a dotted date. (3) The day is not checked against the month (`31.04.2026` is read, as
    `31/04/2026` is). (4) There is no culture override. The limits are recorded in the class `dotted-date`.
+
+3. **The metal `lead` as a bare noun or a modifier is read as the metal, from a material context (`L118-03`).**
+
+   **Root cause.** The owner heard the metal noun read with the verb and guide sound (`lˈid`) where the metal
+   (`lˈɛd`) was meant, confirmed twice, for the metal used as a modifier before a product made of it and at the start of
+   a sentence. It is the open residual of batch 115 (`L115-02`, class `heteronym-lead-verb`). The heteronym model reads
+   the guide reading `lead.guide` for these uses at 0.62 to 0.92 (the capitalized sentence-initial forms are the most
+   confident wrong ones) while the metal after a verb or a preposition is right. The data has 51 train rows of the metal
+   against 78 of the guide; the use is a closed domain that the single-epoch model does not learn, as for `tear`.
+
+   **Rule (the general rule, not the sentence).** A context cue prior for `lead.metal`, in the table of context cues of
+   `HeteronymClassifier` beside `tear.rip`: a word of a closed material vocabulary within three words of *lead* gives
+   the metal reading a prior of ln 20 = 3.0 (`LeadMetalCueLogOdds`), unless the tagger tags *lead* `VERB` or `AUX`. The
+   vocabulary has four groups: the products and parts made of the metal (*pipe*, *paint*, *weight*, *apron*, *shot*,
+   *bullet*, *plate*, *crystal*, *solder*, *sinker*, 29 words), the mined and chemical forms (*ore*, *mines*, *smelter*,
+   *acetate*, *oxide*, *isotope*, 12), contamination and poisoning (*poison*, *poisoning*, *toxic*, *contamination*,
+   *exposure*, 7) and the other named metals (*tin*, *zinc*, *copper*, *mercury*, *arsenic*, *cadmium*, *aluminum*, 7).
+   **The vocabulary is closed, as every cue prior is**: a metal noun with no word of the list near it gets no help (it
+   is read as before). The general words of the domain that stand near the guide as well are left out on purpose
+   (*metal*, *heavy*, *soft*, *iron*, *gold*, *sheet* for the music, *mine* the pronoun), and so are *flashing* and
+   *ingot*, which a first version had: two generalization rows marked `cue_unsolvable=yes` name them, and the evaluation
+   refuses a cue that fires on such a row (exit 2), so the frozen set stays a measure of the model alone. The cue needs
+   no training row, so `heteronyms.bin` and `training.json` are unchanged and `train --check` stays green.
+
+   **Options considered.** (a) *Reviewed training rows and a retrain.* Not chosen: the heteronym flags so far were fixed
+   by cue priors, retraining re-rolls other readings (the entries of 2026-12-04 and 2026-12-05 of the trainer's
+   `RUN-LOG.md`) and changes the model, the goldens and the whole evaluation record. (b) *The shared ln 9 prior.*
+   Measured and not enough (below). (c) *A cue prior with the per-entry strength ln 20* (chosen); the cue table now
+   carries its strength and a block-for-verbs flag per entry, and `tear.rip` keeps ln 9 and no block.
+
+   **Measurement (the order of the plan: the probe, then the overlays, then the gate flip report).** A 66-sentence probe
+   written for the purpose, read through the real analyzer with the embedded model: of 21 material frames the metal is
+   read in 1 with the cue off, in 17 with ln 9 (*Lead pipes leak.*, *Lead shot was banned.*, *Lead crystal glasses are
+   heavy.* stay the guide at 0.51 to 0.56) and in 20 with ln 20 (the one left is a cue word four words away). The guide
+   counter-examples read as without the cue at both strengths. The gates did not separate the strengths on the data
+   before the new rows; with the nine new overlay rows (written after the probe) ln 9 reads one wrong and ln 20 none.
+   The screen over the 215 `lead` rows of all sets: a cue word in the window of 33 of 78 metal rows and of **0 of 137
+   guide rows**. `evaluate --gate`: three flips, all `lead.guide -> lead.metal` and `fixed` (`gen-0147`, `hind-1172`,
+   `harvest-u01169`), none broken, none in the regression overlay; the regression overlay reads 549 of 559 with the cues
+   and 531 without; the three goldens that contain *lead* keep their reading. Phonemes of the replay example of
+   `L118-03` (a sentence of the archive, not the listened one): `lˈid` before and `lˈɛd` after.
+
+   **Counter-examples (asserted).** `HeteronymClassifier_Classify_LeadNoCueWord_KeepsTheModel` (*the lead singer*,
+   *role*, *actor*, *guitarist*, *investigator*, *time*, *took the lead*, *a lead of ten points*, *a heavy metal lead
+   guitarist*, *the lead iron workers*, *the lead role is mine*, *the lead sheet*, and a poisoning word four words
+   away), `HeteronymClassifier_Classify_LeadMaterialCue_BlockedForAVerbTag` (the verb with a material word in its
+   object, tagged `VERB` or `AUX`) and the end-to-end theory
+   `EnglishTextAnalyzer_Analyze_LeadInAMaterialContext_IsTheMetalAndTheGuideKeepsItsReading`, which also holds the metal
+   that was already right (*They melted lead*, *He put lead in the paint*). The metal side is
+   `HeteronymClassifier_Classify_LeadMaterialCue_DecidesTheMetal` and the overlay rows `reg-0558` to `reg-0566` (five
+   metal frames and four `lead.guide` controls).
+
+   **Golden and test effects (reviewed).** No golden changed: the Kokoro and Piper pipeline goldens,
+   `kokoro-misaki-golden`, `piper-ipa-golden`, `sentences-golden`, `readings-golden` and the replay of `L115-02` pass
+   unchanged, because the goldens that contain *lead* already read the metal or the verb. The evaluation record gains
+   the nine rows and the three flips.
+
+   **Limits.** (1) A material word within three words of a guide use pushes it to the metal (*the lead pipe fitter*
+   meaning the head fitter, *took the lead in the mines race*, a verb *paint* next to a *lead* tagged as a noun, *the
+   lead investigator studied poisoning*: three words away). (2) A metal with no word of the list near it, or a cue word
+   four or more words away (*Lead is heavier than aluminum.*), is read as before. (3) The opposite uses are **not
+   fixed**: *the dog's lead* and *follow my lead* (the leash and the example) read the metal, a *lead* meaning a clue is
+   read the metal in one frame, and the hyphenated *lead-based* is one token with no reading. (4) *A heavy metal lead
+   guitarist* reads the metal, as before this change. The limits are recorded in the class `heteronym-material-context`.
 
 ## Residual Classes
 
