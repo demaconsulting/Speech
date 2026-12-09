@@ -50,7 +50,8 @@ sections:
                   the sentence handling, so the recognizer must say whether it is part of the
                   token. The listed forms include initialisms with a vowel that the pronunciation
                   dictionary has as a word or a name: a listener heard "presumed KIA" as the car
-                  brand, and no rule tells KIA from NASA. A listener heard "SCPs" as a made-up word
+                  brand, and no rule tells KIA from NASA; CLI is listed for the same reason (its letters are Roman numerals and it has a vowel, so the
+                  rule for unlisted capitals leaves it a word, and a listener heard it as one: owner listening of issue #119). A listener heard "SCPs" as a made-up word
                   (Proofreader listening flags, kokoro-onnx-v1_0-en, voice am_adam, flag K6): the
                   plural of an initialism is spoken exactly when its singular is, and a lower-case
                   s shows that the sentence is not shouted. A listener heard "pre-SCP" as the prefix

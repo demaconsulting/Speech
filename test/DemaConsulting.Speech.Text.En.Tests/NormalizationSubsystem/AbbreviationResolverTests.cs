@@ -399,6 +399,36 @@ public sealed class AbbreviationResolverTests
     }
 
     /// <summary>
+    ///     Proves the lower-case and capitalized forms of <c>cli</c> resolve to the letters (spoken as <c>C L I</c>, free class, never the
+    ///     default fallback), before a comma, a period and the end of the text, that the all-capitals <c>CLI</c> is a row of the initialism
+    ///     table and not of this one, and that words that merely start like it (<c>client</c>, <c>click</c>, <c>clip</c>, <c>Clio</c>) are not resolved.
+    ///     Origin: owner listening of issue #119 (<c>CLI</c> read as a word); the sentences here are authored for the test.
+    /// </summary>
+    [Fact]
+    public void AbbreviationResolver_TryResolve_CliAbbreviation_ResolvesInLowerCaseAndCapitalizedForm()
+    {
+        // Act / Assert: the two forms of the table resolve in every position
+        foreach (var written in new[] { "cli", "Cli" })
+        {
+            foreach (var text in new[] { $"Well {written} it is.", $"Well {written}, it is.", $"It is the {written}.", $"It is the {written}" })
+            {
+                var (found, match) = Resolve(text, written);
+                Assert.True(found, text);
+                Assert.Equal("C L I", match.Spoken);
+                Assert.False(match.UsedDefault, text);
+                Assert.Equal(AbbreviationClass.Free, match.Class);
+            }
+        }
+
+        // Assert: the shouted form belongs to the initialism table, and look-alike words are not resolved
+        Assert.False(Resolve("Well CLI it is.", "CLI").Found);
+        foreach (var word in new[] { "client", "click", "clip", "Clio", "clips" })
+        {
+            Assert.False(Resolve($"Well {word} it is.", word).Found, word);
+        }
+    }
+
+    /// <summary>
     ///     Proves a plain lower-case word is not resolved: ordinary words, words that start with the letter of a chat abbreviation or
     ///     have its length, and near-misses of the forms do not resolve.
     /// </summary>

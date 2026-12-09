@@ -176,7 +176,10 @@ golden rows `roman-*` and the three `id-roman-*` rows of the number cases pin th
 `I think so, fwiw.`, `imo` and `imho` between commas, `BTW` and `tbh`, `afaik`, `afaict` and `iirc`, the shouted
 `FWIW IMO`, the spelled `Omg` and `OMG`, and the unchanged `bat`, `tab`, `oat` and near-misses of the forms; the golden
 rows `chat-*` pin the same in all three case forms),
-`TextNormalizer_Normalize_WordReading_ForcesBreakWithoutSpan`,
+`TextNormalizer_Normalize_CliInitialism_IsSpelledAndTheRomanLetterGuardIsUnchanged` (an eight-row theory: `CLI`, `cli`
+and `Cli` spelled `C L I`, the plural `CLIs`, `CLI` in an all-capitals sentence, and the unchanged `MIX`, `CIVIL`,
+`DID`, `MILD`, `client`, `click`, `clip`, `Clio` and the hyphenated `speech-cli`; the golden row `cli-spelled` pins the
+three case forms), `TextNormalizer_Normalize_WordReading_ForcesBreakWithoutSpan`,
 `TextNormalizer_Normalize_DottedInitialismWithSeparatePeriod_IsHandled`,
 `TextNormalizer_Normalize_NameSuffixBeforeCredential_ConsumesPeriodAndKeepsNameTogether`,
 `TextNormalizer_Normalize_AmbiguousResolutions_AreCountedOnce`,

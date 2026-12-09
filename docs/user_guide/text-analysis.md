@@ -63,7 +63,8 @@ spoken differently from how it is written:
   titles and nouns of a closed table such as `Rep.`, `Det.`, `Govt.`, `Univ.` and `Qty`; a title that is also a word,
   such as `Fr.`, `Del.`, `Sec.` or `Hon.`, is read only before a capitalized word; `WWI`, `WWII` and `WW2` are `World
   War one`, `World War two`, while `pre-WWII` stays spelled; the chat abbreviations `fwiw`, `imo`, `imho`, `tbh`,
-  `btw`, `afaik`, `afaict` and `iirc` are read in full in any of their three case forms and `omg` is spelled)
+  `btw`, `afaik`, `afaict` and `iirc` are read in full in any of their three case forms and `omg` is spelled; `CLI`,
+  `cli` and `Cli` are spelled `C L I`, while the hyphenated `speech-cli` is left as written)
 - symbols (`&` is `and`, the copyright sign is `copyright`) and typographic apostrophes in contractions (which are
   canonicalized to the plain `'`)
 - initialisms, as `en.spell` (`FBI` is `F B I`, `U.S.` is `U S`, a glued meridiem such as the `pm` of `5pm` is `P M`);

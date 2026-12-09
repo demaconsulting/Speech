@@ -63,7 +63,10 @@ do not. Each of the nine chat abbreviations in its lower-case, capitalized and s
 (`omg` to `O M G`) in the middle of a sentence, before a comma, before a period and at the end of the text, with class
 `Free` and no default flag; ordinary lower-case words, words with the first letters or lengths of the forms (`the`,
 `bat`, `tab`, `oat`, `bye`) and near-misses of the forms (a letter added or dropped) do not resolve. The remaining forms
-of the lexicon are rows of the golden file, and its coverage test fails when a lexicon row has no golden input.
+of the lexicon are rows of the golden file, and its coverage test fails when a lexicon row has no golden input. The
+lower-case and capitalized `cli` resolve to `C L I` in every position with class `Free` (the all-capitals `CLI` is a row
+of the initialism table, so the resolver does not resolve it), and `client`, `click`, `clip`, `Clio` and `clips` do not
+resolve (`AbbreviationResolver_TryResolve_CliAbbreviation_ResolvesInLowerCaseAndCapitalizedForm`).
 
 ##### Month and weekday rows
 

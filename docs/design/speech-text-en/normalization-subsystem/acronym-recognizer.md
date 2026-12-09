@@ -17,16 +17,19 @@ line has three columns:
   alone inside an all-capital sentence; otherwise `no`
 
 The listed forms are US, USA, UK, EU, UN, UAE, FBI, CIA, NSA, IRS, DOJ, TV, PC, CEO, CFO, CTO, HR, PR, ID, IT, AI, ML,
-API, URL, HTML, CSS, SQL, PDF, CPU, GPU, USB, LED, LCD, DVD, CD, GPS, ATM, SUV, DNA, RNA, HIV, MRI, AM, PM, BBC, CNN,
-NBC, NPR, HBO, MBA, LLC, VIP, FAQ, ASAP, DIY, FYI, KIA, MIA, WIA, POW, DOA, AKA, GED, IRA, ETA, ICU, IED, EOD, WWI and
-WWII; `US`, `IT`, `AM` and `POW` are marked ambiguous. The last fourteen are initialisms with a vowel that the
-pronunciation dictionary has as a word or a name (`KIA` the car brand, `MIA` and `IRA` names, `POW` and `GED` words,
-`AKA` read as a word) or lacks; a reviewed list rather than a rule decides them, because no rule tells `KIA` from
-`NASA`. `WWI` and `WWII` are in the table for their prefixed forms (`pre-WWII`, `post-WWI`) only: a standalone `WWII` is
-expanded to `World War two` by the abbreviation table, which `TextNormalizer` consults before this recognizer, so the
-prefixed form (spelled `pre W W I I`) and the standalone form differ, a documented inconsistency that a separate
-decision may resolve. An unlisted capital word with a vowel that the dictionary also lacks is spelled by the phonemizer
-(see *WordPronouncer Design* of `DemaConsulting.Speech.Phonemes.En`).
+API, URL, HTML, CSS, CLI, SQL, PDF, CPU, GPU, USB, LED, LCD, DVD, CD, GPS, ATM, SUV, DNA, RNA, HIV, MRI, AM, PM, BBC,
+CNN, NBC, NPR, HBO, MBA, LLC, VIP, FAQ, ASAP, DIY, FYI, KIA, MIA, WIA, POW, DOA, AKA, GED, IRA, ETA, ICU, IED, EOD, WWI
+and WWII; `US`, `IT`, `AM` and `POW` are marked ambiguous. `CLI` is listed for a reason of its own: its letters are
+Roman numerals (`C`, `L`, `I`) and it has a vowel, so the rule for unlisted capitals leaves it a word (the guard that
+protects `MIX`, `CIVIL` and `DID`), and only a listed form, which is checked first, reaches it; any other initialism
+that has a vowel and is made only of numeral letters needs a row in the same way, and the guard itself is unchanged. The
+last fourteen are initialisms with a vowel that the pronunciation dictionary has as a word or a name (`KIA` the car
+brand, `MIA` and `IRA` names, `POW` and `GED` words, `AKA` read as a word) or lacks; a reviewed list rather than a rule
+decides them, because no rule tells `KIA` from `NASA`. `WWI` and `WWII` are in the table for their prefixed forms
+(`pre-WWII`, `post-WWI`) only: a standalone `WWII` is expanded to `World War two` by the abbreviation table, which
+`TextNormalizer` consults before this recognizer, so the prefixed form (spelled `pre W W I I`) and the standalone form
+differ, a documented inconsistency that a separate decision may resolve. An unlisted capital word with a vowel that the
+dictionary also lacks is spelled by the phonemizer (see *WordPronouncer Design* of `DemaConsulting.Speech.Phonemes.En`).
 `AcronymMatch(Spoken, TokenEndsWithPeriod, Plural, PrefixLength)` is the result: the letters to speak, whether the token
 itself ends with the period of a dotted form, whether the token is the plural of an initialism (its last character, a
 lower-case `s`, is not part of `Spoken`), and how many leading characters are a lower-case prefix that stays as written

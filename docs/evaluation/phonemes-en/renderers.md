@@ -1982,7 +1982,8 @@ unflagged siblings and its counter-examples, and never the heard sentence alone.
 throwaway probe test of the real front end and the Kokoro renderer run on the build before the change (never
 committed); the "after" figures are the committed tests.
 
-4. **Words: `doorknob`, `dodecahedron`, `wendigo`, `readme` (`L122-08` to `L122-11`, class `lexicon-single-entry`).**
+4. **Words: `doorknob`, `dodecahedron`, `wendigo`, `readme`, and the initialism `CLI` (`L122-08` to `L122-12`, classes
+   `lexicon-single-entry` and `abbreviation-table-gap`).**
 
    **Root cause.** The four words are four different faults of the dictionary, and none is a rule. `doorknob` and
    `doorknobs` are listed with the vowel of *do* (`D UW1 R N AA0 B`), while every other word of the dictionary that
@@ -2015,6 +2016,16 @@ committed); the "after" figures are the committed tests.
    **Limits.** *Windigo* (a variant spelling) and the Latin plural *dodecahedra* were not flagged and are not rows. A
    compound that is not listed is read part by part. A probe sentence in which the word *read* comes before the
    all-capitals `README` read the verb in the past tense (the heteronym model; not changed, unflagged).
+
+   **`CLI` (`L122-12`).** *Root cause:* `CLI` was read as a word (Kokoro `klˈI`). `AcronymRecognizer` spells an unlisted
+   all-capital token only when it has no vowel and is not Roman-numeral-shaped (the guard that protects `MIX`, `CIVIL`
+   and `DID`); `CLI` has a vowel and its letters are `C`, `L` and `I`, so it fell through to the letter-to-sound model.
+   A listed form is checked before that guard. *Rule:* `CLI` is a row of `acronyms.tsv`, and `cli` and `Cli` are rows of
+   `abbreviations.tsv`, spelled out like `omg`; the plural `CLIs` follows through the initialism rule (`C L I's`).
+   After: `sˈi ˈɛl ˈI`. *Counter-examples (asserted):* `MIX`, `CIVIL`, `DID` and `MILD` stay words, and so do `client`,
+   `click`, `clip` and `Clio`. *Limits:* any other initialism with a vowel made only of Roman-numeral letters needs a
+   row; the hyphenated `speech-cli` is one token and is left as written; the lower-case and capitalized forms are a
+   closed pair of rows.
 
 ## Residual Classes
 

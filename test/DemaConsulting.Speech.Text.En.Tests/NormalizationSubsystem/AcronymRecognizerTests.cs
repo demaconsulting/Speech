@@ -52,6 +52,7 @@ public sealed class AcronymRecognizerTests
     [InlineData("ETA", "E T A")]
     [InlineData("WWI", "W W I")]
     [InlineData("WWII", "W W I I")]
+    [InlineData("CLI", "C L I")]
     public void AcronymRecognizer_TryRecognize_Initialism_IsSpokenLetterByLetter(string token, string spoken)
     {
         // Act
@@ -73,6 +74,7 @@ public sealed class AcronymRecognizerTests
     [InlineData("IT", true, true)]
     [InlineData("POW", true, true)]
     [InlineData("FBI", false, true)]
+    [InlineData("CLI", false, true)]
     [InlineData("HTTP", false, true)]
     [InlineData("MIX", false, true)]
     [InlineData("FOR", false, false)]
@@ -107,6 +109,10 @@ public sealed class AcronymRecognizerTests
     [Theory]
     [InlineData("NASA")]
     [InlineData("CDXL")]
+    [InlineData("MIX")]
+    [InlineData("CIVIL")]
+    [InlineData("DID")]
+    [InlineData("MILD")]
     [InlineData("MMMM")]
     [InlineData("A")]
     [InlineData("BCDFGH")]

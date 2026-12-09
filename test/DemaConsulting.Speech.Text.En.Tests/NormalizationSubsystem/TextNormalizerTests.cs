@@ -1275,6 +1275,34 @@ public sealed class TextNormalizerTests
         Assert.All(aligned.Spans.Where(span => span.Spoken.Trim() == "O M G"), span => Assert.True(span.Spelled));
     }
 
+    /// <summary>
+    ///     Proves the initialism <c>CLI</c> is spelled letter by letter in its all-capitals, lower-case and capitalized forms and in its
+    ///     plural, also inside an all-capitals sentence: its letters are Roman numerals and it has a vowel, so the rule for unlisted
+    ///     capitals leaves such a token a word and only a listed row reaches it. The guard itself is unchanged: the words made of
+    ///     numeral letters (<c>MIX</c>, <c>CIVIL</c>, <c>DID</c>, <c>MILD</c>), near-miss words (<c>client</c>, <c>click</c>, <c>clip</c>,
+    ///     <c>Clio</c>) and the hyphenated <c>speech-cli</c>, a documented limit, are left as written.
+    ///     Origin: owner listening of issue #119 (<c>CLI</c> read as a word); the sentences here are authored for the test.
+    /// </summary>
+    /// <param name="text">The text.</param>
+    /// <param name="spoken">The expected spoken form.</param>
+    [Theory]
+    [InlineData("Run the CLI tool.", "Run the C L I tool.")]
+    [InlineData("Use the cli to build it.", "Use the C L I to build it.")]
+    [InlineData("Cli tools are small.", "C L I tools are small.")]
+    [InlineData("The CLIs are small.", "The C L I's are small.")]
+    [InlineData("RUN THE CLI NOW.", "RUN THE C L I NOW.")]
+    [InlineData("A MIX tape, a CIVIL case, a DID patient and a MILD cold.", "A MIX tape, a CIVIL case, a DID patient and a MILD cold.")]
+    [InlineData("The client will click the clip of Clio.", "The client will click the clip of Clio.")]
+    [InlineData("Install the speech-cli package.", "Install the speech-cli package.")]
+    public void TextNormalizer_Normalize_CliInitialism_IsSpelledAndTheRomanLetterGuardIsUnchanged(string text, string spoken)
+    {
+        // Act
+        var aligned = NormalizationHarness.Normalize(text);
+
+        // Assert
+        Assert.Equal(spoken, aligned.ApplySpokenForms());
+    }
+
     /// <summary>Proves bad arguments are rejected: null text, null collaborators, and malformed token lists.</summary>
     [Fact]
     public void TextNormalizer_NormalizeAndConstructor_InvalidArguments_Throw()

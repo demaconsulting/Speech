@@ -13,6 +13,9 @@
 # dictionary has as a word or a name (KIA as the car brand, MIA and IRA as names, POW and GED as words, AKA read as a
 # word) are listed so the dictionary's word is not read for them; the casualty and status initialisms (KIA, MIA, WIA, POW,
 # DOA) and the common ones with a vowel that the dictionary lacks (ETA, ICU, IED, EOD, WWI, WWII) are listed with them.
+# CLI is listed for another reason: its letters are Roman numerals (C, L, I) and it has a vowel, so the rule for unlisted
+# capitals leaves it a word (the Roman-numeral guard that protects MIX, CIVIL and DID); a listed form is checked first. The
+# same holds for any initialism of Roman-numeral letters with a vowel: it needs a row here.
 # WWI and WWII are kept for the prefixed forms (pre-WWII, post-WWI): the standalone forms are expanded to words by
 # abbreviations.tsv, which is consulted first.
 form	spoken	ambiguous
@@ -42,6 +45,7 @@ API	A P I	no
 URL	U R L	no
 HTML	H T M L	no
 CSS	C S S	no
+CLI	C L I	no
 SQL	S Q L	no
 PDF	P D F	no
 CPU	C P U	no

@@ -186,6 +186,7 @@ sections:
                   - TextNormalizer_Normalize_TitleAndNounLookalikes_AreLeftAsWritten
                   - TextNormalizer_Normalize_WorldWarInitialisms_AreSpokenAsWordsWhenStandalone
                   - TextNormalizer_Normalize_ChatAbbreviations_AreSpokenInFullOrSpelled
+                  - TextNormalizer_Normalize_CliInitialism_IsSpelledAndTheRomanLetterGuardIsUnchanged
                   - TextNormalizer_Normalize_WordReading_ForcesBreakWithoutSpan
                   - TextNormalizer_Normalize_DottedInitialismWithSeparatePeriod_IsHandled
                   - TextNormalizer_Normalize_NameSuffixBeforeCredential_ConsumesPeriodAndKeepsNameTogether
