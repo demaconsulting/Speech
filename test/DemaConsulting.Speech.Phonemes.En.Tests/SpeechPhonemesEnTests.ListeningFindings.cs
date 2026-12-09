@@ -291,7 +291,7 @@ public sealed partial class SpeechPhonemesEnTests
         return problems;
     }
 
-    /// <summary>Checks that every archived batch has exactly its recorded findings, numbered one to n in order (within the planned size for a batch that is not complete yet).</summary>
+    /// <summary>Checks that every archived batch has exactly its recorded findings, numbered one to n in order.</summary>
     /// <param name="findings">The findings.</param>
     /// <returns>The problems found.</returns>
     private static List<string> CheckBatches(IReadOnlyList<ListeningFinding> findings)
