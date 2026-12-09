@@ -2319,6 +2319,33 @@ committed); the "after" figures are the committed tests.
     `overlay:reg-0345`), and the `limits` of the class `heteronym-lead-verb`. Listen again after a voice or model
     change.
 
+11. **`router` is read ROW-ter, with the vowel of *cow* (`L122-20`, class `lexicon-single-entry`).**
+
+    **Root cause.** CMUdict lists `router` twice: `R UW1 T ER0` (ROO-ter, the British reading of the network device)
+    first and `R AW1 T ER0` (ROW-ter) second, and the plural `routers` the same way. The pronouncer takes the first
+    variant, so the owner's `The router is at 192.168.1.1.` said Kokoro `ɹˈuɾəɹ`. The dictionary's own form `routing`
+    lists the vowel of *cow* first (`R AW1 T IH0 NG`), so the dictionary disagrees with itself, and the American
+    reading of the device and of the woodworking tool is the second variant.
+
+    **Rule (a narrow, reviewed row, not a class).** The corrections `router` (`R AW1 T ER0`) and `routers`
+    (`R AW1 T ER0 Z`), the dictionary's own second variant; the possessive `router's`, the plural possessive and the
+    router inside a hyphenated compound follow the corrected stem. A pair of variants that differ in the dialect
+    is not a rule: the same dictionary lists `route` and `routes` with the vowel of *too* first, which is the American
+    reading of the verb and of the noun *route*. After: `ɹˈWɾəɹ` (Kokoro) and `ɹˈaʊɾɚ` (Piper).
+
+    **Options considered.** (a) *A rule on every word in `-out-`.* Rejected: `route`, `routed`, `routes`, `routine`
+    and `reroute` are right as the dictionary lists them, `rout` and `routing` already have the vowel of *cow*, and the
+    class is one word. (b) *Leaving it to the dictionary's variant order.* That order is the fault. (c) *A British
+    switch.* Out of scope: the table is American.
+
+    **Counter-examples (asserted).** `route`, `routed`, `routes`, `routine`, `routines`, `routinely`, `reroute`,
+    `rerouted`, `rout`, `routing` and `outer` are the dictionary's own, with and without the table, and the dictionary's
+    own pair of variants of `router` is asserted.
+
+    **Limits.** The British reading is not offered; the other dialect pairs of the dictionary were not audited.
+
+    **Record.** `L122-20` (`fixed`, class `lexicon-single-entry`, replay `The router sat on the shelf.` pins `ɹˈWɾəɹ`).
+
 ## Residual Classes
 
 The largest disagreements that remain are idiosyncrasies of the two engines, not renderer faults, and no phone-only rule

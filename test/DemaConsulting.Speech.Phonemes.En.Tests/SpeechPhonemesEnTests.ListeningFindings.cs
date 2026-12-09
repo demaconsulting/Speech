@@ -36,7 +36,7 @@ public sealed partial class SpeechPhonemesEnTests
     ///     The batches that are archived so far, by pull request number, with the number of findings of each. A batch is
     ///     added here in the same change that adds its rows, so a half-entered batch cannot pass.
     /// </summary>
-    private static readonly Dictionary<int, int> ArchivedBatches = new() { [99] = 15, [100] = 13, [103] = 17, [106] = 25, [113] = 4, [115] = 25, [117] = 1, [118] = 3, [122] = 19 };
+    private static readonly Dictionary<int, int> ArchivedBatches = new() { [99] = 15, [100] = 13, [103] = 17, [106] = 25, [113] = 4, [115] = 25, [117] = 1, [118] = 3, [122] = 20 };
 
     /// <summary>The four batches whose findings make up the complete archive of the first listening rounds.</summary>
     private static readonly int[] FirstRounds = [99, 100, 103, 106];

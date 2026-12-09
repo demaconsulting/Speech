@@ -100,13 +100,17 @@ and `doorknobs` (`... B Z`), where the bare tables give the dictionary's `D UW1 
 `readmes` are derived from the stems (source morphology); every other dictionary word that begins with `door` has
 `D AO1 R` except the names `doordarshan` and `doorenbos` (the audit of the corrections, asserted), and `door`, `doors`,
 `doorbell`, `doormat`, `doorstep`, `doorway`, `knob`, `octahedron`, `polyhedron`, `tetrahedron`, `readily`, `reading`
-and `readmit` are the dictionary's. For the owner's *doorknob* the Kokoro phonemes of a sentence were `dˈuɹnɑb` before
-the fix and `dˈɔɹnˌɑb` after. For the owner's *segue* the phonemes of a sentence were `S EH1 G` before the fix (`sˈɛɡ`
-in Kokoro, the second syllable missing from the input, so the clipped word the owner heard was the phonemizer's and not
-the voice's) and `S EH1 G W EY0` after (`sˈɛɡwA`). `agave` is `AH0 G AA1 V IY0` and `aquiver` `AH0 K W IH1 V ER0` from
-the additions (source lexicon), as are `papyrus` (`P AH0 P AY1 R AH0 S`) and `papyri` (`... R AY2`) by their own rows,
-while the plural and the possessive (`... S IH0 Z`) are derived from the added stem (source morphology); a pronouncer
-built without additions guesses them with the letter-to-sound model; the forms of the words that earlier rounds reviewed
+and `readmit` are the dictionary's. The corrected `router` and `routers` are `R AW1 T ER0` and `R AW1 T ER0 Z` (source
+lexicon; the dictionary's second variant, in any case of the first letter), `router's`, `routers'` and the router in
+`wifi-router` follow the stem, the bare tables give the dictionary's first variant `R UW1 T ER0`, and `route`, `routed`,
+`routes`, `routine`, `routines`, `routinely`, `reroute`, `rerouted`, `rout`, `routing` and `outer` are the dictionary's
+own with and without the table. For the owner's *doorknob* the Kokoro phonemes of a sentence were `dˈuɹnɑb` before the
+fix and `dˈɔɹnˌɑb` after. For the owner's *segue* the phonemes of a sentence were `S EH1 G` before the fix (`sˈɛɡ` in
+Kokoro, the second syllable missing from the input, so the clipped word the owner heard was the phonemizer's and not the
+voice's) and `S EH1 G W EY0` after (`sˈɛɡwA`). `agave` is `AH0 G AA1 V IY0` and `aquiver` `AH0 K W IH1 V ER0` from the
+additions (source lexicon), as are `papyrus` (`P AH0 P AY1 R AH0 S`) and `papyri` (`... R AY2`) by their own rows, while
+the plural and the possessive (`... S IH0 Z`) are derived from the added stem (source morphology); a pronouncer built
+without additions guesses them with the letter-to-sound model; the forms of the words that earlier rounds reviewed
 (`mics`, `mic's`, `besmirched`, `besmirches`, `besmirching`, `evtols`, `evtol's`, `papyruses`, `papyrus's`, `Zhu's`) are
 exactly the pronunciations of the rows that they replaced; the British spellings `manoeuvring`, `manoeuvre`, `analyse`,
 `civilisation`, `oesophagus`, `paediatric`, `calibre` and `anaemia` are the dictionary pronunciations of their American
@@ -151,6 +155,7 @@ the shouted `AICS` is still the four letter names.
 `WordPronouncer_Pronounce_SingleWordAdditions_AreReadAsReviewedAndRelatedWordsAreUnchanged`,
 `WordPronouncer_Pronounce_WordProbeEntries_FormsAndCompoundsFollowTheStem`,
 `WordPronouncer_Pronounce_Batch122Words_AreReadAsReviewedAndNeighborsAreUnchanged`,
+`WordPronouncer_Pronounce_RouterCorrection_TakesTheAmericanVariantAndLeavesTheRouteWordsAlone`,
 `WordPronouncer_Pronounce_FormsOfReviewedStems_AreDerivedFromTheStem`,
 `WordPronouncer_Pronounce_DerivationalEndings_ReadTheStemWithItsStressPlusTheEnding`,
 `WordPronouncer_Pronounce_ArchaicCompounds_AreTheAdverbPlusTheStressedPreposition`,

@@ -123,8 +123,10 @@ lacks (`agave`, `aquiver`, `papyrus` and `besmirch`, the verb form `mic'd`, the 
 single-word additions `erasure`, `servitor`, `gibbous`, `obelisk`, `duvet` (the US doo-VAY; the model said doo-VET),
 `qwerty` (KWER-tee; the model dropped the w sound) and `bas` (the French word of *bas-relief* without its s: without a
 row the morphology read it as the plural of *ba*, the letter names), which no suffix or prefix rule gives), consulted
-after the dictionary. Batch 122 adds two corrections, `doorknob` and `doorknobs` (the dictionary lists the vowel of
-*do*; every other word that begins with *door* has the vowel of *door*, except two names of other languages), and the
+after the dictionary. Batch 122 adds four corrections, `doorknob` and `doorknobs` (the dictionary lists the vowel of
+*do*; every other word that begins with *door* has the vowel of *door*, except two names of other languages) and
+`router` and `routers` (the dictionary lists the British vowel of *too* first and the American vowel of *cow* second,
+as its own *routing* does; the second variant is taken, a dialect pair of one word and not a rule), and the
 additions `dodecahedron`, `icosahedron` and `hexahedron` (the Platonic solids that the dictionary lacks beside its
 tetrahedron and octahedron: a closed family), `wendigo` and `readme` (the imperative *read me*, whose present tense a
 part-by-part reading would not give); a general splitter for unlisted compounds was considered and not adopted, because

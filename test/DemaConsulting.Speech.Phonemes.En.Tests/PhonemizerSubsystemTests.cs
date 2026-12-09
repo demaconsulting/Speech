@@ -1234,6 +1234,57 @@ public sealed class PhonemizerSubsystemTests
     }
 
     /// <summary>
+    ///     Proves the reviewed correction of <i>router</i> and <i>routers</i> (listening finding L122-20): CMUdict lists the British reading
+    ///     with the vowel of <i>too</i> first and the American reading with the vowel of <i>cow</i> second, so the correction takes the
+    ///     dictionary's own second variant, in any case of the first letter, for the possessive and the plural possessive too, and for the
+    ///     router inside a hyphenated compound; the dictionary already lists the first variant of <i>routing</i> with the vowel of
+    ///     <i>cow</i>, which is the consistency argument. It is a narrow dialect pair of one word, not a rule: the words that
+    ///     are spelled with <i>route</i> or <i>rout</i> and whose first variants are right (<i>route</i>, <i>routed</i>,
+    ///     <i>routes</i>, <i>routine</i>, <i>routinely</i>, <i>reroute</i>, <i>rerouted</i>, <i>rout</i>, <i>routing</i>) and the other words that end
+    ///     in <i>outer</i> (<i>outer</i>) are the dictionary's own, with and without the table.
+    ///     Origin: owner listening of issue #119, kokoro-onnx-v1_0-en, voice am_adam, additional items.
+    /// </summary>
+    [Fact]
+    public void WordPronouncer_Pronounce_RouterCorrection_TakesTheAmericanVariantAndLeavesTheRouteWordsAlone()
+    {
+        // Arrange
+        var reviewed = new WordPronouncer(CmuLexicon.Default, ReadingPronunciations.Default, LetterToSound.Default);
+        var empty = LexiconCorrections.Parse(new StringReader("word\tarpabet\tnote\n"));
+        var bare = new WordPronouncer(CmuLexicon.Default, ReadingPronunciations.Default, LetterToSound.Default, empty, empty);
+        var expected = new (string Word, string Reviewed, string Bare)[]
+        {
+            ("router", "R AW1 T ER0", "R UW1 T ER0"),
+            ("Router", "R AW1 T ER0", "R UW1 T ER0"),
+            ("ROUTER", "R AW1 T ER0", "R UW1 T ER0"),
+            ("routers", "R AW1 T ER0 Z", "R UW1 T ER0 Z"),
+            ("router's", "R AW1 T ER0 Z", "R UW1 T ER0 Z"),
+            ("routers'", "R AW1 T ER0 Z", "R UW1 T ER0 Z"),
+            ("wifi-router", "W AY1 F AY2 R AW2 T ER0", "W AY1 F AY2 R UW2 T ER0"),
+        };
+
+        // Act / Assert: the American variant with the correction, the dictionary's first (British) variant without it
+        foreach (var (word, expectedReviewed, expectedBare) in expected)
+        {
+            Assert.Equal(expectedReviewed, reviewed.Pronounce(word, null)!.Pronunciation.ToString());
+            Assert.Equal(expectedBare, bare.Pronounce(word, null)!.Pronunciation.ToString());
+        }
+
+        Assert.Equal(PronunciationSource.Lexicon, reviewed.Pronounce("router", null)!.Source);
+        Assert.Equal(PronunciationSource.Lexicon, reviewed.Pronounce("routers", null)!.Source);
+
+        // Assert: the argument of the fix is the dictionary's own: its two variants, and its form routing with the vowel of cow
+        Assert.Equal(["R UW1 T ER0", "R AW1 T ER0"], CmuLexicon.Default.Lookup("router").Select(p => p.ToString()).ToArray());
+        Assert.StartsWith("R AW1 T", CmuLexicon.Default.Lookup("routing")[0].ToString(), StringComparison.Ordinal);
+
+        // Assert: the neighbors are the dictionary's own with and without the table (the correction is for one word and its plural)
+        foreach (var word in new[] { "route", "routed", "routes", "routine", "routines", "routinely", "reroute", "rerouted", "rout", "routing", "outer" })
+        {
+            Assert.Equal(CmuLexicon.Default.Lookup(word)[0].ToString(), reviewed.Pronounce(word, null)!.Pronunciation.ToString());
+            Assert.Equal(bare.Pronounce(word, null)!.Pronunciation.ToString(), reviewed.Pronounce(word, null)!.Pronunciation.ToString());
+        }
+    }
+
+    /// <summary>
     ///     Proves the word-probe entries of the lexicon (<i>segue</i>, <i>Matisse</i>, <i>duvet</i>, <i>qwerty</i> and <i>bas</i>, each a narrow
     ///     reviewed row and none a rule) reach their forms and compounds: <i>segues</i>, <i>segued</i> and <i>segueing</i> keep the second
     ///     syllable of the corrected stem (the first variant, <c>S EH1 G</c>, had lost it, so the voice said "seg"); <i>duvets</i> and

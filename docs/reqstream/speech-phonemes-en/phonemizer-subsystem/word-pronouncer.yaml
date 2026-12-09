@@ -70,7 +70,8 @@ sections:
                   correction of "doorknob" and "doorknobs" (the dictionary lists the vowel of "do" where every other word that begins with
                   "door" has the vowel of "door"; an audit of those words finds only two names of other languages that differ) and the
                   additions of the Platonic solids the dictionary lacks (dodecahedron, icosahedron, hexahedron), of "wendigo" and of "readme"
-                  (the imperative "read me", which a part-by-part reading would take in the past tense), each a reviewed row and no rule. The dictionary is American, so a British spelling it lacks would
+                  (the imperative "read me", which a part-by-part reading would take in the past tense), each a reviewed row and no rule. The correction of "router" and "routers" is the same kind of row:
+                  the dictionary lists the British vowel of "too" first and the American vowel of "cow" second (its own "routing" has the vowel of "cow" first), so the second variant is taken, a dialect pair of one word and not a rule, and "route", "routed", "routes" and "routine" are unchanged. The dictionary is American, so a British spelling it lacks would
                   be guessed letter by letter (manoeuvring with the vowels of the letters o, e and u); the two spellings sound the
                   same, and a name is left alone because its letters are not a spelling convention. The
                   dictionary reduces every English place name in -mouth it lists (Portsmouth), while the
@@ -98,6 +99,7 @@ sections:
                   - WordPronouncer_Pronounce_SingleEntryCorrections_AreReadAsCorrectedAndRelatedWordsAreUnchanged
                   - WordPronouncer_Pronounce_SingleWordAdditions_AreReadAsReviewedAndRelatedWordsAreUnchanged
                   - WordPronouncer_Pronounce_WordProbeEntries_FormsAndCompoundsFollowTheStem
+                  - WordPronouncer_Pronounce_RouterCorrection_TakesTheAmericanVariantAndLeavesTheRouteWordsAlone
                   - WordPronouncer_Pronounce_Batch122Words_AreReadAsReviewedAndNeighborsAreUnchanged
                   - WordPronouncer_Pronounce_FormsOfReviewedStems_AreDerivedFromTheStem
                   - WordPronouncer_Pronounce_DerivationalEndings_ReadTheStemWithItsStressPlusTheEnding

@@ -34,13 +34,13 @@ only place that knows the order of reading, dictionary, morphology, prefix and l
   makes the result `null`); a word with a hyphen is a compound; otherwise the sources in order: the reading, when
   `ReadingPronunciations.TryResolve` resolves the spelling under the id (source `Reading`); the reviewed correction of a
   wrong dictionary entry, when the word has one (`nobly`, `mic`, `legit`, `gravest`, `tsunami`, `segue`, `matisse`,
-  `doorknob`; source `Lexicon`); the dictionary's first variant (`Lexicon`), the velar comparative first for an
-  adjective in `ng` (see *Morphology*, `OrderVariants`); the reviewed addition of a word the dictionary lacks (`agave`,
-  `aquiver`, `papyrus`, `besmirch`, `obelisk`, `duvet`, `qwerty`, `bas`, `mic'd`, `dodecahedron`, `wendigo`, `readme`;
-  `Lexicon`); `Morphology.TryDerive`, whose stems are looked up the way a word is on its own (the correction, else the
-  dictionary, else the addition, so `espied` is built from the corrected `espy`, `alchemists` from the corrected
-  `alchemist`, `segues` from the corrected `segue`, `duvets` from the added `duvet` and `obelisks` from the added
-  `obelisk`; an addition comes before the morphology, so the added `bas` is never derived as the plural of `ba`;
+  `doorknob`, `router`; source `Lexicon`); the dictionary's first variant (`Lexicon`), the velar comparative first for
+  an adjective in `ng` (see *Morphology*, `OrderVariants`); the reviewed addition of a word the dictionary lacks
+  (`agave`, `aquiver`, `papyrus`, `besmirch`, `obelisk`, `duvet`, `qwerty`, `bas`, `mic'd`, `dodecahedron`, `wendigo`,
+  `readme`; `Lexicon`); `Morphology.TryDerive`, whose stems are looked up the way a word is on its own (the correction,
+  else the dictionary, else the addition, so `espied` is built from the corrected `espy`, `alchemists` from the
+  corrected `alchemist`, `segues` from the corrected `segue`, `duvets` from the added `duvet` and `obelisks` from the
+  added `obelisk`; an addition comes before the morphology, so the added `bas` is never derived as the plural of `ba`;
   `Morphology`); a prefix and a remainder of at least four letters that this lookup lists or the morphology derives
   (`Morphology`; the remainder is the reviewed correction of a wrong dictionary entry when it has one, so `reanimating`
   is built from the corrected `animating`, and the same holds for the closed spelling of a compound and for the
