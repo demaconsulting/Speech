@@ -495,8 +495,8 @@ internal sealed class TextNormalizer
             var superBowl = before.Equals("Bowl", StringComparison.OrdinalIgnoreCase) && twoWordsBefore.Equals("Super", StringComparison.OrdinalIgnoreCase);
             var token = _tokens[index];
 
-            // A cardinal: a numeral after a designator, a World War or a Super Bowl
-            var maximum = superBowl ? AlphanumericTokenRecognizer.MaxSeriesRomanValue : AlphanumericTokenRecognizer.MaxRomanValue;
+            // A cardinal: a numeral after a designator, a World War or a Super Bowl; the maximum depends on which
+            var maximum = superBowl ? AlphanumericTokenRecognizer.MaxSeriesRomanValue : Math.Max(AlphanumericTokenRecognizer.MaxRomanValue, AlphanumericTokenRecognizer.RomanDesignatorMaximum(before));
             if (AlphanumericTokenRecognizer.TryReadRomanNumeral(span, maximum, out var value))
             {
                 // A single letter is a numeral only as the I of World War I or as a Super Bowl number; every other letter is a letter (Vitamin C, Type D)

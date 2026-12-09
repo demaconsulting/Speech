@@ -78,11 +78,17 @@ its tokens (the next token processed is the one after it):
 - **4a. Roman numeral**: `AlphanumericTokenRecognizer.TryReadRomanNumeral` reads the token as a canonical numeral
   of 2 to 39 (a single letter only where stated below). The word before it, one space away, decides the reading,
   tried in this order:
-  - a designator noun (`AlphanumericTokenRecognizer.IsRomanDesignator`: `class`, `level`, `type`, ... in any letter
-    case) or `World War` (a single `I` only: `World War I`): the cardinal (`Class III` is `Class three`,
-    `World War II` is `World War two`). `Super Bowl` is a two-word designator in the same way and takes a numeral up
+  - a designator noun (`AlphanumericTokenRecognizer.IsRomanDesignator`: `class`, `level`, `type`, `chapter`, `title`,
+    ... in any letter case) or `World War` (a single `I` only: `World War I`): the cardinal (`Class III` is
+    `Class three`, `Title IX` is `Title nine`, `World War II` is `World War two`). The maximum is the one of the
+    designator (`RomanDesignatorMaximum`): up to 99 after a narrative designator (`chapter`, `part`, `volume`, `act`,
+    `scene`, `book`, `section`, `appendix`, `article`, `title`: `Chapter XLII` is `Chapter forty two`), 39 after a
+    technical one (`class`, `level`, `type`, `phase`, `stage`, `tier`, `grade`, `category`, `mark`: `Class XL` is
+    left, because `XL` and `LI` collide with sizes and codes). `Super Bowl` is a two-word designator in the same way
+    and takes a numeral up
     to 99 (`Super Bowl LVIII` is `Super Bowl fifty eight`, `TryReadRomanNumeral` with a maximum of 99), a single
-    letter included (`Super Bowl L`, `Super Bowl I`; `C` is 100 and is left);
+    letter included (`Super Bowl L`, `Super Bowl I`; `C` is 100 and is left). The designator lists are closed by
+    necessity (the owner decision is that a Roman numeral is converted only in a clear context):
   - a **regnal number**: the numeral stands directly after the given name of a ruler of a closed list
     (`AlphanumericTokenRecognizer.IsRegnalName`: Henry, Edward, Louis, Elizabeth, Pius, ...), or (two or more letters)
     after one to three capitalized words that follow a title (`IsRegnalTitle`: King, Queen, Pope, Emperor, ...), so an
@@ -117,7 +123,8 @@ its tokens (the next token processed is the one after it):
   before either shape (`pre-SCP-035`, `pre-WW2`) is a word of its own: the prefix stays as written and the first span of
   the tail covers the hyphen (`pre S C P zero three five`). A short name joined to a Roman numeral by a hyphen (`AR-II`,
   `MK-IV`: `RecognizeHyphenatedRoman`) is the spelled letters and the cardinal, the hyphen covered by the number span
-  (`A R two`). It runs after the lexicons so that an entry of either wins
+  (`A R two`). A canonical Roman numeral of two or more letters after a digit group (`SCP-045-IV`) is the word `dash`
+  and its cardinal (`S C P zero four five dash four`). It runs after the lexicons so that an entry of either wins
 - **4c. Number sign**: a lone `#` set apart by a space from a word of letters before it, followed directly by a colon
   (`Item #:`) or by a number after one space (`Case # 12`), is the word `number` (`Symbol` span); a `#` at the start
   of a line or before a word is a heading mark or a hashtag and is left alone, and a sign glued to its number (`#5`)

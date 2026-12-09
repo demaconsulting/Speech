@@ -38,7 +38,10 @@ namespace DemaConsulting.Speech.Text.En.NormalizationSubsystem;
 ///     may itself be an identifier of letters and digits (<c>O5-2</c>, <c>B12-3</c>, <c>MK12-3-4</c>); then every later
 ///     group must be digits, and the hyphen after its last digit is the word <i>dash</i> as well (<c>O5-2</c> is
 ///     <i>O five dash two</i>). A later group that is letters or an identifier (<c>R2-D2</c>, <c>A4-sized</c>,
-///     <c>MP3-player</c>) leaves the token alone.
+///     <c>MP3-player</c>) leaves the token alone, except a canonical Roman numeral of two or more letters (value 2 to 39)
+///     after a group that ends with a digit (<c>SCP-045-IV</c>): the hyphen is the word <i>dash</i> and the numeral is
+///     its cardinal (<i>S C P zero four five dash four</i>), like the digit groups; a single letter, a form that is not
+///     canonical (<c>-IIII</c>), a value above 39 (<c>-XL</c>) and a group after a letter group keep their reading.
 ///     </para>
 ///     <para>
 ///     A lower-case prefix before either form (<c>pre-SCP-035</c>, <c>post-SCP-4715</c>, <c>pre-WW2</c>) is a word of its
@@ -48,9 +51,16 @@ namespace DemaConsulting.Speech.Text.En.NormalizationSubsystem;
 ///     (<c>pre-COVID-19</c>) is left to the other rules.
 ///     </para>
 ///     <para>
-///     A Roman numeral is read in four contexts only. After a designator noun (<c>Class III</c>, <c>Chapter IV</c>; see
-///     <see cref="IsRomanDesignator"/>) and after <c>World War</c> it is a cardinal, and after <c>Super Bowl</c> it is a
-///     cardinal up to 99 (<c>Super Bowl LVIII</c>); after the given name of a ruler (<see cref="IsRegnalName"/>) or after
+///     A Roman numeral is read in four contexts only (plus the dash-separated group of an identifier, above). After a
+///     designator noun (<c>Class III</c>, <c>Chapter IV</c>, <c>Title IX</c>; see <see cref="IsRomanDesignator"/>) and
+///     after <c>World War</c> it is a cardinal, and after <c>Super Bowl</c> it is a cardinal up to 99
+///     (<c>Super Bowl LVIII</c>); the designators that number the divisions of a written work or of a body of law
+///     (<c>Chapter</c>, <c>Part</c>, <c>Volume</c>, <c>Act</c>, <c>Scene</c>, <c>Book</c>, <c>Section</c>, <c>Appendix</c>,
+///     <c>Article</c>, <c>Title</c>) read it up to 99 too (<c>Chapter XLII</c>), the technical ones (<c>Class</c>,
+///     <c>Level</c>, <c>Type</c>, <c>Phase</c>, <c>Stage</c>, <c>Tier</c>, <c>Grade</c>, <c>Category</c>, <c>Mark</c>) only
+///     up to 39, see <see cref="RomanDesignatorMaximum"/>; the lists of designators are closed lists by necessity, a
+///     numeral that no listed noun introduces (<c>an IV drip</c>, <c>MIX</c>, <c>CIVIL</c>, <c>Rocky II</c>) is not read.
+///     After the given name of a ruler (<see cref="IsRegnalName"/>) or after
 ///     one to three capitalized words that follow a ruler's title (<see cref="IsRegnalTitle"/>) it is
 ///     <i>the</i> and an ordinal (<c>Henry VIII</c> is <i>Henry the eighth</i>). Those four contexts are decided by the
 ///     caller, which also decides where a single letter counts as a numeral. A short name joined to a numeral by a hyphen
@@ -128,8 +138,19 @@ internal static class AlphanumericTokenRecognizer
     /// </summary>
     private static readonly string[] RomanDesignators =
     [
-        "class", "level", "type", "phase", "chapter", "part", "volume", "act", "scene", "stage", "tier", "grade",
-        "category", "section", "book", "appendix", "article", "mark",
+        "class", "level", "type", "phase", "stage", "tier", "grade", "category", "mark",
+    ];
+
+    /// <summary>
+    ///     The singular nouns that number the divisions of a written work or a body of law (<c>Chapter XLII</c>,
+    ///     <c>Title IX</c>), a closed class like <see cref="RomanDesignators"/>. After one of these a numeral is read up to
+    ///     99, because a book has more than 39 chapters and the numerals 40 to 99 (<c>XL</c>, <c>LI</c>) are not otherwise
+    ///     ambiguous after a division noun; after the technical designators the maximum stays 39, where <c>XL</c> and
+    ///     <c>LI</c> collide with sizes and codes (<c>Size XL</c>).
+    /// </summary>
+    private static readonly string[] NarrativeRomanDesignators =
+    [
+        "chapter", "part", "volume", "act", "scene", "book", "section", "appendix", "article", "title",
     ];
 
     /// <summary>
@@ -285,6 +306,14 @@ internal static class AlphanumericTokenRecognizer
                     spans.Add(new NumericSpan(tokenStart + position, end - position, ReadDigits(group), NormalizationKind.Number));
                 }
             }
+            else if (capitals && position != hyphen && previousEndsWithDigit && group.Length >= MinRomanLetters
+                && TryReadRomanNumeral(group, out var romanValue) && romanValue >= 2)
+            {
+                // A canonical Roman numeral of two or more letters after a digit group (SCP-045-IV): the word dash
+                // and the cardinal, as the digit groups after a digit group are read (SCP-049-2)
+                spans.Add(new NumericSpan(tokenStart + position, 1, "dash", NormalizationKind.Symbol));
+                spans.Add(new NumericSpan(tokenStart + position + 1, group.Length, NumberVerbalizer.Cardinal(romanValue.ToString(CultureInfo.InvariantCulture)), NormalizationKind.Number));
+            }
             else if (identifierName is null && capitals && position != hyphen && (IsCapitals(group) || RecognizeIdentifier(group, tokenStart + position + 1) is not null))
             {
                 // A later identifier group (SCP-093-T2, SCP-093-EX): its letters and digits, the first span taking the hyphen
@@ -416,17 +445,36 @@ internal static class AlphanumericTokenRecognizer
     /// </summary>
     /// <param name="word">The word's characters, in any letter case.</param>
     /// <returns><see langword="true"/> for a word of the closed class of singular designator nouns.</returns>
-    internal static bool IsRomanDesignator(ReadOnlySpan<char> word)
+    internal static bool IsRomanDesignator(ReadOnlySpan<char> word) => RomanDesignatorMaximum(word) > 0;
+
+    /// <summary>
+    ///     Gives the largest Roman numeral that is read after a designator noun.
+    /// </summary>
+    /// <param name="word">The word's characters, in any letter case.</param>
+    /// <returns>
+    ///     <see cref="MaxSeriesRomanValue"/> (99) after a noun that numbers the divisions of a written work
+    ///     (<c>Chapter</c>, <c>Part</c>, <c>Title</c>), <see cref="MaxRomanValue"/> (39) after any other designator
+    ///     (<c>Class</c>, <c>Level</c>, <c>Type</c>), and 0 when the word is not a designator.
+    /// </returns>
+    internal static int RomanDesignatorMaximum(ReadOnlySpan<char> word)
     {
+        foreach (var designator in NarrativeRomanDesignators)
+        {
+            if (word.Equals(designator, StringComparison.OrdinalIgnoreCase))
+            {
+                return MaxSeriesRomanValue;
+            }
+        }
+
         foreach (var designator in RomanDesignators)
         {
             if (word.Equals(designator, StringComparison.OrdinalIgnoreCase))
             {
-                return true;
+                return MaxRomanValue;
             }
         }
 
-        return false;
+        return 0;
     }
 
     /// <summary>

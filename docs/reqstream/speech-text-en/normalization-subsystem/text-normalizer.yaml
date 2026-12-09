@@ -97,9 +97,12 @@ sections:
                 title: >-
                   The TextNormalizer class shall speak a Roman numeral of two or more capital letters with a
                   value of 2 to 39 as its cardinal (a Number span) when the word before it, one space away,
-                  is a designator noun in any letter case (Class III, Chapter IV, Type II diabetes) or when
+                  is a designator noun in any letter case (Class III, Chapter IV, Title IX, Type II diabetes)
+                  or when
                   it follows World War (World War II, and World War I, the only place a single letter is a
-                  numeral), also before a mark and at the end of a sentence, shall speak a numeral up to 99,
+                  numeral), also before a mark and at the end of a sentence, shall speak a numeral up to 99
+                  after a designator that numbers the divisions of a written work or of a body of law
+                  (Chapter XLII, Section LI), shall speak a numeral up to 99,
                   a single letter included, after Super Bowl as its cardinal (Super Bowl LVIII), shall speak
                   a regnal number as the word "the" and its ordinal (a Number span over the numeral alone,
                   so a possessive is kept: Henry VIII, Elizabeth II, Louis XIV, Henry VIII's) when the
@@ -107,11 +110,14 @@ sections:
                   more letters, after one to three capitalized words that follow a ruler's title (King Zog
                   II, Pope John Paul II), a single I only after a title and a listed name (King Henry I) and a
                   single V or X only after a listed name and not before a capitalized word (Henry V), shall
-                  speak a hyphenated short name and numeral as the letters and the cardinal, and shall
+                  speak a hyphenated short name and numeral as the letters and the cardinal, shall speak a
+                  numeral after a digit group of an identifier as the word dash and its cardinal
+                  (SCP-045-IV), and shall
                   leave every other numeral as written: a single letter (Vitamin C, Type D, Chapter I,
                   Malcolm X), a word that only has numeral letters (MIX, CIVIL, DID, LIVID, MI, DC, MD, CV,
-                  XL), a numeral above 39 or in a non-canonical form, a numeral with no designator, ruler's
-                  name or title before it (Rocky II, Apollo XI, Henry Ford II, IV fluids), a plural
+                  XL), a numeral above the maximum of its designator (Class XL) or in a non-canonical form, a
+                  numeral with no designator, ruler's
+                  name or title before it (Rocky II, Apollo XI, Henry Ford II, an IV drip), a plural
                   designator, a lower-case or mixed-case numeral and a numeral that a mark, a line break or
                   a second space separates from the word before it.
                 justification: |
@@ -125,10 +131,15 @@ sections:
                   closed by necessity: a regnal name is a finite historical fact. An exhaustive test over every
                   string of numeral letters proves that exactly the canonical numerals from 2 to 39 change
                   after a designator and no word does, and one over every listed name and value proves the
-                  ordinals.
+                  ordinals. Batch 122 (issue 119): Title IX and SCP-045-IV were heard as letters, and the
+                  owner decided that Roman numerals are converted only in clear contexts, so Title joins the
+                  closed list, a book has more than 39 chapters (up to 99 after the divisions of a written
+                  work, 39 after the technical designators where XL and LI collide with sizes), and the
+                  numeral of an identifier is read like its digit groups.
                 tests:
                   - TextNormalizer_Normalize_RomanNumeralInAContext_IsReadAsACardinal
                   - TextNormalizer_Normalize_RomanNumeralWithoutItsContext_IsLeftAsWritten
+                  - TextNormalizer_Normalize_LaterGroupThatIsNotACanonicalNumeral_KeepsItsSpelledReading
                   - TextNormalizer_Normalize_RegnalNumber_IsTheOrdinal
                   - TextNormalizer_Normalize_RegnalNumberLookalikes_AreLeftAsWritten
                   - TextNormalizer_Normalize_EveryRegnalNameAndValue_IsItsOrdinal

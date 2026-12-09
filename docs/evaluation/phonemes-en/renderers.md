@@ -2113,6 +2113,39 @@ committed); the "after" figures are the committed tests.
    `a ten meters by ten meters room`): the attributive-unit rule needs a noun-like word directly after the unit. A sign
    with no space on a side is not read.
 
+5. **Roman numerals are converted only in clear contexts (`L122-14`, `L122-15`, class `roman-numeral`).**
+
+   **Root cause.** The numeral reading of batch 100 is a closed context rule, and two contexts were missing. `Title`
+   was not a designator noun, so `Title IX` was guessed by the letter-to-sound model (Kokoro `tˈIɾᵊl ˈɪks`), and the
+   reading stopped at 39 for every designator, so `Chapter XLII` was guessed too (`zlˈii`). A group of capitals after a
+   digit group of a hyphenated name (`SCP-045-IV`) was spelled as letters with the hyphen unspoken (Kokoro
+   `ˈɛs sˈi pˈi zˈɪɹO fˈɔɹ fˈIv ˈI vˈi`), unlike the digit groups of `SCP-049-2` (`dash`) and unlike `AR-II`.
+
+   **Rule (owner decision: convert only where the context says it is a number).** A canonical numeral in capitals of two
+   or more letters is its cardinal after a designator noun: `Title` joins the closed list, and the nouns that number the
+   divisions of a written work or of a body of law (`chapter`, `part`, `volume`, `act`, `scene`, `book`, `section`,
+   `appendix`, `article`, `title`) read up to 99 (`Chapter XLII` is `Chapter forty two`), because a book has more than
+   39 chapters and `XL` to `XCIX` are not otherwise ambiguous after such a noun; the technical designators (`class`,
+   `level`, `type`, `phase`, `stage`, `tier`, `grade`, `category`, `mark`) keep 39, where `XL` and `LI` collide with
+   sizes and codes (`Size XL`). `Super Bowl LVIII` and `World War II` already worked (asserted for every value). A
+   numeral of two or more letters with a value of 2 to 39 after a digit group of a hyphenated name is the word `dash`
+   over the hyphen and the cardinal: `SCP-045-IV` is Kokoro `ˈɛs sˈi pˈi zˈɪɹO fˈɔɹ fˈIv dˈæʃ fˈɔɹ`, consistent with the
+   digit groups (`SCP-049-2`) and with `AR-II`. After: `Title IX applies here.` is `tˈIɾᵊl nˈIn əplˈIz hˈiɹ`.
+
+   **Options considered.** (a) *Read every capital numeral.* Rejected by the owner: `an IV drip`, `MIX`, `CIVIL`,
+   `DID` and a sequel number (`Rocky II`) are not numbers. (b) *A single maximum of 99 for every designator.* Rejected:
+   `XL` and `LI` after `Class`, `Level` or `Grade` collide with sizes and codes, so the technical designators keep 39.
+   (c) *Quote-based suppression* (the owner's question about a double quote): not needed, because a numeral without a
+   designator is never read, so there is nothing to suppress. (d) *Reading `-XL` after digits.* Rejected: a value above
+   39 and a single letter (`SCP-045-I`) keep the spelled letters. Regnal numerals (batch 115) are unchanged.
+
+   **Counter-examples (asserted).** `an IV drip`, `MIX`, `CIVIL`, `DID`, `LCD`, `Rocky II`, `Title I`, `Title V`,
+   `Section L`, `Chapter I`, `Chapter C`, `Chapter CI`, `Chapter IIII`, `Titles IX`, `title ix`, `Size XL`, `Class XL`,
+   `Level LI`, `Mark XLII`, `SCP-045-XL`, `SCP-045-I`, `SCP-045-V`, `SCP-045-IIII`, `SCP-045-iv`, `SCP-093-EX`.
+
+   **Limits.** The designator lists are closed by necessity (a numeral after any other word, such as `Step II` or
+   `Group III`, is not read), and neither is a numeral after an abbreviation (`Vol. II`, `Ch. IV`).
+
 ## Residual Classes
 
 The largest disagreements that remain are idiosyncrasies of the two engines, not renderer faults, and no phone-only rule

@@ -41,7 +41,12 @@ text order, or `null`; every span indexes the text (`tokenStart` plus the offset
   are spoken as for an identifier, every later group must be digits, and the hyphen after its last digit is the word
   `dash` (`O5-2` is `O five dash two`, like `SCP-049-2`); a later group of letters or an identifier (`R2-D2`,
   `A4-sized`, `MP3-player`) leaves the whole token to the other rules, as before, and so do groups of digits with no
-  letters before them (`5-10`, `1990-1995`, `555-1234`, `12-year-old`)
+  letters before them (`5-10`, `1990-1995`, `555-1234`, `12-year-old`). A later group that is a canonical Roman numeral
+  of two or more letters with a value of 2 to 39 after a group that ends with a digit (`SCP-045-IV`, `ID-123-IX`,
+  `MK-12-3-IV`) is the word `dash` (a `Symbol` span over the hyphen) and the cardinal of the numeral (a `Number`
+  span), so `SCP-045-IV` is `S C P zero four five dash four`, consistent with the digit groups and with `AR-II`; a
+  single letter (`SCP-045-I`), a value above 39 (`SCP-045-XL`), a non-canonical form (`SCP-045-IIII`) and a group after
+  a letter group keep their reading
 - **Possessive** (`SCP-093's`, `B12's`): an `'s` (straight or typographic apostrophe) at the end of either shape is
   not covered; it stays as written after the last spoken word (`zero nine three's`), which the phonemizer reads as the
   possessive of that word (*three's*), not as the letter `S`
@@ -57,12 +62,19 @@ text order, or `null`; every span indexes the text (`tokenStart` plus the offset
   `RecognizeHyphenatedRoman`): a numeral of capitals in its canonical form only - a tens group (`X`, `XX`, `XXX`, and
   for the overload with a maximum `XL`, `L`, `LX`, `LXX`, `LXXX`, `XC`) and one of `I`, `II`, `III`, `IV`, `V`, `VI`,
   `VII`, `VIII` or `IX` - so its value is 1 to 39 (`XXXIX`) by default and up to the given maximum (at most 99, used for
-  `Super Bowl`) with it. Nothing else is a numeral: not lower or mixed case, not a non-canonical order (`IIII`, `VX`,
+  `Super Bowl` and the narrative designators) with it. Nothing else is a numeral: not lower or mixed case, not a
+  non-canonical order (`IIII`, `VX`,
   `IXX`), not a value above the maximum (`XL`, `LVII` by default), and so not a word or an initialism that only has
   numeral letters (`MIX`, `DID`, `MI`, `DC`, `CD`, `MD`, `CV`, `LCD`; `CIVIL` and `LIVID` also have other letters). A
-  designator is one of the singular nouns `class`, `level`, `type`, `phase`, `chapter`, `part`, `volume`, `act`,
-  `scene`, `stage`, `tier`, `grade`, `category`, `section`, `book`, `appendix`, `article`, `mark` in any letter case:
-  the nouns that number a member of a series. A **regnal name** is one of about sixty given names of rulers (Henry,
+  designator is one of the singular nouns in any letter case that number a member of a series. The **narrative
+  designators** (`chapter`, `part`, `volume`, `act`, `scene`, `book`, `section`, `appendix`, `article`, `title`: the
+  divisions of a written work or of a body of law) take a numeral up to 99 (`Chapter XLII`), because a book has more
+  than 39 chapters and `XL` to `XCIX` are not otherwise ambiguous after such a noun; the **technical designators**
+  (`class`, `level`, `type`, `phase`, `stage`, `tier`, `grade`, `category`, `mark`) keep the maximum of 39, where `XL`
+  and `LI` collide with sizes and codes (`Size XL`). `RomanDesignatorMaximum` gives the maximum (0 for any other word).
+  Both lists are closed by necessity: a numeral that no listed noun introduces (`an IV drip`, `MIX`, `Rocky II`) is
+  not read, and the owner decision is that a Roman numeral is converted only in a clear context. A **regnal name** is
+  one of about sixty given names of rulers (Henry,
   Edward, Richard, John, William, George, Charles, James, Elizabeth, Mary, Louis, Philip, Francis, Peter, Catherine,
   Paul, Pius, Leo, Gregory, Wilhelm, Ivan, Ramesses, ...) and a **regnal title** one of `King`, `Queen`, `Pope`,
   `Emperor`, `Empress`, `Tsar`, `Czar`, `Sultan`, `Shah`, `Pharaoh`, `Kaiser`, each a capitalized word (any case after
@@ -87,7 +99,8 @@ text order, or `null`; every span indexes the text (`tokenStart` plus the offset
   must be capitals with a letter that is not a numeral letter, the numeral two or more letters of value 2 to 39
 - **TryReadRomanNumeral(token, out value)** and **TryReadRomanNumeral(token, maxValue, out value)**: compare the token
   with the ten tens groups and the nine unit numerals and accept a value up to the maximum (39 for the first form);
-  **IsRomanDesignator(word)**, **IsRegnalName(word)** and **IsRegnalTitle(word)**: whole-word comparisons with the
+  **IsRomanDesignator(word)**, **RomanDesignatorMaximum(word)** (99 for the narrative designators, 39 for the technical
+  ones, 0 otherwise), **IsRegnalName(word)** and **IsRegnalTitle(word)**: whole-word comparisons with the
   closed lists, the last two requiring a capital first letter
 - **RecognizePrefixed(token, tokenStart)**: checks the prefix (through `AcronymRecognizer.IsPrefix`) and a capital
   first letter of the tail, reads the tail with the two methods above (the first must give a spelled span), and

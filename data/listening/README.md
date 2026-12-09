@@ -180,7 +180,7 @@ what the front end of `9773f545` gave for the same frame (a throwaway probe). Th
 commit is made, like batch 118 (the test registry `ArchivedBatches` carries the count that is entered). Entered so far: `L122-08` to
 `L122-11`, the words `doorknob`, `dodecahedron`, `wendigo` and `readme` (class `lexicon-single-entry`), and `L122-12`, the
 initialism `CLI` (class `abbreviation-table-gap`), `L122-16`, the hash label before dash-separated digit groups (class
-`digit-group-dash`), `L122-17`, the dimension sign between glued measures (class `dimension-sign`), and `L122-01` and `L122-02`, the dotted address and version numbers read with
+`digit-group-dash`), `L122-17`, the dimension sign between glued measures (class `dimension-sign`), `L122-14` and `L122-15`, the Roman numeral after the designator Title and the one after a digit group of an identifier (class `roman-numeral`), and `L122-01` and `L122-02`, the dotted address and version numbers read with
 dot (class `dotted-number-dot`; the first rows of the batch by id and the third commit by order). The ids follow the items of the batch plan and not the order of entry, so the
 test also holds the planned size of the batch (`PlannedBatchSizes`) and accepts gaps in the ids until the batch is complete. The `commit` column of a row
 holds the placeholder `00000000` until a bookkeeping commit records the 8-character hash of the branch commit of its fix (a commit

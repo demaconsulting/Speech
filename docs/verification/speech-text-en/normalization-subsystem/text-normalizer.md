@@ -43,9 +43,11 @@ letters spelled and its digits read, a name joined to a number by a hyphen has i
 dotted name with an unknown ending is left as written.
 
 **Roman numerals.** A canonical numeral of 2 to 39 is read as its cardinal after a designator noun (one space away, any
-letter case) or `World War` (up to 99 after `Super Bowl`), as *the* and its ordinal when it is a regnal number (directly
-after the name of a ruler of a closed list, or after a title and a name), and as the letters and the cardinal after a
-short name and a hyphen; every other numeral, a single letter and every word made of numeral letters is left as written,
+letter case; up to 99 after the designators of the divisions of a written work, `Chapter XLII`) or `World War` (up to
+99 after `Super Bowl`), as *the* and its ordinal when it is a regnal number (directly
+after the name of a ruler of a closed list, or after a title and a name), as the letters and the cardinal after a
+short name and a hyphen, and as `dash` and the cardinal after a digit group of an identifier (`SCP-045-IV`); every other
+numeral, a single letter and every word made of numeral letters is left as written,
 proven over every string of one to four numeral letters and over every listed name and value.
 
 **Periods and breaks.** A suffix abbreviation keeps its period at a sentence end and consumes it mid-sentence in both
@@ -120,8 +122,9 @@ as written, and no span of these rows holds a hyphen. The remaining address and 
 
 ##### Roman numerals
 
-**Tests**: `TextNormalizer_Normalize_RomanNumeralInAContext_IsReadAsACardinal` (a sixteen-row theory),
-`TextNormalizer_Normalize_RomanNumeralWithoutItsContext_IsLeftAsWritten` (a sixteen-row theory),
+**Tests**: `TextNormalizer_Normalize_RomanNumeralInAContext_IsReadAsACardinal` (a twenty-row theory),
+`TextNormalizer_Normalize_RomanNumeralWithoutItsContext_IsLeftAsWritten` (a twenty-two-row theory),
+`TextNormalizer_Normalize_LaterGroupThatIsNotACanonicalNumeral_KeepsItsSpelledReading` (a three-row theory),
 `TextNormalizer_Normalize_RegnalNumber_IsTheOrdinal` (a twelve-row theory),
 `TextNormalizer_Normalize_RegnalNumberLookalikes_AreLeftAsWritten` (a ten-row theory),
 `TextNormalizer_Normalize_EveryRegnalNameAndValue_IsItsOrdinal`,
@@ -138,29 +141,38 @@ as written, and no span of these rows holds a hyphen. The remaining address and 
 cardinal after the designator (`Class three`, `Level twenty`, `Article thirty nine`, `World War one`), also before a
 mark and at the end of a sentence, and `AR-II`, `MK-IV` and `SU-XXVII` become `A R two`, `M K four` and
 `S U twenty seven` with no hyphen left; a single `Number` span covers the numeral and the spelled span of a name holds
-letters only. `Super Bowl LVIII` reads `Super Bowl fifty eight` (every value from 1 to 99 against an independent
-reference; `Super Bowl C`, `Super Bowl CI`, `Super Bowl IIII` and lower case stay). A regnal number is *the* and its
-ordinal: `Henry VIII`, `Elizabeth II`, `Louis XIV`, `Charles III`, `Pius XII`, `Richard III` at the end of the text,
-`Henry VIII's` (the span covers the numeral alone, so the possessive stays), `Henry V`, `Pius X`, `Pope John Paul II`,
-`King Zog II` and `Queen Elizabeth I` (a single `I` only after a title and a listed name); every listed name with every
-value from 2 to 39 against an independent reference of the ordinals, every title with an unlisted name, and a single
-`I` left after every listed name without a title. These stay as written: a single letter (`Vitamin C`, `Type D`,
-`Chapter I`, `Level V`, `Malcolm X`, `Generation X`), the words and initialisms made of numeral letters (`MIX`,
-`CIVIL`, `DID`, `LIVID`, `MI`, `DC`, `MD`, `CV`, `XL`, also as the word after `Class`), a numeral above 39 or not
-canonical (`Class XL`, `Level LVII`, `Class IIII`, `Class VX`, `Class XXXX`, `Edward XL`, `Henry IIII`), a numeral with
-no designator, ruler's name or title (`Rocky II`, `Final Fantasy VII`, `Apollo XI`, `Victoria II`, `IV fluids`), a
-generational suffix after a surname (`Henry Ford II`, `Martin Luther King III`, `Louis Armstrong II`), a single `I`
-without a title (`Then Henry I went home`), a single `V` or `X` before a capitalized word (`Francis X Bushman`,
-`Henry V Smith`), `Henry V.` before a word (the abbreviation rule's initial), a plural or possessive designator
-(`Classes III`), a lower-case or mixed-case numeral (`Class iii`, `Class Iii`, `henry viii`), a numeral that a comma,
-a period, a hyphen, a line break or a second space separates from the word before it, `CD-II`, `V-neck`, `X-ray`,
-`T-SQL`, `AC-DC`, `WI-FI` and the hyphen names whose numeral is a single letter, above 39 or not in capitals. The
-documented residue is `King John I think so`, which reads `the first`. The listed `CD` and `LCD` keep their own
-spelling (`C D`, `L C D`). The independent checks: every value from 2 to 39 with a two-letter-or-longer
-numeral after each of the 18 designators in three letter cases reads the cardinal of an independent reference of the
-number words; over every string of one to four numeral letters (2,800) alone and after a plain word nothing changes but
-a listed initialism, and after `Class` exactly the canonical numerals from 2 to 39 of two or more letters are read. The
-golden rows `roman-*` and the three `id-roman-*` rows of the number cases pin the same contexts.
+letters only. `Title IX` reads `Title nine`, and `Chapter XLII`, `Part LI`, `Book XC` and `Section XL` read their
+cardinal up to 99 (the narrative designators), while `Class XL`, `Level LI`, `Grade XC`, `Category LX`, `Mark XLII` and
+`Size XL` stay (the technical designators keep 39); `Title I`, `Title V`, `Section L`, `Chapter I`, `Chapter C`,
+`Chapter CI`, `Titles IX`, `title ix` and `Title Ix` stay. `SCP-045-IV`, `SCP-045-IX`, `SCP-045-XXXIX's`, `MK-12-3-IV`
+and `ID-123-IX` read `dash` and the cardinal after the digits (`S C P zero four five dash four`), while `SCP-045-XL`,
+`SCP-045-I`, `SCP-045-V`, `SCP-093-EX`, `SCP-093-D` and `SCP-093-T2` keep their spelled letters and `SCP-045-IIII`,
+`SCP-045-iv` and `pre-SCP-045-IIII` stay as written; `an IV drip`, `MIX`, `CIVIL`, `DID` and `Rocky II` are never read
+(owner decision: a Roman numeral is converted only in a clear context). `Super Bowl LVIII` reads
+`Super Bowl fifty eight` (every value from 1 to 99 against an independent reference; `Super Bowl C`, `Super Bowl CI`,
+`Super Bowl IIII` and lower case stay). A regnal number is *the* and its ordinal: `Henry VIII`, `Elizabeth II`,
+`Louis XIV`, `Charles III`, `Pius XII`, `Richard III` at the end of the text, `Henry VIII's` (the span covers the
+numeral alone, so the possessive stays), `Henry V`, `Pius X`, `Pope John Paul II`, `King Zog II` and `Queen Elizabeth I`
+(a single `I` only after a title and a listed name); every listed name with every value from 2 to 39 against an
+independent reference of the ordinals, every title with an unlisted name, and a single `I` left after every listed name
+without a title. These stay as written: a single letter (`Vitamin C`, `Type D`, `Chapter I`, `Level V`, `Malcolm X`,
+`Generation X`), the words and initialisms made of numeral letters (`MIX`, `CIVIL`, `DID`, `LIVID`, `MI`, `DC`, `MD`,
+`CV`, `XL`, also as the word after `Class`), a numeral above 39 or not canonical (`Class XL`, `Level LVII`,
+`Class IIII`, `Class VX`, `Class XXXX`, `Edward XL`, `Henry IIII`), a numeral with no designator, ruler's name or title
+(`Rocky II`, `Final Fantasy VII`, `Apollo XI`, `Victoria II`, `IV fluids`), a generational suffix after a surname
+(`Henry Ford II`, `Martin Luther King III`, `Louis Armstrong II`), a single `I` without a title
+(`Then Henry I went home`), a single `V` or `X` before a capitalized word (`Francis X Bushman`, `Henry V Smith`),
+`Henry V.` before a word (the abbreviation rule's initial), a plural or possessive designator (`Classes III`), a
+lower-case or mixed-case numeral (`Class iii`, `Class Iii`, `henry viii`), a numeral that a comma, a period, a hyphen, a
+line break or a second space separates from the word before it, `CD-II`, `V-neck`, `X-ray`, `T-SQL`, `AC-DC`, `WI-FI`
+and the hyphen names whose numeral is a single letter, above 39 or not in capitals. The documented residue is
+`King John I think so`, which reads `the first`. The listed `CD` and `LCD` keep their own spelling (`C D`, `L C D`). The
+independent checks: every value from 2 to 99 with a two-letter-or-longer numeral after each of the 19 designators in
+three letter cases reads the cardinal of an independent reference of the number words up to the maximum of its
+designator (99 for the ten narrative designators, 39 for the nine technical ones) and nothing above it; over every
+string of one to four numeral letters (2,800) alone and after a plain word nothing changes but a listed initialism, and
+after `Class` exactly the canonical numerals from 2 to 39 of two or more letters are read. The golden rows `roman-*` and
+the three `id-roman-*` rows of the number cases pin the same contexts.
 
 ##### Period and sentence rules
 

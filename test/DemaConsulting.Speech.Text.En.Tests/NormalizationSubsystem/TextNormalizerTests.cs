@@ -478,6 +478,12 @@ public sealed class TextNormalizerTests
     [InlineData("in AR-II sites and MK-IV tanks", "in A R two sites and M K four tanks")]
     [InlineData("the XM-VII and AR-II's range", "the XM-VII and A R two's range")]
     [InlineData("the SU-XXVII and F-IV", "the S U twenty seven and F four")]
+    [InlineData("Title IX applies, as does Title IV.", "Title nine applies, as does Title four.")]
+    [InlineData("Read Chapter XLII, Part LI, Book XC and Section XL.", "Read Chapter forty two, Part fifty one, Book ninety and Section forty.")]
+    [InlineData("The Super Bowl LVIII halftime and Super Bowl L.", "The Super Bowl fifty eight halftime and Super Bowl fifty.")]
+    [InlineData("File SCP-045-IV was moved.", "File S C P zero four five dash four was moved.")]
+    [InlineData("SCP-045-IX and SCP-045-XXXIX's file", "S C P zero four five dash nine and S C P zero four five dash thirty nine's file")]
+    [InlineData("MK-12-3-IV and ID-123-IX", "M K twelve dash three dash four and I D one hundred twenty three dash nine")]
     public void TextNormalizer_Normalize_RomanNumeralInAContext_IsReadAsACardinal(string text, string spoken)
     {
         // Act
@@ -516,10 +522,33 @@ public sealed class TextNormalizerTests
     [InlineData("the AR-XL and AR-I and AR-V and AR-LVII and AR-CDXL and Ar-II and AR-ii and AR-IIII")]
     [InlineData("the ABCD-II and AR-II-B and -II")]
     [InlineData("The Class of the Part and the Level of the Mark")]
+    [InlineData("an IV drip, MIX, CIVIL and DID, then IX and XLII with no designator")]
+    [InlineData("Title I and Title V and Title X and Section L and Chapter I")]
+    [InlineData("Size XL and Class XL and Level LI and Grade XC and Category LX and Mark XLII")]
+    [InlineData("Chapter C and Chapter CI and Chapter IIII and Chapter XXXX and Chapter IC and Chapter VX")]
+    [InlineData("Titles IX and title ix and Title Ix and Title iX")]
+    [InlineData("SCP-045-IIII and SCP-045-iv and Ar-II and pre-SCP-045-IIII")]
     public void TextNormalizer_Normalize_RomanNumeralWithoutItsContext_IsLeftAsWritten(string text)
     {
         // Act / Assert
         Assert.Equal(text, Spoken(text));
+    }
+
+    /// <summary>
+    ///     Proves the groups after a digit group that are not a canonical Roman numeral of two or more letters with a value of 2 to
+    ///     39 keep their spelled-letter reading, and the hyphen after a letter group is still not spoken: a single letter, a
+    ///     value above 39, and a group after a letter group (<c>SCP-045-XL</c>, <c>SCP-045-I</c>, <c>SCP-093-EX</c>).
+    /// </summary>
+    /// <param name="text">The text.</param>
+    /// <param name="spoken">The expected spoken form.</param>
+    [Theory]
+    [InlineData("SCP-045-XL and SCP-045-I and SCP-045-V", "S C P zero four five X L and S C P zero four five I and S C P zero four five V")]
+    [InlineData("SCP-093-EX and SCP-093-D and SCP-093-T2", "S C P zero nine three E X and S C P zero nine three D and S C P zero nine three T two")]
+    [InlineData("SCP-IV and MK-IV and SCP-045-2", "S C P four and M K four and S C P zero four five dash two")]
+    public void TextNormalizer_Normalize_LaterGroupThatIsNotACanonicalNumeral_KeepsItsSpelledReading(string text, string spoken)
+    {
+        // Act / Assert
+        Assert.Equal(spoken, Spoken(text));
     }
 
     /// <summary>
@@ -649,22 +678,21 @@ public sealed class TextNormalizerTests
     }
 
     /// <summary>
-    ///     Proves the cardinal of a Roman numeral after a designator is the cardinal of its value for every value from 2 to 39 written with two or more letters
+    ///     Proves the cardinal of a Roman numeral after a designator is the cardinal of its value written with two or more letters
     ///     and every designator noun, in capitals and with the designator capitalized, lower case or shouted, with the
-    ///     expected words from an independent reference.
+    ///     expected words from an independent reference: every value from 2 to 99 after a noun that numbers the divisions of a
+    ///     written work or of a body of law (and <c>Title</c>), from 2 to 39 after the technical designators, and a value above
+    ///     the maximum is left as written.
     /// </summary>
     [Fact]
     public void TextNormalizer_Normalize_EveryValueAfterEveryDesignator_IsItsCardinal()
     {
         // Arrange
-        var designators = new[]
-        {
-            "class", "level", "type", "phase", "chapter", "part", "volume", "act", "scene", "stage", "tier", "grade",
-            "category", "section", "book", "appendix", "article", "mark",
-        };
+        var narrative = new[] { "chapter", "part", "volume", "act", "scene", "book", "section", "appendix", "article", "title" };
+        var technical = new[] { "class", "level", "type", "phase", "stage", "tier", "grade", "category", "mark" };
 
         // Act / Assert
-        for (var value = 2; value <= 39; value++)
+        for (var value = 2; value <= 99; value++)
         {
             var numeral = RomanReference(value);
             if (numeral.Length < 2)
@@ -672,11 +700,13 @@ public sealed class TextNormalizerTests
                 continue;
             }
 
-            foreach (var designator in designators)
+            foreach (var designator in narrative.Concat(technical))
             {
+                var maximum = narrative.Contains(designator) ? 99 : 39;
                 foreach (var word in new[] { designator, char.ToUpperInvariant(designator[0]) + designator[1..], designator.ToUpperInvariant() })
                 {
-                    Assert.Equal($"{word} {ReferenceNumberWords.Cardinal((ulong)value)}", Spoken($"{word} {numeral}"));
+                    var expected = value <= maximum ? $"{word} {ReferenceNumberWords.Cardinal((ulong)value)}" : $"{word} {numeral}";
+                    Assert.Equal(expected, Spoken($"{word} {numeral}"));
                 }
             }
         }
