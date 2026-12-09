@@ -184,7 +184,9 @@ read as the verb or guide where the metal was meant, as a bare noun or a modifie
 open residual of batch 115, fixed by a context cue prior with a closed material vocabulary (its limits, including the
 opposite uses that are not fixed, are in the class record) and no training rows. The `commit` column holds the 8-character hash of the branch commit of each fix (a commit cannot contain
 its own hash, so a bookkeeping commit recorded them); the hashes change if the branch is rebased before it is merged. The pull request number 118 is the planned number: if the pull request gets another number,
-rename the ids, the batch column and the test registry before it is merged.
+rename the ids, the batch column and the test registry before it is merged. The owner listened to all three fixes one at a time on a
+build of `6ce5d735` on 2026-12-08 and accepted them, with the controls (stand-alone measures, a version number and an address, the
+lead singer) unchanged.
 
 Batch 117 notes. One finding, heard live by the owner with the build of PR #116 (`speech-cli`, Kokoro v1.0, `am_adam`, model
 bundle b2): the end of a number word at the end of a short sentence was clipped (heard as *twe*). It is a regression of the fix of
