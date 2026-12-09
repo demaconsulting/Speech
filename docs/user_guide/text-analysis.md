@@ -78,7 +78,9 @@ spoken differently from how it is written:
   mixed-case words (`Yes/No`) are left, and a hyphen pair (`POW-MIA`) is not split; a listed initialism that is also a
   word (`US`, `IT`, `AM`) is left as written in a shouted sentence and in a shouted run of capital words in a mixed
   sentence (`FOR I AM CHARLES LE SORCIER!`), but not beside a number or among other initialisms (`10 AM`,
-  `the US FBI CIA`)
+  `the US FBI CIA`); likewise an ordinary English word without a vowel letter, of a closed list (`BY`, `MY`, `WHY`,
+  `TRY`, `SKY`), is left as a word in a shouted run with two other capital words (`Read the sign: NOTE BY TEST
+  SUBJECT.`) and spelled as letters otherwise (`BY 2026`, `TRY AGAIN please`)
 - en-US numbers: cardinals, thousands separators, negatives, decimals, ordinals, percentages, fractions, years and
   decades, currency (`$5.50` is `five dollars and fifty cents`), a closed list of units (`5 kg`, `72°F`, `205 kPa`; the
   units written like a word or a letter, such as `in`, `m` and `s`, only where nothing else can stand:

@@ -56,7 +56,8 @@ tokenizer break after it; the word reading of `No.` adds a break but no span; a 
 the name in one sentence while a sentence starter still ends it; a dotted initialism needs its period token; and each
 ambiguous resolution is counted once; an ambiguous initialism is left as a word in an all-capital sentence and inside a
 shouted run of capitals (at least three other capital words that cannot be initialisms), but not next to a number, a
-lower-case word, punctuation or only other initialisms.
+lower-case word, punctuation or only other initialisms; an ordinary vowel-less word of a closed list (`BY`, `MY`, `WHY`,
+`TRY`, `SKY`) is left as a word in such a run with two other such words.
 
 **Symbols and apostrophes.** Operators are spoken only where whitespace or a text edge sets them apart, marks are spoken
 alone or touching a word, a slash only between two plain words, where a side that is an initialism is spelled as a token
@@ -195,7 +196,8 @@ three case forms), `TextNormalizer_Normalize_WordReading_ForcesBreakWithoutSpan`
 `TextNormalizer_Normalize_DottedInitialismWithSeparatePeriod_IsHandled`,
 `TextNormalizer_Normalize_NameSuffixBeforeCredential_ConsumesPeriodAndKeepsNameTogether`,
 `TextNormalizer_Normalize_AmbiguousResolutions_AreCountedOnce`,
-`TextNormalizer_Normalize_ShoutedRunInMixedSentence_LeavesAmbiguousWord` (a thirteen-row theory)
+`TextNormalizer_Normalize_ShoutedRunInMixedSentence_LeavesAmbiguousWord` (a thirteen-row theory),
+`TextNormalizer_Normalize_ShoutedRunWithAVowellessWord_LeavesTheWordWithTwoOtherWords` (a sixteen-row theory)
 
 For `Sen. Smith spoke.` the tokenizer break is suppressed and nothing is left after reconciliation.
 `Maple Dr. He likes it.` forces the break before `He`, while `Maple Dr. is nice.` and `Maple Dr. 5 times.` force none.
@@ -215,7 +217,14 @@ lower-case clause, a quoted `"FOR I AM THE KING OF ALL."`, evidence words on bot
 `DON'T`, and `US` and `IT` as the same class) with the counter-examples that must keep the spelled reading: `10 AM`,
 `the AM radio and the US FBI CIA`, `AM, FM, CD`, `AM FM CD in the US NASA ESA` (only two evidence words), a whole
 `US citizens`, `he said I am tired`, `NASA alone`, and the documented limit `He yelled I AM HERE` (a short shout is not
-detected). The golden rows `acr-shouted-run*` and `acr-run-*` pin the same with their sentence splits.
+detected). The golden rows `acr-shouted-run*` and `acr-run-*` pin the same with their sentence splits. The vowel-less
+theory `TextNormalizer_Normalize_ShoutedRunWithAVowellessWord_LeavesTheWordWithTwoOtherWords` (a sixteen-row theory)
+pins the ordinary vowel-less words: `NOTE BY TEST SUBJECT` after a lower-case lead-in, inside a sentence and as a whole
+shouted sentence, `TRY AGAIN NOW`, `WHY DID YOU GO`, `MY HOUSE IS BURNING` and `SKY` at the end of a run read as words
+with two or more other words, while `TRY AGAIN please` and `NOTE BY please` (one other word), `BY 2026` (a number ends
+the run), `the US BY the book`, `Filed BY CIA FBI NSA` (initialisms are no evidence), `NOTE NYC TEST SUBJECT` (`NYC` is
+not on the closed list), `Said, BY the way` and the listed ambiguous words (`He yelled I AM HERE`, `the US NASA ESA`)
+keep the spelled reading.
 
 ##### Symbols and apostrophes
 

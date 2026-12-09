@@ -2146,6 +2146,39 @@ committed); the "after" figures are the committed tests.
    **Limits.** The designator lists are closed by necessity (a numeral after any other word, such as `Step II` or
    `Group III`, is not read), and neither is a numeral after an abbreviation (`Vol. II`, `Ch. IV`).
 
+6. **An ordinary vowel-less word in a shouted run is a word (`L122-18`, class `shouted-run`).**
+
+   **Root cause.** The shouted-run guard of batch 106 is consulted only for the listed ambiguous words
+   (`TextNormalizer.IsShoutedAmbiguousWord` starts with `AcronymRecognizer.IsAmbiguous`, true for `US`, `IT`, `AM`,
+   `POW`). `BY` is not listed: `AcronymRecognizer.TryRecognizePlain` spells any unlisted capital token of at most five
+   letters that has no `A E I O U` (the vowel-less rule), and in a mixed sentence the whole-sentence guard does not
+   fire, so `Read the sign: NOTE BY TEST SUBJECT.` read the shouted word as the letters (Kokoro `nˈOt bˈi wˈI tˈɛst`).
+
+   **Rule.** An ordinary English word with no vowel letter, from a closed list (`BY`, `MY`, `THY`, `WHY`, `TRY`, `CRY`,
+   `DRY`, `FLY`, `FRY`, `PLY`, `PRY`, `SHY`, `SKY`, `SLY`, `SPY`, `STY`, `WRY`, `SPRY`, `GYM`, `HYMN`, `MYTH`, `LYNX`,
+   `SYNC`, `SYNTH`, `CYST`, `TRYST`, `CRYPT`, `GLYPH`, `NYMPH`, `LYMPH`, `PSYCH`, `MYRRH`, `GYPSY`, `PYGMY`, `SLYLY`,
+   `DRYLY`, `SHYLY`, `WRYLY`, `HMM`, `SHH`, `BRR`, `PSST`: `AcronymRecognizer.IsVowellessWord`), is left as a word in a
+   shouted run of capitals in a mixed sentence when the run has at least **two** other words of two or more letters that
+   cannot be initialisms, and it counts as such a word for its neighbors. The listed ambiguous words keep the threshold
+   of **three** (`FOR I AM ...`, `I AM HERE` are pinned), because they are real initialisms; a vowel-less word is not
+   listed as one. After: Kokoro `nˈOt bI tˈɛst`. The list is closed by nature of the rule: Text.En has no dictionary,
+   and the English words that contain none of the five vowel letters are a finite set (the words with `Y` as their only
+   vowel, and a few interjections).
+
+   **Options considered.** (a) *Make `BY` and the others unconditional words in capitals.* Rejected: `MY`, `TRY` and
+   `SKY` are also codes (a currency, a country, a ticker), and a list of initialisms must keep its letters
+   (`BY CIA FBI NSA`). (b) *Lower the threshold of the listed ambiguous words to 2.* Rejected: `US NASA ESA` and
+   `I AM HERE` are pinned at three, and `US` and `IT` are initialisms. (c) *Ask the lexicon for the word.* Text.En has
+   no dictionary and the Phonemes.En lexicon is not visible to it.
+
+   **Counter-examples (asserted).** `BY 2026` (a number ends the run), `the US BY the book`, `Said, BY the way`,
+   `TRY AGAIN please` and `NOTE BY please` (one other word), `Filed BY CIA FBI NSA today` (initialisms are no evidence),
+   `NOTE NYC TEST SUBJECT` (`NYC` is not on the list), the listed words (`He yelled I AM HERE to us all.`, `the US NASA
+   ESA`), `the US`, `IT department` and a whole shouted sentence (already words).
+
+   **Limits.** A currency list of three codes that each carry a vowel (`EUR AUD TRY`) is enough evidence to read `TRY`
+   as the word. A short shout of two other words or fewer is not detected, as before.
+
 ## Residual Classes
 
 The largest disagreements that remain are idiosyncrasies of the two engines, not renderer faults, and no phone-only rule

@@ -50,9 +50,14 @@ rule-spelled one at most five, a group beside an ampersand at most four, and a p
   tokenizer sentence (for a listed ambiguous word it is also true inside a shouted run of capitals of a mixed
   sentence, see *TextNormalizer Design*)
 - **IsAmbiguous(token)**: whether the token is a listed form flagged `ambiguous` (`US`, `IT`, `AM`, `POW`)
+- **IsVowellessWord(token)**: whether the token (any letter case, two to five letters) is an ordinary English word
+  without a vowel letter of a closed list (`BY`, `MY`, `WHY`, `TRY`, `SKY`, `GYM`, `HYMN`, `MYTH`, `HMM`, `SHH`, ...);
+  the list is closed by nature of the rule (the English words with no `A E I O U` are a finite set and the unit has no
+  dictionary). The caller leaves such a word as a word in a shouted run with two other evidence words
 - **HasInitialismShape(token)**: whether a token of two to six capitals is listed, or has two to five capitals that
-  are vowel-less or Roman-numeral-shaped; a capital word without that shape (`CHARLES`, `FOR`, `NASA`) is the
-  evidence of shouting that the run guard counts
+  are vowel-less or Roman-numeral-shaped, and is not a word of the vowel-less list; a capital word without that shape
+  (`CHARLES`, `FOR`, `NASA`) or a vowel-less word of the list (`BY`, `TRY`) is the evidence of shouting that the run
+  guard counts
 
 **Rule order for one token**:
 

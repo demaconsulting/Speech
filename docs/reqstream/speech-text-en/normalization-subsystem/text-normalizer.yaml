@@ -168,9 +168,11 @@ sections:
                   match once when it asks for it and each numeric fallback, never a clear reading;
                   and it shall not speak an ambiguous initialism in a sentence written entirely in
                   capitals, or inside a shouted run of capitals (at least three other capital words
-                  that cannot be initialisms) of an ordinary sentence, while still speaking a
-                  capitalized initialism in an ordinary sentence, next to a number or among other
-                  initialisms.
+                  that cannot be initialisms) of an ordinary sentence, nor an ordinary English word
+                  that has no vowel letter (a closed list: BY, MY, WHY, TRY, SKY) inside such a run
+                  with at least two other capital words that cannot be initialisms, while still
+                  speaking a capitalized initialism in an ordinary sentence, next to a number or among other
+                  initialisms, and a vowel-less word with fewer than two such words around it.
                 justification: |
                   Whether an abbreviation period ends the sentence depends on how the abbreviation
                   is read: after a title it never does, and after a street suffix or a unit it does
@@ -185,7 +187,12 @@ sections:
                   with "AM" spelled "A M" (Proofreader listening flags, kokoro-onnx-v1_0-en, voice
                   am_adam, batch 4): the same shouting shows in a run of capital words, but only when
                   enough of them are plainly words, since "the US FBI CIA" is a list of initialisms
-                  and "10 AM" is a time.
+                  and "10 AM" is a time. A listener heard "NOTE BY TEST" in a sentence read aloud with "BY"
+                  spelled "B Y" (owner listening of issue #119): an ordinary word with no vowel letter is
+                  spelled by the rule for vowel-less capitals, so it is also left as a word in a shouted run,
+                  with two other words as evidence instead of three because it is not a real initialism; the
+                  list is closed because no dictionary is available and the words without a vowel letter are
+                  a finite set.
                 children:
                   - Speech-OTS-PartOfSpeech-TokenizationConventions
                 tests:
@@ -203,6 +210,7 @@ sections:
                   - TextNormalizer_Normalize_NameSuffixBeforeCredential_ConsumesPeriodAndKeepsNameTogether
                   - TextNormalizer_Normalize_AmbiguousResolutions_AreCountedOnce
                   - TextNormalizer_Normalize_ShoutedRunInMixedSentence_LeavesAmbiguousWord
+                  - TextNormalizer_Normalize_ShoutedRunWithAVowellessWord_LeavesTheWordWithTwoOtherWords
 
               - id: SpeechTextEn-Normalization-TextNormalizer-SymbolsAndApostrophes
                 title: >-

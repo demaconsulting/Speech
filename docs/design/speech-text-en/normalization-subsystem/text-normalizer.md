@@ -300,18 +300,33 @@ or more letters and all of them are upper-case. It is computed at most once per 
 upper-case token of up to six characters needs it; the acronym recognizer then leaves ambiguous listed forms and
 rule-spelled forms alone.
 
-**Shouted run in a mixed sentence.** A listed ambiguous word (`US`, `IT`, `AM`, `POW`; the lexicon's `ambiguous`
-flag, `AcronymRecognizer.IsAmbiguous`) in a sentence that is not all capitals is also left as a word when it sits
-in a shouted run: the consecutive all-capital word tokens around it (letters and apostrophes only; the run ends at a
-lower-case word, a number, any punctuation mark including a comma, a dash or a quote, and the sentence start or end)
-hold at least three other words of two or more letters that cannot be initialisms
-(`AcronymRecognizer.HasInitialismShape` is false: not listed, and not two to five capitals that are vowel-less or
-Roman-numeral-shaped). `FOR I AM CHARLES LE SORCIER!` after a lower-case clause has four, so `AM` is the word; `the US
-FBI CIA` has none and `US NASA ESA` has two, so `US` stays the country; `10 AM`, `AM radio`, `AM, FM, CD` and `AM
-FM CD` are unaffected. The run guard changes only the listed ambiguous words: a vowel-less unlisted token of a run
+**Shouted run in a mixed sentence.** A listed ambiguous word (`US`, `IT`, `AM`, `POW`; the lexicon's `ambiguous` flag,
+`AcronymRecognizer.IsAmbiguous`) in a sentence that is not all capitals is also left as a word when it sits in a shouted
+run: the consecutive all-capital word tokens around it (letters and apostrophes only; the run ends at a lower-case word,
+a number, any punctuation mark including a comma, a dash or a quote, and the sentence start or end) hold at least three
+other words of two or more letters that cannot be initialisms (`AcronymRecognizer.HasInitialismShape` is false: not
+listed, and not two to five capitals that are vowel-less or Roman-numeral-shaped). `FOR I AM CHARLES LE SORCIER!` after
+a lower-case clause has four, so `AM` is the word; `the US FBI CIA` has none and `US NASA ESA` has two, so `US` stays
+the country; `10 AM`, `AM radio`, `AM, FM, CD` and `AM FM CD` are unaffected. The run guard changes only the listed
+ambiguous words and the ordinary vowel-less words of a closed list (below): any other vowel-less unlisted token of a run
 stays spelled (the whole-sentence guard suspends that rule, the run guard deliberately does not, as it has less
 evidence). Known limits: a short shout of two or three words in a mixed sentence (`he yelled I AM HERE`) is not
 detected, and the sides of a slash pair (`US/IT`) use the whole-sentence guard only.
+
+**Ordinary vowel-less words in a shouted run.** An ordinary English word with no `A E I O U` (`BY`, `MY`, `WHY`, `TRY`,
+`SKY`, `GYM`, `MYTH`, `HMM`, `SHH`, ...; `AcronymRecognizer.IsVowellessWord`) is not listed, so the vowel-less rule
+spells it (`B Y`) wherever the whole-sentence guard is off; in `Read the sign: NOTE BY TEST SUBJECT.` it was heard as
+letters. Such a word in a shouted run (the same run and evidence words as above) is left as a word when the run has at
+least **two** other words that cannot be initialisms (`ShoutedVowellessEvidenceWords`; the listed ambiguous words keep
+three, because they are real initialisms), and the word counts as evidence for its neighbors
+(`HasInitialismShape` is false for it). The general rule: a vowel-less word that the language uses as an ordinary word
+reads as a word when the capitals around it say the text is shouted. The list is closed by nature of the rule: Text.En
+has no dictionary and the English words without a vowel letter are a finite set (the words with `Y` as their only vowel
+and the interjections `HMM`, `SHH`, `BRR`, `PSST`); an unlisted vowel-less token (`NYC`, `TV`, `NSA`) stays spelled. It
+changes nothing for a genuine initialism or a short run: `BY 2026` (a number ends the run), `the US BY the book`,
+`BY CIA FBI NSA` (initialisms are no evidence), `TRY AGAIN please` (one other word) and `NOTE BY please` keep `B Y`
+and `T R Y`. Known collisions: three currency codes that carry a vowel each (`EUR AUD TRY`) are enough evidence to read
+`TRY` as the word, and a code or ticker that is also a listed word (`SKY`) is spelled only outside such a run.
 
 **Key Methods**:
 

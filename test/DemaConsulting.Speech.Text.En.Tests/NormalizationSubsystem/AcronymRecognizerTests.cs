@@ -83,11 +83,76 @@ public sealed class AcronymRecognizerTests
     [InlineData("LE", false, false)]
     [InlineData("am", false, false)]
     [InlineData("I", false, false)]
+    [InlineData("BY", false, false)]
+    [InlineData("MY", false, false)]
+    [InlineData("WHY", false, false)]
+    [InlineData("SKY", false, false)]
+    [InlineData("PSYCH", false, false)]
+    [InlineData("NYC", false, true)]
+    [InlineData("TV", false, true)]
     public void AcronymRecognizer_Shapes_AmbiguousAndInitialismForms_AreDistinguished(string token, bool ambiguous, bool initialismShape)
     {
         // Act / Assert
         Assert.Equal(ambiguous, AcronymRecognizer.Default.IsAmbiguous(token));
         Assert.Equal(initialismShape, AcronymRecognizer.Default.HasInitialismShape(token));
+    }
+
+    /// <summary>
+    ///     Proves the closed list of vowel-less English words (no <c>A E I O U</c>) is matched whole and in any letter case, and
+    ///     that a vowel-less token that is not a word of the list (an initialism such as <c>NYC</c> or <c>TV</c>), a word with a
+    ///     vowel, a plural, a longer word and an empty token are not on it; the vowel-less rule still spells such a word outside a
+    ///     shouted run.
+    ///     Origin: Proofreader listening, kokoro-onnx-v1_0-en, voice=am_adam, issue 119 additional items (<c>NOTE BY TEST</c>).
+    /// </summary>
+    /// <param name="token">The token.</param>
+    /// <param name="expected">Whether the token is a vowel-less word of the list.</param>
+    [Theory]
+    [InlineData("BY", true)]
+    [InlineData("by", true)]
+    [InlineData("By", true)]
+    [InlineData("MY", true)]
+    [InlineData("WHY", true)]
+    [InlineData("TRY", true)]
+    [InlineData("SKY", true)]
+    [InlineData("GYM", true)]
+    [InlineData("HYMN", true)]
+    [InlineData("MYTH", true)]
+    [InlineData("SYNC", true)]
+    [InlineData("CRYPT", true)]
+    [InlineData("PSYCH", true)]
+    [InlineData("HMM", true)]
+    [InlineData("SHH", true)]
+    [InlineData("NYC", false)]
+    [InlineData("TV", false)]
+    [InlineData("FBI", false)]
+    [InlineData("US", false)]
+    [InlineData("BYE", false)]
+    [InlineData("MYTHS", false)]
+    [InlineData("RHYTHM", false)]
+    [InlineData("A", false)]
+    [InlineData("", false)]
+    public void AcronymRecognizer_IsVowellessWord_MatchesTheClosedListWholeAndInAnyCase(string token, bool expected)
+    {
+        // Act / Assert
+        Assert.Equal(expected, AcronymRecognizer.IsVowellessWord(token));
+        if (expected && token.All(char.IsUpper))
+        {
+            // A word of the list is evidence of shouting, never shaped like an initialism
+            Assert.False(AcronymRecognizer.Default.HasInitialismShape(token));
+        }
+    }
+
+    /// <summary>Proves a vowel-less word of the list is still spelled by the rule for unlisted capitals outside a shouted run and left alone in a shouted sentence, as any other vowel-less token.</summary>
+    [Fact]
+    public void AcronymRecognizer_TryRecognize_VowellessWord_IsSpelledUnlessTheSentenceIsShouted()
+    {
+        // Act / Assert
+        var (found, match) = Recognize("BY");
+        Assert.True(found);
+        Assert.Equal("B Y", match.Spoken);
+        Assert.False(Recognize("BY", shouting: true).Found);
+        Assert.False(Recognize("by").Found);
+        Assert.False(Recognize("By").Found);
     }
 
     /// <summary>Proves in an all-capital sentence an ambiguous form is left alone but an unambiguous listed form and a dotted form are still spoken, and the vowel-less rule is suspended.</summary>

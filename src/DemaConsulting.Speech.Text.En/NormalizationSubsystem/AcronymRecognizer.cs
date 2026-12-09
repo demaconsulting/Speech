@@ -33,7 +33,8 @@ internal readonly record struct AcronymMatch(string Spoken, bool TokenEndsWithPe
 /// <remarks>
 ///     Case matters on purpose: <c>US</c> is the country but <c>us</c> and <c>Us</c> are the
 ///     pronoun, <c>IT</c> the department but <c>It</c> the pronoun. A token that is also an English
-///     word in capitals is left alone inside an all-capital sentence (shouting); a listed ambiguous word is also left
+///     word in capitals is left alone inside an all-capital sentence (shouting); a listed ambiguous word, and an ordinary
+///     English word without a vowel letter (<c>BY</c>, <c>TRY</c>; see <see cref="IsVowellessWord"/>), are also left
 ///     alone inside a shouted run of capitals in a mixed sentence (see <see cref="IsAmbiguous"/>). Acronyms read as
 ///     words (<c>NASA</c>) are not listed and, because they contain a vowel, are left as written.
 ///     The plural of an initialism is recognized exactly when the singular is: two to six capitals
@@ -68,6 +69,17 @@ internal sealed class AcronymRecognizer
 
     /// <summary>The longest prefix before the hyphen of a prefixed initialism (<c>pre-SCP</c>).</summary>
     internal const int MaximumPrefixLetters = 8;
+
+    /// <summary>
+    ///     The English words of two to five letters that contain none of <c>A E I O U</c>, which the vowel-less rule would
+    ///     spell: a closed list by nature (see <see cref="IsVowellessWord"/>).
+    /// </summary>
+    private static readonly string[] VowellessWords =
+    [
+        "by", "my", "thy", "why", "try", "cry", "dry", "fly", "fry", "ply", "pry", "shy", "sky", "sly", "spy", "sty", "wry",
+        "spry", "gym", "hymn", "myth", "lynx", "sync", "synth", "cyst", "tryst", "crypt", "glyph", "nymph", "lymph", "psych",
+        "myrrh", "gypsy", "pygmy", "slyly", "dryly", "shyly", "wryly", "hmm", "shh", "brr", "psst",
+    ];
 
     /// <summary>The lazily loaded default recognizer; loading is deterministic, so a failure is cached.</summary>
     private static readonly Lazy<AcronymRecognizer> DefaultRecognizer =
@@ -217,15 +229,45 @@ internal sealed class AcronymRecognizer
         && _entries.TryGetValue(token.ToString(), out var entry) && entry.Ambiguous;
 
     /// <summary>
+    ///     Tells whether a token is an ordinary English word that has no vowel letter (<c>BY</c>, <c>MY</c>, <c>WHY</c>,
+    ///     <c>TRY</c>, <c>SKY</c>), so that shouting, not an initialism, may be what its capitals mean: the vowel-less rule
+    ///     spells such a token (<c>B Y</c>) unless it sits in a shouted run (see <see cref="IsAmbiguous"/> for the listed
+    ///     words, which need more evidence). The list is closed by nature of the rule: Text.En has no dictionary, and the
+    ///     English words that contain none of <c>A E I O U</c> are a finite set (the words with <c>Y</c> as their only
+    ///     vowel, and the interjections <c>HMM</c>, <c>SHH</c>, <c>BRR</c>, <c>PSST</c>); the rule never guesses a word it
+    ///     does not list.
+    /// </summary>
+    /// <param name="token">The token's characters, in any letter case.</param>
+    /// <returns><see langword="true"/> when the token is a word of the list.</returns>
+    internal static bool IsVowellessWord(ReadOnlySpan<char> token)
+    {
+        if (token.Length is < MinimumLetters or > MaximumRuleLetters)
+        {
+            return false;
+        }
+
+        foreach (var word in VowellessWords)
+        {
+            if (token.Equals(word, StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
     ///     Tells whether a token of capitals has the shape of an initialism: listed, or two to five capitals that
     ///     are vowel-less or Roman-numeral-shaped. A word of capitals that has none of these shapes is evidence of
-    ///     shouting (<c>CHARLES</c>, <c>KING</c>); an initialism is not.
+    ///     shouting (<c>CHARLES</c>, <c>KING</c>), and so is a vowel-less English word (<c>BY</c>, <c>TRY</c>; see
+    ///     <see cref="IsVowellessWord"/>); an initialism is not.
     /// </summary>
     /// <param name="token">The token's characters.</param>
     /// <returns><see langword="true"/> when the token could be read letter by letter.</returns>
     internal bool HasInitialismShape(ReadOnlySpan<char> token)
     {
-        if (token.Length < MinimumLetters || token.Length > MaximumLetters || !IsAllUpperAsciiLetters(token))
+        if (token.Length < MinimumLetters || token.Length > MaximumLetters || !IsAllUpperAsciiLetters(token) || IsVowellessWord(token))
         {
             return false;
         }

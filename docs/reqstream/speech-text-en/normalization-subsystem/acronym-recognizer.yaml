@@ -30,7 +30,9 @@ sections:
                   while still speaking the unambiguous listed and dotted forms, shall tell whether a
                   listed form is ambiguous and whether a capital word has the shape of an initialism
                   (so that a caller can leave an ambiguous form alone inside a shouted run of capitals
-                  in a mixed sentence), and shall recognize
+                  in a mixed sentence), shall tell whether a token is an ordinary English word without a
+                  vowel letter of a closed list (BY, MY, WHY, TRY, SKY), in any letter case, which is
+                  never shaped like an initialism, and shall recognize
                   the plural of a listed or vowel-less initialism (two to six capitals and one
                   lower-case s, such as SCPs or CDs) with the stem spoken and the plural flagged,
                   also in a sentence written entirely in capitals, while leaving the plural of an
@@ -65,6 +67,8 @@ sections:
                   FBI CIA") has no such evidence.
                 tests:
                   - AcronymRecognizer_Shapes_AmbiguousAndInitialismForms_AreDistinguished
+                  - AcronymRecognizer_IsVowellessWord_MatchesTheClosedListWholeAndInAnyCase
+                  - AcronymRecognizer_TryRecognize_VowellessWord_IsSpelledUnlessTheSentenceIsShouted
                   - AcronymRecognizer_TryRecognize_CaseVariants_AreCaseSensitive
                   - AcronymRecognizer_TryRecognize_Initialism_IsSpokenLetterByLetter
                   - AcronymRecognizer_TryRecognize_ShoutingSentence_LeavesAmbiguousAndRuleSpelledForms

@@ -207,6 +207,14 @@ internal sealed class TextNormalizer
         /// </summary>
         private const int ShoutedRunEvidenceWords = 3;
 
+        /// <summary>
+        ///     The same number for an ordinary English word without a vowel letter (<c>BY</c>, <c>TRY</c>, <c>SKY</c>; see
+        ///     <see cref="AcronymRecognizer.IsVowellessWord"/>): such a word is not listed as an initialism and is
+        ///     spelled by the vowel-less rule, so two other words are enough to show shouting; the listed ambiguous words
+        ///     (<c>US</c>, <c>IT</c>, <c>AM</c>) keep the higher number because they are real initialisms.
+        /// </summary>
+        private const int ShoutedVowellessEvidenceWords = 2;
+
         /// <summary>The owning normalizer, for its lexicons and test seam.</summary>
         private readonly TextNormalizer _owner;
 
@@ -1747,19 +1755,31 @@ internal sealed class TextNormalizer
         }
 
         /// <summary>
-        ///     Tells whether a listed ambiguous word (<c>AM</c>, <c>US</c>, <c>IT</c>, <c>POW</c>) sits in a shouted run
-        ///     of capitals inside a sentence that is not all capitals: a run of consecutive all-capital words, which
+        ///     Tells whether a listed ambiguous word (<c>AM</c>, <c>US</c>, <c>IT</c>, <c>POW</c>) or an ordinary vowel-less
+        ///     word (<c>BY</c>, <c>MY</c>, <c>TRY</c>; see <see cref="AcronymRecognizer.IsVowellessWord"/>) sits in a shouted
+        ///     run of capitals inside a sentence that is not all capitals: a run of consecutive all-capital words, which
         ///     ends at a lower-case word, a number, a punctuation mark or the sentence end, with at least
-        ///     <see cref="ShoutedRunEvidenceWords"/> other words of two or more letters that cannot be initialisms.
-        ///     The evidence words are what tells shouting (<c>FOR I AM CHARLES LE SORCIER</c>) from a list of
-        ///     initialisms (<c>the US FBI CIA</c>), where the neighbors are initialisms themselves.
+        ///     <see cref="ShoutedRunEvidenceWords"/> (listed words) or <see cref="ShoutedVowellessEvidenceWords"/>
+        ///     (vowel-less words) other words of two or more letters that cannot be initialisms.
+        ///     The evidence words are what tells shouting (<c>FOR I AM CHARLES LE SORCIER</c>, <c>NOTE BY TEST SUBJECT</c>)
+        ///     from a list of initialisms (<c>the US FBI CIA</c>), where the neighbors are initialisms themselves.
         /// </summary>
         /// <param name="index">The token's index.</param>
         /// <param name="span">The token's characters.</param>
         /// <returns><see langword="true"/> when the word is to be left as written.</returns>
         private bool IsShoutedAmbiguousWord(int index, ReadOnlySpan<char> span)
         {
-            if (!_owner._acronyms.IsAmbiguous(span))
+            var required = 0;
+            if (_owner._acronyms.IsAmbiguous(span))
+            {
+                required = ShoutedRunEvidenceWords;
+            }
+            else if (AcronymRecognizer.IsVowellessWord(span))
+            {
+                required = ShoutedVowellessEvidenceWords;
+            }
+
+            if (required == 0)
             {
                 return false;
             }
@@ -1788,7 +1808,7 @@ internal sealed class TextNormalizer
                 evidence += isEvidence ? 1 : 0;
             }
 
-            return evidence >= ShoutedRunEvidenceWords;
+            return evidence >= required;
         }
 
         /// <summary>

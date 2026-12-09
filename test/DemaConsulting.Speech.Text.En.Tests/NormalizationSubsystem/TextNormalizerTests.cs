@@ -1226,6 +1226,39 @@ public sealed class TextNormalizerTests
         Assert.Equal(spoken, Spoken(text));
     }
 
+    /// <summary>
+    ///     Proves an ordinary vowel-less word (<c>BY</c>, <c>MY</c>, <c>WHY</c>, <c>TRY</c>, <c>SKY</c>; a closed list, because
+    ///     Text.En has no dictionary) in a shouted run of capitals inside a mixed sentence is left as a word when the run has at
+    ///     least two other words that cannot be initialisms, wherever it stands in the run, and keeps its spelled reading with
+    ///     fewer, next to a number, a lower-case word, punctuation or only initialisms, and for a vowel-less token that is not on
+    ///     the list. The listed ambiguous words still need three. A sentence that is all capitals needs no run.
+    ///     Origin: Proofreader listening, kokoro-onnx-v1_0-en, voice=am_adam, issue 119 additional items (<c>NOTE BY TEST</c>).
+    /// </summary>
+    /// <param name="text">The text.</param>
+    /// <param name="spoken">The expected spoken form.</param>
+    [Theory]
+    [InlineData("Read the sign: NOTE BY TEST SUBJECT.", "Read the sign: NOTE BY TEST SUBJECT.")]
+    [InlineData("He wrote NOTE BY TEST on it.", "He wrote NOTE BY TEST on it.")]
+    [InlineData("NOTE BY TEST SUBJECT.", "NOTE BY TEST SUBJECT.")]
+    [InlineData("The sign said TRY AGAIN NOW please.", "The sign said TRY AGAIN NOW please.")]
+    [InlineData("Then he cried WHY DID YOU GO today.", "Then he cried WHY DID YOU GO today.")]
+    [InlineData("He shouted MY HOUSE IS BURNING.", "He shouted MY HOUSE IS BURNING.")]
+    [InlineData("The label read KEEP YOUR EYES ON THE SKY today.", "The label read KEEP YOUR EYES ON THE SKY today.")]
+    [InlineData("The sign said TRY AGAIN please.", "The sign said T R Y AGAIN please.")]
+    [InlineData("The sign said NOTE BY please.", "The sign said NOTE B Y please.")]
+    [InlineData("Wait until BY 2026 and the US and IT department.", "Wait until B Y twenty twenty six and the U S and I T department.")]
+    [InlineData("Filed BY CIA FBI NSA today.", "Filed B Y C I A F B I N S A today.")]
+    [InlineData("Read the sign: NOTE NYC TEST SUBJECT.", "Read the sign: NOTE N Y C TEST SUBJECT.")]
+    [InlineData("Said, BY the way, and by now.", "Said, B Y the way, and by now.")]
+    [InlineData("the US BY the book", "the U S B Y the book")]
+    [InlineData("He yelled I AM HERE to us all.", "He yelled I A M HERE to us all.")]
+    [InlineData("Say it NOTE BY TEST and the US NASA ESA today.", "Say it NOTE BY TEST and the U S NASA ESA today.")]
+    public void TextNormalizer_Normalize_ShoutedRunWithAVowellessWord_LeavesTheWordWithTwoOtherWords(string text, string spoken)
+    {
+        // Act / Assert
+        Assert.Equal(spoken, Spoken(text));
+    }
+
     /// <summary>Proves the plural of an initialism is two touching spans: the letters, not padded on the right, and the <c>'s</c>.</summary>
     [Fact]
     public void TextNormalizer_Normalize_PluralInitialism_EmitsStemAndClitic()
