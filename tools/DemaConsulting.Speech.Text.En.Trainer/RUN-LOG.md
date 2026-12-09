@@ -2653,3 +2653,84 @@ threshold is changed** (see the review decision of 2026-12-05: a cue prior and o
 minimum). `evaluate-external` was not re-run (it needs the network and its dataset cache is absent here); the external
 record in `docs/evaluation/text-en/external/` predates this cue; regenerate it with `evaluate-external --fetch --write`
 when the cues are shipped.
+
+## Context cue prior: `row` (line and table against the quarrel) (2026-12-09)
+
+**Trigger.** Finding `L122-13` of the listening archive (issue #119, an additional item, heard live with Kokoro voice
+`am_adam`): `row` as in *row and column* was said as the quarrel (rhymes with *cow*) where the line (rhymes with *go*)
+was meant. The self-authored frame of the overlay and the archive is the sentence on the next line.
+*Each row of the table has a column.* The committed model read it `row.argument` at 0.71 (`row.line` is the reading of
+a row of seats, of a table and of the boat verb). The data has 63 `row.line` train rows against 41 `row.argument`
+train rows (107 and 68 over all sets): every quarrel row is a loud frame (a loud, blazing or heated row, a row about,
+over or with something), and the model reads the bare noun after *each*, *every* or a word of a table as the quarrel
+(*Every row in the grid is numbered.* 0.985, *Insert a row above the header.* 0.79, *Row seats are cheaper than balcony
+seats.* 0.63).
+
+**Choice: a context cue prior, no training rows**, as for `tear.rip` and `lead.metal`: retraining re-rolls other
+readings and changes `heteronyms.bin`, `training.json`, the goldens and the whole record. Two kinds of evidence, each
+with the shared `ContextCueLogOdds` (ln 9) and added together when both are there: (a) an entry of the context cue
+table, `row.line`, with a closed vocabulary of tables and seating (*column*, *columns*, *seat*, *seats*, *seating*,
+*aisle*, *aisles*, *grid*, *spreadsheet*, *matrix*, *database*, *header*, *cell*, *cells*; 14 words) within three words,
+blocked when the tagger tags `row` `VERB` (the quarrel verb, *the sisters row near the seats*), and (b) a structural
+cue, `HasRowLineCue`: a word of position directly before `row` (*each*, *every*, *first*, *last*, *top*, *bottom*,
+*front*, *back*, *middle*, *entire*, *next*, *previous*), not when a possessive or the clitic `'s` stands before that
+word (*their first row as a couple*), or the idiom *in a row*. A quarrel preposition directly after `row` (*about*,
+*over*, *with*, *between*) blocks both. **The vocabulary is closed, as every cue prior is**; deliberately **not** in it
+are *table* (a row at the dinner table), *another* and *second* (the data has *another row* and *the club's second row
+this season* as quarrels) and a number after `row` (*a row three days ago*). A first version had a third cue, `row`
+followed by *of* (*a row of candles*), and `evaluate` stopped with the data error that the generalization row `gen-0163`
+(*A regimented row of flasks filled the rack.*, marked `cue_unsolvable=yes`) can be affected by a curated cue; the cue
+was removed (the row is frozen and not edited), and the model reads that use alone.
+
+**Strength: measured, ln 9.** A probe of 97 sentences (65 and 32; table, grid and seating frames, series, positions,
+quarrels and counter-examples) was run on the build before the change, with the cue at ln 20 (3.0) and at ln 9 (2.2).
+The unfixed build read 10 of the table and position frames as the quarrel; both strengths fix all 10 and leave the other
+86 readings as they were, except one counter-example that the stronger prior breaks and the shared one keeps (*Their row
+in the column was heard by everyone.* is the quarrel at ln 9 and the line at ln 20). The shared ln 9 is therefore used,
+and no constant of its own is added. One cost shows at both strengths: *They had a row in the aisle.* (a quarrel next to
+a table word) is read as the line. **Not fixed, recorded as limits:** *Each row contains a name and a price.* (0.97 for
+the quarrel with one cue), *The row in the grid has a column.*, a sentence-initial *Row three is full.*, a street name
+ending in *Row*, *She was in a row with her boss.* (the quarrel preposition blocks the idiom cue and the model alone
+reads the line), *their first row as a couple* (the possessive blocks the cue and the model alone reads the line at
+0.51) and the verb *We row across the lake.* (the quarrel at 0.53 without any cue; the boat verbs with an object, *row
+the boat* and *row a boat*, are the line as before). A second cost by construction: *It was the first row of the
+marriage.* (a quarrel after a plain *the first row*).
+
+**Evidence.** Screen over the 175 `row` rows of all sets (train, dev, both holdouts, the generalization set and the
+overlay, after the new rows): a cue (a table word, a word of position or *in a row*, and no quarrel preposition after)
+is in **0 of the 68 `row.argument` rows**, 28 of which have a quarrel preposition after `row`, and in 37 of the 107
+`row.line` rows (22 train, 3 dev, 2 independent holdout, 1 generalization, 9 overlay); 3 `row.line` rows are blocked by
+a following preposition (*to row with a single oar*, *I row over*). The flip report of the gate is empty: no row of any
+gate set changes its reading, so the cue fixes none of the three held-out sets (it was written for a use they hardly
+show).
+
+**Overlay rows.** `reg-0567` (the self-authored frame of the finding, *Each row of the table has a column.*, a
+`listening` row, `row.line`; this entry), the own-written `analyzer-test` rows `reg-0568` to `reg-0575` (the table,
+position and series frames, and the verb of the boat: *Every row in the grid is numbered.*, *Insert a row above the
+header.*, *Select the row and the column you want.*, *Delete every row that is empty.*, *The top row is the header.*,
+*He has won three games in a row.*, *A row of trees lined the road.*, *I can row a boat.*; `row.line`) and the eight
+quarrel controls `reg-0576` to `reg-0583` (`row.argument`: *They had a row about money.*, *a row with the neighbors*, *a
+noisy row*, *in a row over the hedge*, *The row about the spreadsheet cost him his job.*, *Her first row with him was
+awful.*, *Their last row was about money.*, *We had a row over the seats.*). Model only, six of the nine `row.line` rows
+(the frame of the finding and five of the analyzer-test positives) are read as the quarrel (the cue is what makes them
+right); the controls are right with and without the cue.
+
+**Gates.** `check-data` OK (the overlay 576 rows: listening 16, analyzer-test 49; `MANIFEST.tsv` regenerated for
+`regression.tsv` and `README.md`); `train --check` OK (`train.tsv`, `dev.tsv`, `heteronyms.bin` and `training.json` are
+unchanged: no training row, no retraining); `evaluate --gate`: regression 566 of 576 (98.26 percent; 549 of 559 before,
+plus the 17 new rows, all right, and the ten known misses unchanged), natural holdout 1,125 of 1,167, independent
+holdout 1,884 of 1,972, generalization 178 of 242 (all three as before), **PASS**. The flip report is empty in every
+set (no `fixed`, no `broken`); every golden and `listening` row keeps its reading. The regression overlay with the cue
+priors reads 566 of 576 and the model alone 542 of 576 (the cues fire on 64 rows and change 24; 55 and 18 before); the
+`analyzer-test` slice reads 49 of 49 with the cues and 36 of 49 without, the `listening` slice 15 of 16 with the cues
+and 5 of 16 without; the generalization set shows the cues acting on 17 rows and changing two, as before, and on no
+`cue_unsolvable=yes` row. `evaluate --write` wrote the record, and `evaluate --check --gate` passed. **Seed study,
+informational as in the entries above** (the counts of the seeds 1 to 5 rose by 17, 17, 17, 16 and 14 on the regression
+overlay: 566, 563, 563, 563, 549; the other three sets are unchanged: 1,125, 1,115, 1,130, 1,133, 1,130 on the natural
+holdout, 1,884, 1,913, 1,916, 1,906, 1,888 on the independent holdout, 178, 183, 183, 182, 171 on the generalization
+set): the rule gives 9,502 basis points for the regression set, below the recorded 9,601 (9,545 before), and seed 5 with
+549 of 576 (95.31 percent) would not pass 96.01 percent, as before; the other three sets give 9,532, 9,494 and 6,989
+against the recorded 9,520, 9,483 and 6,902. **No threshold is changed** (see the review decision of 2026-12-05: a cue
+prior and overlay rows do not move a promised minimum). `evaluate-external` was not re-run (it needs the network and its
+dataset cache is absent here); the external record in `docs/evaluation/text-en/external/` predates this cue; regenerate
+it with `evaluate-external --fetch --write` when the cues are shipped.

@@ -1331,8 +1331,8 @@ regression	retard.noun	1	1	10000	1
 regression	retard.verb	1	1	10000	1
 regression	rodeo.drive	1	1	10000	1
 regression	rodeo.event	1	1	10000	1
-regression	row.argument	1	1	10000	1
-regression	row.line	3	3	10000	0
+regression	row.argument	9	9	10000	9
+regression	row.line	12	12	10000	0
 regression	sake.drink	1	1	10000	1
 regression	sake.purpose	1	1	10000	0
 regression	segment.noun	1	1	10000	1

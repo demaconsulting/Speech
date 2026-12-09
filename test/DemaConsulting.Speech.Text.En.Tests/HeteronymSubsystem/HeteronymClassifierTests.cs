@@ -595,6 +595,107 @@ public sealed class HeteronymClassifierTests
     }
 
     /// <summary>
+    ///     Proves the cue of the line <i>row</i> (a place in a table, a seating plan or a series): a word of a table near it
+    ///     (<i>column</i>, <i>seat</i>, <i>grid</i> ...), a word of position right before it (<i>each</i>, <i>every</i>, <i>first</i>,
+    ///     <i>front</i> ...) or the idiom <i>in a row</i> gives <c>row.line</c> the prior when the model leans
+    ///     weakly toward the quarrel, which is what the model reads for the bare noun.
+    /// </summary>
+    /// <param name="sentence">The space-separated tokens.</param>
+    /// <param name="tags">The tag of each token.</param>
+    [Theory]
+    [InlineData("each row of the table has a column", "DET NOUN ADP DET NOUN VERB DET NOUN")]
+    [InlineData("every row in the grid is numbered", "DET NOUN ADP DET NOUN AUX VERB")]
+    [InlineData("every row contains a name", "DET NOUN VERB DET NOUN")]
+    [InlineData("insert a row above the header", "VERB DET NOUN ADP DET NOUN")]
+    [InlineData("select the row and the column you want", "VERB DET NOUN CCONJ DET NOUN PRON VERB")]
+    [InlineData("the aisle row was empty", "DET NOUN NOUN AUX ADJ")]
+    [InlineData("the seats in the row were taken", "DET NOUN ADP DET NOUN AUX VERB")]
+    [InlineData("she sat in the first row of seats", "PRON VERB ADP DET ADJ NOUN ADP NOUN")]
+    [InlineData("he sat in the front row", "PRON VERB ADP DET ADJ NOUN")]
+    [InlineData("select the entire row", "VERB DET ADJ NOUN")]
+    [InlineData("the top row is the header", "DET ADJ NOUN AUX DET NOUN")]
+    [InlineData("they won three games in a row", "PRON VERB NUM NOUN ADP DET NOUN")]
+    [InlineData("it rained for five days in a row", "PRON VERB ADP NUM NOUN ADP DET NOUN")]
+    public void HeteronymClassifier_Classify_RowLineCue_DecidesTheLine(string sentence, string tags)
+    {
+        // Arrange: a model that prefers the quarrel by a small margin (a quarter of the cue's odds)
+        var inventory = ReadingInventory.Default;
+        var (context, target, form) = PrepareTagged(inventory, sentence, tags.Split(' '), "row");
+        var margin = (short)(Scale * HeteronymClassifier.ContextCueLogOdds / 4);
+        var (_, classifier) = Create([BiasWeight(inventory, "row.argument", margin)]);
+
+        // Act
+        var prediction = classifier.Classify(context, target, form);
+
+        // Assert
+        Assert.Equal("row.line", inventory.ReadingIdAt(prediction.ReadingIndex));
+    }
+
+    /// <summary>
+    ///     Proves the cue of the line <i>row</i> leaves the quarrel alone: a quarrel takes <i>about</i>, <i>over</i>, <i>with</i>
+    ///     or <i>between</i> right after it (also after <i>in a row</i>, <i>the first row</i> and with a table word near), a
+    ///     possessive before a word of position makes a quarrel of it (<i>their first row as a couple</i>), <i>another</i> and
+    ///     <i>second</i> are not words of position, and a verb gets no help from a table word, so the same weakly
+    ///     quarrel-leaning model keeps the quarrel.
+    /// </summary>
+    /// <param name="sentence">The space-separated tokens.</param>
+    /// <param name="tags">The tag of each token.</param>
+    [Theory]
+    [InlineData("they had a row about money", "PRON VERB DET NOUN ADP NOUN")]
+    [InlineData("they had a row with the neighbors", "PRON VERB DET NOUN ADP DET NOUN")]
+    [InlineData("they had a noisy row", "PRON VERB DET ADJ NOUN")]
+    [InlineData("a row broke out between the two sisters", "DET NOUN VERB ADP ADP DET NUM NOUN")]
+    [InlineData("she was in a row with her boss", "PRON AUX ADP DET NOUN ADP PRON NOUN")]
+    [InlineData("they are in a row over the hedge", "PRON AUX ADP DET NOUN ADP DET NOUN")]
+    [InlineData("they had a row about the seating plan", "PRON VERB DET NOUN ADP DET NOUN NOUN")]
+    [InlineData("they had a row over the seats", "PRON VERB DET NOUN ADP DET NOUN")]
+    [InlineData("the row about the spreadsheet cost him his job", "DET NOUN ADP DET NOUN VERB PRON PRON NOUN")]
+    [InlineData("the first row between the neighbors began over a fence", "DET ADJ NOUN ADP DET NOUN VERB ADP DET NOUN")]
+    [InlineData("their first row as a couple was about the dishes", "PRON ADJ NOUN ADP DET NOUN AUX ADP DET NOUN")]
+    [InlineData("the club 's first row this season", "DET NOUN PART ADJ NOUN DET NOUN")]
+    [InlineData("they had another row last night", "PRON VERB DET NOUN ADJ NOUN")]
+    [InlineData("it is the club 's second row this season", "PRON AUX DET NOUN PART ADJ NOUN DET NOUN")]
+    [InlineData("a row broke out last night", "DET NOUN VERB ADP ADJ NOUN")]
+    [InlineData("the two sisters row near the seats", "DET NUM NOUN VERB ADP DET NOUN")]
+    public void HeteronymClassifier_Classify_RowLineCue_KeepsTheQuarrel(string sentence, string tags)
+    {
+        // Arrange: the same weakly quarrel-leaning model as the cue theory
+        var inventory = ReadingInventory.Default;
+        var (context, target, form) = PrepareTagged(inventory, sentence, tags.Split(' '), "row");
+        var margin = (short)(Scale * HeteronymClassifier.ContextCueLogOdds / 4);
+        var (_, classifier) = Create([BiasWeight(inventory, "row.argument", margin)]);
+
+        // Act
+        var prediction = classifier.Classify(context, target, form);
+
+        // Assert: the cue does not act and the model's reading stands
+        Assert.Equal(0.0, HeteronymClassifier.ContextCuePrior(context, target, "row.line"));
+        Assert.Equal("row.argument", inventory.ReadingIdAt(prediction.ReadingIndex));
+    }
+
+    /// <summary>
+    ///     Proves the table word and the structure are two kinds of evidence that add up (<i>every row in the grid</i>), that
+    ///     each acts alone, and that the cue belongs to <c>row.line</c> only.
+    /// </summary>
+    [Fact]
+    public void HeteronymClassifier_ContextCuePrior_RowLine_AddsTheTableWordAndTheStructure()
+    {
+        // Arrange
+        var inventory = ReadingInventory.Default;
+        var (both, bothTarget, _) = PrepareTagged(inventory, "every row in the grid is numbered", ["DET", "NOUN", "ADP", "DET", "NOUN", "AUX", "VERB"], "row");
+        var (wordOnly, wordTarget, _) = PrepareTagged(inventory, "the row and the column meet", ["DET", "NOUN", "CCONJ", "DET", "NOUN", "VERB"], "row");
+        var (structureOnly, structureTarget, _) = PrepareTagged(inventory, "every row contains a name", ["DET", "NOUN", "VERB", "DET", "NOUN"], "row");
+        var (none, noneTarget, _) = PrepareTagged(inventory, "they had a row at the stadium", ["PRON", "VERB", "DET", "NOUN", "ADP", "DET", "NOUN"], "row");
+
+        // Act and Assert
+        Assert.Equal(2 * HeteronymClassifier.ContextCueLogOdds, HeteronymClassifier.ContextCuePrior(both, bothTarget, "row.line"));
+        Assert.Equal(HeteronymClassifier.ContextCueLogOdds, HeteronymClassifier.ContextCuePrior(wordOnly, wordTarget, "row.line"));
+        Assert.Equal(HeteronymClassifier.ContextCueLogOdds, HeteronymClassifier.ContextCuePrior(structureOnly, structureTarget, "row.line"));
+        Assert.Equal(0.0, HeteronymClassifier.ContextCuePrior(none, noneTarget, "row.line"));
+        Assert.Equal(0.0, HeteronymClassifier.ContextCuePrior(both, bothTarget, "row.argument"));
+    }
+
+    /// <summary>
     ///     Proves the past-time cue: <i>read</i> in a sentence placed in the past by <i>yesterday</i>, <i>ago</i> or <i>last</i>
     ///     and a word of time gets the past reading when the model leans weakly toward the present, but not after an
     ///     auxiliary or a particle (which take the base form) or without such a word.

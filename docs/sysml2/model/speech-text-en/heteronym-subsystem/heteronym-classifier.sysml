@@ -29,7 +29,9 @@ package SpeechTextEn_HeteronymClassifier {
              * cue adds a small one to the zero-marked past tense of a bare verb after its subject in a sentence with a
              * past auxiliary. The context cue adds its prior to a reading with a cue word within three words: the rip
              * of tear (a body or material word) and, with a stronger prior and no effect when the tagger tags the word VERB
-             * or AUX, the metal of lead (a closed vocabulary of the material domain: the lead pipe). It also holds the lazy, once-only model provider
+             * or AUX, the metal of lead (a closed vocabulary of the material domain: the lead pipe), and the line of row (a closed
+             * vocabulary of tables and seating, a word of position before it, in a row: each row of the table) unless a quarrel
+             * preposition follows. It also holds the lazy, once-only model provider
              * that opens and loads the model on first use and records a missing, invalid or incompatible model as a
              * cached status instead of throwing. */
 

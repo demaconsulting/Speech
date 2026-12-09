@@ -67,7 +67,11 @@ stream, and the real fixture model for the success path. No fake of the classifi
   keeps `tear.drop`; `lead` within three words of a word of the closed material vocabulary (*pipe*, *paint*,
   *poisoning*, *tin* ...) gets `lead.metal` when the model leans weakly toward `lead.guide`, unless the tagger tags it
   `VERB` or `AUX`, and the guide uses (*lead singer*, *role*, *took the lead*), the general words left out of the
-  vocabulary (*heavy metal*, *iron*, *sheet*, *mine*) and a cue word four words away keep `lead.guide`
+  vocabulary (*heavy metal*, *iron*, *sheet*, *mine*) and a cue word four words away keep `lead.guide`; `row` next to a
+  word of a table (*column*, *seat*, *grid* ...), after a word of position (*each*, *every*, *the first*, *the front*)
+  or in *in a row* gets `row.line` when the model leans weakly toward `row.argument`, unless *about*, *over*, *with* or
+  *between* follows or a possessive stands before the word of position, and a quarrel (*a row about money*, *a noisy
+  row*, *another row*) keeps `row.argument`
 - **Read-tense cues**: with a model that leans weakly toward the past reading of `read`, a verb that starts a concessive
   clause (`yet read as I might , ...`, `read as he might`, `but read as we may`, `read as you will`,
   `read as Anna could` and `" read as I might "`) gets `read.present`, while the same model keeps `read.past` when a
@@ -202,8 +206,11 @@ Mobile.* give `mobile.city`, and *The Content Division published the report.* gi
 `HeteronymClassifier_Classify_LeadMaterialCue_DecidesTheMetal`,
 `HeteronymClassifier_Classify_LeadMaterialCue_BlockedForAVerbTag`,
 `HeteronymClassifier_Classify_LeadNoCueWord_KeepsTheModel`,
-`HeteronymClassifier_ContextCuePrior_IsPerReading`, and, end to end with the embedded model,
-`EnglishTextAnalyzer_Analyze_LeadInAMaterialContext_IsTheMetalAndTheGuideKeepsItsReading`
+`HeteronymClassifier_ContextCuePrior_IsPerReading`, `HeteronymClassifier_Classify_RowLineCue_DecidesTheLine`,
+`HeteronymClassifier_Classify_RowLineCue_KeepsTheQuarrel`,
+`HeteronymClassifier_ContextCuePrior_RowLine_AddsTheTableWordAndTheStructure`, and, end to end with the embedded model,
+`EnglishTextAnalyzer_Analyze_LeadInAMaterialContext_IsTheMetalAndTheGuideKeepsItsReading` and
+`EnglishTextAnalyzer_Analyze_RowInATableOrASeries_IsTheLineAndTheQuarrelKeepsItsReading`
 
 The contexts are built with explicit tags and a bias weight for one reading below the cue's odds: `a knife wound or`
 (`DET NOUN NOUN CCONJ`) gets `wound.injury` and `she wound the clock` keeps `wind.coil`; `yesterday I read the book`,
@@ -221,6 +228,21 @@ For `lead`, with a model that leans weakly toward `lead.guide`: `the lead pipe l
 `lead.metal` nothing and *pipe* gives `tear.rip` nothing. The end-to-end theory reads the embedded model's `lead` in the
 same sentences and the idioms (*They melted lead*, *He put lead in the paint*) and expects the metal or the guide as
 listed; the regression overlay rows `reg-0558` to `reg-0566` and the replay of `L118-03` keep it from returning.
+For `row`, with a model that leans weakly toward `row.argument`: `each row of the table has a column`, `every row in the
+grid is numbered`, `insert a row above the header`, `select the row and the column you want`, `the aisle row was empty`,
+`the seats in the row were taken`, `she sat in the first row of seats`, `he sat in the front row`, `select the entire
+row`, `the top row is the header`, `they won three games in a row` and `it rained for five days in a row` get
+`row.line`; `they had a row about money`, `a row with the neighbors`, `a noisy row`, `she was in a row with her boss`,
+`they are in a row over the hedge`, `a row about the seating plan` and `the row about the spreadsheet` (the quarrel
+preposition blocks the cue even with a table word near), `their first row as a couple` and `the club 's first row`
+(a possessive before the word of position), `another row`, `the club 's second row` (not words of position) and the verb
+`the two sisters row near the seats` (the vocabulary is blocked for a verb tag) keep `row.argument`.
+`HeteronymClassifier_ContextCuePrior_RowLine_AddsTheTableWordAndTheStructure` shows the table word and the structure add
+up (twice the prior for *every row in the grid*), each acts alone, and *row* gets nothing next to a place that is not
+a table (*at the stadium*) and `row.argument` never gets the cue. The end-to-end theory reads the embedded model's `row`
+in these frames and in the boat verb (*She will row the boat*, *I can row a boat*, *He taught me to row a boat*), which
+must stay the line; the regression overlay rows `reg-0567` to `reg-0583` and the replay of `L122-13` keep it from
+returning.
 
 ##### Read-tense cues
 

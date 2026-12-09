@@ -2213,6 +2213,50 @@ committed); the "after" figures are the committed tests.
    not a label; a capital `A` after a lower-case word in text that is not title case (`and A man came`) reads the
    letter.
 
+8. **`row` as a place in a table, a grid or a seating plan is the line, not the quarrel (`L122-13`, class
+   `heteronym-row-line-context`).**
+
+   **Root cause.** The inventory has `row.line` (rhymes with *go*: a row of seats, the rows of a table, rowing a boat)
+   and `row.argument` (rhymes with *cow*: a quarrel). The training data has 63 line rows against 41 quarrel rows, and
+   the quarrel frames are loud: a bare noun with no preceding word of its own is read as the quarrel, so
+   `Each row of the table has a column.` was Kokoro `ˈiʧ ɹˈW ʌv ðə tˈAbᵊl hɐz ɐ kˈɑləm` (the model gave `row.argument`
+   at 0.71) and `Every row in the grid is numbered.` was read as the quarrel at 0.985. Retraining re-rolls other
+   readings, so the fix is a cue prior (class `heteronym-row-line-context`, next to `heteronym-material-context`), not
+   new data.
+
+   **Rule (grammar and a closed vocabulary, the shared ln 9 prior each; no training row).** `row.line` gets the prior of
+   `ContextCueLogOdds` from (a) a word of a closed vocabulary of tables and seating within three words (`column`,
+   `seat`, `aisle`, `grid`, `spreadsheet`, `matrix`, `database`, `header`, `cell` and their plurals; closed, as every
+   cue prior is; `table` is left out on purpose because a quarrel can be at the dinner table), not for a verb tag,
+   and (b) the structure: a word of position directly before `row` (`each`, `every`, `first`, `last`, `top`, `bottom`,
+   `front`, `back`, `middle`, `entire`, `next`, `previous`), unless a possessive stands before it
+   (`their first row as a couple`), or the idiom `in a row`. The two add up (`every row in the grid`). A preposition of
+   the quarrel directly after `row` (`about`, `over`, `with`, `between`) blocks both, so `a row about the seating plan`
+   and `a row with the neighbors` stay the quarrel. After: `Each row of the table has a column.` is Kokoro
+   `ˈiʧ ɹˈO ʌv ðə tˈAbᵊl hɐz ɐ kˈɑləm`.
+
+   **Options considered.** (a) *A cue for `row of` (`a row of candles`).* Tried and dropped: it solves a frozen
+   generalization row marked `cue_unsolvable=yes` (`A regimented row of flasks filled the rack.`), which the evaluation
+   refuses, and the model already reads that use. (b) *Ln 20 as for `lead`.* Measured on a 97-sentence probe: the
+   readings equal ln 9 except one counter-example (`Their row in the column was heard by everyone.` read as the line),
+   so the shared ln 9 is used. (c) *More words (`table`, `row` followed by a number).* Rejected: `table` stands near
+   quarrels and `a row three days ago` has a number after the quarrel.
+
+   **Counter-examples (asserted).** `They had a row about money.`, `They had a row with the neighbors.`,
+   `They had a noisy row.`, `They are in a row over the hedge.`, `A row broke out between the two sisters.`,
+   `Her first row with him was awful.`, `Their last row was about money.`, `They had another row last night.`,
+   `The row about the spreadsheet cost him his job.`, `We had a row over the seats.` stay the quarrel, and the boat verb
+   (`She will row the boat to the island.`, `I can row a boat.`) stays the line. Over all data a cue is in none of the
+   68 quarrel rows and in 37 of the 107 line rows; the gate sets did not move (flip report empty).
+
+   **Limits and costs.** A quarrel next to a table word is read as the line (`They had a row in the aisle.`), and so is
+   a quarrel after a plain `the first row` (`It was the first row of the marriage.`). Not fixed:
+   `Each row contains a name and a price.` (the model is at 0.97 for the quarrel and one cue is not enough), a
+   sentence-initial `Row three is full.`, a street name ending in `Row`, the series `a row of ...` where the
+   model alone is right, and `She was in a row with her boss.` (the quarrel preposition blocks the idiom cue and the
+   model alone reads the line). The verb `row` across a lake (`We row across the lake every morning.`) is read as the
+   quarrel by the model alone, as before.
+
 ## Residual Classes
 
 The largest disagreements that remain are idiosyncrasies of the two engines, not renderer faults, and no phone-only rule

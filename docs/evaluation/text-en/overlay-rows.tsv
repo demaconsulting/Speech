@@ -163,7 +163,7 @@ generalization	gen-0162	row:syntax	novel-construction	-	no	row.argument	row.argu
 generalization	gen-0163	row:arrangement	novel-vocabulary	-	yes	row.line	row.line	row.line	no
 generalization	gen-0164	row:arrangement	novel-vocabulary	-	yes	row.line	row.line	row.line	no
 generalization	gen-0165	row:arrangement	novel-vocabulary	-	no	row.line	row.line	row.line	no
-generalization	gen-0166	row:boating	novel-vocabulary	-	no	row.line	row.argument	row.argument	no
+generalization	gen-0166	row:boating	novel-vocabulary	-	no	row.line	row.argument	row.argument	yes
 generalization	gen-0167	row:boating	novel-vocabulary	-	no	row.line	row.line	row.line	no
 generalization	gen-0168	row:boating	novel-construction	-	yes	row.line	row.line	row.line	no
 generalization	gen-0169	row:syntax	novel-construction	-	no	row.line	row.line	row.line	no
@@ -343,7 +343,7 @@ regression	reg-0099	golden-sentences	-	no	-	use.noun	use.noun	use.noun	no
 regression	reg-0100	golden-sentences	-	no	-	produce.verb	produce.verb	produce.verb	no
 regression	reg-0101	golden-sentences	-	no	-	produce.noun	produce.noun	produce.noun	no
 regression	reg-0102	golden-sentences	-	no	-	row.line	row.line	row.line	no
-regression	reg-0103	golden-sentences	-	no	-	row.line	row.line	row.line	no
+regression	reg-0103	golden-sentences	-	no	-	row.line	row.line	row.line	yes
 regression	reg-0104	golden-sentences	-	no	-	do.verb	do.verb	do.verb	no
 regression	reg-0105	golden-sentences	-	no	-	doe.plural	doe.plural	doe.plural	no
 regression	reg-0106	golden-sentences	-	no	-	polish.shine	polish.shine	polish.shine	no
@@ -698,7 +698,7 @@ regression	reg-0454	golden-readings	-	no	-	retard.verb	retard.verb	retard.verb	n
 regression	reg-0455	golden-readings	-	no	-	rodeo.drive	rodeo.drive	rodeo.drive	no
 regression	reg-0456	golden-readings	-	no	-	rodeo.event	rodeo.event	rodeo.event	no
 regression	reg-0457	golden-readings	-	no	-	row.argument	row.argument	row.argument	no
-regression	reg-0458	golden-readings	-	no	-	row.line	row.line	row.line	no
+regression	reg-0458	golden-readings	-	no	-	row.line	row.line	row.line	yes
 regression	reg-0459	golden-readings	-	no	-	sake.drink	sake.drink	sake.drink	no
 regression	reg-0460	golden-readings	-	no	-	sake.purpose	sake.purpose	sake.purpose	no
 regression	reg-0461	golden-readings	-	no	-	segment.noun	segment.noun	segment.noun	no
@@ -800,3 +800,20 @@ regression	reg-0563	analyzer-test	-	no	-	lead.guide	lead.guide	lead.guide	no
 regression	reg-0564	analyzer-test	-	no	-	lead.guide	lead.guide	lead.guide	no
 regression	reg-0565	analyzer-test	-	no	-	lead.guide	lead.guide	lead.guide	no
 regression	reg-0566	analyzer-test	-	no	-	lead.guide	lead.guide	lead.guide	no
+regression	reg-0567	listening	-	no	-	row.line	row.line	row.argument	yes
+regression	reg-0568	analyzer-test	-	no	-	row.line	row.line	row.argument	yes
+regression	reg-0569	analyzer-test	-	no	-	row.line	row.line	row.argument	yes
+regression	reg-0570	analyzer-test	-	no	-	row.line	row.line	row.argument	yes
+regression	reg-0571	analyzer-test	-	no	-	row.line	row.line	row.argument	yes
+regression	reg-0572	analyzer-test	-	no	-	row.line	row.line	row.argument	yes
+regression	reg-0573	analyzer-test	-	no	-	row.line	row.line	row.line	yes
+regression	reg-0574	analyzer-test	-	no	-	row.line	row.line	row.line	no
+regression	reg-0575	analyzer-test	-	no	-	row.line	row.line	row.line	no
+regression	reg-0576	analyzer-test	-	no	-	row.argument	row.argument	row.argument	no
+regression	reg-0577	analyzer-test	-	no	-	row.argument	row.argument	row.argument	no
+regression	reg-0578	analyzer-test	-	no	-	row.argument	row.argument	row.argument	no
+regression	reg-0579	analyzer-test	-	no	-	row.argument	row.argument	row.argument	no
+regression	reg-0580	analyzer-test	-	no	-	row.argument	row.argument	row.argument	no
+regression	reg-0581	analyzer-test	-	no	-	row.argument	row.argument	row.argument	no
+regression	reg-0582	analyzer-test	-	no	-	row.argument	row.argument	row.argument	no
+regression	reg-0583	analyzer-test	-	no	-	row.argument	row.argument	row.argument	no

@@ -319,6 +319,55 @@ public sealed class EnglishTextAnalyzerReadingTests
         Assert.True(reading.Confidence > 0.5, $"lead: {reading.Id} at {reading.Confidence}");
     }
 
+    /// <summary>
+    ///     Proves the embedded model reads <i>row</i> as the line, the series or the place in a table or a seating plan where
+    ///     a word of a table is near, a word of position stands before it, or it is part of <i>in a row</i> (the
+    ///     owner-flagged <i>row</i> of <i>row and column</i> read as the quarrel), while the quarrel keeps its reading with
+    ///     <i>about</i>, <i>over</i> or <i>with</i> right after it, after a possessive and a word of position, and the verb
+    ///     of the boat is the line as before.
+    /// </summary>
+    /// <param name="text">The sentence.</param>
+    /// <param name="expected">The reading of <i>row</i> that the sentence must get.</param>
+    [Theory]
+    [InlineData("Each row of the table has a column.", "row.line")]
+    [InlineData("Every row in the grid is numbered.", "row.line")]
+    [InlineData("Insert a row above the header.", "row.line")]
+    [InlineData("Select the row and the column you want.", "row.line")]
+    [InlineData("Delete every row that is empty.", "row.line")]
+    [InlineData("Select the entire row.", "row.line")]
+    [InlineData("The top row is the header.", "row.line")]
+    [InlineData("He sat in the front row.", "row.line")]
+    [InlineData("He has won three games in a row.", "row.line")]
+    [InlineData("A row of trees lined the road.", "row.line")]
+    [InlineData("She will row the boat to the island.", "row.line")]
+    [InlineData("I can row a boat.", "row.line")]
+    [InlineData("He taught me to row a boat across the lake.", "row.line")]
+    [InlineData("They had a row about money.", "row.argument")]
+    [InlineData("They had a row with the neighbors.", "row.argument")]
+    [InlineData("They had a noisy row.", "row.argument")]
+    [InlineData("They are in a row over the hedge.", "row.argument")]
+    [InlineData("They had a row about the seats.", "row.argument")]
+    [InlineData("We had a row over the seats.", "row.argument")]
+    [InlineData("The row about the spreadsheet cost him his job.", "row.argument")]
+    [InlineData("A row broke out between the two sisters.", "row.argument")]
+    [InlineData("Her first row with him was awful.", "row.argument")]
+    [InlineData("Their last row was about money.", "row.argument")]
+    [InlineData("They had another row last night.", "row.argument")]
+    public void EnglishTextAnalyzer_Analyze_RowInATableOrASeries_IsTheLineAndTheQuarrelKeepsItsReading(string text, string expected)
+    {
+        // Arrange
+        var analyzer = new EnglishTextAnalyzer();
+        var start = text.IndexOf("row", StringComparison.OrdinalIgnoreCase);
+
+        // Act
+        var result = analyzer.Analyze(text, TestContext.Current.CancellationToken);
+
+        // Assert: the reading of row is the expected one and the model is more sure of it than of the other reading
+        var reading = Assert.Single(Readings(result.Annotations), annotation => annotation.Start == start);
+        Assert.Equal(expected, reading.Id);
+        Assert.True(reading.Confidence > 0.5, $"row: {reading.Id} at {reading.Confidence}");
+    }
+
     /// <summary>Proves the auxiliary cue changes only <i>does</i>: another heteronym after a subject keeps its reading.</summary>
     [Fact]
     public void EnglishTextAnalyzer_Analyze_OtherHeteronymAfterASubject_KeepsItsReading()

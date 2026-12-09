@@ -202,6 +202,27 @@ flip report has three `lead.guide -> lead.metal` fixes and no broken row. Known 
 words of a guide use (*the lead pipe fitter*, *took the lead in the mines race*). Not fixed, the opposite direction:
 *the dog's lead*, *follow my lead*, *found a lead*, and the hyphenated *lead-based*.
 
+**Table and position cue of `row`.** A third entry of the table, `row.line` (blocked for verbs), holds a closed
+vocabulary of tables and seating (*column*, *columns*, *seat*, *seats*, *seating*, *aisle*, *aisles*, *grid*,
+*spreadsheet*, *matrix*, *database*, *header*, *cell*, *cells*; 14 words, inherent to a cue prior; *table* is left out
+on purpose, a row at the dinner table), and `ContextCuePrior` adds a structural cue, `HasRowLineCue`, for the same
+reading: a word of position directly before *row* (*each*, *every*, *first*, *last*, *top*, *bottom*, *front*, *back*,
+*middle*, *entire*, *next*, *previous*; *another* and *second* are not in the list, the quarrel has them) unless a
+possessive or `'s` stands before that word (*their first row as a couple* is a quarrel), and the idiom *in a row*. Both
+use the shared `ContextCueLogOdds` (ln 9) and add up when both are there (*every row in the grid*), and a quarrel
+preposition right after *row* (*about*, *over*, *with*, *between*) blocks both. Decision: the committed model reads the
+bare noun as the quarrel (`row.argument`: 68 rows of the data are quarrels, 107 are lines) at up to 0.98 for *every row
+in the grid*; no training row, because retraining re-rolls other readings. The strength was measured on a 97-sentence
+probe (table frames, series, quarrels and counter-examples): ln 9 and ln 20 gave the same readings except that ln 20
+also read *their row in the column* as the line, so the shared ln 9 is used. Evidence: over all sets a cue (a table
+word, a position word or *in a row*) is in none of the 68 `row.argument` rows (28 of them have a quarrel preposition
+after *row*) and in 37 of the 107 `row.line` rows, and the gate flip report is empty. A cue for *row of* (*a row of
+candles*) was tried and dropped: it solves a frozen generalization row that is marked as one no cue may solve. Known
+costs: a quarrel next to a table word (*they had a row in the aisle* is read as the line) and a quarrel about a first,
+last or entire something after a plain *the* (*it was the first row of the marriage*). Not fixed: *each row contains a
+name* (the model is at 0.97 for the quarrel and one cue is not enough), a sentence-initial *Row three*, a street name
+ending in *Row* and a quarrel in *in a row with ...* where the model alone reads the line.
+
 **Confidence.** With the candidate scores `s`, the top score `m`, and the model's `scale` and `temperature`, the
 confidence is `1 / sum(exp((s - m) / (scale * temperature)))` over the candidates, computed in `double` and clamped to
 the range 0 to 1; it is the softmax probability of the winning candidate at the model's temperature. With no weights at

@@ -558,3 +558,20 @@ reg-0563	lead	lead.guide	The lead singer quit.	4	8	analyzer-test	EnglishTextAnal
 reg-0564	lead	lead.guide	The lead role went to her.	4	8	analyzer-test	EnglishTextAnalyzerReadingTests.cs:297	no	CC0-1.0
 reg-0565	lead	lead.guide	The lead investigator arrived.	4	8	analyzer-test	EnglishTextAnalyzerReadingTests.cs:300	no	CC0-1.0
 reg-0566	lead	lead.guide	They lead the pipe fitters to the site.	5	9	analyzer-test	EnglishTextAnalyzerReadingTests.cs:302	no	CC0-1.0
+reg-0567	row	row.line	Each row of the table has a column.	5	8	listening	RUN-LOG.md:2662	no	CC0-1.0
+reg-0568	row	row.line	Every row in the grid is numbered.	6	9	analyzer-test	EnglishTextAnalyzerReadingTests.cs:333	no	CC0-1.0
+reg-0569	row	row.line	Insert a row above the header.	9	12	analyzer-test	EnglishTextAnalyzerReadingTests.cs:334	no	CC0-1.0
+reg-0570	row	row.line	Select the row and the column you want.	11	14	analyzer-test	EnglishTextAnalyzerReadingTests.cs:335	no	CC0-1.0
+reg-0571	row	row.line	Delete every row that is empty.	13	16	analyzer-test	EnglishTextAnalyzerReadingTests.cs:336	no	CC0-1.0
+reg-0572	row	row.line	The top row is the header.	8	11	analyzer-test	EnglishTextAnalyzerReadingTests.cs:338	no	CC0-1.0
+reg-0573	row	row.line	He has won three games in a row.	28	31	analyzer-test	EnglishTextAnalyzerReadingTests.cs:340	no	CC0-1.0
+reg-0574	row	row.line	A row of trees lined the road.	2	5	analyzer-test	EnglishTextAnalyzerReadingTests.cs:341	no	CC0-1.0
+reg-0575	row	row.line	I can row a boat.	6	9	analyzer-test	EnglishTextAnalyzerReadingTests.cs:343	no	CC0-1.0
+reg-0576	row	row.argument	They had a row about money.	11	14	analyzer-test	EnglishTextAnalyzerReadingTests.cs:345	no	CC0-1.0
+reg-0577	row	row.argument	They had a row with the neighbors.	11	14	analyzer-test	EnglishTextAnalyzerReadingTests.cs:346	no	CC0-1.0
+reg-0578	row	row.argument	They had a noisy row.	17	20	analyzer-test	EnglishTextAnalyzerReadingTests.cs:347	no	CC0-1.0
+reg-0579	row	row.argument	They are in a row over the hedge.	14	17	analyzer-test	EnglishTextAnalyzerReadingTests.cs:348	no	CC0-1.0
+reg-0580	row	row.argument	The row about the spreadsheet cost him his job.	4	7	analyzer-test	EnglishTextAnalyzerReadingTests.cs:351	no	CC0-1.0
+reg-0581	row	row.argument	Her first row with him was awful.	10	13	analyzer-test	EnglishTextAnalyzerReadingTests.cs:353	no	CC0-1.0
+reg-0582	row	row.argument	Their last row was about money.	11	14	analyzer-test	EnglishTextAnalyzerReadingTests.cs:354	no	CC0-1.0
+reg-0583	row	row.argument	We had a row over the seats.	9	12	analyzer-test	EnglishTextAnalyzerReadingTests.cs:350	no	CC0-1.0

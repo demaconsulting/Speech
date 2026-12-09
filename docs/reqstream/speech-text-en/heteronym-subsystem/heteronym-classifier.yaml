@@ -157,7 +157,12 @@ sections:
                   particle, a prior worth odds of about 9 to 1 to
                   a candidate with one of its cue words within three words, a prior worth odds of about
                   20 to 1 to the metal reading of lead when a word of its closed material vocabulary is
-                  within three words and the tagger does not tag lead VERB or AUX, and nothing otherwise.
+                  within three words and the tagger does not tag lead VERB or AUX, a prior worth odds of
+                  about 9 to 1 to the line reading of row when a word of its closed vocabulary of tables
+                  and seating is within three words (the tagger does not tag row VERB) and a prior of the
+                  same size when a word of position stands right before row (not after a possessive) or
+                  row is part of in a row, unless about, over, with or between follows row, and nothing
+                  otherwise.
                 justification: |
                   A listener flagged "a knife wound" read as the past of wind, which is never a noun in
                   that form, and "a deep muscle tear" read as the drop from the eye, a use of the rip
@@ -174,7 +179,11 @@ sections:
                   three sentence-initial frames wrong), and a verb tag blocks it so that the verb with a
                   material word in its object keeps its reading. The vocabulary is closed, as every
                   cue prior is, and a general word that stands near the guide too (metal, heavy, iron,
-                  sheet, mine) is left out.
+                  sheet, mine) is left out. A listener flagged row as in row and column, read as the
+                  quarrel (the model's habit for the bare noun); a closed vocabulary of tables and seating
+                  and the structure of the clause (a word of position before row, in a row) mark the
+                  line, with the shared prior, and a quarrel preposition right after row blocks both so
+                  that a row about money stays the quarrel.
                 tests:
                   - HeteronymClassifier_Classify_NounFormCue_DecidesAFormThatOnlyOneReadingMakesANoun
                   - HeteronymClassifier_Classify_PastTimeCue_DecidesTheTenseOfAWeaklyContestedVerb
@@ -184,6 +193,10 @@ sections:
                   - HeteronymClassifier_Classify_LeadNoCueWord_KeepsTheModel
                   - HeteronymClassifier_ContextCuePrior_IsPerReading
                   - EnglishTextAnalyzer_Analyze_LeadInAMaterialContext_IsTheMetalAndTheGuideKeepsItsReading
+                  - HeteronymClassifier_Classify_RowLineCue_DecidesTheLine
+                  - HeteronymClassifier_Classify_RowLineCue_KeepsTheQuarrel
+                  - HeteronymClassifier_ContextCuePrior_RowLine_AddsTheTableWordAndTheStructure
+                  - EnglishTextAnalyzer_Analyze_RowInATableOrASeries_IsTheLineAndTheQuarrelKeepsItsReading
 
               - id: SpeechTextEn-Heteronym-HeteronymClassifier-ReadTenseCues
                 title: >-
