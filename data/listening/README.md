@@ -170,6 +170,17 @@ the regression overlay row of the text analysis, which holds the correct label a
 | 113 | #113 (planned number), *Listening Fixes 13* | <=2026-12-07 | Kokoro v1.0, `am_adam` (3 findings), and Piper LibriTTS-R, `speaker=0` (1) | 4 (`L113-01` to `L113-04`) | reconstructed |
 | 115 | #115 (provisional number), *Listening Fixes 14* | 2026-12-07 | Kokoro v1.0, `am_adam` | 25 (`L115-01` to `L115-25`): 17 findings and 8 controls | probe |
 | 117 | #117 (planned number), *Listening Fixes 16* | <=2026-12-08 | Kokoro v1.0, `am_adam` | 1 (`L117-01`) | reconstructed |
+| 118 | #118 (planned number), *Listening Fixes 17* | <=2026-12-08 | Kokoro v1.0, `am_adam` | 1 so far (`L118-01`) | reconstructed |
+
+Batch 118 notes. The owner listened live with `speech-cli` (Kokoro v1.0, `am_adam`) built at main `abd2b757`, as for batches 113 and
+117: there is no export file, so every row is `reconstructed` with the export reference `-`, the date is `<=2026-12-08`, the day
+of the batch work, and the phonemes at the time are what the front end gave before the fix for the same frame. The batch is
+entered one finding at a time as its commit is made (the test registry `ArchivedBatches` carries the count that is entered; this
+table says how many are planned in the pull request when the last one is in). `L118-01` is the plural unit before a noun
+(class `attributive-unit-singular`). The `commit` column holds `00000000` until a bookkeeping commit of the branch replaces it with
+the 8-character hash of the branch commit with the code (a commit cannot contain its own hash); it changes if the branch is
+rebased before it is merged. The pull request number 118 is the planned number: if the pull request gets another number,
+rename the ids, the batch column and the test registry before it is merged.
 
 Batch 117 notes. One finding, heard live by the owner with the build of PR #116 (`speech-cli`, Kokoro v1.0, `am_adam`, model
 bundle b2): the end of a number word at the end of a short sentence was clipped (heard as *twe*). It is a regression of the fix of

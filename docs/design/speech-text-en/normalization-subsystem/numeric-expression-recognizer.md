@@ -275,6 +275,54 @@ by `s` or `'s`, is a decade; `5s`, `10000s`, `1995s`, `2100s`, `00s` and `rock'9
   `kilogram`; `1.5 kg` is `one point five` and `kilograms`; `60 mph` is `sixty` and `miles per hour`;
   `-5°C` is `minus five degrees Celsius`; `6 ft.` is `six` and `feet`
 - The unit table is case-sensitive: `5 Kg` and `5 MHZ` are identity
+- **Attributive unit (the singular modifier).** A number and a unit that modify the noun after them take the singular
+  unit whatever the number: `a 5 km walk` is `five` and `kilometer`, `the 100 m race` is `one hundred` and `meter`,
+  `a 10m drop` is one span `ten meter`, `a 2.5 kg bag` is `two point five` and `kilogram`, `a 72 °F day` is
+  `seventy two` and `degree Fahrenheit`, `a 5 min. read` is `five` and `minute`. The rule is general (every unit of the
+  table, the temperature units, the glued forms, the inch and the meter, a decimal number), decided by `IsAttributive`
+  in one place from the tokens alone, because normalization has no tagger and gives one spoken text whatever annotation
+  families are selected; a tag could not decide it anyway (`walk` in `a 5 km walk` and `took` in
+  `the 10 km took an hour` are both tagged as a verb after a noun). The frame holds when all of these hold:
+  - the number is a plain unsigned number (not a currency amount, not a hash number) that does not start its sentence;
+  - a **determiner or a possessive** stands directly before it, one space away: `a`, `an`, `the`, `this`, `that`,
+    `another`, `my`, `your`, `his`, `her`, `its`, `our`, `their`, `whose` or a possessive `'s` (`Tom's 10 km run`), with
+    at most one modifier of a closed list between (`first` to `tenth`, `next`, `last`, `final`, `new`, `same`, `other`,
+    `whole`, `entire`, `full`, `extra`, `additional`: `the first 100 m race`); `every` and `each` are not determiners of
+    the frame, because `every 10 min` and `each 5 km` are the distributive plural far more often than a modifier; a `'s`
+    after `it`, `he`, `she`, `that`, `there`, `here`, `what`, `who`, `where`, `when`, `why`, `how`, `let` or `one` is
+    the contracted `is`, not a possessive (`It's 5 km uphill`);
+  - a word that can head a noun follows the unit, one space away (past the abbreviation period of the unit when that is
+    a token of its own): it starts with a letter, is more than one letter, does not start a retained sentence and is not
+    in the **closed word lists** below. A plural noun, an `-ed` form and an `-ing` form are nouns or modifiers
+    (`the 5 kg bags` is `five kilogram bags`, `a 3 m raised platform`);
+  - after a dimension adjective (`tall`, `wide`, `long`, `high`, `deep`, `thick`) the next word must satisfy the same
+    test (`a 10 m long pole`, `a 6 ft tall man`); `10 m tall`, `a 10 m tall.` and `a 10 m long and 4 m wide room` keep
+    the plural.
+
+  The **closed word lists are inherent to a rule without a tagger** and are tables to extend by one word where a miss is
+  heard: the function words that follow a measure standing alone (prepositions, conjunctions, determiners, pronouns,
+  wh-words and adverbs of time, place and degree: `of`, `in`, `per`, `and`, `that`, `yesterday`, `away`, `ago`...), the
+  auxiliary, modal and copula verbs in every form, the clitic forms of them (`isn't`, `it'll`, `we've`), and the finite
+  verbs that take a measure as their subject (`took`, `ran`, `went`, `cost`, `rose`...; `takes`, `costs`, `weighs`,
+  `lasts`...). A verb that is not listed (`the 5 km glimmered`) reads the unit singular: the cost of a miss is one wrong
+  grammatical number, never a dropped word. A measure that stands alone stays plural: `300 m of rope`,
+  `ran 10 km yesterday`, `10 km away`, `it dropped 10 m.`, `about 5 kg`, `the 10 km took an hour`, `10 m tall`,
+  `two 5 kg bags`, `a challenging 10 km walk` (a modifier outside the closed list is not a frame), and `1 kg` is
+  singular as before.
+- **Strict units in the frame.** Of the strict units only the **meter** is also read in the frame: a spaced `m` after a
+  determiner-led number and before a noun is `meter` (`the 100 m race`, `a 3 m pole`, `the 400 m hurdles`), a flag on
+  the strict table entry (`AttributiveOk`) that keeps this extensible by one line. `g`, `s`, `l`, `L`, `V`, `J` and `in`
+  keep their rules, because a letter or the preposition is a plausible reading there (`the 2 L train`, `a 4 in nail`,
+  `the 4 in the box`, `a 5 g sample`); a strict unit that is read for its own reasons (`a 4 in. thick board`,
+  `a 10 m long pole`) is singular by the same rule. `the 100 m is a sprint` and `the 100 m in ten seconds` still leave
+  the meter unread.
+- **Hyphenated number and unit.** A plain number, a hyphen and **exactly** a written unit of the table (without its
+  period) or the meter (`10-km`, `5-kg`, `3-ft`, `5-mi`, `5-m`, `2.5-kg`, `90-min`, `10-km/h`, `1,500-m`) are two spans:
+  the number (a cardinal, also for a four-digit number, because it is a quantity) and the unit over the hyphen and the
+  letters, read as the **singular** unit (`ten` and `kilometer`); a hyphenated modifier is attributive by construction,
+  so no determiner is needed. A unit inside a longer compound (`5-km-long`), a word that is not a unit (`10-minutes`),
+  `3-D`, `9-a-side` and the letters `g`, `s`, `l`, `L`, `V`, `J` and `in` after a hyphen keep the compound reading (they
+  are too often not a unit).
 - The strict units are written like the preposition `in` or like a letter, so they are read only where nothing else can
   stand: with their abbreviation period (`in.`, `m.`), at the end of the text, before a bracket (opening or closing) or
   a sentence or clause mark, before a dimension or rate word (`tall`, `wide`, `long`, `high`, `deep`, `thick`, `across`,
@@ -290,15 +338,16 @@ by `s` or `'s`, is a decade; `5s`, `10000s`, `1995s`, `2100s`, `00s` and `rock'9
   `4 in the morning`, `2 in a row`, `3 in total`, `5 g of it`, `5 m is` and `5 s and` keep the word or the letter.
   Glued, only the inch and the meter are read (`5s` is the plural of five, `5g` is as often `5G`, and a glued `l`, `L`,
   `V` or `J` is a number and a spelled letter). The meter follows the rule of the general case for a glued unit, which
-  is a deliberate spelling: `10m` is `ten meters` whatever follows it (`10m drop`, `10m.`, `2.5m`, `1,000m`, `-5m`, `1m`
-  is `one meter`), counted as ambiguous because `10m` for ten minutes and `10m` for ten million are possible (the first
-  is not supported, `10min` is); the exception is a counted noun of the quantity list after it (`10m people`,
-  `3m users`, `2.5m dollars`), where the letter is the magnitude and `10m` is `ten million`, unambiguous (a capital
-  `3M users` too; a capital with no such noun is a number and a spelled letter, and `1.5M` bare stays as written). A
-  currency symbol before the number is read by the currency rule (`$10m` is `ten million dollars`). The closed noun list
-  is the existing list of counted nouns of the year rule. The separate form keeps its stricter rule (`10 m drop` with no
-  cue stays `ten m`), because a spaced `m` can be an initial (`Section 5 M.`). `pt` is not added: after a number it is a
-  pint or a typographic point, and the text does not say which
+  is a deliberate spelling: `10m` is `ten meters` where nothing modifies a noun (`10m.`, `2.5m`, `1,000m`, `-5m`, `1m`
+  is `one meter`), and `ten meter` in the attributive frame (`a 10m drop`), counted as ambiguous because `10m` for ten
+  minutes and `10m` for ten million are possible (the first is not supported, `10min` is); the exception is a counted
+  noun of the quantity list after it (`10m people`, `3m users`, `2.5m dollars`), where the letter is the magnitude and
+  `10m` is `ten million`, unambiguous (a capital `3M users` too; a capital with no such noun is a number and a spelled
+  letter, and `1.5M` bare stays as written). A currency symbol before the number is read by the currency rule (`$10m` is
+  `ten million dollars`). The closed noun list is the existing list of counted nouns of the year rule. The separate form
+  keeps its stricter rule (`10 m drop` with no determiner before the number stays `ten m`; after one, `a 10 m drop`, the
+  attributive frame reads `ten meter`), because a spaced `m` can be an initial (`Section 5 M.`). `pt` is not added:
+  after a number it is a pint or a typographic point, and the text does not say which
 - The optional abbreviation period of the period-bearing units uses the suffix period rules of `TextNormalizer`:
   `He is 6 ft. tall.` consumes the period, `He is 6 ft.` and `He is 6 ft. Then he left.` keep it (and force a
   break before the capitalized word), `5ft. tall` is `five feet tall`, and `5 Ft. Worth` is `five feet. Worth`
@@ -471,13 +520,15 @@ normalizer drops the invisible character and the number is not read). A number w
 capital letter by a hyphen (`033-D`, `12-C`, `3-D`) is read the same way, as the number and the spelled letter, the
 hyphen being consumed with the letter (`3-D` gives `three D`, the same as `3D`), because the phonemizer would otherwise
 rebuild the compound `three-D` from the spoken number and the left-over letter and give the letter a weak vowel (`033-A`
-was heard as "zero three three-uh"); a lower case letter (`033-a`, `9-a-side`, `5-m` are ambiguous with the article and
-the units), a longer word (`033-Safe`) and a longer compound (`3-D-printed`, `3-D's`) keep the compound reading. The
-number of any other hyphenated compound is read and the rest left as written (`12-year-old` gives `twelve-year-old`,
-`2.5-inch`; a four-digit integer in the year range is read like a year, `1500-word` as `fifteen hundred`); names joined
-to a number by a hyphen (`F-16`, `COVID-19`) and identifiers such as `Q3` and `A4` are read by rule 4b of the text
-normalizer, and URLs and e-mail addresses by its rule 1b. A glued capital letter is not a complete number, so a range
-endpoint such as the `2D` of `1–2D` is still not read as one and the en dash stays.
+was heard as "zero three three-uh"); a lower case letter that is not a unit (`033-a`, `9-a-side` are ambiguous with the
+article), a longer word (`033-Safe`) and a longer compound (`3-D-printed`, `3-D's`, `5-km-long`) keep the compound
+reading. A plain number, a hyphen and exactly a unit of the table or the meter (`10-km`, `5-m`) is the number and the
+singular unit (see *Percent and units*). The number of any other hyphenated compound is read and the rest left as
+written (`12-year-old` gives `twelve-year-old`, `2.5-inch`; a four-digit integer in the year range is read like a year,
+`1500-word` as `fifteen hundred`); names joined to a number by a hyphen (`F-16`, `COVID-19`) and identifiers such as
+`Q3` and `A4` are read by rule 4b of the text normalizer, and URLs and e-mail addresses by its rule 1b. A glued capital
+letter is not a complete number, so a range endpoint such as the `2D` of `1–2D` is still not read as one and the en dash
+stays.
 
 **Counts.** A match is counted at most once as **ambiguous** (a bare year or 1000 to 1099 cardinal that the cues did not
 decide; a numeric date with both parts at most 12 and different, whichever order is used; a fraction that could be a

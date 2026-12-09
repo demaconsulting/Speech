@@ -465,6 +465,30 @@ public sealed class SpeechTextEnTests
         Assert.NotEmpty(normalized.Annotations);
     }
 
+    /// <summary>
+    ///     Proves a number and a unit that modify the noun after them are read with the singular unit, by the same rule whatever
+    ///     annotation families are selected (normalization has no tagger, so the spoken text never depends on the selection),
+    ///     and a measure that stands alone keeps the plural, in one text.
+    ///     Origin: Listening batch 118 (finding L118-01, kokoro-onnx-v1_0-en, voice=am_adam); the text here is authored for the test.
+    /// </summary>
+    [Fact]
+    public void SpeechTextEn_Analyze_AttributiveUnit_IsSingularWhateverTheSelection()
+    {
+        // Arrange
+        const string text = "We hauled a 25 kg sack up the 4 km trail, which took 3 hours, and rested 20 m away.";
+        const string expected = "We hauled a twenty five kilogram sack up the four kilometer trail, which took three hours, and rested twenty meters away.";
+        var full = new EnglishTextAnalyzer();
+        var normalizationOnly = new EnglishTextAnalyzer(new EnglishTextAnalyzerOptions { Annotations = TextEnAnnotationSelection.Normalization });
+
+        // Act
+        var withTags = full.Analyze(text, TestContext.Current.CancellationToken);
+        var withoutTags = normalizationOnly.Analyze(text, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(expected, NormalizationHarness.ApplyNormalizations(text, withTags.Annotations));
+        Assert.Equal(expected, NormalizationHarness.ApplyNormalizations(text, withoutTags.Annotations));
+    }
+
     /// <summary>Proves an ambiguous abbreviation (St. and Dr. here) is resolved from its neighbors.</summary>
     /// <param name="text">The text.</param>
     /// <param name="source">The abbreviation as written.</param>

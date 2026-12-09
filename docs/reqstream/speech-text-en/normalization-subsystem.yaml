@@ -268,6 +268,7 @@ sections:
             children:
               - SpeechTextEn-Normalization-NumericExpressionRecognizer-CurrencyAndUnits
               - SpeechTextEn-Normalization-NumericExpressionRecognizer-GluedMeter
+              - SpeechTextEn-Normalization-NumericExpressionRecognizer-AttributiveUnits
               - SpeechTextEn-Normalization-TextNormalizer-PeriodsAndBreaks
             tests:
               - NormalizationSubsystem_GoldenFile_NumberCases_EveryRow_MatchesExpectedSpokenTextSentencesAndCounts

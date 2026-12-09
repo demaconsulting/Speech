@@ -82,11 +82,17 @@ spoken differently from how it is written:
   decades, currency (`$5.50` is `five dollars and fifty cents`), a closed list of units (`5 kg`, `72°F`, `205 kPa`; the
   units written like a word or a letter, such as `in`, `m` and `s`, only where nothing else can stand:
   `10 cm (4 in) tall`, `5 m x 5 m`, `300 m from the station`; a glued `10m` is `ten meters` and a glued `10m` before a
-  counted noun is `ten million`, `10m people`), dimensions (`2 x 4`, `1920x1080` with `by`), `~1000` as
-  `approximately one thousand`, clock times, numeric and month-name dates, ranges, phone numbers and dotted numbers
-  (`1,234` is `one thousand two hundred thirty four`, `1990s` is `nineteen nineties`), the number of a hyphenated
-  compound (`12-year-old`), a plain integer joined to one capital letter by a hyphen (`033-D` is `zero three three D`,
-  `3-D` is `three D`), and a number with a glued capital letter or `k` (`10K` is `ten K`, `5G`, `3D`)
+  counted noun is `ten million`, `10m people`; a number and a unit that modify the noun after them take the singular
+  unit, `a 5 km walk` is `a five kilometer walk`, `the 100 m race`, `a 10m drop`, `a 12 kg bag`, `a 90 min drive` and
+  the hyphenated `10-km` and `5-kg`, while a measure that stands alone keeps the plural, `300 m of rope`,
+  `ran 10 km yesterday`, `10 km away`, `it dropped 10 m` and `10 m tall`; the rule is lexical (a determiner or
+  possessive before the number, a noun after the unit, closed lists of function words and verbs that follow a measure,
+  with no part of speech involved), so a verb that is not in the lists, such as `the 5 km glimmered`, reads the unit
+  singular), dimensions (`2 x 4`, `1920x1080` with `by`), `~1000` as `approximately one thousand`, clock times, numeric
+  and month-name dates, ranges, phone numbers and dotted numbers (`1,234` is `one thousand two hundred thirty four`,
+  `1990s` is `nineteen nineties`), the number of a hyphenated compound (`12-year-old`), a plain integer joined to one
+  capital letter by a hyphen (`033-D` is `zero three three D`, `3-D` is `three D`), and a number with a glued capital
+  letter or `k` (`10K` is `ten K`, `5G`, `3D`)
 - telephone numbers, each digit by digit with its hyphens and brackets kept as pauses: a local number (`567-8901`),
   ten digits as 3, 3 and 4 with hyphens or periods and an optional country prefix 1 (`234-567-8901`,
   `1-234-567-8901`, `234.567.8901`), the same with the area code in brackets (`(234) 567-8901`, `(234)-567-8901`,

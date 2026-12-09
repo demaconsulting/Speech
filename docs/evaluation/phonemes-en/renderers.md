@@ -1755,6 +1755,94 @@ below is from those runs.
    `bm_george`, the controls and the remaining twenty-like sentences) were not listened to again; they are covered by
    the measurements above.
 
+### Listening Fixes 17
+
+Findings of batch 118, heard live by the owner with `speech-cli` (Kokoro v1.0, `am_adam`) built at main `abd2b757`; the
+batch is planned as PR #118. This section covers the first finding, `L118-01` (item 1); the other items of the batch are
+added with their own commits. There is no export file, so the row is `reconstructed`. The "before" figures below are
+from a probe of the real `EnglishTextAnalyzer` made while planning the batch (a scratch program outside the repository,
+not committed) that read the spoken form of the unit span; the "after" figures are the committed tests.
+
+1. **A number and a unit that modify the noun after them take the singular unit (`L118-01`).**
+
+   **Root cause.** A sentence with a glued meter before a noun (a measure of a drop) was read with the plural, "ten
+   meters drop"; the owner expected "ten meter drop", the form of a modifier. The cause is not the glued meter alone:
+   every unit of the table is read plural after any number but exactly one, whether the number and unit stand alone
+   (`300 m of rope`) or modify a noun (`a 5 km walk` read "five kilometers walk"). Three related gaps were found by
+   probing the same frame: a hyphenated number and abbreviation (`a 10-km run`, `a 5-kg bag`, `a 3-ft wall`) was not
+   read at all, the digits being read and the hyphen and the letters left as written; the spaced meter
+   (`the 100 m race`, `a 3 m pole`) was not read at all, because a spaced `m` is read only before the closed
+   continuation list; and `a 5 min. read` read "five minutes read". Words such as `5-mile`, `2-liter` and `30-minute`
+   were already singular words.
+
+   **Rule (the general rule, not the sentence).** The unit is singular when the number and the unit modify the noun
+   right after them. The decision is made by one helper, `IsAttributive`, from the tokens alone: a determiner or a
+   possessive (`a`, `an`, `the`, `this`, `that`, `another`, `my`, `your`, `his`, `her`, `its`, `our`, `their`, `whose`,
+   a possessive `'s`) directly before a plain unsigned number, with at most one ordinal-like modifier between
+   (`the first 100 m race`), and a word that can head a noun directly after the unit (past the abbreviation period of
+   the unit): not a single letter, not a sentence start, and not a function word, an auxiliary, a clitic form or a
+   finite verb that takes a measure as its subject. A dimension adjective after the unit needs a noun after it
+   (`a 10 m long pole`). The rule applies to every unit of the table (including the temperature units, `a 72 °F day`),
+   the glued forms, the inch and a decimal number; the spaced meter, and no other single letter, is read in the frame;
+   and a number, a hyphen and exactly a written unit (`10-km`, `5-m`) is the number and the singular unit, without a
+   determiner.
+
+   **Options considered.** (a) *Use the part-of-speech tags* (the owner's suggestion). Rejected: normalization is
+   tag-free by design (one spoken text whatever annotation families are selected; a normalization-only request does not
+   run the tagger), and the tags could not decide the frame in any case: the tagger gives `A 5 km walk` and
+   `The 10 km took an hour` the same tags, noun and then verb. (b) *Singular for every unit before any word.* Rejected:
+   `300 m of rope`, `ran 10 km yesterday` and `10 km away` are plural. (c) *A lexical frame with closed word lists*
+   (chosen). The closed lists of function words, auxiliaries and finite verbs after a measure are inherent to a rule
+   without a tagger and are tables, so a missed verb is added with one word; a verb that is not listed
+   (`the 5 km glimmered`) reads the unit singular, the cost being one wrong grammatical number and never a dropped word.
+   `every` and `each` before a number are not a frame: `every 10 min` and `each 5 km` are the distributive plural far
+   more often than a modifier (the plan listed them; this is a deliberate narrowing toward the existing reading).
+
+   **Measurement (before the change, spoken form of the unit span).** `The 10m ...` (a glued meter before a noun)
+   `ten meters`; `A 5 km walk` `five kilometers`; `a 12 kg bag`, `a 5 lb bag`, `a 3 mm gap`, `an 8 oz cup`,
+   `a 90 min drive` plural; `A 72 °F day` `seventy two degrees Fahrenheit`; `A 10-km run`, `a 3-ft wall`, `a 5-kg bag`
+   the digits only; `the 100 m race`, `a 3 m pole`, `a 10 m drop` the `m` unread. The cases that were right and must not
+   change: `The 10 km took an hour`, `The 300 m of rope was heavy`, `She ran 10 km yesterday`, `It is 10 m tall`,
+   `It dropped 10 m`, all plural. After the change the first group is singular and the second is unchanged. Phonemes of
+   the span in the Kokoro renderer for the replay example of `L118-01` (a sentence of the archive): `tˈɛn mˈiɾəɹz`
+   before and `tˈɛn mˈiɾəɹ` after.
+
+   **Counter-examples (asserted).** The measures that stand alone and must keep the plural (`300 m of rope`,
+   `ran 10 km yesterday`, `10 km away`, `it dropped 10 m.`, `about 5 kg`, `The 10 km took an hour`, `The 5 kg is heavy`,
+   `The 5 kg isn't heavy`, `10 m tall`, `The tree is a 10 m tall.`, `Every 10 min ...`, `two 5 kg bags`,
+   `It's 5 km uphill`, `a -5 °C day`, `a challenging 10 km walk`, sentence-final and mark-final units, `a 10 km.` and a
+   unit before a new sentence); the letters and the preposition that must keep their reading in the frame
+   (`the 2 L train`, `a 4 in nail`, `the 4 in the box`, `a 5 g sample`, `a 12 V battery`, `the 5 s pause`,
+   `the 5 M gap`, `the 100 m is a sprint`); and the compounds that must keep the compound reading after a hyphen
+   (`5-km-long`, `5-g`, `5-s`, `5-in`, `3-D`, `9-a-side`, `10-minutes`). They are the
+   `NumericExpressionRecognizer_Units_NotAttributive_StayPlural`,
+   `NumericExpressionRecognizer_Units_LettersAfterANumber_AreNotReadByTheFrame` and
+   `NumericExpressionRecognizer_HyphenatedCompound_ReadsOnlyTheNumber` theories, with the `unit-plural-*` rows of
+   `number-cases.tsv`; the singular side is `NumericExpressionRecognizer_Units_AttributiveBeforeANoun_AreSingular`
+   (units, nouns and frames other than the one heard), the hyphen theory
+   `NumericExpressionRecognizer_HyphenatedUnitAbbreviation_IsSingularUnit` and the system test
+   `SpeechTextEn_Analyze_AttributiveUnit_IsSingularWhateverTheSelection` (the same text with the full annotation
+   selection and with normalization only).
+
+   **Golden and test effects (reviewed line by line).** No pipeline golden changed: the Kokoro and Piper pipeline
+   goldens, `kokoro-misaki-golden`, `piper-ipa-golden`, `sentences-golden` and `readings-golden` pass unchanged. Four
+   expectations that pinned the old plural were changed, each by the rule and each intended: `number-cases.tsv`
+   `unit-min-mid` (`a 5 min. read`, "five minutes read" to "five minute read"), `unit-m-glued-drop` (a glued meter
+   before a noun, "ten meters drop" to "ten meter drop"), the `a 10m drop` covered-span assertion of the glued-meter
+   test (it gains the spoken text `ten meter`), and the replay of `L115-06` (its example is the glued meter before a
+   noun, so it now pins `tˈɛn mˈiɾəɹ`; the finding itself, the letters read as digits and a letter, stays fixed, and its
+   record carries the note). The `5-m` row of the compound theory moved to the unit theory (`5-m` is now the number and
+   the singular unit); a row that listed single letters as artificial list markers (`a 2 yd. b 2 mi. ...`) kept the
+   plural because a single letter after a unit is not a noun.
+
+   **Limits.** (1) A finite verb or an adverb that is not in the closed lists reads the unit singular (`the 5 km glimmered`).
+   (2) A modifier before the number that is not in the closed list (`a challenging 10 km walk`) keeps the plural, and so does
+   a number before the number (`two 5 kg bags`). (3) `the 100 m is a sprint` and `the 100 m in ten seconds` still leave the
+   meter unread (before a verb or a preposition), and `a 5 m x 5 m room` keeps a plural first unit. (4) A noun that follows a
+   unit by accident (`the 10 km Tom ran`) reads singular. (5) A hyphenated `5-g`, `5-l`, `12-V` and `5-in` are not read
+   (too often not a unit), and `1500-m` is a cardinal, not a year. (6) `every` and `each` before a number are not a frame.
+   The limits are recorded in the class `attributive-unit-singular`.
+
 ## Residual Classes
 
 The largest disagreements that remain are idiosyncrasies of the two engines, not renderer faults, and no phone-only rule
