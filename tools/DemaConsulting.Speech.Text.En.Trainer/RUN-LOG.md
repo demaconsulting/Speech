@@ -2950,3 +2950,108 @@ independent holdout 1,884 of 1,972, regression 625 of 641 against the unchanged 
 percent), **fixed 0, broken 0 in all four sets**; `evaluate --gate --write` then `--check` OK (the record changes in
 `gate.tsv`, the image hash and the previous image hash, and in the `previous` column of `gate-rows.tsv`, which now
 equals the current reading for the rows added by the `id` change). No threshold, seed, setting or data row changed.
+
+## Heteronym model v2: pre-registration (2026-12-10)
+
+Written on 2026-12-10 at about 12:50 (UTC-05:00), **before any hyperparameter run, before the concept prior was
+fitted for the committed catalog, and before any gate set was read for the new model**. The model is the four-layer
+model (tagger and part of speech, the named concept catalog, the frozen shared concept prior, the exact per-headword
+L2 logistic fit). The protocol above (items 1 to 6) stays in force: every choice is made on `dev.tsv` only, a gate
+run is counted, and a threshold is never lowered.
+
+### What was already seen (stated so that nobody has to assume it)
+
+- The development of the trainer (the previous work packages) ran the default recipe once on the committed data
+  with a prior fitted at the defaults: dev 3013 of 3140 (natural 1269 of 1301) with the prior, 3002 without it, 132,140
+  weights (337,462 bytes) with the prior, 200,940 weights (494,228 bytes) without it, prior cross-validation
+  14,811 of 15,971 (92.74 percent). Those numbers are context, not a selection: the default values below are the
+  starting point the spike chose on dev (lexical 0.5, structure 1, concept 0.3, bias 0.01, prior 3, prune 30, natural
+  weight 3).
+- The spike that preceded this work (variant F, 95 concepts, the old hashed table) read the four gate sets and the
+  archived replays once as a feasibility check: generalization 185, independent holdout 1,923, natural holdout 1,138,
+  regression 624 (629 with the 44 spike rows) of 242, 1,972, 1,167 and 641, and replays 123 of 125 (125 of 125 with
+  the 44 rows). It also measured, on dev, leave-one-concept-out and whole-family ablations of the 95 concepts
+  (right-context family: dev 3019 of 3019 with a held-out-lemma loss of about one point; topic family: dev 3014 against
+  3019). The catalog of this work (80 concepts, the spike's P1) was chosen from that table. None of the gate numbers
+  is used below.
+
+### What may be read
+
+- Allowed for every choice: `train.tsv` (as the trainer reads it), `dev.tsv`, `readings.tsv` and `forms.tsv`, the
+  concept tables, and the output of `train` and `train-prior` (the dev counts, the weight count, the compressed size,
+  the held-out-lemma cross-validation of the prior, the convergence summary).
+- Not allowed for any choice: `holdout-independent.tsv`, `holdout-natural.tsv`, the generalization and regression sets,
+  `data/listening/*` (findings, archive, the replay), the external datasets, and any evaluation record. The trainer
+  cannot open a holdout from `train` or `train-prior`; the study uses no `evaluate` command.
+- Read once, after the choices are frozen and the files are written, for reporting only: the four gate sets
+  (`evaluate --gate`, model only and with cues, as the command prints them) and the replay of the 125 archived examples.
+  The one earlier exception is step 4 below: the replay of the two archived sentences `L103-08` and `L122-06`
+  decides whether the 44 spike rows are added, and nothing else; it is not used to choose a hyperparameter.
+
+### Selection statistic and eligibility
+
+- Statistic: `dev all` as `train` prints it, the number of the 3,140 aligned ambiguous development rows that the model
+  alone (no curated cue bonuses) decides correctly. The natural-row count is reported next to it and never used.
+- Eligible: every headword group converged (0 not converged) and the compressed model is at most 350,000 bytes
+  (the size budget of the plan); an ineligible point is recorded and cannot be chosen.
+- Tie rules, in this order: the larger regularization strength (the simpler model), then the fewer stored weights, then
+  the lower prune threshold.
+- Temperature and scale are pinned (scale 64, temperature 392 over 20 = 19.6): the cue bonuses of the classifier scale
+  with them and no number of this study selects them.
+
+### Procedure (one pass, fixed order, no repeat)
+
+Every grid point is one `train --model-dir <tmp>` with overrides. The study starts from the default recipe (lexical 0.5,
+structure 1, concept 0.3, bias 0.01, prior 3, prune 30, natural weight 3) and the 80-concept catalog (P1) with a prior
+fitted by `train-prior --model-dir <tmp>` at the defaults. Each stage changes one setting over its grid with all the
+others at the value the earlier stages chose (the default for a stage not yet run); the point that wins by the statistic
+and the tie rules is carried on.
+
+| Stage | Setting | Grid |
+| --- | --- | --- |
+| S1 | lexical regularization | 0.5, 2, 8 |
+| S2 | structure and part-of-speech regularization | 0.5, 1, 2 |
+| S3 | concept regularization | 0.1, 0.3, 1 |
+| S4 | bias regularization | 0.01, 0.1 |
+| S5 | natural-row weight | 1, 2, 3 |
+| S6 | prune threshold (stored units) | 20, 30, 40 |
+| S7 | prior regularization (the prior is refitted at each point with the natural weight of S5) | 1, 3, 10 |
+| S8 | prior on or off (off = a prior without weights) | on, off |
+| S9 | catalog | P1; A1 = P1 without the topic family (15 concepts and the lists only they use); A2 = P1 without the right-context family (19); A12 = both, only if A1 and A2 each pass |
+| S10 | the fallback catalog P0 (the spike's 95 concepts) | measured on dev for the record only |
+
+Rules for the stages that are not plain grids:
+
+- **S8 (prior).** The prior stays on only if, at the settings S1 to S7 chose, it earns at least 10 dev rows over the
+  prior-off model (the plan's D3; its second criterion, 0.3 point of held-out-lemma accuracy, is vacuous here because a
+  model without a shared layer has nothing to score unseen lemmas with, so the dev difference alone decides). The
+  cross-validation of the chosen prior is recorded either way. If "off" were chosen, the committed prior would need a
+  code change (an explicit empty prior) and the change is reported as a deviation.
+- **S9 (catalog).** A candidate catalog is run with its own `train-prior` (same prior regularization) and then `train`
+  at the chosen recipe, built into a scratch copy of the trainer so that the committed catalog is untouched during the
+  study. It replaces P1 only if its dev count is at least that of P1 **and** its held-out-lemma cross-validation is not
+  more than 0.30 point below that of P1. Otherwise P1 stays. If a candidate is chosen, the concept and list tables, the
+  version and hash expectations, the concept examples and the golden activations are updated in a separate logic commit
+  and the study's remaining numbers are re-run once for the chosen catalog (recorded, not re-selected).
+- **S10 (fallback).** P0 is only measured; it replaces P1 only after a failed gate at the final read, and then the
+  switch is recorded here as a second gate read (protocol item 6).
+- After S9 the chosen recipe is frozen. `train-prior` is run once for the chosen catalog and recipe and its file is
+  committed; the confirmation `train` (dev count, weights, bytes) is recorded next to the selection point. If it differs
+  from the selection point only because the prior was refitted at the final settings, the difference is recorded and
+  nothing is re-selected.
+
+### The 44 spike rows (step 4) and the gate read (step 6)
+
+- The recipe is chosen, the prior committed and the model trained **without** the 44 rows. Then the replay of `L103-08`
+  (`Mobile Task Force`) and `L122-06` (`a new lead`) is run. The 44 rows are added only if at least one of the two
+  fails. After adding them (relabeled as `synthetic-v4`, ids `syn4-481` to `syn4-524`, with provenance, unique templates
+  per reading) all of the following must hold, otherwise they are not added: both replays pass; the retrain changes no
+  other headword (stored weights of every other group are byte-identical, 0 decision flips outside `lead` and `mobile`);
+  dev does not drop by more than 3 rows; `check-data` is clean; none of the 44 sentences equals a sentence of
+  `findings.tsv`, `regression.tsv`, `generalization.tsv` or a gate set. If neither replay fails, the rows are not added.
+- The rows would be written knowing the failing sentences, so they are not independent evidence; the README of the data
+  says so.
+- Step 6 reads each of the four gate sets once, with the committed thresholds (generalization 6902, independent holdout
+  9483, natural holdout 9520, regression 9601 basis points, that is at least 616 of 641) and compares with the committed
+  (old) model's numbers in `docs/evaluation/text-en/gate.tsv`. A set below its threshold is **not** fixed by tuning: the
+  work stops and reports the shortfall; the only pre-registered remedy is S10 above (a counted second read).
