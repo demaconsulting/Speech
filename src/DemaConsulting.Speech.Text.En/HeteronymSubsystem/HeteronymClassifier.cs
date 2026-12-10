@@ -15,7 +15,7 @@ internal readonly record struct HeteronymPrediction(int ReadingIndex, double Con
 /// <remarks>
 ///     <para>
 ///     <b>Candidate-restricted.</b> Only the candidates of the word's form are scored, so a reading that is
-///     not a candidate can never win, whatever the weights of its buckets. A form with one candidate is not
+///     not a candidate can never win, whatever the weights of the model. A form with one candidate is not
 ///     ambiguous: its reading is returned with confidence 1 without touching the model.
 ///     </para>
 ///     <para>
@@ -32,7 +32,7 @@ internal readonly record struct HeteronymPrediction(int ReadingIndex, double Con
 ///     prior: when the tagger tags the word <c>ADJ</c> and a degree adverb stands right before it (<i>very minute</i>,
 ///     <i>so close</i>, <i>quite content</i>) or it is coordinated with another adjective (<i>minute and clear</i>,
 ///     <i>grey and minute</i>), every candidate whose part-of-speech hint includes <c>ADJ</c> gets a bonus worth odds of
-///     <see cref="AdjectiveCueLogOdds"/> (about 9 to 1) on the model's own calibrated scale. The model's sparse features
+///     <see cref="AdjectiveCueLogOdds"/> (about 9 to 1) on the model's own calibrated scale. The model's features
 ///     see these constructions too rarely to weigh them (the flagged <i>very minute and clear</i> got the time reading at
 ///     0.59), while a degree adverb before a word that the tagger reads as an adjective leaves almost no room for a noun
 ///     or a verb. It is a prior, not a rule: a strong contrary verdict of the model still wins. The bonus is an integer, so
@@ -57,8 +57,7 @@ internal readonly record struct HeteronymPrediction(int ReadingIndex, double Con
 ///     <b>Context cues.</b> A short table of cue words per reading marks a use the training data seldom shows: a word of
 ///     the body or of a material within <see cref="ContextCueWindow"/> words of <i>tear</i> (<i>a deep muscle tear</i>, <i>a
 ///     tear in the fabric</i>, <i>wear and tear</i>) gives the rip reading a prior of <see cref="ContextCueLogOdds"/>. The
-///     training data has one noun use of that reading; adding rows was tried, but retraining the single-epoch model
-///     re-rolled other readings, so the evidence is a prior instead. The same table holds the material cue of the metal
+///     training data has one noun use of that reading, so the evidence is a prior. The same table holds the material cue of the metal
 ///     <i>lead</i>: a word of a closed vocabulary of the material domain (<i>pipe</i>, <i>paint</i>, <i>poisoning</i>,
 ///     <i>tin</i> ...) within the window gives <c>lead.metal</c> a prior of <see cref="LeadMetalCueLogOdds"/> (<i>the lead
 ///     pipe leaked</i>, <i>lead paint</i>), unless the tagger tags <i>lead</i> <c>VERB</c> or <c>AUX</c> (<i>lead the

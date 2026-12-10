@@ -15,7 +15,7 @@ namespace DemaConsulting.Speech.Text.En.Trainer.ExternalEvaluationSubsystem;
 ///     (exit <c>2</c>) when the cache is missing or any file differs. Every pin, hash, format or mapping error also
 ///     exits <c>2</c> before any figure is printed. The cache folder must be <c>&lt;data&gt;/external</c> (git-ignored) or
 ///     outside the repository. External rows are only evaluated, never trained on and never used to choose anything: the
-///     result is one deterministic evaluation of the shipped model (the fit has no seed, so there is no seed study, and a margin
+///     result is one deterministic evaluation of the shipped model (the fit has no seed, so there is nothing to repeat, and a margin
 ///     study there would add nothing). Console output and record files hold only
 ///     counts, our own reading ids, set names and pins, never a sentence, a target word or an external label. Exit codes:
 ///     <c>0</c> done or record current, <c>1</c> record stale, <c>2</c> usage, I/O, pin, hash or data error.

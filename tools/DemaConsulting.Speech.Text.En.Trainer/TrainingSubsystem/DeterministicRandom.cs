@@ -2,12 +2,12 @@ namespace DemaConsulting.Speech.Text.En.Trainer.TrainingSubsystem;
 
 /// <summary>
 ///     A small deterministic pseudo-random generator (SplitMix64) with unbiased bounded draws and a Fisher-Yates
-///     shuffle, so the order in which training rows are visited and the clusters a bootstrap resample draws depend
+///     shuffle, so the clusters a bootstrap resample draws and the multiplicities of a margin refit depend
 ///     only on the seed, never on the runtime, the operating system or the framework version.
 /// </summary>
 /// <remarks>
 ///     The framework's own generator is deliberately not used: its algorithm is not part of its contract and may
-///     change between runtime versions, which would silently change a trained model. SplitMix64 is a fixed integer
+///     change between runtime versions, which would silently change a resample or a recorded figure. SplitMix64 is a fixed integer
 ///     recurrence, so the same seed yields the same sequence everywhere. Not thread-safe; one instance belongs to
 ///     one sequence of draws.
 /// </remarks>

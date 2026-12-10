@@ -39,9 +39,9 @@ internal sealed record EvaluationSettings(
     /// </summary>
     /// <remarks>
     ///     Each threshold is a fixed floor: a promised minimum that the deterministic shipped model must meet and that is never
-    ///     lowered. The floors were derived once, from the recipe of the perceptron generation, as the mean minus two sample standard
-    ///     deviations of five seeds (RUN-LOG entry "Cleanup after PR B: the seed study and the gate thresholds"); the fit has no seed
-    ///     any more, so they are now plain numbers, unchanged. Overlay rows and cue priors added later do not lower them. The
+    ///     lowered. The floors were derived once, as the mean minus two sample standard deviations of five seeds of an earlier
+    ///     recipe (RUN-LOG entry "Cleanup after PR B: the seed study and the gate thresholds"); the fit has no seed, so they are
+    ///     plain numbers, unchanged. Overlay rows and cue priors added later do not lower them. The
     ///     bootstrap margin study (<see cref="MarginRefits"/> refits keyed by <see cref="MarginSeed"/>) reports how far the model is above
     ///     them; it is information, not a gate.
     /// </remarks>

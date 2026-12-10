@@ -72,8 +72,7 @@ internal readonly struct NoFeatureObserver : IFeatureObserver
 ///     <para>
 ///     <b>One list, exact per-word weights.</b> The extractor writes one list of 32-bit feature keys. A model
 ///     keeps a dictionary of keys per headword group and a weight per reading and key, so the same key means the
-///     same evidence for every reading of the word and nothing is hashed into a table shared with other words
-///     (feature set 1 wrote a conjoined and a shared list and hashed both into one table). The key of a
+///     same evidence for every reading of the word and nothing is hashed into a table shared with other words. The key of a
 ///     feature is the hash of its template number and its two arguments, so two different features of one word
 ///     may share a key with a probability of about one in 2^32 per pair; the trainer audits that and refuses to
 ///     train when it happens. A key may appear more than once in the list (two equal words in the bag of content
