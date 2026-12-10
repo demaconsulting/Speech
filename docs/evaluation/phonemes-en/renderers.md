@@ -2400,6 +2400,66 @@ committed); the "after" figures are the committed tests.
     **Record.** `L122-21` (`fixed`, class `co-prefix-compound`, replay `The copilot checked the gauges.` pins
     `kˈOpˌIlət`).
 
+13. **A mixed-case word of known parts is read as separate words (`L122-22`, class `mixed-case-compound`).**
+
+    **Root cause.** The text analysis passes a token such as `DocPilot` through unchanged (checked on `GitHub`,
+    `YouTube`, `iPhone`, `PowerShell`, `JavaScript`, `iOS`, `macOS`, `McDonald`, `NuGet`, `PhD`, `DevOps`, `npm`,
+    `DocPilot`, `ChatGPT`, `eBay`, `LinkedIn`, `OpenAI`, `WiFi`, `PhDs`, `MySQL` and `eBooks`, alone and in sentences:
+    no normalization or spelling annotation was made for any of them, since the abbreviation and initialism tables act
+    only on listed forms and the acronym rule on capitals alone), so the phonemizer received one word. The dictionary
+    lists many of them (`GitHub`, `YouTube`, `iPhone`, `JavaScript`, `iOS`, `eBay`, `WiFi`, `LinkedIn`, `McDonald`,
+    `PhD`, `PlayStation`, `PayPal` ...) and the rest went to the letter-to-sound model as one unknown word: `DocPilot`
+    as `D AA1 K P IH0 L AH0 T` (Kokoro `dˈɑkpələt`, the `p` run into the `k`, one stress), `OneDrive` with the vowel of
+    *on* (`ˈɑnədɹɪv`), `ChatGPT` as `chatpt` (`ʧˈætpt`), `OpenAI` as *open-eye*, `macOS` with `os` as a word, `eBooks`
+    as `əbˈʊks`, `AirPods`, `SharePoint`, `TypeScript` and `PowerShell` as one stress each.
+
+    **Rule (the written shape and the knowledge of the parts, not a list of names).** In the phonemizer, where the
+    dictionary is: a word whose own pronunciation is the letter-to-sound guess and that is letters only is cut at every
+    boundary from a lower-case to an upper-case letter. When each part is acceptable the parts are separate items with a
+    stress each: a word of three or more letters (or one of the closed list of short function words
+    `my go no to in on up do be we me so by of or at as is it if an he`) that the dictionary, the reviewed tables or the
+    morphology pronounce, a single lower-case first letter as its letter name and a closing run of two to five capitals
+    as the letter names. The ending of a possessive goes on the last part; an override or a reading of the whole word
+    wins. After: `DocPilot` `dˈɑk pˈIlət`, `OneDrive` `wˈʌn dɹˈIv`, `ChatGPT` `ʧˈæt ʤˈi pˈi tˈi`, `OpenAI`
+    `ˈOpᵊn ˈA ˈI`, `macOS` `mˈæk ˈO ˈɛs`, `eBooks` `ˈi bˈʊks`, `iMac` `ˈI mˈæk`, `PowerShell` `pˈWəɹ ʃˈɛl`, `MySQL`
+    `mI ˈɛs kjˈu ˈɛl`.
+
+    **Options considered.** (a) *In the Text.En normalizer* (insert a space in the normalized text). Rejected: Text.En
+    has no dictionary, so it cannot tell `DocPilot` from `McDonald` or `GitHub`, which are read right as whole words,
+    and any rule there would split them; the phonemizer asks the dictionary and only a word that would be guessed
+    reaches the rule. (b) *Split every mixed-case word.* Rejected for the same reason and measured: `GitHub`, `YouTube`,
+    `iPhone`, `McDonald`, `LinkedIn` and `BlackBerry` are right as listed. (c) *Parts of two letters.* Rejected as a
+    rule: the particles of names (`De`, `Le`, `Di`, `La`, `Mc`) would split `DeShawn` into *dee Shawn* and `LeBron` into
+    *lee Bron*; a closed list of English function words (`My`, `No`, `To`, `Go`) is accepted so that `MySQL` and `NoSQL`
+    work, and it is a closed list by necessity. (d) *Parts that the model would guess.* Refused: one such part (`Tik` of
+    `TikTok`, `Postgre` of `PostgreSQL`, `Mongo` of `MongoDB`) leaves the whole word to the model, which guesses it no
+    worse than the parts. (e) *The surname prefix `Mac`.* Guarded as the first part before a capitalized part
+    (`MacBlossom` stays one word), while a lower-case first part (`macOS`) is split. (f) *Reading the whole run of
+    capitals at the end as a word.* Not decided by the shape: `GPT`, `SQL`, `OS` and `AI` are spelled, so `IfSAR` and
+    `SkyTEM`, which are said as words, are spelled too.
+
+    **Counter-examples (asserted).** The words that are known as a whole stay one item with the dictionary's
+    pronunciation: `GitHub`, `YouTube`, `iPhone`, `iPad`, `iCloud`, `McDonald`, `MacDonald`, `McKinsey`, `LinkedIn`,
+    `BlackBerry`, `JavaScript`, `WordPress`, `PhotoShop`, `PlayStation`, `PhD`, `iOS`, `eBay`, `WiFi`, `FedEx`,
+    `SpaceX`, `LeBron`, `DiCaprio`, `JoAnn`, `LaToya`, `MacTavish`, `McFly`; an unknown word with a part that is not a
+    word (`TikTok`, `PostgreSQL`, `MongoDB`, `DemaConsulting`), a name particle (`DeShawn`, `NuGet`), a single capital
+    at the end (`iPhoneX`, `pH`, `kWh`), no boundary (`NASA`, `Nasa`, `nasa`, `SQLite`, `GPTChat`), an identifier with a
+    two-letter part that is not a function word (`getElementById`), a hyphenated word and a word of one case
+    (`Docpilot`) are left as they were; every dictionary word is a single item (the audit of the dictionary is
+    unchanged) and the goldens of the Phonemes.En, Kokoro and Piper packages do not change. Over the 165 distinct
+    mixed-case tokens of the repository's text and test corpora 42 are split (`BitTorrent`, `KitKat`, `OnDemand`,
+    `TweetDeck`, `ShakeAlert`, `camelCase` and the names above), 123 are not.
+
+    **Limits.** A closing run of capitals that is said as a word (`IfSAR`, `SkyTEM`, `GeoMAC`) is spelled; an acronym
+    that is followed by a word (`SQLite`, `HTMLParser`, `GPTChat`) and a run of capitals in the middle are not covered;
+    a word with a digit or a hyphen is not (`Doc-Pilot`); a code identifier in camel case is split when its parts
+    qualify; a name with a prefix of three or more letters (`Van`, `Von`, `Fitz`) is split into its words (`Van Gogh`,
+    right for this one); a brand whose parts are all words but is not said as separate words would be split. Items of a
+    split word carry no part of speech, so a renderer treats a part such as `My` as it treats a word without a tag.
+
+    **Record.** `L122-22` (`fixed`, class `mixed-case-compound`, replay `Open the DocPilot app today.` pins
+    `dˈɑk pˈIlət`).
+
 ## Residual Classes
 
 The largest disagreements that remain are idiosyncrasies of the two engines, not renderer faults, and no phone-only rule

@@ -25,9 +25,12 @@ pronouncer and applying the host overrides and the readings.
   each token (see *PhonemizerSubsystem Design*). A word token that starts with unchanged original text takes a host
   override first (ARPAbet parsed, or IPA carried with the normal pronunciation as a fallback), then a reading
   annotation, each applied to the whole token or to its headword with a clitic ending attached, then the pronouncer's
-  answer; the word item then takes the `en.upos` tag of exactly the token's original span, if there is one. An item
-  that could not be pronounced at all becomes an unsupported item. An empty or null annotation list is the same as no
-  annotations
+  answer; the word item then takes the `en.upos` tag of exactly the token's original span, if there is one. A word whose
+  answer is the letter-to-sound guess and whose letters are written in mixed case with known parts (`DocPilot`,
+  `ChatGPT`, `macOS`) becomes one item per part and per spelled letter instead (`WordPronouncer.SplitMixedCase`; the
+  possessive or contraction ending goes on the last part, and an override or a reading of the whole word is never
+  split). An item that could not be pronounced at all becomes an unsupported item. An empty or null annotation list is
+  the same as no annotations
 
 **Error Handling**: a null text throws `ArgumentNullException`; every other input, including text of any content and
 malformed or out-of-range annotations, produces a result.

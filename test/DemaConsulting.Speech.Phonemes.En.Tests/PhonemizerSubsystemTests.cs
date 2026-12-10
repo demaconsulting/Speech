@@ -1453,6 +1453,147 @@ public sealed class PhonemizerSubsystemTests
     }
 
     /// <summary>
+    ///     Proves the split of a mixed-case word that the letter-to-sound model would guess as one (listening finding L122-22): a word
+    ///     with a lower-case letter directly before a capital letter is cut at every such boundary, and when every part is a known word
+    ///     (three or more letters, or one of the closed list of short function words), a single lower-case letter at the start
+    ///     (the letter name) or a run of two to five capitals at the end (the letter names), the parts are the result
+    ///     (<i>DocPilot</i>, <i>PowerShell</i>, <i>OneDrive</i>, <i>ChatGPT</i>, <i>OpenAI</i>, <i>macOS</i>, <i>MySQL</i>, <i>eBooks</i>, <i>iMac</i>,
+    ///     <i>VanGogh</i>). Nothing else is split: a word that is known as a whole keeps its pronunciation (<i>GitHub</i>, <i>YouTube</i>,
+    ///     <i>iPhone</i>, <i>McDonald</i>, <i>PhD</i>, <i>iOS</i>, <i>eBay</i>, <i>WiFi</i>, <i>LeBron</i>, <i>DiCaprio</i>, <i>MacTavish</i>,
+    ///     <i>McFly</i>), a word with a part the model would guess (<i>TikTok</i>, <i>PostgreSQL</i>, <i>MongoDB</i>, <i>DemaConsulting</i>)
+    ///     or a part of two letters that is not a function word (<i>DeShawn</i>, <i>NuGet</i>, <i>DeBlossom</i>) or a single capital at the end
+    ///     (<i>SpaceX</i>, <i>pH</i>), a word with no lower-to-upper boundary (<i>NASA</i>, <i>Nasa</i>, <i>nasa</i>, <i>SQLite</i>, <i>GPTChat</i>), a
+    ///     word that is not letters only (<i>Doc-Pilot</i>, <i>DocPilot's</i>: the phonemizer cuts the ending off first) and the surname prefix
+    ///     <i>Mac</i> before a capitalized part (<i>MacBlossom</i>, while <i>macBlossom</i> is split).
+    ///     Origin: owner listening of issue #119, kokoro-onnx-v1_0-en, voice am_adam, additional items.
+    /// </summary>
+    [Fact]
+    public void WordPronouncer_SplitMixedCase_KnownPartsOfAnUnknownWord_AreSplitAndEverythingElseIsLeftAlone()
+    {
+        // Arrange
+        var pronouncer = new WordPronouncer(CmuLexicon.Default, ReadingPronunciations.Default, LetterToSound.Default);
+        var split = new Dictionary<string, string>
+        {
+            ["DocPilot"] = "Doc|Pilot",
+            ["PowerShell"] = "Power|Shell",
+            ["TypeScript"] = "Type|Script",
+            ["OneDrive"] = "One|Drive",
+            ["AirPods"] = "Air|Pods",
+            ["AlphaGo"] = "Alpha|Go",
+            ["DevOps"] = "Dev|Ops",
+            ["SharePoint"] = "Share|Point",
+            ["FaceTime"] = "Face|Time",
+            ["SoundCloud"] = "Sound|Cloud",
+            ["TripAdvisor"] = "Trip|Advisor",
+            ["JoeBiden"] = "Joe|Biden",
+            ["VanGogh"] = "Van|Gogh",
+            ["DocPilots"] = "Doc|Pilots",
+            ["ChatGPT"] = "Chat|G|P|T",
+            ["OpenAI"] = "Open|A|I",
+            ["macOS"] = "mac|O|S",
+            ["MySQL"] = "My|S|Q|L",
+            ["NoSQL"] = "No|S|Q|L",
+            ["GraphQL"] = "Graph|Q|L",
+            ["WebGL"] = "Web|G|L",
+            ["mRNA"] = "m|R|N|A",
+            ["eBooks"] = "e|Books",
+            ["iMac"] = "i|Mac",
+            ["macBlossom"] = "mac|Blossom",
+        };
+
+        // Act / Assert: the parts, a letter name for each letter, the words from the lexicon or the morphology
+        foreach (var (word, expected) in split)
+        {
+            var parts = pronouncer.SplitMixedCase(word);
+            Assert.NotNull(parts);
+            Assert.Equal(expected, string.Join('|', parts.Select(p => p.Text)));
+            Assert.Equal(word, string.Concat(parts.Select(p => p.Text)));
+            Assert.All(parts, p => Assert.True(p.Word.Source is PronunciationSource.Lexicon or PronunciationSource.Morphology or PronunciationSource.Spelled));
+        }
+
+        var doc = pronouncer.SplitMixedCase("DocPilot")!;
+        Assert.Equal("D AA1 K", doc[0].Word.Pronunciation.ToString());
+        Assert.Equal("P AY1 L AH0 T", doc[1].Word.Pronunciation.ToString());
+        var chat = pronouncer.SplitMixedCase("ChatGPT")!;
+        Assert.Equal(["CH AE1 T", "JH IY1", "P IY1", "T IY1"], chat.Select(p => p.Word.Pronunciation.ToString()).ToArray());
+        Assert.Equal([PronunciationSource.Lexicon, PronunciationSource.Spelled, PronunciationSource.Spelled, PronunciationSource.Spelled], chat.Select(p => p.Word.Source).ToArray());
+
+        // Assert: a word known as a whole is never split (it never reaches the rule), whatever its parts are
+        foreach (var word in new[] { "GitHub", "YouTube", "iPhone", "McDonald", "MacDonald", "LinkedIn", "BlackBerry", "PhD", "iOS", "JavaScript", "WordPress", "eBay", "WiFi", "LeBron", "DiCaprio", "JoAnn", "LaToya", "MacTavish", "McFly", "iPad", "iCloud", "PhotoShop", "PlayStation", "FedEx", "SpaceX", "BuzzFeed", "McKinsey" })
+        {
+            Assert.Equal(PronunciationSource.Lexicon, pronouncer.Pronounce(word, null)!.Source);
+            Assert.Null(pronouncer.SplitMixedCase(word));
+        }
+
+        // Assert: an unknown word with a part the model would guess, a name particle of two letters, a single capital at the end, no boundary
+        // from a lower-case to an upper-case letter, a part that is not a word of its own, or the surname prefix Mac is left alone
+        foreach (var word in new[] { "TikTok", "PostgreSQL", "MongoDB", "DemaConsulting", "DeShawn", "DeBlossom", "LeBlossom", "DiBlossom", "NuGet", "iPhoneX", "pH", "kWh", "NASA", "Nasa", "nasa", "SQLite", "GPTChat", "getElementById", "MacBlossom", "DocPILOTS", "Doc-Pilot", "DocPilot's", "Doc", "DocP" })
+        {
+            Assert.Null(pronouncer.SplitMixedCase(word));
+        }
+
+        Assert.Throws<ArgumentNullException>(() => pronouncer.SplitMixedCase(null!));
+    }
+
+    /// <summary>
+    ///     Proves the phonemizer reads a mixed-case word that the letter-to-sound model would guess as the words it is made of, each with
+    ///     its own item and stress (<i>DocPilot</i> as <i>Doc</i> and <i>Pilot</i>), and no longer reports it as out of the vocabulary; the
+    ///     letters of a run of capitals are items of their own (<i>ChatGPT</i>); a possessive or contraction ending goes on the last part
+    ///     (<i>DocPilot's</i>); a host override of the whole word is honored and the word is not split; every other word keeps its single item
+    ///     (<i>GitHub</i>, <i>YouTube</i>, <i>iPhone</i>, <i>McDonald</i>, <i>DeShawn</i>, <i>NASA</i>, <i>doc</i>, <i>Docpilot</i>).
+    ///     Origin: owner listening of issue #119, kokoro-onnx-v1_0-en, voice am_adam, additional items.
+    /// </summary>
+    [Fact]
+    public void EnglishPhonemizer_Phonemize_MixedCaseWordOfKnownParts_IsSeparateWordsAndNotOutOfVocabulary()
+    {
+        // Act
+        var docPilot = Phonemizer.Phonemize("DocPilot");
+        var chat = Phonemizer.Phonemize("ChatGPT");
+        var possessive = Phonemizer.Phonemize("DocPilot's features");
+        var typographic = Phonemizer.Phonemize("DocPilot\u2019s");
+        var plural = Phonemizer.Phonemize("DocPilots'");
+        var overridden = Phonemizer.Phonemize("DocPilot", [Pronunciation(0, 8, "arpabet:D AA1 K P AY1 L AH0 T")]);
+        var sentence = Phonemizer.Phonemize("Open DocPilot, then macOS.");
+
+        // Assert: two word items from the dictionary, each with its own stress, nothing out of the vocabulary
+        Assert.Equal(["Doc", "Pilot"], docPilot.Items.Select(i => i.Text).ToArray());
+        Assert.Equal(["D AA1 K", "P AY1 L AH0 T"], docPilot.Items.Select(i => i.Arpabet).ToArray());
+        Assert.All(docPilot.Items, i => Assert.Equal(PronunciationSource.Lexicon, i.Source));
+        Assert.Empty(docPilot.OovWords);
+
+        // Assert: the letters of a run of capitals are spelled items
+        Assert.Equal(["Chat", "G", "P", "T"], chat.Items.Select(i => i.Text).ToArray());
+        Assert.Equal([PronunciationSource.Lexicon, PronunciationSource.Spelled, PronunciationSource.Spelled, PronunciationSource.Spelled], chat.Items.Select(i => i.Source).ToArray());
+        Assert.Empty(chat.OovWords);
+
+        // Assert: the ending goes on the last part, with either apostrophe, and the plural possessive adds no sound
+        Assert.Equal(["Doc", "Pilot's", "features"], possessive.Items.Select(i => i.Text).ToArray());
+        Assert.Equal("P AY1 L AH0 T S", possessive.Items[1].Arpabet);
+        Assert.Equal("P AY1 L AH0 T S", typographic.Items[1].Arpabet);
+        Assert.Equal(["Doc", "Pilots'"], plural.Items.Select(i => i.Text).ToArray());
+        Assert.Equal("P AY1 L AH0 T S", plural.Items[1].Arpabet);
+
+        // Assert: a host override of the whole word wins and the word is one item
+        var single = Assert.Single(overridden.Items);
+        Assert.Equal(PronunciationSource.Override, single.Source);
+        Assert.Equal("D AA1 K P AY1 L AH0 T", single.Arpabet);
+
+        // Assert: in a sentence the parts are words between the punctuation
+        Assert.Equal(["Open", "Doc", "Pilot", ",", "then", "mac", "O", "S", "."], sentence.Items.Select(i => i.Text).ToArray());
+
+        // Assert: every other word keeps one item and its pronunciation (known as a whole, a name particle, an unknown part, all one case)
+        foreach (var word in new[] { "GitHub", "YouTube", "iPhone", "McDonald", "PhD", "iOS", "eBay", "WiFi", "NASA", "Nasa", "doc", "Docpilot", "DeShawn", "TikTok", "NuGet", "pH" })
+        {
+            var item = Assert.Single(Phonemizer.Phonemize(word).Items);
+            Assert.Equal(word, item.Text);
+        }
+
+        Assert.Equal(PronunciationSource.Lexicon, Phonemizer.Phonemize("GitHub").Items[0].Source);
+        Assert.Equal(PronunciationSource.LetterToSound, Phonemizer.Phonemize("DeShawn").Items[0].Source);
+        Assert.Equal(PronunciationSource.LetterToSound, Phonemizer.Phonemize("Docpilot").Items[0].Source);
+    }
+
+    /// <summary>
     ///     Proves the word-probe entries of the lexicon (<i>segue</i>, <i>Matisse</i>, <i>duvet</i>, <i>qwerty</i> and <i>bas</i>, each a narrow
     ///     reviewed row and none a rule) reach their forms and compounds: <i>segues</i>, <i>segued</i> and <i>segueing</i> keep the second
     ///     syllable of the corrected stem (the first variant, <c>S EH1 G</c>, had lost it, so the voice said "seg"); <i>duvets</i> and

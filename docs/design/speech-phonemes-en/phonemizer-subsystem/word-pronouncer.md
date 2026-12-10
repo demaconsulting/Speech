@@ -85,6 +85,18 @@ only place that knows the order of reading, dictionary, morphology, prefix and l
   `Plymouth`, `Portsmouth`, `Weymouth`) and its common nouns with the full vowel (`cottonmouth`, `frogmouth`), while the
   letter-to-sound model gives an unknown place name the full `AW` that the voice reads as two words. The measurements
   behind both rules are in `docs/evaluation/phonemes-en/renderers.md`
+- **SplitMixedCase(word)**: for a word of ASCII letters whose own answer from `Pronounce` is the letter-to-sound guess
+  (`LetterToSound`), cuts it at every boundary from a lower-case to an upper-case letter and returns the text and the
+  pronunciation of each part, or `null`. A part is a capitalized word (the first part may be lower case) of at least
+  three letters, or one of the short function words `my go no to in on up do be we me so by of or at as is it if an he`,
+  that the lexicon, the reviewed tables or the morphology pronounce (source `Lexicon` or `Morphology`); a single
+  lower-case first letter is its letter name and a closing run of two to five capitals is spelled by the letter names
+  (source `Spelled`). The surname prefix `Mac` as a first part, a part of two letters that is not a function word (`De`,
+  `Le`, `Di`, `Mc`), a part that the model would guess, a single capital at the end and a word with no lower-to-upper
+  boundary give `null`, and so does a word that is known as a whole, which `Pronounce` answers from the lexicon, the
+  tables or the morphology (`GitHub`, `YouTube`, `iPhone`, `McDonald`: they never reach the rule). `EnglishPhonemizer`
+  calls it for a word token whose item came from the letter-to-sound model and cuts a possessive or contraction ending
+  off first
 - **PronounceCompound**: the closed spelling of the dictionary when a part is not a word of its own (`wi-fi`); otherwise
   each part by the simple rules (a function word in a later part unstressed, the source the highest of the parts; a
   productive prefix (`re pre un dis mis non anti semi inter ex de`) with the sound and the weak stress it has as a

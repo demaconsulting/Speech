@@ -183,9 +183,67 @@ public sealed class EnglishPhonemizer
             case TokenKind.Clitic:
                 return AddClitic(text, items, previousWordEnd == token.Start);
             default:
-                items.Add(PronounceWord(token, text, spoken, index));
-                return true;
+                return AddWord(token, text, spoken, index, items);
         }
+    }
+
+    /// <summary>
+    ///     Adds the items of a word token: one item, or the words and letters of a mixed-case word that the letter-to-sound model
+    ///     would have guessed as one (<c>DocPilot</c> as <c>Doc</c> and <c>Pilot</c>, <c>ChatGPT</c> as <c>Chat</c>, <c>G</c>, <c>P</c>, <c>T</c>).
+    /// </summary>
+    /// <param name="token">The token.</param>
+    /// <param name="text">The token text.</param>
+    /// <param name="spoken">The spoken text.</param>
+    /// <param name="index">The annotation index.</param>
+    /// <param name="items">Receives the items.</param>
+    /// <returns><see langword="true"/>: the last item is a word that a following clitic may attach to.</returns>
+    /// <remarks>
+    ///     Only a word whose own pronunciation is the letter-to-sound guess is split, so a host override, a reading, a dictionary
+    ///     word, a derived word and every other known word keep their item. A possessive or a contraction ending is attached to the last part.
+    /// </remarks>
+    private bool AddWord(Token token, string text, SpokenText spoken, AnnotationIndex index, List<PhonemizedItem> items)
+    {
+        var item = PronounceWord(token, text, spoken, index);
+        if (item.Source == PronunciationSource.LetterToSound && TrySplitMixedCase(text, items))
+        {
+            return true;
+        }
+
+        items.Add(item);
+        return true;
+    }
+
+    /// <summary>
+    ///     Adds the parts of a mixed-case word, with its possessive or contraction ending on the last part.
+    /// </summary>
+    /// <param name="text">The token text: letters, and optionally an apostrophe and an ending.</param>
+    /// <param name="items">Receives the items when the word is split.</param>
+    /// <returns><see langword="true"/> when the word was split and its items added.</returns>
+    private bool TrySplitMixedCase(string text, List<PhonemizedItem> items)
+    {
+        var apostrophe = text.IndexOfAny(['\'', '\u2019']);
+        var head = apostrophe < 0 ? text : text[..apostrophe];
+        SuffixKind? kind = null;
+        if (apostrophe >= 0 && !TryEnding(text[apostrophe..], out kind))
+        {
+            return false;
+        }
+
+        var parts = _pronouncer.SplitMixedCase(head);
+        if (parts is null)
+        {
+            return false;
+        }
+
+        for (var i = 0; i < parts.Count; i++)
+        {
+            var (partText, pronounced) = parts[i];
+            var last = i == parts.Count - 1;
+            var pronunciation = last && kind is not null ? Morphology.AppendClitic(pronounced.Pronunciation, kind.Value) : pronounced.Pronunciation;
+            items.Add(new PhonemizedItem(PhonemizedItemKind.Word, last && apostrophe >= 0 ? partText + text[apostrophe..] : partText, pronunciation, pronounced.Source));
+        }
+
+        return true;
     }
 
     /// <summary>

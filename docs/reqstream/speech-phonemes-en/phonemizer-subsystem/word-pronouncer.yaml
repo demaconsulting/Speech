@@ -47,7 +47,13 @@ sections:
                   secondary stress on the first; a small function word
                   inside it unstressed, except that a closed dictionary spelling is used when a part is not a
                   word of its own; and shall give no pronunciation for text that contains a letter it cannot
-                  fold to the Latin alphabet.
+                  fold to the Latin alphabet; and shall split a word written in mixed case, which it would
+                  otherwise pronounce by the letter-to-sound model, at every boundary from a lower-case to an upper-case letter into the
+                  words, the letter name of a single lower-case first letter and the letter names of a closing run of two to five
+                  capitals it is made of (DocPilot, ChatGPT, macOS, eBooks) when every word part has at least three letters or is one
+                  of the short function words of a closed list, and the dictionary, the reviewed tables or the morphology pronounce it,
+                  never splitting a word that is known as a whole (GitHub, McDonald), a name particle of two letters (DeShawn), the
+                  surname prefix Mac before a capitalized part or a word with a part it would have to guess (TikTok).
                 justification: |
                   This is the priority list of the package for one word. The morphology and prefix steps
                   come before the model because they are exact where the model guesses, and the minimum
@@ -84,6 +90,11 @@ sections:
                   root its stress in the dictionary. The dictionary lists fourteen archaic compounds of here, there and where
                   with a preposition (hereby, thereon, whereupon) and lacks many of the same closed class (whereon, hereof,
                   therewith), which the letter-to-sound model stressed on the adverb with a vowel for the o of whereon.
+                  A listener heard the product name DocPilot as one run-together word: a word written with a capital letter in the
+                  middle is a compound of words (or of a word and the letters of an initialism, ChatGPT), the model has no notion of the
+                  joint and reads one nonsense word, and the parts are known to the dictionary; the rule is the written shape and
+                  the knowledge of every part, so a name that is known as a whole is left alone, as are the particles of names
+                  (De, Le, Di, Mc), the prefix Mac and a part that is not a word.
                 tests:
                   - WordPronouncer_Pronounce_ByPriority_ReportsTheSourceUsed
                   - WordPronouncer_Pronounce_LexiconCorrection_BeatsTheDictionaryEntry
@@ -104,6 +115,7 @@ sections:
                   - WordPronouncer_Pronounce_RouterCorrection_TakesTheAmericanVariantAndLeavesTheRouteWordsAlone
                   - WordPronouncer_Pronounce_CopilotAndCostarCorrections_KeepAStressOnTheSecondElement
                   - WordPronouncer_Pronounce_CoPrefixOnAKnownWord_IsTheVowelOfGoPlusTheWordAndLeavesEveryOtherWordAlone
+                  - WordPronouncer_SplitMixedCase_KnownPartsOfAnUnknownWord_AreSplitAndEverythingElseIsLeftAlone
                   - WordPronouncer_Pronounce_Batch122Words_AreReadAsReviewedAndNeighborsAreUnchanged
                   - WordPronouncer_Pronounce_FormsOfReviewedStems_AreDerivedFromTheStem
                   - WordPronouncer_Pronounce_DerivationalEndings_ReadTheStemWithItsStressPlusTheEnding

@@ -173,6 +173,7 @@ the four letter names.
 `WordPronouncer_Pronounce_RouterCorrection_TakesTheAmericanVariantAndLeavesTheRouteWordsAlone`,
 `WordPronouncer_Pronounce_CopilotAndCostarCorrections_KeepAStressOnTheSecondElement`,
 `WordPronouncer_Pronounce_CoPrefixOnAKnownWord_IsTheVowelOfGoPlusTheWordAndLeavesEveryOtherWordAlone`,
+`WordPronouncer_SplitMixedCase_KnownPartsOfAnUnknownWord_AreSplitAndEverythingElseIsLeftAlone`,
 `WordPronouncer_Pronounce_FormsOfReviewedStems_AreDerivedFromTheStem`,
 `WordPronouncer_Pronounce_DerivationalEndings_ReadTheStemWithItsStressPlusTheEnding`,
 `WordPronouncer_Pronounce_ArchaicCompounds_AreTheAdverbPlusTheStressedPreposition`,
@@ -241,6 +242,28 @@ whole pronunciation of seven; the seven others differ in the stress digit of the
 `with`, which is why the adverb vowel is reduced. Measured on the 29,388 spellings of the text corpora and on the
 124,926 dictionary words, before and after the change: four corpus words change (`hereto`, `hereunder`, `therefor`,
 `thereunder`, each from a guess stressed on the adverb) and no dictionary word changes.
+
+##### Mixed-case word of known parts
+
+**Test**: `WordPronouncer_SplitMixedCase_KnownPartsOfAnUnknownWord_AreSplitAndEverythingElseIsLeftAlone`
+
+A word written with a capital letter after a lower-case letter that the model would guess is cut at every such boundary
+(`SplitMixedCase`): `DocPilot` is `Doc` (`D AA1 K`) and `Pilot` (`P AY1 L AH0 T`), and so are `PowerShell`,
+`TypeScript`, `OneDrive`, `AirPods`, `AlphaGo`, `DevOps`, `SharePoint`, `FaceTime`, `SoundCloud`, `TripAdvisor`,
+`JoeBiden`, `VanGogh` and `DocPilots`; `ChatGPT` is `Chat` and the spelled letters `G`, `P` and `T` (`CH AE1 T`,
+`JH IY1`, `P IY1`, `T IY1`; source spelled), and so are `OpenAI`, `macOS`, `MySQL` and `NoSQL` (the short function words
+`my` and `no`), `GraphQL`, `WebGL` and `mRNA`; `eBooks` and `iMac` start with the letter name of the single lower-case
+letter; `macBlossom` is split, with the lower-case first part. Nothing else is: the words that are known as a whole
+(`GitHub`, `YouTube`, `iPhone`, `McDonald`, `MacDonald`, `LinkedIn`, `BlackBerry`, `JavaScript`, `WordPress`, `PhD`,
+`iOS`, `eBay`, `WiFi`, `LeBron`, `DiCaprio`, `MacTavish`, `McFly`, `iPad`, `iCloud`, `FedEx`, `SpaceX` and the others of
+the test, all from the lexicon) never reach the rule; an unknown word with a part that is not a word (`TikTok`,
+`PostgreSQL`, `MongoDB`, `DemaConsulting`), a name particle of two letters (`DeShawn`, `DeBlossom`, `LeBlossom`,
+`DiBlossom`, `NuGet`), a single capital at the end (`iPhoneX`, `pH`, `kWh`), no lower-to-upper boundary (`NASA`, `Nasa`,
+`nasa`, `SQLite`, `GPTChat`), a part that is neither a word nor a run of two to five capitals (`getElementById`,
+`DocPILOTS`), the surname prefix `Mac` before a capitalized part (`MacBlossom`), a character that is not a letter
+(`Doc-Pilot`, `DocPilot's`) or a null word give no split. Measured on the repository's text and test corpora (165
+distinct mixed-case tokens): 42 qualify, among them `BitTorrent`, `KitKat`, `OnDemand`, `ShakeAlert`, `OneDrive`,
+`OpenAI`, `ChatGPT`, `DocPilot` and `camelCase`; the goldens of the packages do not change.
 
 ##### Single letter as the first element of a compound
 

@@ -28,7 +28,8 @@ package SpeechPhonemesEn_EnglishPhonemizer {
     part def EnglishPhonemizer {
         doc /* The public entry point of the package: phonemizes the text of one segment, with or without the
              * annotations of the English text analysis, by building the spoken text, tokenizing it and pronouncing
-             * each token (applying host pronunciation overrides and readings to unchanged original words), and
+             * each token (applying host pronunciation overrides and readings to unchanged original words, and
+             * speaking a mixed-case word that would be guessed as the known words and letters it is made of), and
              * returns a PhonemizedText of PhonemizedItem values (word, punctuation or unsupported kind, ARPAbet,
              * source, reading, out-of-vocabulary flag) with the lists of the unknown words and the unsupported
              * tokens. */

@@ -28,3 +28,14 @@ A null text throws an argument error with and without annotations; the text `The
 ##### Empty annotations equal no annotations
 
 **Test**: `EnglishPhonemizer_Phonemize_EmptyAnnotations_EqualsNoAnnotations`
+
+##### Mixed-case word of known parts
+
+**Test**: `EnglishPhonemizer_Phonemize_MixedCaseWordOfKnownParts_IsSeparateWordsAndNotOutOfVocabulary` proves that
+`DocPilot` is the two word items `Doc` (`D AA1 K`) and `Pilot` (`P AY1 L AH0 T`) from the dictionary with nothing out of
+the vocabulary, `ChatGPT` is `Chat` and the spelled letters `G`, `P` and `T`, a possessive ending (`DocPilot's` with a
+straight or a typographic apostrophe, `DocPilots'`) goes on the last part, a host override of the whole word wins and is
+one item, in a sentence the parts are words between the punctuation (`Open DocPilot, then macOS.`), and a word that is
+known as a whole (`GitHub`, `YouTube`, `iPhone`, `McDonald`, `PhD`, `iOS`, `eBay`, `WiFi`, `NASA`), a word of one case
+(`doc`, `Docpilot`) and a word with a part that the model would guess or a name particle (`TikTok`, `DeShawn`, `NuGet`,
+`pH`) keep one item.

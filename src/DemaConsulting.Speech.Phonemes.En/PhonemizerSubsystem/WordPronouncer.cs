@@ -57,6 +57,20 @@ internal sealed class WordPronouncer
     /// <summary>The names of the digits, spoken as lexicon words.</summary>
     private static readonly string[] DigitWords = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"];
 
+    /// <summary>The fewest letters of a word that is a part of a mixed-case word (<i>Doc</i> of <i>DocPilot</i>); two-letter particles of names (<i>De</i>, <i>Le</i>, <i>Mc</i>) are not parts.</summary>
+    private const int MinMixedCasePart = 3;
+
+    /// <summary>The most capitals of a run at the end of a mixed-case word that is spoken by the letter names (<i>GPT</i> of <i>ChatGPT</i>).</summary>
+    private const int MaxInitialismPart = 5;
+
+    /// <summary>
+    ///     The short function words that may be a part of a mixed-case word of fewer than <see cref="MinMixedCasePart"/> letters
+    ///     (<i>MySQL</i>, <i>NoSQL</i>, <i>OnTime</i>); a closed list of English grammar, because a two-letter part is otherwise the particle of a name.
+    /// </summary>
+    private static readonly HashSet<string> ShortCompoundWords = new(
+        ["my", "go", "no", "to", "in", "on", "up", "do", "be", "we", "me", "so", "by", "of", "or", "at", "as", "is", "it", "if", "an", "he"],
+        StringComparer.Ordinal);
+
     /// <summary>The small function words that are unstressed when they are a later part of a hyphenated compound (<c>mother-in-law</c>).</summary>
     private static readonly HashSet<string> UnstressedCompoundParts = new(
         ["of", "the", "a", "an", "in", "to", "for", "and", "or", "on", "at", "by", "as"],
@@ -331,6 +345,129 @@ internal sealed class WordPronouncer
     {
         var variants = _lexicon.Lookup(DigitWords[digit - '0']);
         return new PronouncedWord(variants[0], PronunciationSource.Digits);
+    }
+
+    /// <summary>
+    ///     Splits a word written in mixed case (<i>DocPilot</i>, <i>ChatGPT</i>, <i>macOS</i>) into the words and letters it is
+    ///     made of, when the word as a whole would be guessed by the letter-to-sound model and every part is known.
+    /// </summary>
+    /// <remarks>
+    ///     <para>
+    ///     A word that has a lower-case letter directly before a capital letter is the written form of a compound (a product or
+    ///     company name, an identifier): its parts are words, and a speaker says them as words with a stress each. The letter-to-sound model,
+    ///     which has no notion of the joint, reads the whole as one nonsense word (<i>DocPilot</i> as <c>D AA1 K P IH0 L AH0 T</c>, with the
+    ///     <i>p</i> run into the <i>k</i>; <i>OneDrive</i> with the vowel of <i>on</i>; <i>ChatGPT</i> as <i>chatpt</i>).
+    ///     </para>
+    ///     <para>
+    ///     The rule is the general shape, not a list of names: the word is ASCII letters only and is cut at every boundary from a
+    ///     lower-case to an upper-case letter; the first part is a word (lower case or capitalized) or a single lower-case letter
+    ///     (<i>eBooks</i>, <i>iMac</i>: the letter name), the later parts are capitalized words, and the last may be a run of two to
+    ///     five capitals (<i>GPT</i>, <i>SQL</i>, <i>OS</i>: the letter names). A part that is a word has at least
+    ///     <see cref="MinMixedCasePart"/> letters, or is one of the closed list of short function words of
+    ///     <see cref="ShortCompoundWords"/> (<i>MySQL</i>, <i>NoSQL</i>, <i>OnTime</i>), so the particles of names (<i>De</i>, <i>Le</i>, <i>Di</i>,
+    ///     <i>La</i>, <i>Mc</i>: <i>DeShawn</i>, <i>LeBron</i>, <i>McFly</i>) are never parts, and neither is a first part <i>Mac</i>
+    ///     before a capitalized word (the surname prefix: <i>MacTavish</i>). Every word part must be pronounced by the dictionary, the reviewed tables or the
+    ///     morphology: one part that the model would guess (<i>Tik</i> of <i>TikTok</i>, <i>Postgre</i> of <i>PostgreSQL</i>) leaves the whole
+    ///     word to the model. A word that is known as a whole (<i>GitHub</i>, <i>YouTube</i>, <i>iPhone</i>, <i>McDonald</i>, <i>LinkedIn</i>, <i>BlackBerry</i>, <i>PhD</i>, <i>iOS</i>)
+    ///     is never split, because only a word that would be guessed reaches the rule; a token with no internal lower-to-upper boundary
+    ///     (<i>NASA</i>, <i>Nasa</i>, <i>nasa</i>, <i>SQLite</i>, <i>GPTChat</i>) is not a candidate either.
+    ///     </para>
+    /// </remarks>
+    /// <param name="written">The word as written, letters only (the caller cuts a possessive or contraction off first).</param>
+    /// <returns>The text and the pronunciation of each part (a letter name for each letter of a run of capitals), or <see langword="null"/> when the word is not split.</returns>
+    internal IReadOnlyList<(string Text, PronouncedWord Word)>? SplitMixedCase(string written)
+    {
+        ArgumentNullException.ThrowIfNull(written);
+        if (written.Length <= MinMixedCasePart || !written.All(char.IsAsciiLetter))
+        {
+            return null;
+        }
+
+        // Cut at every boundary from a lower-case to an upper-case letter
+        var parts = new List<string>();
+        var start = 0;
+        for (var i = 1; i < written.Length; i++)
+        {
+            if (char.IsAsciiLetterLower(written[i - 1]) && char.IsAsciiLetterUpper(written[i]))
+            {
+                parts.Add(written[start..i]);
+                start = i;
+            }
+        }
+
+        if (parts.Count == 0)
+        {
+            return null;
+        }
+
+        parts.Add(written[start..]);
+
+        // The surname prefix Mac before a capitalized part is not a word of its own
+        if (parts[0] == "Mac")
+        {
+            return null;
+        }
+
+        // Only a word that would be guessed is split: a word known as a whole keeps its pronunciation
+        var whole = Pronounce(written, null);
+        if (whole is null || whole.Source != PronunciationSource.LetterToSound)
+        {
+            return null;
+        }
+
+        var result = new List<(string Text, PronouncedWord Word)>();
+        for (var i = 0; i < parts.Count; i++)
+        {
+            var part = parts[i];
+            if (i == 0 && part.Length == 1 && char.IsAsciiLetterLower(part[0]))
+            {
+                // A single lower-case letter in front of a word (eBooks, iMac) is the letter name
+                result.Add((part, Letter(part[0])!));
+            }
+            else if (i == parts.Count - 1 && i > 0 && part.Length is >= 2 and <= MaxInitialismPart && part.All(char.IsAsciiLetterUpper))
+            {
+                // A run of capitals at the end (ChatGPT, MySQL, macOS) is spoken by the letter names
+                result.AddRange(part.Select(letter => (letter.ToString(), Letter(letter)!)));
+            }
+            else if (IsMixedCaseWordPart(part, i == 0))
+            {
+                var pronounced = PronounceSimple(part.ToLowerInvariant(), null, capitalized: false);
+                if (pronounced.Source is not (PronunciationSource.Lexicon or PronunciationSource.Morphology))
+                {
+                    return null;
+                }
+
+                result.Add((part, pronounced));
+            }
+            else
+            {
+                return null;
+            }
+        }
+
+        return result;
+    }
+
+    /// <summary>
+    ///     Tells whether a part of a mixed-case word has the shape of a word: a capital letter (not for the first part) and lower-case
+    ///     letters, at least <see cref="MinMixedCasePart"/> of them in all or one of <see cref="ShortCompoundWords"/>.
+    /// </summary>
+    /// <param name="part">The part, ASCII letters only.</param>
+    /// <param name="first">Whether it is the first part, which may be written in lower case.</param>
+    /// <returns><see langword="true"/> for <c>Doc</c>, <c>Pilot</c>, <c>My</c>; for the first part also <c>mac</c>.</returns>
+    private static bool IsMixedCaseWordPart(string part, bool first)
+    {
+        string rest;
+        if (char.IsAsciiLetterUpper(part[0]))
+        {
+            rest = part[1..];
+        }
+        else
+        {
+            rest = first ? part : string.Empty;
+        }
+
+        return rest.Length > 0 && rest.All(char.IsAsciiLetterLower) && (part.Length >= MinMixedCasePart || ShortCompoundWords.Contains(part.ToLowerInvariant()));
     }
 
     /// <summary>

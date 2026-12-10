@@ -555,6 +555,8 @@ overrides:
       - aeiouaeiouaeiou
       - aics
       - bokeh
+      - bron
+      - chatpt
       - cmul
       - coanchor
       - coburn
@@ -571,6 +573,7 @@ overrides:
       - cozip
       - cozwxyq
       - djembe
+      - docpilot
       - doordarshan
       - doorenbos
       - espeakng
@@ -579,6 +582,7 @@ overrides:
       - evtols
       - fifteener
       - fifteenfold
+      - fitz
       - fluffernutter
       - fortini
       - fortino
@@ -596,12 +600,14 @@ overrides:
       - papyruses
       - phonemizers
       - phonemizing
+      - postgre
       - qwrtp
       - qwxzs
       - saoirse
       - spacy
       - stopp
       - straße
+      - tavish
       - tete
       - tête
       - tsai

@@ -65,6 +65,17 @@ word that a replacement boundary cut off is a clitic; the marks `. , ; : ! ? …
 punctuation, a run of one mark being one token; anything else (an emoji, a character of another script, `#`) is an
 unsupported run.
 
+**Mixed-case words.** A word token whose own pronunciation is the letter-to-sound guess (so not a dictionary word, not
+derived, not overridden and not read by a reading) and that is written in mixed case, with a lower-case letter directly
+before a capital (`DocPilot`, `PowerShell`, `OneDrive`, `ChatGPT`, `macOS`, `eBooks`), is cut at those boundaries by
+`WordPronouncer.SplitMixedCase` and becomes one item per part: the words as dictionary words (each with its own stress,
+so `Doc` and `Pilot`, not one run-together word), the letter name of a single lower-case first letter and the letter
+names of a closing run of capitals (`Chat G P T`). A possessive or contraction ending goes on the last part. The text
+analysis leaves a mixed-case word as it is (only its abbreviation and initialism tables act on a token), so the
+dictionary decides here; a word that is known as a whole (`GitHub`, `YouTube`, `iPhone`, `McDonald`), a particle of a
+name (`DeShawn`, `LeBron`), the prefix `Mac` and a word with a part the model would guess (`TikTok`) are not split.
+Items of a split word carry no part of speech.
+
 **Pronouncing a word.** `WordPronouncer` folds the word (lower case, straight apostrophes, diacritics removed, a
 typographic ligature spelled out by the compatibility decomposition (`ﬁ` as `fi`) and a Latin letter without a
 decomposition transliterated: `æ` `ae`, `œ` `oe`, `ø` `o`, `ł` `l`, `đ` and `ð` `d`, `þ` `th`, `ı` `i`, `ħ` `h`, `ŧ`
