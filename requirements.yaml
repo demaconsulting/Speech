@@ -216,6 +216,7 @@ includes:
   - docs/reqstream/speech-text-en/heteronym-subsystem.yaml
   - docs/reqstream/speech-text-en/heteronym-subsystem/reading-inventory.yaml
   - docs/reqstream/speech-text-en/heteronym-subsystem/heteronym-feature-extractor.yaml
+  - docs/reqstream/speech-text-en/heteronym-subsystem/concept-catalog.yaml
   - docs/reqstream/speech-text-en/heteronym-subsystem/sparse-perceptron-model.yaml
   - docs/reqstream/speech-text-en/heteronym-subsystem/heteronym-classifier.yaml
   - docs/reqstream/speech-text-en/normalization-subsystem.yaml

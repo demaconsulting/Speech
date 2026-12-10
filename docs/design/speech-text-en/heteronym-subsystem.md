@@ -19,6 +19,9 @@ AnalysisSubsystem turns the answer into annotations. It contains the following u
   features of a target word from the tokens of its sentence
 - **SparsePerceptronModel**: the internal sparse averaged-perceptron model: the `HETW` file format, its strict loader
   (with the internal writer that tests and the trainer use), and the immutable weight lookup
+- **ConceptCatalog**: the internal, frozen, versioned catalog of named concepts that describe the context of a target
+  word ("a determiner comes right before", "water words nearby"), defined in two embedded data tables and decided by a
+  compiled, allocation-free evaluator; standalone in this release (nothing consumes it yet)
 - **HeteronymClassifier**: the internal candidate-restricted classifier, with the `HeteronymModelProvider` that
   supplies it lazily and once
 
@@ -31,7 +34,8 @@ The model itself is data, not code: this release embeds the two inventory tables
 The subsystem exposes one public type, `ReadingInventory`, in the `DemaConsulting.Speech.Text.En.HeteronymSubsystem`
 namespace: a host uses it to check a reading id, to list the readings of the inventory and to list the readings a
 written form can carry. Everything else is internal: `HeteronymContext`, `ContextToken`, `HeteronymFeatureExtractor`
-and `FeatureHashing` (the features), `SparsePerceptronModel`, `SparsePerceptronModelWriter` and `ModelBinaryFormat`
+and `FeatureHashing` (the features), `ConceptCatalog` and `ConceptInfo` (the named concepts), `SparsePerceptronModel`,
+`SparsePerceptronModelWriter` and `ModelBinaryFormat`
 (the model), and `HeteronymClassifier`, `HeteronymPrediction`, `HeteronymModelProvider` and `ModelLoadStatus` (the
 decision). The internal `ReadingIdSyntax` is the one grammar of a reading id, shared with the AnalysisSubsystem's
 reading override validation and typed annotation reader.
@@ -87,12 +91,26 @@ revision is the same as or lower than the inventory's revision (a newer inventor
 scored) and rejected when it is higher (the model may score readings this build does not know). The check is made by
 the classifier, because it needs both the model and the inventory (see *HeteronymClassifier Design*).
 
-**Embedded data and the model.** The inventory tables are the repository's data files, embedded by link under
-fixed manifest names, so the data has one source of truth. The model is the committed file
-`Resources/heteronyms.bin` that the trainer writes, embedded under the manifest name
-`DemaConsulting.Speech.Text.En.Resources.heteronyms.bin`, so `HeteronymModelProvider.Embedded` is configured and loads
-it on first use. A provider with no source (`HeteronymModelProvider.None`) is not configured: the analyzer sees that
-without loading anything and emits no classified readings.
+**Concept layer (decision).** The context of a target word can be described in named, human-readable concepts (the
+`ConceptCatalog`) before any weight is learned: the tagged sentence is the first two layers, the catalog the third, and
+a model may weigh the concepts that hold. The concepts are data, two embedded tables with a strict format, so that the
+vocabulary is reviewed as text, a change of it is a deliberate edit with a new fingerprint, and a model can record which
+catalog it was trained against; they are decided by a compiled evaluator that reads only the token description the
+feature extractor already defines, so the trainer and the runtime reach the same concepts for the same sentence. The
+unit depends on `ContextToken`, `HeteronymContext` and `FeatureHashing` and on no other unit of the subsystem. This
+release adds the unit alone: the extractor, the model, the classifier and the trainer do not use it, so the decisions of
+the shipped model are unchanged. The alternatives were rejected for stated reasons: concepts written as code would hide
+the vocabulary in methods and make a change a release, and an interpreter over the rule text for every target would cost
+about ten times the feature extraction (see *ConceptCatalog Design*).
+
+**Embedded data and the model.** The inventory tables are the repository's data files, embedded by link under fixed
+manifest names, so the data has one source of truth. The model is the committed file `Resources/heteronyms.bin` that the
+trainer writes, embedded under the manifest name `DemaConsulting.Speech.Text.En.Resources.heteronyms.bin`, so
+`HeteronymModelProvider.Embedded` is configured and loads it on first use. A provider with no source
+(`HeteronymModelProvider.None`) is not configured: the analyzer sees that without loading anything and emits no
+classified readings. The two concept tables (`Resources/concepts.tsv` and `Resources/lists.tsv`) are embedded the same
+way, under the manifest names `DemaConsulting.Speech.Text.En.Resources.concepts.tsv` and `.lists.tsv`, and
+`ConceptCatalog.Embedded` parses them on first use.
 
 **Concurrency.** Every unit is immutable after construction or stateless. The default inventory and each provider's
 result are created under `Lazy<T>` with `ExecutionAndPublication`, so concurrent first use loads each exactly once. The

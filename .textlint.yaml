@@ -55,6 +55,10 @@ words:
   # Project-specific technical terms and tool names
   - adpcm
   - alsa
+  # The shape names of the Text.En concept rule language (target.shape=allcaps|initcap|nonword)
+  - allcaps
+  - initcap
+  - nonword
   # A word such as about or around that approximates a number (the Text.En year and quantity rule)
   - approximator
   - approximators

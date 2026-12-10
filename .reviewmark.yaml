@@ -3543,6 +3543,29 @@ reviews:
       - "test/DemaConsulting.Speech.Text.En.Tests/HeteronymSubsystem/HeteronymFeatureExtractorTests.cs"
       - "test/DemaConsulting.Speech.Text.En.Tests/TestData/heteronym-feature-vectors.tsv"  # golden feature vectors
 
+  # SpeechTextEn-HeteronymSubsystem-ConceptCatalog Review (one per unit)
+  - id: SpeechTextEn-HeteronymSubsystem-ConceptCatalog
+    title: >-
+      Review that SpeechTextEn HeteronymSubsystem ConceptCatalog Implementation is Correct
+    context:
+      - "docs/design/speech-text-en.md"
+      - "docs/design/speech-text-en/heteronym-subsystem.md"
+      - "docs/reqstream/speech-text-en.yaml"
+      - "docs/reqstream/speech-text-en/heteronym-subsystem.yaml"
+    paths:
+      - "docs/reqstream/speech-text-en/heteronym-subsystem/concept-catalog.yaml"
+      - "docs/design/speech-text-en/heteronym-subsystem/concept-catalog.md"
+      - "docs/verification/speech-text-en/heteronym-subsystem/concept-catalog.md"
+      - "src/DemaConsulting.Speech.Text.En/HeteronymSubsystem/ConceptCatalog.cs"
+      - "src/DemaConsulting.Speech.Text.En/Resources/concepts.tsv"      # the embedded concept table
+      - "src/DemaConsulting.Speech.Text.En/Resources/lists.tsv"         # the embedded word lists the concept rules name
+      - "test/DemaConsulting.Speech.Text.En.Tests/HeteronymSubsystem/ConceptCatalogTests.cs"
+      - "test/DemaConsulting.Speech.Text.En.Tests/HeteronymSubsystem/ConceptCatalogBenchmark.cs"  # opt-in runtime benchmark
+      - "test/DemaConsulting.Speech.Text.En.Tests/Fakes/AnnotatedSentence.cs"                      # annotated sentence notation
+      - "test/DemaConsulting.Speech.Text.En.Tests/Fakes/ReferenceConceptInterpreter.cs"            # naive reference interpreter (oracle)
+      - "test/DemaConsulting.Speech.Text.En.Tests/TestData/concept-examples.tsv"                   # positive and negative example of every concept
+      - "test/DemaConsulting.Speech.Text.En.Tests/TestData/concept-activations.tsv"                # golden activations through the real tagger
+
   # SpeechTextEn-HeteronymSubsystem-SparsePerceptronModel Review (one per unit)
   - id: SpeechTextEn-HeteronymSubsystem-SparsePerceptronModel
     title: >-

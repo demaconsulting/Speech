@@ -12,10 +12,11 @@ convenience and so that anyone who installs this package can see what its depend
 works that only the dependency embeds (Open English WordNet and Princeton WordNet) apply to
 `DemaConsulting.PartOfSpeech`, not to this package.
 
-The assembly of this package contains compiled code, two small lexicon tables (abbreviations and initialisms) and the
-two tables of the reading inventory (readings and forms) that DEMA Consulting wrote from scratch, the lexicon tables
-under the MIT License (see `PACKAGE-LICENSE.md`) and the inventory tables under CC0-1.0, and the trained heteronym
-model (`heteronyms.bin`) described next.
+The assembly of this package contains compiled code, two small lexicon tables (abbreviations and initialisms), two small
+concept tables (named context concepts and their word lists) and the two tables of the reading inventory (readings and
+forms) that DEMA Consulting wrote from scratch, the lexicon and concept tables under the MIT License (see
+`PACKAGE-LICENSE.md`) and the inventory tables under CC0-1.0, and the trained heteronym model (`heteronyms.bin`)
+described next.
 
 The MIT License in the repository `LICENSE` file, and in `PACKAGE-LICENSE.md`, covers only the code of this
 repository. It does not cover the data described here.
@@ -39,14 +40,15 @@ the settings of the training):
 | CC0-1.0 | 13,677 | sentences written by language models for this purpose, and CC0 sentences of the Tatoeba project |
 
 The weights are numbers that a training program computed from these sentences and their labels; the model contains no
-sentence text. Because the weights were trained in part on data adapted from MASC, they are provided under the terms
-of the MASC license (CC BY 3.0 US), with the attribution below. The labels, that is the reading of each word, were
-chosen by rules from part-of-speech tags or by language models and audited blind by a second model; DEMA Consulting
-dedicated all content that it generated or labeled to the public domain under CC0 1.0 (the Creative Commons CC0 1.0
-Universal public-domain dedication). No human reviewed the model-chosen readings. The statement of the data, with the
-license of every sentence, is `data/text-en/README.md` and `data/text-en/ATTRIBUTION.md` in the repository of this
-package. The tables of the reading inventory (`readings.tsv` and `forms.tsv`) and the two lexicon tables were written
-by DEMA Consulting, the inventory under CC0-1.0 and the lexicon tables under the MIT License; see `PACKAGE-LICENSE.md`.
+sentence text. Because the weights were trained in part on data adapted from MASC, they are provided under the terms of
+the MASC license (CC BY 3.0 US), with the attribution below. The labels, that is the reading of each word, were chosen
+by rules from part-of-speech tags or by language models and audited blind by a second model; DEMA Consulting dedicated
+all content that it generated or labeled to the public domain under CC0 1.0 (the Creative Commons CC0 1.0 Universal
+public-domain dedication). No human reviewed the model-chosen readings. The statement of the data, with the license of
+every sentence, is `data/text-en/README.md` and `data/text-en/ATTRIBUTION.md` in the repository of this package. The
+tables of the reading inventory (`readings.tsv` and `forms.tsv`), the two lexicon tables and the two concept tables
+(`concepts.tsv` and `lists.tsv`) were written by DEMA Consulting, the inventory under CC0-1.0 and the lexicon and
+concept tables under the MIT License; see `PACKAGE-LICENSE.md`.
 
 ## The Manually Annotated Sub-Corpus (MASC)
 

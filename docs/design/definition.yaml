@@ -213,6 +213,7 @@ input-files:
   - docs/design/speech-text-en/heteronym-subsystem.md
   - docs/design/speech-text-en/heteronym-subsystem/reading-inventory.md
   - docs/design/speech-text-en/heteronym-subsystem/heteronym-feature-extractor.md
+  - docs/design/speech-text-en/heteronym-subsystem/concept-catalog.md
   - docs/design/speech-text-en/heteronym-subsystem/sparse-perceptron-model.md
   - docs/design/speech-text-en/heteronym-subsystem/heteronym-classifier.md
   - docs/design/speech-text-en/normalization-subsystem.md

@@ -2,13 +2,13 @@ SPDX-License-Identifier: MIT AND CC-BY-3.0-US
 
 # License of the DemaConsulting.Speech.Text.En Package
 
-A NuGet package declares its license either as an SPDX expression or as a license file, never both. This package
-names this file as its license so that the license texts, the attribution and the dependency notice below travel with
-it. The expression on the first line, `MIT AND CC-BY-3.0-US`, is a hint for license scanners; this file is the
-license. It declares the license of what this package itself contains: the code and the lexicon tables are licensed
-under the MIT License, the reading inventory is dedicated to the public domain under CC0-1.0, and the embedded
-heteronym model is provided under the terms of the Creative Commons Attribution 3.0 United States License (CC BY 3.0
-US) because it was trained on sentences adapted from a work under that license (see "Data Embedded in This Package").
+A NuGet package declares its license either as an SPDX expression or as a license file, never both. This package names
+this file as its license so that the license texts, the attribution and the dependency notice below travel with it. The
+expression on the first line, `MIT AND CC-BY-3.0-US`, is a hint for license scanners; this file is the license. It
+declares the license of what this package itself contains: the code, the lexicon tables and the concept tables are
+licensed under the MIT License, the reading inventory is dedicated to the public domain under CC0-1.0, and the embedded
+heteronym model is provided under the terms of the Creative Commons Attribution 3.0 United States License (CC BY 3.0 US)
+because it was trained on sentences adapted from a work under that license (see "Data Embedded in This Package").
 
 ## Code: MIT License
 
@@ -44,6 +44,10 @@ This package embeds the following data.
 - **Lexicon tables (MIT).** Two small tables of its own: a list of written-English abbreviations with their spoken
   forms and a list of initialisms. DEMA Consulting wrote both from scratch for this package; no third-party list was
   copied. They are released under the MIT License above, like the code.
+- **Concept tables (MIT).** Two small tables (`concepts.tsv` and `lists.tsv`) that name the grammatical and topical
+  concepts (such as "a determiner comes right before") and the word lists that describe the context of a heteronym.
+  DEMA Consulting wrote both from scratch for this package; no third-party list was copied. They are released under the
+  MIT License above, like the code.
 - **Reading inventory (CC0-1.0).** Two small tables (`readings.tsv` and `forms.tsv`) that list the pronunciation
   readings of English heteronyms such as *record* and the written forms that can carry them. DEMA Consulting wrote
   these tables and released them under CC0-1.0 (the Creative Commons CC0 1.0 Universal public-domain dedication).

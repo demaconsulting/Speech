@@ -1,0 +1,117 @@
+---
+# Software Unit Requirements for ConceptCatalog
+#
+# These requirements describe the design-level behavior of the ConceptCatalog unit, decomposing the
+# parent SpeechTextEn HeteronymSubsystem requirement SpeechTextEn-Heteronym-ConceptLayer. The unit is the
+# frozen, versioned catalog of named concepts (a grammatical or topical statement about the context of a
+# target word, such as "a determiner comes right before") that is defined as data in two embedded tables and
+# decided deterministically for a tagged sentence. Each requirement states one observable behavior.
+#
+# Covered by
+# test/DemaConsulting.Speech.Text.En.Tests/HeteronymSubsystem/ConceptCatalogTests.cs, with the example files
+# TestData/concept-examples.tsv and TestData/concept-activations.tsv.
+
+sections:
+  - title: SpeechTextEn Requirements
+    sections:
+      - title: HeteronymSubsystem Requirements
+        sections:
+          - title: ConceptCatalog Requirements
+            requirements:
+              - id: SpeechTextEn-Heteronym-ConceptCatalog-StrictTables
+                title: >-
+                  The ConceptCatalog unit shall accept its concept table and its word-list table only
+                  when both are well formed (line-feed lines in Unicode normalization form C without a
+                  byte order mark, control characters, blank lines or padding blanks; the documented
+                  header; uniquely named concepts and lists; rules that use only the documented atoms,
+                  tags, classes, shapes, offsets and existing lists; normalized words that can match a
+                  word; and no more than 128 concepts), and shall report every defect, never repair
+                  it, as an InvalidDataException that names the table, the line and the concept.
+                justification: |
+                  A concept is a promise about what a rule means, and a model that is trained against the
+                  catalog is only valid while the catalog means the same thing. A table that is silently
+                  repaired, or a rule that can never hold (an unknown tag, a capitalized word, a number
+                  as a word, a list nobody reads), would change what the model learns without any
+                  visible error, so every defect is a defective build with a message that points at the
+                  line to fix. The limit of 128 keeps the active set in one fixed-size value.
+                tests:
+                  - ConceptCatalog_Parse_DefectiveTable_ThrowsInvalidDataException
+                  - ConceptCatalog_Parse_DefectMessage_NamesTableLineAndConcept
+                  - ConceptCatalog_Parse_NullTable_ThrowsArgumentNullException
+                  - ConceptCatalog_Parse_ExactlyTheCap_IsAcceptedAndEveryBitIsUsable
+                  - ConceptCatalog_Embedded_HoldsTheShippedConceptSet
+
+              - id: SpeechTextEn-Heteronym-ConceptCatalog-Detectors
+                title: >-
+                  The ConceptCatalog unit shall decide, for the described tokens of one sentence and a
+                  target token, exactly which concepts hold as their rules state: tag, closed-class,
+                  word and punctuation tests at an offset or over a window of up to eight tokens on
+                  either side (a position beyond the sentence having no tag and the class outside, and
+                  never being a word), the target's own tag, shape, suffix and tag confidence, the
+                  start and the end of the sentence, negation, conjunction and alternatives, and words
+                  compared without regard to ASCII case or the typographic apostrophe; and shall reject
+                  a target outside the sentence with an ArgumentOutOfRangeException.
+                justification: |
+                  The catalog is only useful if a named concept means what its description says. The
+                  rule language is small and fully specified, so each atom can be checked on a
+                  hand-built sentence; the decision is also made by precomputed masks for speed, so it
+                  is compared with a naive, independent interpreter of the same rule text on the
+                  examples and on thousands of random sentences, which proves the masks mean what the
+                  text says. A target that is not in its sentence is a defect of the caller.
+                tests:
+                  - ConceptCatalog_Evaluate_Atom_HasTheDocumentedMeaning
+                  - ConceptCatalog_Evaluate_TargetOutsideSentence_ThrowsArgumentOutOfRangeException
+                  - ConceptCatalog_Evaluate_ExampleSentences_MatchTheReferenceInterpreter
+                  - ConceptCatalog_Evaluate_RandomSentences_MatchTheReferenceInterpreter
+
+              - id: SpeechTextEn-Heteronym-ConceptCatalog-NamedExamples
+                title: >-
+                  The ConceptCatalog unit shall give every concept of the shipped catalog at least one
+                  example sentence in which the concept holds and one in which it does not, shall decide
+                  every example as it is written, and shall pin which concepts hold for a fixed set of
+                  sentences tagged by the tagger of the package, so that a change of the catalog or of
+                  the tagger shows as a deliberate, reviewed change of the pinned list.
+                justification: |
+                  A named concept without an example is an unchecked claim. A positive example shows the
+                  concept can hold and a negative one shows it does not hold everywhere; a completeness
+                  check turns a new concept without both into a failing test. The tagger decides several
+                  concepts (the tag of the target and its neighbors, its confidence), so a golden list
+                  over the real tagger makes a change of the tagger, which would silently change what a
+                  trained model sees, a visible failure instead.
+                tests:
+                  - ConceptCatalog_Examples_EveryConceptHasAPositiveAndANegativeExample
+                  - ConceptCatalog_Examples_AreDecidedAsWritten
+                  - ConceptCatalog_Evaluate_GoldenActivations_MatchTheRealTaggerAndTheFile
+
+              - id: SpeechTextEn-Heteronym-ConceptCatalog-Deterministic
+                title: >-
+                  The ConceptCatalog unit shall give the same tables the same catalog and the same
+                  concepts for the same sentence in every process, on every operating system and
+                  under every current culture, and shall give concurrent callers of one catalog the
+                  same results as sequential callers.
+                justification: |
+                  The concepts become the features a model is trained on and applied to, so a decision
+                  that varied with the culture (a Turkish dotted I in a word list) or the machine would
+                  make a deployed model see other features than the trainer saw, without any visible
+                  error. The classifier of the subsystem serves concurrent requests, so one catalog must
+                  be safe to share.
+                tests:
+                  - ConceptCatalog_Evaluate_UnderEveryCulture_GivesTheSameActiveSets
+                  - ConceptCatalog_Evaluate_ConcurrentCalls_GiveTheSameAnswers
+
+              - id: SpeechTextEn-Heteronym-ConceptCatalog-VersionAndHash
+                title: >-
+                  The ConceptCatalog unit shall carry a catalog version and a SHA-256 fingerprint of the
+                  exact bytes of its two tables that is the same on every platform and changes with any
+                  edit of either table, and shall serve the embedded catalog as one shared instance.
+                justification: |
+                  A model records the catalog it was trained against, and the runtime must be able to tell
+                  that catalog from any other: a version for deliberate format changes and a fingerprint
+                  for every edit of the data, including one that a person would call a small correction.
+                  Computing it over the exact bytes makes it independent of the machine, and one shared
+                  instance avoids parsing the tables for every request.
+                tests:
+                  - ConceptCatalog_Version_IsOne
+                  - ConceptCatalog_Sha256_IsTheHashOfTheEmbeddedTableBytes
+                  - ConceptCatalog_Sha256_ChangesWithEitherTable
+                  - ConceptCatalog_Embedded_IsLoadedOnce

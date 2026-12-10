@@ -221,6 +221,8 @@ Speech, not a subsystem of it, and the library must never depend on it:
 - **HeteronymSubsystem (Subsystem of SpeechTextEn)** — The public `ReadingInventory` of heteronym readings with its
   embedded reading and form tables, the internal `HeteronymFeatureExtractor` that turns a tagged sentence into
   deterministic hashed features (with the `HeteronymContext` and `FeatureHashing` helpers), the internal
+  `ConceptCatalog` of named, data-defined context concepts with its two embedded tables (not yet consumed by the
+  classifier), the internal
   `SparsePerceptronModel` with its strict loader (and the `SparsePerceptronModelWriter` and `ModelBinaryFormat`
   helpers), and the internal `HeteronymClassifier` that picks a candidate reading with a calibrated confidence
   (with the lazy `HeteronymModelProvider`); it has no dependency on the other subsystems
@@ -655,7 +657,8 @@ file of their own, and are documented with that owning unit:
   `PronunciationOverrideEntry.cs`, and the internal `OverrideSyntax` grammars in `OverrideSyntax.cs`; all are
   documented with the PronunciationOverrides unit.
 - `HeteronymContext` and `FeatureHashing` (the context builder and hash functions of the heteronym feature set) are
-  documented with the HeteronymFeatureExtractor unit, `SparsePerceptronModelWriter` and `ModelBinaryFormat` with the
+  documented with the HeteronymFeatureExtractor unit, `ConceptInfo` (the description of one concept) with the
+  ConceptCatalog unit, `SparsePerceptronModelWriter` and `ModelBinaryFormat` with the
   SparsePerceptronModel unit, and `HeteronymModelProvider` (with `ModelLoadStatus`) with the HeteronymClassifier
   unit; all are internal and live in files of their own.
 - `NormalizationKind` and `CliticKind` (the public enumerations of the NormalizationSubsystem) are
@@ -965,6 +968,8 @@ src/DemaConsulting.Speech.Text.En/
 ├── Resources/
 │   ├── abbreviations.tsv                                  — Embedded abbreviation lexicon (data, reviewed with AbbreviationResolver)
 │   ├── acronyms.tsv                                       — Embedded initialism lexicon (data, reviewed with AcronymRecognizer)
+│   ├── concepts.tsv                                       — Embedded table of the named context concepts (data, reviewed with ConceptCatalog)
+│   ├── lists.tsv                                          — Embedded word lists the concept rules name (data, reviewed with ConceptCatalog)
 │   └── heteronyms.bin                                     — Embedded trained heteronym model written by the trainer's train command (binary; pinned by training.json, not reviewed as text)
 ├── AnalysisSubsystem/
 │   ├── EnglishTextAnalyzer.cs                             — English ITextAnalyzer: part of speech, normalization, readings and sentence breaks
@@ -982,6 +987,7 @@ src/DemaConsulting.Speech.Text.En/
 │   ├── HeteronymFeatureExtractor.cs                       — Internal deterministic feature extraction for one heteronym occurrence
 │   ├── HeteronymContext.cs                                — Internal context token builder (word class, shape and tag codes)
 │   ├── FeatureHashing.cs                                  — Internal stable hash functions, salts and the feature bucket of the feature set
+│   ├── ConceptCatalog.cs                                  — Internal frozen, versioned catalog of named context concepts with a strict table parser and a compiled evaluator
 │   ├── SparsePerceptronModel.cs                           — Internal sparse averaged-perceptron model and its strict loader
 │   ├── SparsePerceptronModelWriter.cs                     — Internal model writer used by tests and the trainer
 │   ├── ModelBinaryFormat.cs                               — Internal model file layout, checksum and compression primitives

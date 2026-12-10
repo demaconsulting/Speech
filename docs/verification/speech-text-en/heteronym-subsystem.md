@@ -34,8 +34,8 @@ Verification*).
 - **Framework**: xUnit v3 running under the .NET SDK, on every target framework of the library
 - **Execution**: `dotnet test` invoked by `build.ps1` and the CI pipeline
 - **Project**: `test/DemaConsulting.Speech.Text.En.Tests`
-- **Files**: the golden feature vectors `TestData/heteronym-feature-vectors.tsv`, copied next to the test assembly; no
-  test needs network access
+- **Files**: the golden feature vectors `TestData/heteronym-feature-vectors.tsv` (the concept example files are used by
+  the unit tests of `ConceptCatalog`), copied next to the test assembly; no test needs network access
 - **Isolation**: every test builds its own model bytes, provider and source; the culture tests set the current
   culture and restore it in a `finally` block; the concurrency tests start their own tasks
 
@@ -48,7 +48,8 @@ of a model do not change when the inventory lists the same readings in a differe
 reading ids; an empty model classifies every form of the real inventory in a sentence, with a prediction inside the
 form's candidates and a confidence from 0 to 1, without error; and the embedded provider is configured, loads the
 shipped model and, through the real tagger, chooses `wind.coil` for the verb and `wind.air` for the noun in
-`Please wind the clock before the wind blows.`.
+`Please wind the clock before the wind blows.`; and the embedded concept catalog names `after determiner` for the second
+`wind` of that sentence and not for the first, and `topic: time` for both.
 
 ### Test Scenarios
 
@@ -90,5 +91,16 @@ sentence `Please wind the clock before the wind blows.` is described like the an
 resource name the provider asks for, that it loads and fits this build, and that it decides one clear pair of contexts;
 it is not a measure of accuracy.
 
-See also the unit documents `reading-inventory.md`, `heteronym-feature-extractor.md`, `sparse-perceptron-model.md` and
+#### Named concepts of a tagged sentence
+
+**Test**: `HeteronymSubsystem_ConceptCatalog_TaggedSentence_NamesTheConceptsThatHold`
+
+The sentence `Please wind the clock before the wind blows.` is described like the analyzer does (real tokenizer and
+tagger) and the embedded concept catalog is evaluated for both `wind` tokens. The second `wind` has the concept
+`after determiner` and the first does not; both have `topic: time` (the word `clock` is within eight words); neither
+word starts the sentence. This proves that the catalog loads from the embedded tables and decides concepts from tokens
+described by the production path; the full behavior of the unit is verified in *ConceptCatalog Verification*.
+
+See also the unit documents `reading-inventory.md`, `heteronym-feature-extractor.md`, `concept-catalog.md`,
+`sparse-perceptron-model.md` and
 `heteronym-classifier.md`, and *SpeechTextEn System Verification* for the behavior through the public analyzer.

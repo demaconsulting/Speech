@@ -5,6 +5,7 @@
 # decomposing the system-level requirements in docs/reqstream/speech-text-en.yaml. This subsystem
 # supplies the reading inventory (ReadingInventory: the ids, forms and candidate readings of the
 # heteronyms the package knows), the deterministic feature extractor (HeteronymFeatureExtractor),
+# the catalog of named, data-defined context concepts (ConceptCatalog),
 # the strict loader and writer of the sparse model format (SparsePerceptronModel) and the
 # candidate-restricted classifier with its model provider (HeteronymClassifier). It
 # knows nothing of the analyzer, the tagging package or the diagnostics sink: the AnalysisSubsystem
@@ -80,6 +81,32 @@ sections:
               - HeteronymSubsystem_ProviderToClassifier_FixtureModel_ChoosesReadingByContext
               - HeteronymSubsystem_EveryInventoryForm_ClassifiesWithinItsCandidates
               - HeteronymFeatureExtractor_Extract_GoldenVectors_MatchFileUnderEveryCulture
+
+          - id: SpeechTextEn-Heteronym-ConceptLayer
+            title: >-
+              The HeteronymSubsystem shall describe the context of a target word by a versioned catalog
+              of named, human-readable concepts (each with a family, a plain-English description and a
+              rule) that is defined in two embedded data tables, shall decide for a tagged sentence and
+              a target word which concepts hold identically on every culture, platform and runtime and
+              under concurrent use, shall treat a malformed table as a defective build, and shall
+              identify the catalog by a version and a fingerprint of its tables that changes with any
+              edit of them.
+            justification: |
+              A reading decision that can only be justified by hashed numbers cannot be reviewed. Named
+              concepts (a determiner right before, a sure noun tag, water words nearby) let a person read
+              what the model was given and let a change of that vocabulary be a visible, reviewed edit of
+              a table instead of a code change. The concepts become features a model is trained on and
+              applied to, so they must be derived the same way everywhere and a model must be able to
+              tell which catalog it was trained against. The rule language, the compiled evaluation and
+              the table formats are recorded in the concept catalog design.
+            children:
+              - SpeechTextEn-Heteronym-ConceptCatalog-StrictTables
+              - SpeechTextEn-Heteronym-ConceptCatalog-Detectors
+              - SpeechTextEn-Heteronym-ConceptCatalog-NamedExamples
+              - SpeechTextEn-Heteronym-ConceptCatalog-Deterministic
+              - SpeechTextEn-Heteronym-ConceptCatalog-VersionAndHash
+            tests:
+              - HeteronymSubsystem_ConceptCatalog_TaggedSentence_NamesTheConceptsThatHold
 
           - id: SpeechTextEn-Heteronym-SparseFormat
             title: >-

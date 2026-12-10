@@ -338,6 +338,7 @@ sections:
         children:
           - SpeechTextEn-Heteronym-SparseFormat
           - SpeechTextEn-Heteronym-Classification
+          - SpeechTextEn-Heteronym-ConceptLayer
           - SpeechTextEn-Analysis-ReadingAnnotations
         tests:
           - EnglishTextAnalyzer_Analyze_ModelWarning_OncePerAnalyzerOnlyForUnusableModel
