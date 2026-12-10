@@ -35,7 +35,7 @@ internal sealed record PronouncedWord(Pronunciation Pronunciation, Pronunciation
 ///     stress on the last element and a secondary stress on the first.
 ///     A word with a diacritic is looked up without it (<c>café</c> as <c>cafe</c>). A word the lexicon and the
 ///     inflection rules do not know is tried as a productive prefix (<c>un</c>, <c>re</c>, <c>over</c> ...) plus a
-///     known word (<c>unfollowed</c>), then as an archaic compound of <i>here</i>, <i>there</i> or <i>where</i> and a preposition
+///     known word (<c>unfollowed</c>), as the prefix <i>co</i> plus a known word (<c>codriver</c>), then as an archaic compound of <i>here</i>, <i>there</i> or <i>where</i> and a preposition
 ///     (<c>whereon</c>), before it is handed to the letter-to-sound fallback.
 ///     </para>
 ///     <para>Stateless apart from its immutable collaborators; thread-safe.</para>
@@ -44,6 +44,15 @@ internal sealed class WordPronouncer
 {
     /// <summary>The shortest remainder after a prefix for the split to be trusted.</summary>
     private const int MinPrefixedRemainder = 4;
+
+    /// <summary>The spelling of the prefix <i>co</i> (<i>codriver</i>), which is not one of <see cref="Prefixes"/> because the dictionary's stress for it is a toss-up and it is applied after the British spellings.</summary>
+    private const string CoLetters = "co";
+
+    /// <summary>The prefix <i>co</i> with the primary stress, before a root that is a compound element (<i>codriver</i>: the root's own primary stress becomes secondary).</summary>
+    private static readonly Pronunciation CoPrimary = Pronunciation.Parse("K OW1");
+
+    /// <summary>The prefix <i>co</i> with the secondary stress, before a root that keeps its primary stress (<i>cooperate</i>).</summary>
+    private static readonly Pronunciation CoSecondary = Pronunciation.Parse("K OW2");
 
     /// <summary>The names of the digits, spoken as lexicon words.</summary>
     private static readonly string[] DigitWords = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"];
@@ -395,6 +404,14 @@ internal sealed class WordPronouncer
             return new PronouncedWord(placeName, PronunciationSource.Morphology);
         }
 
+        // The prefix co- on a known word the dictionary lacks as a whole (codriver, cocreator, cosigner); not for a name, and after the
+        // British spellings (colour is not co-lour)
+        var coCompound = capitalized ? null : TryCoCompound(word);
+        if (coCompound is not null)
+        {
+            return new PronouncedWord(coCompound, PronunciationSource.Morphology);
+        }
+
         // The plural of a listed word that ends in a vowel letter, which the plural guard of the morphology refuses (tsunamis, yetis, emus); also for a
         // capitalized word (a sentence may start with it: Tsunamis), but not for a word written as an initialism (HSUS is not the plural of hsu)
         if (!initialism && Morphology.TryDeriveVowelFinalPlural(word, ListedOrCorrectedOrAdded, out var vowelPlural))
@@ -573,6 +590,75 @@ internal sealed class WordPronouncer
         }
 
         return null;
+    }
+
+    /// <summary>
+    ///     Pronounces a word that is the prefix <i>co</i> followed by a word the dictionary or the reviewed tables list
+    ///     (<i>codriver</i>, <i>cocreator</i>, <i>cosigner</i>, <i>coplanner</i>) as <c>K OW</c> and the known word.
+    /// </summary>
+    /// <remarks>
+    ///     <para>
+    ///     The letter-to-sound model reads the <i>co</i> of an unknown word like the start of <i>cod</i> or <i>cop</i>
+    ///     (<i>codriver</i> as <c>K AA1 D R AH0 V ER0</c>, <i>cowriter</i> as <i>cow-writer</i>), while the dictionary lists
+    ///     the compounds that are known (<i>coauthor</i>, <i>coworker</i>, <i>cofounder</i>, <i>copayment</i>, <i>cooperate</i>)
+    ///     with the vowel of <i>go</i> and the root of the word. The rule is the same prefix rule as <see cref="TryPrefixed"/>, with
+    ///     the stress the dictionary has for its own <i>co</i> compounds: a root that keeps its stress (three or more syllables, or
+    ///     a primary stress that is not on its first syllable: <i>cooperate</i>, <i>coincidence</i>) keeps its primary stress and
+    ///     the prefix has the secondary stress, any other root (<i>coworker</i>, <i>cofounder</i>) takes the primary stress on the
+    ///     prefix and its own primary stress as a secondary one, as in a compound.
+    ///     </para>
+    ///     <para>
+    ///     It is a prefix rule and not a splitter: it is reached only by a word that the dictionary, the reviewed tables, the
+    ///     morphology and the other prefixes do not know, so a listed word (<i>copper</i>, <i>coffee</i>, <i>cobalt</i>, <i>cogent</i>,
+    ///     <i>coward</i>, <i>cotton</i>) is never split; the remainder has at least <see cref="MinPrefixedRemainder"/> letters and is
+    ///     itself listed, corrected or added, never derived (a plural of a rare name that ends a word would be accepted: <i>cognates</i> is not <i>co</i> and
+    ///     <i>nates</i>, the plural of <i>Nate</i>), so a stem that merely begins with <i>co</i> (<i>cold</i> in <i>coldest</i>,
+    ///     <i>cost</i>) leaves no known remainder. The caller applies it to a word not written with a capital letter and after the
+    ///     British spellings, so a name (<i>Cowell</i>) and <i>colour</i> are left alone. The remainder may be a name that the dictionary lists
+    ///     (<i>cozumel</i> is <i>co</i> and <i>zumel</i>), which is the limit of a rule that trusts the dictionary.
+    ///     </para>
+    /// </remarks>
+    /// <param name="word">The normalized word (lower case).</param>
+    /// <returns>The pronunciation, or <see langword="null"/> when the word is not <i>co</i> and a known word of four or more letters.</returns>
+    internal Pronunciation? TryCoCompound(string word)
+    {
+        ArgumentNullException.ThrowIfNull(word);
+        if (word.Length - CoLetters.Length < MinPrefixedRemainder || !word.StartsWith(CoLetters, StringComparison.Ordinal))
+        {
+            return null;
+        }
+
+        var remainder = word[CoLetters.Length..];
+        var listed = ListedOrCorrectedOrAdded(remainder);
+        if (listed.Count == 0)
+        {
+            // Only a word the tables list, never a derived one: the plural of a rare name that ends a word would be accepted (cognates is not co and nates, the plural of Nate)
+            return null;
+        }
+
+        var root = listed[0];
+        return KeepsItsStress(root)
+            ? CoSecondary.Append(root.Phones)
+            : CoPrimary.Append(WithPrimaryAsSecondary(root).Phones);
+    }
+
+    /// <summary>
+    ///     Gives a pronunciation's primary stresses the secondary stress, so that the stress of the first element of a compound is the only primary one.
+    /// </summary>
+    /// <param name="root">The pronunciation of a later element.</param>
+    /// <returns>The pronunciation with every primary stress secondary.</returns>
+    private static Pronunciation WithPrimaryAsSecondary(Pronunciation root)
+    {
+        var phones = root.Phones.ToArray();
+        for (var i = 0; i < phones.Length; i++)
+        {
+            if (phones[i].IsVowel && phones[i].Stress == 1)
+            {
+                phones[i] = phones[i].WithStress(2);
+            }
+        }
+
+        return new Pronunciation(phones);
     }
 
     /// <summary>

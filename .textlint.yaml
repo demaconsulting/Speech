@@ -556,6 +556,20 @@ overrides:
       - aics
       - bokeh
       - cmul
+      - coanchor
+      - coburn
+      - cocreator
+      - codefined
+      - codeveloper
+      - codriver
+      - codrivers
+      - cohousing
+      - copiloting
+      - coplan
+      - coplanner
+      - cowriter
+      - cozip
+      - cozwxyq
       - djembe
       - doordarshan
       - doorenbos
@@ -605,6 +619,7 @@ overrides:
       - zhus
       - zorblax
       - zorblus
+      - zumel
       - zzxqvk
     ignoreRegExpList:
       # IPA and misaki phoneme strings
@@ -621,6 +636,8 @@ overrides:
       - analyse
       - calibre
       - civilisation
+      - colour
+      - coloured
       - labours
       - lettres
       - manoeuvre

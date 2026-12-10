@@ -30,7 +30,8 @@ sections:
                   primary stress, else, for a word not
                   written with a capital, from the dictionary word its British spelling stands for (manoeuvring
                   as maneuvering), else, for a word written with a capital that ends in -mouth, as an English
-                  place name with the reduced last element (Rhinemouth), else, for a word not written as an
+                  place name with the reduced last element (Rhinemouth), else, for a word not written with a capital, as the prefix co and a known
+                  word of at least four letters (codriver, cowriter), else, for a word not written as an
                   initialism (a lower-case or a capitalized word, which may start a sentence), as the plural of a listed word that ends in i or u (tsunamis, Tsunamis, yetis), else, for the plural or possessive of an initialism, as the stem is spoken with the ending (AICs, AIC's), else from the letter-to-sound model, and
                   report the source of its answer; shall fold diacritics, typographic ligatures and the Latin letters without a
                   decomposition (ae, oe, o, l, d, th, i, h, t, ng, ss for æ, œ, ø, ł, đ and ð, þ, ı, ħ, ŧ, ŋ, ß) before the lookup; shall pronounce
@@ -71,7 +72,8 @@ sections:
                   "door" has the vowel of "door"; an audit of those words finds only two names of other languages that differ) and the
                   additions of the Platonic solids the dictionary lacks (dodecahedron, icosahedron, hexahedron), of "wendigo" and of "readme"
                   (the imperative "read me", which a part-by-part reading would take in the past tense), each a reviewed row and no rule. The correction of "router" and "routers" is the same kind of row:
-                  the dictionary lists the British vowel of "too" first and the American vowel of "cow" second (its own "routing" has the vowel of "cow" first), so the second variant is taken, a dialect pair of one word and not a rule, and "route", "routed", "routes" and "routine" are unchanged. The dictionary is American, so a British spelling it lacks would
+                  the dictionary lists the British vowel of "too" first and the American vowel of "cow" second (its own "routing" has the vowel of "cow" first), so the second variant is taken, a dialect pair of one word and not a rule, and "route", "routed", "routes" and "routine" are unchanged. The dictionary lists "copilot" and "costar" with no stress on the vowel of the second element,
+                  so the voice runs the two elements together: the correction gives it the secondary stress (an audit of the dictionary's co compounds finds only these two, besides words that are not co compounds, such as "coding" and "covert"), and a co compound the dictionary lacks (codriver, cowriter, cosigner), which the letter-to-sound model read with the vowel of "cod" or "cop", is the prefix and the known word, after the British spellings and not for a word written with a capital letter. The dictionary is American, so a British spelling it lacks would
                   be guessed letter by letter (manoeuvring with the vowels of the letters o, e and u); the two spellings sound the
                   same, and a name is left alone because its letters are not a spelling convention. The
                   dictionary reduces every English place name in -mouth it lists (Portsmouth), while the
@@ -100,6 +102,8 @@ sections:
                   - WordPronouncer_Pronounce_SingleWordAdditions_AreReadAsReviewedAndRelatedWordsAreUnchanged
                   - WordPronouncer_Pronounce_WordProbeEntries_FormsAndCompoundsFollowTheStem
                   - WordPronouncer_Pronounce_RouterCorrection_TakesTheAmericanVariantAndLeavesTheRouteWordsAlone
+                  - WordPronouncer_Pronounce_CopilotAndCostarCorrections_KeepAStressOnTheSecondElement
+                  - WordPronouncer_Pronounce_CoPrefixOnAKnownWord_IsTheVowelOfGoPlusTheWordAndLeavesEveryOtherWordAlone
                   - WordPronouncer_Pronounce_Batch122Words_AreReadAsReviewedAndNeighborsAreUnchanged
                   - WordPronouncer_Pronounce_FormsOfReviewedStems_AreDerivedFromTheStem
                   - WordPronouncer_Pronounce_DerivationalEndings_ReadTheStemWithItsStressPlusTheEnding

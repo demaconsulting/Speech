@@ -125,8 +125,10 @@ single-word additions `erasure`, `servitor`, `gibbous`, `obelisk`, `duvet` (the 
 row the morphology read it as the plural of *ba*, the letter names), which no suffix or prefix rule gives), consulted
 after the dictionary. Batch 122 adds four corrections, `doorknob` and `doorknobs` (the dictionary lists the vowel of
 *do*; every other word that begins with *door* has the vowel of *door*, except two names of other languages) and
-`router` and `routers` (the dictionary lists the British vowel of *too* first and the American vowel of *cow* second,
-as its own *routing* does; the second variant is taken, a dialect pair of one word and not a rule), and the
+`router` and `routers` (the dictionary lists the British vowel of *too* first and the American vowel of *cow* second, as
+its own *routing* does; the second variant is taken, a dialect pair of one word and not a rule) and `copilot`,
+`copilots`, `costar` and `costars` (the dictionary lists no stress on the vowel of the second element, so the voice ran
+the two elements together; an audit of its `co` compounds found only these two; the secondary stress is added), and the
 additions `dodecahedron`, `icosahedron` and `hexahedron` (the Platonic solids that the dictionary lacks beside its
 tetrahedron and octahedron: a closed family), `wendigo` and `readme` (the imperative *read me*, whose present tense a
 part-by-part reading would not give); a general splitter for unlisted compounds was considered and not adopted, because
@@ -136,8 +138,10 @@ rule read the corrections and the additions as stems, in the order of a word on 
 a listed word is never derived.
 
 **Words the dictionary lacks.** Before the letter-to-sound model, a word not written with a capital is tried as a
-British spelling of a dictionary word (`manoeuvring` as `maneuvering`), and a word written with a capital that ends in
-`-mouth` as an English place name with the reduced `M AH0 TH` (`Rhinemouth`); see *WordPronouncer Design*.
+British spelling of a dictionary word (`manoeuvring` as `maneuvering`), then as the prefix `co` and a known word of four
+or more letters (`codriver`, `cowriter`, `cosigner`: `K OW` and the word, the prefix secondary before a root that keeps
+its stress and primary before a short stressed root), and a word written with a capital that ends in `-mouth` as an
+English place name with the reduced `M AH0 TH` (`Rhinemouth`); see *WordPronouncer Design*.
 
 **Part of speech.** The phonemizer keeps the tag the text analysis gave each word (`en.upos`, on the word's exact
 original span) on its item (`PhonemizedItem.PartOfSpeech`, internal), so a renderer can tell the noun *will* from the

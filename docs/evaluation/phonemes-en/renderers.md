@@ -2346,6 +2346,60 @@ committed); the "after" figures are the committed tests.
 
     **Record.** `L122-20` (`fixed`, class `lexicon-single-entry`, replay `The router sat on the shelf.` pins `ɹˈWɾəɹ`).
 
+12. **`copilot` is two words with a stressed `pilot`, and an unlisted `co` compound is `co` plus the word (`L122-21`,
+    class `co-prefix-compound`).**
+
+    **Root cause.** Two faults of one family. (1) The dictionary lists `copilot` as `K OW1 P AY0 L AH0 T`: the vowel of
+    *pilot*, which is `AY1` in `pilot` itself, has no stress, so Kokoro had `kˈOpIlət` and the owner heard one short
+    word (cop-ih-lot). An audit of every dictionary word that is `co` plus a listed word of four or more letters, with
+    the sounds of the word, shows that a primary stress of the second element is lost only in `copilot` and `costar`
+    (with their plurals) among the real compounds (`coworker` is `K OW1 W ER1 K ER0`, `cofounder`, `copayment` and
+    `coauthor` keep it; `cohost` and `copartner` have a secondary one); the six other words that lose it (`coburn`,
+    `cochin`, `coding`, `coking`, `coping`, `covert`) are not compounds of `co` and a word. (2) A `co` compound that the
+    dictionary lacks was guessed by the letter-to-sound model with the vowel of *cod* or *cop*: `codriver` `kˈɑdɹəvəɹ`,
+    `cowriter` `kˈWɹˌIɾəɹ` (*cow-writer*), `cosigner` `kˈɑsəɡnəɹ`, `coanchor`, `coparent`, `cocreator`.
+
+    **Rule.** (1) Reviewed corrections `copilot`, `copilots`, `costar` and `costars` with the secondary stress on the
+    second element (`K OW1 P AY2 L AH0 T`, `K OW1 S T AA2 R`); the possessive and the `-ing` form follow the stem.
+    After: Kokoro `kˈOpˌIlət`. (2) A prefix rule in the word pronouncer (`WordPronouncer.TryCoCompound`) for a word that
+    nothing else knows (not listed, corrected, added, derived, prefixed or a British spelling) and is not written with a
+    capital letter: `co` plus a remainder of four or more letters that is listed, corrected or added (never derived), is
+    `K OW` and the remainder. A root that keeps its stress (three or more syllables, or a primary stress that is not on
+    the first syllable) keeps its primary stress and the prefix is secondary (`cocreator` `K OW2 K R IY0 EY1 T ER0`);
+    any other root gives the primary stress to the prefix and its own becomes secondary, as in a compound (`codriver`
+    `K OW1 D R AY2 V ER0`, Kokoro `kˈOdɹˌIvəɹ`; `cowriter` `kˈOɹˌIɾəɹ`; `cosigner` `kˈOsˌInəɹ`). The rule class is "a
+    stressed prefix and a known word", the same shape as the existing prefix rule, and it reuses its stress test; it is
+    not a splitter for any compound.
+
+    **Options considered.** (a) *Only the narrow rows.* Rejected for the unlisted words: the guesses are wrong for the
+    whole family. (b) *Add `co` to the productive prefixes.* Rejected: those are tried before the dictionary's compounds
+    and the dictionary's stress for `co` is a toss-up (in its matching entries the prefix is primary in 27 and weaker in
+    18 of the short roots), so the stress test of the combining forms is reused instead. (c) *Accept a derived
+    remainder.* Tried first and refused twice: a derivational ending accepted the name `Cozumel` through a rare stem,
+    and even the inflections let a plural of a rare name end a word (`cognates` is not `co` and `nates`, the plural of
+    *Nate*), so the remainder must be listed. (d) *Apply it to a capitalized word.* Rejected: names that begin with `Co`
+    and a word (`Cowell`, `Coburn`) must keep the model's or the dictionary's reading, and the repository corpora
+    contain no sentence-initial unlisted compound to justify it. (e) *Before the British spellings.* Rejected: `colour`
+    and `coloured` would become *co-lour*.
+
+    **Counter-examples (asserted).** Every dictionary word that begins with `co` (an audit of all of them) is pronounced
+    as listed; `copper`, `coffee`, `copy`, `cope`, `cobalt`, `coat`, `cog`, `cost`, `cold`, `collar`, `comb`, `cord`,
+    `corn`, `couple`, `cotton`, `cogent`, `coward`, `coupon`, `colander`, `coolant`, `cocoon`, `coworker`, `coauthor`,
+    `cooperate`, `coincidence`, `coastline`, `cobbler` in lower case and capitalized; `colour`, `coloured` keep the
+    American reading; `coolest` is derived; `Codriver` and `CODRIVER`, `cozwxyq` (an unknown remainder), `cozip` and
+    `cowl` (fewer than four letters) are not split, and `cognates` (the remainder `nates` is only a derived plural) is
+    left to the model. Over the repository's text corpora the rule fires on intended compounds (`codefined`, `cosine`,
+    `cooperators`) and on `codons`, which it reads right by chance.
+
+    **Limits.** The remainder may be a name that the dictionary lists (`cozumel`, `co` and `zumel`); a word whose
+    remainder is only derived and a compound at the start of a sentence (a capital letter) stay with the model; the
+    hyphenated `co-creator` has the root secondary where `cocreator` has it primary (the dictionary's own toss-up).
+    Unflagged and not changed: the dictionary's `co` words that are not compounds are untouched, and `coplanner` is read
+    as the name `Coplan` with `-ner` by the morphology, which comes first.
+
+    **Record.** `L122-21` (`fixed`, class `co-prefix-compound`, replay `The copilot checked the gauges.` pins
+    `kˈOpˌIlət`).
+
 ## Residual Classes
 
 The largest disagreements that remain are idiosyncrasies of the two engines, not renderer faults, and no phone-only rule

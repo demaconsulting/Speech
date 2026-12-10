@@ -171,7 +171,7 @@ the regression overlay row of the text analysis, which holds the correct label a
 | 115 | #115 (provisional number), *Listening Fixes 14* | 2026-12-07 | Kokoro v1.0, `am_adam` | 25 (`L115-01` to `L115-25`): 17 findings and 8 controls | probe |
 | 117 | #117 (planned number), *Listening Fixes 16* | <=2026-12-08 | Kokoro v1.0, `am_adam` | 1 (`L117-01`) | reconstructed |
 | 118 | #118 (planned number), *Listening Fixes 17* | <=2026-12-08 | Kokoro v1.0, `am_adam` | 3 (`L118-01` to `L118-03`) | reconstructed |
-| 122 | #122 (planned number), *Listening Fixes 18* | <=2026-12-09 | Kokoro v1.0, `am_adam` | 20 (`L122-01` to `L122-20`): 18 findings, 1 voice finding and 1 control | reconstructed |
+| 122 | #122 (planned number), *Listening Fixes 18* | <=2026-12-09 | Kokoro v1.0, `am_adam` | 21 (`L122-01` to `L122-21`): 19 findings, 1 voice finding and 1 control | reconstructed |
 
 Batch 122 notes. The owner listened live with `speech-cli` (Kokoro v1.0, `am_adam`) built at main `9773f545` and reported the
 items in issue #119 (the numbering of the issue is in the `note` column where it matters): there is no export file, so every row is
@@ -188,6 +188,7 @@ one after a digit group of an identifier (class `roman-numeral`); `L122-16` is t
 (class `digit-group-dash`); `L122-17` is the dimension sign between glued measures (class `dimension-sign`); `L122-18` is the
 ordinary word BY inside a shouted run (class `shouted-run`) and `L122-19` is the label letter A after a noun (class `letter-label`).
 `L122-20` is the word *router*, which the dictionary lists first with the British vowel of *too* (class `lexicon-single-entry`).
+`L122-21` is the word *copilot*, which the dictionary lists with the second element unstressed, so the voice ran the two words together (class `co-prefix-compound`: the same fault in *costar*, and a prefix rule for an unlisted *co* compound).
 The `commit` column of a row holds the 8-character hash of the branch commit of its fix (a commit cannot contain its own hash, so
 a bookkeeping commit recorded them; they change if the branch is rebased before it is merged), and `-` for the voice finding and the
 control. The pull request number 122 is the planned number: if the pull request gets another number, rename the ids, the batch
