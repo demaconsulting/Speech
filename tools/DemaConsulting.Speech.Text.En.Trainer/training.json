@@ -46,8 +46,8 @@
     "featuresSha256": "9cce2c9aef48e7dc73c62ad74c087cf11120233816e3a78611757a32495b2338",
     "taggerVersion": "0.1.0",
     "featureSetVersion": 1,
-    "inventoryVersion": 2,
-    "trainerVersion": 1,
+    "inventoryVersion": 3,
+    "trainerVersion": 2,
     "trainRows": 20239,
     "trainUsed": 18844,
     "trainSkippedUnaligned": 8,
@@ -68,6 +68,6 @@
     "devNaturalNllMicro": 119526595,
     "weightCount": 126236,
     "imageBytes": 381389,
-    "imageSha256": "b9c8281f2a25953b25c1dd2b51c02387b846d8c2df897541c95b577f9e3d25f1"
+    "imageSha256": "cb45615a52a604b97f9e215e3423fb0771cab8ae0338c0676bd118fb8c8ed3f9"
   }
 }

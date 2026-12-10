@@ -2847,8 +2847,9 @@ pronunciations are `data/phonemes-en/reading-pronunciations.tsv` rows, which are
 `id.psyche` is `cmu#1` (`IH1 D`), `id.contraction` is authored from the CMUdict entry of *I'd* (`AY1 D`),
 `id.identifier` is authored from the CMUdict entry of *ids* without its plural ending (`AY1 D IY1`, so that `ids`
 follows by the morphology to `AY1 D IY1 Z`, as CMUdict itself has it). No other table, no normalizer and no phonemizer
-rule changed; `propose-readings --check` is consistent (398 rows, 863 pairs, no gap). The inventory revision stays 2 (a
-model and its inventory are built into the same assembly; the tests only require the inventory not to shrink).
+rule changed; `propose-readings --check` is consistent (398 rows, 863 pairs, no gap). The inventory revision was left at
+2 here (a model and its inventory are built into the same assembly; the tests only required the inventory not to
+shrink); the review of the pull request corrected that: it is 3 now (see the last entry).
 
 **Data.** 480 own-written sentences (`source` `synthetic-v4`, ids `syn4-1` to `syn4-480`, license CC0-1.0, written for
 this step by the same model family as the first round; **not** part of the blind audit of the earlier rounds): train 374
@@ -2916,3 +2917,36 @@ independent holdout 1,884, 1,913, 1,913, 1,906, 1,887): the rule gives 9,377 bas
 the recorded 9,601, and seed 5 (604 of 641, 94.23 percent) would not pass 96.01 percent, as before; the other three sets
 give 7,086, 9,494 and 9,531 against the recorded 6,902, 9,483 and 9,520. **No threshold is changed.**
 `evaluate-external` was not re-run (it needs the network and its dataset cache is absent here).
+
+## Review fix: inventory revision 3 and trainer version 2 (2026-12-10)
+
+Two review comments on the pull request pointed at version fields that the change of the entries above left behind.
+
+**Inventory revision 2 to 3.** The lemma `id` added three readings (`id.identifier`, `id.contraction`, `id.psyche`) to
+an inventory that stayed at revision 2. The classifier accepts a model of the same or an older revision (the model binds
+its weights to reading ids, so a newer inventory only adds readings it never scored) and rejects a newer one, so a model
+binary from before the change still loaded and tied on the three readings of `id` (always the first candidate,
+`id.identifier`). The revision grows when readings are added, as the policy says, so `ReadingInventory.CurrentVersion`
+is 3 now and the test of the embedded tables pins 3 and at least 398 readings. A model of the old revision 2 is still
+accepted (the policy is unchanged) and still reads the old readings as before; a model that scores the readings of `id`
+carries revision 3.
+
+**Trainer version 1 to 2.** The row order `positional-then-keyed` with the tail perceptron of its own and the visit
+schedule of six visits per epoch are a different training algorithm from the one that wrote the committed models of
+trainer version 1, and `training.json` recorded 1 for both, so `train --check` could not tell the two algorithms apart:
+a record written by the old algorithm with the same settings string would have been accepted as current only if the
+weights matched, but the version said nothing. `ModelSelection.TrainerVersion` is 2 now, recorded in the model header
+(offset 40) and in `inputs.trainerVersion`; `train --check` already compares it with the record
+(`TrainCommand`, together with the feature-set and the inventory version). The older entries of this log that speak of a
+"trainer version 2" describe experiments of that time (keyed order), never a committed model; the committed models
+carried 1 until this entry.
+
+**Regeneration.** `train` with the documented recipe (seed 1, 22 hash bits, scale 64, prune 2, natural weight 3, at most
+12 epochs, row order `positional-then-keyed`): epoch 1, temperature 19.6, 126,236 weights, 266,865 bytes compressed. The
+new `heteronyms.bin` differs from the committed one in **exactly two bytes**, the inventory revision (offset 10: 2 to 3)
+and the trainer version (offset 40: 1 to 2); the weights are identical, so no decision can change. Checks:
+`train --check` OK; `check-data` OK; `evaluate --gate` PASS (generalization 180 of 242, natural holdout 1,125 of 1,167,
+independent holdout 1,884 of 1,972, regression 625 of 641 against the unchanged thresholds 69.02, 94.83, 95.20 and 96.01
+percent), **fixed 0, broken 0 in all four sets**; `evaluate --gate --write` then `--check` OK (the record changes in
+`gate.tsv`, the image hash and the previous image hash, and in the `previous` column of `gate-rows.tsv`, which now
+equals the current reading for the rows added by the `id` change). No threshold, seed, setting or data row changed.

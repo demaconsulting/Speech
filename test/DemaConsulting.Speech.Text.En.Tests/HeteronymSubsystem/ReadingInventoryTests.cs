@@ -28,9 +28,10 @@ public sealed class ReadingInventoryTests
         // Act
         var inventory = ReadingInventory.Default;
 
-        // Assert: revision 2 (inventory v1.1) had 395 readings and 501 distinct forms, 350 of them ambiguous; the inventory only grows
-        Assert.Equal(2, inventory.Version);
-        Assert.True(inventory.ReadingIds.Count >= 395, "The inventory lost readings.");
+        // Assert: revision 2 (inventory v1.1) had 395 readings and 501 distinct forms, 350 of them ambiguous; revision 3 adds the
+        // three readings of the lemma id (398); the inventory only grows, and every added reading needs a new revision
+        Assert.Equal(3, inventory.Version);
+        Assert.True(inventory.ReadingIds.Count >= 398, "The inventory lost readings.");
         Assert.True(inventory.FormCount >= 501, "The inventory lost forms.");
         var ambiguous = 0;
         for (var form = 0; form < inventory.FormCount; form++)

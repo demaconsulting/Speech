@@ -51,7 +51,7 @@ internal readonly record struct EpochScore(int Epoch, int NaturalCorrect, int Al
 internal static class ModelSelection
 {
     /// <summary>The version of the trainer, recorded in the model header.</summary>
-    public const uint TrainerVersion = 1;
+    public const uint TrainerVersion = 2;
 
     /// <summary>
     ///     Trains a model and makes every development-set choice.

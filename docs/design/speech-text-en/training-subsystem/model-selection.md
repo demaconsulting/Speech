@@ -10,8 +10,9 @@ uncompressed). The unit is where training becomes a model, and it is the only pl
   the **compressed image** and the development accuracy after each epoch (`EpochScore`)
 - `EpochScore` (an internal read-only record struct): the epoch number, the natural development rows decided correctly
   and all development rows decided correctly
-- `ModelSelection` (an internal static class, stateless and thread-safe): `TrainerVersion` is the constant 1, recorded
-  in every model header and in the training record
+- `ModelSelection` (an internal static class, stateless and thread-safe): `TrainerVersion` is the constant 2 (it grows
+  whenever the training algorithm changes the weights it learns: version 2 is the positional-then-keyed row order with
+  the separate tail perceptron), recorded in every model header and in the training record
 
 *Epoch choice.* After every epoch the deployable weights (averaged, quantized and pruned, exactly what a model file
 would hold) are scored on the development rows with the runtime's scoring. The kept epoch is the one that decides the
