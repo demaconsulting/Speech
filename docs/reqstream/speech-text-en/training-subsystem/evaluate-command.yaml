@@ -1,10 +1,11 @@
 ---
 # Software Unit Requirements for EvaluateCommand
 #
-# These requirements describe the design-level behavior of the EvaluateCommand unit, the evaluate command of the
-# Text.En trainer that measures a trained model on the development and holdout sets, decides the quality gate and
-# writes or verifies the evaluation record, decomposing the parent SpeechTextEn TrainingSubsystem requirements.
-# Each requirement states one observable behavior.
+# These requirements describe the design-level behavior of the EvaluateCommand unit (with the RuntimeBench that it
+# runs for the bench option), the evaluate command of the Text.En trainer that measures a trained model on the
+# development and holdout sets, decides the quality gate against the fixed floors, studies the margin above the floors
+# and the per-headword change against a previous model, and writes or verifies the evaluation record, decomposing the
+# parent SpeechTextEn TrainingSubsystem requirements. Each requirement states one observable behavior.
 #
 # Covered by test/DemaConsulting.Speech.Text.En.Trainer.Tests/TrainingSubsystem/EvaluateCommandTests.cs. The
 # program entry point (Program.cs) is glue that dispatches to this unit.
@@ -20,9 +21,11 @@ sections:
                 title: >-
                   The EvaluateCommand class shall print its usage and give the exit code 0 for the help
                   option, and shall give the exit code 2 with a message on the error stream that names the
-                  problem, and without a gate verdict, for an unknown option, an option without a value, an
-                  unknown set name, the write and check options together, a missing model file and a
-                  harvested row without a source document.
+                  problem, and without a gate verdict, for an unknown option, an option without a value, a
+                  number of refits that is not a whole number
+                  from 10 to 20, an unknown set name, the write and check options together, a missing model
+                  file, a previous model file that does not exist and a harvested row without a source
+                  document.
                 justification: |
                   The build and the owner act on the exit code. A mistake in the command must not look
                   like a failed gate or a stale record, and a measurement whose confidence interval rests
@@ -33,7 +36,21 @@ sections:
                   - EvaluateCommand_Run_BadCommandLine_ExitsTwoNamingTheProblem
                   - EvaluateCommand_Run_UnknownSetOrWriteWithCheck_ExitsTwo
                   - EvaluateCommand_Run_MissingModel_ExitsTwo
+                  - EvaluateCommand_Run_FlipsAgainstMissingFile_ExitsTwo
                   - EvaluateCommand_Run_HarvestedRowWithoutProvenance_ExitsTwoNamingTheProblem
+
+              - id: SpeechTextEn-Training-EvaluateCommand-QualityOptions
+                title: >-
+                  The EvaluateCommand class shall accept the margin option, the refits option (whose value
+                  implies the margin option), the flips-against option with a file name and the bench option,
+                  with no other option implying a study, and shall describe each of them in its usage.
+                justification: |
+                  The quality rule has three studies besides the gate, and each is run on request because
+                  each costs time or reads files. A study must not start by implication, and an owner must be
+                  able to find every option in the usage.
+                tests:
+                  - EvaluateCommand_TryParse_QualityOptions_AreParsed
+                  - EvaluateCommand_Usage_DescribesTheQualityRule
 
               - id: SpeechTextEn-Training-EvaluateCommand-HoldoutDiscipline
                 title: >-
@@ -55,16 +72,17 @@ sections:
               - id: SpeechTextEn-Training-EvaluateCommand-GateExitCodes
                 title: >-
                   The EvaluateCommand class shall, with the gate option, evaluate every gate set that has a
-                  threshold in the record, print for each its accuracy, the clustered interval of the
-                  accuracy, the threshold and whether it is met, and give the exit code 0 and the verdict
-                  pass only when every set reaches its threshold and, with the check option, the record is
+                  fixed floor in the record, print for each its accuracy, the clustered interval of the
+                  accuracy, the floor and whether it is met, and give the exit code 0 and the verdict
+                  pass only when every set reaches its floor and, with the check option, the record is
                   current, shall otherwise give the exit code 1, printing both results, and shall give the
                   exit code 2 naming the set when a gate set has no file or no rows.
                 justification: |
                   The quality gate decision has to be a command whose exit code a pipeline can act on, and a
                   failure has to say which set failed. A passing record check must not hide a failing gate,
                   a passing gate must not hide a stale evidence record, and a gate set that is missing must
-                  not be skipped silently.
+                  not be skipped silently. The floors decide on the shipped model alone; the studies of the
+                  margin and of the flips inform the review and are not part of the verdict.
                 tests:
                   - EvaluateCommand_Run_GateAccuracyBelowThreshold_ExitsOne
                   - EvaluateCommand_Gate_MissingGateSet_ExitsTwo
@@ -87,19 +105,67 @@ sections:
               - id: SpeechTextEn-Training-EvaluateCommand-RecordWriteAndCheck
                 title: >-
                   The EvaluateCommand class shall, with the write option, write the evaluation record
-                  files, shall, with the check option, give the exit code 0 when the record is current and
-                  the exit code 1 naming each file that is edited or missing, and shall, with the seeds
-                  option, train once with each evaluation seed of the record, score each model end to end on
-                  every gate set with rows, and print the aggregate counts of each and the threshold the
-                  gate's rule derives from them, never a per-row result.
+                  files, the margin study of the gate sets included, shall, with the check option, give the
+                  exit code 0 when the record is current and the exit code 1 naming each file that is edited
+                  or missing, and shall refuse with the exit code 2 a number of refits that is not the
+                  number the record was written with.
                 justification: |
                   The evaluation record is the evidence of the quality gate decision. It has to be
                   reproducible, and a change to it that is not the product of an evaluation has to be
-                  found. The variation of the accuracy between seeds says how far one run's figure can be
-                  trusted, and it is what the gate thresholds are derived from.
+                  found. The margin is part of that evidence, so a check with another number of refits would
+                  compare the record with a study it was not made by.
                 tests:
                   - EvaluateCommand_Run_WriteThenCheck_MatchesAndDetectsEditedRecord
-                  - EvaluateCommand_Run_Seeds_ReportsEachSeed
+                  - EvaluateCommand_Run_WriteThenCheck_RecordsTheMargin
+
+              - id: SpeechTextEn-Training-EvaluateCommand-MarginStudy
+                title: >-
+                  The EvaluateCommand class shall, with the margin option, refit the model the requested
+                  number of times (the number of the record by default) on within-headword resamples of the
+                  training rows and print one line for each refit and, for each gate set, its fixed floor,
+                  the number of refits, the mean, the sample standard deviation and the mean minus two
+                  deviations as percentages and the fewest and most correct rows, followed by a line that says
+                  the margin is information only, evaluating no data set and printing no gate verdict,
+                  printing the same statistics on every run, and giving the exit code 2 naming the set
+                  when a gate set has no file or no rows.
+                justification: |
+                  The floors say what the shipped model promises; the margin says how far above them it sits
+                  when the fit is repeated on other draws of the same rows, which is what a reviewer needs to
+                  judge a change near a floor. It has to be reproducible to be reviewed, and it has to refuse
+                  a gate set it cannot score instead of reporting a margin over fewer sets.
+                tests:
+                  - EvaluateCommand_Run_Margin_PrintsTheStatisticsNextToTheFloor
+                  - EvaluateCommand_Run_MarginWithRefits_IsDeterministic
+                  - EvaluateCommand_Run_MarginWithMissingGateSet_ExitsTwo
+
+              - id: SpeechTextEn-Training-EvaluateCommand-HeadwordFlips
+                title: >-
+                  The EvaluateCommand class shall, with the flips-against option naming a previous model
+                  file, print the per-headword flip report of the model under test against that model, listing
+                  for each of the training, development and gate sets the headwords whose model-only decisions
+                  changed and none for the same model, and shall give the exit code 2 naming the file when
+                  the previous model file does not exist.
+                justification: |
+                  A change meant to touch one word has to be seen to touch only that word, and a deliberate
+                  change of the shared layer has to show every word it moves. The report is the review
+                  evidence for both, run before anything is committed.
+                tests:
+                  - EvaluateCommand_Run_FlipsAgainst_ListsTheChangedHeadwords
+                  - EvaluateCommand_Run_FlipsAgainstMissingFile_ExitsTwo
+
+              - id: SpeechTextEn-Training-EvaluateCommand-Bench
+                title: >-
+                  The EvaluateCommand class shall, with the bench option, print for the concept layer, the
+                  feature extraction, the classification of a target and the analyzer over a sentence the
+                  median, fastest and slowest time per target or per sentence in nanoseconds over the
+                  development targets, evaluating no data set.
+                justification: |
+                  A change of the feature set, the concept layer or the model must be judged for its
+                  run-time cost, and the cost can only be compared on one machine, so it is printed for a
+                  person and nothing is decided by it. A timing in a record or behind an exit code would
+                  make the build depend on the machine's load.
+                tests:
+                  - EvaluateCommand_Run_Bench_PrintsTheCostsPerTarget
 
               - id: SpeechTextEn-Training-EvaluateCommand-OverlaySets
                 title: >-

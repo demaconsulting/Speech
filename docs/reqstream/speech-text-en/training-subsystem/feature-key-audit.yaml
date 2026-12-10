@@ -1,0 +1,61 @@
+---
+# Software Unit Requirements for FeatureKeyAudit
+#
+# These requirements describe the design-level behavior of the FeatureKeyAudit unit (and the FeatureRecorder,
+# RecordedFeature and FeatureIdentity values that are documented with it), the check of the Text.En trainer that no two
+# different features of one headword group share a 32-bit feature key, decomposing the parent SpeechTextEn
+# TrainingSubsystem requirements. Each requirement states one observable behavior.
+#
+# Covered by test/DemaConsulting.Speech.Text.En.Trainer.Tests/TrainingSubsystem/FeatureKeyAuditTests.cs.
+
+sections:
+  - title: SpeechTextEn Requirements
+    sections:
+      - title: TrainingSubsystem Requirements
+        sections:
+          - title: FeatureKeyAudit Requirements
+            requirements:
+              - id: SpeechTextEn-Training-FeatureKeyAudit-KeyCollision
+                title: >-
+                  The FeatureKeyAudit class shall throw an InvalidDataException that names the headword group,
+                  the key and both features when two different features of the group share a 32-bit key.
+                justification: |
+                  The model stores one weight for each reading and 32-bit key, so two different features with
+                  one key would be a single feature to the model, which would learn and apply one weight for
+                  both. The chance of it is small but it is not zero, and a collision has to be a visible
+                  failure that names what to change and never a silent change of the model.
+                tests:
+                  - FeatureKeyAudit_Add_DifferentFeaturesWithOneKey_ThrowsNamingBoth
+
+              - id: SpeechTextEn-Training-FeatureKeyAudit-RepeatedFeature
+                title: >-
+                  The FeatureKeyAudit class shall accept the same feature again as often as it occurs
+                  without reporting a collision, and shall count each distinct key once.
+                justification: |
+                  A feature occurs in many rows and twice in some sentences. Only a different feature with
+                  the same key is a defect, so the audit has to tell the two cases apart.
+                tests:
+                  - FeatureKeyAudit_Add_SameFeatureRepeated_IsNotACollision
+
+              - id: SpeechTextEn-Training-FeatureKeyAudit-KeyKinds
+                title: >-
+                  The FeatureKeyAudit class shall report the family of the feature that a key stands for
+                  (bias, lexical, structure, part of speech or concept) as the feature set defines it for the
+                  feature's template, and shall refuse a key it never saw.
+                justification: |
+                  The strength with which the weights of a key are regularized depends on its family, so the
+                  trainer has to know the family of every key of the group. A key without a recorded feature
+                  is a defect of the caller and must not be given a default family.
+                tests:
+                  - FeatureKeyAudit_KindOf_RecordedKeys_FollowTheTemplateFamily
+
+              - id: SpeechTextEn-Training-FeatureKeyAudit-Recording
+                title: >-
+                  The FeatureRecorder shall keep every feature of one extraction with its key and its
+                  identity, in the order the extractor writes them, and the features that the extractor
+                  writes for a real sentence shall have no key collision.
+                justification: |
+                  The audit can only be as good as its record of the features. The recorded keys must be the
+                  keys the model uses, in the order they occur, with what each key means.
+                tests:
+                  - FeatureRecorder_Observe_RealExtraction_RecordsEveryFeatureInOrderWithoutCollisions

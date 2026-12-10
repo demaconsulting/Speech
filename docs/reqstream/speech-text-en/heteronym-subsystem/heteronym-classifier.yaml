@@ -5,7 +5,8 @@
 # internal HeteronymModelProvider, ModelLoadStatus and HeteronymPrediction members that are
 # documented with it), decomposing the parent SpeechTextEn HeteronymSubsystem requirements. The unit
 # chooses among the candidate readings of a word in its sentence context by integer scoring of the
-# weights of a per-word model and reports a calibrated confidence, explains a decision as an exact
+# weights of the exact per-headword model and of its shared concept prior, reports a calibrated
+# confidence, explains a decision as an exact
 # sum of named terms, and the provider supplies the
 # classifier from a model source and contains its failures. Each requirement states one observable
 # behavior.
@@ -53,6 +54,29 @@ sections:
                   - HeteronymClassifier_Classify_SingleCandidateForm_ReturnsConfidenceOne
                   - HeteronymClassifier_Classify_TargetOutsideSentence_ThrowsArgumentOutOfRangeException
 
+              - id: SpeechTextEn-Heteronym-HeteronymClassifier-ModelScoring
+                title: >-
+                  The HeteronymClassifier class shall score each candidate reading as the sum of the
+                  weights that the model's group of the candidate's headword holds for the candidate
+                  and for the features of the occurrence (the features of the sentence and the
+                  concepts that hold), plus the shared weight that the model holds for the
+                  candidate's role for each concept that holds, shall score a reading that the model
+                  does not name, and a feature for which the model has no weight, as zero, and shall
+                  never let the weights of one headword reach the candidates of another.
+                justification: |
+                  The model is exact per headword: a word is decided by the evidence the model has
+                  for that word, and what the grammar shares across words comes only through the
+                  role of the reading. That is what lets one word be retrained or reviewed without
+                  changing any other, and what lets an older model serve a newer inventory, whose
+                  added readings simply have no weights. A reading or a feature that the model has no
+                  evidence for must add nothing, not fail. How the weights are found (binding the
+                  readings to the model once, one search per feature and group) is recorded in the
+                  heteronym classifier design.
+                tests:
+                  - HeteronymClassifier_Classify_ReadingsTheModelDoesNotName_ScoreZeroAndOtherHeadwordsAreIsolated
+                  - HeteronymClassifier_Classify_SharedPrior_AddsToTheRoleOfEveryCandidate
+                  - HeteronymClassifier_Classify_TwoCandidates64Apart_ConfidenceIsCalibratedSoftmax
+
               - id: SpeechTextEn-Heteronym-HeteronymClassifier-AdjectiveCue
                 title: >-
                   The HeteronymClassifier class shall add a fixed prior worth odds of about 9 to 1 to
@@ -64,8 +88,8 @@ sections:
                 justification: |
                   A degree adverb before a word that the tagger reads as an adjective (very minute, so
                   close) or the coordination with another adjective (minute and clear) leaves almost
-                  no room for a noun or a verb, but the model's sparse features see these
-                  constructions too rarely to weigh them: a listener flagged "very minute and clear"
+                  no room for a noun or a verb, but the training data shows these
+                  constructions too rarely for the model to weigh them: a listener flagged "very minute and clear"
                   read as the unit of time. Requiring both the tag and the construction keeps a degree
                   word in another role (the very minute) from triggering it, and a prior rather than a
                   rule leaves the model the last word when it is confident.
@@ -173,8 +197,8 @@ sections:
                   A listener flagged "a knife wound" read as the past of wind, which is never a noun in
                   that form, and "a deep muscle tear" read as the drop from the eye, a use of the rip
                   reading the training data has once. The tense of read depends on words such as
-                  yesterday that the sparse features rarely see with it. Retraining with added rows
-                  re-rolled other readings of the single-epoch model, so the evidence is added as
+                  yesterday that the training data rarely shows with it. The evidence that the
+                  training data lacks is therefore added as
                   priors that leave a confident model its reading; the noun-form prior is small
                   because a strong one lost a development row to a tagging error. A listener flagged
                   the metal lead, as a bare noun or a modifier ("the lead pipe"), read as the verb or

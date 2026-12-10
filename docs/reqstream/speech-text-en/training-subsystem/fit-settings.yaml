@@ -1,0 +1,125 @@
+---
+# Software Unit Requirements for FitSettings
+#
+# These requirements describe the design-level behavior of the FitSettings unit (the FitSettings and Regularization
+# records and the FitOverrides text form of the experiment overrides that are documented with it), the pinned recipe of
+# the Text.En trainer's fit and the only way to change it for an experiment, decomposing the parent SpeechTextEn
+# TrainingSubsystem requirements. Each requirement states one observable behavior.
+#
+# Covered by test/DemaConsulting.Speech.Text.En.Trainer.Tests/TrainingSubsystem/FitSettingsTests.cs and
+# FitOverridesTests.cs.
+
+sections:
+  - title: SpeechTextEn Requirements
+    sections:
+      - title: TrainingSubsystem Requirements
+        sections:
+          - title: FitSettings Requirements
+            requirements:
+              - id: SpeechTextEn-Training-FitSettings-PinnedRecipe
+                title: >-
+                  The FitSettings unit shall define the recipe of the shipped model as its default: the
+                  scale 64, the calibration temperature 392 over 20 (19.6, as the 32-bit number the model
+                  file holds), the prune threshold 30, the natural weight 2, the regularization strengths
+                  0.5 for lexical features, 1 for structure and part-of-speech features, 0.3 for concepts,
+                  0.1 for the bias and 10 for the shared prior, at most 2000 solver iterations, the gradient
+                  tolerance 1e-4 and the version of the embedded concept catalog, and shall give the number of
+                  stored units per unit of log-odds as the scale times that temperature.
+                justification: |
+                  The model is a function of the data and of these numbers, and it is verified by training it
+                  again. The numbers therefore have to be fixed in one place that the trainer, the record and
+                  the check all read. The temperature is pinned and not searched because the curated cue
+                  bonuses of the classifier scale with it, so another temperature would change what the cues
+                  are worth. The conversion from log-odds to stored integers must be the one the classifier
+                  uses, or the offsets of the shared prior would be on another scale than the weights.
+                tests:
+                  - FitSettings_Default_IsThePinnedRecipe
+
+              - id: SpeechTextEn-Training-FitSettings-RegularizationClasses
+                title: >-
+                  The FitSettings unit shall give every feature family the strength of its class: the bias
+                  its own, the lexical features their own, the structure and the part-of-speech features
+                  one shared strength, and the concepts their own, for every template of the feature
+                  extractor, and shall refuse a family it does not know.
+                justification: |
+                  Evidence from particular words is what can memorize a training sentence, so it is
+                  penalized on its own, while the shape of the context and the tagger's tags are broader
+                  evidence. A new template of the extractor must fall into a class on purpose, so the
+                  classes follow the extractor's own table of feature families.
+                tests:
+                  - Regularization_For_EveryFeatureFamily_ReturnsTheStrengthOfItsClass
+                  - Regularization_For_TemplatesOfTheExtractor_FollowTheFeatureKindTable
+
+              - id: SpeechTextEn-Training-FitSettings-Validation
+                title: >-
+                  The FitSettings unit shall throw InvalidDataException that names the setting for a scale
+                  outside 1 to 1,000,000, a temperature numerator outside 1 to 100,000 or a denominator
+                  outside 1 to 1,000,000, a prune threshold outside 0 to 1,000, a natural weight outside 1
+                  to 100, an iteration limit outside 1 to 1,000,000, a tolerance that is not greater than 0
+                  and at most 1, a concepts version outside 1 to 65,535, and a regularization strength that
+                  is not finite, not greater than 0 or above 1,000,000.
+                justification: |
+                  A setting outside its range, such as a strength of zero that would make the optimum
+                  non-unique, has to fail at once and name what to fix, and not after a long training run
+                  or as a wrong model.
+                tests:
+                  - FitSettings_Validate_ScaleOutOfRange_Throws
+                  - FitSettings_Validate_OtherSettingsOutOfRange_ThrowAndNameTheSetting
+
+              - id: SpeechTextEn-Training-FitSettings-OverrideNames
+                title: >-
+                  The FitSettings unit shall accept exactly ten experiment overrides of the recipe (the
+                  scale, the prune threshold, the natural weight, the iteration limit, the tolerance and
+                  the five regularization strengths) by their option names, and shall not accept the
+                  temperature or the options of the earlier trainer (seed, hash bits, epochs and row
+                  order).
+                justification: |
+                  An experiment changes a setting of the recipe by name. A name that no longer means
+                  anything must be refused and not ignored, or an old command line would silently run a
+                  different experiment than its author meant. The temperature has no override because it is
+                  pinned.
+                tests:
+                  - FitOverrides_IsOverride_KnownAndRemovedNames_AreTold
+
+              - id: SpeechTextEn-Training-FitSettings-OverrideForms
+                title: >-
+                  The FitSettings unit shall accept for a whole-number setting only digits that fit a
+                  32-bit integer, and for a real-number setting only a finite non-negative decimal number
+                  with an optional exponent, and shall name the option in the problem it reports.
+                justification: |
+                  A value with a sign, a separator or a letter is a typing error. It has to be refused by
+                  its form before it can be read as another number.
+                tests:
+                  - FitOverrides_Check_Text_AcceptsOnlyTheFormOfTheSetting
+
+              - id: SpeechTextEn-Training-FitSettings-OverrideApplication
+                title: >-
+                  The FitSettings unit shall apply each override to its own setting of the recipe and to no
+                  other, give the recipe unchanged for no override, and validate the result.
+                justification: |
+                  An experiment that varies one setting is only a measurement of that setting if the others
+                  keep the committed values.
+                tests:
+                  - FitOverrides_Apply_EachOverride_ChangesOnlyItsSetting
+
+              - id: SpeechTextEn-Training-FitSettings-InvariantCulture
+                title: >-
+                  The FitSettings unit shall read every override number with the invariant culture, so that
+                  the same text gives the same setting whatever the culture of the machine.
+                justification: |
+                  A decimal point that a machine in another country reads as a separator would run another
+                  experiment than the one that was recorded and make the recorded model impossible to
+                  reproduce there.
+                tests:
+                  - FitOverrides_Apply_UnderAnotherCulture_UsesTheInvariantCulture
+
+              - id: SpeechTextEn-Training-FitSettings-OverrideRejection
+                title: >-
+                  The FitSettings unit shall throw InvalidDataException naming the setting for an override
+                  value that is outside the range of its setting and for a name that is no setting of the
+                  recipe, and ArgumentNullException for a missing recipe or overrides argument.
+                justification: |
+                  An override that cannot be applied has to stop the experiment before it starts and say
+                  why.
+                tests:
+                  - FitOverrides_Apply_InvalidInput_Throws

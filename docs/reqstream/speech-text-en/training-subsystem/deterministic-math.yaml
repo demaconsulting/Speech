@@ -2,7 +2,8 @@
 # Software Unit Requirements for DeterministicMath
 #
 # These requirements describe the design-level behavior of the DeterministicMath unit, the exponential and
-# natural logarithm that the Text.En trainer uses to calibrate the confidence of the model, decomposing the
+# natural logarithm that the Text.En trainer uses in the objective of its fit and in the calibration loss of the
+# model, decomposing the
 # parent SpeechTextEn TrainingSubsystem requirements. Each requirement states one observable behavior.
 #
 # Covered by test/DemaConsulting.Speech.Text.En.Trainer.Tests/TrainingSubsystem/DeterministicMathTests.cs.
@@ -17,17 +18,18 @@ sections:
               - id: SpeechTextEn-Training-DeterministicMath-Accuracy
                 title: >-
                   The DeterministicMath class shall compute the exponential and the natural logarithm with
-                  a relative error of at most 1e-12 against the framework's functions over the range the
-                  calibration uses and many orders of magnitude beyond, including subnormal arguments, and
+                  a relative error of at most 1e-12 against the framework's functions over the range a
+                  softmax of scores and a loss use and many orders of magnitude beyond, including subnormal arguments, and
                   shall define both functions for the special arguments (zero, one, a negative number,
                   infinity, not-a-number, and an exponent whose result underflows or overflows) with the
                   values the framework's functions return.
                 justification: |
-                  The calibration temperature stored in the model is chosen from losses that are sums of
-                  these functions. The framework's own functions are allowed to differ in the last bits
-                  between platforms, so the trainer uses its own, whose results are the same everywhere,
-                  close enough to the framework's that the chosen temperature is the right one, and
-                  defined for the extreme probabilities a loss can meet.
+                  The objective and the gradient of the logistic fit, and so every weight of the model, and
+                  the calibration loss that is recorded with it are sums of these functions. The framework's
+                  own functions are allowed to differ in the last bits between platforms, so the trainer
+                  uses its own, whose results are the same everywhere, close enough to the framework's that
+                  the fit reaches the same optimum, and defined for the extreme probabilities a loss can
+                  meet.
                 tests:
                   - DeterministicMath_Exp_SweepOfArguments_MatchesFrameworkWithinTolerance
                   - DeterministicMath_Log_SweepOfArguments_MatchesFrameworkWithinTolerance

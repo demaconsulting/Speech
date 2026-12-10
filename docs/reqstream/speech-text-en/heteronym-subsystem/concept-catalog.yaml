@@ -115,3 +115,19 @@ sections:
                   - ConceptCatalog_Sha256_IsTheHashOfTheEmbeddedTableBytes
                   - ConceptCatalog_Sha256_ChangesWithEitherTable
                   - ConceptCatalog_Embedded_IsLoadedOnce
+
+              - id: SpeechTextEn-Heteronym-ConceptCatalog-FeatureKeys
+                title: >-
+                  The ConceptCatalog unit shall give every concept a 32-bit feature key that depends on
+                  the concept's name only, so that it is the same on every platform, different for every
+                  concept of the catalog and unchanged when the table is reordered.
+                justification: |
+                  A model weighs a concept under its key, so the key is the concept's identity to the
+                  model. A key that followed the position of a concept in the table would make a model
+                  see other concepts after a harmless reordering of the table, and two concepts with one
+                  key would be one feature to the model; keys that depend on the name alone keep a
+                  model valid across a reordering, while an edit of any table is still caught by the
+                  fingerprint.
+                tests:
+                  - ConceptCatalog_FeatureKey_IsTheFeatureHashOfTheNameAndUnique
+                  - ConceptCatalog_FeatureKey_TableOrder_DoesNotChangeTheKeys

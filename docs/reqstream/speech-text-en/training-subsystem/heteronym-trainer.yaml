@@ -1,12 +1,13 @@
 ---
 # Software Unit Requirements for HeteronymTrainer
 #
-# These requirements describe the design-level behavior of the HeteronymTrainer unit (and the
-# ShortWeights struct that is documented with it), the learner of the Text.En trainer that turns the aligned,
-# ambiguous training rows into integer weights, decomposing the parent SpeechTextEn TrainingSubsystem
+# These requirements describe the design-level behavior of the HeteronymTrainer unit (and the GroupFit result that is
+# documented with it), the learner of the Text.En trainer that turns the aligned, ambiguous training rows into the
+# stored integer weights of every headword group, decomposing the parent SpeechTextEn TrainingSubsystem
 # requirements. Each requirement states one observable behavior.
 #
-# Covered by test/DemaConsulting.Speech.Text.En.Trainer.Tests/TrainingSubsystem/HeteronymTrainerTests.cs.
+# Covered by test/DemaConsulting.Speech.Text.En.Trainer.Tests/TrainingSubsystem/HeteronymTrainerTests.cs (a small
+# corpus of several headword groups) and HeteronymTrainerRealDataTests.cs (the committed training data).
 
 sections:
   - title: SpeechTextEn Requirements
@@ -15,70 +16,141 @@ sections:
         sections:
           - title: HeteronymTrainer Requirements
             requirements:
-              - id: SpeechTextEn-Training-HeteronymTrainer-Learning
+              - id: SpeechTextEn-Training-HeteronymTrainer-GroupFit
                 title: >-
-                  The HeteronymTrainer class shall learn from the aligned rows that have more than
-                  one candidate reading integer weights that decide a separable set of those rows for their
-                  labels, with the exact weights that a single correction gives, with the natural rows given
-                  the configured weight, and without any change from rows that are not aligned or have a
-                  single candidate.
+                  The HeteronymTrainer class shall fit every headword group (the lemmas that share a written
+                  form) that has at least one aligned training row with more than one candidate reading, from
+                  those rows alone and to the unique optimum of its regularized objective, report one result
+                  per fitted group, and give an empty result without an error for a group that has no such
+                  row.
+                justification: |
+                  The model keeps one exact dictionary of weights per headword group, so the training has to
+                  produce one fit per group and nothing for a word that has no example. A row that is not
+                  aligned to the analyzer's tokens or has a single candidate reading has nothing to decide
+                  and must not move a weight. Lemmas that share a written form are scored against the same
+                  candidates, so they can only be fitted together.
+                tests:
+                  - HeteronymTrainer_Train_Fixture_FitsEveryGroupWithRowsToConvergence
+                  - HeteronymTrainer_FitGroup_GroupWithoutRows_GivesAnEmptyFit
+
+              - id: SpeechTextEn-Training-HeteronymTrainer-Decisions
+                title: >-
+                  The HeteronymTrainer class shall fit weights with which the classifier decides the labeled
+                  reading of unseen rows that follow the patterns of the training rows of every word.
                 justification: |
                   The only purpose of the trainer is weights that make the runtime classifier choose the
-                  labeled reading. A case small enough to compute by hand is the evidence that the learned
-                  numbers are the intended ones, and a row with nothing to decide must not move the model.
-                  The natural sentences are the closest examples to the text the analyzer meets, so the
-                  owner controls how much they count.
+                  reading a context calls for. A corpus whose patterns are clear enough to be decided by
+                  construction is the evidence that the fitted numbers point the right way for every word,
+                  including a word whose lemmas share a form.
                 tests:
-                  - HeteronymTrainer_Train_SeparableFixture_DecidesEveryTrainingRow
-                  - HeteronymTrainer_Train_SingleMistakenRow_GivesExactAveragedWeights
-                  - HeteronymTrainer_Train_NaturalWeight_ChangesTheWeights
-                  - HeteronymTrainer_Train_UnalignedAndSingleCandidateRows_AreIgnored
+                  - HeteronymTrainer_Train_Fixture_DecidesTheDevelopmentPatternsOfEveryWord
 
-              - id: SpeechTextEn-Training-HeteronymTrainer-Repeatable
+              - id: SpeechTextEn-Training-HeteronymTrainer-IsolatedHeadwordFit
                 title: >-
-                  The HeteronymTrainer class shall give the same weights after every epoch for
-                  the same corpus, settings and seed, and shall drop every weight whose magnitude does not
-                  exceed the prune threshold.
+                  The HeteronymTrainer class shall give each headword group weights that depend only on that
+                  group's own training rows, the frozen concept prior and the settings, so that adding,
+                  removing or changing the rows of some words changes the stored weights of the groups of
+                  those words only (the rows of one lemma of a group that shares a written form changing the
+                  whole group) and leaves every other group's weights and the scores of its rows identical.
+                justification: |
+                  Every reading of the model was accepted by listening to it. A data round that adds
+                  examples for one word must not move the decisions of another, or no earlier review stays
+                  valid and the effect of the round cannot be told apart from noise. This isolation is the
+                  design constraint the whole trainer serves, so it is shown on a small corpus with several
+                  groups and again on the committed data with two real edits.
+                tests:
+                  - HeteronymTrainer_Train_EditsOfTwoWords_ChangeOnlyThoseGroups
+                  - HeteronymTrainer_Train_EditOfASharedFormLemma_ChangesTheWholeGroupOnly
+                  - HeteronymTrainer_Train_RealDataEditsOfTwoWords_ChangeOnlyTheEditedGroups
+
+              - id: SpeechTextEn-Training-HeteronymTrainer-TrainingRowsOnly
+                title: >-
+                  The HeteronymTrainer class shall give weights that do not change when the development rows
+                  change.
+                justification: |
+                  The development rows are what the model is measured on while it is being tuned. A model
+                  that learned from them would score itself on its own answers and the development accuracy
+                  would stop meaning anything.
+                tests:
+                  - HeteronymTrainer_Train_DevelopmentRowsChange_LeavesTheWeightsUnchanged
+
+              - id: SpeechTextEn-Training-HeteronymTrainer-CanonicalRowOrder
+                title: >-
+                  The HeteronymTrainer class shall give the same weights for the same set of training rows
+                  whatever their order in the training file, by taking the rows in an order that depends
+                  only on their content (identifier, reading, sentence, span and source) and never on their
+                  position.
+                justification: |
+                  The training file is edited by people and tools that append, sort and merge. If the order
+                  of the rows could change a weight, a reformatted file would silently change the model and
+                  a staleness check could not tell a reformatting from a data change. A fit that is a
+                  function of the set of rows makes the weights a function of the data alone.
+                tests:
+                  - HeteronymTrainer_Train_ShuffledTrainingFile_GivesTheSameWeights
+                  - HeteronymTrainer_Train_RealDataReversedTrainingFile_GivesIdenticalGroupsAndPrior
+                  - HeteronymTrainer_CompareRows_ByContent_IgnoresFilePosition
+                  - HeteronymTrainer_CompareRows_EqualIds_FallsBackToTheOtherContent
+
+              - id: SpeechTextEn-Training-HeteronymTrainer-Determinism
+                title: >-
+                  The HeteronymTrainer class shall give identical stored weights and identical model images
+                  for the same inputs, whether the corpus was loaded once or separately twice and whatever
+                  the culture of the running thread.
                 justification: |
                   A model that cannot be reproduced cannot be checked for staleness, so the training must
-                  depend on nothing but its inputs. Small weights add size to the model file without
-                  changing many decisions, and the threshold lets the owner trade size against accuracy.
+                  depend on nothing but its inputs, and a machine whose language settings differ must not
+                  produce a different model.
                 tests:
-                  - HeteronymTrainer_Train_SameSeedTwice_GivesIdenticalWeights
-                  - HeteronymTrainer_Train_PruneThreshold_DropsSmallWeights
+                  - HeteronymTrainer_Train_TwiceFromSeparateLoads_GivesIdenticalWeights
+                  - HeteronymTrainer_Train_UnderAnotherCulture_GivesIdenticalWeights
 
-              - id: SpeechTextEn-Training-HeteronymTrainer-StableRowOrder
+              - id: SpeechTextEn-Training-HeteronymTrainer-PriorOffsets
                 title: >-
-                  The HeteronymTrainer class shall offer a visiting order in which adding training
-                  rows does not change the relative order in which the existing rows are visited in any
-                  epoch, and which depends only on the rows, the settings and the seed; and a visiting order
-                  in which rows added after a frozen prefix of the training file leave every weight that
-                  the prefix rows learn unchanged and add weights of their own.
+                  The HeteronymTrainer class shall fit every headword group around the fixed scores that the
+                  frozen concept prior gives the candidate readings of each row, so that the same rows give
+                  other weights with a prior than without one.
                 justification: |
-                  A shuffle of row positions moves every later row when one row is inserted, so a small
-                  data change retrains the model on a different order and its effect cannot be told apart
-                  from the reshuffle. An order tied to each row's own identity isolates the effect of the
-                  added rows, which a targeted data round needs, and it must stay as repeatable as the
-                  rest of the training. A new heteronym lemma is added to a model whose other readings
-                  were accepted one listening at a time, so a retraining that moves any of them is not
-                  acceptable: the new rows train a perceptron of their own beside the frozen prefix.
+                  The shared layer carries what the concepts say about a role across all words, so a word's
+                  own weights only have to supply the rest. If the prior were ignored in the fit, the
+                  runtime, which adds the prior's weights to every score, would count that evidence twice.
                 tests:
-                  - HeteronymTrainer_Train_KeyedOrder_InsertedRowsKeepRelativeOrderOfExistingRows
-                  - HeteronymTrainer_Train_KeyedOrderSameSeed_IsDeterministic
-                  - HeteronymTrainer_Train_PositionalThenKeyedOrder_RowsAfterThePrefixDoNotMoveThePrefix
-                  - HeteronymTrainer_Train_PositionalThenKeyedOrder_KeepsEveryPrefixWeightAndAddsTheTailWeights
+                  - HeteronymTrainer_Train_WithPrior_FitsAroundTheOffsets
 
-              - id: SpeechTextEn-Training-HeteronymTrainer-SettingsValidation
+              - id: SpeechTextEn-Training-HeteronymTrainer-Convergence
                 title: >-
-                  The HeteronymTrainer constructor shall throw InvalidDataException before any
-                  training for settings outside their range and for settings whose worst-case arithmetic on
-                  the corpus could overflow 64-bit integers, naming the settings, and shall train the
-                  largest validated settings without corrupting any weight.
+                  The HeteronymTrainer class shall refuse to train with an InvalidDataException that names
+                  the groups whose solver did not reach its gradient tolerance within the iteration limit,
+                  while the fit of a single group reports that outcome without throwing.
                 justification: |
-                  A setting outside its range, such as a table size no model file can hold, has to fail at
-                  once and not after a long training run. A wrapped integer would silently corrupt the
-                  weights and so the committed model, so the worst case is bounded up front.
+                  A group that stopped short of its optimum would have weights that depend on where the
+                  solver happened to stop, which breaks the isolation and the reproducibility the trainer
+                  promises. It must be a visible failure that names what to look at, and never a quietly
+                  unfinished model.
                 tests:
-                  - HeteronymTrainer_Constructor_InvalidSettings_ThrowsInvalidDataException
-                  - HeteronymTrainer_Constructor_SettingsBeyondTheOverflowBound_ThrowsNamingTheSettings
-                  - HeteronymTrainer_Train_ValidatedMaximumSettings_TrainsWithoutOverflow
+                  - HeteronymTrainer_Train_TooFewIterations_ThrowsAndNamesTheGroups
+
+              - id: SpeechTextEn-Training-HeteronymTrainer-Quantization
+                title: >-
+                  The HeteronymTrainer class shall store each fitted weight as the integer nearest to the
+                  weight times the scale times the temperature (halves away from zero), limited to the range
+                  -32767 to 32767, and drop every weight whose magnitude does not exceed the prune threshold.
+                justification: |
+                  The model file holds 16-bit integers, and the classifier adds them to its integer scores
+                  exactly as the fit's log-odds, so the conversion has to be the one the runtime assumes.
+                  Small weights add size to the model file without changing many decisions, and the
+                  threshold lets the owner trade size against accuracy.
+                tests:
+                  - HeteronymTrainer_Quantize_Cases_GiveTheStoredInteger
+
+              - id: SpeechTextEn-Training-HeteronymTrainer-InputValidation
+                title: >-
+                  The HeteronymTrainer constructor shall throw ArgumentNullException for a missing corpus,
+                  settings or prior, and InvalidDataException for settings out of their range and for a
+                  prior that was stored with another scale or temperature than the settings, before any
+                  training.
+                justification: |
+                  A setting out of range, or a prior whose integer weights are on another scale than the
+                  fit's, has to fail at once with a clear message and not after a long training run or as a
+                  wrong model.
+                tests:
+                  - HeteronymTrainer_Constructor_InvalidArguments_Throws

@@ -106,3 +106,25 @@ sections:
                   - ReadingInventory_IsAuxiliary_ReadsThePartOfSpeechHint
                   - ReadingInventory_IsBaseForm_IsTrueOnlyForTheLemmaItself
                   - ReadingInventory_IsProperNoun_ReadsThePartOfSpeechHint
+
+              - id: SpeechTextEn-Heteronym-ReadingInventory-Groups
+                title: >-
+                  The ReadingInventory unit shall divide its readings into headword groups, in which
+                  lemmas that share a written form are one group (the form wound belongs to the lemmas
+                  wind and wound, so both are one group) and a lemma that shares no form is a group of
+                  its own, shall name a group by its smallest lemma in ordinal order and number the
+                  groups in the order of their names, shall make every form's candidate readings lie in
+                  one group, shall derive the groups from the inventory alone, so that the order of
+                  the table rows and the training data cannot change them, and shall give the role of
+                  a reading, the text after the first dot of its id.
+                justification: |
+                  A model learns the evidence of a word from the examples of that word, and a form such
+                  as wound has the readings of two lemmas, so the readings that compete for one form
+                  must be trained and looked up together. A group that came from the training rows
+                  would move a reading to another group when a row is added, and a group that followed
+                  the table order would change when the table is sorted; either would change a model
+                  that no one edited. The role is what the readings of many words have in common, such
+                  as noun, and is the key of the grammar that the model shares across words.
+                tests:
+                  - ReadingInventory_Groups_EmbeddedTables_JoinLemmasThatShareAFormAndNameGroupsBySmallestLemma
+                  - ReadingInventory_Groups_HandBuiltTables_AreTheConnectedComponentsOfSharedForms

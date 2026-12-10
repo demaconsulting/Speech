@@ -1,0 +1,106 @@
+---
+# Software Unit Requirements for TrainPriorCommand
+#
+# These requirements describe the design-level behavior of the TrainPriorCommand unit, the train-prior command of the
+# Text.En trainer that fits the frozen shared concept prior from the training rows, writes it as the file that the
+# train command takes as an input and reports how well the prior generalizes to words it was not fitted on,
+# decomposing the parent SpeechTextEn TrainingSubsystem requirements. Each requirement states one observable
+# behavior.
+#
+# Covered by test/DemaConsulting.Speech.Text.En.Trainer.Tests/TrainingSubsystem/TrainPriorCommandTests.cs. The
+# program entry point (Program.cs) is glue that dispatches to this unit.
+
+sections:
+  - title: SpeechTextEn Requirements
+    sections:
+      - title: TrainingSubsystem Requirements
+        sections:
+          - title: TrainPriorCommand Requirements
+            requirements:
+              - id: SpeechTextEn-Training-TrainPriorCommand-UsageAndDataErrors
+                title: >-
+                  The TrainPriorCommand class shall print its usage and give the exit code 0 for the help
+                  option, and shall give the exit code 2 with a message on the error stream that names the
+                  problem, writing no prior file, for an unknown option (the check option and the recipe
+                  overrides that the prior does not use included), an option without a value, a value that is
+                  not a number or is out of range, a prior regularization override given without a model
+                  folder, a data folder that cannot be found and a row whose label is not a candidate
+                  reading of its word.
+                justification: |
+                  The prior is the one file that changes every headword's weights, so a mistaken command must
+                  never leave a half-written or wrongly fitted prior behind, and the owner has to be able to
+                  tell a mistake in the command or in the data from a prior that was fitted. Experiments with
+                  the prior's settings must not be able to replace the committed file by accident.
+                tests:
+                  - TrainPriorCommand_Run_Help_PrintsUsageAndExitsZero
+                  - TrainPriorCommand_Run_BadCommandLine_ExitsTwoNamingTheProblemAndWritesNothing
+                  - TrainPriorCommand_Run_MissingDataOrDataError_ExitsTwo
+
+              - id: SpeechTextEn-Training-TrainPriorCommand-WritesPriorAndCrossValidation
+                title: >-
+                  The TrainPriorCommand class shall fit the prior from the training rows with the pinned
+                  recipe, write the file the fit produces, and print the number of weights, the hash of the
+                  file, the held-out-lemma cross-validation of each fold and over all folds, and a note that
+                  nothing is recorded yet to compare with when there is no valid training record.
+                justification: |
+                  A change of the shared layer is judged on words it has not seen: the cross-validation fits
+                  the prior without a lemma's rows and scores that lemma, so the number answers whether the
+                  change helps the words that new vocabulary resembles. The owner needs that number, and the
+                  hash that the training record will name, in the same step that writes the file.
+                tests:
+                  - TrainPriorCommand_Run_GroupedCorpus_WritesThePriorAndPrintsTheCrossValidation
+
+              - id: SpeechTextEn-Training-TrainPriorCommand-Deterministic
+                title: >-
+                  The TrainPriorCommand class shall write the same file bytes for the same data and recipe
+                  every time, and shall say that the prior file is unchanged when the file it writes equals
+                  the file that was there, and that it changes, so that the model must be retrained, when it
+                  does not.
+                justification: |
+                  The prior file is committed and pinned by its hash. A rerun on unchanged inputs must change
+                  nothing, or a current model would look stale, and the owner has to learn from the output
+                  whether a rerun moved the shared layer.
+                tests:
+                  - TrainPriorCommand_Run_Twice_GivesTheSameFileAndSaysUnchanged
+                  - TrainPriorCommand_Run_WithRecord_PrintsTheDifferenceAndRecordsThePriorBlockOnly
+
+              - id: SpeechTextEn-Training-TrainPriorCommand-RecordsPriorBlock
+                title: >-
+                  The TrainPriorCommand class shall, when the record folder holds a valid training record,
+                  print the cross-validation the record holds with the difference to the new one, and rewrite
+                  only the prior block of that record (the hash of the file, the data hash, the prior's own
+                  settings and the cross-validation), leaving the recipe, the inputs and the result as they
+                  were, so that the check of the model then names the prior as the stale input until the
+                  model is trained again; and when there is no valid record it shall write none, and the
+                  next training shall derive the block.
+                justification: |
+                  Changing the prior is a deliberate step whose effect must be reviewed before the model is
+                  retrained. Recording the new prior's cross-validation at once keeps the evidence with the
+                  file, and leaving the rest of the record alone means the check shows exactly one stale
+                  input, the one that changed.
+                tests:
+                  - TrainPriorCommand_Run_WithRecord_PrintsTheDifferenceAndRecordsThePriorBlockOnly
+                  - TrainPriorCommand_Run_ThenTrain_RecordsTheBlockOfThePriorFile
+                  - TrainCommand_Run_CheckAfterTrainPriorWithSameInputs_StaysCurrent
+
+              - id: SpeechTextEn-Training-TrainPriorCommand-FrozenPrior
+                title: >-
+                  The TrainPriorCommand class shall be the only writer of the prior file: after the train
+                  command is run with changed rows of one headword the prior file keeps its bytes and the
+                  record keeps the hash of the prior, while the model file differs.
+                justification: |
+                  The prior is the one layer shared by every headword. If training could refit it, an edit of
+                  one word's rows would move every other word's weights. Freezing it, and changing it only by
+                  this command, is what makes an edit of one word local.
+                tests:
+                  - TrainPriorCommand_Train_AfterRowEdit_DoesNotChangeThePriorFile
+
+              - id: SpeechTextEn-Training-TrainPriorCommand-Dispatch
+                title: >-
+                  The trainer program shall run the train-prior command for its name, print its usage for the
+                  help option, and list it in the usage that it prints for an unknown command.
+                justification: |
+                  The command is only usable when the program dispatches to it and tells the owner that it
+                  exists.
+                tests:
+                  - TrainPriorCommand_Program_DispatchesTrainPrior
