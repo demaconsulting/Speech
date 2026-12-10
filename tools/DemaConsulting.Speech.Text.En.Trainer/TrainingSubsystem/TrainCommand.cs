@@ -6,26 +6,28 @@ using DemaConsulting.Speech.Text.En.Trainer.TrainingDataSubsystem;
 namespace DemaConsulting.Speech.Text.En.Trainer.TrainingSubsystem;
 
 /// <summary>
-///     The <c>train</c> command: trains the heteronym model from the training data, and with <c>--check</c> verifies
-///     that the committed model and its record are what retraining produces.
+///     The <c>train</c> command: trains the heteronym model from the training data and the frozen concept prior, and with
+///     <c>--check</c> verifies that the committed model and its record are what retraining produces.
 /// </summary>
 /// <remarks>
 ///     <para>
-///     <b>Train.</b> Reads only the training and development data and the inventory, chooses the epoch count and
-///     the calibration temperature on the development set, and writes the model file (Deflate-compressed) and the
-///     training record (<c>training.json</c>). Without <c>--model-dir</c> the committed locations are written;
-///     experiment options (seed, hash bits, pruning, natural-row weight, epoch count, row visiting order) change the
-///     settings and therefore require <c>--model-dir</c>, so an experiment can never overwrite the committed files.
+///     <b>Train.</b> Reads only the training and development data, the inventory and the concept prior file
+///     (<c>concept-prior.tsv</c>, written by <c>train-prior</c>), fits every headword group with the pinned recipe
+///     (<see cref="FitSettings.Default"/>) and writes the model file (Deflate-compressed) and the training record
+///     (<c>training.json</c>). Nothing is selected from the data: the fit is exact and deterministic. Without <c>--model-dir</c>
+///     the committed locations are written; the experiment overrides of the recipe (<see cref="FitOverrides"/>) require
+///     <c>--model-dir</c>, so an experiment can never overwrite the committed files.
 ///     </para>
 ///     <para>
-///     <b>Check.</b> Retrains with the settings in the committed record and compares everything that could make the
-///     committed model stale: the inputs (data, feature stream, tagger, feature set, inventory), the choices and the
-///     image hash recorded in the record, and the committed model file itself as an uncompressed image (the
-///     compressed bytes depend on the runtime's Deflate implementation and are never compared), and the record's
-///     evaluation and gate settings against the code's. Every difference is named.
+///     <b>Check.</b> Retrains with the recipe in the committed record and compares everything that could make the committed
+///     model stale: the recipe against the code's, the inputs (data, feature stream, tagger, versions, the concept catalog and the
+///     prior file), the prior block of the record, the image hash and the other results recorded, the committed model file itself as
+///     an uncompressed image (the compressed bytes depend on the runtime's Deflate implementation and are never compared), and the
+///     record's evaluation and gate settings against the code's. Every difference is named. The prior is verified by its hash and
+///     never refitted: it is frozen.
 ///     </para>
 ///     <para>
-///     Exit codes: <c>0</c> success (or a current model), <c>1</c> a stale or missing committed model or record,
+///     Exit codes: <c>0</c> success (or a current model), <c>1</c> a stale or missing committed model, record or prior,
 ///     <c>2</c> a usage or I/O error or a data error. The command is a pure function of its arguments, writers and
 ///     directories, so tests run it in memory.
 ///     </para>
@@ -41,31 +43,39 @@ internal static class TrainCommand
     /// <summary>The file name of the record in a model directory.</summary>
     public const string RecordFileName = "training.json";
 
+    /// <summary>The file name of the frozen concept prior, a trainer input, in a model directory.</summary>
+    public const string PriorFileName = "concept-prior.tsv";
+
     /// <summary>The usage text.</summary>
     public const string Usage = """
         Usage: train [options]
                train --check [options]
 
-        Trains the heteronym model from train.tsv and dev.tsv (the holdout sets are never read), or with
-        --check verifies that the committed model and training record are what retraining produces.
+        Trains the heteronym model from train.tsv, dev.tsv and the frozen concept prior (the holdout sets are never read),
+        or with --check verifies that the committed model and training record are what retraining produces.
 
         Options:
           --data <dir>            The data folder (default: data/text-en, searched upward from the current directory).
-          --model-dir <dir>       The folder of heteronyms.bin and training.json (default: the committed locations).
-          --check                 Verify instead of write; exit 1 when the model or record is stale.
-          --seed <n>              Experiment: the shuffle seed.
-          --hash-bits <n>         Experiment: the number of hash bits (16 to 24).
-          --prune <n>             Experiment: drop weights of magnitude at most n.
-          --natural-weight <n>    Experiment: visit each natural row n times per epoch.
-          --max-epochs <n>        Experiment: the most epochs trained.
-          --row-order <order>     Experiment: the row visiting order, positional (a seeded shuffle of the row
-                                  positions), keyed (a seeded key per row id, so added rows keep the relative
-                                  order of the existing ones) or positional-then-keyed (the first 19,865 rows of
-                                  train.tsv positionally, the rows after them keyed, after the prefix; the order
-                                  of the committed model).
+          --model-dir <dir>       The folder of heteronyms.bin, training.json and concept-prior.tsv (default: the
+                                  committed locations; the prior is in tools/DemaConsulting.Speech.Text.En.Trainer).
+          --prior <file>          The concept prior file (default: concept-prior.tsv next to the record).
+          --check                 Verify instead of write; exit 1 when the model, record or prior is stale.
           --help                  Shows this text.
 
-        Experiment options require --model-dir and cannot be combined with --check.
+        Experiment overrides of the fit recipe (each as '--name value', '--name=value' or 'name=value'; the numbers are
+        use the invariant culture):
+          --scale <n>             The fixed-point scale of the stored weights.
+          --prune <n>             Drop stored weights of magnitude at most n.
+          --natural-weight <n>    Count each natural row n times in the fit.
+          --max-iterations <n>    The most solver iterations per headword group.
+          --tolerance <x>         The gradient tolerance of the solver.
+          --lambda-lexical <x>    The regularization of the lexical features.
+          --lambda-structure <x>  The regularization of the structure and part-of-speech features.
+          --lambda-concept <x>    The regularization of the concept features of a headword.
+          --lambda-bias <x>       The regularization of the per-word bias.
+
+        Experiment overrides require --model-dir and cannot be combined with --check. The prior is fitted by
+        'train-prior' (see 'train-prior --help'); the temperature is pinned and has no override.
         Exit codes: 0 = trained or current, 1 = stale, 2 = usage, I/O or data error.
         """;
 
@@ -106,10 +116,10 @@ internal static class TrainCommand
                 return UsageError(error, $"data folder '{root ?? "data/text-en"}' was not found; use --data <dir>");
             }
 
-            var (modelPath, recordPath) = Locations(options, root, currentDirectory);
-            return options.Verify
-                ? Check(root, modelPath, recordPath, output)
-                : TrainAndWrite(options, root, modelPath, recordPath, output);
+            var locations = Locations(options.Common, root, currentDirectory);
+            return options.Common.Verify
+                ? Check(root, locations, output)
+                : TrainAndWrite(options, root, locations, output);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidDataException or ArgumentException or NotSupportedException)
         {
@@ -118,51 +128,96 @@ internal static class TrainCommand
     }
 
     /// <summary>
-    ///     The parsed command line.
+    ///     The files a command reads and writes.
+    /// </summary>
+    /// <param name="Model">The model file.</param>
+    /// <param name="Record">The record file.</param>
+    /// <param name="Prior">The concept prior file.</param>
+    internal sealed record FileLocations(string Model, string Record, string Prior);
+
+    /// <summary>
+    ///     The options the fit commands share.
     /// </summary>
     /// <param name="Data">The data folder, or null to discover it.</param>
     /// <param name="ModelDirectory">The model directory, or null for the committed locations.</param>
+    /// <param name="Prior">The concept prior file, or null for the default location.</param>
     /// <param name="Verify">Whether to verify instead of write.</param>
-    /// <param name="Overrides">The experiment overrides applied to the default settings; empty for none.</param>
-    /// <param name="RowOrder">The experiment override of the row visiting order, or null for the default.</param>
+    /// <param name="Overrides">The experiment overrides of the recipe by option name, as text; empty for none.</param>
     /// <param name="ShowHelp">Whether usage was requested.</param>
-    internal sealed record TrainOptions(string? Data, string? ModelDirectory, bool Verify, IReadOnlyDictionary<string, long> Overrides, RowVisitingOrder? RowOrder, bool ShowHelp);
+    internal sealed record FitCommandOptions(string? Data, string? ModelDirectory, string? Prior, bool Verify, IReadOnlyDictionary<string, string> Overrides, bool ShowHelp);
 
     /// <summary>
-    ///     Parses the arguments.
+    ///     The parsed command line of <c>train</c>.
+    /// </summary>
+    /// <param name="Common">The shared options.</param>
+    internal sealed record TrainOptions(FitCommandOptions Common)
+    {
+        /// <summary>Gets the data folder, or null to discover it.</summary>
+        public string? Data => Common.Data;
+
+        /// <summary>Gets a value indicating whether usage was requested.</summary>
+        public bool ShowHelp => Common.ShowHelp;
+    }
+
+    /// <summary>
+    ///     Parses the arguments of <c>train</c>.
     /// </summary>
     /// <param name="args">The arguments after the command name.</param>
     /// <param name="parseError">The problem when parsing failed.</param>
     /// <returns>The options, or null when the arguments are invalid.</returns>
     internal static TrainOptions? TryParse(IReadOnlyList<string> args, out string? parseError)
     {
+        var common = TryParseFit(args, "train", allowCheck: true, static name => name != "--lambda-prior", out parseError);
+        return common is null ? null : new TrainOptions(common);
+    }
+
+    /// <summary>
+    ///     Parses the options the fit commands share: the data folder, the model folder, the prior file, the check flag, help and the
+    ///     recipe overrides.
+    /// </summary>
+    /// <param name="args">The arguments after the command name.</param>
+    /// <param name="command">The command name, for messages.</param>
+    /// <param name="allowCheck">Whether <c>--check</c> is accepted.</param>
+    /// <param name="allowsOverride">Tells whether the command accepts an override by its option name.</param>
+    /// <param name="parseError">The problem when parsing failed.</param>
+    /// <returns>The options, or null when the arguments are invalid.</returns>
+    internal static FitCommandOptions? TryParseFit(IReadOnlyList<string> args, string command, bool allowCheck, Func<string, bool> allowsOverride, out string? parseError)
+    {
         parseError = null;
         string? data = null;
         string? modelDirectory = null;
+        string? prior = null;
         var check = false;
         var help = false;
-        RowVisitingOrder? rowOrder = null;
-        var overrides = new Dictionary<string, long>(StringComparer.Ordinal);
+        var overrides = new Dictionary<string, string>(StringComparer.Ordinal);
 
         var position = 0;
         while (position < args.Count)
         {
             var token = args[position++];
-            var separator = token.StartsWith("--", StringComparison.Ordinal) ? token.IndexOf('=') : -1;
-            var name = separator > 0 ? token[..separator] : token;
-            string? inline = separator > 0 ? token[(separator + 1)..] : null;
+
+            // '--name=value' and the bare 'name=value' are split here; '--name value' takes the next argument below.
+            var dashed = token.StartsWith("--", StringComparison.Ordinal);
+            var separator = token.IndexOf('=');
+            var name = token;
+            string? inline = null;
+            if (separator > 0 && (dashed || !token.StartsWith('-')))
+            {
+                name = (dashed ? string.Empty : "--") + token[..separator];
+                inline = token[(separator + 1)..];
+            }
 
             switch (name)
             {
                 case "--help" or "-h" or "-?":
                     help = true;
                     break;
-                case "--check":
+                case "--check" when allowCheck:
                     check = true;
                     break;
-                case "--data" or "--model-dir" or "--seed" or "--hash-bits" or "--prune" or "--natural-weight" or "--max-epochs" or "--row-order":
-                    var value = inline ?? (position < args.Count ? args[position++] : null);
-                    if (string.IsNullOrEmpty(value))
+                case "--data" or "--model-dir" or "--prior":
+                    var path = inline ?? (position < args.Count ? args[position++] : null);
+                    if (string.IsNullOrEmpty(path))
                     {
                         parseError = $"option {name} needs a value";
                         return null;
@@ -170,98 +225,136 @@ internal static class TrainCommand
 
                     if (name == "--data")
                     {
-                        data = value;
+                        data = path;
                     }
                     else if (name == "--model-dir")
                     {
-                        modelDirectory = value;
-                    }
-                    else if (name == "--row-order")
-                    {
-                        if (!TrainingSettings.TryParseRowOrder(value, out var order))
-                        {
-                            parseError = $"option {name} needs {TrainingSettings.PositionalOrderName} or {TrainingSettings.KeyedOrderName} (or {TrainingSettings.PositionalThenKeyedOrderName})";
-                            return null;
-                        }
-
-                        rowOrder = order;
-                    }
-                    else if (long.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out var number))
-                    {
-                        overrides[name] = number;
+                        modelDirectory = path;
                     }
                     else
                     {
-                        parseError = $"option {name} needs a non-negative integer";
-                        return null;
+                        prior = path;
                     }
 
                     break;
                 default:
-                    parseError = $"unknown option '{token}'";
-                    return null;
+                    if (!FitOverrides.IsOverride(name) || !allowsOverride(name))
+                    {
+                        parseError = $"unknown option '{token}'";
+                        return null;
+                    }
+
+                    var value = inline ?? (position < args.Count ? args[position++] : null);
+                    if (string.IsNullOrEmpty(value))
+                    {
+                        parseError = $"option {name} needs a value";
+                        return null;
+                    }
+
+                    if (FitOverrides.Check(name, value) is { } problem)
+                    {
+                        parseError = problem;
+                        return null;
+                    }
+
+                    overrides[name] = value;
+                    break;
             }
         }
 
-        if (!help && (overrides.Count > 0 || rowOrder is not null) && (modelDirectory is null || check))
+        if (!help && overrides.Count > 0 && (modelDirectory is null || check))
         {
             parseError = "experiment options need --model-dir and cannot be combined with --check";
             return null;
         }
 
-        return new TrainOptions(data, modelDirectory, check, overrides, rowOrder, help);
+        return new FitCommandOptions(data, modelDirectory, prior, check, overrides, help);
     }
 
     /// <summary>
-    ///     Resolves the model and record paths.
+    ///     Resolves the model, record and prior paths.
     /// </summary>
     /// <param name="options">The options.</param>
     /// <param name="dataRoot">The data folder.</param>
     /// <param name="currentDirectory">The current directory.</param>
-    /// <returns>The model file path and the record file path.</returns>
-    private static (string Model, string Record) Locations(TrainOptions options, string dataRoot, string currentDirectory)
+    /// <returns>The model file path, the record file path and the prior file path.</returns>
+    internal static FileLocations Locations(FitCommandOptions options, string dataRoot, string currentDirectory)
     {
+        ArgumentNullException.ThrowIfNull(options);
+        var explicitPrior = options.Prior is null ? null : Path.GetFullPath(options.Prior, currentDirectory);
         if (options.ModelDirectory is not null)
         {
             var directory = Path.GetFullPath(options.ModelDirectory, currentDirectory);
-            return (Path.Combine(directory, ModelFileName), Path.Combine(directory, RecordFileName));
+            return new FileLocations(
+                Path.Combine(directory, ModelFileName),
+                Path.Combine(directory, RecordFileName),
+                explicitPrior ?? Path.Combine(directory, PriorFileName));
         }
 
         // The committed locations, relative to the repository that holds data/text-en.
         var repository = Path.GetFullPath(Path.Combine(dataRoot, "..", ".."));
-        return (
+        var trainer = Path.Combine(repository, "tools", "DemaConsulting.Speech.Text.En.Trainer");
+        return new FileLocations(
             Path.Combine(repository, "src", "DemaConsulting.Speech.Text.En", "Resources", ModelFileName),
-            Path.Combine(repository, "tools", "DemaConsulting.Speech.Text.En.Trainer", RecordFileName));
+            Path.Combine(trainer, RecordFileName),
+            explicitPrior ?? Path.Combine(trainer, PriorFileName));
     }
 
     /// <summary>
-    ///     Applies the experiment overrides to the default settings.
+    ///     Loads the concept prior a fit takes as its input.
     /// </summary>
-    /// <param name="overrides">The overrides by option name.</param>
-    /// <param name="rowOrder">The row visiting order override, or null for the default.</param>
-    /// <returns>The settings.</returns>
-    private static TrainingSettings Apply(IReadOnlyDictionary<string, long> overrides, RowVisitingOrder? rowOrder)
+    /// <param name="path">The prior file.</param>
+    /// <returns>The prior, fitted with the embedded concept catalog.</returns>
+    /// <exception cref="InvalidDataException">The file is missing (the message says to run <c>train-prior</c>) or is not a prior of the embedded catalog.</exception>
+    internal static ConceptPrior LoadPrior(string path)
     {
-        var settings = TrainingSettings.Default;
-        if (rowOrder is { } order)
+        if (!File.Exists(path))
         {
-            settings = settings with { RowOrder = order };
+            throw new InvalidDataException($"the concept prior file {path} was not found; run 'train-prior' to fit it");
         }
 
-        foreach (var (name, value) in overrides)
+        return ConceptPrior.Load(path, ConceptCatalog.Embedded);
+    }
+
+    /// <summary>
+    ///     Loads the concept prior of a fit for a study that is not the training itself, or the empty prior when the file does not exist yet.
+    /// </summary>
+    /// <param name="path">The prior file.</param>
+    /// <param name="command">The command name, for the note.</param>
+    /// <param name="output">Receives a note when the file is missing.</param>
+    /// <returns>The prior; the prior without weights (with a note) when the file is missing.</returns>
+    /// <exception cref="InvalidDataException">The file exists but is not a prior of the embedded catalog.</exception>
+    internal static ConceptPrior LoadPriorOrNone(string path, string command, TextWriter output)
+    {
+        if (File.Exists(path))
         {
-            settings = name switch
-            {
-                "--seed" => settings with { Seed = (ulong)value },
-                "--hash-bits" => settings with { HashBits = (int)Math.Min(value, int.MaxValue) },
-                "--prune" => settings with { PruneThreshold = (int)Math.Min(value, int.MaxValue) },
-                "--natural-weight" => settings with { NaturalWeight = (int)Math.Min(value, int.MaxValue) },
-                _ => settings with { MaxEpochs = (int)Math.Min(value, int.MaxValue) },
-            };
+            return ConceptPrior.Load(path, ConceptCatalog.Embedded);
         }
 
-        settings.Validate();
-        return settings;
+        output.WriteLine($"{command}: note: the concept prior file {path} was not found; the retraining uses a prior without weights (run train-prior)");
+        return ConceptPrior.None(ConceptCatalog.Embedded);
+    }
+
+    /// <summary>
+    ///     Reads a training record if the file holds a valid one of this schema.
+    /// </summary>
+    /// <param name="path">The record file.</param>
+    /// <returns>The record, or null when the file is missing or not a valid record.</returns>
+    internal static TrainingRecord? TryReadRecord(string path)
+    {
+        if (!File.Exists(path))
+        {
+            return null;
+        }
+
+        try
+        {
+            return TrainingRecord.Parse(File.ReadAllText(path));
+        }
+        catch (InvalidDataException)
+        {
+            return null;
+        }
     }
 
     /// <summary>
@@ -269,72 +362,72 @@ internal static class TrainCommand
     /// </summary>
     /// <param name="options">The options.</param>
     /// <param name="root">The data folder.</param>
-    /// <param name="modelPath">The model file to write.</param>
-    /// <param name="recordPath">The record file to write.</param>
+    /// <param name="locations">The files.</param>
     /// <param name="output">The output writer.</param>
     /// <returns>The exit code, 0.</returns>
-    private static int TrainAndWrite(TrainOptions options, string root, string modelPath, string recordPath, TextWriter output)
+    private static int TrainAndWrite(TrainOptions options, string root, FileLocations locations, TextWriter output)
     {
-        var settings = Apply(options.Overrides, options.RowOrder);
+        var settings = FitOverrides.Apply(FitSettings.Default, options.Common.Overrides);
 
         // The evaluation and gate settings are the code's; a threshold changes only by a reviewed change of the code,
         // and the check reports a record whose settings differ from them.
         var evaluation = EvaluationSettings.Default;
+        var prior = LoadPrior(locations.Prior);
 
         var stopwatch = Stopwatch.StartNew();
         var corpus = TrainingCorpus.Load(root);
         var loaded = stopwatch.Elapsed;
         output.WriteLine($"train: data folder {root}");
         output.WriteLine($"train: {corpus.Train.Count} training rows, {corpus.Dev.Count} development rows prepared in {loaded.TotalSeconds:F1} s");
-        output.WriteLine($"train: seed {settings.Seed}, row order {TrainingSettings.FormatRowOrder(settings.RowOrder)}");
+        output.WriteLine($"train: concept prior {locations.Prior}: {prior.Count} weights, sha256 {prior.Sha256}");
+        output.WriteLine($"train: recipe {Describe(settings)}");
 
         stopwatch.Restart();
-        var trained = ModelSelection.Train(corpus, settings);
+        var trained = ModelSelection.Train(corpus, settings, prior);
         var elapsed = stopwatch.Elapsed;
 
-        var record = new TrainingRecord(settings, evaluation, trained.Inputs, trained.Result);
-        Directory.CreateDirectory(Path.GetDirectoryName(modelPath)!);
-        Directory.CreateDirectory(Path.GetDirectoryName(recordPath)!);
-        File.WriteAllBytes(modelPath, trained.CompressedImage);
-        File.WriteAllText(recordPath, record.ToJson(), new System.Text.UTF8Encoding(false));
+        // The prior block is what train-prior recorded for this exact file; without one the block is derived from the data now.
+        var priorBlock = TryReadRecord(locations.Record) is { } existing && string.Equals(existing.Prior.Sha256, prior.Sha256, StringComparison.Ordinal)
+            ? existing.Prior
+            : ConceptPriorTrainer.Describe(prior, corpus, settings, ConceptPriorTrainer.CrossValidate(corpus, settings));
 
-        foreach (var epoch in trained.Epochs)
-        {
-            output.WriteLine($"train: epoch {epoch.Epoch}: dev natural {epoch.NaturalCorrect}/{trained.Result.DevNaturalRows}, dev all {epoch.AllCorrect}/{trained.Result.DevAllRows}");
-        }
+        var record = new TrainingRecord(settings, evaluation, priorBlock, trained.Inputs, trained.Result);
+        Directory.CreateDirectory(Path.GetDirectoryName(locations.Model)!);
+        Directory.CreateDirectory(Path.GetDirectoryName(locations.Record)!);
+        File.WriteAllBytes(locations.Model, trained.CompressedImage);
+        File.WriteAllText(locations.Record, record.ToJson(), new System.Text.UTF8Encoding(false));
 
         var result = trained.Result;
-        var slowest = trained.Fit.Groups.OrderByDescending(static group => group.Iterations).FirstOrDefault();
-        output.WriteLine($"train: {trained.Fit.GroupCount} headword groups fitted ({trained.Fit.FailedGroups} not converged), slowest {slowest?.Name ?? "-"} with {trained.Fit.MaxIterations} iterations, {trained.Fit.PriorWeightCount} prior weights");
-        output.WriteLine($"train: kept {result.SelectedEpochs} epochs, temperature {result.Temperature.ToString("R", CultureInfo.InvariantCulture)} (step {result.TemperatureStep})");
+        output.WriteLine($"train: dev natural {result.DevNaturalCorrect}/{result.DevNaturalRows}, dev all {result.DevAllCorrect}/{result.DevAllRows}");
+        output.WriteLine($"train: {result.GroupCount} headword groups fitted ({result.UnconvergedGroups} not converged), slowest {result.SlowestGroup} with {result.MaxGroupIterations} iterations, {result.PriorWeightCount} prior weights");
+        output.WriteLine($"train: temperature {result.Temperature.ToString("R", CultureInfo.InvariantCulture)} (step {settings.TemperatureStep}, divisor {settings.TemperatureDivisor})");
         output.WriteLine($"train: {result.WeightCount} weights, model {trained.CompressedImage.Length} bytes compressed, {result.ImageBytes} bytes uncompressed");
         output.WriteLine($"train: image sha256 {result.ImageSha256}");
-        output.WriteLine($"train: training and selection took {elapsed.TotalSeconds:F1} s");
-        output.WriteLine($"train: wrote {modelPath} and {recordPath}");
+        output.WriteLine($"train: training took {elapsed.TotalSeconds:F1} s");
+        output.WriteLine($"train: wrote {locations.Model} and {locations.Record}");
         return 0;
     }
 
     /// <summary>
-    ///     Retrains and compares with the committed model and record.
+    ///     Retrains and compares with the committed model, record and prior.
     /// </summary>
     /// <param name="root">The data folder.</param>
-    /// <param name="modelPath">The committed model file.</param>
-    /// <param name="recordPath">The committed record file.</param>
+    /// <param name="locations">The committed files.</param>
     /// <param name="output">The output writer.</param>
     /// <returns>The exit code: 0 when current, 1 when stale.</returns>
-    private static int Check(string root, string modelPath, string recordPath, TextWriter output)
+    private static int Check(string root, FileLocations locations, TextWriter output)
     {
         var stale = new List<string>();
-        if (!File.Exists(recordPath))
+        if (!File.Exists(locations.Record))
         {
-            output.WriteLine($"train: --check: STALE: the training record {recordPath} is missing");
+            output.WriteLine($"train: --check: STALE: the training record {locations.Record} is missing");
             return 1;
         }
 
         TrainingRecord record;
         try
         {
-            record = TrainingRecord.Parse(File.ReadAllText(recordPath));
+            record = TrainingRecord.Parse(File.ReadAllText(locations.Record));
         }
         catch (InvalidDataException exception)
         {
@@ -342,10 +435,47 @@ internal static class TrainCommand
             return 1;
         }
 
-        // Retrain with the committed settings and compare every input and every choice.
+        // Without a usable prior nothing can be retrained: the prior is an input of every fit.
+        ConceptPrior prior;
+        try
+        {
+            prior = LoadPrior(locations.Prior);
+        }
+        catch (InvalidDataException exception)
+        {
+            output.WriteLine($"train: --check: STALE: the concept prior is not usable: {exception.Message}");
+            output.WriteLine("train: --check: FAILED (1 differences)");
+            return 1;
+        }
+
+        // The recipe in the record must be the code's; the retraining uses the record's, so a difference shows up in the weights too.
+        if (record.Training != FitSettings.Default)
+        {
+            stale.Add("the record's training settings differ from the recipe in the code (retrain to rewrite the record)");
+        }
+
+        // Retrain with the committed settings and compare every input and every result.
         var corpus = TrainingCorpus.Load(root);
-        var fresh = ModelSelection.Train(corpus, record.Training);
+        TrainedModel fresh;
+        try
+        {
+            fresh = ModelSelection.Train(corpus, record.Training, prior);
+        }
+        catch (InvalidDataException exception)
+        {
+            // The recorded recipe cannot be applied to the prior or the data (for example another scale than the prior was stored with).
+            stale.Add($"the record's recipe cannot be retrained with the current prior and data: {exception.Message}");
+            foreach (var reason in stale)
+            {
+                output.WriteLine($"train: --check: STALE: {reason}");
+            }
+
+            output.WriteLine($"train: --check: FAILED ({stale.Count} differences)");
+            return 1;
+        }
+
         CompareInputs(record.Inputs, fresh.Inputs, stale);
+        ComparePrior(record, prior, stale);
         CompareResult(record.Result, fresh.Result, stale);
         if (!record.Evaluation.SameValues(EvaluationSettings.Default))
         {
@@ -353,15 +483,15 @@ internal static class TrainCommand
         }
 
         // The committed model, as an uncompressed image, must equal the retrained one.
-        if (!File.Exists(modelPath))
+        if (!File.Exists(locations.Model))
         {
-            stale.Add($"the model file {modelPath} is missing");
+            stale.Add($"the model file {locations.Model} is missing");
         }
         else
         {
             try
             {
-                var committed = HeteronymModelWriter.ToUncompressedImage(File.ReadAllBytes(modelPath));
+                var committed = HeteronymModelWriter.ToUncompressedImage(File.ReadAllBytes(locations.Model));
                 if (!committed.AsSpan().SequenceEqual(fresh.UncompressedImage))
                 {
                     stale.Add("the committed model file differs from the retrained model (weights differ)");
@@ -402,6 +532,16 @@ internal static class TrainCommand
             stale.Add($"the part-of-speech tagger changed (recorded {recorded.TaggerVersion}, now {current.TaggerVersion})");
         }
 
+        if (recorded.ConceptsVersion != current.ConceptsVersion || !string.Equals(recorded.ConceptsSha256, current.ConceptsSha256, StringComparison.Ordinal))
+        {
+            stale.Add("the concept catalog changed (conceptsVersion or conceptsSha256 differs from the embedded tables)");
+        }
+
+        if (!string.Equals(recorded.ConceptPriorSha256, current.ConceptPriorSha256, StringComparison.Ordinal))
+        {
+            stale.Add("the concept prior changed (conceptPriorSha256 differs from the file)");
+        }
+
         if (recorded.FeatureSetVersion != current.FeatureSetVersion || recorded.InventoryVersion != current.InventoryVersion || recorded.TrainerVersion != current.TrainerVersion)
         {
             stale.Add("the feature set, inventory or trainer version changed");
@@ -409,7 +549,7 @@ internal static class TrainCommand
 
         if (recorded.FeaturesSha256 != current.FeaturesSha256)
         {
-            stale.Add("the feature stream changed (featuresSha256 differs: the tagger or the feature extractor drifted)");
+            stale.Add("the feature stream changed (featuresSha256 differs: the tagger, the concepts or the feature extractor drifted)");
         }
 
         var recordedCounts = (recorded.TrainRows, recorded.TrainUsed, recorded.TrainSkippedUnaligned, recorded.TrainSkippedSingleCandidate, recorded.DevRows, recorded.DevUsed, recorded.DevSkippedUnaligned, recorded.DevSkippedSingleCandidate);
@@ -421,6 +561,27 @@ internal static class TrainCommand
     }
 
     /// <summary>
+    ///     Names every difference between the record's prior block and the prior file, which is frozen and is verified by its hash.
+    /// </summary>
+    /// <param name="record">The record.</param>
+    /// <param name="prior">The prior file as loaded.</param>
+    /// <param name="stale">Receives a message per difference.</param>
+    private static void ComparePrior(TrainingRecord record, ConceptPrior prior, List<string> stale)
+    {
+        if (!string.Equals(record.Prior.Sha256, prior.Sha256, StringComparison.Ordinal) || record.Prior.WeightCount != prior.Count)
+        {
+            stale.Add("the concept prior file differs from the one the record's prior block describes (run train-prior, then train)");
+        }
+
+        if (BitConverter.DoubleToInt64Bits(record.Prior.Lambda) != BitConverter.DoubleToInt64Bits(record.Training.Lambdas.Prior)
+            || record.Prior.PruneThreshold != record.Training.PruneThreshold
+            || record.Prior.NaturalWeight != record.Training.NaturalWeight)
+        {
+            stale.Add("the prior was fitted with other settings than the recipe's (settings differ; run train-prior)");
+        }
+    }
+
+    /// <summary>
     ///     Names every difference between the recorded result and the retrained one.
     /// </summary>
     /// <param name="recorded">The recorded result.</param>
@@ -428,11 +589,6 @@ internal static class TrainCommand
     /// <param name="stale">Receives a message per difference.</param>
     private static void CompareResult(TrainingResult recorded, TrainingResult current, List<string> stale)
     {
-        if (recorded.SelectedEpochs != current.SelectedEpochs || recorded.TemperatureStep != current.TemperatureStep)
-        {
-            stale.Add("the choices made on the development set differ (epochs or temperature)");
-        }
-
         if (!string.Equals(recorded.ImageSha256, current.ImageSha256, StringComparison.Ordinal))
         {
             stale.Add("the recorded image hash differs from the retrained model (weights differ)");
@@ -441,6 +597,20 @@ internal static class TrainCommand
         {
             stale.Add("the recorded result differs from the retrained one");
         }
+    }
+
+    /// <summary>
+    ///     Describes a recipe on one line.
+    /// </summary>
+    /// <param name="settings">The recipe.</param>
+    /// <returns>The scale, temperature, pruning, natural weight, regularization and solver limits.</returns>
+    internal static string Describe(FitSettings settings)
+    {
+        var c = CultureInfo.InvariantCulture;
+        var lambdas = settings.Lambdas;
+        return $"scale {settings.Scale}, temperature {settings.Temperature.ToString("R", c)}, prune {settings.PruneThreshold}, natural weight {settings.NaturalWeight}, "
+            + $"lambdas lexical {lambdas.Lexical.ToString("R", c)} structure {lambdas.Structure.ToString("R", c)} concept {lambdas.Concept.ToString("R", c)} bias {lambdas.Bias.ToString("R", c)} prior {lambdas.Prior.ToString("R", c)}, "
+            + $"at most {settings.MaxIterations} iterations to tolerance {settings.Tolerance.ToString("R", c)}";
     }
 
     /// <summary>

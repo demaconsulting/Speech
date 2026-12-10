@@ -311,7 +311,7 @@ internal static class EvaluateExternalCommand
             throw new InvalidDataException($"the model file {modelPath} was not found");
         }
 
-        var trainingSettings = TrainingSettings.Default;
+        var trainingSettings = FitSettings.Default;
         var evaluationSettings = EvaluationSettings.Default;
         if (File.Exists(recordPath))
         {
@@ -319,6 +319,10 @@ internal static class EvaluateExternalCommand
             trainingSettings = record.Training;
             evaluationSettings = record.Evaluation;
         }
+
+        var priorPath = modelDirectory is not null
+            ? Path.Combine(modelDirectory, TrainCommand.PriorFileName)
+            : Path.Combine(repository, "tools", "DemaConsulting.Speech.Text.En.Trainer", TrainCommand.PriorFileName);
 
         var wantRecord = options.Write || options.Check;
         var sets = wantRecord || options.Sets.Count == 0
@@ -357,11 +361,12 @@ internal static class EvaluateExternalCommand
         var seedResults = new List<ExternalSeedResult>();
         if (options.Seeds || wantRecord)
         {
+            // The fit has no seed: one retraining (from the training and development files only; external rows are evaluated,
+            // never trained on) serves every seed of the study, which the single deterministic result replaces.
+            var trained = ModelSelection.Train(corpus, trainingSettings, TrainCommand.LoadPriorOrNone(priorPath, "evaluate-external", output));
+            var perSet = converted.Select(set => evaluator.EvaluateRowsDirect(set.Name, set.Rows, trained.CompressedImage, set.ClusterOf)).ToList();
             foreach (var seed in evaluationSettings.Seeds)
             {
-                // The retraining reads the training and development files only; external rows are evaluated, never trained on.
-                var trained = ModelSelection.Train(corpus, trainingSettings with { Seed = seed });
-                var perSet = converted.Select(set => evaluator.EvaluateRowsDirect(set.Name, set.Rows, trained.CompressedImage, set.ClusterOf)).ToList();
                 seedResults.Add(new ExternalSeedResult(seed, perSet));
                 output.WriteLine($"evaluate-external: seed {seed}: model image sha256 {trained.Result.ImageSha256}");
                 foreach (var set in perSet)

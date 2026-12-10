@@ -218,6 +218,8 @@ words:
   - tyme
   - udict
   - uncancelable
+  # A headword group whose solver did not reach the tolerance (the unconvergedGroups field of training.json)
+  - unconverged
   - undiscarded
   - unlistable
   - unpenalized

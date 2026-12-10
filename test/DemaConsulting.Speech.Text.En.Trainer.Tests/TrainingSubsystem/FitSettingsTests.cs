@@ -58,6 +58,7 @@ public sealed class FitSettingsTests
         Assert.Equal(new Regularization(0.5, 1.0, 0.3, 0.01, 3.0), settings.Lambdas);
         Assert.Equal(2000, settings.MaxIterations);
         Assert.Equal(1e-4, settings.Tolerance);
+        Assert.Equal(ConceptCatalog.Version, settings.ConceptsVersion);
     }
 
     /// <summary>Proves each out-of-range setting is rejected with a message that names it.</summary>
@@ -91,6 +92,8 @@ public sealed class FitSettingsTests
             (FitSettings.Default with { MaxIterations = 0 }, "maxIterations"),
             (FitSettings.Default with { Tolerance = 0 }, "tolerance"),
             (FitSettings.Default with { Tolerance = double.NaN }, "tolerance"),
+            (FitSettings.Default with { ConceptsVersion = 0 }, "conceptsVersion"),
+            (FitSettings.Default with { ConceptsVersion = 65_536 }, "conceptsVersion"),
             (FitSettings.Default with { Lambdas = Regularization.Default with { Lexical = 0 } }, "Lexical"),
             (FitSettings.Default with { Lambdas = Regularization.Default with { Structure = -1 } }, "Structure"),
             (FitSettings.Default with { Lambdas = Regularization.Default with { Concept = double.NaN } }, "Concept"),

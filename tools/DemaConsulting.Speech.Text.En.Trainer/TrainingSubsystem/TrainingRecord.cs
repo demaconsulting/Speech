@@ -5,180 +5,6 @@ using System.Text.Json;
 namespace DemaConsulting.Speech.Text.En.Trainer.TrainingSubsystem;
 
 /// <summary>
-///     The order in which the trainer visits the training rows within an epoch.
-/// </summary>
-/// <remarks>
-///     The visiting order is part of what determines a trained model, so it is a recorded setting. The two orders
-///     differ in what happens when training rows are added: a positional shuffle permutes row positions, so one
-///     inserted row moves every later row to a new place in every epoch, while the keyed order gives each row a place
-///     that depends only on its own id, which keeps the relative order of the existing rows.
-/// </remarks>
-internal enum RowVisitingOrder
-{
-    /// <summary>
-    ///     A seeded Fisher-Yates shuffle of the row positions, applied again at the start of every epoch (the order of
-    ///     the first trained models).
-    /// </summary>
-    Positional,
-
-    /// <summary>
-    ///     Each epoch, every visit (a row and its repeat number) is ordered by a seeded key mixed from the seed, the
-    ///     epoch, a hash of the row id and the repeat number; ties go to the ordinal id, then the repeat number.
-    /// </summary>
-    Keyed,
-
-    /// <summary>
-    ///     The first <see cref="TrainingSettings.PositionalPrefixRows"/> rows of <c>train.tsv</c> (the corpus of the first
-    ///     committed models) are visited exactly as the positional order visits them, so their relative order does not
-    ///     depend on the rows added after them; the rows after that prefix are visited after it in every epoch, in the
-    ///     keyed order, so adding more rows keeps the order of the earlier ones too.
-    /// </summary>
-    PositionalThenKeyed,
-}
-
-/// <summary>
-///     The settings that determine a trained model, fixed before training starts.
-/// </summary>
-/// <param name="Seed">The seed of the row visiting order.</param>
-/// <param name="HashBits">The number of hash bits of the model, 16 to 24.</param>
-/// <param name="Scale">The fixed-point scale of the quantized weights; a positive integer.</param>
-/// <param name="PruneThreshold">Weights whose magnitude is at most this value are dropped from the model; 0 drops only zeros.</param>
-/// <param name="NaturalWeight">How many times each natural (harvested) training row is visited per epoch; at least 1.</param>
-/// <param name="MaxEpochs">The most epochs trained; the epoch count actually kept is chosen on the development set.</param>
-/// <param name="TemperatureSteps">The number of candidate calibration temperatures (<c>k / divisor</c> for <c>k</c> from 1).</param>
-/// <param name="TemperatureDivisor">The divisor of the candidate temperatures.</param>
-/// <param name="RowOrder">The order in which the training rows are visited within an epoch.</param>
-internal sealed record TrainingSettings(
-    ulong Seed,
-    int HashBits,
-    int Scale,
-    int PruneThreshold,
-    int NaturalWeight,
-    int MaxEpochs,
-    int TemperatureSteps,
-    int TemperatureDivisor,
-    RowVisitingOrder RowOrder)
-{
-    /// <summary>The text of the positional visiting order in the record and on the command line.</summary>
-    public const string PositionalOrderName = "positional";
-
-    /// <summary>The text of the keyed visiting order in the record and on the command line.</summary>
-    public const string KeyedOrderName = "keyed";
-
-    /// <summary>The text of the positional-then-keyed visiting order in the record and on the command line.</summary>
-    public const string PositionalThenKeyedOrderName = "positional-then-keyed";
-
-    /// <summary>
-    ///     The number of leading rows of <c>train.tsv</c>, in file order, that the <see cref="RowVisitingOrder.PositionalThenKeyed"/>
-    ///     order shuffles positionally: the 19,865 training rows of the corpus the first committed model was trained on. A row
-    ///     added to the end of <c>train.tsv</c> later is visited after this prefix, so it cannot move the prefix rows.
-    /// </summary>
-    public const int PositionalPrefixRows = 19_865;
-
-    /// <summary>
-    ///     How many times each row after the <see cref="PositionalPrefixRows"/> prefix is visited per epoch in the
-    ///     <see cref="RowVisitingOrder.PositionalThenKeyed"/> order. Those rows are few and train a perceptron of their
-    ///     own, which needs more passes than the large prefix corpus gets from one epoch. Chosen on the development rows
-    ///     of the first rows added after the prefix (the 106 rows of <c>id</c>) from the grid 1, 3, 6 and 12, ties going
-    ///     to the smaller: 82, 89, 92 and 92 correct (see RUN-LOG.md).
-    /// </summary>
-    public const int TailVisitsPerEpoch = 6;
-
-    /// <summary>Gets the settings the committed model is trained with unless an experiment option overrides them.</summary>
-    /// <remarks>
-    ///     The prune threshold and natural-row weight were chosen on the development set only (see RUN-LOG.md): the
-    ///     pre-registered grid of prune 0, 1, 2 and natural weight 1, 2, 3 was scored by the development natural
-    ///     rows decided correctly, ties going to the smaller model. The first committed model was trained with the
-    ///     positional visiting order; the committed model keeps that order for the rows it was trained on and visits
-    ///     the rows added later after them in the keyed order (<see cref="RowVisitingOrder.PositionalThenKeyed"/>), so
-    ///     adding rows does not reshuffle what the model already decides.
-    /// </remarks>
-    public static TrainingSettings Default { get; } = new(
-        Seed: 1,
-        HashBits: 22,
-        Scale: 64,
-        PruneThreshold: 2,
-        NaturalWeight: 3,
-        MaxEpochs: 12,
-        TemperatureSteps: 1000,
-        TemperatureDivisor: 20,
-        RowOrder: RowVisitingOrder.PositionalThenKeyed);
-
-    /// <summary>
-    ///     Gets the text form of a visiting order, as written in the record and typed on the command line.
-    /// </summary>
-    /// <param name="order">The order.</param>
-    /// <returns><c>positional</c> or <c>keyed</c>.</returns>
-    /// <exception cref="ArgumentOutOfRangeException"><paramref name="order"/> is not a defined order.</exception>
-    public static string FormatRowOrder(RowVisitingOrder order) => order switch
-    {
-        RowVisitingOrder.Positional => PositionalOrderName,
-        RowVisitingOrder.Keyed => KeyedOrderName,
-        RowVisitingOrder.PositionalThenKeyed => PositionalThenKeyedOrderName,
-        _ => throw new ArgumentOutOfRangeException(nameof(order), order, "unknown row order"),
-    };
-
-    /// <summary>
-    ///     Reads the text form of a visiting order.
-    /// </summary>
-    /// <param name="text">The text; exactly <c>positional</c> or <c>keyed</c> (ordinal, case-sensitive). May be null.</param>
-    /// <param name="order">Receives the order when the text names one.</param>
-    /// <returns>Whether the text names an order.</returns>
-    public static bool TryParseRowOrder(string? text, out RowVisitingOrder order)
-    {
-        switch (text)
-        {
-            case PositionalOrderName:
-                order = RowVisitingOrder.Positional;
-                return true;
-            case KeyedOrderName:
-                order = RowVisitingOrder.Keyed;
-                return true;
-            case PositionalThenKeyedOrderName:
-                order = RowVisitingOrder.PositionalThenKeyed;
-                return true;
-            default:
-                order = RowVisitingOrder.Positional;
-                return false;
-        }
-    }
-
-    /// <summary>
-    ///     Checks that every setting is in its valid range.
-    /// </summary>
-    /// <remarks>
-    ///     These ranges are independent of the corpus. Whether the scale, natural weight and epoch count are safe
-    ///     for the integer averaging arithmetic depends on how many rows are trained, so that bound is checked,
-    ///     with its derivation, when the trainer is constructed for a corpus.
-    /// </remarks>
-    /// <exception cref="InvalidDataException">A setting is out of range; the message names it.</exception>
-    public void Validate()
-    {
-        Require(HashBits is >= 16 and <= 24, "hashBits must be 16 to 24");
-        Require(Scale is >= 1 and <= 1_000_000, "scale must be 1 to 1000000");
-        Require(PruneThreshold is >= 0 and <= 1_000, "pruneThreshold must be 0 to 1000");
-        Require(NaturalWeight is >= 1 and <= 100, "naturalWeight must be 1 to 100");
-        Require(MaxEpochs is >= 1 and <= 100, "maxEpochs must be 1 to 100");
-        Require(TemperatureSteps is >= 1 and <= 100_000, "temperatureSteps must be 1 to 100000");
-        Require(TemperatureDivisor is >= 1 and <= 1_000_000, "temperatureDivisor must be 1 to 1000000");
-        Require(RowOrder is RowVisitingOrder.Positional or RowVisitingOrder.Keyed or RowVisitingOrder.PositionalThenKeyed, "rowOrder must be positional, keyed or positional-then-keyed");
-    }
-
-    /// <summary>
-    ///     Throws when a condition is false.
-    /// </summary>
-    /// <param name="condition">The condition.</param>
-    /// <param name="message">The message.</param>
-    private static void Require(bool condition, string message)
-    {
-        if (!condition)
-        {
-            throw new InvalidDataException(message);
-        }
-    }
-}
-
-/// <summary>
 ///     The least accuracy the statistical quality gate accepts on one scored set.
 /// </summary>
 /// <param name="Set">The gate set: one of <see cref="HeteronymEvaluator.GateSets"/>.</param>
@@ -208,7 +34,8 @@ internal sealed record EvaluationSettings(
     ///     correct counts of the recipe at the seeds 1 to 5 (<see cref="HeteronymEvaluator.DeriveGateThreshold"/>),
     ///     derived when the training recipe is deliberately set or changed (every seed passes at that moment) and
     ///     recorded by the trainer's <c>RUN-LOG.md</c> entry "Cleanup after PR B: the seed study and the gate
-    ///     thresholds". Overlay rows and cue priors added later do not lower it.
+    ///     thresholds". Overlay rows and cue priors added later do not lower it. The seeds no longer change the trained model
+    ///     (the fit is deterministic); the study that uses them is replaced by the bootstrap margin rule.
     /// </remarks>
     public static EvaluationSettings Default { get; } = new(
         Seeds: [1UL, 2UL, 3UL, 4UL, 5UL],
@@ -262,20 +89,51 @@ internal sealed record EvaluationSettings(
 }
 
 /// <summary>
+///     What the frozen concept prior was fitted from and how well it generalizes, as <c>train-prior</c> recorded it.
+/// </summary>
+/// <remarks>
+///     <c>train --check</c> verifies the <see cref="Sha256"/> against the file and the fit settings against the recipe; it never
+///     refits the prior (it is frozen), so the data hash and the cross-validation here are the reviewed evidence of how the file
+///     was made.
+/// </remarks>
+/// <param name="Sha256">The SHA-256 (hex) of the <c>concept-prior.tsv</c> bytes.</param>
+/// <param name="DataSha256">The data hash of the corpus the prior was fitted from.</param>
+/// <param name="WeightCount">The number of weights of the prior.</param>
+/// <param name="Lambda">The prior regularization the prior was fitted with.</param>
+/// <param name="PruneThreshold">The prune threshold the prior was fitted with.</param>
+/// <param name="NaturalWeight">The natural-row weight the prior was fitted with.</param>
+/// <param name="LemmaCvCorrect">The held-out-lemma rows the prior decided correctly.</param>
+/// <param name="LemmaCvRows">The held-out-lemma rows scored.</param>
+/// <param name="LemmaCvBasisPoints">The held-out-lemma accuracy in basis points.</param>
+internal sealed record PriorRecord(
+    string Sha256,
+    string DataSha256,
+    int WeightCount,
+    double Lambda,
+    int PruneThreshold,
+    int NaturalWeight,
+    int LemmaCvCorrect,
+    int LemmaCvRows,
+    int LemmaCvBasisPoints);
+
+/// <summary>
 ///     What the training read: hashes of the inputs and the row counts the trainer saw.
 /// </summary>
 /// <param name="DataSha256">The SHA-256 (hex) of the canonical listing of the four input files and their hashes.</param>
-/// <param name="FeaturesSha256">The SHA-256 (hex) of the ordered feature stream of the training and development rows.</param>
+/// <param name="FeaturesSha256">The SHA-256 (hex) of the ordered feature stream of the training and development rows, concept features included.</param>
 /// <param name="TaggerVersion">The version of the part-of-speech package whose tags are features.</param>
 /// <param name="FeatureSetVersion">The feature-set version of the extractor.</param>
 /// <param name="InventoryVersion">The reading-inventory revision the model is trained for.</param>
 /// <param name="TrainerVersion">The version of the trainer.</param>
+/// <param name="ConceptsVersion">The version of the embedded concept catalog.</param>
+/// <param name="ConceptsSha256">The SHA-256 (hex) of the embedded concept catalog's tables.</param>
+/// <param name="ConceptPriorSha256">The SHA-256 (hex) of the concept prior file the fit used.</param>
 /// <param name="TrainRows">The rows of <c>train.tsv</c>.</param>
 /// <param name="TrainUsed">The training rows used (the target is a runtime token and the form is ambiguous).</param>
 /// <param name="TrainSkippedUnaligned">The training rows skipped because their target is not exactly one runtime token.</param>
 /// <param name="TrainSkippedSingleCandidate">The training rows skipped because their form has one candidate reading.</param>
 /// <param name="DevRows">The rows of <c>dev.tsv</c>.</param>
-/// <param name="DevUsed">The development rows used for selection.</param>
+/// <param name="DevUsed">The development rows scored.</param>
 /// <param name="DevSkippedUnaligned">The development rows skipped because their target is not exactly one runtime token.</param>
 /// <param name="DevSkippedSingleCandidate">The development rows skipped because their form has one candidate reading.</param>
 internal sealed record TrainingInputs(
@@ -285,6 +143,9 @@ internal sealed record TrainingInputs(
     int FeatureSetVersion,
     int InventoryVersion,
     uint TrainerVersion,
+    int ConceptsVersion,
+    string ConceptsSha256,
+    string ConceptPriorSha256,
     int TrainRows,
     int TrainUsed,
     int TrainSkippedUnaligned,
@@ -295,22 +156,23 @@ internal sealed record TrainingInputs(
     int DevSkippedSingleCandidate);
 
 /// <summary>
-///     What training produced: the choices made on the development set and the identity of the model.
+///     What training produced: how the model scores the development rows, how the fit went and the identity of the model.
 /// </summary>
-/// <param name="SelectedEpochs">The number of epochs whose averaged weights were kept.</param>
-/// <param name="TemperatureStep">The chosen temperature step <c>k</c>; the temperature is <c>k / divisor</c>.</param>
-/// <param name="Temperature">The chosen temperature as stored in the model.</param>
-/// <param name="DevNaturalCorrect">The natural development rows the kept weights decide correctly.</param>
-/// <param name="DevNaturalRows">The natural development rows used for selection.</param>
-/// <param name="DevAllCorrect">All development rows the kept weights decide correctly.</param>
-/// <param name="DevAllRows">All development rows used for selection.</param>
-/// <param name="DevNaturalNllMicro">The calibration loss on the natural development rows, in millionths, at the chosen temperature.</param>
-/// <param name="WeightCount">The number of stored weights.</param>
+/// <param name="Temperature">The calibration temperature as stored in the model (the recipe's pinned value).</param>
+/// <param name="DevNaturalCorrect">The natural development rows the model decides correctly.</param>
+/// <param name="DevNaturalRows">The natural development rows scored.</param>
+/// <param name="DevAllCorrect">All development rows the model decides correctly.</param>
+/// <param name="DevAllRows">All development rows scored.</param>
+/// <param name="DevNaturalNllMicro">The calibration loss on the natural development rows, in millionths, at the temperature.</param>
+/// <param name="WeightCount">The number of stored weights of the headword groups.</param>
+/// <param name="GroupCount">The number of fitted headword groups.</param>
+/// <param name="PriorWeightCount">The number of weights of the shared prior stored in the model.</param>
+/// <param name="UnconvergedGroups">The groups whose solver did not reach the tolerance; a recorded model has none.</param>
+/// <param name="MaxGroupIterations">The most iterations the solver of any group took.</param>
+/// <param name="SlowestGroup">The name of the first group that took <paramref name="MaxGroupIterations"/>; <c>-</c> when nothing was fitted.</param>
 /// <param name="ImageBytes">The size of the uncompressed model image.</param>
 /// <param name="ImageSha256">The SHA-256 (hex) of the uncompressed model image.</param>
 internal sealed record TrainingResult(
-    int SelectedEpochs,
-    int TemperatureStep,
     float Temperature,
     int DevNaturalCorrect,
     int DevNaturalRows,
@@ -318,15 +180,21 @@ internal sealed record TrainingResult(
     int DevAllRows,
     long DevNaturalNllMicro,
     int WeightCount,
+    int GroupCount,
+    int PriorWeightCount,
+    int UnconvergedGroups,
+    int MaxGroupIterations,
+    string SlowestGroup,
     int ImageBytes,
     string ImageSha256);
 
 /// <summary>
-///     The training record (<c>training.json</c>): the settings a model was trained with, what the training read
+///     The training record (<c>training.json</c>): the recipe a model was fitted with, the prior it used, what the training read
 ///     and what it produced, in a deterministic text form the tool can verify.
 /// </summary>
-/// <param name="Training">The training settings.</param>
+/// <param name="Training">The fit recipe.</param>
 /// <param name="Evaluation">The evaluation and gate settings.</param>
+/// <param name="Prior">How the frozen concept prior was made.</param>
 /// <param name="Inputs">What the training read.</param>
 /// <param name="Result">What the training produced.</param>
 /// <remarks>
@@ -334,13 +202,14 @@ internal sealed record TrainingResult(
 ///     so the same record always renders to the same bytes. It holds no time stamp, host name or duration.
 /// </remarks>
 internal sealed record TrainingRecord(
-    TrainingSettings Training,
+    FitSettings Training,
     EvaluationSettings Evaluation,
+    PriorRecord Prior,
     TrainingInputs Inputs,
     TrainingResult Result)
 {
-    /// <summary>The version of the record layout; 2 holds the per-set thresholds of the statistical gate.</summary>
-    public const int SchemaVersion = 2;
+    /// <summary>The version of the record layout; 3 holds the per-headword fit recipe, the prior block and the concept identity.</summary>
+    public const int SchemaVersion = 3;
 
     /// <summary>
     ///     Renders the record as text.
@@ -355,15 +224,21 @@ internal sealed record TrainingRecord(
             writer.WriteNumber("schema", SchemaVersion);
 
             writer.WriteStartObject("training");
-            writer.WriteNumber("seed", Training.Seed);
-            writer.WriteNumber("hashBits", Training.HashBits);
             writer.WriteNumber("scale", Training.Scale);
+            writer.WriteNumber("temperatureStep", Training.TemperatureStep);
+            writer.WriteNumber("temperatureDivisor", Training.TemperatureDivisor);
             writer.WriteNumber("pruneThreshold", Training.PruneThreshold);
             writer.WriteNumber("naturalWeight", Training.NaturalWeight);
-            writer.WriteNumber("maxEpochs", Training.MaxEpochs);
-            writer.WriteNumber("temperatureSteps", Training.TemperatureSteps);
-            writer.WriteNumber("temperatureDivisor", Training.TemperatureDivisor);
-            writer.WriteString("rowOrder", TrainingSettings.FormatRowOrder(Training.RowOrder));
+            writer.WriteStartObject("lambdas");
+            writer.WriteNumber("lexical", Training.Lambdas.Lexical);
+            writer.WriteNumber("structure", Training.Lambdas.Structure);
+            writer.WriteNumber("concept", Training.Lambdas.Concept);
+            writer.WriteNumber("bias", Training.Lambdas.Bias);
+            writer.WriteNumber("prior", Training.Lambdas.Prior);
+            writer.WriteEndObject();
+            writer.WriteNumber("maxIterations", Training.MaxIterations);
+            writer.WriteNumber("tolerance", Training.Tolerance);
+            writer.WriteNumber("conceptsVersion", Training.ConceptsVersion);
             writer.WriteEndObject();
 
             writer.WriteStartObject("evaluation");
@@ -389,6 +264,18 @@ internal sealed record TrainingRecord(
             writer.WriteEndArray();
             writer.WriteEndObject();
 
+            writer.WriteStartObject("prior");
+            writer.WriteString("sha256", Prior.Sha256);
+            writer.WriteString("dataSha256", Prior.DataSha256);
+            writer.WriteNumber("weightCount", Prior.WeightCount);
+            writer.WriteNumber("lambda", Prior.Lambda);
+            writer.WriteNumber("pruneThreshold", Prior.PruneThreshold);
+            writer.WriteNumber("naturalWeight", Prior.NaturalWeight);
+            writer.WriteNumber("lemmaCvCorrect", Prior.LemmaCvCorrect);
+            writer.WriteNumber("lemmaCvRows", Prior.LemmaCvRows);
+            writer.WriteNumber("lemmaCvBp", Prior.LemmaCvBasisPoints);
+            writer.WriteEndObject();
+
             writer.WriteStartObject("inputs");
             writer.WriteString("dataSha256", Inputs.DataSha256);
             writer.WriteString("featuresSha256", Inputs.FeaturesSha256);
@@ -396,6 +283,9 @@ internal sealed record TrainingRecord(
             writer.WriteNumber("featureSetVersion", Inputs.FeatureSetVersion);
             writer.WriteNumber("inventoryVersion", Inputs.InventoryVersion);
             writer.WriteNumber("trainerVersion", Inputs.TrainerVersion);
+            writer.WriteNumber("conceptsVersion", Inputs.ConceptsVersion);
+            writer.WriteString("conceptsSha256", Inputs.ConceptsSha256);
+            writer.WriteString("conceptPriorSha256", Inputs.ConceptPriorSha256);
             writer.WriteNumber("trainRows", Inputs.TrainRows);
             writer.WriteNumber("trainUsed", Inputs.TrainUsed);
             writer.WriteNumber("trainSkippedUnaligned", Inputs.TrainSkippedUnaligned);
@@ -407,8 +297,6 @@ internal sealed record TrainingRecord(
             writer.WriteEndObject();
 
             writer.WriteStartObject("result");
-            writer.WriteNumber("selectedEpochs", Result.SelectedEpochs);
-            writer.WriteNumber("temperatureStep", Result.TemperatureStep);
             writer.WriteString("temperature", Result.Temperature.ToString("R", CultureInfo.InvariantCulture));
             writer.WriteNumber("devNaturalCorrect", Result.DevNaturalCorrect);
             writer.WriteNumber("devNaturalRows", Result.DevNaturalRows);
@@ -416,6 +304,11 @@ internal sealed record TrainingRecord(
             writer.WriteNumber("devAllRows", Result.DevAllRows);
             writer.WriteNumber("devNaturalNllMicro", Result.DevNaturalNllMicro);
             writer.WriteNumber("weightCount", Result.WeightCount);
+            writer.WriteNumber("groupCount", Result.GroupCount);
+            writer.WriteNumber("priorWeightCount", Result.PriorWeightCount);
+            writer.WriteNumber("unconvergedGroups", Result.UnconvergedGroups);
+            writer.WriteNumber("maxGroupIterations", Result.MaxGroupIterations);
+            writer.WriteString("slowestGroup", Result.SlowestGroup);
             writer.WriteNumber("imageBytes", Result.ImageBytes);
             writer.WriteString("imageSha256", Result.ImageSha256);
             writer.WriteEndObject();
@@ -446,19 +339,26 @@ internal sealed record TrainingRecord(
 
             var training = Section(root, "training");
             var evaluation = Section(root, "evaluation");
+            var prior = Section(root, "prior");
             var inputs = Section(root, "inputs");
             var result = Section(root, "result");
 
-            var settings = new TrainingSettings(
-                Section(training, "seed").GetUInt64(),
-                Section(training, "hashBits").GetInt32(),
+            var lambdas = Section(training, "lambdas");
+            var settings = new FitSettings(
                 Section(training, "scale").GetInt32(),
+                Section(training, "temperatureStep").GetInt32(),
+                Section(training, "temperatureDivisor").GetInt32(),
                 Section(training, "pruneThreshold").GetInt32(),
                 Section(training, "naturalWeight").GetInt32(),
-                Section(training, "maxEpochs").GetInt32(),
-                Section(training, "temperatureSteps").GetInt32(),
-                Section(training, "temperatureDivisor").GetInt32(),
-                ParseRowOrder(Section(training, "rowOrder").GetString()));
+                new Regularization(
+                    Section(lambdas, "lexical").GetDouble(),
+                    Section(lambdas, "structure").GetDouble(),
+                    Section(lambdas, "concept").GetDouble(),
+                    Section(lambdas, "bias").GetDouble(),
+                    Section(lambdas, "prior").GetDouble()),
+                Section(training, "maxIterations").GetInt32(),
+                Section(training, "tolerance").GetDouble(),
+                Section(training, "conceptsVersion").GetInt32());
             settings.Validate();
 
             var seeds = Section(evaluation, "seeds").EnumerateArray().Select(static e => e.GetUInt64()).ToList();
@@ -473,6 +373,17 @@ internal sealed record TrainingRecord(
                 thresholds);
             evaluationSettings.Validate();
 
+            var recordedPrior = new PriorRecord(
+                Section(prior, "sha256").GetString() ?? string.Empty,
+                Section(prior, "dataSha256").GetString() ?? string.Empty,
+                Section(prior, "weightCount").GetInt32(),
+                Section(prior, "lambda").GetDouble(),
+                Section(prior, "pruneThreshold").GetInt32(),
+                Section(prior, "naturalWeight").GetInt32(),
+                Section(prior, "lemmaCvCorrect").GetInt32(),
+                Section(prior, "lemmaCvRows").GetInt32(),
+                Section(prior, "lemmaCvBp").GetInt32());
+
             var recordedInputs = new TrainingInputs(
                 Section(inputs, "dataSha256").GetString() ?? string.Empty,
                 Section(inputs, "featuresSha256").GetString() ?? string.Empty,
@@ -480,6 +391,9 @@ internal sealed record TrainingRecord(
                 Section(inputs, "featureSetVersion").GetInt32(),
                 Section(inputs, "inventoryVersion").GetInt32(),
                 Section(inputs, "trainerVersion").GetUInt32(),
+                Section(inputs, "conceptsVersion").GetInt32(),
+                Section(inputs, "conceptsSha256").GetString() ?? string.Empty,
+                Section(inputs, "conceptPriorSha256").GetString() ?? string.Empty,
                 Section(inputs, "trainRows").GetInt32(),
                 Section(inputs, "trainUsed").GetInt32(),
                 Section(inputs, "trainSkippedUnaligned").GetInt32(),
@@ -490,8 +404,6 @@ internal sealed record TrainingRecord(
                 Section(inputs, "devSkippedSingleCandidate").GetInt32());
 
             var recordedResult = new TrainingResult(
-                Section(result, "selectedEpochs").GetInt32(),
-                Section(result, "temperatureStep").GetInt32(),
                 float.Parse(Section(result, "temperature").GetString() ?? string.Empty, NumberStyles.Float, CultureInfo.InvariantCulture),
                 Section(result, "devNaturalCorrect").GetInt32(),
                 Section(result, "devNaturalRows").GetInt32(),
@@ -499,27 +411,21 @@ internal sealed record TrainingRecord(
                 Section(result, "devAllRows").GetInt32(),
                 Section(result, "devNaturalNllMicro").GetInt64(),
                 Section(result, "weightCount").GetInt32(),
+                Section(result, "groupCount").GetInt32(),
+                Section(result, "priorWeightCount").GetInt32(),
+                Section(result, "unconvergedGroups").GetInt32(),
+                Section(result, "maxGroupIterations").GetInt32(),
+                Section(result, "slowestGroup").GetString() ?? string.Empty,
                 Section(result, "imageBytes").GetInt32(),
                 Section(result, "imageSha256").GetString() ?? string.Empty);
 
-            return new TrainingRecord(settings, evaluationSettings, recordedInputs, recordedResult);
+            return new TrainingRecord(settings, evaluationSettings, recordedPrior, recordedInputs, recordedResult);
         }
         catch (Exception exception) when (exception is JsonException or InvalidOperationException or FormatException or KeyNotFoundException)
         {
             throw new InvalidDataException("the training record is not valid: " + exception.Message, exception);
         }
     }
-
-    /// <summary>
-    ///     Reads the visiting order of a record.
-    /// </summary>
-    /// <param name="text">The text of the <c>rowOrder</c> property.</param>
-    /// <returns>The order.</returns>
-    /// <exception cref="InvalidDataException">The text names no order.</exception>
-    private static RowVisitingOrder ParseRowOrder(string? text) =>
-        TrainingSettings.TryParseRowOrder(text, out var order)
-            ? order
-            : throw new InvalidDataException("rowOrder must be positional, keyed or positional-then-keyed");
 
     /// <summary>
     ///     Gets a required property of an object.

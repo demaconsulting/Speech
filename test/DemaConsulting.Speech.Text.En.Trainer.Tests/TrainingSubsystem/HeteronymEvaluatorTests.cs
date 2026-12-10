@@ -1,3 +1,4 @@
+using DemaConsulting.Speech.Text.En.HeteronymSubsystem;
 using DemaConsulting.Speech.Text.En.Trainer.Tests.Fakes;
 using DemaConsulting.Speech.Text.En.Trainer.TrainingSubsystem;
 
@@ -855,7 +856,7 @@ public sealed class HeteronymEvaluatorTests
     private static (HeteronymEvaluator Evaluator, byte[] Image) Prepare(TrainingFixture fixture)
     {
         var corpus = TrainingCorpus.Load(fixture.Root);
-        var model = ModelSelection.Train(corpus, TrainingSettings.Default with { HashBits = 18 });
+        var model = ModelSelection.Train(corpus, FitSettings.Default, ConceptPrior.None(ConceptCatalog.Embedded));
         return (new HeteronymEvaluator(corpus, fixture.Root, Settings), model.CompressedImage);
     }
 

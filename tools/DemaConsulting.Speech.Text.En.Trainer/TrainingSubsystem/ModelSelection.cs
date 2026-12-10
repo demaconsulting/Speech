@@ -27,23 +27,13 @@ internal sealed record FitReport(IReadOnlyList<GroupFit> Groups, int PriorWeight
 /// <param name="Result">What the training produced.</param>
 /// <param name="UncompressedImage">The model file with an uncompressed payload, the representation that is hashed and compared.</param>
 /// <param name="CompressedImage">The model file with a Deflate payload, the representation that is committed.</param>
-/// <param name="Epochs">The development accuracy of the trained model; exactly one entry (the fit has no epochs).</param>
 /// <param name="Fit">The per-group outcome of the fit.</param>
 internal sealed record TrainedModel(
     TrainingInputs Inputs,
     TrainingResult Result,
     byte[] UncompressedImage,
     byte[] CompressedImage,
-    IReadOnlyList<EpochScore> Epochs,
     FitReport Fit);
-
-/// <summary>
-///     The development accuracy of a trained model.
-/// </summary>
-/// <param name="Epoch">The epoch number; always 1, because the fit has no epochs.</param>
-/// <param name="NaturalCorrect">The natural development rows decided correctly.</param>
-/// <param name="AllCorrect">All development rows decided correctly.</param>
-internal readonly record struct EpochScore(int Epoch, int NaturalCorrect, int AllCorrect);
 
 /// <summary>
 ///     Trains a model from a corpus and a frozen prior with the pinned recipe, builds its images and reports how it does on the
@@ -64,28 +54,7 @@ internal readonly record struct EpochScore(int Epoch, int NaturalCorrect, int Al
 internal static class ModelSelection
 {
     /// <summary>The version of the trainer, recorded in the model header.</summary>
-    public const uint TrainerVersion = 2;
-
-    /// <summary>
-    ///     Trains a model with the pinned recipe and no shared prior.
-    /// </summary>
-    /// <remarks>
-    ///     An interim bridge for the callers that still hold the settings of the previous trainer: only the scale is taken from
-    ///     <paramref name="settings"/>; every other value is the pinned recipe (<see cref="FitSettings.Default"/>), and the prior is
-    ///     empty. The settings record is replaced by the recipe's own settings with the command rework.
-    /// </remarks>
-    /// <param name="corpus">The corpus. Must not be null.</param>
-    /// <param name="settings">The previous trainer's settings. Must not be null and valid.</param>
-    /// <returns>The trained model.</returns>
-    /// <exception cref="ArgumentNullException">An argument is null.</exception>
-    /// <exception cref="InvalidDataException">The settings are out of range, two features of a group share a key or a group did not converge.</exception>
-    public static TrainedModel Train(TrainingCorpus corpus, TrainingSettings settings)
-    {
-        ArgumentNullException.ThrowIfNull(corpus);
-        ArgumentNullException.ThrowIfNull(settings);
-        settings.Validate();
-        return Train(corpus, FitSettings.Default with { Scale = settings.Scale }, ConceptPrior.None(ConceptCatalog.Embedded));
-    }
+    public const uint TrainerVersion = 3;
 
     /// <summary>
     ///     Trains a model and scores it on the development rows.
@@ -148,9 +117,9 @@ internal static class ModelSelection
         }
 
         var devNatural = dev.Count(static row => row.Row.IsNatural);
+        var report = new FitReport(fits, prior.Count);
+        var slowest = fits.OrderByDescending(static fit => fit.Iterations).FirstOrDefault();
         var result = new TrainingResult(
-            1,
-            settings.TemperatureStep,
             temperature,
             natural,
             devNatural,
@@ -158,19 +127,27 @@ internal static class ModelSelection
             dev.Count,
             (long)Math.Round(loss * 1_000_000.0, MidpointRounding.AwayFromZero),
             weightCount,
+            report.GroupCount,
+            report.PriorWeightCount,
+            report.FailedGroups,
+            report.MaxIterations,
+            slowest?.Name ?? "-",
             uncompressed.Length,
             Convert.ToHexString(SHA256.HashData(uncompressed)).ToLowerInvariant());
-        return new TrainedModel(BuildInputs(corpus), result, uncompressed, compressed, [new EpochScore(1, natural, all)], new FitReport(fits, prior.Count));
+        return new TrainedModel(BuildInputs(corpus, prior), result, uncompressed, compressed, report);
     }
 
     /// <summary>
-    ///     Summarizes what a corpus holds.
+    ///     Summarizes what a corpus and a prior hold.
     /// </summary>
-    /// <param name="corpus">The corpus.</param>
-    /// <returns>The inputs record.</returns>
-    public static TrainingInputs BuildInputs(TrainingCorpus corpus)
+    /// <param name="corpus">The corpus. Must not be null.</param>
+    /// <param name="prior">The frozen prior the fit uses. Must not be null.</param>
+    /// <returns>The inputs record: the data and feature hashes, the versions, the embedded concept catalog's identity and the prior's hash.</returns>
+    /// <exception cref="ArgumentNullException">An argument is null.</exception>
+    public static TrainingInputs BuildInputs(TrainingCorpus corpus, ConceptPrior prior)
     {
         ArgumentNullException.ThrowIfNull(corpus);
+        ArgumentNullException.ThrowIfNull(prior);
         return new TrainingInputs(
             corpus.DataSha256,
             corpus.FeaturesSha256,
@@ -178,6 +155,9 @@ internal static class ModelSelection
             HeteronymFeatureExtractor.FeatureSetVersion,
             ReadingInventory.CurrentVersion,
             TrainerVersion,
+            ConceptCatalog.Version,
+            ConceptCatalog.Embedded.Sha256Hex,
+            prior.Sha256,
             corpus.Train.Count,
             corpus.Train.Count(static row => row.IsAligned && row.IsAmbiguous),
             corpus.Train.Count(static row => !row.IsAligned),

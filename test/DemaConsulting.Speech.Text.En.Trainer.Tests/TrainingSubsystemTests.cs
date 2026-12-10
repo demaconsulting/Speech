@@ -57,7 +57,7 @@ public sealed class TrainingSubsystemTests
         using var fixture = new TrainingFixture();
 
         // Act
-        var (exitCode, _, _) = CommandHarness.Train(fixture, "--model-dir", fixture.ModelDirectory, "--hash-bits", "18");
+        var (exitCode, _, _) = CommandHarness.TrainWithPrior(fixture, fixture.ModelDirectory);
         var image = File.ReadAllBytes(Path.Combine(fixture.ModelDirectory, TrainCommand.ModelFileName));
         var model = HeteronymModel.Load(image);
         var analyzer = AnalyzerFor(fixture, image);
@@ -80,8 +80,8 @@ public sealed class TrainingSubsystemTests
         var second = Path.Combine(fixture.BaseDirectory, "second");
 
         // Act
-        CommandHarness.Train(fixture, "--model-dir", first, "--hash-bits", "18");
-        CommandHarness.Train(fixture, "--model-dir", second, "--hash-bits", "18");
+        CommandHarness.TrainWithPrior(fixture, first);
+        CommandHarness.TrainWithPrior(fixture, second);
 
         // Assert
         Assert.Equal(
@@ -90,6 +90,9 @@ public sealed class TrainingSubsystemTests
         Assert.Equal(
             File.ReadAllText(Path.Combine(first, TrainCommand.RecordFileName)),
             File.ReadAllText(Path.Combine(second, TrainCommand.RecordFileName)));
+        Assert.Equal(
+            File.ReadAllBytes(Path.Combine(first, TrainCommand.PriorFileName)),
+            File.ReadAllBytes(Path.Combine(second, TrainCommand.PriorFileName)));
     }
 
     /// <summary>
@@ -104,11 +107,11 @@ public sealed class TrainingSubsystemTests
         using var fixture = new TrainingFixture();
 
         // Act
-        CommandHarness.Train(fixture, "--model-dir", fixture.ModelDirectory, "--hash-bits", "18");
+        CommandHarness.TrainWithPrior(fixture, fixture.ModelDirectory);
         var uncompressed = HeteronymModelWriter.ToUncompressedImage(File.ReadAllBytes(Path.Combine(fixture.ModelDirectory, TrainCommand.ModelFileName)));
 
         // Assert
-        Assert.Equal("b2056aed58f81e0645a07fae2ec7846ffdf47566e29d3de562fa7d68e5ee393e", Convert.ToHexString(SHA256.HashData(uncompressed)).ToLowerInvariant());
+        Assert.Equal("259a4729a0138b1406d0dc97f599aaccf79e20911c02bb1be1d4fa077469e30b", Convert.ToHexString(SHA256.HashData(uncompressed)).ToLowerInvariant());
     }
 
     /// <summary>Proves the holdout sets have no influence on the model: absent, altered or replaced, the image is the same.</summary>
@@ -117,13 +120,13 @@ public sealed class TrainingSubsystemTests
     {
         // Arrange
         using var fixture = new TrainingFixture();
-        CommandHarness.Train(fixture, "--model-dir", Path.Combine(fixture.BaseDirectory, "a"), "--hash-bits", "18");
+        CommandHarness.TrainWithPrior(fixture, Path.Combine(fixture.BaseDirectory, "a"));
 
         // Act: delete one holdout, fill the other with garbage and delete the provenance file the holdouts are clustered by
         File.Delete(fixture.PathOf("holdout-natural.tsv"));
         fixture.Write("holdout-independent.tsv", "garbage that is not a data file\n");
         File.Delete(fixture.PathOf("harvest-provenance.tsv"));
-        var (exitCode, _, _) = CommandHarness.Train(fixture, "--model-dir", Path.Combine(fixture.BaseDirectory, "b"), "--hash-bits", "18");
+        var (exitCode, _, _) = CommandHarness.TrainWithPrior(fixture, Path.Combine(fixture.BaseDirectory, "b"));
 
         // Assert
         Assert.Equal(0, exitCode);
@@ -133,6 +136,9 @@ public sealed class TrainingSubsystemTests
         Assert.Equal(
             File.ReadAllText(Path.Combine(fixture.BaseDirectory, "a", TrainCommand.RecordFileName)),
             File.ReadAllText(Path.Combine(fixture.BaseDirectory, "b", TrainCommand.RecordFileName)));
+        Assert.Equal(
+            File.ReadAllBytes(Path.Combine(fixture.BaseDirectory, "a", TrainCommand.PriorFileName)),
+            File.ReadAllBytes(Path.Combine(fixture.BaseDirectory, "b", TrainCommand.PriorFileName)));
     }
 
     /// <summary>Proves a training row whose target is not a runtime token is skipped and counted in the record while training still succeeds.</summary>
@@ -144,7 +150,7 @@ public sealed class TrainingSubsystemTests
         fixture.AppendRow("train.tsv", "syn-unaligned", "lead.noun", "The leader spoke softly.", "lead", "synthetic");
 
         // Act
-        var (exitCode, _, _) = CommandHarness.Train(fixture, "--model-dir", fixture.ModelDirectory, "--hash-bits", "18");
+        var (exitCode, _, _) = CommandHarness.TrainWithPrior(fixture, fixture.ModelDirectory);
 
         // Assert
         var record = TrainingRecord.Parse(File.ReadAllText(Path.Combine(fixture.ModelDirectory, TrainCommand.RecordFileName)));
@@ -164,7 +170,7 @@ public sealed class TrainingSubsystemTests
         fixture.Replace("dev.tsv", "harvest-d00\tlead\tlead.verb", "harvest-d00\tlead\twind.noun");
 
         // Act
-        var (exitCode, _, error) = CommandHarness.Train(fixture, "--model-dir", fixture.ModelDirectory);
+        var (exitCode, _, error) = CommandHarness.TrainWithPrior(fixture, fixture.ModelDirectory);
 
         // Assert
         Assert.Equal(2, exitCode);

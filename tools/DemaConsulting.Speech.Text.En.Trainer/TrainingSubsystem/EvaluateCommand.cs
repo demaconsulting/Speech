@@ -15,9 +15,9 @@ namespace DemaConsulting.Speech.Text.En.Trainer.TrainingSubsystem;
 ///     bootstrap interval and a parity check; <c>--gate</c> decides the statistical quality gate on its scored sets
 ///     (both evaluation overlays and both holdouts, each against its recorded threshold, with the clustered interval of
 ///     its accuracy reported and the flips against the committed record printed) and exits <c>0</c> for a pass,
-///     <c>1</c> for a failure and <c>2</c> when a gate set has no file; <c>--seeds</c> retrains with each evaluation
-///     seed (the same settings and the same development-set choices) and reports every gate set's counts and the
-///     threshold the gate's rule derives from them;
+///     <c>1</c> for a failure and <c>2</c> when a gate set has no file; <c>--seeds</c> trains the model of the record's recipe and prior
+///     once (the fit has no seed, so every evaluation seed gives the same model) and reports every gate set's counts and the
+///     threshold the gate's rule derives from them (the study is replaced by the bootstrap margin rule);
 ///     <c>--write</c> and <c>--check</c> produce and verify the deterministic evaluation record. The evaluation overlays
 ///     (<c>--set regression</c>, <c>--set generalization</c>, and the record after the data sets) are reported with and
 ///     without the curated cue priors of the classifier, by slice.
@@ -64,8 +64,8 @@ internal static class EvaluateCommand
                               each set's accuracy and interval and the flips against the committed record; exit 0
                               pass, 1 fail, 2 when a gate set has no file. With --check or --write the exit code is 0
                               only when the gate passes and the record is current.
-          --seeds             Also retrain with each evaluation seed and report every gate set's counts and the
-                              threshold the gate's rule gives (aggregates only).
+          --seeds             Also train the model of the record's recipe (the fit has no seed) and report every gate
+                              set's counts for each evaluation seed and the threshold the gate's rule gives (aggregates only).
           --write             Write the evaluation record (all sets, the overlays and the seeds) to --record-dir.
           --check             Verify the evaluation record in --record-dir; exit 1 when it is stale.
           --record-dir <dir>  The record folder (default: docs/evaluation/text-en of the repository).
@@ -269,7 +269,7 @@ internal static class EvaluateCommand
             throw new InvalidDataException($"the model file {modelPath} was not found");
         }
 
-        var trainingSettings = TrainingSettings.Default;
+        var trainingSettings = FitSettings.Default;
         var evaluationSettings = EvaluationSettings.Default;
         if (File.Exists(recordPath))
         {
@@ -277,6 +277,10 @@ internal static class EvaluateCommand
             trainingSettings = record.Training;
             evaluationSettings = record.Evaluation;
         }
+
+        var priorPath = modelDirectory is not null
+            ? Path.Combine(modelDirectory, TrainCommand.PriorFileName)
+            : Path.Combine(repository, "tools", "DemaConsulting.Speech.Text.En.Trainer", TrainCommand.PriorFileName);
 
         var image = File.ReadAllBytes(modelPath);
         var imageSha = Convert.ToHexString(SHA256.HashData(HeteronymModelWriter.ToUncompressedImage(image))).ToLowerInvariant();
@@ -325,7 +329,7 @@ internal static class EvaluateCommand
         }
 
         var seedResults = options.Seeds || wantRecord
-            ? RunSeedStudy(corpus, evaluator, trainingSettings, evaluationSettings, root, output)
+            ? RunSeedStudy(corpus, evaluator, trainingSettings, TrainCommand.LoadPriorOrNone(priorPath, "evaluate", output), evaluationSettings, root, output)
             : [];
 
         var report = new EvaluationReport(imageSha, evaluationSettings, evaluations, seedResults, overlays);
@@ -365,13 +369,15 @@ internal static class EvaluateCommand
         settings.GateThresholds.Any(threshold => string.Equals(threshold.Set, set, StringComparison.Ordinal));
 
     /// <summary>
-    ///     Runs the multi-seed study: retrains with every evaluation seed and evaluates each model end to end, with the
-    ///     cue priors, on every gate set that has rows, exactly as the gate scores the shipped model. Only aggregate
-    ///     counts are printed, never a per-row result.
+    ///     Runs the seed study, which the deterministic fit has emptied: every evaluation seed trains the same model (the fit has
+    ///     no seed), so the model is trained once and every seed reports its counts on every gate set that has rows, evaluated
+    ///     end to end with the cue priors exactly as the gate scores the shipped model. Only aggregate counts are printed, never a
+    ///     per-row result. The study is replaced by the bootstrap margin rule; until then its spread is zero by construction.
     /// </summary>
     /// <param name="corpus">The training corpus.</param>
     /// <param name="evaluator">The evaluator.</param>
-    /// <param name="trainingSettings">The training settings of the record; only the seed changes.</param>
+    /// <param name="trainingSettings">The fit recipe of the record.</param>
+    /// <param name="prior">The frozen prior the fit uses.</param>
     /// <param name="evaluationSettings">The evaluation settings with the seeds and the recorded thresholds.</param>
     /// <param name="root">The data folder.</param>
     /// <param name="output">The output writer.</param>
@@ -379,7 +385,8 @@ internal static class EvaluateCommand
     private static List<SeedResult> RunSeedStudy(
         TrainingCorpus corpus,
         HeteronymEvaluator evaluator,
-        TrainingSettings trainingSettings,
+        FitSettings trainingSettings,
+        ConceptPrior prior,
         EvaluationSettings evaluationSettings,
         string root,
         TextWriter output)
@@ -406,28 +413,29 @@ internal static class EvaluateCommand
             }
         }
 
+        // The fit has no seed: one training serves every seed of the study.
+        var trained = ModelSelection.Train(corpus, trainingSettings, prior);
+        var image = trained.CompressedImage;
+        var counts = new List<SeedSetCount>();
+        foreach (var set in sets)
+        {
+            SetEvaluation evaluation;
+            if (overlayRows.TryGetValue(set, out var rows))
+            {
+                var clusters = rows.ToDictionary(static row => row.Row.Id, static row => row.Cluster, StringComparer.Ordinal);
+                evaluation = evaluator.EvaluateRows(set, rows.Select(static row => row.Row).ToList(), image, row => clusters[row.Id]);
+            }
+            else
+            {
+                evaluation = evaluator.Evaluate(set, image);
+            }
+
+            counts.Add(new SeedSetCount(set, evaluation.Rows, evaluation.Correct));
+        }
+
         var results = new List<SeedResult>();
         foreach (var seed in evaluationSettings.Seeds)
         {
-            var trained = ModelSelection.Train(corpus, trainingSettings with { Seed = seed });
-            var image = trained.CompressedImage;
-            var counts = new List<SeedSetCount>();
-            foreach (var set in sets)
-            {
-                SetEvaluation evaluation;
-                if (overlayRows.TryGetValue(set, out var rows))
-                {
-                    var clusters = rows.ToDictionary(static row => row.Row.Id, static row => row.Cluster, StringComparer.Ordinal);
-                    evaluation = evaluator.EvaluateRows(set, rows.Select(static row => row.Row).ToList(), image, row => clusters[row.Id]);
-                }
-                else
-                {
-                    evaluation = evaluator.Evaluate(set, image);
-                }
-
-                counts.Add(new SeedSetCount(set, evaluation.Rows, evaluation.Correct));
-            }
-
             results.Add(new SeedResult(seed, counts));
             output.WriteLine($"evaluate: seed {seed}: image sha256 {trained.Result.ImageSha256}; {string.Join("; ", counts.Select(static count => $"{count.Set} {count.Correct}/{count.Rows}"))}");
         }
@@ -436,11 +444,11 @@ internal static class EvaluateCommand
         {
             foreach (var set in sets)
             {
-                var counts = results.Select(result => result.Sets.First(count => count.Set == set)).ToList();
-                var rule = HeteronymEvaluator.DeriveGateThreshold(counts.Select(static count => count.Correct).ToList(), counts[0].Rows);
+                var seedCounts = results.Select(result => result.Sets.First(count => count.Set == set)).ToList();
+                var rule = HeteronymEvaluator.DeriveGateThreshold(seedCounts.Select(static count => count.Correct).ToList(), seedCounts[0].Rows);
                 var recorded = evaluationSettings.GateThresholds.FirstOrDefault(threshold => threshold.Set == set);
                 output.WriteLine(
-                    $"evaluate: seeds {set}: correct {string.Join(", ", counts.Select(static count => count.Correct))} of {counts[0].Rows}; "
+                    $"evaluate: seeds {set}: correct {string.Join(", ", seedCounts.Select(static count => count.Correct))} of {seedCounts[0].Rows}; "
                     + $"threshold by rule {rule} bp; recorded {(recorded is null ? "none" : $"{recorded.MinAccuracyBasisPoints} bp")}");
             }
         }

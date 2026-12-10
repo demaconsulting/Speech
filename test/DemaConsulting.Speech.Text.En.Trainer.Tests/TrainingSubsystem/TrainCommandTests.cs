@@ -1,3 +1,4 @@
+using System.Globalization;
 using DemaConsulting.Speech.Text.En.HeteronymSubsystem;
 using DemaConsulting.Speech.Text.En.Trainer.Tests.Fakes;
 using DemaConsulting.Speech.Text.En.Trainer.TrainingSubsystem;
@@ -5,8 +6,8 @@ using DemaConsulting.Speech.Text.En.Trainer.TrainingSubsystem;
 namespace DemaConsulting.Speech.Text.En.Trainer.Tests.TrainingSubsystem;
 
 /// <summary>
-///     Unit tests for <see cref="TrainCommand"/>: the command line, the files it writes, the experiment guard and
-///     the <c>--check</c> verification of a committed model and record.
+///     Unit tests for <see cref="TrainCommand"/>: the command line, the files it writes, the experiment guard, the frozen prior
+///     as an input and the <c>--check</c> verification of a committed model, record and prior.
 /// </summary>
 public sealed class TrainCommandTests
 {
@@ -16,7 +17,10 @@ public sealed class TrainCommandTests
     /// <summary>The record file name in a model folder.</summary>
     private const string Record = TrainCommand.RecordFileName;
 
-    /// <summary>Proves help prints the usage and exits with zero.</summary>
+    /// <summary>The prior file name in a model folder.</summary>
+    private const string Prior = TrainCommand.PriorFileName;
+
+    /// <summary>Proves help prints the usage and exits with zero, and the usage names the new options and none of the removed ones.</summary>
     [Fact]
     public void TrainCommand_Run_Help_PrintsUsageAndExitsZero()
     {
@@ -29,16 +33,30 @@ public sealed class TrainCommandTests
         // Assert
         Assert.Equal(0, exitCode);
         Assert.Contains("Usage: train", output);
+        Assert.Contains("--lambda-lexical", output);
+        Assert.Contains("--prior", output);
+        Assert.Contains("train-prior", output);
+        foreach (var removed in new[] { "--seed", "--hash-bits", "--max-epochs", "--row-order", "positional" })
+        {
+            Assert.DoesNotContain(removed, output);
+        }
     }
 
-    /// <summary>Proves a bad command line is a usage error that names the problem.</summary>
+    /// <summary>Proves a bad command line is a usage error that names the problem; the options of the previous trainer are unknown.</summary>
     [Theory]
     [InlineData("--bogus", "unknown option")]
-    [InlineData("--seed", "needs a value")]
+    [InlineData("--seed 5", "unknown option")]
+    [InlineData("--hash-bits 18", "unknown option")]
+    [InlineData("--max-epochs 3", "unknown option")]
+    [InlineData("--row-order keyed", "unknown option")]
+    [InlineData("--lambda-prior 2", "unknown option")]
     [InlineData("--model-dir", "needs a value")]
-    [InlineData("--seed abc", "non-negative integer")]
-    [InlineData("--row-order", "needs a value")]
-    [InlineData("--row-order sorted", "positional or keyed")]
+    [InlineData("--prior", "needs a value")]
+    [InlineData("--prune", "needs a value")]
+    [InlineData("--prune abc", "non-negative whole number")]
+    [InlineData("--prune -1", "non-negative whole number")]
+    [InlineData("--lambda-lexical x", "non-negative number")]
+    [InlineData("--tolerance=", "needs a value")]
     public void TrainCommand_Run_BadCommandLine_ExitsTwoNamingTheProblem(string argument, string message)
     {
         // Arrange
@@ -52,13 +70,14 @@ public sealed class TrainCommandTests
         Assert.Contains(message, error);
     }
 
-    /// <summary>Proves an out-of-range experiment value, an experiment option without a model folder and an experiment option combined with the check are usage errors that write nothing.</summary>
+    /// <summary>Proves an out-of-range override, an override without a model folder and an override combined with the check are usage errors that write nothing.</summary>
     [Theory]
-    [InlineData("--model-dir {model} --hash-bits 40", "hashBits")]
-    [InlineData("--seed 5", "--model-dir")]
-    [InlineData("--check --model-dir {model} --seed 5", "--check")]
-    [InlineData("--row-order keyed", "--model-dir")]
-    [InlineData("--check --model-dir {model} --row-order keyed", "--check")]
+    [InlineData("--model-dir {model} --scale 0", "scale")]
+    [InlineData("--model-dir {model} --lambda-concept 0", "Concept")]
+    [InlineData("--prune 5", "--model-dir")]
+    [InlineData("lambda-lexical=0.5", "--model-dir")]
+    [InlineData("--check --model-dir {model} --prune 5", "--check")]
+    [InlineData("--check --model-dir {model} natural-weight=2", "--check")]
     public void TrainCommand_Run_ExperimentOptionMisuse_ExitsTwoAndWritesNothing(string arguments, string message)
     {
         // Arrange
@@ -91,7 +110,47 @@ public sealed class TrainCommandTests
         Assert.Contains("not found", error);
     }
 
-    /// <summary>Proves training writes a loadable model and a parseable record and reports the choices.</summary>
+    /// <summary>Proves training without the concept prior file is a usage error that says to run train-prior, and writes nothing.</summary>
+    [Fact]
+    public void TrainCommand_Run_NoPriorFile_ExitsTwoSayingToRunTrainPrior()
+    {
+        // Arrange
+        using var fixture = new TrainingFixture();
+
+        // Act
+        var (exitCode, _, error) = CommandHarness.Train(fixture, "--model-dir", fixture.ModelDirectory);
+
+        // Assert
+        Assert.Equal(2, exitCode);
+        Assert.Contains("concept prior file", error);
+        Assert.Contains("train-prior", error);
+        Assert.False(File.Exists(Path.Combine(fixture.ModelDirectory, Model)));
+    }
+
+    /// <summary>Proves a prior file that is not valid (or was fitted with another concept catalog) stops the training with a data error.</summary>
+    [Fact]
+    public void TrainCommand_Run_UnusablePriorFile_ExitsTwoNamingTheProblem()
+    {
+        // Arrange
+        using var fixture = new TrainingFixture();
+        Directory.CreateDirectory(fixture.ModelDirectory);
+        var path = Path.Combine(fixture.ModelDirectory, Prior);
+        File.WriteAllText(path, "not a prior\n");
+
+        // Act
+        var garbage = CommandHarness.Train(fixture, "--model-dir", fixture.ModelDirectory);
+        CommandHarness.TrainPrior(fixture, "--model-dir", fixture.ModelDirectory);
+        File.WriteAllText(path, File.ReadAllText(path).Replace(ConceptCatalog.Embedded.Sha256Hex, new string('0', 64), StringComparison.Ordinal));
+        var otherCatalog = CommandHarness.Train(fixture, "--model-dir", fixture.ModelDirectory);
+
+        // Assert
+        Assert.Equal(2, garbage.ExitCode);
+        Assert.Contains("concept prior", garbage.Error);
+        Assert.Equal(2, otherCatalog.ExitCode);
+        Assert.Contains("different concept catalog", otherCatalog.Error);
+    }
+
+    /// <summary>Proves training writes a loadable model and a parseable schema 3 record that names the recipe, the prior and the fit, and reports them.</summary>
     [Fact]
     public void TrainCommand_Run_Fixture_WritesLoadableModelAndRecord()
     {
@@ -99,44 +158,87 @@ public sealed class TrainCommandTests
         using var fixture = new TrainingFixture();
 
         // Act
-        var (exitCode, output, _) = CommandHarness.Train(fixture, "--model-dir", fixture.ModelDirectory, "--hash-bits", "18");
+        var (exitCode, output, _) = CommandHarness.TrainWithPrior(fixture, fixture.ModelDirectory);
 
         // Assert
         Assert.Equal(0, exitCode);
         var model = HeteronymModel.Load(File.ReadAllBytes(Path.Combine(fixture.ModelDirectory, Model)));
         var record = TrainingRecord.Parse(File.ReadAllText(Path.Combine(fixture.ModelDirectory, Record)));
-        Assert.Equal(18, record.Training.HashBits);
+        Assert.Equal(FitSettings.Default, record.Training);
         Assert.Equal(model.WeightCount, record.Result.WeightCount);
+        Assert.Equal(3u, model.TrainerVersion);
+        Assert.Equal(3u, record.Inputs.TrainerVersion);
+        Assert.Equal(1, record.Result.GroupCount);
+        Assert.Equal(0, record.Result.UnconvergedGroups);
+        Assert.Equal(ConceptCatalog.Version, record.Inputs.ConceptsVersion);
+        Assert.Equal(ConceptCatalog.Embedded.Sha256Hex, record.Inputs.ConceptsSha256);
+        Assert.Equal(record.Prior.Sha256, record.Inputs.ConceptPriorSha256);
+        Assert.Equal(record.Prior.Sha256, ConceptPrior.Load(Path.Combine(fixture.ModelDirectory, Prior), ConceptCatalog.Embedded).Sha256);
+        Assert.Equal(record.Inputs.DataSha256, record.Prior.DataSha256);
         Assert.Contains("image sha256 " + record.Result.ImageSha256, output);
-        Assert.Contains("kept " + record.Result.SelectedEpochs + " epochs", output);
+        Assert.Contains("1 headword groups fitted (0 not converged)", output);
+        Assert.Contains("concept prior", output);
     }
 
-    /// <summary>
-    ///     Proves the row-order experiment option trains with the keyed order, records it and reports it, that the
-    ///     check retrains with the recorded order (so the keyed model is current), and that the default is the
-    ///     positional-then-keyed order of the committed model.
-    /// </summary>
+    /// <summary>Proves the experiment overrides, in all three spellings, are recorded as the recipe, are read with the invariant culture whatever the culture of the machine, and the check then names the recipe as differing from the code's.</summary>
     [Fact]
-    public void TrainCommand_Run_RowOrderKeyed_RecordsTheOrderAndChecksWithIt()
+    public void TrainCommand_Run_Overrides_AreRecordedWithTheInvariantCultureAndCheckNamesTheRecipe()
     {
         // Arrange
         using var fixture = new TrainingFixture();
-        var defaultDirectory = Path.Combine(fixture.BaseDirectory, "model-default");
+        CommandHarness.TrainPrior(fixture, "--model-dir", fixture.ModelDirectory);
+        var previous = CultureInfo.CurrentCulture;
 
         // Act
-        var (exitCode, output, _) = CommandHarness.Train(fixture, "--model-dir", fixture.ModelDirectory, "--hash-bits", "18", "--row-order", "keyed");
-        var (checkCode, checkOutput, _) = CommandHarness.Train(fixture, "--check", "--model-dir", fixture.ModelDirectory);
-        var (defaultCode, _, _) = CommandHarness.Train(fixture, "--model-dir", defaultDirectory, "--hash-bits", "18");
+        int exitCode;
+        string output;
+        try
+        {
+            CultureInfo.CurrentCulture = new CultureInfo("de-DE");
+            (exitCode, output, _) = CommandHarness.Train(fixture, "--model-dir", fixture.ModelDirectory, "--prune", "0", "--lambda-lexical=0.75", "natural-weight=2", "--max-iterations", "1500", "tolerance=1e-5");
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = previous;
+        }
+
+        var record = TrainingRecord.Parse(File.ReadAllText(Path.Combine(fixture.ModelDirectory, Record)));
+        var check = CommandHarness.Train(fixture, "--check", "--model-dir", fixture.ModelDirectory);
 
         // Assert
         Assert.Equal(0, exitCode);
-        Assert.Contains("row order keyed", output);
-        var record = TrainingRecord.Parse(File.ReadAllText(Path.Combine(fixture.ModelDirectory, Record)));
-        Assert.Equal(RowVisitingOrder.Keyed, record.Training.RowOrder);
-        Assert.Equal(0, checkCode);
-        Assert.Contains("--check: OK", checkOutput);
-        Assert.Equal(0, defaultCode);
-        Assert.Equal(RowVisitingOrder.PositionalThenKeyed, TrainingRecord.Parse(File.ReadAllText(Path.Combine(defaultDirectory, Record))).Training.RowOrder);
+        Assert.Contains("lexical 0.75", output);
+        Assert.Equal(0, record.Training.PruneThreshold);
+        Assert.Equal(0.75, record.Training.Lambdas.Lexical);
+        Assert.Equal(2, record.Training.NaturalWeight);
+        Assert.Equal(1500, record.Training.MaxIterations);
+        Assert.Equal(1e-5, record.Training.Tolerance);
+        Assert.Equal(FitSettings.Default.Lambdas.Concept, record.Training.Lambdas.Concept);
+        Assert.Equal(1, check.ExitCode);
+        Assert.Contains("training settings differ from the recipe in the code", check.Output);
+    }
+
+    /// <summary>Proves the prior file can be named with --prior, and that the record of a model trained with it names that prior's hash.</summary>
+    [Fact]
+    public void TrainCommand_Run_ExplicitPriorFile_IsTheInput()
+    {
+        // Arrange
+        using var fixture = new TrainingFixture();
+        var elsewhere = Path.Combine(fixture.BaseDirectory, "elsewhere", "my-prior.tsv");
+        Directory.CreateDirectory(Path.GetDirectoryName(elsewhere)!);
+        var (priorCode, _, _) = CommandHarness.TrainPrior(fixture, "--model-dir", fixture.ModelDirectory, "--prior", elsewhere);
+
+        // Act
+        var (exitCode, _, _) = CommandHarness.Train(fixture, "--model-dir", fixture.ModelDirectory, "--prior", elsewhere);
+
+        // Assert
+        Assert.Equal(0, priorCode);
+        Assert.Equal(0, exitCode);
+        Assert.True(File.Exists(elsewhere));
+        Assert.False(File.Exists(Path.Combine(fixture.ModelDirectory, Prior)));
+        Assert.Equal(
+            ConceptPrior.Load(elsewhere, ConceptCatalog.Embedded).Sha256,
+            TrainingRecord.Parse(File.ReadAllText(Path.Combine(fixture.ModelDirectory, Record))).Inputs.ConceptPriorSha256);
     }
 
     /// <summary>Proves retraining writes the code's evaluation and gate settings, so a threshold changes only by a reviewed code change, and the check reports a record whose settings differ from the code's.</summary>
@@ -153,7 +255,7 @@ public sealed class TrainCommandTests
 
         // Act
         var (checkCode, checkOutput, _) = CommandHarness.Train(fixture, "--check", "--model-dir", fixture.ModelDirectory);
-        var (exitCode, _, _) = CommandHarness.Train(fixture, "--model-dir", fixture.ModelDirectory, "--hash-bits", "18");
+        var (exitCode, _, _) = CommandHarness.Train(fixture, "--model-dir", fixture.ModelDirectory);
 
         // Assert
         Assert.Equal(1, checkCode);
@@ -183,21 +285,52 @@ public sealed class TrainCommandTests
         Assert.Contains("OK", output);
     }
 
+    /// <summary>Proves train-prior after training keeps the check current when the prior is unchanged, since it rewrites only the prior block with the same values.</summary>
+    [Fact]
+    public void TrainCommand_Run_CheckAfterTrainPriorWithSameInputs_StaysCurrent()
+    {
+        // Arrange
+        using var fixture = new TrainingFixture();
+        CommandHarness.TrainFixtureModel(fixture);
+        var before = File.ReadAllText(Path.Combine(fixture.ModelDirectory, Record));
+
+        // Act
+        var prior = CommandHarness.TrainPrior(fixture, "--model-dir", fixture.ModelDirectory);
+        var check = CommandHarness.Train(fixture, "--check", "--model-dir", fixture.ModelDirectory);
+
+        // Assert
+        Assert.Equal(0, prior.ExitCode);
+        Assert.Equal(before, File.ReadAllText(Path.Combine(fixture.ModelDirectory, Record)));
+        Assert.Equal(0, check.ExitCode);
+    }
+
     /// <summary>Proves a change to the training data, to a recorded setting or to the tagger version makes the committed model stale and the message names the cause.</summary>
     [Theory]
     [InlineData("train.tsv", "They will lead the team today.", "They will lead the crew today.", "STALE: the training data changed")]
-    [InlineData("record", "\"scale\": 64", "\"scale\": 32", "weights differ")]
+    [InlineData("record", "\"scale\": 64", "\"scale\": 32", "training settings differ from the recipe in the code")]
+    [InlineData("record", "\"naturalWeight\": 3,\n    \"lambdas\"", "\"naturalWeight\": 2,\n    \"lambdas\"", "training settings differ from the recipe in the code")]
     [InlineData("record", "{tagger}", "0.0.1", "tagger changed")]
+    [InlineData("record", "{concepts}", "0000000000000000000000000000000000000000000000000000000000000000", "concept catalog changed")]
+    [InlineData("record", "\"conceptsVersion\": 1,\n    \"conceptsSha256\"", "\"conceptsVersion\": 2,\n    \"conceptsSha256\"", "concept catalog changed")]
+    [InlineData("record", "\"trainerVersion\": 3", "\"trainerVersion\": 2", "feature set, inventory or trainer version changed")]
+    [InlineData("record", "\"lambda\": 3,", "\"lambda\": 4,", "prior was fitted with other settings")]
+    [InlineData("record", "{features}", "0000000000000000000000000000000000000000000000000000000000000000", "feature stream changed")]
     public void TrainCommand_Run_CheckAfterInputOrRecordChanged_ExitsOneNamingTheCause(string target, string original, string replacement, string message)
     {
         // Arrange
         using var fixture = new TrainingFixture();
         CommandHarness.TrainFixtureModel(fixture);
-        var from = original.Replace("{tagger}", TrainingCorpus.TaggerVersion, StringComparison.Ordinal);
+        var recordPath = Path.Combine(fixture.ModelDirectory, Record);
+        var features = TrainingRecord.Parse(File.ReadAllText(recordPath)).Inputs.FeaturesSha256;
+        var from = original
+            .Replace("{tagger}", TrainingCorpus.TaggerVersion, StringComparison.Ordinal)
+            .Replace("{concepts}", ConceptCatalog.Embedded.Sha256Hex, StringComparison.Ordinal)
+            .Replace("{features}", features, StringComparison.Ordinal);
         if (target == "record")
         {
-            var recordPath = Path.Combine(fixture.ModelDirectory, Record);
-            File.WriteAllText(recordPath, File.ReadAllText(recordPath).Replace(from, replacement, StringComparison.Ordinal));
+            var text = File.ReadAllText(recordPath);
+            Assert.Contains(from, text, StringComparison.Ordinal);
+            File.WriteAllText(recordPath, text.Replace(from, replacement, StringComparison.Ordinal));
         }
         else
         {
@@ -210,6 +343,52 @@ public sealed class TrainCommandTests
         // Assert
         Assert.Equal(1, exitCode);
         Assert.Contains(message, output);
+    }
+
+    /// <summary>Proves a prior file that was changed after the record was written (still a valid prior) is stale, and that the message names the prior.</summary>
+    [Fact]
+    public void TrainCommand_Run_CheckAfterPriorFileChanged_ExitsOneNamingThePrior()
+    {
+        // Arrange: the same prior with another stored scale metadata line, which is valid for a prior without weights
+        using var fixture = new TrainingFixture();
+        CommandHarness.TrainFixtureModel(fixture);
+        var path = Path.Combine(fixture.ModelDirectory, Prior);
+        File.WriteAllText(path, File.ReadAllText(path).Replace("# scale\t64", "# scale\t65", StringComparison.Ordinal));
+
+        // Act
+        var (exitCode, output, _) = CommandHarness.Train(fixture, "--check", "--model-dir", fixture.ModelDirectory);
+
+        // Assert
+        Assert.Equal(1, exitCode);
+        Assert.Contains("concept prior changed", output);
+        Assert.Contains("record's prior block describes", output);
+    }
+
+    /// <summary>Proves a prior file that is missing, invalid or fitted with another catalog is stale (exit 1), not an error, and that the message names it.</summary>
+    [Fact]
+    public void TrainCommand_Run_CheckWithMissingOrUnusablePrior_ExitsOneNamingThePrior()
+    {
+        // Arrange
+        using var fixture = new TrainingFixture();
+        CommandHarness.TrainFixtureModel(fixture);
+        var path = Path.Combine(fixture.ModelDirectory, Prior);
+        var original = File.ReadAllText(path);
+
+        // Act
+        File.WriteAllText(path, "garbage\n");
+        var invalid = CommandHarness.Train(fixture, "--check", "--model-dir", fixture.ModelDirectory);
+        File.WriteAllText(path, original.Replace(ConceptCatalog.Embedded.Sha256Hex, new string('1', 64), StringComparison.Ordinal));
+        var otherCatalog = CommandHarness.Train(fixture, "--check", "--model-dir", fixture.ModelDirectory);
+        File.Delete(path);
+        var missing = CommandHarness.Train(fixture, "--check", "--model-dir", fixture.ModelDirectory);
+
+        // Assert
+        Assert.Equal(1, invalid.ExitCode);
+        Assert.Contains("concept prior is not usable", invalid.Output);
+        Assert.Equal(1, otherCatalog.ExitCode);
+        Assert.Contains("different concept catalog", otherCatalog.Output);
+        Assert.Equal(1, missing.ExitCode);
+        Assert.Contains("was not found", missing.Output);
     }
 
     /// <summary>Proves a committed model file that holds other weights, is corrupt or is missing is stale, not an error.</summary>
@@ -238,7 +417,7 @@ public sealed class TrainCommandTests
         Assert.Contains("is missing", missing.Output);
     }
 
-    /// <summary>Proves a missing or unreadable record is stale.</summary>
+    /// <summary>Proves a missing or unreadable record (and a record of the previous schema) is stale.</summary>
     [Fact]
     public void TrainCommand_Run_CheckMissingOrInvalidRecord_ExitsOne()
     {
@@ -250,12 +429,16 @@ public sealed class TrainCommandTests
 
         // Act
         var invalid = CommandHarness.Train(fixture, "--check", "--model-dir", fixture.ModelDirectory);
+        File.WriteAllText(recordPath, "{\"schema\": 2}");
+        var previousSchema = CommandHarness.Train(fixture, "--check", "--model-dir", fixture.ModelDirectory);
         File.Delete(recordPath);
         var missing = CommandHarness.Train(fixture, "--check", "--model-dir", fixture.ModelDirectory);
 
         // Assert
         Assert.Equal(1, invalid.ExitCode);
         Assert.Contains("not valid", invalid.Output);
+        Assert.Equal(1, previousSchema.ExitCode);
+        Assert.Contains("unsupported schema", previousSchema.Output);
         Assert.Equal(1, missing.ExitCode);
         Assert.Contains("record", missing.Output);
     }

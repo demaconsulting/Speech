@@ -100,6 +100,7 @@ internal sealed record Regularization(double Lexical, double Structure, double C
 /// <param name="Lambdas">The regularization strengths.</param>
 /// <param name="MaxIterations">The most solver iterations per headword (and for the prior).</param>
 /// <param name="Tolerance">The largest absolute gradient component at which the solver accepts a solution.</param>
+/// <param name="ConceptsVersion">The version of the concept catalog the recipe is for; recorded, and compared with the embedded catalog by <c>train --check</c>.</param>
 internal sealed record FitSettings(
     int Scale,
     int TemperatureStep,
@@ -108,7 +109,8 @@ internal sealed record FitSettings(
     int NaturalWeight,
     Regularization Lambdas,
     int MaxIterations,
-    double Tolerance)
+    double Tolerance,
+    int ConceptsVersion)
 {
     /// <summary>
     ///     Gets the settings of the recipe; the production recipe is chosen on the development set (see RUN-LOG.md). The iteration
@@ -123,7 +125,8 @@ internal sealed record FitSettings(
         NaturalWeight: 3,
         Lambdas: Regularization.Default,
         MaxIterations: 2000,
-        Tolerance: 1e-4);
+        Tolerance: 1e-4,
+        ConceptsVersion: ConceptCatalog.Version);
 
     /// <summary>Gets the calibration temperature stored in the model: the step over the divisor, as the 32-bit float the model file holds.</summary>
     public float Temperature => (float)TemperatureStep / TemperatureDivisor;
@@ -147,6 +150,7 @@ internal sealed record FitSettings(
         Require(NaturalWeight is >= 1 and <= 100, "naturalWeight must be 1 to 100");
         Require(MaxIterations is >= 1 and <= 1_000_000, "maxIterations must be 1 to 1000000");
         Require(double.IsFinite(Tolerance) && Tolerance is > 0 and <= 1, "tolerance must be greater than 0 and at most 1");
+        Require(ConceptsVersion is >= 1 and <= 65_535, "conceptsVersion must be 1 to 65535");
         ArgumentNullException.ThrowIfNull(Lambdas);
         Lambdas.Validate();
     }

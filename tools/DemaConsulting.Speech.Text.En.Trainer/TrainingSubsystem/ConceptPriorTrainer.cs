@@ -128,6 +128,33 @@ internal static class ConceptPriorTrainer
     }
 
     /// <summary>
+    ///     Describes how a prior was made, for the training record.
+    /// </summary>
+    /// <param name="prior">The prior. Must not be null.</param>
+    /// <param name="corpus">The corpus the prior was fitted from. Must not be null.</param>
+    /// <param name="settings">The settings the prior was fitted with. Must not be null.</param>
+    /// <param name="validation">The held-out-lemma cross-validation of those settings. Must not be null.</param>
+    /// <returns>The record block: the file hash, the data hash, the fit settings and the cross-validation.</returns>
+    /// <exception cref="ArgumentNullException">An argument is null.</exception>
+    public static PriorRecord Describe(ConceptPrior prior, TrainingCorpus corpus, FitSettings settings, PriorCrossValidation validation)
+    {
+        ArgumentNullException.ThrowIfNull(prior);
+        ArgumentNullException.ThrowIfNull(corpus);
+        ArgumentNullException.ThrowIfNull(settings);
+        ArgumentNullException.ThrowIfNull(validation);
+        return new PriorRecord(
+            prior.Sha256,
+            corpus.DataSha256,
+            prior.Count,
+            settings.Lambdas.Prior,
+            settings.PruneThreshold,
+            settings.NaturalWeight,
+            validation.Correct,
+            validation.Rows,
+            validation.BasisPoints);
+    }
+
+    /// <summary>
     ///     Finds the roles that several lemmas have: the roles the shared layer may carry weights for.
     /// </summary>
     /// <param name="inventory">The inventory. Must not be null.</param>

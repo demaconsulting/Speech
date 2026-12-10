@@ -28,10 +28,9 @@ public sealed class ModelSelectionTests
         // Assert
         var loaded = HeteronymModel.Load(model.CompressedImage);
         Assert.Equal(19.6f, model.Result.Temperature);
-        Assert.Equal(392, model.Result.TemperatureStep);
+        Assert.Equal(392, Small.TemperatureStep);
         Assert.Equal(19.6f, loaded.Temperature);
         Assert.Equal(64f, loaded.Scale);
-        Assert.Equal(1, model.Result.SelectedEpochs);
     }
 
     /// <summary>Proves the model separates the clear patterns of the fixture: every development row is decided correctly, and the counts are reported.</summary>
@@ -50,7 +49,6 @@ public sealed class ModelSelectionTests
         Assert.Equal(8, model.Result.DevAllRows);
         Assert.Equal(8, model.Result.DevAllCorrect);
         Assert.Equal(8, model.Result.DevNaturalCorrect);
-        Assert.Equal([new EpochScore(1, 8, 8)], model.Epochs.ToArray());
         Assert.True(model.Result.DevNaturalNllMicro > 0);
     }
 
@@ -79,23 +77,31 @@ public sealed class ModelSelectionTests
         Assert.Equal(0, first.Fit.FailedGroups);
         Assert.Equal(1, first.Fit.GroupCount);
         Assert.True(first.Fit.MaxIterations > 0);
+        Assert.Equal(first.Fit.GroupCount, first.Result.GroupCount);
+        Assert.Equal(0, first.Result.UnconvergedGroups);
+        Assert.Equal(first.Fit.MaxIterations, first.Result.MaxGroupIterations);
+        Assert.Equal("lead", first.Result.SlowestGroup);
     }
 
-    /// <summary>Proves the interim bridge for the previous settings trains the pinned recipe with no prior.</summary>
+    /// <summary>Proves the model records the trainer version 3 in its header and the inputs record names the catalog and the prior.</summary>
     [Fact]
-    public void ModelSelection_Train_PreviousSettings_TrainsThePinnedRecipeWithoutPrior()
+    public void ModelSelection_Train_Fixture_RecordsTrainerVersion3AndTheConceptIdentity()
     {
         // Arrange
         using var fixture = new TrainingFixture();
         var corpus = TrainingCorpus.Load(fixture.Root);
+        var prior = ConceptPrior.None(ConceptCatalog.Embedded);
 
         // Act
-        var bridged = ModelSelection.Train(corpus, TrainingSettings.Default);
-        var direct = ModelSelection.Train(corpus, FitSettings.Default, ConceptPrior.None(ConceptCatalog.Embedded));
+        var model = ModelSelection.Train(corpus, Small, prior);
 
         // Assert
-        Assert.Equal(direct.UncompressedImage, bridged.UncompressedImage);
-        Assert.Equal(0, HeteronymModel.Load(bridged.CompressedImage).PriorCount);
+        Assert.Equal(3u, ModelSelection.TrainerVersion);
+        Assert.Equal(3u, model.Inputs.TrainerVersion);
+        Assert.Equal(3u, HeteronymModel.Load(model.CompressedImage).TrainerVersion);
+        Assert.Equal(ConceptCatalog.Version, model.Inputs.ConceptsVersion);
+        Assert.Equal(ConceptCatalog.Embedded.Sha256Hex, model.Inputs.ConceptsSha256);
+        Assert.Equal(prior.Sha256, model.Inputs.ConceptPriorSha256);
     }
 
     /// <summary>Proves the prior is stored in the image, and that a prior stored with other settings is refused.</summary>
@@ -167,14 +173,15 @@ public sealed class ModelSelectionTests
         var corpus = TrainingCorpus.Load(fixture.Root);
 
         // Act
-        var inputs = ModelSelection.BuildInputs(corpus);
+        var inputs = ModelSelection.BuildInputs(corpus, ConceptPrior.None(ConceptCatalog.Embedded));
 
         // Assert
         Assert.Equal(corpus.DataSha256, inputs.DataSha256);
         Assert.Equal(HeteronymFeatureExtractor.FeatureSetVersion, inputs.FeatureSetVersion);
         Assert.Equal(corpus.Train.Count, inputs.TrainRows);
         Assert.Equal(corpus.Train.Count(row => row.IsAligned && row.IsAmbiguous), inputs.TrainUsed);
-        Assert.Throws<ArgumentNullException>(() => ModelSelection.BuildInputs(null!));
+        Assert.Throws<ArgumentNullException>(() => ModelSelection.BuildInputs(null!, ConceptPrior.None(ConceptCatalog.Embedded)));
+        Assert.Throws<ArgumentNullException>(() => ModelSelection.BuildInputs(corpus, null!));
     }
 
     /// <summary>Proves invalid settings and missing arguments are rejected.</summary>
@@ -188,11 +195,9 @@ public sealed class ModelSelectionTests
 
         // Act / Assert
         Assert.Throws<InvalidDataException>(() => ModelSelection.Train(corpus, Small with { NaturalWeight = 0 }, none));
-        Assert.Throws<InvalidDataException>(() => ModelSelection.Train(corpus, TrainingSettings.Default with { Scale = 0 }));
+        Assert.Throws<InvalidDataException>(() => ModelSelection.Train(corpus, Small with { Scale = 0 }, none));
         Assert.Throws<ArgumentNullException>(() => ModelSelection.Train(null!, Small, none));
         Assert.Throws<ArgumentNullException>(() => ModelSelection.Train(corpus, (FitSettings)null!, none));
         Assert.Throws<ArgumentNullException>(() => ModelSelection.Train(corpus, Small, null!));
-        Assert.Throws<ArgumentNullException>(() => ModelSelection.Train(null!, TrainingSettings.Default));
-        Assert.Throws<ArgumentNullException>(() => ModelSelection.Train(corpus, (TrainingSettings)null!));
     }
 }
