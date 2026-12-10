@@ -6,52 +6,52 @@ using DemaConsulting.Speech.Text.En.Trainer.TrainingSubsystem;
 namespace DemaConsulting.Speech.Text.En.Trainer.Tests.TrainingSubsystem;
 
 /// <summary>
-///     Unit tests for <see cref="ModelSelection"/>: the development-set choices of epoch count and calibration
-///     temperature, and the model images built from them.
+///     Unit tests for <see cref="ModelSelection"/>: the model images built from the per-headword fit, the pinned calibration
+///     temperature, and the development accuracy the training reports.
 /// </summary>
 public sealed class ModelSelectionTests
 {
-    /// <summary>Settings small enough to train in a moment.</summary>
-    private static readonly TrainingSettings Small = TrainingSettings.Default with { HashBits = 18, PruneThreshold = 0, NaturalWeight = 1, MaxEpochs = 6 };
+    /// <summary>The recipe without pruning, so the tiny corpus keeps its weights.</summary>
+    private static readonly FitSettings Small = FitSettings.Default with { PruneThreshold = 0, NaturalWeight = 1 };
 
-    /// <summary>Proves the kept epoch is the first one that decides the most natural development rows correctly.</summary>
+    /// <summary>Proves the calibration temperature is the pinned value of the recipe, stored in the image, whatever the data say.</summary>
     [Fact]
-    public void ModelSelection_Train_Fixture_KeepsTheEarliestEpochWithTheMostNaturalDevRowsCorrect()
+    public void ModelSelection_Train_Fixture_StoresThePinnedTemperatureAndScale()
     {
         // Arrange
         using var fixture = new TrainingFixture();
         var corpus = TrainingCorpus.Load(fixture.Root);
 
         // Act
-        var model = ModelSelection.Train(corpus, Small);
+        var model = ModelSelection.Train(corpus, Small, ConceptPrior.None(ConceptCatalog.Embedded));
 
         // Assert
-        var best = model.Epochs.Max(epoch => epoch.NaturalCorrect);
-        Assert.Equal(6, model.Epochs.Count);
-        Assert.Equal(model.Epochs.First(epoch => epoch.NaturalCorrect == best).Epoch, model.Result.SelectedEpochs);
-        Assert.Equal(best, model.Result.DevNaturalCorrect);
-        Assert.Equal(8, model.Result.DevNaturalRows);
-        Assert.Equal(8, model.Result.DevAllRows);
+        var loaded = HeteronymModel.Load(model.CompressedImage);
+        Assert.Equal(19.6f, model.Result.Temperature);
+        Assert.Equal(392, model.Result.TemperatureStep);
+        Assert.Equal(19.6f, loaded.Temperature);
+        Assert.Equal(64f, loaded.Scale);
+        Assert.Equal(1, model.Result.SelectedEpochs);
     }
 
-    /// <summary>Proves the calibration temperature is the grid value that minimizes the development loss: no other grid value gives a smaller loss.</summary>
+    /// <summary>Proves the model separates the clear patterns of the fixture: every development row is decided correctly, and the counts are reported.</summary>
     [Fact]
-    public void ModelSelection_Train_Fixture_TemperatureMinimizesTheLossOnTheSelectionRows()
+    public void ModelSelection_Train_Fixture_ReportsTheDevelopmentAccuracy()
     {
         // Arrange
         using var fixture = new TrainingFixture();
         var corpus = TrainingCorpus.Load(fixture.Root);
 
         // Act
-        var model = ModelSelection.Train(corpus, Small);
-        var chosen = Loss(corpus, model, model.Result.TemperatureStep);
+        var model = ModelSelection.Train(corpus, Small, ConceptPrior.None(ConceptCatalog.Embedded));
 
-        // Assert: a nearby and a far temperature are no better, and the chosen one is the one stored in the image
-        Assert.Equal(model.Result.Temperature, HeteronymModel.Load(model.CompressedImage).Temperature);
-        foreach (var step in new[] { 1, 5, 20, 100, 1000, model.Result.TemperatureStep - 1, model.Result.TemperatureStep + 1 }.Where(step => step is >= 1 and <= 1000))
-        {
-            Assert.True(Loss(corpus, model, step) >= chosen - 1e-12, $"step {step} has a smaller loss than the chosen step {model.Result.TemperatureStep}");
-        }
+        // Assert
+        Assert.Equal(8, model.Result.DevNaturalRows);
+        Assert.Equal(8, model.Result.DevAllRows);
+        Assert.Equal(8, model.Result.DevAllCorrect);
+        Assert.Equal(8, model.Result.DevNaturalCorrect);
+        Assert.Equal([new EpochScore(1, 8, 8)], model.Epochs.ToArray());
+        Assert.True(model.Result.DevNaturalNllMicro > 0);
     }
 
     /// <summary>Proves the same corpus and settings give byte-identical uncompressed images, and that both images of a model hold the same weights, the versions and the hash of the image.</summary>
@@ -61,10 +61,11 @@ public sealed class ModelSelectionTests
         // Arrange
         using var fixture = new TrainingFixture();
         var corpus = TrainingCorpus.Load(fixture.Root);
+        var prior = ConceptPrior.None(ConceptCatalog.Embedded);
 
         // Act
-        var first = ModelSelection.Train(corpus, Small);
-        var second = ModelSelection.Train(corpus, Small);
+        var first = ModelSelection.Train(corpus, Small, prior);
+        var second = ModelSelection.Train(corpus, Small, prior);
         var loaded = HeteronymModel.Load(first.CompressedImage);
 
         // Assert
@@ -74,11 +75,72 @@ public sealed class ModelSelectionTests
         Assert.Equal(first.Result.WeightCount, loaded.WeightCount);
         Assert.Equal(ModelSelection.TrainerVersion, loaded.TrainerVersion);
         Assert.Equal(Convert.ToHexString(SHA256.HashData(first.UncompressedImage)).ToLowerInvariant(), first.Result.ImageSha256);
+        Assert.Equal(first.Fit.Groups.Sum(group => group.StoredWeights), first.Result.WeightCount);
+        Assert.Equal(0, first.Fit.FailedGroups);
+        Assert.Equal(1, first.Fit.GroupCount);
+        Assert.True(first.Fit.MaxIterations > 0);
     }
 
-    /// <summary>Proves that without natural development rows the choices are made on all development rows.</summary>
+    /// <summary>Proves the interim bridge for the previous settings trains the pinned recipe with no prior.</summary>
     [Fact]
-    public void ModelSelection_Train_NoNaturalDevRows_SelectsOnAllDevRows()
+    public void ModelSelection_Train_PreviousSettings_TrainsThePinnedRecipeWithoutPrior()
+    {
+        // Arrange
+        using var fixture = new TrainingFixture();
+        var corpus = TrainingCorpus.Load(fixture.Root);
+
+        // Act
+        var bridged = ModelSelection.Train(corpus, TrainingSettings.Default);
+        var direct = ModelSelection.Train(corpus, FitSettings.Default, ConceptPrior.None(ConceptCatalog.Embedded));
+
+        // Assert
+        Assert.Equal(direct.UncompressedImage, bridged.UncompressedImage);
+        Assert.Equal(0, HeteronymModel.Load(bridged.CompressedImage).PriorCount);
+    }
+
+    /// <summary>Proves the prior is stored in the image, and that a prior stored with other settings is refused.</summary>
+    [Fact]
+    public void ModelSelection_Train_WithPrior_StoresThePriorInTheImage()
+    {
+        // Arrange
+        using var fixture = new GroupedCorpusFixture();
+        var corpus = TrainingCorpus.Load(fixture.Root);
+        var settings = Small with { PruneThreshold = 0 };
+        var prior = ConceptPriorTrainer.Fit(corpus, settings);
+        Assert.True(prior.Count > 0);
+
+        // Act
+        var model = ModelSelection.Train(corpus, settings, prior);
+        var loaded = HeteronymModel.Load(model.UncompressedImage);
+
+        // Assert
+        Assert.Equal(prior.Count, loaded.PriorCount);
+        Assert.Equal(prior.Count, model.Fit.PriorWeightCount);
+        Assert.Throws<InvalidDataException>(() => ModelSelection.Train(corpus, settings with { Scale = 32 }, prior));
+    }
+
+    /// <summary>Proves that without development rows the counts are zero and the loss is zero.</summary>
+    [Fact]
+    public void ModelSelection_Train_NoDevRows_ReportsZeroCounts()
+    {
+        // Arrange
+        using var fixture = new TrainingFixture();
+        fixture.Write("dev.tsv", string.Join('\n', fixture.Read("dev.tsv").Split('\n').Take(1)) + "\n");
+        var corpus = TrainingCorpus.Load(fixture.Root);
+
+        // Act
+        var model = ModelSelection.Train(corpus, Small, ConceptPrior.None(ConceptCatalog.Embedded));
+
+        // Assert
+        Assert.Equal(0, model.Result.DevAllRows);
+        Assert.Equal(0, model.Result.DevNaturalRows);
+        Assert.Equal(0, model.Result.DevNaturalNllMicro);
+        Assert.Equal(19.6f, model.Result.Temperature);
+    }
+
+    /// <summary>Proves without natural development rows the loss is taken over all development rows.</summary>
+    [Fact]
+    public void ModelSelection_Train_NoNaturalDevRows_CalibratesOnAllDevRows()
     {
         // Arrange
         using var fixture = new TrainingFixture();
@@ -88,68 +150,49 @@ public sealed class ModelSelectionTests
         var corpus = TrainingCorpus.Load(fixture.Root);
 
         // Act
-        var model = ModelSelection.Train(corpus, Small);
+        var model = ModelSelection.Train(corpus, Small, ConceptPrior.None(ConceptCatalog.Embedded));
 
         // Assert
         Assert.Equal(0, model.Result.DevNaturalRows);
         Assert.Equal(2, model.Result.DevAllRows);
-        Assert.Equal(model.Result.DevAllCorrect, model.Epochs.Max(epoch => epoch.AllCorrect));
+        Assert.True(model.Result.DevNaturalNllMicro > 0);
     }
 
-    /// <summary>Proves that without any development row the first epoch is kept and the temperature is one.</summary>
+    /// <summary>Proves the inputs record counts the rows the corpus holds.</summary>
     [Fact]
-    public void ModelSelection_Train_NoDevRows_KeepsFirstEpochAtTemperatureOne()
+    public void ModelSelection_BuildInputs_Fixture_CountsTheRows()
     {
         // Arrange
         using var fixture = new TrainingFixture();
-        fixture.Write("dev.tsv", string.Join('\n', fixture.Read("dev.tsv").Split('\n').Take(1)) + "\n");
         var corpus = TrainingCorpus.Load(fixture.Root);
 
         // Act
-        var model = ModelSelection.Train(corpus, Small);
+        var inputs = ModelSelection.BuildInputs(corpus);
 
         // Assert
-        Assert.Equal(1, model.Result.SelectedEpochs);
-        Assert.Equal(1.0f, model.Result.Temperature);
-        Assert.Equal(0, model.Result.DevAllRows);
+        Assert.Equal(corpus.DataSha256, inputs.DataSha256);
+        Assert.Equal(HeteronymFeatureExtractor.FeatureSetVersion, inputs.FeatureSetVersion);
+        Assert.Equal(corpus.Train.Count, inputs.TrainRows);
+        Assert.Equal(corpus.Train.Count(row => row.IsAligned && row.IsAmbiguous), inputs.TrainUsed);
+        Assert.Throws<ArgumentNullException>(() => ModelSelection.BuildInputs(null!));
     }
 
-    /// <summary>Proves invalid settings are rejected.</summary>
+    /// <summary>Proves invalid settings and missing arguments are rejected.</summary>
     [Fact]
-    public void ModelSelection_Train_InvalidSettings_ThrowsInvalidDataException()
+    public void ModelSelection_Train_InvalidArguments_Throws()
     {
         // Arrange
         using var fixture = new TrainingFixture();
         var corpus = TrainingCorpus.Load(fixture.Root);
+        var none = ConceptPrior.None(ConceptCatalog.Embedded);
 
         // Act / Assert
-        Assert.Throws<InvalidDataException>(() => ModelSelection.Train(corpus, Small with { MaxEpochs = 0 }));
-        Assert.Throws<ArgumentNullException>(() => ModelSelection.Train(null!, Small));
-    }
-
-    /// <summary>
-    ///     Computes the total negative log-likelihood of the natural development rows at a temperature step, from
-    ///     the scores of the trained model, with the framework's own math.
-    /// </summary>
-    /// <param name="corpus">The corpus.</param>
-    /// <param name="model">The trained model.</param>
-    /// <param name="step">The temperature step.</param>
-    /// <returns>The loss.</returns>
-    private static double Loss(TrainingCorpus corpus, TrainedModel model, int step)
-    {
-        var classifier = new HeteronymClassifier(corpus.Inventory, HeteronymModel.Load(model.UncompressedImage));
-        var temperature = (float)step / 20;
-        var divisor = (double)64 * temperature;
-        var loss = 0.0;
-        foreach (var row in corpus.Dev.Where(row => row.IsAligned && row.IsAmbiguous && row.Row.IsNatural))
-        {
-            var scores = new int[row.Candidates.Count];
-            classifier.ScoreModel([.. row.Candidates], row.Features, row.LegacyCount, scores);
-            var top = scores.Max();
-            var sum = scores.Sum(score => Math.Exp((score - top) / divisor));
-            loss += Math.Log(sum) - ((scores[row.Candidates.ToList().IndexOf(row.LabelIndex)] - top) / divisor);
-        }
-
-        return loss;
+        Assert.Throws<InvalidDataException>(() => ModelSelection.Train(corpus, Small with { NaturalWeight = 0 }, none));
+        Assert.Throws<InvalidDataException>(() => ModelSelection.Train(corpus, TrainingSettings.Default with { Scale = 0 }));
+        Assert.Throws<ArgumentNullException>(() => ModelSelection.Train(null!, Small, none));
+        Assert.Throws<ArgumentNullException>(() => ModelSelection.Train(corpus, (FitSettings)null!, none));
+        Assert.Throws<ArgumentNullException>(() => ModelSelection.Train(corpus, Small, null!));
+        Assert.Throws<ArgumentNullException>(() => ModelSelection.Train(null!, TrainingSettings.Default));
+        Assert.Throws<ArgumentNullException>(() => ModelSelection.Train(corpus, (TrainingSettings)null!));
     }
 }

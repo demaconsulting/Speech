@@ -56,7 +56,7 @@ public sealed class FitSettingsTests
         Assert.Equal(30, settings.PruneThreshold);
         Assert.Equal(3, settings.NaturalWeight);
         Assert.Equal(new Regularization(0.5, 1.0, 0.3, 0.01, 3.0), settings.Lambdas);
-        Assert.Equal(400, settings.MaxIterations);
+        Assert.Equal(2000, settings.MaxIterations);
         Assert.Equal(1e-4, settings.Tolerance);
     }
 

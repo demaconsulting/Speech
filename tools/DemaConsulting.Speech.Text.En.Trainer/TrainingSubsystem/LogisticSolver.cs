@@ -62,7 +62,7 @@ internal sealed record LogisticSolution(double[] Weights, SolverStop Stop, int I
 ///     fixed algorithm, so the same input gives the same bits.
 ///     </para>
 ///     <para>
-///     <b>Algorithm.</b> Accelerated gradient descent (Nesterov momentum) from the zero vector. Each iteration evaluates the
+///     <b>Algorithm.</b> Accelerated gradient descent with momentum from the zero vector. Each iteration evaluates the
 ///     objective and its gradient at the extrapolated point <c>y</c>, then tries the step <c>y - g / L</c>; the curvature bound
 ///     <c>L</c> starts at 1, is doubled until the step satisfies the sufficient-decrease condition
 ///     <c>f(x') &lt;= f(y) - |g|^2 / (2 L) + slack</c>, and is relaxed by 0.7 (never below 0.001) after each accepted step. The

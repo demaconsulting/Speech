@@ -426,7 +426,7 @@ internal sealed class HeteronymEvaluator
     ///     </para>
     ///     <para>
     ///     <b>Model only.</b> The same decision without the curated cue priors: the candidate with the highest integer
-    ///     score over the row's own features and the loaded weights (<see cref="HeteronymTrainer.Decide"/>, the
+    ///     score over the row's own features and the loaded weights (<see cref="HeteronymClassifier.ScoreModel(ReadOnlySpan{int}, ReadOnlySpan{uint}, int, Span{int})"/>, the
     ///     scoring the classifier itself uses), on the same path, so a row the analyzer leaves without a reading stays
     ///     without one and a row whose target is not one runtime token keeps the analyzer's reading (its context is not
     ///     available). It is an evaluation-only computation: the classifier, the model and the analyzer are not changed.

@@ -110,7 +110,11 @@ internal sealed record FitSettings(
     int MaxIterations,
     double Tolerance)
 {
-    /// <summary>Gets the settings of the recipe; the production recipe is chosen on the development set (see RUN-LOG.md).</summary>
+    /// <summary>
+    ///     Gets the settings of the recipe; the production recipe is chosen on the development set (see RUN-LOG.md). The iteration
+    ///     limit is about four times what the slowest headword of the committed data needs (about 520 iterations to reach the
+    ///     tolerance), so a data edit does not make a group fail to converge, while a defect still does.
+    /// </summary>
     public static FitSettings Default { get; } = new(
         Scale: 64,
         TemperatureStep: 392,
@@ -118,7 +122,7 @@ internal sealed record FitSettings(
         PruneThreshold: 30,
         NaturalWeight: 3,
         Lambdas: Regularization.Default,
-        MaxIterations: 400,
+        MaxIterations: 2000,
         Tolerance: 1e-4);
 
     /// <summary>Gets the calibration temperature stored in the model: the step over the divisor, as the 32-bit float the model file holds.</summary>

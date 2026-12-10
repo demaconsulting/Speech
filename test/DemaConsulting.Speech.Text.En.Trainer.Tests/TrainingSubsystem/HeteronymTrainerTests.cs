@@ -1,370 +1,353 @@
+using System.Globalization;
+using DemaConsulting.Speech.Text.En.AnalysisSubsystem;
+using DemaConsulting.Speech.Text.En.HeteronymSubsystem;
 using DemaConsulting.Speech.Text.En.Trainer.Tests.Fakes;
 using DemaConsulting.Speech.Text.En.Trainer.TrainingSubsystem;
 
 namespace DemaConsulting.Speech.Text.En.Trainer.Tests.TrainingSubsystem;
 
 /// <summary>
-///     Unit tests for <see cref="HeteronymTrainer"/>: the learning rule, the exact averaging and
-///     quantization of the weights, pruning and repeatability, observed through the weights it reports.
+///     Unit tests for <see cref="HeteronymTrainer"/> on a small corpus of several headword groups: the exact per-headword fit,
+///     its isolation (a word's weights depend only on that word's rows, the frozen prior and the settings), its determinism and its
+///     independence of the order of the training file.
 /// </summary>
 public sealed class HeteronymTrainerTests
 {
-    /// <summary>Settings small enough to train in a moment.</summary>
-    private static readonly TrainingSettings Small = TrainingSettings.Default with { HashBits = 18, PruneThreshold = 0, NaturalWeight = 1, MaxEpochs = 1 };
+    /// <summary>The recipe without pruning, so the tiny corpus keeps its weights.</summary>
+    private static readonly FitSettings Settings = FitSettings.Default with { PruneThreshold = 0 };
 
-    /// <summary>
-    ///     Trains and captures a copy of the weights after every epoch.
-    /// </summary>
-    /// <param name="corpus">The corpus.</param>
-    /// <param name="settings">The settings.</param>
-    /// <returns>The weights after each epoch.</returns>
-    private static List<short[]> TrainEpochs(TrainingCorpus corpus, TrainingSettings settings)
-    {
-        var epochs = new List<short[]>();
-        new HeteronymTrainer(corpus, settings).Train(epoch => epochs.Add((short[])epoch.Weights.Clone()));
-        return epochs;
-    }
-
-    /// <summary>Proves one mistake on one row gives exactly the averaged update: the gold candidate's buckets at plus the scale, the predicted candidate's at minus it, and a total of zero.</summary>
+    /// <summary>Proves every group that has training rows is fitted to convergence, and a group is the set of lemmas that share forms.</summary>
     [Fact]
-    public void HeteronymTrainer_Train_SingleMistakenRow_GivesExactAveragedWeights()
-    {
-        // Arrange: one training row labeled with the second candidate, which loses the initial tie
-        using var fixture = new TrainingFixture();
-        fixture.Write("train.tsv", string.Join('\n', fixture.Read("train.tsv").Split('\n').Take(1)) + "\n");
-        fixture.AppendRow("train.tsv", "syn-only", "lead.noun", "The lead pipe was very heavy.", "lead", "synthetic");
-        var corpus = TrainingCorpus.Load(fixture.Root);
-
-        // Act
-        var weights = TrainEpochs(corpus, Small).Single();
-
-        // Assert: after one step T = 1, W = +-1 and U = +-1, so the average is +-1 and the quantized weight is +-64
-        var nonZero = weights.Where(weight => weight != 0).ToList();
-        Assert.NotEmpty(nonZero);
-        Assert.All(nonZero, weight => Assert.Equal(0, weight % 64));
-        Assert.Contains((short)64, nonZero);
-        Assert.Contains((short)-64, nonZero);
-        Assert.Equal(0, weights.Sum(weight => (int)weight));
-    }
-
-    /// <summary>Proves training on separable rows ends with weights that decide every training row correctly.</summary>
-    [Fact]
-    public void HeteronymTrainer_Train_SeparableFixture_DecidesEveryTrainingRow()
+    public void HeteronymTrainer_Train_Fixture_FitsEveryGroupWithRowsToConvergence()
     {
         // Arrange
-        using var fixture = new TrainingFixture();
+        using var fixture = new GroupedCorpusFixture();
         var corpus = TrainingCorpus.Load(fixture.Root);
+        var prior = ConceptPriorTrainer.Fit(corpus, Settings);
 
         // Act
-        var epochs = TrainEpochs(corpus, Small with { MaxEpochs = 8 });
-        var weights = epochs[^1];
+        var fits = new HeteronymTrainer(corpus, Settings, prior).Train();
+
+        // Assert: lead, record and the shared-form group of wind and wound; bass has no row
+        Assert.Equal(["lead", "record", "wind"], fits.Select(fit => fit.Name).Order(StringComparer.Ordinal).ToArray());
+        Assert.All(fits, fit =>
+        {
+            Assert.True(fit.Converged, fit.Name);
+            Assert.True(fit.StoredWeights > 0, fit.Name);
+            Assert.True(fit.Parameters >= fit.StoredWeights, fit.Name);
+            Assert.NotNull(fit.Model);
+        });
+        Assert.Equal(32, fits.Single(fit => fit.Name == "lead").Rows);
+        Assert.Equal(64, fits.Single(fit => fit.Name == "wind").Rows);
+        Assert.Equal(new[] { "wind.noun", "wind.verb", "wound.noun" }, fits.Single(fit => fit.Name == "wind").Model!.ReadingIds.ToArray());
+    }
+
+    /// <summary>Proves a group without a row that carries signal gives an empty fit instead of an error.</summary>
+    [Fact]
+    public void HeteronymTrainer_FitGroup_GroupWithoutRows_GivesAnEmptyFit()
+    {
+        // Arrange
+        using var fixture = new GroupedCorpusFixture();
+        var corpus = TrainingCorpus.Load(fixture.Root);
+        var trainer = new HeteronymTrainer(corpus, Settings, ConceptPrior.None(ConceptCatalog.Embedded));
+        Assert.True(corpus.Inventory.TryGetReadingIndex("bass.fish", out var bass));
+
+        // Act
+        var fit = trainer.FitGroup(corpus.Inventory.GroupOf(bass));
 
         // Assert
-        var scores = new int[2];
-        foreach (var row in corpus.Train.Where(row => row.IsAligned && row.IsAmbiguous))
+        Assert.Equal("bass", fit.Name);
+        Assert.Equal(0, fit.Rows);
+        Assert.Equal(0, fit.StoredWeights);
+        Assert.Null(fit.Model);
+        Assert.True(fit.Converged);
+        Assert.DoesNotContain(corpus.Inventory.GroupOf(bass), trainer.TrainedGroups);
+    }
+
+    /// <summary>Proves a model fitted this way scores the unseen development patterns of every word correctly.</summary>
+    [Fact]
+    public void HeteronymTrainer_Train_Fixture_DecidesTheDevelopmentPatternsOfEveryWord()
+    {
+        // Arrange
+        using var fixture = new GroupedCorpusFixture();
+        var corpus = TrainingCorpus.Load(fixture.Root);
+        var prior = ConceptPriorTrainer.Fit(corpus, Settings);
+
+        // Act
+        var model = ModelSelection.Train(corpus, Settings, prior);
+
+        // Assert
+        Assert.Equal(model.Result.DevAllRows, model.Result.DevAllCorrect);
+        Assert.Equal(20, model.Result.DevAllRows);
+    }
+
+    /// <summary>Proves two trainings from separately loaded corpora give identical stored weights and identical images.</summary>
+    [Fact]
+    public void HeteronymTrainer_Train_TwiceFromSeparateLoads_GivesIdenticalWeights()
+    {
+        // Arrange
+        using var fixture = new GroupedCorpusFixture();
+        var first = TrainingCorpus.Load(fixture.Root);
+        var second = TrainingCorpus.Load(fixture.Root);
+        var prior = ConceptPriorTrainer.Fit(first, Settings);
+
+        // Act
+        var one = ModelSelection.Train(first, Settings, prior);
+        var two = ModelSelection.Train(second, Settings, prior);
+
+        // Assert
+        Assert.Equal(one.UncompressedImage, two.UncompressedImage);
+        Assert.Equal(one.Fit.Groups.Select(group => group.WeightsSha256), two.Fit.Groups.Select(group => group.WeightsSha256));
+    }
+
+    /// <summary>Proves the fit does not depend on the culture of the running thread.</summary>
+    [Fact]
+    public void HeteronymTrainer_Train_UnderAnotherCulture_GivesIdenticalWeights()
+    {
+        // Arrange
+        using var fixture = new GroupedCorpusFixture();
+        var corpus = TrainingCorpus.Load(fixture.Root);
+        var prior = ConceptPriorTrainer.Fit(corpus, Settings);
+        var expected = ModelSelection.Train(corpus, Settings, prior).UncompressedImage;
+        var saved = CultureInfo.CurrentCulture;
+
+        // Act
+        byte[] actual;
+        try
         {
-            var decided = HeteronymTrainer.Decide(corpus.Inventory, row, new ShortWeights(weights), (1u << 18) - 1, scores);
-            Assert.Equal(row.LabelIndex, row.Candidates[decided]);
+            CultureInfo.CurrentCulture = new CultureInfo("ar-SA");
+            actual = ModelSelection.Train(corpus, Settings, prior).UncompressedImage;
         }
-    }
-
-    /// <summary>Proves the same seed and settings give identical weights after every epoch.</summary>
-    [Fact]
-    public void HeteronymTrainer_Train_SameSeedTwice_GivesIdenticalWeights()
-    {
-        // Arrange
-        using var fixture = new TrainingFixture();
-        var corpus = TrainingCorpus.Load(fixture.Root);
-        var settings = Small with { MaxEpochs = 3, Seed = 11 };
-
-        // Act
-        var first = TrainEpochs(corpus, settings);
-        var second = TrainEpochs(corpus, settings);
-
-        // Assert
-        Assert.Equal(first.Count, second.Count);
-        for (var i = 0; i < first.Count; i++)
+        finally
         {
-            Assert.Equal(first[i], second[i]);
-        }
-    }
-
-    /// <summary>Proves a prune threshold above every weight leaves no weight, while no pruning leaves some.</summary>
-    [Fact]
-    public void HeteronymTrainer_Train_PruneThreshold_DropsSmallWeights()
-    {
-        // Arrange
-        using var fixture = new TrainingFixture();
-        var corpus = TrainingCorpus.Load(fixture.Root);
-
-        // Act
-        var unpruned = TrainEpochs(corpus, Small).Single();
-        var pruned = TrainEpochs(corpus, Small with { PruneThreshold = 1000 }).Single();
-
-        // Assert
-        Assert.Contains(unpruned, weight => weight != 0);
-        Assert.All(pruned, weight => Assert.Equal(0, weight));
-    }
-
-    /// <summary>Proves the weight given to natural rows changes what is learned when the training file has natural rows.</summary>
-    [Fact]
-    public void HeteronymTrainer_Train_NaturalWeight_ChangesTheWeights()
-    {
-        // Arrange: natural training rows, some contradicting the synthetic patterns
-        using var fixture = new TrainingFixture();
-        fixture.AppendRow("train.tsv", "harvest-t1", "lead.noun", "They will lead the team today.", "lead", "harvest-masc");
-        fixture.AppendRow("train.tsv", "harvest-t2", "lead.verb", "The lead pipe was very heavy.", "lead", "harvest-masc");
-        var corpus = TrainingCorpus.Load(fixture.Root);
-
-        // Act
-        var once = TrainEpochs(corpus, Small with { NaturalWeight = 1 }).Single();
-        var thrice = TrainEpochs(corpus, Small with { NaturalWeight = 3 }).Single();
-
-        // Assert
-        Assert.NotEqual(once, thrice);
-    }
-
-    /// <summary>Proves rows that are not aligned or have one candidate carry no signal: adding them does not change the weights.</summary>
-    [Fact]
-    public void HeteronymTrainer_Train_UnalignedAndSingleCandidateRows_AreIgnored()
-    {
-        // Arrange
-        using var fixture = new TrainingFixture();
-        var baseline = TrainEpochs(TrainingCorpus.Load(fixture.Root), Small).Single();
-        fixture.AppendRow("train.tsv", "syn-unaligned", "lead.noun", "The leader spoke softly.", "lead", "synthetic");
-        fixture.AppendRow("train.tsv", "syn-w3", "wind.noun", "A strong wind blew.", "wind", "synthetic");
-
-        // Act
-        var withExtras = TrainEpochs(TrainingCorpus.Load(fixture.Root), Small).Single();
-
-        // Assert
-        Assert.Equal(baseline, withExtras);
-    }
-
-    /// <summary>Proves the largest validated scale, natural weight and epoch count train on a fixture and give finite, correctly signed weights (nothing wrapped).</summary>
-    [Fact]
-    public void HeteronymTrainer_Train_ValidatedMaximumSettings_TrainsWithoutOverflow()
-    {
-        // Arrange: natural rows so the maximum natural weight is exercised, trained at scale 1 as a sign reference
-        using var fixture = new TrainingFixture();
-        fixture.AppendRow("train.tsv", "harvest-t1", "lead.noun", "They will lead the team today.", "lead", "harvest-masc");
-        fixture.AppendRow("train.tsv", "harvest-t2", "lead.verb", "The lead pipe was very heavy.", "lead", "harvest-masc");
-        var corpus = TrainingCorpus.Load(fixture.Root);
-        var reference = TrainEpochs(corpus, Small with { HashBits = 16, Scale = 1, NaturalWeight = 100, MaxEpochs = 100 });
-        var maximum = TrainingSettings.Default with { HashBits = 16, Scale = 1_000_000, PruneThreshold = 0, NaturalWeight = 100, MaxEpochs = 100 };
-
-        // Act
-        var epochs = TrainEpochs(corpus, maximum);
-
-        // Assert: every epoch is reported, and wherever the unscaled weights are non-zero the scaled weight has the same sign
-        Assert.Equal(100, epochs.Count);
-        Assert.Contains(epochs[^1], weight => weight != 0);
-        for (var bucket = 0; bucket < epochs[^1].Length; bucket++)
-        {
-            Assert.True(Math.Sign(reference[^1][bucket]) == 0 || Math.Sign(reference[^1][bucket]) == Math.Sign(epochs[^1][bucket]), $"bucket {bucket}");
-        }
-    }
-
-    /// <summary>Proves settings whose worst-case averaging arithmetic could overflow 64 bits are rejected with a message naming the settings, before any training.</summary>
-    [Fact]
-    public void HeteronymTrainer_Constructor_SettingsBeyondTheOverflowBound_ThrowsNamingTheSettings()
-    {
-        // Arrange: enough natural rows that scale 1,000,000 at natural weight 100 for 100 epochs cannot be proven to fit
-        using var fixture = new TrainingFixture();
-        for (var i = 0; i < 200; i++)
-        {
-            fixture.AppendRow("train.tsv", $"harvest-big{i}", i % 2 == 0 ? "lead.verb" : "lead.noun", "They will lead the team today.", "lead", "harvest-masc");
+            CultureInfo.CurrentCulture = saved;
         }
 
-        var corpus = TrainingCorpus.Load(fixture.Root);
-        var tooBig = TrainingSettings.Default with { HashBits = 16, Scale = 1_000_000, NaturalWeight = 100, MaxEpochs = 100 };
-        var tolerable = tooBig with { Scale = 1, NaturalWeight = 1, MaxEpochs = 1 };
-
-        // Act
-        var exception = Assert.Throws<InvalidDataException>(() => new HeteronymTrainer(corpus, tooBig));
-        var accepted = new HeteronymTrainer(corpus, tolerable);
-
-        // Assert: a clear message, and the same corpus is fine with safe settings
-        Assert.Contains("overflow", exception.Message);
-        Assert.Contains("scale 1000000", exception.Message);
-        Assert.Contains("naturalWeight 100", exception.Message);
-        Assert.Contains("maxEpochs 100", exception.Message);
-        Assert.NotNull(accepted);
+        // Assert
+        Assert.Equal(expected, actual);
     }
 
-    /// <summary>Proves settings out of their range are rejected before any training.</summary>
+    /// <summary>Proves a training file with its rows in another order trains the same weights: rows are visited in a canonical order of their content.</summary>
     [Fact]
-    public void HeteronymTrainer_Constructor_InvalidSettings_ThrowsInvalidDataException()
+    public void HeteronymTrainer_Train_ShuffledTrainingFile_GivesTheSameWeights()
     {
         // Arrange
-        using var fixture = new TrainingFixture();
-        var corpus = TrainingCorpus.Load(fixture.Root);
+        using var fixture = new GroupedCorpusFixture();
+        var original = TrainingCorpus.Load(fixture.Root);
+        var prior = ConceptPriorTrainer.Fit(original, Settings);
+        var expected = new HeteronymTrainer(original, Settings, prior).Train();
+        fixture.SaveTrainReversed();
+        var shuffled = TrainingCorpus.Load(fixture.Root);
 
-        // Act / Assert
-        Assert.Throws<InvalidDataException>(() => new HeteronymTrainer(corpus, Small with { HashBits = 40 }));
-        Assert.Throws<InvalidDataException>(() => new HeteronymTrainer(corpus, Small with { NaturalWeight = 0 }));
-        Assert.Throws<InvalidDataException>(() => new HeteronymTrainer(corpus, Small with { RowOrder = (RowVisitingOrder)7 }));
-        Assert.Throws<ArgumentNullException>(() => new HeteronymTrainer(null!, Small));
+        // Act
+        var actual = new HeteronymTrainer(shuffled, Settings, prior).Train();
+
+        // Assert: the data hash differs (the file bytes differ) but every group's weights are identical, and so is the prior fitted from them
+        Assert.NotEqual(original.DataSha256, shuffled.DataSha256);
+        Assert.Equal(expected.Select(fit => fit.WeightsSha256), actual.Select(fit => fit.WeightsSha256));
+        Assert.Equal(prior.Serialize(), ConceptPriorTrainer.Fit(shuffled, Settings).Serialize());
     }
 
     /// <summary>
-    ///     Proves the keyed visiting order keeps the relative order of the existing rows in every epoch when rows are
-    ///     inserted before and after them, while the positional shuffle does not.
+    ///     Proves isolation: removing rows of one word and adding rows to another changes the stored weights of those two groups
+    ///     only; every other group's weights, and the integer scores of all its rows, are bit-identical.
     /// </summary>
     [Fact]
-    public void HeteronymTrainer_Train_KeyedOrder_InsertedRowsKeepRelativeOrderOfExistingRows()
+    public void HeteronymTrainer_Train_EditsOfTwoWords_ChangeOnlyThoseGroups()
     {
-        // Arrange: a natural row so repeats are part of the order, and the order of every epoch before the insertion
-        using var fixture = new TrainingFixture();
-        fixture.AppendRow("train.tsv", "harvest-t1", "lead.noun", "They will lead the team today.", "lead", "harvest-masc");
-        var keyed = Small with { MaxEpochs = 3, NaturalWeight = 2, Seed = 5, RowOrder = RowVisitingOrder.Keyed };
-        var positional = keyed with { RowOrder = RowVisitingOrder.Positional };
-        var keyedBefore = HeteronymTrainer.VisitOrder(TrainingCorpus.Load(fixture.Root), keyed);
-        var positionalBefore = HeteronymTrainer.VisitOrder(TrainingCorpus.Load(fixture.Root), positional);
-
-        // Insert two rows at the top of the training file (after the header) and two natural rows at its end
-        var original = fixture.Read("train.tsv");
-        fixture.AppendRow("train.tsv", "syn-new1", "lead.verb", "Who will lead the parade?", "lead", "synthetic");
-        fixture.AppendRow("train.tsv", "syn-new2", "lead.noun", "The lead weight sank fast.", "lead", "synthetic");
-        var added = fixture.Read("train.tsv")[original.Length..];
-        var header = original[..(original.IndexOf('\n') + 1)];
-        fixture.Write("train.tsv", header + added + original[header.Length..]);
-        fixture.AppendRow("train.tsv", "harvest-new3", "lead.verb", "We lead the band now.", "lead", "harvest-masc");
-        fixture.AppendRow("train.tsv", "harvest-new4", "lead.noun", "The lead sheet was bent.", "lead", "harvest-masc");
-        var inserted = new HashSet<string>(StringComparer.Ordinal) { "syn-new1", "syn-new2", "harvest-new3", "harvest-new4" };
-        var corpus = TrainingCorpus.Load(fixture.Root);
+        // Arrange: the baseline, and a corpus without 8 record rows and with 4 more lead verb rows (one natural)
+        using var fixture = new GroupedCorpusFixture();
+        var baseline = TrainingCorpus.Load(fixture.Root);
+        var prior = ConceptPriorTrainer.Fit(baseline, Settings);
+        var before = new HeteronymTrainer(baseline, Settings, prior).Train();
+        fixture.TrainRows.RemoveAll(row => row[0].StartsWith("record-v0", StringComparison.Ordinal));
+        fixture.TrainRows.Add(GroupedCorpusFixture.Row("lead-x1", "lead.verb", "Soon they will lead the club.", "lead"));
+        fixture.TrainRows.Add(GroupedCorpusFixture.Row("lead-x2", "lead.verb", "Maybe I lead the choir.", "lead"));
+        fixture.TrainRows.Add(GroupedCorpusFixture.Row("lead-x3", "lead.noun", "A heavy lead ring fell.", "lead"));
+        fixture.TrainRows.Add(GroupedCorpusFixture.Row("lead-x4", "lead.verb", "Can you lead the band?", "lead", "harvest-masc", "train"));
+        fixture.Save();
+        var edited = TrainingCorpus.Load(fixture.Root);
 
         // Act
-        var keyedAfter = HeteronymTrainer.VisitOrder(corpus, keyed);
-        var positionalAfter = HeteronymTrainer.VisitOrder(corpus, positional);
+        var after = new HeteronymTrainer(edited, Settings, prior).Train();
 
-        // Assert: every inserted row is visited, and without them each epoch's keyed order is unchanged
-        Assert.Equal(3, keyedAfter.Count);
-        for (var epoch = 0; epoch < keyedAfter.Count; epoch++)
+        // Assert: the edited groups differ, the other group is bit-identical
+        Assert.Equal(before.Select(fit => fit.Name), after.Select(fit => fit.Name));
+        foreach (var (was, now) in before.Zip(after))
         {
-            Assert.Equal(6, keyedAfter[epoch].Count(visit => inserted.Contains(visit.Id)));
-            Assert.Equal(keyedBefore[epoch], keyedAfter[epoch].Where(visit => !inserted.Contains(visit.Id)).ToList());
-        }
-
-        // Assert: the positional shuffle moves the existing rows relative to each other (the property the keyed order adds)
-        Assert.NotEqual(positionalBefore[0], positionalAfter[0].Where(visit => !inserted.Contains(visit.Id)).ToList());
-    }
-
-    /// <summary>
-    ///     Proves the keyed visiting order is a function of the seed: the same seed gives the same order and the same
-    ///     weights, every epoch visits each row once and each natural row as often as its weight, the epochs differ,
-    ///     and another seed gives another order.
-    /// </summary>
-    [Fact]
-    public void HeteronymTrainer_Train_KeyedOrderSameSeed_IsDeterministic()
-    {
-        // Arrange
-        using var fixture = new TrainingFixture();
-        fixture.AppendRow("train.tsv", "harvest-t1", "lead.noun", "They will lead the team today.", "lead", "harvest-masc");
-        var corpus = TrainingCorpus.Load(fixture.Root);
-        var settings = Small with { MaxEpochs = 3, NaturalWeight = 3, Seed = 11, RowOrder = RowVisitingOrder.Keyed };
-        var used = corpus.Train.Where(row => row.IsAligned && row.IsAmbiguous).Select(row => row.Row.Id).ToList();
-
-        // Act
-        var first = HeteronymTrainer.VisitOrder(corpus, settings);
-        var second = HeteronymTrainer.VisitOrder(corpus, settings);
-        var otherSeed = HeteronymTrainer.VisitOrder(corpus, settings with { Seed = 12 });
-        var weightsFirst = TrainEpochs(corpus, settings);
-        var weightsSecond = TrainEpochs(corpus, settings);
-
-        // Assert: repeatable orders and weights
-        Assert.Equal(first, second);
-        Assert.Equal(weightsFirst.Count, weightsSecond.Count);
-        for (var i = 0; i < weightsFirst.Count; i++)
-        {
-            Assert.Equal(weightsFirst[i], weightsSecond[i]);
-        }
-
-        // Assert: each epoch is a permutation of the visits, with the natural row repeated three times
-        var expected = used.SelectMany(id => Enumerable.Range(0, id.StartsWith("harvest-", StringComparison.Ordinal) ? 3 : 1).Select(r => (id, r)))
-            .OrderBy(visit => visit.id, StringComparer.Ordinal).ThenBy(visit => visit.r).ToList();
-        Assert.All(first, epoch => Assert.Equal(expected, epoch.OrderBy(visit => visit.Id, StringComparer.Ordinal).ThenBy(visit => visit.Repeat).ToList()));
-
-        // Assert: the epochs differ from each other, and another seed gives another order
-        Assert.NotEqual(first[0], first[1]);
-        Assert.NotEqual(first[0], otherSeed[0]);
-    }
-
-    /// <summary>
-    ///     Proves the positional-then-keyed order visits the rows of the prefix exactly as the positional order visits a
-    ///     corpus of those rows alone, whatever rows follow the prefix; visits each row after the prefix
-    ///     <see cref="TrainingSettings.TailVisitsPerEpoch"/> times, before the prefix; and keeps the order of the rows
-    ///     after the prefix when more of them are added.
-    /// </summary>
-    [Fact]
-    public void HeteronymTrainer_Train_PositionalThenKeyedOrder_RowsAfterThePrefixDoNotMoveThePrefix()
-    {
-        // Arrange: the order of the prefix alone, then the same prefix with two rows after it
-        using var fixture = new TrainingFixture();
-        fixture.AppendRow("train.tsv", "harvest-t1", "lead.noun", "They will lead the team today.", "lead", "harvest-masc");
-        var prefixRows = fixture.Read("train.tsv").Split('\n', StringSplitOptions.RemoveEmptyEntries).Length - 1;
-        var settings = Small with { MaxEpochs = 3, NaturalWeight = 2, Seed = 5, RowOrder = RowVisitingOrder.PositionalThenKeyed };
-        var alone = HeteronymTrainer.VisitOrder(TrainingCorpus.Load(fixture.Root), settings with { RowOrder = RowVisitingOrder.Positional });
-        fixture.AppendRow("train.tsv", "syn-tail1", "lead.verb", "Who will lead the parade?", "lead", "synthetic");
-        fixture.AppendRow("train.tsv", "syn-tail2", "lead.noun", "The lead weight sank fast.", "lead", "synthetic");
-        var withTwo = HeteronymTrainer.VisitOrder(TrainingCorpus.Load(fixture.Root), settings, prefixRows);
-        fixture.AppendRow("train.tsv", "syn-tail3", "lead.verb", "We lead the band now.", "lead", "synthetic");
-        var withThree = HeteronymTrainer.VisitOrder(TrainingCorpus.Load(fixture.Root), settings, prefixRows);
-        var tailTwo = new HashSet<string>(StringComparer.Ordinal) { "syn-tail1", "syn-tail2" };
-        var tailThree = new HashSet<string>(StringComparer.Ordinal) { "syn-tail1", "syn-tail2", "syn-tail3" };
-
-        // Assert: every epoch visits the rows after the prefix first, each as often as the tail setting says
-        Assert.Equal(3, withTwo.Count);
-        for (var epoch = 0; epoch < withTwo.Count; epoch++)
-        {
-            var tail = withTwo[epoch].Take(2 * TrainingSettings.TailVisitsPerEpoch).ToList();
-            Assert.All(tail, visit => Assert.Contains(visit.Id, tailTwo));
-            Assert.Equal(TrainingSettings.TailVisitsPerEpoch, tail.Count(visit => visit.Id == "syn-tail1"));
-
-            // Assert: the prefix follows in exactly the order of the positional shuffle of the prefix alone
-            Assert.Equal(alone[epoch], withTwo[epoch].Skip(2 * TrainingSettings.TailVisitsPerEpoch).ToList());
-
-            // Assert: a further row after the prefix moves neither the prefix nor the order of the earlier tail visits
-            Assert.Equal(alone[epoch], withThree[epoch].Skip(3 * TrainingSettings.TailVisitsPerEpoch).ToList());
-            Assert.Equal(
-                withTwo[epoch].Take(2 * TrainingSettings.TailVisitsPerEpoch).ToList(),
-                withThree[epoch].Where(visit => tailThree.Contains(visit.Id) && visit.Id != "syn-tail3").Take(2 * TrainingSettings.TailVisitsPerEpoch).ToList());
-        }
-    }
-
-    /// <summary>
-    ///     Proves the weights that the positional-then-keyed order learns from the prefix are exactly the weights of
-    ///     training on the prefix alone, wherever the prefix model has a weight, whatever follows the prefix, and that
-    ///     the rows after the prefix add weights of their own where it has none.
-    /// </summary>
-    [Fact]
-    public void HeteronymTrainer_Train_PositionalThenKeyedOrder_KeepsEveryPrefixWeightAndAddsTheTailWeights()
-    {
-        // Arrange: the weights of the prefix alone, trained with the positional order
-        using var fixture = new TrainingFixture();
-        var prefixRows = fixture.Read("train.tsv").Split('\n', StringSplitOptions.RemoveEmptyEntries).Length - 1;
-        var settings = Small with { MaxEpochs = 3, Seed = 5, RowOrder = RowVisitingOrder.PositionalThenKeyed };
-        var alone = TrainEpochs(TrainingCorpus.Load(fixture.Root), settings with { RowOrder = RowVisitingOrder.Positional });
-        fixture.AppendRow("train.tsv", "syn-tail1", "lead.verb", "Who will lead the parade?", "lead", "synthetic");
-        fixture.AppendRow("train.tsv", "syn-tail2", "lead.noun", "The lead weight sank fast.", "lead", "synthetic");
-        var corpus = TrainingCorpus.Load(fixture.Root);
-        var epochs = new List<short[]>();
-        new HeteronymTrainer(corpus, settings, prefixRows).Train(epoch => epochs.Add((short[])epoch.Weights.Clone()));
-
-        // Assert: in every epoch, each bucket where the prefix model has a weight has that very weight
-        Assert.Equal(alone.Count, epochs.Count);
-        for (var epoch = 0; epoch < epochs.Count; epoch++)
-        {
-            for (var bucket = 0; bucket < epochs[epoch].Length; bucket++)
+            Assert.Equal(was.Name is "wind", was.WeightsSha256 == now.WeightsSha256);
+            if (was.Name == "wind")
             {
-                if (alone[epoch][bucket] != 0)
-                {
-                    Assert.Equal(alone[epoch][bucket], epochs[epoch][bucket]);
-                }
+                Assert.Equal(was.Model!.Weights, now.Model!.Weights);
             }
         }
 
-        // Assert: the rows after the prefix gave some weight where the prefix model had none
-        Assert.Contains(Enumerable.Range(0, epochs[^1].Length), bucket => alone[^1][bucket] == 0 && epochs[^1][bucket] != 0);
+        // Assert: the integer scores of every row of the untouched group are identical, and so are its decisions
+        var oldClassifier = new HeteronymClassifier(baseline.Inventory, TrainedModels.Build(before, prior, Settings));
+        var newClassifier = new HeteronymClassifier(edited.Inventory, TrainedModels.Build(after, prior, Settings));
+        var (scored, different) = TrainedModels.CompareScores(
+            baseline.Train.Concat(baseline.Dev).Where(row => baseline.Inventory.GroupName(row.Group) == "wind"),
+            oldClassifier,
+            newClassifier);
+        Assert.True(scored > 60);
+        Assert.Equal(0, different);
+    }
+
+    /// <summary>Proves the lemmas that share a form are one group: editing the <c>wound</c> rows changes the weights of the whole group <c>wind</c> and no other.</summary>
+    [Fact]
+    public void HeteronymTrainer_Train_EditOfASharedFormLemma_ChangesTheWholeGroupOnly()
+    {
+        // Arrange
+        using var fixture = new GroupedCorpusFixture();
+        var baseline = TrainingCorpus.Load(fixture.Root);
+        var prior = ConceptPriorTrainer.Fit(baseline, Settings);
+        var before = new HeteronymTrainer(baseline, Settings, prior).Train();
+        fixture.TrainRows.RemoveAll(row => row[0].StartsWith("wound-n00", StringComparison.Ordinal));
+        fixture.Save();
+
+        // Act
+        var after = new HeteronymTrainer(TrainingCorpus.Load(fixture.Root), Settings, prior).Train();
+
+        // Assert
+        Assert.True(baseline.Inventory.TryGetReadingIndex("wind.noun", out var wind));
+        Assert.True(baseline.Inventory.TryGetReadingIndex("wound.noun", out var wound));
+        Assert.Equal(baseline.Inventory.GroupOf(wind), baseline.Inventory.GroupOf(wound));
+        foreach (var (was, now) in before.Zip(after))
+        {
+            Assert.Equal(was.Name != "wind", was.WeightsSha256 == now.WeightsSha256);
+        }
+    }
+
+    /// <summary>Proves the development rows are not an input of the weights.</summary>
+    [Fact]
+    public void HeteronymTrainer_Train_DevelopmentRowsChange_LeavesTheWeightsUnchanged()
+    {
+        // Arrange
+        using var fixture = new GroupedCorpusFixture();
+        var baseline = TrainingCorpus.Load(fixture.Root);
+        var prior = ConceptPriorTrainer.Fit(baseline, Settings);
+        var before = new HeteronymTrainer(baseline, Settings, prior).Train();
+        fixture.DevRows.Clear();
+        fixture.DevRows.Add(GroupedCorpusFixture.Row("dev-only", "lead.noun", "A lead cap broke.", "lead", "harvest-masc", "dev"));
+        fixture.Save();
+
+        // Act
+        var corpus = TrainingCorpus.Load(fixture.Root);
+        var after = new HeteronymTrainer(corpus, Settings, prior).Train();
+
+        // Assert
+        Assert.Equal(before.Select(fit => fit.WeightsSha256), after.Select(fit => fit.WeightsSha256));
+        Assert.Equal(prior.Serialize(), ConceptPriorTrainer.Fit(corpus, Settings).Serialize());
+    }
+
+    /// <summary>Proves the frozen prior is an input of the fit: with it the groups of the roles it covers are fitted around its offsets.</summary>
+    [Fact]
+    public void HeteronymTrainer_Train_WithPrior_FitsAroundTheOffsets()
+    {
+        // Arrange
+        using var fixture = new GroupedCorpusFixture();
+        var corpus = TrainingCorpus.Load(fixture.Root);
+        var prior = ConceptPriorTrainer.Fit(corpus, Settings);
+        Assert.True(prior.Count > 0);
+
+        // Act
+        var without = new HeteronymTrainer(corpus, Settings, ConceptPrior.None(ConceptCatalog.Embedded)).Train();
+        var with = new HeteronymTrainer(corpus, Settings, prior).Train();
+
+        // Assert: the shared layer carries part of the evidence, so the per-word weights differ
+        Assert.NotEqual(without.Select(fit => fit.WeightsSha256), with.Select(fit => fit.WeightsSha256));
+    }
+
+    /// <summary>Proves a solver that does not converge within the limit is a hard error that names the groups, while a single group fit reports it without throwing.</summary>
+    [Fact]
+    public void HeteronymTrainer_Train_TooFewIterations_ThrowsAndNamesTheGroups()
+    {
+        // Arrange
+        using var fixture = new GroupedCorpusFixture();
+        var corpus = TrainingCorpus.Load(fixture.Root);
+        var trainer = new HeteronymTrainer(corpus, Settings with { MaxIterations = 1 }, ConceptPrior.None(ConceptCatalog.Embedded));
+
+        // Act
+        var error = Assert.Throws<InvalidDataException>(() => trainer.Train());
+        var single = trainer.FitGroup(trainer.TrainedGroups[0]);
+
+        // Assert
+        Assert.Contains("did not reach the gradient tolerance", error.Message, StringComparison.Ordinal);
+        Assert.Contains("lead", error.Message, StringComparison.Ordinal);
+        Assert.Equal(SolverStop.IterationLimit, single.Stop);
+        Assert.False(single.Converged);
+    }
+
+    /// <summary>Proves the stored integer is the rounded scaled weight: halves away from zero, clamped without -32768, pruned at the threshold.</summary>
+    [Theory]
+    [InlineData(1.0, 1000.0, 0, 1000)]
+    [InlineData(0.0015, 1000.0, 0, 2)]
+    [InlineData(-0.0015, 1000.0, 0, -2)]
+    [InlineData(0.0004, 1000.0, 0, 0)]
+    [InlineData(0.03, 1000.0, 30, 0)]
+    [InlineData(0.031, 1000.0, 30, 31)]
+    [InlineData(-0.031, 1000.0, 30, -31)]
+    [InlineData(-0.03, 1000.0, 30, 0)]
+    [InlineData(100.0, 1254.4, 30, 32767)]
+    [InlineData(-100.0, 1254.4, 30, -32767)]
+    public void HeteronymTrainer_Quantize_Cases_GiveTheStoredInteger(double weight, double unit, int prune, int expected) =>
+        Assert.Equal(expected, HeteronymTrainer.Quantize(weight, unit, prune));
+
+    /// <summary>Proves the canonical row order is by content: id first, then reading, sentence, span and source; and it does not depend on where a row stood.</summary>
+    [Fact]
+    public void HeteronymTrainer_CompareRows_ByContent_IgnoresFilePosition()
+    {
+        // Arrange
+        using var fixture = new GroupedCorpusFixture();
+        var corpus = TrainingCorpus.Load(fixture.Root);
+        var rows = corpus.Train.Where(row => row.IsAligned).ToList();
+        var forward = rows.ToList();
+        var backward = Enumerable.Reverse(rows).ToList();
+
+        // Act
+        forward.Sort(HeteronymTrainer.CompareRows);
+        backward.Sort(HeteronymTrainer.CompareRows);
+
+        // Assert
+        Assert.Equal(forward.Select(row => row.Row.Id), backward.Select(row => row.Row.Id));
+        Assert.Equal(forward.Select(row => row.Row.Id).Order(StringComparer.Ordinal), forward.Select(row => row.Row.Id));
+        Assert.Equal(0, HeteronymTrainer.CompareRows(rows[0], rows[0]));
+        Assert.Throws<ArgumentNullException>(() => HeteronymTrainer.CompareRows(null!, rows[0]));
+    }
+
+    /// <summary>Proves rows equal in id differ by reading, sentence, span and source, in that order.</summary>
+    [Fact]
+    public void HeteronymTrainer_CompareRows_EqualIds_FallsBackToTheOtherContent()
+    {
+        // Arrange
+        PreparedRow Make(string reading, string sentence, string word, string source) =>
+            RowPreparer.Prepare(new LabeledRow("same", reading, sentence, sentence.IndexOf(word, StringComparison.Ordinal), sentence.IndexOf(word, StringComparison.Ordinal) + word.Length, source), ReadingInventory.Default, PartOfSpeechAdapter.Shared, keepContext: false);
+        var byReading = (Make("lead.guide", "We lead the team.", "lead", "synthetic"), Make("lead.metal", "We lead the team.", "lead", "synthetic"));
+        var bySentence = (Make("lead.guide", "We lead the team.", "lead", "synthetic"), Make("lead.guide", "We lead the club.", "lead", "synthetic"));
+        var bySource = (Make("lead.guide", "We lead the team.", "lead", "synthetic"), Make("lead.guide", "We lead the team.", "lead", "synthetic-v2"));
+
+        // Act / Assert
+        Assert.True(HeteronymTrainer.CompareRows(byReading.Item1, byReading.Item2) < 0);
+        Assert.True(HeteronymTrainer.CompareRows(bySentence.Item2, bySentence.Item1) < 0);
+        Assert.True(HeteronymTrainer.CompareRows(bySource.Item1, bySource.Item2) < 0);
+    }
+
+    /// <summary>Proves the trainer rejects a missing argument, settings out of range, and a prior stored with another scale.</summary>
+    [Fact]
+    public void HeteronymTrainer_Constructor_InvalidArguments_Throws()
+    {
+        // Arrange
+        using var fixture = new GroupedCorpusFixture();
+        var corpus = TrainingCorpus.Load(fixture.Root);
+        var none = ConceptPrior.None(ConceptCatalog.Embedded);
+        var concept = ConceptCatalog.Embedded.Concepts.First(item => !item.IsWordScope).Name;
+        var stored = new ConceptPrior(ConceptCatalog.Embedded, 32, 19.6f, [new PriorWeight("noun", concept, 7)]);
+
+        // Act / Assert
+        Assert.Throws<ArgumentNullException>(() => new HeteronymTrainer(null!, Settings, none));
+        Assert.Throws<ArgumentNullException>(() => new HeteronymTrainer(corpus, null!, none));
+        Assert.Throws<ArgumentNullException>(() => new HeteronymTrainer(corpus, Settings, null!));
+        Assert.Throws<InvalidDataException>(() => new HeteronymTrainer(corpus, Settings with { NaturalWeight = 0 }, none));
+        Assert.Contains("scale 32", Assert.Throws<InvalidDataException>(() => new HeteronymTrainer(corpus, Settings, stored)).Message, StringComparison.Ordinal);
     }
 }

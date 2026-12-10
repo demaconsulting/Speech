@@ -304,6 +304,8 @@ internal static class TrainCommand
         }
 
         var result = trained.Result;
+        var slowest = trained.Fit.Groups.OrderByDescending(static group => group.Iterations).FirstOrDefault();
+        output.WriteLine($"train: {trained.Fit.GroupCount} headword groups fitted ({trained.Fit.FailedGroups} not converged), slowest {slowest?.Name ?? "-"} with {trained.Fit.MaxIterations} iterations, {trained.Fit.PriorWeightCount} prior weights");
         output.WriteLine($"train: kept {result.SelectedEpochs} epochs, temperature {result.Temperature.ToString("R", CultureInfo.InvariantCulture)} (step {result.TemperatureStep})");
         output.WriteLine($"train: {result.WeightCount} weights, model {trained.CompressedImage.Length} bytes compressed, {result.ImageBytes} bytes uncompressed");
         output.WriteLine($"train: image sha256 {result.ImageSha256}");

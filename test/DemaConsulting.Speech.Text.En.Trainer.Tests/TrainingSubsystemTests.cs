@@ -108,7 +108,7 @@ public sealed class TrainingSubsystemTests
         var uncompressed = HeteronymModelWriter.ToUncompressedImage(File.ReadAllBytes(Path.Combine(fixture.ModelDirectory, TrainCommand.ModelFileName)));
 
         // Assert
-        Assert.Equal("a0851e512974bd037ff1de0e7169bceb2bf1f1c041851b0e4beca47ce9b97bcc", Convert.ToHexString(SHA256.HashData(uncompressed)).ToLowerInvariant());
+        Assert.Equal("b2056aed58f81e0645a07fae2ec7846ffdf47566e29d3de562fa7d68e5ee393e", Convert.ToHexString(SHA256.HashData(uncompressed)).ToLowerInvariant());
     }
 
     /// <summary>Proves the holdout sets have no influence on the model: absent, altered or replaced, the image is the same.</summary>

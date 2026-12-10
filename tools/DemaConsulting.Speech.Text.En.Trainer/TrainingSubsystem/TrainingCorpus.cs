@@ -29,7 +29,9 @@ internal sealed record LabeledRow(string Id, string ReadingId, string Sentence, 
 /// </summary>
 /// <remarks>
 ///     A row is <em>aligned</em> when its target span is exactly one token of the runtime tokenizer; only an aligned
-///     row has features. Immutable after construction.
+///     row has features. The row keeps its classifier context (the tokens of its sentence) so the trainer can extract
+///     the identity of every feature again, which it needs to classify the features and to audit that no two of them
+///     share a key. Immutable after construction.
 /// </remarks>
 internal sealed class PreparedRow
 {
@@ -40,9 +42,11 @@ internal sealed class PreparedRow
     /// <param name="formIndex">The inventory form of the target.</param>
     /// <param name="labelIndex">The inventory index of the labeled reading.</param>
     /// <param name="candidates">The candidate reading indexes of the form, in table order.</param>
+    /// <param name="group">The headword group of the form's readings.</param>
     /// <param name="upos">The tagger's part of speech of the target, or <see langword="null"/> when the row is not aligned.</param>
     /// <param name="features">The feature keys: the features of the sentence, then the concepts; empty when the row is not aligned.</param>
     /// <param name="legacyCount">The number of leading keys of <paramref name="features"/> that are features of the sentence.</param>
+    /// <param name="conceptBits">The concepts that hold for the target, one bit per catalog concept; zero when the row is not aligned.</param>
     /// <param name="context">The classifier context of the target's sentence, or <see langword="null"/> when not kept or not aligned.</param>
     /// <param name="target">The index of the target within <paramref name="context"/>.</param>
     public PreparedRow(
@@ -50,9 +54,11 @@ internal sealed class PreparedRow
         int formIndex,
         int labelIndex,
         IReadOnlyList<int> candidates,
+        int group,
         string? upos,
         uint[] features,
         int legacyCount,
+        UInt128 conceptBits,
         ContextToken[]? context,
         int target)
     {
@@ -60,9 +66,11 @@ internal sealed class PreparedRow
         FormIndex = formIndex;
         LabelIndex = labelIndex;
         Candidates = candidates;
+        Group = group;
         Upos = upos;
         Features = features;
         LegacyCount = legacyCount;
+        ConceptBits = conceptBits;
         Context = context;
         Target = target;
     }
@@ -79,6 +87,12 @@ internal sealed class PreparedRow
     /// <summary>Gets the candidate reading indexes of the form, in table order.</summary>
     public IReadOnlyList<int> Candidates { get; }
 
+    /// <summary>
+    ///     Gets the headword group of the form: the group every candidate belongs to (the inventory derives groups from
+    ///     the shared forms of lemmas, so all candidates of a form lie in one group).
+    /// </summary>
+    public int Group { get; }
+
     /// <summary>Gets the tagger's part of speech of the target; null when the row is not aligned.</summary>
     public string? Upos { get; }
 
@@ -87,6 +101,9 @@ internal sealed class PreparedRow
 
     /// <summary>Gets the number of leading keys of <see cref="Features"/> that are features of the sentence (the rest are concepts).</summary>
     public int LegacyCount { get; }
+
+    /// <summary>Gets the concepts that hold for the target, as one bit per concept of the catalog (bit <c>i</c> is concept <c>i</c>).</summary>
+    public UInt128 ConceptBits { get; }
 
     /// <summary>Gets the classifier context of the target's sentence, or null.</summary>
     public ContextToken[]? Context { get; }
@@ -187,22 +204,25 @@ internal static class RowPreparer
                 }
 
                 var context = PartOfSpeechAdapter.DescribeSentence(analysisText, sentence, null);
+                var tokens = context.AsSpan(0, sentence.Count);
                 Span<uint> features = stackalloc uint[HeteronymFeatureExtractor.MaxFeatures];
-                HeteronymFeatureExtractor.Extract(context.AsSpan(0, sentence.Count), t, ConceptCatalog.Embedded, features, out var legacyCount, out var count);
+                HeteronymFeatureExtractor.Extract(tokens, t, ConceptCatalog.Embedded, features, out var legacyCount, out var count);
                 return new PreparedRow(
                     row,
                     formIndex,
                     labelIndex,
                     candidates,
+                    inventory.GroupOf(candidates[0]),
                     sentence[t].Tag ?? "X",
                     features[..count].ToArray(),
                     legacyCount,
+                    ConceptCatalog.Embedded.Evaluate(tokens, t),
                     keepContext ? context[..sentence.Count] : null,
                     t);
             }
         }
 
-        return new PreparedRow(row, formIndex, labelIndex, candidates, null, [], 0, null, -1);
+        return new PreparedRow(row, formIndex, labelIndex, candidates, inventory.GroupOf(candidates[0]), null, [], 0, UInt128.Zero, null, -1);
     }
 }
 
@@ -416,7 +436,7 @@ internal sealed class TrainingCorpus
         Span<byte> word = stackalloc byte[4];
         foreach (var row in rows)
         {
-            var item = RowPreparer.Prepare(row, inventory, adapter, keepContext: false);
+            var item = RowPreparer.Prepare(row, inventory, adapter, keepContext: true);
             prepared.Add(item);
 
             // Id, label and alignment, then the features of an aligned row: counts and hashes, little-endian.
