@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using System.Globalization;
 using DemaConsulting.Speech.Text.En.HeteronymSubsystem;
 using DemaConsulting.Speech.Text.En.Tests.Fakes;
 
@@ -1365,6 +1366,517 @@ public sealed class HeteronymClassifierTests
 
         // Assert
         Assert.False(cue);
+    }
+
+    /// <summary>
+    ///     Proves every explanation is exact: for every ambiguous inventory form, in two sentences, the terms of each candidate add
+    ///     up to its integer score, the chosen reading and the confidence are the ones <c>Classify</c> returns, and every kind of
+    ///     evidence the model has (concept, shared concept, part of speech, structure, lexical, bias) shows up somewhere.
+    /// </summary>
+    [Fact]
+    public void HeteronymClassifier_Explain_EveryAmbiguousForm_TermsSumToTheScoreAndMatchClassify()
+    {
+        // Arrange: a model with a weight for every feature of every test sentence and every candidate (positive, negative and
+        // none), and a shared prior for every concept of every sentence and every role, so that all kinds of terms occur
+        var inventory = ReadingInventory.Default;
+        var catalog = ConceptCatalog.Embedded;
+        string[] templates = ["We saw the {0} there .", "He will {0} it very well ."];
+        var work = new List<(int Form, ContextToken[] Context, int Target, string Text)>();
+        for (var form = 0; form < inventory.FormCount; form++)
+        {
+            if (inventory.GetCandidates(form).Length < 2)
+            {
+                continue;
+            }
+
+            var word = inventory.FormAt(form);
+            foreach (var template in templates)
+            {
+                var text = string.Format(CultureInfo.InvariantCulture, template, word);
+                var (context, words) = HeteronymFixtureModel.Describe(text);
+                var target = Array.FindIndex(words, candidate => candidate.Equals(word, StringComparison.OrdinalIgnoreCase));
+                if (target >= 0)
+                {
+                    work.Add((form, context, target, text));
+                }
+            }
+        }
+
+        Assert.True(work.Count > 400, "The inventory should give hundreds of ambiguous test sentences.");
+        var weights = new Dictionary<(int Group, uint Key, int Reading), short>();
+        var prior = new Dictionary<(string Role, uint Key), short>();
+        var features = new uint[HeteronymFeatureExtractor.MaxFeatures];
+        foreach (var item in work)
+        {
+            HeteronymFeatureExtractor.Extract(item.Context, item.Target, catalog, features, out var legacy, out var count);
+            var candidates = inventory.GetCandidates(item.Form).ToArray();
+            for (var f = 0; f < count; f++)
+            {
+                for (var k = 0; k < candidates.Length; k++)
+                {
+                    var weight = (short)((((f * 7) + (k * 13)) % 41 - 20) * 3);
+                    if (weight != 0)
+                    {
+                        weights[(inventory.GroupOf(candidates[k]), features[f], candidates[k])] = weight;
+                    }
+
+                    if (f >= legacy)
+                    {
+                        prior[(inventory.RoleOf(candidates[k]), features[f])] = (short)(8 * (((f + k) % 5) + 1));
+                    }
+                }
+            }
+        }
+
+        var groups = weights.Keys
+            .Select(slot => slot.Group)
+            .Distinct()
+            .Order()
+            .Select(group =>
+            {
+                var readings = Enumerable.Range(0, inventory.ReadingCount).Where(reading => inventory.GroupOf(reading) == group).ToArray();
+                return new ModelGroupInput(
+                    [.. readings.Select(inventory.ReadingIdAt)],
+                    weights
+                        .Where(pair => pair.Key.Group == group)
+                        .Select(pair => new ModelWeightInput(pair.Key.Key, Array.IndexOf(readings, pair.Key.Reading), pair.Value))
+                        .ToList());
+            })
+            .ToList();
+        const float temperature = 20f;
+        var model = HeteronymModel.Load(HeteronymModelWriter.Compile(
+            inventory.Version,
+            temperature,
+            Scale,
+            groups,
+            prior.Select(pair => new ModelPriorInput(pair.Key.Role, pair.Key.Key, pair.Value)).ToList()));
+        var classifier = new HeteronymClassifier(inventory, model);
+        var scale = (double)Scale * temperature;
+        var kinds = new HashSet<ContributionKind>();
+
+        // Act / Assert: every sentence
+        foreach (var item in work)
+        {
+            var prediction = classifier.Classify(item.Context, item.Target, item.Form);
+            var explanation = classifier.Explain(item.Context, item.Target, item.Form, item.Text);
+
+            // The decision is the one Classify makes
+            Assert.Equal(prediction.ReadingIndex, explanation.ReadingIndex);
+            Assert.Equal(inventory.ReadingIdAt(prediction.ReadingIndex), explanation.ReadingId);
+            Assert.Equal(prediction.Confidence, explanation.Confidence);
+            Assert.Equal(inventory.GetCandidates(item.Form).ToArray(), explanation.Candidates.Select(candidate => candidate.ReadingIndex).ToArray());
+
+            // Each candidate's terms add up to its score, and the scores give the confidence of Classify
+            var best = explanation.Candidates.Max(candidate => candidate.Score);
+            var softmax = explanation.Candidates.Sum(candidate => Math.Exp((candidate.Score - best) / scale));
+            Assert.Equal(prediction.Confidence, 1.0 / softmax, 12);
+            Assert.Equal(best, explanation.Winner.Score);
+            foreach (var candidate in explanation.Candidates)
+            {
+                Assert.Equal(candidate.Score, candidate.Contributions.Sum(term => term.Score));
+                Assert.Equal(candidate.Contributions.Count, candidate.Contributions.Select(term => (term.Kind, term.Name)).Distinct().Count());
+                foreach (var term in candidate.Contributions)
+                {
+                    Assert.NotEqual(0, term.Score);
+                    Assert.False(string.IsNullOrWhiteSpace(term.Name));
+                    Assert.Equal(candidate.ReadingIndex, term.ReadingIndex);
+                    Assert.Equal(term.Score / scale, term.LogOdds);
+                    kinds.Add(term.Kind);
+                }
+            }
+
+            Assert.Equal(explanation.Winner.Score - explanation.RunnerUp!.Score, explanation.Margin);
+            Assert.True(explanation.Margin >= 0);
+        }
+
+        Assert.Superset(new HashSet<ContributionKind>
+        {
+            ContributionKind.Concept,
+            ContributionKind.SharedConcept,
+            ContributionKind.Pos,
+            ContributionKind.Structure,
+            ContributionKind.Lexical,
+            ContributionKind.Bias,
+        }, kinds);
+    }
+
+    /// <summary>
+    ///     Proves the names: a model trained on the record examples explains <i>They will record the meeting.</i> with the
+    ///     per-word bias, the words around the target, the bag of content words, the structure and tag features, and the named
+    ///     concepts that hold, each under its kind.
+    /// </summary>
+    [Fact]
+    public void HeteronymClassifier_Explain_RecordModelWithText_NamesEveryKindOfFeature()
+    {
+        // Arrange
+        var inventory = ReadingInventory.Default;
+        var catalog = ConceptCatalog.Embedded;
+        var classifier = RecordClassifier();
+        const string sentence = "They will record the meeting.";
+        var (context, words) = HeteronymFixtureModel.Describe(sentence);
+        var target = Array.FindIndex(words, word => word.Equals("record", StringComparison.Ordinal));
+        Assert.True(inventory.TryFindForm("record", out var form));
+
+        // Act
+        var explanation = classifier.Explain(context, target, form, sentence);
+
+        // Assert: the verb reading, trained on exactly this sentence, has a term for every feature of it
+        Assert.Equal("record.verb", explanation.ReadingId);
+        var terms = explanation.Winner.Contributions.ToDictionary(term => term.Name, term => term.Kind);
+        Assert.Equal(ContributionKind.Bias, terms["per-word bias"]);
+        foreach (var name in new[]
+        {
+            "target=record", "word[-1]=will", "word[+1]=the", "bigram[-2,-1]=they will", "surround[-1,+1]=will _ the",
+            "word[-1]+target=will record", "bag: meeting",
+        })
+        {
+            Assert.Equal(ContributionKind.Lexical, terms[name]);
+        }
+
+        foreach (var name in new[] { "target shape=lower", "target suffix-1=d", "class[-1]=modal", "words before=2", "punct[+1]=none", "words follow" })
+        {
+            Assert.Equal(ContributionKind.Structure, terms[name]);
+        }
+
+        Assert.Contains(explanation.Winner.Contributions, term => term.Kind == ContributionKind.Pos && term.Name.StartsWith("target tag ", StringComparison.Ordinal));
+        Assert.Contains(explanation.Winner.Contributions, term => term.Kind == ContributionKind.Pos && term.Name.StartsWith("tag[-1]=", StringComparison.Ordinal));
+        var concepts = explanation.Winner.Contributions.Where(term => term.Kind == ContributionKind.Concept).Select(term => term.Name).Order(StringComparer.Ordinal).ToArray();
+        Assert.NotEmpty(concepts);
+        Assert.Equal(
+            (int)UInt128.PopCount(catalog.Evaluate(context, target)),
+            concepts.Length);
+        Assert.All(concepts, name => Assert.Contains(catalog.Concepts, concept => concept.Name == name));
+        Assert.DoesNotContain(explanation.Winner.Contributions, term => term.Kind is ContributionKind.SharedConcept or ContributionKind.Cue);
+    }
+
+    /// <summary>Proves that without the text a name keeps its template and offset, and a text that does not belong to the tokens is ignored, never shown wrongly.</summary>
+    [Fact]
+    public void HeteronymClassifier_Explain_WithoutTextOrWithForeignText_NamesKeepTemplateAndOffset()
+    {
+        // Arrange
+        var inventory = ReadingInventory.Default;
+        var classifier = RecordClassifier();
+        const string sentence = "They will record the meeting.";
+        var (context, words) = HeteronymFixtureModel.Describe(sentence);
+        var target = Array.FindIndex(words, word => word.Equals("record", StringComparison.Ordinal));
+        Assert.True(inventory.TryFindForm("record", out var form));
+        var foreign = new string('x', sentence.Length);
+
+        // Act
+        var plain = classifier.Explain(context, target, form);
+        var wrong = classifier.Explain(context, target, form, foreign);
+
+        // Assert
+        var names = plain.Winner.Contributions.Select(term => term.Name).ToArray();
+        Assert.Contains("word[-1]", names);
+        Assert.Contains("target", names);
+        Assert.Contains("target suffix-1", names);
+        Assert.Contains("per-word bias", names);
+        Assert.Contains("word[+1]", names);
+        Assert.DoesNotContain("word[-1]=will", names);
+        Assert.Contains(names, name => name.StartsWith("bag word ", StringComparison.Ordinal));
+        Assert.Equal(names, wrong.Winner.Contributions.Select(term => term.Name).ToArray());
+    }
+
+    /// <summary>Proves a curated cue is a term of its own, named and exact: the adjective cue adds its integer bonus to the adjective reading only, and the model's bias stays a term of the other reading.</summary>
+    [Fact]
+    public void HeteronymClassifier_Explain_AdjectiveCue_IsATermOfTheAdjectiveReading()
+    {
+        // Arrange: the model leans to the time reading by a quarter of the cue's odds
+        const string sentence = "very minute and clear";
+        var inventory = ReadingInventory.Default;
+        var (context, target, form) = PrepareTagged(inventory, sentence, ["ADV", "ADJ", "CCONJ", "ADJ"], "minute");
+        var margin = (short)(Scale * HeteronymClassifier.AdjectiveCueLogOdds / 4);
+        var (_, classifier) = Create([BiasWeight(inventory, "minute.time", margin)]);
+        var bonus = (int)Math.Round(Scale * HeteronymClassifier.AdjectiveCueLogOdds, MidpointRounding.AwayFromZero);
+
+        // Act
+        var explanation = classifier.Explain(context, target, form, sentence);
+
+        // Assert
+        Assert.Equal("minute.tiny", explanation.ReadingId);
+        var tiny = explanation.Winner;
+        var time = explanation.RunnerUp!;
+        Assert.Equal("minute.time", time.ReadingId);
+        Assert.Contains(tiny.Contributions, term => term.Kind == ContributionKind.Cue && term.Name == "cue: adjective" && term.Score == bonus);
+        Assert.Equal(bonus / (double)Scale, tiny.Contributions.Single(term => term.Kind == ContributionKind.Cue).LogOdds, 12);
+        Assert.DoesNotContain(time.Contributions, term => term.Kind == ContributionKind.Cue);
+        Assert.Contains(time.Contributions, term => term.Kind == ContributionKind.Bias && term.Name == "per-word bias" && term.Score == margin);
+        Assert.Equal(bonus - margin, explanation.Margin);
+        Assert.Equal((double)Scale, explanation.ScoreScale);
+    }
+
+    /// <summary>Proves a context cue is named after the reading it acts on and scaled like every other cue: the material cue of the metal <i>lead</i> adds 3.0 log-odds.</summary>
+    [Fact]
+    public void HeteronymClassifier_Explain_ContextCue_NamesTheReadingAndScalesTheLogOdds()
+    {
+        // Arrange
+        const string sentence = "the lead pipe leaked";
+        var inventory = ReadingInventory.Default;
+        var (context, target, form) = PrepareTagged(inventory, sentence, ["DET", "NOUN", "NOUN", "VERB"], "lead");
+        var margin = (short)(Scale * HeteronymClassifier.LeadMetalCueLogOdds / 4);
+        var (_, classifier) = Create([BiasWeight(inventory, "lead.guide", margin)]);
+
+        // Act
+        var explanation = classifier.Explain(context, target, form, sentence);
+
+        // Assert: the metal has the cue as its only term; the guide has its bias
+        Assert.Equal("lead.metal", explanation.ReadingId);
+        var cue = Assert.Single(explanation.Winner.Contributions);
+        Assert.Equal(new FeatureContribution(ContributionKind.Cue, "cue: context (lead.metal)", explanation.ReadingIndex, 192, 3.0), cue);
+        var bias = Assert.Single(explanation.RunnerUp!.Contributions);
+        Assert.Equal(ContributionKind.Bias, bias.Kind);
+        Assert.Equal(margin, bias.Score);
+        Assert.Equal(192 - margin, explanation.Margin);
+    }
+
+    /// <summary>Proves the shared prior is listed per concept and per role: every active concept is a term of the candidate whose role has a weight for it, and only of that candidate.</summary>
+    [Fact]
+    public void HeteronymClassifier_Explain_SharedPrior_ListsEachConceptOfTheRole()
+    {
+        // Arrange: the prior favors the verb role for every concept that holds, as in the classification test of the prior
+        var inventory = ReadingInventory.Default;
+        var catalog = ConceptCatalog.Embedded;
+        var (context, target, form) = Prepare(inventory, "I want to record it .", "record");
+        var features = new uint[HeteronymFeatureExtractor.MaxFeatures];
+        HeteronymFeatureExtractor.Extract(context, target, catalog, features, out var legacy, out var count);
+        var prior = features[legacy..count].Select(key => new ModelPriorInput("verb", key, 64)).ToList();
+        var model = HeteronymModel.Load(HeteronymModelWriter.Compile(inventory.Version, 1f, Scale, [], prior));
+        var classifier = new HeteronymClassifier(inventory, model);
+        var activeBits = catalog.Evaluate(context, target);
+        var active = Enumerable.Range(0, catalog.Count).Where(index => ((activeBits >> index) & UInt128.One) == UInt128.One).Select(index => catalog.Concepts[index].Name).Order(StringComparer.Ordinal).ToArray();
+
+        // Act
+        var explanation = classifier.Explain(context, target, form, "I want to record it .");
+
+        // Assert
+        Assert.Equal("record.verb", explanation.ReadingId);
+        Assert.Equal(count - legacy, explanation.Winner.Contributions.Count);
+        Assert.All(explanation.Winner.Contributions, term =>
+        {
+            Assert.Equal(ContributionKind.SharedConcept, term.Kind);
+            Assert.Equal(64, term.Score);
+        });
+        Assert.Equal(
+            active.Select(name => $"{name} (shared prior, role verb)").ToArray(),
+            explanation.Winner.Contributions.Select(term => term.Name).Order(StringComparer.Ordinal).ToArray());
+        Assert.Empty(explanation.RunnerUp!.Contributions);
+        Assert.Equal((count - legacy) * 64, explanation.Margin);
+    }
+
+    /// <summary>Proves the runner-up and the margin helper: the winner minus the runner-up by named term, the largest first, the rest combined, adding up to the margin exactly.</summary>
+    [Fact]
+    public void HeteronymClassifier_Explain_RunnerUpAndMarginTerms_BreakTheMarginDown()
+    {
+        // Arrange: a bias of 35 for the time reading, the cue of 141 for the tiny one (margin 106)
+        const string sentence = "very minute and clear";
+        var inventory = ReadingInventory.Default;
+        var (context, target, form) = PrepareTagged(inventory, sentence, ["ADV", "ADJ", "CCONJ", "ADJ"], "minute");
+        var (_, classifier) = Create([BiasWeight(inventory, "minute.time", 35)]);
+
+        // Act
+        var explanation = classifier.Explain(context, target, form, sentence);
+        var all = explanation.GetMarginTerms(10);
+        var topOne = explanation.GetMarginTerms(1);
+        var none = explanation.GetMarginTerms(0);
+
+        // Assert
+        Assert.Equal(106, explanation.Margin);
+        Assert.Equal(explanation.Candidates.First(candidate => candidate.ReadingIndex == explanation.RunnerUpIndex), explanation.RunnerUp);
+        Assert.Equal([new MarginTerm(ContributionKind.Cue, "cue: adjective", 141), new MarginTerm(ContributionKind.Bias, "per-word bias", -35)], all);
+        Assert.Equal([new MarginTerm(ContributionKind.Cue, "cue: adjective", 141), new MarginTerm(null, HeteronymExplanation.OtherName, -35)], topOne);
+        Assert.Equal([new MarginTerm(null, HeteronymExplanation.OtherName, 106)], none);
+        Assert.Equal(explanation.Margin, topOne.Sum(term => term.Score));
+        Assert.Throws<ArgumentOutOfRangeException>(() => explanation.GetMarginTerms(-1));
+    }
+
+    /// <summary>Proves an exact tie is explained as a tie: the first candidate wins, the runner-up is the next one, the margin is 0 and no term is listed.</summary>
+    [Fact]
+    public void HeteronymClassifier_Explain_NoWeights_IsATieWithNoTerms()
+    {
+        // Arrange
+        var (inventory, classifier) = Create([]);
+        var (context, target, form) = Prepare(inventory, "I want to record it .", "record");
+
+        // Act
+        var explanation = classifier.Explain(context, target, form);
+
+        // Assert
+        Assert.Equal("record.noun", explanation.ReadingId);
+        Assert.Equal("record.verb", inventory.ReadingIdAt(explanation.RunnerUpIndex));
+        Assert.Equal(0, explanation.Margin);
+        Assert.Equal(0.5, explanation.Confidence, 12);
+        Assert.All(explanation.Candidates, candidate =>
+        {
+            Assert.Equal(0, candidate.Score);
+            Assert.Equal(0.5, candidate.Probability, 12);
+            Assert.Empty(candidate.Contributions);
+        });
+        Assert.Empty(explanation.GetMarginTerms(5));
+    }
+
+    /// <summary>Proves a form with one candidate is explained without the model: one candidate, score 0, confidence 1, no runner-up, no terms.</summary>
+    [Fact]
+    public void HeteronymClassifier_Explain_SingleCandidateForm_HasNoRunnerUpAndNoTerms()
+    {
+        // Arrange
+        var inventory = ReadingInventory.Default;
+        var form = Enumerable.Range(0, inventory.FormCount).First(f => inventory.GetCandidates(f).Length == 1);
+        var word = inventory.FormAt(form);
+        var (context, target, formIndex) = Prepare(inventory, $"We saw the {word} there .", word);
+        var (_, classifier) = Create([]);
+
+        // Act
+        var explanation = classifier.Explain(context, target, formIndex);
+
+        // Assert
+        Assert.Equal(inventory.GetCandidates(form)[0], explanation.ReadingIndex);
+        Assert.Equal(1.0, explanation.Confidence);
+        Assert.Equal(-1, explanation.RunnerUpIndex);
+        Assert.Null(explanation.RunnerUp);
+        Assert.Equal(0, explanation.Margin);
+        var only = Assert.Single(explanation.Candidates);
+        Assert.Equal(0, only.Score);
+        Assert.Empty(only.Contributions);
+        Assert.Empty(explanation.GetMarginTerms(3));
+    }
+
+    /// <summary>Proves a target outside the sentence is rejected for an ambiguous and a single-candidate form, like <c>Classify</c> does.</summary>
+    /// <param name="singleCandidate">Whether to use a single-candidate form.</param>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void HeteronymClassifier_Explain_TargetOutsideSentence_ThrowsArgumentOutOfRangeException(bool singleCandidate)
+    {
+        // Arrange
+        var inventory = ReadingInventory.Default;
+        var form = Enumerable.Range(0, inventory.FormCount).First(f => (inventory.GetCandidates(f).Length == 1) == singleCandidate);
+        var word = inventory.FormAt(form);
+        var (context, _, _) = Prepare(inventory, $"We saw the {word} there .", word);
+        var (_, classifier) = Create([]);
+
+        // Act / Assert
+        Assert.Equal("target", Assert.Throws<ArgumentOutOfRangeException>(() => classifier.Explain(context, -1, form)).ParamName);
+        Assert.Equal("target", Assert.Throws<ArgumentOutOfRangeException>(() => classifier.Explain(context, context.Length, form)).ParamName);
+    }
+
+    /// <summary>Proves an explanation is not a classification: the observer is not called, so a canceling test or counter sees only real classifications.</summary>
+    [Fact]
+    public void HeteronymClassifier_Explain_Observer_IsNotCalled()
+    {
+        // Arrange
+        var counts = new List<int>();
+        var (inventory, classifier) = Create([], observer: counts.Add);
+        var (context, target, form) = Prepare(inventory, "I want to record it .", "record");
+
+        // Act
+        classifier.Explain(context, target, form);
+        classifier.Classify(context, target, form);
+
+        // Assert
+        Assert.Equal([1], counts);
+    }
+
+    /// <summary>Proves the classification still allocates nothing now that its scoring is shared with the explanation: no byte is allocated over many calls of an ambiguous form.</summary>
+    [Fact]
+    public void HeteronymClassifier_Classify_AmbiguousForm_AllocatesNothing()
+    {
+        // Arrange: a trained model, a cue-free sentence and warm-up calls so that one-time initialization is not counted
+        var inventory = ReadingInventory.Default;
+        var classifier = RecordClassifier();
+        var (context, words) = HeteronymFixtureModel.Describe("They will record the meeting.");
+        var target = Array.FindIndex(words, word => word.Equals("record", StringComparison.Ordinal));
+        Assert.True(inventory.TryFindForm("record", out var form));
+        for (var i = 0; i < 5; i++)
+        {
+            classifier.Classify(context, target, form);
+        }
+
+        // Act
+        var before = GC.GetAllocatedBytesForCurrentThread();
+        for (var i = 0; i < 1000; i++)
+        {
+            classifier.Classify(context, target, form);
+        }
+
+        var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+
+        // Assert
+        Assert.Equal(0, allocated);
+    }
+
+    /// <summary>Proves explanations are thread-safe and deterministic: many threads explaining the same contexts get the single-threaded explanation, term for term.</summary>
+    [Fact]
+    public async Task HeteronymClassifier_Explain_ConcurrentCallers_GetSingleThreadedExplanations()
+    {
+        // Arrange
+        var inventory = ReadingInventory.Default;
+        var classifier = RecordClassifier();
+        string[] sentences = ["I want to record a record.", "They will record the meeting.", "This record is old."];
+        var work = sentences
+            .Select(sentence =>
+            {
+                var (context, words) = HeteronymFixtureModel.Describe(sentence);
+                var target = Array.FindIndex(words, word => word.Equals("record", StringComparison.OrdinalIgnoreCase));
+                Assert.True(inventory.TryFindForm("record", out var form));
+                return (sentence, context, target, form);
+            })
+            .ToArray();
+        var expected = work.Select(item => Project(classifier.Explain(item.context, item.target, item.form, item.sentence))).ToArray();
+
+        // Act: 8 threads, 50 rounds each
+        var tasks = Enumerable.Range(0, 8).Select(_ => Task.Run(
+            () =>
+            {
+                for (var round = 0; round < 50; round++)
+                {
+                    for (var i = 0; i < work.Length; i++)
+                    {
+                        if (Project(classifier.Explain(work[i].context, work[i].target, work[i].form, work[i].sentence)) != expected[i])
+                        {
+                            return false;
+                        }
+                    }
+                }
+
+                return true;
+            },
+            TestContext.Current.CancellationToken)).ToArray();
+        var results = await Task.WhenAll(tasks);
+
+        // Assert
+        Assert.All(results, Assert.True);
+        Assert.All(expected, text => Assert.Contains("record.", text, StringComparison.Ordinal));
+    }
+
+    /// <summary>
+    ///     Builds a classifier over the model trained on the record examples.
+    /// </summary>
+    /// <returns>The classifier.</returns>
+    private static HeteronymClassifier RecordClassifier() =>
+        new(ReadingInventory.Default, HeteronymModel.Load(HeteronymFixtureModel.Build(HeteronymFixtureModel.RecordExamples)));
+
+    /// <summary>
+    ///     Flattens an explanation to a string that is equal exactly when the explanations are.
+    /// </summary>
+    /// <param name="explanation">The explanation.</param>
+    /// <returns>The text.</returns>
+    private static string Project(HeteronymExplanation explanation)
+    {
+        var text = new System.Text.StringBuilder();
+        text.Append(CultureInfo.InvariantCulture, $"{explanation.ReadingId}|{explanation.RunnerUpIndex}|{explanation.Margin}|{explanation.Confidence:R};");
+        foreach (var candidate in explanation.Candidates)
+        {
+            text.Append(CultureInfo.InvariantCulture, $"{candidate.ReadingId}:{candidate.Score}:{candidate.Probability:R}:");
+            foreach (var term in candidate.Contributions)
+            {
+                text.Append(CultureInfo.InvariantCulture, $"{term.Kind}|{term.Name}|{term.Score},");
+            }
+
+            text.Append(';');
+        }
+
+        return text.ToString();
     }
 
     /// <summary>

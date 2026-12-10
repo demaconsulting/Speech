@@ -106,16 +106,16 @@ internal static class HeteronymFeatureExtractor
     internal const uint ConceptTemplate = ConceptCatalog.FeatureTemplate;
 
     /// <summary>The farthest offset of the content-word bag.</summary>
-    private const int BagRadius = 8;
+    internal const int BagRadius = 8;
 
     /// <summary>The offset base that keeps an offset non-negative inside a hash argument.</summary>
-    private const int OffsetBase = 8;
+    internal const int OffsetBase = 8;
 
     /// <summary>The farthest distance looked at for the closed-class distance features.</summary>
-    private const int DistanceRadius = 3;
+    internal const int DistanceRadius = 3;
 
-    /// <summary>The template numbers; part of the feature-set definition.</summary>
-    private const uint TplBias = 0, TplTarget = 1, TplTargetSuffix = 2, TplTargetShape = 3, TplWord = 4, TplPrevBigram = 5,
+    /// <summary>The template numbers; part of the feature-set definition. <see cref="FeatureDescriber"/> names the features by them.</summary>
+    internal const uint TplBias = 0, TplTarget = 1, TplTargetSuffix = 2, TplTargetShape = 3, TplWord = 4, TplPrevBigram = 5,
         TplNextBigram = 6, TplSurround = 7, TplNeighborShape = 8, TplNeighborSuffix2 = 9, TplNeighborSuffix3 = 10,
         TplClass = 11, TplClassPairLR = 12, TplClassPairLL = 13, TplClassPairRR = 14, TplFuncWord = 15, TplDetDist = 16,
         TplModalDist = 17, TplToDist = 18, TplAuxDist = 19, TplNegDist = 20, TplInitial = 21, TplPosIdx = 22,

@@ -14,7 +14,7 @@ internal enum ModelLoadStatus
     /// <summary>A model exists but could not be read: the file is corrupt, truncated or otherwise invalid.</summary>
     Invalid = 2,
 
-    /// <summary>A model exists and is well-formed but does not fit this build (feature set or inventory revision).</summary>
+    /// <summary>A model exists and is well-formed but does not fit this build: another feature set, a newer reading inventory, or another concept catalog (version or hash of the embedded tables).</summary>
     Incompatible = 3,
 }
 
@@ -35,7 +35,7 @@ internal enum ModelLoadStatus
 ///     an unreadable one <see cref="ModelLoadStatus.Invalid"/> and an unfit one
 ///     <see cref="ModelLoadStatus.Incompatible"/>, and the status is cached like a success, so a corrupt model is
 ///     opened once, not on every request. (The one exception to "never throws" is a defective embedded
-///     inventory table, which is a broken build with nothing to degrade to.)
+///     inventory table or concept catalog, which is a broken build with nothing to degrade to.)
 ///     </para>
 ///     <para>
 ///     <see cref="Embedded"/> is the process-wide provider over the model embedded in this assembly,
@@ -142,6 +142,10 @@ internal sealed class HeteronymModelProvider
     {
         _loadObserver?.Invoke();
         var inventory = Inventory;
+
+        // The embedded concept catalog is part of this build like the inventory: a defect in it is a broken build with
+        // nothing to degrade to, so it surfaces here and is never mistaken for an incompatible model.
+        _ = ConceptCatalog.Embedded;
 
         // Open the source: none or null means "not shipped"; an I/O failure is an unusable model.
         Stream? stream;
