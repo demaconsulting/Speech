@@ -41,7 +41,7 @@ public sealed class FitSettingsTests
         Assert.Equal(lambdas.Concept, lambdas.For(HeteronymFeatureExtractor.KindOf(HeteronymFeatureExtractor.ConceptTemplate)));
     }
 
-    /// <summary>Proves the pinned recipe: scale 64, temperature 392 / 20 = 19.6, prune 30, natural weight 3, and the unit is the scale times the stored float temperature.</summary>
+    /// <summary>Proves the pinned recipe: scale 64, temperature 392 / 20 = 19.6, prune 30, natural weight 2, the strengths chosen on the development set, and the unit is the scale times the stored float temperature.</summary>
     [Fact]
     public void FitSettings_Default_IsThePinnedRecipe()
     {
@@ -54,8 +54,8 @@ public sealed class FitSettingsTests
         Assert.Equal(19.6f, settings.Temperature);
         Assert.Equal(64.0 * 19.6f, settings.Unit);
         Assert.Equal(30, settings.PruneThreshold);
-        Assert.Equal(3, settings.NaturalWeight);
-        Assert.Equal(new Regularization(0.5, 1.0, 0.3, 0.01, 3.0), settings.Lambdas);
+        Assert.Equal(2, settings.NaturalWeight);
+        Assert.Equal(new Regularization(0.5, 1.0, 0.3, 0.1, 10.0), settings.Lambdas);
         Assert.Equal(2000, settings.MaxIterations);
         Assert.Equal(1e-4, settings.Tolerance);
         Assert.Equal(ConceptCatalog.Version, settings.ConceptsVersion);

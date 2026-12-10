@@ -25,10 +25,10 @@ namespace DemaConsulting.Speech.Text.En.Trainer.TrainingSubsystem;
 internal sealed record Regularization(double Lexical, double Structure, double Concept, double Bias, double Prior)
 {
     /// <summary>
-    ///     Gets the strengths of the recipe: lexical 0.5, structure and part of speech 1, concept 0.3, bias 0.01 and prior 3
-    ///     (the starting point of the spike that chose them on the development set).
+    ///     Gets the strengths of the recipe: lexical 0.5, structure and part of speech 1, concept 0.3, bias 0.1 and prior 10,
+    ///     chosen on the development set by the pre-registered study of RUN-LOG.md (heteronym model v2).
     /// </summary>
-    public static Regularization Default { get; } = new(0.5, 1.0, 0.3, 0.01, 3.0);
+    public static Regularization Default { get; } = new(0.5, 1.0, 0.3, 0.1, 10.0);
 
     /// <summary>
     ///     Gets the strength of the class a feature family belongs to.
@@ -113,7 +113,8 @@ internal sealed record FitSettings(
     int ConceptsVersion)
 {
     /// <summary>
-    ///     Gets the settings of the recipe; the production recipe is chosen on the development set (see RUN-LOG.md). The iteration
+    ///     Gets the settings of the recipe; the production recipe was chosen on the development set (see RUN-LOG.md): natural rows count
+    ///     twice, stored weights of magnitude 30 or less are pruned, and the strengths are those of <see cref="Regularization.Default"/>. The iteration
     ///     limit is about four times what the slowest headword of the committed data needs (about 520 iterations to reach the
     ///     tolerance), so a data edit does not make a group fail to converge, while a defect still does.
     /// </summary>
@@ -122,7 +123,7 @@ internal sealed record FitSettings(
         TemperatureStep: 392,
         TemperatureDivisor: 20,
         PruneThreshold: 30,
-        NaturalWeight: 3,
+        NaturalWeight: 2,
         Lambdas: Regularization.Default,
         MaxIterations: 2000,
         Tolerance: 1e-4,

@@ -308,12 +308,12 @@ public sealed class TrainCommandTests
     [Theory]
     [InlineData("train.tsv", "They will lead the team today.", "They will lead the crew today.", "STALE: the training data changed")]
     [InlineData("record", "\"scale\": 64", "\"scale\": 32", "training settings differ from the recipe in the code")]
-    [InlineData("record", "\"naturalWeight\": 3,\n    \"lambdas\"", "\"naturalWeight\": 2,\n    \"lambdas\"", "training settings differ from the recipe in the code")]
+    [InlineData("record", "\"naturalWeight\": 2,\n    \"lambdas\"", "\"naturalWeight\": 3,\n    \"lambdas\"", "training settings differ from the recipe in the code")]
     [InlineData("record", "{tagger}", "0.0.1", "tagger changed")]
     [InlineData("record", "{concepts}", "0000000000000000000000000000000000000000000000000000000000000000", "concept catalog changed")]
     [InlineData("record", "\"conceptsVersion\": 1,\n    \"conceptsSha256\"", "\"conceptsVersion\": 2,\n    \"conceptsSha256\"", "concept catalog changed")]
     [InlineData("record", "\"trainerVersion\": 3", "\"trainerVersion\": 2", "feature set, inventory or trainer version changed")]
-    [InlineData("record", "\"lambda\": 3,", "\"lambda\": 4,", "prior was fitted with other settings")]
+    [InlineData("record", "\"lambda\": 10,", "\"lambda\": 4,", "prior was fitted with other settings")]
     [InlineData("record", "{features}", "0000000000000000000000000000000000000000000000000000000000000000", "feature stream changed")]
     public void TrainCommand_Run_CheckAfterInputOrRecordChanged_ExitsOneNamingTheCause(string target, string original, string replacement, string message)
     {
