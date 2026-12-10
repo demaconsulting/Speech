@@ -190,6 +190,7 @@ ordinary word BY inside a shouted run (class `shouted-run`) and `L122-19` is the
 `L122-20` is the word *router*, which the dictionary lists first with the British vowel of *too* (class `lexicon-single-entry`).
 `L122-21` is the word *copilot*, which the dictionary lists with the second element unstressed, so the voice ran the two words together (class `co-prefix-compound`: the same fault in *costar*, and a prefix rule for an unlisted *co* compound).
 `L122-22` is the product name *DocPilot*, written with a capital in the middle and read as one run-together word (class `mixed-case-compound`: the phonemizer reads such a word of known parts as separate words).
+The owner listened to items 1 to 13 of the batch on the build of the branch (CLI 0.0.0+2310de4c, Kokoro model bundle b2, `am_adam`) and they passed. *readme* (`L122-11`) is accepted with a residual (not perfect, but better than before), and the voice residual of the verb *lead* before *the* (`L122-03`) is confirmed: no change. `L122-20` to `L122-22` were heard live on the same build and fixed afterwards; they are listed with their `commit` hashes, and the owner re-listens to them on the next build.
 The `commit` column of a row holds the 8-character hash of the branch commit of its fix (a commit cannot contain its own hash, so
 a bookkeeping commit recorded them; they change if the branch is rebased before it is merged), and `-` for the voice finding and the
 control. The pull request number 122 is the planned number: if the pull request gets another number, rename the ids, the batch

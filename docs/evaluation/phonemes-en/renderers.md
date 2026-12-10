@@ -1982,6 +1982,11 @@ unflagged siblings and its counter-examples, and never the heard sentence alone.
 throwaway probe test of the real front end and the Kokoro renderer run on the build before the change (never
 committed); the "after" figures are the committed tests.
 
+**Owner listening of the branch build** (CLI `0.0.0+2310de4c`, Kokoro model bundle b2, `am_adam`). Items 1 to 13 of the
+batch passed. The word `readme` (`L122-11`) is accepted with a residual (not perfect, but better than before), and the
+verb `lead` before `the` (`L122-03`, item 10) is confirmed as the voice's behavior with no front-end change. The same
+session found three new items, recorded below as items 11 to 13 (`L122-20` to `L122-22`).
+
 1. **Addresses and versions say `dot` (`L122-01`, `L122-02`, class `dotted-number-dot`).**
 
    **Root cause.** `NumericExpressionRecognizer.TryDotted` read any three or more period-separated digit groups that are
