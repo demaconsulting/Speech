@@ -39,27 +39,34 @@ the documented recognitions.
 
 ##### Recognition
 
-**Tests**: `AcronymRecognizer_TryRecognize_CaseVariants_AreCaseSensitive` (a five-row theory),
-`AcronymRecognizer_TryRecognize_Initialism_IsSpokenLetterByLetter` (`FBI`, `ASAP`, `NYC` and the reviewed initialisms
-that the pronunciation dictionary has as words or names, `KIA`, `MIA`, `POW`, `ETA`, and `WWI` and `WWII`),
+**Tests**: `AcronymRecognizer_TryRecognize_CaseVariants_AreCaseSensitive` (an eight-row theory: `US`, `FBI` and `CLI`
+are recognized, `us`, `Us`, `It`, and the lower-case `cli` and capitalized `Cli`, which the abbreviation table spells
+and this unit does not, are not), `AcronymRecognizer_TryRecognize_Initialism_IsSpokenLetterByLetter` (`FBI`, `ASAP`,
+`NYC` and the reviewed initialisms that the pronunciation dictionary has as words or names, `KIA`, `MIA`, `POW`, `ETA`,
+`WWI` and `WWII`, and `CLI`, whose Roman-numeral letters and vowel hide it from the rule for unlisted capitals),
 `AcronymRecognizer_TryRecognize_ShoutingSentence_LeavesAmbiguousAndRuleSpelledForms`,
-`AcronymRecognizer_TryRecognize_TokensThatAreNotInitialisms_AreNotRecognized` (a thirty-eight-row theory: `NASA`, two
-Roman-numeral shapes (`MMMM` among them), `A`, a six- and a seven-letter vowel-less token, `Nyc`, `U..S`, `U,S.`, `a&b`,
-`ABCDE&F`, and the plurals that are not initialisms: `NASAs`, `NATOs`, `UFOs`, `IQs`, `GIs`, `MCs`, `VMs`, `PhDs`, `Ms`,
-`As` and a seven-letter stem, and the prefixed shapes below), `AcronymRecognizer_TryRecognize_DottedLetters_AreSpelled`
-(`U.S.`, `p.m.` and `U.S`, with the period flag), `AcronymRecognizer_TryRecognize_AmpersandForms_AreSpelledWithAnd`
-(`AT&T`, the typographic possessive `AT&T’s` and `A&B&C`),
-`AcronymRecognizer_TryRecognize_PluralInitialism_IsSpelledWithPluralFlag` (a ten-row theory: `SCPs`, `CDs`, `URLs`,
-`MPs`, `IDs`, `ATMs`, `DVDs`, `ETAs`, `KIAs`, `USAs`: the stem is spoken and `Plural` is set),
-`AcronymRecognizer_TryRecognize_PluralInShoutingSentence_IsStillRecognized` (`USs` in a shouted sentence),
-`AcronymRecognizer_TryRecognize_PrefixedInitialism_IsTheTailSpokenAfterTheWord` (a nine-row theory: `anti-SCP`,
-`pre-SCPs`, `ex-FBI`, `non-US`, `post-NSA`, `co-CEO`, `Pro-EU`, `pre-WWII` and `post-WWI`, with the spoken tail, the
-prefix length and the plural flag),
+`AcronymRecognizer_TryRecognize_TokensThatAreNotInitialisms_AreNotRecognized` (a forty-two-row theory: `NASA`, two
+Roman-numeral shapes (`MMMM` among them), the Roman-numeral-shaped words `MIX`, `CIVIL`, `DID` and `MILD` that the guard
+keeps as words, `A`, a six- and a seven-letter vowel-less token, `Nyc`, `U..S`, `U,S.`, `a&b`, `ABCDE&F`, and the
+plurals that are not initialisms: `NASAs`, `NATOs`, `UFOs`, `IQs`, `GIs`, `MCs`, `VMs`, `PhDs`, `Ms`, `As` and a
+seven-letter stem, and the prefixed shapes below), `AcronymRecognizer_TryRecognize_DottedLetters_AreSpelled` (`U.S.`,
+`p.m.` and `U.S`, with the period flag), `AcronymRecognizer_TryRecognize_AmpersandForms_AreSpelledWithAnd` (`AT&T`, the
+typographic possessive `AT&T’s` and `A&B&C`), `AcronymRecognizer_TryRecognize_PluralInitialism_IsSpelledWithPluralFlag`
+(a ten-row theory: `SCPs`, `CDs`, `URLs`, `MPs`, `IDs`, `ATMs`, `DVDs`, `ETAs`, `KIAs`, `USAs`: the stem is spoken and
+`Plural` is set), `AcronymRecognizer_TryRecognize_PluralInShoutingSentence_IsStillRecognized` (`USs` in a shouted
+sentence), `AcronymRecognizer_TryRecognize_PrefixedInitialism_IsTheTailSpokenAfterTheWord` (a nine-row theory:
+`anti-SCP`, `pre-SCPs`, `ex-FBI`, `non-US`, `post-NSA`, `co-CEO`, `Pro-EU`, `pre-WWII` and `post-WWI`, with the spoken
+tail, the prefix length and the plural flag),
 `AcronymRecognizer_TryRecognize_PrefixedInitialismInShoutingSentence_IsStillRecognized` (`non-US` in a shouted
-sentence), `AcronymRecognizer_Shapes_AmbiguousAndInitialismForms_AreDistinguished` (a thirteen-row theory: the four
-ambiguous forms `AM`, `US`, `IT`, `POW` are ambiguous and have the shape of an initialism; `FBI`, `HTTP` and the
-Roman-numeral-shaped `MIX` have the shape but are not ambiguous; `FOR`, `CHARLES`, `NASA`, `LE`, a lower-case `am` and a
-single letter have neither)
+sentence), `AcronymRecognizer_Shapes_AmbiguousAndInitialismForms_AreDistinguished` (a twenty-two-row theory: the four
+ambiguous forms `AM`, `US`, `IT`, `POW` are ambiguous and have the shape of an initialism; `FBI`, `CLI`, `HTTP`, `NYC`,
+`TV` and the Roman-numeral-shaped `MIX` have the shape but are not ambiguous; `FOR`, `CHARLES`, `NASA`, `LE`, the
+vowel-less words `BY`, `MY`, `WHY`, `SKY` and `PSYCH`, a lower-case `am` and a single letter have neither),
+`AcronymRecognizer_IsVowellessWord_MatchesTheClosedListWholeAndInAnyCase` (a twenty-four-row theory: the words of the
+list in capitals, lower case and mixed case, never shaped like an initialism, and not `NYC`, `TV`, `FBI`, `US`, `BYE`,
+`MYTHS`, `RHYTHM`, a single letter and the empty string) and
+`AcronymRecognizer_TryRecognize_VowellessWord_IsSpelledUnlessTheSentenceIsShouted` (`BY` is `B Y` outside a shouted
+sentence and left alone inside one, as any other vowel-less token; `by` and `By` are never recognized)
 
 With the shouting guard on, `US`, `IT`, `AM` and `NYC` are not recognized while `FBI` and `U.S.` are; with it off, `US`
 is recognized. The plural and the prefixed form are recognized even with the guard on, because the lower-case `s` or
@@ -68,7 +75,7 @@ and the prefixed forms; the text normalizer reads a standalone one as words thro
 before an acronym read as a word (`anti-NATO`, `post-NASA`, `non-ASCII`, `pre-COVID`), a mixed-case name (`Wi-Fi`,
 `X-Men`, `e-mail`), an all-capital prefix (`T-SQL`, `PRE-SCP`), a missing or doubled prefix (`-SCP`, `pre-`,
 `pre--SCP`), a longer chain (`pre-SCP-035`, `pre-SCP-related`), a nine-letter prefix and a prefix with a digit are not
-initialisms (the same theory as the other non-initialisms, thirty-eight rows).
+initialisms (the same theory as the other non-initialisms, forty-two rows).
 
 ##### Lexicon loader and concurrent first use
 

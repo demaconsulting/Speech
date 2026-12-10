@@ -80,9 +80,12 @@ Design* for the rule order and every table):
 4. acronyms and initialisms are recognized by `AcronymRecognizer` with the same period and sentence rules
    for dotted forms; an ampersand initialism is emitted as spelled letter-group spans and `and` spans; the plural
    of an initialism (`SCPs`) is the spelled letters and a span for the clitic `'s`;
-4a. a Roman numeral from 2 to 39 after a designator noun or `World War` (up to 99 after `Super Bowl`) is read as its
-   cardinal by the context rule of the normalizer (`Class III`), a regnal number after the given name of a ruler or a
-   title and a name as *the* and its ordinal (`Henry VIII`), and a short name joined to one by a hyphen (`AR-II`)
+4a. a Roman numeral from 2 to 39 after a designator noun or `World War` (up to 99 after `Super Bowl` and after the
+   designators of the divisions of a written work, `Chapter XLII`) is read as its
+   cardinal by the context rule of the normalizer (`Class III`, `Title IX`), a regnal number after the given name of a
+   ruler or a
+   title and a name as *the* and its ordinal (`Henry VIII`), and a short name joined to one by a hyphen (`AR-II`),
+   or a numeral after a digit group of an identifier (`SCP-045-IV` is `S C P zero four five dash four`),
    by `AlphanumericTokenRecognizer`;
 4b. an identifier of capital letters and digits or a name joined to a number by a hyphen is recognized by
    `AlphanumericTokenRecognizer` (letters spelled, digits read), after the lexicons so that an entry of either
@@ -90,6 +93,8 @@ Design* for the rule order and every table):
    between two digit groups (`SCP-049-2`, as the bare `049-2` of rule 2a) is the spoken word `dash`;
 5. symbols, marks and the slash and ampersand inside a word are spoken as words; each side of a slash word pair
    that is an initialism (`missing/KIA`) is first decided by `AcronymRecognizer` as a token of its own and spelled;
+   a lone capital `A` that labels a noun (`Lid A`, `Plan A`) is the spelled letter name, not the article, decided by
+   the words around it (rule 4d of *TextNormalizer Design*; it runs after rule 4a and before rule 4b);
 6. typographic apostrophes inside a word (elisions) are canonicalized;
 7. everything else is identity, including every number the recognizer does not read.
 

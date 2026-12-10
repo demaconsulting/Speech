@@ -68,10 +68,15 @@ Options:
 - `--check`: verify instead of write
 - `--seed`, `--hash-bits`, `--prune`, `--natural-weight`, `--max-epochs`: experiment settings; they require
   `--model-dir` and cannot be combined with `--check`, so an experiment never overwrites the committed files
-- `--row-order positional|keyed`: experiment setting, the order in which the training rows are visited in each epoch.
-  `positional` (the default) is a seeded shuffle of the row positions; `keyed` sorts the visits by a seeded key of the
-  row id, so adding rows never changes the relative order of the existing rows. Recorded as `rowOrder` in
-  `training.json`
+- `--row-order positional|keyed|positional-then-keyed`: experiment setting, the order in which the training rows are
+  visited in each epoch. `positional` is a seeded shuffle of the row positions; `keyed` sorts the visits by a seeded key
+  of the row id, so adding rows never changes the relative order of the existing rows; `positional-then-keyed` (the
+  committed model's order) shuffles the first 19,865 rows of `train.tsv` exactly as `positional` does and visits the
+  rows after them, which are rows added later, first in each epoch in the keyed order, six times each, as a perceptron
+  of their own whose weights are laid over the prefix model where it has none: a lemma added at the end of `train.tsv`
+  changes none of the earlier readings (the 480 rows of `id` changed no reading in any gate set), which a reshuffle of
+  a longer list cannot promise. Rows must therefore be appended to `train.tsv`, never inserted. Recorded as `rowOrder`
+  in `training.json`
 
 Exit codes: `0` trained or current, `1` stale, `2` usage, I/O or data error.
 
@@ -86,7 +91,8 @@ Exit codes: `0` trained or current, `1` stale, `2` usage, I/O or data error.
   extractor is visible even when the data files are unchanged. The tagger package version is recorded too.
 - **Determinism contract.** One thread; features precomputed once in file order; integer weights, integer exact
   averaging and integer rounding; a fixed SplitMix64 generator with a Fisher-Yates shuffle (positional order) or
-  SplitMix64 keys of the FNV-1a hash of the row ids (keyed order); the calibration temperature chosen from a fixed grid
+  SplitMix64 keys of the FNV-1a hash of the row ids (keyed order, and the rows after the prefix of the
+  positional-then-keyed order); the calibration temperature chosen from a fixed grid
   with a software exponential and logarithm; ordinal sorting everywhere; invariant-culture formatting (the evaluator
   also builds its analyzer with the invariant culture, so the reading of an ambiguous numeric date can never depend on
   the machine). The image is compared uncompressed, because the bytes of a Deflate stream depend on the runtime. The
@@ -134,16 +140,17 @@ minimum: that seed is simply not shippable, and the shipped model must stay at o
 
 | Gate set | Rows | Threshold | Shipped model |
 | --- | ---: | ---: | ---: |
-| `generalization` | 242 | 69.02% | 73.55% |
+| `generalization` | 242 | 69.02% | 74.38% |
 | `holdout-independent` | 1,972 | 94.83% | 95.54% |
 | `holdout-natural` | 1,167 | 95.20% | 96.40% |
-| `regression` | 559 | 96.01% | 98.21% |
+| `regression` | 641 | 96.01% | 97.50% |
 
 To change the recipe or the data: run `evaluate --gate --model <candidate>` and review every `broken` flip of a
-`listening` or golden row; to re-derive the thresholds after a deliberate recipe change, run `evaluate --seeds` once,
-record the counts in `RUN-LOG.md` before anything else, and update `EvaluationSettings.Default`, `train` and
-`evaluate --write`. The record's `gate-rows.tsv` and `flips.tsv` hold every gate row's labeled, previous and current
-reading and the rows that changed (ids only).
+`listening` or golden row; a new lemma is appended to `train.tsv` (see `--row-order`) so that it changes no other
+reading and the flip report stays empty; to re-derive the thresholds after a deliberate recipe change, run
+`evaluate --seeds` once, record the counts in `RUN-LOG.md` before anything else, and update
+`EvaluationSettings.Default`, `train` and `evaluate --write`. The record's `gate-rows.tsv` and `flips.tsv` hold every
+gate row's labeled, previous and current reading and the rows that changed (ids only).
 
 Every harvested row needs an entry in `harvest-provenance.tsv`, because the bootstrap resamples the rows of one source
 document together. Run `check-data` first: `evaluate` does not validate the data folder, but it stops with exit code `2`

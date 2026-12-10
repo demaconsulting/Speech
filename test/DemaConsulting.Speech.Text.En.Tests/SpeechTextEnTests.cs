@@ -492,7 +492,7 @@ public sealed class SpeechTextEnTests
     /// <summary>
     ///     Proves a dotted numeric date (day, month and a four-digit year) is read as a date, day first, by the same rule
     ///     whatever annotation families are selected, while a version, an address and a two-digit-year dotted form stay
-    ///     numbers, in one text.
+    ///     numbers (read with the word dot since batch 122), in one text.
     ///     Origin: Listening batch 118 (finding L118-02, kokoro-onnx-v1_0-en, voice=am_adam); the text here is authored for the test.
     /// </summary>
     [Fact]
@@ -500,7 +500,31 @@ public sealed class SpeechTextEnTests
     {
         // Arrange
         const string text = "Sign by 4.9.2031 or 28.2.1999, not by 12.25.2027; keep v1.0.3, 192.168.1.1 and 7.8.25 as they are.";
-        const string expected = "Sign by the fourth of September twenty thirty one or February twenty eighth nineteen ninety nine, not by December twenty fifth twenty twenty seven; keep v1.0.3, one hundred ninety two point one hundred sixty eight point one point one and seven point eight point twenty five as they are.";
+        const string expected = "Sign by the fourth of September twenty thirty one or February twenty eighth nineteen ninety nine, not by December twenty fifth twenty twenty seven; keep version one dot zero dot three, one nine two dot one six eight dot one dot one and seven dot eight dot twenty five as they are.";
+        var full = new EnglishTextAnalyzer();
+        var normalizationOnly = new EnglishTextAnalyzer(new EnglishTextAnalyzerOptions { Annotations = TextEnAnnotationSelection.Normalization });
+
+        // Act
+        var withTags = full.Analyze(text, TestContext.Current.CancellationToken);
+        var withoutTags = normalizationOnly.Analyze(text, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(expected, NormalizationHarness.ApplyNormalizations(text, withTags.Annotations));
+        Assert.Equal(expected, NormalizationHarness.ApplyNormalizations(text, withoutTags.Annotations));
+    }
+
+    /// <summary>
+    ///     Proves an address and a version are read with the word dot, by the same rule whatever annotation families are
+    ///     selected: an address digit by digit, a version with cardinal groups, the version marker as the word version, a
+    ///     pre-release tag as a word, while a decimal, a date, a phone number and money keep their reading, in one text.
+    ///     Origin: Listening batch 122 (findings L122-01 and L122-02, kokoro-onnx-v1_0-en, voice=am_adam); the text here is authored for the test.
+    /// </summary>
+    [Fact]
+    public void SpeechTextEn_Analyze_DottedNumber_AddressAndVersionUseDotWhateverTheSelection()
+    {
+        // Arrange
+        const string text = "Connect to 10.20.30.40, install v2.1.0-beta or 4.12.7, pay $3.50, read 3.14, 07.12.2026 and 234.567.8901.";
+        const string expected = "Connect to one zero dot two zero dot three zero dot four zero, install version two dot one dot zero beta or four dot twelve dot seven, pay three dollars and fifty cents, read three point one four, the seventh of December twenty twenty six and two three four five six seven eight nine zero one.";
         var full = new EnglishTextAnalyzer();
         var normalizationOnly = new EnglishTextAnalyzer(new EnglishTextAnalyzerOptions { Annotations = TextEnAnnotationSelection.Normalization });
 

@@ -201,7 +201,11 @@ everything spoken through `SpeakAsync`, `SynthesizeAsync` and the CLI:
   decides one sentence at a time and can be wrong; see "Accuracy" in the text analysis chapter.
 - Words are pronounced from the CMU Pronouncing Dictionary and the sound rules for inflections. A word that no
   dictionary knows (a name, a product, a typo) is spoken by a small trained letter-to-sound model rather than skipped,
-  so unusual words are spoken but not always as a person would say them. A host can correct a word with a
+  so unusual words are spoken but not always as a person would say them. A product name written with a capital letter in
+  the middle (`DocPilot`, `PowerShell`, `OneDrive`, `ChatGPT`, `macOS`) that the dictionary lacks is spoken as the
+  separate words it is made of when each part is a known word, a letter name for a single lower-case first letter or a
+  closing run of capitals (`mac O S`, `Chat G P T`); a name that is known as a whole (`GitHub`, `YouTube`, `McDonald`)
+  and a name with a part that is not a word (`TikTok`, `DeShawn`) are spoken as before. A host can correct a word with a
   pronunciation override dictionary (see "Pronunciation Overrides").
 - A long text is split between words, preferably at a comma, a colon or the end of a sentence, into parts that fit the
   voice graph (Kokoro takes at most 510 phoneme tokens; a Piper part holds at most 384 phoneme symbols), and the audio

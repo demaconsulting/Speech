@@ -32,7 +32,7 @@ public sealed partial class LexiconSubsystemTests
             .ToList();
 
         // Assert
-        Assert.Equal(395, inventoryIds.Count);
+        Assert.Equal(398, inventoryIds.Count);
         Assert.True(inventoryIds.SetEquals(tableIds));
         Assert.Empty(wrongVariants);
     }
@@ -53,10 +53,10 @@ public sealed partial class LexiconSubsystemTests
             .Where(p => !ReadingPronunciations.Default.TryResolve(p.Form, p.ReadingId, out var pronunciation) || pronunciation is null || pronunciation.Count == 0)
             .ToList();
 
-        // Assert: 859 pairs, the same as the embedded inventory; nothing unresolved that is not listed; the target is zero gaps
+        // Assert: 863 pairs, the same as the embedded inventory; nothing unresolved that is not listed; the target is zero gaps
         var unlisted = unresolved.Where(p => !listedGaps.Contains(p)).ToList();
         var staleGaps = listedGaps.Where(g => !unresolved.Contains(g)).ToList();
-        Assert.Equal(859, pairs.Count);
+        Assert.Equal(863, pairs.Count);
         Assert.True(embeddedMatches);
         Assert.Empty(unlisted);
         Assert.Empty(staleGaps);
@@ -85,6 +85,41 @@ public sealed partial class LexiconSubsystemTests
         Assert.Equal("R EH1 K ER0 D Z", plural!.ToString());
         Assert.True(overridden);
         Assert.Equal("D AH1 Z", does!.ToString());
+    }
+
+    /// <summary>
+    ///     Proves the three readings of <i>id</i> resolve to their own pronunciations: the identifier as the letters I and D (a
+    ///     pronunciation CMUdict lists only for the plural), the contraction as <i>I'd</i> and the Freudian id as the
+    ///     dictionary's own <i>id</i>; the plural <i>ids</i> follows the identifier by the morphology rules and is a form of the
+    ///     identifier only.
+    /// </summary>
+    [Fact]
+    public void ReadingPronunciations_TryResolve_IdReadings_ResolveToTheirOwnPronunciations()
+    {
+        // Arrange
+        var tables = ReadingPronunciations.Default;
+
+        // Act
+        var identifier = tables.TryResolve("id", "id.identifier", out var letters);
+        var capitalized = tables.TryResolve("id", "id.contraction", out var contraction);
+        var psyche = tables.TryResolve("id", "id.psyche", out var freudian);
+        var plural = tables.TryResolve("ids", "id.identifier", out var letterPlural);
+        var pluralCandidates = ReadingInventory.Default.CandidatesFor("ids");
+        var singularCandidates = ReadingInventory.Default.CandidatesFor("id");
+
+        // Assert
+        Assert.True(identifier);
+        Assert.Equal("AY1 D IY1", letters!.ToString());
+        Assert.True(capitalized);
+        Assert.Equal("AY1 D", contraction!.ToString());
+        Assert.True(psyche);
+        Assert.Equal("IH1 D", freudian!.ToString());
+        Assert.True(plural);
+        Assert.Equal("AY1 D IY1 Z", letterPlural!.ToString());
+
+        // Assert: the identifier comes first (the tie-break of the classifier), and the plural is only the identifier's
+        Assert.Equal(["id.identifier", "id.contraction", "id.psyche"], singularCandidates);
+        Assert.Equal(["id.identifier"], pluralCandidates);
     }
 
     /// <summary>
@@ -212,7 +247,7 @@ public sealed partial class LexiconSubsystemTests
         Assert.Contains("evtol", additions.Keys);
         Assert.Contains("mic'd", additions.Keys);
         Assert.Contains("zhus", additions.Keys);
-        foreach (var word in new[] { "erasure", "servitor", "gibbous", "obelisk" })
+        foreach (var word in new[] { "erasure", "servitor", "gibbous", "obelisk", "dodecahedron", "icosahedron", "hexahedron", "wendigo", "readme" })
         {
             Assert.Contains(word, additions.Keys);
         }

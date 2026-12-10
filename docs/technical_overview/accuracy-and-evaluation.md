@@ -23,10 +23,10 @@ the tagger for free (source: the Text.En evaluation record, [REF-3]).
 
   | Gate set | Rows | Model | 95 percent interval | Threshold |
   | --- | ---: | ---: | --- | ---: |
-  | Regression overlay (goldens, analyzer tests, listening flags) | 559 | 98.21% | 96.96% to 99.28% | 96.01% |
+  | Regression overlay (goldens, analyzer tests, listening flags) | 641 | 97.50% | 96.26% to 98.60% | 96.01% |
   | Natural holdout | 1,167 | 96.40% | 94.51% to 98.14% | 95.20% |
   | Independent holdout | 1,972 | 95.54% | 94.62% to 96.40% | 94.83% |
-  | Generalization set | 242 | 73.55% | 67.40% to 79.52% | 69.02% |
+  | Generalization set | 242 | 74.38% | 68.25% to 80.33% | 69.02% |
 
   A flip report lists every scored row whose reading a model change fixes or breaks. On the natural holdout the
   improvement over the tag alone is +5.66 points with a 95 percent interval of +3.25 to +8.22 points (266 document
@@ -54,12 +54,12 @@ cover only part of the inventory and follow their own labeling, so they are info
 Two further sets measure the flagged sentences and unseen words and constructions (source: [REF-3]). Both are gate sets,
 and nothing is trained on either:
 
-- **The regression overlay** (559 sentences: listening flags, analyzer and golden test targets, the readings-golden
-  sentences the model gets wrong, and selected training and development rows) is read correctly in 549 cases with the
+- **The regression overlay** (641 sentences: listening flags, analyzer and golden test targets, the readings-golden
+  sentences the model gets wrong, and selected training and development rows) is read correctly in 625 cases with the
   cue priors. Its golden *I read every night before bed.* allowed both readings, so it was split into a present and a
   past sentence; the model reads the present one, *Nowadays I read every night before bed.*, as past.
 - **The generalization set** (242 sentences written blind by another model family around cue words and constructions
-  that the training data does not contain) is read correctly in 178 cases, 73.55 percent, against 64.88 percent for the
+  that the training data does not contain) is read correctly in 180 cases, 74.38 percent, against 64.88 percent for the
   tag alone. New cue words and constructions are where the model is weakest, far below its 96.40 percent on the natural
   holdout.
 - **Word classes were tried and not adopted.** Context features from word classes of a public-domain corpus gave no
@@ -76,7 +76,7 @@ and nothing is trained on either:
   but it is synthetic text.
 - **Small counts.** A reading has few holdout rows, so a per-reading figure is noisy; the pooled figures weigh the
   common readings most.
-- **Coverage.** The model decides 395 readings of 207 words of US English, one sentence at a time.
+- **Coverage.** The model decides 398 readings of 208 words of US English, one sentence at a time.
 - **Repeated use.** The gate sets are read on every check, so they guard against regressions; only a fresh set gives an
   unbiased estimate for comparing methods.
 
@@ -89,7 +89,7 @@ the blinded listening packs is still pending (source: the Phonemes.En gate summa
 
 | Gate | Target | Measured | Result |
 | --- | --- | --- | --- |
-| Reading ids with a pronunciation | 100% | 859 of 859 | Pass |
+| Reading ids with a pronunciation | 100% | 863 of 863 | Pass |
 | Piper and Kokoro symbols in the voice's table | 100% | 100% | Pass |
 | Piper word match, sentences | 85% or more | 86.12% (held out 89.31%) | Pass |
 | Piper word match, isolated words | 85% or more | 78.70% (held out 75.37%) | Below |
@@ -108,7 +108,7 @@ the blinded listening packs is still pending (source: the Phonemes.En gate summa
   same words (for example 20 of 22 `-able` words against 11); `-ful` and `-ible` gain too little and are not derived.
 - **Unknown words.** The trained letter-to-sound model has a phoneme error rate of 11.59 percent on held-out
   dictionary words, against 25.53 percent for a rules baseline.
-- **Readings golden.** The real analyzer chooses the intended reading in 386 of the 395 sentences of the readings
+- **Readings golden.** The real analyzer chooses the intended reading in 389 of the 398 sentences of the readings
   golden; the 9 misses are pinned as forced readings rather than hidden.
 
 ## Speech Recognition: Short Isolated Answers

@@ -29,7 +29,12 @@ that the weights decide rows the way the runtime will. Nothing is mocked.
 - **Stable row order**: with the keyed order, the order of every epoch without the rows inserted at the top and the end
   of the training file equals the order before the insertion, while the positional order changes; the same seed gives
   the same order and weights twice, every epoch visits each row once and the natural row three times, the epochs
-  differ, and another seed gives another order.
+  differ, and another seed gives another order. With the positional-then-keyed order the rows of the prefix are
+  visited in every epoch exactly as the positional order visits a corpus of the prefix alone, the rows after the prefix
+  are visited first, each as often as the setting says, and adding another row after the prefix moves neither the
+  prefix nor the earlier rows after it; the weights that the prefix gives are exactly those of training on the prefix
+  alone, bucket by bucket wherever the prefix model has a weight, and the rows after the prefix add weights where it
+  has none.
 - **Settings validation**: a hash size of 40 bits, a natural-row weight of 0, an undefined row order and a null corpus
   are rejected before any training, as are settings whose worst case could overflow 64 bits (naming the settings),
   while the largest validated settings train without a wrapped weight.
@@ -59,14 +64,21 @@ a threshold above every weight all are zero.
 ##### Stable row order
 
 **Tests**: `AveragedPerceptronTrainer_Train_KeyedOrder_InsertedRowsKeepRelativeOrderOfExistingRows`,
-`AveragedPerceptronTrainer_Train_KeyedOrderSameSeed_IsDeterministic`
+`AveragedPerceptronTrainer_Train_KeyedOrderSameSeed_IsDeterministic`,
+`AveragedPerceptronTrainer_Train_PositionalThenKeyedOrder_RowsAfterThePrefixDoNotMoveThePrefix`,
+`AveragedPerceptronTrainer_Train_PositionalThenKeyedOrder_KeepsEveryPrefixWeightAndAddsTheTailWeights`
 
 The visiting order of three epochs (seed 5, natural weight 2, one natural row) is taken before and after two rows are
 inserted after the header of the training file and two natural rows are appended. With the keyed order each epoch
 holds the six new visits, and without them it equals the order before the insertion; with the positional order the
 first epoch's order of the existing rows changes. With seed 11 and natural weight 3 the keyed order and the trained
 weights are the same twice, each epoch is a permutation of the visits (the natural row with repeats 0, 1 and 2), the
-first two epochs differ, and seed 12 gives another first epoch.
+first two epochs differ, and seed 12 gives another first epoch. In the positional-then-keyed test a prefix of the
+fixture corpus is followed by two and then three added synthetic rows: each epoch starts with the six visits of each
+added row (the visits setting), continues with exactly the order of the positional shuffle of the prefix alone, and the
+third added row changes neither that order nor the order of the first two rows' visits. In the weight test the corpus
+is the prefix plus two added rows: in every epoch each bucket where the prefix-only model has a weight holds that very
+weight, and some bucket where it has none holds a weight of the added rows.
 
 ##### Settings validation
 

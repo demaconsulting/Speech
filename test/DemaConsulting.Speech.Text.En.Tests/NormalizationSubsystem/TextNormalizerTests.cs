@@ -308,6 +308,33 @@ public sealed class TextNormalizerTests
         Assert.Equal(spoken, Spoken(text));
     }
 
+    /// <summary>
+    ///     Proves a lone dimension sign after a number with a glued unit is <i>by</i> too (the same rule as for a spaced
+    ///     measure), for the units of the table and for a number with thousands separators or a fraction, with <i>times</i>
+    ///     before an arithmetic operator, while a spelled capital after a number, a letter that is not a unit, a word, a
+    ///     variable, a sign without spaces, a hexadecimal number, a name and a bare sign are left as written.
+    ///     Origin: owner listening of issue #119 (finding L122-17); the sentences here are authored for the test.
+    /// </summary>
+    /// <param name="text">The text.</param>
+    /// <param name="spoken">The expected spoken form.</param>
+    [Theory]
+    [InlineData("The pit is 4m x 5m x 2m deep.", "The pit is four meters by five meters by two meters deep.")]
+    [InlineData("Make it 10m x 10m x 10m.", "Make it ten meters by ten meters by ten meters.")]
+    [InlineData("Cut 5kg x 3 and 2.5cm x 4.", "Cut five kilograms by three and two point five centimeters by four.")]
+    [InlineData("Order 3ft \u00D7 4ft and 1,000m x 2.", "Order three feet by four feet and one thousand meters by two.")]
+    [InlineData("Check 3m x 4 = 12.", "Check three meters times four equals twelve.")]
+    [InlineData("A 10m x 10m room.", "A ten meters by ten meters room.")]
+    [InlineData("Use 1920x1080 and 2 x 4.", "Use one thousand nine hundred twenty by one thousand eighty and two by four.")]
+    [InlineData("An Xbox, an x-ray, 0x1F and let x = 5.", "An Xbox, an x-ray, 0x1F and let x equals five.")]
+    [InlineData("It is 5K x 3, 10 apples x 3, x 5 and 2 x.", "It is five K x three, ten apples x three, x five and two x.")]
+    [InlineData("The 5s x 4 and the x2 model.", "The 5s x four and the x2 model.")]
+    [InlineData("Joined 10mx10m and 10m \u00D710m.", "Joined 10mx10m and ten meters \u00D710m.")]
+    public void TextNormalizer_Normalize_DimensionSign_AfterAGluedMeasureIsBy(string text, string spoken)
+    {
+        // Act / Assert
+        Assert.Equal(spoken, Spoken(text));
+    }
+
     /// <summary>Proves adjacent word-producing replacements are separated by exactly one space, with the source offsets unchanged.</summary>
     [Fact]
     public void TextNormalizer_Normalize_AdjacentMarks_PadExactlyOneSpaceAndKeepOffsets()
@@ -451,6 +478,12 @@ public sealed class TextNormalizerTests
     [InlineData("in AR-II sites and MK-IV tanks", "in A R two sites and M K four tanks")]
     [InlineData("the XM-VII and AR-II's range", "the XM-VII and A R two's range")]
     [InlineData("the SU-XXVII and F-IV", "the S U twenty seven and F four")]
+    [InlineData("Title IX applies, as does Title IV.", "Title nine applies, as does Title four.")]
+    [InlineData("Read Chapter XLII, Part LI, Book XC and Section XL.", "Read Chapter forty two, Part fifty one, Book ninety and Section forty.")]
+    [InlineData("The Super Bowl LVIII halftime and Super Bowl L.", "The Super Bowl fifty eight halftime and Super Bowl fifty.")]
+    [InlineData("File SCP-045-IV was moved.", "File S C P zero four five dash four was moved.")]
+    [InlineData("SCP-045-IX and SCP-045-XXXIX's file", "S C P zero four five dash nine and S C P zero four five dash thirty nine's file")]
+    [InlineData("MK-12-3-IV and ID-123-IX", "M K twelve dash three dash four and I D one hundred twenty three dash nine")]
     public void TextNormalizer_Normalize_RomanNumeralInAContext_IsReadAsACardinal(string text, string spoken)
     {
         // Act
@@ -489,10 +522,33 @@ public sealed class TextNormalizerTests
     [InlineData("the AR-XL and AR-I and AR-V and AR-LVII and AR-CDXL and Ar-II and AR-ii and AR-IIII")]
     [InlineData("the ABCD-II and AR-II-B and -II")]
     [InlineData("The Class of the Part and the Level of the Mark")]
+    [InlineData("an IV drip, MIX, CIVIL and DID, then IX and XLII with no designator")]
+    [InlineData("Title I and Title V and Title X and Section L and Chapter I")]
+    [InlineData("Size XL and Class XL and Level LI and Grade XC and Category LX and Mark XLII")]
+    [InlineData("Chapter C and Chapter CI and Chapter IIII and Chapter XXXX and Chapter IC and Chapter VX")]
+    [InlineData("Titles IX and title ix and Title Ix and Title iX")]
+    [InlineData("SCP-045-IIII and SCP-045-iv and Ar-II and pre-SCP-045-IIII")]
     public void TextNormalizer_Normalize_RomanNumeralWithoutItsContext_IsLeftAsWritten(string text)
     {
         // Act / Assert
         Assert.Equal(text, Spoken(text));
+    }
+
+    /// <summary>
+    ///     Proves the groups after a digit group that are not a canonical Roman numeral of two or more letters with a value of 2 to
+    ///     39 keep their spelled-letter reading, and the hyphen after a letter group is still not spoken: a single letter, a
+    ///     value above 39, and a group after a letter group (<c>SCP-045-XL</c>, <c>SCP-045-I</c>, <c>SCP-093-EX</c>).
+    /// </summary>
+    /// <param name="text">The text.</param>
+    /// <param name="spoken">The expected spoken form.</param>
+    [Theory]
+    [InlineData("SCP-045-XL and SCP-045-I and SCP-045-V", "S C P zero four five X L and S C P zero four five I and S C P zero four five V")]
+    [InlineData("SCP-093-EX and SCP-093-D and SCP-093-T2", "S C P zero nine three E X and S C P zero nine three D and S C P zero nine three T two")]
+    [InlineData("SCP-IV and MK-IV and SCP-045-2", "S C P four and M K four and S C P zero four five dash two")]
+    public void TextNormalizer_Normalize_LaterGroupThatIsNotACanonicalNumeral_KeepsItsSpelledReading(string text, string spoken)
+    {
+        // Act / Assert
+        Assert.Equal(spoken, Spoken(text));
     }
 
     /// <summary>
@@ -622,22 +678,21 @@ public sealed class TextNormalizerTests
     }
 
     /// <summary>
-    ///     Proves the cardinal of a Roman numeral after a designator is the cardinal of its value for every value from 2 to 39 written with two or more letters
+    ///     Proves the cardinal of a Roman numeral after a designator is the cardinal of its value written with two or more letters
     ///     and every designator noun, in capitals and with the designator capitalized, lower case or shouted, with the
-    ///     expected words from an independent reference.
+    ///     expected words from an independent reference: every value from 2 to 99 after a noun that numbers the divisions of a
+    ///     written work or of a body of law (and <c>Title</c>), from 2 to 39 after the technical designators, and a value above
+    ///     the maximum is left as written.
     /// </summary>
     [Fact]
     public void TextNormalizer_Normalize_EveryValueAfterEveryDesignator_IsItsCardinal()
     {
         // Arrange
-        var designators = new[]
-        {
-            "class", "level", "type", "phase", "chapter", "part", "volume", "act", "scene", "stage", "tier", "grade",
-            "category", "section", "book", "appendix", "article", "mark",
-        };
+        var narrative = new[] { "chapter", "part", "volume", "act", "scene", "book", "section", "appendix", "article", "title" };
+        var technical = new[] { "class", "level", "type", "phase", "stage", "tier", "grade", "category", "mark" };
 
         // Act / Assert
-        for (var value = 2; value <= 39; value++)
+        for (var value = 2; value <= 99; value++)
         {
             var numeral = RomanReference(value);
             if (numeral.Length < 2)
@@ -645,11 +700,13 @@ public sealed class TextNormalizerTests
                 continue;
             }
 
-            foreach (var designator in designators)
+            foreach (var designator in narrative.Concat(technical))
             {
+                var maximum = narrative.Contains(designator) ? 99 : 39;
                 foreach (var word in new[] { designator, char.ToUpperInvariant(designator[0]) + designator[1..], designator.ToUpperInvariant() })
                 {
-                    Assert.Equal($"{word} {ReferenceNumberWords.Cardinal((ulong)value)}", Spoken($"{word} {numeral}"));
+                    var expected = value <= maximum ? $"{word} {ReferenceNumberWords.Cardinal((ulong)value)}" : $"{word} {numeral}";
+                    Assert.Equal(expected, Spoken($"{word} {numeral}"));
                 }
             }
         }
@@ -1169,6 +1226,99 @@ public sealed class TextNormalizerTests
         Assert.Equal(spoken, Spoken(text));
     }
 
+    /// <summary>
+    ///     Proves an ordinary vowel-less word (<c>BY</c>, <c>MY</c>, <c>WHY</c>, <c>TRY</c>, <c>SKY</c>; a closed list, because
+    ///     Text.En has no dictionary) in a shouted run of capitals inside a mixed sentence is left as a word when the run has at
+    ///     least two other words that cannot be initialisms, wherever it stands in the run, and keeps its spelled reading with
+    ///     fewer, next to a number, a lower-case word, punctuation or only initialisms, and for a vowel-less token that is not on
+    ///     the list. The listed ambiguous words still need three. A sentence that is all capitals needs no run.
+    ///     Origin: Proofreader listening, kokoro-onnx-v1_0-en, voice=am_adam, issue 119 additional items (<c>NOTE BY TEST</c>).
+    /// </summary>
+    /// <param name="text">The text.</param>
+    /// <param name="spoken">The expected spoken form.</param>
+    [Theory]
+    [InlineData("Read the sign: NOTE BY TEST SUBJECT.", "Read the sign: NOTE BY TEST SUBJECT.")]
+    [InlineData("He wrote NOTE BY TEST on it.", "He wrote NOTE BY TEST on it.")]
+    [InlineData("NOTE BY TEST SUBJECT.", "NOTE BY TEST SUBJECT.")]
+    [InlineData("The sign said TRY AGAIN NOW please.", "The sign said TRY AGAIN NOW please.")]
+    [InlineData("Then he cried WHY DID YOU GO today.", "Then he cried WHY DID YOU GO today.")]
+    [InlineData("He shouted MY HOUSE IS BURNING.", "He shouted MY HOUSE IS BURNING.")]
+    [InlineData("The label read KEEP YOUR EYES ON THE SKY today.", "The label read KEEP YOUR EYES ON THE SKY today.")]
+    [InlineData("The sign said TRY AGAIN please.", "The sign said T R Y AGAIN please.")]
+    [InlineData("The sign said NOTE BY please.", "The sign said NOTE B Y please.")]
+    [InlineData("Wait until BY 2026 and the US and IT department.", "Wait until B Y twenty twenty six and the U S and I T department.")]
+    [InlineData("Filed BY CIA FBI NSA today.", "Filed B Y C I A F B I N S A today.")]
+    [InlineData("Read the sign: NOTE NYC TEST SUBJECT.", "Read the sign: NOTE N Y C TEST SUBJECT.")]
+    [InlineData("Said, BY the way, and by now.", "Said, B Y the way, and by now.")]
+    [InlineData("the US BY the book", "the U S B Y the book")]
+    [InlineData("He yelled I AM HERE to us all.", "He yelled I A M HERE to us all.")]
+    [InlineData("Say it NOTE BY TEST and the US NASA ESA today.", "Say it NOTE BY TEST and the U S NASA ESA today.")]
+    public void TextNormalizer_Normalize_ShoutedRunWithAVowellessWord_LeavesTheWordWithTwoOtherWords(string text, string spoken)
+    {
+        // Act / Assert
+        Assert.Equal(spoken, Spoken(text));
+    }
+
+    /// <summary>
+    ///     Proves a lone capital <c>A</c> is the spelled letter (a one-letter initialism span, so the phonemizer says the letter
+    ///     name) when it is a label and not the article: after a noun that is not shouted and not followed by a capitalized
+    ///     word (<c>Lid A</c>, <c>Plan A</c>, <c>Vitamin A</c>, <c>Grade A</c>, <c>Appendix D and Option A</c>), after an
+    ///     article or a determiner (<c>an A</c>, <c>the A team</c>), after a lower-case grammar word or the first word of a
+    ///     sentence (<c>the answer is A</c>, <c>Choose A, B or C</c>), at the end of a sentence; and is left to the article in a
+    ///     title case phrase (<c>Make A Wish</c>, <c>Return Of A King</c>, <c>Have A Nice Day</c>, <c>Alice Has A Cat</c>), a
+    ///     sentence start, a shouted sentence, a hyphenated word (<c>A-list</c>), a lower-case <c>a</c>, a name with an initial
+    ///     (<c>Mark A Smith</c>) and a word of one letter before it. The marked text shows each letter span in brackets.
+    ///     Origin: Proofreader listening, kokoro-onnx-v1_0-en, voice=am_adam, issue 119 additional items (<c>Lid A</c>).
+    /// </summary>
+    /// <param name="text">The text.</param>
+    /// <param name="marked">The text with each lone-A letter span in square brackets.</param>
+    [Theory]
+    [InlineData("Lid A fits over tank B.", "Lid [A] fits over tank B.")]
+    [InlineData("Plan A is ready, and Exhibit B follows.", "Plan [A] is ready, and Exhibit B follows.")]
+    [InlineData("Take Vitamin A, Building C and Type O blood.", "Take Vitamin [A], Building C and Type O blood.")]
+    [InlineData("Grade A beef and Appendix D and Option A.", "Grade [A] beef and Appendix D and Option [A].")]
+    [InlineData("He got an A on the test, and she earned the A.", "He got an [A] on the test, and she earned the [A].")]
+    [InlineData("This is a test of the A team and my A grade.", "This is a test of the [A] team and my [A] grade.")]
+    [InlineData("I think the answer is A.", "I think the answer is [A].")]
+    [InlineData("Choose A, B or C.", "Choose [A], B or C.")]
+    [InlineData("He said A is for apple, in A major.", "He said [A] is for apple, in [A] major.")]
+    [InlineData("Section A of the plan covers Plan A.", "Section [A] of the plan covers Plan [A].")]
+    [InlineData("Make A Wish and WHAT A DAY.", "Make A Wish and WHAT A DAY.")]
+    [InlineData("Have A Nice Day. Alice Has A Cat. Return Of A King. In A Nutshell.", "Have A Nice Day. Alice Has A Cat. Return Of A King. In A Nutshell.")]
+    [InlineData("Sing Row A Boat and Get A Grip. It was A Tale Of Two Cities.", "Sing Row A Boat and Get A Grip. It was A Tale Of Two Cities.")]
+    [InlineData("A Lid Was Found. A man came with a lid, a plan and a wish.", "A Lid Was Found. A man came with a lid, a plan and a wish.")]
+    [InlineData("THE LID A FITS HERE. THE PLAN A IS READY NOW.", "THE LID A FITS HERE. THE PLAN A IS READY NOW.")]
+    [InlineData("The A-list and the A-team, then Mark A Smith.", "The A-list and the A-team, then Mark A Smith.")]
+    [InlineData("I A and so on.", "I A and so on.")]
+    public void TextNormalizer_Normalize_LoneCapitalA_IsTheLetterOnlyAsALabel(string text, string marked)
+    {
+        // Act
+        var aligned = NormalizationHarness.Normalize(text);
+
+        // Assert: the text itself is never rewritten and each letter span is one spelled initialism of the letter A
+        var builder = new System.Text.StringBuilder(text);
+        foreach (var span in aligned.Spans.Where(s => s.Kind == NormalizationKind.Initialism && s.Spelled && s.Length == 1 && s.Spoken.Trim() == "A").OrderByDescending(s => s.Start))
+        {
+            builder.Insert(span.Start + 1, ']').Insert(span.Start, '[');
+        }
+
+        Assert.Equal(marked, builder.ToString());
+        Assert.Equal(text, aligned.ApplySpokenForms());
+        Assert.Equal(0, aligned.AmbiguousCount);
+    }
+
+    /// <summary>Proves the spans of a label letter: one spelled one-character initialism span over the capital, nothing else changed.</summary>
+    [Fact]
+    public void TextNormalizer_Normalize_LabelLetterA_IsOneSpelledInitialismSpan()
+    {
+        // Act
+        var aligned = NormalizationHarness.Normalize("Lid A fits.");
+
+        // Assert
+        var span = Assert.Single(aligned.Spans);
+        Assert.Equal((4, 1, "A", NormalizationKind.Initialism, true), (span.Start, span.Length, span.Spoken.Trim(), span.Kind, span.Spelled));
+    }
+
     /// <summary>Proves the plural of an initialism is two touching spans: the letters, not padded on the right, and the <c>'s</c>.</summary>
     [Fact]
     public void TextNormalizer_Normalize_PluralInitialism_EmitsStemAndClitic()
@@ -1273,6 +1423,59 @@ public sealed class TextNormalizerTests
         Assert.Equal(spoken, aligned.ApplySpokenForms());
         Assert.Equal(0, aligned.AmbiguousCount);
         Assert.All(aligned.Spans.Where(span => span.Spoken.Trim() == "O M G"), span => Assert.True(span.Spelled));
+    }
+
+    /// <summary>
+    ///     Proves the initialism <c>CLI</c> is spelled letter by letter in its all-capitals, lower-case and capitalized forms and in its
+    ///     plural, also inside an all-capitals sentence: its letters are Roman numerals and it has a vowel, so the rule for unlisted
+    ///     capitals leaves such a token a word and only a listed row reaches it. The guard itself is unchanged: the words made of
+    ///     numeral letters (<c>MIX</c>, <c>CIVIL</c>, <c>DID</c>, <c>MILD</c>), near-miss words (<c>client</c>, <c>click</c>, <c>clip</c>,
+    ///     <c>Clio</c>, <c>Clive</c>, <c>clinic</c>) and the hyphenated <c>speech-cli</c> and <c>cli-tool</c>, a documented limit, are
+    ///     left as written. The all-capitals form is spelled by the initialism table and the lower-case and capitalized forms by the
+    ///     abbreviation table (owner policy: no common English word is spelled <c>cli</c>, so every case form is the initialism).
+    ///     Origin: owner listening of issue #119 (<c>CLI</c> read as a word); the sentences here are authored for the test.
+    /// </summary>
+    /// <param name="text">The text.</param>
+    /// <param name="spoken">The expected spoken form.</param>
+    [Theory]
+    [InlineData("Run the CLI tool.", "Run the C L I tool.")]
+    [InlineData("Use the cli to build it.", "Use the C L I to build it.")]
+    [InlineData("Run the cli.", "Run the C L I.")]
+    [InlineData("Cli tools are small.", "C L I tools are small.")]
+    [InlineData("The CLIs are small.", "The C L I's are small.")]
+    [InlineData("RUN THE CLI NOW.", "RUN THE C L I NOW.")]
+    [InlineData("A MIX tape, a CIVIL case, a DID patient and a MILD cold.", "A MIX tape, a CIVIL case, a DID patient and a MILD cold.")]
+    [InlineData("The client will click the clip of Clio.", "The client will click the clip of Clio.")]
+    [InlineData("Clive visited the clinic.", "Clive visited the clinic.")]
+    [InlineData("Install the speech-cli package.", "Install the speech-cli package.")]
+    [InlineData("Run the cli-tool now.", "Run the cli-tool now.")]
+    public void TextNormalizer_Normalize_CliInitialism_IsSpelledAndTheRomanLetterGuardIsUnchanged(string text, string spoken)
+    {
+        // Act
+        var aligned = NormalizationHarness.Normalize(text);
+
+        // Assert
+        Assert.Equal(spoken, aligned.ApplySpokenForms());
+    }
+
+    /// <summary>
+    ///     Proves a <c>#</c> glued before hyphen-separated digit groups is read as the word number and the groups digit by
+    ///     digit with the word dash, in a sentence, before a comma, a period and in a list, while a phone number, a range, a
+    ///     score, a year range and a hashtag keep their readings.
+    ///     Origin: owner listening of issue #119 (finding L122-16); the sentences here are authored for the test.
+    /// </summary>
+    /// <param name="text">The text.</param>
+    /// <param name="spoken">The expected spoken form.</param>
+    [Theory]
+    [InlineData("See ticket #217-6 for details.", "See ticket number two one seven dash six for details.")]
+    [InlineData("Tickets #217-6, #12-34-56 and #5.", "Tickets number two one seven dash six, number one two dash three four dash five six and number five.")]
+    [InlineData("Close #217-6.", "Close number two one seven dash six.")]
+    [InlineData("Call 555-1234, see 5-10 and 3-2 and 1990-1995.", "Call five five five-one two three four, see five to ten and three to two and nineteen ninety to nineteen ninety five.")]
+    [InlineData("The #2024-goals hashtag and #hashtag stay.", "The #2024-goals hashtag and #hashtag stay.")]
+    public void TextNormalizer_Normalize_HashIdentifier_IsNumberAndDashSeparatedDigits(string text, string spoken)
+    {
+        // Act / Assert
+        Assert.Equal(spoken, Spoken(text));
     }
 
     /// <summary>Proves bad arguments are rejected: null text, null collaborators, and malformed token lists.</summary>

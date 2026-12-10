@@ -97,9 +97,12 @@ sections:
                 title: >-
                   The TextNormalizer class shall speak a Roman numeral of two or more capital letters with a
                   value of 2 to 39 as its cardinal (a Number span) when the word before it, one space away,
-                  is a designator noun in any letter case (Class III, Chapter IV, Type II diabetes) or when
+                  is a designator noun in any letter case (Class III, Chapter IV, Title IX, Type II diabetes)
+                  or when
                   it follows World War (World War II, and World War I, the only place a single letter is a
-                  numeral), also before a mark and at the end of a sentence, shall speak a numeral up to 99,
+                  numeral), also before a mark and at the end of a sentence, shall speak a numeral up to 99
+                  after a designator that numbers the divisions of a written work or of a body of law
+                  (Chapter XLII, Section LI), shall speak a numeral up to 99,
                   a single letter included, after Super Bowl as its cardinal (Super Bowl LVIII), shall speak
                   a regnal number as the word "the" and its ordinal (a Number span over the numeral alone,
                   so a possessive is kept: Henry VIII, Elizabeth II, Louis XIV, Henry VIII's) when the
@@ -107,11 +110,14 @@ sections:
                   more letters, after one to three capitalized words that follow a ruler's title (King Zog
                   II, Pope John Paul II), a single I only after a title and a listed name (King Henry I) and a
                   single V or X only after a listed name and not before a capitalized word (Henry V), shall
-                  speak a hyphenated short name and numeral as the letters and the cardinal, and shall
+                  speak a hyphenated short name and numeral as the letters and the cardinal, shall speak a
+                  numeral after a digit group of an identifier as the word dash and its cardinal
+                  (SCP-045-IV), and shall
                   leave every other numeral as written: a single letter (Vitamin C, Type D, Chapter I,
                   Malcolm X), a word that only has numeral letters (MIX, CIVIL, DID, LIVID, MI, DC, MD, CV,
-                  XL), a numeral above 39 or in a non-canonical form, a numeral with no designator, ruler's
-                  name or title before it (Rocky II, Apollo XI, Henry Ford II, IV fluids), a plural
+                  XL), a numeral above the maximum of its designator (Class XL) or in a non-canonical form, a
+                  numeral with no designator, ruler's
+                  name or title before it (Rocky II, Apollo XI, Henry Ford II, an IV drip), a plural
                   designator, a lower-case or mixed-case numeral and a numeral that a mark, a line break or
                   a second space separates from the word before it.
                 justification: |
@@ -125,10 +131,15 @@ sections:
                   closed by necessity: a regnal name is a finite historical fact. An exhaustive test over every
                   string of numeral letters proves that exactly the canonical numerals from 2 to 39 change
                   after a designator and no word does, and one over every listed name and value proves the
-                  ordinals.
+                  ordinals. Batch 122 (issue 119): Title IX and SCP-045-IV were heard as letters, and the
+                  owner decided that Roman numerals are converted only in clear contexts, so Title joins the
+                  closed list, a book has more than 39 chapters (up to 99 after the divisions of a written
+                  work, 39 after the technical designators where XL and LI collide with sizes), and the
+                  numeral of an identifier is read like its digit groups.
                 tests:
                   - TextNormalizer_Normalize_RomanNumeralInAContext_IsReadAsACardinal
                   - TextNormalizer_Normalize_RomanNumeralWithoutItsContext_IsLeftAsWritten
+                  - TextNormalizer_Normalize_LaterGroupThatIsNotACanonicalNumeral_KeepsItsSpelledReading
                   - TextNormalizer_Normalize_RegnalNumber_IsTheOrdinal
                   - TextNormalizer_Normalize_RegnalNumberLookalikes_AreLeftAsWritten
                   - TextNormalizer_Normalize_EveryRegnalNameAndValue_IsItsOrdinal
@@ -149,7 +160,10 @@ sections:
                   before a capitalized next word, keep the period where the abbreviation ends its
                   sentence, consume it in the middle of a sentence and add no break before a
                   lower-case or digit word; it shall handle a dotted initialism whose period is a
-                  separate token like any other abbreviation; it shall treat a name suffix or
+                  separate token like any other abbreviation; it shall speak the command-line
+                  initialism letter by letter in its all-capitals, lower-case and capitalized forms
+                  (CLI, cli, Cli) while leaving look-alike words (client, click, clip) and the
+                  hyphenated speech-cli as written; it shall treat a name suffix or
                   credential (Jr., Sr., Esq., Ph.D., M.D., III and similar) that is directly
                   followed by another one as part of the same name, still ending the sentence before
                   a word that begins a sentence; it shall count an abbreviation resolution as
@@ -157,9 +171,11 @@ sections:
                   match once when it asks for it and each numeric fallback, never a clear reading;
                   and it shall not speak an ambiguous initialism in a sentence written entirely in
                   capitals, or inside a shouted run of capitals (at least three other capital words
-                  that cannot be initialisms) of an ordinary sentence, while still speaking a
-                  capitalized initialism in an ordinary sentence, next to a number or among other
-                  initialisms.
+                  that cannot be initialisms) of an ordinary sentence, nor an ordinary English word
+                  that has no vowel letter (a closed list: BY, MY, WHY, TRY, SKY) inside such a run
+                  with at least two other capital words that cannot be initialisms, while still
+                  speaking a capitalized initialism in an ordinary sentence, next to a number or among other
+                  initialisms, and a vowel-less word with fewer than two such words around it.
                 justification: |
                   Whether an abbreviation period ends the sentence depends on how the abbreviation
                   is read: after a title it never does, and after a street suffix or a unit it does
@@ -174,7 +190,15 @@ sections:
                   with "AM" spelled "A M" (Proofreader listening flags, kokoro-onnx-v1_0-en, voice
                   am_adam, batch 4): the same shouting shows in a run of capital words, but only when
                   enough of them are plainly words, since "the US FBI CIA" is a list of initialisms
-                  and "10 AM" is a time.
+                  and "10 AM" is a time. A listener heard "NOTE BY TEST" in a sentence read aloud with "BY"
+                  spelled "B Y" (owner listening of issue #119): an ordinary word with no vowel letter is
+                  spelled by the rule for vowel-less capitals, so it is also left as a word in a shouted run,
+                  with two other words as evidence instead of three because it is not a real initialism; the
+                  list is closed because no dictionary is available and the words without a vowel letter are
+                  a finite set. A listener heard "CLI" read as a word (owner listening of issue #119): its letters
+                  are Roman numerals and it has a vowel, so the rule for unlisted capitals leaves it a word; no common
+                  English word is spelled "cli", so the owner decided that the lower-case and capitalized forms are
+                  the initialism too, and they are spelled through the abbreviation table, not the acronym recognizer.
                 children:
                   - Speech-OTS-PartOfSpeech-TokenizationConventions
                 tests:
@@ -186,11 +210,13 @@ sections:
                   - TextNormalizer_Normalize_TitleAndNounLookalikes_AreLeftAsWritten
                   - TextNormalizer_Normalize_WorldWarInitialisms_AreSpokenAsWordsWhenStandalone
                   - TextNormalizer_Normalize_ChatAbbreviations_AreSpokenInFullOrSpelled
+                  - TextNormalizer_Normalize_CliInitialism_IsSpelledAndTheRomanLetterGuardIsUnchanged
                   - TextNormalizer_Normalize_WordReading_ForcesBreakWithoutSpan
                   - TextNormalizer_Normalize_DottedInitialismWithSeparatePeriod_IsHandled
                   - TextNormalizer_Normalize_NameSuffixBeforeCredential_ConsumesPeriodAndKeepsNameTogether
                   - TextNormalizer_Normalize_AmbiguousResolutions_AreCountedOnce
                   - TextNormalizer_Normalize_ShoutedRunInMixedSentence_LeavesAmbiguousWord
+                  - TextNormalizer_Normalize_ShoutedRunWithAVowellessWord_LeavesTheWordWithTwoOtherWords
 
               - id: SpeechTextEn-Normalization-TextNormalizer-SymbolsAndApostrophes
                 title: >-
@@ -200,8 +226,11 @@ sections:
                   adjacent marks that both produce words by exactly one space), a slash only
                   between two plain words (each side that is a listed or vowel-less initialism, decided as a
                   token of its own, spelled as its letters, as in missing/KIA), and a lone number sign as the word "number" only after a
-                  word and before a colon or a number, a lone x or multiplication sign between measures as
-                  "by" (or "times" before an arithmetic operator), shall drop an editorial question or
+                  word and before a colon or a number, a lone x or multiplication sign between measures (a number, a number with
+                  a glued unit or a unit word after a number, and a number) as
+                  "by" (or "times" before an arithmetic operator), shall speak a lone capital A as the letter
+                  name when it labels a noun (Lid A, Plan A, an A) and not when the words around it say it is the
+                  article of a title or a sentence (Make A Wish, A man came, WHAT A DAY), shall drop an editorial question or
                   exclamation mark in brackets and a bracketed numeral that restates the number before it
                   with the same value (a whole number, a decimal, a number with thousands separators or
                   a fraction, written once in digits and once in words, compared exactly and never the end
@@ -215,9 +244,15 @@ sections:
                   spoken, and adjacent marks would otherwise run together into one unreadable word.
                   The role of a clitic is a result for the detailed analysis only, so the lean path
                   skips it, but the canonical apostrophe is needed in both. Listeners flagged "5 m x 5
-                  m" read with the letter x, "June 12th(?)" read with the stray marks and "One (1)"
+                  m" read with the letter x, "10m x 10m x 10m" read with the letter x after each glued meter (owner
+                  listening of issue #119, finding L122-17: the sign is the same, only the measure is written as one
+                  token), "June 12th(?)" read with the stray marks and "One (1)"
                   read twice: legal and technical text restates numbers and editors mark doubts, and
-                  neither is meant to be read aloud. A listener heard "eight point five (8.5)" read twice
+                  neither is meant to be read aloud. A listener heard "Lid A" as one word, lid-uh (owner
+                  listening of issue #119): a capital A after a noun is a label, a letter name, as the other
+                  capital letters already read, and the article is a lower-case word in running text; only
+                  the words around it tell a label from the article of a title, so a capitalized word after it,
+                  a grammar word before it, a sentence start and a shouted sentence keep the article. A listener heard "eight point five (8.5)" read twice
                   (a decimal, like a number with separators or a fraction, is restated the same way), so
                   the comparison is exact and a bracket that repeats only the end of a longer number
                   stays. A listener heard "missing/KIA" with the initialism read as a made-up word (Proofreader listening flags,
@@ -235,6 +270,9 @@ sections:
                   - TextNormalizer_Normalize_RestatedNumberInBrackets_IsDroppedOnlyWhenTheValuesMatch
                   - TextNormalizer_NumberValues_DigitsAndWordsGiveTheSameExactValue
                   - TextNormalizer_Normalize_DimensionSign_IsByBetweenMeasures
+                  - TextNormalizer_Normalize_DimensionSign_AfterAGluedMeasureIsBy
+                  - TextNormalizer_Normalize_LoneCapitalA_IsTheLetterOnlyAsALabel
+                  - TextNormalizer_Normalize_LabelLetterA_IsOneSpelledInitialismSpan
                   - TextNormalizer_Normalize_Apostrophes_AreCanonicalizedOnlyInsideWords
                   - TextNormalizer_Normalize_Clitics_AreClassifiedFromContext
                   - TextNormalizer_Normalize_CliticsNotRequested_RecordsNoCliticsButStillCanonicalizes

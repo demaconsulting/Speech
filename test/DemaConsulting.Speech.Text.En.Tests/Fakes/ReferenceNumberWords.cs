@@ -101,7 +101,7 @@ internal static class ReferenceNumberWords
     /// <summary>The words other than numbers that a numeric spoken value may contain.</summary>
     private static readonly string[] ExtraWords =
     [
-        "oh", "point", "minus", "plus", "percent", "number", "and", "to", "o'clock", "P", "M", "A", "the", "of",
+        "oh", "point", "dot", "minus", "plus", "percent", "number", "and", "to", "o'clock", "P", "M", "A", "the", "of",
         "half", "halves", "quarter", "quarters",
         "tens", "twenties", "thirties", "forties", "fifties", "sixties", "seventies", "eighties", "nineties", "hundreds", "thousands",
         "dollar", "dollars", "cent", "cents", "euro", "euros", "pound", "pounds", "penny", "pence", "yen",

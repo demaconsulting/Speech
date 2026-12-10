@@ -394,3 +394,6 @@ use.verb	use	VERB	Verb "use" with the final "z" sound, with ordinary past tense 
 wind.air	wind	NOUN	Moving air, breath; includes the plural winds.	active
 wind.coil	wind	VERB|NOUN	To coil, turn or twist, including winds and past tense wound; a bend or turn.	active
 wound.injury	wound	NOUN|VERB	An injury to the body; to injure.	active
+id.identifier	id	NOUN	The short form of identifier, identity or identification, said as the two letters I and D (eye-DEE) with the stress on the second letter: the label, key or number that names one user, account, record, session or item, or a card that proves who a person is, as in "user id", "an id", "the id field" and "photo id". The usual reading of the lowercase word in technical text; includes the plural ids. Not the Freudian id (rhymes with "kid") and not the contraction I'd.	active
+id.contraction	id	AUX	The contraction I'd (I would, I had) written without its apostrophe, as in "id like to", "id rather" or "Id love that"; said like "I'd" (rhymes with "side"). Not the identifier (eye-DEE) and not the Freudian id.	active
+id.psyche	id	NOUN	The id of psychoanalysis: the primitive, unconscious part of the mind that follows instinct and pleasure, beside the ego and the superego, as in "the ego and the id" and "Freud's id"; rhymes with "kid". Not the identifier and not the contraction I'd.	active

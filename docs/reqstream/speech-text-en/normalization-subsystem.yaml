@@ -195,8 +195,8 @@ sections:
               digits each, or a year span in shorthand) and a part number such as 5495-22 as an identifier, a telephone number (a local number, ten digits as 3, 3 and 4, an area code in
               brackets, a plus sign with a country code) digit by digit with its hyphens and brackets
               kept between the digit groups, other hyphen-separated digit groups digit by digit with each
-              hyphen spoken as the word dash, period-separated groups
-              as a dotted number (three groups of a day, a month and a four-digit year as a date, day first), simple fractions, mixed numbers and the vulgar fraction
+              hyphen spoken as the word dash (a hash glued before them is the word number), period-separated groups
+              as an address or a version with the word dot (three groups of a day, a month and a four-digit year as a date, day first), simple fractions, mixed numbers and the vulgar fraction
               characters as fractions and an en dash between two numbers as the word to while
               leaving a slash form that is not a fraction or a date unchanged, shall count as
               ambiguous, once per reading, a four-digit number read by default as a year or a
@@ -231,6 +231,7 @@ sections:
               - SpeechTextEn-Normalization-NumberVerbalizer-Safety
               - SpeechTextEn-Normalization-NumericExpressionRecognizer-Numbers
               - SpeechTextEn-Normalization-NumericExpressionRecognizer-DigitGroups
+              - SpeechTextEn-Normalization-NumericExpressionRecognizer-DottedNumbers
               - SpeechTextEn-Normalization-NumericExpressionRecognizer-PhoneNumbers
               - SpeechTextEn-Normalization-NumericExpressionRecognizer-Limits
               - SpeechTextEn-Normalization-TextNormalizer-Spans

@@ -289,4 +289,82 @@ public sealed class AveragedPerceptronTrainerTests
         Assert.NotEqual(first[0], first[1]);
         Assert.NotEqual(first[0], otherSeed[0]);
     }
+
+    /// <summary>
+    ///     Proves the positional-then-keyed order visits the rows of the prefix exactly as the positional order visits a
+    ///     corpus of those rows alone, whatever rows follow the prefix; visits each row after the prefix
+    ///     <see cref="TrainingSettings.TailVisitsPerEpoch"/> times, before the prefix; and keeps the order of the rows
+    ///     after the prefix when more of them are added.
+    /// </summary>
+    [Fact]
+    public void AveragedPerceptronTrainer_Train_PositionalThenKeyedOrder_RowsAfterThePrefixDoNotMoveThePrefix()
+    {
+        // Arrange: the order of the prefix alone, then the same prefix with two rows after it
+        using var fixture = new TrainingFixture();
+        fixture.AppendRow("train.tsv", "harvest-t1", "lead.noun", "They will lead the team today.", "lead", "harvest-masc");
+        var prefixRows = fixture.Read("train.tsv").Split('\n', StringSplitOptions.RemoveEmptyEntries).Length - 1;
+        var settings = Small with { MaxEpochs = 3, NaturalWeight = 2, Seed = 5, RowOrder = RowVisitingOrder.PositionalThenKeyed };
+        var alone = AveragedPerceptronTrainer.VisitOrder(TrainingCorpus.Load(fixture.Root), settings with { RowOrder = RowVisitingOrder.Positional });
+        fixture.AppendRow("train.tsv", "syn-tail1", "lead.verb", "Who will lead the parade?", "lead", "synthetic");
+        fixture.AppendRow("train.tsv", "syn-tail2", "lead.noun", "The lead weight sank fast.", "lead", "synthetic");
+        var withTwo = AveragedPerceptronTrainer.VisitOrder(TrainingCorpus.Load(fixture.Root), settings, prefixRows);
+        fixture.AppendRow("train.tsv", "syn-tail3", "lead.verb", "We lead the band now.", "lead", "synthetic");
+        var withThree = AveragedPerceptronTrainer.VisitOrder(TrainingCorpus.Load(fixture.Root), settings, prefixRows);
+        var tailTwo = new HashSet<string>(StringComparer.Ordinal) { "syn-tail1", "syn-tail2" };
+        var tailThree = new HashSet<string>(StringComparer.Ordinal) { "syn-tail1", "syn-tail2", "syn-tail3" };
+
+        // Assert: every epoch visits the rows after the prefix first, each as often as the tail setting says
+        Assert.Equal(3, withTwo.Count);
+        for (var epoch = 0; epoch < withTwo.Count; epoch++)
+        {
+            var tail = withTwo[epoch].Take(2 * TrainingSettings.TailVisitsPerEpoch).ToList();
+            Assert.All(tail, visit => Assert.Contains(visit.Id, tailTwo));
+            Assert.Equal(TrainingSettings.TailVisitsPerEpoch, tail.Count(visit => visit.Id == "syn-tail1"));
+
+            // Assert: the prefix follows in exactly the order of the positional shuffle of the prefix alone
+            Assert.Equal(alone[epoch], withTwo[epoch].Skip(2 * TrainingSettings.TailVisitsPerEpoch).ToList());
+
+            // Assert: a further row after the prefix moves neither the prefix nor the order of the earlier tail visits
+            Assert.Equal(alone[epoch], withThree[epoch].Skip(3 * TrainingSettings.TailVisitsPerEpoch).ToList());
+            Assert.Equal(
+                withTwo[epoch].Take(2 * TrainingSettings.TailVisitsPerEpoch).ToList(),
+                withThree[epoch].Where(visit => tailThree.Contains(visit.Id) && visit.Id != "syn-tail3").Take(2 * TrainingSettings.TailVisitsPerEpoch).ToList());
+        }
+    }
+
+    /// <summary>
+    ///     Proves the weights that the positional-then-keyed order learns from the prefix are exactly the weights of
+    ///     training on the prefix alone, wherever the prefix model has a weight, whatever follows the prefix, and that
+    ///     the rows after the prefix add weights of their own where it has none.
+    /// </summary>
+    [Fact]
+    public void AveragedPerceptronTrainer_Train_PositionalThenKeyedOrder_KeepsEveryPrefixWeightAndAddsTheTailWeights()
+    {
+        // Arrange: the weights of the prefix alone, trained with the positional order
+        using var fixture = new TrainingFixture();
+        var prefixRows = fixture.Read("train.tsv").Split('\n', StringSplitOptions.RemoveEmptyEntries).Length - 1;
+        var settings = Small with { MaxEpochs = 3, Seed = 5, RowOrder = RowVisitingOrder.PositionalThenKeyed };
+        var alone = TrainEpochs(TrainingCorpus.Load(fixture.Root), settings with { RowOrder = RowVisitingOrder.Positional });
+        fixture.AppendRow("train.tsv", "syn-tail1", "lead.verb", "Who will lead the parade?", "lead", "synthetic");
+        fixture.AppendRow("train.tsv", "syn-tail2", "lead.noun", "The lead weight sank fast.", "lead", "synthetic");
+        var corpus = TrainingCorpus.Load(fixture.Root);
+        var epochs = new List<short[]>();
+        new AveragedPerceptronTrainer(corpus, settings, prefixRows).Train(epoch => epochs.Add((short[])epoch.Weights.Clone()));
+
+        // Assert: in every epoch, each bucket where the prefix model has a weight has that very weight
+        Assert.Equal(alone.Count, epochs.Count);
+        for (var epoch = 0; epoch < epochs.Count; epoch++)
+        {
+            for (var bucket = 0; bucket < epochs[epoch].Length; bucket++)
+            {
+                if (alone[epoch][bucket] != 0)
+                {
+                    Assert.Equal(alone[epoch][bucket], epochs[epoch][bucket]);
+                }
+            }
+        }
+
+        // Assert: the rows after the prefix gave some weight where the prefix model had none
+        Assert.Contains(Enumerable.Range(0, epochs[^1].Length), bucket => alone[^1][bucket] == 0 && epochs[^1][bucket] != 0);
+    }
 }

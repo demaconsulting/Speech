@@ -30,7 +30,8 @@ sections:
                   primary stress, else, for a word not
                   written with a capital, from the dictionary word its British spelling stands for (manoeuvring
                   as maneuvering), else, for a word written with a capital that ends in -mouth, as an English
-                  place name with the reduced last element (Rhinemouth), else, for a word not written as an
+                  place name with the reduced last element (Rhinemouth), else, for a word not written with a capital, as the prefix co and a known
+                  word of at least four letters (codriver, cowriter), else, for a word not written as an
                   initialism (a lower-case or a capitalized word, which may start a sentence), as the plural of a listed word that ends in i or u (tsunamis, Tsunamis, yetis), else, for the plural or possessive of an initialism, as the stem is spoken with the ending (AICs, AIC's), else from the letter-to-sound model, and
                   report the source of its answer; shall fold diacritics, typographic ligatures and the Latin letters without a
                   decomposition (ae, oe, o, l, d, th, i, h, t, ng, ss for æ, œ, ø, ł, đ and ð, þ, ı, ħ, ŧ, ŋ, ß) before the lookup; shall pronounce
@@ -46,7 +47,13 @@ sections:
                   secondary stress on the first; a small function word
                   inside it unstressed, except that a closed dictionary spelling is used when a part is not a
                   word of its own; and shall give no pronunciation for text that contains a letter it cannot
-                  fold to the Latin alphabet.
+                  fold to the Latin alphabet; and shall split a word written in mixed case, which it would
+                  otherwise pronounce by the letter-to-sound model, at every boundary from a lower-case to an upper-case letter into the
+                  words, the letter name of a single lower-case first letter and the letter names of a closing run of two to five
+                  capitals it is made of (DocPilot, ChatGPT, macOS, eBooks) when every word part has at least three letters or is one
+                  of the short function words of a closed list, and the dictionary, the reviewed tables or the morphology pronounce it,
+                  never splitting a word that is known as a whole (GitHub, McDonald), a name particle of two letters (DeShawn), the
+                  surname prefix Mac before a capitalized part or a word with a part it would have to guess (TikTok).
                 justification: |
                   This is the priority list of the package for one word. The morphology and prefix steps
                   come before the model because they are exact where the model guesses, and the minimum
@@ -66,7 +73,13 @@ sections:
                   rule explains (the dictionary's own audits find no other word of the pattern: the other words in -gue that it lists ending in G, league, plague and vogue, are right, so segue, whose first variant
                   is the first syllable only and which a listener heard as "seg", is one word), reviewed one word at a time; for "tsunami" the dictionary's
                   own second variant without the audible t replaces the first, which a listener heard as a distinct sound that American speech
-                  usually drops, and "tsunamis" and "tsunami's" follow it, also as the first word of a sentence. The dictionary is American, so a British spelling it lacks would
+                  usually drops, and "tsunamis" and "tsunami's" follow it, also as the first word of a sentence. Batch 122 added the
+                  correction of "doorknob" and "doorknobs" (the dictionary lists the vowel of "do" where every other word that begins with
+                  "door" has the vowel of "door"; an audit of those words finds only two names of other languages that differ) and the
+                  additions of the Platonic solids the dictionary lacks (dodecahedron, icosahedron, hexahedron), of "wendigo" and of "readme"
+                  (the imperative "read me", which a part-by-part reading would take in the past tense), each a reviewed row and no rule. The correction of "router" and "routers" is the same kind of row:
+                  the dictionary lists the British vowel of "too" first and the American vowel of "cow" second (its own "routing" has the vowel of "cow" first), so the second variant is taken, a dialect pair of one word and not a rule, and "route", "routed", "routes" and "routine" are unchanged. The dictionary lists "copilot" and "costar" with no stress on the vowel of the second element,
+                  so the voice runs the two elements together: the correction gives it the secondary stress (an audit of the dictionary's co compounds finds only these two, besides words that are not co compounds, such as "coding" and "covert"), and a co compound the dictionary lacks (codriver, cowriter, cosigner), which the letter-to-sound model read with the vowel of "cod" or "cop", is the prefix and the known word, after the British spellings and not for a word written with a capital letter. The dictionary is American, so a British spelling it lacks would
                   be guessed letter by letter (manoeuvring with the vowels of the letters o, e and u); the two spellings sound the
                   same, and a name is left alone because its letters are not a spelling convention. The
                   dictionary reduces every English place name in -mouth it lists (Portsmouth), while the
@@ -77,6 +90,11 @@ sections:
                   root its stress in the dictionary. The dictionary lists fourteen archaic compounds of here, there and where
                   with a preposition (hereby, thereon, whereupon) and lacks many of the same closed class (whereon, hereof,
                   therewith), which the letter-to-sound model stressed on the adverb with a vowel for the o of whereon.
+                  A listener heard the product name DocPilot as one run-together word: a word written with a capital letter in the
+                  middle is a compound of words (or of a word and the letters of an initialism, ChatGPT), the model has no notion of the
+                  joint and reads one nonsense word, and the parts are known to the dictionary; the rule is the written shape and
+                  the knowledge of every part, so a name that is known as a whole is left alone, as are the particles of names
+                  (De, Le, Di, Mc), the prefix Mac and a part that is not a word.
                 tests:
                   - WordPronouncer_Pronounce_ByPriority_ReportsTheSourceUsed
                   - WordPronouncer_Pronounce_LexiconCorrection_BeatsTheDictionaryEntry
@@ -94,6 +112,11 @@ sections:
                   - WordPronouncer_Pronounce_SingleEntryCorrections_AreReadAsCorrectedAndRelatedWordsAreUnchanged
                   - WordPronouncer_Pronounce_SingleWordAdditions_AreReadAsReviewedAndRelatedWordsAreUnchanged
                   - WordPronouncer_Pronounce_WordProbeEntries_FormsAndCompoundsFollowTheStem
+                  - WordPronouncer_Pronounce_RouterCorrection_TakesTheAmericanVariantAndLeavesTheRouteWordsAlone
+                  - WordPronouncer_Pronounce_CopilotAndCostarCorrections_KeepAStressOnTheSecondElement
+                  - WordPronouncer_Pronounce_CoPrefixOnAKnownWord_IsTheVowelOfGoPlusTheWordAndLeavesEveryOtherWordAlone
+                  - WordPronouncer_SplitMixedCase_KnownPartsOfAnUnknownWord_AreSplitAndEverythingElseIsLeftAlone
+                  - WordPronouncer_Pronounce_Batch122Words_AreReadAsReviewedAndNeighborsAreUnchanged
                   - WordPronouncer_Pronounce_FormsOfReviewedStems_AreDerivedFromTheStem
                   - WordPronouncer_Pronounce_DerivationalEndings_ReadTheStemWithItsStressPlusTheEnding
                   - WordPronouncer_Pronounce_ArchaicCompounds_AreTheAdverbPlusTheStressedPreposition

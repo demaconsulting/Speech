@@ -1973,6 +1973,538 @@ real analyzer (deleted); the "after" figures are the committed tests.
    read the metal in one frame, and the hyphenated *lead-based* is one token with no reading. (4) *A heavy metal lead
    guitarist* reads the metal, as before this change. The limits are recorded in the class `heteronym-material-context`.
 
+### Listening Fixes 18
+
+Findings of batch 122, heard live by the owner with `speech-cli` (Kokoro v1.0, `am_adam`) built at main `9773f545` and
+reported in issue #119; the batch is planned as PR #122. There is no export file, so the rows are `reconstructed`. The
+items keep the numbers of the batch plan (the issue lists them in another order), and each is a general rule, with its
+unflagged siblings and its counter-examples, and never the heard sentence alone. The "before" figures are from a
+throwaway probe test of the real front end and the Kokoro renderer run on the build before the change (never
+committed); the "after" figures are the committed tests.
+
+**Owner listening of the branch build** (CLI `0.0.0+2310de4c`, Kokoro model bundle b2, `am_adam`). Items 1 to 13 of the
+batch passed. The word `readme` (`L122-11`) is accepted with a residual (not perfect, but better than before), and the
+verb `lead` before `the` (`L122-03`, item 10) is confirmed as the voice's behavior with no front-end change. The same
+session found three new items, recorded below as items 11 to 13 (`L122-20` to `L122-22`). A fourth, the lowercase `id`
+(item 14, `L122-23`), was added from the owner's request on the same issue.
+
+1. **Addresses and versions say `dot` (`L122-01`, `L122-02`, class `dotted-number-dot`).**
+
+   **Root cause.** `NumericExpressionRecognizer.TryDotted` read any three or more period-separated digit groups that are
+   not a date (the date rule of batch 118 comes first) with the word `point` between the groups, a group of one to three
+   digits without a leading zero as a cardinal and any other group digit by digit: `192.168.1.1` was
+   `one hundred ninety two point one hundred sixty eight point one point one`. A version with a marker glued before it
+   (`v1.2.3`) did not start like a number, so it fell through to the letter rules (Kokoro `vˈi wˈʌn. tˈu. θɹˈi`: the
+   letter v and the digits with pauses), and a version with a pre-release tag (`1.2.3-beta`) has a rest after the
+   digits, which the dotted reader refused (`θɹˈi — bˈAɾə`: a long pause before the tag).
+
+   **Rule (the shape, not the example).** Three or more period groups are joined by **`dot`** (a decimal, exactly two
+   groups, keeps `point`). **Exactly four groups of one to three digits, each 0 to 255, are an address and every group
+   is read digit by digit** (`192.168.1.1` is `one nine two dot one six eight dot one dot one`). Every other dotted
+   number is a version: a group of one to three digits without a leading zero is a cardinal and any other group is digit
+   by digit (`1.10.2` is `one dot ten dot two`, `4.12.7` is Kokoro `fˈɔɹ dˈɑt twˈɛlv dˈɑt sˈɛvən`, `10.0.19045` is
+   `ten dot zero dot one nine zero four five`). A marker `v` or `V` glued to two or more groups is the word `version`
+   over the marker and then the version (`v2.0` is `version two dot zero`: with an explicit marker two groups are a
+   version), and a pre-release tag of a closed list (`alpha`, `beta`, `rc` spelled `R C`, `preview`, `dev`, `snapshot`,
+   `nightly`, `final`, `stable`, in any case) after a hyphen is a span of its own over the hyphen and the tag, so
+   nothing is left unspoken, and a date-shaped form with a tag is a version (`2.1.1234-beta`). A version word directly
+   before a four-group number (`version`, `release`, `build`, `revision`, `ver`, `rev`) makes it a version and not an
+   address.
+
+   **Options considered.** (a) *Digit by digit for every dotted number.* Rejected: the cardinal groups of a version
+   (`1.10.2`, `4.12.7`) are how it is said, and both readings give the owner's own `one dot two dot three`. (b) *`point`
+   for a version.* Rejected by the owner: `dot` for every separator of three or more groups. (c) *Tags or a vocabulary
+   of host words.* Not needed: the shape (four groups of at most 255) is the address and a version word is a cue. (d)
+   *Any word after the hyphen as a tag.* Rejected: the tags are a closed set of the pre-release identifiers of a
+   semantic version, and an unknown word (`-gamma`) or an identifier with a number (`-rc1`, `-alpha.2`) is left as it
+   was.
+
+   **Counter-examples (asserted).** `3.14`, `14.30` and `2.1` (decimals), `$5.50`, `1,234.5`, `5:30`, every dotted date
+   of batch 118 (`07.12.2026`, `12.25.2026`, and `2.1.1234`, the known limit of the date rule), `234.567.8901` and
+   `+1.234.567.8901` (phone numbers), `1.2.3.4.5.6.7.8` (eight groups) and nine groups (fallback), `.1.2.3`, `-1.2.3`,
+   `1.2.3x`, `1.2..3`, and a marker before a single number (`v2`).
+
+   **Limits.** A four-part version whose parts are all at most 255 (`1.10.2.3`) is an address by shape, read digit by
+   digit, unless a version word is directly before it. A section number such as `2.1.1` is the same shape and is read as
+   a version (`two dot one dot one`). A tag with a number or a further group (`1.2.3-rc1`, `1.2.3-alpha.2`) and `v2`
+   without a dot stay as they were. `version 2.1` reads `two point one` (two groups are a decimal without a marker).
+
+2. **Words: `doorknob`, `dodecahedron`, `wendigo`, `readme`, and the initialism `CLI` (`L122-08` to `L122-12`, classes
+   `lexicon-single-entry` and `abbreviation-table-gap`).**
+
+   **Root cause.** The four words are four different faults of the dictionary, and none is a rule. `doorknob` and
+   `doorknobs` are listed with the vowel of *do* (`D UW1 R N AA0 B`), while every other word of the dictionary that
+   begins with *door* has the vowel of *door* (`D AO1 R`), except two names of other languages (*Doordarshan*,
+   *Doorenbos*): a transcription slip in two entries. `dodecahedron` is absent: the dictionary lists *tetrahedron*,
+   *octahedron* and *polyhedron* but not the other Platonic solids, and the letter-to-sound model guessed a short *e*
+   in the ending (Kokoro `dˌɑdəkəhˈɛdɹən`); its siblings *icosahedron* and *hexahedron* were guessed the same way.
+   `wendigo` is absent and was stressed on the second syllable (`wɛndˈiɡO`). `readme` is absent and was guessed as the
+   past tense of *read* (`ɹˈɛdmi`).
+
+   **Rule.** Reviewed rows, a narrow decision each: the corrections `doorknob` and `doorknobs` (`D AO1 R N AA2 B`, the
+   vowel of *door* and the secondary stress of *doormat*), and the additions `dodecahedron`, `icosahedron` and
+   `hexahedron` (the hedron ending of *octahedron*: the five Platonic solids are a closed set, so the family is added
+   and a rule for the ending would match no other word), `wendigo` (`W EH1 N D IH0 G OW2`) and `readme`
+   (`R IY1 D M IY2`, the imperative *read me*; the table is case-insensitive, so `README` and `Readme` follow, and a
+   word with a vowel written in capitals is a word and not letters). The plurals (`dodecahedrons`, `readmes`) are
+   derived from the stems by the morphology. After: Kokoro `dˈɔɹnˌɑb` (*doorknob*), `dˌOdˌɛkəhˈidɹən`, `wˈɛndəɡˌO` and
+   `ɹˈidmi`.
+
+   **Options considered.** A general splitter for unlisted closed compounds (*readme* as *read* plus *me*) was
+   considered and **not adopted**: none of the four words needs one (*doorknob* is listed, the others are not compounds
+   of correct parts), a part-by-part reading takes the first dictionary variant of each part (the past tense of *read*,
+   which is wrong here) and a splitter would split rare words falsely. The audit of the door words is asserted by a
+   test, so a later dictionary change that adds a wrong *door* word is caught.
+
+   **Counter-examples (asserted).** `WordPronouncer_Pronounce_Batch122Words_AreReadAsReviewedAndNeighborsAreUnchanged`:
+   `door`, `doors`, `doorbell`, `doormat`, `doorstep`, `doorway`, the two names, `knob`, `octahedron`, `polyhedron`,
+   `tetrahedron`, `readily`, `reading` and `readmit` are the dictionary's own, with and without the tables.
+
+   **Limits.** *Windigo* (a variant spelling) and the Latin plural *dodecahedra* were not flagged and are not rows. A
+   compound that is not listed is read part by part. A probe sentence in which the word *read* comes before the
+   all-capitals `README` read the verb in the past tense (the heteronym model; not changed, unflagged).
+
+   **`CLI` (`L122-12`).** *Root cause:* `CLI` was read as a word (Kokoro `klˈI`). `AcronymRecognizer` spells an unlisted
+   all-capital token only when it has no vowel and is not Roman-numeral-shaped (the guard that protects `MIX`, `CIVIL`
+   and `DID`); `CLI` has a vowel and its letters are `C`, `L` and `I`, so it fell through to the letter-to-sound model.
+   A listed form is checked before that guard. *Rule:* `CLI` is a row of `acronyms.tsv`, and `cli` and `Cli` are rows of
+   `abbreviations.tsv`, spelled out like `omg` (the acronym recognizer is exact-case; no common English word is spelled
+   `cli`, so the lower-case and capitalized forms are the initialism by owner policy); the plural `CLIs` follows through
+   the initialism rule (`C L I's`). After: `sˈi ˈɛl ˈI`. *Counter-examples (asserted):* `MIX`, `CIVIL`, `DID` and `MILD`
+   stay words, and so do `client`, `click`, `clip`, `Clio`, `Clive` and `clinic`. *Limits:* any other initialism with a
+   vowel made only of Roman-numeral letters needs a row; the hyphenated `speech-cli` and `cli-tool` are one token and
+   are left as written; the lower-case and capitalized forms are a closed pair of rows.
+
+3. **A hash before dash-separated digit groups (`#217-6`) is the word number and an identifier (`L122-16`, class
+   `digit-group-dash`).**
+
+   **Root cause.** `TryHyphen` declined any token with a hash, so `#217-6` was left to the symbol rule: the hash and the
+   hyphen were lost or only a pause (Kokoro `tˈu wˈʌn sˈɛvən — sˈɪks`). Had it been allowed, the two-group reader would
+   have taken `217-6` for a score (`two hundred seventeen to six`).
+
+   **Rule.** A `#` glued before hyphen-separated digit groups is an identifier label: the word `number` over the hash
+   (kind `Symbol`, as for `#5`), then every group digit by digit with the word `dash` over each hyphen (the identifier
+   rule of batch 103): `#217-6` is Kokoro `nˈʌmbəɹ tˈu wˈʌn sˈɛvən dˈæʃ sˈɪks`. A hash label is **never a range, a
+   score, a date or a phone number**, whatever the groups: `#1-3` is `number one dash three` and `#555-1234` is
+   `number five five five dash one two three four`.
+
+   **Counter-examples (asserted).** The same groups without a hash keep their readings (`555-1234` phone, `5-10` range,
+   `3-2` score, `1990-1995` year range, `217-6` score, `049-2` identifier), and `#5`, a hash with a letter suffix
+   (`#217-6x`), a hashtag (`#2024-goals`, `#hashtag`), a doubled hash, a hash with a trailing or leading hyphen and the
+   en dash form (`#217–6`) are not read by this rule.
+
+   **Limits.** The en dash form and a spaced hash (`# 217-6`: the hash is its own token, read as before) are not
+   covered.
+
+4. **The dimension sign between glued measures is `by` (`L122-17`, class `dimension-sign`).**
+
+   **Root cause.** `TextNormalizer.IsDimensionSign` (batch 115) reads a lone `x` or `×` with a space on each side as
+   `by`, but only when the token before it ends in a digit or is a unit word that follows a number token. A **glued**
+   measure (`10m`, `5kg`, `3ft`) is one token that ends in a letter, so `10m x 10m x 10m` fell through and the `x` was
+   spelled (Kokoro `mˈiɾəɹz ˈɛks fˈIv mˈiɾəɹz ˈɛks tˈu`). `1920x1080` and `2 x 4` were already `by`.
+
+   **Rule.** The token before the sign may be a number with a glued unit: `NumericExpressionRecognizer.IsGluedMeasure`
+   asks the numeric rules whether the token on its own is read as a number and a unit (the unit tables stay the single
+   source, so every unit of the tables works, with separators and decimals). The sign must still have a space on each
+   side and a digit directly after it, so a variable stays a letter. After: Kokoro `mˈiɾəɹz bI fˈIv mˈiɾəɹz bI tˈu`;
+   `times` before an arithmetic operator is unchanged.
+
+   **Options considered.** Accepting any token that ends in a letter after a digit (`5K`, `5s`, `0x1F`) was rejected: a
+   spelled capital, a letter that is not a unit and a hexadecimal number are not measures; asking the unit tables
+   through the numeric reader is the same decision the rest of the normalizer makes.
+
+   **Counter-examples (asserted).** `Xbox`, `x-ray`, `0x1F`, `let x = 5`, `5K x 3`, `10 apples x 3`, `x 5`, `2 x`,
+   `5s x 4`, `x2`, `10mx10m` and `10m ×10m` keep the letter; `1920x1080`, `2 x 4` and `5 m x 5 m` are unchanged.
+
+   **Limits.** A glued measure before a noun keeps the plural unit (`a 10m x 10m room` is
+   `a ten meters by ten meters room`): the attributive-unit rule needs a noun-like word directly after the unit. A sign
+   with no space on a side is not read.
+
+5. **Roman numerals are converted only in clear contexts (`L122-14`, `L122-15`, class `roman-numeral`).**
+
+   **Root cause.** The numeral reading of batch 100 is a closed context rule, and two contexts were missing. `Title`
+   was not a designator noun, so `Title IX` was guessed by the letter-to-sound model (Kokoro `tˈIɾᵊl ˈɪks`), and the
+   reading stopped at 39 for every designator, so `Chapter XLII` was guessed too (`zlˈii`). A group of capitals after a
+   digit group of a hyphenated name (`SCP-045-IV`) was spelled as letters with the hyphen unspoken (Kokoro
+   `ˈɛs sˈi pˈi zˈɪɹO fˈɔɹ fˈIv ˈI vˈi`), unlike the digit groups of `SCP-049-2` (`dash`) and unlike `AR-II`.
+
+   **Rule (owner decision: convert only where the context says it is a number).** A canonical numeral in capitals of two
+   or more letters is its cardinal after a designator noun: `Title` joins the closed list, and the nouns that number the
+   divisions of a written work or of a body of law (`chapter`, `part`, `volume`, `act`, `scene`, `book`, `section`,
+   `appendix`, `article`, `title`) read up to 99 (`Chapter XLII` is `Chapter forty two`), because a book has more than
+   39 chapters and `XL` to `XCIX` are not otherwise ambiguous after such a noun; the technical designators (`class`,
+   `level`, `type`, `phase`, `stage`, `tier`, `grade`, `category`, `mark`) keep 39, where `XL` and `LI` collide with
+   sizes and codes (`Size XL`). `Super Bowl LVIII` and `World War II` already worked (asserted for every value). A
+   numeral of two or more letters with a value of 2 to 39 after a digit group of a hyphenated name is the word `dash`
+   over the hyphen and the cardinal: `SCP-045-IV` is Kokoro `ˈɛs sˈi pˈi zˈɪɹO fˈɔɹ fˈIv dˈæʃ fˈɔɹ`, consistent with the
+   digit groups (`SCP-049-2`) and with `AR-II`. After: `Title IX applies here.` is `tˈIɾᵊl nˈIn əplˈIz hˈiɹ`.
+
+   **Options considered.** (a) *Read every capital numeral.* Rejected by the owner: `an IV drip`, `MIX`, `CIVIL`,
+   `DID` and a sequel number (`Rocky II`) are not numbers. (b) *A single maximum of 99 for every designator.* Rejected:
+   `XL` and `LI` after `Class`, `Level` or `Grade` collide with sizes and codes, so the technical designators keep 39.
+   (c) *Quote-based suppression* (the owner's question about a double quote): not needed, because a numeral without a
+   designator is never read, so there is nothing to suppress. (d) *Reading `-XL` after digits.* Rejected: a value above
+   39 and a single letter (`SCP-045-I`) keep the spelled letters. Regnal numerals (batch 115) are unchanged.
+
+   **Counter-examples (asserted).** `an IV drip`, `MIX`, `CIVIL`, `DID`, `LCD`, `Rocky II`, `Title I`, `Title V`,
+   `Section L`, `Chapter I`, `Chapter C`, `Chapter CI`, `Chapter IIII`, `Titles IX`, `title ix`, `Size XL`, `Class XL`,
+   `Level LI`, `Mark XLII`, `SCP-045-XL`, `SCP-045-I`, `SCP-045-V`, `SCP-045-IIII`, `SCP-045-iv`, `SCP-093-EX`.
+
+   **Limits.** The designator lists are closed by necessity (a numeral after any other word, such as `Step II` or
+   `Group III`, is not read), and neither is a numeral after an abbreviation (`Vol. II`, `Ch. IV`).
+
+6. **An ordinary vowel-less word in a shouted run is a word (`L122-18`, class `shouted-run`).**
+
+   **Root cause.** The shouted-run guard of batch 106 is consulted only for the listed ambiguous words
+   (`TextNormalizer.IsShoutedAmbiguousWord` starts with `AcronymRecognizer.IsAmbiguous`, true for `US`, `IT`, `AM`,
+   `POW`). `BY` is not listed: `AcronymRecognizer.TryRecognizePlain` spells any unlisted capital token of at most five
+   letters that has no `A E I O U` (the vowel-less rule), and in a mixed sentence the whole-sentence guard does not
+   fire, so `Read the sign: NOTE BY TEST SUBJECT.` read the shouted word as the letters (Kokoro `nˈOt bˈi wˈI tˈɛst`).
+
+   **Rule.** An ordinary English word with no vowel letter, from a closed list (`BY`, `MY`, `THY`, `WHY`, `TRY`, `CRY`,
+   `DRY`, `FLY`, `FRY`, `PLY`, `PRY`, `SHY`, `SKY`, `SLY`, `SPY`, `STY`, `WRY`, `SPRY`, `GYM`, `HYMN`, `MYTH`, `LYNX`,
+   `SYNC`, `SYNTH`, `CYST`, `TRYST`, `CRYPT`, `GLYPH`, `NYMPH`, `LYMPH`, `PSYCH`, `MYRRH`, `GYPSY`, `PYGMY`, `SLYLY`,
+   `DRYLY`, `SHYLY`, `WRYLY`, `HMM`, `SHH`, `BRR`, `PSST`: `AcronymRecognizer.IsVowellessWord`), is left as a word in a
+   shouted run of capitals in a mixed sentence when the run has at least **two** other words of two or more letters that
+   cannot be initialisms, and it counts as such a word for its neighbors. The listed ambiguous words keep the threshold
+   of **three** (`FOR I AM ...`, `I AM HERE` are pinned), because they are real initialisms; a vowel-less word is not
+   listed as one. After: Kokoro `nˈOt bI tˈɛst`. The list is closed by nature of the rule: Text.En has no dictionary,
+   and the English words that contain none of the five vowel letters are a finite set (the words with `Y` as their only
+   vowel, and a few interjections).
+
+   **Options considered.** (a) *Make `BY` and the others unconditional words in capitals.* Rejected: `MY`, `TRY` and
+   `SKY` are also codes (a currency, a country, a ticker), and a list of initialisms must keep its letters
+   (`BY CIA FBI NSA`). (b) *Lower the threshold of the listed ambiguous words to 2.* Rejected: `US NASA ESA` and
+   `I AM HERE` are pinned at three, and `US` and `IT` are initialisms. (c) *Ask the lexicon for the word.* Text.En has
+   no dictionary and the Phonemes.En lexicon is not visible to it.
+
+   **Counter-examples (asserted).** `BY 2026` (a number ends the run), `the US BY the book`, `Said, BY the way`,
+   `TRY AGAIN please` and `NOTE BY please` (one other word), `Filed BY CIA FBI NSA today` (initialisms are no evidence),
+   `NOTE NYC TEST SUBJECT` (`NYC` is not on the list), the listed words (`He yelled I AM HERE to us all.`, `the US NASA
+   ESA`), `the US`, `IT department` and a whole shouted sentence (already words).
+
+   **Limits.** A currency list of three codes that each carry a vowel (`EUR AUD TRY`) is enough evidence to read `TRY`
+   as the word. A short shout of two other words or fewer is not detected, as before.
+
+7. **A lone capital `A` that labels a noun is the letter name (`L122-19`, class `letter-label`).**
+
+   **Root cause.** The one-letter words `b` to `z` of the lexicon have the letter-name phones, but `a` is the article,
+   so a bare `A` after a noun was pronounced as the article (the weak vowel `ɐ`): `Lid A fits over tank B.` was Kokoro
+   `lˈɪd ɐ fˈɪts ˌOvəɹ tˈæŋk bˈi`, heard as *lid-uh*. Normalization had no rule for a lone capital `A`.
+
+   **Rule (grammar plus a closed list, an owner decision for a heuristic).** The article is a lower-case word in running
+   text, so a capital `A` is a label when the words around it say so (`TextNormalizer.TryApplyLetterLabel`, emitting a
+   spelled one-letter span so the phonemizer says the letter name). It is the letter (1) directly after an article or a
+   determiner (`an A`, `the A team`, `my A`: an article never follows one), or (2) after any other word of two or more
+   letters that is not shouted, when no capitalized word follows it (`Lid A`, `Plan A`, `Vitamin A`, `Grade A beef`,
+   `Option A`, `the answer is A`, `Choose A, B or C`, `in A major`). After: Kokoro `lˈɪd ˈA fˈɪts` and Piper
+   `lˈɪd ˈeɪ fˈɪts`. A capitalized word after it (a title: `Make A Wish`, `Return Of A King`), a capitalized grammar
+   word before it in the middle of a sentence (`Have A Nice Day`, `Alice Has A Cat`; a closed list of prepositions,
+   conjunctions, auxiliaries, wh-words, adverbs and common title verbs), a sentence start, a shouted sentence and a
+   one-letter word before it keep the article. The other letters needed no rule (`Exhibit B`, `Plan C`, `Type O` and
+   `Appendix D` already read as letter names).
+
+   **Options considered.** (a) *Every capital `A` after a word.* Rejected: a title-case phrase (`Make A Wish`) would
+   read the letter. (b) *Only after designator nouns (`Plan`, `Exhibit`, `Appendix`).* Rejected as a closed list that
+   misses `Lid A`, `Building A` and every other noun; the grammar rule covers the class. (c) *A tagger.* Not available
+   at this stage of the text analysis. (d) *Block every grammar word, capitalized or not.* Rejected: it stopped
+   `the answer is A` and `Choose A, B or C`, where the lower-case verb or the first word of a sentence shows a label.
+
+   **Counter-examples (asserted).** The lower-case article (`a lid`), a sentence-initial `A`, `I`, `A-list`, `A-team`,
+   `Make A Wish`, `WHAT A DAY`, `Have A Nice Day`, `Alice Has A Cat`, `Return Of A King`, `In A Nutshell`, `Get A Grip`,
+   `Sing Row A Boat`, `THE LID A FITS HERE`, `Mark A Smith` and the other letters are unchanged.
+
+   **Limits.** The grammar list is closed by necessity. A title with a lower-case continuation (`Make A wish`) reads the
+   letter; a name that ends a title or an initial before a capitalized word (`Lid A Smith`, `Mark A Smith`) reads the
+   article; a capital `A` before a capitalized sentence (`Lid A. The next one fits.`) is an initial of the tokenizer and
+   not a label; a capital `A` after a lower-case word in text that is not title case (`and A man came`) reads the
+   letter.
+
+8. **`row` as a place in a table, a grid or a seating plan is the line, not the quarrel (`L122-13`, class
+   `heteronym-row-line-context`).**
+
+   **Root cause.** The inventory has `row.line` (rhymes with *go*: a row of seats, the rows of a table, rowing a boat)
+   and `row.argument` (rhymes with *cow*: a quarrel). The training data has 63 line rows against 41 quarrel rows, and
+   the quarrel frames are loud: a bare noun with no preceding word of its own is read as the quarrel, so
+   `Each row of the table has a column.` was Kokoro `ˈiʧ ɹˈW ʌv ðə tˈAbᵊl hɐz ɐ kˈɑləm` (the model gave `row.argument`
+   at 0.71) and `Every row in the grid is numbered.` was read as the quarrel at 0.985. Retraining re-rolls other
+   readings, so the fix is a cue prior (class `heteronym-row-line-context`, next to `heteronym-material-context`), not
+   new data.
+
+   **Rule (grammar and a closed vocabulary, the shared ln 9 prior each; no training row).** `row.line` gets the prior of
+   `ContextCueLogOdds` from (a) a word of a closed vocabulary of tables and seating within three words (`column`,
+   `seat`, `aisle`, `grid`, `spreadsheet`, `matrix`, `database`, `header`, `cell` and their plurals; closed, as every
+   cue prior is; `table` is left out on purpose because a quarrel can be at the dinner table), not for a verb tag,
+   and (b) the structure: a word of position directly before `row` (`each`, `every`, `first`, `last`, `top`, `bottom`,
+   `front`, `back`, `middle`, `entire`, `next`, `previous`), unless a possessive stands before it
+   (`their first row as a couple`), or the idiom `in a row`. The two add up (`every row in the grid`). A preposition of
+   the quarrel directly after `row` (`about`, `over`, `with`, `between`) blocks both, so `a row about the seating plan`
+   and `a row with the neighbors` stay the quarrel. After: `Each row of the table has a column.` is Kokoro
+   `ˈiʧ ɹˈO ʌv ðə tˈAbᵊl hɐz ɐ kˈɑləm`.
+
+   **Options considered.** (a) *A cue for `row of` (`a row of candles`).* Tried and dropped: it solves a frozen
+   generalization row marked `cue_unsolvable=yes` (`A regimented row of flasks filled the rack.`), which the evaluation
+   refuses, and the model already reads that use. (b) *Ln 20 as for `lead`.* Measured on a 97-sentence probe: the
+   readings equal ln 9 except one counter-example (`Their row in the column was heard by everyone.` read as the line),
+   so the shared ln 9 is used. (c) *More words (`table`, `row` followed by a number).* Rejected: `table` stands near
+   quarrels and `a row three days ago` has a number after the quarrel.
+
+   **Counter-examples (asserted).** `They had a row about money.`, `They had a row with the neighbors.`,
+   `They had a noisy row.`, `They are in a row over the hedge.`, `A row broke out between the two sisters.`,
+   `Her first row with him was awful.`, `Their last row was about money.`, `They had another row last night.`,
+   `The row about the spreadsheet cost him his job.`, `We had a row over the seats.` stay the quarrel, and the boat verb
+   (`She will row the boat to the island.`, `I can row a boat.`) stays the line. Over all data a cue is in none of the
+   68 quarrel rows and in 37 of the 107 line rows; the gate sets did not move (flip report empty).
+
+   **Limits and costs.** A quarrel next to a table word is read as the line (`They had a row in the aisle.`), and so is
+   a quarrel after a plain `the first row` (`It was the first row of the marriage.`). Not fixed:
+   `Each row contains a name and a price.` (the model is at 0.97 for the quarrel and one cue is not enough), a
+   sentence-initial `Row three is full.`, a street name ending in `Row`, the series `a row of ...` where the
+   model alone is right, and `She was in a row with her boss.` (the quarrel preposition blocks the idiom cue and the
+   model alone reads the line). The verb `row` across a lake (`We row across the lake every morning.`) is read as the
+   quarrel by the model alone, as before.
+
+9. **The guide `lead` after a possessive or an article is not the metal (`L122-04` to `L122-07`, classes
+   `heteronym-guide-context` and `heteronym-material-context`).**
+
+   **Root cause.** Batch 118 gave the metal `lead` a cue prior; the opposite direction stayed open: the committed model
+   reads the noun `lead` after a possessive or an indefinite article as the metal (the commonest noun use of the form;
+   51 metal against 78 guide train rows), so the leash, the example and the clue were said as the metal:
+   `The puppy's lead was too short.` was Kokoro `ðə pˈʌpiz lˈɛd wʌz tˈu ʃˈɔɹt`, `I will follow your lead.` was
+   `ˌI wɪl fˈɑlO jʊɹ lˈɛd` and `He followed up on a new lead.` was `hi fˈɑlOd ˌʌp ˌɔn ɐ nˈu lˈɛd` (the metal at 0.74 to
+   0.89). The hyphenated `lead-based` is one token with no reading and the compound rule pronounces it part by part with
+   the first variant of `lead`, the metal, so it was already right (`L122-07`, a control).
+
+   **Rule (grammar, no word list for the cue).** `lead.guide` gets a prior of ln 20 (`LeadGuideCueLogOdds`) when the
+   token directly before `lead` is a possessive determiner (`my`, `your`, `his`, `her`, `its`, `our`, `their`), `a`,
+   `an` or `another` (also with one adjective and an optional degree adverb between: `a promising lead`,
+   `a very good lead`), or the possessive clitic of `dog`, `dogs`, `puppy` or `puppies`, and no noun, proper noun or
+   adjective follows `lead`; the cue is blocked when a word of the material vocabulary of the metal is within three
+   words. The metal is a mass noun that takes no indefinite article, and a possessive names the owner of one lead.
+   After: `ðə pˈʌpiz lˈid wʌz tˈu ʃˈɔɹt`, `ˌI wɪl fˈɑlO jʊɹ lˈid` and `hi fˈɑlOd ˌʌp ˌɔn ɐ nˈu lˈid`.
+
+   **Options considered.** (a) *The possessive clitic of any noun.* Rejected: the structure of `the guide's lead` and
+   `the team's lead` is the same, and the frozen generalization row `gen-0137` (*The guide's lead brought scouts toward
+   the cairn.*) is marked `cue_unsolvable=yes`, so the evaluation refuses a cue that fires on it; only the possessive of
+   a dog or a puppy (a closed list) is a cue. (b) *A leash vocabulary (`dog`, `leash`, `collar` within the window).*
+   Rejected: the same words stand near the metal (*Dog toys contain lead.*). (c) *The shared ln 9.* Measured on a probe
+   of 122 sentences: the same 33 frames are fixed, but several sit at 0.51 to 0.55, too close to the metal, so ln 20
+   (the value of the metal cue) is used. (d) *New training rows.* Rejected as for the metal: retraining re-rolls other
+   readings.
+
+   **Counter-examples (asserted).** The metal and the modifier keep their reading: `A lead pipe ran under the kitchen.`,
+   `My lead pencil broke.`, `The dog's lead pipe was bent.`, `The pipe's lead lining was removed.`,
+   `There is no lead in the paint.` and `The dog ate lead paint.`, and the guide uses (`The lead singer quit.`,
+   `He took the lead in the race.`, the verb) are unchanged. Over all data the cue fires on none of the `lead.metal`
+   rows; the gate flips are two fixed generalization rows and no broken row.
+
+   **Limits.** The possessive of any other noun (`the team's lead`, `the chief's lead`, `Jane's lead`), `the lead` after
+   a plain `the` (`He held the lead tight.`, `Take your dog off the lead.`), `no lead` and `any lead`, and
+   `dogs' lead ropes` stay as the model reads them (some are the metal). The compound rule also gives the metal vowel to
+   `lead-in`, `lead-off`, `lead-up` and `lead-time`, where the guide vowel is right: unflagged and not part of this
+   item.
+
+10. **The verb `lead` before `the` is said as the metal by the voice (`L122-03`, class `heteronym-lead-verb`, second
+    class `voice-behavior`): re-checked, no front-end change.**
+
+    **Re-check.** The front end is right: `She will lead the team.` is Kokoro `ʃi wɪl lˈid ðə tˈim`, the reading is
+    `lead.guide` (0.99, the verb after a modal), and `She will read the book.` is `ʃi wɪl ɹˈid ðə bˈʊk`, the same shape
+    to the first consonant. The owner hears the verb in the middle of a sentence directly before `the` as the metal
+    (*laid*), while `Lead the team.`, `She will lead.`, `She will guide the team.` and `She will read the book.` are
+    fine. The whole-file and prefix effects were excluded in `L115-02` (sample-identical audio, alone and in a file).
+
+    **Why no renderer-level mitigation.** `read the` (fine) and `lead the` (heard *laid*) both end in `d` before the
+    same weak `ðə`, so a d + th hiatus or linking explanation does not separate them; a boundary rule (a pause mark, a
+    vowel epenthesis, a full form of *the*) would change `read the` and every other word that ends in `d` before `the`,
+    which is the change `L115-02` refused ("any other change of the phonemes to steer the voice would move other
+    words"); and a rule for the lexical item `lead` is a hack for one word. No Kokoro renderer rule (`MisakiRenderer`,
+    `WeakForms`) depends on the lexical item. **Decision: leave it as voice behavior and record it again** (the optional
+    listening test of the synthesized vowel was not run; adopt nothing unless the owner hears it fixed and no other word
+    moves, which a boundary rule cannot promise).
+
+    **Record.** `L122-03` (`voice`, replay `The pilot will lead the group north.` pins `lˈid`, pinned by
+    `overlay:reg-0345`), and the `limits` of the class `heteronym-lead-verb`. Listen again after a voice or model
+    change.
+
+11. **`router` is read ROW-ter, with the vowel of *cow* (`L122-20`, class `lexicon-single-entry`).**
+
+    **Root cause.** CMUdict lists `router` twice: `R UW1 T ER0` (ROO-ter, the British reading of the network device)
+    first and `R AW1 T ER0` (ROW-ter) second, and the plural `routers` the same way. The pronouncer takes the first
+    variant, so the owner's `The router is at 192.168.1.1.` said Kokoro `ɹˈuɾəɹ`. The dictionary's own form `routing`
+    lists the vowel of *cow* first (`R AW1 T IH0 NG`), so the dictionary disagrees with itself, and the American
+    reading of the device and of the woodworking tool is the second variant.
+
+    **Rule (a narrow, reviewed row, not a class).** The corrections `router` (`R AW1 T ER0`) and `routers`
+    (`R AW1 T ER0 Z`), the dictionary's own second variant; the possessive `router's`, the plural possessive and the
+    router inside a hyphenated compound follow the corrected stem. A pair of variants that differ in the dialect
+    is not a rule: the same dictionary lists `route` and `routes` with the vowel of *too* first, which is the American
+    reading of the verb and of the noun *route*. After: `ɹˈWɾəɹ` (Kokoro) and `ɹˈaʊɾɚ` (Piper).
+
+    **Options considered.** (a) *A rule on every word in `-out-`.* Rejected: `route`, `routed`, `routes`, `routine`
+    and `reroute` are right as the dictionary lists them, `rout` and `routing` already have the vowel of *cow*, and the
+    class is one word. (b) *Leaving it to the dictionary's variant order.* That order is the fault. (c) *A British
+    switch.* Out of scope: the table is American.
+
+    **Counter-examples (asserted).** `route`, `routed`, `routes`, `routine`, `routines`, `routinely`, `reroute`,
+    `rerouted`, `rout`, `routing` and `outer` are the dictionary's own, with and without the table, and the dictionary's
+    own pair of variants of `router` is asserted.
+
+    **Limits.** The British reading is not offered; the other dialect pairs of the dictionary were not audited.
+
+    **Record.** `L122-20` (`fixed`, class `lexicon-single-entry`, replay `The router sat on the shelf.` pins `ɹˈWɾəɹ`).
+
+12. **`copilot` is two words with a stressed `pilot`, and an unlisted `co` compound is `co` plus the word (`L122-21`,
+    class `co-prefix-compound`).**
+
+    **Root cause.** Two faults of one family. (1) The dictionary lists `copilot` as `K OW1 P AY0 L AH0 T`: the vowel of
+    *pilot*, which is `AY1` in `pilot` itself, has no stress, so Kokoro had `kˈOpIlət` and the owner heard one short
+    word (cop-ih-lot). An audit of every dictionary word that is `co` plus a listed word of four or more letters, with
+    the sounds of the word, shows that a primary stress of the second element is lost only in `copilot` and `costar`
+    (with their plurals) among the real compounds (`coworker` is `K OW1 W ER1 K ER0`, `cofounder`, `copayment` and
+    `coauthor` keep it; `cohost` and `copartner` have a secondary one); the six other words that lose it (`coburn`,
+    `cochin`, `coding`, `coking`, `coping`, `covert`) are not compounds of `co` and a word. (2) A `co` compound that the
+    dictionary lacks was guessed by the letter-to-sound model with the vowel of *cod* or *cop*: `codriver` `kˈɑdɹəvəɹ`,
+    `cowriter` `kˈWɹˌIɾəɹ` (*cow-writer*), `cosigner` `kˈɑsəɡnəɹ`, `coanchor`, `coparent`, `cocreator`.
+
+    **Rule.** (1) Reviewed corrections `copilot`, `copilots`, `costar` and `costars` with the secondary stress on the
+    second element (`K OW1 P AY2 L AH0 T`, `K OW1 S T AA2 R`); the possessive and the `-ing` form follow the stem.
+    After: Kokoro `kˈOpˌIlət`. (2) A prefix rule in the word pronouncer (`WordPronouncer.TryCoCompound`) for a word that
+    nothing else knows (not listed, corrected, added, derived, prefixed or a British spelling) and is not written with a
+    capital letter: `co` plus a remainder of four or more letters that is listed, corrected or added (never derived), is
+    `K OW` and the remainder. A root that keeps its stress (three or more syllables, or a primary stress that is not on
+    the first syllable) keeps its primary stress and the prefix is secondary (`cocreator` `K OW2 K R IY0 EY1 T ER0`);
+    any other root gives the primary stress to the prefix and its own becomes secondary, as in a compound (`codriver`
+    `K OW1 D R AY2 V ER0`, Kokoro `kˈOdɹˌIvəɹ`; `cowriter` `kˈOɹˌIɾəɹ`; `cosigner` `kˈOsˌInəɹ`). The rule class is "a
+    stressed prefix and a known word", the same shape as the existing prefix rule, and it reuses its stress test; it is
+    not a splitter for any compound.
+
+    **Options considered.** (a) *Only the narrow rows.* Rejected for the unlisted words: the guesses are wrong for the
+    whole family. (b) *Add `co` to the productive prefixes.* Rejected: those are tried before the dictionary's compounds
+    and the dictionary's stress for `co` is a toss-up (in its matching entries the prefix is primary in 27 and weaker in
+    18 of the short roots), so the stress test of the combining forms is reused instead. (c) *Accept a derived
+    remainder.* Tried first and refused twice: a derivational ending accepted the name `Cozumel` through a rare stem,
+    and even the inflections let a plural of a rare name end a word (`cognates` is not `co` and `nates`, the plural of
+    *Nate*), so the remainder must be listed. (d) *Apply it to a capitalized word.* Rejected: names that begin with `Co`
+    and a word (`Cowell`, `Coburn`) must keep the model's or the dictionary's reading, and the repository corpora
+    contain no sentence-initial unlisted compound to justify it. (e) *Before the British spellings.* Rejected: `colour`
+    and `coloured` would become *co-lour*.
+
+    **Counter-examples (asserted).** Every dictionary word that begins with `co` (an audit of all of them) is pronounced
+    as listed; `copper`, `coffee`, `copy`, `cope`, `cobalt`, `coat`, `cog`, `cost`, `cold`, `collar`, `comb`, `cord`,
+    `corn`, `couple`, `cotton`, `cogent`, `coward`, `coupon`, `colander`, `coolant`, `cocoon`, `coworker`, `coauthor`,
+    `cooperate`, `coincidence`, `coastline`, `cobbler` in lower case and capitalized; `colour`, `coloured` keep the
+    American reading; `coolest` is derived; `Codriver` and `CODRIVER`, `cozwxyq` (an unknown remainder), `cozip` and
+    `cowl` (fewer than four letters) are not split, and `cognates` (the remainder `nates` is only a derived plural) is
+    left to the model. Over the repository's text corpora the rule fires on intended compounds (`codefined`, `cosine`,
+    `cooperators`) and on `codons`, which it reads right by chance.
+
+    **Limits.** The remainder may be a name that the dictionary lists (`cozumel`, `co` and `zumel`); a word whose
+    remainder is only derived and a compound at the start of a sentence (a capital letter) stay with the model; the
+    hyphenated `co-creator` has the root secondary where `cocreator` has it primary (the dictionary's own toss-up).
+    Unflagged and not changed: the dictionary's `co` words that are not compounds are untouched, and `coplanner` is read
+    as the name `Coplan` with `-ner` by the morphology, which comes first.
+
+    **Record.** `L122-21` (`fixed`, class `co-prefix-compound`, replay `The copilot checked the gauges.` pins
+    `kˈOpˌIlət`).
+
+13. **A mixed-case word of known parts is read as separate words (`L122-22`, class `mixed-case-compound`).**
+
+    **Root cause.** The text analysis passes a token such as `DocPilot` through unchanged (checked on `GitHub`,
+    `YouTube`, `iPhone`, `PowerShell`, `JavaScript`, `iOS`, `macOS`, `McDonald`, `NuGet`, `PhD`, `DevOps`, `npm`,
+    `DocPilot`, `ChatGPT`, `eBay`, `LinkedIn`, `OpenAI`, `WiFi`, `PhDs`, `MySQL` and `eBooks`, alone and in sentences:
+    no normalization or spelling annotation was made for any of them, since the abbreviation and initialism tables act
+    only on listed forms and the acronym rule on capitals alone), so the phonemizer received one word. The dictionary
+    lists many of them (`GitHub`, `YouTube`, `iPhone`, `JavaScript`, `iOS`, `eBay`, `WiFi`, `LinkedIn`, `McDonald`,
+    `PhD`, `PlayStation`, `PayPal` ...) and the rest went to the letter-to-sound model as one unknown word: `DocPilot`
+    as `D AA1 K P IH0 L AH0 T` (Kokoro `dˈɑkpələt`, the `p` run into the `k`, one stress), `OneDrive` with the vowel of
+    *on* (`ˈɑnədɹɪv`), `ChatGPT` as `chatpt` (`ʧˈætpt`), `OpenAI` as *open-eye*, `macOS` with `os` as a word, `eBooks`
+    as `əbˈʊks`, `AirPods`, `SharePoint`, `TypeScript` and `PowerShell` as one stress each.
+
+    **Rule (the written shape and the knowledge of the parts, not a list of names).** In the phonemizer, where the
+    dictionary is: a word whose own pronunciation is the letter-to-sound guess and that is letters only is cut at every
+    boundary from a lower-case to an upper-case letter. When each part is acceptable the parts are separate items with a
+    stress each: a word of three or more letters (or one of the closed list of short function words
+    `my go no to in on up do be we me so by of or at as is it if an he`) that the dictionary, the reviewed tables or the
+    morphology pronounce, a single lower-case first letter as its letter name and a closing run of two to five capitals
+    as the letter names. The ending of a possessive goes on the last part; an override or a reading of the whole word
+    wins. After: `DocPilot` `dˈɑk pˈIlət`, `OneDrive` `wˈʌn dɹˈIv`, `ChatGPT` `ʧˈæt ʤˈi pˈi tˈi`, `OpenAI`
+    `ˈOpᵊn ˈA ˈI`, `macOS` `mˈæk ˈO ˈɛs`, `eBooks` `ˈi bˈʊks`, `iMac` `ˈI mˈæk`, `PowerShell` `pˈWəɹ ʃˈɛl`, `MySQL`
+    `mI ˈɛs kjˈu ˈɛl`.
+
+    **Options considered.** (a) *In the Text.En normalizer* (insert a space in the normalized text). Rejected: Text.En
+    has no dictionary, so it cannot tell `DocPilot` from `McDonald` or `GitHub`, which are read right as whole words,
+    and any rule there would split them; the phonemizer asks the dictionary and only a word that would be guessed
+    reaches the rule. (b) *Split every mixed-case word.* Rejected for the same reason and measured: `GitHub`, `YouTube`,
+    `iPhone`, `McDonald`, `LinkedIn` and `BlackBerry` are right as listed. (c) *Parts of two letters.* Rejected as a
+    rule: the particles of names (`De`, `Le`, `Di`, `La`, `Mc`) would split `DeShawn` into *dee Shawn* and `LeBron` into
+    *lee Bron*; a closed list of English function words (`My`, `No`, `To`, `Go`) is accepted so that `MySQL` and `NoSQL`
+    work, and it is a closed list by necessity. (d) *Parts that the model would guess.* Refused: one such part (`Tik` of
+    `TikTok`, `Postgre` of `PostgreSQL`, `Mongo` of `MongoDB`) leaves the whole word to the model, which guesses it no
+    worse than the parts. (e) *The surname prefix `Mac`.* Guarded as the first part before a capitalized part
+    (`MacBlossom` stays one word), while a lower-case first part (`macOS`) is split. (f) *Reading the whole run of
+    capitals at the end as a word.* Not decided by the shape: `GPT`, `SQL`, `OS` and `AI` are spelled, so `IfSAR` and
+    `SkyTEM`, which are said as words, are spelled too.
+
+    **Counter-examples (asserted).** The words that are known as a whole stay one item with the dictionary's
+    pronunciation: `GitHub`, `YouTube`, `iPhone`, `iPad`, `iCloud`, `McDonald`, `MacDonald`, `McKinsey`, `LinkedIn`,
+    `BlackBerry`, `JavaScript`, `WordPress`, `PhotoShop`, `PlayStation`, `PhD`, `iOS`, `eBay`, `WiFi`, `FedEx`,
+    `SpaceX`, `LeBron`, `DiCaprio`, `JoAnn`, `LaToya`, `MacTavish`, `McFly`; an unknown word with a part that is not a
+    word (`TikTok`, `PostgreSQL`, `MongoDB`, `DemaConsulting`), a name particle (`DeShawn`, `NuGet`), a single capital
+    at the end (`iPhoneX`, `pH`, `kWh`), no boundary (`NASA`, `Nasa`, `nasa`, `SQLite`, `GPTChat`), an identifier with a
+    two-letter part that is not a function word (`getElementById`), a hyphenated word and a word of one case
+    (`Docpilot`) are left as they were; every dictionary word is a single item (the audit of the dictionary is
+    unchanged) and the goldens of the Phonemes.En, Kokoro and Piper packages do not change. Over the 165 distinct
+    mixed-case tokens of the repository's text and test corpora 42 are split (`BitTorrent`, `KitKat`, `OnDemand`,
+    `TweetDeck`, `ShakeAlert`, `camelCase` and the names above), 123 are not.
+
+    **Limits.** A closing run of capitals that is said as a word (`IfSAR`, `SkyTEM`, `GeoMAC`) is spelled; an acronym
+    that is followed by a word (`SQLite`, `HTMLParser`, `GPTChat`) and a run of capitals in the middle are not covered;
+    a word with a digit or a hyphen is not (`Doc-Pilot`); a code identifier in camel case is split when its parts
+    qualify; a name with a prefix of three or more letters (`Van`, `Von`, `Fitz`) is split into its words (`Van Gogh`,
+    right for this one); a brand whose parts are all words but is not said as separate words would be split. Items of a
+    split word carry no part of speech, so a renderer treats a part such as `My` as it treats a word without a tag.
+
+    **Record.** `L122-22` (`fixed`, class `mixed-case-compound`, replay `Open the DocPilot app today.` pins
+    `dˈɑk pˈIlət`).
+
+14. **A lowercase `id` is the identifier, the contraction *I'd* or the Freudian id, decided by the learned model
+    (`L122-23`, class `heteronym-new-lemma-id`).**
+
+    **Root cause.** CMUdict lists one pronunciation of the lowercase word, the Freudian id (`IH1 D`), so `id` was said
+    `ˈɪd` in every sentence: AI text writes the identifier in lowercase (*a user id*, *the id field*) and, without its
+    apostrophe, the contraction (*id like to*, *Id love that*). The capitals `ID` and `IDs` were already spelled by the
+    normalizer, so only the lowercase word and its capitalized form at the start of a sentence were wrong. The right
+    sound depends on the sentence, so no lexicon row can decide it.
+
+    **Rule (learned, not coded).** `id` is a new lemma of the heteronym inventory with three readings, decided by the
+    same classifier as every other heteronym, and there is no normalizer rule and no word list. `id.identifier` is said
+    as the letters I and D (`AY1 D IY1`, Kokoro `ˈIdˈi`), `id.contraction` as *I'd* (`AY1 D`, `ˈId`) and `id.psyche` as
+    the dictionary's own word (`IH1 D`, `ˈɪd`); `forms.tsv` lists the identifier first, so it is the default when
+    nothing decides, and the plural `ids` is the identifier only (`ˈIdˈiz`). The inventory matches forms with case
+    folding, so the capitalized `Id` is the same form. The identifier and the contraction pronunciations are ARPAbet
+    rows that CMUdict does not list as such (it has `I'd` and the plural `ids`); a reading's pronunciation need not be a
+    dictionary variant. The senses are learned from 374 own-written training rows and 106 development rows.
+
+    **Why the trainer changed.** Retraining on the new rows with the positional shuffle moved every other word of the
+    model (the selected epoch, the temperature and 16 regression rows, seven of them the guide `lead` of earlier
+    listening fixes, and three archived findings failed their replay), so the trainer has a third row order that keeps
+    the earlier model exactly and trains the new rows beside it; the gate has no flip at all (see the trainer's
+    `RUN-LOG.md`, entry "New heteronym `id`").
+
+    **Counter-examples (asserted).** `ID` and `IDs` stay spelled (`ˈI dˈi`, `ˈI dˈiz`), `Idaho`, `idea`, `idle` and
+    `I'd` with its apostrophe are not forms and are unchanged, the Freudian id keeps `ˈɪd` next to *ego*, *superego* and
+    *Freud*, and every earlier heteronym reading and every golden is unchanged.
+
+    **Limits.** The model reads about 88 percent of fresh sentences right (identifier 18 of 20, contraction 14 of 15,
+    Freudian id 12 of 15); its weak spot is the Freudian id with no word of its field around it, and a bare `id` alone
+    reads as the contraction. The identifier is one word with two stresses (`ˈIdˈi`, as the dictionary's plural
+    `ids` already was), where the spelled capitals have a space (`ˈI dˈi`); whether the voice says them alike is for the
+    owner to hear.
+
+    **Record.** `L122-23` (`fixed`, class `heteronym-new-lemma-id`, replay `Paste the ticket id into the form.` pins
+    `ˈIdˈi`; the contraction and the Freudian id are pinned by the overlay rows `reg-0597` and `reg-0598`, the analyzer
+    tests and the readings golden).
+
 ## Residual Classes
 
 The largest disagreements that remain are idiosyncrasies of the two engines, not renderer faults, and no phone-only rule

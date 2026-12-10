@@ -65,6 +65,17 @@ word that a replacement boundary cut off is a clitic; the marks `. , ; : ! ? …
 punctuation, a run of one mark being one token; anything else (an emoji, a character of another script, `#`) is an
 unsupported run.
 
+**Mixed-case words.** A word token whose own pronunciation is the letter-to-sound guess (so not a dictionary word, not
+derived, not overridden and not read by a reading) and that is written in mixed case, with a lower-case letter directly
+before a capital (`DocPilot`, `PowerShell`, `OneDrive`, `ChatGPT`, `macOS`, `eBooks`), is cut at those boundaries by
+`WordPronouncer.SplitMixedCase` and becomes one item per part: the words as dictionary words (each with its own stress,
+so `Doc` and `Pilot`, not one run-together word), the letter name of a single lower-case first letter and the letter
+names of a closing run of capitals (`Chat G P T`). A possessive or contraction ending goes on the last part. The text
+analysis leaves a mixed-case word as it is (only its abbreviation and initialism tables act on a token), so the
+dictionary decides here; a word that is known as a whole (`GitHub`, `YouTube`, `iPhone`, `McDonald`), a particle of a
+name (`DeShawn`, `LeBron`), the prefix `Mac` and a word with a part the model would guess (`TikTok`) are not split.
+Items of a split word carry no part of speech.
+
 **Pronouncing a word.** `WordPronouncer` folds the word (lower case, straight apostrophes, diacritics removed, a
 typographic ligature spelled out by the compatibility decomposition (`ﬁ` as `fi`) and a Latin letter without a
 decomposition transliterated: `æ` `ae`, `œ` `oe`, `ø` `o`, `ł` `l`, `đ` and `ð` `d`, `þ` `th`, `ı` `i`, `ħ` `h`, `ŧ`
@@ -123,14 +134,25 @@ lacks (`agave`, `aquiver`, `papyrus` and `besmirch`, the verb form `mic'd`, the 
 single-word additions `erasure`, `servitor`, `gibbous`, `obelisk`, `duvet` (the US doo-VAY; the model said doo-VET),
 `qwerty` (KWER-tee; the model dropped the w sound) and `bas` (the French word of *bas-relief* without its s: without a
 row the morphology read it as the plural of *ba*, the letter names), which no suffix or prefix rule gives), consulted
-after the dictionary. The other forms of a corrected or added word are not rows: the morphology and the prefix rule read
-the corrections and the additions as stems, in the order of a word on its own, so `espied`, `alchemists`, `obelisks`,
-`servitors`, `mics`, `besmirched`, `segues` and `duvets` follow their stems (see *Morphology Design*), while a listed
-word is never derived.
+after the dictionary. Batch 122 adds four corrections, `doorknob` and `doorknobs` (the dictionary lists the vowel of
+*do*; every other word that begins with *door* has the vowel of *door*, except two names of other languages) and
+`router` and `routers` (the dictionary lists the British vowel of *too* first and the American vowel of *cow* second, as
+its own *routing* does; the second variant is taken, a dialect pair of one word and not a rule) and `copilot`,
+`copilots`, `costar` and `costars` (the dictionary lists no stress on the vowel of the second element, so the voice ran
+the two elements together; an audit of its `co` compounds found only these two; the secondary stress is added), and the
+additions `dodecahedron`, `icosahedron` and `hexahedron` (the Platonic solids that the dictionary lacks beside its
+tetrahedron and octahedron: a closed family), `wendigo` and `readme` (the imperative *read me*, whose present tense a
+part-by-part reading would not give); a general splitter for unlisted compounds was considered and not adopted, because
+none of these words needs one. The other forms of a corrected or added word are not rows: the morphology and the prefix
+rule read the corrections and the additions as stems, in the order of a word on its own, so `espied`, `alchemists`,
+`obelisks`, `servitors`, `mics`, `besmirched`, `segues` and `duvets` follow their stems (see *Morphology Design*), while
+a listed word is never derived.
 
 **Words the dictionary lacks.** Before the letter-to-sound model, a word not written with a capital is tried as a
-British spelling of a dictionary word (`manoeuvring` as `maneuvering`), and a word written with a capital that ends in
-`-mouth` as an English place name with the reduced `M AH0 TH` (`Rhinemouth`); see *WordPronouncer Design*.
+British spelling of a dictionary word (`manoeuvring` as `maneuvering`), then as the prefix `co` and a known word of four
+or more letters (`codriver`, `cowriter`, `cosigner`: `K OW` and the word, the prefix secondary before a root that keeps
+its stress and primary before a short stressed root), and a word written with a capital that ends in `-mouth` as an
+English place name with the reduced `M AH0 TH` (`Rhinemouth`); see *WordPronouncer Design*.
 
 **Part of speech.** The phonemizer keeps the tag the text analysis gave each word (`en.upos`, on the word's exact
 original span) on its item (`PhonemizedItem.PartOfSpeech`, internal), so a renderer can tell the noun *will* from the

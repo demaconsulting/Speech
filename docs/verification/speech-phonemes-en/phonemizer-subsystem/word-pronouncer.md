@@ -91,11 +91,39 @@ the corrected stem with the ending (`S EH1 G W EY0 Z`, `... D`, `... IH0 NG`; so
 addition: `B AA1`) is read from the table in any case, where without it the morphology derived it as the plural of `ba`,
 the letter names `B IY2 EY1 Z`: `bas-relief` is `B AA1 R IH0 L IY2 F` and `bas-reliefs` is `B AA1 R IY0 L IY2 F S`,
 while `ba`, `bah`, `bass` and the controls `colonel`, `epitome`, `Worcester`, `Houston`, `licentious`, `Volkswagen`,
-`Lesotho` and `midair` are the dictionary's and `papyrus` and `besmirch` the rows of earlier rounds. For the owner's
-*segue* the phonemes of a sentence were `S EH1 G` before the fix (`sˈɛɡ` in Kokoro, the second syllable missing from the
-input, so the clipped word the owner heard was the phonemizer's and not the voice's) and `S EH1 G W EY0` after
-(`sˈɛɡwA`). `agave` is `AH0 G AA1 V IY0` and `aquiver` `AH0 K W IH1 V ER0` from the additions (source lexicon), as are
-`papyrus` (`P AH0 P AY1 R AH0 S`) and `papyri` (`... R AY2`) by their own rows, while the plural and the possessive
+`Lesotho` and `midair` are the dictionary's and `papyrus` and `besmirch` the rows of earlier rounds. The batch 122 words
+are read as reviewed in any case of the first letter (source lexicon): the corrections `doorknob` (`D AO1 R N AA2 B`)
+and `doorknobs` (`... B Z`), where the bare tables give the dictionary's `D UW1 R N AA0 B`; the additions `dodecahedron`
+(`D OW2 D EH2 K AH0 HH IY1 D R AH0 N`), `icosahedron`, `hexahedron`, `wendigo` (`W EH1 N D IH0 G OW2`) and `readme`
+(`R IY1 D M IY2`, also as `README`), where the bare tables give the letter-to-sound guesses
+(`D AA2 D IH0 K AH0 HH EH1 D R AH0 N`, `W EH0 N D IY1 G OW0`, `R EH1 D M IY0`); the plurals `dodecahedrons` and
+`readmes` are derived from the stems (source morphology); every other dictionary word that begins with `door` has
+`D AO1 R` except the names `doordarshan` and `doorenbos` (the audit of the corrections, asserted), and `door`, `doors`,
+`doorbell`, `doormat`, `doorstep`, `doorway`, `knob`, `octahedron`, `polyhedron`, `tetrahedron`, `readily`, `reading`
+and `readmit` are the dictionary's. The corrected `router` and `routers` are `R AW1 T ER0` and `R AW1 T ER0 Z` (source
+lexicon; the dictionary's second variant, in any case of the first letter), `router's`, `routers'` and the router in
+`wifi-router` follow the stem, the bare tables give the dictionary's first variant `R UW1 T ER0`, and `route`, `routed`,
+`routes`, `routine`, `routines`, `routinely`, `reroute`, `rerouted`, `rout`, `routing` and `outer` are the dictionary's
+own with and without the table. The corrected `copilot` and `copilots` (`K OW1 P AY2 L AH0 T`, `... T S`) and `costar`
+and `costars` (`K OW1 S T AA2 R`, `... R Z`) have the secondary stress that the dictionary's `AY0` and `AA0` lack, in
+any case and in the possessive and the `-ing` form (the bare tables give the dictionary's entries); an audit of the
+dictionary's `co` plus a listed word of four or more letters finds only these two words and the non-compounds `coburn`,
+`cochin`, `coding`, `coking`, `coping` and `covert` where a primary stress of the second element is lost. The prefix
+rule gives a `co` word that nothing else knows `K OW` and the known remainder (`codriver` is `K OW1 D R AY2 V ER0`,
+`cowriter`, `cosigner`, `coparent`, `cohousing`, `coworking`, the plural `codrivers`, `cocreator` is
+`K OW2 K R IY0 EY1 T ER0`, `codeveloper`, `codefined`; source morphology), where the letter-to-sound model guessed the
+vowel of `cod` or `cop`; every dictionary word that begins with `co` (an audit of all of them) and the named words
+`copper`, `coffee`, `copy`, `cope`, `cobalt`, `coat`, `cog`, `cost`, `cold`, `collar`, `comb`, `cord`, `corn`, `couple`,
+`cotton`, `cogent`, `coward`, `coupon`, `colander`, `coolant`, `cocoon`, `coworker`, `coauthor`, `cooperate`,
+`coincidence`, `coastline` and `cobbler` are the dictionary's own in lower case and capitalized, `colour` and `coloured`
+keep the American reading, `coolest` is derived, a capitalized or shouted `Codriver` is the letter-to-sound model's, and
+an unknown remainder, a remainder of fewer than four letters and a null word give no compound, and `cognates`, whose
+remainder `nates` is only a derived plural, is the letter-to-sound model's. For the owner's *doorknob* the Kokoro
+phonemes of a sentence were `dˈuɹnɑb` before the fix and `dˈɔɹnˌɑb` after. For the owner's *segue* the phonemes of a
+sentence were `S EH1 G` before the fix (`sˈɛɡ` in Kokoro, the second syllable missing from the input, so the clipped
+word the owner heard was the phonemizer's and not the voice's) and `S EH1 G W EY0` after (`sˈɛɡwA`). `agave` is
+`AH0 G AA1 V IY0` and `aquiver` `AH0 K W IH1 V ER0` from the additions (source lexicon), as are `papyrus`
+(`P AH0 P AY1 R AH0 S`) and `papyri` (`... R AY2`) by their own rows, while the plural and the possessive
 (`... S IH0 Z`) are derived from the added stem (source morphology); a pronouncer built without additions guesses them
 with the letter-to-sound model; the forms of the words that earlier rounds reviewed (`mics`, `mic's`, `besmirched`,
 `besmirches`, `besmirching`, `evtols`, `evtol's`, `papyruses`, `papyrus's`, `Zhu's`) are exactly the pronunciations of
@@ -141,6 +169,11 @@ the four letter names.
 `WordPronouncer_Pronounce_SingleEntryCorrections_AreReadAsCorrectedAndRelatedWordsAreUnchanged`,
 `WordPronouncer_Pronounce_SingleWordAdditions_AreReadAsReviewedAndRelatedWordsAreUnchanged`,
 `WordPronouncer_Pronounce_WordProbeEntries_FormsAndCompoundsFollowTheStem`,
+`WordPronouncer_Pronounce_Batch122Words_AreReadAsReviewedAndNeighborsAreUnchanged`,
+`WordPronouncer_Pronounce_RouterCorrection_TakesTheAmericanVariantAndLeavesTheRouteWordsAlone`,
+`WordPronouncer_Pronounce_CopilotAndCostarCorrections_KeepAStressOnTheSecondElement`,
+`WordPronouncer_Pronounce_CoPrefixOnAKnownWord_IsTheVowelOfGoPlusTheWordAndLeavesEveryOtherWordAlone`,
+`WordPronouncer_SplitMixedCase_KnownPartsOfAnUnknownWord_AreSplitAndEverythingElseIsLeftAlone`,
 `WordPronouncer_Pronounce_FormsOfReviewedStems_AreDerivedFromTheStem`,
 `WordPronouncer_Pronounce_DerivationalEndings_ReadTheStemWithItsStressPlusTheEnding`,
 `WordPronouncer_Pronounce_ArchaicCompounds_AreTheAdverbPlusTheStressedPreposition`,
@@ -209,6 +242,28 @@ whole pronunciation of seven; the seven others differ in the stress digit of the
 `with`, which is why the adverb vowel is reduced. Measured on the 29,388 spellings of the text corpora and on the
 124,926 dictionary words, before and after the change: four corpus words change (`hereto`, `hereunder`, `therefor`,
 `thereunder`, each from a guess stressed on the adverb) and no dictionary word changes.
+
+##### Mixed-case word of known parts
+
+**Test**: `WordPronouncer_SplitMixedCase_KnownPartsOfAnUnknownWord_AreSplitAndEverythingElseIsLeftAlone`
+
+A word written with a capital letter after a lower-case letter that the model would guess is cut at every such boundary
+(`SplitMixedCase`): `DocPilot` is `Doc` (`D AA1 K`) and `Pilot` (`P AY1 L AH0 T`), and so are `PowerShell`,
+`TypeScript`, `OneDrive`, `AirPods`, `AlphaGo`, `DevOps`, `SharePoint`, `FaceTime`, `SoundCloud`, `TripAdvisor`,
+`JoeBiden`, `VanGogh` and `DocPilots`; `ChatGPT` is `Chat` and the spelled letters `G`, `P` and `T` (`CH AE1 T`,
+`JH IY1`, `P IY1`, `T IY1`; source spelled), and so are `OpenAI`, `macOS`, `MySQL` and `NoSQL` (the short function words
+`my` and `no`), `GraphQL`, `WebGL` and `mRNA`; `eBooks` and `iMac` start with the letter name of the single lower-case
+letter; `macBlossom` is split, with the lower-case first part. Nothing else is: the words that are known as a whole
+(`GitHub`, `YouTube`, `iPhone`, `McDonald`, `MacDonald`, `LinkedIn`, `BlackBerry`, `JavaScript`, `WordPress`, `PhD`,
+`iOS`, `eBay`, `WiFi`, `LeBron`, `DiCaprio`, `MacTavish`, `McFly`, `iPad`, `iCloud`, `FedEx`, `SpaceX` and the others of
+the test, all from the lexicon) never reach the rule; an unknown word with a part that is not a word (`TikTok`,
+`PostgreSQL`, `MongoDB`, `DemaConsulting`), a name particle of two letters (`DeShawn`, `DeBlossom`, `LeBlossom`,
+`DiBlossom`, `NuGet`), a single capital at the end (`iPhoneX`, `pH`, `kWh`), no lower-to-upper boundary (`NASA`, `Nasa`,
+`nasa`, `SQLite`, `GPTChat`), a part that is neither a word nor a run of two to five capitals (`getElementById`,
+`DocPILOTS`), the surname prefix `Mac` before a capitalized part (`MacBlossom`), a character that is not a letter
+(`Doc-Pilot`, `DocPilot's`) or a null word give no split. Measured on the repository's text and test corpora (165
+distinct mixed-case tokens): 42 qualify, among them `BitTorrent`, `KitKat`, `OnDemand`, `ShakeAlert`, `OneDrive`,
+`OpenAI`, `ChatGPT`, `DocPilot` and `camelCase`; the goldens of the packages do not change.
 
 ##### Single letter as the first element of a compound
 

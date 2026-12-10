@@ -154,6 +154,8 @@ IIRC	If I recall correctly	free	yes	-	chat abbreviation
 omg	O M G	free	yes	-	chat abbreviation, spelled out rather than expanded
 Omg	O M G	free	yes	-	chat abbreviation, spelled out rather than expanded
 OMG	O M G	free	yes	-	chat abbreviation, spelled out rather than expanded
+cli	C L I	free	yes	-	command-line interface, spelled out; the all-capitals form is a row of acronyms.tsv, the hyphenated speech-cli is not covered
+Cli	C L I	free	yes	-	command-line interface, spelled out; capitalized at the start of a sentence
 Jan.	January	prefix	no	next-date	month before a date; never ends a sentence
 Jan.	January	suffix	yes	-	month at the end of a clause
 Feb.	February	prefix	no	next-date	month before a date; never ends a sentence

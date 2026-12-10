@@ -10,11 +10,14 @@ this unit is where both are written down.
 - `TrainingSettings`: `Seed` (the seed of the row visiting order), `HashBits` (16 to 24), `Scale` (the fixed-point
   scale of the integer weights), `PruneThreshold` (weights of at most this magnitude are dropped), `NaturalWeight` (the
   visits of each natural row per epoch), `MaxEpochs`, `TemperatureSteps` and `TemperatureDivisor` (the grid of
-  candidate temperatures `k / divisor`) and `RowOrder` (a `RowVisitingOrder`: `Positional` or `Keyed`; see
-  *AveragedPerceptronTrainer*). `TrainingSettings.Default` is the committed configuration: seed 1, 22 hash bits, scale
-  64, prune threshold 2, natural weight 3, at most 12 epochs, a grid of 1,000 steps of 1/20, the positional order.
-  `FormatRowOrder` and `TryParseRowOrder` convert an order to and from its name, `positional` or `keyed`, the text used
-  in the record and on the command line. The prune threshold and the
+  candidate temperatures `k / divisor`) and `RowOrder` (a `RowVisitingOrder`: `Positional`, `Keyed` or
+  `PositionalThenKeyed`; see *AveragedPerceptronTrainer*). `TrainingSettings.Default` is the committed configuration:
+  seed 1, 22 hash bits, scale 64, prune threshold 2, natural weight 3, at most 12 epochs, a grid of 1,000 steps of 1/20,
+  the positional-then-keyed order. Two constants belong to that order: `PositionalPrefixRows` (19,865, the rows of the
+  first committed model's corpus that keep the positional shuffle) and `TailVisitsPerEpoch` (6, the visits per epoch of
+  each row after the prefix). `FormatRowOrder` and `TryParseRowOrder` convert an order to and from its name,
+  `positional`, `keyed` or `positional-then-keyed`, the text used in the record and on the command line. The prune
+  threshold and the
   natural-row weight were chosen on the development set only, by a grid that was written down before it was run; the
   seed, the hash bits and the scale are fixed values of that grid
 - `EvaluationSettings`: `Seeds` (the seeds of the multi-seed study, 1 to 5 by default, including the committed seed),
@@ -37,13 +40,13 @@ this unit is where both are written down.
 
 **The record layout.** `training.json` is one JSON object with a fixed key order and the members `schema`, `training`,
 `evaluation` (with the arrays `seeds` and `gate`, the latter of objects with `set` and `minAccuracyBasisPoints`),
-`inputs` and `result`, in the order of the records above. It is written with
-two-space indentation, LF line ends and no byte order mark, and ends with a line feed. Numbers are integers; the one
-non-integer, the temperature, is written as a string with the round-trip format and the invariant culture; the row
-visiting order is written as its name, `rowOrder` (`positional` or `keyed`), the last member of `training`. It holds no
-time stamp, host name or duration, so the same record always renders to the same bytes and a committed record is
-comparable. The hashes are lower-case hexadecimal. The record is data of the repository, but is not a hand-edited file:
-`train` writes it and `train --check` verifies it.
+`inputs` and `result`, in the order of the records above. It is written with two-space indentation, LF line ends and no
+byte order mark, and ends with a line feed. Numbers are integers; the one non-integer, the temperature, is written as a
+string with the round-trip format and the invariant culture; the row visiting order is written as its name, `rowOrder`
+(`positional`, `keyed` or `positional-then-keyed`), the last member of `training`. It holds no time stamp, host name or
+duration, so the same record always renders to the same bytes and a committed record is comparable. The hashes are
+lower-case hexadecimal. The record is data of the repository, but is not a hand-edited file: `train` writes it and
+`train --check` verifies it.
 
 **Key Methods**:
 

@@ -29,6 +29,7 @@ dev	progress.verb	4	3	7500	3
 dev	putt.verb	8	6	7500	0
 dev	rebel.verb	8	6	7500	6
 dev	row.argument	4	3	7500	4
+dev	id.psyche	35	27	7714	0
 dev	axe.tool	9	7	7778	9
 dev	moderate.verb	9	7	7778	8
 dev	advocate.verb	5	4	8000	4
@@ -79,10 +80,12 @@ dev	entrance.verb	10	9	9000	8
 dev	incense.verb	10	9	9000	9
 dev	incorporate.verb	10	9	9000	10
 dev	row.line	10	9	9000	0
+dev	id.identifier	43	39	9070	43
 dev	confederate.adj-noun	11	10	9091	10
 dev	minute.time	11	10	9091	11
 dev	live.adj	12	11	9167	12
 dev	transport.noun	13	12	9231	12
+dev	id.contraction	28	26	9286	0
 dev	content.noun	15	14	9333	15
 dev	live.verb	31	29	9355	29
 dev	wind.coil	17	16	9412	15
@@ -961,7 +964,6 @@ generalization	bass.music	9	4	4444	0
 generalization	bow.weapon	9	5	5556	0
 generalization	content.satisfied	9	5	5556	3
 generalization	wind.coil	27	17	6296	22
-generalization	lead.guide	9	6	6667	9
 generalization	minute.time	9	6	6667	9
 generalization	read.present	9	6	6667	1
 generalization	content.noun	9	7	7778	8
@@ -972,6 +974,7 @@ generalization	row.line	9	7	7778	0
 generalization	wound.injury	9	7	7778	0
 generalization	bow.bend	8	7	8750	8
 generalization	close.adj-noun	9	8	8889	9
+generalization	lead.guide	9	8	8889	9
 generalization	live.adj	9	8	8889	8
 generalization	read.past	9	8	8889	9
 generalization	sow.plant	9	8	8889	8
@@ -989,7 +992,10 @@ regression	recount.narrate	1	0	0	0
 regression	sewer.seamstress	1	0	0	0
 regression	affect.verb	2	1	5000	1
 regression	bass.music	4	3	7500	0
+regression	id.psyche	16	13	8125	0
 regression	read.present	7	6	8571	0
+regression	id.identifier	21	19	9048	21
+regression	id.contraction	16	15	9375	0
 regression	absent.adj	1	1	10000	1
 regression	absent.verb	1	1	10000	1
 regression	abstract.adj-noun	1	1	10000	1
@@ -1218,8 +1224,8 @@ regression	job.bible	1	1	10000	1
 regression	job.work	1	1	10000	1
 regression	laminate.noun	1	1	10000	1
 regression	laminate.verb	1	1	10000	1
-regression	lead.guide	7	7	10000	7
-regression	lead.metal	9	9	10000	0
+regression	lead.guide	15	15	10000	15
+regression	lead.metal	13	13	10000	0
 regression	learn.verb	1	1	10000	1
 regression	learned.adj	1	1	10000	1
 regression	legitimate.adj	1	1	10000	1
@@ -1331,8 +1337,8 @@ regression	retard.noun	1	1	10000	1
 regression	retard.verb	1	1	10000	1
 regression	rodeo.drive	1	1	10000	1
 regression	rodeo.event	1	1	10000	1
-regression	row.argument	1	1	10000	1
-regression	row.line	3	3	10000	0
+regression	row.argument	9	9	10000	9
+regression	row.line	12	12	10000	0
 regression	sake.drink	1	1	10000	1
 regression	sake.purpose	1	1	10000	0
 regression	segment.noun	1	1	10000	1

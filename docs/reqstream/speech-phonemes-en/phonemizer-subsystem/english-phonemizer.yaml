@@ -16,13 +16,22 @@ sections:
               - id: SpeechPhonemesEn-Phonemizer-EnglishPhonemizer-Phonemize
                 title: >-
                   The EnglishPhonemizer class shall reject a null text with an argument error (with or
-                  without annotations) and shall return for a text and an empty annotation list exactly the
-                  result it returns for the text alone.
+                  without annotations), shall return for a text and an empty annotation list exactly the
+                  result it returns for the text alone, and shall speak a word written in mixed case (a lower-case
+                  letter directly before a capital) that would otherwise be guessed by the letter-to-sound model as the
+                  separate words it is made of when every part is a known word, a single lower-case first letter or
+                  a closing run of capitals (DocPilot, ChatGPT), one item per part and per letter, with a possessive or
+                  contraction ending on the last part, never for a word that a host override covers or that is known as a whole.
                 justification: |
                   The phonemizer is the one public door of the package, so its argument contract and the
                   equality of "no annotations" and "empty annotations" (the plain generation path and the
                   analyzed path must not differ by accident) are what every model package relies on. The
-                  shape of the result is exercised by every subsystem and system test that reads it.
+                  shape of the result is exercised by every subsystem and system test that reads it. A listener
+                  heard the product name DocPilot as one run-together word: the dictionary lacks it, the text
+                  analysis leaves a mixed-case word as it is, and the model guessed one nonsense word, where a
+                  speaker says two words with a stress each; only a word that would be guessed is split, so
+                  GitHub, YouTube and McDonald are unchanged.
                 tests:
                   - EnglishPhonemizer_Phonemize_NullText_Throws
                   - EnglishPhonemizer_Phonemize_EmptyAnnotations_EqualsNoAnnotations
+                  - EnglishPhonemizer_Phonemize_MixedCaseWordOfKnownParts_IsSeparateWordsAndNotOutOfVocabulary

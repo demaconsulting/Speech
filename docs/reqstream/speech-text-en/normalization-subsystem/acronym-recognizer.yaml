@@ -20,7 +20,8 @@ sections:
               - id: SpeechTextEn-Normalization-AcronymRecognizer-Recognition
                 title: >-
                   The AcronymRecognizer class shall recognize a listed initialism only in its exact
-                  capitalization and speak it as its capital letters separated by spaces, shall
+                  capitalization (so the lower-case and capitalized forms cli and Cli of the listed
+                  CLI are not recognized by this unit; the abbreviation table spells them) and speak it as its capital letters separated by spaces, shall
                   spell an unlisted token of two to five capital letters that contains no vowel and
                   is not Roman-numeral-shaped while leaving other unlisted capitals unchanged, shall
                   speak dotted letter forms upper-cased and spaced (reporting whether the token
@@ -30,7 +31,9 @@ sections:
                   while still speaking the unambiguous listed and dotted forms, shall tell whether a
                   listed form is ambiguous and whether a capital word has the shape of an initialism
                   (so that a caller can leave an ambiguous form alone inside a shouted run of capitals
-                  in a mixed sentence), and shall recognize
+                  in a mixed sentence), shall tell whether a token is an ordinary English word without a
+                  vowel letter of a closed list (BY, MY, WHY, TRY, SKY), in any letter case, which is
+                  never shaped like an initialism, and shall recognize
                   the plural of a listed or vowel-less initialism (two to six capitals and one
                   lower-case s, such as SCPs or CDs) with the stem spoken and the plural flagged,
                   also in a sentence written entirely in capitals, while leaving the plural of an
@@ -50,7 +53,11 @@ sections:
                   the sentence handling, so the recognizer must say whether it is part of the
                   token. The listed forms include initialisms with a vowel that the pronunciation
                   dictionary has as a word or a name: a listener heard "presumed KIA" as the car
-                  brand, and no rule tells KIA from NASA. A listener heard "SCPs" as a made-up word
+                  brand, and no rule tells KIA from NASA; CLI is listed for the same reason (its letters are Roman numerals and it has a vowel, so the
+                  rule for unlisted capitals leaves it a word, and a listener heard it as one: owner listening of issue #119). Only the all-capitals CLI
+                  is a row of this lexicon: no common English word is spelled cli, so the owner decided that the lower-case and capitalized forms are
+                  also the initialism, and the abbreviation table, whose rows are matched by exact written form, spells them
+                  (see the AbbreviationResolver requirement), which keeps the exact-case policy of this unit the same for every listed form. A listener heard "SCPs" as a made-up word
                   (Proofreader listening flags, kokoro-onnx-v1_0-en, voice am_adam, flag K6): the
                   plural of an initialism is spoken exactly when its singular is, and a lower-case
                   s shows that the sentence is not shouted. A listener heard "pre-SCP" as the prefix
@@ -64,6 +71,8 @@ sections:
                   FBI CIA") has no such evidence.
                 tests:
                   - AcronymRecognizer_Shapes_AmbiguousAndInitialismForms_AreDistinguished
+                  - AcronymRecognizer_IsVowellessWord_MatchesTheClosedListWholeAndInAnyCase
+                  - AcronymRecognizer_TryRecognize_VowellessWord_IsSpelledUnlessTheSentenceIsShouted
                   - AcronymRecognizer_TryRecognize_CaseVariants_AreCaseSensitive
                   - AcronymRecognizer_TryRecognize_Initialism_IsSpokenLetterByLetter
                   - AcronymRecognizer_TryRecognize_ShoutingSentence_LeavesAmbiguousAndRuleSpelledForms

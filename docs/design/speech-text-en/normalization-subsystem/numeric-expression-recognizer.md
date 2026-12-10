@@ -154,7 +154,8 @@ separators decide the shape, and the shape decides the reader, in this order:
 2. commas and periods only but not a valid en-US number (`1,23`, `1.234,5`, `12,34,567`, `1,2,3`): left as
    written, **fallback**;
 3. a colon: a time; slashes: a fraction or a date; hyphens: a range, identifier or date; three
-   or more periods: a dotted number, or a date when there are exactly three groups of a day, a month and a four-digit
+   or more periods: a dotted number (an address or a version, groups joined by `dot`), or a date when there are exactly
+   three groups of a day, a month and a four-digit
    year (see *Dotted dates* below); any other mixture of separators (`10.0.0.1/24`): identity.
 
 **Integers, decimals, ordinals, digit sequences.**
@@ -337,18 +338,22 @@ by `s` or `'s`, is a decade; `5s`, `10000s`, `1995s`, `2100s`, `00s` and `rock'9
   `three hundred meters (approximately one thousand feet)`, `5 m x 5 m x 5 m.` is `meters` three times, `1 in wide` is
   `one inch`, `10in tall` is `ten inches`, `300 m from the station` and `5 m of rope` are `meters`; `4 in 10 cases`,
   `4 in the morning`, `2 in a row`, `3 in total`, `5 g of it`, `5 m is` and `5 s and` keep the word or the letter.
-  Glued, only the inch and the meter are read (`5s` is the plural of five, `5g` is as often `5G`, and a glued `l`, `L`,
-  `V` or `J` is a number and a spelled letter). The meter follows the rule of the general case for a glued unit, which
-  is a deliberate spelling: `10m` is `ten meters` where nothing modifies a noun (`10m.`, `2.5m`, `1,000m`, `-5m`, `1m`
-  is `one meter`), and `ten meter` in the attributive frame (`a 10m drop`), counted as ambiguous because `10m` for ten
-  minutes and `10m` for ten million are possible (the first is not supported, `10min` is); the exception is a counted
-  noun of the quantity list after it (`10m people`, `3m users`, `2.5m dollars`), where the letter is the magnitude and
-  `10m` is `ten million`, unambiguous (a capital `3M users` too; a capital with no such noun is a number and a spelled
-  letter, and `1.5M` bare stays as written). A currency symbol before the number is read by the currency rule (`$10m` is
-  `ten million dollars`). The closed noun list is the existing list of counted nouns of the year rule. The separate form
-  keeps its stricter rule (`10 m drop` with no determiner before the number stays `ten m`; after one, `a 10 m drop`, the
-  attributive frame reads `ten meter`), because a spaced `m` can be an initial (`Section 5 M.`). `pt` is not added:
-  after a number it is a pint or a typographic point, and the text does not say which
+  `IsGluedMeasure(token)` (internal) tells the text normalizer whether a token is one number with a glued unit that
+  these rules read as a unit (`10m`, `5kg`, `3ft`: the token on its own is read with a `Unit` span; `5K`, `5s` and a
+  plain number are not), so that a dimension sign after such a token is `by` (`10m x 10m x 10m`; see *TextNormalizer
+  Design*, rule 1e) while the unit tables stay the single source. Glued, only the inch and the meter are read (`5s` is
+  the plural of five, `5g` is as often `5G`, and a glued `l`, `L`, `V` or `J` is a number and a spelled letter). The
+  meter follows the rule of the general case for a glued unit, which is a deliberate spelling: `10m` is `ten meters`
+  where nothing modifies a noun (`10m.`, `2.5m`, `1,000m`, `-5m`, `1m` is `one meter`), and `ten meter` in the
+  attributive frame (`a 10m drop`), counted as ambiguous because `10m` for ten minutes and `10m` for ten million are
+  possible (the first is not supported, `10min` is); the exception is a counted noun of the quantity list after it
+  (`10m people`, `3m users`, `2.5m dollars`), where the letter is the magnitude and `10m` is `ten million`, unambiguous
+  (a capital `3M users` too; a capital with no such noun is a number and a spelled letter, and `1.5M` bare stays as
+  written). A currency symbol before the number is read by the currency rule (`$10m` is `ten million dollars`). The
+  closed noun list is the existing list of counted nouns of the year rule. The separate form keeps its stricter rule
+  (`10 m drop` with no determiner before the number stays `ten m`; after one, `a 10 m drop`, the attributive frame reads
+  `ten meter`), because a spaced `m` can be an initial (`Section 5 M.`). `pt` is not added: after a number it is a pint
+  or a typographic point, and the text does not say which
 - The optional abbreviation period of the period-bearing units uses the suffix period rules of `TextNormalizer`:
   `He is 6 ft. tall.` consumes the period, `He is 6 ft.` and `He is 6 ft. Then he left.` keep it (and force a
   break before the capitalized word), `5ft. tall` is `five feet tall`, and `5 Ft. Worth` is `five feet. Worth`
@@ -420,13 +425,15 @@ month-before-day dotted patterns are year first), so an override would be dead c
 not change a dotted date stays true in the sense that it is day first under every culture. A two-digit year is never
 read as a dotted date (`07.12.26` reads as the number it did: a version or a score has the same shape and a two-digit
 year cannot be told from a day), nor is a year-first form (`2026.12.07`, the calendar version `2024.1.15`: a dotted date
-is day, month, then the year last), and neither is a form with a sign, a currency sign, a prefix (`v2.0.2026`), a suffix
-(`07.12.2026th`) or a fourth group (`192.168.1.1`, `07.12.2026.5`), a month of zero (`10.0.2026`), a day or month out of
-range or a decimal (`3.14`, `14.30`). The final period of a sentence is a token of its own and is kept. **Known limit:**
-a version number or a build number whose last part has four digits and whose first two parts are a valid day and month
-(`2.1.1234`) has the shape of a date and is read as one (`the second of January twelve thirty four`); the year range is
-the slash date's on purpose and is pinned by a test that compares it with the slash form (narrowing it to 1000 to 2099
-would keep more versions as numbers, at the price of a year outside it, and is one constant to change).
+is day, month, then the year last), and neither is a form with a sign, a currency sign, a suffix (`07.12.2026th`) or a
+fourth group (`192.168.1.1`, `07.12.2026.5`), a month of zero (`10.0.2026`), a day or month out of range or a decimal
+(`3.14`, `14.30`); a form with a version marker (`v2.0.2026`) is the marked version, and a pre-release tag makes the
+shape a version (see the dotted numbers below). The dotted number that is not a date is read with the word dot since
+batch 122. The final period of a sentence is a token of its own and is kept. **Known limit:** a version number or a
+build number whose last part has four digits and whose first two parts are a valid day and month (`2.1.1234`) has the
+shape of a date and is read as one (`the second of January twelve thirty four`); the year range is the slash date's on
+purpose and is pinned by a test that compares it with the slash form (narrowing it to 1000 to 2099 would keep more
+versions as numbers, at the price of a year outside it, and is one constant to change).
 
 Dates with a month name: month names are matched in Title Case only. A day token is one or two digits from 1 to
 31, without a leading zero, optionally with an ordinal suffix, directly after a month (or the period after a
@@ -513,18 +520,37 @@ month abbreviation, with no retained sentence boundary between them) or directly
   score), a 3-3-5 or 3-2-4 grouping (`123-45-6789`) and other hyphen groups (the identifier reading below), groups
   separated by spaces only (`234 567 8901` are three cardinals), `+5 10 15 20` (fewer than 8 digits), `+1 234 567 890`
   (nine digits after `+1`), versions and addresses with periods (`1.234.5678`, `192.168.0.1`)
-- Other hyphen groups (`049-2`, `035-04`, `123-45-6789`, `01-02`, `2024-13-01`): an identifier, digits one by
-  one, **one span per group and the word `dash` in a span of its own over each hyphen between two groups**
-  (`049-2` is `zero four nine dash two`, `123-45-6789` is `one two three dash four five dash six seven eight nine`),
-  so the hyphen is neither lost nor turned into a pause; the same rule as the later groups of `SCP-049-2` (see
+- Other hyphen groups (`049-2`, `035-04`, `123-45-6789`, `01-02`, `2024-13-01`): an identifier, digits one by one, **one
+  span per group and the word `dash` in a span of its own over each hyphen between two groups** (`049-2` is
+  `zero four nine dash two`, `123-45-6789` is `one two three dash four five dash six seven eight nine`), so the hyphen
+  is neither lost nor turned into a pause; the same rule as the later groups of `SCP-049-2` (see
   *AlphanumericTokenRecognizer Design*), where the hyphen between the letters and the digits is not spoken. Any other
   hyphen shape of two or more groups is read this way, not a fallback (over 64 digits in total is); a form that has
   another separator, a sign or a suffix (`10-20kg`, `1,000-2,000`, `1.5-2.5`, `10:30-11:30`, `-5-3`) is not read and
-  keeps its hyphen. A match with more than two spans is the only one that carries an array
-- `3.2.1`, `192.168.0.1`, `1.02.3`: `three point two point one`; `one hundred ninety two point one hundred sixty
-  eight point zero point one`; `one point zero two point three`; three or more period groups: a group of one to
-  three digits without a leading zero (or exactly `0`) is a cardinal, **any other group digit by digit**; at
-  most 64 digits; over 8 groups is a fallback
+  keeps its hyphen. A match with more than two spans is the only one that carries an array. **A hash glued before the
+  groups is an identifier label** (`#217-6`, `#1-3`, `#555-1234`, `#12-34-56`): the span over the `#` is the word
+  `number` (kind `Symbol`, the word of `#5`), then the groups are read as an identifier, one span per group with `dash`
+  over each hyphen (`#217-6` is `number two one seven dash six`); a hash label is never a range, a score, a date or a
+  phone number (`#1-3` is `number one dash three`, where `1-3` is `one to three`); a hash before a letter suffix, a
+  hashtag (`#2024-goals`), a doubled hash and an en dash (`#217–6`) are not read here and keep their reading
+- `3.2.1`, `192.168.0.1`, `1.02.3`, `1.10.2`: `three dot two dot one`;
+  `one nine two dot one six eight dot zero dot one`; `one dot zero two dot three`; `one dot ten dot two`; three or more
+  period groups are joined by the word **dot** (a decimal, exactly two groups, keeps `point`). **Exactly four groups of
+  one to three digits, each 0 to 255, are an address and every group is read digit by digit**; every other dotted number
+  is a version: a group of one to three digits without a leading zero (or exactly `0`) is a cardinal, **any other group
+  digit by digit**; at most 64 digits; over 8 groups is a fallback. A four-group form whose parts are all at most 255 is
+  an address by shape, so a four-part version (`1.10.2.3`) is read digit by digit unless the word directly before it
+  (one space or none away, any case) is one of `version`, `release`, `build`, `revision`, `ver` and `rev`
+  (`build 1.10.2.3` is `one dot ten dot two dot three`): a known limit. A **version marker** `v` or `V` glued to a
+  number of two or more period groups (`v1.2.3`, `V2.0`) is the word `version` in a span over the marker, then the
+  number as a version (`version one dot two dot three`; two groups are a version with an explicit marker, so `v2.0` is
+  `version two dot zero`, where `2.0` alone is a decimal); `v2` without a dot, a marker before another separator and a
+  word that starts with `v` are not read. A **pre-release tag** after a hyphen is part of a dotted version of three or
+  more groups (and of a marked one): `alpha`, `beta`, `rc`, `preview`, `dev`, `snapshot`, `nightly`, `final` and
+  `stable` in any case, one span over the hyphen and the tag (the word, or `R C` as an `Initialism` span for `rc`), so
+  nothing is left unspoken (`1.2.3-beta` is `one dot two dot three` and `beta`); the list is closed by nature of the
+  construct, and a tag with a number or a further group (`1.2.3-rc1`, `1.2.3-alpha.2`) leaves the token as written. A
+  tag makes a date-shaped form a version (`2.1.1234-beta`)
 - `1/2`, `2/3`, `3/4`, `7/16`, `63/64`, `1/100`, `37/100`: `one half`, `two thirds`, `three quarters`, `seven
   sixteenths`, `sixty three sixty fourths`, `one hundredth`, `thirty seven hundredths`; numerator at least 1 and
   below the denominator, no leading zeros, denominator 2 to 10, 16, 32, 64 or 100; **ambiguous +1** when the

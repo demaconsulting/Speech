@@ -63,7 +63,8 @@ spoken differently from how it is written:
   titles and nouns of a closed table such as `Rep.`, `Det.`, `Govt.`, `Univ.` and `Qty`; a title that is also a word,
   such as `Fr.`, `Del.`, `Sec.` or `Hon.`, is read only before a capitalized word; `WWI`, `WWII` and `WW2` are `World
   War one`, `World War two`, while `pre-WWII` stays spelled; the chat abbreviations `fwiw`, `imo`, `imho`, `tbh`,
-  `btw`, `afaik`, `afaict` and `iirc` are read in full in any of their three case forms and `omg` is spelled)
+  `btw`, `afaik`, `afaict` and `iirc` are read in full in any of their three case forms and `omg` is spelled; `CLI`,
+  `cli` and `Cli` are spelled `C L I`, while the hyphenated `speech-cli` is left as written)
 - symbols (`&` is `and`, the copyright sign is `copyright`) and typographic apostrophes in contractions (which are
   canonicalized to the plain `'`)
 - initialisms, as `en.spell` (`FBI` is `F B I`, `U.S.` is `U S`, a glued meridiem such as the `pm` of `5pm` is `P M`);
@@ -77,7 +78,16 @@ spoken differently from how it is written:
   mixed-case words (`Yes/No`) are left, and a hyphen pair (`POW-MIA`) is not split; a listed initialism that is also a
   word (`US`, `IT`, `AM`) is left as written in a shouted sentence and in a shouted run of capital words in a mixed
   sentence (`FOR I AM CHARLES LE SORCIER!`), but not beside a number or among other initialisms (`10 AM`,
-  `the US FBI CIA`)
+  `the US FBI CIA`); likewise an ordinary English word without a vowel letter, of a closed list (`BY`, `MY`, `WHY`,
+  `TRY`, `SKY`), is left as a word in a shouted run with two other capital words (`Read the sign: NOTE BY TEST
+  SUBJECT.`) and spelled as letters otherwise (`BY 2026`, `TRY AGAIN please`)
+- a lone capital `A` that labels a noun, as `en.spell` (`Lid A`, `Plan A`, `Vitamin A`, `Grade A beef`, `an A`,
+  `the answer is A` are the letter name, like `Exhibit B` and `Type O`): the article is a lower-case word in running
+  text, so the capital is the letter when it follows an article or a determiner, or an ordinary word that is not
+  shouted, with no capitalized word after it. A title (`Make A Wish`, `Return Of A King`, `Have A Nice Day`), a sentence
+  start (`A man came`), a shouted sentence (`WHAT A DAY`), `I A`, `A-list` and a name with an initial (`Mark A Smith`)
+  keep the article; the list of grammar words that guard a title is closed (there is no tagger at this stage), and a
+  title with a lower-case continuation (`Make A wish`) reads the letter
 - en-US numbers: cardinals, thousands separators, negatives, decimals, ordinals, percentages, fractions, years and
   decades, currency (`$5.50` is `five dollars and fifty cents`), a closed list of units (`5 kg`, `72°F`, `205 kPa`; the
   units written like a word or a letter, such as `in`, `m` and `s`, only where nothing else can stand:
@@ -88,11 +98,13 @@ spoken differently from how it is written:
   `ran 10 km yesterday`, `10 km away`, `it dropped 10 m` and `10 m tall`; the rule is lexical (a determiner or
   possessive before the number, a noun after the unit, closed lists of function words and verbs that follow a measure,
   with no part of speech involved), so a verb that is not in the lists, such as `the 5 km glimmered`, reads the unit
-  singular), dimensions (`2 x 4`, `1920x1080` with `by`), `~1000` as `approximately one thousand`, clock times, numeric
-  and month-name dates, ranges, phone numbers and dotted numbers (`1,234` is `one thousand two hundred thirty four`,
-  `1990s` is `nineteen nineties`), the number of a hyphenated compound (`12-year-old`), a plain integer joined to one
-  capital letter by a hyphen (`033-D` is `zero three three D`, `3-D` is `three D`), and a number with a glued capital
-  letter or `k` (`10K` is `ten K`, `5G`, `3D`)
+  singular), dimensions (`2 x 4`, `1920x1080` with `by`, and between glued measures `10m x 10m x 10m` is
+  `ten meters by ten meters by ten meters`; a spelled capital or a word before the sign, a variable and a sign without
+  spaces are left as written), `~1000` as `approximately one thousand`, clock times, numeric and month-name dates,
+  ranges, phone numbers and dotted numbers (`1,234` is `one thousand two hundred thirty four`, `1990s` is
+  `nineteen nineties`), the number of a hyphenated compound (`12-year-old`), a plain integer joined to one capital
+  letter by a hyphen (`033-D` is `zero three three D`, `3-D` is `three D`), and a number with a glued capital letter or
+  `k` (`10K` is `ten K`, `5G`, `3D`)
 - telephone numbers, each digit by digit with its hyphens and brackets kept as pauses: a local number (`567-8901`),
   ten digits as 3, 3 and 4 with hyphens or periods and an optional country prefix 1 (`234-567-8901`,
   `1-234-567-8901`, `234.567.8901`), the same with the area code in brackets (`(234) 567-8901`, `(234)-567-8901`,
@@ -114,14 +126,17 @@ spoken differently from how it is written:
   (`pre-SCP-035` is `pre S C P zero three five`, `anti-SCP`, `ex-FBI`, `pre-WW2`), while `anti-NATO` and `pre-COVID-19`
   are left as written
 - digit groups joined by a hyphen that are not a telephone number, a date or a range are read digit by digit with the
-  hyphen spoken as the word `dash`: `049-2` is `zero four nine dash two`, `035-04` is `zero three five dash zero
-  four`, `123-45-6789` is `one two three dash four five dash six seven eight nine`, and the same hyphen inside an
-  identifier after letters (`SCP-049-2` is `S C P zero four nine dash two`, `MK-12-3`, `ID-123-45`) and after an
-  identifier of letters and digits (`O5-2` is `O five dash two`, `B12-3`) while the hyphen
-  between the letters and the first number (`SCP-049`) is not spoken. A plausible range (`5-10`, `10-20`), a year range
-  (`1990-1995`, and the shorthand `1995-97`, which is `nineteen ninety five to ninety seven`), a score (`3-2`, `4-2`)
-  and a date (`2024-01-15`) keep their own words, and a form that is not read at all (`10-20kg`,
-  `1,000-2,000`) keeps its hyphen as written
+  hyphen spoken as the word `dash`: `049-2` is `zero four nine dash two`, `035-04` is `zero three five dash zero four`,
+  `123-45-6789` is `one two three dash four five dash six seven eight nine`, and the same hyphen inside an identifier
+  after letters (`SCP-049-2` is `S C P zero four nine dash two`, `MK-12-3`, `ID-123-45`) and after an identifier of
+  letters and digits (`O5-2` is `O five dash two`, `B12-3`) while the hyphen between the letters and the first number
+  (`SCP-049`) is not spoken. A `#` glued before such groups is a label: the word `number`, then the groups as an
+  identifier whatever they are (`#217-6` is `number two one seven dash six`, `#1-3` is `number one dash three`,
+  `#555-1234` is `number five five five dash one two three four`), never a range, a score, a date or a telephone number;
+  the same groups without the `#` keep their readings, and `#5`, `#2024-goals` and a hashtag are unchanged. A plausible
+  range (`5-10`, `10-20`), a year range (`1990-1995`, and the shorthand `1995-97`, which is
+  `nineteen ninety five to ninety seven`), a score (`3-2`, `4-2`) and a date (`2024-01-15`) keep their own words, and a
+  form that is not read at all (`10-20kg`, `1,000-2,000`) keeps its hyphen as written
 - a date written with a month name is read per token: `January 5, 2024` is `January fifth, twenty twenty four`, and a
   day written before the month is spoken as a date in English (`15 March 2027` is `the fifteenth of March twenty twenty
   seven`, `1st March` is `the first of March`, `15 Mar 2027` is `the fifteenth of March twenty twenty seven`); no
@@ -136,8 +151,20 @@ spoken differently from how it is written:
   `December twenty fifth twenty twenty six`): it needs exactly three parts, a one or two digit day, a one or two digit
   month and a four-digit year with the year range of a slash date (1000 to 9999), and a valid day and month. A two-digit
   year (`07.12.26`), a year-first form (`2026.12.07`, `2024.1.15`), a month of zero (`10.0.2026`), a version (`1.2.3`,
-  `1.2.30`), an address (`192.168.1.1`) and a decimal (`3.14`) stay the numbers they were. A version number whose last
-  part has four digits (`2.1.1234`) is read as a date: that is a known limit of the shared year range
+  `1.2.30`), an address (`192.168.1.1`) and a decimal (`3.14`) are not dates and stay numbers. A version number whose
+  last part has four digits (`2.1.1234`) is read as a date: that is a known limit of the shared year range
+- an address or a version written with periods (three or more groups that are not a date) is read with the word `dot`
+  between the groups: an address of exactly four groups of one to three digits, each at most 255, digit by digit
+  (`192.168.1.1` is `one nine two dot one six eight dot one dot one`), and every other version with cardinal groups
+  (`1.10.2` is `one dot ten dot two`, `4.12.7` is `four dot twelve dot seven`) and a group with a leading zero or more
+  than three digits digit by digit (`10.0.19045` is `ten dot zero dot one nine zero four five`). A `v` or `V` glued to
+  the number is the word version (`v1.2.3` is `version one dot two dot three`, and `v2.0` is `version two dot zero`),
+  and a pre-release tag after a hyphen is part of the version when it is one of `alpha`, `beta`, `rc` (spelled `R C`),
+  `preview`, `dev`, `snapshot`, `nightly`, `final` and `stable` (`1.2.3-beta` is `one dot two dot three beta`). A
+  decimal of two groups keeps `point` (`3.14`, `2.1`), and a section number such as `2.1.1` is read as a version. Known
+  limits: a four-part version of small parts (`1.10.2.3`) is read as an address unless a version word (`version`,
+  `release`, `build`, `revision`, `ver`, `rev`) is directly before it, a tag with a number (`1.2.3-rc1`) and `v2`
+  without a dot are left as written
 - a hyphen between two numbers is a range (`to`) only when it is plausible: the left number has at most four digits
   and the right number is larger (`pages 10-20`, `1990-1995`), or both have at most three digits (a score such as
   `4-2`), or the pair is a year span in shorthand (a left year from 1100 to 2099 and two digits above its last two,
@@ -147,19 +174,25 @@ spoken differently from how it is written:
   `10000-20000` is `one zero zero zero zero dash two zero zero zero zero`; an en dash (`10000–20000`) keeps the
   range reading
 - Roman numerals in the contexts where they are numbers: a numeral from `II` to `XXXIX` (capitals, canonical form) after
-  a designator noun (`class`, `level`, `type`, `phase`, `chapter`, `part`, `volume`, `act`, `scene`, `stage`, `tier`,
-  `grade`, `category`, `section`, `book`, `appendix`, `article`, `mark`, in any letter case) or after `World War` is its
-  cardinal (`Class III` is `Class three`, `Chapter IV` is `Chapter four`, `World War II` is `World War two`, and the
-  single `I` only in `World War I`), a numeral up to `XCIX` after `Super Bowl` is its cardinal (`Super Bowl LVIII` is
-  `Super Bowl fifty eight`), and a short name joined to such a numeral by a hyphen (`AR-II` is `A R two`, `MK-IV`) is
-  its spelled letters and the cardinal. A **regnal number** is read as *the* and an ordinal: a numeral directly after
-  the given name of a ruler from a closed list (`Henry VIII` is `Henry the eighth`, `Elizabeth II`, `Louis XIV`,
-  `Charles III`, `Pius XII`, `Henry VIII's`), or after a title and a name (`King Zog II`, `Pope John Paul II`); a single
-  letter is read only after a title and a listed name for `I` (`Queen Elizabeth I`) and directly after a listed name for
-  `V` and `X` (`Henry V`). A sequel, a brand or a person with a numeral (`Rocky II`, `Final Fantasy VII`, `Apollo XI`,
-  `Malcolm X`, `Henry Ford II`), a single letter (`Vitamin C`, `Type D`, `Level V`, `Chapter I`,
-  `Then Henry I went home`), a word or initialism made of numeral letters (`MIX`, `CIVIL`, `DID`, `MD`), a numeral above
-  39 (`Class XL`, `Edward XL`) and a numeral with no such word before it (`IV fluids`) are left as written
+  a designator noun (`class`, `level`, `type`, `phase`, `stage`, `tier`, `grade`, `category`, `mark`, in any letter
+  case) is its cardinal (`Class III` is `Class three`), and so is a numeral up to `XCIX` after a noun that numbers the
+  divisions of a written work or of a body of law (`chapter`, `part`, `volume`, `act`, `scene`, `book`, `section`,
+  `appendix`, `article`, `title`: `Chapter IV` is `Chapter four`, `Chapter XLII` is `Chapter forty two`, `Title IX` is
+  `Title nine`); a numeral after `World War` is its cardinal too (`World War II` is `World War two`, and the single `I`
+  only in `World War I`), a numeral up to `XCIX` after `Super Bowl` is its cardinal (`Super Bowl LVIII` is
+  `Super Bowl fifty eight`), a short name joined to such a numeral by a hyphen (`AR-II` is `A R two`, `MK-IV`) is its
+  spelled letters and the cardinal, and a numeral after a digit group of an identifier is `dash` and the cardinal
+  (`SCP-045-IV` is `S C P zero four five dash four`; a single letter, a value above 39 and a non-canonical form keep
+  their reading). The lists of designator nouns are closed by necessity: a Roman numeral is converted only in these
+  clear contexts, so `an IV drip`, `MIX`, `CIVIL` and `Rocky II` are never read. A **regnal number** is read as *the*
+  and an ordinal: a numeral directly after the given name of a ruler from a closed list (`Henry VIII` is
+  `Henry the eighth`, `Elizabeth II`, `Louis XIV`, `Charles III`, `Pius XII`, `Henry VIII's`), or after a title and a
+  name (`King Zog II`, `Pope John Paul II`); a single letter is read only after a title and a listed name for `I`
+  (`Queen Elizabeth I`) and directly after a listed name for `V` and `X` (`Henry V`). A sequel, a brand or a person with
+  a numeral (`Rocky II`, `Final Fantasy VII`, `Apollo XI`, `Malcolm X`, `Henry Ford II`), a single letter (`Vitamin C`,
+  `Type D`, `Level V`, `Chapter I`, `Then Henry I went home`), a word or initialism made of numeral letters (`MIX`,
+  `CIVIL`, `DID`, `MD`), a numeral above 39 (`Class XL`, `Edward XL`) and a numeral with no such word before it
+  (`IV fluids`) are left as written
 - bracketed asides that are not meant to be read: an editorial `(?)` or `(!)`, and a numeral that restates the number
   before it (`One (1)` is read once; so are a decimal, a number with separators and a fraction,
   `eight point five (8.5)`)
@@ -323,7 +356,7 @@ With these entries `Use Nginx today.` is spoken `Use engine ex today.`, `A GIF f
 ## Heteronym Readings
 
 A heteronym is a word whose pronunciation depends on its meaning, such as the noun and the verb of "record". The
-analyzer marks each such word of its inventory (207 words with 395 readings, US English) with two annotations on the
+analyzer marks each such word of its inventory (208 words with 398 readings, US English) with two annotations on the
 same range: `en.reading`, a *reading id* such as `record.noun` or `record.verb`, and `en.reading-confidence`. A small
 trained model (about 250 KB) that ships inside the package chooses the reading from the words around the heteronym and
 from the part of speech, one sentence at a time; there is nothing to download or configure, and the readings are part of

@@ -34,7 +34,7 @@ sections:
                   WW2, WW3) as the words World War and their number, shall speak the chat
                   abbreviations of the closed table (fwiw, imo, imho, tbh, btw, afaik, afaict, iirc, each in its
                   lower-case, capitalized and shouted spelling, which have neither a period nor a slash) as
-                  their words and omg as its letters, rejecting an ordinary lower-case word, shall not treat an ordinary word as an abbreviation, shall build its lexicon from a
+                  their words and omg as its letters, the lower-case and capitalized command-line initialism (cli, Cli) as its letters, rejecting an ordinary lower-case word, shall not treat an ordinary word as an abbreviation, shall build its lexicon from a
                   table in the documented tab-separated format (accepting comments, blank lines and
                   CRLF) and throw InvalidDataException naming the line for a malformed row and
                   ArgumentNullException for a null reader, and shall give the documented
@@ -65,6 +65,7 @@ sections:
                   - AbbreviationResolver_TryResolve_TitleAndNounRows_ResolveWithTheirGuards
                   - AbbreviationResolver_TryResolve_WorldWarForms_ResolveToWords
                   - AbbreviationResolver_TryResolve_ChatAbbreviations_ResolveInEveryCaseForm
+                  - AbbreviationResolver_TryResolve_CliAbbreviation_ResolvesInLowerCaseAndCapitalizedForm
                   - AbbreviationResolver_TryResolve_PlainLowerCaseWords_AreNotResolved
                   - AbbreviationResolver_TryResolve_PeriodShapes_AreReported
                   - AbbreviationResolver_TryResolve_OrdinaryWords_AreNotAbbreviations

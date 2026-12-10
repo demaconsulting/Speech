@@ -108,7 +108,7 @@ public sealed class TrainingSubsystemTests
         var uncompressed = SparsePerceptronModelWriter.ToUncompressedImage(File.ReadAllBytes(Path.Combine(fixture.ModelDirectory, TrainCommand.ModelFileName)));
 
         // Assert
-        Assert.Equal("f55b595785bce2078cc5cd28a09c493c6ed0da305d4917f2bf89d7ac94766566", Convert.ToHexString(SHA256.HashData(uncompressed)).ToLowerInvariant());
+        Assert.Equal("b3dfa862d3372286cb5a4ca6d3f16f770ddb8d1931c87685dca28e78c2016859", Convert.ToHexString(SHA256.HashData(uncompressed)).ToLowerInvariant());
     }
 
     /// <summary>Proves the holdout sets have no influence on the model: absent, altered or replaced, the image is the same.</summary>

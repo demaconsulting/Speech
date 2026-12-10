@@ -2653,3 +2653,300 @@ threshold is changed** (see the review decision of 2026-12-05: a cue prior and o
 minimum). `evaluate-external` was not re-run (it needs the network and its dataset cache is absent here); the external
 record in `docs/evaluation/text-en/external/` predates this cue; regenerate it with `evaluate-external --fetch --write`
 when the cues are shipped.
+
+## Context cue prior: `row` (line and table against the quarrel) (2026-12-09)
+
+**Trigger.** Finding `L122-13` of the listening archive (issue #119, an additional item, heard live with Kokoro voice
+`am_adam`): `row` as in *row and column* was said as the quarrel (rhymes with *cow*) where the line (rhymes with *go*)
+was meant. The self-authored frame of the overlay and the archive is the sentence on the next line.
+*Each row of the table has a column.* The committed model read it `row.argument` at 0.71 (`row.line` is the reading of
+a row of seats, of a table and of the boat verb). The data has 63 `row.line` train rows against 41 `row.argument`
+train rows (107 and 68 over all sets): every quarrel row is a loud frame (a loud, blazing or heated row, a row about,
+over or with something), and the model reads the bare noun after *each*, *every* or a word of a table as the quarrel
+(*Every row in the grid is numbered.* 0.985, *Insert a row above the header.* 0.79, *Row seats are cheaper than balcony
+seats.* 0.63).
+
+**Choice: a context cue prior, no training rows**, as for `tear.rip` and `lead.metal`: retraining re-rolls other
+readings and changes `heteronyms.bin`, `training.json`, the goldens and the whole record. Two kinds of evidence, each
+with the shared `ContextCueLogOdds` (ln 9) and added together when both are there: (a) an entry of the context cue
+table, `row.line`, with a closed vocabulary of tables and seating (*column*, *columns*, *seat*, *seats*, *seating*,
+*aisle*, *aisles*, *grid*, *spreadsheet*, *matrix*, *database*, *header*, *cell*, *cells*; 14 words) within three words,
+blocked when the tagger tags `row` `VERB` (the quarrel verb, *the sisters row near the seats*), and (b) a structural
+cue, `HasRowLineCue`: a word of position directly before `row` (*each*, *every*, *first*, *last*, *top*, *bottom*,
+*front*, *back*, *middle*, *entire*, *next*, *previous*), not when a possessive or the clitic `'s` stands before that
+word (*their first row as a couple*), or the idiom *in a row*. A quarrel preposition directly after `row` (*about*,
+*over*, *with*, *between*) blocks both. **The vocabulary is closed, as every cue prior is**; deliberately **not** in it
+are *table* (a row at the dinner table), *another* and *second* (the data has *another row* and *the club's second row
+this season* as quarrels) and a number after `row` (*a row three days ago*). A first version had a third cue, `row`
+followed by *of* (*a row of candles*), and `evaluate` stopped with the data error that the generalization row `gen-0163`
+(*A regimented row of flasks filled the rack.*, marked `cue_unsolvable=yes`) can be affected by a curated cue; the cue
+was removed (the row is frozen and not edited), and the model reads that use alone.
+
+**Strength: measured, ln 9.** A probe of 97 sentences (65 and 32; table, grid and seating frames, series, positions,
+quarrels and counter-examples) was run on the build before the change, with the cue at ln 20 (3.0) and at ln 9 (2.2).
+The unfixed build read 10 of the table and position frames as the quarrel; both strengths fix all 10 and leave the other
+86 readings as they were, except one counter-example that the stronger prior breaks and the shared one keeps (*Their row
+in the column was heard by everyone.* is the quarrel at ln 9 and the line at ln 20). The shared ln 9 is therefore used,
+and no constant of its own is added. One cost shows at both strengths: *They had a row in the aisle.* (a quarrel next to
+a table word) is read as the line. **Not fixed, recorded as limits:** *Each row contains a name and a price.* (0.97 for
+the quarrel with one cue), *The row in the grid has a column.*, a sentence-initial *Row three is full.*, a street name
+ending in *Row*, *She was in a row with her boss.* (the quarrel preposition blocks the idiom cue and the model alone
+reads the line), *their first row as a couple* (the possessive blocks the cue and the model alone reads the line at
+0.51) and the verb *We row across the lake.* (the quarrel at 0.53 without any cue; the boat verbs with an object, *row
+the boat* and *row a boat*, are the line as before). A second cost by construction: *It was the first row of the
+marriage.* (a quarrel after a plain *the first row*).
+
+**Evidence.** Screen over the 175 `row` rows of all sets (train, dev, both holdouts, the generalization set and the
+overlay, after the new rows): a cue (a table word, a word of position or *in a row*, and no quarrel preposition after)
+is in **0 of the 68 `row.argument` rows**, 28 of which have a quarrel preposition after `row`, and in 37 of the 107
+`row.line` rows (22 train, 3 dev, 2 independent holdout, 1 generalization, 9 overlay); 3 `row.line` rows are blocked by
+a following preposition (*to row with a single oar*, *I row over*). The flip report of the gate is empty: no row of any
+gate set changes its reading, so the cue fixes none of the three held-out sets (it was written for a use they hardly
+show).
+
+**Overlay rows.** `reg-0567` (the self-authored frame of the finding, *Each row of the table has a column.*, a
+`listening` row, `row.line`; this entry), the own-written `analyzer-test` rows `reg-0568` to `reg-0575` (the table,
+position and series frames, and the verb of the boat: *Every row in the grid is numbered.*, *Insert a row above the
+header.*, *Select the row and the column you want.*, *Delete every row that is empty.*, *The top row is the header.*,
+*He has won three games in a row.*, *A row of trees lined the road.*, *I can row a boat.*; `row.line`) and the eight
+quarrel controls `reg-0576` to `reg-0583` (`row.argument`: *They had a row about money.*, *a row with the neighbors*, *a
+noisy row*, *in a row over the hedge*, *The row about the spreadsheet cost him his job.*, *Her first row with him was
+awful.*, *Their last row was about money.*, *We had a row over the seats.*). Model only, six of the nine `row.line` rows
+(the frame of the finding and five of the analyzer-test positives) are read as the quarrel (the cue is what makes them
+right); the controls are right with and without the cue.
+
+**Gates.** `check-data` OK (the overlay 576 rows: listening 16, analyzer-test 49; `MANIFEST.tsv` regenerated for
+`regression.tsv` and `README.md`); `train --check` OK (`train.tsv`, `dev.tsv`, `heteronyms.bin` and `training.json` are
+unchanged: no training row, no retraining); `evaluate --gate`: regression 566 of 576 (98.26 percent; 549 of 559 before,
+plus the 17 new rows, all right, and the ten known misses unchanged), natural holdout 1,125 of 1,167, independent
+holdout 1,884 of 1,972, generalization 178 of 242 (all three as before), **PASS**. The flip report is empty in every
+set (no `fixed`, no `broken`); every golden and `listening` row keeps its reading. The regression overlay with the cue
+priors reads 566 of 576 and the model alone 542 of 576 (the cues fire on 64 rows and change 24; 55 and 18 before); the
+`analyzer-test` slice reads 49 of 49 with the cues and 36 of 49 without, the `listening` slice 15 of 16 with the cues
+and 5 of 16 without; the generalization set shows the cues acting on 17 rows and changing two, as before, and on no
+`cue_unsolvable=yes` row. `evaluate --write` wrote the record, and `evaluate --check --gate` passed. **Seed study,
+informational as in the entries above** (the counts of the seeds 1 to 5 rose by 17, 17, 17, 16 and 14 on the regression
+overlay: 566, 563, 563, 563, 549; the other three sets are unchanged: 1,125, 1,115, 1,130, 1,133, 1,130 on the natural
+holdout, 1,884, 1,913, 1,916, 1,906, 1,888 on the independent holdout, 178, 183, 183, 182, 171 on the generalization
+set): the rule gives 9,502 basis points for the regression set, below the recorded 9,601 (9,545 before), and seed 5 with
+549 of 576 (95.31 percent) would not pass 96.01 percent, as before; the other three sets give 9,532, 9,494 and 6,989
+against the recorded 9,520, 9,483 and 6,902. **No threshold is changed** (see the review decision of 2026-12-05: a cue
+prior and overlay rows do not move a promised minimum). `evaluate-external` was not re-run (it needs the network and its
+dataset cache is absent here); the external record in `docs/evaluation/text-en/external/` predates this cue; regenerate
+it with `evaluate-external --fetch --write` when the cues are shipped.
+
+## Context cue prior: `lead` (guide) (2026-12-09)
+
+**Trigger.** The opposite direction of `L118-03` of the listening archive, which was recorded as not fixed and is the
+residual of issue #119, item 3: the guide, the example and the leash `lead` were read as the metal, because the
+committed model reads the noun `lead` after a possessive or an indefinite article as the commonest noun use of the form
+(the metal; 51 `lead.metal` against 78 `lead.guide` train rows). Three self-authored frames stand for the finding:
+
+- *The dog's lead was red.* is the leash (the metal at 0.89 before the cue);
+- *Follow my lead.* is the example (the metal at 0.74);
+- *The police have a promising lead.* is the clue (the metal at 0.88).
+
+The family is every `lead` that is a countable
+noun and no modifier.
+
+**Choice: a structural cue prior, almost no vocabulary, no training rows**, as for `lead.metal` and `row.line`. One cue,
+`HasLeadGuideCue`, a general fact of the grammar and not a word list: the metal is a mass noun that takes no indefinite
+article, and a possessive names the owner of one lead (the example, the leash). `lead.guide` gets the prior when the
+token directly before `lead` is (a) a possessive determiner (*my*, *your*, *his*, *her*, *its*, *our*, *their*), (b) the
+indefinite article (*a*, *an*, *another*), also with one adjective and a degree adverb between (*a promising lead*, *a
+very good lead*), or (c) the possessive clitic `'s` or `'` after *dog*, *dogs*, *puppy* or *puppies*, and **no noun,
+proper noun or adjective follows `lead`** (so *a lead pipe*, *my lead pencil*, *her lead role* keep the model's reading,
+which is the metal or the modifier). It is blocked when a word of the material vocabulary of `lead.metal` is within the
+window of three words (*a toxic lead*). **Closed lists, inherent to the cue:** the determiners and the animals of (c).
+**Deliberately not a cue: the possessive clitic of any other noun** (*the team's lead grew*, *the chief's lead*, *Jane's
+lead*). A first version had it, and `evaluate` stopped with the data error that the generalization row `gen-0137` (*The
+guide's lead brought scouts toward the cairn.*, marked `cue_unsolvable=yes`) can be affected by a curated cue: the
+structure of *the guide's lead* and *the team's lead* is the same, the frozen row says no cue may solve it, and the
+model reads it alone. The clitic is therefore a cue only after a dog or a puppy (the leash, the owner's own item), and
+those other possessors stay recorded limits. Vocabulary that was considered and left out: *leash*, *collar*, *dog* and
+*walk* within the window as words of the leash (*Dog toys contain lead.* would read the guide), and the mass-noun
+determiners *no*, *any*, *the* (*no lead in the paint* is the metal).
+
+**Strength: measured, ln 20 = 3.0.** Two probes of 71 and 51 sentences (the leash, the example, the clue, the indefinite
+and possessive uses, the metal and the verb counter-examples) were run on the build before the change and with the cue
+at ln 9 and at ln 20. The unfixed build read 33 of them as the metal where the guide was meant (17 and 16); ln 9 and ln
+20 fix the same frames, and with the first version of the cue (which also had the clitic of any noun) ln 20 fixed two
+more (*The chief's lead was followed by everyone.* and *The children's lead was followed.* stayed the metal at ln 9, at
+0.50 and 0.55). With the weaker prior several fixed frames sit at 0.51 to 0.55 (*He followed up on a new lead.*, *That
+is a good lead.*, *The dog's lead was red.*), which is too close to the metal to hold when the sentence changes, so ln
+20 (the value of the metal cue, the same word pair the other way) is used and recorded as the constant
+`LeadGuideCueLogOdds`. Every metal frame, every verb and every counter-example reads as without the cue at both
+strengths.
+
+**Evidence.** Gate flips: `gen-0138` (*Her lead clarified the negotiation's hidden sequence.*) and `gen-0140` (*The
+tracer dye gave researchers a lead through the aquifer.*), the guide read as the metal, both `fixed`; **no `broken` row
+in any set**, no flip of a regression row, no row of the two holdouts moves, and no `cue_unsolvable=yes` row of the
+generalization set is touched. Screen over the `lead.metal` rows of all sets (train, dev, both holdouts, the
+generalization set, the overlay): the structural cue fires on none of them (a noun follows `lead` in every metal row
+that has a possessive or an article before it: *a lead pipe*, *a lead weight*, *a small lead fragment*, *a lead
+isotope*, *her necklace had a small lead charm*). **Known costs, by construction and recorded as limits:** a guide
+`lead` after the possessive of any noun but a dog (*the team's lead*, *the chief's lead*, *Jane's lead*), `the lead`
+after a plain *the* (*He held the lead tight*, *Take your dog off the lead*, *The puppy chewed through the lead*), and
+*any lead* and *no lead* stay as the model reads them (some are the metal, some the clue); *a very good lead* is fixed
+only partly (the metal at 0.74 against 0.98 before). **Not fixed, recorded:** *the lead-based* compound is not a
+heteronym case: the hyphenated word is one token with no reading, the phonemizer pronounces it part by part with the
+first dictionary variant of `lead`, which is the metal, and it was already right (a control, `L122-07`, pinned by a
+test); the same compound rule reads *lead-in*, *lead-off*, *lead-up* and *lead-time* with the metal vowel, which is
+wrong for them and is not part of this item.
+
+**Overlay rows.** `reg-0584` to `reg-0586` (the self-authored frames of the finding, `listening`, `lead.guide`; this
+entry, the lines below), the own-written `analyzer-test` positives `reg-0587` to `reg-0591` (*She followed his lead.*,
+*The company lost its lead.*, *Keep the dog on a lead.*, *The detective had a lead.*, *A lead is not a clue until it is
+checked.*; `lead.guide`) and the four metal controls `reg-0592` to `reg-0595` (*The dog's lead pipe was bent.*, *My lead
+pencil broke.*, *A lead pipe ran under the kitchen.*, *There is no lead in the paint.*; `lead.metal`: a noun after
+`lead`, and the mass noun). Model only, the guide rows are read as the metal and the controls are right with and without
+the cue. The reference of the three listening rows is the trigger paragraph above.
+
+**Gates.** `check-data` OK (the overlay 588 rows: listening 19, analyzer-test 58; `MANIFEST.tsv` regenerated for
+`regression.tsv` and `README.md`); `train --check` OK (`train.tsv`, `dev.tsv`, `heteronyms.bin` and `training.json` are
+unchanged: no training row, no retraining); `evaluate --gate`: regression 578 of 588 (98.30 percent; 566 of 576 before,
+plus the 12 new rows, all right, and the ten known misses unchanged), natural holdout 1,125 of 1,167 and independent
+holdout 1,884 of 1,972 (both as before), generalization 180 of 242 (178 before, the two fixes above), **PASS**. The flip
+report has two rows, both `fixed` (`gen-0138`, `gen-0140`), no `broken` row in any set; every golden and `listening` row
+keeps its reading. The regression overlay with the cue priors reads 578 of 588 and the model alone 543 of 588 (the cues
+fire on 76 rows and change 35; 64 and 24 before); the `analyzer-test` slice reads 58 of 58 with the cues and 37 of 58
+without, the `listening` slice 18 of 19 with and 5 of 19 without; the generalization set shows the cues acting on 19
+rows and changing four (two for the better as above, `gen-0147` and `gen-0060` as before) and on no `cue_unsolvable=yes`
+row. `evaluate --write` wrote the record, and `evaluate --check --gate` passed. **Seed study, informational as in the
+entries above** (the counts of the seeds 1 to 5 rose by 12, 6, 7, 12 and 8 on the regression overlay: 578, 569, 570,
+575, 557, and by 2, 1, 1, 2 and 2 on the generalization set: 180, 184, 184, 184, 173; the holdouts are unchanged: 1,125,
+1,115, 1,130, 1,133, 1,130 on the natural one and 1,884, 1,913, 1,916, 1,906, 1,888 on the independent one): the rule
+gives 9,416 basis points for the regression set, below the recorded 9,601 (9,502 before), and seed 5 with 557 of 588
+(94.73 percent) would not pass 96.01 percent, as before; the other three sets give 7,082, 9,494 and 9,532 against the
+recorded 6,902, 9,483 and 9,520. **No threshold is changed** (see the review decision of 2026-12-05: a cue prior and
+overlay rows do not move a promised minimum). `evaluate-external` was not re-run (it needs the network and its dataset
+cache is absent here); the external record in `docs/evaluation/text-en/external/` predates this cue; regenerate it with
+`evaluate-external --fetch --write` when the cues are shipped.
+
+## New heteronym `id`: the identifier, the contraction I'd and the id of psychoanalysis (2026-12-09)
+
+**Trigger.** Finding `L122-23` of the listening archive (batch 122, issue #119): a lowercase *id*, which AI text writes
+for the identifier, was spoken as the Freudian id (CMUdict lists only `IH1 D`). The owner asked for the learned
+heteronym model, not a normalizer rule, with three senses: the identifier (said as the letters I and D, stress on the
+second), the contraction *I'd* written without its apostrophe (*id like to*, *Id love that*), and the id of
+psychoanalysis. Three self-authored frames stand for the finding, one per sense (the owner's sentences are in the
+archive record only):
+
+- *Please type your id at the top of the form.* is the identifier;
+- *Id like to book a table for two.* is the contraction;
+- *Freud divided the mind into the id, the ego and the superego.* is the id of psychoanalysis.
+
+**Representation: a new lemma, three readings, no rule.** `readings.tsv` has `id.identifier` (default: first in
+`forms.tsv`), `id.contraction` and `id.psyche`, `forms.tsv` has `id` with the three candidates and `ids` with the one
+(the plural of the identifier; the Freudian plural is too rare to be a sense), `extension-decisions.tsv` and
+`extension-candidates.tsv` rank 61 (kind `new-lemma`). The inventory matches forms with ASCII case folding, so `id`,
+`Id` and `Ids` are the same form (*Id love that* is the contraction at 0.97); `ID` and `IDs` never reach the classifier,
+because the acronym rule of the normalizer spells them first and a token that a replacement covers gets no reading
+(unchanged: they are still `I D` and `I Ds`). `Idaho`, `idea`, `idle` and `I'd` with the apostrophe are not forms. The
+pronunciations are `data/phonemes-en/reading-pronunciations.tsv` rows, which are ARPAbet and need not exist in CMUdict:
+`id.psyche` is `cmu#1` (`IH1 D`), `id.contraction` is authored from the CMUdict entry of *I'd* (`AY1 D`),
+`id.identifier` is authored from the CMUdict entry of *ids* without its plural ending (`AY1 D IY1`, so that `ids`
+follows by the morphology to `AY1 D IY1 Z`, as CMUdict itself has it). No other table, no normalizer and no phonemizer
+rule changed; `propose-readings --check` is consistent (398 rows, 863 pairs, no gap). The inventory revision was left at
+2 here (a model and its inventory are built into the same assembly; the tests only required the inventory not to
+shrink); the review of the pull request corrected that: it is 3 now (see the last entry).
+
+**Data.** 480 own-written sentences (`source` `synthetic-v4`, ids `syn4-1` to `syn4-480`, license CC0-1.0, written for
+this step by the same model family as the first round; **not** part of the blind audit of the earlier rounds): train 374
+(209 identifier, 62 contraction, 103 psyche) and dev 106 (43, 28 and 35). The sources of the other rounds are untouched;
+`synthetic-v4` is a new member of the source vocabulary of the checker. Frames are varied on purpose: the identifier in
+technical text (a key, a field, a request, a table) and as a card (*photo id*), the contraction after a pronoun, a modal
+or a conjunction and at the start of a sentence with a capital, the Freudian id with *Freud*, *ego*, *superego* and in
+literary and film criticism, and fragments such as *Id: 42*. No sentence of the owner's listening export, of the
+overlay, of a golden or of the held-out set below is a training row (`check-data` recomputes this for the overlay).
+There is no natural row and no independent holdout row for the new readings (the independent holdout is written by
+another model family and none was available), so `gaps-v4.tsv` shows 10 natural rows needed for each.
+
+**Why the trainer changed, and what it measured.** Retraining the committed recipe on the new rows reshuffles every row
+of the positional order (the shuffle of 20,239 positions has nothing in common with that of 19,865), and the model of
+every other word moves with it. Candidates, all scored by `evaluate --gate --model` against the committed record: the
+recipe as it stands (seed 1, positional) selects 2 epochs and temperature 21.8 instead of 1 epoch and 19.6, passes the
+gate (the regression overlay stays above its threshold) but flips 16 regression rows to a wrong reading, seven of them
+the guide `lead` of earlier listening fixes (`reg-0564`, `reg-0565` and `reg-0584` to `reg-0588`), and 45 fixed and 16
+broken rows in the independent holdout; three archived findings (`L103-08`, `L122-05`, `L122-06`) fail their replay with
+it. The keyed order (seed 1 and 2) and the positional order with the seeds 2 and 3 are the same kind of change:
+regression 568, 570, 565 and 560 of 588 (the last one BELOW its threshold), 14 to 24 broken rows in the generalization
+set and 14 to 16 in the independent holdout each. The seed study already showed that the committed model is the best of
+five seeds on the regression overlay (578; the others 557 to 575), so any change of the visiting order loses part of
+that. **Choice: a third row order, `positional-then-keyed`** (the default, recorded in `training.json`): the first
+19,865 rows of `train.tsv` are visited exactly as before (the same seeded shuffle of the same positions), so that every
+earlier weight, the selected epoch (1), the temperature (19.6) and the development counts (1,267 of 1,301 natural) are
+unchanged, and the rows after them, which are the rows of a new lemma, train a perceptron of their own (own weights,
+sums and step count) whose weights are laid over the prefix model wherever it has none. A collision of hash buckets is
+therefore resolved for the old weights, and the old readings cannot change; the new rows are visited
+`TrainingSettings.TailVisitsPerEpoch` = 6 times per epoch, chosen on the 106 development rows of `id` from the grid 1,
+3, 6 and 12 (82, 89, 92 and 92 correct, ties to the smaller). Two earlier attempts of the same idea were measured and
+dropped: the new rows as the last visits of each epoch of the shared perceptron (the averaging gives updates at the end
+of an epoch almost no weight: the confidence of `id` stayed at 0.35, no better than chance for three readings) and the
+new rows put first (the shared buckets collide: the development natural counts moved by up to 5 rows, the selected epoch
+became 3, and the gate broke 5 to 14 rows in each set, among them the guide `lead` again). `train.tsv` is append-only
+for this order: later rows go after the 19,865th row and are ordered by their id's key, so adding rows never moves the
+earlier ones.
+
+**Held-out measurement.** Development rows (the rows of `id` took no part in the choice of the epoch or the temperature,
+which look at the natural rows only; the tail visits were chosen on them): 26 of 28 contraction (93 percent), 39 of 43
+identifier (91 percent) and 27 of 35 psyche (77 percent), 92 of 106. A fresh set of 50 sentences, written after training
+and not looked at before (20 identifier, 15 contraction, 15 psyche; they are the `analyzer-test` rows `reg-0599` to
+`reg-0645` and the three `listening` rows): identifier 18 of 20, contraction 14 of 15, psyche 12 of 15, 44 of 50 in all
+(88 percent). Misses, pinned by `EnglishTextAnalyzer_Analyze_IdKnownMisses_KeepTheirCurrentReading` and recorded as
+known misses of the overlay: *Check that the id matches the name on the receipt.* and *The id has fourteen digits.* (the
+identifier read as the Freudian id, 0.84 and 0.94), *She asked whether id mind helping.* (the contraction read as the
+identifier, 0.52), and *His id got the better of him at the party.*, *A strong id can overwhelm a weak ego.* and *The
+novel is a portrait of a man whose id never grew up.* (the Freudian id read as the identifier, 0.78, 0.97 and 0.91). The
+weak spot is the Freudian id without a word of its field in its frame; a context-free *id* alone reads as the
+contraction (0.76). The limits are the ones of a one-epoch perceptron on about 370 rows of one author.
+
+**Overlay rows.** `reg-0596` to `reg-0598` (the three self-authored frames of the finding above, `listening`),
+`reg-0599` to `reg-0645` (the own-written `analyzer-test` rows of the held-out set above: 41 right, six of them the
+known misses, with their labeled reading) and `reg-0646` to `reg-0648` (the readings golden rows of the three readings,
+`readings-golden.tsv` lines 397 to 399).
+
+**Gates.** `check-data` OK (forms 863 rows and 506 forms, 398 readings in 208 lemmas, decisions 61, the overlay 641
+rows: listening 22, analyzer-test 105, golden-readings 394; `MANIFEST.tsv` regenerated); `train --check` OK;
+`evaluate --gate`: regression 625 of 641 (97.50 percent; 578 of 588 before plus the 53 new rows, 47 of them right),
+natural holdout 1,125 of 1,167, independent holdout 1,884 of 1,972 and generalization 180 of 242 (all four sets as
+before), **PASS with zero flips**: no `fixed` and no `broken` row in any set. `evaluate --write` wrote the record, and
+`evaluate --check --gate` passed. **Seed study, informational as above** (counts of the seeds 1 to 5: regression 625,
+618, 617, 622, 604 of 641, generalization 180, 184, 183, 184, 173, natural holdout 1,125, 1,115, 1,130, 1,133, 1,131 and
+independent holdout 1,884, 1,913, 1,913, 1,906, 1,887): the rule gives 9,377 basis points for the regression set, below
+the recorded 9,601, and seed 5 (604 of 641, 94.23 percent) would not pass 96.01 percent, as before; the other three sets
+give 7,086, 9,494 and 9,531 against the recorded 6,902, 9,483 and 9,520. **No threshold is changed.**
+`evaluate-external` was not re-run (it needs the network and its dataset cache is absent here).
+
+## Review fix: inventory revision 3 and trainer version 2 (2026-12-10)
+
+Two review comments on the pull request pointed at version fields that the change of the entries above left behind.
+
+**Inventory revision 2 to 3.** The lemma `id` added three readings (`id.identifier`, `id.contraction`, `id.psyche`) to
+an inventory that stayed at revision 2. The classifier accepts a model of the same or an older revision (the model binds
+its weights to reading ids, so a newer inventory only adds readings it never scored) and rejects a newer one, so a model
+binary from before the change still loaded and tied on the three readings of `id` (always the first candidate,
+`id.identifier`). The revision grows when readings are added, as the policy says, so `ReadingInventory.CurrentVersion`
+is 3 now and the test of the embedded tables pins 3 and at least 398 readings. A model of the old revision 2 is still
+accepted (the policy is unchanged) and still reads the old readings as before; a model that scores the readings of `id`
+carries revision 3.
+
+**Trainer version 1 to 2.** The row order `positional-then-keyed` with the tail perceptron of its own and the visit
+schedule of six visits per epoch are a different training algorithm from the one that wrote the committed models of
+trainer version 1, and `training.json` recorded 1 for both, so `train --check` could not tell the two algorithms apart:
+a record written by the old algorithm with the same settings string would have been accepted as current only if the
+weights matched, but the version said nothing. `ModelSelection.TrainerVersion` is 2 now, recorded in the model header
+(offset 40) and in `inputs.trainerVersion`; `train --check` already compares it with the record
+(`TrainCommand`, together with the feature-set and the inventory version). The older entries of this log that speak of a
+"trainer version 2" describe experiments of that time (keyed order), never a committed model; the committed models
+carried 1 until this entry.
+
+**Regeneration.** `train` with the documented recipe (seed 1, 22 hash bits, scale 64, prune 2, natural weight 3, at most
+12 epochs, row order `positional-then-keyed`): epoch 1, temperature 19.6, 126,236 weights, 266,865 bytes compressed. The
+new `heteronyms.bin` differs from the committed one in **exactly two bytes**, the inventory revision (offset 10: 2 to 3)
+and the trainer version (offset 40: 1 to 2); the weights are identical, so no decision can change. Checks:
+`train --check` OK; `check-data` OK; `evaluate --gate` PASS (generalization 180 of 242, natural holdout 1,125 of 1,167,
+independent holdout 1,884 of 1,972, regression 625 of 641 against the unchanged thresholds 69.02, 94.83, 95.20 and 96.01
+percent), **fixed 0, broken 0 in all four sets**; `evaluate --gate --write` then `--check` OK (the record changes in
+`gate.tsv`, the image hash and the previous image hash, and in the `previous` column of `gate-rows.tsv`, which now
+equals the current reading for the rows added by the `id` change). No threshold, seed, setting or data row changed.

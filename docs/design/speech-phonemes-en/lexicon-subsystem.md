@@ -101,7 +101,7 @@ verification text.
 
 **Reading pronunciations.** The dictionary has no senses and lacks a variant for about a quarter of the heteronyms, so a
 reading id such as `record.noun` is mapped by a frozen, reviewed table (`reading-pronunciations.tsv`, one row per id of
-the inventory, 395 rows) to the pronunciation of its headword; each row says where it came from: `cmu#N` (variant N of
+the inventory, 398 rows) to the pronunciation of its headword; each row says where it came from: `cmu#N` (variant N of
 the lemma in the lexicon), `rule:<name>` (a named derivation from a lexicon entry) or `authored`. The pronunciation of
 an inflected spelling that the text analysis can label with a reading (`records`, `recorded`, `abusing`) is the
 headword's pronunciation plus the sound of the ending, by the morphology rules; the few spellings the rules would get

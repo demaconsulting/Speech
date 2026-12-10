@@ -53,11 +53,15 @@ its tokens (the next token processed is the one after it):
   singular after one and a plural after two or more); a restated number such as `three and a half (3.5)`, `a million`
   or `ten percent (10%)` is not covered. A flagged listener heard "eight point five, eight point five" for
   `eight point five (8.5)` (Proofreader listening flags, SCP-033)
-- **1e. Dimension sign**: a lone `x` or `×` with one space on each side, after a number or after a unit word (either
-  table of the numeric rule) that follows a number, and before a number (`2 x 4`, `5 m x 5 m`, `10 × 20`), is `by`
-  (`Symbol` span), or `times` when an arithmetic operator or relation follows the second number (`3 x 4 = 12`,
-  `3 × 4 ÷ 2`). A variable (`x = 5`), a letter of a name (`Malcolm X`), a word (`X-ray`) and a count (`5 cats x 3`) are
-  left alone
+- **1e. Dimension sign**: a lone `x` or `×` with one space on each side, after a number, after a number with a glued
+  unit (`NumericExpressionRecognizer.IsGluedMeasure`: the numeric rules read the token as a number and a unit, so the
+  unit tables stay the single source: `10m x 10m`, `5kg x 3`) or after a unit word (either table of the numeric rule)
+  that follows a number, and before a number (`2 x 4`, `5 m x 5 m`, `10m x 10m x 10m`, `10 × 20`), is `by` (`Symbol`
+  span), or `times` when an arithmetic operator or relation follows the second number (`3 x 4 = 12`, `3 × 4 ÷ 2`). A
+  variable (`x = 5`), a letter of a name (`Malcolm X`), a word (`X-ray`, `Xbox`), a hexadecimal number (`0x1F`), a count
+  (`5 cats x 3`), a spelled capital after a number (`5K x 3`), a letter that is not a unit (`5s x 4`) and a sign without
+  spaces (`10mx10m`, `10m ×10m`) are left alone. A glued measure before a noun keeps the plural unit (`a 10m x 10m room`
+  is `a ten meters by ten meters room`: the attributive-unit rule needs a noun-like word directly after the unit)
 - **2. Clitic**: `n't`, `'re`, `'ve`, `'ll`, `'m`, `'s` or `'d` (any apostrophe style, any case). A typographic
   apostrophe becomes an `Apostrophe` span with the replacement `'`; when roles are requested, the role is
   recorded
@@ -74,11 +78,17 @@ its tokens (the next token processed is the one after it):
 - **4a. Roman numeral**: `AlphanumericTokenRecognizer.TryReadRomanNumeral` reads the token as a canonical numeral
   of 2 to 39 (a single letter only where stated below). The word before it, one space away, decides the reading,
   tried in this order:
-  - a designator noun (`AlphanumericTokenRecognizer.IsRomanDesignator`: `class`, `level`, `type`, ... in any letter
-    case) or `World War` (a single `I` only: `World War I`): the cardinal (`Class III` is `Class three`,
-    `World War II` is `World War two`). `Super Bowl` is a two-word designator in the same way and takes a numeral up
+  - a designator noun (`AlphanumericTokenRecognizer.IsRomanDesignator`: `class`, `level`, `type`, `chapter`, `title`,
+    ... in any letter case) or `World War` (a single `I` only: `World War I`): the cardinal (`Class III` is
+    `Class three`, `Title IX` is `Title nine`, `World War II` is `World War two`). The maximum is the one of the
+    designator (`RomanDesignatorMaximum`): up to 99 after a narrative designator (`chapter`, `part`, `volume`, `act`,
+    `scene`, `book`, `section`, `appendix`, `article`, `title`: `Chapter XLII` is `Chapter forty two`), 39 after a
+    technical one (`class`, `level`, `type`, `phase`, `stage`, `tier`, `grade`, `category`, `mark`: `Class XL` is
+    left, because `XL` and `LI` collide with sizes and codes). `Super Bowl` is a two-word designator in the same way
+    and takes a numeral up
     to 99 (`Super Bowl LVIII` is `Super Bowl fifty eight`, `TryReadRomanNumeral` with a maximum of 99), a single
-    letter included (`Super Bowl L`, `Super Bowl I`; `C` is 100 and is left);
+    letter included (`Super Bowl L`, `Super Bowl I`; `C` is 100 and is left). The designator lists are closed by
+    necessity (the owner decision is that a Roman numeral is converted only in a clear context):
   - a **regnal number**: the numeral stands directly after the given name of a ruler of a closed list
     (`AlphanumericTokenRecognizer.IsRegnalName`: Henry, Edward, Louis, Elizabeth, Pius, ...), or (two or more letters)
     after one to three capitalized words that follow a title (`IsRegnalTitle`: King, Queen, Pope, Emperor, ...), so an
@@ -113,11 +123,31 @@ its tokens (the next token processed is the one after it):
   before either shape (`pre-SCP-035`, `pre-WW2`) is a word of its own: the prefix stays as written and the first span of
   the tail covers the hyphen (`pre S C P zero three five`). A short name joined to a Roman numeral by a hyphen (`AR-II`,
   `MK-IV`: `RecognizeHyphenatedRoman`) is the spelled letters and the cardinal, the hyphen covered by the number span
-  (`A R two`). It runs after the lexicons so that an entry of either wins
+  (`A R two`). A canonical Roman numeral of two or more letters after a digit group (`SCP-045-IV`) is the word `dash`
+  and its cardinal (`S C P zero four five dash four`). It runs after the lexicons so that an entry of either wins
 - **4c. Number sign**: a lone `#` set apart by a space from a word of letters before it, followed directly by a colon
   (`Item #:`) or by a number after one space (`Case # 12`), is the word `number` (`Symbol` span); a `#` at the start
   of a line or before a word is a heading mark or a hashtag and is left alone, and a sign glued to its number (`#5`)
   is read by the numeric rule
+- **4d. Label letter A** (`TryApplyLetterLabel`; it runs after rule 4a and before rule 4b): a token that is exactly the
+  capital `A`, not at a sentence start, one space after a word of two or more letters, is emitted as a spelled
+  one-letter `Initialism` span, so the phonemizer says the letter name (`ay`) and not the weak article vowel. The
+  general rule: the article is a lower-case word in running text, so a capital `A` is a label when the words around it
+  say so. It is a letter (1) directly after an article or a determiner (`an A`, `the A team`, `my A`; an article never
+  follows one; the closed list is `a`, `an`, `the`, `this`, `that`, `my`, `your`, `his`, `her`, `our`, `their`, `its`,
+  `no`, `every`, `each`, `any`, `some`), or (2) after any other word of two or more letters that is not shouted, when no
+  capitalized word follows it (`Lid A fits`, `Plan A`, `Vitamin A`, `Grade A beef`, `Appendix D and Option A`, `the
+  answer is A`, `Choose A, B or C`, `in A major`; a following punctuation mark or lower-case word is no capitalized
+  word). It stays the article when a capitalized word follows (a title: `Make A Wish`, `Return Of A King`), when the
+  word before it is a capitalized grammar word in the middle of a sentence (`Have A Nice Day`, `Alice Has A Cat`: a
+  closed list of prepositions, conjunctions, auxiliaries, wh-words, adverbs and common title verbs, which is closed by
+  necessity because Text.En has no tagger at this stage; a lower-case grammar word or the first word of a sentence is
+  not a guard), in a shouted sentence (`WHAT A DAY`, `THE LID A FITS`), at a sentence start (`A man came`), after a
+  word of one letter (`I A`), in a hyphenated word (`A-list`, one token) and for the lower-case `a`. The other
+  letters need no rule (`Exhibit B`, `Plan C`, `Type O` already read as letter names). Limits: a title with a lower-case
+  continuation (`Make A wish`) reads the letter, a name that ends a title or an initial before a capitalized word
+  (`Lid A Smith`, `Mark A Smith`) reads the article, and a capital `A` before a capitalized sentence (`Lid A. The next
+  one fits.`) is an initial of the tokenizer and not a label
 - **5. Symbol or mark**: a standalone operator or mark, or a mark, `&` or `/` inside a word. `Symbol` spans
 - **6. Elision apostrophe**: a typographic apostrophe between two letters, or leading `'tis`, `'twas`, `'til`,
   `'cause`, `'em`. `Apostrophe` spans
@@ -289,18 +319,33 @@ or more letters and all of them are upper-case. It is computed at most once per 
 upper-case token of up to six characters needs it; the acronym recognizer then leaves ambiguous listed forms and
 rule-spelled forms alone.
 
-**Shouted run in a mixed sentence.** A listed ambiguous word (`US`, `IT`, `AM`, `POW`; the lexicon's `ambiguous`
-flag, `AcronymRecognizer.IsAmbiguous`) in a sentence that is not all capitals is also left as a word when it sits
-in a shouted run: the consecutive all-capital word tokens around it (letters and apostrophes only; the run ends at a
-lower-case word, a number, any punctuation mark including a comma, a dash or a quote, and the sentence start or end)
-hold at least three other words of two or more letters that cannot be initialisms
-(`AcronymRecognizer.HasInitialismShape` is false: not listed, and not two to five capitals that are vowel-less or
-Roman-numeral-shaped). `FOR I AM CHARLES LE SORCIER!` after a lower-case clause has four, so `AM` is the word; `the US
-FBI CIA` has none and `US NASA ESA` has two, so `US` stays the country; `10 AM`, `AM radio`, `AM, FM, CD` and `AM
-FM CD` are unaffected. The run guard changes only the listed ambiguous words: a vowel-less unlisted token of a run
+**Shouted run in a mixed sentence.** A listed ambiguous word (`US`, `IT`, `AM`, `POW`; the lexicon's `ambiguous` flag,
+`AcronymRecognizer.IsAmbiguous`) in a sentence that is not all capitals is also left as a word when it sits in a shouted
+run: the consecutive all-capital word tokens around it (letters and apostrophes only; the run ends at a lower-case word,
+a number, any punctuation mark including a comma, a dash or a quote, and the sentence start or end) hold at least three
+other words of two or more letters that cannot be initialisms (`AcronymRecognizer.HasInitialismShape` is false: not
+listed, and not two to five capitals that are vowel-less or Roman-numeral-shaped). `FOR I AM CHARLES LE SORCIER!` after
+a lower-case clause has four, so `AM` is the word; `the US FBI CIA` has none and `US NASA ESA` has two, so `US` stays
+the country; `10 AM`, `AM radio`, `AM, FM, CD` and `AM FM CD` are unaffected. The run guard changes only the listed
+ambiguous words and the ordinary vowel-less words of a closed list (below): any other vowel-less unlisted token of a run
 stays spelled (the whole-sentence guard suspends that rule, the run guard deliberately does not, as it has less
 evidence). Known limits: a short shout of two or three words in a mixed sentence (`he yelled I AM HERE`) is not
 detected, and the sides of a slash pair (`US/IT`) use the whole-sentence guard only.
+
+**Ordinary vowel-less words in a shouted run.** An ordinary English word with no `A E I O U` (`BY`, `MY`, `WHY`, `TRY`,
+`SKY`, `GYM`, `MYTH`, `HMM`, `SHH`, ...; `AcronymRecognizer.IsVowellessWord`) is not listed, so the vowel-less rule
+spells it (`B Y`) wherever the whole-sentence guard is off; in `Read the sign: NOTE BY TEST SUBJECT.` it was heard as
+letters. Such a word in a shouted run (the same run and evidence words as above) is left as a word when the run has at
+least **two** other words that cannot be initialisms (`ShoutedVowellessEvidenceWords`; the listed ambiguous words keep
+three, because they are real initialisms), and the word counts as evidence for its neighbors
+(`HasInitialismShape` is false for it). The general rule: a vowel-less word that the language uses as an ordinary word
+reads as a word when the capitals around it say the text is shouted. The list is closed by nature of the rule: Text.En
+has no dictionary and the English words without a vowel letter are a finite set (the words with `Y` as their only vowel
+and the interjections `HMM`, `SHH`, `BRR`, `PSST`); an unlisted vowel-less token (`NYC`, `TV`, `NSA`) stays spelled. It
+changes nothing for a genuine initialism or a short run: `BY 2026` (a number ends the run), `the US BY the book`,
+`BY CIA FBI NSA` (initialisms are no evidence), `TRY AGAIN please` (one other word) and `NOTE BY please` keep `B Y`
+and `T R Y`. Known collisions: three currency codes that carry a vowel each (`EUR AUD TRY`) are enough evidence to read
+`TRY` as the word, and a code or ticker that is also a listed word (`SKY`) is spelled only outside such a run.
 
 **Key Methods**:
 

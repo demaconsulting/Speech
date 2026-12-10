@@ -46,7 +46,7 @@ written form, using hashed features of the word, its neighbors and their parts o
 a temperature chosen on the development set turns the scores into calibrated confidences. Nine hand-written cue priors
 (adjective, auxiliary, postnominal, unit-modifier, noun-form, past-time, context, fronted base-form and past-narrative
 cues) add a fixed bonus to a reading
-in constructions that listening found the model getting wrong. The inventory holds 395 readings of 207 words; a
+in constructions that listening found the model getting wrong. The inventory holds 398 readings of 208 words; a
 heteronym outside it gets no reading, and the model sees one sentence at a time.
 
 Training is deterministic: one thread, integer arithmetic, a fixed random generator and ordinal sorting. The trainer

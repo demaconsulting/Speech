@@ -394,3 +394,6 @@ use.verb	e2e	Please use a pencil.	use	Y UW1 Z
 wind.air	e2e	The wind blew hard all night.	wind	W IH1 N D
 wind.coil	e2e	Wind the clock every week.	Wind	W AY1 N D
 wound.injury	e2e	The nurse cleaned the wound.	wound	W UW1 N D
+id.identifier	e2e	Please enter the new id of the account.	id	AY1 D IY1
+id.contraction	e2e	Id rather walk home than wait for the late bus.	Id	AY1 D
+id.psyche	e2e	Freud wrote that the id is driven by pleasure while the ego follows reality.	id	IH1 D

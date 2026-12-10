@@ -75,8 +75,8 @@ fourteen-character token and the empty string return nothing.
 **Tests**: `AlphanumericTokenRecognizer_RecognizeHyphenatedNumber_Name_ReadsTheNumberInPlaceOfTheHyphen` (a four-row
 theory), `AlphanumericTokenRecognizer_RecognizeHyphenatedNumber_Capitals_AreSpelledThenTheNumber` (a seventeen-row
 theory), `AlphanumericTokenRecognizer_RecognizeHyphenatedNumber_PossessiveAndLaterGroups_AreSpokenWithoutAJoint` (a
-twenty-three-row theory), `AlphanumericTokenRecognizer_RecognizeIdentifier_Possessive_IsLeftAfterTheLastWord`,
-`AlphanumericTokenRecognizer_RecognizeHyphenatedNumber_OtherShapes_ReturnNull` (a twenty-eight-row theory)
+thirty-two-row theory), `AlphanumericTokenRecognizer_RecognizeIdentifier_Possessive_IsLeftAfterTheLastWord`,
+`AlphanumericTokenRecognizer_RecognizeHyphenatedNumber_OtherShapes_ReturnNull` (a thirty-two-row theory)
 
 `COVID-19`, `Catch-22`, `Boeing-737` and `Scp-184` at offset 5 give one span over the hyphen and the digits, at the
 hyphen's offset, read `nineteen`, `twenty two`, `seven hundred thirty seven` and `one hundred eighty four`. `SCP-184`,
@@ -122,7 +122,8 @@ offset 20 `pre-SCP-035` gives spans at 23 and 27, each of length 4. `pre-COVID-1
 `AlphanumericTokenRecognizer_TryReadRomanNumeral_WithAMaximum_ReadsExactlyTheCanonicalNumeralsUpToIt`,
 `AlphanumericTokenRecognizer_IsRegnalName_MatchesTheClosedListOfCapitalizedNames` (a fourteen-row theory),
 `AlphanumericTokenRecognizer_IsRegnalTitle_MatchesTheClosedListOfCapitalizedTitles` (an eleven-row theory),
-`AlphanumericTokenRecognizer_IsRomanDesignator_MatchesTheClosedClassOfSingularNouns` (a fifteen-row theory),
+`AlphanumericTokenRecognizer_IsRomanDesignator_MatchesTheClosedClassOfSingularNouns` (a sixteen-row theory),
+`AlphanumericTokenRecognizer_RomanDesignatorMaximum_IsTheLargestNumeralOfTheKind` (a twenty-three-row theory),
 `AlphanumericTokenRecognizer_RecognizeHyphenatedRoman_NameAndNumeral_AreLettersAndCardinal` (a six-row theory) and
 `AlphanumericTokenRecognizer_RecognizeHyphenatedRoman_OtherShapes_ReturnNull` (a twenty-nine-row theory)
 
@@ -132,3 +133,10 @@ hyphen. `CD-II`, `X-II`, `XM-VII`, `ID-III` (a name of numeral letters only), `A
 `AR-XL`, `AR-LVII` (above 39), `AR-IIII`, `AR-ii`, `Ar-II`, `ar-II`, `ABCD-II`, `AR-II-B`, `AR-II-III`, `A1-II`, `AR-`,
 `-II`, `AR--II`, `AR-II2`, `T-SQL`, `CD-ROM`, `AC-DC`, `WI-FI`, `SCP-035`, `pre-SCP`, `II` and the empty string return
 nothing.
+
+`Chapter`, `part`, `VOLUME`, `Act`, `Scene`, `Book`, `Section`, `Appendix`, `Article` and `Title` give the maximum 99,
+`Class`, `level`, `Type`, `Phase`, `Stage`, `Tier`, `Grade`, `Category` and `Mark` give 39, and `Size`, `Titles`,
+`Henry` and the empty string give 0. `Title` and `TITLE` are designators. The hyphenated name rows `SCP-045-IV`,
+`SCP-045-XXXIX`, `SCP-045-IV's`, `ID-123-IX`, `MK-12-3-IV` and `O5-2-IV` give the word `dash` over the hyphen and the
+cardinal after the digits (`S C P|zero four five|dash|four`), while `SCP-045-XL`, `SCP-045-I` and `SCP-045-V` keep the
+spelled letters and `SCP-045-IIII`, `SCP-IV`, `SCP-045-iv` and `SCP-045-IV-` return nothing.

@@ -19,7 +19,7 @@ split rules, the per-reading counts and the gap table do not see them; `Regressi
 them.
 `LicenseIds` holds the three allowed license identifiers (`CC0-1.0`, `Public-Domain`, `CC-BY-3.0-US`) and the
 allow-list. `SourceInfo` is a read-only record of a source name, whether it is generated and its allowed licenses; the
-closed vocabulary is built once: the generated sources `synthetic`, `synthetic-v2`, `synthetic-v3` and
+closed vocabulary is built once: the generated sources `synthetic`, `synthetic-v2`, `synthetic-v3`, `synthetic-v4` and
 `independent-holdout` (`CC0-1.0` only), `harvest-masc` (`CC-BY-3.0-US`), `harvest-open-train` and `harvest-silver`
 (`CC0-1.0` or `Public-Domain`), and the other harvest corpora (`Public-Domain`), each harvest source also with the
 suffix `-llm`. The expected header of every table is a public constant of the class.

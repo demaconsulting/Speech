@@ -35,7 +35,7 @@ internal sealed record PronouncedWord(Pronunciation Pronunciation, Pronunciation
 ///     stress on the last element and a secondary stress on the first.
 ///     A word with a diacritic is looked up without it (<c>café</c> as <c>cafe</c>). A word the lexicon and the
 ///     inflection rules do not know is tried as a productive prefix (<c>un</c>, <c>re</c>, <c>over</c> ...) plus a
-///     known word (<c>unfollowed</c>), then as an archaic compound of <i>here</i>, <i>there</i> or <i>where</i> and a preposition
+///     known word (<c>unfollowed</c>), as the prefix <i>co</i> plus a known word (<c>codriver</c>), then as an archaic compound of <i>here</i>, <i>there</i> or <i>where</i> and a preposition
 ///     (<c>whereon</c>), before it is handed to the letter-to-sound fallback.
 ///     </para>
 ///     <para>Stateless apart from its immutable collaborators; thread-safe.</para>
@@ -45,8 +45,31 @@ internal sealed class WordPronouncer
     /// <summary>The shortest remainder after a prefix for the split to be trusted.</summary>
     private const int MinPrefixedRemainder = 4;
 
+    /// <summary>The spelling of the prefix <i>co</i> (<i>codriver</i>), which is not one of <see cref="Prefixes"/> because the dictionary's stress for it is a toss-up and it is applied after the British spellings.</summary>
+    private const string CoLetters = "co";
+
+    /// <summary>The prefix <i>co</i> with the primary stress, before a root that is a compound element (<i>codriver</i>: the root's own primary stress becomes secondary).</summary>
+    private static readonly Pronunciation CoPrimary = Pronunciation.Parse("K OW1");
+
+    /// <summary>The prefix <i>co</i> with the secondary stress, before a root that keeps its primary stress (<i>cooperate</i>).</summary>
+    private static readonly Pronunciation CoSecondary = Pronunciation.Parse("K OW2");
+
     /// <summary>The names of the digits, spoken as lexicon words.</summary>
     private static readonly string[] DigitWords = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"];
+
+    /// <summary>The fewest letters of a word that is a part of a mixed-case word (<i>Doc</i> of <i>DocPilot</i>); two-letter particles of names (<i>De</i>, <i>Le</i>, <i>Mc</i>) are not parts.</summary>
+    private const int MinMixedCasePart = 3;
+
+    /// <summary>The most capitals of a run at the end of a mixed-case word that is spoken by the letter names (<i>GPT</i> of <i>ChatGPT</i>).</summary>
+    private const int MaxInitialismPart = 5;
+
+    /// <summary>
+    ///     The short function words that may be a part of a mixed-case word of fewer than <see cref="MinMixedCasePart"/> letters
+    ///     (<i>MySQL</i>, <i>NoSQL</i>, <i>OnTime</i>); a closed list of English grammar, because a two-letter part is otherwise the particle of a name.
+    /// </summary>
+    private static readonly HashSet<string> ShortCompoundWords = new(
+        ["my", "go", "no", "to", "in", "on", "up", "do", "be", "we", "me", "so", "by", "of", "or", "at", "as", "is", "it", "if", "an", "he"],
+        StringComparer.Ordinal);
 
     /// <summary>The small function words that are unstressed when they are a later part of a hyphenated compound (<c>mother-in-law</c>).</summary>
     private static readonly HashSet<string> UnstressedCompoundParts = new(
@@ -325,6 +348,129 @@ internal sealed class WordPronouncer
     }
 
     /// <summary>
+    ///     Splits a word written in mixed case (<i>DocPilot</i>, <i>ChatGPT</i>, <i>macOS</i>) into the words and letters it is
+    ///     made of, when the word as a whole would be guessed by the letter-to-sound model and every part is known.
+    /// </summary>
+    /// <remarks>
+    ///     <para>
+    ///     A word that has a lower-case letter directly before a capital letter is the written form of a compound (a product or
+    ///     company name, an identifier): its parts are words, and a speaker says them as words with a stress each. The letter-to-sound model,
+    ///     which has no notion of the joint, reads the whole as one nonsense word (<i>DocPilot</i> as <c>D AA1 K P IH0 L AH0 T</c>, with the
+    ///     <i>p</i> run into the <i>k</i>; <i>OneDrive</i> with the vowel of <i>on</i>; <i>ChatGPT</i> as <i>chatpt</i>).
+    ///     </para>
+    ///     <para>
+    ///     The rule is the general shape, not a list of names: the word is ASCII letters only and is cut at every boundary from a
+    ///     lower-case to an upper-case letter; the first part is a word (lower case or capitalized) or a single lower-case letter
+    ///     (<i>eBooks</i>, <i>iMac</i>: the letter name), the later parts are capitalized words, and the last may be a run of two to
+    ///     five capitals (<i>GPT</i>, <i>SQL</i>, <i>OS</i>: the letter names). A part that is a word has at least
+    ///     <see cref="MinMixedCasePart"/> letters, or is one of the closed list of short function words of
+    ///     <see cref="ShortCompoundWords"/> (<i>MySQL</i>, <i>NoSQL</i>, <i>OnTime</i>), so the particles of names (<i>De</i>, <i>Le</i>, <i>Di</i>,
+    ///     <i>La</i>, <i>Mc</i>: <i>DeShawn</i>, <i>LeBron</i>, <i>McFly</i>) are never parts, and neither is a first part <i>Mac</i>
+    ///     before a capitalized word (the surname prefix: <i>MacTavish</i>). Every word part must be pronounced by the dictionary, the reviewed tables or the
+    ///     morphology: one part that the model would guess (<i>Tik</i> of <i>TikTok</i>, <i>Postgre</i> of <i>PostgreSQL</i>) leaves the whole
+    ///     word to the model. A word that is known as a whole (<i>GitHub</i>, <i>YouTube</i>, <i>iPhone</i>, <i>McDonald</i>, <i>LinkedIn</i>, <i>BlackBerry</i>, <i>PhD</i>, <i>iOS</i>)
+    ///     is never split, because only a word that would be guessed reaches the rule; a token with no internal lower-to-upper boundary
+    ///     (<i>NASA</i>, <i>Nasa</i>, <i>nasa</i>, <i>SQLite</i>, <i>GPTChat</i>) is not a candidate either.
+    ///     </para>
+    /// </remarks>
+    /// <param name="written">The word as written, letters only (the caller cuts a possessive or contraction off first).</param>
+    /// <returns>The text and the pronunciation of each part (a letter name for each letter of a run of capitals), or <see langword="null"/> when the word is not split.</returns>
+    internal IReadOnlyList<(string Text, PronouncedWord Word)>? SplitMixedCase(string written)
+    {
+        ArgumentNullException.ThrowIfNull(written);
+        if (written.Length <= MinMixedCasePart || !written.All(char.IsAsciiLetter))
+        {
+            return null;
+        }
+
+        // Cut at every boundary from a lower-case to an upper-case letter
+        var parts = new List<string>();
+        var start = 0;
+        for (var i = 1; i < written.Length; i++)
+        {
+            if (char.IsAsciiLetterLower(written[i - 1]) && char.IsAsciiLetterUpper(written[i]))
+            {
+                parts.Add(written[start..i]);
+                start = i;
+            }
+        }
+
+        if (parts.Count == 0)
+        {
+            return null;
+        }
+
+        parts.Add(written[start..]);
+
+        // The surname prefix Mac before a capitalized part is not a word of its own
+        if (parts[0] == "Mac")
+        {
+            return null;
+        }
+
+        // Only a word that would be guessed is split: a word known as a whole keeps its pronunciation
+        var whole = Pronounce(written, null);
+        if (whole is null || whole.Source != PronunciationSource.LetterToSound)
+        {
+            return null;
+        }
+
+        var result = new List<(string Text, PronouncedWord Word)>();
+        for (var i = 0; i < parts.Count; i++)
+        {
+            var part = parts[i];
+            if (i == 0 && part.Length == 1 && char.IsAsciiLetterLower(part[0]))
+            {
+                // A single lower-case letter in front of a word (eBooks, iMac) is the letter name
+                result.Add((part, Letter(part[0])!));
+            }
+            else if (i == parts.Count - 1 && i > 0 && part.Length is >= 2 and <= MaxInitialismPart && part.All(char.IsAsciiLetterUpper))
+            {
+                // A run of capitals at the end (ChatGPT, MySQL, macOS) is spoken by the letter names
+                result.AddRange(part.Select(letter => (letter.ToString(), Letter(letter)!)));
+            }
+            else if (IsMixedCaseWordPart(part, i == 0))
+            {
+                var pronounced = PronounceSimple(part.ToLowerInvariant(), null, capitalized: false);
+                if (pronounced.Source is not (PronunciationSource.Lexicon or PronunciationSource.Morphology))
+                {
+                    return null;
+                }
+
+                result.Add((part, pronounced));
+            }
+            else
+            {
+                return null;
+            }
+        }
+
+        return result;
+    }
+
+    /// <summary>
+    ///     Tells whether a part of a mixed-case word has the shape of a word: a capital letter (not for the first part) and lower-case
+    ///     letters, at least <see cref="MinMixedCasePart"/> of them in all or one of <see cref="ShortCompoundWords"/>.
+    /// </summary>
+    /// <param name="part">The part, ASCII letters only.</param>
+    /// <param name="first">Whether it is the first part, which may be written in lower case.</param>
+    /// <returns><see langword="true"/> for <c>Doc</c>, <c>Pilot</c>, <c>My</c>; for the first part also <c>mac</c>.</returns>
+    private static bool IsMixedCaseWordPart(string part, bool first)
+    {
+        string rest;
+        if (char.IsAsciiLetterUpper(part[0]))
+        {
+            rest = part[1..];
+        }
+        else
+        {
+            rest = first ? part : string.Empty;
+        }
+
+        return rest.Length > 0 && rest.All(char.IsAsciiLetterLower) && (part.Length >= MinMixedCasePart || ShortCompoundWords.Contains(part.ToLowerInvariant()));
+    }
+
+    /// <summary>
     ///     Pronounces a word that has no hyphen.
     /// </summary>
     /// <param name="word">The normalized word (lower case, ASCII letters and apostrophes).</param>
@@ -393,6 +539,14 @@ internal sealed class WordPronouncer
         if (placeName is not null)
         {
             return new PronouncedWord(placeName, PronunciationSource.Morphology);
+        }
+
+        // The prefix co- on a known word the dictionary lacks as a whole (codriver, cocreator, cosigner); not for a name, and after the
+        // British spellings (colour is not co-lour)
+        var coCompound = capitalized ? null : TryCoCompound(word);
+        if (coCompound is not null)
+        {
+            return new PronouncedWord(coCompound, PronunciationSource.Morphology);
         }
 
         // The plural of a listed word that ends in a vowel letter, which the plural guard of the morphology refuses (tsunamis, yetis, emus); also for a
@@ -573,6 +727,75 @@ internal sealed class WordPronouncer
         }
 
         return null;
+    }
+
+    /// <summary>
+    ///     Pronounces a word that is the prefix <i>co</i> followed by a word the dictionary or the reviewed tables list
+    ///     (<i>codriver</i>, <i>cocreator</i>, <i>cosigner</i>, <i>coplanner</i>) as <c>K OW</c> and the known word.
+    /// </summary>
+    /// <remarks>
+    ///     <para>
+    ///     The letter-to-sound model reads the <i>co</i> of an unknown word like the start of <i>cod</i> or <i>cop</i>
+    ///     (<i>codriver</i> as <c>K AA1 D R AH0 V ER0</c>, <i>cowriter</i> as <i>cow-writer</i>), while the dictionary lists
+    ///     the compounds that are known (<i>coauthor</i>, <i>coworker</i>, <i>cofounder</i>, <i>copayment</i>, <i>cooperate</i>)
+    ///     with the vowel of <i>go</i> and the root of the word. The rule is the same prefix rule as <see cref="TryPrefixed"/>, with
+    ///     the stress the dictionary has for its own <i>co</i> compounds: a root that keeps its stress (three or more syllables, or
+    ///     a primary stress that is not on its first syllable: <i>cooperate</i>, <i>coincidence</i>) keeps its primary stress and
+    ///     the prefix has the secondary stress, any other root (<i>coworker</i>, <i>cofounder</i>) takes the primary stress on the
+    ///     prefix and its own primary stress as a secondary one, as in a compound.
+    ///     </para>
+    ///     <para>
+    ///     It is a prefix rule and not a splitter: it is reached only by a word that the dictionary, the reviewed tables, the
+    ///     morphology and the other prefixes do not know, so a listed word (<i>copper</i>, <i>coffee</i>, <i>cobalt</i>, <i>cogent</i>,
+    ///     <i>coward</i>, <i>cotton</i>) is never split; the remainder has at least <see cref="MinPrefixedRemainder"/> letters and is
+    ///     itself listed, corrected or added, never derived (a plural of a rare name that ends a word would be accepted: <i>cognates</i> is not <i>co</i> and
+    ///     <i>nates</i>, the plural of <i>Nate</i>), so a stem that merely begins with <i>co</i> (<i>cold</i> in <i>coldest</i>,
+    ///     <i>cost</i>) leaves no known remainder. The caller applies it to a word not written with a capital letter and after the
+    ///     British spellings, so a name (<i>Cowell</i>) and <i>colour</i> are left alone. The remainder may be a name that the dictionary lists
+    ///     (<i>cozumel</i> is <i>co</i> and <i>zumel</i>), which is the limit of a rule that trusts the dictionary.
+    ///     </para>
+    /// </remarks>
+    /// <param name="word">The normalized word (lower case).</param>
+    /// <returns>The pronunciation, or <see langword="null"/> when the word is not <i>co</i> and a known word of four or more letters.</returns>
+    internal Pronunciation? TryCoCompound(string word)
+    {
+        ArgumentNullException.ThrowIfNull(word);
+        if (word.Length - CoLetters.Length < MinPrefixedRemainder || !word.StartsWith(CoLetters, StringComparison.Ordinal))
+        {
+            return null;
+        }
+
+        var remainder = word[CoLetters.Length..];
+        var listed = ListedOrCorrectedOrAdded(remainder);
+        if (listed.Count == 0)
+        {
+            // Only a word the tables list, never a derived one: the plural of a rare name that ends a word would be accepted (cognates is not co and nates, the plural of Nate)
+            return null;
+        }
+
+        var root = listed[0];
+        return KeepsItsStress(root)
+            ? CoSecondary.Append(root.Phones)
+            : CoPrimary.Append(WithPrimaryAsSecondary(root).Phones);
+    }
+
+    /// <summary>
+    ///     Gives a pronunciation's primary stresses the secondary stress, so that the stress of the first element of a compound is the only primary one.
+    /// </summary>
+    /// <param name="root">The pronunciation of a later element.</param>
+    /// <returns>The pronunciation with every primary stress secondary.</returns>
+    private static Pronunciation WithPrimaryAsSecondary(Pronunciation root)
+    {
+        var phones = root.Phones.ToArray();
+        for (var i = 0; i < phones.Length; i++)
+        {
+            if (phones[i].IsVowel && phones[i].Stress == 1)
+            {
+                phones[i] = phones[i].WithStress(2);
+            }
+        }
+
+        return new Pronunciation(phones);
     }
 
     /// <summary>

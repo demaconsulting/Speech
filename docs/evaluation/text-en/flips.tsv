@@ -1,5 +1,1 @@
 set	id	gold	previous	current	change
-generalization	gen-0147	lead.metal	lead.guide	lead.metal	fixed
-holdout-independent	hind-1172	lead.metal	lead.guide	lead.metal	fixed
-holdout-natural	harvest-u00042	read.past	read.present	read.past	fixed
-holdout-natural	harvest-u01169	lead.metal	lead.guide	lead.metal	fixed

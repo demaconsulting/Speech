@@ -278,7 +278,12 @@ public sealed class EnglishTextAnalyzerReadingTests
     ///     Proves the embedded model reads the metal <i>lead</i> as the metal when it is a bare noun or a modifier in a
     ///     material context (the owner-flagged <i>the lead pipe leaked</i> was read as the verb and guide, as were <i>Lead
     ///     paint</i>, <i>Lead is toxic</i> and <i>Lead poisoning</i>), while the guide, the verb and the idioms keep their
-    ///     reading when no word of the material vocabulary is within three words or the tagger tags the word as a verb.
+    ///     reading when no word of the material vocabulary is within three words or the tagger tags the word as a verb. It
+    ///     also proves the guide, the example, the clue and the leash where a possessive determiner, an indefinite article or
+    ///     the possessive of a dog stands right before <i>lead</i> and no noun follows (the owner-flagged <i>the dog's
+    ///     lead</i> and <i>follow my lead</i> were read as the metal, as was the clue), while the metal and the modifier keep
+    ///     their reading (a noun after <i>lead</i>, a word of the material vocabulary near; the possessive of a noun that is
+    ///     not a dog is a recorded limit and not asserted).
     /// </summary>
     /// <param name="text">The sentence.</param>
     /// <param name="expected">The reading of <i>lead</i> that the sentence must get.</param>
@@ -304,6 +309,22 @@ public sealed class EnglishTextAnalyzerReadingTests
     [InlineData("Lead the paint crew now.", "lead.guide")]
     [InlineData("He took the lead in the race.", "lead.guide")]
     [InlineData("She has a lead of ten points.", "lead.guide")]
+    [InlineData("Follow my lead.", "lead.guide")]
+    [InlineData("She followed his lead.", "lead.guide")]
+    [InlineData("The company lost its lead.", "lead.guide")]
+    [InlineData("The dog's lead was red.", "lead.guide")]
+    [InlineData("The puppy's lead was too short.", "lead.guide")]
+    [InlineData("Keep the dog on a lead.", "lead.guide")]
+    [InlineData("The detective had a lead.", "lead.guide")]
+    [InlineData("The police have a promising lead.", "lead.guide")]
+    [InlineData("He followed up on a new lead.", "lead.guide")]
+    [InlineData("A lead is not a clue until it is checked.", "lead.guide")]
+    [InlineData("The dog's lead pipe was bent.", "lead.metal")]
+    [InlineData("My lead pencil broke.", "lead.metal")]
+    [InlineData("A lead pipe ran under the kitchen.", "lead.metal")]
+    [InlineData("The pipe's lead lining was removed.", "lead.metal")]
+    [InlineData("There is no lead in the paint.", "lead.metal")]
+    [InlineData("The dog ate lead paint.", "lead.metal")]
     public void EnglishTextAnalyzer_Analyze_LeadInAMaterialContext_IsTheMetalAndTheGuideKeepsItsReading(string text, string expected)
     {
         // Arrange
@@ -318,6 +339,188 @@ public sealed class EnglishTextAnalyzerReadingTests
         Assert.Equal(expected, reading.Id);
         Assert.True(reading.Confidence > 0.5, $"lead: {reading.Id} at {reading.Confidence}");
     }
+
+    /// <summary>
+    ///     Proves the embedded model reads <i>row</i> as the line, the series or the place in a table or a seating plan where
+    ///     a word of a table is near, a word of position stands before it, or it is part of <i>in a row</i> (the
+    ///     owner-flagged <i>row</i> of <i>row and column</i> read as the quarrel), while the quarrel keeps its reading with
+    ///     <i>about</i>, <i>over</i> or <i>with</i> right after it, after a possessive and a word of position, and the verb
+    ///     of the boat is the line as before.
+    /// </summary>
+    /// <param name="text">The sentence.</param>
+    /// <param name="expected">The reading of <i>row</i> that the sentence must get.</param>
+    [Theory]
+    [InlineData("Each row of the table has a column.", "row.line")]
+    [InlineData("Every row in the grid is numbered.", "row.line")]
+    [InlineData("Insert a row above the header.", "row.line")]
+    [InlineData("Select the row and the column you want.", "row.line")]
+    [InlineData("Delete every row that is empty.", "row.line")]
+    [InlineData("Select the entire row.", "row.line")]
+    [InlineData("The top row is the header.", "row.line")]
+    [InlineData("He sat in the front row.", "row.line")]
+    [InlineData("He has won three games in a row.", "row.line")]
+    [InlineData("A row of trees lined the road.", "row.line")]
+    [InlineData("She will row the boat to the island.", "row.line")]
+    [InlineData("I can row a boat.", "row.line")]
+    [InlineData("He taught me to row a boat across the lake.", "row.line")]
+    [InlineData("They had a row about money.", "row.argument")]
+    [InlineData("They had a row with the neighbors.", "row.argument")]
+    [InlineData("They had a noisy row.", "row.argument")]
+    [InlineData("They are in a row over the hedge.", "row.argument")]
+    [InlineData("They had a row about the seats.", "row.argument")]
+    [InlineData("We had a row over the seats.", "row.argument")]
+    [InlineData("The row about the spreadsheet cost him his job.", "row.argument")]
+    [InlineData("A row broke out between the two sisters.", "row.argument")]
+    [InlineData("Her first row with him was awful.", "row.argument")]
+    [InlineData("Their last row was about money.", "row.argument")]
+    [InlineData("They had another row last night.", "row.argument")]
+    public void EnglishTextAnalyzer_Analyze_RowInATableOrASeries_IsTheLineAndTheQuarrelKeepsItsReading(string text, string expected)
+    {
+        // Arrange
+        var analyzer = new EnglishTextAnalyzer();
+        var start = text.IndexOf("row", StringComparison.OrdinalIgnoreCase);
+
+        // Act
+        var result = analyzer.Analyze(text, TestContext.Current.CancellationToken);
+
+        // Assert: the reading of row is the expected one and the model is more sure of it than of the other reading
+        var reading = Assert.Single(Readings(result.Annotations), annotation => annotation.Start == start);
+        Assert.Equal(expected, reading.Id);
+        Assert.True(reading.Confidence > 0.5, $"row: {reading.Id} at {reading.Confidence}");
+    }
+
+    /// <summary>
+    ///     Proves the embedded model reads a lowercase <i>id</i> as the identifier (the two letters I and D) in technical
+    ///     and everyday text, as the contraction <i>I'd</i> written without its apostrophe, and as the id of
+    ///     psychoanalysis, in sentences that no training row repeats; the sentences are the model's held-out cases, and the
+    ///     ones it misreads are pinned by <see cref="EnglishTextAnalyzer_Analyze_IdKnownMisses_KeepTheirCurrentReading"/>.
+    /// </summary>
+    /// <param name="text">The sentence.</param>
+    /// <param name="expected">The reading of <i>id</i> that the sentence must get.</param>
+    [Theory]
+    [InlineData("The id of the third record is missing.", "id.identifier")]
+    [InlineData("Each id in this list was issued last year.", "id.identifier")]
+    [InlineData("Paste the order id into the search box.", "id.identifier")]
+    [InlineData("The api returns an id for every new item.", "id.identifier")]
+    [InlineData("She forgot her id at home and could not enter.", "id.identifier")]
+    [InlineData("The report shows the id, the name and the date.", "id.identifier")]
+    [InlineData("Give me the id and I will find the file.", "id.identifier")]
+    [InlineData("The id is generated when the user signs up.", "id.identifier")]
+    [InlineData("A badge id is printed under the photo.", "id.identifier")]
+    [InlineData("Is the id a number or a string?", "id.identifier")]
+    [InlineData("This id was never used before.", "id.identifier")]
+    [InlineData("The id of the winning entry is on the board.", "id.identifier")]
+    [InlineData("You can copy the id from the address bar.", "id.identifier")]
+    [InlineData("The id should not be shared with strangers.", "id.identifier")]
+    [InlineData("Look up each id in the second table.", "id.identifier")]
+    [InlineData("Their id was scanned at the door.", "id.identifier")]
+    [InlineData("Send the id along with the request.", "id.identifier")]
+    [InlineData("Id rather not talk about it now.", "id.contraction")]
+    [InlineData("Maybe id better call her first.", "id.contraction")]
+    [InlineData("I said id help, and I will.", "id.contraction")]
+    [InlineData("Id have come earlier if I had known.", "id.contraction")]
+    [InlineData("Honestly id just stay at home.", "id.contraction")]
+    [InlineData("Id be lying if I said no.", "id.contraction")]
+    [InlineData("Do you think id like the show?", "id.contraction")]
+    [InlineData("I wish id seen it sooner.", "id.contraction")]
+    [InlineData("Id love a cup of coffee right now.", "id.contraction")]
+    [InlineData("I told him id be late.", "id.contraction")]
+    [InlineData("Id never do that to a friend.", "id.contraction")]
+    [InlineData("Id prefer to wait a little longer.", "id.contraction")]
+    [InlineData("Sure thing, id be glad to.", "id.contraction")]
+    [InlineData("The ego holds back the id when we are angry.", "id.psyche")]
+    [InlineData("The id knows no logic and no time.", "id.psyche")]
+    [InlineData("According to the theory, the id wants pleasure now.", "id.psyche")]
+    [InlineData("The professor said the id comes from the Latin word for it.", "id.psyche")]
+    [InlineData("The id is the primitive part of our nature.", "id.psyche")]
+    [InlineData("She studied the id and its role in dreams.", "id.psyche")]
+    [InlineData("The therapist spoke about the id and the unconscious.", "id.psyche")]
+    [InlineData("In Freud's map of the mind the id sits below the ego.", "id.psyche")]
+    [InlineData("The id has no sense of right and wrong.", "id.psyche")]
+    [InlineData("The id acts on impulse alone.", "id.psyche")]
+    [InlineData("The id lives in the basement of the psyche.", "id.psyche")]
+    public void EnglishTextAnalyzer_Analyze_IdInContext_IsTheIdentifierTheContractionOrTheFreudianId(string text, string expected)
+    {
+        // Arrange
+        var analyzer = new EnglishTextAnalyzer();
+
+        // Act
+        var result = analyzer.Analyze(text, TestContext.Current.CancellationToken);
+
+        // Assert: the reading of id is the expected one and the model is more sure of it than of the others
+        var reading = Assert.Single(Readings(result.Annotations), annotation => annotation.Start == IdStart(text));
+        Assert.Equal(expected, reading.Id);
+        Assert.True(reading.Confidence > 0.5, $"id: {reading.Id} at {reading.Confidence}");
+    }
+
+    /// <summary>
+    ///     Pins the held-out sentences with <i>id</i> that the embedded model misreads: it fails when one of them becomes
+    ///     right, so that the row is promoted to <see cref="EnglishTextAnalyzer_Analyze_IdInContext_IsTheIdentifierTheContractionOrTheFreudianId"/>
+    ///     (each is a known miss of the regression overlay, with the labeled reading in the comment).
+    /// </summary>
+    /// <param name="text">The sentence.</param>
+    /// <param name="labeled">The reading the sentence is labeled with in the regression overlay.</param>
+    /// <param name="current">The reading the model gives today (not the labeled one).</param>
+    [Theory]
+    [InlineData("Check that the id matches the name on the receipt.", "id.identifier", "id.psyche")]
+    [InlineData("The id has fourteen digits.", "id.identifier", "id.psyche")]
+    [InlineData("She asked whether id mind helping.", "id.contraction", "id.identifier")]
+    [InlineData("His id got the better of him at the party.", "id.psyche", "id.identifier")]
+    [InlineData("A strong id can overwhelm a weak ego.", "id.psyche", "id.identifier")]
+    [InlineData("The novel is a portrait of a man whose id never grew up.", "id.psyche", "id.identifier")]
+    public void EnglishTextAnalyzer_Analyze_IdKnownMisses_KeepTheirCurrentReading(string text, string labeled, string current)
+    {
+        // Arrange
+        var analyzer = new EnglishTextAnalyzer();
+
+        // Act
+        var result = analyzer.Analyze(text, TestContext.Current.CancellationToken);
+
+        // Assert: the model still gives the wrong reading, so the row has to be promoted when it becomes right
+        var reading = Assert.Single(Readings(result.Annotations), annotation => annotation.Start == IdStart(text));
+        Assert.NotEqual(labeled, current);
+        Assert.Equal(current, reading.Id);
+    }
+
+    /// <summary>
+    ///     Proves that the written forms around <i>id</i> are unchanged: the capital letters <i>ID</i> and <i>IDs</i> stay
+    ///     the initialism that is spelled (no reading), the words that only look like it (<i>Idaho</i>, <i>idea</i>,
+    ///     <i>idle</i>) and the contraction with its apostrophe (<i>I'd</i>) get no reading, and the plural <i>ids</i> is
+    ///     always the identifier.
+    /// </summary>
+    /// <param name="text">The sentence.</param>
+    /// <param name="word">The word to look at.</param>
+    /// <param name="expected">The reading the word must get, or null for none.</param>
+    [Theory]
+    [InlineData("The ID is valid.", "ID", null)]
+    [InlineData("Enter your user IDs here.", "IDs", null)]
+    [InlineData("Idaho is a state in the west.", "Idaho", null)]
+    [InlineData("The idea is simple.", "idea", null)]
+    [InlineData("The engine will idle for a minute.", "idle", null)]
+    [InlineData("I'd like to go home.", "I'd", null)]
+    [InlineData("Show me the ids of the users.", "ids", "id.identifier")]
+    [InlineData("Our Ids are stored in the table.", "Ids", "id.identifier")]
+    public void EnglishTextAnalyzer_Analyze_IdAndItsLookalikes_KeepTheirReadingOrHaveNone(string text, string word, string? expected)
+    {
+        // Arrange
+        var analyzer = new EnglishTextAnalyzer();
+        var start = text.IndexOf(word, StringComparison.Ordinal);
+
+        // Act
+        var result = analyzer.Analyze(text, TestContext.Current.CancellationToken);
+
+        // Assert
+        var reading = Readings(result.Annotations).Where(annotation => annotation.Start == start).Select(annotation => annotation.Id).SingleOrDefault();
+        Assert.Equal(expected, reading);
+    }
+
+    /// <summary>
+    ///     Finds the start of the whole word <i>id</i> (any case) in a sentence.
+    /// </summary>
+    /// <param name="text">The sentence.</param>
+    /// <returns>The start of the first whole word <i>id</i>.</returns>
+    private static int IdStart(string text) =>
+        System.Text.RegularExpressions.Regex.Match(text, @"\b[Ii]d\b", System.Text.RegularExpressions.RegexOptions.None, TimeSpan.FromSeconds(1)).Index;
 
     /// <summary>Proves the auxiliary cue changes only <i>does</i>: another heteronym after a subject keeps its reading.</summary>
     [Fact]

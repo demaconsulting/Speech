@@ -36,6 +36,43 @@ public sealed class NumericExpressionRecognizerTests
         NumericExpressionRecognizer.TryRecognize(token, [new NormalizationToken(0, token.Length, true)], 0, DateFieldOrder.MonthFirst, out match);
 
     /// <summary>
+    ///     Describes the spans of a match over a text taken as one single token (no tokenizer) as their spoken words joined by a bar.
+    /// </summary>
+    /// <param name="token">The text of the token.</param>
+    /// <returns>The spoken words of every span joined by <c>|</c>; <see langword="null"/> when the token is not numeric.</returns>
+    private static string? SpokenAtToken(string token)
+    {
+        if (!TryToken(token, out var match))
+        {
+            return null;
+        }
+
+        return string.Join('|', Enumerable.Range(0, match.SpanCount).Select(i => match[i].Spoken));
+    }
+
+    /// <summary>
+    ///     Proves a glued measure is a token of a number and a unit that the numeric rules read as a measure, over the units
+    ///     of the tables and the meter, with separators and decimals, and that a spelled capital, a letter that is not a
+    ///     unit, a plain number, a word, a spaced measure and an over-long token are not.
+    ///     Origin: Listening batch 122 (finding L122-17); every example here is authored for the test.
+    /// </summary>
+    [Fact]
+    public void NumericExpressionRecognizer_IsGluedMeasure_NumberWithAUnit_IsAMeasure()
+    {
+        // Assert: a number with a glued unit
+        foreach (var measure in new[] { "10m", "5kg", "3ft", "2.5cm", "1,000m", "10km", "72\u00B0F", "5in", "9MB", "30mph" })
+        {
+            Assert.True(NumericExpressionRecognizer.IsGluedMeasure(measure), measure);
+        }
+
+        // Assert: not a measure
+        foreach (var other in new[] { "5K", "10", "10x", "m", "kg", "10apples", "5s", "x10", "10m5", "", "1", new string('1', 200) + "m", "5 m" })
+        {
+            Assert.False(NumericExpressionRecognizer.IsGluedMeasure(other), other);
+        }
+    }
+
+    /// <summary>
     ///     Describes the spans of a match as their spoken words joined by a bar.
     /// </summary>
     /// <param name="text">The text.</param>
@@ -1479,8 +1516,8 @@ public sealed class NumericExpressionRecognizerTests
     [InlineData("(234) 567-890", 0, null)]
     [InlineData("(234 567-8901", 0, null)]
     [InlineData("A234-567-8901", 0, null)]
-    [InlineData("1.234.5678", 0, "one point two hundred thirty four point five six seven eight")]
-    [InlineData("192.168.0.1", 0, "one hundred ninety two point one hundred sixty eight point zero point one")]
+    [InlineData("1.234.5678", 0, "one dot two hundred thirty four dot five six seven eight")]
+    [InlineData("192.168.0.1", 0, "one nine two dot one six eight dot zero dot one")]
     public void NumericExpressionRecognizer_PhoneNumbers_LeaveOtherShapesToTheirOwnReaders(string text, int index, string? spoken)
     {
         // Act
@@ -1488,6 +1525,61 @@ public sealed class NumericExpressionRecognizerTests
 
         // Assert
         Assert.Equal(spoken, actual);
+    }
+
+    /// <summary>
+    ///     Proves a <c>#</c> glued before hyphen-separated digit groups is an identifier label: it is the word number
+    ///     and every group is read digit by digit with the word dash over each hyphen, never as a range, a score, a date
+    ///     or a telephone number, whatever the groups (<c>#217-6</c>, <c>#1-3</c>, <c>#555-1234</c>, a three-group form and a
+    ///     year-first form), each as a span of its own, while the same groups without the hash keep their readings, and the
+    ///     hash forms that are not a hyphen identifier (<c>#5</c>, a hash with a letter suffix, a hashtag, an en dash)
+    ///     keep theirs.
+    ///     Origin: Listening batch 122 (finding L122-16); every example here is authored for the test.
+    /// </summary>
+    [Fact]
+    public void NumericExpressionRecognizer_HashIdentifier_IsTheWordNumberAndDashSeparatedDigits()
+    {
+        // Assert: the label rule over the shape, in every group count and group size
+        Assert.Equal("number|two one seven|dash|six", SpokenAtToken("#217-6"));
+        Assert.Equal("number|one|dash|three", SpokenAtToken("#1-3"));
+        Assert.Equal("number|five five five|dash|one two three four", SpokenAtToken("#555-1234"));
+        Assert.Equal("number|one two|dash|three four|dash|five six", SpokenAtToken("#12-34-56"));
+        Assert.Equal("number|two zero two four|dash|zero one|dash|one five", SpokenAtToken("#2024-01-15"));
+        Assert.Equal("number|zero zero four two|dash|seven", SpokenAtToken("#0042-7"));
+        Assert.Equal("number|one nine nine zero|dash|one nine nine five", SpokenAtToken("#1990-1995"));
+
+        // Assert: the spans, the kinds and the offsets
+        Assert.True(TryToken("#217-6", out var match));
+        Assert.Equal(4, match.SpanCount);
+        Assert.Equal((0, 1, NormalizationKind.Symbol), (match[0].Start, match[0].Length, match[0].Kind));
+        Assert.Equal((1, 3, NormalizationKind.Number), (match[1].Start, match[1].Length, match[1].Kind));
+        Assert.Equal((4, 1, NormalizationKind.Symbol), (match[2].Start, match[2].Length, match[2].Kind));
+        Assert.Equal((5, 1, NormalizationKind.Number), (match[3].Start, match[3].Length, match[3].Kind));
+        Assert.Equal(1, match.TokensConsumed);
+
+        // Assert: through the tokenizer, in a sentence
+        Assert.Equal("number|two one seven|dash|six", SpokenAt("See ticket #217-6 for details.", 2));
+
+        // Assert: the same groups without the hash keep their readings (a range, a score, a phone number, a date, an identifier)
+        Assert.Equal("two hundred seventeen to six", SpokenAt("217-6", 0));
+        Assert.Equal("one to three", SpokenAt("1-3", 0));
+        Assert.Equal("five five five|one two three four", SpokenAt("555-1234", 0));
+        Assert.Equal("five to ten", SpokenAt("5-10", 0));
+        Assert.Equal("three to two", SpokenAt("3-2", 0));
+        Assert.Equal("nineteen ninety to nineteen ninety five", SpokenAt("1990-1995", 0));
+        Assert.Equal("zero four nine|dash|two", SpokenAt("049-2", 0));
+
+        // Assert: the other hash forms keep their readings
+        Assert.Equal("number five", SpokenAt("#5", 0));
+        foreach (var identity in new[] { "#217-6x", "#2024-goals", "#hashtag", "##5", "#217-", "#-6", "#217--6", "#217\u20136" })
+        {
+            Assert.False(TryToken(identity, out _), identity);
+        }
+
+        // Assert: more than 64 digits is a fallback, as for any identifier
+        Assert.True(TryToken("#" + new string('1', 40) + "-" + new string('2', 40), out var tooLong));
+        Assert.True(tooLong.Fallback);
+        Assert.Equal(0, tooLong.SpanCount);
     }
 
     /// <summary>
@@ -1504,7 +1596,7 @@ public sealed class NumericExpressionRecognizerTests
         Assert.Equal(1, TryMatch("(555-1234)", 1).TokensConsumed);
         Assert.False(Try("555-1234x", 0, out _));
         Assert.False(Try("555-1234-5", 0, out var chain) && chain.SpanCount == 2);
-        Assert.False(Try("#555-1234", 0, out _));
+        Assert.Equal("number|five five five|dash|one two three four", SpokenAt("#555-1234", 0));
 
         // Assert: closing brackets that end the last token stay with it, as written
         var bracketed = TryMatch("(Call (555) 123-4567)", 2);
@@ -1599,17 +1691,17 @@ public sealed class NumericExpressionRecognizerTests
         return match;
     }
 
-    /// <summary>Proves dotted groups: versions and addresses, the cardinal and digit-by-digit group rules, and the eight-group cap; a three-group form with a four-digit year (12.25.2024) is a date, so it is not one of them.</summary>
+    /// <summary>Proves dotted groups: versions and addresses, the cardinal and digit-by-digit group rules, the word dot between the groups and the eight-group cap; a three-group form with a four-digit year (12.25.2024) is a date, so it is not one of them.</summary>
     [Fact]
     public void NumericExpressionRecognizer_DottedGroups_VersionAndAddress()
     {
         // Assert
-        Assert.Equal("three point two point one", SpokenAt("3.2.1", 0));
-        Assert.Equal("two point zero point one", SpokenAt("2.0.1", 0));
-        Assert.Equal("one hundred ninety two point one hundred sixty eight point zero point one", SpokenAt("192.168.0.1", 0));
-        Assert.Equal("one point zero two point three", SpokenAt("1.02.3", 0));
+        Assert.Equal("three dot two dot one", SpokenAt("3.2.1", 0));
+        Assert.Equal("two dot zero dot one", SpokenAt("2.0.1", 0));
+        Assert.Equal("one nine two dot one six eight dot zero dot one", SpokenAt("192.168.0.1", 0));
+        Assert.Equal("one dot zero two dot three", SpokenAt("1.02.3", 0));
         Assert.Equal("December twenty fifth twenty twenty four", SpokenAt("12.25.2024", 0));
-        Assert.Equal("one point two point three point four point five point six point seven point eight", SpokenAt("1.2.3.4.5.6.7.8", 0));
+        Assert.Equal("one dot two dot three dot four dot five dot six dot seven dot eight", SpokenAt("1.2.3.4.5.6.7.8", 0));
 
         // Assert: nine groups is a fallback; a leading point, a sign or a suffix is identity
         Assert.True(Try("1.2.3.4.5.6.7.8.9", 0, out var tooMany));
@@ -1619,6 +1711,148 @@ public sealed class NumericExpressionRecognizerTests
         {
             Assert.False(TryToken(identity, out _), identity);
         }
+    }
+
+    /// <summary>
+    ///     Proves four dotted groups of one to three digits, each at most 255, are an address and every group is read
+    ///     digit by digit with the word dot between them, with a leading zero, a zero group and the edges 0 and 255, while
+    ///     a group above 255 or with four digits, three groups and five groups are not an address (a version reads the
+    ///     cardinal groups), and a version cue before a four-group number makes it a version.
+    ///     Origin: Listening batch 122 (finding L122-01); every example here is authored for the test.
+    /// </summary>
+    [Fact]
+    public void NumericExpressionRecognizer_DottedGroups_AddressIsDigitByDigit()
+    {
+        // Assert: the address rule, over the shape and not the example
+        Assert.Equal("one nine two dot one six eight dot one dot one", SpokenAt("192.168.1.1", 0));
+        Assert.Equal("one zero dot two zero dot three zero dot four zero", SpokenAt("10.20.30.40", 0));
+        Assert.Equal("two five five dot two five five dot two five five dot two five five", SpokenAt("255.255.255.255", 0));
+        Assert.Equal("zero dot zero dot zero dot zero", SpokenAt("0.0.0.0", 0));
+        Assert.Equal("one two seven dot zero dot zero dot one", SpokenAt("127.0.0.1", 0));
+        Assert.Equal("one dot two dot three dot four", SpokenAt("1.2.3.4", 0));
+
+        // Assert: a group above 255 or of four digits, and a different number of groups, are not an address
+        Assert.Equal("one dot two hundred fifty six dot three dot four", SpokenAt("1.256.3.4", 0));
+        Assert.Equal("three hundred dot two dot one dot one", SpokenAt("300.2.1.1", 0));
+        Assert.Equal("one dot two dot three dot one nine zero zero", SpokenAt("1.2.3.1900", 0));
+        Assert.Equal("one dot two dot three dot four dot five", SpokenAt("1.2.3.4.5", 0));
+        Assert.Equal("ten dot twenty dot thirty", SpokenAt("10.20.30", 0));
+
+        // Assert: a version cue directly before a four-group number makes it a version, whatever the case; another word does not
+        foreach (var cue in new[] { "version", "Version", "release", "build", "revision", "ver", "rev" })
+        {
+            Assert.Equal("one dot ten dot two dot three", SpokenAt($"{cue} 1.10.2.3", 1));
+        }
+
+        Assert.Equal("one dot one zero dot two dot three", SpokenAt("the 1.10.2.3", 1));
+        Assert.Equal("one dot one zero dot two dot three", SpokenAt("1.10.2.3", 0));
+        Assert.Equal("one dot one zero dot two dot three", SpokenAt("versions 1.10.2.3", 1));
+    }
+
+    /// <summary>
+    ///     Proves a version with three or more groups says dot between them and reads each group of one to three digits
+    ///     without a leading zero as a cardinal (<c>1.10.2</c>, <c>4.12.7</c>) and every other group digit by digit, and that
+    ///     the decimals, which have exactly two groups, keep point (<c>3.14</c>, <c>14.30</c>, <c>2.1</c>, money, thousands
+    ///     and times).
+    ///     Origin: Listening batch 122 (finding L122-02); every example here is authored for the test.
+    /// </summary>
+    [Fact]
+    public void NumericExpressionRecognizer_DottedGroups_VersionUsesDot()
+    {
+        // Assert: three groups and more are a version
+        Assert.Equal("one dot ten dot two", SpokenAt("1.10.2", 0));
+        Assert.Equal("four dot twelve dot seven", SpokenAt("4.12.7", 0));
+        Assert.Equal("ten dot zero dot one nine zero four five", SpokenAt("10.0.19045", 0));
+        Assert.Equal("two dot one dot one", SpokenAt("2.1.1", 0));
+        Assert.Equal("one dot two dot three dot four dot five", SpokenAt("1.2.3.4.5", 0));
+
+        // Assert: the decimals, money, thousands and times keep their reading
+        Assert.Equal("three point one four", SpokenAt("3.14", 0));
+        Assert.Equal("fourteen point three zero", SpokenAt("14.30", 0));
+        Assert.Equal("two point one", SpokenAt("2.1", 0));
+        Assert.Equal("five dollars and fifty cents", SpokenAt("$5.50", 0));
+        Assert.Equal("one thousand two hundred thirty four point five", SpokenAt("1,234.5", 0));
+        Assert.Equal("five thirty", SpokenAt("5:30", 0));
+
+        // Assert: the version rule leaves the date and phone readings alone
+        Assert.Equal("the seventh of December twenty twenty six", SpokenAt("07.12.2026", 0));
+        Assert.Equal("two three four five six seven eight nine zero one", SpokenAt("234.567.8901", 0));
+        Assert.Equal("plus one two three four five six seven eight nine zero one", SpokenAt("+1.234.567.8901", 0));
+    }
+
+    /// <summary>
+    ///     Proves a version marker glued to its number (<c>v1.2.3</c>, <c>V1.2.3</c>) is read as the word version and the
+    ///     number as a version with dot between the groups, also for two groups (<c>v2.0</c>, where the same two groups
+    ///     without a marker are a decimal), and that a marker without a dot (<c>v2</c>), a word that starts with v, a
+    ///     marker before a group of another separator or before a suffix that is not a tag, are not read.
+    ///     Origin: Listening batch 122 (finding L122-02); every example here is authored for the test.
+    /// </summary>
+    [Fact]
+    public void NumericExpressionRecognizer_DottedGroups_VersionMarkerIsTheWordVersion()
+    {
+        // Assert: the marker, in either case, over three groups and over two
+        Assert.Equal("version|one dot two dot three", SpokenAtToken("v1.2.3"));
+        Assert.Equal("version|one dot two dot three", SpokenAtToken("V1.2.3"));
+        Assert.Equal("version|two dot zero", SpokenAtToken("v2.0"));
+        Assert.Equal("version|one dot ten dot two dot three", SpokenAtToken("v1.10.2.3"));
+        Assert.Equal("version|two dot zero dot two zero two six", SpokenAtToken("v2.0.2026"));
+        Assert.Equal("version|zero seven dot twelve dot two zero two six", SpokenAtToken("v07.12.2026"));
+
+        // Assert: the marker is one span of its own over the letter, then the number with the same offsets as without it
+        Assert.True(TryToken("v1.2.3", out var match));
+        Assert.Equal(2, match.SpanCount);
+        Assert.Equal((0, 1, NormalizationKind.Symbol), (match[0].Start, match[0].Length, match[0].Kind));
+        Assert.Equal((1, 5, NormalizationKind.Number), (match[1].Start, match[1].Length, match[1].Kind));
+        Assert.Equal(1, match.TokensConsumed);
+
+        // Assert: not a version marker
+        foreach (var identity in new[] { "v2", "v", "V12", "v1,2,3", "v1:2", "v1/2/3", "v1-2-3", "v1.2.3x", "v1.2.3-rc1", "v1.2.", "v1..2", "version2.0", "vx.1.2", "x1.2.3" })
+        {
+            Assert.False(TryToken(identity, out _), identity);
+        }
+    }
+
+    /// <summary>
+    ///     Proves a pre-release tag of the closed list after a hyphen (<c>1.2.3-beta</c>) is part of the version in any
+    ///     case: the tag is a span of its own over the hyphen and the word (the spelled <c>rc</c> as the letters), a date
+    ///     shape with a tag is a version, and a tag that is not on the list, a tag with a number, a second tag and a hyphen
+    ///     before a number leave the token as written.
+    ///     Origin: Listening batch 122 (finding L122-02); every example here is authored for the test.
+    /// </summary>
+    [Fact]
+    public void NumericExpressionRecognizer_DottedGroups_PreReleaseTagIsPartOfTheVersion()
+    {
+        // Assert: every tag of the closed list
+        foreach (var (tag, spoken) in new[] { ("alpha", "alpha"), ("beta", "beta"), ("rc", "R C"), ("preview", "preview"), ("dev", "dev"), ("snapshot", "snapshot"), ("nightly", "nightly"), ("final", "final"), ("stable", "stable") })
+        {
+            Assert.Equal($"one dot two dot three|{spoken}", SpokenAtToken($"1.2.3-{tag}"));
+            Assert.Equal($"one dot two dot three|{spoken}", SpokenAtToken($"1.2.3-{tag.ToUpperInvariant()}"));
+            Assert.Equal($"version|one dot two dot three|{spoken}", SpokenAtToken($"v1.2.3-{tag}"));
+        }
+
+        // Assert: the spans, the kinds and the offsets
+        Assert.True(TryToken("1.2.3-rc", out var match));
+        Assert.Equal(2, match.SpanCount);
+        Assert.Equal((0, 5, NormalizationKind.Number), (match[0].Start, match[0].Length, match[0].Kind));
+        Assert.Equal((5, 3, NormalizationKind.Initialism), (match[1].Start, match[1].Length, match[1].Kind));
+        Assert.True(TryToken("1.2.3-beta", out var beta));
+        Assert.Equal(NormalizationKind.Symbol, beta[1].Kind);
+
+        // Assert: a date shape with a tag is a version; four groups with a tag are read as a version of an address shape
+        Assert.Equal("two dot one dot one two three four|beta", SpokenAtToken("2.1.1234-beta"));
+        Assert.Equal("one nine two dot one six eight dot one dot one|beta", SpokenAtToken("192.168.1.1-beta"));
+
+        // Assert: through the tokenizer, in a sentence
+        Assert.True(AnyTokenSpeaks("Install 1.2.3-beta now.", "one dot two dot three|beta"));
+
+        // Assert: a tag that is not on the list, with a number, a second tag, or a hyphen before a digit, is left as written
+        foreach (var identity in new[] { "1.2.3-rc1", "1.2.3-alpha.2", "1.2.3-final2", "1.2.3-beta-2", "1.2.3-x", "1.2.3-", "1.2.3-gamma", "1.2.3-beta.", "1.2.3-beta-rc", "1.2.3--beta" })
+        {
+            Assert.False(TryToken(identity, out _), identity);
+        }
+
+        // Assert: a tag after two groups is no version tag: the decimal keeps point and the hyphen reading it had before
+        Assert.DoesNotContain("dot", SpokenAtToken("2.1-beta") ?? string.Empty, StringComparison.Ordinal);
     }
 
     /// <summary>
@@ -1683,27 +1917,27 @@ public sealed class NumericExpressionRecognizerTests
         // Arrange: the reading before the rule, as digits with points
         (string Text, string Spoken)[] numbers =
         [
-            ("1.2.3", "one point two point three"),
-            ("1.2.30", "one point two point thirty"),
-            ("1.2.10", "one point two point ten"),
-            ("192.168.1.1", "one hundred ninety two point one hundred sixty eight point one point one"),
-            ("07.12.26", "zero seven point twelve point twenty six"),
-            ("7.12.26", "seven point twelve point twenty six"),
-            ("31.12.99", "thirty one point twelve point ninety nine"),
-            ("10.0.2026", "ten point zero point two zero two six"),
-            ("0.5.2026", "zero point five point two zero two six"),
-            ("00.12.2026", "zero zero point twelve point two zero two six"),
-            ("13.13.2026", "thirteen point thirteen point two zero two six"),
-            ("32.12.2026", "thirty two point twelve point two zero two six"),
-            ("07.32.2026", "zero seven point thirty two point two zero two six"),
-            ("07.12.0999", "zero seven point twelve point zero nine nine nine"),
-            ("07.12.20266", "zero seven point twelve point two zero two six six"),
-            ("007.12.2026", "zero zero seven point twelve point two zero two six"),
-            ("07.12.2026.5", "zero seven point twelve point two zero two six point five"),
-            ("3.14.15.92", "three point fourteen point fifteen point ninety two"),
-            ("2026.12.07", "two zero two six point twelve point zero seven"),
-            ("2024.1.15", "two zero two four point one point fifteen"),
-            ("2026.12.31", "two zero two six point twelve point thirty one"),
+            ("1.2.3", "one dot two dot three"),
+            ("1.2.30", "one dot two dot thirty"),
+            ("1.2.10", "one dot two dot ten"),
+            ("192.168.1.1", "one nine two dot one six eight dot one dot one"),
+            ("07.12.26", "zero seven dot twelve dot twenty six"),
+            ("7.12.26", "seven dot twelve dot twenty six"),
+            ("31.12.99", "thirty one dot twelve dot ninety nine"),
+            ("10.0.2026", "ten dot zero dot two zero two six"),
+            ("0.5.2026", "zero dot five dot two zero two six"),
+            ("00.12.2026", "zero zero dot twelve dot two zero two six"),
+            ("13.13.2026", "thirteen dot thirteen dot two zero two six"),
+            ("32.12.2026", "thirty two dot twelve dot two zero two six"),
+            ("07.32.2026", "zero seven dot thirty two dot two zero two six"),
+            ("07.12.0999", "zero seven dot twelve dot zero nine nine nine"),
+            ("07.12.20266", "zero seven dot twelve dot two zero two six six"),
+            ("007.12.2026", "zero zero seven dot twelve dot two zero two six"),
+            ("07.12.2026.5", "zero seven dot twelve dot two zero two six dot five"),
+            ("3.14.15.92", "three dot one four dot one five dot nine two"),
+            ("2026.12.07", "two zero two six dot twelve dot zero seven"),
+            ("2024.1.15", "two zero two four dot one dot fifteen"),
+            ("2026.12.31", "two zero two six dot twelve dot thirty one"),
         ];
 
         // Act / Assert
@@ -1719,7 +1953,7 @@ public sealed class NumericExpressionRecognizerTests
         Assert.Equal("fourteen point three zero", SpokenAt("14.30", 0));
 
         // Assert: a sign, a currency sign, a suffix or a prefix is no dotted number and no dotted date (identity, as before)
-        foreach (var identity in new[] { "-07.12.2026", "$07.12.2026", "07.12.2026th", "07.12.2026x", "v2.0.2026", "v07.12.2026", "07.12.2026-", ".07.12.2026" })
+        foreach (var identity in new[] { "-07.12.2026", "$07.12.2026", "07.12.2026th", "07.12.2026x", "07.12.2026-", ".07.12.2026" })
         {
             Assert.False(TryToken(identity, out _), identity);
         }
@@ -1751,7 +1985,7 @@ public sealed class NumericExpressionRecognizerTests
         // Assert: what the shared range produces at its edges and for a version-like form (a known limit, see the design)
         Assert.Equal("the seventh of December one thousand", SpokenAt("07.12.1000", 0));
         Assert.Equal("the second of January twelve thirty four", SpokenAt("2.1.1234", 0));
-        Assert.Equal("zero seven point twelve point zero nine nine nine", SpokenAt("07.12.0999", 0));
+        Assert.Equal("zero seven dot twelve dot zero nine nine nine", SpokenAt("07.12.0999", 0));
     }
 
     /// <summary>
@@ -1899,7 +2133,7 @@ public sealed class NumericExpressionRecognizerTests
                 }
             }
 
-            if (IsDash(text, span))
+            if (IsDash(text, span) || IsHashLabel(text, span))
             {
                 continue;
             }
@@ -1923,6 +2157,15 @@ public sealed class NumericExpressionRecognizerTests
         span.Kind == NormalizationKind.Symbol && span.Spoken == "dash" && span.Length == 1 && text[span.Start] == '-';
 
     /// <summary>
+    ///     Tells whether a span is the word <i>number</i> over exactly one hash sign (the label of <c>#217-6</c>).
+    /// </summary>
+    /// <param name="text">The text.</param>
+    /// <param name="span">The span.</param>
+    /// <returns><see langword="true"/> for the span of a hash label.</returns>
+    private static bool IsHashLabel(string text, NumericSpan span) =>
+        span.Kind == NormalizationKind.Symbol && span.Spoken == "number" && span.Length == 1 && text[span.Start] == '#';
+
+    /// <summary>
     ///     Proves over generated token streams that every match has only the documented shapes: whitespace-free spans of one
     ///     token or two adjacent tokens, <c>,</c> and <c>:</c> only between digits, no <c>;</c>, spoken words from the closed shape,
     ///     ascending disjoint spans inside the consumed tokens.
@@ -1941,6 +2184,7 @@ public sealed class NumericExpressionRecognizerTests
             "10K", "10k", "3D", "12-year-old", "2.5-inch", "1500-word", "5-D", "12-C", "5-", "5-1",
             "~5", "~", "~$5", "5x5", "1920x1080", "0x10", "5\u00D72", "3's", "747's", "12th(", "5)", "50(", "m", "s", "x", "in",
             "234-567-8901", "567-8901", "1-(234)-567-8901", "234.567.8901", "234)-567-8901", "+1", "+44", "+1-234-567-8901", "20", "7946", "0958", "8901", "567-8901)", "(234)", "049-2", "123-45-6789", "035-04", "1-2-3",
+            "v1.2.3", "V2.0", "v2", "1.2.3-beta", "1.2.3-rc", "192.168.1.1", "#217-6", "#12-34-56",
         ];
         string[] gaps = ["", " ", " ", "\u00A0", "\u202F", "  ", "\t", "\n"];
         var random = new Random(20260802);
@@ -2006,7 +2250,7 @@ public sealed class NumericExpressionRecognizerTests
                     if (groupsMatch)
                     {
                         // The groups of a phone number or identifier: only digits (and a plus sign or period) in each span
-                        Assert.All(covered, character => Assert.True(character is >= '0' and <= '9' or '.' or '+' || IsDash(text, span), $"{context}: group span '{covered}'"));
+                        Assert.All(covered, character => Assert.True(character is >= '0' and <= '9' or '.' or '+' || IsDash(text, span) || IsHashLabel(text, span), $"{context}: group span '{covered}'"));
                     }
                     else if (coveredTokens == 0)
                     {
@@ -2024,8 +2268,11 @@ public sealed class NumericExpressionRecognizerTests
                         var isBeforeBrackets = ownText[^1] is '(' or ')' or '[' or ']' or '{' or '}' && span.Start + span.Length < own.Start + own.Length;
                         var isApproximation = ownText[0] is '~' && (span.Spoken == "approximately" || span.Start > own.Start);
                         var isDimension = ownText.ContainsAny('x', '\u00D7') && (span.Spoken == "by" || span.Kind == NormalizationKind.Number);
+                        var isVersionPart = match.SpanCount >= 2 && span.Start >= own.Start && span.Start + span.Length <= own.Start + own.Length
+                            && ((ownText[0] is 'v' or 'V' && (span.Start == own.Start || span.Start == own.Start + 1 || text[span.Start] == '-'))
+                                || (ownText.Contains('-') && char.IsAsciiLetter(ownText[^1]) && (span.Start == own.Start || text[span.Start] == '-')));
                         var isPossessive = ownText.EndsWith("'s", StringComparison.Ordinal) && span.Start == own.Start && span.Start + span.Length == own.Start + own.Length - 2;
-                        Assert.True(isTimePart || isMeridiemPart || isHyphenNumber || isHyphenGroup || isLetterNumber || isGluedLetter || isHyphenLetter || isBeforeBrackets || isApproximation || isDimension || isPossessive, $"{context}: sub-token span '{covered}'");
+                        Assert.True(isTimePart || isMeridiemPart || isHyphenNumber || isHyphenGroup || isLetterNumber || isGluedLetter || isHyphenLetter || isBeforeBrackets || isApproximation || isDimension || isVersionPart || isPossessive, $"{context}: sub-token span '{covered}'");
                     }
                     else
                     {
@@ -2041,7 +2288,7 @@ public sealed class NumericExpressionRecognizerTests
                     Assert.Matches(SpokenShape, span.Spoken);
                     Assert.True(span.Spoken.Length <= NumberVerbalizer.MaxSpokenLength, context);
                     Assert.True(span.Kind is NormalizationKind.Number or NormalizationKind.Currency or NormalizationKind.DateTime or NormalizationKind.Unit or NormalizationKind.Initialism
-                        || (span.Kind == NormalizationKind.Symbol && span.Spoken is "by" or "dash"), context);
+                        || (span.Kind == NormalizationKind.Symbol && span.Spoken is "by" or "dash" or "number" or "version" or "alpha" or "beta" or "preview" or "dev" or "snapshot" or "nightly" or "final" or "stable"), context);
                 }
             }
         }

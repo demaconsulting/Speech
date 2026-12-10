@@ -1159,6 +1159,441 @@ public sealed class PhonemizerSubsystemTests
     }
 
     /// <summary>
+    ///     Proves the batch 122 word fixes of the lexicon: the corrected <i>doorknob</i> and <i>doorknobs</i> (CMUdict lists the vowel of
+    ///     <i>do</i>, where every other word that begins with <i>door</i> has the vowel of <i>door</i>, and the audit of those words finds
+    ///     only two names, <i>Doordarshan</i> and <i>Doorenbos</i>, that differ), and the reviewed additions <i>dodecahedron</i>, <i>icosahedron</i>,
+    ///     <i>hexahedron</i> (the other Platonic solids, which the dictionary lacks beside its tetrahedron and octahedron), <i>wendigo</i> and
+    ///     <i>readme</i> (the present tense of <i>read</i>, where a part-by-part reading would take the past tense), are read as reviewed from the
+    ///     lexicon step in any case, with their plurals derived from the stem, while a pronouncer without the tables gives the faults
+    ///     that were heard and the neighbors (<i>doorbell</i>, <i>doormat</i>, <i>doorstep</i>, <i>knob</i>, <i>octahedron</i>,
+    ///     <i>polyhedron</i>, <i>readily</i>, <i>reading</i>) are the dictionary's own. These are narrow, single-entry fixes and a closed family, not rules.
+    ///     Origin: owner listening of issue #119, kokoro-onnx-v1_0-en, voice am_adam, additional items.
+    /// </summary>
+    [Fact]
+    public void WordPronouncer_Pronounce_Batch122Words_AreReadAsReviewedAndNeighborsAreUnchanged()
+    {
+        // Arrange
+        var reviewed = new WordPronouncer(CmuLexicon.Default, ReadingPronunciations.Default, LetterToSound.Default);
+        var empty = LexiconCorrections.Parse(new StringReader("word\tarpabet\tnote\n"));
+        var bare = new WordPronouncer(CmuLexicon.Default, ReadingPronunciations.Default, LetterToSound.Default, empty, empty);
+        var corrected = new Dictionary<string, (string Corrected, string Dictionary)>
+        {
+            ["doorknob"] = ("D AO1 R N AA2 B", "D UW1 R N AA0 B"),
+            ["doorknobs"] = ("D AO1 R N AA2 B Z", "D UW1 R N AA0 B Z"),
+        };
+        var added = new Dictionary<string, (string Added, string Guessed)>
+        {
+            ["dodecahedron"] = ("D OW2 D EH2 K AH0 HH IY1 D R AH0 N", "D AA2 D IH0 K AH0 HH EH1 D R AH0 N"),
+            ["icosahedron"] = ("AY2 K AA2 S AH0 HH IY1 D R AH0 N", "AY2 K OW0 S AA1 HH IH0 D R AH0 N"),
+            ["hexahedron"] = ("HH EH2 K S AH0 HH IY1 D R AH0 N", "HH EH2 K S AH0 HH EH1 D R AH0 N"),
+            ["wendigo"] = ("W EH1 N D IH0 G OW2", "W EH0 N D IY1 G OW0"),
+            ["readme"] = ("R IY1 D M IY2", "R EH1 D M IY0"),
+        };
+
+        // Act / Assert: each corrected word, in any case, is the correction from the lexicon step; the bare tables give the dictionary's fault
+        foreach (var (word, pair) in corrected)
+        {
+            var upper = char.ToUpperInvariant(word[0]) + word[1..];
+            Assert.Equal(pair.Corrected, reviewed.Pronounce(word, null)!.Pronunciation.ToString());
+            Assert.Equal(pair.Corrected, reviewed.Pronounce(upper, null)!.Pronunciation.ToString());
+            Assert.Equal(PronunciationSource.Lexicon, reviewed.Pronounce(word, null)!.Source);
+            Assert.Equal(pair.Dictionary, bare.Pronounce(word, null)!.Pronunciation.ToString());
+        }
+
+        // Act / Assert: each added word, in any case, is the addition from the lexicon step; the bare tables give the letter-to-sound guess that was heard
+        foreach (var (word, pair) in added)
+        {
+            var upper = char.ToUpperInvariant(word[0]) + word[1..];
+            Assert.Equal(pair.Added, reviewed.Pronounce(word, null)!.Pronunciation.ToString());
+            Assert.Equal(pair.Added, reviewed.Pronounce(upper, null)!.Pronunciation.ToString());
+            Assert.Equal(pair.Added, reviewed.Pronounce(word.ToUpperInvariant(), null)!.Pronunciation.ToString());
+            Assert.Equal(PronunciationSource.Lexicon, reviewed.Pronounce(word, null)!.Source);
+            Assert.Equal(pair.Guessed, bare.Pronounce(word, null)!.Pronunciation.ToString());
+            Assert.Equal(PronunciationSource.LetterToSound, bare.Pronounce(word, null)!.Source);
+        }
+
+        // Assert: the plurals of the added words follow the stem (morphology), not the guess
+        Assert.Equal("D OW2 D EH2 K AH0 HH IY1 D R AH0 N Z", reviewed.Pronounce("dodecahedrons", null)!.Pronunciation.ToString());
+        Assert.Equal("R IY1 D M IY2 Z", reviewed.Pronounce("readmes", null)!.Pronunciation.ToString());
+        Assert.Equal(PronunciationSource.Morphology, reviewed.Pronounce("readmes", null)!.Source);
+
+        // Assert: the audit of the door words: only the two corrected words had the vowel of do; the other words of the dictionary
+        // that begin with door have the vowel of door, except two names of other languages (the set is the dictionary's, so it is closed by the audit)
+        var names = new[] { "doordarshan", "doorenbos" };
+        var doorWords = CmuLexicon.Default.Entries().Where(e => e.Word.StartsWith("door", StringComparison.Ordinal) && !corrected.ContainsKey(e.Word) && !names.Contains(e.Word)).ToList();
+        Assert.NotEmpty(doorWords);
+        Assert.All(doorWords, e => Assert.StartsWith("D AO1 R", e.Pronunciations[0].ToString(), StringComparison.Ordinal));
+
+        // Assert: the neighbors are the dictionary's own, with and without the tables
+        foreach (var word in new[] { "door", "doors", "doorbell", "doormat", "doorstep", "doorway", "knob", "knobs", "octahedron", "polyhedron", "tetrahedron", "readily", "reading", "readmit", "doordarshan" })
+        {
+            Assert.Equal(CmuLexicon.Default.Lookup(word)[0].ToString(), reviewed.Pronounce(word, null)!.Pronunciation.ToString());
+            Assert.Equal(PronunciationSource.Lexicon, reviewed.Pronounce(word, null)!.Source);
+            Assert.Equal(bare.Pronounce(word, null)!.Pronunciation.ToString(), reviewed.Pronounce(word, null)!.Pronunciation.ToString());
+        }
+    }
+
+    /// <summary>
+    ///     Proves the reviewed correction of <i>router</i> and <i>routers</i> (listening finding L122-20): CMUdict lists the British reading
+    ///     with the vowel of <i>too</i> first and the American reading with the vowel of <i>cow</i> second, so the correction takes the
+    ///     dictionary's own second variant, in any case of the first letter, for the possessive and the plural possessive too, and for the
+    ///     router inside a hyphenated compound; the dictionary already lists the first variant of <i>routing</i> with the vowel of
+    ///     <i>cow</i>, which is the consistency argument. It is a narrow dialect pair of one word, not a rule: the words that
+    ///     are spelled with <i>route</i> or <i>rout</i> and whose first variants are right (<i>route</i>, <i>routed</i>,
+    ///     <i>routes</i>, <i>routine</i>, <i>routinely</i>, <i>reroute</i>, <i>rerouted</i>, <i>rout</i>, <i>routing</i>) and the other words that end
+    ///     in <i>outer</i> (<i>outer</i>) are the dictionary's own, with and without the table.
+    ///     Origin: owner listening of issue #119, kokoro-onnx-v1_0-en, voice am_adam, additional items.
+    /// </summary>
+    [Fact]
+    public void WordPronouncer_Pronounce_RouterCorrection_TakesTheAmericanVariantAndLeavesTheRouteWordsAlone()
+    {
+        // Arrange
+        var reviewed = new WordPronouncer(CmuLexicon.Default, ReadingPronunciations.Default, LetterToSound.Default);
+        var empty = LexiconCorrections.Parse(new StringReader("word\tarpabet\tnote\n"));
+        var bare = new WordPronouncer(CmuLexicon.Default, ReadingPronunciations.Default, LetterToSound.Default, empty, empty);
+        var expected = new (string Word, string Reviewed, string Bare)[]
+        {
+            ("router", "R AW1 T ER0", "R UW1 T ER0"),
+            ("Router", "R AW1 T ER0", "R UW1 T ER0"),
+            ("ROUTER", "R AW1 T ER0", "R UW1 T ER0"),
+            ("routers", "R AW1 T ER0 Z", "R UW1 T ER0 Z"),
+            ("router's", "R AW1 T ER0 Z", "R UW1 T ER0 Z"),
+            ("routers'", "R AW1 T ER0 Z", "R UW1 T ER0 Z"),
+            ("wifi-router", "W AY1 F AY2 R AW2 T ER0", "W AY1 F AY2 R UW2 T ER0"),
+        };
+
+        // Act / Assert: the American variant with the correction, the dictionary's first (British) variant without it
+        foreach (var (word, expectedReviewed, expectedBare) in expected)
+        {
+            Assert.Equal(expectedReviewed, reviewed.Pronounce(word, null)!.Pronunciation.ToString());
+            Assert.Equal(expectedBare, bare.Pronounce(word, null)!.Pronunciation.ToString());
+        }
+
+        Assert.Equal(PronunciationSource.Lexicon, reviewed.Pronounce("router", null)!.Source);
+        Assert.Equal(PronunciationSource.Lexicon, reviewed.Pronounce("routers", null)!.Source);
+
+        // Assert: the argument of the fix is the dictionary's own: its two variants, and its form routing with the vowel of cow
+        Assert.Equal(["R UW1 T ER0", "R AW1 T ER0"], CmuLexicon.Default.Lookup("router").Select(p => p.ToString()).ToArray());
+        Assert.StartsWith("R AW1 T", CmuLexicon.Default.Lookup("routing")[0].ToString(), StringComparison.Ordinal);
+
+        // Assert: the neighbors are the dictionary's own with and without the table (the correction is for one word and its plural)
+        foreach (var word in new[] { "route", "routed", "routes", "routine", "routines", "routinely", "reroute", "rerouted", "rout", "routing", "outer" })
+        {
+            Assert.Equal(CmuLexicon.Default.Lookup(word)[0].ToString(), reviewed.Pronounce(word, null)!.Pronunciation.ToString());
+            Assert.Equal(bare.Pronounce(word, null)!.Pronunciation.ToString(), reviewed.Pronounce(word, null)!.Pronunciation.ToString());
+        }
+    }
+
+    /// <summary>
+    ///     Proves the reviewed correction of <i>copilot</i> and <i>copilots</i> (listening finding L122-21): CMUdict lists the vowel of
+    ///     <i>pilot</i> with no stress at all (<c>K OW1 P AY0 L AH0 T</c>), so the voice ran the two elements together; the correction
+    ///     has the secondary stress on it, in any case of the first letter, in the possessive and in the derived verb forms, while a
+    ///     pronouncer without the table reads the dictionary's entry (the fault that was heard) and <i>pilot</i> is the dictionary's own.
+    ///     An audit of every dictionary word that is <i>co</i> plus a listed word of four or more letters finds one more genuine compound whose
+    ///     second element lost its stress entirely, <i>costar</i> with its plural, which is corrected too; the other entries that lose it
+    ///     (<i>coburn</i>, <i>cochin</i>, <i>coding</i>, <i>coking</i>, <i>coping</i>, <i>covert</i>) are not compounds of <i>co</i> and a word. The four corrected words are narrow reviewed rows, not a rule.
+    ///     Origin: owner listening of issue #119, kokoro-onnx-v1_0-en, voice am_adam, additional items.
+    /// </summary>
+    [Fact]
+    public void WordPronouncer_Pronounce_CopilotAndCostarCorrections_KeepAStressOnTheSecondElement()
+    {
+        // Arrange
+        var reviewed = new WordPronouncer(CmuLexicon.Default, ReadingPronunciations.Default, LetterToSound.Default);
+        var empty = LexiconCorrections.Parse(new StringReader("word\tarpabet\tnote\n"));
+        var bare = new WordPronouncer(CmuLexicon.Default, ReadingPronunciations.Default, LetterToSound.Default, empty, empty);
+        var expected = new (string Word, string Reviewed, string Bare)[]
+        {
+            ("copilot", "K OW1 P AY2 L AH0 T", "K OW1 P AY0 L AH0 T"),
+            ("Copilot", "K OW1 P AY2 L AH0 T", "K OW1 P AY0 L AH0 T"),
+            ("COPILOT", "K OW1 P AY2 L AH0 T", "K OW1 P AY0 L AH0 T"),
+            ("copilots", "K OW1 P AY2 L AH0 T S", "K OW1 P AY0 L AH0 T S"),
+            ("copilot's", "K OW1 P AY2 L AH0 T S", "K OW1 P AY0 L AH0 T S"),
+            ("copiloting", "K OW1 P AY2 L AH0 T IH0 NG", "K OW1 P AY0 L AH0 T IH0 NG"),
+        };
+
+        // Act / Assert: the correction has the secondary stress on pilot; the bare table is the dictionary's unstressed vowel
+        foreach (var (word, expectedReviewed, expectedBare) in expected)
+        {
+            Assert.Equal(expectedReviewed, reviewed.Pronounce(word, null)!.Pronunciation.ToString());
+            Assert.Equal(expectedBare, bare.Pronounce(word, null)!.Pronunciation.ToString());
+        }
+
+        Assert.Equal(PronunciationSource.Lexicon, reviewed.Pronounce("copilot", null)!.Source);
+        Assert.Equal("P AY1 L AH0 T", reviewed.Pronounce("pilot", null)!.Pronunciation.ToString());
+
+        // Assert: the audit of the co compounds of the dictionary: when the second element is a listed word of four or more letters and
+        // has the sounds of the word, a vowel that is primary in the word keeps a stress in the compound. Four words lose it that are
+        // not a co compound at all (a name, an -ing form, a word that merely begins with co: the set is the dictionary's, closed by the audit),
+        // and the genuine compounds that lose it are the two corrected words and costar with its plural, which are corrected too
+        var lost = new List<string>();
+        foreach (var entry in CmuLexicon.Default.Entries().Where(e => e.Word.Length >= 6 && e.Word.StartsWith("co", StringComparison.Ordinal) && e.Word.All(char.IsAsciiLetterLower)))
+        {
+            var rootVariants = CmuLexicon.Default.Lookup(entry.Word[2..]);
+            foreach (var variant in entry.Pronunciations)
+            {
+                var phones = variant.Phones.ToArray();
+                if (phones.Length < 3 || phones[0].BaseSymbol != "K" || phones[1].BaseSymbol != "OW")
+                {
+                    continue;
+                }
+
+                foreach (var root in rootVariants)
+                {
+                    var rootPhones = root.Phones.ToArray();
+                    if (rootPhones.Length != phones.Length - 2 || !Enumerable.Range(0, rootPhones.Length).All(i => rootPhones[i].BaseSymbol == phones[i + 2].BaseSymbol))
+                    {
+                        continue;
+                    }
+
+                    var primary = Array.FindIndex(rootPhones, p => p.IsVowel && p.Stress == 1);
+                    if (primary >= 0 && phones[primary + 2].Stress == 0)
+                    {
+                        lost.Add(entry.Word);
+                    }
+                }
+            }
+        }
+
+        var notCompounds = new[] { "coburn", "cochin", "coding", "coking", "coping", "covert" };
+        var compounds = new[] { "copilot", "copilots", "costar", "costars" };
+        Assert.Equal(notCompounds.Concat(compounds).Order(StringComparer.Ordinal).ToArray(), lost.Distinct().Order(StringComparer.Ordinal).ToArray());
+
+        // Assert: the genuine compounds have a stress on the vowel of their second element, and the other words are the dictionary's own
+        Assert.Equal("K OW1 S T AA2 R", reviewed.Pronounce("costar", null)!.Pronunciation.ToString());
+        Assert.Equal("K OW1 S T AA2 R Z", reviewed.Pronounce("costars", null)!.Pronunciation.ToString());
+        Assert.Equal("K OW1 S T AA0 R", bare.Pronounce("costar", null)!.Pronunciation.ToString());
+        foreach (var word in notCompounds)
+        {
+            Assert.Equal(CmuLexicon.Default.Lookup(word)[0].ToString(), reviewed.Pronounce(word, null)!.Pronunciation.ToString());
+        }
+    }
+
+    /// <summary>
+    ///     Proves the prefix <i>co</i> before a known word that the dictionary lacks as a whole (listening finding L122-21): the
+    ///     letter-to-sound model read <i>co</i> like the start of <i>cod</i> or <i>cop</i> (<i>codriver</i>, <i>cowriter</i>), where the
+    ///     rule gives <c>K OW</c> and the word, with the secondary stress on the prefix before a root that keeps its stress
+    ///     (<i>cocreator</i>, <i>codeveloper</i>, <i>codefined</i>) and the primary stress on the prefix before any other root
+    ///     (<i>codriver</i>, <i>cosigner</i>, <i>coparent</i>), the plural and the verb form of the root included. The rule is the prefix rule and
+    ///     reaches only a word that nothing else knows: every dictionary word that begins with <i>co</i> is the dictionary's own
+    ///     (the audit of all of them), the named counter-examples (<i>copper</i>, <i>coffee</i>, <i>cobalt</i>, <i>coat</i>, <i>cog</i>, <i>cost</i>,
+    ///     <i>cold</i>, <i>cotton</i>, <i>cogent</i>, <i>coward</i>, <i>coupon</i> and the others) are unchanged, the British spellings
+    ///     (<i>colour</i>) keep the American reading, a word written with a capital (a name, or the start of a sentence) is left to the
+    ///     letter-to-sound model, a remainder that is not a word or has fewer than four letters leaves the word alone, and a word that the
+    ///     morphology derives (<i>coolest</i>, <i>coaches</i>) is derived and not split.
+    ///     Origin: owner listening of issue #119, kokoro-onnx-v1_0-en, voice am_adam, additional items (the word <i>copilot</i> was
+    ///     the flagged word; the class is the unlisted <i>co</i> compound).
+    /// </summary>
+    [Fact]
+    public void WordPronouncer_Pronounce_CoPrefixOnAKnownWord_IsTheVowelOfGoPlusTheWordAndLeavesEveryOtherWordAlone()
+    {
+        // Arrange
+        var reviewed = new WordPronouncer(CmuLexicon.Default, ReadingPronunciations.Default, LetterToSound.Default);
+        var expected = new Dictionary<string, string>
+        {
+            ["codriver"] = "K OW1 D R AY2 V ER0",
+            ["codrivers"] = "K OW1 D R AY2 V ER0 Z",
+            ["cowriter"] = "K OW1 R AY2 T ER0",
+            ["cosigner"] = "K OW1 S AY2 N ER0",
+            ["coparent"] = "K OW1 P EH2 R AH0 N T",
+            ["cohousing"] = "K OW1 HH AW2 Z IH0 NG",
+            ["coworking"] = "K OW1 W ER2 K IH0 NG",
+            ["cocreator"] = "K OW2 K R IY0 EY1 T ER0",
+            ["codeveloper"] = "K OW2 D IH0 V EH1 L AH0 P ER0",
+            ["codefined"] = "K OW2 D IH0 F AY1 N D",
+        };
+
+        // Act / Assert: the prefix and the known word, from the morphology step; the model alone guessed another vowel for the prefix
+        foreach (var (word, phones) in expected)
+        {
+            var pronounced = reviewed.Pronounce(word, null)!;
+            Assert.Equal(phones, pronounced.Pronunciation.ToString());
+            Assert.Equal(PronunciationSource.Morphology, pronounced.Source);
+            Assert.Equal(phones, reviewed.TryCoCompound(word)!.ToString());
+            Assert.True(LetterToSound.Default.TryConvert(word, out var guessed));
+            Assert.NotEqual(phones, guessed.ToString());
+        }
+
+        Assert.StartsWith("K AA1", LetterToSound.Default.TryConvert("codriver", out var driverGuess) ? driverGuess.ToString() : string.Empty, StringComparison.Ordinal);
+
+        // Assert: the audit of the dictionary: every word that begins with co is the dictionary's own variant (or its reviewed correction), never the prefix rule's
+        var coWords = CmuLexicon.Default.Entries().Where(e => e.Word.StartsWith("co", StringComparison.Ordinal)).ToList();
+        Assert.True(coWords.Count > 2000);
+        foreach (var entry in coWords)
+        {
+            var listed = LexiconCorrections.Default.TryGet(entry.Word, out var correction) ? correction : Morphology.OrderVariants(entry.Word, entry.Pronunciations, CmuLexicon.Default)[0];
+            var pronounced = reviewed.Pronounce(entry.Word, null)!;
+            Assert.Equal(listed.ToString(), pronounced.Pronunciation.ToString());
+            Assert.Equal(PronunciationSource.Lexicon, pronounced.Source);
+        }
+
+        // Assert: the named counter-examples are the dictionary's own, in lower case and capitalized
+        foreach (var word in new[] { "copper", "coffee", "copy", "cope", "cobalt", "coat", "cog", "cost", "cold", "collar", "comb", "cord", "corn", "couple", "cotton", "cogent", "coward", "coupon", "colander", "coolant", "cocoon", "coworker", "coauthor", "cooperate", "coincidence", "coastline", "cobbler" })
+        {
+            Assert.Equal(CmuLexicon.Default.Lookup(word)[0].ToString(), reviewed.Pronounce(word, null)!.Pronunciation.ToString());
+            var capital = char.ToUpperInvariant(word[0]) + word[1..];
+            Assert.Equal(CmuLexicon.Default.Lookup(word)[0].ToString(), reviewed.Pronounce(capital, null)!.Pronunciation.ToString());
+        }
+
+        // Assert: the British spellings keep the American reading (the prefix rule comes after them), and a derived form is derived
+        Assert.Equal(reviewed.Pronounce("color", null)!.Pronunciation.ToString(), reviewed.Pronounce("colour", null)!.Pronunciation.ToString());
+        Assert.Equal(reviewed.Pronounce("colored", null)!.Pronunciation.ToString(), reviewed.Pronounce("coloured", null)!.Pronunciation.ToString());
+        Assert.Equal("K UW1 L AH0 S T", reviewed.Pronounce("coolest", null)!.Pronunciation.ToString());
+
+        // Assert: the guards: a word written with a capital (a name or the start of a sentence), a remainder that is not a word and a
+        // remainder of fewer than four letters are not split; the method refuses a word that does not begin with co
+        Assert.Equal(PronunciationSource.LetterToSound, reviewed.Pronounce("Codriver", null)!.Source);
+        Assert.Equal(PronunciationSource.LetterToSound, reviewed.Pronounce("CODRIVER", null)!.Source);
+        Assert.Equal(PronunciationSource.LetterToSound, reviewed.Pronounce("cozwxyq", null)!.Source);
+        Assert.Equal(PronunciationSource.LetterToSound, reviewed.Pronounce("cognates", null)!.Source);
+        Assert.Null(reviewed.TryCoCompound("cozwxyq"));
+        Assert.Null(reviewed.TryCoCompound("cowl"));
+        Assert.Null(reviewed.TryCoCompound("cozip"));
+        Assert.Null(reviewed.TryCoCompound("driver"));
+        Assert.Throws<ArgumentNullException>(() => reviewed.TryCoCompound(null!));
+    }
+
+    /// <summary>
+    ///     Proves the split of a mixed-case word that the letter-to-sound model would guess as one (listening finding L122-22): a word
+    ///     with a lower-case letter directly before a capital letter is cut at every such boundary, and when every part is a known word
+    ///     (three or more letters, or one of the closed list of short function words), a single lower-case letter at the start
+    ///     (the letter name) or a run of two to five capitals at the end (the letter names), the parts are the result
+    ///     (<i>DocPilot</i>, <i>PowerShell</i>, <i>OneDrive</i>, <i>ChatGPT</i>, <i>OpenAI</i>, <i>macOS</i>, <i>MySQL</i>, <i>eBooks</i>, <i>iMac</i>,
+    ///     <i>VanGogh</i>). Nothing else is split: a word that is known as a whole keeps its pronunciation (<i>GitHub</i>, <i>YouTube</i>,
+    ///     <i>iPhone</i>, <i>McDonald</i>, <i>PhD</i>, <i>iOS</i>, <i>eBay</i>, <i>WiFi</i>, <i>LeBron</i>, <i>DiCaprio</i>, <i>MacTavish</i>,
+    ///     <i>McFly</i>), a word with a part the model would guess (<i>TikTok</i>, <i>PostgreSQL</i>, <i>MongoDB</i>, <i>DemaConsulting</i>)
+    ///     or a part of two letters that is not a function word (<i>DeShawn</i>, <i>NuGet</i>, <i>DeBlossom</i>) or a single capital at the end
+    ///     (<i>SpaceX</i>, <i>pH</i>), a word with no lower-to-upper boundary (<i>NASA</i>, <i>Nasa</i>, <i>nasa</i>, <i>SQLite</i>, <i>GPTChat</i>), a
+    ///     word that is not letters only (<i>Doc-Pilot</i>, <i>DocPilot's</i>: the phonemizer cuts the ending off first) and the surname prefix
+    ///     <i>Mac</i> before a capitalized part (<i>MacBlossom</i>, while <i>macBlossom</i> is split).
+    ///     Origin: owner listening of issue #119, kokoro-onnx-v1_0-en, voice am_adam, additional items.
+    /// </summary>
+    [Fact]
+    public void WordPronouncer_SplitMixedCase_KnownPartsOfAnUnknownWord_AreSplitAndEverythingElseIsLeftAlone()
+    {
+        // Arrange
+        var pronouncer = new WordPronouncer(CmuLexicon.Default, ReadingPronunciations.Default, LetterToSound.Default);
+        var split = new Dictionary<string, string>
+        {
+            ["DocPilot"] = "Doc|Pilot",
+            ["PowerShell"] = "Power|Shell",
+            ["TypeScript"] = "Type|Script",
+            ["OneDrive"] = "One|Drive",
+            ["AirPods"] = "Air|Pods",
+            ["AlphaGo"] = "Alpha|Go",
+            ["DevOps"] = "Dev|Ops",
+            ["SharePoint"] = "Share|Point",
+            ["FaceTime"] = "Face|Time",
+            ["SoundCloud"] = "Sound|Cloud",
+            ["TripAdvisor"] = "Trip|Advisor",
+            ["JoeBiden"] = "Joe|Biden",
+            ["VanGogh"] = "Van|Gogh",
+            ["DocPilots"] = "Doc|Pilots",
+            ["ChatGPT"] = "Chat|G|P|T",
+            ["OpenAI"] = "Open|A|I",
+            ["macOS"] = "mac|O|S",
+            ["MySQL"] = "My|S|Q|L",
+            ["NoSQL"] = "No|S|Q|L",
+            ["GraphQL"] = "Graph|Q|L",
+            ["WebGL"] = "Web|G|L",
+            ["mRNA"] = "m|R|N|A",
+            ["eBooks"] = "e|Books",
+            ["iMac"] = "i|Mac",
+            ["macBlossom"] = "mac|Blossom",
+        };
+
+        // Act / Assert: the parts, a letter name for each letter, the words from the lexicon or the morphology
+        foreach (var (word, expected) in split)
+        {
+            var parts = pronouncer.SplitMixedCase(word);
+            Assert.NotNull(parts);
+            Assert.Equal(expected, string.Join('|', parts.Select(p => p.Text)));
+            Assert.Equal(word, string.Concat(parts.Select(p => p.Text)));
+            Assert.All(parts, p => Assert.True(p.Word.Source is PronunciationSource.Lexicon or PronunciationSource.Morphology or PronunciationSource.Spelled));
+        }
+
+        var doc = pronouncer.SplitMixedCase("DocPilot")!;
+        Assert.Equal("D AA1 K", doc[0].Word.Pronunciation.ToString());
+        Assert.Equal("P AY1 L AH0 T", doc[1].Word.Pronunciation.ToString());
+        var chat = pronouncer.SplitMixedCase("ChatGPT")!;
+        Assert.Equal(["CH AE1 T", "JH IY1", "P IY1", "T IY1"], chat.Select(p => p.Word.Pronunciation.ToString()).ToArray());
+        Assert.Equal([PronunciationSource.Lexicon, PronunciationSource.Spelled, PronunciationSource.Spelled, PronunciationSource.Spelled], chat.Select(p => p.Word.Source).ToArray());
+
+        // Assert: a word known as a whole is never split (it never reaches the rule), whatever its parts are
+        foreach (var word in new[] { "GitHub", "YouTube", "iPhone", "McDonald", "MacDonald", "LinkedIn", "BlackBerry", "PhD", "iOS", "JavaScript", "WordPress", "eBay", "WiFi", "LeBron", "DiCaprio", "JoAnn", "LaToya", "MacTavish", "McFly", "iPad", "iCloud", "PhotoShop", "PlayStation", "FedEx", "SpaceX", "BuzzFeed", "McKinsey" })
+        {
+            Assert.Equal(PronunciationSource.Lexicon, pronouncer.Pronounce(word, null)!.Source);
+            Assert.Null(pronouncer.SplitMixedCase(word));
+        }
+
+        // Assert: an unknown word with a part the model would guess, a name particle of two letters, a single capital at the end, no boundary
+        // from a lower-case to an upper-case letter, a part that is not a word of its own, or the surname prefix Mac is left alone
+        foreach (var word in new[] { "TikTok", "PostgreSQL", "MongoDB", "DemaConsulting", "DeShawn", "DeBlossom", "LeBlossom", "DiBlossom", "NuGet", "iPhoneX", "pH", "kWh", "NASA", "Nasa", "nasa", "SQLite", "GPTChat", "getElementById", "MacBlossom", "DocPILOTS", "Doc-Pilot", "DocPilot's", "Doc", "DocP" })
+        {
+            Assert.Null(pronouncer.SplitMixedCase(word));
+        }
+
+        Assert.Throws<ArgumentNullException>(() => pronouncer.SplitMixedCase(null!));
+    }
+
+    /// <summary>
+    ///     Proves the phonemizer reads a mixed-case word that the letter-to-sound model would guess as the words it is made of, each with
+    ///     its own item and stress (<i>DocPilot</i> as <i>Doc</i> and <i>Pilot</i>), and no longer reports it as out of the vocabulary; the
+    ///     letters of a run of capitals are items of their own (<i>ChatGPT</i>); a possessive or contraction ending goes on the last part
+    ///     (<i>DocPilot's</i>); a host override of the whole word is honored and the word is not split; every other word keeps its single item
+    ///     (<i>GitHub</i>, <i>YouTube</i>, <i>iPhone</i>, <i>McDonald</i>, <i>DeShawn</i>, <i>NASA</i>, <i>doc</i>, <i>Docpilot</i>).
+    ///     Origin: owner listening of issue #119, kokoro-onnx-v1_0-en, voice am_adam, additional items.
+    /// </summary>
+    [Fact]
+    public void EnglishPhonemizer_Phonemize_MixedCaseWordOfKnownParts_IsSeparateWordsAndNotOutOfVocabulary()
+    {
+        // Act
+        var docPilot = Phonemizer.Phonemize("DocPilot");
+        var chat = Phonemizer.Phonemize("ChatGPT");
+        var possessive = Phonemizer.Phonemize("DocPilot's features");
+        var typographic = Phonemizer.Phonemize("DocPilot\u2019s");
+        var plural = Phonemizer.Phonemize("DocPilots'");
+        var overridden = Phonemizer.Phonemize("DocPilot", [Pronunciation(0, 8, "arpabet:D AA1 K P AY1 L AH0 T")]);
+        var sentence = Phonemizer.Phonemize("Open DocPilot, then macOS.");
+
+        // Assert: two word items from the dictionary, each with its own stress, nothing out of the vocabulary
+        Assert.Equal(["Doc", "Pilot"], docPilot.Items.Select(i => i.Text).ToArray());
+        Assert.Equal(["D AA1 K", "P AY1 L AH0 T"], docPilot.Items.Select(i => i.Arpabet).ToArray());
+        Assert.All(docPilot.Items, i => Assert.Equal(PronunciationSource.Lexicon, i.Source));
+        Assert.Empty(docPilot.OovWords);
+
+        // Assert: the letters of a run of capitals are spelled items
+        Assert.Equal(["Chat", "G", "P", "T"], chat.Items.Select(i => i.Text).ToArray());
+        Assert.Equal([PronunciationSource.Lexicon, PronunciationSource.Spelled, PronunciationSource.Spelled, PronunciationSource.Spelled], chat.Items.Select(i => i.Source).ToArray());
+        Assert.Empty(chat.OovWords);
+
+        // Assert: the ending goes on the last part, with either apostrophe, and the plural possessive adds no sound
+        Assert.Equal(["Doc", "Pilot's", "features"], possessive.Items.Select(i => i.Text).ToArray());
+        Assert.Equal("P AY1 L AH0 T S", possessive.Items[1].Arpabet);
+        Assert.Equal("P AY1 L AH0 T S", typographic.Items[1].Arpabet);
+        Assert.Equal(["Doc", "Pilots'"], plural.Items.Select(i => i.Text).ToArray());
+        Assert.Equal("P AY1 L AH0 T S", plural.Items[1].Arpabet);
+
+        // Assert: a host override of the whole word wins and the word is one item
+        var single = Assert.Single(overridden.Items);
+        Assert.Equal(PronunciationSource.Override, single.Source);
+        Assert.Equal("D AA1 K P AY1 L AH0 T", single.Arpabet);
+
+        // Assert: in a sentence the parts are words between the punctuation
+        Assert.Equal(["Open", "Doc", "Pilot", ",", "then", "mac", "O", "S", "."], sentence.Items.Select(i => i.Text).ToArray());
+
+        // Assert: every other word keeps one item and its pronunciation (known as a whole, a name particle, an unknown part, all one case)
+        foreach (var word in new[] { "GitHub", "YouTube", "iPhone", "McDonald", "PhD", "iOS", "eBay", "WiFi", "NASA", "Nasa", "doc", "Docpilot", "DeShawn", "TikTok", "NuGet", "pH" })
+        {
+            var item = Assert.Single(Phonemizer.Phonemize(word).Items);
+            Assert.Equal(word, item.Text);
+        }
+
+        Assert.Equal(PronunciationSource.Lexicon, Phonemizer.Phonemize("GitHub").Items[0].Source);
+        Assert.Equal(PronunciationSource.LetterToSound, Phonemizer.Phonemize("DeShawn").Items[0].Source);
+        Assert.Equal(PronunciationSource.LetterToSound, Phonemizer.Phonemize("Docpilot").Items[0].Source);
+    }
+
+    /// <summary>
     ///     Proves the word-probe entries of the lexicon (<i>segue</i>, <i>Matisse</i>, <i>duvet</i>, <i>qwerty</i> and <i>bas</i>, each a narrow
     ///     reviewed row and none a rule) reach their forms and compounds: <i>segues</i>, <i>segued</i> and <i>segueing</i> keep the second
     ///     syllable of the corrected stem (the first variant, <c>S EH1 G</c>, had lost it, so the voice said "seg"); <i>duvets</i> and

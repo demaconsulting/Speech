@@ -62,6 +62,15 @@ internal readonly record struct HeteronymPrediction(int ReadingIndex, double Con
 ///     <i>tin</i> ...) within the window gives <c>lead.metal</c> a prior of <see cref="LeadMetalCueLogOdds"/> (<i>the lead
 ///     pipe leaked</i>, <i>lead paint</i>), unless the tagger tags <i>lead</i> <c>VERB</c> or <c>AUX</c> (<i>lead the
 ///     pipe fitters</i>). The vocabulary is closed by nature of a cue prior: a material word that is not in it gets no help.
+///     The line <i>row</i> has a cue of its own against the quarrel: a closed vocabulary of tables and seating (<i>column</i>,
+///     <i>seat</i>, <i>aisle</i>, <i>grid</i> ...) near it, or the structure of <see cref="HasRowLineCue"/> (<i>each row</i>,
+///     <i>the first row</i>, <i>in a row</i>), gives <c>row.line</c> a prior of
+///     <see cref="ContextCueLogOdds"/> each, unless <i>about</i>, <i>over</i>, <i>with</i> or <i>between</i> follows (<i>a row
+///     about the seating</i>). The guide <i>lead</i> has its own cue (<see cref="HasLeadGuideCue"/>): a possessive determiner
+///     (<i>follow my lead</i>), an indefinite article (also with an adjective between, <i>a promising lead</i>) or the
+///     possessive of a dog or a puppy (<i>the dog's lead</i>) directly before <i>lead</i>, with no noun or adjective right
+///     after it, gives <c>lead.guide</c> a prior of <see cref="LeadGuideCueLogOdds"/>, unless a word of the material vocabulary
+///     is within the window.
 ///     </para>
 ///     <para>
 ///     <b>Auxiliary cue.</b> When the tagger tags the word <c>AUX</c> and the word right before it is a subject-like word
@@ -283,6 +292,107 @@ internal sealed class HeteronymClassifier
     internal const double LeadMetalCueLogOdds = 3.0;
 
     /// <summary>
+    ///     The prior log-odds the structural cue of <c>lead.guide</c> adds (ln 20, like <see cref="LeadMetalCueLogOdds"/>: the
+    ///     same word pair in the opposite direction). The shared <see cref="ContextCueLogOdds"/> is not enough: the model reads
+    ///     a possessed or indefinite <i>lead</i> as the metal at 0.9 (<i>the chief's lead was followed</i> kept the metal at
+    ///     ln 9 and was the guide at ln 20, as was <i>the children's lead</i>).
+    /// </summary>
+    internal const double LeadGuideCueLogOdds = 3.0;
+
+    /// <summary>The id of the metal reading of <i>lead</i>.</summary>
+    private const string LeadMetalReading = "lead.metal";
+
+    /// <summary>The id of the guide, clue and leash reading of <i>lead</i>.</summary>
+    private const string LeadGuideReading = "lead.guide";
+
+    /// <summary>
+    ///     The words that, within <see cref="ContextCueWindow"/> words of <i>lead</i>, mark the metal (a closed vocabulary of the
+    ///     material domain, see <see cref="ContextCues"/>). They give <c>lead.metal</c> its prior and block the structural cue
+    ///     of <c>lead.guide</c>, so a possessive or indefinite <i>lead</i> in a material sentence keeps the metal.
+    /// </summary>
+    private static readonly HashSet<uint> LeadMetalWords =
+    [
+        .. new[]
+        {
+            // Products and parts made of the metal
+            "pipe", "pipes", "plumbing", "paint", "paints", "weight", "weights", "apron", "aprons", "shot", "pellet", "pellets",
+            "bullet", "bullets", "ammunition", "sheeting", "foil", "plate", "plates", "crystal", "solder", "soldering",
+            "shielding", "fillings", "pencil", "pencils", "sinker", "sinkers", "roofing",
+
+            // The mined and chemical forms
+            "ore", "mines", "smelter", "smelting", "acetate", "oxide", "carbonate", "sulfide", "nitrate", "chromate",
+            "isotope", "isotopes",
+
+            // Contamination and poisoning
+            "poison", "poisoning", "toxic", "toxicity", "contamination", "contaminated", "exposure",
+
+            // The other named metals
+            "tin", "zinc", "copper", "mercury", "arsenic", "cadmium", "aluminum",
+        }.Select(word => FeatureHashing.Fnv1a(word)),
+    ];
+
+    /// <summary>The hashes of the indefinite determiners that take a countable noun and so never the metal (<i>a</i>, <i>an</i>, <i>another</i>).</summary>
+    private static readonly HashSet<uint> CountableDeterminers =
+        [.. new[] { "a", "an", "another" }.Select(word => FeatureHashing.Fnv1a(word))];
+
+    /// <summary>
+    ///     The hashes of the animals whose possessed <i>lead</i> is the leash (<i>the dog's lead</i>, <i>the puppy's lead</i>). A
+    ///     closed list, inherent to a lexical cue. The possessive clitic of any other noun is not a cue, because the same
+    ///     structure is the guide's example or clue in <i>the guide's lead brought scouts to the cairn</i>, which a frozen
+    ///     generalization row marks as a use that no cue may solve.
+    /// </summary>
+    private static readonly HashSet<uint> LeashAnimals =
+        [.. new[] { "dog", "dogs", "puppy", "puppies" }.Select(word => FeatureHashing.Fnv1a(word))];
+
+    /// <summary>The id of the line, series and table reading of <i>row</i>.</summary>
+    private const string RowLineReading = "row.line";
+
+    /// <summary>
+    ///     The words of a table, a grid or a seating plan that, within <see cref="ContextCueWindow"/> words of <i>row</i>, mark
+    ///     the line reading. A closed vocabulary, inherent to a cue prior. <i>table</i> is deliberately not in it (<i>a row
+    ///     at the dinner table</i>), nor is a place that a quarrel is held in (<i>kitchen</i>, <i>stadium</i>).
+    /// </summary>
+    private static readonly HashSet<uint> RowTableWords =
+    [
+        .. new[]
+        {
+            "column", "columns", "seat", "seats", "seating", "aisle", "aisles", "grid", "spreadsheet", "matrix", "database",
+            "header", "cell", "cells",
+        }.Select(word => FeatureHashing.Fnv1a(word)),
+    ];
+
+    /// <summary>
+    ///     The hashes of the words that stand directly before <i>row</i> and give its place in a series or a table (<i>each
+    ///     row</i>, <i>every row</i>, <i>the first row</i>, <i>the front row</i>). <i>another</i> and <i>second</i> are not in
+    ///     the list: the quarrel has them (<i>another row</i>, <i>the club's second row this season</i>).
+    /// </summary>
+    private static readonly HashSet<uint> RowPositionWords =
+    [
+        .. new[]
+        {
+            "each", "every", "first", "last", "top", "bottom", "front", "back", "middle", "entire", "next", "previous",
+        }.Select(word => FeatureHashing.Fnv1a(word)),
+    ];
+
+    /// <summary>
+    ///     The hashes of the prepositions that a quarrel takes directly after <i>row</i> (<i>a row about money</i>, <i>a row
+    ///     over the fence</i>, <i>a row with the neighbors</i>, <i>a row between the unions and the bosses</i>) and that block
+    ///     the cues of <c>row.line</c>.
+    /// </summary>
+    private static readonly HashSet<uint> RowQuarrelPrepositions =
+        [.. new[] { "about", "over", "with", "between" }.Select(word => FeatureHashing.Fnv1a(word))];
+
+    /// <summary>The hash of <i>in</i>, which opens the idiom <i>in a row</i>.</summary>
+    private static readonly uint InHash = FeatureHashing.Fnv1a("in");
+
+    /// <summary>The hash of <i>a</i>.</summary>
+    private static readonly uint AHash = FeatureHashing.Fnv1a("a");
+
+    /// <summary>The hashes of the possessive clitic <i>'s</i> and of the apostrophe of a plural possessive.</summary>
+    private static readonly HashSet<uint> PossessiveClitics =
+        [.. new[] { "'s", "'" }.Select(word => FeatureHashing.Fnv1a(word))];
+
+    /// <summary>
     ///     The words that, near a word, mark one of its readings where the training data has too few examples of that use
     ///     for the model to have learned it, with the prior each cue adds and whether the cue is blocked when the tagger
     ///     tags the word <c>VERB</c> or <c>AUX</c>:
@@ -306,6 +416,22 @@ internal sealed class HeteronymClassifier
     ///     keeps its reading.
     ///     </description>
     ///     </item>
+    ///     <item>
+    ///     <description>
+    ///     The line, series and table <i>row</i> (<i>each row of the table has a column</i>), against the quarrel: a closed
+    ///     vocabulary of tables and seating (<i>column</i>, <i>seat</i>, <i>aisle</i>, <i>grid</i>, <i>spreadsheet</i> ...),
+    ///     blocked for a verb, and the structural cue of <see cref="HasRowLineCue"/>. A quarrel preposition right after
+    ///     <i>row</i> (<i>about</i>, <i>over</i>, <i>with</i>, <i>between</i>) blocks both.
+    ///     </description>
+    ///     </item>
+    ///     <item>
+    ///     <description>
+    ///     The guide <i>lead</i> (<i>follow my lead</i>, <i>the dog's lead</i>, <i>a promising lead</i>), against the metal: no
+    ///     word list but the structure of <see cref="HasLeadGuideCue"/> (a possessive determiner, an indefinite article, or the
+    ///     possessive of a dog or a puppy before <i>lead</i>, no noun after it), blocked when a word of the material
+    ///     vocabulary of the metal is within the window.
+    ///     </description>
+    ///     </item>
     /// </list>
     /// </summary>
     private static readonly (string ReadingId, HashSet<uint> Words, double LogOdds, bool BlockedForVerbs)[] ContextCues =
@@ -315,23 +441,8 @@ internal sealed class HeteronymClassifier
             "muscle", "muscles", "ligament", "ligaments", "tendon", "tendons", "hamstring", "meniscus", "cartilage", "rotator",
             "cuff", "acl", "labrum", "groin", "fabric", "cloth", "canvas", "sail", "seam", "sleeve", "lining", "denim", "wear",
         }.Select(word => FeatureHashing.Fnv1a(word))], ContextCueLogOdds, false),
-        ("lead.metal", [.. new[]
-        {
-            // Products and parts made of the metal
-            "pipe", "pipes", "plumbing", "paint", "paints", "weight", "weights", "apron", "aprons", "shot", "pellet", "pellets",
-            "bullet", "bullets", "ammunition", "sheeting", "foil", "plate", "plates", "crystal", "solder", "soldering",
-            "shielding", "fillings", "pencil", "pencils", "sinker", "sinkers", "roofing",
-
-            // The mined and chemical forms
-            "ore", "mines", "smelter", "smelting", "acetate", "oxide", "carbonate", "sulfide", "nitrate", "chromate",
-            "isotope", "isotopes",
-
-            // Contamination and poisoning
-            "poison", "poisoning", "toxic", "toxicity", "contamination", "contaminated", "exposure",
-
-            // The other named metals
-            "tin", "zinc", "copper", "mercury", "arsenic", "cadmium", "aluminum",
-        }.Select(word => FeatureHashing.Fnv1a(word))], LeadMetalCueLogOdds, true),
+        (LeadMetalReading, LeadMetalWords, LeadMetalCueLogOdds, true),
+        (RowLineReading, RowTableWords, ContextCueLogOdds, true),
     ];
 
     /// <summary>The hash of <i>last</i>, which places a clause in the past before a word of time (<i>last night</i>).</summary>
@@ -798,10 +909,159 @@ internal sealed class HeteronymClassifier
     /// <param name="readingId">The candidate reading.</param>
     /// <returns>
     ///     The log-odds of the cue (<see cref="ContextCueLogOdds"/>, or <see cref="LeadMetalCueLogOdds"/> for the metal
-    ///     <i>lead</i>) when the reading has cue words and one is within <see cref="ContextCueWindow"/> words of the target
-    ///     and, for a cue that is blocked for verbs, the tagger does not tag the target <c>VERB</c> or <c>AUX</c>; otherwise 0.
+    ///     <i>lead</i>) when the reading has cue words and one is
+    ///     within <see cref="ContextCueWindow"/> words of the target and, for a cue that is blocked for verbs, the tagger does
+    ///     not tag the target <c>VERB</c> or <c>AUX</c>; for the line <i>row</i> also when the structure of the clause gives
+    ///     the cue (see <see cref="HasRowLineCue"/>), and both add up; otherwise 0.
     /// </returns>
     internal static double ContextCuePrior(ReadOnlySpan<ContextToken> sentence, int target, string readingId)
+    {
+        if (string.Equals(readingId, RowLineReading, StringComparison.Ordinal))
+        {
+            // The quarrel takes about, over, with or between: no cue of the line reading acts there
+            if (target + 1 < sentence.Length && RowQuarrelPrepositions.Contains(sentence[target + 1].LowerHash))
+            {
+                return 0;
+            }
+
+            // Two kinds of evidence, a word of a table near and the structure of the clause, add up when both are there
+            var prior = WordCuePrior(sentence, target, readingId);
+            return HasRowLineCue(sentence, target) ? prior + ContextCueLogOdds : prior;
+        }
+
+        if (string.Equals(readingId, LeadGuideReading, StringComparison.Ordinal))
+        {
+            // A word of the material domain near lead keeps the metal: the structure of the guide gives no cue there
+            return !HasCueWordNear(sentence, target, LeadMetalWords) && HasLeadGuideCue(sentence, target) ? LeadGuideCueLogOdds : 0;
+        }
+
+        return WordCuePrior(sentence, target, readingId);
+    }
+
+    /// <summary>
+    ///     Tells whether the structure of the clause marks <i>lead</i> as a countable or possessed noun that is not a modifier:
+    ///     the guide, the example or the clue, or the leash (<i>follow my lead</i>, <i>the dog's lead</i>, <i>a promising
+    ///     lead</i>), and not the metal. Two general facts of the grammar: the metal is a mass noun, which takes no
+    ///     indefinite article (<i>a</i>, <i>an</i> and <i>another</i> before <i>lead</i>, or before one adjective and
+    ///     <i>lead</i>), and a possessive before the noun (<i>my</i>, <i>her</i>, <i>the dog's</i>) names the owner of one
+    ///     lead, which is the example or the leash and not the substance. A noun, a proper noun or an adjective right after
+    ///     <i>lead</i> makes it a modifier (<i>a lead pipe</i>, <i>my lead pencil</i>, <i>her lead role</i>), where the model
+    ///     and the other cues decide, so the structure gives no cue there. The caller blocks the cue where a word of the
+    ///     material domain stands near (<i>the soil's lead poisoning</i>).
+    /// </summary>
+    /// <param name="sentence">The tokens of the sentence.</param>
+    /// <param name="target">The index of <i>lead</i>.</param>
+    /// <returns><see langword="true"/> when the structure gives the guide reading.</returns>
+    internal static bool HasLeadGuideCue(ReadOnlySpan<ContextToken> sentence, int target)
+    {
+        var before = target - 1;
+        if (before < 0)
+        {
+            return false;
+        }
+
+        if (target + 1 < sentence.Length)
+        {
+            var next = sentence[target + 1].Upos;
+            if (next == NounTag || next == ProperNounTag || next == AdjectiveTag)
+            {
+                return false;
+            }
+        }
+
+        var previous = sentence[before];
+        var possessed = PossessiveWords.Contains(previous.LowerHash)
+            || (IsPossessiveMarker(previous) && before >= 1 && LeashAnimals.Contains(sentence[before - 1].LowerHash));
+        if (possessed || CountableDeterminers.Contains(previous.LowerHash))
+        {
+            return true;
+        }
+
+        // An indefinite article, an adjective, and a degree adverb between them at most (a promising lead, a very good lead)
+        if (before < 1 || sentence[before].Upos != AdjectiveTag)
+        {
+            return false;
+        }
+
+        var determiner = sentence[before - 1].Upos == AdverbTag ? before - 2 : before - 1;
+        return determiner >= 0 && CountableDeterminers.Contains(sentence[determiner].LowerHash);
+    }
+
+    /// <summary>
+    ///     Tells whether one of the words is within <see cref="ContextCueWindow"/> words of the target.
+    /// </summary>
+    /// <param name="sentence">The tokens of the sentence.</param>
+    /// <param name="target">The index of the word.</param>
+    /// <param name="words">The hashes of the words.</param>
+    /// <returns><see langword="true"/> when a word other than the target is in the window.</returns>
+    private static bool HasCueWordNear(ReadOnlySpan<ContextToken> sentence, int target, HashSet<uint> words)
+    {
+        for (var i = Math.Max(0, target - ContextCueWindow); i <= Math.Min(sentence.Length - 1, target + ContextCueWindow); i++)
+        {
+            if (i != target && words.Contains(sentence[i].LowerHash))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    ///     Tells whether the structure of the clause marks <i>row</i> as a line, a series or a place in a table and not as a
+    ///     quarrel. Two general facts of the grammar, none of them vocabulary of one sentence:
+    ///     <list type="bullet">
+    ///     <item>
+    ///     <description>
+    ///     A word of position directly before <i>row</i> (<see cref="RowPositionWords"/>: <i>each row</i>, <i>every row</i>, <i>the
+    ///     first row</i>, <i>the front row</i>), unless a possessive stands before that word: <i>their first row as a couple</i>
+    ///     is a quarrel, <i>the first row of seats</i> is not.
+    ///     </description>
+    ///     </item>
+    ///     <item>
+    ///     <description>The idiom <i>in a row</i> (<i>three wins in a row</i>, <i>five days in a row</i>).</description>
+    ///     </item>
+    ///     </list>
+    ///     The caller blocks the cue where a preposition of the quarrel follows (<i>in a row with his own party</i>). A
+    ///     structural cue for <i>row of</i> (<i>a row of candles</i>) was tried and dropped: it solves a frozen generalization
+    ///     row that is marked as one no cue may solve (<i>a regimented row of flasks</i>), and the model reads that use alone.
+    /// </summary>
+    /// <param name="sentence">The tokens of the sentence.</param>
+    /// <param name="target">The index of <i>row</i>.</param>
+    /// <returns><see langword="true"/> when the structure gives the line reading.</returns>
+    internal static bool HasRowLineCue(ReadOnlySpan<ContextToken> sentence, int target)
+    {
+        var before = target - 1;
+        if (before < 0)
+        {
+            return false;
+        }
+
+        if (RowPositionWords.Contains(sentence[before].LowerHash))
+        {
+            return before == 0 || !IsPossessiveMarker(sentence[before - 1]);
+        }
+
+        return before >= 1 && sentence[before].LowerHash == AHash && sentence[before - 1].LowerHash == InHash;
+    }
+
+    /// <summary>
+    ///     Tells whether a token marks possession of the noun after it: a possessive determiner (<i>my</i>, <i>her</i>) or the
+    ///     clitic <i>'s</i> or the apostrophe of a plural possessive when the tagger tags it a particle.
+    /// </summary>
+    /// <param name="token">The token.</param>
+    /// <returns><see langword="true"/> for a possessive determiner or a possessive clitic.</returns>
+    private static bool IsPossessiveMarker(ContextToken token) =>
+        PossessiveWords.Contains(token.LowerHash) || (token.Upos == ParticleTag && PossessiveClitics.Contains(token.LowerHash));
+
+    /// <summary>
+    ///     Gets the prior that the cue words of the table <see cref="ContextCues"/> add to a reading.
+    /// </summary>
+    /// <param name="sentence">The tokens of the sentence.</param>
+    /// <param name="target">The index of the word.</param>
+    /// <param name="readingId">The candidate reading.</param>
+    /// <returns>The log-odds of the cue of the reading, or 0 when no cue word is near or the tag of the target blocks it.</returns>
+    private static double WordCuePrior(ReadOnlySpan<ContextToken> sentence, int target, string readingId)
     {
         foreach (var (cueReading, words, logOdds, blockedForVerbs) in ContextCues)
         {

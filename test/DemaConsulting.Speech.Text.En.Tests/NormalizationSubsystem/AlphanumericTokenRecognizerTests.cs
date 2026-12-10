@@ -182,6 +182,15 @@ public sealed class AlphanumericTokenRecognizerTests
     [InlineData("O5-2's", "O|five|dash|two", "O|5|-|2")]
     [InlineData("O5-2\u2019s", "O|five|dash|two", "O|5|-|2")]
     [InlineData("A1B2-3", "A|one|B|two|dash|three", "A|1|B|2|-|3")]
+    [InlineData("SCP-045-IV", "S C P|zero four five|dash|four", "SCP|-045|-|IV")]
+    [InlineData("SCP-045-XXXIX", "S C P|zero four five|dash|thirty nine", "SCP|-045|-|XXXIX")]
+    [InlineData("SCP-045-IV's", "S C P|zero four five|dash|four", "SCP|-045|-|IV")]
+    [InlineData("ID-123-IX", "I D|one hundred twenty three|dash|nine", "ID|-123|-|IX")]
+    [InlineData("MK-12-3-IV", "M K|twelve|dash|three|dash|four", "MK|-12|-|3|-|IV")]
+    [InlineData("O5-2-IV", "O|five|dash|two|dash|four", "O|5|-|2|-|IV")]
+    [InlineData("SCP-045-XL", "S C P|zero four five|X L", "SCP|-045|-XL")]
+    [InlineData("SCP-045-I", "S C P|zero four five|I", "SCP|-045|-I")]
+    [InlineData("SCP-045-V", "S C P|zero four five|V", "SCP|-045|-V")]
     public void AlphanumericTokenRecognizer_RecognizeHyphenatedNumber_PossessiveAndLaterGroups_AreSpokenWithoutAJoint(string token, string spoken, string covered)
     {
         // Act
@@ -243,6 +252,10 @@ public sealed class AlphanumericTokenRecognizerTests
     [InlineData("12-year-old")]
     [InlineData("o5-2")]
     [InlineData("O5a-2")]
+    [InlineData("SCP-045-IIII")]
+    [InlineData("SCP-IV")]
+    [InlineData("SCP-045-iv")]
+    [InlineData("SCP-045-IV-")]
     public void AlphanumericTokenRecognizer_RecognizeHyphenatedNumber_OtherShapes_ReturnNull(string token)
     {
         // Act
@@ -489,6 +502,8 @@ public sealed class AlphanumericTokenRecognizerTests
     [InlineData("chapter", true)]
     [InlineData("Appendix", true)]
     [InlineData("Mark", true)]
+    [InlineData("Title", true)]
+    [InlineData("TITLE", true)]
     [InlineData("Classes", false)]
     [InlineData("Class's", false)]
     [InlineData("Subclass", false)]
@@ -500,6 +515,42 @@ public sealed class AlphanumericTokenRecognizerTests
     {
         // Act / Assert
         Assert.Equal(expected, AlphanumericTokenRecognizer.IsRomanDesignator(word));
+    }
+
+    /// <summary>
+    ///     Proves the largest numeral after a designator depends on its kind: 99 after a noun that numbers the divisions of a
+    ///     written work or of a body of law, 39 after a technical designator, 0 for any other word, in any letter case.
+    /// </summary>
+    /// <param name="word">The word.</param>
+    /// <param name="expected">The expected maximum.</param>
+    [Theory]
+    [InlineData("Chapter", 99)]
+    [InlineData("part", 99)]
+    [InlineData("VOLUME", 99)]
+    [InlineData("Act", 99)]
+    [InlineData("Scene", 99)]
+    [InlineData("Book", 99)]
+    [InlineData("Section", 99)]
+    [InlineData("Appendix", 99)]
+    [InlineData("Article", 99)]
+    [InlineData("Title", 99)]
+    [InlineData("Class", 39)]
+    [InlineData("level", 39)]
+    [InlineData("Type", 39)]
+    [InlineData("Phase", 39)]
+    [InlineData("Stage", 39)]
+    [InlineData("Tier", 39)]
+    [InlineData("Grade", 39)]
+    [InlineData("Category", 39)]
+    [InlineData("Mark", 39)]
+    [InlineData("Size", 0)]
+    [InlineData("Titles", 0)]
+    [InlineData("Henry", 0)]
+    [InlineData("", 0)]
+    public void AlphanumericTokenRecognizer_RomanDesignatorMaximum_IsTheLargestNumeralOfTheKind(string word, int expected)
+    {
+        // Act / Assert
+        Assert.Equal(expected, AlphanumericTokenRecognizer.RomanDesignatorMaximum(word));
     }
 
     /// <summary>Proves a short name and a numeral joined by a hyphen are the spelled letters and the cardinal, the second span starting at the hyphen.</summary>

@@ -111,15 +111,20 @@ sections:
                   The AlphanumericTokenRecognizer class shall read a Roman numeral written in capitals
                   only in its canonical form and only from 1 to 39 by default (up to three X and one of I
                   to IX) or up to a given maximum of at most 99 (XL, L, LX, LXXX, XC and the like), shall
-                  name the singular designator nouns of a closed class (class, level, type, phase,
-                  chapter, part, volume, act, scene, stage, tier, grade, category, section, book, appendix,
-                  article, mark) in any letter case and no other word, shall name the given names of rulers
+                  name the singular designator nouns of a closed class (class, level, type, phase, stage,
+                  tier, grade, category, mark, and the divisions of a written work or of a body of law:
+                  chapter, part, volume, act, scene, book, section, appendix, article, title) in any
+                  letter case and no other word, shall give the largest numeral read after each (99 after
+                  the divisions of a written work or of a body of law, 39 after the others, 0 for any other
+                  word), shall name the given names of rulers
                   (Henry, Elizabeth, Louis, Pius) and the titles of rulers (King, Queen, Pope, Emperor) as
-                  two closed lists of capitalized words and no other word, and shall recognize one to three
+                  two closed lists of capitalized words and no other word, shall recognize one to three
                   capitals, at least one of which is not a numeral letter, a hyphen and a canonical
                   numeral of two or more letters with a value of 2 to 39 (AR-II, MK-IV), optionally
                   followed by a possessive 's left as written, as two spans at the token's offset: the
-                  spelled letters, then the hyphen with the numeral read as a cardinal; and shall not
+                  spelled letters, then the hyphen with the numeral read as a cardinal, shall read a
+                  canonical numeral of two or more letters with a value of 2 to 39 after a group of digits
+                  of a hyphenated name (SCP-045-IV) as the word dash over the hyphen and the cardinal, and shall not
                   read lower-case or mixed-case letters, a word that has only numeral letters but is not
                   a canonical numeral (MIX, DID, MI, DC, CD, MD, CV, LCD, XL), a non-canonical order
                   (IIII, VX), a value above the maximum, a single letter after a hyphen, a name of numeral
@@ -135,12 +140,20 @@ sections:
                   listening 2026-12-07), the name or title of a ruler are the contexts in which a numeral is
                   clearly the number of something; the lists of names and titles are closed because a regnal
                   name is a finite historical fact and the same words name people and series elsewhere.
+                  The owner decision of batch 122 is that a Roman numeral is converted only in such a clear
+                  context: Title joins the designators, a book has more than 39 chapters so the divisions
+                  of a written work read up to 99 while the technical designators keep 39 (XL and LI collide
+                  with sizes and codes), and a dash-separated numeral of an identifier (SCP-045-IV) is read
+                  like its digit groups; an IV drip, MIX and CIVIL are never read.
                 tests:
                   - AlphanumericTokenRecognizer_TryReadRomanNumeral_CanonicalNumerals_GiveTheirValue
                   - AlphanumericTokenRecognizer_TryReadRomanNumeral_EveryNumeralLetterString_IsReadExactlyWhenCanonicalFrom1To39
                   - AlphanumericTokenRecognizer_TryReadRomanNumeral_WithAMaximum_ReadsExactlyTheCanonicalNumeralsUpToIt
                   - AlphanumericTokenRecognizer_TryReadRomanNumeral_OtherTokens_AreNotRead
                   - AlphanumericTokenRecognizer_IsRomanDesignator_MatchesTheClosedClassOfSingularNouns
+                  - AlphanumericTokenRecognizer_RomanDesignatorMaximum_IsTheLargestNumeralOfTheKind
+                  - AlphanumericTokenRecognizer_RecognizeHyphenatedNumber_PossessiveAndLaterGroups_AreSpokenWithoutAJoint
+                  - AlphanumericTokenRecognizer_RecognizeHyphenatedNumber_OtherShapes_ReturnNull
                   - AlphanumericTokenRecognizer_IsRegnalName_MatchesTheClosedListOfCapitalizedNames
                   - AlphanumericTokenRecognizer_IsRegnalTitle_MatchesTheClosedListOfCapitalizedTitles
                   - AlphanumericTokenRecognizer_RecognizeHyphenatedRoman_NameAndNumeral_AreLettersAndCardinal

@@ -35,10 +35,11 @@ public sealed class TrainingRecordTests
     [Theory]
     [InlineData("positional")]
     [InlineData("keyed")]
+    [InlineData("positional-then-keyed")]
     public void TrainingRecord_ToJsonThenParse_RowOrder_RoundTripsByName(string name)
     {
         // Arrange
-        var order = name == "keyed" ? RowVisitingOrder.Keyed : RowVisitingOrder.Positional;
+        Assert.True(TrainingSettings.TryParseRowOrder(name, out var order));
         var record = Sample with { Training = Sample.Training with { RowOrder = order } };
 
         // Act

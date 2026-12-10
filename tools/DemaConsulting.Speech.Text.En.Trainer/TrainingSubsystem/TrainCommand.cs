@@ -59,8 +59,10 @@ internal static class TrainCommand
           --natural-weight <n>    Experiment: visit each natural row n times per epoch.
           --max-epochs <n>        Experiment: the most epochs trained.
           --row-order <order>     Experiment: the row visiting order, positional (a seeded shuffle of the row
-                                  positions; the default) or keyed (a seeded key per row id, so added rows keep
-                                  the relative order of the existing ones).
+                                  positions), keyed (a seeded key per row id, so added rows keep the relative
+                                  order of the existing ones) or positional-then-keyed (the first 19,865 rows of
+                                  train.tsv positionally, the rows after them keyed, after the prefix; the order
+                                  of the committed model).
           --help                  Shows this text.
 
         Experiment options require --model-dir and cannot be combined with --check.
@@ -178,7 +180,7 @@ internal static class TrainCommand
                     {
                         if (!TrainingSettings.TryParseRowOrder(value, out var order))
                         {
-                            parseError = $"option {name} needs {TrainingSettings.PositionalOrderName} or {TrainingSettings.KeyedOrderName}";
+                            parseError = $"option {name} needs {TrainingSettings.PositionalOrderName} or {TrainingSettings.KeyedOrderName} (or {TrainingSettings.PositionalThenKeyedOrderName})";
                             return null;
                         }
 

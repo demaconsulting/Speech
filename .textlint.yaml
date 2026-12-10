@@ -68,6 +68,9 @@ words:
   - mehmed
   - sixtus
   - tsar
+  - xlii
+  # The closed list of English words without a vowel letter of the Text.En acronym recognizer (IsVowellessWord)
+  - vowelless
   # The world war initialisms of the Text.En abbreviation table and their tests
   - wwiii
   - wwiv
@@ -552,19 +555,40 @@ overrides:
       - aeiouaeiouaeiou
       - aics
       - bokeh
+      - bron
+      - chatpt
       - cmul
+      - coanchor
+      - coburn
+      - cocreator
+      - codefined
+      - codeveloper
+      - codriver
+      - codrivers
+      - cohousing
+      - copiloting
+      - coplan
+      - coplanner
+      - cowriter
+      - cozip
+      - cozwxyq
       - djembe
+      - docpilot
+      - doordarshan
+      - doorenbos
       - espeakng
       - evtol
       - evtol's
       - evtols
       - fifteener
       - fifteenfold
+      - fitz
       - fluffernutter
       - fortini
       - fortino
       - fufteen
       - fufteenth
+      - hedron
       - hsus
       - iest
       - incubi
@@ -576,12 +600,14 @@ overrides:
       - papyruses
       - phonemizers
       - phonemizing
+      - postgre
       - qwrtp
       - qwxzs
       - saoirse
       - spacy
       - stopp
       - straße
+      - tavish
       - tete
       - tête
       - tsai
@@ -599,6 +625,7 @@ overrides:
       - zhus
       - zorblax
       - zorblus
+      - zumel
       - zzxqvk
     ignoreRegExpList:
       # IPA and misaki phoneme strings
@@ -615,6 +642,8 @@ overrides:
       - analyse
       - calibre
       - civilisation
+      - colour
+      - coloured
       - labours
       - lettres
       - manoeuvre

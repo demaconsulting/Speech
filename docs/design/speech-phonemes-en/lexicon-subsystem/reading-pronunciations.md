@@ -8,7 +8,7 @@ are resolved by a frozen, reviewed table plus the morphology rules for inflected
 
 *The reading table* is the embedded resource `reading-pronunciations.tsv` (the file
 `data/phonemes-en/reading-pronunciations.tsv` is linked into the assembly): a header, then one row per reading id of the
-inventory (395 rows) with the columns `reading_id`, `arpabet` (the headword's pronunciation) and `source`. The source is
+inventory (398 rows) with the columns `reading_id`, `arpabet` (the headword's pronunciation) and `source`. The source is
 `cmu#N` (variant N of the lemma in the dictionary), `rule:<name>` (derived from a dictionary entry by a named rule) or
 `authored` (written from the dictionary and phonetic knowledge; this includes the three lemmas that the dictionary
 lacks). `ReadingEntry(ReadingId, Pronunciation, Source)` is one row.

@@ -59,3 +59,4 @@ rank	lemma	forms	kind	proposed_reading_ids	pos_hints	pattern	class	natural_count
 58	designate	designate	new-lemma	designate.adj;designate.verb	ADJ;VERB	vowel	Y	2	VERB:2	N	
 59	mediate	mediate	new-lemma	mediate.adj;mediate.verb	ADJ;VERB	vowel	Y	2	VERB:2	Y	
 60	nominate	nominate	new-lemma	nominate.adj;nominate.verb	ADJ;VERB	vowel	Y	2	VERB:2	Y	
+61	id	id,ids	new-lemma	id.identifier;id.contraction;id.psyche	NOUN;AUX;NOUN	lexical	Y	0	-	N	proposed by a listening finding (L122-23), not by a corpus count: the lowercase word is the identifier in technical text, the contraction I'd without its apostrophe in casual text, and the id of psychoanalysis

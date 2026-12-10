@@ -14,7 +14,8 @@ between runs.
 
 **Command line.** `train [options]` and `train --check [options]`, with the options `--data <dir>`, `--model-dir <dir>`,
 `--check`, the experiment options `--seed`, `--hash-bits`, `--prune`, `--natural-weight` and `--max-epochs` (each takes
-a non-negative integer, as `--option value` or `--option=value`), the experiment option `--row-order positional|keyed`
+a non-negative integer, as `--option value` or `--option=value`), the experiment option
+`--row-order positional|keyed|positional-then-keyed`
 (the visiting order of the training rows; see *AveragedPerceptronTrainer*) and `--help`. The exit codes are 0 (trained,
 or the committed model is current), 1 (the committed model or record is stale or missing) and 2 (a usage, input or I/O
 error, including a data or setting error). Usage errors go to the error writer as `train: error: <message>`; progress
@@ -36,8 +37,8 @@ therefore never overwrite the committed files, and the committed configuration i
 - **Run(args, output, error, currentDirectory, baseDirectory)**: parses the options, answers `--help`, finds the data
   folder, resolves the two locations and runs the training or the check; the exceptions listed below become exit code 2
 - **TryParse(args, out parseError)** (internal): the option parser; an unknown option, a missing value, a value that is
-  not a non-negative integer, a row order other than `positional` or `keyed`, or an experiment option without
-  `--model-dir` or with `--check` gives no options and a message
+  not a non-negative integer, a row order other than `positional`, `keyed` or `positional-then-keyed`, or an experiment
+  option without `--model-dir` or with `--check` gives no options and a message
 - **Train and write** (private): validates the settings (the default ones with the overrides applied), takes the
   evaluation and gate settings of the code (`EvaluationSettings.Default`, whatever an existing record holds), loads the
   corpus

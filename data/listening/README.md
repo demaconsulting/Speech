@@ -171,6 +171,31 @@ the regression overlay row of the text analysis, which holds the correct label a
 | 115 | #115 (provisional number), *Listening Fixes 14* | 2026-12-07 | Kokoro v1.0, `am_adam` | 25 (`L115-01` to `L115-25`): 17 findings and 8 controls | probe |
 | 117 | #117 (planned number), *Listening Fixes 16* | <=2026-12-08 | Kokoro v1.0, `am_adam` | 1 (`L117-01`) | reconstructed |
 | 118 | #118 (planned number), *Listening Fixes 17* | <=2026-12-08 | Kokoro v1.0, `am_adam` | 3 (`L118-01` to `L118-03`) | reconstructed |
+| 122 | #122 (planned number), *Listening Fixes 18* | <=2026-12-09 | Kokoro v1.0, `am_adam` | 23 (`L122-01` to `L122-23`): 21 findings, 1 voice finding and 1 control | reconstructed |
+
+Batch 122 notes. The owner listened live with `speech-cli` (Kokoro v1.0, `am_adam`) built at main `9773f545` and reported the
+items in issue #119 (the numbering of the issue is in the `note` column where it matters): there is no export file, so every row is
+`reconstructed` with the export reference `-`, the date is `<=2026-12-09`, the day of the batch work, and the phonemes at the time are
+what the front end of `9773f545` gave for the same frame (a throwaway probe). The ids follow the items of the batch plan:
+`L122-01` and `L122-02` are the dotted address and version numbers read with dot (class `dotted-number-dot`); `L122-03` is the
+verb `lead` before *the*, re-checked in this batch and still voice behavior (class `heteronym-lead-verb`, second class
+`voice-behavior`); `L122-04` to `L122-06` are the guide `lead` after a possessive or an article (the leash of a dog, the example, the clue;
+class `heteronym-guide-context`) and `L122-07` is the control `lead-based` (class `heteronym-material-context`); `L122-08` to
+`L122-11` are the words `doorknob`, `dodecahedron`, `wendigo` and `readme` (class `lexicon-single-entry`); `L122-12` is the
+initialism `CLI` (class `abbreviation-table-gap`); `L122-13` is the noun `row` for a place in a table or a seating plan, read as
+the quarrel (class `heteronym-row-line-context`); `L122-14` and `L122-15` are the Roman numeral after the designator Title and the
+one after a digit group of an identifier (class `roman-numeral`); `L122-16` is the hash label before dash-separated digit groups
+(class `digit-group-dash`); `L122-17` is the dimension sign between glued measures (class `dimension-sign`); `L122-18` is the
+ordinary word BY inside a shouted run (class `shouted-run`) and `L122-19` is the label letter A after a noun (class `letter-label`).
+`L122-20` is the word *router*, which the dictionary lists first with the British vowel of *too* (class `lexicon-single-entry`).
+`L122-21` is the word *copilot*, which the dictionary lists with the second element unstressed, so the voice ran the two words together (class `co-prefix-compound`: the same fault in *costar*, and a prefix rule for an unlisted *co* compound).
+`L122-22` is the product name *DocPilot*, written with a capital in the middle and read as one run-together word (class `mixed-case-compound`: the phonemizer reads such a word of known parts as separate words).
+`L122-23` is the lowercase word *id*, which AI text writes for the identifier and, without its apostrophe, for *I'd*, and which was said only as the Freudian id (class `heteronym-new-lemma-id`: a new lemma of the heteronym inventory with three readings decided by the learned classifier, not by a normalizer rule; its replay pins the identifier, and the other two senses are pinned by the overlay, the goldens and the analyzer tests).
+The owner listened to items 1 to 13 of the batch on the build of the branch (CLI 0.0.0+2310de4c, Kokoro model bundle b2, `am_adam`) and they passed. *readme* (`L122-11`) is accepted with a residual (not perfect, but better than before), and the voice residual of the verb *lead* before *the* (`L122-03`) is confirmed: no change. `L122-20` to `L122-22` were heard live on the same build and fixed afterwards; they are listed with their `commit` hashes. The owner re-listened to `L122-20` to `L122-23` on the build of commit `f192681e` (Kokoro model bundle b2, `am_adam`) and all passed: the router, *copilot* and *GitHub Copilot*, *DocPilot* with the other mixed-case names and the brand counter-examples, and the three senses of *id* with the uppercase and look-alike counter-examples.
+The `commit` column of a row holds the 8-character hash of the branch commit of its fix (a commit cannot contain its own hash, so
+a bookkeeping commit recorded them; they change if the branch is rebased before it is merged), and `-` for the voice finding and the
+control. The pull request number 122 is the planned number: if the pull request gets another number, rename the ids, the batch
+column and the test registry before it is merged.
 
 Batch 118 notes. The owner listened live with `speech-cli` (Kokoro v1.0, `am_adam`) built at main `abd2b757`, as for batches 113 and
 117: there is no export file, so every row is `reconstructed` with the export reference `-`, the date is `<=2026-12-08`, the day
