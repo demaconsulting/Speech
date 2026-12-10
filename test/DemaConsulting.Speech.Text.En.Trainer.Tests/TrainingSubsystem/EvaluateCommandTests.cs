@@ -331,7 +331,7 @@ public sealed class EvaluateCommandTests
         Assert.Equal(0, first.ExitCode);
         Assert.Equal(0, second.ExitCode);
         Assert.Contains("margin refit 12/12", first.Output);
-        static string[] Statistics(string output) => [.. output.Split('\n').Where(static line => line.StartsWith("evaluate: MARGIN ", StringComparison.Ordinal) || line.Contains("margin refit", StringComparison.Ordinal)).Select(static line => System.Text.RegularExpressions.Regex.Replace(line, @" \(fit .*\)$", string.Empty))];
+        static string[] Statistics(string output) => [.. output.Split('\n').Where(static line => line.StartsWith("evaluate: MARGIN ", StringComparison.Ordinal) || line.Contains("margin refit", StringComparison.Ordinal)).Select(static line => System.Text.RegularExpressions.Regex.Replace(line, @" \(fit [^)]*\)", string.Empty))];
         Assert.Equal(Statistics(first.Output), Statistics(second.Output));
     }
 
