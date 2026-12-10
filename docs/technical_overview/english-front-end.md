@@ -41,18 +41,24 @@ speech (through the separate `DemaConsulting.PartOfSpeech` tagger) and then lets
 every heteronym in its sentence. The choice is an annotation (`en.reading`, for example `record.noun`) with a confidence
 (`en.reading-confidence`, from 0 to 1).
 
-The model is a candidate-restricted averaged perceptron. It scores only the readings that the inventory allows for the
-written form, using hashed features of the word, its neighbors and their parts of speech. The weights are integers, and
-a temperature chosen on the development set turns the scores into calibrated confidences. Nine hand-written cue priors
+The model has four layers. The first is the tagger's part of speech. The second is a catalog of 80 named concepts (the
+target's tag with its confidence, the words around it, closed classes, topic word lists and similar tests) that are
+written in two small tables, so each can be read and argued about. The third is a frozen shared prior that says what
+each concept means for each kind of reading across all words. The fourth is a separate, exactly fitted logistic model
+for each heteronym word, which learns the word's own context features around the shared prior. The model scores only
+the readings that the inventory allows for the written form. The weights are integers, and a fixed temperature turns
+the scores into calibrated confidences. Nine hand-written cue priors
 (adjective, auxiliary, postnominal, unit-modifier, noun-form, past-time, context, fronted base-form and past-narrative
 cues) add a fixed bonus to a reading
 in constructions that listening found the model getting wrong. The inventory holds 398 readings of 208 words; a
 heteronym outside it gets no reading, and the model sees one sentence at a time.
 
-Training is deterministic: one thread, integer arithmetic, a fixed random generator and ordinal sorting. The trainer
-(`tools/DemaConsulting.Speech.Text.En.Trainer`) reads only the training, development, inventory and form files, so the
-holdout sets cannot influence a model, and `train --check` retrains from the committed data and fails if the embedded
-model differs by a single byte.
+Training is deterministic: each word is fitted from its own rows only, with fixed-order arithmetic and a hand-written
+exponential and logarithm, so the same data gives the same model on every platform. Adding or editing the rows of one
+word therefore changes that word and no other, which the flip report of the trainer
+(`tools/DemaConsulting.Speech.Text.En.Trainer`) shows. The trainer reads only the training, development, inventory and
+form files (and the concept tables and prior), so the holdout sets cannot influence a model, and `train --check`
+retrains from the committed data and fails if the embedded model differs by a single byte of its uncompressed content.
 
 ### The Quality Gate
 
@@ -66,10 +72,12 @@ analyzer on four sets that are never used for training or selection:
 - the independent holdout: 1,972 sentences written blind by another model family;
 - the generalization set: 242 sentences with cue words and constructions the training data does not contain.
 
-Each set must reach a threshold that is the current recipe's typical score minus a margin: the mean minus two standard
-deviations of the scores of five training runs that differ only in their seed. Every run of the recipe passes, and a
-clearly worse model fails. The 95 percent interval of each accuracy is reported, and a flip report lists every scored
-sentence whose reading a change fixes or breaks, so a reviewer sees what the aggregate hides. The command is
+Each set must reach a fixed floor, a promised minimum that is never lowered (the floors were derived once, from the
+score spread of five training runs of an earlier recipe; the present fit has no seed). The 95 percent interval of each
+accuracy is reported, and a flip report lists every scored sentence whose reading a change fixes or breaks, grouped by
+word, so a reviewer sees what the aggregate hides and sees that a change meant for one word touches only that word. A
+bootstrap margin (the whole model refitted on resamples of the training rows) shows how far above the floors the model
+sits, and a held-out-word cross-validation judges the shared concept prior. The command is
 `evaluate --gate` of the trainer. The current figures are in the section on accuracy and evaluation.
 
 ## The Pronunciation Lexicon

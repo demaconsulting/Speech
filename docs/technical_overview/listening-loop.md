@@ -58,15 +58,16 @@ the row confirm it: if the phonemes are right but the audio is wrong, the front 
 
 - **`wrong-heteronym`**: a heteronym read with the wrong reading (`read` as the present instead of the past). It is
   fixed in the Text.En heteronym classifier, with new reviewed rows in its training data in `data/text-en/` and
-  retraining, or with a hand-written cue prior. The heteronym flags fixed so far were fixed by cue priors: for one of
-  them a round of new training rows was tried and reverted. A retrained model is now accepted by the statistical gate:
-  the goldens follow it, and the flip report shows every golden or flagged sentence whose reading it changes. A word
+  retraining, or with a hand-written cue prior. The trainer fits every word from its own rows only, so the step is:
+  add rows for that word to `train.tsv`, run `train`, and check with `evaluate --flips-against <previous model>` that
+  only that word changed. A retrained model is accepted by the statistical gate: the goldens follow it, and the flip
+  report shows every golden or flagged sentence whose reading it changes. A word
   that has a dictionary pronunciation for only one of the senses that text uses (the lowercase *id*, which AI text
   writes for the identifier and for *I'd* without its apostrophe, and which the dictionary has only as the Freudian id)
   is made a new lemma of the inventory with a reading per sense, whose pronunciations are table rows that need not be in
-  the dictionary, and the classifier learns the senses from new own-written training rows. The trainer visits such rows
-  beside the earlier ones (`positional-then-keyed`), so the new lemma changes no earlier reading and the flip report
-  stays empty.
+  the dictionary, and the classifier learns the senses from new own-written training rows; because the new lemma is its
+  own group, it changes no earlier reading and the flip report lists only it. Rows written knowing the failing sentence
+  are recorded as such: they repair the model, but they are not independent evidence.
 - **`normalization`**: a number, unit, date, symbol or abbreviation expanded wrongly. It is fixed in the normalization
   rules of Text.En and their abbreviation and initialism tables.
 - **`mispronounced-word`**: one word pronounced wrongly. It is fixed in the Phonemes.En lexicon tables in

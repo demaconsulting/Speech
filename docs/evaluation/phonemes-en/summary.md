@@ -71,7 +71,7 @@ Notes on the gates:
 | Comparative `er` | 99.18% of 2,925 |
 | Superlative `est` | 97.38% of 229 |
 | Adverb `ly` | 97.46% of 1,143 |
-| Classifier hit rate, readings golden | 389 of 398 (97.7%) |
+| Classifier hit rate, readings golden | 393 of 398 (98.7%) |
 
 Notes:
 
@@ -81,7 +81,9 @@ Notes:
   the rule). The measurement tool prints the full table.
 - Classifier hit rate: the real text analyzer over the own-written sentences of the readings golden; informational,
   not a test gate (the classifier is judged by the Text.En trainer's statistical gate, whose regression overlay scores
-  these sentences). The 9 misses are pinned as forced readings and the golden was not bent to hide them.
+  these sentences). The 5 misses are pinned as forced readings and the golden was not bent to hide them. The four-layer
+  model (2026-12-10) reads four of the formerly pinned misses right (`associate.verb`, `moderate.adj-noun`,
+  `reading.town` and `recount.narrate`; 389 of 398 before).
 - Out-of-vocabulary words: our own trained model has 11.59% phoneme error rate against 25.53% for the rules baseline
   (45% of it); see [oov.md](oov.md).
 - Kokoro old lexicon against the new pipeline: 59,940 words compared, 68.75% identical, 5.91% phoneme error rate; see
@@ -221,7 +223,7 @@ outputs are outside the repository.
   (`Class III`, `AR-II`); regnal and name numerals (`Henry VIII`) are not read (see *Listening Fixes 10* in
   `renderers.md`).
 - The classifier sometimes labels both occurrences of a same-part-of-speech heteronym alike (`read ... read`,
-  `lead ... lead`, `content ... content`); the 10 forced rows of the readings golden record the other misses.
+  `lead ... lead`, `content ... content`); the 5 forced rows of the readings golden record the other misses.
 - Piper isolated-word agreement with espeak-ng (78.70%) is below the 85% target. The difference is the
   spelling-driven choice of the unstressed vowel, which cannot be derived from the phones alone; the sentence gate is
   met.

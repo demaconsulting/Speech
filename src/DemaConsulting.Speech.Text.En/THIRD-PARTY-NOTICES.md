@@ -29,15 +29,16 @@ package, including courtesy notices for sources that do not require attribution,
 ## Data Embedded in This Package
 
 The package embeds one trained model, `heteronyms.bin`: the weights with which the analyzer decides the reading of a
-heteronym such as *record* from its sentence. It was trained on labeled sentences from three license classes, listed
-here for the 19,865 training rows (18,935 distinct sentences; a further 3,235 development rows were used only to choose
+heteronym such as *record* from its sentence (the weights of each heteronym word and a small set of shared weights for
+the named concepts of the concept tables). It was trained on labeled sentences from three license classes, listed
+here for the 20,386 training rows (19,456 distinct sentences; a further 3,341 development rows were used only to choose
 the settings of the training):
 
 | License class of the sentence | Training rows | Source |
 | --- | ---: | --- |
 | CC BY 3.0 US | 2,328 | adapted from MASC (below) |
 | Public domain | 3,860 | works of the United States federal government and Project Gutenberg texts |
-| CC0-1.0 | 13,677 | sentences written by language models for this purpose, and CC0 sentences of the Tatoeba project |
+| CC0-1.0 | 14,198 | sentences written by language models for this purpose, and CC0 sentences of the Tatoeba project |
 
 The weights are numbers that a training program computed from these sentences and their labels; the model contains no
 sentence text. Because the weights were trained in part on data adapted from MASC, they are provided under the terms of

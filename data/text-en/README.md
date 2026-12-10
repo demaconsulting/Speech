@@ -154,7 +154,10 @@ are not claimed by DEMA Consulting. Labels are two kinds:
   The four affected rows of `gaps-v4.tsv` were recounted.
 
   Rows of the training file may be added at any position and in any order: the fit sorts the rows by id and fits every headword from its own rows, so the order of
-  `train.tsv` is not part of the model and the file is no longer append-only.
+  `train.tsv` is not part of the model and the file is an ordinary editable file. **Isolation:** the stored weights of a
+  word depend only on that word's rows (and the concept catalog, the frozen concept prior and the recipe), so adding or editing the
+  rows of one word changes that word and no other; `evaluate --flips-against <previous model>` shows it, and the trainer's README
+  ("Maintainer workflows") gives the steps.
 
 Every row was validated (offset slices to the target form, reading exists, no duplicate sentence, one target per sentence).
 

@@ -22,9 +22,10 @@ summary is not legal advice.
 - **Package.** `DemaConsulting.Speech.Text.En` declares `MIT AND CC-BY-3.0-US`. Its code and its abbreviation and
   initialism tables, written from scratch, are under the MIT License; its reading inventory is dedicated to the public
   domain under CC0 1.0.
-- **Heteronym model.** The embedded model is a set of trained weights without any sentence text. Because it was trained
-  in part on sentences adapted from the Manually Annotated Sub-Corpus (MASC, CC BY 3.0 US), the weights are provided
-  under that license, with the attribution in the package's notice file.
+- **Heteronym model.** The embedded model is a set of trained weights (the per-word weights and the shared concept
+  weights) without any sentence text, plus the concept tables that DEMA Consulting wrote (MIT License). Because the
+  weights were trained in part on sentences adapted from the Manually Annotated Sub-Corpus (MASC, CC BY 3.0 US), they
+  are provided under that license, with the attribution in the package's notice file.
 - **Training data.** Every row of `data/text-en/` carries its own license: CC0 1.0, public domain or CC BY 3.0 US
   (MASC). The sentences written or labeled by language models for this repository are dedicated to the public domain
   under CC0 1.0 by DEMA Consulting, and they are marked as model-written in the provenance files.

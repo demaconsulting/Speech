@@ -13,29 +13,33 @@ the tagger for free (source: the Text.En evaluation record, [REF-3]).
 
 | Set | Words | Model | Tag alone | Majority reading |
 | --- | ---: | ---: | ---: | ---: |
-| Natural holdout (a gate set) | 1,167 | 96.40% | 90.66% | 82.01% |
-| Independent holdout, written blind by another model family (a gate set) | 1,972 | 95.54% | 91.23% | 51.37% |
-| Development set (used to choose settings; optimistic) | 3,235 | 95.30% | 88.56% | 65.87% |
+| Natural holdout (a gate set) | 1,167 | 97.60% | 90.66% | 82.95% |
+| Independent holdout, written blind by another model family (a gate set) | 1,972 | 97.31% | 91.23% | 51.32% |
+| Development set (used to choose settings; optimistic) | 3,341 | 96.35% | 87.04% | 65.34% |
 
-- **The statistical gate passed.** Each of four scored sets must reach a promised minimum. The thresholds were derived
-  from the seed spread of the recipe when it was deliberately set (the mean minus two standard deviations over seeds 1
-  to 5); added overlay rows and cue priors do not lower them, and a seed below a promised minimum is not shippable:
+- **The statistical gate passed.** Each of four scored sets must reach a fixed floor, a promised minimum that is never
+  lowered; added overlay rows and cue priors do not move it. The floors were derived once, from the seed spread of an
+  earlier recipe (the mean minus two standard deviations over five seeds); the present fit is deterministic. A
+  bootstrap margin (the whole model refitted ten times on resamples of the training rows) shows how far above the
+  floors the model sits:
 
-  | Gate set | Rows | Model | 95 percent interval | Threshold |
-  | --- | ---: | ---: | --- | ---: |
-  | Regression overlay (goldens, analyzer tests, listening flags) | 641 | 97.50% | 96.26% to 98.60% | 96.01% |
-  | Natural holdout | 1,167 | 96.40% | 94.51% to 98.14% | 95.20% |
-  | Independent holdout | 1,972 | 95.54% | 94.62% to 96.40% | 94.83% |
-  | Generalization set | 242 | 74.38% | 68.25% to 80.33% | 69.02% |
+  | Gate set | Rows | Model | 95 percent interval | Floor | Margin: mean minus 2 SD of the refits |
+  | --- | ---: | ---: | --- | ---: | ---: |
+  | Regression overlay (goldens, analyzer tests, listening flags) | 641 | 98.44% | 97.35% to 99.38% | 96.01% | 96.23% |
+  | Natural holdout | 1,167 | 97.60% | 96.04% to 98.99% | 95.20% | 95.50% |
+  | Independent holdout | 1,972 | 97.31% | 96.55% to 98.02% | 94.83% | 96.33% |
+  | Generalization set | 242 | 78.10% | 72.15% to 83.93% | 69.02% | 72.77% |
 
-  A flip report lists every scored row whose reading a model change fixes or breaks. On the natural holdout the
-  improvement over the tag alone is +5.66 points with a 95 percent interval of +3.25 to +8.22 points (266 document
+  A flip report lists every scored row whose reading a model change fixes or breaks, per word. On the natural holdout
+  the improvement over the tag alone is +6.94 points with a 95 percent interval of +4.77 to +9.23 points (266 document
   clusters); it is reported, not gated.
-- **Seeds.** Five training runs with seeds 1 to 5 give 95.46 to 97.00 percent on the natural holdout (mean 96.45). The
-  shipped model is seed 1, chosen before any holdout was read, not the best seed.
-- **Confidence.** On the natural holdout the reading was right for 99.33 percent of the words at a confidence of 0.90
-  or more (1,037 of 1,044), for 75.49 percent between 0.60 and 0.90 (77 of 102) and for 47.62 percent below 0.60 (10 of
-  21). A reading below 0.60 is right only about half the time.
+- **Quality rule.** Besides the floors and the margin, every change is judged by the per-word flip report (a change to
+  the rows of one word must list only that word), by an isolation test (an edit of one word changes the stored weights
+  of that word alone) and, for the shared concept layer, by a cross-validation that holds out whole words (92.77
+  percent).
+- **Confidence.** On the natural holdout the reading was right for 99.16 percent of the words at a confidence of 0.90
+  or more (1,063 of 1,072), for 84.00 percent between 0.60 and 0.90 (63 of 75) and for 65.00 percent below 0.60 (13 of
+  20). A reading below 0.60 is right about two times in three.
 
 ### External Datasets
 
@@ -45,9 +49,9 @@ cover only part of the inventory and follow their own labeling, so they are info
 
 | Set | Words | Model | Tag alone |
 | --- | ---: | ---: | ---: |
-| WikipediaHomographData, evaluation split (headline) | 1,615 | 93.00% | 90.59% |
-| WikipediaHomographData, training split | 14,487 | 91.65% | 89.74% |
-| heteronym-bench | 299 | 93.31% | 80.27% |
+| WikipediaHomographData, evaluation split (headline) | 1,615 | 92.51% | 90.59% |
+| WikipediaHomographData, training split | 14,487 | 92.14% | 89.74% |
+| heteronym-bench | 299 | 97.32% | 80.27% |
 
 ### Evaluation Overlays
 
@@ -55,12 +59,12 @@ Two further sets measure the flagged sentences and unseen words and construction
 and nothing is trained on either:
 
 - **The regression overlay** (641 sentences: listening flags, analyzer and golden test targets, the readings-golden
-  sentences the model gets wrong, and selected training and development rows) is read correctly in 625 cases with the
+  sentences the model gets wrong, and selected training and development rows) is read correctly in 631 cases with the
   cue priors. Its golden *I read every night before bed.* allowed both readings, so it was split into a present and a
   past sentence; the model reads the present one, *Nowadays I read every night before bed.*, as past.
 - **The generalization set** (242 sentences written blind by another model family around cue words and constructions
-  that the training data does not contain) is read correctly in 180 cases, 74.38 percent, against 64.88 percent for the
-  tag alone. New cue words and constructions are where the model is weakest, far below its 96.40 percent on the natural
+  that the training data does not contain) is read correctly in 189 cases, 78.10 percent, against 64.88 percent for the
+  tag alone. New cue words and constructions are where the model is weakest, far below its 97.60 percent on the natural
   holdout.
 - **Word classes were tried and not adopted.** Context features from word classes of a public-domain corpus gave no
   gain on the generalization set (−2.89 points against the same model without them, 95 percent interval −6.61 to +0.79),
@@ -108,8 +112,8 @@ the blinded listening packs is still pending (source: the Phonemes.En gate summa
   same words (for example 20 of 22 `-able` words against 11); `-ful` and `-ible` gain too little and are not derived.
 - **Unknown words.** The trained letter-to-sound model has a phoneme error rate of 11.59 percent on held-out
   dictionary words, against 25.53 percent for a rules baseline.
-- **Readings golden.** The real analyzer chooses the intended reading in 389 of the 398 sentences of the readings
-  golden; the 9 misses are pinned as forced readings rather than hidden.
+- **Readings golden.** The real analyzer chooses the intended reading in 393 of the 398 sentences of the readings
+  golden; the 5 misses are pinned as forced readings rather than hidden.
 
 ## Speech Recognition: Short Isolated Answers
 

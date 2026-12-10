@@ -11,7 +11,9 @@ Commands:
 
 - `check-data`: verify the data folder
 - `train`: train the heteronym model, or verify a committed one with `--check`
-- `evaluate`: measure a model on the development and holdout sets and decide the quality gate
+- `train-prior`: fit the frozen shared concept prior (a deliberate step; `train` never changes it)
+- `evaluate`: measure a model on the development and holdout sets, decide the quality gate and report the quality rule
+  (margin, flips, run time)
 - `evaluate-external`: measure the embedded model on external, evaluation-only datasets fetched at evaluation time
 - `corpus`: fetch the pinned public-domain corpus and audit it against every evaluation set
 
@@ -56,47 +58,79 @@ dotnet run -c Release --project tools/DemaConsulting.Speech.Text.En.Trainer -- t
 dotnet run -c Release --project tools/DemaConsulting.Speech.Text.En.Trainer -- train --check [options]
 ```
 
-Trains the heteronym model (a candidate-restricted averaged perceptron on the hashed features of the runtime's own
-feature extractor, in integer arithmetic) and writes the model file `heteronyms.bin` and the training record
-`training.json`. With `--check` it retrains with the settings in the record and fails when the committed model or the
-record is stale, naming what differs: the data, the tagger, the feature stream, the choices or the weights.
+Trains the heteronym model and writes the model file `heteronyms.bin` and the training record `training.json`. The model
+has four layers: the tagger's part of speech, the named concept catalog (`concepts.tsv` and `lists.tsv`, embedded in the
+package), the frozen shared concept prior (`concept-prior.tsv`) and, for every headword, an exact L2-regularized
+multinomial logistic fit of its own training rows on the runtime's own feature extractor, around offsets that come from
+the prior. A headword group is the set of lemmas that share a written form. Every key has its own weight (nothing is
+hashed into a table that other words share) and the fit has no random element: the fit of a group is a pure function of
+that group's rows (taken in canonical content order), the settings and the prior, so **editing the rows of one word
+changes the stored weights of that word and of no other**. With `--check` it retrains with the settings in the record
+and fails when the committed model, record or prior file is stale, naming what differs: the data, the tagger, the
+concept catalog, the prior file, the feature stream, the recipe, the versions or the weights.
 
 Options:
 
 - `--data <dir>`: the data folder (default: `data/text-en`, searched upward from the current directory)
-- `--model-dir <dir>`: the folder of `heteronyms.bin` and `training.json` (default: the committed locations)
+- `--model-dir <dir>`: the folder of `heteronyms.bin`, `training.json` and `concept-prior.tsv` (default: the committed
+  locations)
+- `--prior <file>`: the prior file (default: `concept-prior.tsv` next to the record)
 - `--check`: verify instead of write
-- `--seed`, `--hash-bits`, `--prune`, `--natural-weight`, `--max-epochs`: experiment settings; they require
-  `--model-dir` and cannot be combined with `--check`, so an experiment never overwrites the committed files
-- `--row-order positional|keyed|positional-then-keyed`: experiment setting, the order in which the training rows are
-  visited in each epoch. `positional` is a seeded shuffle of the row positions; `keyed` sorts the visits by a seeded key
-  of the row id, so adding rows never changes the relative order of the existing rows; `positional-then-keyed` (the
-  committed model's order) shuffles the first 19,865 rows of `train.tsv` exactly as `positional` does and visits the
-  rows after them, which are rows added later, first in each epoch in the keyed order, six times each, as a perceptron
-  of their own whose weights are laid over the prefix model where it has none: a lemma added at the end of `train.tsv`
-  changes none of the earlier readings (the 480 rows of `id` changed no reading in any gate set), which a reshuffle of
-  a longer list cannot promise. Rows must therefore be appended to `train.tsv`, never inserted. Recorded as `rowOrder`
-  in `training.json`
+- `--scale`, `--prune`, `--natural-weight`, `--max-iterations`, `--tolerance`, `--lambda-lexical`,
+  `--lambda-structure`, `--lambda-concept`, `--lambda-bias`: experiment overrides of the pinned recipe (below); they
+  require `--model-dir` and cannot be combined with `--check`, so an experiment never overwrites the committed files.
+  The temperature is pinned and has no override
 
-Exit codes: `0` trained or current, `1` stale, `2` usage, I/O or data error.
+Exit codes: `0` trained or current, `1` stale, `2` usage, I/O or data error (including a group that does not converge,
+a missing or unusable prior file when training, and a label that is not a candidate).
+
+### The recipe
+
+The recipe is pinned in `training.json` (`training` block, schema 3) and in `FitSettings.Default`; `train --check`
+reports a difference. It was chosen on the development set by a pre-registered one-pass study (`RUN-LOG.md`, entries
+"Heteronym model v2"): fixed-point scale 64; calibration temperature 19.6 (392 over 20), pinned because the classifier's
+cue priors are scaled with it; pruning of stored weights of magnitude at most 30; natural rows counted twice; the
+regularization strengths lexical 0.5, structure and part-of-speech 1, concept 0.3, per-word bias 0.1 and prior 10; at
+most 2,000 solver iterations per group and a gradient tolerance of 1e-4; the 80-concept catalog (version 1) with the
+prior on. A group whose solver does not converge is a hard error that names the groups. Nothing is selected from the
+data while training: the solver runs to its tolerance, and the temperature is fixed.
 
 ### What is read and what is committed
 
 - **Isolation.** Training and every choice made while training read only `train.tsv`, `dev.tsv`, `readings.tsv` and
-  `forms.tsv`. The code that loads the training data opens exactly those four files and never lists the folder, so
-  the holdout sets cannot influence a model. The epoch count and the calibration temperature are chosen on the
-  development set; the pruning threshold and the natural-row weight were chosen on it too (see `RUN-LOG.md`).
+  `forms.tsv` (and the concept tables and the prior file). The code that loads the training data opens exactly those
+  four data files and never lists the folder, so the holdout sets cannot influence a model. The recipe was chosen on the
+  development set (see `RUN-LOG.md`).
 - **Inputs hash.** `training.json` records `dataSha256`, the hash of the four input files, and `featuresSha256`, the
   hash of the ordered feature stream of the training and development rows, so a drift of the tagger or the
   extractor is visible even when the data files are unchanged. The tagger package version is recorded too.
-- **Determinism contract.** One thread; features precomputed once in file order; integer weights, integer exact
-  averaging and integer rounding; a fixed SplitMix64 generator with a Fisher-Yates shuffle (positional order) or
-  SplitMix64 keys of the FNV-1a hash of the row ids (keyed order, and the rows after the prefix of the
-  positional-then-keyed order); the calibration temperature chosen from a fixed grid
-  with a software exponential and logarithm; ordinal sorting everywhere; invariant-culture formatting (the evaluator
-  also builds its analyzer with the invariant culture, so the reading of an ambiguous numeric date can never depend on
-  the machine). The image is compared uncompressed, because the bytes of a Deflate stream depend on the runtime. The
-  same inputs give the same model on every operating system.
+- **Determinism contract.** Every group is fitted by one thread on its own rows (the groups share nothing, so they are
+  fitted in parallel and the result does not depend on the schedule); rows in canonical content order (id, reading,
+  sentence, span, source), never file position; a fixed iteration order and a hand-written, platform-independent
+  exponential and logarithm (`DeterministicMath`) in the solver, so the double-precision arithmetic gives the same
+  numbers on every platform; weights rounded to integers at the recipe's scale; ordinal sorting everywhere;
+  invariant-culture formatting (the evaluator also builds its analyzer with the invariant culture, so the reading of an
+  ambiguous numeric date can never depend on the machine). The image is compared uncompressed, because the bytes of a
+  Deflate stream depend on the runtime. The same inputs give the same model on every operating system.
+
+## train-prior
+
+```text
+dotnet run -c Release --project tools/DemaConsulting.Speech.Text.En.Trainer -- train-prior [options]
+```
+
+Fits the **frozen shared concept prior**: one weight per (reading role, concept) that carries what the concepts say
+about the readings of every word, so that a word with few rows still gets sensible concept weights, and writes
+`concept-prior.tsv` (the file records the scale, the temperature, the concept catalog hash and the weights). It reads
+`train.tsv` only (never the development or a holdout set), prints the held-out-lemma cross-validation (every fold holds
+out whole lemmas, so it measures what the prior gives a word it has not seen) and its difference to the value recorded
+in `training.json`. When the model folder holds a valid record, the record's `prior` block (hash, data hash, weight
+count and the cross-validation) is updated; `train` then uses the file as a fixed input and checks its SHA-256.
+
+Options: `--data <dir>`, `--model-dir <dir>` (write the file and update the record there instead of in the committed
+trainer folder), `--prior <file>`, and the experiment overrides `--lambda-prior`, `--scale`, `--prune`,
+`--natural-weight`, `--max-iterations` and `--tolerance` (they require `--model-dir`). Exit codes: `0` written, `2`
+usage, I/O or data error.
 
 ## evaluate
 
@@ -113,44 +147,73 @@ Options:
 
 - `--data <dir>`, `--model-dir <dir>`: as for `train`
 - `--model <file>`: evaluate this model file instead of the one in the model folder
-- `--set <name>`: `dev`, `holdout-natural`, `holdout-independent` or `all` (repeatable; default `dev`); `regression`
-  and `generalization` evaluate the evaluation overlays (not part of `all`) with and without the curated cue priors
+- `--set <name>`: `train`, `dev`, `holdout-natural`, `holdout-independent` or `all` (the last three; repeatable;
+  default `dev`; `train` exists for the parity check of the training rows); `regression` and `generalization` evaluate
+  the evaluation overlays (not part of `all`) with and without the curated cue priors
 - `--gate`: decide the statistical quality gate on its four scored sets (`regression`, `generalization`,
-  `holdout-natural`, `holdout-independent`): each must reach its recorded threshold; prints each set's accuracy with its
-  95% clustered interval and threshold, and the flips of the model under test against the committed record
+  `holdout-natural`, `holdout-independent`): each must reach its recorded fixed floor; prints each set's accuracy with
+  its 95% clustered interval and floor, and the flips of the model under test against the committed record
   (`evaluate: FLIP <set> <id> <gold> <previous>-><current> <change>`); exit `0` for a pass, `1` for a failure and `2`
   when a gate set has no file. Together with `--check` (or `--write`) the exit code is `0` only when the gate passes and
   the record is current. `evaluate --gate --model <candidate>` shows a later change's flips before anything is written
-- `--seeds`: retrain with each evaluation seed, score each model end to end on every gate set and print the counts and
-  the threshold the gate's rule gives (aggregates only, never a per-row result)
+- `--margin`: refit the whole model on within-headword bootstrap resamples of the training rows (the frozen prior kept)
+  and print, per gate set, the mean, the sample standard deviation and the mean minus two deviations of the refits in
+  basis points next to the floor. Information, not a gate
+- `--refits <n>`: the number of margin refits, 10 to 20 (default the record's, 10); implies `--margin`. With `--write`
+  or `--check` it must equal the record's value
+- `--flips-against <file>`: compare the model-only decisions of the model under test with those of a previous model
+  file (for example the `heteronyms.bin` of the last commit) on every training, development and gate row, and list the
+  changes per headword (fixed, broken, changed) for each set. A change that is meant to touch one word must list only
+  that word
+- `--bench`: measure the run time per target of the feature extraction with the concept layer and of the full
+  classification, and per sentence of the analyzer, for before-and-after comparisons (informational; never written to
+  the record)
 - `--write`, `--check`, `--record-dir <dir>`: write or verify the deterministic evaluation record (default folder
-  `docs/evaluation/text-en`); the record includes the overlays whose files exist, after the data sets
+  `docs/evaluation/text-en`); the record includes the overlays whose files exist, after the data sets, and the margin
+  (`margin.tsv`)
 
 Exit codes: `0` done or gate passed, `1` gate failed or record stale, `2` usage, I/O or data error.
 
-**The statistical gate.** The learned classifier is judged on four scored sets, not per golden sentence. A set passes
-when `correct × 10,000 ≥ threshold × rows`; the gate passes when every set passes. The thresholds are in
-`EvaluationSettings.Default` (`TrainingRecord.cs`) and mirrored in `training.json`; `train --check` reports a
-difference. Each threshold is a promised minimum, not a statistic of current performance. It was derived as the floor of
-the mean minus two sample standard deviations of the recipe's correct counts at the seeds 1 to 5 (`evaluate --seeds`
-prints the value by this rule) when the training recipe was deliberately set or changed, and at that moment every seed
-of the recipe passes and a clearly worse model fails. Adding overlay rows (known misses such as `reg-0548` included) or
-changing a cue prior does not re-derive or lower a threshold, so a later seed study may show a seed below the promised
-minimum: that seed is simply not shippable, and the shipped model must stay at or above the threshold:
+### The quality rule
 
-| Gate set | Rows | Threshold | Shipped model |
+The learned classifier is judged on four scored sets, not per golden sentence. A set passes when
+`correct × 10,000 ≥ floor × rows`; the gate passes when every set passes. The floors are in `EvaluationSettings.Default`
+(`TrainingRecord.cs`) and mirrored in `training.json`; `train --check` reports a difference. The rule has these parts:
+
+1. **Fixed floors, never lowered.** Each floor is a promised minimum, not a statistic of current performance. The four
+   floors were derived once, from the five-seed study of an earlier recipe (the mean minus two sample standard
+   deviations, `RUN-LOG.md`, entry "Cleanup after PR B: the seed study and the gate thresholds"); the present fit is
+   deterministic, so they are plain numbers. A change of the data, of the catalog, of the prior, of a cue prior or of
+   the recipe never lowers one, and a model below a floor is not shippable.
+2. **Bootstrap margin.** `evaluate --margin` (10 to 20 refits, recorded in `training.json` as `margin.refits`, with the
+   resampling seed `margin.seed`) refits the whole model on resamples of the training rows, drawn with replacement
+   inside every headword group by a deterministic stream keyed by (seed, refit, group), and scores each refit end to end
+   on the gate sets. It reports the mean, the sample standard deviation and the **mean minus two deviations** (rounded
+   down) of the counts, per set, next to the floor, and the record writes them to `margin.tsv`. A mean minus two
+   deviations at or above the floor says the promise held with room under other draws of the same data; one below it
+   says a model fitted on other draws could have missed it. A refit sees about 63 percent of the distinct rows, so the
+   margin is pessimistic about the shipped model. It is information that the reviewer reads; no exit code depends on
+   it.
+3. **Per-change flip report.** `evaluate --flips-against <previous heteronyms.bin>` lists, per set, every row whose
+   model-only decision changed, grouped by headword and marked fixed, broken or changed. The report must list only the
+   words that the change was meant to touch; every `broken` row of a `listening` or golden origin is justified in the
+   pull request.
+4. **Isolation test.** An edit of the rows of one word must change the stored weights of that word and of no other; the
+   trainer's unit tests prove it for the fit and for the margin resampling, and the flip report proves it for a real
+   change.
+5. **Held-out-lemma cross-validation.** The concept prior is judged by five-fold cross-validation over whole lemmas
+   (`train-prior` prints it; `training.json` records it: 14,816 of 15,971 rows, 92.77 percent), because it is the layer
+   that decides a word the model has no rows for.
+
+| Gate set | Rows | Floor | Shipped model |
 | --- | ---: | ---: | ---: |
-| `generalization` | 242 | 69.02% | 74.38% |
-| `holdout-independent` | 1,972 | 94.83% | 95.54% |
-| `holdout-natural` | 1,167 | 95.20% | 96.40% |
-| `regression` | 641 | 96.01% | 97.50% |
+| `generalization` | 242 | 69.02% | 78.10% |
+| `holdout-independent` | 1,972 | 94.83% | 97.31% |
+| `holdout-natural` | 1,167 | 95.20% | 97.60% |
+| `regression` | 641 | 96.01% | 98.44% |
 
-To change the recipe or the data: run `evaluate --gate --model <candidate>` and review every `broken` flip of a
-`listening` or golden row; a new lemma is appended to `train.tsv` (see `--row-order`) so that it changes no other
-reading and the flip report stays empty; to re-derive the thresholds after a deliberate recipe change, run
-`evaluate --seeds` once, record the counts in `RUN-LOG.md` before anything else, and update
-`EvaluationSettings.Default`, `train` and `evaluate --write`. The record's `gate-rows.tsv` and `flips.tsv` hold every
-gate row's labeled, previous and current reading and the rows that changed (ids only).
+The record's `gate-rows.tsv` and `flips.tsv` hold every gate row's labeled, previous and current reading and the rows
+that changed (ids only); `margin.tsv` holds the margin of the four sets. Timings (`--bench`) are never recorded.
 
 Every harvested row needs an entry in `harvest-provenance.tsv`, because the bootstrap resamples the rows of one source
 document together. Run `check-data` first: `evaluate` does not validate the data folder, but it stops with exit code `2`
@@ -185,8 +248,8 @@ files `data/text-en/whd-mapping.tsv` and `data/text-en/bench-mapping.tsv`, and e
 evaluator as `evaluate`. Rows that cannot be used are skipped and reported by reason (`bad-offsets`, `duplicate-of-whd`,
 `reading-not-candidate`, `unknown-form`, `unmapped-label`); the 267 bench items copied from WHD are skipped as
 `duplicate-of-whd`. The report has, per set, accuracy with a clustered bootstrap interval, the always-default, majority
-and own-part-of-speech baselines, the improvement with its interval, accuracy by reading and by confidence, and, with
-`--seeds`, the model retrained with each of the five evaluation seeds. The console output and the record hold only
+and own-part-of-speech baselines, the improvement with its interval, and accuracy by reading and by confidence. The
+model is one deterministic fit, so the record holds one result per set. The console output and the record hold only
 counts, our own ids, set names and pins, never a sentence, target word or external label.
 
 Options:
@@ -198,7 +261,6 @@ Options:
 - `--cache <dir>`: the cache folder (default `<data>/external`); it must be that folder or outside the repository
 - `--pins <file>`: the pins (default `external-sources.json` in this folder, with the sibling `external-files.tsv`)
 - `--data <dir>`, `--model-dir <dir>`, `--model <file>`: as for `evaluate`
-- `--seeds`: also retrain with each evaluation seed (implied by `--write` and `--check`)
 - `--write`, `--check`, `--record-dir <dir>`: write or verify the deterministic external evaluation record (default
   folder `docs/evaluation/text-en/external`)
 
@@ -274,12 +336,90 @@ books. CI instead runs the cheap offline gate of `check-data` (check `corpus`): 
 be well formed, and every used book needs a pin. Whether the removals are still current needs the corpus cache, so
 `check-data` cannot tell; `corpus --audit` compares them byte for byte and is re-run before the corpus is next used.
 
+## Maintainer workflows
+
+### Adding rows for a heteronym word (the normal change)
+
+`train.tsv` is a normal editable file: rows may be added, changed or removed at any position, because the fit sorts the
+rows by content and fits every headword from its own rows only. To add rows for a word:
+
+1. Keep the model that is committed: `Copy-Item src/DemaConsulting.Speech.Text.En/Resources/heteronyms.bin
+   $env:TEMP/heteronyms.previous.bin`.
+2. Add the rows for that word to `data/text-en/train.tsv` (unique ids; a `synthetic-v<n>` source needs its rows in
+   `synthetic-provenance.tsv`; see the data README), regenerate `MANIFEST.tsv` and run `check-data`.
+3. Run `train`. The prior file, the catalog and every other word's rows are unchanged, so only that word's group is
+   refitted to a different result.
+4. Run `evaluate --flips-against $env:TEMP/heteronyms.previous.bin`. **Only that word may be listed.** A flip of another
+   word means the shared layer or other data changed: stop and find out why. Review every `broken` row of the word.
+5. Run `evaluate --gate`; the floors must hold. Run `train --check`, `evaluate --write` (the record regenerates; its
+   previous readings rotate) and `evaluate --check --gate`, then the tests.
+6. Commit the rows, the provenance, the manifest, the model, `training.json`, the record and a `RUN-LOG.md` entry
+   together. When the rows were written knowing failing sentences, say so in the data README and the RUN-LOG: such rows
+   are not independent evidence.
+
+The compressed model is 349,524 bytes and the size budget of the study is 350,000, so the rows of the next word may need
+shorter sentences or a decision about the budget. A new lemma also needs its readings and forms in the inventory
+(`readings.tsv`, `forms.tsv` and the embedded copy), and a reading that is added or removed raises the inventory
+version.
+
+### Changing the shared layer (a deliberate step)
+
+The shared layer is what every word depends on: the concept catalog (`concepts.tsv`, `lists.tsv`), the concept prior
+(`concept-prior.tsv`), the tagger and the feature templates. Changing one of them moves many words at once, so it is
+never a side effect of a data change:
+
+- **Catalog.** Edit `concepts.tsv` or `lists.tsv`; the catalog's SHA-256 changes, so the committed model is
+  `Incompatible` with the new catalog until it is retrained; raise `ConceptCatalog.Version` when the meaning of the set
+  changes; update the golden concept examples and activations of the Text.En tests. Then `train-prior`, `train`.
+- **Prior.** `train-prior` rewrites `concept-prior.tsv` and the `prior` block of `training.json`; then `train`, which
+  never fits or rewrites the prior and fails with a message that names `train-prior` when the file does not match the
+  catalog.
+- **Tagger or feature templates.** A new tagger package version changes `featuresSha256`; a change to a template, a
+  number or a hash raises `FeatureSetVersion`; both need a retrain.
+- **Evidence.** Pre-register the study and choose on `dev.tsv` only (see the protocol of `RUN-LOG.md`), then report the
+  **full flip report** (`evaluate --flips-against <previous model>`, all words), the **churn** (rows fixed, broken and
+  changed per set and per word), the held-out-lemma cross-validation of the new prior against the recorded 92.77
+  percent, the gate with the margin, and the size. Every floor still holds, and none is lowered.
+
+### The quality rule in practice
+
+Never lower a floor. Look at the margin (`evaluate --margin`, 10 to 20 refits) of every deliberate change and report
+whether the mean minus two deviations still clears each floor; a thin margin (the `regression` and `holdout-natural`
+sets are about 20 and 30 basis points) is a reason to look closer, not a gate. Run the flip report for every change, the
+isolation check (only the intended word changes) and, for the shared layer, the held-out-lemma cross-validation.
+
+### Versions and where they are recorded
+
+| Version | Value | Defined in |
+| --- | ---: | --- |
+| Feature set | 2 | `HeteronymFeatureExtractor.FeatureSetVersion` |
+| Model format | 2 | `ModelBinaryFormat.FormatVersion` |
+| Trainer | 3 | `ModelSelection.TrainerVersion` |
+| Training record schema | 3 | `TrainingRecord.SchemaVersion` |
+| Concept catalog | 1 | `ConceptCatalog.Version` |
+| Concept catalog fingerprint | SHA-256 of both tables | `ConceptCatalog.Sha256` |
+| Reading inventory | 3 (unchanged) | `ReadingInventory.CurrentVersion` |
+| Tagger package | 0.1.0 (unchanged) | the pinned `PartOfSpeech` package |
+| Concept prior | SHA-256 of the file | `concept-prior.tsv`, written by `train-prior` |
+
+The model header records the feature set, the format, the trainer, the concept catalog version and fingerprint and the
+inventory version; `training.json` records them all and the others (`schema`, `inputs.featureSetVersion`,
+`trainerVersion`, `conceptsVersion`, `conceptsSha256`, `inventoryVersion`, `taggerVersion` and `conceptPriorSha256`,
+plus the `prior` block), and `train --check` compares them. At run time the classifier rejects a model of another
+feature set, a newer inventory version or another catalog (version or fingerprint) as `Incompatible`, and the loader
+rejects another model format.
+
 ## Files
 
-- `training.json`: the committed training record of the shipped model: the settings, the hash of the inputs and of
-  the feature stream, the tagger and format versions and the SHA-256 of the uncompressed model image. `train --check`
+- `training.json`: the committed training record of the shipped model: the pinned recipe, the evaluation settings
+  (floors, margin refits and seed), the prior block, the hash of the inputs and of the feature stream, the tagger,
+  catalog, feature-set, inventory, format and trainer versions and the results (development counts, weight and group
+  counts, the convergence summary, sizes and the SHA-256 of the uncompressed model image). `train --check`
   verifies it, with `src/DemaConsulting.Speech.Text.En/Resources/heteronyms.bin` (the model the package embeds), by
-  retraining. A model or a record is only ever written by `train`; do not edit either by hand.
+  retraining. A model or a record is only ever written by `train` (and the prior block by `train-prior`); do not edit
+  either by hand.
+- `concept-prior.tsv`: the frozen shared concept prior, written only by `train-prior` and pinned by its SHA-256 in
+  `training.json`
 - `RUN-LOG.md`: the protocol, the development-set exploration, and every run of the gate with its numbers, the
   public-domain corpus and its audit, and the word-class attempt (PR B) and its negative result
 - `docs/evaluation/text-en/` (in the repository root): the committed evaluation record that `evaluate --write` writes
@@ -291,7 +431,8 @@ be well formed, and every used book needs a pin. Whether the removals are still 
 
 ## Licensing of the model
 
-The model file contains weights, not text. Its training rows come from three license classes: sentences adapted
+The model file contains weights, not text: the per-word weights and the shared concept-prior weights (role and concept
+names with numbers, learned from the same data). Its training rows come from three license classes: sentences adapted
 from MASC (CC BY 3.0 US), public-domain sentences and CC0 sentences; the labels generated or chosen by language models
 are dedicated to the public domain under CC0 1.0. Because the weights were trained in part on data adapted from MASC,
 the package that embeds them provides them under the terms of that license and carries the attribution (see
