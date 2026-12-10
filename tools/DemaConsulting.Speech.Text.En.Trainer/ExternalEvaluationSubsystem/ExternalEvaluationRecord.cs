@@ -11,26 +11,17 @@ namespace DemaConsulting.Speech.Text.En.Trainer.ExternalEvaluationSubsystem;
 internal sealed record ExternalSetResult(SetEvaluation Evaluation, ConversionCounts Counts);
 
 /// <summary>
-///     The evaluations of one retrained model of the seed study.
-/// </summary>
-/// <param name="Seed">The training seed.</param>
-/// <param name="Sets">The direct-path evaluation of each set, in the order of the report's sets.</param>
-internal sealed record ExternalSeedResult(ulong Seed, IReadOnlyList<SetEvaluation> Sets);
-
-/// <summary>
 ///     Everything the external evaluation record reports.
 /// </summary>
 /// <param name="ImageSha256">The SHA-256 (hex) of the uncompressed image of the evaluated model.</param>
 /// <param name="Evaluation">The evaluation settings.</param>
 /// <param name="Pins">The pins of the external sources.</param>
 /// <param name="Sets">The evaluated sets in the order they are reported.</param>
-/// <param name="Seeds">The seed study; empty when it was not run.</param>
 internal sealed record ExternalEvaluationReport(
     string ImageSha256,
     EvaluationSettings Evaluation,
     ExternalSourcePins Pins,
-    IReadOnlyList<ExternalSetResult> Sets,
-    IReadOnlyList<ExternalSeedResult> Seeds);
+    IReadOnlyList<ExternalSetResult> Sets);
 
 /// <summary>
 ///     Renders the external evaluation as a small set of deterministic tab-separated files, and compares such files with a
@@ -64,9 +55,6 @@ internal static class ExternalEvaluationRecord
     /// <summary>The per-confidence file.</summary>
     public const string ConfidenceFile = "confidence.tsv";
 
-    /// <summary>The seed study file.</summary>
-    public const string SeedsFile = "seeds.tsv";
-
     /// <summary>
     ///     Renders the record files.
     /// </summary>
@@ -75,7 +63,7 @@ internal static class ExternalEvaluationRecord
     public static IReadOnlyDictionary<string, string> Render(ExternalEvaluationReport report)
     {
         ArgumentNullException.ThrowIfNull(report);
-        var shared = new EvaluationReport(report.ImageSha256, report.Evaluation, report.Sets.Select(static set => set.Evaluation).ToList(), []);
+        var shared = new EvaluationReport(report.ImageSha256, report.Evaluation, report.Sets.Select(static set => set.Evaluation).ToList());
         return new SortedDictionary<string, string>(StringComparer.Ordinal)
         {
             [SourcesFile] = RenderSources(report),
@@ -84,7 +72,6 @@ internal static class ExternalEvaluationRecord
             [BySourceFile] = EvaluationRecord.RenderGroups(shared, "source", static set => set.BySource),
             [ByReadingFile] = EvaluationRecord.RenderGroups(shared, "reading", static set => set.ByReading),
             [ConfidenceFile] = EvaluationRecord.RenderGroups(shared, "confidence", static set => set.ByConfidence),
-            [SeedsFile] = RenderSeeds(report),
         };
     }
 
@@ -138,7 +125,6 @@ internal static class ExternalEvaluationRecord
         EvaluationRecord.Row(text, "resamples", report.Evaluation.Resamples);
         EvaluationRecord.Row(text, "confidence_percent", report.Evaluation.ConfidencePercent);
         EvaluationRecord.Row(text, "bootstrap_seed", report.Evaluation.BootstrapSeed);
-        EvaluationRecord.Row(text, "seeds", string.Join(',', report.Evaluation.Seeds));
         foreach (var source in report.Pins.Sources.OrderBy(static s => s.Id, StringComparer.Ordinal))
         {
             EvaluationRecord.Row(text, source.Id + ".repository", source.Repository);
@@ -219,49 +205,6 @@ internal static class ExternalEvaluationRecord
                 set.Parity.Compared,
                 set.Parity.Mismatched,
                 set.Parity.Suppressed);
-        }
-
-        return text.ToString();
-    }
-
-    /// <summary>
-    ///     Renders the seed file: one row per set and seed, then the mean, minimum and maximum of each set.
-    /// </summary>
-    /// <param name="report">The evaluation.</param>
-    /// <returns>The file text.</returns>
-    private static string RenderSeeds(ExternalEvaluationReport report)
-    {
-        var text = new StringBuilder();
-        text.Append("set\tseed\trows\tcorrect\taccuracy_bp\tdifference_bp\tci_lower_bp\tci_upper_bp\n");
-        foreach (var name in report.Sets.Select(static result => result.Evaluation.Set))
-        {
-            var perSeed = report.Seeds
-                .Select(seed => (seed.Seed, Set: seed.Sets.First(set => set.Set == name)))
-                .ToList();
-            foreach (var (seed, set) in perSeed)
-            {
-                EvaluationRecord.Row(
-                    text,
-                    name,
-                    seed,
-                    set.Rows,
-                    set.Correct,
-                    HeteronymEvaluator.RoundBasisPoints(set.Correct, set.Rows),
-                    set.Interval.DifferenceBasisPoints,
-                    set.Interval.LowerBasisPoints,
-                    set.Interval.UpperBasisPoints);
-            }
-
-            if (perSeed.Count > 0)
-            {
-                var accuracy = perSeed.Select(static p => HeteronymEvaluator.RoundBasisPoints(p.Set.Correct, p.Set.Rows)).ToList();
-                var difference = perSeed.Select(static p => p.Set.Interval.DifferenceBasisPoints).ToList();
-                var lower = perSeed.Select(static p => p.Set.Interval.LowerBasisPoints).ToList();
-                var upper = perSeed.Select(static p => p.Set.Interval.UpperBasisPoints).ToList();
-                EvaluationRecord.Row(text, name, "mean", string.Empty, string.Empty, EvaluationRecord.Mean(accuracy), EvaluationRecord.Mean(difference), EvaluationRecord.Mean(lower), EvaluationRecord.Mean(upper));
-                EvaluationRecord.Row(text, name, "min", string.Empty, string.Empty, accuracy.Min(), difference.Min(), lower.Min(), upper.Min());
-                EvaluationRecord.Row(text, name, "max", string.Empty, string.Empty, accuracy.Max(), difference.Max(), lower.Max(), upper.Max());
-            }
         }
 
         return text.ToString();

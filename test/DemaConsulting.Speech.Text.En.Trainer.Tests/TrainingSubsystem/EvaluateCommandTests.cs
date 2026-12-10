@@ -6,7 +6,7 @@ namespace DemaConsulting.Speech.Text.En.Trainer.Tests.TrainingSubsystem;
 
 /// <summary>
 ///     Unit tests for <see cref="EvaluateCommand"/>: the command line, which sets are read, the quality gate exit
-///     codes, the multi-seed report and the write and check of the evaluation record.
+///     codes, the bootstrap margin, the flip report, the benchmark and the write and check of the evaluation record.
 /// </summary>
 public sealed class EvaluateCommandTests
 {
@@ -29,6 +29,12 @@ public sealed class EvaluateCommandTests
     [Theory]
     [InlineData("--bogus", "unknown option")]
     [InlineData("--set", "needs a value")]
+    [InlineData("--seeds", "unknown option")]
+    [InlineData("--refits", "needs a value")]
+    [InlineData("--flips-against", "needs a value")]
+    [InlineData("--refits=9", "--refits must be a whole number from 10 to 20")]
+    [InlineData("--refits=21", "--refits must be a whole number from 10 to 20")]
+    [InlineData("--refits=ten", "--refits must be a whole number from 10 to 20")]
     public void EvaluateCommand_Run_BadCommandLine_ExitsTwoNamingTheProblem(string argument, string message)
     {
         // Arrange
@@ -40,6 +46,49 @@ public sealed class EvaluateCommandTests
         // Assert
         Assert.Equal(2, exitCode);
         Assert.Contains(message, error);
+    }
+
+    /// <summary>Proves the quality-rule options parse: --margin, --refits (which implies --margin), --flips-against and --bench, and the removed --seeds is unknown.</summary>
+    [Fact]
+    public void EvaluateCommand_TryParse_QualityOptions_AreParsed()
+    {
+        // Act
+        var none = EvaluateCommand.TryParse([], out _);
+        var margin = EvaluateCommand.TryParse(["--margin"], out _);
+        var refits = EvaluateCommand.TryParse(["--refits", "15"], out _);
+        var flips = EvaluateCommand.TryParse(["--flips-against", "previous.bin", "--bench"], out _);
+        var seeds = EvaluateCommand.TryParse(["--seeds"], out var seedsError);
+
+        // Assert
+        Assert.False(none!.Margin);
+        Assert.Null(none.Refits);
+        Assert.Null(none.FlipsAgainst);
+        Assert.False(none.Bench);
+        Assert.True(margin!.Margin);
+        Assert.Null(margin.Refits);
+        Assert.True(refits!.Margin);
+        Assert.Equal(15, refits.Refits);
+        Assert.Equal("previous.bin", flips!.FlipsAgainst);
+        Assert.True(flips.Bench);
+        Assert.False(flips.Margin);
+        Assert.Null(seeds);
+        Assert.Contains("unknown option '--seeds'", seedsError, StringComparison.Ordinal);
+    }
+
+    /// <summary>Proves the usage text describes the quality-rule options and no longer mentions the seed study.</summary>
+    [Fact]
+    public void EvaluateCommand_Usage_DescribesTheQualityRule()
+    {
+        // Act
+        var usage = EvaluateCommand.Usage;
+
+        // Assert
+        foreach (var option in new[] { "--margin", "--refits <n>", "--flips-against <file>", "--bench" })
+        {
+            Assert.Contains(option, usage, StringComparison.Ordinal);
+        }
+
+        Assert.DoesNotContain("--seeds", usage, StringComparison.Ordinal);
     }
 
     /// <summary>Proves an unknown set name and the combination of write and check are usage errors.</summary>
@@ -243,22 +292,155 @@ public sealed class EvaluateCommandTests
     }
 
 
-    /// <summary>Proves the multi-seed report trains once per evaluation seed and prints the holdout accuracy of each.</summary>
+    /// <summary>Proves the margin study refits the model on within-headword resamples and prints, per gate set, the statistics next to the floor, as information only.</summary>
     [Fact]
-    public void EvaluateCommand_Run_Seeds_ReportsEachSeed()
+    public void EvaluateCommand_Run_Margin_PrintsTheStatisticsNextToTheFloor()
     {
         // Arrange
-        using var fixture = new TrainingFixture();
+        using var fixture = new TrainingFixture("ADV", "ADV");
+        var modelDirectory = CommandHarness.TrainFixtureModel(fixture);
+        CommandHarness.SetGateThresholds(modelDirectory, ("holdout-natural", 9000));
+
+        // Act
+        var (exitCode, output, _) = CommandHarness.Evaluate(fixture, "--model-dir", modelDirectory, "--margin");
+
+        // Assert: ten refits by default, one line each, then the statistics of the one gate set; no set of the data was evaluated
+        Assert.Equal(0, exitCode);
+        Assert.Contains("margin study: 10 within-headword bootstrap refits, seed 7", output);
+        Assert.Equal(10, System.Text.RegularExpressions.Regex.Matches(output, @"margin refit \d+/10: holdout-natural \d+/40").Count);
+        Assert.Matches(@"MARGIN holdout-natural: floor 90\.00%, 10 refits: mean \d+\.\d\d%, sd \d+\.\d\d%, mean - 2 sd \d+\.\d\d% \(\d+ bp\), min \d+, max \d+ of 40", output);
+        Assert.Contains("MARGIN: information only", output);
+        Assert.DoesNotContain("set dev", output);
+        Assert.DoesNotContain("GATE", output);
+    }
+
+    /// <summary>Proves --refits sets the number of refits and implies --margin, and the margin statistics are the same on every run.</summary>
+    [Fact]
+    public void EvaluateCommand_Run_MarginWithRefits_IsDeterministic()
+    {
+        // Arrange
+        using var fixture = new TrainingFixture("ADV", "ADV");
+        var modelDirectory = CommandHarness.TrainFixtureModel(fixture);
+        CommandHarness.SetGateThresholds(modelDirectory, ("holdout-natural", 9000));
+
+        // Act
+        var first = CommandHarness.Evaluate(fixture, "--model-dir", modelDirectory, "--refits", "12");
+        var second = CommandHarness.Evaluate(fixture, "--model-dir", modelDirectory, "--refits=12");
+
+        // Assert
+        Assert.Equal(0, first.ExitCode);
+        Assert.Equal(0, second.ExitCode);
+        Assert.Contains("margin refit 12/12", first.Output);
+        static string[] Statistics(string output) => [.. output.Split('\n').Where(static line => line.StartsWith("evaluate: MARGIN ", StringComparison.Ordinal) || line.Contains("margin refit", StringComparison.Ordinal)).Select(static line => System.Text.RegularExpressions.Regex.Replace(line, @" \(fit .*\)$", string.Empty))];
+        Assert.Equal(Statistics(first.Output), Statistics(second.Output));
+    }
+
+    /// <summary>Proves the margin study needs every gate set it names: a gate set without its file is a data error, not a skipped set.</summary>
+    [Fact]
+    public void EvaluateCommand_Run_MarginWithMissingGateSet_ExitsTwo()
+    {
+        // Arrange: the committed thresholds name four sets and the fixture has no overlay
+        using var fixture = new TrainingFixture("ADV", "ADV");
         var modelDirectory = CommandHarness.TrainFixtureModel(fixture);
 
         // Act
-        var (exitCode, output, _) = CommandHarness.Evaluate(fixture, "--model-dir", modelDirectory, "--seeds");
+        var (exitCode, _, error) = CommandHarness.Evaluate(fixture, "--model-dir", modelDirectory, "--margin");
 
         // Assert
+        Assert.Equal(2, exitCode);
+        Assert.Contains("the gate set", error);
+    }
+
+    /// <summary>Proves the margin is part of the deterministic record: written, checked as current, and a different number of refits is refused.</summary>
+    [Fact]
+    public void EvaluateCommand_Run_WriteThenCheck_RecordsTheMargin()
+    {
+        // Arrange
+        using var fixture = new TrainingFixture("ADV", "ADV");
+        var modelDirectory = CommandHarness.TrainFixtureModel(fixture);
+        CommandHarness.SetGateThresholds(modelDirectory, ("holdout-natural", 9000));
+        var recordDirectory = Path.Combine(fixture.BaseDirectory, "record");
+
+        // Act
+        var write = CommandHarness.Evaluate(fixture, "--model-dir", modelDirectory, "--write", "--record-dir", recordDirectory);
+        var check = CommandHarness.Evaluate(fixture, "--model-dir", modelDirectory, "--check", "--record-dir", recordDirectory);
+        var other = CommandHarness.Evaluate(fixture, "--model-dir", modelDirectory, "--check", "--refits", "11", "--record-dir", recordDirectory);
+        File.AppendAllText(Path.Combine(recordDirectory, EvaluationRecord.MarginFile), "tampered\n");
+        var stale = CommandHarness.Evaluate(fixture, "--model-dir", modelDirectory, "--check", "--record-dir", recordDirectory);
+
+        // Assert
+        Assert.Equal(0, write.ExitCode);
+        Assert.Equal(0, check.ExitCode);
+        Assert.Equal(2, other.ExitCode);
+        Assert.Contains("differs from the 10 refits of the record", other.Error);
+        Assert.Equal(1, stale.ExitCode);
+        Assert.Contains("STALE: margin.tsv", stale.Output);
+        var lines = File.ReadAllLines(Path.Combine(recordDirectory, EvaluationRecord.MarginFile));
+        Assert.StartsWith("set\trows\tfloor_bp\tshipped_correct", lines[0], StringComparison.Ordinal);
+        Assert.StartsWith("holdout-natural\t40\t9000\t39\t9750\t10\t7\t", lines[1], StringComparison.Ordinal);
+    }
+
+    /// <summary>Proves the flip report against a previous model lists the headwords whose decisions changed, per set, and no headword for the same model.</summary>
+    [Fact]
+    public void EvaluateCommand_Run_FlipsAgainst_ListsTheChangedHeadwords()
+    {
+        // Arrange: a previous model without weights, which always takes the first candidate
+        using var fixture = new TrainingFixture("ADV", "ADV");
+        var modelDirectory = CommandHarness.TrainFixtureModel(fixture);
+        CommandHarness.SetGateThresholds(modelDirectory, ("holdout-natural", 9000));
+        var empty = Path.Combine(fixture.BaseDirectory, "empty.bin");
+        File.WriteAllBytes(empty, HeteronymModelWriter.Compile(ReadingInventory.CurrentVersion, 1f, 64f, [], []));
+        var same = Path.Combine(modelDirectory, TrainCommand.ModelFileName);
+
+        // Act
+        var changed = CommandHarness.Evaluate(fixture, "--model-dir", modelDirectory, "--flips-against", empty);
+        var unchanged = CommandHarness.Evaluate(fixture, "--model-dir", modelDirectory, "--flips-against", same);
+
+        // Assert: the trained model fixes rows of lead against the weightless one; against itself nothing changes
+        Assert.Equal(0, changed.ExitCode);
+        Assert.Matches(@"FLIPS-AGAINST train: \d+ rows, fixed [1-9]\d*, broken \d+, changed \d+, 1 headwords changed", changed.Output);
+        Assert.Matches(@"FLIPS-AGAINST holdout-natural: 40 rows, fixed \d+, broken \d+, changed \d+, \d headwords changed", changed.Output);
+        Assert.Contains("FLIPS-AGAINST train lead: fixed", changed.Output);
+        Assert.Contains("FLIPS-AGAINST headwords changed (1): lead", changed.Output);
+        Assert.Equal(0, unchanged.ExitCode);
+        Assert.Contains("FLIPS-AGAINST headwords changed: none", unchanged.Output);
+        Assert.DoesNotContain("FLIPS-AGAINST train lead", unchanged.Output);
+    }
+
+    /// <summary>Proves a previous model that does not exist is a usage or data error.</summary>
+    [Fact]
+    public void EvaluateCommand_Run_FlipsAgainstMissingFile_ExitsTwo()
+    {
+        // Arrange
+        using var fixture = new TrainingFixture("ADV", "ADV");
+        var modelDirectory = CommandHarness.TrainFixtureModel(fixture);
+        CommandHarness.SetGateThresholds(modelDirectory, ("holdout-natural", 9000));
+
+        // Act
+        var (exitCode, _, error) = CommandHarness.Evaluate(fixture, "--model-dir", modelDirectory, "--flips-against", Path.Combine(fixture.BaseDirectory, "nothing.bin"));
+
+        // Assert
+        Assert.Equal(2, exitCode);
+        Assert.Contains("nothing.bin", error);
+    }
+
+    /// <summary>Proves the benchmark prints a median per target for the concept layer, the extraction, the classification and the analyzer, without asserting any timing.</summary>
+    [Fact]
+    public void EvaluateCommand_Run_Bench_PrintsTheCostsPerTarget()
+    {
+        // Arrange
+        using var fixture = new TrainingFixture("ADV", "ADV");
+        var modelDirectory = CommandHarness.TrainFixtureModel(fixture);
+
+        // Act
+        var (exitCode, output, _) = CommandHarness.Evaluate(fixture, "--model-dir", modelDirectory, "--bench");
+
+        // Assert: the format only; the numbers depend on the machine
         Assert.Equal(0, exitCode);
-        foreach (var seed in EvaluationSettings.Default.Seeds)
+        Assert.DoesNotContain("set dev", output);
+        foreach (var path in new[] { "concept layer", @"feature extraction \(features \+ concepts\)", @"classification \(extraction \+ scoring \+ cues\)", "analyzer over the sentence" })
         {
-            Assert.Contains($"seed {seed}: image sha256 ", output);
+            Assert.Matches($@"bench: {path}: median \d+ ns per (target|sentence) \(fastest \d+, slowest \d+\)", output);
         }
     }
 

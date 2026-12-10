@@ -11,7 +11,7 @@ public sealed class EvaluationRecordTests : IDisposable
     /// <summary>A temporary folder for record files.</summary>
     private readonly string _directory = Path.Combine(Path.GetTempPath(), "texten-record-" + Guid.NewGuid().ToString("N"));
 
-    /// <summary>A hand-built evaluation: one natural holdout set, gated at 94.00%, with three rows of readings, and two seeds.</summary>
+    /// <summary>A hand-built evaluation: one natural holdout set, gated at 94.00%, with three rows of readings, and a ten-refit margin.</summary>
     private static readonly EvaluationReport Sample = new(
         "abc123",
         EvaluationSettings.Default with { GateThresholds = [new GateThreshold("holdout-natural", 9400)] },
@@ -34,10 +34,7 @@ public sealed class EvaluationRecordTests : IDisposable
                 new BootstrapInterval(266, 9426, 9300, 9550, true),
                 [new RowReading("h-2", "read.past", "read.past"), new RowReading("h-1", "read.past", "read.present"), new RowReading("h-3", "bass.fish", "bass.music")]),
         ],
-        [
-            new SeedResult(1, [new SeedSetCount("holdout-independent", 1972, 1900), new SeedSetCount("holdout-natural", 1167, 1100)]),
-            new SeedResult(2, [new SeedSetCount("holdout-independent", 1972, 1910), new SeedSetCount("holdout-natural", 1167, 1090)]),
-        ]);
+        Margin: new MarginReport(10, 7, [new MarginSetResult("holdout-natural", 1167, 9400, [1090, 1095, 1100, 1105, 1110, 1100, 1100, 1100, 1100, 1100])]));
 
     /// <inheritdoc/>
     public void Dispose()
@@ -176,23 +173,30 @@ public sealed class EvaluationRecordTests : IDisposable
         Assert.Contains("holdout-natural\t>=0.900\t1027\t1000\t9737\t0\n", files[EvaluationRecord.ConfidenceFile]);
     }
 
-    /// <summary>Proves the seed file lists each seed per gate set and the mean, minimum, maximum and threshold by rule.</summary>
+    /// <summary>Proves the margin file lists per gate set the floor, the shipped accuracy, the refit statistics in basis points and every refit's count.</summary>
     [Fact]
-    public void EvaluationRecord_Render_Seeds_HasRowsAndSpread()
+    public void EvaluationRecord_Render_Margin_HasFloorShippedAndStatistics()
     {
         // Act
-        var seeds = EvaluationRecord.Render(Sample)[EvaluationRecord.SeedsFile];
+        var margin = EvaluationRecord.Render(Sample)[EvaluationRecord.MarginFile];
 
-        // Assert: natural 1100/1167 = 9426 and 1090/1167 = 9340; independent 1900/1972 = 9635 and 1910/1972 = 9686
+        // Assert: mean 1100 of 1167 = 9426; sd 5.27 = 45; mean - 2 sd = 1089.46 = 9335 (rounded down); the shipped model 1100 of 1167 = 9426
         Assert.Equal(
-            "seed\tholdout-independent_rows\tholdout-independent_correct\tholdout-independent_bp\tholdout-natural_rows\tholdout-natural_correct\tholdout-natural_bp\n"
-            + "1\t1972\t1900\t9635\t1167\t1100\t9426\n"
-            + "2\t1972\t1910\t9686\t1167\t1090\t9340\n"
-            + "mean\t\t\t9661\t\t\t9383\n"
-            + "min\t\t\t9635\t\t\t9340\n"
-            + "max\t\t\t9686\t\t\t9426\n"
-            + $"threshold_by_rule\t\t\t{HeteronymEvaluator.DeriveGateThreshold([1900, 1910], 1972)}\t\t\t{HeteronymEvaluator.DeriveGateThreshold([1100, 1090], 1167)}\n",
-            seeds);
+            "set\trows\tfloor_bp\tshipped_correct\tshipped_bp\trefits\tseed\tmean_bp\tsd_bp\tmean_minus_2sd_bp\tmin_correct\tmax_correct\tcounts\n"
+            + "holdout-natural\t1167\t9400\t1100\t9426\t10\t7\t9426\t45\t9335\t1090\t1110\t1090,1095,1100,1105,1110,1100,1100,1100,1100,1100\n",
+            margin);
+    }
+
+    /// <summary>Proves the margin file holds its header only when the study was not run.</summary>
+    [Fact]
+    public void EvaluationRecord_Render_MarginNotRun_HasHeaderOnly()
+    {
+        // Act
+        var margin = EvaluationRecord.Render(Sample with { Margin = null })[EvaluationRecord.MarginFile];
+
+        // Assert
+        Assert.Single(margin.Split('\n', StringSplitOptions.RemoveEmptyEntries));
+        Assert.StartsWith("set\trows\tfloor_bp\t", margin, StringComparison.Ordinal);
     }
 
     /// <summary>Proves the overlays are appended after the data sets, leaving every line of the data sets unchanged, and are listed per row and per slice with and without the cue priors.</summary>
@@ -243,7 +247,7 @@ public sealed class EvaluationRecordTests : IDisposable
         }
 
         Assert.Equal(plain[EvaluationRecord.GateFile], files[EvaluationRecord.GateFile]);
-        Assert.Equal(plain[EvaluationRecord.SeedsFile], files[EvaluationRecord.SeedsFile]);
+        Assert.Equal(plain[EvaluationRecord.MarginFile], files[EvaluationRecord.MarginFile]);
 
         // Assert: the per-row and the per-slice files
         Assert.Equal(
@@ -288,14 +292,14 @@ public sealed class EvaluationRecordTests : IDisposable
         EvaluationRecord.Write(Sample, _directory);
         var current = EvaluationRecord.Compare(Sample, _directory);
         File.AppendAllText(Path.Combine(_directory, EvaluationRecord.SummaryFile), "extra\n");
-        File.Delete(Path.Combine(_directory, EvaluationRecord.SeedsFile));
+        File.Delete(Path.Combine(_directory, EvaluationRecord.MarginFile));
 
         // Act
         var stale = EvaluationRecord.Compare(Sample, _directory);
 
         // Assert
         Assert.Empty(current);
-        Assert.Equal([EvaluationRecord.SeedsFile, EvaluationRecord.SummaryFile], stale);
+        Assert.Equal([EvaluationRecord.MarginFile, EvaluationRecord.SummaryFile], stale);
     }
 
     /// <summary>

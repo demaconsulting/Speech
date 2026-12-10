@@ -18,16 +18,13 @@
     "conceptsVersion": 1
   },
   "evaluation": {
-    "seeds": [
-      1,
-      2,
-      3,
-      4,
-      5
-    ],
     "resamples": 10000,
     "confidencePercent": 95,
     "bootstrapSeed": 7,
+    "margin": {
+      "refits": 10,
+      "seed": 7
+    },
     "gate": [
       {
         "set": "generalization",

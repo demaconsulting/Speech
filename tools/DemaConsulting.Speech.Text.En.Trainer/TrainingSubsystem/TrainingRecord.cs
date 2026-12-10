@@ -14,34 +14,43 @@ internal sealed record GateThreshold(string Set, int MinAccuracyBasisPoints);
 /// <summary>
 ///     The settings of the evaluation and the statistical quality gate.
 /// </summary>
-/// <param name="Seeds">The seeds the multi-seed study trains with; includes the committed seed.</param>
-/// <param name="Resamples">The number of bootstrap resamples.</param>
+/// <param name="Resamples">The number of bootstrap resamples of the clustered intervals.</param>
 /// <param name="ConfidencePercent">The confidence level of the bootstrap interval, in percent.</param>
-/// <param name="BootstrapSeed">The seed of the bootstrap resampling.</param>
+/// <param name="BootstrapSeed">The seed of the bootstrap resampling of the clustered intervals.</param>
+/// <param name="MarginRefits">The number of within-headword bootstrap refits of the margin study (<see cref="MarginRefitsMinimum"/> to <see cref="MarginRefitsMaximum"/>).</param>
+/// <param name="MarginSeed">The seed the margin study keys its resampling streams with.</param>
 /// <param name="GateThresholds">The threshold of every scored gate set, in the ordinal order of the set names.</param>
 internal sealed record EvaluationSettings(
-    IReadOnlyList<ulong> Seeds,
     int Resamples,
     int ConfidencePercent,
     ulong BootstrapSeed,
+    int MarginRefits,
+    ulong MarginSeed,
     IReadOnlyList<GateThreshold> GateThresholds)
 {
+    /// <summary>The fewest refits the margin study may use (and the recorded default).</summary>
+    public const int MarginRefitsMinimum = 10;
+
+    /// <summary>The most refits the margin study may use.</summary>
+    public const int MarginRefitsMaximum = 20;
+
     /// <summary>
     ///     Gets the evaluation settings of the statistical gate.
     /// </summary>
     /// <remarks>
-    ///     Each threshold is a promised minimum: the floor of the mean minus two sample standard deviations of the
-    ///     correct counts of the recipe at the seeds 1 to 5 (<see cref="HeteronymEvaluator.DeriveGateThreshold"/>),
-    ///     derived when the training recipe is deliberately set or changed (every seed passes at that moment) and
-    ///     recorded by the trainer's <c>RUN-LOG.md</c> entry "Cleanup after PR B: the seed study and the gate
-    ///     thresholds". Overlay rows and cue priors added later do not lower it. The seeds no longer change the trained model
-    ///     (the fit is deterministic); the study that uses them is replaced by the bootstrap margin rule.
+    ///     Each threshold is a fixed floor: a promised minimum that the deterministic shipped model must meet and that is never
+    ///     lowered. The floors were derived once, from the recipe of the perceptron generation, as the mean minus two sample standard
+    ///     deviations of five seeds (RUN-LOG entry "Cleanup after PR B: the seed study and the gate thresholds"); the fit has no seed
+    ///     any more, so they are now plain numbers, unchanged. Overlay rows and cue priors added later do not lower them. The
+    ///     bootstrap margin study (<see cref="MarginRefits"/> refits keyed by <see cref="MarginSeed"/>) reports how far the model is above
+    ///     them; it is information, not a gate.
     /// </remarks>
     public static EvaluationSettings Default { get; } = new(
-        Seeds: [1UL, 2UL, 3UL, 4UL, 5UL],
         Resamples: 10_000,
         ConfidencePercent: 95,
         BootstrapSeed: 7,
+        MarginRefits: MarginRefitsMinimum,
+        MarginSeed: 7,
         GateThresholds:
         [
             new GateThreshold("generalization", 6902),
@@ -56,9 +65,14 @@ internal sealed record EvaluationSettings(
     /// <exception cref="InvalidDataException">A setting is out of range; the message names it.</exception>
     public void Validate()
     {
-        if (Seeds.Count is < 1 or > 100 || Resamples is < 100 or > 1_000_000 || ConfidencePercent is < 50 or > 99)
+        if (Resamples is < 100 or > 1_000_000 || ConfidencePercent is < 50 or > 99)
         {
             throw new InvalidDataException("the evaluation settings are out of range");
+        }
+
+        if (MarginRefits is < MarginRefitsMinimum or > MarginRefitsMaximum)
+        {
+            throw new InvalidDataException($"the margin refits must be {MarginRefitsMinimum} to {MarginRefitsMaximum}");
         }
 
         // At least one gate set, each known, in ordinal order without repeats, with a threshold in range
@@ -73,17 +87,18 @@ internal sealed record EvaluationSettings(
     }
 
     /// <summary>
-    ///     Tells whether two settings are equal value by value, including the seeds and the thresholds.
+    ///     Tells whether two settings are equal value by value, including the margin study and the thresholds.
     /// </summary>
     /// <param name="other">The other settings.</param>
     /// <returns><see langword="true"/> when every value is equal.</returns>
     public bool SameValues(EvaluationSettings other)
     {
         ArgumentNullException.ThrowIfNull(other);
-        return Seeds.SequenceEqual(other.Seeds)
-            && Resamples == other.Resamples
+        return Resamples == other.Resamples
             && ConfidencePercent == other.ConfidencePercent
             && BootstrapSeed == other.BootstrapSeed
+            && MarginRefits == other.MarginRefits
+            && MarginSeed == other.MarginSeed
             && GateThresholds.SequenceEqual(other.GateThresholds);
     }
 }
@@ -242,16 +257,13 @@ internal sealed record TrainingRecord(
             writer.WriteEndObject();
 
             writer.WriteStartObject("evaluation");
-            writer.WriteStartArray("seeds");
-            foreach (var seed in Evaluation.Seeds)
-            {
-                writer.WriteNumberValue(seed);
-            }
-
-            writer.WriteEndArray();
             writer.WriteNumber("resamples", Evaluation.Resamples);
             writer.WriteNumber("confidencePercent", Evaluation.ConfidencePercent);
             writer.WriteNumber("bootstrapSeed", Evaluation.BootstrapSeed);
+            writer.WriteStartObject("margin");
+            writer.WriteNumber("refits", Evaluation.MarginRefits);
+            writer.WriteNumber("seed", Evaluation.MarginSeed);
+            writer.WriteEndObject();
             writer.WriteStartArray("gate");
             foreach (var threshold in Evaluation.GateThresholds)
             {
@@ -361,15 +373,16 @@ internal sealed record TrainingRecord(
                 Section(training, "conceptsVersion").GetInt32());
             settings.Validate();
 
-            var seeds = Section(evaluation, "seeds").EnumerateArray().Select(static e => e.GetUInt64()).ToList();
+            var margin = Section(evaluation, "margin");
             var thresholds = Section(evaluation, "gate").EnumerateArray()
                 .Select(static e => new GateThreshold(Section(e, "set").GetString() ?? string.Empty, Section(e, "minAccuracyBasisPoints").GetInt32()))
                 .ToList();
             var evaluationSettings = new EvaluationSettings(
-                seeds,
                 Section(evaluation, "resamples").GetInt32(),
                 Section(evaluation, "confidencePercent").GetInt32(),
                 Section(evaluation, "bootstrapSeed").GetUInt64(),
+                Section(margin, "refits").GetInt32(),
+                Section(margin, "seed").GetUInt64(),
                 thresholds);
             evaluationSettings.Validate();
 

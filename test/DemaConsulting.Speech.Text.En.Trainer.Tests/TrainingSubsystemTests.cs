@@ -268,13 +268,13 @@ public sealed class TrainingSubsystemTests
 
         // Act
         var fresh = CommandHarness.Evaluate(fixture, "--model-dir", modelDirectory, "--check", "--record-dir", record);
-        File.WriteAllText(Path.Combine(record, EvaluationRecord.SeedsFile), "seed\n");
+        File.WriteAllText(Path.Combine(record, EvaluationRecord.MarginFile), "set\n");
         var stale = CommandHarness.Evaluate(fixture, "--model-dir", modelDirectory, "--check", "--record-dir", record);
 
         // Assert
         Assert.Equal(0, fresh.ExitCode);
         Assert.Equal(1, stale.ExitCode);
-        Assert.Contains("seeds.tsv", stale.Output);
+        Assert.Contains("margin.tsv", stale.Output);
     }
 
     /// <summary>Proves the overlays are evaluated with and without the cue priors and appended to the evaluation record after the data sets, which then checks as current.</summary>

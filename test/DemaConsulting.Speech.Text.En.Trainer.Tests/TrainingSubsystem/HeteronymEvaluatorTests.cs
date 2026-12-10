@@ -173,45 +173,6 @@ public sealed class HeteronymEvaluatorTests
         Assert.Contains("holdout-natural", missing.Message, StringComparison.Ordinal);
     }
 
-    /// <summary>
-    ///     Proves the threshold rule is the floor of the mean minus two sample standard deviations, in basis points, with the
-    ///     values of the seed study: the natural holdout gives 9520 and the independent holdout 9483.
-    /// </summary>
-    [Fact]
-    public void HeteronymEvaluator_DeriveGateThreshold_FiveSeeds_FloorOfMeanMinusTwoSd()
-    {
-        // Act
-        var natural = HeteronymEvaluator.DeriveGateThreshold([1123, 1114, 1129, 1132, 1129], 1167);
-        var independent = HeteronymEvaluator.DeriveGateThreshold([1882, 1912, 1914, 1905, 1886], 1972);
-        var equal = HeteronymEvaluator.DeriveGateThreshold([50, 50, 50, 50, 50], 100);
-        var tooSpread = HeteronymEvaluator.DeriveGateThreshold([0, 0, 0, 0, 100], 100);
-
-        // Assert
-        Assert.Equal(9520, natural);
-        Assert.Equal(9483, independent);
-        Assert.Equal(5000, equal);
-        Assert.Equal(0, tooSpread);
-        Assert.Throws<ArgumentException>(() => HeteronymEvaluator.DeriveGateThreshold([5], 10));
-    }
-
-    /// <summary>Proves every one of five seeds passes the threshold derived from their counts (Samuelson's inequality), for widely spread counts too.</summary>
-    [Theory]
-    [InlineData(519, 518, 517, 518, 509, 529)]
-    [InlineData(177, 182, 182, 182, 169, 242)]
-    [InlineData(10, 90, 50, 50, 50, 100)]
-    [InlineData(0, 100, 100, 100, 100, 100)]
-    public void HeteronymEvaluator_DeriveGateThreshold_EverySeedPasses(int a, int b, int c, int d, int e, int rows)
-    {
-        // Arrange
-        int[] counts = [a, b, c, d, e];
-
-        // Act
-        var threshold = HeteronymEvaluator.DeriveGateThreshold(counts, rows);
-
-        // Assert
-        Assert.All(counts, count => Assert.True(count * 10_000L >= (long)threshold * rows, $"{count} of {rows} below {threshold} bp"));
-    }
-
     /// <summary>Proves a changed row is classified as fixed, broken or changed, and an unchanged or new row is no flip.</summary>
     [Theory]
     [InlineData("read.past", "read.present", "read.past", "fixed")]

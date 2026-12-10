@@ -317,25 +317,6 @@ internal static class TrainCommand
     }
 
     /// <summary>
-    ///     Loads the concept prior of a fit for a study that is not the training itself, or the empty prior when the file does not exist yet.
-    /// </summary>
-    /// <param name="path">The prior file.</param>
-    /// <param name="command">The command name, for the note.</param>
-    /// <param name="output">Receives a note when the file is missing.</param>
-    /// <returns>The prior; the prior without weights (with a note) when the file is missing.</returns>
-    /// <exception cref="InvalidDataException">The file exists but is not a prior of the embedded catalog.</exception>
-    internal static ConceptPrior LoadPriorOrNone(string path, string command, TextWriter output)
-    {
-        if (File.Exists(path))
-        {
-            return ConceptPrior.Load(path, ConceptCatalog.Embedded);
-        }
-
-        output.WriteLine($"{command}: note: the concept prior file {path} was not found; the retraining uses a prior without weights (run train-prior)");
-        return ConceptPrior.None(ConceptCatalog.Embedded);
-    }
-
-    /// <summary>
     ///     Reads a training record if the file holds a valid one of this schema.
     /// </summary>
     /// <param name="path">The record file.</param>

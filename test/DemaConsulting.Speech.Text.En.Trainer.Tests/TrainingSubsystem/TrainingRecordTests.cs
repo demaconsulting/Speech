@@ -13,7 +13,7 @@ public sealed class TrainingRecordTests
     /// <summary>A record with a distinct value in every field.</summary>
     private static readonly TrainingRecord Sample = new(
         new FitSettings(32, 400, 20, 25, 2, new Regularization(0.5, 1.5, 0.25, 0.0625, 3.5), 1500, 1e-5, 1),
-        new EvaluationSettings([1UL, 2UL, 3UL], 5000, 95, 9, [new GateThreshold("holdout-natural", 9520), new GateThreshold("regression", 9603)]),
+        new EvaluationSettings(5000, 95, 9, 12, 11, [new GateThreshold("holdout-natural", 9520), new GateThreshold("regression", 9603)]),
         new PriorRecord("p1", "d2", 285, 3.5, 25, 2, 14811, 15971, 9274),
         new TrainingInputs("a1", "b2", "0.1.0-beta.5", 2, 3, 3, 1, "c0", "p1", 100, 90, 4, 6, 50, 45, 2, 3),
         new TrainingResult(20f, 40, 42, 90, 100, 112887578, 12345, 196, 285, 0, 521, "id", 99999, "c3"));
@@ -27,7 +27,8 @@ public sealed class TrainingRecordTests
 
         // Assert
         Assert.Equal(Sample.Training, parsed.Training);
-        Assert.Equal(Sample.Evaluation.Seeds, parsed.Evaluation.Seeds);
+        Assert.Equal(12, parsed.Evaluation.MarginRefits);
+        Assert.Equal(11UL, parsed.Evaluation.MarginSeed);
         Assert.True(Sample.Evaluation.SameValues(parsed.Evaluation));
         Assert.Equal(Sample.Evaluation.GateThresholds, parsed.Evaluation.GateThresholds);
         Assert.Equal(Sample.Prior, parsed.Prior);
@@ -35,7 +36,7 @@ public sealed class TrainingRecordTests
         Assert.Equal(Sample.Result, parsed.Result);
     }
 
-    /// <summary>Proves the layout is schema 3, and that the removed settings of the perceptron trainer are gone from the text.</summary>
+    /// <summary>Proves the layout is schema 3, and that the removed settings of the perceptron trainer and the seed study are gone from the text.</summary>
     [Fact]
     public void TrainingRecord_ToJson_IsSchema3WithoutThePerceptronSettings()
     {
@@ -45,10 +46,34 @@ public sealed class TrainingRecordTests
         // Assert
         Assert.Equal(3, TrainingRecord.SchemaVersion);
         Assert.Contains("\"schema\": 3", json);
-        foreach (var removed in new[] { "\"seed\": 7", "hashBits", "maxEpochs", "rowOrder", "temperatureSteps", "selectedEpochs", "\"temperatureStep\": 422" })
+        foreach (var removed in new[] { "\"seed\": 7", "hashBits", "maxEpochs", "rowOrder", "temperatureSteps", "selectedEpochs", "\"temperatureStep\": 422", "\"seeds\"" })
         {
             Assert.DoesNotContain(removed, json);
         }
+    }
+
+    /// <summary>Proves the evaluation block holds the bootstrap margin settings (refits and seed) between the interval settings and the gate floors.</summary>
+    [Fact]
+    public void TrainingRecord_ToJson_EvaluationBlockHasTheMarginSettings()
+    {
+        // Act
+        var json = Sample.ToJson();
+
+        // Assert
+        Assert.Contains("\"bootstrapSeed\": 9,\n    \"margin\": {\n      \"refits\": 12,\n      \"seed\": 11\n    },\n    \"gate\": [", json);
+        Assert.Equal(10, EvaluationSettings.Default.MarginRefits);
+        Assert.Equal(7UL, EvaluationSettings.Default.MarginSeed);
+    }
+
+    /// <summary>Proves the committed gate floors are unchanged by the quality rule: the shipped model must meet these numbers and they are never lowered.</summary>
+    [Fact]
+    public void EvaluationSettings_Default_KeepsTheFixedFloors()
+    {
+        // Act
+        var floors = EvaluationSettings.Default.GateThresholds.ToDictionary(static threshold => threshold.Set, static threshold => threshold.MinAccuracyBasisPoints);
+
+        // Assert
+        Assert.Equal(new Dictionary<string, int> { ["generalization"] = 6902, ["holdout-independent"] = 9483, ["holdout-natural"] = 9520, ["regression"] = 9601 }, floors);
     }
 
     /// <summary>Proves the recipe, the prior block, the concept identity and the fit outcome are all written under the names the plan fixes.</summary>
@@ -157,6 +182,10 @@ public sealed class TrainingRecordTests
     [InlineData("\"set\": \"regression\"", "\"set\": \"dev\"")]
     [InlineData("\"set\": \"regression\"", "\"set\": \"holdout-natural\"")]
     [InlineData("\"schema\": 3", "\"schema\": 1")]
+    [InlineData("\"refits\": 12", "\"refits\": 9")]
+    [InlineData("\"refits\": 12", "\"refits\": 21")]
+    [InlineData("\"margin\"", "\"seeds\"")]
+    [InlineData("\"refits\"", "\"count\"")]
     public void TrainingRecord_Parse_SettingOutOfRange_ThrowsInvalidDataException(string valid, string invalid)
     {
         // Arrange: a case whose text is not in the record is a test defect, not a pass

@@ -30,10 +30,10 @@ public sealed class ExternalEvaluationSubsystemTests
     /// <summary>The grammar of a confidence bucket name.</summary>
     private const string BucketCell = @"(?:<0\.600|0\.600-0\.899|>=0\.900|none)";
 
-    /// <summary>The names of the seven record files in ordinal order.</summary>
+    /// <summary>The names of the six record files in ordinal order.</summary>
     private static readonly string[] RecordFiles =
     [
-        "by-source.tsv", "confidence.tsv", "conversion.tsv", "per-reading.tsv", "seeds.tsv", "sources.tsv", "summary.tsv",
+        "by-source.tsv", "confidence.tsv", "conversion.tsv", "per-reading.tsv", "sources.tsv", "summary.tsv",
     ];
 
     /// <summary>The set names of the external evaluation.</summary>
@@ -49,7 +49,7 @@ public sealed class ExternalEvaluationSubsystemTests
         // Act
         var (exitCode, output, error) = rig.Run("--fetch", "--write", "--record-dir", rig.RecordDirectory);
 
-        // Assert: both archives were fetched, the cache holds exactly the pinned files and the record has the seven files
+        // Assert: both archives were fetched, the cache holds exactly the pinned files and the record has the six files
         Assert.Equal(0, exitCode);
         Assert.Equal(string.Empty, error);
         Assert.Equal(2, rig.External.FetchCount);
@@ -178,9 +178,9 @@ public sealed class ExternalEvaluationSubsystemTests
         Assert.Contains("7 aligned", output, StringComparison.Ordinal);
     }
 
-    /// <summary>Proves the seed study reports every evaluation seed with its interval, and the record's seed table has the per-seed rows and a consistent mean, minimum and maximum.</summary>
+    /// <summary>Proves the external evaluation has no seed study: the console has no seed line and the record has no seed table, only one deterministic result per set.</summary>
     [Fact]
-    public void ExternalEvaluationSubsystem_Seeds_ReportSpreadAndIntervals()
+    public void ExternalEvaluationSubsystem_NoSeedStudy_OneDeterministicResultPerSet()
     {
         // Arrange
         using var rig = new ExternalEvaluationRig();
@@ -188,29 +188,12 @@ public sealed class ExternalEvaluationSubsystemTests
         // Act
         var (exitCode, output, _) = rig.Run("--fetch", "--write", "--record-dir", rig.RecordDirectory);
 
-        // Assert: the console has a line with an interval for each seed and set
+        // Assert: no seed line on the console, no seed table in the record, and one summary row per set
         Assert.Equal(0, exitCode);
-        Assert.Equal(15, Regex.Matches(output, @"seed \d+: set (?:whd-eval|whd-train|bench): accuracy \d+\.\d\d%, improvement over own-UPOS [+-]?\d+\.\d\d%, interval \[").Count);
-
-        // Assert: the record has the five seeds and the spread of each set
-        var rows = File.ReadAllLines(Path.Combine(rig.RecordDirectory, "seeds.tsv")).Skip(1).Select(static line => line.Split('\t')).ToList();
-        foreach (var set in SetNames)
-        {
-            var own = rows.Where(row => row[0] == set).ToList();
-            Assert.Equal(["1", "2", "3", "4", "5", "mean", "min", "max"], own.Select(static row => row[1]));
-            var seeds = own.Take(5).ToList();
-            Assert.All(seeds, row =>
-            {
-                var correct = int.Parse(row[3], System.Globalization.CultureInfo.InvariantCulture);
-                var total = int.Parse(row[2], System.Globalization.CultureInfo.InvariantCulture);
-                Assert.Equal(((2 * correct * 10000) + total) / (2 * total), int.Parse(row[4], System.Globalization.CultureInfo.InvariantCulture));
-                Assert.True(int.Parse(row[6], System.Globalization.CultureInfo.InvariantCulture) <= int.Parse(row[7], System.Globalization.CultureInfo.InvariantCulture));
-            });
-            var accuracy = seeds.Select(static row => int.Parse(row[4], System.Globalization.CultureInfo.InvariantCulture)).ToList();
-            Assert.Equal(accuracy.Min(), int.Parse(own[6][4], System.Globalization.CultureInfo.InvariantCulture));
-            Assert.Equal(accuracy.Max(), int.Parse(own[7][4], System.Globalization.CultureInfo.InvariantCulture));
-            Assert.Equal(((2L * accuracy.Sum()) + 5) / 10, int.Parse(own[5][4], System.Globalization.CultureInfo.InvariantCulture));
-        }
+        Assert.DoesNotContain("seed", output, StringComparison.OrdinalIgnoreCase);
+        Assert.False(File.Exists(Path.Combine(rig.RecordDirectory, "seeds.tsv")));
+        var rows = File.ReadAllLines(Path.Combine(rig.RecordDirectory, "summary.tsv")).Skip(1).Select(static line => line.Split('\t')[0]);
+        Assert.Equal(SetNames, rows);
     }
 
     /// <summary>Proves neither the console nor any record file holds a sentence or an external label.</summary>
@@ -267,7 +250,7 @@ public sealed class ExternalEvaluationSubsystemTests
         Assert.Equal(1, stale.ExitCode);
     }
 
-    /// <summary>Proves the committed external record has the seven expected tables and that every row of every table matches a strict grammar of numbers, our own reading ids, set and stratum names, hashes and the documented source rows, so no dataset text can be in it.</summary>
+    /// <summary>Proves the committed external record has the six expected tables and that every row of every table matches a strict grammar of numbers, our own reading ids, set and stratum names, hashes and the documented source rows, so no dataset text can be in it.</summary>
     [Fact]
     public void ExternalEvaluationSubsystem_CommittedRecord_HasExpectedFilesAndNumericGrammar()
     {
@@ -280,7 +263,7 @@ public sealed class ExternalEvaluationSubsystemTests
         // Act
         var files = Directory.GetFiles(folder, "*.tsv").Select(static path => Path.GetFileName(path)).Order(StringComparer.Ordinal).ToList();
 
-        // Assert: the seven tables, each LF only with no byte order mark and a final newline
+        // Assert: the six tables, each LF only with no byte order mark and a final newline
         Assert.Equal(RecordFiles, files);
         var tables = RecordFiles.ToDictionary(static name => name, name => ReadTable(Path.Combine(folder, name)));
 
@@ -290,7 +273,6 @@ public sealed class ExternalEvaluationSubsystemTests
         AssertGrammar(tables["by-source.tsv"], "set\tsource\trows\tcorrect\taccuracy_bp\tupos_baseline_correct", [SetCell, StratumCell, .. Enumerable.Repeat(NaturalCell, 4)]);
         AssertGrammar(tables["per-reading.tsv"], "set\treading\trows\tcorrect\taccuracy_bp\tupos_baseline_correct", [SetCell, ReadingCell, .. Enumerable.Repeat(NaturalCell, 4)]);
         AssertGrammar(tables["confidence.tsv"], "set\tconfidence\trows\tcorrect\taccuracy_bp\tupos_baseline_correct", [SetCell, BucketCell, .. Enumerable.Repeat(NaturalCell, 4)]);
-        AssertGrammar(tables["seeds.tsv"], "set\tseed\trows\tcorrect\taccuracy_bp\tdifference_bp\tci_lower_bp\tci_upper_bp", [SetCell, @"(?:\d+|mean|min|max)", @"\d*", @"\d*", NaturalCell, IntegerCell, IntegerCell, IntegerCell]);
 
         // Assert: the sources table has each documented key once with a value of the documented shape, and its pins are the committed pins
         Assert.Equal("key\tvalue", tables["sources.tsv"].Header);
@@ -303,7 +285,6 @@ public sealed class ExternalEvaluationSubsystemTests
             ["resamples"] = NaturalCell,
             ["confidence_percent"] = NaturalCell,
             ["bootstrap_seed"] = NaturalCell,
-            ["seeds"] = @"\d+(?:,\d+)*",
         };
         foreach (var pin in pins.Sources)
         {

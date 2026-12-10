@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Cryptography;
 using DemaConsulting.Speech.Text.En.HeteronymSubsystem;
 using DemaConsulting.Speech.Text.En.Trainer.TrainingDataSubsystem;
@@ -6,29 +7,36 @@ namespace DemaConsulting.Speech.Text.En.Trainer.TrainingSubsystem;
 
 /// <summary>
 ///     The <c>evaluate</c> command: measures a trained model on the development and holdout sets, decides the
-///     quality gate, and writes or verifies the evaluation record.
+///     quality gate, studies the margin above it and the change a model makes, and writes or verifies the evaluation record.
 /// </summary>
 /// <remarks>
 ///     <para>
 ///     The model under test is read from the model directory (the committed location by default) or from
 ///     <c>--model</c>. Sets are scored end to end through the analyzer with baselines, strata, a paired clustered
 ///     bootstrap interval and a parity check; <c>--gate</c> decides the statistical quality gate on its scored sets
-///     (both evaluation overlays and both holdouts, each against its recorded threshold, with the clustered interval of
+///     (both evaluation overlays and both holdouts, each against its recorded fixed floor, with the clustered interval of
 ///     its accuracy reported and the flips against the committed record printed) and exits <c>0</c> for a pass,
-///     <c>1</c> for a failure and <c>2</c> when a gate set has no file; <c>--seeds</c> trains the model of the record's recipe and prior
-///     once (the fit has no seed, so every evaluation seed gives the same model) and reports every gate set's counts and the
-///     threshold the gate's rule derives from them (the study is replaced by the bootstrap margin rule);
-///     <c>--write</c> and <c>--check</c> produce and verify the deterministic evaluation record. The evaluation overlays
-///     (<c>--set regression</c>, <c>--set generalization</c>, and the record after the data sets) are reported with and
-///     without the curated cue priors of the classifier, by slice.
+///     <c>1</c> for a failure and <c>2</c> when a gate set has no file.
+///     </para>
+///     <para>
+///     The quality rule has three parts. The floors are fixed and never lowered: the deterministic shipped model must meet every
+///     one. <c>--margin</c> refits the whole model on within-headword bootstrap resamples of the training rows (the frozen prior
+///     kept; <c>--refits</c> of them, 10 to 20) and reports, per gate set, the mean, the sample standard deviation and the mean minus
+///     two deviations next to the floor; it is information, not a gate. <c>--flips-against</c> lists, per headword, the model-only
+///     decisions that changed on every training, development and gate row against a previous model, so a change meant to touch one
+///     word is seen to touch only that word. <c>--bench</c> measures the run-time cost of the model (informational, never recorded).
+///     <c>--write</c> and <c>--check</c> produce and verify the deterministic evaluation record, which includes the margin. The
+///     evaluation overlays (<c>--set regression</c>, <c>--set generalization</c>, and the record after the data sets) are reported
+///     with and without the curated cue priors of the classifier, by slice.
 ///     </para>
 ///     <para>
 ///     Evaluating a holdout set is the one irreversible act of model development (a set that has guided a choice no
-///     longer measures anything), so only the gate, the explicit holdout sets and the record read a holdout file.
+///     longer measures anything), so only the gate, the explicit holdout sets, the margin, the flip report and the record read a holdout file.
 ///     Exit codes: <c>0</c> success or gate passed, <c>1</c> gate failed or record stale, <c>2</c> a usage, I/O or
 ///     data error (a harvested row without a source document stops the evaluation). With <c>--gate</c> and
 ///     <c>--check</c> (or <c>--write</c>) together the exit code is the more severe of the two results, so <c>0</c>
-///     needs a passing gate and a current record. The command is a pure function of its arguments, writers and directories.
+///     needs a passing gate and a current record. The command is a pure function of its arguments, writers and directories
+///     (apart from the timings <c>--bench</c> and the margin progress lines print).
 ///     </para>
 /// </remarks>
 internal static class EvaluateCommand
@@ -60,13 +68,23 @@ internal static class EvaluateCommand
                               are reported with and without the curated cue priors, by slice, with clustered
                               intervals, and their rows marked cue_unsolvable=yes are verified.
           --gate              Decide the statistical quality gate on its scored sets (regression, generalization,
-                              holdout-natural, holdout-independent): each must reach its recorded threshold; prints
+                              holdout-natural, holdout-independent): each must reach its recorded fixed floor; prints
                               each set's accuracy and interval and the flips against the committed record; exit 0
                               pass, 1 fail, 2 when a gate set has no file. With --check or --write the exit code is 0
                               only when the gate passes and the record is current.
-          --seeds             Also train the model of the record's recipe (the fit has no seed) and report every gate
-                              set's counts for each evaluation seed and the threshold the gate's rule gives (aggregates only).
-          --write             Write the evaluation record (all sets, the overlays and the seeds) to --record-dir.
+          --margin            Refit the model on within-headword bootstrap resamples of the training rows (the frozen
+                              prior kept) and print, per gate set, the mean, the sample standard deviation and the mean
+                              minus two deviations (basis points) next to the fixed floor. Information, not a gate.
+          --refits <n>        The number of margin refits, 10 to 20 (default: the record's, 10); implies --margin. With
+                              --write or --check it must equal the record's value.
+          --flips-against <file>
+                              Compare the model-only decisions of the model under test with those of a previous model
+                              file on every train, dev and gate row and list the changes per headword (fixed, broken,
+                              changed) per set. A change meant to touch one word must list only that word.
+          --bench             Measure the run time per target of the feature extraction (with the concept layer) and of
+                              the full classification, and per sentence of the analyzer, for before-and-after
+                              comparisons. Timings are informational and never written to the record.
+          --write             Write the evaluation record (all sets, the overlays and the margin) to --record-dir.
           --check             Verify the evaluation record in --record-dir; exit 1 when it is stale.
           --record-dir <dir>  The record folder (default: docs/evaluation/text-en of the repository).
           --help              Shows this text.
@@ -84,7 +102,10 @@ internal static class EvaluateCommand
     /// <param name="Model">The model file, or null.</param>
     /// <param name="Sets">The requested set names.</param>
     /// <param name="Gate">Whether to decide the quality gate.</param>
-    /// <param name="Seeds">Whether to run the multi-seed study.</param>
+    /// <param name="Margin">Whether to run the bootstrap margin study.</param>
+    /// <param name="Refits">The number of margin refits, or null for the record's.</param>
+    /// <param name="FlipsAgainst">The previous model file to compare decisions with, or null.</param>
+    /// <param name="Bench">Whether to measure the run-time cost.</param>
     /// <param name="Write">Whether to write the record.</param>
     /// <param name="Check">Whether to verify the record.</param>
     /// <param name="RecordDirectory">The record folder, or null for the committed location.</param>
@@ -95,7 +116,10 @@ internal static class EvaluateCommand
         string? Model,
         IReadOnlyList<string> Sets,
         bool Gate,
-        bool Seeds,
+        bool Margin,
+        int? Refits,
+        string? FlipsAgainst,
+        bool Bench,
         bool Write,
         bool Check,
         string? RecordDirectory,
@@ -159,8 +183,10 @@ internal static class EvaluateCommand
         string? modelDirectory = null;
         string? model = null;
         string? recordDirectory = null;
+        string? flipsAgainst = null;
+        int? refits = null;
         var sets = new List<string>();
-        bool gate = false, seeds = false, write = false, check = false, help = false;
+        bool gate = false, margin = false, bench = false, write = false, check = false, help = false;
 
         var position = 0;
         while (position < args.Count)
@@ -178,8 +204,11 @@ internal static class EvaluateCommand
                 case "--gate":
                     gate = true;
                     break;
-                case "--seeds":
-                    seeds = true;
+                case "--margin":
+                    margin = true;
+                    break;
+                case "--bench":
+                    bench = true;
                     break;
                 case "--write":
                     write = true;
@@ -187,7 +216,7 @@ internal static class EvaluateCommand
                 case "--check":
                     check = true;
                     break;
-                case "--data" or "--model-dir" or "--model" or "--set" or "--record-dir":
+                case "--data" or "--model-dir" or "--model" or "--set" or "--record-dir" or "--refits" or "--flips-against":
                     var value = inline ?? (position < args.Count ? args[position++] : null);
                     if (string.IsNullOrEmpty(value))
                     {
@@ -208,6 +237,20 @@ internal static class EvaluateCommand
                             break;
                         case "--record-dir":
                             recordDirectory = value;
+                            break;
+                        case "--flips-against":
+                            flipsAgainst = value;
+                            break;
+                        case "--refits":
+                            if (!int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out var count)
+                                || count is < EvaluationSettings.MarginRefitsMinimum or > EvaluationSettings.MarginRefitsMaximum)
+                            {
+                                parseError = $"--refits must be a whole number from {EvaluationSettings.MarginRefitsMinimum} to {EvaluationSettings.MarginRefitsMaximum}, not '{value}'";
+                                return null;
+                            }
+
+                            refits = count;
+                            margin = true;
                             break;
                         default:
                             if (value == "all")
@@ -240,7 +283,7 @@ internal static class EvaluateCommand
             return null;
         }
 
-        return new EvaluateOptions(data, modelDirectory, model, sets, gate, seeds, write, check, recordDirectory, help);
+        return new EvaluateOptions(data, modelDirectory, model, sets, gate, margin, refits, flipsAgainst, bench, write, check, recordDirectory, help);
     }
 
     /// <summary>
@@ -285,9 +328,16 @@ internal static class EvaluateCommand
         var image = File.ReadAllBytes(modelPath);
         var imageSha = Convert.ToHexString(SHA256.HashData(HeteronymModelWriter.ToUncompressedImage(image))).ToLowerInvariant();
 
-        // The sets to evaluate: the record needs all of them, the gate needs its scored sets.
+        // The sets to evaluate: the record needs all of them, the gate needs its scored sets; a study alone (margin, flips, bench) needs none.
         var wantRecord = options.Write || options.Check;
-        var sets = SelectSets(options, wantRecord, root, evaluationSettings, output);
+        var margin = options.Margin || wantRecord;
+        var studyOnly = (options.Margin || options.FlipsAgainst is not null || options.Bench) && !options.Gate && !wantRecord && options.Sets.Count == 0;
+        if (options.Refits is { } requested && wantRecord && requested != evaluationSettings.MarginRefits)
+        {
+            throw new InvalidDataException($"--refits {requested} differs from the {evaluationSettings.MarginRefits} refits of the record; the record is written and checked with the recorded number");
+        }
+
+        var sets = studyOnly ? [] : SelectSets(options, wantRecord, root, evaluationSettings, output);
 
         var corpus = TrainingCorpus.Load(root);
         var evaluator = new HeteronymEvaluator(corpus, root, evaluationSettings);
@@ -328,15 +378,36 @@ internal static class EvaluateCommand
             Print(evaluation, output);
         }
 
-        var seedResults = options.Seeds || wantRecord
-            ? RunSeedStudy(corpus, evaluator, trainingSettings, TrainCommand.LoadPriorOrNone(priorPath, "evaluate", output), evaluationSettings, root, output)
-            : [];
+        MarginReport? marginReport = null;
+        if (margin)
+        {
+            var gateSets = GateSetsOf(evaluationSettings, root, lenient: wantRecord && !options.Gate);
+            marginReport = RunMargin(corpus, evaluator, trainingSettings, TrainCommand.LoadPrior(priorPath), evaluationSettings, options.Refits ?? evaluationSettings.MarginRefits, gateSets, output);
+            PrintMargin(marginReport, output);
+        }
 
-        var report = new EvaluationReport(imageSha, evaluationSettings, evaluations, seedResults, overlays);
+        var report = new EvaluationReport(imageSha, evaluationSettings, evaluations, overlays, marginReport);
         var exit = 0;
         if (options.Gate)
         {
             exit = PrintGate(report, EvaluationRecord.ReadCommitted(recordDirectory), output);
+        }
+
+        if (options.FlipsAgainst is not null)
+        {
+            var previousPath = Path.GetFullPath(options.FlipsAgainst, currentDirectory);
+            if (!File.Exists(previousPath))
+            {
+                throw new InvalidDataException($"the previous model file {previousPath} was not found");
+            }
+
+            var flips = FlipReport.Compute(corpus, evaluator, GateSetsOf(evaluationSettings, root, lenient: false), File.ReadAllBytes(previousPath), image);
+            flips.Print(previousPath, modelPath, output);
+        }
+
+        if (options.Bench)
+        {
+            RuntimeBench.Run(corpus, evaluator, image, output);
         }
 
         if (options.Write)
@@ -369,92 +440,96 @@ internal static class EvaluateCommand
         settings.GateThresholds.Any(threshold => string.Equals(threshold.Set, set, StringComparison.Ordinal));
 
     /// <summary>
-    ///     Runs the seed study, which the deterministic fit has emptied: every evaluation seed trains the same model (the fit has
-    ///     no seed), so the model is trained once and every seed reports its counts on every gate set that has rows, evaluated
-    ///     end to end with the cue priors exactly as the gate scores the shipped model. Only aggregate counts are printed, never a
-    ///     per-row result. The study is replaced by the bootstrap margin rule; until then its spread is zero by construction.
+    ///     Names the gate sets with rows, in the order of the thresholds, with the labeled rows of an overlay.
+    /// </summary>
+    /// <param name="settings">The evaluation settings, whose thresholds name the gate sets.</param>
+    /// <param name="root">The data folder.</param>
+    /// <param name="lenient">Whether a gate set whose file is absent or has no rows is left out (as the record leaves out an overlay) instead of being an error.</param>
+    /// <returns>The gate sets.</returns>
+    /// <exception cref="InvalidDataException">A gate set has no file or no rows and <paramref name="lenient"/> is false.</exception>
+    private static List<MarginGateSet> GateSetsOf(EvaluationSettings settings, string root, bool lenient)
+    {
+        var sets = new List<MarginGateSet>();
+        foreach (var set in settings.GateThresholds.Select(static threshold => threshold.Set))
+        {
+            var file = EvaluationOverlay.IsOverlay(set) ? EvaluationOverlay.FileOf(set) : HeteronymEvaluator.SetFiles[set];
+            if (!File.Exists(Path.Combine(root, file)))
+            {
+                if (lenient && EvaluationOverlay.IsOverlay(set))
+                {
+                    continue;
+                }
+
+                throw new InvalidDataException($"the gate set {set} has no file {file} in the data folder");
+            }
+
+            if (!EvaluationOverlay.IsOverlay(set))
+            {
+                sets.Add(new MarginGateSet(set, null));
+                continue;
+            }
+
+            var rows = EvaluationOverlay.Load(root, set);
+            if (rows.Count == 0)
+            {
+                if (lenient)
+                {
+                    continue;
+                }
+
+                throw new InvalidDataException($"the gate set {set} has no rows in {file}");
+            }
+
+            sets.Add(new MarginGateSet(set, rows.Select(static row => row.Row).ToList()));
+        }
+
+        return sets;
+    }
+
+    /// <summary>
+    ///     Runs the bootstrap margin study of the record's recipe and prior over the gate sets.
     /// </summary>
     /// <param name="corpus">The training corpus.</param>
     /// <param name="evaluator">The evaluator.</param>
     /// <param name="trainingSettings">The fit recipe of the record.</param>
     /// <param name="prior">The frozen prior the fit uses.</param>
-    /// <param name="evaluationSettings">The evaluation settings with the seeds and the recorded thresholds.</param>
-    /// <param name="root">The data folder.</param>
+    /// <param name="evaluationSettings">The evaluation settings with the margin seed and the thresholds.</param>
+    /// <param name="refits">The number of refits.</param>
+    /// <param name="gateSets">The gate sets to score.</param>
     /// <param name="output">The output writer.</param>
-    /// <returns>The counts of every seed.</returns>
-    private static List<SeedResult> RunSeedStudy(
+    /// <returns>The margin of every gate set.</returns>
+    private static MarginReport RunMargin(
         TrainingCorpus corpus,
         HeteronymEvaluator evaluator,
         FitSettings trainingSettings,
         ConceptPrior prior,
         EvaluationSettings evaluationSettings,
-        string root,
+        int refits,
+        IReadOnlyList<MarginGateSet> gateSets,
         TextWriter output)
     {
-        // The gate sets with rows: the holdouts always, an overlay when its file has rows
-        var overlayRows = new Dictionary<string, IReadOnlyList<OverlayRow>>(StringComparer.Ordinal);
-        var sets = new List<string>();
-        foreach (var set in HeteronymEvaluator.GateSets)
-        {
-            if (!EvaluationOverlay.IsOverlay(set))
-            {
-                sets.Add(set);
-                continue;
-            }
-
-            if (File.Exists(Path.Combine(root, EvaluationOverlay.FileOf(set))))
-            {
-                var rows = EvaluationOverlay.Load(root, set);
-                if (rows.Count > 0)
-                {
-                    overlayRows[set] = rows;
-                    sets.Add(set);
-                }
-            }
-        }
-
-        // The fit has no seed: one training serves every seed of the study.
-        var trained = ModelSelection.Train(corpus, trainingSettings, prior);
-        var image = trained.CompressedImage;
-        var counts = new List<SeedSetCount>();
-        foreach (var set in sets)
-        {
-            SetEvaluation evaluation;
-            if (overlayRows.TryGetValue(set, out var rows))
-            {
-                var clusters = rows.ToDictionary(static row => row.Row.Id, static row => row.Cluster, StringComparer.Ordinal);
-                evaluation = evaluator.EvaluateRows(set, rows.Select(static row => row.Row).ToList(), image, row => clusters[row.Id]);
-            }
-            else
-            {
-                evaluation = evaluator.Evaluate(set, image);
-            }
-
-            counts.Add(new SeedSetCount(set, evaluation.Rows, evaluation.Correct));
-        }
-
-        var results = new List<SeedResult>();
-        foreach (var seed in evaluationSettings.Seeds)
-        {
-            results.Add(new SeedResult(seed, counts));
-            output.WriteLine($"evaluate: seed {seed}: image sha256 {trained.Result.ImageSha256}; {string.Join("; ", counts.Select(static count => $"{count.Set} {count.Correct}/{count.Rows}"))}");
-        }
-
-        if (results.Count >= 2)
-        {
-            foreach (var set in sets)
-            {
-                var seedCounts = results.Select(result => result.Sets.First(count => count.Set == set)).ToList();
-                var rule = HeteronymEvaluator.DeriveGateThreshold(seedCounts.Select(static count => count.Correct).ToList(), seedCounts[0].Rows);
-                var recorded = evaluationSettings.GateThresholds.FirstOrDefault(threshold => threshold.Set == set);
-                output.WriteLine(
-                    $"evaluate: seeds {set}: correct {string.Join(", ", seedCounts.Select(static count => count.Correct))} of {seedCounts[0].Rows}; "
-                    + $"threshold by rule {rule} bp; recorded {(recorded is null ? "none" : $"{recorded.MinAccuracyBasisPoints} bp")}");
-            }
-        }
-
-        return results;
+        output.WriteLine($"evaluate: margin study: {refits} within-headword bootstrap refits, seed {evaluationSettings.MarginSeed}, prior {prior.Sha256}");
+        return MarginStudy.Run(corpus, trainingSettings, prior, evaluator, evaluationSettings, gateSets, refits, output);
     }
+
+    /// <summary>
+    ///     Prints the margin of every gate set next to its fixed floor.
+    /// </summary>
+    /// <param name="margin">The margin.</param>
+    /// <param name="output">The output writer.</param>
+    private static void PrintMargin(MarginReport margin, TextWriter output)
+    {
+        foreach (var set in margin.Sets)
+        {
+            output.WriteLine(
+                $"evaluate: MARGIN {set.Set}: floor {EvaluationRecord.FormatPercent(set.ThresholdBasisPoints)}, {set.Refits} refits: mean {EvaluationRecord.FormatPercent(set.MeanBasisPoints)}, "
+                + $"sd {EvaluationRecord.FormatPercent(set.StandardDeviationBasisPoints)}, mean - 2 sd {EvaluationRecord.FormatPercent(set.MeanMinusTwoDeviationsBasisPoints)} ({set.MeanMinusTwoDeviationsBasisPoints} bp), "
+                + $"min {set.MinimumCorrect}, max {set.MaximumCorrect} of {set.Rows}");
+        }
+
+        output.WriteLine("evaluate: MARGIN: information only; the fixed floors alone decide the gate (a refit sees about 63 percent of the distinct rows, so it is pessimistic)");
+    }
+
     /// <summary>
     ///     Resolves the path of the model file under test.
     /// </summary>

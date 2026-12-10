@@ -43,7 +43,7 @@ internal sealed record GroupFit(
 ///     <b>Isolation.</b> The weights of a group are a function of exactly three things: the group's own training rows, the
 ///     frozen <see cref="ConceptPrior"/> and the fixed <see cref="FitSettings"/>. There is no state shared between groups, no
 ///     random number, no iteration over all rows at once and no data-dependent global scaling; a group is fitted by
-///     <see cref="FitGroup(int)"/>, which reads only that group's rows. So adding, removing or changing rows of one headword
+///     <see cref="FitGroup(int, Func{string, int, int[]}?)"/>, which reads only that group's rows. So adding, removing or changing rows of one headword
 ///     changes the stored weights of that group alone, and every other group's weights are bit-identical. That is the design
 ///     constraint the rest of this unit serves, and tests prove it on a small corpus and on the real data.
 ///     </para>
@@ -228,6 +228,11 @@ internal sealed class HeteronymTrainer
     /// <summary>
     ///     Fits every group that has training rows and returns the fits in group order.
     /// </summary>
+    /// <param name="multiplicity">
+    ///     Null for the ordinary fit. For a bootstrap refit: tells, for a group name and its number of rows that carry signal, how many
+    ///     times each row (in canonical order) counts; a row with a multiplicity of 0 is left out of the fit. It is called once per
+    ///     group, possibly from several threads at once, and must be a pure function of its arguments.
+    /// </param>
     /// <remarks>
     ///     Groups are fitted in parallel (they share nothing). A failure is reported as the failure of the lowest group index,
     ///     so the error does not depend on scheduling.
@@ -237,7 +242,7 @@ internal sealed class HeteronymTrainer
     ///     A group has two features with the same key, or a group's solver did not reach the tolerance within the iteration limit
     ///     (the message names the groups).
     /// </exception>
-    public IReadOnlyList<GroupFit> Train()
+    public IReadOnlyList<GroupFit> Train(Func<string, int, int[]>? multiplicity = null)
     {
         var groups = _rowsByGroup.Keys.ToArray();
         var fits = new GroupFit[groups.Length];
@@ -246,7 +251,7 @@ internal sealed class HeteronymTrainer
         {
             try
             {
-                fits[index] = FitGroup(groups[index]);
+                fits[index] = FitGroup(groups[index], multiplicity);
             }
             catch (Exception error) when (error is InvalidDataException or InvalidOperationException or ArgumentException)
             {
@@ -281,16 +286,47 @@ internal sealed class HeteronymTrainer
     ///     not thrown, so a caller can examine it; <see cref="Train"/> refuses it.
     /// </remarks>
     /// <param name="group">The group index.</param>
+    /// <param name="multiplicity">The bootstrap multiplicities (see <see cref="Train"/>), or null for the ordinary fit.</param>
     /// <returns>The fit.</returns>
     /// <exception cref="InvalidDataException">Two different features of the group share a key.</exception>
     /// <exception cref="InvalidOperationException">A row has no context, or the features extracted again differ from the prepared row's.</exception>
-    public GroupFit FitGroup(int group)
+    /// <exception cref="ArgumentException">The multiplicities are not one non-negative number per row.</exception>
+    public GroupFit FitGroup(int group, Func<string, int, int[]>? multiplicity = null)
     {
         var inventory = _corpus.Inventory;
         var name = inventory.GroupName(group);
-        if (!_rowsByGroup.TryGetValue(group, out var rows))
+        if (!_rowsByGroup.TryGetValue(group, out var allRows))
         {
             return new GroupFit(group, name, 0, 0, 0, SolverStop.Converged, 0, 0, HashOf([], inventory, group), null);
+        }
+
+        // A bootstrap refit keeps the rows drawn at least once, each counted as often as it was drawn.
+        var rows = allRows;
+        int[]? counts = null;
+        if (multiplicity is not null)
+        {
+            var drawn = multiplicity(name, allRows.Count);
+            if (drawn.Length != allRows.Count || drawn.Any(static count => count < 0))
+            {
+                throw new ArgumentException($"the multiplicities of group {name} must be {allRows.Count} non-negative numbers");
+            }
+
+            rows = [];
+            var kept = new List<int>();
+            for (var i = 0; i < drawn.Length; i++)
+            {
+                if (drawn[i] > 0)
+                {
+                    rows.Add(allRows[i]);
+                    kept.Add(drawn[i]);
+                }
+            }
+
+            counts = [.. kept];
+            if (rows.Count == 0)
+            {
+                return new GroupFit(group, name, 0, 0, 0, SolverStop.Converged, 0, 0, HashOf([], inventory, group), null);
+            }
         }
 
         var readings = _readingsOfGroup[group];
@@ -352,7 +388,7 @@ internal sealed class HeteronymTrainer
                 offsets[c] = _prior.Count == 0 ? 0.0 : _prior.Sum(_roleOf[candidates[c]], row.ConceptBits) / unit;
             }
 
-            logistic[r] = new LogisticRow(parameters, offsets, GoldOf(row), row.Row.IsNatural ? _settings.NaturalWeight : 1.0);
+            logistic[r] = new LogisticRow(parameters, offsets, GoldOf(row), (row.Row.IsNatural ? _settings.NaturalWeight : 1.0) * (counts?[r] ?? 1));
         }
 
         // Solve, then quantize and prune into the stored weights in canonical order.

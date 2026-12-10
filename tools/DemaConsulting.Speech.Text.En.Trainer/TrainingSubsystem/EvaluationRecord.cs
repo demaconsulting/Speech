@@ -9,17 +9,17 @@ namespace DemaConsulting.Speech.Text.En.Trainer.TrainingSubsystem;
 /// <param name="ImageSha256">The SHA-256 (hex) of the uncompressed image of the evaluated model.</param>
 /// <param name="Evaluation">The evaluation settings, including the gate threshold.</param>
 /// <param name="Sets">The evaluated sets, in the order they are reported.</param>
-/// <param name="Seeds">The multi-seed results; empty when the study was not run.</param>
 /// <param name="Overlays">
 ///     The evaluation overlays with and without the curated cue priors, in the order they are reported; null or empty
 ///     when none was evaluated. Their shipped evaluations are also in <paramref name="Sets"/>, after the data sets.
 /// </param>
+/// <param name="Margin">The bootstrap margin of the gate sets; null when the study was not run (the margin file then holds its header only).</param>
 internal sealed record EvaluationReport(
     string ImageSha256,
     EvaluationSettings Evaluation,
     IReadOnlyList<SetEvaluation> Sets,
-    IReadOnlyList<SeedResult> Seeds,
-    IReadOnlyList<OverlayEvaluation>? Overlays = null);
+    IReadOnlyList<OverlayEvaluation>? Overlays = null,
+    MarginReport? Margin = null);
 
 /// <summary>One row of a gate set with its labeled reading and the readings of the previous and the current model.</summary>
 /// <param name="Set">The gate set.</param>
@@ -69,8 +69,8 @@ internal static class EvaluationRecord
     /// <summary>The per-confidence file.</summary>
     public const string ConfidenceFile = "confidence.tsv";
 
-    /// <summary>The multi-seed file.</summary>
-    public const string SeedsFile = "seeds.tsv";
+    /// <summary>The bootstrap margin file.</summary>
+    public const string MarginFile = "margin.tsv";
 
     /// <summary>The per-row file of the evaluation overlays.</summary>
     public const string OverlayRowsFile = "overlay-rows.tsv";
@@ -120,7 +120,7 @@ internal static class EvaluationRecord
             [BySourceFile] = RenderGroups(report, "source", static set => set.BySource),
             [ByReadingFile] = RenderGroups(report, "reading", static set => set.ByReading),
             [ConfidenceFile] = RenderGroups(report, "confidence", static set => set.ByConfidence),
-            [SeedsFile] = RenderSeeds(report),
+            [MarginFile] = RenderMargin(report),
             [OverlayRowsFile] = RenderOverlayRows(report),
             [CuratedAblationFile] = RenderCuratedAblation(report),
             [GateRowsFile] = RenderGateRows(gateRows),
@@ -422,59 +422,33 @@ internal static class EvaluationRecord
     }
 
     /// <summary>
-    ///     Renders the multi-seed file: one row per seed with the rows, correct count and accuracy of every gate set, then
-    ///     the mean, minimum and maximum accuracy and the threshold the counts give by the gate's rule.
+    ///     Renders the margin file: one row per gate set with the fixed floor, the shipped model's accuracy, the statistics of the
+    ///     bootstrap refits and the correct count of every refit, so every statistic can be recomputed from the file.
     /// </summary>
     /// <param name="report">The evaluation.</param>
-    /// <returns>The file text.</returns>
-    private static string RenderSeeds(EvaluationReport report)
+    /// <returns>The file text; the header only when the margin study was not run.</returns>
+    private static string RenderMargin(EvaluationReport report)
     {
-        var sets = report.Seeds.SelectMany(static seed => seed.Sets.Select(static set => set.Set)).Distinct().Order(StringComparer.Ordinal).ToList();
         var text = new StringBuilder();
-        text.Append("seed");
-        foreach (var set in sets)
+        text.Append("set\trows\tfloor_bp\tshipped_correct\tshipped_bp\trefits\tseed\tmean_bp\tsd_bp\tmean_minus_2sd_bp\tmin_correct\tmax_correct\tcounts\n");
+        foreach (var set in report.Margin?.Sets ?? [])
         {
-            text.Append($"\t{set}_rows\t{set}_correct\t{set}_bp");
-        }
-
-        text.Append('\n');
-        SeedSetCount? CountOf(SeedResult seed, string set) => seed.Sets.FirstOrDefault(count => count.Set == set);
-        foreach (var seed in report.Seeds)
-        {
-            var cells = new List<object> { seed.Seed };
-            foreach (var set in sets)
-            {
-                var count = CountOf(seed, set);
-                cells.AddRange(count is null
-                    ? new object[] { string.Empty, string.Empty, string.Empty }
-                    : new object[] { count.Rows, count.Correct, HeteronymEvaluator.RoundBasisPoints(count.Correct, count.Rows) });
-            }
-
-            Row(text, [.. cells]);
-        }
-
-        if (report.Seeds.Count > 0)
-        {
-            var mean = new List<object> { "mean" };
-            var min = new List<object> { "min" };
-            var max = new List<object> { "max" };
-            var rule = new List<object> { "threshold_by_rule" };
-            foreach (var set in sets)
-            {
-                var counts = report.Seeds.Select(seed => CountOf(seed, set)).OfType<SeedSetCount>().ToList();
-                var bp = counts.Select(static count => HeteronymEvaluator.RoundBasisPoints(count.Correct, count.Rows)).ToList();
-                var sameRows = counts.Count >= 2 && counts.All(count => count.Rows == counts[0].Rows) && counts[0].Rows > 0;
-                var threshold = sameRows ? (object)HeteronymEvaluator.DeriveGateThreshold(counts.Select(static count => count.Correct).ToList(), counts[0].Rows) : string.Empty;
-                mean.AddRange(new object[] { string.Empty, string.Empty, Mean(bp) });
-                min.AddRange(new object[] { string.Empty, string.Empty, bp.Min() });
-                max.AddRange(new object[] { string.Empty, string.Empty, bp.Max() });
-                rule.AddRange(new object[] { string.Empty, string.Empty, threshold });
-            }
-
-            Row(text, [.. mean]);
-            Row(text, [.. min]);
-            Row(text, [.. max]);
-            Row(text, [.. rule]);
+            var shipped = report.Sets.FirstOrDefault(evaluation => string.Equals(evaluation.Set, set.Set, StringComparison.Ordinal));
+            Row(
+                text,
+                set.Set,
+                set.Rows,
+                set.ThresholdBasisPoints,
+                shipped is null ? string.Empty : shipped.Correct,
+                shipped is null ? string.Empty : HeteronymEvaluator.RoundBasisPoints(shipped.Correct, shipped.Rows),
+                set.Refits,
+                report.Margin!.Seed,
+                set.MeanBasisPoints,
+                set.StandardDeviationBasisPoints,
+                set.MeanMinusTwoDeviationsBasisPoints,
+                set.MinimumCorrect,
+                set.MaximumCorrect,
+                string.Join(',', set.Counts));
         }
 
         return text.ToString();
@@ -547,22 +521,6 @@ internal static class EvaluationRecord
     /// <param name="value">The flag.</param>
     /// <returns>The text.</returns>
     private static string YesNo(bool value) => value ? "yes" : "no";
-
-    /// <summary>
-    ///     Computes the mean of basis-point values, rounded half up with integers.
-    /// </summary>
-    /// <param name="values">The values; not empty.</param>
-    /// <returns>The mean.</returns>
-    internal static int Mean(IReadOnlyList<int> values)
-    {
-        long sum = 0;
-        foreach (var value in values)
-        {
-            sum += value;
-        }
-
-        return (int)(((2 * sum) + values.Count) / (2 * values.Count));
-    }
 
     /// <summary>
     ///     Appends one tab-separated line with invariant-culture values.
