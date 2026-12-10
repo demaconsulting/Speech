@@ -13,10 +13,9 @@ trainer's direct path. Everything is integer arithmetic, so the numbers are iden
   interval; the parity counts; the bootstrap interval of the accuracy itself for an end-to-end evaluation of
   caller-supplied rows or of a gate set (null otherwise); and the labeled and emitted reading of every row
   (`RowReading`, the reading id or `none`), which the gate's per-row record and flip report use
-- `SeedSetCount` and `SeedResult`: the rows and correct rows of one gate set for one seed of the multi-seed study, and
-  the seed with its counts per gate set
-- `GateSetVerdict` and `GateVerdict`: per gate set the rows, the correct rows, the threshold and the accuracy interval,
-  with `Passed`; and the verdicts of all sets, which pass only when there is a set and every set passes
+- `GateSetVerdict` and `GateVerdict`: per gate set the rows, the correct rows, the fixed floor (`ThresholdBasisPoints`)
+  and the accuracy interval, with `Passed`; and the verdicts of all sets, which pass only when there is a set and every
+  set passes
 - `GroupTally`: a group name, its rows, the rows the model decides correctly and the rows the part-of-speech baseline
   decides correctly (0 for a confidence bucket)
 - `BootstrapInterval`: the number of clusters, the point estimate of the difference (model minus baseline) and the lower
@@ -26,8 +25,6 @@ trainer's direct path. Everything is integer arithmetic, so the numbers are iden
 - `ParityCounts`: the aligned rows compared, the rows on which both paths decided a reading and the two differ
   (**mismatched**), and the rows on which the direct path decided a reading and the analyzer emitted none
   (**suppressed**: the word is covered by a replacement, a pronunciation or an override)
-- `SeedResult`: the accuracy of one model of the multi-seed study on the natural and the independent holdout
-- `GateVerdict`: whether the accuracy condition holds, whether the interval condition holds, and `Passed` when both hold
 - `HeteronymEvaluator` (an internal sealed class, not thread-safe): the corpus, the data folder, the evaluation
   settings, the majority reading of every form seen in the training file, the prepared sets it has already read, and the
   cluster ids of the harvest provenance table once a harvested row needs it. `SetFiles` names the four sets: `train`
@@ -44,8 +41,8 @@ emits no reading counts as **wrong**: the metric is what a user gets, not what a
 shown. The **direct path** is the runtime `HeteronymClassifier` over the precomputed context of the row (the model
 loaded with `HeteronymModel.Load` and the corpus inventory); the two paths are compared for every aligned row for
 the parity counts. A mismatch means the features the model was trained on differ from what the analyzer sees, which is
-exactly the drift the parity check exists to find. `EvaluateDirect(set, image)` uses the direct path only, as the
-multi-seed study does, and reports zero parity counts.
+exactly the drift the parity check exists to find. `EvaluateDirect(set, image)` uses the direct path only and reports
+zero parity counts.
 
 **Caller-supplied rows (external sets).** `EvaluateRows(set, rows, image, clusterOf)` and `EvaluateRowsDirect(set, rows,
 image, clusterOf)` take labeled rows and a clustering function from the caller instead of reading a file of the data
@@ -61,7 +58,7 @@ skip and count such rows before they call the evaluator.
 paired bootstrap, with the baseline counts of every cluster taken as zero, so the interval is that of the summed
 correct rows over the summed rows, in basis points, with the same resamples, confidence level, seed and integer
 ordering. Its point estimate is the accuracy. The interval is computed only on that path: `Evaluate` and the direct path
-leave it null, so the committed record is byte for byte unchanged and the seed study stays cheap.
+leave it null, so the committed record is byte for byte unchanged for the other sets.
 
 **Overlay evaluation.** `EvaluateOverlay(set, rows, image)` evaluates the rows of an evaluation overlay (see
 *EvaluationOverlay Design*) end to end exactly as `EvaluateRows` does, with the accuracy interval, each row in the
@@ -128,27 +125,30 @@ zero. No floating-point arithmetic is involved. A set with no cluster has the al
 **The statistical quality gate.** The gate sets are `GateSets`: `generalization`, `holdout-independent`,
 `holdout-natural` and `regression`. `DecideGate(evaluations, settings)` takes, for every threshold of the settings in
 its order, the evaluation of that set (an `InvalidDataException` when it was not evaluated or has no accuracy
-interval) and passes the set when `correct * 10,000 >= threshold * rows` in 64-bit integers and there is at least one
+interval) and passes the set when `correct * 10,000 >= floor * rows` in 64-bit integers and there is at least one
 row. The gate passes when every set passes. The point estimate decides; the clustered interval of the accuracy is
 reported per set and does not decide, because its lower bound would fail the shipped model on the small sets and its
-upper bound would accept almost anything on 242 rows. The thresholds are the evaluation settings of the training record
-(see *TrainingRecord Design*).
+upper bound would accept almost anything on 242 rows. The thresholds are **fixed floors**: plain numbers of the
+evaluation settings (see *TrainingRecord Design*), the minimum the deterministic shipped model promises on each set. No
+floor is computed from any model's counts; a floor is never lowered by new data, new overlay rows (known misses
+included) or cue priors, and a model that falls below one is not shippable. How far the shipped model sits above the
+floors under resampling is shown by the bootstrap margin study (see *QualityStudy Design*), which is information and
+not part of this decision.
 
-**Threshold derivation.** `DeriveGateThreshold(counts, rows)` returns the largest whole number of basis points `t >= 0`
-with `t <= 10,000 (m - 2s) / rows`, where `m` is the mean and `s` the sample standard deviation (divisor `n - 1`) of the
-correct counts of at least two seeds. It is exact: with `S1 = sum(c)`, `S2 = sum(c^2)` and `D = 10,000 S1 - n t rows`,
-the condition is `D >= 0` and `(n - 1) D^2 >= 4 * 10^8 * n (n S2 - S1^2)`, evaluated in `Int128`, starting at the floor
-of the mean and walking down. For five seeds every seed's count lies within `1.789 s` of the mean (Samuelson's
-inequality), so every seed of the study the threshold is derived from, the shipped one included, passes it at the moment
-of derivation. A threshold is a promised minimum and is derived only when the training recipe is deliberately changed;
-overlay rows (known misses included) and cue priors added later do not lower it, and a seed that would fall below it is
-not shippable.
+**Correct count.** `CountCorrect(set, rows, image)` counts the rows of a set (a data file when `rows` is null, else the
+labeled rows of an overlay) whose emitted reading, through the real analyzer with the model under test, is the labeled
+one; a row with no reading is wrong. It makes the decision `Evaluate` and `EvaluateRows` make, so the count equals their
+`Correct`, and computes nothing else: no baselines, strata, intervals or parity. `PrepareGateSet(set, rows)` prepares
+and caches the rows of a set and returns their number, so that `CountCorrect` only reads the cache and may be called
+from several threads at once; `PreparedRows(set, rows)` gives the prepared rows (features, candidates, label) to the
+flip report; `CreateAnalyzerFor(image)` gives the benchmark the analyzer that the evaluator builds.
 
 **Flips.** `ClassifyFlip(gold, previous, current)` returns `fixed` (wrong to right), `broken` (right to wrong) or
 `changed` (one wrong reading to another), and null for an unchanged row or a new one (previous `-`).
 
 **Key Methods**: `Evaluate` (with an optional accuracy interval for a gate set), `EvaluateDirect`, `DecideGate`,
-`DeriveGateThreshold` and `ClassifyFlip` as above; `EvaluateRows` and `EvaluateRowsDirect` for
+`ClassifyFlip` and `CountCorrect` as above, with `PrepareGateSet`, `PreparedRows` and `CreateAnalyzerFor`;
+`EvaluateRows` and `EvaluateRowsDirect` for
 caller-supplied rows; `EvaluateOverlay` for an overlay (returning `OverlayEvaluation` with `OverlayRowOutcome`s and
 `OverlaySlice`s); `Bootstrap(clusters, settings)` (public static, the interval); `RoundBasisPoints(numerator,
 denominator)` (public static, half away from zero, integers only, 0 for a non-positive denominator).
@@ -172,5 +172,7 @@ and `EnglishTextAnalyzerOptions`, `TextEnAnnotations` (the typed readers of the 
 `PartOfSpeechAdapter`, `HeteronymModelProvider`, `HeteronymClassifier` (including its internal cue tests and weight
 source interface), `HeteronymContext` (the tag codes), `ReadingInventory` and `HeteronymModel`.
 
-**Callers**: `EvaluateCommand`, `EvaluateExternalCommand` (the caller-supplied rows), `EvaluationRecord` (the result
-types and `RoundBasisPoints`, `DecideGate`), `ExternalEvaluationRecord` (the result types) and the unit tests.
+**Callers**: `EvaluateCommand`, `EvaluateExternalCommand` (the caller-supplied rows), `QualityStudy` (`PrepareGateSet`,
+`CountCorrect`), `FlipReport` (`PreparedRows`, `ClassifyFlip`), `RuntimeBench` (`CreateAnalyzerFor`), `EvaluationRecord`
+(the result types and `RoundBasisPoints`, `DecideGate`, `ClassifyFlip`), `ExternalEvaluationRecord` (the result types)
+and the unit tests.

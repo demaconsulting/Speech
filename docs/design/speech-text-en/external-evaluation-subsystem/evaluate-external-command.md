@@ -1,9 +1,11 @@
 ### EvaluateExternalCommand
 
 **Purpose**: The command line entry of `evaluate-external`: parse the options, guard the cache location, make the
-external sources present and verified, convert and evaluate the requested sets, run the seed study, print the results
-and write or verify the external evaluation record. It orchestrates the other units of the subsystem and owns the exit
-codes.
+external sources present and verified, convert and evaluate the requested sets with the model under test, print the
+results and write or verify the external evaluation record. It orchestrates the other units of the subsystem and owns
+the exit codes. The result of a set is one deterministic evaluation of the shipped model: the fit is exact and has no
+random element, so there is nothing to repeat, and the external rows are only measured, never trained on and never used
+to choose anything.
 
 **Data Model**: `EvaluateExternalCommand` is an internal static class with the command name `evaluate-external`, the
 names of the sets in report order (`whd-eval`, `whd-train` and `bench`; `whd-eval` is the headline set), the usage text
@@ -13,9 +15,9 @@ between runs.
 **Options and exit codes.** `--fetch` allows the download of a source that is missing or fails verification;
 `--set <name>` selects `whd-eval`, `whd-train`, `bench` or `all` (repeatable; the default is all); `--cache <dir>` is
 the cache folder; `--pins <file>` is the pins file (default: `external-sources.json` in the trainer folder);
-`--data <dir>`, `--model-dir <dir>` and `--model <file>` are as in `evaluate`; `--seeds` runs the seed study; `--write`
-writes the record and `--check` verifies it (the two cannot be combined, and either one implies all sets and the seed
-study); `--record-dir <dir>` is the record folder (default: `docs/evaluation/text-en/external`); `--help` prints the
+`--data <dir>`, `--model-dir <dir>` and `--model <file>` are as in `evaluate`; `--write`
+writes the record and `--check` verifies it (the two cannot be combined, and either one implies all sets);
+`--record-dir <dir>` is the record folder (default: `docs/evaluation/text-en/external`); `--help` prints the
 usage and exits 0. An option may be written `--name value` or `--name=value`. The exit code is 0 when the command did
 its work and, with `--check`, the record is current; 1 when `--check` finds the record stale; and 2 for a usage, I/O,
 pin, hash or data error, with a message on the standard error that starts with `evaluate-external: error:` and no figure
@@ -38,9 +40,8 @@ format, pin, hash and argument error into exit 2. The evaluation:
    is loaded with `ReadingIdMap`, the adapter reads the rows from the verified cache and `ExternalRowConverter.Convert`
    maps and filters them; WikipediaHomographData sets cluster by sentence and the benchmark's items are clusters of
    their own
-4. **only now** prints the model, the cache and each source with its pin, evaluates each set through
-   `HeteronymEvaluator.EvaluateRows` and prints it, runs the seed study when asked (or when writing or checking) and
-   prints it, and writes or compares the record
+4. **only now** prints the model, the cache and each source with its pin, evaluates each set once through
+   `HeteronymEvaluator.EvaluateRows` and prints it, and writes or compares the record
 
 **The printed result of a set**: the rows read and used and the skips by reason, the counters of the conversion
 (including the sentences equal to a training or development sentence, which are kept), the aligned, single-candidate and
@@ -49,10 +50,12 @@ baselines, the improvement over the own-part-of-speech baseline with its interva
 stratum, the lowest-accuracy readings that have at least five rows (at most fifteen) and the tallies by confidence
 bucket. Only counts, set and stratum names, our reading identifiers and the pins are printed.
 
-**The seed study.** For each evaluation seed the command retrains a model with `ModelSelection.Train` from the training
-corpus with that seed, evaluates every set with the direct path and prints the model hash, each set's accuracy,
-improvement and interval, and then the mean, minimum and maximum of each set's accuracy. The corpus holds only training
-and development rows, so the retrained models cannot depend on the external content.
+**One result per set.** Nothing is retrained: the command evaluates the model file under test (the committed model by
+default) with the evaluation settings of its record (the bootstrap resamples, confidence level and seed of the clustered
+intervals), and an option to study repeated trainings does not exist (it is an unknown option). The corpus is loaded for
+the inventory and for the training and development sentence keys of the overlap count, and it holds only training and
+development rows, so no external content reaches a model. Another external content changes the figures on its rows and
+nothing else, in particular not the hash of the model that is printed.
 
 **Key Methods**: **Run(args, output, error, currentDirectory, baseDirectory, fetcher)** (the entry; the fetcher is the
 test seam for the network) and **TryParse(args, out error)** (the options).
@@ -64,7 +67,7 @@ folder or the standard output before the inputs are settled, except the record t
 
 **Dependencies**: every other unit of the subsystem; from the TrainingDataSubsystem `CheckDataCommand` (the data folder
 discovery) and `LeakageChecker` (the path test); from the TrainingSubsystem `TrainingCorpus`, `HeteronymEvaluator`,
-`ModelSelection`, `TrainingRecord`, `EvaluationRecord` and `EvaluateCommand` (the model file resolution); and the
+`TrainingRecord`, `EvaluationRecord` and `EvaluateCommand` (the model file resolution); and the
 library's model writer for the hash of the uncompressed image.
 
 **Callers**: `Program.cs` (the dispatch of the `evaluate-external` command) and the unit tests.

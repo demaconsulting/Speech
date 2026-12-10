@@ -1,9 +1,9 @@
 ### DeterministicRandom
 
 **Purpose**: Supply a pseudo-random sequence that depends only on its seed, never on the runtime, the operating system
-or the framework version, so that the order in which training rows are visited and the clusters a bootstrap resample
-draws are reproducible everywhere. The framework's own generator is deliberately not used: its algorithm is not part of
-its contract and may change between runtime versions.
+or the framework version, so that the draws of the bootstrap studies (the clusters of a resample and the rows of a
+within-headword refit) are reproducible everywhere. The framework's own generator is deliberately not used: its
+algorithm is not part of its contract and may change between runtime versions.
 
 **Data Model**: `DeterministicRandom` is an internal sealed class with one 64-bit state, set from the seed. The
 algorithm is SplitMix64, a fixed integer recurrence: the state advances by the constant `0x9E3779B97F4A7C15` and the
@@ -27,5 +27,7 @@ draws and is not thread-safe.
 
 **Dependencies**: none (the framework's integer arithmetic only).
 
-**Callers**: `HeteronymTrainer` (the visiting order of the rows of each epoch), `HeteronymEvaluator` (the
-cluster draws of the bootstrap) and the unit tests.
+**Callers**: `MarginStudy` (in `QualityStudy`: a stream keyed by the margin seed, the refit number and the group name
+draws the multiplicity of every row of a within-headword resample), `HeteronymEvaluator` (the cluster draws of the
+clustered bootstrap) and the unit tests. No production code calls `Shuffle`; it is part of the unit's reference behavior
+and is verified by the unit tests.

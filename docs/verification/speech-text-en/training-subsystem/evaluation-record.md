@@ -4,7 +4,8 @@
 
 `EvaluationRecord` is verified by automated unit tests in
 `test/DemaConsulting.Speech.Text.En.Trainer.Tests/TrainingSubsystem/EvaluationRecordTests.cs`. The tests render a
-hand-built evaluation (one natural holdout set with its strata and two seeds) whose figures are written into the test as
+hand-built evaluation (one natural holdout set with its strata, a ten-refit margin and the gate floor of 9,400 basis
+points) whose figures are written into the test as
 exact text, so the expected file content is stated independently of the unit and any change of a column, a figure or a
 format fails a test. The comparison tests write the files into a temporary folder and then edit, delete or leave them.
 Nothing is mocked.
@@ -20,15 +21,20 @@ Nothing is mocked.
 
 - **Files**: the summary file has its header line and one row with the exact integer counts and basis-point ratios of
   the sample (for example 1,100 of 1,167 as 9,426); the gate file holds the image and previous image hashes, the
-  bootstrap settings and, for the gate set, its rows, clusters, correct rows, accuracy, interval bounds, threshold,
-  flips and `pass`, and ends with the verdict `pass`, `fail` when the set is below its threshold and `not evaluated`
+  bootstrap settings and, for the gate set, its rows, clusters, correct rows, accuracy, interval bounds, floor,
+  flips and `pass`, and ends with the verdict `pass`, `fail` when the set is below its floor and `not evaluated`
   when there are no sets; the source, reading and confidence files list every group with its counts, its basis-point
-  accuracy and the baseline count; the seeds file lists each seed with every gate set's rows, correct rows and accuracy
-  and then the mean, the minimum, the maximum and the threshold by the gate's rule; basis
+  accuracy and the baseline count; basis
   points format as `93.12%`, `+2.46%` and `-0.05%` for the given sign option.
+- **Margin**: for the sample (ten refit counts 1,090, 1,095, 1,100, 1,105, 1,110 and five times 1,100 of 1,167 rows,
+  floor 9,400, the shipped model 1,100 correct) the file is its header line and the single row
+  `holdout-natural 1167 9400 1100 9426 10 7 9426 45 9335 1090 1110` followed by the ten counts separated by commas (the
+  mean is 9,426, the deviation 5.27 rows or 45 basis points, the mean minus two deviations 1,089.46 rows or 9,335 basis
+  points rounded down); a report without the margin has the header line only; the margin file is a missing, edited or
+  correct file like the others in the comparison.
 - **Overlay files**: a report with a generalization overlay keeps the summary, source, reading and confidence files of
   the report without it as a byte-identical prefix, followed by the overlay's lines, and leaves the gate file of a gate
-  on the natural holdout and the seeds file unchanged; the overlay rows file has its header and one exact line per row
+  on the natural holdout and the margin file unchanged; the overlay rows file has its header and one exact line per row
   (with `-` where a mark does not apply) and the curated ablation file its header and one exact line per slice; without
   overlays both files have their header only.
 - **Gate rows and flips**: a first write lists the three gate rows ordered by id with the previous reading equal to the
@@ -47,12 +53,19 @@ Nothing is mocked.
 
 **Tests**: `EvaluationRecord_Render_Summary_HasExactFigures`, `EvaluationRecord_Render_Gate_HasPerSetFiguresAndVerdict`,
 `EvaluationRecord_Render_Gate_FailAndNotEvaluated`, `EvaluationRecord_Render_Groups_ListEveryGroup`,
-`EvaluationRecord_Render_Seeds_HasRowsAndSpread`, `EvaluationRecord_FormatPercent_FormatsBasisPoints` (a theory over
-three cases)
+`EvaluationRecord_FormatPercent_FormatsBasisPoints` (a theory over three cases)
 
-The summary, the source and reading files and the seeds file are compared with the expected text, and a confidence line
+The summary, the source and reading files are compared with the expected text, and a confidence line
 with its expected text. The sample, gated on its natural holdout at 9,400 basis points, gives the verdict `pass`; the
 sample with 1,000 correct gives `fail`; an evaluation without sets gives `not evaluated`.
+
+##### Margin
+
+**Tests**: `EvaluationRecord_Render_Margin_HasFloorShippedAndStatistics`,
+`EvaluationRecord_Render_MarginNotRun_HasHeaderOnly`
+
+The margin file of the sample is compared with the exact text, whose statistics are worked out in the comment of the
+test from the counts; with the margin removed from the report the file has the header line only.
 
 ##### Gate rows and flips
 

@@ -27,6 +27,9 @@ hand-written tables that each hold one defect, so every rejection is attributed 
 - **Lookup**: the candidates of a form are in the order of the table rows and the lookup folds ASCII case only under
   any culture (unknown words, the empty text, compounds, spaces and non-ASCII letters have no candidates); `Contains`
   compares ordinally; a null argument throws `ArgumentNullException`; the public collections are read-only
+- **Groups**: lemmas that share a form, directly or through a chain, are one group named by the smallest lemma; the
+  groups are numbered in the order of their names, do not depend on the order of the table rows, contain the candidates
+  of every form, and a lemma with no shared form is a group of its own; every reading has a role
 
 #### Test Scenarios
 
@@ -71,6 +74,18 @@ message.
 Seventeen candidate readings of one form are rejected at the seventeenth row and sixteen are accepted. A line with a
 1,100-character description is rejected as too long on its line. A table of 5,001 readings and a table of 5,001 forms
 are each rejected as having too many rows.
+
+##### Headword groups
+
+**Tests**: `ReadingInventory_Groups_EmbeddedTables_JoinLemmasThatShareAFormAndNameGroupsBySmallestLemma`,
+`ReadingInventory_Groups_HandBuiltTables_AreTheConnectedComponentsOfSharedForms`
+
+In the embedded inventory (196 groups at revision 3) `wind.coil` and `wound.injury` are one group named `wind` and
+`record.noun` is another named `record`; the candidates of every form have one group, the group names are in ordinal
+order, every group has a reading, and the roles of `record.noun` and `wound.injury` are `noun` and `injury`. In a
+hand-built table in which the lemma `a` shares a form with `b` and `b` shares another with `c`, and `d` shares none,
+there are two groups, `a` (holding the readings of `a`, `b` and `c`) and `d`, and a table with the same rows in another
+order gives the same groups.
 
 ##### Candidate lookup and immutability
 

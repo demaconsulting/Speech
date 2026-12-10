@@ -8,12 +8,12 @@ tests in `HeteronymSubsystemTests.cs` exercise the units together: the real inve
 in the library), the real feature extractor, the real model writer and loader, the real classifier and the real model
 provider. Apart from the embedded-model test, the tests make up the model: the test project builds a small one on
 demand, so that what they check does not depend on what the shipped model happens to decide. The fixture builder
-`Fakes/HeteronymFixtureModel.cs` describes a few labeled example
-sentences exactly as the analyzer does, extracts their features, gives every feature of the gold reading a positive
-weight and writes the result through the real writer; no binary fixture model is committed, so its bytes can never go
-stale against the feature set. A model source fake (`Fakes/CountingModelSource.cs`) serves the bytes and can serve
-nothing, a failing stream or a corrupt file. One subsystem test uses the shipped model instead: the embedded provider
-loads the model embedded in the library.
+`Fakes/HeteronymFixtureModel.cs` describes a few labeled example sentences exactly as the analyzer does, extracts their
+features, gives every feature of the gold reading a positive weight in the dictionary of its headword group and writes
+the result through the real writer; no binary fixture model is committed, so its bytes can never go stale against the
+feature set. A model source fake (`Fakes/CountingModelSource.cs`) serves the bytes and can serve nothing, a failing
+stream or a corrupt file. One subsystem test uses the shipped model instead: the embedded provider loads the model
+embedded in the library.
 
 **Test-only dependency on the AnalysisSubsystem.** To describe example sentences realistically the fixture builder
 reaches the real part-of-speech tagger through `PartOfSpeechAdapter`, which is a type of the AnalysisSubsystem, and the
@@ -46,7 +46,11 @@ and form count) and yields a classifier whose status is `Loaded` and which choos
 the noun reading for the noun use of the same spelling in one sentence, with a confidence above one half; the decisions
 of a model do not change when the inventory lists the same readings in a different order, because the model binds to
 reading ids; an empty model classifies every form of the real inventory in a sentence, with a prediction inside the
-form's candidates and a confidence from 0 to 1, without error; and the embedded provider is configured, loads the
+form's candidates and a confidence from 0 to 1, without error; the weights a model holds for one headword never reach
+the candidates of another, and a reading the model does not name scores zero (verified at the classifier unit, see
+*HeteronymClassifier Verification*); a model of another format version, feature set, inventory or concept catalog is
+rejected or reported as incompatible (verified at the units, see *HeteronymModel Verification* and
+*HeteronymClassifier Verification*); and the embedded provider is configured, loads the
 shipped model and, through the real tagger, chooses `wind.coil` for the verb and `wind.air` for the noun in
 `Please wind the clock before the wind blows.`; and the embedded concept catalog names `after determiner` for the second
 `wind` of that sentence and not for the first, and `topic: time` for both.
@@ -77,7 +81,7 @@ same fixture model, for both words of the sentence: the chosen reading ids are e
 **Test**: `HeteronymSubsystem_EveryInventoryForm_ClassifiesWithinItsCandidates`
 
 For every form of the real inventory a sentence `We said {form} there.` is described with the real tagger and classified
-by a classifier over an empty model (hash bits 18, no weights); each prediction names one of the form's candidates and
+by a classifier over an empty model (no groups and no weights); each prediction names one of the form's candidates and
 has a confidence from 0 to 1. This proves that every embedded form is found as a single token, that extraction works for
 real tokens of all of them and that no form breaks the classifier.
 

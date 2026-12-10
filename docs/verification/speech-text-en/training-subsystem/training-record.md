@@ -2,8 +2,9 @@
 
 #### Verification Approach
 
-`TrainingRecord` (with `TrainingSettings`, `EvaluationSettings`, `TrainingInputs` and `TrainingResult`) is verified by
-automated unit tests in `test/DemaConsulting.Speech.Text.En.Trainer.Tests/TrainingSubsystem/TrainingRecordTests.cs`.
+`TrainingRecord` (with the recipe `FitSettings`, `EvaluationSettings`, `PriorRecord`, `TrainingInputs` and
+`TrainingResult`) is verified by automated unit tests in
+`test/DemaConsulting.Speech.Text.En.Trainer.Tests/TrainingSubsystem/TrainingRecordTests.cs`.
 The tests build a record with a distinct value in every field, write it to text and read it back, and damage the text in
 one place at a time (a removed property, a setting out of range). The culture test sets the current culture to `de-DE`
 and restores it in a `finally` block. Nothing is mocked.
@@ -17,32 +18,53 @@ and restores it in a `finally` block. Nothing is mocked.
 
 #### Acceptance Criteria
 
-- **Round trip**: a record parsed from its own text has equal training settings, evaluation settings (including the
-  seeds), inputs and result, including the temperature; each row visiting order is written by name
-  (`"rowOrder": "positional"`, `"rowOrder": "keyed"` or `"rowOrder": "positional-then-keyed"`) and reads back to the
-  same order; the text of the same record is equal on every rendering, has no carriage return and ends with a closing
-  brace and a line feed; under `de-DE` the text is the same and the temperature reads back unchanged.
-- **Validation**: `not json`, `[]` and a record of schema 2 without its sections throw `InvalidDataException`; a record
-  without the `imageSha256` property throws with a message that names it; a hash size of 99, a confidence of 5 percent,
-  1 resample, an unknown row order, a gate threshold of 0 or 10,001 basis points, the gate set `dev`, a repeated gate
-  set and a record of schema 1 each throw `InvalidDataException`.
+- **Round trip**: a record parsed from its own text has equal recipe, evaluation settings (including the margin refits
+  and seed and the gate floors), prior block, inputs and result, including the temperature; the text of the same record
+  is equal on every rendering, has no carriage return and ends with a closing brace and a line feed; under `de-DE` the
+  text is the same and the temperature and the real-valued settings read back unchanged.
+- **Layout**: the text holds `"schema": 3`, the recipe under the names listed in the design (`scale`, `temperatureStep`,
+  `temperatureDivisor`, `pruneThreshold`, `naturalWeight`, `lambdas` with its five strengths, `maxIterations`,
+  `tolerance`, `conceptsVersion`), the prior block (`lemmaCvBp`, `lemmaCvCorrect`, `lemmaCvRows`, `lambda`), the concept
+  and prior hashes of the inputs, the feature set and trainer versions, and the fit outcome (`groupCount`,
+  `priorWeightCount`, `unconvergedGroups`, `maxGroupIterations`, `slowestGroup`); none of eight names of settings that
+  schema 3 does not have occurs; the evaluation
+  block reads `"bootstrapSeed": 9,` then `"margin": { "refits": 12, "seed": 11 }` then `"gate": [` on the sample.
+- **Fixed floors**: the default evaluation settings have exactly the floors 6,902, 9,483, 9,520 and 9,601 basis points
+  for the generalization set, the independent holdout, the natural holdout and the regression set, 10 margin refits and
+  the margin seed 7.
+- **Validation**: `not json`, `[]`, a record of schema 3 without its sections and a record of schema 2 throw
+  `InvalidDataException`; a record without the `imageSha256`, `lemmaCvBp`, `conceptPriorSha256` or `lambdas` property
+  throws with a message that names it; a scale of 0, a prune threshold of 5,000, 0 iterations, a lexical strength of 0,
+  a confidence of 5 percent, 1 resample, a gate threshold of 0 or 10,001 basis points, the gate set `dev`, a repeated
+  gate set, schema 1, 9 or 21 margin refits, a missing `margin` section and a missing `refits` property each throw
+  `InvalidDataException`.
 
 #### Test Scenarios
 
 ##### Round trip and deterministic text
 
 **Tests**: `TrainingRecord_ToJsonThenParse_RoundTripsEveryField`,
-`TrainingRecord_ToJsonThenParse_RowOrder_RoundTripsByName` (a theory over the three orders),
 `TrainingRecord_ToJson_IsDeterministicWithLineFeedsAndFinalNewline`,
 `TrainingRecord_ToJson_UnderAnotherCulture_IsUnchanged`
 
 Every field of the sample record survives writing and reading. Two renderings are equal and have line feeds only and a
-final newline; a rendering under another culture is equal, and its temperature parses back.
+final newline; a rendering under another culture is equal, and its temperature and recipe parse back.
+
+##### Layout and fixed floors
+
+**Tests**: `TrainingRecord_ToJson_IsSchema3WithoutThePerceptronSettings`,
+`TrainingRecord_ToJson_EvaluationBlockHasTheMarginSettings`,
+`TrainingRecord_ToJson_NamesEveryFieldOfTheRecipePriorAndFit`, `EvaluationSettings_Default_KeepsTheFixedFloors`
+
+The text of the sample record is searched for each name and value of the layout, and for the absence of the names of
+settings that do not exist in schema 3; the margin object is compared with its exact text between the bootstrap seed
+and the gate array. The default evaluation settings are compared with the four floors.
 
 ##### Validation
 
-**Tests**: `TrainingRecord_Parse_MalformedText_ThrowsInvalidDataException` (a theory over three texts),
-`TrainingRecord_Parse_MissingProperty_ThrowsNamingTheProperty`,
-`TrainingRecord_Parse_SettingOutOfRange_ThrowsInvalidDataException` (a theory over nine settings)
+**Tests**: `TrainingRecord_Parse_MalformedOrOtherSchema_ThrowsInvalidDataException` (a theory over four texts),
+`TrainingRecord_Parse_MissingProperty_ThrowsNamingTheProperty` (a theory over four properties),
+`TrainingRecord_Parse_SettingOutOfRange_ThrowsInvalidDataException` (a theory over fifteen damaged texts, each checked
+to differ from the valid one)
 
 Each damaged text throws `InvalidDataException`; the message for a missing property names the property.

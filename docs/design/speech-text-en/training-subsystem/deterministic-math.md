@@ -1,10 +1,10 @@
 ### DeterministicMath
 
 **Purpose**: Compute the exponential and the natural logarithm with only addition, subtraction, multiplication and
-division of `double` in a fixed order, so that the trainer's model selection never depends on a platform's math
-library. The platform implementations of `Math.Exp` and `Math.Log` may differ in the last bits between operating
-systems and runtimes, which could in principle flip the choice of the calibration temperature and so change a trained
-model.
+division of `double` in a fixed order, so that the trainer's fit and the calibration loss of a trained model never
+depend on a platform's math library. The platform implementations of `Math.Exp` and `Math.Log` may differ in the last
+bits between operating systems and runtimes, which could in principle change the bits of a fitted weight, the stored
+integer that is rounded from it and so a trained model.
 
 **Data Model**: `DeterministicMath` is an internal static class with no state and only constants: the two parts of the
 natural logarithm of two (the high part has low bits that are zero, so a product with a small integer is exact), the
@@ -31,5 +31,6 @@ the point is that the same input gives the same bits on every platform.
 
 **Dependencies**: the framework only (`Math.Floor` and `BitConverter`, which are exact).
 
-**Callers**: `ModelSelection` (the loss of the temperature grid) and the unit tests. The runtime classifier does not use
-this unit: its confidence uses `Math.Exp`, which never affects a decision or a model byte.
+**Callers**: `LogisticSolver` (the objective and the gradient of every fit) and `ModelSelection` (the calibration loss
+on the development rows), and the unit tests. The runtime classifier does not use this unit: its confidence uses
+`Math.Exp`, which never affects a decision or a model byte.

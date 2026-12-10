@@ -219,13 +219,14 @@ Speech, not a subsystem of it, and the library must never depend on it:
   the internal `AnalysisDiagnostics` counts-only reporter. It depends on the NormalizationSubsystem and the
   HeteronymSubsystem, never the reverse
 - **HeteronymSubsystem (Subsystem of SpeechTextEn)** — The public `ReadingInventory` of heteronym readings with its
-  embedded reading and form tables, the internal `HeteronymFeatureExtractor` that turns a tagged sentence into
-  deterministic hashed features (with the `HeteronymContext` and `FeatureHashing` helpers), the internal
-  `ConceptCatalog` of named, data-defined context concepts with its two embedded tables (not yet consumed by the
-  classifier), the internal
-  `HeteronymModel` with its strict loader (and the `HeteronymModelWriter` and `ModelBinaryFormat`
-  helpers), and the internal `HeteronymClassifier` that picks a candidate reading with a calibrated confidence
-  (with the lazy `HeteronymModelProvider`); it has no dependency on the other subsystems
+  embedded reading and form tables (and the headword groups in which the model is trained), the internal
+  `HeteronymFeatureExtractor` that turns a tagged sentence into deterministic feature keys, one for each template and
+  one for each concept that holds (with the `HeteronymContext` and `FeatureHashing` helpers), the internal
+  `ConceptCatalog` of named, data-defined context concepts with its two embedded tables, the internal `HeteronymModel`
+  (format version 2: exact per-headword weights and a shared prior of the reading roles) with its strict loader (and the
+  `HeteronymModelWriter` and `ModelBinaryFormat` helpers), and the internal `HeteronymClassifier` that picks a candidate
+  reading with a calibrated confidence and explains its decision (with the lazy `HeteronymModelProvider`, the
+  `HeteronymExplanation` records and the `FeatureDescriber`); it has no dependency on the other subsystems
 - **NormalizationSubsystem (Subsystem of SpeechTextEn)** — The alignment model with its public
   `NormalizationKind` and `CliticKind` enumerations (`NormalizationAlignment`), the internal
   `TextNormalizer` orchestrator, the internal `NumericExpressionRecognizer` that finds numeric
@@ -240,15 +241,17 @@ Speech, not a subsystem of it, and the library must never depend on it:
   `DataManifest` verifier, the `SpanValidator` whole-word span check, the `CheckReport` finding collector, the
   `SchemaChecker`, `LicenseChecker`, `LeakageChecker`, `EvaluationOverlayChecker` and `CorpusDataChecker` checks, and
   the `CheckDataCommand` entry (with the `Program.cs` glue)
-- **TrainingSubsystem (Subsystem of SpeechTextEn)** — The non-shipped `train` and `evaluate` commands of the same
-  `DemaConsulting.Speech.Text.En.Trainer` tool, which train the heteronym model from the training and development
-  data, verify a committed model by retraining, and measure a model end to end on the development and holdout sets with
-  the library's own internals (through `InternalsVisibleTo`): the `TrainingCorpus` loader, the `DeterministicRandom` and
-  `DeterministicMath` helpers, the `HeteronymTrainer`, the `ModelSelection` of the epoch and temperature, the
-  `TrainingRecord` of the settings and results, the `TrainCommand` entry, the `HeteronymEvaluator` with the quality
-  gate and the overlay evaluation with and without the curated cue priors, the `EvaluationOverlay` loader of the
-  regression overlay and the generalization set, the `EvaluationRecord` files and the `EvaluateCommand` entry (with the
-  `Program.cs` glue)
+- **TrainingSubsystem (Subsystem of SpeechTextEn)** — The non-shipped `train-prior`, `train` and `evaluate` commands of
+  the same `DemaConsulting.Speech.Text.En.Trainer` tool, which fit the frozen concept prior, train the heteronym model
+  from the training and development data (an exact fit for each headword), verify a committed model by retraining, and
+  measure a model end to end on the development and holdout sets with the library's own internals (through
+  `InternalsVisibleTo`): the `TrainingCorpus` loader, the `DeterministicRandom` and `DeterministicMath` helpers, the
+  `LogisticSolver`, the `FitSettings` recipe and its overrides, the `HeteronymTrainer`, the `FeatureKeyAudit`, the
+  `ConceptPriorTrainer` with its `ConceptPrior` file, the `ModelSelection` of the model images, the `TrainingRecord` of
+  the recipe, the prior and the results, the `TrainCommand` and `TrainPriorCommand` entries, the `HeteronymEvaluator`
+  with the quality gate and the overlay evaluation with and without the curated cue priors, the `QualityStudy` margin
+  and the `FlipReport` per headword, the `EvaluationOverlay` loader of the regression overlay and the generalization
+  set, the `EvaluationRecord` files and the `EvaluateCommand` entry (with the `Program.cs` glue)
 - **ExternalEvaluationSubsystem (Subsystem of SpeechTextEn)** — The non-shipped `evaluate-external` command of the same
   `DemaConsulting.Speech.Text.En.Trainer` tool, which measures the embedded heteronym model on external,
   evaluation-only datasets (Google WikipediaHomographData and heteronym-bench) fetched at evaluation time from pinned
@@ -439,7 +442,8 @@ that `Speech` neither references nor knows about, and two more, `SpeechTextEn` a
   alignment model, the text normalizer, the numeric expression recognizer, the number verbalizer, the abbreviation
   resolver, the acronym recognizer, the web address recognizer and the alphanumeric token recognizer, with two embedded
   lexicons) and `HeteronymSubsystem` (the reading inventory with
-  its two embedded tables, the feature extractor, the sparse perceptron model and the classifier, which uses the trained
+  its two embedded tables, the feature extractor, the concept catalog with its two embedded tables, the exact
+  per-headword model and the classifier, which uses the trained
   model embedded in the package); the first uses the other two, never the reverse. It implements Speech's
   `ITextAnalyzer` seam rather than a model or backend seam, depends on `Speech` and on the `DemaConsulting.PartOfSpeech`
   OTS package, and uses no inference runtime. Four further subsystems belong to the system but not to the package, all
@@ -447,9 +451,10 @@ that `Speech` neither references nor knows about, and two more, `SpeechTextEn` a
   verifier, the span validator, the finding collector, the schema, license, leakage, evaluation-overlay and corpus
   checks and the command entry) is the `check-data` command that verifies the training data in `data/text-en/`, uses
   only the .NET base class library and is not used by the three runtime subsystems. `TrainingSubsystem` (the corpus
-  loader, the deterministic random generator and math, the integer averaged perceptron, the model selection, the
-  training record and command, the evaluator, the evaluation-overlay loader, the evaluation record and the evaluate
-  command) is the `train` and `evaluate` commands that train and
+  loader, the deterministic random generator and math, the logistic solver, the recipe, the per-headword trainer, the
+  feature key audit, the concept prior trainer, the model selection, the training record and the train and train-prior
+  commands, the evaluator, the margin study, the flip report, the evaluation-overlay loader, the evaluation record and
+  the evaluate command) is the `train-prior`, `train` and `evaluate` commands that train and
   measure the heteronym model; it references the library and reuses its internals through `InternalsVisibleTo`, and the
   library does not know it exists. `ExternalEvaluationSubsystem` (the pinned source cache, the row conversion, the two
   dataset adapters, the external evaluation record and the command) is the `evaluate-external` command that measures the
@@ -970,7 +975,7 @@ src/DemaConsulting.Speech.Text.En/
 │   ├── acronyms.tsv                                       — Embedded initialism lexicon (data, reviewed with AcronymRecognizer)
 │   ├── concepts.tsv                                       — Embedded table of the named context concepts (data, reviewed with ConceptCatalog)
 │   ├── lists.tsv                                          — Embedded word lists the concept rules name (data, reviewed with ConceptCatalog)
-│   └── heteronyms.bin                                     — Embedded trained heteronym model written by the trainer's train command (binary; pinned by training.json, not reviewed as text)
+│   └── heteronyms.bin                                     — Embedded trained heteronym model (format 2) written by the trainer's train command (binary; pinned by training.json, not reviewed as text)
 ├── AnalysisSubsystem/
 │   ├── EnglishTextAnalyzer.cs                             — English ITextAnalyzer: part of speech, normalization, readings and sentence breaks
 │   ├── EnglishTextAnalysis.cs                             — Detailed, local-only analysis result with its token and normalization records
@@ -984,14 +989,16 @@ src/DemaConsulting.Speech.Text.En/
 │   └── NamespaceDoc.cs                                    — Namespace documentation (not a software item)
 ├── HeteronymSubsystem/
 │   ├── ReadingInventory.cs                                — Public inventory of heteronym readings and forms, with the internal reading id grammar
-│   ├── HeteronymFeatureExtractor.cs                       — Internal deterministic feature extraction for one heteronym occurrence
+│   ├── HeteronymFeatureExtractor.cs                       — Internal deterministic feature extraction for one heteronym occurrence: the sentence features and one feature for every concept that holds (feature set 2)
 │   ├── HeteronymContext.cs                                — Internal context token builder (word class, shape and tag codes)
-│   ├── FeatureHashing.cs                                  — Internal stable hash functions, salts and the feature bucket of the feature set
+│   ├── FeatureHashing.cs                                  — Internal stable hash functions that derive the 32-bit feature keys
 │   ├── ConceptCatalog.cs                                  — Internal frozen, versioned catalog of named context concepts with a strict table parser and a compiled evaluator
-│   ├── HeteronymModel.cs                           — Internal sparse averaged-perceptron model and its strict loader
-│   ├── HeteronymModelWriter.cs                     — Internal model writer used by tests and the trainer
+│   ├── HeteronymModel.cs                                  — Internal exact per-headword model (format 2) with the shared role prior and its strict loader
+│   ├── HeteronymModelWriter.cs                            — Internal model writer used by tests and the trainer
 │   ├── ModelBinaryFormat.cs                               — Internal model file layout, checksum and compression primitives
-│   ├── HeteronymClassifier.cs                             — Internal candidate-restricted classifier with calibrated confidence and the shared candidate scoring
+│   ├── HeteronymClassifier.cs                             — Internal candidate-restricted classifier with calibrated confidence, the shared candidate scoring and the explanation of a decision
+│   ├── HeteronymExplanation.cs                            — Internal immutable explanation of a decision (with FeatureContribution and the contribution sink)
+│   ├── FeatureDescriber.cs                                — Internal human-readable names of the features of a decision
 │   ├── HeteronymModelProvider.cs                          — Internal lazy, once-only model provider and its load status
 │   └── NamespaceDoc.cs                                    — Namespace documentation (not a software item)
 └── NormalizationSubsystem/
@@ -1011,10 +1018,11 @@ subsystems have the following layout, and the data it reads is a tool input in a
 
 ```text
 tools/DemaConsulting.Speech.Text.En.Trainer/
-├── Program.cs                                             — Entry point glue that dispatches to the five commands (not a unit)
+├── Program.cs                                             — Entry point glue that dispatches to the six commands (not a unit)
 ├── README.md                                              — Usage of the tool (not a software item)
 ├── RUN-LOG.md                                             — Hand-written record of the model configuration, the gate runs and the external evaluation run (not a software item)
-├── training.json                                          — Committed training record of the shipped model: settings, input hashes and the model image hash (written by train, reviewed data)
+├── training.json                                          — Committed training record of the shipped model: recipe, prior block, input hashes and the model image hash (written by train, reviewed data)
+├── concept-prior.tsv                                      — The frozen concept prior: one weight for each pair of a reading role and a shared concept (written only by train-prior, pinned by hash in training.json; generated data, not reviewed as text)
 ├── external-sources.json                                  — Pins of the external evaluation datasets: revision, archive address, license, file count, size and listing hash (reviewed data)
 ├── external-files.tsv                                     — Per-file pins of the external evaluation datasets: path, SHA-256 and size (reviewed data)
 ├── TrainingDataSubsystem/
@@ -1033,20 +1041,30 @@ tools/DemaConsulting.Speech.Text.En.Trainer/
 │   ├── TrainingCorpus.cs                                  — Loader of the four training inputs; row preparation with the runtime's own units (with LabeledRow, PreparedRow and RowPreparer)
 │   ├── DeterministicRandom.cs                             — SplitMix64 generator with unbiased draws and a Fisher-Yates shuffle
 │   ├── DeterministicMath.cs                               — Exponential and natural logarithm from basic arithmetic only
-│   ├── HeteronymTrainer.cs                       — Candidate-restricted integer averaged perceptron (with EpochWeights and ShortWeights)
-│   ├── ModelSelection.cs                                  — Development-set epoch and temperature choices and the model images (with TrainedModel and EpochScore)
-│   ├── TrainingRecord.cs                                  — Training and evaluation settings, inputs, result and the training.json form (with TrainingSettings, EvaluationSettings, TrainingInputs and TrainingResult)
+│   ├── LogisticSolver.cs                                  — Deterministic minimizer of the convex regularized logistic objective of one headword (with LogisticRow, LogisticSolution and SolverStop)
+│   ├── FitSettings.cs                                     — The pinned recipe, its validation and the regularization classes (with Regularization)
+│   ├── FitOverrides.cs                                    — Experiment overrides of the recipe by option name
+│   ├── HeteronymTrainer.cs                                — Exact per-headword fit of the model weights (with GroupFit)
+│   ├── FeatureKeyAudit.cs                                 — Audit that two different features of a headword never share a key (with FeatureRecorder)
+│   ├── ConceptPrior.cs                                    — The frozen concept prior: weights, canonical file form and hash (with PriorWeight)
+│   ├── ConceptPriorTrainer.cs                             — Fit and held-out-lemma cross-validation of the concept prior (with PriorCrossValidation)
+│   ├── ModelSelection.cs                                  — Model images from the fitted groups and the prior, and the development scores (with TrainedModel and FitReport)
+│   ├── TrainingRecord.cs                                  — Recipe, evaluation and gate settings, prior block, inputs, result and the training.json form (with TrainingSettings, EvaluationSettings, PriorRecord, TrainingInputs and TrainingResult)
 │   ├── TrainCommand.cs                                    — Command line entry of train and train --check
+│   ├── TrainPriorCommand.cs                               — Command line entry of train-prior
 │   ├── HeteronymEvaluator.cs                              — End-to-end evaluation, baselines, strata, clustered bootstrap, gate, parity and the overlay evaluation with and without the cue priors (with its result records)
+│   ├── QualityStudy.cs                                    — Bootstrap margin study of the gate sets (with MarginSetResult, MarginGateSet and MarginReport)
+│   ├── FlipReport.cs                                      — Per-headword report of the decisions that differ between two models (with FlipRow, HeadwordFlips and SetFlips)
 │   ├── EvaluationOverlay.cs                               — Loader of the regression overlay and the generalization set with strata, slices and clusters (with OverlayRow)
-│   ├── EvaluationRecord.cs                                — Eight deterministic tab-separated evaluation record files (with EvaluationReport)
-│   └── EvaluateCommand.cs                                 — Command line entry of evaluate
+│   ├── EvaluationRecord.cs                                — Ten deterministic tab-separated evaluation record files (with EvaluationReport)
+│   ├── EvaluateCommand.cs                                 — Command line entry of evaluate
+│   └── RuntimeBench.cs                                    — Runtime cost per target of the layers, for evaluate --bench (informational)
 ├── ExternalEvaluationSubsystem/
 │   ├── ExternalSourceCache.cs                             — Pins, pinned fetch into the cache and verified reading of cached files (with PinnedFile, ExternalSourcePin, ExternalSourcePins and the default download)
 │   ├── ExternalRowConversion.cs                           — Byte offsets, label mapping and row conversion with skip accounting (with ExternalRecord, ExternalReadResult, ConversionCounts, ExternalRowSet, SkipReasons, ByteOffsets, ReadingIdMap and ExternalRowConverter)
 │   ├── WikipediaHomographAdapter.cs                       — Reader of the pinned WikipediaHomographData files
 │   ├── HeteronymBenchAdapter.cs                           — Reader of the pinned English read set of heteronym-bench
-│   ├── ExternalEvaluationRecord.cs                        — Seven deterministic tab-separated external record files (with ExternalEvaluationReport, ExternalSetResult and ExternalSeedResult)
+│   ├── ExternalEvaluationRecord.cs                        — Six deterministic tab-separated external record files (with ExternalEvaluationReport and ExternalSetResult)
 │   └── EvaluateExternalCommand.cs                         — Command line entry of evaluate-external
 └── CorpusSubsystem/
     ├── GutenbergBody.cs                                   — Body extraction and normalization of a downloaded e-book (with GutenbergBodyText)
@@ -1071,10 +1089,10 @@ data/text-en/
 
 docs/evaluation/text-en/
 ├── README.md                                              — Method, headline results and the limits of the evidence (hand-written, reviewed data)
-├── summary.tsv, gate.tsv, by-source.tsv, per-reading.tsv, confidence.tsv, seeds.tsv, overlay-rows.tsv, curated-ablation.tsv — Deterministic evaluation record written by evaluate --write and verified by evaluate --check (reviewed data)
+├── summary.tsv, gate.tsv, gate-rows.tsv, flips.tsv, margin.tsv, by-source.tsv, per-reading.tsv, confidence.tsv, overlay-rows.tsv, curated-ablation.tsv — Deterministic evaluation record written by evaluate --write and verified by evaluate --check (reviewed data)
 └── external/
     ├── README.md                                          — Method, results and the limits of the external evidence (hand-written, reviewed data)
-    └── sources.tsv, conversion.tsv, summary.tsv, by-source.tsv, per-reading.tsv, confidence.tsv, seeds.tsv — Deterministic external evaluation record written by evaluate-external --write and verified by evaluate-external --check (reviewed data)
+    └── sources.tsv, conversion.tsv, summary.tsv, by-source.tsv, per-reading.tsv, confidence.tsv — Deterministic external evaluation record written by evaluate-external --write and verified by evaluate-external --check (reviewed data)
 ```
 
 ## Document Conventions

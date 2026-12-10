@@ -75,6 +75,8 @@ The recorded figures are in *ConceptCatalog Design*.
 - **Version and hash**: the version is 1; the fingerprint equals the SHA-256 of the raw bytes of the two embedded tables
   and its hex form agrees; a change of either table changes it and the same tables give the same value; the embedded
   catalog is one shared instance
+- **Feature keys**: the key of every concept is the feature hash of the concept's name under the concept template (40),
+  the 80 keys are different, and the same concepts in another table order keep their keys
 
 #### Test Scenarios
 
@@ -136,3 +138,12 @@ and counts differences from the sequential results.
 The fingerprint is compared with the SHA-256 computed in the test over the raw bytes of the two embedded resources;
 small tables that differ in one description or in one word give three different fingerprints, and parsing the same text
 twice gives one.
+
+##### Feature keys
+
+**Tests**: `ConceptCatalog_FeatureKey_IsTheFeatureHashOfTheNameAndUnique`,
+`ConceptCatalog_FeatureKey_TableOrder_DoesNotChangeTheKeys`
+
+The key of each of the 80 shipped concepts is compared with `FeatureHashing.Feature(40, Fnv1a(name), 0)` computed in
+the test, and the keys are counted as distinct. Two concepts parsed in both orders keep their keys (the key at index 0
+of one catalog is the key at index 1 of the other) while the fingerprints of the two catalogs differ.

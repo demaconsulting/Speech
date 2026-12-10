@@ -5,12 +5,13 @@ folder, so that a committed evaluation record can be regenerated and verified by
 reviewable evidence of what the model measured and whether the quality gate passed.
 
 **Data Model**: `EvaluationReport` (an internal sealed record) holds the SHA-256 of the uncompressed image of the
-evaluated model, the `EvaluationSettings` (with the gate thresholds), the evaluated `SetEvaluation`s in reporting order
-and the `SeedResult`s of the multi-seed study (empty when it was not run), and the `OverlayEvaluation`s of the
-evaluation overlays (none when no overlay was evaluated; their shipped evaluations are also among the sets, after the
-data sets). `GateRowState` is one gate row (set, id, labeled, previous and current reading) and `CommittedGate` the gate
-state read from a committed record folder (its image, its previous image and its gate rows). `EvaluationRecord` is an
-internal static class, stateless and thread-safe, with the ten file names as constants.
+evaluated model, the `EvaluationSettings` (with the fixed gate floors), the evaluated `SetEvaluation`s in reporting
+order, the `OverlayEvaluation`s of the evaluation overlays (none when no overlay was evaluated; their shipped
+evaluations are also among the sets, after the data sets) and the `MarginReport` of the bootstrap margin study (null
+when the study was not run; see *QualityStudy Design*). `GateRowState` is one gate row (set, id, labeled, previous and
+current reading) and `CommittedGate` the gate state read from a committed record folder (its image, its previous image
+and its gate rows). `EvaluationRecord` is an internal static class, stateless and thread-safe, with the ten file names
+as constants.
 
 **The files.** All ten have a header row, a fixed column order, LF line ends, no byte order mark and a final newline.
 Every number is an integer or an integer ratio in basis points (hundredths of a percent) rounded half away from zero;
@@ -21,8 +22,9 @@ are identical on every platform and rerun.
   and the accuracy, each baseline's correct count and accuracy, the difference, the interval bounds and whether the
   lower bound is positive, the cluster count and the parity counts
 - `gate.tsv`: key and value rows: the image hash, the previous image hash, the confidence level, the resamples and the
-  bootstrap seed; then, when every gate set of the thresholds was evaluated, per set (`<set>_` prefix) the rows,
-  clusters, correct rows, accuracy, interval bounds, threshold, fixed and broken flips and `pass`; then the verdict
+  bootstrap seed; then, when every gate set of the floors was evaluated, per set (`<set>_` prefix) the rows,
+  clusters, correct rows, accuracy, interval bounds, the floor (`threshold_bp`), fixed and broken flips and `pass`; then
+  the verdict
   (`pass` or `fail`; `not evaluated` when a gate set is missing)
 - `gate-rows.tsv`: every row of the evaluated gate sets, ordered by set and then id (ordinal): the set, the id, the
   labeled reading, the previous reading (`-` for a row the previous record does not have) and the current reading
@@ -33,9 +35,15 @@ are identical on every platform and rerun.
   correct count
 - `per-reading.tsv`: the same by labeled reading, worst first
 - `confidence.tsv`: the same by confidence bucket
-- `seeds.tsv`: one row per seed of the study with the rows, the rows correct and the accuracy of every gate set, then
-  the mean (rounded half up with integers), the minimum and the maximum of the accuracies and the threshold by the
-  gate's rule (`HeteronymEvaluator.DeriveGateThreshold`)
+- `margin.tsv`: one row per gate set of the margin study, in the order of the gate floors, with the columns `set`,
+  `rows`, `floor_bp` (the fixed floor), `shipped_correct` and `shipped_bp` (the correct rows and the basis-point
+  accuracy of the shipped model on that set, empty when the set was not evaluated in the report), `refits`, `seed`,
+  `mean_bp`, `sd_bp`, `mean_minus_2sd_bp`, `min_correct`, `max_correct` and `counts` (the correct rows of every refit,
+  in refit order, separated by commas). The statistics are those of `MarginSetResult` (mean half away from zero,
+  deviation half up, mean minus two deviations rounded down; the formulas are in *QualityStudy Design*), so every one of
+  them can be recomputed from the `counts` and the `rows`. The file has its header only when the study was not run
+  (`Margin` null). The floor and the shipped figure are in the same row so that the margin is read against what decides
+  the gate.
 - `overlay-rows.tsv`: one row per overlay row: the set, the id, the group (origin or family), the kind, the
   seen-in-training mark, the cue-unsolvable mark (`-` where it does not apply), the labeled, shipped and model-only
   readings (`none` for no reading) and whether a cue fired
@@ -74,11 +82,10 @@ bytes of a committed record and break the byte comparison; plain tab-separated f
 for instance) propagate as `IOException` or `UnauthorizedAccessException` and are reported by the command as an I/O
 error. A missing or different file is a result of `Compare`, not an error.
 
-**Dependencies**: `HeteronymEvaluator` (the result types, `RoundBasisPoints`, `DecideGate`, `DeriveGateThreshold` and
-`ClassifyFlip`), `EvaluationOverlay`
-(the row type), `EvaluationSettings`
-(from `TrainingRecord`) and the framework.
+**Dependencies**: `HeteronymEvaluator` (the result types, `RoundBasisPoints`, `DecideGate` and `ClassifyFlip`),
+`QualityStudy` (`MarginReport` and `MarginSetResult`), `EvaluationOverlay` (the row type), `EvaluationSettings` (from
+`TrainingRecord`) and the framework.
 
-**Callers**: `EvaluateCommand`, `ExternalEvaluationRecord` (which reuses the group renderers, the row writer and the
-mean of this unit for its by-source, per-reading, confidence and seeds tables, so that the committed record and the
-external record have one layout) and the unit tests.
+**Callers**: `EvaluateCommand`, `ExternalEvaluationRecord` (which reuses the group renderers and the row writer of this
+unit for its by-source, per-reading and confidence tables, so that the committed record and the external record have one
+layout) and the unit tests.

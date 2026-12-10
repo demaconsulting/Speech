@@ -6,10 +6,11 @@
 `test/DemaConsulting.Speech.Text.En.Trainer.Tests/TrainingSubsystem/TrainCommandTests.cs`. The tests call the command as
 a function through the command harness, with the real units, over the small trainable data folder of the training
 fixture, with string writers for the standard output and error and a temporary model folder, so that no test depends on
-the real data folder, the working directory of the test process or the committed locations. Each staleness case changes
-exactly one thing in a trained model folder (a training row, one recorded value, the tagger version in the record, the
-model file, the record) and checks the exit code and the line that names the cause. Nothing is mocked. The check of the
-real committed model and record is not a unit test: it is the subsystem test
+the real data folder, the working directory of the test process or the committed locations. The frozen prior comes from
+the real `train-prior` command, which the harness runs into the model folder before training. Each staleness case
+changes exactly one thing in a trained model folder (a training row, one recorded value, the tagger version in the
+record, the prior file, the model file, the record) and checks the exit code and the line that names the cause. Nothing
+is mocked. The check of the real committed model, record and prior is not a unit test: it is the subsystem test
 `TrainingSubsystem_TrainCheck_CommittedModelAndRecord_AreCurrent` (see *SpeechTextEn TrainingSubsystem Verification*).
 
 #### Test Environment
@@ -21,34 +22,49 @@ real committed model and record is not a unit test: it is the subsystem test
 
 #### Acceptance Criteria
 
-- **Usage and data errors**: `--help` prints the usage and exits 0; an unknown option, `--seed`, `--model-dir` or
-  `--row-order` without a value, a value that is not a number, a row order other than `positional`, `keyed` or
-  `positional-then-keyed`, an
-  out-of-range value, a data folder that does not exist, an experiment option (a number or the row order) without
-  `--model-dir` and one combined with `--check` exit 2 with a message on the error stream that names the
-  problem and write nothing (not the model folder, not the committed locations); a label that is not a candidate exits
-  2 naming the row when checking.
-- **Writes model and record**: training the fixture exits 0, writes a model the runtime loads and a record that parses,
-  with the same hash size, the same weight count, the image hash and the kept epoch count printed; with a record whose
+- **Usage and data errors**: `--help` prints the usage (which names the recipe overrides, `--prior` and `train-prior`)
+  and exits 0; an unknown option (a name that is no setting of the recipe, and the prior's own `--lambda-prior`),
+  `--model-dir`, `--prior` or an override without a value, a value that is not a number or is negative, an out-of-range
+  value, a data folder that does not exist, an override without `--model-dir` and one combined with `--check` exit 2
+  with a message on the error stream that names the problem and write nothing (not the model folder, not the committed
+  locations); a label that is not a candidate exits 2 naming the row when checking.
+- **Prior file as input**: training without a prior file exits 2 with a message that names the concept prior file and
+  says `train-prior`, and writes no model; a file that is not a prior exits 2 naming the concept prior, and a prior that
+  names another concept catalog exits 2 with `different concept catalog`; with `--prior` naming a file elsewhere, that
+  file is the input and no prior file appears in the model folder, and the record holds its hash.
+- **Recipe overrides**: with the culture set to German, `--prune 0`, `--lambda-lexical=0.75`, `natural-weight=2`,
+  `--max-iterations 1500` and `tolerance=1e-5` exit 0, print `lexical 0.75`, are all recorded as the recipe (the
+  settings not overridden keep the code's values), and the check of that folder exits 1 with `training settings differ
+  from the recipe in the code`.
+- **Writes model and record**: training the fixture exits 0 and writes a model the runtime loads and a record that
+  parses to the code's recipe, with the same weight count as the model, trainer version 3, one group and no group not
+  converged, the concept version and hash of the embedded catalog and the hash of the prior file; with a record whose
   gate thresholds were edited by hand, the check exits 1 with `evaluation and gate settings differ from the code's`, and
-  training again writes the code's evaluation and gate settings; `--row-order keyed` prints `row order keyed`, records
-  the keyed order and the check of that folder passes, while training without the option records the
-  positional-then-keyed order.
+  training again writes the code's evaluation and gate settings.
+- **Report**: the output holds `image sha256` followed by the image hash of the record, `1 headword groups fitted (0 not
+  converged)` and the line about the concept prior.
 - **Check**: a fresh model passes the check with `OK`, and so does a model file that holds the same model with an
-  uncompressed payload; a changed training row exits 1 with `STALE: the training data changed`, a changed recorded
-  setting with `weights differ` and another recorded tagger version with `tagger changed`; a model file with other
-  weights exits 1 with `committed model file differs`, a corrupt one with `not a valid model` and a missing one with
-  `is missing`; a record that is not valid exits 1 with `not valid` and a missing record exits 1 naming the record.
+  uncompressed payload; a changed training row exits 1 with `STALE: the training data changed`, and in the record a
+  changed scale or natural weight with `training settings differ from the recipe in the code`, another tagger version
+  with `tagger changed`, another concept hash or version with `concept catalog changed`, another trainer version with
+  `feature set, inventory or trainer version changed`, another prior regularization with
+  `prior was fitted with other settings` and another feature stream hash with `feature stream changed`; a model file
+  with other weights exits 1 with `committed model file differs`, a corrupt one with `not a valid model` and a missing
+  one with `is missing`; a record that is not valid exits 1 with `not valid`, a record of schema 2 with
+  `unsupported schema` and a missing record exits 1 naming the record.
+- **Prior file in the check**: a prior file edited after the record was written exits 1 with `concept prior changed` and
+  `record's prior block describes`; a garbage prior file exits 1 with `concept prior is not usable`, one of another
+  catalog with `different concept catalog` and a missing one with `was not found`, always exit 1 and not 2; running
+  `train-prior` again on unchanged data leaves the record byte for byte as it was and the check passes.
 
 #### Test Scenarios
 
 ##### Usage and data errors
 
-**Tests**: `TrainCommand_Run_Help_PrintsUsageAndExitsZero`,
-`TrainCommand_Run_BadCommandLine_ExitsTwoNamingTheProblem` (a theory over an unknown option, three options without a
-value, a non-numeric value and an unknown row order), `TrainCommand_Run_ExperimentOptionMisuse_ExitsTwoAndWritesNothing`
-(a theory over an out-of-range value, a numeric and a row-order experiment option without a model folder and each
-combined with the check),
+**Tests**: `TrainCommand_Run_Help_PrintsUsageAndExitsZero`, `TrainCommand_Run_BadCommandLine_ExitsTwoNamingTheProblem`
+(a theory over an unknown option, names that are no setting of the recipe, the prior's regularization, options without a
+value, a non-numeric and a negative value), `TrainCommand_Run_ExperimentOptionMisuse_ExitsTwoAndWritesNothing` (a theory
+over out-of-range values, an override without a model folder in two spellings and each combined with the check),
 `TrainCommand_Run_MissingDataFolder_ExitsTwo`, `TrainCommand_Run_CheckWithDataError_ExitsTwo`
 
 Each command line is run and the exit code, the stream and the message are checked; for the misuse cases the model
@@ -56,28 +72,54 @@ folder and the folders of the committed locations are checked not to exist. A tr
 of another word after a model was trained, and the check exits 2 with the row identifier on the error stream; training
 with such a row is verified by the subsystem test `TrainingSubsystem_Train_LabelNotACandidate_ExitsTwoNamingTheRow`.
 
+##### Prior file as input
+
+**Tests**: `TrainCommand_Run_NoPriorFile_ExitsTwoSayingToRunTrainPrior`,
+`TrainCommand_Run_UnusablePriorFile_ExitsTwoNamingTheProblem`, `TrainCommand_Run_ExplicitPriorFile_IsTheInput`
+
+The training runs against a fixture model folder without a prior file, with a file of text that is not a prior, and
+with a real prior whose catalog hash was replaced by zeros. The explicit-file test has `train-prior` write the file to
+another folder and trains with `--prior` naming it.
+
+##### Recipe overrides
+
+**Test**: `TrainCommand_Run_Overrides_AreRecordedWithTheInvariantCultureAndCheckNamesTheRecipe`
+
+The current culture is set to `de-DE` (and restored in a `finally` block) while the five overrides are given in three
+spellings; the record is parsed and compared field by field, and the check of the folder is run.
+
 ##### Writing the model and the record
 
 **Tests**: `TrainCommand_Run_Fixture_WritesLoadableModelAndRecord`,
-`TrainCommand_Run_ExistingRecord_WritesTheCodeEvaluationSettingsAndCheckReportsDrift`,
-`TrainCommand_Run_RowOrderKeyed_RecordsTheOrderAndChecksWithIt`
+`TrainCommand_Run_ExistingRecord_WritesTheCodeEvaluationSettingsAndCheckReportsDrift`
 
-The written model is loaded by the runtime's loader and the record parsed; their hash sizes and counts agree and the
-output reports the image hash and the kept epochs. The gate thresholds of the record are replaced by one threshold of
+The written model is loaded by the runtime's loader and the record parsed; their counts agree and the output reports
+the image hash, the groups fitted and the prior. The gate thresholds of the record are replaced by one threshold of
 5,000 basis points; the check exits 1 naming the difference, and after training again the parsed record equals the
-code's settings. A model trained with `--row-order keyed` has the keyed order in
-its record and passes the check of its folder, which retrains with the recorded order; a model trained without the
-option in another folder has the positional-then-keyed order in its record.
+code's settings.
 
 ##### Check
 
 **Tests**: `TrainCommand_Run_CheckRecompressedButEqualModel_ExitsZero`,
-`TrainCommand_Run_CheckAfterInputOrRecordChanged_ExitsOneNamingTheCause` (a theory over a training row, a recorded
-setting and the recorded tagger version), `TrainCommand_Run_CheckAfterModelFileReplaced_ExitsOneNamingTheModelFile`,
+`TrainCommand_Run_CheckAfterInputOrRecordChanged_ExitsOneNamingTheCause` (a theory over a training row and eight values
+of the record: the scale, the natural weight, the tagger version, the concept hash, the concept version, the trainer
+version, the prior's regularization and the feature stream hash),
+`TrainCommand_Run_CheckAfterModelFileReplaced_ExitsOneNamingTheModelFile`,
 `TrainCommand_Run_CheckMissingOrInvalidRecord_ExitsOne`
 
 A freshly trained model passes, and so does a model file replaced by the uncompressed image of the same model. Each
 cause is introduced into a trained model folder and the check is run; the exit code is 1 and the output contains the
-line listed in the acceptance criteria. The tagger version is changed in the record, not in the tagger, so the test
-shows that the check compares the recorded version with the running one. The model file is replaced by an empty model,
-then by three bytes, then deleted.
+line listed in the acceptance criteria. The tagger version and the other values are changed in the record, not in the
+tagger or the catalog, so the tests show that the check compares the recorded value with the running one. The model file
+is replaced by an empty model, then by three bytes, then deleted. The record is replaced by broken text, by a record of
+the previous schema and then deleted.
+
+##### Prior file in the check
+
+**Tests**: `TrainCommand_Run_CheckAfterPriorFileChanged_ExitsOneNamingThePrior`,
+`TrainCommand_Run_CheckWithMissingOrUnusablePrior_ExitsOneNamingThePrior`,
+`TrainCommand_Run_CheckAfterTrainPriorWithSameInputs_StaysCurrent`
+
+The prior file of a trained folder is changed in its scale metadata line (still a valid prior), replaced by garbage, by
+a file with another catalog hash and deleted. The last test runs `train-prior` on the unchanged fixture and compares the
+record text before and after, then the check.

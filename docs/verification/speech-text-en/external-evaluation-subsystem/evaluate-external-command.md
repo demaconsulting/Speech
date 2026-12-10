@@ -31,9 +31,11 @@ cache and a folder outside the repository are accepted.
 
 **Report.** The report prints, for each set, the rows read, used and skipped by reason, the accuracy with its interval,
 the three baselines, the improvement with its interval and the parity, and contains no sentence, target word or label of
-the fake datasets. With `--seeds` each seed and the mean, minimum and maximum of every set are printed, and two runs
-with
-different external content print the same model hashes.
+the fake datasets.
+
+**Single result.** `--seeds` is an unknown option (exit 2), and a run prints no line that mentions a seed and the usage
+does not name the option; two runs over fake datasets with different contents print the same model hash and different
+accuracy lines.
 
 **Write and check.** `--write` twice gives identical files; `--check` of a current record exits 0 and of a stale or
 missing record exits 1 naming the file.
@@ -59,27 +61,37 @@ Where no link can be created the test is skipped with the helper's reason, so a 
 ##### Fetch option
 
 **Tests**: `EvaluateExternalCommand_Run_SetSelection_FetchesAndEvaluatesOnlyNeededSources`,
-`EvaluateExternalCommand_Run_MalformedData_ExitsTwoWithNoFigures`
+`EvaluateExternalCommand_Run_MalformedData_ExitsTwoWithNoFigures`,
+`EvaluateExternalCommand_Run_MalformedBenchPosition_ExitsTwoWithNoFigures` (a theory over four malformed positions)
 
 Selecting one dataset leaves the other source out of the fetches, the cache and the output. A pinned file that is not in
-the expected format exits 2, names the file and prints no figure. The refusal of tampered caches and bad archives is
+the expected format exits 2, names the file and prints no figure; a benchmark item whose position is not a pair of
+numbers exits 2 naming the item and prints nothing. The refusal of tampered caches and bad archives is
 verified in the `ExternalSourceCache` unit and at subsystem level.
 
-##### Report and seed study
+##### Report
 
-**Tests**: `EvaluateExternalCommand_Run_Report_PrintsCountsBaselinesAndIntervalsWithoutDatasetText`,
-`EvaluateExternalCommand_Run_Seeds_PrintsEachSeedAndSpread`,
-`EvaluateExternalCommand_Run_Seeds_AreIndependentOfExternalContent`
+**Test**: `EvaluateExternalCommand_Run_Report_PrintsCountsBaselinesAndIntervalsWithoutDatasetText`
 
 The printed lines are checked for the counts and figures of the fixture, and none of the sentences or labels of the fake
-datasets occurs in the output. Each seed and the mean, minimum and maximum of each set are printed; two runs over fake
-datasets with different contents print the same model hash for each seed, which shows that the external rows have no
-influence on the retrained models.
+datasets occurs in the output.
+
+##### Single result
+
+**Tests**: `EvaluateExternalCommand_Run_SeedsOption_IsRemovedAndNoSeedLinesArePrinted`,
+`EvaluateExternalCommand_Run_ExternalContent_ChangesOnlyTheFigures`
+
+The removed option is given and the command exits 2 naming it as an unknown option; a normal run prints no line that
+mentions a seed. The same command is run over two rigs whose fake external datasets have other sentences and the
+opposite labels: the model hash printed is the same and the accuracy lines differ. The model under test is the one
+trained from the fixture data, which the external content never reaches; the test shows that the printed model identity
+does not move with the external content, not that no code path could read it (the corpus loader opens only the training,
+development and inventory files).
 
 ##### Write and check
 
 **Tests**: `EvaluateExternalCommand_Run_WriteTwice_ProducesIdenticalFiles`,
 `EvaluateExternalCommand_Run_CheckStaleOrMissingRecord_ExitsOneNamingFile`
 
-Two writes give identical bytes; the check of the written record exits 0; after a record file is edited or removed the
-check exits 1 and names that file, and a missing record names all seven files.
+Two writes give identical bytes and exactly the six record files; the check of the written record exits 0; after a
+record file is edited or removed the check exits 1 and names that file, and a missing record names all six files.

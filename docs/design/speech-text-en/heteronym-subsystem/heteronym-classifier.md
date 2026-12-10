@@ -52,6 +52,9 @@ with integers only:
   has no default reading, and a trained model's bias feature normally breaks real ties, so exact ties are rare)
 - only the candidates of the form are scored, so a reading that is not a candidate can never win, however large the
   weights of its own features
+- the weights are exact per headword: the weights that decide a word are the ones of its group (the readings that
+  compete for its forms, see *ReadingInventory Design*) and nothing a model holds for another headword reaches its
+  candidates; the only evidence shared across words is the prior of the candidate's role for the concepts that hold
 
 The decision uses integers only, so it is identical on every platform and runtime. A form with exactly one candidate is
 not ambiguous: the result is that reading with confidence 1 and neither the extractor nor the model is touched.
@@ -64,11 +67,12 @@ joins it to a word tagged `ADJ` (*minute and clear*, *grey and minute*, also aft
 `IsAdjective`) gets the integer bonus `round(scale * temperature * 2.2)` added to its score: odds of about 9 to 1 on the
 model's own calibrated scale (`AdjectiveCueLogOdds`). Both signals must agree, the tag and the construction, so a degree
 word in another role (*the very minute he came*, where *very* is tagged `ADJ` and *minute* `NOUN`) does not trigger it.
-It is a prior, not a rule: a model that is confident of another reading keeps it. Decision: the sparse features see
-these constructions too rarely to weigh them (the listener-flagged *grey and very minute and clear* got the time reading
+It is a prior, not a rule: a model that is confident of another reading keeps it. Decision: the training data shows
+these constructions too rarely for the model to weigh them (the listener-flagged *grey and very minute and clear* got
+the time reading
 at 0.59), while a degree adverb before a word that the tagger reads as an adjective leaves almost no room for a noun or
 a verb. The bonus is computed once from the model's header, so the decision stays integer-only, and the trainer never
-sees it: the model and its training record are unchanged, and the evaluation (which runs the analyzer and the
+sees it: the model and its training record do not contain it, and the evaluation (which runs the analyzer and the
 classifier) measures it. The measured effect is in `tools/DemaConsulting.Speech.Text.En.Trainer/RUN-LOG.md`.
 
 **Auxiliary cue.** A subject before an auxiliary is grammar, not vocabulary. When the tagger tags the target `AUX` and
@@ -151,7 +155,7 @@ read*, *to read*, *will read* take the base form whatever the time; one adverb m
 candidate (role `past`, see `IsPastTense`) gets `round(scale * temperature * 2.2)` (`PastTimeCueLogOdds`). The clause
 ends at a coordinating or subordinating conjunction or a semicolon, so the time of another clause does not decide the
 word (*I read the book, and yesterday she read it*); a comma does not end it, so a fronted adverbial counts (*Last
-night, I read it*). Decision: the tense of *read* depends on words the sparse features often do not see together with
+night, I read it*). Decision: the tense of *read* depends on words that the training data seldom shows together with
 it.
 
 **Fronted base-form cue.** A word the tagger tags `VERB` that starts its clause (before it only conjunctions, adverbs,
@@ -185,7 +189,7 @@ and 15 more). A candidate with a cue word within three words of the target (`Con
 `round(scale * temperature * 2.2)` (`ContextCueLogOdds`). Decision: the training data has one noun use of the rip
 reading against its verb uses and the noun uses of the drop from the eye, so the flagged *a deep muscle tear* got the
 drop at 0.72. Adding training rows was tried (a fourth synthetic round of 110 rows): it fixed the flagged words, but
-retraining the single-epoch model re-rolled other readings (*the bass player caught a bass*, *a tear in his eye*, *I
+it moved other readings in the held-out checks (*the bass player caught a bass*, *a tear in his eye*, *I
 read every night*), so the data round was not kept. All the cues, like the adjective cue, are priors that the trainer
 never sees and that leave a confident model its reading.
 

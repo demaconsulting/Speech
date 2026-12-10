@@ -2,91 +2,137 @@
 
 #### Verification Approach
 
-`HeteronymTrainer` (with `ShortWeights`) is verified by automated unit tests in
-`test/DemaConsulting.Speech.Text.En.Trainer.Tests/TrainingSubsystem/HeteronymTrainerTests.cs`. The tests train
-on the small trainable corpus of the training fixture with one epoch and 18 hash bits, or with a handful of epochs, and
-check the observable result: the weights reported after each epoch. The exactness test trains on a single row that the
-initial weights get wrong, a case whose correct result is known without running the unit: one correction of size one,
-averaged over one step and scaled by 64, gives weights of exactly plus and minus 64 and a total of zero. The other tests
-use the runtime's own scoring (the shared candidate score of the classifier) to judge the learned weights, so they show
-that the weights decide rows the way the runtime will. Nothing is mocked.
+`HeteronymTrainer` is verified by automated unit tests in two files under
+`test/DemaConsulting.Speech.Text.En.Trainer.Tests/TrainingSubsystem/`. `HeteronymTrainerTests.cs` trains on a small
+corpus of several headword groups that a test can edit one word at a time (the grouped corpus fixture): `lead` and
+`record` (a verb and a noun each), the lemmas `wind` and `wound` that share the form `wound` and so form one group of
+three readings, and `bass`, a lemma without a training row; the rows follow clear phrase patterns and the fixture holds
+20 development rows. `HeteronymTrainerRealDataTests.cs` trains on the committed data folder
+(`data/text-en`, found by walking up from the test assembly to the repository root) with the committed recipe and a
+prior fitted from that data. The tests use the real tokenizer, tagger, feature extractor, solver and model writer;
+nothing is mocked. Isolation is shown the way it matters: two trainings of the same data and recipe are compared group
+by group by the weights hash, and the integer scores that the runtime classifier gives to the rows of the untouched
+words are compared between the two models. The quantization is verified as a pure function over a table of cases.
 
 #### Test Environment
 
 - **Framework**: xUnit v3 running under the .NET SDK
 - **Execution**: `dotnet test` invoked by `build.ps1` and the CI pipeline
 - **Project**: `test/DemaConsulting.Speech.Text.En.Trainer.Tests`
-- **Isolation**: each test builds and deletes its own temporary data folder
+- **Isolation**: each test builds its own temporary data folder (the fixture, or an edited copy of the four input files
+  of the committed data) and deletes it afterwards; the committed data is never modified
+- **Culture**: one test switches the culture of the running thread to `ar-SA` and restores it
+- **Settings**: the small-corpus tests use the committed recipe without pruning, so the small corpus keeps its weights;
+  the real-data tests use the committed recipe
 
 #### Acceptance Criteria
 
-- **Learning**: after one row that the initial weights get wrong, the non-zero weights are exactly +64 and -64 and sum
-  to zero; after eight epochs on the separable fixture every aligned ambiguous training row is decided for its label by
-  the runtime's scoring; a natural-row weight of 3 gives other weights than 1; adding an unaligned row and a
-  single-candidate row leaves the weights unchanged.
-- **Repeatable**: the same seed and settings give identical weights after every epoch; a prune threshold of 1,000
-  leaves every weight zero while a threshold of 0 leaves some non-zero.
-- **Stable row order**: with the keyed order, the order of every epoch without the rows inserted at the top and the end
-  of the training file equals the order before the insertion, while the positional order changes; the same seed gives
-  the same order and weights twice, every epoch visits each row once and the natural row three times, the epochs
-  differ, and another seed gives another order. With the positional-then-keyed order the rows of the prefix are
-  visited in every epoch exactly as the positional order visits a corpus of the prefix alone, the rows after the prefix
-  are visited first, each as often as the setting says, and adding another row after the prefix moves neither the
-  prefix nor the earlier rows after it; the weights that the prefix gives are exactly those of training on the prefix
-  alone, bucket by bucket wherever the prefix model has a weight, and the rows after the prefix add weights where it
-  has none.
-- **Settings validation**: a hash size of 40 bits, a natural-row weight of 0, an undefined row order and a null corpus
-  are rejected before any training, as are settings whose worst case could overflow 64 bits (naming the settings),
-  while the largest validated settings train without a wrapped weight.
+- **Group fit**: the fixture trains exactly the groups `lead`, `record` and `wind` (the group of `wind` and `wound`,
+  with the readings `wind.noun`, `wind.verb` and `wound.noun`), each converged with stored weights, with 32 rows for
+  `lead` and 64 for `wind`; the group of `bass` gives an empty fit that has converged and is not among the trained
+  groups.
+- **Decisions**: the model built from the fit of the fixture decides all 20 development rows correctly.
+- **Isolation**: removing eight `record` rows and adding four `lead` rows changes the weights hash of the groups
+  `record` and `lead` and leaves the group `wind` bit-identical, with the same integer scores and decisions for all of
+  its rows; removing the `wound` noun rows changes the group `wind` and no other; on the committed data, dropping 50
+  `id` rows changes exactly the group `id`, and adding 20 `lead` rows with swapped labels changes exactly the group
+  `lead`, among 196 groups, with the same integer scores for more than 20,000 training and development rows of other
+  words.
+- **Training rows only**: replacing all development rows leaves every group's weights hash, and the prior, unchanged.
+- **Canonical row order**: a training file with its rows reversed gives the same weights hashes and the same prior bytes
+  on the small corpus and on the committed data, although the data hash differs; the canonical order sorts by id, then
+  reading, sentence, span and source and gives the same list for a forward and a reversed input.
+- **Determinism**: two corpora loaded separately give identical uncompressed model images and weights hashes, and so
+  does a training under the culture `ar-SA`.
+- **Prior offsets**: with a fitted prior (which has weights) the weights hashes differ from those fitted without.
+- **Convergence**: an iteration limit of 1 makes `Train` throw `InvalidDataException` whose message contains `did not
+  reach the gradient tolerance` and `lead`, while `FitGroup` returns a result with the stop reason `IterationLimit` that
+  is not converged.
+- **Quantization**: the table of cases gives the stored integer (1.0 at 1000 units per unit gives 1000; 0.0015 gives 2
+  and -0.0015 gives -2; 0.0004 gives 0; with a prune threshold of 30, 0.03 and -0.03 give 0 and 0.031 and -0.031 give 31
+  and -31; 100 and -100 at 1254.4 units per unit give 32767 and -32767).
+- **Input validation**: a null corpus, settings or prior throw `ArgumentNullException`; a natural weight of 0 throws
+  `InvalidDataException`; a prior stored with scale 32 throws `InvalidDataException` naming `scale 32`.
 
 #### Test Scenarios
 
-##### Learning
+##### Group fit
 
-**Tests**: `HeteronymTrainer_Train_SeparableFixture_DecidesEveryTrainingRow`,
-`HeteronymTrainer_Train_SingleMistakenRow_GivesExactAveragedWeights`,
-`HeteronymTrainer_Train_NaturalWeight_ChangesTheWeights`,
-`HeteronymTrainer_Train_UnalignedAndSingleCandidateRows_AreIgnored`
+**Tests**: `HeteronymTrainer_Train_Fixture_FitsEveryGroupWithRowsToConvergence`,
+`HeteronymTrainer_FitGroup_GroupWithoutRows_GivesAnEmptyFit`
 
-The whole fixture is learned and judged with the runtime's scoring. One row labeled with the second candidate gives the
-exact averaged weights. Two natural rows, one contradicting the synthetic patterns, give different weights under a
-natural-row weight of 1 and of 3. The weights trained on the fixture equal those trained with an unaligned row and a
-single-candidate row added.
+The fixture is trained with the prior fitted from it. Three fits come back in group order, all converged, each with
+stored weights no more numerous than its parameters and a model group; the shared-form group lists its three readings.
+For `bass`, the fit has no rows, no weights and no model group and is not among the trained groups.
 
-##### Repeatability and pruning
+##### Decisions
 
-**Tests**: `HeteronymTrainer_Train_SameSeedTwice_GivesIdenticalWeights`,
-`HeteronymTrainer_Train_PruneThreshold_DropsSmallWeights`
+**Test**: `HeteronymTrainer_Train_Fixture_DecidesTheDevelopmentPatternsOfEveryWord`
 
-Two trainings with seed 11 give equal weights after each of three epochs. With no pruning some weight is non-zero; with
-a threshold above every weight all are zero.
+The model is built from the fit and scores the development rows of every word with the runtime's scoring; all 20 are
+correct.
 
-##### Stable row order
+##### Isolated headword fit
 
-**Tests**: `HeteronymTrainer_Train_KeyedOrder_InsertedRowsKeepRelativeOrderOfExistingRows`,
-`HeteronymTrainer_Train_KeyedOrderSameSeed_IsDeterministic`,
-`HeteronymTrainer_Train_PositionalThenKeyedOrder_RowsAfterThePrefixDoNotMoveThePrefix`,
-`HeteronymTrainer_Train_PositionalThenKeyedOrder_KeepsEveryPrefixWeightAndAddsTheTailWeights`
+**Tests**: `HeteronymTrainer_Train_EditsOfTwoWords_ChangeOnlyThoseGroups`,
+`HeteronymTrainer_Train_EditOfASharedFormLemma_ChangesTheWholeGroupOnly`,
+`HeteronymTrainer_Train_RealDataEditsOfTwoWords_ChangeOnlyTheEditedGroups`
 
-The visiting order of three epochs (seed 5, natural weight 2, one natural row) is taken before and after two rows are
-inserted after the header of the training file and two natural rows are appended. With the keyed order each epoch
-holds the six new visits, and without them it equals the order before the insertion; with the positional order the
-first epoch's order of the existing rows changes. With seed 11 and natural weight 3 the keyed order and the trained
-weights are the same twice, each epoch is a permutation of the visits (the natural row with repeats 0, 1 and 2), the
-first two epochs differ, and seed 12 gives another first epoch. In the positional-then-keyed test a prefix of the
-fixture corpus is followed by two and then three added synthetic rows: each epoch starts with the six visits of each
-added row (the visits setting), continues with exactly the order of the positional shuffle of the prefix alone, and the
-third added row changes neither that order nor the order of the first two rows' visits. In the weight test the corpus
-is the prefix plus two added rows: in every epoch each bucket where the prefix-only model has a weight holds that very
-weight, and some bucket where it has none holds a weight of the added rows.
+The baseline fit is kept, the rows of the data are edited, and the fit is repeated with the same prior. The weights
+hashes are compared group by group, and for the groups that must not change, the integer score of every training and
+development row of those words under the two models is compared. The edits are: dropping and adding rows of two words
+(one added row natural), dropping the rows of the lemma `wound` that shares a form with `wind`, and, on the committed
+data, dropping 50 rows of `id` and adding 20 rows of `lead` with swapped labels.
 
-##### Settings validation
+##### Training rows only
 
-**Tests**: `HeteronymTrainer_Constructor_InvalidSettings_ThrowsInvalidDataException`,
-`HeteronymTrainer_Constructor_SettingsBeyondTheOverflowBound_ThrowsNamingTheSettings`,
-`HeteronymTrainer_Train_ValidatedMaximumSettings_TrainsWithoutOverflow`
+**Test**: `HeteronymTrainer_Train_DevelopmentRowsChange_LeavesTheWeightsUnchanged`
 
-Out-of-range settings (including an undefined row order) and a null corpus are rejected by the constructor. With 200
-natural rows, scale 1,000,000, natural weight 100 and 100 epochs the constructor throws a message naming the overflow
-and the three settings, and safe settings on the same corpus are accepted. The largest validated settings train 100
-epochs, and wherever a scale-1 run has a non-zero weight the scaled weight has the same sign.
+The development file is replaced by a single row and the corpus is loaded again; every weights hash and the prior bytes
+are unchanged.
+
+##### Canonical row order
+
+**Tests**: `HeteronymTrainer_Train_ShuffledTrainingFile_GivesTheSameWeights`,
+`HeteronymTrainer_Train_RealDataReversedTrainingFile_GivesIdenticalGroupsAndPrior`,
+`HeteronymTrainer_CompareRows_ByContent_IgnoresFilePosition`,
+`HeteronymTrainer_CompareRows_EqualIds_FallsBackToTheOtherContent`
+
+The training file is written reversed. The data hash differs, the weights hashes and the prior bytes do not. The
+comparer sorts a forward and a reversed list of the aligned rows into the same ordinal order of ids, and for rows of
+equal id decides by reading, then sentence, then source; comparing a row with itself gives 0 and a null row throws
+`ArgumentNullException`.
+
+##### Determinism
+
+**Tests**: `HeteronymTrainer_Train_TwiceFromSeparateLoads_GivesIdenticalWeights`,
+`HeteronymTrainer_Train_UnderAnotherCulture_GivesIdenticalWeights`
+
+Two trainings from two loads of the same folder and one training under another culture give equal uncompressed images
+and equal weights hashes.
+
+##### Prior offsets
+
+**Test**: `HeteronymTrainer_Train_WithPrior_FitsAroundTheOffsets`
+
+The same corpus is fitted once with the empty prior and once with the prior fitted from it; the weights hashes differ.
+The test shows that the prior is an input of the fit; it does not check the size of the offsets.
+
+##### Convergence
+
+**Test**: `HeteronymTrainer_Train_TooFewIterations_ThrowsAndNamesTheGroups`
+
+With an iteration limit of 1, `Train` throws and its message names the groups; the fit of one group returns the stop
+reason without throwing.
+
+##### Quantization
+
+**Test**: `HeteronymTrainer_Quantize_Cases_GiveTheStoredInteger` (a theory with ten cases)
+
+Rounding of halves away from zero, the clamp that excludes -32768 and the prune threshold, with both signs.
+
+##### Input validation
+
+**Test**: `HeteronymTrainer_Constructor_InvalidArguments_Throws`
+
+Each missing argument, a natural weight of 0 and a prior stored with another scale are rejected before any fit.

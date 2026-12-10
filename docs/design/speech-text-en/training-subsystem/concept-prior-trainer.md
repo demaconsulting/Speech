@@ -1,0 +1,122 @@
+### ConceptPriorTrainer
+
+**Purpose**: Fit, store and apply the frozen shared layer of the heteronym model: the weight that each shared-scope
+concept adds to the readings of each role that several lemmas have (such as `noun` or `verb`), learned once from all
+headwords together and then held fixed while every headword is fitted. The unit holds `ConceptPriorTrainer` (the global
+fit, the shared roles and the held-out-lemma cross-validation), `ConceptPrior` (the prior, its canonical file and its
+sums) and the small values `PriorWeight` and `PriorCrossValidation`.
+
+*Why it is frozen.* Every headword's fit takes the prior's score as a fixed offset, and the runtime adds the same score
+to every candidate. If the prior were refitted with the rows, an edit to one word would move the prior and so every
+word's weights. Because it is an input file instead, a headword's weights depend on that headword's rows, on this file
+and on the settings, and on nothing else. Only the `train-prior` command writes the file, as a deliberate step; the
+training record pins its SHA-256 and `train` never changes it.
+
+**Data Model**:
+
+- `PriorWeight` (an internal read-only record struct): the role (the text after the first dot of a reading id), the
+  concept name and the stored integer weight, on the scale of the model's weights; never 0 and never -32768
+- `ConceptPrior` (an internal sealed class, immutable and thread-safe): the concept catalog its weights refer to, the
+  scale and the temperature the weights are stored with (0 for a prior without weights that was never fitted), the
+  weights in canonical order (role, then concept name, both ordinal), the weight of each concept index by role, and the
+  `Sha256` of the file bytes as lower-case hex, the identity the trained model records. `Count` is the number of weights
+- `PriorCrossValidation` (an internal sealed record): the held-out rows decided correctly and the rows scored, over all
+  folds and in each fold; `BasisPoints` is the accuracy in basis points (9290 is 92.90%), rounded half up with exact
+  integer arithmetic, `(2 * correct * 10,000 + rows) / (2 * rows)`, and 0 when no row was scored
+- `ConceptPriorTrainer` (an internal static class, stateless and thread-safe): `Folds` is 5 and
+  `MinimumLemmasOfSharedRole` is 2
+
+*Shared roles.* The lemma of a reading is the text of its id before the first dot (`lead.noun` is `lead`); its role is
+the text after it. A role is shared when readings of at least two lemmas of the inventory have it. Whether a concept is
+of word scope or shared scope is a property of the catalog's concept table (`scope`); a word-scope concept (a topic that
+means something for one word only) has no shared weight.
+
+*The fit.* A training row takes part when it is aligned, has more than one candidate, its labeled reading has a shared
+role and at least one other candidate has a shared role. The problem handed to `LogisticSolver` is one global
+multinomial logistic regression over all taking rows:
+
+- the candidates of a row are its readings that have a shared role; there is no offset and there is no bias
+- the features of a candidate are the shared-scope concepts that hold for the target (the row's concept bits without the
+  word-scope bits), and the parameter of a feature is the pair of the candidate's role and the concept, so the weights
+  are what each concept says about a role across every word
+- a natural row counts `NaturalWeight` times and every other row once; the penalty of every parameter is
+  `Lambdas.Prior`; the rows are taken in the canonical order of `HeteronymTrainer.CompareRows` and the parameters are
+  sorted by role and concept name (ordinal), so the fit depends on the set of rows only and not on the file order or the
+  catalog order
+- the development rows are not used
+- the solution is quantized and pruned like the weights of a headword (`HeteronymTrainer.Quantize` with the settings'
+  unit and prune threshold), and the weights that are not zero make the prior, stored with the settings' scale and
+  temperature. A fit with no taking row gives a prior without weights
+
+*Held-out-lemma cross-validation.* `CrossValidate` takes the sorted list of all lemmas of the inventory, assigns lemma
+`i` to fold `i mod 5`, and for each fold fits a prior on the training rows whose labeled lemma is not in the fold, then
+scores every aligned, ambiguous training and development row of a lemma of the fold by the prior alone: the candidate
+with the greatest sum of the prior's weights for its role over the row's active concepts wins, and an exact tie keeps
+the earlier candidate, the runtime's rule. Only lemmas all of whose readings have a shared role are scored (the prior
+has nothing to say about the others), so each such row is scored exactly once. The number answers whether a change of
+the concept catalog, of the prior's strength or of the tagger helps the layer that new words rely on, without a word
+being in its own fit.
+
+*The file `concept-prior.tsv`.* UTF-8 without a byte order mark, LF line ends and a final LF; every cell separated by
+one tab; no blank line and no comment. Line 1 to 4 are metadata, `name TAB value`:
+
+| Line | Name | Value |
+| --- | --- | --- |
+| 1 | `# concept-prior` | the file layout version, `1` |
+| 2 | `# scale` | the scale the weights are stored with: digits only |
+| 3 | `# temperature` | the temperature the weights are stored with: the round-trip text of the 32-bit float (`19.6`) |
+| 4 | `# concepts-sha256` | the SHA-256 (64 lower-case hex digits) of the embedded concept catalog's tables |
+
+Line 5 is the table header `role TAB concept TAB weight`. Each following line is one weight: the role, the concept name
+and the stored integer in its canonical decimal form (an optional minus sign, no plus sign, no leading zero, within
+16-bit range). The lines are ordered by role and then by concept name with ordinal comparison, without a repeated pair.
+The concepts are named, never numbered, so reordering the catalog changes nothing in the file; the catalog hash must
+match the embedded catalog's, so a prior is never applied to a catalog it was not fitted with. The weights are the
+stored integers, so the file is the exact artifact the model image takes, with no rounding in between. An empty prior is
+the five header lines, with `0` for the scale and the temperature. The file's SHA-256 is the hash of its bytes, which is
+the identity `training.json` pins and the model records.
+
+**Key Methods**:
+
+- **ConceptPrior(catalog, scale, temperature, weights)**: orders the weights canonically and validates them: with at
+  least one weight the scale is at least 1 and the temperature finite and greater than 0; each weight names a concept of
+  the catalog that is not of word scope, has a role that is not empty and holds no tab, line break or control
+  character, is neither 0 nor -32768, and no pair of role and concept repeats. Defects are `InvalidDataException`; null
+  arguments are `ArgumentNullException`
+- **ConceptPrior.None(catalog)**: the prior without weights
+- **Sum(role, active)**: the sum of the stored weights of the role over the concepts whose bit is set in the 128-bit set
+  `active`, in integer units; 0 for a role that has no weight
+- **RequireStoredWith(settings)**: a prior with weights must have the settings' scale and the bit pattern of the
+  settings' temperature, otherwise an `InvalidDataException` names both and asks for `train-prior` again; a prior
+  without weights has nothing to check
+- **ToModelInput()**: one `ModelPriorInput` per weight in file order: the role, the concept's 32-bit feature key
+  (`ConceptCatalog.FeatureKey`) and the weight
+- **Serialize()**, **Parse(bytes, catalog)**, **Load(path, catalog)**, **Save(path)**: the canonical file bytes; the
+  strict reader, which refuses invalid UTF-8, a byte order mark, a carriage return, a missing final line feed, fewer
+  than the five header lines, a metadata line that is not `name TAB value` in its place, another file version, a scale
+  that is not digits or a temperature that is not in the canonical form, another catalog hash, a table header that is
+  not the documented one, a weight line that is not three cells with a canonical 16-bit integer, weights out of
+  canonical order or repeated, and every defect the constructor refuses (the message names the line and a fixed reason;
+  nothing is repaired); `Load` also refuses a missing file as an `InvalidDataException`; `Save` replaces the file and
+  the folder must exist (an `IOException` otherwise)
+- **ConceptPriorTrainer.SharedRoles(inventory)** and **LemmaOf(readingId)**: the shared roles and the lemma of a reading
+  id
+- **ConceptPriorTrainer.Fit(corpus, settings, catalog)**: validates the settings and fits as described; an unconverged
+  solver is an `InvalidDataException` with the stop reason and gradient
+- **ConceptPriorTrainer.CrossValidate(corpus, settings, catalog)**: the five-fold held-out-lemma measure
+- **ConceptPriorTrainer.Describe(prior, corpus, settings, validation)**: the `PriorRecord` of the training record: the
+  file hash, the data hash, the number of weights, the prior strength, the prune threshold, the natural weight and the
+  cross-validation (correct, rows, basis points)
+
+**Error Handling**: null arguments throw `ArgumentNullException`; settings out of range, a solver that did not converge
+and every defect of a prior or of its file throw `InvalidDataException`; nothing is repaired or swallowed. The unit does
+file I/O only in `Load` and `Save`.
+
+**Dependencies**: `FitSettings` (the recipe and its validation), `LogisticSolver`, `HeteronymTrainer` (the canonical row
+order and the quantization), `TrainingCorpus` (the prepared rows and the inventory), `TrainingRecord` (the
+`PriorRecord`), and from the HeteronymSubsystem `ConceptCatalog` (the concept names, scopes, feature keys and hash),
+`ReadingInventory` (the roles) and the model writer's `ModelPriorInput`.
+
+**Callers**: `HeteronymTrainer` (the offsets of every fit), `ModelSelection` (the prior stored in the model),
+`TrainCommand` (loads the prior and refuses a stale one), `TrainPriorCommand` (fits, cross-validates and writes the
+file), `QualityStudy` (the prior kept in every refit) and the unit tests.

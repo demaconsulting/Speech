@@ -5,8 +5,9 @@ before", "the tagger is sure the target is a noun", "water words nearby") that a
 deterministically. The catalog is the third layer of the heteronym model design: the sentence is tokenized and tagged
 (the first two layers, unchanged), the catalog turns the tagged context into a set of named concepts, and a model can
 then weigh named, reviewable concepts instead of only hashed positions. A named concept can be read, argued about,
-changed in a table and explained to a person, which a hashed feature cannot. The unit is standalone in this release:
-nothing in the classifier, the model or the trainer consumes it yet, so the shipped decisions are unchanged.
+changed in a table and explained to a person, which a hashed feature cannot. The feature extractor turns each concept
+that holds into one feature of the model, and a model records the version and the fingerprint of the catalog it was
+trained with, so a model and a catalog that do not belong together are recognized.
 
 **Data Model**:
 
@@ -50,18 +51,26 @@ the sentence has no tag and the class `out` and is never a word or a punctuation
 same 32-bit hash as the feature extractor (`FeatureHashing`), so a token matches a word exactly when the feature
 extractor would see the same normalized form.
 
-*The shipped catalog (version 1, 80 concepts).* 10 `tagger` concepts (the target's tag, with a confidence rule for
-sure verbs and nouns and an unsure rule), 27 `left context` and 19 `right context` concepts (the class or tag of the
+*The shipped catalog (version 1, 80 concepts).* 10 `tagger` concepts (the target's tag, with a confidence rule for sure
+verbs and nouns and an unsure rule), 27 `left context` and 19 `right context` concepts (the class or tag of the
 neighbors at one, two or three words, windows of three words for to, modal, auxiliary, determiner and negation, the
 copula, linking verbs and the clause marks), 9 `shape` concepts (capitalization and the endings `-s`, `-ed`, `-ing`,
-`-ate`, `-e`, `-t`, `-se`) and 15 `topic` concepts (word lists within eight words, scope `word`). The earlier
-experiments' structure, position, bias and tagger-pair families are not part of the catalog. The catalog is a frozen,
-reviewed vocabulary: a change of either table is a deliberate edit that changes the fingerprint.
+`-ate`, `-e`, `-t`, `-se`) and 15 `topic` concepts (word lists within eight words, scope `word`). The catalog is a
+frozen, reviewed vocabulary: a change of either table is a deliberate edit that changes the fingerprint.
 
 *Identity.* `Version` is the constant 1 (the format and the concept set; raised on a deliberate change of the language).
 `Sha256` is the SHA-256 of the UTF-8 bytes of the concepts table followed by the bytes of the lists table, exactly as
 embedded; the strict format makes these bytes canonical, so the value is the same on every platform and changes with
-every edit of either table. `Sha256Hex` is the same value in 64 lower-case hexadecimal digits.
+every edit of either table. `Sha256Hex` is the same value in 64 lower-case hexadecimal digits. A model records `Version`
+and `Sha256` in its header, and the classifier accepts a model only when both equal the embedded catalog's (see
+*HeteronymClassifier Design*).
+
+*The feature key.* `FeatureKey(index)` is the key under which a concept is a feature of a model:
+`FeatureHashing.Feature(40, Fnv1a(name), 0)`, with the concept's name as written in the table (the template number 40,
+`FeatureTemplate`, is part of the feature-set definition, see *HeteronymFeatureExtractor Design*). The key depends on
+the name only, so it is the same on every platform and reordering the table changes no key (only the concept's bit
+in the active set, and the fingerprint); the constructor refuses a table in which two concept names would give one key,
+so a key identifies one concept.
 
 *The result.* `Evaluate` returns a `UInt128` in which bit `i` is set when the concept at index `i` of `Concepts` holds.
 `Concepts` lists, in table order, each concept's name, family, description, rule text and scope for explanations.
@@ -77,6 +86,7 @@ every edit of either table. `Sha256Hex` is the same value in 64 lower-case hexad
   not).
 - **Embedded**: the catalog of the embedded tables, parsed once under `Lazy<T>` with `ExecutionAndPublication`, so
   concurrent first use parses it once; a defective embedded table is a broken build and throws `InvalidDataException`.
+- **FeatureKey(index)**: the model feature key of a concept (above).
 - **Evaluate(sentence, target)**: the compiled evaluator (below). A target outside the sentence throws
   `ArgumentOutOfRangeException`.
 
@@ -121,10 +131,12 @@ other input: every tag code, class code, shape code and confidence bucket a toke
 table names matches nothing. No exception carries sentence text.
 
 **Dependencies**: `ContextToken` and `HeteronymContext` (the token description and its class, shape and tag codes) and
-`FeatureHashing` (the hashes the tokens and the tables share), both documented with the HeteronymFeatureExtractor unit,
-and the framework (`System.Collections.Frozen`, `System.Security.Cryptography`, `System.Text`). The unit does not depend
-on the classifier, the model or the analyzer.
+`FeatureHashing` (the hashes the tokens and the tables share, and the key of a concept), both documented with the
+HeteronymFeatureExtractor unit, and the framework (`System.Collections.Frozen`, `System.Security.Cryptography`,
+`System.Text`). The unit does not depend on the classifier, the model or the analyzer; the feature extractor in turn
+calls this unit, so the two are reviewed together.
 
-**Callers**: none yet in production code (this release adds the unit alone). The planned callers are the feature
-extractor (one feature per active concept) and the trainer, which will also record the catalog's version and
-fingerprint in the model; the tests reach the unit directly.
+**Callers**: `HeteronymFeatureExtractor` (one feature per active concept, under the concept's feature key),
+`HeteronymClassifier` (the embedded catalog, its version and fingerprint, the concept names of an explanation and
+which concepts are word-scoped), `HeteronymModelWriter` (the version and fingerprint written into a model by default),
+the trainer (the concepts of every training row and the prior over the shared concepts), and the tests.

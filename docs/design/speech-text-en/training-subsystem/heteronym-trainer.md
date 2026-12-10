@@ -1,102 +1,88 @@
 ### HeteronymTrainer
 
-**Purpose**: Train the weights of the heteronym model: a candidate-restricted multi-class averaged perceptron over the
-hashed features, in integer arithmetic only, so that the same data, settings and seed give the same weights on every
-platform. The unit makes no choice on the development set; it reports the deployable weights after each epoch and
-`ModelSelection` chooses.
+**Purpose**: Fit the weights of the heteronym model: for every headword group, an exact L2-regularized multinomial
+logistic regression over that group's training rows, quantized to 16-bit integers and pruned. The unit makes no choice
+from the development set and uses no random number; the weights of a group are a function of the group's own rows, the
+frozen concept prior and the fit settings, and of nothing else. That isolation is the design constraint the unit serves:
+a data round on one word cannot move the decisions of another.
 
 **Data Model**:
 
-- `HeteronymTrainer` (an internal sealed class): the corpus, the validated `TrainingSettings` and the bucket
-  mask `2^hashBits - 1`. One instance trains once and is not thread-safe. The training state lives inside `Train`: the
-  live weights (`int` per bucket), the time-weighted sums of the updates (`long` per bucket), the deployable weights
-  (`short` per bucket, reused by every epoch) and the step counter
-- `EpochWeights` (an internal read-only record struct): the epoch number from 1 and the deployable weights. The array
-  is reused by the next epoch, so a receiver that wants to keep it copies it
-- `ShortWeights` (an internal read-only record struct, in the same file): the deployable `short` weights as a
-  `HeteronymClassifier.IWeightSource`, the weight source `ModelSelection` scores the kept epochs with. The live `int`
-  weights are a private weight source of the trainer
+- `HeteronymTrainer` (an internal sealed class): the corpus, the validated `FitSettings`, the `ConceptPrior`, the
+  concept catalog (the embedded one unless a test passes another), the role of every reading, the readings of every
+  group in ordinal order of their reading ids, and the training rows that carry signal grouped by headword group, each
+  group's rows in the canonical order. The state is read-only after construction, so one instance fits any group any
+  number of times and is thread-safe
+- `GroupFit` (an internal sealed record): the result for one group: the group index and name (its smallest lemma), the
+  number of rows fitted, the number of parameters, the number of stored (non-zero) weights, the solver's `SolverStop`,
+  its iteration count and largest gradient component, the **weights hash** (the SHA-256, lower-case hex, of the stored
+  weights in canonical order: for each weight the UTF-8 bytes of its reading id, the 32-bit key and the 16-bit weight,
+  both little-endian) and the `ModelGroupInput` the model writer takes (`null` when no weight is stored). `Converged` is
+  true when the stop reason is `Converged`. The weights hash is the identity the isolation checks compare
 
-**Learning.** For each training row the trainer scores the candidate readings of the row's form with the runtime's own
-scoring and, when the best candidate is not the labeled one, adds one to the weights of the buckets the labeled
-candidate's features select and subtracts one from those of the predicted candidate's, once per feature occurrence
-(a feature hash that occurs twice is updated twice, as the scorer counts it twice). The scoring is
-`HeteronymClassifier.ScoreCandidate` over the candidate's label and role salts, and the bucket of a feature is
-`FeatureHashing.Bucket`, so the trainer selects exactly the buckets the analyzer will read. An exact tie keeps the
-earlier candidate in the order of the rows of `forms.tsv`, the runtime's tie rule. Only rows that are aligned and
-ambiguous are trained on. Only the candidates of the form take part, so a reading that is not a candidate is never
-updated.
+*Group.* A group is the set of lemmas whose readings share a written form (the inventory takes the union over the forms
+table and names the group by its smallest lemma). Every candidate of a form lies in one group, so every row belongs to
+exactly one. Only rows that are aligned and have more than one candidate carry signal and are fitted; the other rows
+change nothing.
 
-**Schedule.** The visits are listed once (a private `VisitSchedule` holds them): each used row appears once, and a
-natural row appears `NaturalWeight` times with repeat numbers 0, 1, ... (the repeats stand for the natural rows being
-worth more than generated ones), in training-file order. The settings' `RowOrder` decides how each epoch orders them:
+*Canonical order.* The fit is a function of the set of rows. The rows of a group are sorted by content with ordinal
+comparison of the row id, the labeled reading id, the sentence, the span start, the span end and the source (equal rows
+have equal features and weight, so their order cannot matter). The parameters are sorted by (reading rank, key), where a
+reading's rank is its position among the group's reading ids in ordinal order, and the parameters of one candidate are
+listed in increasing index. A shuffled or reversed `train.tsv` therefore trains the same bytes.
 
-- **Positional** (the order of the first committed model): every epoch shuffles the list of visit positions
-  in place with `DeterministicRandom` (Fisher-Yates over SplitMix64, one generator seeded with the seed of the settings
-  and carried across epochs). Inserting a row shifts the positions of all later rows, so it changes the place of
-  every other row in every epoch.
-- **Keyed**: every epoch, each visit gets the key `VisitKey(seed, epoch, RowIdHash(id), repeat)`, a chain of
-  SplitMix64 output mixes (the first output of a `DeterministicRandom` whose state is the value): the seed, then the
-  epoch, the row-id hash and the repeat number, each combined by exclusive or and mixed again. `RowIdHash` is the
-  64-bit FNV-1a hash of the id's UTF-8 bytes. The visits are sorted by key, ties going to the ordinal id, then the
-  repeat number, then the file position (only reachable with duplicate ids, which the data checks forbid), so the
-  order is total. A key depends only on the row's own id, so adding or removing rows never changes the relative order
-  of the remaining rows in any epoch, and the effect of new data is not confounded with a reshuffle of the old.
-- **Positional then keyed** (the default, and the order of the committed model): the first
-  `TrainingSettings.PositionalPrefixRows` (19,865) rows of the training file, the corpus of the first committed
-  model, are visited exactly as the positional order visits a corpus of just those rows (the same generator, the same
-  Fisher-Yates shuffle of their visit positions, carried across epochs), and the rows after them, which are rows added
-  later, are visited before them in each epoch in the keyed order, each `TrainingSettings.TailVisitsPerEpoch` (6)
-  times. The rows after the prefix train a perceptron of their own: separate live weights, sums and step counter, so
-  they cannot move a weight that the prefix rows learned and the average of those weights is exactly what training on
-  the prefix alone gives. After each epoch both are quantized, and the deployable weight of a bucket is the prefix
-  model's weight where it has one and the weight of the later rows where the prefix model has none. A new lemma added
-  at the end of the training file therefore changes no earlier reading, the selected epoch or the temperature, which
-  the positional shuffle of a longer list cannot guarantee; later rows go after the earlier ones and are ordered by the
-  key of their id, so adding more of them moves none of the earlier ones either. The visits per epoch of the later
-  rows were chosen on the development rows of the first rows added this way (see `RUN-LOG.md`).
+*Model.* The parameters of a group are one weight for each pair of a candidate reading and a feature key that some row
+can use. The features of a row are those of the extractor (feature set 2: the per-word templates, each conjoined with
+the candidate reading, plus one feature per active concept), extracted again with an observer so that each feature keeps
+its template and arguments. The score of a candidate is the sum of the weights of the row's features (a feature that
+occurs twice counts twice, as at run time) plus a fixed offset: the frozen prior's weight sum for the candidate's role
+over the concepts that hold, divided by the unit (the scale times the temperature) to give log-odds; the prior being
+empty gives offset 0. The labeled reading is the gold candidate. A row counts `NaturalWeight` times when its source
+starts with `harvest-` and once otherwise, and in a bootstrap refit it counts that weight times its multiplicity. The
+penalty of a parameter is half the strength of its feature family times its square (see *FitSettings Design*): the
+family is taken from the template (`HeteronymFeatureExtractor.KindOf`). The objective, its gradient and the algorithm
+that minimizes it are those of *LogisticSolver Design*; it is strictly convex, so its optimum is unique.
 
-The step counter `T` advances once per visited row, including the rows that need no update (in the
-positional-then-keyed order, the prefix rows advance `T` and the later rows advance a second counter of their own).
-
-**Exact averaging.** The average of the weights after each of the `T` steps is computed exactly from the current weight
-`W` and the time-weighted sum `U` of the updates (each update adds its delta times the step to `U`) as
-`((T + 1) W - U) / T`. After an epoch the value is scaled by the settings' scale (64 by default), divided by `T` with
-rounding half away from zero, clamped to 32,767 in magnitude (the model format cannot store -32768), and set to zero
-when its magnitude is at most the prune threshold. All of it is 64-bit integer arithmetic, so no floating-point value
-is involved and the result is identical on every platform. Buckets that were never touched stay 0.
-
-**Overflow bound.** The arithmetic never wraps silently. With `T` the most steps training can take (the weighted rows
-visited per epoch times the epochs) and `F` the most feature occurrences of one candidate, a live weight is at most
-`2FT` and `(T + 1) W - U` is at most `F T (T + 1)` in magnitude. The constructor requires
-`2 * scale * F * T * (T + 1) + T` to fit in 64 bits and `2FT` to fit in 32 bits, evaluating the bound in 128-bit
-integers, and otherwise throws `InvalidDataException` naming the scale, natural weight and epochs to reduce. The
-training arithmetic is also `checked`, so a flaw in the derivation would throw rather than wrap. The committed corpus
-and settings are far inside the bound.
+*Quantization.* A fitted weight `w` is stored as `round(w * unit)` with halves away from zero, clamped to
+-32767..32767 (the format cannot store -32768), and set to zero, and so not stored, when its magnitude is at most the
+prune threshold.
 
 **Key Methods**:
 
-- **HeteronymTrainer(corpus, settings, prefixRows)**: null arguments throw `ArgumentNullException`; the
-  settings are validated and a setting out of range is an `InvalidDataException`, as are settings that fail the overflow
-  bound for the corpus. `prefixRows` is the number of leading rows of the positional prefix of the positional-then-keyed
-  order, `TrainingSettings.PositionalPrefixRows` unless a test trains on a corpus of a few rows
-- **Decide(inventory, row, weights, mask, scores)** (static): scores every candidate of a prepared row with a weight
-  source, writes the integer scores and returns the position of the best candidate, a strictly greater score replacing
-  the best so a tie keeps the earlier candidate. Used by the trainer itself and by model selection, so both decide as
-  the runtime does
-- **Train(onEpoch)**: trains `MaxEpochs` epochs and calls `onEpoch` with the deployable weights after each one
-- **VisitOrder(corpus, settings, prefixRowCount)** (static, internal): replays the schedule `Train` uses, without
-  training, and returns per epoch the visits as row id and repeat number, so the order's properties can be verified
-  directly; null arguments throw `ArgumentNullException` and settings out of range `InvalidDataException`
-- **VisitKey(seed, epoch, idHash, repeat)** and **RowIdHash(id)** (static, internal): the key of a visit in the keyed
-  order and the 64-bit FNV-1a hash of a row id, as described under Schedule
+- **HeteronymTrainer(corpus, settings, prior, catalog)**: null arguments throw `ArgumentNullException`; the settings
+  are validated (`InvalidDataException` naming the setting) and the prior must have been stored with the settings' scale
+  and temperature when it has weights (`ConceptPrior.RequireStoredWith`, `InvalidDataException`). Computes the roles,
+  the readings of every group and the rows by group in canonical order
+- **TrainedGroups**: the groups with at least one row that carries signal, in group order
+- **CompareRows(a, b)** (static): the canonical row order above; null rows throw `ArgumentNullException`. The prior
+  trainer sorts its rows with it too
+- **Quantize(weight, unit, pruneThreshold)** (static): the stored integer of a fitted weight as described above; the
+  prior trainer quantizes its weights with it too
+- **FitGroup(group, multiplicity)**: fits one group from its own rows. A group without rows gives an empty fit that has
+  converged, with no weight. For a bootstrap refit `multiplicity(name, rowCount)` returns for each row, in canonical
+  order, how often it counts; a row with 0 leaves the fit, and a group left without a row gives the empty fit; a result
+  that is not one non-negative number per row is an `ArgumentException`. Then the features of every row are extracted
+  again with a `FeatureRecorder`, checked against the prepared row's keys (a difference is an
+  `InvalidOperationException`: the extractor or the catalog changed since the corpus was prepared) and audited for key
+  collisions with a `FeatureKeyAudit` (two different features with one key are an `InvalidDataException`); the
+  parameters and logistic rows are built, `LogisticSolver.Solve` runs, and the solution is quantized and pruned into the
+  stored weights in canonical order. A solver that stopped short of the tolerance is reported in the result and not
+  thrown, so a caller can examine it
+- **Train(multiplicity)**: fits every trained group (in parallel, since the groups share nothing) and returns the fits
+  in group order. An exception of a group is reported as the one of the lowest group index, so the error never depends
+  on scheduling; afterwards a group that did not converge is an `InvalidDataException` that gives the number of such
+  groups and names up to five with their stop reason and gradient, the tolerance and the iteration limit
 
-**Error Handling**: settings out of range and null arguments throw as above; a labeled reading that is not a candidate
-of its row cannot happen for a loaded corpus and would throw `InvalidOperationException`, a defect. The unit does no
-I/O.
+**Error Handling**: null arguments throw `ArgumentNullException`; settings out of range, a prior stored with another
+scale or temperature, a key collision and an unconverged group throw `InvalidDataException`; a row without a classifier
+context, features that differ from the prepared row's, or a label that is not a candidate throw
+`InvalidOperationException` (a defect or a stale corpus, never a data condition); invalid multiplicities throw
+`ArgumentException`. Nothing is swallowed and the unit does no I/O.
 
-**Dependencies**: `TrainingCorpus` (rows and inventory), `TrainingSettings` (from `TrainingRecord`),
-`DeterministicRandom`, and from the HeteronymSubsystem `HeteronymClassifier` (`ScoreCandidate` and `IWeightSource`),
-`FeatureHashing` (`Bucket`) and `ReadingInventory` (the salts and the candidate limit).
+**Dependencies**: `TrainingCorpus` (the prepared rows and the inventory), `FitSettings` and `Regularization`,
+`ConceptPrior`, `LogisticSolver`, `FeatureKeyAudit` and `FeatureRecorder`, and from the HeteronymSubsystem
+`HeteronymFeatureExtractor` (the extraction and the feature family of a template), `ConceptCatalog`, `ReadingInventory`
+and the model writer's input records (`ModelGroupInput`, `ModelWeightInput`).
 
-**Callers**: `ModelSelection` (training, `Decide` and `ShortWeights`) and the unit tests.
+**Callers**: `ModelSelection` (the fit of every group), `QualityStudy` (the bootstrap refits, with multiplicities),
+`ConceptPriorTrainer` (the canonical row order and the quantization) and the unit tests.

@@ -241,11 +241,18 @@ input-files:
   - docs/design/speech-text-en/training-subsystem/training-corpus.md
   - docs/design/speech-text-en/training-subsystem/deterministic-random.md
   - docs/design/speech-text-en/training-subsystem/deterministic-math.md
+  - docs/design/speech-text-en/training-subsystem/logistic-solver.md
+  - docs/design/speech-text-en/training-subsystem/fit-settings.md
   - docs/design/speech-text-en/training-subsystem/heteronym-trainer.md
+  - docs/design/speech-text-en/training-subsystem/feature-key-audit.md
+  - docs/design/speech-text-en/training-subsystem/concept-prior-trainer.md
   - docs/design/speech-text-en/training-subsystem/model-selection.md
   - docs/design/speech-text-en/training-subsystem/training-record.md
   - docs/design/speech-text-en/training-subsystem/train-command.md
+  - docs/design/speech-text-en/training-subsystem/train-prior-command.md
   - docs/design/speech-text-en/training-subsystem/heteronym-evaluator.md
+  - docs/design/speech-text-en/training-subsystem/quality-study.md
+  - docs/design/speech-text-en/training-subsystem/flip-report.md
   - docs/design/speech-text-en/training-subsystem/evaluation-record.md
   - docs/design/speech-text-en/training-subsystem/evaluation-overlay.md
   - docs/design/speech-text-en/training-subsystem/evaluate-command.md
