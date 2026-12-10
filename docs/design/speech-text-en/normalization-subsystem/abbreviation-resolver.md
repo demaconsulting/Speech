@@ -78,8 +78,12 @@ The lexicon covers these groups (US English spoken forms):
   `O M G` rather than expanded (a per-item decision, like the others a closed list; `lol`, `idk` and `brb` are not
   listed). The shouted `BTW` was a spelled initialism and `IMO` the name of the lexicon (both wrong for the listener);
   they now read as words, and the maritime organization `IMO` is the known cost
-- **Command-line interface** (free; `cli` and `Cli`): spelled `C L I` like `omg`. The shouted `CLI` is a row of
-  `acronyms.tsv`, not of this table; the hyphenated `speech-cli` is one token and is not covered
+- **Command-line interface** (free; `cli` and `Cli`): spelled `C L I` like `omg`. No common English word is spelled
+  `cli`, so the lower-case and capitalized forms are the initialism too (owner decision, issue #119), whether in
+  technical text or at the start of a sentence; the rows are exact written forms, so a look-alike (`client`, `click`,
+  `clip`, `Clive`, `clinic`) does not match. The shouted `CLI` is a row of
+  `acronyms.tsv`, not of this table, because the acronym recognizer is exact-case; the hyphenated `speech-cli` and
+  `cli-tool` are one token and are not covered
 
 `Fig.` and `Vol.` are class `prefix` rather than `free` because the tokenizer splits `Fig` from its period
 and breaks before the digit: a prefix period is consumed and that break suppressed, so `Fig. 3` is spoken

@@ -39,10 +39,11 @@ the documented recognitions.
 
 ##### Recognition
 
-**Tests**: `AcronymRecognizer_TryRecognize_CaseVariants_AreCaseSensitive` (a five-row theory),
-`AcronymRecognizer_TryRecognize_Initialism_IsSpokenLetterByLetter` (`FBI`, `ASAP`, `NYC` and the reviewed initialisms
-that the pronunciation dictionary has as words or names, `KIA`, `MIA`, `POW`, `ETA`, `WWI` and `WWII`, and `CLI`, whose
-Roman-numeral letters and vowel hide it from the rule for unlisted capitals),
+**Tests**: `AcronymRecognizer_TryRecognize_CaseVariants_AreCaseSensitive` (an eight-row theory: `US`, `FBI` and `CLI`
+are recognized, `us`, `Us`, `It`, and the lower-case `cli` and capitalized `Cli`, which the abbreviation table spells
+and this unit does not, are not), `AcronymRecognizer_TryRecognize_Initialism_IsSpokenLetterByLetter` (`FBI`, `ASAP`,
+`NYC` and the reviewed initialisms that the pronunciation dictionary has as words or names, `KIA`, `MIA`, `POW`, `ETA`,
+`WWI` and `WWII`, and `CLI`, whose Roman-numeral letters and vowel hide it from the rule for unlisted capitals),
 `AcronymRecognizer_TryRecognize_ShoutingSentence_LeavesAmbiguousAndRuleSpelledForms`,
 `AcronymRecognizer_TryRecognize_TokensThatAreNotInitialisms_AreNotRecognized` (a forty-two-row theory: `NASA`, two
 Roman-numeral shapes (`MMMM` among them), the Roman-numeral-shaped words `MIX`, `CIVIL`, `DID` and `MILD` that the guard

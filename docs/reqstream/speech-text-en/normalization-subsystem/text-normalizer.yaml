@@ -160,7 +160,10 @@ sections:
                   before a capitalized next word, keep the period where the abbreviation ends its
                   sentence, consume it in the middle of a sentence and add no break before a
                   lower-case or digit word; it shall handle a dotted initialism whose period is a
-                  separate token like any other abbreviation; it shall treat a name suffix or
+                  separate token like any other abbreviation; it shall speak the command-line
+                  initialism letter by letter in its all-capitals, lower-case and capitalized forms
+                  (CLI, cli, Cli) while leaving look-alike words (client, click, clip) and the
+                  hyphenated speech-cli as written; it shall treat a name suffix or
                   credential (Jr., Sr., Esq., Ph.D., M.D., III and similar) that is directly
                   followed by another one as part of the same name, still ending the sentence before
                   a word that begins a sentence; it shall count an abbreviation resolution as
@@ -192,7 +195,10 @@ sections:
                   spelled by the rule for vowel-less capitals, so it is also left as a word in a shouted run,
                   with two other words as evidence instead of three because it is not a real initialism; the
                   list is closed because no dictionary is available and the words without a vowel letter are
-                  a finite set.
+                  a finite set. A listener heard "CLI" read as a word (owner listening of issue #119): its letters
+                  are Roman numerals and it has a vowel, so the rule for unlisted capitals leaves it a word; no common
+                  English word is spelled "cli", so the owner decided that the lower-case and capitalized forms are
+                  the initialism too, and they are spelled through the abbreviation table, not the acronym recognizer.
                 children:
                   - Speech-OTS-PartOfSpeech-TokenizationConventions
                 tests:

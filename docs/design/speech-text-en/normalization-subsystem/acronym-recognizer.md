@@ -22,18 +22,22 @@ CNN, NBC, NPR, HBO, MBA, LLC, VIP, FAQ, ASAP, DIY, FYI, KIA, MIA, WIA, POW, DOA,
 and WWII; `US`, `IT`, `AM` and `POW` are marked ambiguous. `CLI` is listed for a reason of its own: its letters are
 Roman numerals (`C`, `L`, `I`) and it has a vowel, so the rule for unlisted capitals leaves it a word (the guard that
 protects `MIX`, `CIVIL` and `DID`), and only a listed form, which is checked first, reaches it; any other initialism
-that has a vowel and is made only of numeral letters needs a row in the same way, and the guard itself is unchanged. The
-last fourteen are initialisms with a vowel that the pronunciation dictionary has as a word or a name (`KIA` the car
-brand, `MIA` and `IRA` names, `POW` and `GED` words, `AKA` read as a word) or lacks; a reviewed list rather than a rule
-decides them, because no rule tells `KIA` from `NASA`. `WWI` and `WWII` are in the table for their prefixed forms
-(`pre-WWII`, `post-WWI`) only: a standalone `WWII` is expanded to `World War two` by the abbreviation table, which
-`TextNormalizer` consults before this recognizer, so the prefixed form (spelled `pre W W I I`) and the standalone form
-differ, a documented inconsistency that a separate decision may resolve. An unlisted capital word with a vowel that the
-dictionary also lacks is spelled by the phonemizer (see *WordPronouncer Design* of `DemaConsulting.Speech.Phonemes.En`).
-`AcronymMatch(Spoken, TokenEndsWithPeriod, Plural, PrefixLength)` is the result: the letters to speak, whether the token
-itself ends with the period of a dotted form, whether the token is the plural of an initialism (its last character, a
-lower-case `s`, is not part of `Spoken`), and how many leading characters are a lower-case prefix that stays as written
-(`3` for `pre-SCP`; the initialism then starts at the hyphen).
+that has a vowel and is made only of numeral letters needs a row in the same way, and the guard itself is unchanged.
+Only the all-capitals `CLI` is a row here: the recognizer matches every listed form in its exact case, so the lower-case
+`cli` and the capitalized `Cli` are not recognized by this unit. No common English word is spelled `cli`, so by the
+owner's decision they are also the initialism, and the abbreviation table spells them `C L I` (rows `cli` and `Cli`, see
+*AbbreviationResolver Design*), which `TextNormalizer` consults before this recognizer; the case policy of the
+recognizer is not widened for any other word. The last fourteen are initialisms with a vowel that the pronunciation
+dictionary has as a word or a name (`KIA` the car brand, `MIA` and `IRA` names, `POW` and `GED` words, `AKA` read as a
+word) or lacks; a reviewed list rather than a rule decides them, because no rule tells `KIA` from `NASA`. `WWI` and
+`WWII` are in the table for their prefixed forms (`pre-WWII`, `post-WWI`) only: a standalone `WWII` is expanded to
+`World War two` by the abbreviation table, which `TextNormalizer` consults before this recognizer, so the prefixed form
+(spelled `pre W W I I`) and the standalone form differ, a documented inconsistency that a separate decision may resolve.
+An unlisted capital word with a vowel that the dictionary also lacks is spelled by the phonemizer (see *WordPronouncer
+Design* of `DemaConsulting.Speech.Phonemes.En`). `AcronymMatch(Spoken, TokenEndsWithPeriod, Plural, PrefixLength)` is
+the result: the letters to speak, whether the token itself ends with the period of a dotted form, whether the token is
+the plural of an initialism (its last character, a lower-case `s`, is not part of `Spoken`), and how many leading
+characters are a lower-case prefix that stays as written (`3` for `pre-SCP`; the initialism then starts at the hyphen).
 
 Fixed limits (code constants): an initialism has at least two and at most six upper-case letters, a
 rule-spelled one at most five, a group beside an ampersand at most four, and a prefix at most eight.

@@ -21,7 +21,11 @@ public sealed class AcronymRecognizerTests
         return (found, match);
     }
 
-    /// <summary>Proves the listed initialisms are recognized only in their exact case.</summary>
+    /// <summary>
+    ///     Proves the listed initialisms are recognized only in their exact case. The lower-case and capitalized forms of <c>CLI</c>
+    ///     are not recognized here: they are rows of the abbreviation table (see <c>AbbreviationResolver</c>), so the recognizer's
+    ///     case policy is the same for every listed form.
+    /// </summary>
     /// <param name="token">The token.</param>
     /// <param name="recognized">Whether it must be recognized.</param>
     [Theory]
@@ -30,6 +34,9 @@ public sealed class AcronymRecognizerTests
     [InlineData("Us", false)]
     [InlineData("FBI", true)]
     [InlineData("It", false)]
+    [InlineData("CLI", true)]
+    [InlineData("cli", false)]
+    [InlineData("Cli", false)]
     public void AcronymRecognizer_TryRecognize_CaseVariants_AreCaseSensitive(string token, bool recognized)
     {
         // Act

@@ -2068,11 +2068,12 @@ session found three new items, recorded below as items 11 to 13 (`L122-20` to `L
    all-capital token only when it has no vowel and is not Roman-numeral-shaped (the guard that protects `MIX`, `CIVIL`
    and `DID`); `CLI` has a vowel and its letters are `C`, `L` and `I`, so it fell through to the letter-to-sound model.
    A listed form is checked before that guard. *Rule:* `CLI` is a row of `acronyms.tsv`, and `cli` and `Cli` are rows of
-   `abbreviations.tsv`, spelled out like `omg`; the plural `CLIs` follows through the initialism rule (`C L I's`).
-   After: `sˈi ˈɛl ˈI`. *Counter-examples (asserted):* `MIX`, `CIVIL`, `DID` and `MILD` stay words, and so do `client`,
-   `click`, `clip` and `Clio`. *Limits:* any other initialism with a vowel made only of Roman-numeral letters needs a
-   row; the hyphenated `speech-cli` is one token and is left as written; the lower-case and capitalized forms are a
-   closed pair of rows.
+   `abbreviations.tsv`, spelled out like `omg` (the acronym recognizer is exact-case; no common English word is spelled
+   `cli`, so the lower-case and capitalized forms are the initialism by owner policy); the plural `CLIs` follows through
+   the initialism rule (`C L I's`). After: `sˈi ˈɛl ˈI`. *Counter-examples (asserted):* `MIX`, `CIVIL`, `DID` and `MILD`
+   stay words, and so do `client`, `click`, `clip`, `Clio`, `Clive` and `clinic`. *Limits:* any other initialism with a
+   vowel made only of Roman-numeral letters needs a row; the hyphenated `speech-cli` and `cli-tool` are one token and
+   are left as written; the lower-case and capitalized forms are a closed pair of rows.
 
 3. **A hash before dash-separated digit groups (`#217-6`) is the word number and an identifier (`L122-16`, class
    `digit-group-dash`).**

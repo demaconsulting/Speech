@@ -1430,7 +1430,9 @@ public sealed class TextNormalizerTests
     ///     plural, also inside an all-capitals sentence: its letters are Roman numerals and it has a vowel, so the rule for unlisted
     ///     capitals leaves such a token a word and only a listed row reaches it. The guard itself is unchanged: the words made of
     ///     numeral letters (<c>MIX</c>, <c>CIVIL</c>, <c>DID</c>, <c>MILD</c>), near-miss words (<c>client</c>, <c>click</c>, <c>clip</c>,
-    ///     <c>Clio</c>) and the hyphenated <c>speech-cli</c>, a documented limit, are left as written.
+    ///     <c>Clio</c>, <c>Clive</c>, <c>clinic</c>) and the hyphenated <c>speech-cli</c> and <c>cli-tool</c>, a documented limit, are
+    ///     left as written. The all-capitals form is spelled by the initialism table and the lower-case and capitalized forms by the
+    ///     abbreviation table (owner policy: no common English word is spelled <c>cli</c>, so every case form is the initialism).
     ///     Origin: owner listening of issue #119 (<c>CLI</c> read as a word); the sentences here are authored for the test.
     /// </summary>
     /// <param name="text">The text.</param>
@@ -1438,12 +1440,15 @@ public sealed class TextNormalizerTests
     [Theory]
     [InlineData("Run the CLI tool.", "Run the C L I tool.")]
     [InlineData("Use the cli to build it.", "Use the C L I to build it.")]
+    [InlineData("Run the cli.", "Run the C L I.")]
     [InlineData("Cli tools are small.", "C L I tools are small.")]
     [InlineData("The CLIs are small.", "The C L I's are small.")]
     [InlineData("RUN THE CLI NOW.", "RUN THE C L I NOW.")]
     [InlineData("A MIX tape, a CIVIL case, a DID patient and a MILD cold.", "A MIX tape, a CIVIL case, a DID patient and a MILD cold.")]
     [InlineData("The client will click the clip of Clio.", "The client will click the clip of Clio.")]
+    [InlineData("Clive visited the clinic.", "Clive visited the clinic.")]
     [InlineData("Install the speech-cli package.", "Install the speech-cli package.")]
+    [InlineData("Run the cli-tool now.", "Run the cli-tool now.")]
     public void TextNormalizer_Normalize_CliInitialism_IsSpelledAndTheRomanLetterGuardIsUnchanged(string text, string spoken)
     {
         // Act
