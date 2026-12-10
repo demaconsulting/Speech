@@ -6,7 +6,7 @@
 # decomposing the parent SpeechTextEn HeteronymSubsystem requirement SpeechTextEn-Heteronym-ModelFormat.
 # The unit loads, validates, holds and writes the trained model of the heteronym classifier: exact weights
 # for every headword group, a shared prior for the concepts of each reading role, and the identity of the
-# feature set, the inventory and the concept catalog the weights belong to, in a checksummed, optionally
+# feature set, the inventory and the concept catalog the weights belong to, in a strictly validated, optionally
 # compressed file. Each requirement states one observable behavior.
 #
 # Covered by

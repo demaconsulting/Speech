@@ -71,13 +71,13 @@ sections:
                   The FitSettings unit shall accept exactly ten experiment overrides of the recipe (the
                   scale, the prune threshold, the natural weight, the iteration limit, the tolerance and
                   the five regularization strengths) by their option names, and shall not accept the
-                  temperature or the options of the earlier trainer (seed, hash bits, epochs and row
-                  order).
+                  temperature or any name that is no setting of the recipe (for example seed, hash
+                  bits, epochs or row order).
                 justification: |
-                  An experiment changes a setting of the recipe by name. A name that no longer means
-                  anything must be refused and not ignored, or an old command line would silently run a
-                  different experiment than its author meant. The temperature has no override because it is
-                  pinned.
+                  An experiment changes a setting of the recipe by name. A name that means nothing must
+                  be refused and not ignored, or a command line written for other settings would silently
+                  run a different experiment than its author meant. The temperature has no override
+                  because it is pinned.
                 tests:
                   - FitOverrides_IsOverride_KnownAndRemovedNames_AreTold
 
