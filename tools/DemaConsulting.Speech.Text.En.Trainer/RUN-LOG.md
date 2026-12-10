@@ -3017,7 +3017,7 @@ and the tie rules is carried on.
 | S6 | prune threshold (stored units) | 20, 30, 40 |
 | S7 | prior regularization (the prior is refitted at each point with the natural weight of S5) | 1, 3, 10 |
 | S8 | prior on or off (off = a prior without weights) | on, off |
-| S9 | catalog | P1; A1 = P1 without the topic family (15 concepts and the lists only they use); A2 = P1 without the right-context family (19); A12 = both, only if A1 and A2 each pass |
+| S9 | catalog | P1, A1, A2, A12 (defined in the rule below) |
 | S10 | the fallback catalog P0 (the spike's 95 concepts) | measured on dev for the record only |
 
 Rules for the stages that are not plain grids:
@@ -3027,12 +3027,16 @@ Rules for the stages that are not plain grids:
   model without a shared layer has nothing to score unseen lemmas with, so the dev difference alone decides). The
   cross-validation of the chosen prior is recorded either way. If "off" were chosen, the committed prior would need a
   code change (an explicit empty prior) and the change is reported as a deviation.
-- **S9 (catalog).** A candidate catalog is run with its own `train-prior` (same prior regularization) and then `train`
-  at the chosen recipe, built into a scratch copy of the trainer so that the committed catalog is untouched during the
-  study. It replaces P1 only if its dev count is at least that of P1 **and** its held-out-lemma cross-validation is not
-  more than 0.30 point below that of P1. Otherwise P1 stays. If a candidate is chosen, the concept and list tables, the
-  version and hash expectations, the concept examples and the golden activations are updated in a separate logic commit
-  and the study's remaining numbers are re-run once for the chosen catalog (recorded, not re-selected).
+- **S9 (catalog).** The candidates are P1 (the 80 concepts), A1 = P1 without the topic family (15 concepts and the lists
+  only they use), A2 = P1 without the right-context family (19) and A12 = both, run only if A1 and A2 each pass. (The
+  definitions were first written in the cell of the table above; moved here only to satisfy the table width of the
+  markdown lint, wording unchanged.) A candidate catalog is run with its own `train-prior` (same prior regularization)
+  and then `train` at the chosen recipe, built into a scratch copy of the trainer so that the committed catalog is
+  untouched during the study. It replaces P1 only if its dev count is at least that of P1 **and** its held-out-lemma
+  cross-validation is not more than 0.30 point below that of P1. Otherwise P1 stays. If a candidate is chosen, the
+  concept and list tables, the version and hash expectations, the concept examples and the golden activations are
+  updated in a separate logic commit and the study's remaining numbers are re-run once for the chosen catalog (recorded,
+  not re-selected).
 - **S10 (fallback).** P0 is only measured; it replaces P1 only after a failed gate at the final read, and then the
   switch is recorded here as a second gate read (protocol item 6).
 - After S9 the chosen recipe is frozen. `train-prior` is run once for the chosen catalog and recipe and its file is
@@ -3055,3 +3059,143 @@ Rules for the stages that are not plain grids:
   9483, natural holdout 9520, regression 9601 basis points, that is at least 616 of 641) and compares with the committed
   (old) model's numbers in `docs/evaluation/text-en/gate.tsv`. A set below its threshold is **not** fixed by tuning: the
   work stops and reports the shortfall; the only pre-registered remedy is S10 above (a counted second read).
+
+## Heteronym model v2: development study, recipe, prior and gate read (2026-12-10)
+
+Everything below follows the pre-registration above. Method: every point is one `train --model-dir <tmp>` (the committed
+locations untouched) on the committed data without the 44 rows (20,239 training rows, 3,140 aligned ambiguous
+development rows), reading `dev all` of the output; the prior of a point is the file named in the table. Machine: the
+fit takes 1 to 2 seconds, the cross-validation of a prior about 8 seconds; the study was 23 `train` runs and 8
+`train-prior` runs (the temporary folders are not kept). No gate set, holdout, listening file or external dataset was
+opened before the recipe was frozen. Stage columns: dev all of 3,140 (natural of 1,301), stored weights, compressed
+bytes; every point converged (0 groups not converged; slowest group `id` 361 to 551 iterations, `use` 453 to 800).
+
+| Stage | Point | Dev all | Dev natural | Weights | Bytes | Result |
+| --- | --- | ---: | ---: | ---: | ---: | --- |
+| S1 | lexical 0.5 (default) | 3013 | 1269 | 132,140 | 337,462 | chosen |
+| S1 | lexical 2 | 2999 | 1261 | 87,466 | 216,856 | |
+| S1 | lexical 8 | 2995 | 1258 | 65,503 | 145,882 | |
+| S2 | structure 0.5 | 3011 | 1269 | 137,798 | 342,453 | |
+| S2 | structure 1 (default) | 3013 | 1269 | 132,140 | 337,462 | chosen |
+| S2 | structure 2 | 3004 | 1271 | 123,802 | 320,681 | |
+| S3 | concept 0.1 | 3010 | 1269 | 105,335 | 274,004 | |
+| S3 | concept 0.3 (default) | 3013 | 1269 | 132,140 | 337,462 | chosen |
+| S3 | concept 1 | 3013 | 1272 | 149,475 | 378,056 | ties 0.3 but over the 350,000-byte budget: ineligible |
+| S4 | bias 0.01 (default) | 3013 | 1269 | 132,140 | 337,462 | |
+| S4 | bias 0.1 | 3015 | 1272 | 133,334 | 340,048 | chosen |
+| S5 | natural weight 1 | 3014 | 1268 | 123,039 | 314,784 | |
+| S5 | natural weight 2 | 3015 | 1271 | 129,837 | 331,278 | chosen (ties 3 at 3015; fewer weights) |
+| S5 | natural weight 3 (default) | 3015 | 1272 | 133,334 | 340,048 | |
+| S6 | prune 20 | 3012 | 1270 | 179,957 | 446,465 | ineligible (size) |
+| S6 | prune 30 (default) | 3015 | 1271 | 129,837 | 331,278 | chosen |
+| S6 | prune 40 | 3010 | 1272 | 95,282 | 248,643 | |
+| S7 | prior 1 (prior CV 92.85%) | 3017 | 1270 | 128,850 | 328,405 | ties 10 at 3017 |
+| S7 | prior 3 (prior CV 92.84%) | 3014 | 1270 | 131,167 | 334,544 | |
+| S7 | prior 10 (prior CV 92.77%) | 3017 | 1272 | 135,211 | 344,052 | chosen (ties 1; larger lambda) |
+| S8 | prior off (empty prior) | 3009 | 1269 | 197,474 | 484,210 | ineligible (size); see notes |
+| S9 | P1, 80 concepts (prior CV 92.77%) | 3017 | 1272 | 135,211 | 344,052 | **kept** |
+| S9 | A1: P1 without topic (65; CV 92.77%) | 3013 | 1272 | 136,931 | 348,262 | rejected |
+| S9 | A2: P1 without right context (61; CV 91.80%) | 2998 | 1267 | 147,247 | 372,189 | rejected |
+| S9 | A12: both (46; CV 91.80%) | 2999 | 1269 | 148,465 | 375,122 | not a candidate |
+| S10 | P0: spike catalog (94; CV 93.16%) | 3023 | 1271 | 130,923 | 334,003 | measured only |
+
+Notes on the study.
+
+- The previously seen number is reproduced: the default recipe with the prior at lambda 3 gives 3013 (stage S1, first
+  row), as in the earlier run.
+- S5 to S7 used the prior of the S5 natural weight: the prior of S1 to S6 was fitted at the defaults (natural weight 3,
+  lambda 3) as pre-registered, and each S7 point refits the prior with natural weight 2. The held-out-lemma
+  cross-validations are for the record; they decided nothing (S7 chose by dev and the tie rule, which took the larger
+  lambda although its cross-validation is 0.08 point lower than lambda 1).
+- S8: the prior earns 8 dev rows (3017 against 3009), under the pre-registered 10, so by the dev rule alone it would be
+  switched off. The eligibility rule decides first: the model without the prior is 484,210 bytes (the budget is 350,000)
+  and no pruned variant was pre-registered, so "off" is ineligible and the prior stays. This is stated as the outcome of
+  the rules as written, not a free choice.
+- S9: A1 (dev 3013 against 3017, prior cross-validation unchanged because the topic concepts are word-scoped) and A2
+  (dev 2998, cross-validation 91.80% against 92.77%, that is 0.97 point lower, and 372,189 bytes, over the budget) each
+  fail the rule, so the catalog is unchanged (80 concepts; `ConceptCatalog.Version` 1, hash unchanged). A12 was not a
+  candidate and is recorded only.
+- S10: the spike's catalog is not loadable as it is: the production grammar has no `always` atom (the spike's
+  `base rate` concept), so P0 is the spike's 95 concepts minus that one. Observation, not a decision: P0 is 6 dev rows
+  and 0.39 point of prior cross-validation better than P1. By the pre-registration it replaces P1 only after a failed
+  gate; no gate failed, so P1 stays.
+
+**Chosen recipe** (now `FitSettings.Default`, `Regularization.Default`): scale 64, temperature 19.6 (392 over 20,
+pinned), prune 30, natural weight 2, lambdas lexical 0.5, structure 1, concept 0.3, bias 0.1, prior 10, at most 2000
+iterations, tolerance 1e-4, catalog P1 (80 concepts, version 1), prior on. Two settings differ from the starting recipe
+(bias 0.01 to 0.1, prior 3 to 10) and one from the default natural weight (3 to 2).
+
+**Prior.** `train-prior` once with the chosen recipe: 267 weights, SHA-256
+`965dfedf839839515ce4bdd2c3aa5ee2c2080758b5034d55379c8fff60d7f172`, held-out-lemma cross-validation 14,816 of 15,971
+(92.77%; folds 2910/3003, 3007/3189, 3090/3605, 3098/3312, 2711/2862). It is the file of S7 prior 10 (the same hash), so
+the confirmation run equals the selection point: dev 3017 of 3140 (natural 1272 of 1301), 135,211 weights, 344,052
+bytes, 196 groups fitted, 0 not converged. The prior was fitted on the 20,239 rows before the 44 rows below; it is
+frozen, so it does not change with them (its recorded data hash is the data without them).
+
+### The two failed replays and the 44 rows (step 4)
+
+- Without the 44 rows, replay of the 125 archived examples with the new model (embedded, rebuilt): 123 of 125; the two
+  failures are `L103-08` (`Mobile Task Force`, read as the city) and `L122-06` (`a new lead`, read as the metal), as in
+  the spike. Decision rule: add the 44 rows.
+- Added as `syn4-481` to `syn4-524` (`synthetic-v4`; 20 `lead.guide`, 8 `lead.metal`, 12 `mobile.movable`, 4
+  `mobile.city`; batches `syn4-<reading>-bw<n>` of at most 8; unique templates). Conditions of the rule: (a) both
+  replays pass: the replay of all 125 is **125 of 125**; (b) no other headword changes: a one-off comparison of the
+  trainings with and without the rows (the real corpus, the frozen prior) changes the stored weights of the groups
+  `lead` and `mobile` only (2 of 196), and all 21,673 training and development rows of any other word have identical
+  integer score vectors (0 different; 311 of the 21,984 rows of all words differ, all in the two words); (c) dev does
+  not drop: 3017 with and without (natural 1273 with, 1272 without); (d) `check-data` clean; the manifest, `gaps-v4.tsv`
+  (four rows recounted) and the README updated; (e) none of the 44 sentences equals a sentence (lower-case
+  alphanumerics) of `findings.tsv`, `dev.tsv`, `regression.tsv`, `generalization.tsv`, the two holdouts, the renderer
+  corpora, `gate-rows.tsv` or `overlay-rows.tsv`, and none a row of the old `train.tsv`.
+- These rows were written knowing the two failing sentences; they are not independent evidence (the README says so).
+
+### Gate read 1 (the final model; step 6)
+
+`evaluate --gate` on the committed model (SHA-256 of the uncompressed image
+`78d8ee7cfe48227b6f4884d613acf9509d7b2576181a51542328a6958d344cbb`, 135,996 weights, 345,978 bytes compressed, format 2,
+feature set 2, trainer 3, inventory 3), the thresholds unchanged: **exit 0, PASS**. Counts (the committed model of this
+branch's base in the second column; thresholds in basis points):
+
+| Set | New | Old (committed record) | Threshold | Fixed / broken against the old record |
+| --- | ---: | ---: | ---: | --- |
+| generalization | 186 of 242 (76.86%) | 180 | 6902 (at least 168) | 19 / 13 |
+| holdout-independent | 1918 of 1972 (97.26%) | 1884 | 9483 (at least 1871) | 48 / 14 |
+| holdout-natural | 1139 of 1167 (97.60%) | 1125 | 9520 (at least 1111) | 21 / 7 |
+| regression | 628 of 641 (97.97%) | 625 | 9601 (at least 616) | 7 / 4 |
+
+Parity of the trainer and the analyzer: 0 mismatched in all four sets; the 80 cue-unsolvable rows are untouched by any
+curated cue. The command ran twice (the first output was cut by a pipe I used); the numbers are identical, and it is one
+read of one model. `evaluate --gate --check` (run by a test) also scores dev: 3218 of 3341 rows (96.32%, with cues,
+including the 3 unaligned and 198 single-candidate rows).
+
+**Diagnostic (a counterfactual, counted as a second gate read and used for no choice):** the same recipe without the 44
+rows gives 186, 1919, 1139 and 622; so the 44 rows are worth +6 on the regression set and -1 on the independent holdout,
+and every set passes either way. The unit tests of `lead` in the Text.En tests fail 6 of 37 without the rows (the guide
+noun uses) and 1 of 37 with them (`The lead role went to her.`, read as the metal).
+
+### Other checks after the regeneration
+
+- `train --check` exit 0; `check-data` exit 0; listening archive replay 125 of 125.
+- Text.En.Tests 2,427 total, 2,421 passed, 2 skipped (opt-in), 4 failed. One is a regression of a reading:
+  `EnglishTextAnalyzer_Analyze_LeadInAMaterialContext_IsTheMetalAndTheGuideKeepsItsReading("The lead role went to her.")`
+  (the model reads the metal; the row is `reg-0564` of the regression overlay, one of the 4 broken rows). Three are
+  improvements that the test pins as misses: the theory
+  `EnglishTextAnalyzer_Analyze_IdKnownMisses_KeepTheirCurrentReading` fails by design when a pinned miss becomes right,
+  for `The id has fourteen digits.`, `She asked whether id mind helping.` and `A strong id can overwhelm a weak ego.`
+  (all three now read as labeled). Promoting them to `...IdInContext...` moves the line numbers that rows `reg-0616` to
+  `reg-0645` of `regression.tsv` cite (a test checks that they resolve), so that edit, which touches the frozen overlay
+  file, is left to the review (it was tried and reverted).
+- Trainer.Tests 744 total, 743 passed, 1 failed: `TrainingSubsystem_Evaluate_CommittedModelAndData_PassesGate`
+  (`evaluate --gate --check`: the gate passes, the evaluation record in `docs/evaluation/text-en` is for the old model
+  until `evaluate --write`).
+- Phonemes.En.Tests 824 total, 819 passed, 5 failed, all from one reading: `bow.bend` is now read as `bow.weapon` for
+  `The actors take a bow at the end.` (readings golden) and for `The cast took a bow at the end of the play.` (`s098`:
+  `bow=B OW1` instead of `B AW1`; the two renderer golden tests and the sentence golden).
+  `regenerate-goldens --readings --sentences` would also turn four readings from `forced` to `e2e` (`associate.verb`,
+  `moderate.adj-noun`, `reading.town`, `recount.narrate`) and one from `e2e` to `forced` (`bow.bend`); it was run,
+  inspected and reverted.
+- Kokoro.Tests 279 of 279 passed. Piper.Tests 434 total, 433 passed, 1 failed (`s098`, the same `bow` reading; the
+  pinned phoneme string has the vowel of `how`, the produced one the vowel of `go`).
+- The one weak spot behind the downstream failures is `bow.bend` for the noun after `a`: 3 generalization rows, 2
+  regression rows and the golden sentences. The dev set (3017 of 3140) shows no such loss, which is why no choice of
+  this study could see it.
