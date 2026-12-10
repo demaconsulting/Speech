@@ -1,0 +1,272 @@
+# concept-prior	1
+# scale	64
+# temperature	19.6
+# concepts-sha256	6d2f063c13589b750494dd42e9e1c9dc78f1ec74df232921dab73c64864f686e
+role	concept	weight
+adj	after adjective	-510
+adj	after adverb	473
+adj	after auxiliary	209
+adj	after clause mark	-96
+adj	after conjunction	306
+adj	after copula	373
+adj	after determiner	207
+adj	after determiner and modifier	217
+adj	after modal	-377
+adj	after negation	108
+adj	after noun	54
+adj	after particle	-375
+adj	after possessive clitic	110
+adj	after preposition	245
+adj	after pronoun	-137
+adj	after to	-584
+adj	after verb	206
+adj	at sentence end	-95
+adj	at sentence start	-184
+adj	before adjective	171
+adj	before adverb	-330
+adj	before clause mark	235
+adj	before conjunction	103
+adj	before determiner	-460
+adj	before noun	866
+adj	before number	-173
+adj	before preposition	-539
+adj	before pronoun	-198
+adj	before subordinator	-71
+adj	before to	-293
+adj	before verb	392
+adj	determiner near	544
+adj	ends in -ate	861
+adj	ends in -e	-123
+adj	ends in -ed	-831
+adj	ends in -s	-162
+adj	ends in -se	379
+adj	ends in -t	582
+adj	of right after	146
+adj	tagger: adjective	584
+adj	tagger: noun	-617
+adj	tagger: proper noun	32
+adj	tagger: unsure	-322
+adj	tagger: verb	-347
+adj	tagger: verb (sure)	-607
+adj	three after is a preposition	-119
+adj	to, modal or auxiliary near	-156
+adj	two after is a determiner	-249
+adj	two after is a verb	-88
+adj	two before is a determiner	351
+adj	two before is a noun	38
+adj	two before is a verb	-188
+adj-noun	after adjective	417
+adj-noun	after auxiliary	703
+adj-noun	after clause mark	172
+adj-noun	after conjunction	58
+adj-noun	after copula	590
+adj-noun	after determiner and modifier	-35
+adj-noun	after linking verb	250
+adj-noun	after modal	-332
+adj-noun	after negation	-43
+adj-noun	after noun	-638
+adj-noun	after number	-175
+adj-noun	after particle	-295
+adj-noun	after possessive clitic	-189
+adj-noun	after preposition	431
+adj-noun	after pronoun	-190
+adj-noun	after relative or question word	-167
+adj-noun	after to	-290
+adj-noun	after verb	733
+adj-noun	all capitals	92
+adj-noun	at sentence end	228
+adj-noun	at sentence start	313
+adj-noun	before adjective	-198
+adj-noun	before adverb	412
+adj-noun	before clause mark	167
+adj-noun	before conjunction	239
+adj-noun	before determiner	-206
+adj-noun	before noun	585
+adj-noun	before number	66
+adj-noun	before preposition	-154
+adj-noun	before subordinator	236
+adj-noun	before to	672
+adj-noun	before verb	211
+adj-noun	capitalized	121
+adj-noun	determiner near	354
+adj-noun	ends in -ate	-71
+adj-noun	ends in -e	-187
+adj-noun	ends in -s	453
+adj-noun	ends in -se	-117
+adj-noun	ends in -t	626
+adj-noun	of right after	-581
+adj-noun	tagger: adjective	674
+adj-noun	tagger: adverb	575
+adj-noun	tagger: noun	260
+adj-noun	tagger: noun (sure)	446
+adj-noun	tagger: other	575
+adj-noun	tagger: proper noun	316
+adj-noun	tagger: unsure	503
+adj-noun	tagger: verb	-644
+adj-noun	tagger: verb (sure)	-51
+adj-noun	the two after	-302
+adj-noun	three after is a preposition	99
+adj-noun	two after is a determiner	194
+adj-noun	two after is a noun	-147
+adj-noun	two after is a verb	280
+adj-noun	two before is a determiner	123
+adj-noun	two before is a verb	589
+noun	after adjective	1086
+noun	after adverb	-935
+noun	after auxiliary	-333
+noun	after clause mark	357
+noun	after conjunction	-101
+noun	after copula	-88
+noun	after determiner	1201
+noun	after determiner and modifier	-100
+noun	after linking verb	-243
+noun	after modal	-1012
+noun	after negation	-253
+noun	after noun	135
+noun	after number	-63
+noun	after particle	-583
+noun	after possessive clitic	544
+noun	after preposition	594
+noun	after pronoun	-210
+noun	after relative or question word	-955
+noun	after to	-221
+noun	after verb	-309
+noun	all capitals	184
+noun	at sentence end	288
+noun	at sentence start	244
+noun	before adjective	-373
+noun	before adverb	-245
+noun	before clause mark	420
+noun	before determiner	-604
+noun	before noun	-557
+noun	before number	93
+noun	before preposition	892
+noun	before pronoun	-247
+noun	before subordinator	107
+noun	before to	161
+noun	before verb	1097
+noun	capitalized	1240
+noun	determiner near	-121
+noun	ends in -ate	-585
+noun	ends in -e	337
+noun	ends in -ed	-43
+noun	ends in -se	-553
+noun	ends in -t	-933
+noun	negation near	-423
+noun	of right after	550
+noun	tagger: adjective	-194
+noun	tagger: noun	1038
+noun	tagger: noun (sure)	511
+noun	tagger: proper noun	818
+noun	tagger: unsure	-334
+noun	tagger: verb	-454
+noun	tagger: verb (sure)	-752
+noun	three after is a preposition	-247
+noun	to, modal or auxiliary near	-265
+noun	two after is a determiner	139
+noun	two after is a noun	-128
+noun	two after is a verb	603
+noun	two before is a verb	-250
+plural	after adjective	158
+plural	after adverb	-278
+plural	after auxiliary	-62
+plural	after clause mark	-276
+plural	after conjunction	-42
+plural	after copula	-62
+plural	after determiner	73
+plural	after determiner and modifier	-259
+plural	after noun	-505
+plural	after number	-88
+plural	after particle	197
+plural	after preposition	259
+plural	after pronoun	-640
+plural	after relative or question word	-235
+plural	after to	114
+plural	after verb	332
+plural	all capitals	-180
+plural	at sentence start	-235
+plural	before adverb	70
+plural	before clause mark	397
+plural	before conjunction	158
+plural	before noun	-565
+plural	before preposition	333
+plural	before pronoun	-162
+plural	before subordinator	67
+plural	before to	55
+plural	before verb	399
+plural	capitalized	-86
+plural	determiner near	-463
+plural	ends in -s	-823
+plural	of right after	127
+plural	tagger: noun	703
+plural	tagger: noun (sure)	343
+plural	tagger: other	-1268
+plural	tagger: verb	-258
+plural	tagger: verb (sure)	-63
+plural	the two after	194
+plural	three after is a preposition	50
+plural	to, modal or auxiliary near	290
+plural	two after is a determiner	114
+plural	two after is a noun	-309
+plural	two after is a verb	-714
+plural	two before is a determiner	-394
+plural	two before is a verb	538
+verb	after adjective	-1152
+verb	after adverb	712
+verb	after auxiliary	-516
+verb	after clause mark	-156
+verb	after conjunction	-221
+verb	after copula	-813
+verb	after determiner	-1492
+verb	after determiner and modifier	176
+verb	after modal	1721
+verb	after negation	192
+verb	after noun	954
+verb	after number	310
+verb	after particle	1057
+verb	after possessive clitic	-465
+verb	after preposition	-1529
+verb	after pronoun	1177
+verb	after relative or question word	1333
+verb	after to	981
+verb	after verb	-962
+verb	all capitals	-98
+verb	at sentence end	-442
+verb	at sentence start	-138
+verb	before adjective	421
+verb	before adverb	94
+verb	before clause mark	-1220
+verb	before conjunction	-494
+verb	before determiner	1271
+verb	before noun	-329
+verb	before preposition	-532
+verb	before pronoun	624
+verb	before subordinator	-339
+verb	before to	-595
+verb	before verb	-2098
+verb	capitalized	-1276
+verb	determiner near	-314
+verb	ends in -ate	-205
+verb	ends in -ed	874
+verb	ends in -s	510
+verb	ends in -se	291
+verb	ends in -t	-275
+verb	negation near	419
+verb	of right after	-243
+verb	tagger: adjective	-1064
+verb	tagger: adverb	-575
+verb	tagger: noun	-1384
+verb	tagger: noun (sure)	-1277
+verb	tagger: other	692
+verb	tagger: proper noun	-1166
+verb	tagger: unsure	128
+verb	tagger: verb	1704
+verb	tagger: verb (sure)	1474
+verb	the two after	93
+verb	three after is a preposition	217
+verb	to, modal or auxiliary near	108
+verb	two after is a determiner	-197
+verb	two after is a noun	563
+verb	two after is a verb	-81
+verb	two before is a determiner	-76
+verb	two before is a verb	-689
