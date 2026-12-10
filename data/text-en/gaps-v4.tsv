@@ -48,8 +48,8 @@ bless.verb	3	39	5	0	5	0	7
 blessed.adj	2	38	8	2	5	0	8
 bologna.city	0	40	5	0	5	0	10
 bologna.sausage	0	40	5	0	5	0	10
-bow.bend	5	38	6	1	5	0	5
-bow.weapon	11	35	7	1	5	0	0
+bow.bend	5	89	6	1	5	0	5
+bow.weapon	11	63	7	1	5	0	0
 buffet.meal	2	38	8	1	5	0	8
 buffet.strike	1	39	5	1	5	0	9
 celtic.culture	6	35	6	0	5	0	4
@@ -232,8 +232,8 @@ job.bible	3	37	7	0	5	0	7
 job.work	104	35	26	31	5	0	0
 laminate.noun	1	39	5	0	5	0	9
 laminate.verb	0	40	5	0	5	0	10
-lead.guide	78	20	24	18	5	0	0
-lead.metal	16	43	8	1	5	0	0
+lead.guide	78	36	24	18	5	0	0
+lead.metal	16	51	8	1	5	0	0
 learn.verb	60	0	9	4	5	0	0
 learned.adj	4	36	4	0	5	0	6
 legitimate.adj	9	31	10	1	5	0	1
