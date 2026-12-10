@@ -1,7 +1,8 @@
 ### HeteronymClassifier
 
 **Purpose**: Choose which reading of an inventory form a word occurrence has, by scoring only the candidate readings
-of that form with the sparse model, and report a temperature-calibrated confidence for the choice; and supply the
+of that form with the per-word model, and report a temperature-calibrated confidence for the choice; explain a choice as
+an exact sum of named terms; and supply the
 classifier lazily and once, as a value that says what happened, through the `HeteronymModelProvider`. The unit decides
 nothing about annotations, thresholds or overrides: it returns the index of the chosen reading and a number from 0 to
 1.
@@ -10,13 +11,21 @@ nothing about annotations, thresholds or overrides: it returns the index of the 
 
 - `HeteronymPrediction` (an internal read-only record struct): `ReadingIndex` (the table index of the chosen reading in
   the inventory) and `Confidence` (a number from 0 to 1)
-- `HeteronymClassifier` (internal and sealed): the inventory and the model it was built from, an optional observer
-  and the count of model-scored classifications. It is immutable apart from that counter, which is advanced with
-  `Interlocked`
-- `HeteronymClassifier.IWeightSource` (an internal nested interface): a source of integer bucket weights with one
-  method, `GetWeight(bucket)`, returning 0 for a bucket without a weight. `ModelWeights` (a private read-only record
-  struct) is the loaded `HeteronymModel` as a weight source; the trainer supplies its own structs for its live
-  and deployable weights. Both are structs so the generic scoring call is specialized and allocation-free
+- `HeteronymClassifier` (internal and sealed): the inventory, the model and the embedded `ConceptCatalog` it was built
+  from, the model group, ordinal and prior role of every inventory reading (bound once, so a classification does no
+  string work), the integer cue bonuses, an optional observer and the count of model-scored classifications. It is
+  immutable apart from that counter, which is advanced with `Interlocked`
+- `IContributionSink` (an internal interface) and `NoContributionSink` (an empty read-only struct): the scoring code is
+  generic over a sink that is told of every non-zero model weight (the index of its feature in the extracted buffer, the
+  candidate, whether it is the shared prior, the weight) and every curated cue (`HeteronymCue`, an enumeration, so the
+  hot path allocates no name). `Classify` passes `NoContributionSink`, so the calls are specialized away; `Explain`
+  passes a recording sink
+- `HeteronymExplanation`, `CandidateExplanation`, `FeatureContribution`, `MarginTerm` and `ContributionKind` (internal
+  records and an enumeration): the immutable result of `Explain`. `ContributionKind` is `Concept`, `SharedConcept`,
+  `Pos`, `Structure`, `Lexical`, `Bias` or `Cue`. A `FeatureContribution` is a kind, a human-readable name, the reading
+  index, the integer score and the same value in log-odds (`Score / (scale * temperature)`)
+- `FeatureDescriber` (internal and static): names a feature from its identity (template number and two arguments, as the
+  extractor's observer reports them), the tokens and the optional analyzed text
 - `ModelLoadStatus` (an internal enumeration): `NotShipped` (the provider has no model source, or the source supplied
   none; not an error), `Loaded`, `Invalid` (a model exists but cannot be read: corrupt, truncated or otherwise invalid,
   or the source failed to open) and `Incompatible` (the file is well-formed but does not fit this build)
@@ -28,19 +37,21 @@ nothing about annotations, thresholds or overrides: it returns the index of the 
   loads the shipped model. The static `None` provider has no source, so it is not configured and its status is
   `NotShipped`
 
-**Scoring and decision.** For a form with several candidates, `Classify` extracts the hashed features of the target
-once, then scores every candidate with integers only:
+**Scoring and decision.** For a form with several candidates, `Classify` extracts the features of the target once (the
+features of the sentence, then one feature for every concept of the catalog that holds), then scores every candidate
+with integers only:
 
-- the score of a candidate is the sum, over every conjoined feature hash `h`, of the model weight of the bucket
-  `Bucket(h, labelSalt, mask)`, that is `Mix(h, labelSalt) & mask`, plus the sum, over every shared feature hash, of the
-  weight of the bucket `Bucket(h, roleSalt, mask)`, where the salts are the candidate's (see *ReadingInventory Design*)
-  and the mask keeps the model's hash bits. A bucket with no stored weight adds 0. The sum is an `int`; the most it can
-  reach, about 115 features times 32,767, fits with room to spare. A feature hash that occurs twice counts twice
+- the score of a candidate is the sum, over every extracted feature key `k`, of the integer weight that the candidate's
+  headword group stores for `k` and the candidate's reading (found with one dictionary search per feature and group,
+  which serves every candidate of the group), plus, for every concept feature, the shared prior weight of the
+  candidate's role for that concept. A key with no stored weight adds 0, and so does a reading the model does not name
+  (an older model with a newer inventory). The sum is an `int`; the most it can reach, about 160 features times 32,767,
+  fits with room to spare. A feature key that occurs twice counts twice
 - the highest score wins and a candidate replaces the current best only when its score is **strictly greater**, so an
   exact tie goes to the candidate that comes **first in the order of the rows of `forms.tsv`** (decision: the inventory
   has no default reading, and a trained model's bias feature normally breaks real ties, so exact ties are rare)
 - only the candidates of the form are scored, so a reading that is not a candidate can never win, however large the
-  weights of its own buckets
+  weights of its own features
 
 The decision uses integers only, so it is identical on every platform and runtime. A form with exactly one candidate is
 not ambiguous: the result is that reading with confidence 1 and neither the extractor nor the model is touched.
@@ -253,28 +264,66 @@ rounding to three decimals (as the analyzer does when it writes the confidence) 
 threshold boundary. That small boundary effect is documented and accepted; the model bytes and the decisions never
 depend on it.
 
+**Explanation.** `Explain(sentence, target, formIndex, text)` reports the same decision as a sum of named, additive
+terms, so that a person (and a future `analyze --explain` command) can see why a reading won. It runs the same scoring
+and cue code as `Classify`, with a sink that records every term, and returns an immutable `HeteronymExplanation`:
+
+- the chosen reading, the confidence (identical to `Classify` for the same input), the **runner-up** (the best of the
+  other candidates; the earlier one on a tie), the **margin** (the winner's integer score minus the runner-up's) and,
+  for every candidate in the inventory's candidate order, its integer score, its calibrated probability and its terms
+- the **terms of a candidate add up exactly (integers) to its score**, including the curated cues; `Explain` throws
+  `InvalidOperationException` if they ever did not, because that is a defect and a wrong explanation must never be
+  handed out. A term of 0 is not listed; a feature that occurs more than once for the target (a word twice in the bag of
+  content words) is one term with its weights added and its count in the name (`bag: tape (x2)`)
+- the kinds are `Concept` (the per-word weight of a named concept, named by the concept), `SharedConcept` (the shared
+  prior of the candidate's role for the concept, named `<concept> (shared prior, role <role>)`), `Pos` (the tagger's
+  tags of the target and its neighbors, such as `target tag VERB (conf 3)` and `tag[-1]=DET`), `Structure` (closed
+  classes, distances, position, punctuation, shapes and endings, such as `class[-1]=det` and `words before=2`),
+  `Lexical` (the target's form, the words, bigrams and the bag, such as `word[-1]=the` and `bag: password`), `Bias`
+  (`per-word bias`) and `Cue` (each curated cue that fired, such as `cue: adjective`, or `cue: context (lead.metal)` for
+  the context cue of a reading). The kind of a feature comes from `HeteronymFeatureExtractor.KindOf`, the table next to
+  the template constants that the trainer's regularization classes use too
+- names show the words when the caller passes the analyzed text that the tokens index (`text`); without it, or when the
+  text does not reproduce a token's form hash, a name keeps its template and offset (`word[-1]`) and a word it cannot
+  show is named by position or by the hash of the form, so a name is never wrong, only less specific. Names are
+  culture-independent
+- `GetMarginTerms(top)` breaks the margin down: for every kind-and-name the winner's term minus the runner-up's, the
+  `top` largest by absolute value first, then one `all other` term with the sum of the rest; the returned scores add up
+  exactly to the margin. A form with one candidate is not scored by the model: its explanation has that candidate with
+  score 0, no terms, confidence 1, no runner-up and margin 0
+
+`Explain` allocates its result and is for diagnosis, not for the speech path; `Classify` stays allocation-free because
+the sink is a struct that does nothing, so the explanation costs the classification nothing. `Explain` does not count as
+a classification for the observer. Thread-safe.
+
 **Key Methods**:
 
-- **`ScoreCandidate<TWeights>`(weights, conjoined, shared, labelSalt, roleSalt, mask)** (internal static): the integer
-  score of one candidate reading as defined above: the sum of the weights of the buckets the conjoined hashes select
-  through the label salt and the shared hashes select through the role salt (`FeatureHashing.Bucket`), one term per
-  occurrence. It is the **single definition of a candidate's score**: `Classify` scores a loaded model with it, and the
-  offline trainer scores its training and deployable weights with it, so training and run time cannot disagree about a
-  score, a decision or a tie. It reads only the spans and the weight source it is given and allocates nothing
+- **`ScoreModel<TSink>`(candidates, features, legacyCount, scores, sink)** (internal): the integer model score of every
+  candidate as defined above: the per-word weights of each candidate's group for every feature key, then the shared
+  prior weights of its role for the concept keys that follow the first `legacyCount` keys; the sink is told of every
+  non-zero weight. It is the **single definition of a candidate's model score**: `Classify`, `Explain` and the trainer's
+  evaluator (through the overload without a sink) all use it, so training, run time and explanations cannot disagree
+  about a score. It reads only the spans and the model and allocates nothing
+- **`ApplyCues<TSink>`** (private): adds the curated cues to the model scores and tells the sink of each; the single
+  definition of the cue arithmetic for `Classify` and `Explain`
 
 - **HeteronymClassifier(inventory, model, classified)**: checks that the model fits this build and the inventory, and
   throws `InvalidDataException` otherwise: the model's feature-set version must equal the version this build extracts,
-  and the model's inventory version must not exceed the inventory's (**inventory-version policy**: an older model works
-  with a newer inventory because its weights bind to reading ids through salts, but a model of a newer inventory may
-  score readings this build does not know). A null inventory or model throws `ArgumentNullException`. The optional
-  observer receives the running count right after each model-scored classification, so a test can act at an exact
-  classification (for example, cancel the analysis at an exact word); production passes null
-- **Classify(sentence, target, formIndex)**: as above, scoring every candidate with `ScoreCandidate` over a
-  `ModelWeights` of the loaded model; the feature buffers (`MaxConjoined` and `MaxShared` entries) and
-  the candidate scores are on the stack, so a classification allocates nothing. A target that is negative or not below
-  the sentence length throws `ArgumentOutOfRangeException`; it is checked first, before the single-candidate shortcut,
-  so every form rejects a bad target. Thread-safe: any number of threads may classify concurrently on one instance and
-  get the single-threaded results
+  the model's inventory version must not exceed the inventory's (**inventory-version policy**: an older model works with
+  a newer inventory because its weights bind to reading ids, and a reading it does not name scores 0, but a model of a
+  newer inventory may score readings this build does not know) and the model's concept catalog (its version and the
+  SHA-256 of the tables) must equal the embedded `ConceptCatalog` (the concept features and the shared prior are only
+  meaningful against the catalog the weights were trained with). A null inventory or model throws
+  `ArgumentNullException`. The optional observer receives the running count right after each model-scored
+  classification, so a test can act at an exact classification (for example, cancel the analysis at an exact word);
+  production passes null
+- **Classify(sentence, target, formIndex)**: as above, extracting the features into a stack buffer of
+  `HeteronymFeatureExtractor.MaxFeatures` keys, scoring with `ScoreModel` and `ApplyCues` with `NoContributionSink`, and
+  choosing; the feature buffer and the candidate scores are on the stack, so a classification allocates nothing. A
+  target that is negative or not below the sentence length throws `ArgumentOutOfRangeException`; it is checked first,
+  before the single-candidate shortcut, so every form rejects a bad target. Thread-safe: any number of threads may
+  classify concurrently on one instance and get the single-threaded results
+- **Explain(sentence, target, formIndex, text)**: as above under *Explanation*; the same argument check as `Classify`
 - **HeteronymModelProvider.IsConfigured**: whether a model source exists, answered without opening or loading it (for
   the embedded provider, whether the manifest resource exists). An analyzer uses it at construction to decide whether
   the reading family can be effective at all
@@ -284,25 +333,30 @@ depend on it.
   same result. The load opens the source (null or no source means `NotShipped`), loads the stream strictly (any
   `InvalidDataException`, `IOException`, `UnauthorizedAccessException` or `NotSupportedException` means `Invalid`, and
   so does a failure to open; a well-formed model of another feature-set version loads) and builds the classifier (an
-  `InvalidDataException` of the compatibility check, a feature-set mismatch or a newer inventory, means
-  `Incompatible`). The stream is disposed. **A failure is cached as a status value, not as a cached exception**, so a
+  `InvalidDataException` of the compatibility check, a feature-set mismatch, a newer inventory or another concept
+  catalog, means `Incompatible`). The stream is disposed. **A failure is cached as a status value, not as a cached
+  exception**, so a
   corrupt model is opened once, not on every request, and every caller sees the same status. Laziness: a provider that
   is never asked for a classifier never opens its source, however it is otherwise used
 - **HeteronymModelProvider(open, inventory, loadObserver, classificationObserver)**: the constructor for a model source
   that tests supply (and that `Embedded` uses for the resource); the load observer is called when the load starts, which
   lets a test count loads
 
-**Error Handling**: the constructor and `Classify` throw the argument exceptions above; the incompatibility of a model
+**Error Handling**: the constructor, `Classify` and `Explain` throw the argument exceptions above (`Explain` also throws
+`InvalidOperationException` for an explanation that does not add up, a defect); the incompatibility of a model
 is an `InvalidDataException` from the constructor that the provider turns into the status `Incompatible`. The provider
 never throws for a model problem: absence (no model source) is `NotShipped`, a damaged or unreadable model is `Invalid`
-and a model that does not fit is `Incompatible`. The one exception is a defective embedded inventory table, which is a
-broken build with nothing to degrade to; its `InvalidDataException` propagates from the load and, because the lazy
-caches an exception, is the same for every caller. The analyzer turns `Invalid` and `Incompatible` into one fixed
+and a model that does not fit is `Incompatible`. The one exception is a defective embedded inventory table or concept
+catalog, which is a broken build with nothing to degrade to (the provider touches the embedded catalog before it loads
+the model, so such a defect is never mistaken for an incompatible model); its `InvalidDataException` propagates from the
+load and, because the lazy caches an exception, is the same for every caller. The analyzer turns `Invalid` and
+`Incompatible` into one fixed
 warning (see *AnalysisDiagnostics Design*) and `NotShipped` (no model source) into silence.
 
-**Dependencies**: `ReadingInventory` (candidates, salts, version), `HeteronymFeatureExtractor` and `FeatureHashing`
-(features and mixing), `HeteronymModel` (weights and the header values) and the framework.
+**Dependencies**: `ReadingInventory` (candidates, groups, roles, version), `HeteronymFeatureExtractor` (features,
+feature identities and kinds), `ConceptCatalog` (the embedded catalog, concept names and hash), `HeteronymModel`
+(weights, prior and the header values) and the framework.
 
 **Callers**: `EnglishTextAnalyzer` (one provider per analyzer, usually the shared `Embedded` one, through its
-per-request reading pass), the trainer (`ScoreCandidate` and `IWeightSource` for training and model selection, and
-`Classify` for the evaluator's direct path) and the tests.
+per-request reading pass), the trainer (`ScoreModel` for model selection and `Classify` for the evaluator's direct
+path), the future `speech-cli analyze --explain` (`Explain`) and the tests.

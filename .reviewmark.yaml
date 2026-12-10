@@ -3598,8 +3598,11 @@ reviews:
       - "docs/design/speech-text-en/heteronym-subsystem/heteronym-classifier.md"
       - "docs/verification/speech-text-en/heteronym-subsystem/heteronym-classifier.md"
       - "src/DemaConsulting.Speech.Text.En/HeteronymSubsystem/HeteronymClassifier.cs"
+      - "src/DemaConsulting.Speech.Text.En/HeteronymSubsystem/HeteronymExplanation.cs"
+      - "src/DemaConsulting.Speech.Text.En/HeteronymSubsystem/FeatureDescriber.cs"
       - "src/DemaConsulting.Speech.Text.En/HeteronymSubsystem/HeteronymModelProvider.cs"
       - "test/DemaConsulting.Speech.Text.En.Tests/HeteronymSubsystem/HeteronymClassifierTests.cs"
+      - "test/DemaConsulting.Speech.Text.En.Tests/HeteronymSubsystem/FeatureDescriberTests.cs"
       - "test/DemaConsulting.Speech.Text.En.Tests/Fakes/HeteronymFixtureModel.cs"  # fixture model built through the real pipeline
       - "test/DemaConsulting.Speech.Text.En.Tests/Fakes/CountingModelSource.cs"    # counting model source
 

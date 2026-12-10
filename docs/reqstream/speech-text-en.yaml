@@ -312,6 +312,7 @@ sections:
           - SpeechTextEn-Heteronym-Classification
           - SpeechTextEn-Heteronym-ReadingIds
           - SpeechTextEn-Heteronym-ModelSupply
+          - SpeechTextEn-Heteronym-Explanation
         tests:
           - SpeechTextEn_SynthesisSession_EndToEnd_AnnotationsReachBackendAcrossChunksAndTags
           - SpeechTextEn_Analyze_DefaultAnalyzerClearHeteronymSentences_EmitOneCandidateReadingWithConfidence

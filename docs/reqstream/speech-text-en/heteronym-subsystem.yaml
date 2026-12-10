@@ -160,3 +160,24 @@ sections:
               - HeteronymSubsystem_ProviderToClassifier_FixtureModel_ChoosesReadingByContext
               - HeteronymModelProvider_GetClassifier_ConcurrentFirstCalls_GetClassifiersWithSequentialPredictions
               - HeteronymSubsystem_EmbeddedProvider_ShippedModel_ChoosesReadingByContext
+
+          - id: SpeechTextEn-Heteronym-Explanation
+            title: >-
+              The HeteronymSubsystem shall explain any reading decision as an exact, additive
+              breakdown of each candidate's score into named concepts, part-of-speech, lexical and
+              structure features, the per-word bias, the shared concept prior and the curated cues,
+              with the margin between the chosen reading and the runner-up, without changing the
+              decision or the cost of classifying.
+            justification: |
+              A reviewer who hears a wrong reading needs to know why the classifier chose it and
+              which evidence to change: a breakdown that adds up to the very scores the decision
+              compares is evidence that cannot be wrong about the decision, and the named concepts
+              make it readable without the training data. It is an internal diagnostic that a later
+              analysis command can show; it adds no behavior to the speech path. How the terms are
+              recorded and named is recorded in the heteronym classifier design.
+            children:
+              - SpeechTextEn-Heteronym-HeteronymClassifier-Explanation
+              - SpeechTextEn-Heteronym-HeteronymClassifier-AllocationFreeClassification
+            tests:
+              - HeteronymClassifier_Explain_EveryAmbiguousForm_TermsSumToTheScoreAndMatchClassify
+              - HeteronymClassifier_Classify_AmbiguousForm_AllocatesNothing
