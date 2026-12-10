@@ -232,8 +232,8 @@ job.bible	3	37	7	0	5	0	7
 job.work	104	35	26	31	5	0	0
 laminate.noun	1	39	5	0	5	0	9
 laminate.verb	0	40	5	0	5	0	10
-lead.guide	78	0	24	18	5	0	0
-lead.metal	16	35	8	1	5	0	0
+lead.guide	78	20	24	18	5	0	0
+lead.metal	16	43	8	1	5	0	0
 learn.verb	60	0	9	4	5	0	0
 learned.adj	4	36	4	0	5	0	6
 legitimate.adj	9	31	10	1	5	0	1
@@ -251,8 +251,8 @@ minute.time	48	0	11	11	5	0	0
 minute.tiny	4	35	11	2	5	1	6
 misuse.noun	1	39	6	0	5	0	9
 misuse.verb	1	38	10	0	5	1	9
-mobile.city	0	40	5	1	5	0	10
-mobile.movable	17	35	8	6	5	0	0
+mobile.city	0	44	5	1	5	0	10
+mobile.movable	17	47	8	6	5	0	0
 mobile.sculpture	0	40	5	0	5	0	10
 moderate.adj-noun	11	29	5	0	5	0	0
 moderate.verb	1	39	9	0	5	0	9

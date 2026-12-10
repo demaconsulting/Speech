@@ -20238,3 +20238,47 @@ syn4-477	id	id.contraction	Id gone ahead without them, to be honest.	0	2	synthet
 syn4-478	id	id.contraction	Between us, id rather skip the meeting.	12	14	synthetic-v4	CC0-1.0	train
 syn4-479	id	id.contraction	Id love a slice of that cake right now.	0	2	synthetic-v4	CC0-1.0	train
 syn4-480	id	id.contraction	If you asked me, id say it was a draw.	17	19	synthetic-v4	CC0-1.0	train
+syn4-481	lead	lead.guide	The police are following up a new lead in the burglary case.	34	38	synthetic-v4	CC0-1.0	train
+syn4-482	lead	lead.guide	Reporters chased a tip that might become a lead.	43	47	synthetic-v4	CC0-1.0	train
+syn4-483	lead	lead.guide	She took the lead in the second half of the race.	13	17	synthetic-v4	CC0-1.0	train
+syn4-484	lead	lead.guide	Our candidate has a narrow lead in the polls.	27	31	synthetic-v4	CC0-1.0	train
+syn4-485	lead	lead.guide	He gave the actor the lead in the school play.	22	26	synthetic-v4	CC0-1.0	train
+syn4-486	lead	lead.guide	The detective found a lead among the old files.	22	26	synthetic-v4	CC0-1.0	train
+syn4-487	lead	lead.guide	Walk the spaniel on a lead near the road.	22	26	synthetic-v4	CC0-1.0	train
+syn4-488	lead	lead.guide	She clipped the lead to the puppy's collar.	16	20	synthetic-v4	CC0-1.0	train
+syn4-489	lead	lead.guide	They lost their lead in the final minutes.	16	20	synthetic-v4	CC0-1.0	train
+syn4-490	lead	lead.guide	We will follow your lead on this project.	20	24	synthetic-v4	CC0-1.0	train
+syn4-491	lead	lead.guide	Her early lead gave the team confidence.	10	14	synthetic-v4	CC0-1.0	train
+syn4-492	lead	lead.guide	That letter was the only lead investigators had.	25	29	synthetic-v4	CC0-1.0	train
+syn4-493	lead	lead.guide	The new lead in the series is played by a young actress.	8	12	synthetic-v4	CC0-1.0	train
+syn4-494	lead	lead.guide	Without a lead, the case went cold.	10	14	synthetic-v4	CC0-1.0	train
+syn4-495	lead	lead.guide	A strong lead can decide the debate.	9	13	synthetic-v4	CC0-1.0	train
+syn4-496	lead	lead.guide	The company still holds a lead in electric cars.	26	30	synthetic-v4	CC0-1.0	train
+syn4-497	lead	lead.guide	The leash, or lead, hung by the door.	14	18	synthetic-v4	CC0-1.0	train
+syn4-498	lead	lead.guide	He pursued every lead until the trail ended.	17	21	synthetic-v4	CC0-1.0	train
+syn4-499	lead	lead.guide	The editor liked the lead of the story.	21	25	synthetic-v4	CC0-1.0	train
+syn4-500	lead	lead.guide	Every lead the sergeant checked turned out to be false.	6	10	synthetic-v4	CC0-1.0	train
+syn4-501	lead	lead.metal	Lead poisoning harmed the children.	0	4	synthetic-v4	CC0-1.0	train
+syn4-502	lead	lead.metal	Toxic lead leaked into the soil.	6	10	synthetic-v4	CC0-1.0	train
+syn4-503	lead	lead.metal	A heavy lead apron protects the patient during X-rays.	8	12	synthetic-v4	CC0-1.0	train
+syn4-504	lead	lead.metal	The sinker was a small lump of lead.	31	35	synthetic-v4	CC0-1.0	train
+syn4-505	lead	lead.metal	Lead paint was banned decades ago.	0	4	synthetic-v4	CC0-1.0	train
+syn4-506	lead	lead.metal	Workers at the smelter inhaled lead dust.	31	35	synthetic-v4	CC0-1.0	train
+syn4-507	lead	lead.metal	Miners dug lead and silver from the hills.	11	15	synthetic-v4	CC0-1.0	train
+syn4-508	lead	lead.metal	The lead in old pipes can reach the tap water.	4	8	synthetic-v4	CC0-1.0	train
+syn4-509	mobile	mobile.movable	The Mobile Command Center arrived at dawn.	4	10	synthetic-v4	CC0-1.0	train
+syn4-510	mobile	mobile.movable	She was assigned to the Mobile Infantry Division.	24	30	synthetic-v4	CC0-1.0	train
+syn4-511	mobile	mobile.movable	A Mobile Medical Unit set up tents near the river.	2	8	synthetic-v4	CC0-1.0	train
+syn4-512	mobile	mobile.movable	The Mobile Response Team reached the village by noon.	4	10	synthetic-v4	CC0-1.0	train
+syn4-513	mobile	mobile.movable	He joined the Mobile Rescue Squad last spring.	14	20	synthetic-v4	CC0-1.0	train
+syn4-514	mobile	mobile.movable	Mobile Units from three counties answered the call.	0	6	synthetic-v4	CC0-1.0	train
+syn4-515	mobile	mobile.movable	The company launched Mobile Banking in March.	21	27	synthetic-v4	CC0-1.0	train
+syn4-516	mobile	mobile.movable	Mobile Payments grew quickly in the region.	0	6	synthetic-v4	CC0-1.0	train
+syn4-517	mobile	mobile.movable	Our Mobile Library visits each village on Tuesdays.	4	10	synthetic-v4	CC0-1.0	train
+syn4-518	mobile	mobile.movable	The Mobile Operations Group moved overnight.	4	10	synthetic-v4	CC0-1.0	train
+syn4-519	mobile	mobile.movable	Visit the Mobile Health Clinic outside the market.	10	16	synthetic-v4	CC0-1.0	train
+syn4-520	mobile	mobile.movable	Mobile Tactical Units were dispatched to the border.	0	6	synthetic-v4	CC0-1.0	train
+syn4-521	mobile	mobile.city	Mobile hosts a large carnival every February.	0	6	synthetic-v4	CC0-1.0	train
+syn4-522	mobile	mobile.city	Buses run from Birmingham to Mobile every morning.	29	35	synthetic-v4	CC0-1.0	train
+syn4-523	mobile	mobile.city	The shipyard in Mobile employs thousands of workers.	16	22	synthetic-v4	CC0-1.0	train
+syn4-524	mobile	mobile.city	Pensacola lies east of Mobile along the coast.	23	29	synthetic-v4	CC0-1.0	train

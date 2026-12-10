@@ -18,12 +18,12 @@ recorded per file and per row. Nothing here is legal advice.
 | [forms.tsv](forms.tsv) | 863 | candidate readings per surface form (`form reading_id kind`): 506 forms | CC0-1.0 |
 | [whd-mapping.tsv](whd-mapping.tsv) | 326 | id-to-id mapping `whd_wordid reading_id` for the external evaluation (ids only, no text, no IPA, no gloss) | CC0-1.0 |
 | [bench-mapping.tsv](bench-mapping.tsv) | 60 | id-to-id mapping `bench_key reading_id` for the external evaluation: the benchmark's own reading key of a word to our reading id (ids only, no text, no IPA, no gloss) | CC0-1.0 |
-| [train.tsv](train.tsv) | 20,239 | training rows: 13,438 synthetic (9,242 first round, 3,172 second round, 650 third round, 374 fourth round), 1,621 LLM-labeled natural, 5,180 UPOS-derived natural | per row (`license` column) |
+| [train.tsv](train.tsv) | 20,283 | training rows: 13,482 synthetic (9,242 first round, 3,172 second round, 650 third round, 418 fourth round and fifth batch), 1,621 LLM-labeled natural, 5,180 UPOS-derived natural | per row (`license` column) |
 | [dev.tsv](dev.tsv) | 3,341 | development rows (model selection): 2,040 synthetic, 317 LLM-labeled natural, 984 UPOS-derived natural | per row |
 | [holdout-natural.tsv](holdout-natural.tsv) | 1,167 | natural rows reserved for the final accuracy gate, document-separated; never used for training or model selection (283 LLM-labeled, 884 UPOS-derived) | per row |
 | [holdout-independent.tsv](holdout-independent.tsv) | 1,972 | test-only rows, 5 per reading (2 for `jesus.spanish`), written blind by a different model family than the training data | CC0-1.0 |
 | [harvest-provenance.tsv](harvest-provenance.tsv) | 9,269 | per natural row: source document, PartOfSpeech corpus, sentence id, label method (`upos` or `llm`) | CC0-1.0 |
-| [synthetic-provenance.tsv](synthetic-provenance.tsv) | 15,478 | per synthetic row: generation batch, template (split unit), id in the first-round spike | CC0-1.0 |
+| [synthetic-provenance.tsv](synthetic-provenance.tsv) | 15,522 | per synthetic row: generation batch, template (split unit), id in the first-round spike | CC0-1.0 |
 | [exclusions.tsv](exclusions.tsv) | 70 | rows and candidates removed (evaluation-set overlap, audit and holdout-review drops, template conflicts, one skipped by the labeler) with reason | CC0-1.0 |
 | [gaps-v4.tsv](gaps-v4.tsv) | 398 | per reading: train natural/synthetic, dev, holdouts, synthetic and natural rows still needed | CC0-1.0 |
 | [extension-candidates.tsv](extension-candidates.tsv) | 61 | the ranked proposal of heteronyms that inventory v1 did not cover (natural frequency, class Y/R/S); rank 61 is `id`, proposed by a listening finding and not by a corpus count | CC0-1.0 |
@@ -107,7 +107,7 @@ are not claimed by DEMA Consulting. Labels are two kinds:
   rows for the extension forms (`claude-sonnet-5.5`, 2026-11-16, [prompt](prompts/labeling-natural-v2.md); 1 candidate skipped as garbled). The 2 `recount`
   rows that the rule had produced were checked by hand and re-marked as labeled (owner decision).
 
-### Synthetic sentences: 15,478 rows
+### Synthetic sentences: 15,522 rows
 
 - **First round**: 10,528 rows, generated on 2026-11-15 by four GitHub Copilot CLI sub-agents (`general-purpose`) running Anthropic
   `claude-sonnet-5.5`, each writing from scratch for the (homograph, reading) pairs of its share, with no access to any test set, the web or
@@ -129,8 +129,19 @@ are not claimed by DEMA Consulting. Labels are two kinds:
   audit below** (no second model judged them, and the same model family wrote them as wrote the first three rounds); the evidence for them is the
   development rows, the fresh held-out set of the regression overlay and the gate (see the trainer's `RUN-LOG.md`, entry "New heteronym `id`"). The
   external leakage check was not run for them (no evaluation set is available here); the overlay check proves that no overlay sentence is a training row.
-  The rows are the tail of `train.tsv`, which the training order `positional-then-keyed` requires: rows after the 19,865th are visited after the earlier
-  ones, so that adding them does not move any weight of the earlier readings (see the trainer's README).
+- **Fifth batch**: 44 rows, all `train` (2026-12-10): 20 `lead.guide`, 8 `lead.metal`, 12 `mobile.movable` (capitalized unit, product and service names such as
+  "Mobile Medical Unit" and "Mobile Banking") and 4 `mobile.city`, numbered `syn4-481` to `syn4-524` with `source` `synthetic-v4` (they were first written as a
+  spike batch under other ids and relabeled; no row text changed). They were written by the maintainer's coding agent after two archived listening examples
+  (`L103-08`, `Mobile Task Force`, and `L122-06`, `a new lead`) had failed with the trained model, to close two gaps of the data (the capitalized unit-name sense of
+  `mobile` and the noun uses of the guide sense of `lead`). **They were written knowing the failing sentences, so they are not independent evidence**; they were
+  not part of the blind audit, and the external leakage check was not run for them. A one-off check on 2026-12-10 found no sentence of these 44 rows (compared as
+  lower-case alphanumerics) in the listening findings, `dev.tsv`, `regression.tsv`, `generalization.tsv`, either holdout, the renderer corpora or the
+  evaluation records; `check-data` proves the separation of every (reading, template) pair. The batches are `syn4-<reading>-bw<n>` in
+  `synthetic-provenance.tsv` (at most 8 sentences per batch, `spike_id` `-`). Retraining with them changes the stored weights of the two words `lead` and `mobile` only
+  (the trainer fits every headword on its own rows; see the trainer's README). The four affected rows of `gaps-v4.tsv` were recounted.
+
+  Rows of the training file may be added at any position and in any order: the fit sorts the rows by id and fits every headword from its own rows, so the order of
+  `train.tsv` is not part of the model and the file is no longer append-only.
 
 Every row was validated (offset slices to the target form, reading exists, no duplicate sentence, one target per sentence).
 
