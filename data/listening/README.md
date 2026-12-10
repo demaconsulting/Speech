@@ -171,7 +171,7 @@ the regression overlay row of the text analysis, which holds the correct label a
 | 115 | #115 (provisional number), *Listening Fixes 14* | 2026-12-07 | Kokoro v1.0, `am_adam` | 25 (`L115-01` to `L115-25`): 17 findings and 8 controls | probe |
 | 117 | #117 (planned number), *Listening Fixes 16* | <=2026-12-08 | Kokoro v1.0, `am_adam` | 1 (`L117-01`) | reconstructed |
 | 118 | #118 (planned number), *Listening Fixes 17* | <=2026-12-08 | Kokoro v1.0, `am_adam` | 3 (`L118-01` to `L118-03`) | reconstructed |
-| 122 | #122 (planned number), *Listening Fixes 18* | <=2026-12-09 | Kokoro v1.0, `am_adam` | 22 (`L122-01` to `L122-22`): 20 findings, 1 voice finding and 1 control | reconstructed |
+| 122 | #122 (planned number), *Listening Fixes 18* | <=2026-12-09 | Kokoro v1.0, `am_adam` | 23 (`L122-01` to `L122-23`): 21 findings, 1 voice finding and 1 control | reconstructed |
 
 Batch 122 notes. The owner listened live with `speech-cli` (Kokoro v1.0, `am_adam`) built at main `9773f545` and reported the
 items in issue #119 (the numbering of the issue is in the `note` column where it matters): there is no export file, so every row is
@@ -190,6 +190,7 @@ ordinary word BY inside a shouted run (class `shouted-run`) and `L122-19` is the
 `L122-20` is the word *router*, which the dictionary lists first with the British vowel of *too* (class `lexicon-single-entry`).
 `L122-21` is the word *copilot*, which the dictionary lists with the second element unstressed, so the voice ran the two words together (class `co-prefix-compound`: the same fault in *costar*, and a prefix rule for an unlisted *co* compound).
 `L122-22` is the product name *DocPilot*, written with a capital in the middle and read as one run-together word (class `mixed-case-compound`: the phonemizer reads such a word of known parts as separate words).
+`L122-23` is the lowercase word *id*, which AI text writes for the identifier and, without its apostrophe, for *I'd*, and which was said only as the Freudian id (class `heteronym-new-lemma-id`: a new lemma of the heteronym inventory with three readings decided by the learned classifier, not by a normalizer rule; its replay pins the identifier, and the other two senses are pinned by the overlay, the goldens and the analyzer tests).
 The owner listened to items 1 to 13 of the batch on the build of the branch (CLI 0.0.0+2310de4c, Kokoro model bundle b2, `am_adam`) and they passed. *readme* (`L122-11`) is accepted with a residual (not perfect, but better than before), and the voice residual of the verb *lead* before *the* (`L122-03`) is confirmed: no change. `L122-20` to `L122-22` were heard live on the same build and fixed afterwards; they are listed with their `commit` hashes, and the owner re-listens to them on the next build.
 The `commit` column of a row holds the 8-character hash of the branch commit of its fix (a commit cannot contain its own hash, so
 a bookkeeping commit recorded them; they change if the branch is rebased before it is merged), and `-` for the voice finding and the

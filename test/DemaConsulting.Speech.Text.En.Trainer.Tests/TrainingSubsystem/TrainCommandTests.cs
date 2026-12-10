@@ -114,7 +114,8 @@ public sealed class TrainCommandTests
 
     /// <summary>
     ///     Proves the row-order experiment option trains with the keyed order, records it and reports it, that the
-    ///     check retrains with the recorded order (so the keyed model is current), and that the default is positional.
+    ///     check retrains with the recorded order (so the keyed model is current), and that the default is the
+    ///     positional-then-keyed order of the committed model.
     /// </summary>
     [Fact]
     public void TrainCommand_Run_RowOrderKeyed_RecordsTheOrderAndChecksWithIt()
@@ -136,7 +137,7 @@ public sealed class TrainCommandTests
         Assert.Equal(0, checkCode);
         Assert.Contains("--check: OK", checkOutput);
         Assert.Equal(0, defaultCode);
-        Assert.Equal(RowVisitingOrder.Positional, TrainingRecord.Parse(File.ReadAllText(Path.Combine(defaultDirectory, Record))).Training.RowOrder);
+        Assert.Equal(RowVisitingOrder.PositionalThenKeyed, TrainingRecord.Parse(File.ReadAllText(Path.Combine(defaultDirectory, Record))).Training.RowOrder);
     }
 
     /// <summary>Proves retraining writes the code's evaluation and gate settings, so a threshold changes only by a reviewed code change, and the check reports a record whose settings differ from the code's.</summary>

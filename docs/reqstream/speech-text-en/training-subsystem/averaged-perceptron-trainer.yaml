@@ -51,16 +51,22 @@ sections:
                 title: >-
                   The AveragedPerceptronTrainer class shall offer a visiting order in which adding training
                   rows does not change the relative order in which the existing rows are visited in any
-                  epoch, and which depends only on the rows, the settings and the seed.
+                  epoch, and which depends only on the rows, the settings and the seed; and a visiting order
+                  in which rows added after a frozen prefix of the training file leave every weight that
+                  the prefix rows learn unchanged and add weights of their own.
                 justification: |
                   A shuffle of row positions moves every later row when one row is inserted, so a small
                   data change retrains the model on a different order and its effect cannot be told apart
                   from the reshuffle. An order tied to each row's own identity isolates the effect of the
                   added rows, which a targeted data round needs, and it must stay as repeatable as the
-                  rest of the training.
+                  rest of the training. A new heteronym lemma is added to a model whose other readings
+                  were accepted one listening at a time, so a retraining that moves any of them is not
+                  acceptable: the new rows train a perceptron of their own beside the frozen prefix.
                 tests:
                   - AveragedPerceptronTrainer_Train_KeyedOrder_InsertedRowsKeepRelativeOrderOfExistingRows
                   - AveragedPerceptronTrainer_Train_KeyedOrderSameSeed_IsDeterministic
+                  - AveragedPerceptronTrainer_Train_PositionalThenKeyedOrder_RowsAfterThePrefixDoNotMoveThePrefix
+                  - AveragedPerceptronTrainer_Train_PositionalThenKeyedOrder_KeepsEveryPrefixWeightAndAddsTheTailWeights
 
               - id: SpeechTextEn-Training-AveragedPerceptronTrainer-SettingsValidation
                 title: >-

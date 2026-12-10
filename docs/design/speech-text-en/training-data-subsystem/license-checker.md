@@ -11,10 +11,10 @@ use the check name `license`. Its fixed rules are:
 - **Allow-list**: the license of a row is exactly `CC0-1.0`, `Public-Domain` or `CC-BY-3.0-US` (`LicenseIds`); any other
   value, including any share-alike, non-commercial or no-derivatives license, is a finding.
 - **Source policy**: the allowed licenses of a source come from `SourceInfo`. A generated source (`synthetic`,
-  `synthetic-v2`, `synthetic-v3`, `independent-holdout`) is `CC0-1.0`; `harvest-masc` and `harvest-masc-llm` are
-  `CC-BY-3.0-US`; `harvest-open-train*` and `harvest-silver*` are `CC0-1.0` or `Public-Domain`; any other harvested
-  source is `Public-Domain`. A row of a source that is not generated has an entry in the harvest provenance table. A row
-  of an unknown source is not judged by the source policy (the schema check reports it).
+  `synthetic-v2`, `synthetic-v3`, `synthetic-v4`, `independent-holdout`) is `CC0-1.0`; `harvest-masc` and
+  `harvest-masc-llm` are `CC-BY-3.0-US`; `harvest-open-train*` and `harvest-silver*` are `CC0-1.0` or `Public-Domain`;
+  any other harvested source is `Public-Domain`. A row of a source that is not generated has an entry in the harvest
+  provenance table. A row of an unknown source is not judged by the source policy (the schema check reports it).
 - **Restricted terms**: the case-insensitive pattern
   `share-?alike|by-sa|by-nc|by-nd|non-?commercial|no-?derivat|wikipedia|misaki|creativecommons\.org/licenses/by-` is
   applied to every line of every `.tsv` file except the manifest, but for the four data files only to the `id`, `source`

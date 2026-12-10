@@ -21,7 +21,8 @@ sections:
                   The TrainCommand class shall print its usage and give the exit code 0 for the help
                   option, and shall give the exit code 2 with a message on the error stream that names the
                   problem, writing no file, for an unknown option, an option without a value, a value that
-                  is not a number or is out of range, a row visiting order other than positional or keyed,
+                  is not a number or is out of range, a row visiting order other than positional, keyed or
+                  positional-then-keyed,
                   a data folder that cannot be found, an experiment option (seed, hash bits, prune
                   threshold, natural-row weight, epoch count, row visiting order) given without a model
                   folder or together with the check option, and a row whose label is not a candidate
@@ -45,7 +46,8 @@ sections:
                   runtime can load and a record that can be read back, in the given model folder or, when
                   none is given, at the committed locations of the repository, report the kept epoch count,
                   the row visiting order and the hash of the model image, train with the keyed row visiting
-                  order when the experiment option asks for it and with the positional order otherwise,
+                  order when the experiment option asks for it and with the positional-then-keyed order
+                  otherwise,
                   recording the order so that the check retrains with it, and write the evaluation and gate
                   settings of the code into the record, whatever an existing record holds.
                 justification: |

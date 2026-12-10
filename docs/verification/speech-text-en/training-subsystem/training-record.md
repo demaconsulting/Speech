@@ -19,9 +19,9 @@ and restores it in a `finally` block. Nothing is mocked.
 
 - **Round trip**: a record parsed from its own text has equal training settings, evaluation settings (including the
   seeds), inputs and result, including the temperature; each row visiting order is written by name
-  (`"rowOrder": "positional"` or `"rowOrder": "keyed"`) and reads back to the same order; the text of the same record is
-  equal on every rendering, has no carriage return and ends with a closing brace and a line feed; under `de-DE` the text
-  is the same and the temperature reads back unchanged.
+  (`"rowOrder": "positional"`, `"rowOrder": "keyed"` or `"rowOrder": "positional-then-keyed"`) and reads back to the
+  same order; the text of the same record is equal on every rendering, has no carriage return and ends with a closing
+  brace and a line feed; under `de-DE` the text is the same and the temperature reads back unchanged.
 - **Validation**: `not json`, `[]` and a record of schema 2 without its sections throw `InvalidDataException`; a record
   without the `imageSha256` property throws with a message that names it; a hash size of 99, a confidence of 5 percent,
   1 resample, an unknown row order, a gate threshold of 0 or 10,001 basis points, the gate set `dev`, a repeated gate
@@ -32,7 +32,7 @@ and restores it in a `finally` block. Nothing is mocked.
 ##### Round trip and deterministic text
 
 **Tests**: `TrainingRecord_ToJsonThenParse_RoundTripsEveryField`,
-`TrainingRecord_ToJsonThenParse_RowOrder_RoundTripsByName` (a theory over both orders),
+`TrainingRecord_ToJsonThenParse_RowOrder_RoundTripsByName` (a theory over the three orders),
 `TrainingRecord_ToJson_IsDeterministicWithLineFeedsAndFinalNewline`,
 `TrainingRecord_ToJson_UnderAnotherCulture_IsUnchanged`
 

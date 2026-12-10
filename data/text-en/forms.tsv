@@ -858,3 +858,7 @@ wound	wind.coil	whd-key
 wound	wound.injury	whd-key
 wounded	wound.injury	derived
 wounds	wound.injury	derived
+id	id.identifier	extension
+id	id.contraction	extension
+id	id.psyche	extension
+ids	id.identifier	derived

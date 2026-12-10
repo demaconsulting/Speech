@@ -16,7 +16,7 @@ the first one.
 
 | Gate | Target | Measured | Result |
 | --- | --- | --- | --- |
-| Reading ids with a pronunciation | 100% | 859 of 859 | Pass |
+| Reading ids with a pronunciation | 100% | 863 of 863 | Pass |
 | Piper symbols in the voice's map | 100% | 100% | Pass |
 | Kokoro symbols in the vocabulary | 100% | 100% | Pass |
 | Piper word match, sentences | 85% or more | 86.12% (held out 89.31%) | Pass |
@@ -27,7 +27,7 @@ the first one.
 
 Notes on the gates:
 
-- Reading ids: the 395 readings of the text analyzer give 859 form and reading pairs; every one resolves to a
+- Reading ids: the 398 readings of the text analyzer give 863 form and reading pairs; every one resolves to a
   pronunciation and the committed list of gaps is empty (checked by `propose-readings --check` and by a test).
 - Symbol coverage: every symbol the renderers can emit is in the Piper `phoneme_id_map` and in the Kokoro
   vocabulary. The coverage tests cover all 133,971 dictionary pronunciations, every phone triple, the weak forms, the
@@ -71,7 +71,7 @@ Notes on the gates:
 | Comparative `er` | 99.18% of 2,925 |
 | Superlative `est` | 97.38% of 229 |
 | Adverb `ly` | 97.46% of 1,143 |
-| Classifier hit rate, readings golden | 386 of 395 (97.7%) |
+| Classifier hit rate, readings golden | 389 of 398 (97.7%) |
 
 Notes:
 

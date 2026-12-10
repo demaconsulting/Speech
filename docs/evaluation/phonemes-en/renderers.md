@@ -1985,7 +1985,8 @@ committed); the "after" figures are the committed tests.
 **Owner listening of the branch build** (CLI `0.0.0+2310de4c`, Kokoro model bundle b2, `am_adam`). Items 1 to 13 of the
 batch passed. The word `readme` (`L122-11`) is accepted with a residual (not perfect, but better than before), and the
 verb `lead` before `the` (`L122-03`, item 10) is confirmed as the voice's behavior with no front-end change. The same
-session found three new items, recorded below as items 11 to 13 (`L122-20` to `L122-22`).
+session found three new items, recorded below as items 11 to 13 (`L122-20` to `L122-22`). A fourth, the lowercase `id`
+(item 14, `L122-23`), was added from the owner's request on the same issue.
 
 1. **Addresses and versions say `dot` (`L122-01`, `L122-02`, class `dotted-number-dot`).**
 
@@ -2464,6 +2465,44 @@ session found three new items, recorded below as items 11 to 13 (`L122-20` to `L
 
     **Record.** `L122-22` (`fixed`, class `mixed-case-compound`, replay `Open the DocPilot app today.` pins
     `dˈɑk pˈIlət`).
+
+14. **A lowercase `id` is the identifier, the contraction *I'd* or the Freudian id, decided by the learned model
+    (`L122-23`, class `heteronym-new-lemma-id`).**
+
+    **Root cause.** CMUdict lists one pronunciation of the lowercase word, the Freudian id (`IH1 D`), so `id` was said
+    `ˈɪd` in every sentence: AI text writes the identifier in lowercase (*a user id*, *the id field*) and, without its
+    apostrophe, the contraction (*id like to*, *Id love that*). The capitals `ID` and `IDs` were already spelled by the
+    normalizer, so only the lowercase word and its capitalized form at the start of a sentence were wrong. The right
+    sound depends on the sentence, so no lexicon row can decide it.
+
+    **Rule (learned, not coded).** `id` is a new lemma of the heteronym inventory with three readings, decided by the
+    same classifier as every other heteronym, and there is no normalizer rule and no word list. `id.identifier` is said
+    as the letters I and D (`AY1 D IY1`, Kokoro `ˈIdˈi`), `id.contraction` as *I'd* (`AY1 D`, `ˈId`) and `id.psyche` as
+    the dictionary's own word (`IH1 D`, `ˈɪd`); `forms.tsv` lists the identifier first, so it is the default when
+    nothing decides, and the plural `ids` is the identifier only (`ˈIdˈiz`). The inventory matches forms with case
+    folding, so the capitalized `Id` is the same form. The identifier and the contraction pronunciations are ARPAbet
+    rows that CMUdict does not list as such (it has `I'd` and the plural `ids`); a reading's pronunciation need not be a
+    dictionary variant. The senses are learned from 374 own-written training rows and 106 development rows.
+
+    **Why the trainer changed.** Retraining on the new rows with the positional shuffle moved every other word of the
+    model (the selected epoch, the temperature and 16 regression rows, seven of them the guide `lead` of earlier
+    listening fixes, and three archived findings failed their replay), so the trainer has a third row order that keeps
+    the earlier model exactly and trains the new rows beside it; the gate has no flip at all (see the trainer's
+    `RUN-LOG.md`, entry "New heteronym `id`").
+
+    **Counter-examples (asserted).** `ID` and `IDs` stay spelled (`ˈI dˈi`, `ˈI dˈiz`), `Idaho`, `idea`, `idle` and
+    `I'd` with its apostrophe are not forms and are unchanged, the Freudian id keeps `ˈɪd` next to *ego*, *superego* and
+    *Freud*, and every earlier heteronym reading and every golden is unchanged.
+
+    **Limits.** The model reads about 88 percent of fresh sentences right (identifier 18 of 20, contraction 14 of 15,
+    Freudian id 12 of 15); its weak spot is the Freudian id with no word of its field around it, and a bare `id` alone
+    reads as the contraction. The identifier is one word with two stresses (`ˈIdˈi`, as the dictionary's plural
+    `ids` already was), where the spelled capitals have a space (`ˈI dˈi`); whether the voice says them alike is for the
+    owner to hear.
+
+    **Record.** `L122-23` (`fixed`, class `heteronym-new-lemma-id`, replay `Paste the ticket id into the form.` pins
+    `ˈIdˈi`; the contraction and the Freudian id are pinned by the overlay rows `reg-0597` and `reg-0598`, the analyzer
+    tests and the readings golden).
 
 ## Residual Classes
 

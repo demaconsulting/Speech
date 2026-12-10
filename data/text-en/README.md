@@ -14,22 +14,22 @@ recorded per file and per row. Nothing here is legal advice.
 
 | File | Rows | What | License |
 | --- | ---: | --- | --- |
-| [readings.tsv](readings.tsv) | 395 | inventory v1.1: one row per reading (`reading_id lemma pos_hint description status`), 207 lemmas: the 318 readings of the 162 WHD homographs plus 77 extension readings | CC0-1.0 |
-| [forms.tsv](forms.tsv) | 859 | candidate readings per surface form (`form reading_id kind`): 504 forms | CC0-1.0 |
+| [readings.tsv](readings.tsv) | 398 | inventory v1.1 and the lemma `id`: one row per reading (`reading_id lemma pos_hint description status`), 208 lemmas: the 318 readings of the 162 WHD homographs plus 77 extension readings and the 3 readings of `id` | CC0-1.0 |
+| [forms.tsv](forms.tsv) | 863 | candidate readings per surface form (`form reading_id kind`): 506 forms | CC0-1.0 |
 | [whd-mapping.tsv](whd-mapping.tsv) | 326 | id-to-id mapping `whd_wordid reading_id` for the external evaluation (ids only, no text, no IPA, no gloss) | CC0-1.0 |
 | [bench-mapping.tsv](bench-mapping.tsv) | 60 | id-to-id mapping `bench_key reading_id` for the external evaluation: the benchmark's own reading key of a word to our reading id (ids only, no text, no IPA, no gloss) | CC0-1.0 |
-| [train.tsv](train.tsv) | 19,865 | training rows: 13,064 synthetic (9,242 first round, 3,172 second round, 650 third round), 1,621 LLM-labeled natural, 5,180 UPOS-derived natural | per row (`license` column) |
-| [dev.tsv](dev.tsv) | 3,235 | development rows (model selection): 1,934 synthetic, 317 LLM-labeled natural, 984 UPOS-derived natural | per row |
+| [train.tsv](train.tsv) | 20,239 | training rows: 13,438 synthetic (9,242 first round, 3,172 second round, 650 third round, 374 fourth round), 1,621 LLM-labeled natural, 5,180 UPOS-derived natural | per row (`license` column) |
+| [dev.tsv](dev.tsv) | 3,341 | development rows (model selection): 2,040 synthetic, 317 LLM-labeled natural, 984 UPOS-derived natural | per row |
 | [holdout-natural.tsv](holdout-natural.tsv) | 1,167 | natural rows reserved for the final accuracy gate, document-separated; never used for training or model selection (283 LLM-labeled, 884 UPOS-derived) | per row |
 | [holdout-independent.tsv](holdout-independent.tsv) | 1,972 | test-only rows, 5 per reading (2 for `jesus.spanish`), written blind by a different model family than the training data | CC0-1.0 |
 | [harvest-provenance.tsv](harvest-provenance.tsv) | 9,269 | per natural row: source document, PartOfSpeech corpus, sentence id, label method (`upos` or `llm`) | CC0-1.0 |
-| [synthetic-provenance.tsv](synthetic-provenance.tsv) | 14,998 | per synthetic row: generation batch, template (split unit), id in the first-round spike | CC0-1.0 |
+| [synthetic-provenance.tsv](synthetic-provenance.tsv) | 15,478 | per synthetic row: generation batch, template (split unit), id in the first-round spike | CC0-1.0 |
 | [exclusions.tsv](exclusions.tsv) | 70 | rows and candidates removed (evaluation-set overlap, audit and holdout-review drops, template conflicts, one skipped by the labeler) with reason | CC0-1.0 |
-| [gaps-v4.tsv](gaps-v4.tsv) | 395 | per reading: train natural/synthetic, dev, holdouts, synthetic and natural rows still needed | CC0-1.0 |
-| [extension-candidates.tsv](extension-candidates.tsv) | 60 | the ranked proposal of heteronyms that inventory v1 did not cover (natural frequency, class Y/R/S) | CC0-1.0 |
-| [extension-decisions.tsv](extension-decisions.tsv) | 60 | the decision per candidate (add or defer) with the CMUdict evidence | CC0-1.0 |
+| [gaps-v4.tsv](gaps-v4.tsv) | 398 | per reading: train natural/synthetic, dev, holdouts, synthetic and natural rows still needed | CC0-1.0 |
+| [extension-candidates.tsv](extension-candidates.tsv) | 61 | the ranked proposal of heteronyms that inventory v1 did not cover (natural frequency, class Y/R/S); rank 61 is `id`, proposed by a listening finding and not by a corpus count | CC0-1.0 |
+| [extension-decisions.tsv](extension-decisions.tsv) | 61 | the decision per candidate (add or defer) with the CMUdict evidence | CC0-1.0 |
 | [leakage-report.tsv](leakage-report.tsv) | 96 | per evaluation set and split: exact, near-duplicate and 5-gram overlap counts | CC0-1.0 |
-| [regression.tsv](regression.tsv) | 588 | evaluation overlay and gate set: owner-flagged sentences, analyzer and golden test sentences and selected training and development rows, each referenced and marked seen or unseen in training (see "Evaluation Overlays") | per row |
+| [regression.tsv](regression.tsv) | 641 | evaluation overlay and gate set: owner-flagged sentences, analyzer and golden test sentences and selected training and development rows, each referenced and marked seen or unseen in training (see "Evaluation Overlays") | per row |
 | [generalization.tsv](generalization.tsv) | 242 | the blind generalization test set: 13 target words, 64 families, 135 `novel-vocabulary` and 107 `novel-construction` rows, 80 rows the curated cues cannot solve (see "Evaluation Overlays") | CC0-1.0 |
 | [cluster-sources.tsv](cluster-sources.tsv) | 336 | the public-domain corpus: every candidate Project Gutenberg book with its US public-domain basis, mirror URL and, for the 280 used books, the SHA-256 and size of its normalized body; 45 development and holdout books excluded and 11 domain candidates rejected, each with the reason; for every domain book, the publication year and its evidence (see "Public-Domain Corpus") | CC0-1.0 |
 | [cluster-removals.tsv](cluster-removals.tsv) | 6 | the corpus sentences the leakage audit removed, by book, paragraph, sentence and SHA-256 (no text) | CC0-1.0 |
@@ -47,7 +47,7 @@ id  lemma  reading_id  sentence  start  end  source  license  split
 
 `sentence[start:end]` is the surface form of the target word (UTF-16 code units, end exclusive, NFC text). `lemma` is the
 dictionary lemma of the reading (`wound` meaning "coiled" has lemma `wind`). `source` is `synthetic` (first round), `synthetic-v2`
-(second round), `synthetic-v3` (third round), `independent-holdout` or `harvest-<corpus>[-llm]`. `license` is the license class of the sentence text: `CC0-1.0`,
+(second round), `synthetic-v3` (third round), `synthetic-v4` (fourth round), `independent-holdout` or `harvest-<corpus>[-llm]`. `license` is the license class of the sentence text: `CC0-1.0`,
 `CC-BY-3.0-US` or `Public-Domain`. `split` is `train`, `dev`, `holdout-natural` or `test` (`holdout-independent.tsv` only). The
 sentences of natural rows are tokenized by single spaces in MASC and silver text (`ca n't`), as in the PartOfSpeech corpora.
 
@@ -107,7 +107,7 @@ are not claimed by DEMA Consulting. Labels are two kinds:
   rows for the extension forms (`claude-sonnet-5.5`, 2026-11-16, [prompt](prompts/labeling-natural-v2.md); 1 candidate skipped as garbled). The 2 `recount`
   rows that the rule had produced were checked by hand and re-marked as labeled (owner decision).
 
-### Synthetic sentences: 14,998 rows
+### Synthetic sentences: 15,478 rows
 
 - **First round**: 10,528 rows, generated on 2026-11-15 by four GitHub Copilot CLI sub-agents (`general-purpose`) running Anthropic
   `claude-sonnet-5.5`, each writing from scratch for the (homograph, reading) pairs of its share, with no access to any test set, the web or
@@ -121,6 +121,16 @@ are not claimed by DEMA Consulting. Labels are two kinds:
 - **Third round**: 650 rows (664 written, 14 dropped because their template was already a dev template of the same reading), generated by two sub-agents (`synth3-0`,
   `synth3-1`, `claude-sonnet-5.5`; 2026-11-17 00:16 to 00:20 local time, 05:16 to 05:20 UTC) to fill the remaining gap to 40 training rows per reading, all train
   ([prompt](prompts/generation-synthetic-v3.md)). The `source` is `synthetic-v3`; all 650 rows were reviewed blind afterwards (see Audit).
+- **Fourth round**: 480 rows for the one new lemma `id` (2026-12-09; 374 train and 106 dev: 209 and 43 for `id.identifier`, 62 and 28 for `id.contraction`, 103
+  and 35 for `id.psyche`), written by the maintainer's coding agent (a Claude model) directly, with no prompt file, no sub-agent and no access to any test
+  set, the owner's listening export or the web; the frames are the maintainers' own (technical text, identification cards, contractions without an
+  apostrophe, psychoanalysis and literary criticism). They are numbered `syn4-1` to `syn4-480` in batches of at most 8 sentences per reading
+  (`synthetic-provenance.tsv`), and a (reading, template) pair is in one split only. The `source` is `synthetic-v4`. **They were not part of the blind
+  audit below** (no second model judged them, and the same model family wrote them as wrote the first three rounds); the evidence for them is the
+  development rows, the fresh held-out set of the regression overlay and the gate (see the trainer's `RUN-LOG.md`, entry "New heteronym `id`"). The
+  external leakage check was not run for them (no evaluation set is available here); the overlay check proves that no overlay sentence is a training row.
+  The rows are the tail of `train.tsv`, which the training order `positional-then-keyed` requires: rows after the 19,865th are visited after the earlier
+  ones, so that adding them does not move any weight of the earlier readings (see the trainer's README).
 
 Every row was validated (offset slices to the target form, reading exists, no duplicate sentence, one target per sentence).
 
@@ -200,18 +210,18 @@ findings). The protocol and the pre-registered use of both are in the trainer's 
 subsystem (PR A)". Since the cleanup after PR B both are gate sets of the trainer's statistical quality gate, with the
 two holdouts (`evaluate --gate`; thresholds and figures in `docs/evaluation/text-en/README.md`).
 
-### Regression overlay: 588 rows
+### Regression overlay: 641 rows
 
 `regression.tsv` (`id lemma reading_id sentence start end origin ref seen_in_training license`) collects the sentences the
 model has to keep getting right. Every row refers to where it comes from (`origin` and `ref`):
 
 | Origin | Rows | Seen in training | Reference |
 | --- | ---: | ---: | --- |
-| `listening` | 19 | 0 | the owner's listening flags and their controls: *grey and very minute and clear*, *The difference was extremely minute*, *a knife wound or a deep muscle tear* (two targets), *Yesterday I read the whole book*, *The tape wound onto the spool*, *A tear ran down her cheek*, *despite this, SCP-049 does have a humanoid skeletal structure* (`do.verb`, `reg-0537`), *in order to kill everyone present* (`present.adj-noun`, `reg-0540`), *a member of Mobile Task Force Omega-2* (`mobile.movable`, `reg-0544`), *The area SCP-610 affects is close to ...* (`affect.verb`, a known miss of the model, `reg-0548`), *the words which I read* (`read.past`, `reg-0549`), *Yet read as I might* (`read.present`, `reg-0550`), the `reread` of a long sentence (`read.past`, `reg-0551`), *The lead pipe leaked.* (`lead.metal`, `reg-0558`), *Each row of the table has a column.* (`row.line`, `reg-0567`) and the three frames of the guide `lead` (`reg-0584` to `reg-0586`) (`RUN-LOG.md:<line>` or `<Name>Tests.cs:<line>`) |
-| `analyzer-test` | 58 | 0 | the analyzer tests that assert a reading with the embedded model (`<Name>Tests.cs:<line>`) |
+| `listening` | 22 | 0 | the owner's listening flags and their controls: *grey and very minute and clear*, *The difference was extremely minute*, *a knife wound or a deep muscle tear* (two targets), *Yesterday I read the whole book*, *The tape wound onto the spool*, *A tear ran down her cheek*, *despite this, SCP-049 does have a humanoid skeletal structure* (`do.verb`, `reg-0537`), *in order to kill everyone present* (`present.adj-noun`, `reg-0540`), *a member of Mobile Task Force Omega-2* (`mobile.movable`, `reg-0544`), *The area SCP-610 affects is close to ...* (`affect.verb`, a known miss of the model, `reg-0548`), *the words which I read* (`read.past`, `reg-0549`), *Yet read as I might* (`read.present`, `reg-0550`), the `reread` of a long sentence (`read.past`, `reg-0551`), *The lead pipe leaked.* (`lead.metal`, `reg-0558`), *Each row of the table has a column.* (`row.line`, `reg-0567`) and the three frames of the guide `lead` (`reg-0584` to `reg-0586`) and the three self-authored frames of the lowercase `id` (`reg-0596` to `reg-0598`) (`RUN-LOG.md:<line>` or `<Name>Tests.cs:<line>`) |
+| `analyzer-test` | 105 | 0 | the analyzer tests that assert a reading with the embedded model, 47 of them the fresh held-out set of `id` (41 right and 6 pinned known misses, `reg-0599` to `reg-0645`) (`<Name>Tests.cs:<line>`) |
 | `golden-pipeline` | 38 | 0 | the heteronym targets of the Piper pipeline golden sentences (the Kokoro golden has the same sentences), labeled from the reviewed expected phonemes (`piper-pipeline-golden.tsv:<id>`) |
 | `golden-sentences` | 61 | 0 | the heteronym targets of the sentence golden whose expected phonemes match the reviewed readings golden of exactly one candidate, plus six inflected forms labeled from their phonemes and sentence (`sentences-golden.tsv:<id>`) |
-| `golden-readings` | 391 | 6 | the end-to-end rows of the readings golden, one per reading, and the 9 rows that were `forced` (the shipped model's misses, so the suite is not selected only for its correct answers; the ungrammatical one, `nominate.adj`, got a new sentence that the model reads right; `readings-golden.tsv:<line>`); 3 rows are already in the overlay as listening or analyzer rows |
+| `golden-readings` | 394 | 6 | the end-to-end rows of the readings golden, one per reading (the three of `id` are `reg-0646` to `reg-0648`), and the 9 rows that were `forced` (the shipped model's misses, so the suite is not selected only for its correct answers; the ungrammatical one, `nominate.adj`, got a new sentence that the model reads right; `readings-golden.tsv:<line>`); 3 rows are already in the overlay as listening or analyzer rows |
 | `data-row` | 21 | 19 | training and development rows of the flagged constructions: `wound.injury` with *knife*, *stab* or *bullet*; `tear.rip` with a word of the body or a material; `minute.tiny` after a degree adverb; `read.past` with a past-time phrase (`train.tsv:<id>` or `dev.tsv:<id>`) |
 
 `seen_in_training` is `yes` exactly when the row refers to a training row, its sentence key equals a training sentence or
@@ -447,7 +457,7 @@ Every WHD id maps to exactly one reading (`whd-mapping.tsv`); 326 ids map to 318
 
 ## Inventory Extension (owner decision, 2026-11-16)
 
-`extension-candidates.tsv` (60 proposals, ranked by natural frequency in the training corpora) was decided in `extension-decisions.tsv`:
+`extension-candidates.tsv` (60 proposals, ranked by natural frequency in the training corpora; rank 61, added on 2026-12-09, is `id`, proposed by a listening finding and decided at once) was decided in `extension-decisions.tsv`:
 every candidate of class Y (both readings common) or R (one reading rare, word very frequent) is added; a class S candidate (stress-only
 difference) is added only when CMUdict lists at least two entries for the word whose stress patterns differ. Result: 45 candidates added
 (35 Y, 6 R, 4 S: `research`, `inside`, `address`, `essay`), 15 class S candidates deferred (`nearby`, `overall`, `underground`, `overhead`,
@@ -484,7 +494,7 @@ without the original labels and with its judgments frozen (hashed) before compar
 **Coverage, stated precisely.** Every row in `train.tsv`, `dev.tsv` and `holdout-natural.tsv` that a language model wrote (`source` `synthetic`, `synthetic-v2`, `synthetic-v3`) or whose reading a language model
 chose (`source` ends in `-llm`) has been judged blind by a second model of another family than its author: the relabel audit (16,397 rows), the holdout review (268 rows) and the final review (667 rows)
 together cover all of them, and the build script (not part of the repository) stopped if one was missing. Not covered: the 7,048 rule-labeled natural rows (`label_method = upos`; no model chose their reading) and
-`holdout-independent.tsv` (an independent model-written test set that no third model reviewed). All reviews are second-model judgments, not human review; agreement is agreement with the label, not an
+`holdout-independent.tsv` (an independent model-written test set that no third model reviewed), and the 480 `synthetic-v4` rows of the lemma `id`, which a model wrote and no second model judged. All reviews are second-model judgments, not human review; agreement is agreement with the label, not an
 estimate of true pronunciation accuracy; the reviews preceded the later adjudication and consistency corrections (`audit/consistency-fixes.tsv`).
 
 ## Known Limitations
@@ -496,6 +506,9 @@ estimate of true pronunciation accuracy; the reviews preceded the later adjudica
 - Synthetic sentences come from one model family and are more regular than real text; they carry 66 percent of the training rows. The independent
   holdout is also synthetic (another model family): it tests generalization across writers, not natural text; `holdout-natural.tsv` is the natural check.
 - The extension rows follow the natural distribution: `do.verb` (about 530 rows) and `number.noun` (about 300) dominate their forms.
+- The three readings of `id` have no natural row, no holdout-natural row and no holdout-independent row (the independent holdout needs a writer of another model
+  family, and none was available); their held-out measurement is the development rows and the fresh set of the regression overlay (about 88 percent right), and the
+  blind audit did not cover their rows (see "Fourth round").
 - No human reviewed any model-chosen reading or generated sentence; the audits are second-model blind judgments (full coverage of model-written and model-labeled rows in the three splits, see Audit).
 - The majority class dominates natural text (for example `house.noun` far above `house.verb`); do not read natural counts as priors.
 

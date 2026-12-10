@@ -55,7 +55,7 @@ internal sealed record SourceInfo(string Name, bool IsGenerated, IReadOnlySet<st
     ];
 
     /// <summary>The generated sources, which are always CC0-1.0.</summary>
-    private static readonly string[] GeneratedSources = ["synthetic", "synthetic-v2", "synthetic-v3", IndependentHoldoutSource];
+    private static readonly string[] GeneratedSources = ["synthetic", "synthetic-v2", "synthetic-v3", "synthetic-v4", IndependentHoldoutSource];
 
     /// <summary>The vocabulary keyed by source value.</summary>
     private static readonly Dictionary<string, SourceInfo> Vocabulary = BuildVocabulary();

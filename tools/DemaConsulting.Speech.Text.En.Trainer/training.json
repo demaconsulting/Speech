@@ -9,7 +9,7 @@
     "maxEpochs": 12,
     "temperatureSteps": 1000,
     "temperatureDivisor": 20,
-    "rowOrder": "positional"
+    "rowOrder": "positional-then-keyed"
   },
   "evaluation": {
     "seeds": [
@@ -42,18 +42,18 @@
     ]
   },
   "inputs": {
-    "dataSha256": "1dc787eea542c9e5daeda2995530c5b97ec3a72a7d593fd8fb91a1e07b558a65",
-    "featuresSha256": "585771a38e3cff2488bf4411f6ca95f0b5e45834270b5850fc20b1458cb2c78d",
+    "dataSha256": "fa60418fb708f07cc470b28152923c0b3335bd8027e82f412a99f2f7c0131fd0",
+    "featuresSha256": "9cce2c9aef48e7dc73c62ad74c087cf11120233816e3a78611757a32495b2338",
     "taggerVersion": "0.1.0",
     "featureSetVersion": 1,
     "inventoryVersion": 2,
     "trainerVersion": 1,
-    "trainRows": 19865,
-    "trainUsed": 18470,
+    "trainRows": 20239,
+    "trainUsed": 18844,
     "trainSkippedUnaligned": 8,
     "trainSkippedSingleCandidate": 1387,
-    "devRows": 3235,
-    "devUsed": 3034,
+    "devRows": 3341,
+    "devUsed": 3140,
     "devSkippedUnaligned": 3,
     "devSkippedSingleCandidate": 198
   },
@@ -63,11 +63,11 @@
     "temperature": "19.6",
     "devNaturalCorrect": 1267,
     "devNaturalRows": 1301,
-    "devAllCorrect": 2885,
-    "devAllRows": 3034,
-    "devNaturalNllMicro": 119721007,
-    "weightCount": 120090,
-    "imageBytes": 363326,
-    "imageSha256": "09c988e8af4eae0d17a29bb6b7c10f482781194d22c6b0963b7f629ed99c2f01"
+    "devAllCorrect": 2977,
+    "devAllRows": 3140,
+    "devNaturalNllMicro": 119526595,
+    "weightCount": 126236,
+    "imageBytes": 381389,
+    "imageSha256": "b9c8281f2a25953b25c1dd2b51c02387b846d8c2df897541c95b577f9e3d25f1"
   }
 }

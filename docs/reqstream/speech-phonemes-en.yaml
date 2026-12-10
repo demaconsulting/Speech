@@ -55,7 +55,7 @@ sections:
           dictionary has no sense information and lacks a variant for about a quarter of the heteronyms, so
           the readings are mapped to pronunciations by a reviewed table plus the sound rules for inflected
           forms. A reading id that resolved to nothing would make the model say the wrong word, so
-          every one of the 395 reading ids and 859 spelling and reading pairs must resolve, the gap list is
+          every one of the 398 reading ids and 863 spelling and reading pairs must resolve, the gap list is
           committed and empty, and one reviewed sentence per reading id is run through the real analysis and
           the phonemizer to prove the table says what the reviewers intended.
         children:

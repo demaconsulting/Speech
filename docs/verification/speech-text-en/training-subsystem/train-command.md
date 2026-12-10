@@ -22,7 +22,8 @@ real committed model and record is not a unit test: it is the subsystem test
 #### Acceptance Criteria
 
 - **Usage and data errors**: `--help` prints the usage and exits 0; an unknown option, `--seed`, `--model-dir` or
-  `--row-order` without a value, a value that is not a number, a row order other than `positional` or `keyed`, an
+  `--row-order` without a value, a value that is not a number, a row order other than `positional`, `keyed` or
+  `positional-then-keyed`, an
   out-of-range value, a data folder that does not exist, an experiment option (a number or the row order) without
   `--model-dir` and one combined with `--check` exit 2 with a message on the error stream that names the
   problem and write nothing (not the model folder, not the committed locations); a label that is not a candidate exits
@@ -31,7 +32,8 @@ real committed model and record is not a unit test: it is the subsystem test
   with the same hash size, the same weight count, the image hash and the kept epoch count printed; with a record whose
   gate thresholds were edited by hand, the check exits 1 with `evaluation and gate settings differ from the code's`, and
   training again writes the code's evaluation and gate settings; `--row-order keyed` prints `row order keyed`, records
-  the keyed order and the check of that folder passes, while training without the option records the positional order.
+  the keyed order and the check of that folder passes, while training without the option records the
+  positional-then-keyed order.
 - **Check**: a fresh model passes the check with `OK`, and so does a model file that holds the same model with an
   uncompressed payload; a changed training row exits 1 with `STALE: the training data changed`, a changed recorded
   setting with `weights differ` and another recorded tagger version with `tagger changed`; a model file with other
@@ -65,7 +67,7 @@ output reports the image hash and the kept epochs. The gate thresholds of the re
 5,000 basis points; the check exits 1 naming the difference, and after training again the parsed record equals the
 code's settings. A model trained with `--row-order keyed` has the keyed order in
 its record and passes the check of its folder, which retrains with the recorded order; a model trained without the
-option in another folder has the positional order in its record.
+option in another folder has the positional-then-keyed order in its record.
 
 ##### Check
 

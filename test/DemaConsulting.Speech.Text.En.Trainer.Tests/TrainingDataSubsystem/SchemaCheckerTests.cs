@@ -290,6 +290,8 @@ public sealed class SchemaCheckerTests
         fixture.EditRow("synthetic-provenance.tsv", "syn-00001", ("id", "syn2-00001"));
         fixture.EditRow("train.tsv", "syn-00002", ("id", "syn3-00002"), ("source", "synthetic-v3"));
         fixture.EditRow("synthetic-provenance.tsv", "syn-00002", ("id", "syn3-00002"));
+        fixture.EditRow("dev.tsv", "syn-00003", ("id", "syn4-00003"), ("source", "synthetic-v4"));
+        fixture.EditRow("synthetic-provenance.tsv", "syn-00003", ("id", "syn4-00003"));
 
         // Act
         var report = fixture.CheckSchema();

@@ -59,3 +59,4 @@ rank	lemma	forms	kind	class	decision	reason	cmudict_evidence	readings	readings_a
 58	designate	designate	new-lemma	Y	add	class Y	designate: 2 entries, stress patterns 102	designate.adj;designate.verb	2
 59	mediate	mediate	new-lemma	Y	add	class Y	mediate: 1 entries, stress patterns 102	mediate.adj;mediate.verb	2
 60	nominate	nominate	new-lemma	Y	add	class Y	nominate: 2 entries, stress patterns 100/102	nominate.adj;nominate.verb	2
+61	id	id,ids	new-lemma	Y	add	listening finding L122-23: lowercase id is the identifier, the contraction I'd without its apostrophe or the Freudian id	id: 1 entries, stress patterns 1; ids: 1 entries, stress patterns 12	id.identifier;id.contraction;id.psyche	3

@@ -356,7 +356,7 @@ With these entries `Use Nginx today.` is spoken `Use engine ex today.`, `A GIF f
 ## Heteronym Readings
 
 A heteronym is a word whose pronunciation depends on its meaning, such as the noun and the verb of "record". The
-analyzer marks each such word of its inventory (207 words with 395 readings, US English) with two annotations on the
+analyzer marks each such word of its inventory (208 words with 398 readings, US English) with two annotations on the
 same range: `en.reading`, a *reading id* such as `record.noun` or `record.verb`, and `en.reading-confidence`. A small
 trained model (about 250 KB) that ships inside the package chooses the reading from the words around the heteronym and
 from the part of speech, one sentence at a time; there is nothing to download or configure, and the readings are part of

@@ -64,24 +64,32 @@ internal sealed class AveragedPerceptronTrainer
     /// <summary>The bucket mask.</summary>
     private readonly uint _mask;
 
+    /// <summary>The number of leading training-file rows of the positional prefix (the positional-then-keyed order only).</summary>
+    private readonly int _prefixRows;
+
     /// <summary>
     ///     Initializes a trainer.
     /// </summary>
     /// <param name="corpus">The corpus. Must not be null.</param>
     /// <param name="settings">The settings. Must not be null and valid.</param>
+    /// <param name="prefixRows">
+    ///     The number of leading rows of the training file that the positional-then-keyed order shuffles positionally;
+    ///     <see cref="TrainingSettings.PositionalPrefixRows"/> unless a test uses a corpus of a few rows.
+    /// </param>
     /// <exception cref="ArgumentNullException">An argument is null.</exception>
     /// <exception cref="InvalidDataException">
     ///     The settings are out of range, or, for this corpus, they could overflow the integer averaging arithmetic
     ///     (see the class remarks); the message names the settings to reduce.
     /// </exception>
-    public AveragedPerceptronTrainer(TrainingCorpus corpus, TrainingSettings settings)
+    public AveragedPerceptronTrainer(TrainingCorpus corpus, TrainingSettings settings, int prefixRows = TrainingSettings.PositionalPrefixRows)
     {
         ArgumentNullException.ThrowIfNull(corpus);
         ArgumentNullException.ThrowIfNull(settings);
         settings.Validate();
-        RequireNoOverflow(corpus, settings);
+        RequireNoOverflow(corpus, settings, prefixRows);
         _corpus = corpus;
         _settings = settings;
+        _prefixRows = prefixRows;
         _mask = (uint)((1L << settings.HashBits) - 1);
     }
 
@@ -95,20 +103,24 @@ internal sealed class AveragedPerceptronTrainer
     /// </remarks>
     /// <param name="corpus">The corpus whose rows will be trained on.</param>
     /// <param name="settings">The validated settings.</param>
+    /// <param name="prefixRows">The number of rows of the positional prefix.</param>
     /// <exception cref="InvalidDataException">The worst-case value does not fit the 64-bit or 32-bit arithmetic.</exception>
-    private static void RequireNoOverflow(TrainingCorpus corpus, TrainingSettings settings)
+    private static void RequireNoOverflow(TrainingCorpus corpus, TrainingSettings settings, int prefixRows)
     {
         // The weighted number of rows visited per epoch and the most feature occurrences of one candidate.
         Int128 visits = 0;
         Int128 features = 0;
-        foreach (var row in corpus.Train)
+        for (var i = 0; i < corpus.Train.Count; i++)
         {
+            var row = corpus.Train[i];
             if (!row.IsAligned || !row.IsAmbiguous)
             {
                 continue;
             }
 
-            visits += row.Row.IsNatural ? settings.NaturalWeight : 1;
+            var isTail = settings.RowOrder == RowVisitingOrder.PositionalThenKeyed && i >= prefixRows;
+            var rowVisits = row.Row.IsNatural ? settings.NaturalWeight : 1;
+            visits += isTail ? TrainingSettings.TailVisitsPerEpoch : rowVisits;
             features = Int128.Max(features, row.Conjoined.Length + row.Shared.Length);
         }
 
@@ -161,35 +173,59 @@ internal sealed class AveragedPerceptronTrainer
         ArgumentNullException.ThrowIfNull(onEpoch);
 
         // The rows that carry signal, and the visiting order with natural rows repeated.
-        var used = UsedRows(_corpus);
-        var schedule = new VisitSchedule(used, _settings);
+        var (used, prefixRows) = UsedRows(_corpus, _prefixRows);
+        var schedule = new VisitSchedule(used, prefixRows, _settings);
         var table = 1 << _settings.HashBits;
         var weights = new int[table];
         var sums = new long[table];
         var deployable = new short[table];
+
+        // The positional-then-keyed order trains the rows after the positional prefix as a perceptron of their own
+        // (separate live weights, sums and step count), so that they cannot move a weight that the prefix rows learned;
+        // the deployable weights lay its result over the prefix model wherever the prefix model has no weight.
+        var separate = _settings.RowOrder == RowVisitingOrder.PositionalThenKeyed;
+        var tailWeights = separate ? new int[table] : [];
+        var tailSums = separate ? new long[table] : [];
+        var tailDeployable = separate ? new short[table] : [];
         Span<int> scores = stackalloc int[ReadingInventory.MaxCandidates];
         var inventory = _corpus.Inventory;
         long step = 0;
+        long tailStep = 0;
 
         for (var epoch = 1; epoch <= _settings.MaxEpochs; epoch++)
         {
             schedule.NextEpoch();
             for (var position = 0; position < schedule.Count; position++)
             {
-                step++;
+                var isTail = schedule.IsTail(position);
+                var liveWeights = isTail ? tailWeights : weights;
+                var liveSums = isTail ? tailSums : sums;
+                var currentStep = isTail ? ++tailStep : ++step;
                 var row = used[schedule.RowAt(position)];
-                var predicted = Decide(inventory, row, new IntWeights(weights), _mask, scores);
+                var predicted = Decide(inventory, row, new IntWeights(liveWeights), _mask, scores);
                 var gold = IndexOf(row.Candidates, row.LabelIndex);
                 if (predicted == gold)
                 {
                     continue;
                 }
 
-                Update(weights, sums, row, inventory, row.Candidates[gold], +1, step);
-                Update(weights, sums, row, inventory, row.Candidates[predicted], -1, step);
+                Update(liveWeights, liveSums, row, inventory, row.Candidates[gold], +1, currentStep);
+                Update(liveWeights, liveSums, row, inventory, row.Candidates[predicted], -1, currentStep);
             }
 
             Quantize(weights, sums, step, deployable);
+            if (separate && tailStep > 0)
+            {
+                Quantize(tailWeights, tailSums, tailStep, tailDeployable);
+                for (var bucket = 0; bucket < deployable.Length; bucket++)
+                {
+                    if (deployable[bucket] == 0)
+                    {
+                        deployable[bucket] = tailDeployable[bucket];
+                    }
+                }
+            }
+
             onEpoch(new EpochWeights(epoch, deployable));
         }
     }
@@ -206,17 +242,18 @@ internal sealed class AveragedPerceptronTrainer
     /// </remarks>
     /// <param name="corpus">The corpus. Must not be null.</param>
     /// <param name="settings">The settings; the seed, the natural-row weight, the epoch count and the order are used. Must not be null and valid.</param>
+    /// <param name="prefixRowCount">The number of leading training-file rows of the positional prefix of the positional-then-keyed order.</param>
     /// <returns>One list per epoch, in visiting order, of the row id and the repeat number (0 for the first visit of the row in the epoch).</returns>
     /// <exception cref="ArgumentNullException">An argument is null.</exception>
     /// <exception cref="InvalidDataException">The settings are out of range.</exception>
-    internal static IReadOnlyList<IReadOnlyList<(string Id, int Repeat)>> VisitOrder(TrainingCorpus corpus, TrainingSettings settings)
+    internal static IReadOnlyList<IReadOnlyList<(string Id, int Repeat)>> VisitOrder(TrainingCorpus corpus, TrainingSettings settings, int prefixRowCount = TrainingSettings.PositionalPrefixRows)
     {
         ArgumentNullException.ThrowIfNull(corpus);
         ArgumentNullException.ThrowIfNull(settings);
         settings.Validate();
 
-        var used = UsedRows(corpus);
-        var schedule = new VisitSchedule(used, settings);
+        var (used, prefixRows) = UsedRows(corpus, prefixRowCount);
+        var schedule = new VisitSchedule(used, prefixRows, settings);
         var epochs = new List<IReadOnlyList<(string Id, int Repeat)>>(settings.MaxEpochs);
         for (var epoch = 1; epoch <= settings.MaxEpochs; epoch++)
         {
@@ -291,19 +328,27 @@ internal sealed class AveragedPerceptronTrainer
     ///     Selects the rows that carry signal: aligned rows whose form has more than one candidate reading.
     /// </summary>
     /// <param name="corpus">The corpus.</param>
-    /// <returns>The rows, in training-file order.</returns>
-    private static List<PreparedRow> UsedRows(TrainingCorpus corpus)
+    /// <param name="prefixRowCount">The number of leading training-file rows of the positional prefix.</param>
+    /// <returns>
+    ///     The rows, in training-file order, and how many of them come from the first
+    ///     <paramref name="prefixRowCount"/> rows of the training file (the positional prefix of the
+    ///     positional-then-keyed order).
+    /// </returns>
+    private static (List<PreparedRow> Rows, int PrefixRows) UsedRows(TrainingCorpus corpus, int prefixRowCount)
     {
         var used = new List<PreparedRow>();
-        foreach (var row in corpus.Train)
+        var prefix = 0;
+        for (var i = 0; i < corpus.Train.Count; i++)
         {
+            var row = corpus.Train[i];
             if (row.IsAligned && row.IsAmbiguous)
             {
                 used.Add(row);
+                prefix += i < prefixRowCount ? 1 : 0;
             }
         }
 
-        return used;
+        return (used, prefix);
     }
 
     /// <summary>
@@ -433,6 +478,12 @@ internal sealed class AveragedPerceptronTrainer
         /// <summary>The generator of the positional shuffle.</summary>
         private readonly DeterministicRandom _random;
 
+        /// <summary>The number of visits of the positional prefix (the positional-then-keyed order only).</summary>
+        private readonly int _prefixVisits;
+
+        /// <summary>The prefix visits in their current shuffled order, created by the first epoch (the positional-then-keyed order only).</summary>
+        private int[]? _head;
+
         /// <summary>The current epoch, from 1 after the first <see cref="NextEpoch"/>.</summary>
         private int _epoch;
 
@@ -440,8 +491,9 @@ internal sealed class AveragedPerceptronTrainer
         ///     Initializes the visits of the used rows.
         /// </summary>
         /// <param name="used">The used rows, in training-file order.</param>
+        /// <param name="prefixRows">How many of the first used rows belong to the positional prefix of the positional-then-keyed order.</param>
         /// <param name="settings">The validated settings.</param>
-        public VisitSchedule(IReadOnlyList<PreparedRow> used, TrainingSettings settings)
+        public VisitSchedule(IReadOnlyList<PreparedRow> used, int prefixRows, TrainingSettings settings)
         {
             _settings = settings;
             _random = new DeterministicRandom(settings.Seed);
@@ -454,10 +506,19 @@ internal sealed class AveragedPerceptronTrainer
                 _ids[i] = used[i].Row.Id;
                 _idHashes[i] = RowIdHash(_ids[i]);
                 var count = used[i].Row.IsNatural ? settings.NaturalWeight : 1;
+                if (settings.RowOrder == RowVisitingOrder.PositionalThenKeyed && i >= prefixRows)
+                {
+                    count = TrainingSettings.TailVisitsPerEpoch;
+                }
                 for (var r = 0; r < count; r++)
                 {
                     rows.Add(i);
                     repeats.Add(r);
+                }
+
+                if (i == prefixRows - 1)
+                {
+                    _prefixVisits = rows.Count;
                 }
             }
 
@@ -490,6 +551,19 @@ internal sealed class AveragedPerceptronTrainer
         public int RepeatAt(int position) => _repeatOf[_schedule[position]];
 
         /// <summary>
+        ///     Tells whether the visit at a position of the current epoch belongs to a row added after the positional
+        ///     prefix (the positional-then-keyed order only).
+        /// </summary>
+        /// <remarks>
+        ///     Such a visit trains a perceptron of its own (see <see cref="Train"/>), so the weights that the earlier
+        ///     rows learn, and their average, are exactly what training on the prefix alone gives.
+        /// </remarks>
+        /// <param name="position">The position, from 0.</param>
+        /// <returns><see langword="true"/> for a visit of a row after the prefix.</returns>
+        public bool IsTail(int position) =>
+            _settings.RowOrder == RowVisitingOrder.PositionalThenKeyed && _schedule[position] >= _prefixVisits;
+
+        /// <summary>
         ///     Advances to the next epoch and orders its visits.
         /// </summary>
         public void NextEpoch()
@@ -502,6 +576,12 @@ internal sealed class AveragedPerceptronTrainer
                 return;
             }
 
+            if (_settings.RowOrder == RowVisitingOrder.PositionalThenKeyed)
+            {
+                OrderTailThenPrefix();
+                return;
+            }
+
             // Keyed: every visit's key depends only on the seed, the epoch, its row id and its repeat number.
             for (var v = 0; v < _keys.Length; v++)
             {
@@ -510,6 +590,34 @@ internal sealed class AveragedPerceptronTrainer
             }
 
             Array.Sort(_schedule, Compare);
+        }
+
+        /// <summary>
+        ///     Orders the visits of the positional-then-keyed order for the current epoch: first the visits after the
+        ///     prefix in the keyed order, then the prefix visits in their positional shuffle (one generator, the order
+        ///     continuing from epoch to epoch, exactly the shuffle of a corpus of just those rows).
+        /// </summary>
+        /// <remarks>
+        ///     A visit after the prefix has a key (see <see cref="VisitKey"/>) that depends only on the seed, the epoch,
+        ///     its row id and its repeat number, so the relative order of any two visits after the prefix never depends
+        ///     on how many rows are added, and the prefix visits cannot move. The visits after the prefix come first.
+        /// </remarks>
+        private void OrderTailThenPrefix()
+        {
+            _head ??= Enumerable.Range(0, _prefixVisits).ToArray();
+            _random.Shuffle(_head.AsSpan());
+
+            var tail = new int[_keys.Length - _prefixVisits];
+            for (var t = 0; t < tail.Length; t++)
+            {
+                var v = _prefixVisits + t;
+                tail[t] = v;
+                _keys[v] = VisitKey(_settings.Seed, _epoch, _idHashes[_rowOf[v]], _repeatOf[v]);
+            }
+
+            Array.Sort(tail, Compare);
+            tail.CopyTo(_schedule, 0);
+            _head.CopyTo(_schedule, tail.Length);
         }
 
         /// <summary>

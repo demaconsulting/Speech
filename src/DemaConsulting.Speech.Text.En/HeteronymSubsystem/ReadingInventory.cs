@@ -87,7 +87,7 @@ internal static class ReadingIdSyntax
 ///     </para>
 ///     <para>
 ///     <b>Version.</b> <see cref="Version"/> is an integer revision of the inventory kept in code
-///     (revision 2 is inventory v1.1 with 395 readings); a test pins it so a data change cannot
+///     (revision 2 is inventory v1.1 with 395 readings; the lemma <c>id</c> added three more without a new revision); a test pins it so a data change cannot
 ///     pass without a deliberate version decision. A model records the revision it was trained
 ///     for and is accepted only by an inventory of the same or a newer revision, because a model
 ///     binds its weights to reading ids, never to positions.

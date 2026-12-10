@@ -26,6 +26,14 @@ internal enum RowVisitingOrder
     ///     epoch, a hash of the row id and the repeat number; ties go to the ordinal id, then the repeat number.
     /// </summary>
     Keyed,
+
+    /// <summary>
+    ///     The first <see cref="TrainingSettings.PositionalPrefixRows"/> rows of <c>train.tsv</c> (the corpus of the first
+    ///     committed models) are visited exactly as the positional order visits them, so their relative order does not
+    ///     depend on the rows added after them; the rows after that prefix are visited after it in every epoch, in the
+    ///     keyed order, so adding more rows keeps the order of the earlier ones too.
+    /// </summary>
+    PositionalThenKeyed,
 }
 
 /// <summary>
@@ -57,12 +65,33 @@ internal sealed record TrainingSettings(
     /// <summary>The text of the keyed visiting order in the record and on the command line.</summary>
     public const string KeyedOrderName = "keyed";
 
+    /// <summary>The text of the positional-then-keyed visiting order in the record and on the command line.</summary>
+    public const string PositionalThenKeyedOrderName = "positional-then-keyed";
+
+    /// <summary>
+    ///     The number of leading rows of <c>train.tsv</c>, in file order, that the <see cref="RowVisitingOrder.PositionalThenKeyed"/>
+    ///     order shuffles positionally: the 19,865 training rows of the corpus the first committed model was trained on. A row
+    ///     added to the end of <c>train.tsv</c> later is visited after this prefix, so it cannot move the prefix rows.
+    /// </summary>
+    public const int PositionalPrefixRows = 19_865;
+
+    /// <summary>
+    ///     How many times each row after the <see cref="PositionalPrefixRows"/> prefix is visited per epoch in the
+    ///     <see cref="RowVisitingOrder.PositionalThenKeyed"/> order. Those rows are few and train a perceptron of their
+    ///     own, which needs more passes than the large prefix corpus gets from one epoch. Chosen on the development rows
+    ///     of the first rows added after the prefix (the 106 rows of <c>id</c>) from the grid 1, 3, 6 and 12, ties going
+    ///     to the smaller: 82, 89, 92 and 92 correct (see RUN-LOG.md).
+    /// </summary>
+    public const int TailVisitsPerEpoch = 6;
+
     /// <summary>Gets the settings the committed model is trained with unless an experiment option overrides them.</summary>
     /// <remarks>
     ///     The prune threshold and natural-row weight were chosen on the development set only (see RUN-LOG.md): the
     ///     pre-registered grid of prune 0, 1, 2 and natural weight 1, 2, 3 was scored by the development natural
-    ///     rows decided correctly, ties going to the smaller model. The committed model was trained with the
-    ///     positional visiting order; the keyed order is an experiment option until a model is trained with it.
+    ///     rows decided correctly, ties going to the smaller model. The first committed model was trained with the
+    ///     positional visiting order; the committed model keeps that order for the rows it was trained on and visits
+    ///     the rows added later after them in the keyed order (<see cref="RowVisitingOrder.PositionalThenKeyed"/>), so
+    ///     adding rows does not reshuffle what the model already decides.
     /// </remarks>
     public static TrainingSettings Default { get; } = new(
         Seed: 1,
@@ -73,7 +102,7 @@ internal sealed record TrainingSettings(
         MaxEpochs: 12,
         TemperatureSteps: 1000,
         TemperatureDivisor: 20,
-        RowOrder: RowVisitingOrder.Positional);
+        RowOrder: RowVisitingOrder.PositionalThenKeyed);
 
     /// <summary>
     ///     Gets the text form of a visiting order, as written in the record and typed on the command line.
@@ -85,6 +114,7 @@ internal sealed record TrainingSettings(
     {
         RowVisitingOrder.Positional => PositionalOrderName,
         RowVisitingOrder.Keyed => KeyedOrderName,
+        RowVisitingOrder.PositionalThenKeyed => PositionalThenKeyedOrderName,
         _ => throw new ArgumentOutOfRangeException(nameof(order), order, "unknown row order"),
     };
 
@@ -103,6 +133,9 @@ internal sealed record TrainingSettings(
                 return true;
             case KeyedOrderName:
                 order = RowVisitingOrder.Keyed;
+                return true;
+            case PositionalThenKeyedOrderName:
+                order = RowVisitingOrder.PositionalThenKeyed;
                 return true;
             default:
                 order = RowVisitingOrder.Positional;
@@ -128,7 +161,7 @@ internal sealed record TrainingSettings(
         Require(MaxEpochs is >= 1 and <= 100, "maxEpochs must be 1 to 100");
         Require(TemperatureSteps is >= 1 and <= 100_000, "temperatureSteps must be 1 to 100000");
         Require(TemperatureDivisor is >= 1 and <= 1_000_000, "temperatureDivisor must be 1 to 1000000");
-        Require(RowOrder is RowVisitingOrder.Positional or RowVisitingOrder.Keyed, "rowOrder must be positional or keyed");
+        Require(RowOrder is RowVisitingOrder.Positional or RowVisitingOrder.Keyed or RowVisitingOrder.PositionalThenKeyed, "rowOrder must be positional, keyed or positional-then-keyed");
     }
 
     /// <summary>
@@ -486,7 +519,7 @@ internal sealed record TrainingRecord(
     private static RowVisitingOrder ParseRowOrder(string? text) =>
         TrainingSettings.TryParseRowOrder(text, out var order)
             ? order
-            : throw new InvalidDataException("rowOrder must be positional or keyed");
+            : throw new InvalidDataException("rowOrder must be positional, keyed or positional-then-keyed");
 
     /// <summary>
     ///     Gets a required property of an object.

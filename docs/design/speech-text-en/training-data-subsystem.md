@@ -116,9 +116,9 @@ The files and their columns are:
 
 `start` and `end` are UTF-16 code unit offsets, end exclusive, into the sentence; `sentence[start..end]` is the surface
 form of the labeled word. `source` is one of a closed vocabulary: the generated sources `synthetic`, `synthetic-v2`,
-`synthetic-v3` and `independent-holdout`, and `harvest-<corpus>` with or without the suffix `-llm` for the natural
-corpora `masc`, `open-train`, `imperative`, `compound`, `compound-2`, `tech-deverbal`, `tech-terms`, `tech-steps`,
-`tech-clauses`, `headings`, `headings-2` and `silver`.
+`synthetic-v3`, `synthetic-v4` and `independent-holdout`, and `harvest-<corpus>` with or without the suffix `-llm` for
+the natural corpora `masc`, `open-train`, `imperative`, `compound`, `compound-2`, `tech-deverbal`, `tech-terms`,
+`tech-steps`, `tech-clauses`, `headings`, `headings-2` and `silver`.
 
 **License policy.** The license of a row is one of `CC0-1.0`, `Public-Domain` and `CC-BY-3.0-US`, and by source:
 generated rows (`synthetic*`, `independent-holdout`) are `CC0-1.0`; `harvest-masc` and `harvest-masc-llm` are

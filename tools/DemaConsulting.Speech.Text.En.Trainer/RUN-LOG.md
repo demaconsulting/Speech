@@ -2822,3 +2822,97 @@ recorded 6,902, 9,483 and 9,520. **No threshold is changed** (see the review dec
 overlay rows do not move a promised minimum). `evaluate-external` was not re-run (it needs the network and its dataset
 cache is absent here); the external record in `docs/evaluation/text-en/external/` predates this cue; regenerate it with
 `evaluate-external --fetch --write` when the cues are shipped.
+
+## New heteronym `id`: the identifier, the contraction I'd and the id of psychoanalysis (2026-12-09)
+
+**Trigger.** Finding `L122-23` of the listening archive (batch 122, issue #119): a lowercase *id*, which AI text writes
+for the identifier, was spoken as the Freudian id (CMUdict lists only `IH1 D`). The owner asked for the learned
+heteronym model, not a normalizer rule, with three senses: the identifier (said as the letters I and D, stress on the
+second), the contraction *I'd* written without its apostrophe (*id like to*, *Id love that*), and the id of
+psychoanalysis. Three self-authored frames stand for the finding, one per sense (the owner's sentences are in the
+archive record only):
+
+- *Please type your id at the top of the form.* is the identifier;
+- *Id like to book a table for two.* is the contraction;
+- *Freud divided the mind into the id, the ego and the superego.* is the id of psychoanalysis.
+
+**Representation: a new lemma, three readings, no rule.** `readings.tsv` has `id.identifier` (default: first in
+`forms.tsv`), `id.contraction` and `id.psyche`, `forms.tsv` has `id` with the three candidates and `ids` with the one
+(the plural of the identifier; the Freudian plural is too rare to be a sense), `extension-decisions.tsv` and
+`extension-candidates.tsv` rank 61 (kind `new-lemma`). The inventory matches forms with ASCII case folding, so `id`,
+`Id` and `Ids` are the same form (*Id love that* is the contraction at 0.97); `ID` and `IDs` never reach the classifier,
+because the acronym rule of the normalizer spells them first and a token that a replacement covers gets no reading
+(unchanged: they are still `I D` and `I Ds`). `Idaho`, `idea`, `idle` and `I'd` with the apostrophe are not forms. The
+pronunciations are `data/phonemes-en/reading-pronunciations.tsv` rows, which are ARPAbet and need not exist in CMUdict:
+`id.psyche` is `cmu#1` (`IH1 D`), `id.contraction` is authored from the CMUdict entry of *I'd* (`AY1 D`),
+`id.identifier` is authored from the CMUdict entry of *ids* without its plural ending (`AY1 D IY1`, so that `ids`
+follows by the morphology to `AY1 D IY1 Z`, as CMUdict itself has it). No other table, no normalizer and no phonemizer
+rule changed; `propose-readings --check` is consistent (398 rows, 863 pairs, no gap). The inventory revision stays 2 (a
+model and its inventory are built into the same assembly; the tests only require the inventory not to shrink).
+
+**Data.** 480 own-written sentences (`source` `synthetic-v4`, ids `syn4-1` to `syn4-480`, license CC0-1.0, written for
+this step by the same model family as the first round; **not** part of the blind audit of the earlier rounds): train 374
+(209 identifier, 62 contraction, 103 psyche) and dev 106 (43, 28 and 35). The sources of the other rounds are untouched;
+`synthetic-v4` is a new member of the source vocabulary of the checker. Frames are varied on purpose: the identifier in
+technical text (a key, a field, a request, a table) and as a card (*photo id*), the contraction after a pronoun, a modal
+or a conjunction and at the start of a sentence with a capital, the Freudian id with *Freud*, *ego*, *superego* and in
+literary and film criticism, and fragments such as *Id: 42*. No sentence of the owner's listening export, of the
+overlay, of a golden or of the held-out set below is a training row (`check-data` recomputes this for the overlay).
+There is no natural row and no independent holdout row for the new readings (the independent holdout is written by
+another model family and none was available), so `gaps-v4.tsv` shows 10 natural rows needed for each.
+
+**Why the trainer changed, and what it measured.** Retraining the committed recipe on the new rows reshuffles every row
+of the positional order (the shuffle of 20,239 positions has nothing in common with that of 19,865), and the model of
+every other word moves with it. Candidates, all scored by `evaluate --gate --model` against the committed record: the
+recipe as it stands (seed 1, positional) selects 2 epochs and temperature 21.8 instead of 1 epoch and 19.6, passes the
+gate (the regression overlay stays above its threshold) but flips 16 regression rows to a wrong reading, seven of them
+the guide `lead` of earlier listening fixes (`reg-0564`, `reg-0565` and `reg-0584` to `reg-0588`), and 45 fixed and 16
+broken rows in the independent holdout; three archived findings (`L103-08`, `L122-05`, `L122-06`) fail their replay with
+it. The keyed order (seed 1 and 2) and the positional order with the seeds 2 and 3 are the same kind of change:
+regression 568, 570, 565 and 560 of 588 (the last one BELOW its threshold), 14 to 24 broken rows in the generalization
+set and 14 to 16 in the independent holdout each. The seed study already showed that the committed model is the best of
+five seeds on the regression overlay (578; the others 557 to 575), so any change of the visiting order loses part of
+that. **Choice: a third row order, `positional-then-keyed`** (the default, recorded in `training.json`): the first
+19,865 rows of `train.tsv` are visited exactly as before (the same seeded shuffle of the same positions), so that every
+earlier weight, the selected epoch (1), the temperature (19.6) and the development counts (1,267 of 1,301 natural) are
+unchanged, and the rows after them, which are the rows of a new lemma, train a perceptron of their own (own weights,
+sums and step count) whose weights are laid over the prefix model wherever it has none. A collision of hash buckets is
+therefore resolved for the old weights, and the old readings cannot change; the new rows are visited
+`TrainingSettings.TailVisitsPerEpoch` = 6 times per epoch, chosen on the 106 development rows of `id` from the grid 1,
+3, 6 and 12 (82, 89, 92 and 92 correct, ties to the smaller). Two earlier attempts of the same idea were measured and
+dropped: the new rows as the last visits of each epoch of the shared perceptron (the averaging gives updates at the end
+of an epoch almost no weight: the confidence of `id` stayed at 0.35, no better than chance for three readings) and the
+new rows put first (the shared buckets collide: the development natural counts moved by up to 5 rows, the selected epoch
+became 3, and the gate broke 5 to 14 rows in each set, among them the guide `lead` again). `train.tsv` is append-only
+for this order: later rows go after the 19,865th row and are ordered by their id's key, so adding rows never moves the
+earlier ones.
+
+**Held-out measurement.** Development rows (the rows of `id` took no part in the choice of the epoch or the temperature,
+which look at the natural rows only; the tail visits were chosen on them): 26 of 28 contraction (93 percent), 39 of 43
+identifier (91 percent) and 27 of 35 psyche (77 percent), 92 of 106. A fresh set of 50 sentences, written after training
+and not looked at before (20 identifier, 15 contraction, 15 psyche; they are the `analyzer-test` rows `reg-0599` to
+`reg-0645` and the three `listening` rows): identifier 18 of 20, contraction 14 of 15, psyche 12 of 15, 44 of 50 in all
+(88 percent). Misses, pinned by `EnglishTextAnalyzer_Analyze_IdKnownMisses_KeepTheirCurrentReading` and recorded as
+known misses of the overlay: *Check that the id matches the name on the receipt.* and *The id has fourteen digits.* (the
+identifier read as the Freudian id, 0.84 and 0.94), *She asked whether id mind helping.* (the contraction read as the
+identifier, 0.52), and *His id got the better of him at the party.*, *A strong id can overwhelm a weak ego.* and *The
+novel is a portrait of a man whose id never grew up.* (the Freudian id read as the identifier, 0.78, 0.97 and 0.91). The
+weak spot is the Freudian id without a word of its field in its frame; a context-free *id* alone reads as the
+contraction (0.76). The limits are the ones of a one-epoch perceptron on about 370 rows of one author.
+
+**Overlay rows.** `reg-0596` to `reg-0598` (the three self-authored frames of the finding above, `listening`),
+`reg-0599` to `reg-0645` (the own-written `analyzer-test` rows of the held-out set above: 41 right, six of them the
+known misses, with their labeled reading) and `reg-0646` to `reg-0648` (the readings golden rows of the three readings,
+`readings-golden.tsv` lines 397 to 399).
+
+**Gates.** `check-data` OK (forms 863 rows and 506 forms, 398 readings in 208 lemmas, decisions 61, the overlay 641
+rows: listening 22, analyzer-test 105, golden-readings 394; `MANIFEST.tsv` regenerated); `train --check` OK;
+`evaluate --gate`: regression 625 of 641 (97.50 percent; 578 of 588 before plus the 53 new rows, 47 of them right),
+natural holdout 1,125 of 1,167, independent holdout 1,884 of 1,972 and generalization 180 of 242 (all four sets as
+before), **PASS with zero flips**: no `fixed` and no `broken` row in any set. `evaluate --write` wrote the record, and
+`evaluate --check --gate` passed. **Seed study, informational as above** (counts of the seeds 1 to 5: regression 625,
+618, 617, 622, 604 of 641, generalization 180, 184, 183, 184, 173, natural holdout 1,125, 1,115, 1,130, 1,133, 1,131 and
+independent holdout 1,884, 1,913, 1,913, 1,906, 1,887): the rule gives 9,377 basis points for the regression set, below
+the recorded 9,601, and seed 5 (604 of 641, 94.23 percent) would not pass 96.01 percent, as before; the other three sets
+give 7,086, 9,494 and 9,531 against the recorded 6,902, 9,483 and 9,520. **No threshold is changed.**
+`evaluate-external` was not re-run (it needs the network and its dataset cache is absent here).
