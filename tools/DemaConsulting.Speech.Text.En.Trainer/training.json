@@ -1,15 +1,21 @@
 {
-  "schema": 2,
+  "schema": 3,
   "training": {
-    "seed": 1,
-    "hashBits": 22,
     "scale": 64,
-    "pruneThreshold": 2,
-    "naturalWeight": 3,
-    "maxEpochs": 12,
-    "temperatureSteps": 1000,
+    "temperatureStep": 392,
     "temperatureDivisor": 20,
-    "rowOrder": "positional-then-keyed"
+    "pruneThreshold": 30,
+    "naturalWeight": 2,
+    "lambdas": {
+      "lexical": 0.5,
+      "structure": 1,
+      "concept": 0.3,
+      "bias": 0.1,
+      "prior": 10
+    },
+    "maxIterations": 2000,
+    "tolerance": 0.0001,
+    "conceptsVersion": 1
   },
   "evaluation": {
     "seeds": [
@@ -41,15 +47,29 @@
       }
     ]
   },
-  "inputs": {
+  "prior": {
+    "sha256": "965dfedf839839515ce4bdd2c3aa5ee2c2080758b5034d55379c8fff60d7f172",
     "dataSha256": "fa60418fb708f07cc470b28152923c0b3335bd8027e82f412a99f2f7c0131fd0",
-    "featuresSha256": "9cce2c9aef48e7dc73c62ad74c087cf11120233816e3a78611757a32495b2338",
+    "weightCount": 267,
+    "lambda": 10,
+    "pruneThreshold": 30,
+    "naturalWeight": 2,
+    "lemmaCvCorrect": 14816,
+    "lemmaCvRows": 15971,
+    "lemmaCvBp": 9277
+  },
+  "inputs": {
+    "dataSha256": "3327834bd0ecdd5447dc27f0bd8c29af102b32ed76e0a1dfabcfc08cd5a92e15",
+    "featuresSha256": "9cf991cc6d577efd6ae17f9fae33db5be3222d1b2c95bd5149a5838db12468b7",
     "taggerVersion": "0.1.0",
-    "featureSetVersion": 1,
+    "featureSetVersion": 2,
     "inventoryVersion": 3,
-    "trainerVersion": 2,
-    "trainRows": 20239,
-    "trainUsed": 18844,
+    "trainerVersion": 3,
+    "conceptsVersion": 1,
+    "conceptsSha256": "6d2f063c13589b750494dd42e9e1c9dc78f1ec74df232921dab73c64864f686e",
+    "conceptPriorSha256": "965dfedf839839515ce4bdd2c3aa5ee2c2080758b5034d55379c8fff60d7f172",
+    "trainRows": 20283,
+    "trainUsed": 18888,
     "trainSkippedUnaligned": 8,
     "trainSkippedSingleCandidate": 1387,
     "devRows": 3341,
@@ -58,16 +78,19 @@
     "devSkippedSingleCandidate": 198
   },
   "result": {
-    "selectedEpochs": 1,
-    "temperatureStep": 392,
     "temperature": "19.6",
-    "devNaturalCorrect": 1267,
+    "devNaturalCorrect": 1273,
     "devNaturalRows": 1301,
-    "devAllCorrect": 2977,
+    "devAllCorrect": 3017,
     "devAllRows": 3140,
-    "devNaturalNllMicro": 119526595,
-    "weightCount": 126236,
-    "imageBytes": 381389,
-    "imageSha256": "cb45615a52a604b97f9e215e3423fb0771cab8ae0338c0676bd118fb8c8ed3f9"
+    "devNaturalNllMicro": 96827427,
+    "weightCount": 135996,
+    "groupCount": 196,
+    "priorWeightCount": 267,
+    "unconvergedGroups": 0,
+    "maxGroupIterations": 361,
+    "slowestGroup": "id",
+    "imageBytes": 602429,
+    "imageSha256": "78d8ee7cfe48227b6f4884d613acf9509d7b2576181a51542328a6958d344cbb"
   }
 }
