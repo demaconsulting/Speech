@@ -59,8 +59,8 @@
     "lemmaCvBp": 9277
   },
   "inputs": {
-    "dataSha256": "3327834bd0ecdd5447dc27f0bd8c29af102b32ed76e0a1dfabcfc08cd5a92e15",
-    "featuresSha256": "9cf991cc6d577efd6ae17f9fae33db5be3222d1b2c95bd5149a5838db12468b7",
+    "dataSha256": "c5ff6e5b297ce1ae826af9c046387ad75b637405752f7550c6567b2e15dfdcc5",
+    "featuresSha256": "cf612d9e6e296844adf184918c8ac956dd50c8026647d5aba2a08f37e6172cf0",
     "taggerVersion": "0.1.0",
     "featureSetVersion": 2,
     "inventoryVersion": 3,
@@ -68,8 +68,8 @@
     "conceptsVersion": 1,
     "conceptsSha256": "6d2f063c13589b750494dd42e9e1c9dc78f1ec74df232921dab73c64864f686e",
     "conceptPriorSha256": "965dfedf839839515ce4bdd2c3aa5ee2c2080758b5034d55379c8fff60d7f172",
-    "trainRows": 20283,
-    "trainUsed": 18888,
+    "trainRows": 20386,
+    "trainUsed": 18991,
     "trainSkippedUnaligned": 8,
     "trainSkippedSingleCandidate": 1387,
     "devRows": 3341,
@@ -79,18 +79,18 @@
   },
   "result": {
     "temperature": "19.6",
-    "devNaturalCorrect": 1273,
+    "devNaturalCorrect": 1274,
     "devNaturalRows": 1301,
-    "devAllCorrect": 3017,
+    "devAllCorrect": 3018,
     "devAllRows": 3140,
-    "devNaturalNllMicro": 96827427,
-    "weightCount": 135996,
+    "devNaturalNllMicro": 98755924,
+    "weightCount": 137606,
     "groupCount": 196,
     "priorWeightCount": 267,
     "unconvergedGroups": 0,
     "maxGroupIterations": 361,
     "slowestGroup": "id",
-    "imageBytes": 602429,
-    "imageSha256": "78d8ee7cfe48227b6f4884d613acf9509d7b2576181a51542328a6958d344cbb"
+    "imageBytes": 609001,
+    "imageSha256": "5bdd3ba8bcd85efb6600254214840c8c7b26bfbedde3528c891dd6ba3bad3d59"
   }
 }
