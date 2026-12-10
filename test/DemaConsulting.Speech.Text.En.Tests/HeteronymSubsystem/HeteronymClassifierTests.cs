@@ -11,9 +11,6 @@ namespace DemaConsulting.Speech.Text.En.Tests.HeteronymSubsystem;
 /// </summary>
 public sealed class HeteronymClassifierTests
 {
-    /// <summary>The hash bits of the hand-built models; wide so a chance collision between features is negligible.</summary>
-    private const int HashBits = 24;
-
     /// <summary>The fixed-point scale of the hand-built models.</summary>
     private const float Scale = 64f;
 
@@ -137,9 +134,9 @@ public sealed class HeteronymClassifierTests
     {
         // Arrange
         var inventory = ReadingInventory.Default;
-        var newer = HeteronymModel.Load(HeteronymModelWriter.Compile(HashBits, inventory.Version + 1, 1f, Scale, []));
-        var older = HeteronymModel.Load(HeteronymModelWriter.Compile(HashBits, 1, 1f, Scale, []));
-        var same = HeteronymModel.Load(HeteronymModelWriter.Compile(HashBits, inventory.Version, 1f, Scale, []));
+        var newer = HeteronymModel.Load(HeteronymModelWriter.Compile(inventory.Version + 1, 1f, Scale, [], []));
+        var older = HeteronymModel.Load(HeteronymModelWriter.Compile(1, 1f, Scale, [], []));
+        var same = HeteronymModel.Load(HeteronymModelWriter.Compile(inventory.Version, 1f, Scale, [], []));
 
         // Act / Assert
         var exception = Assert.Throws<InvalidDataException>(() => new HeteronymClassifier(inventory, newer));
@@ -148,12 +145,94 @@ public sealed class HeteronymClassifierTests
         Assert.NotNull(new HeteronymClassifier(inventory, same));
     }
 
+    /// <summary>Proves a model of another feature set, another concepts version or another concepts hash is rejected as not fitting this build, and one built for the embedded catalog is accepted.</summary>
+    [Fact]
+    public void HeteronymClassifier_Constructor_FeatureSetAndConceptCatalogCompatibility_IsChecked()
+    {
+        // Arrange
+        var inventory = ReadingInventory.Default;
+        var otherHash = ConceptCatalog.Embedded.Sha256.ToArray();
+        otherHash[0] ^= 0x01;
+        var otherFeatureSet = HeteronymFixtureModel.Build([]);
+        BinaryPrimitives.WriteUInt16LittleEndian(otherFeatureSet.AsSpan(8), (ushort)(HeteronymFeatureExtractor.FeatureSetVersion + 1));
+        var wrongHash = HeteronymModel.Load(HeteronymModelWriter.Compile(inventory.Version, 1f, Scale, [], [], conceptsSha256: otherHash));
+        var wrongVersion = HeteronymModel.Load(HeteronymModelWriter.Compile(inventory.Version, 1f, Scale, [], [], conceptsVersion: ConceptCatalog.Version + 1));
+        var right = HeteronymModel.Load(HeteronymModelWriter.Compile(inventory.Version, 1f, Scale, [], []));
+
+        // Act / Assert
+        Assert.Contains("different feature set", Assert.Throws<InvalidDataException>(() => new HeteronymClassifier(inventory, HeteronymModel.Load(otherFeatureSet))).Message, StringComparison.Ordinal);
+        Assert.Contains("different concept catalog", Assert.Throws<InvalidDataException>(() => new HeteronymClassifier(inventory, wrongHash)).Message, StringComparison.Ordinal);
+        Assert.Contains("different concept catalog", Assert.Throws<InvalidDataException>(() => new HeteronymClassifier(inventory, wrongVersion)).Message, StringComparison.Ordinal);
+        Assert.NotNull(new HeteronymClassifier(inventory, right));
+    }
+
+    /// <summary>Proves the provider reports a model of another concept catalog as incompatible, never as an exception.</summary>
+    [Fact]
+    public void HeteronymModelProvider_GetClassifier_OtherConceptCatalog_ReportsIncompatible()
+    {
+        // Arrange
+        var otherHash = ConceptCatalog.Embedded.Sha256.ToArray();
+        otherHash[31] ^= 0x80;
+        var provider = HeteronymFixtureModel.CreateProvider(new CountingModelSource(HeteronymFixtureModel.Build(HeteronymFixtureModel.RecordExamples, conceptsSha256: otherHash)));
+
+        // Act
+        var classifier = provider.GetClassifier(out var status);
+
+        // Assert
+        Assert.Null(classifier);
+        Assert.Equal(ModelLoadStatus.Incompatible, status);
+    }
+
+    /// <summary>Proves a reading the model does not name scores zero, so a model trained for fewer readings still classifies, and that the weights of one headword never reach the candidates of another.</summary>
+    [Fact]
+    public void HeteronymClassifier_Classify_ReadingsTheModelDoesNotName_ScoreZeroAndOtherHeadwordsAreIsolated()
+    {
+        // Arrange: a model that names only the lead readings, with a large bias for lead.metal
+        var inventory = ReadingInventory.Default;
+        var (_, classifier) = Create([BiasWeight(inventory, "lead.metal", 200)]);
+        var (recordContext, recordTarget, recordForm) = Prepare(inventory, "I want to record it .", "record");
+        var (leadContext, leadTarget, leadForm) = Prepare(inventory, "We saw the lead there .", "lead");
+
+        // Act
+        var record = classifier.Classify(recordContext, recordTarget, recordForm);
+        var lead = classifier.Classify(leadContext, leadTarget, leadForm);
+
+        // Assert: record is a tie (row order, one half); lead follows its own headword's weight
+        Assert.Equal("record.noun", inventory.ReadingIdAt(record.ReadingIndex));
+        Assert.Equal(0.5, record.Confidence, 12);
+        Assert.Equal("lead.metal", inventory.ReadingIdAt(lead.ReadingIndex));
+    }
+
+    /// <summary>Proves the shared prior of a role adds to every reading of that role, whatever the word, scaled like any weight.</summary>
+    [Fact]
+    public void HeteronymClassifier_Classify_SharedPrior_AddsToTheRoleOfEveryCandidate()
+    {
+        // Arrange: the prior favors the verb role for a concept that holds after "to" (every sentence below has "to" before the target)
+        var inventory = ReadingInventory.Default;
+        var catalog = ConceptCatalog.Embedded;
+        var (context, target, form) = Prepare(inventory, "I want to record it .", "record");
+        Span<uint> features = stackalloc uint[HeteronymFeatureExtractor.MaxFeatures];
+        HeteronymFeatureExtractor.Extract(context, target, catalog, features, out var legacy, out var count);
+        Assert.True(count > legacy);
+        var prior = features[legacy..count].ToArray().Select(key => new ModelPriorInput("verb", key, 64)).ToList();
+        var model = HeteronymModel.Load(HeteronymModelWriter.Compile(inventory.Version, 1f, Scale, [], prior));
+        var classifier = new HeteronymClassifier(inventory, model);
+
+        // Act
+        var prediction = classifier.Classify(context, target, form);
+
+        // Assert: record.verb wins, by the prior of every active concept (the cues add nothing here)
+        Assert.Equal("record.verb", inventory.ReadingIdAt(prediction.ReadingIndex));
+        var expected = 1 / (1 + Math.Exp(-(count - legacy) * 64.0 / (Scale * 1.0)));
+        Assert.Equal(expected, prediction.Confidence, 9);
+    }
+
     /// <summary>Proves null arguments are rejected by the constructor.</summary>
     [Fact]
     public void HeteronymClassifier_Constructor_NullArgument_ThrowsArgumentNullException()
     {
         // Arrange
-        var model = HeteronymModel.Load(HeteronymModelWriter.Compile(HashBits, 1, 1f, Scale, []));
+        var model = HeteronymModel.Load(HeteronymModelWriter.Compile(1, 1f, Scale, [], []));
 
         // Act / Assert
         Assert.Throws<ArgumentNullException>(() => new HeteronymClassifier(null!, model));
@@ -346,7 +425,8 @@ public sealed class HeteronymClassifierTests
     /// <summary>Proves a well-formed model of another feature-set version is reported as incompatible, not invalid.</summary>
     /// <param name="featureSetVersion">A feature-set version other than the one this build extracts.</param>
     [Theory]
-    [InlineData(2)]
+    [InlineData(1)]
+    [InlineData(3)]
     [InlineData(65_535)]
     public void HeteronymModelProvider_GetClassifier_ModelOfOtherFeatureSet_ReportsIncompatible(int featureSetVersion)
     {
@@ -1316,29 +1396,40 @@ public sealed class HeteronymClassifierTests
     /// <summary>
     ///     Builds an inventory and a classifier over a model made of weights.
     /// </summary>
-    /// <param name="weights">The (bucket, weight) pairs.</param>
+    /// <param name="weights">The (reading id, feature key, weight) triples; a reading's weights go to the model group of its headword.</param>
     /// <param name="temperature">The calibration temperature.</param>
     /// <param name="observer">An optional classification observer.</param>
     /// <returns>The default inventory and the classifier.</returns>
-    private static (ReadingInventory Inventory, HeteronymClassifier Classifier) Create(IEnumerable<(uint Bucket, short Weight)> weights, float temperature = 1f, Action<int>? observer = null)
+    private static (ReadingInventory Inventory, HeteronymClassifier Classifier) Create(IEnumerable<(string ReadingId, uint Key, short Weight)> weights, float temperature = 1f, Action<int>? observer = null)
     {
         var inventory = ReadingInventory.Default;
-        var model = HeteronymModel.Load(HeteronymModelWriter.Compile(HashBits, inventory.Version, temperature, Scale, weights));
+        var groups = weights
+            .GroupBy(weight =>
+            {
+                Assert.True(inventory.TryGetReadingIndex(weight.ReadingId, out var index));
+                return inventory.GroupOf(index);
+            })
+            .Select(group =>
+            {
+                var readings = Enumerable.Range(0, inventory.ReadingCount).Where(reading => inventory.GroupOf(reading) == group.Key).Select(inventory.ReadingIdAt).ToArray();
+                return new ModelGroupInput(readings, group.Select(weight => new ModelWeightInput(weight.Key, Array.IndexOf(readings, weight.ReadingId), weight.Weight)).ToList());
+            })
+            .ToList();
+        var model = HeteronymModel.Load(HeteronymModelWriter.Compile(inventory.Version, temperature, Scale, groups, []));
         return (inventory, new HeteronymClassifier(inventory, model, observer));
     }
 
     /// <summary>
-    ///     Gives the bias feature of a reading a weight: the one feature every sentence has, bound to the reading's label salt.
+    ///     Gives the bias feature of a reading a weight: the one feature every sentence has, in the dictionary of the reading's headword.
     /// </summary>
     /// <param name="inventory">The inventory.</param>
     /// <param name="readingId">The reading id.</param>
     /// <param name="weight">The weight.</param>
-    /// <returns>The (bucket, weight) pair.</returns>
-    private static (uint Bucket, short Weight) BiasWeight(ReadingInventory inventory, string readingId, short weight)
+    /// <returns>The (reading id, key, weight) triple.</returns>
+    private static (string ReadingId, uint Key, short Weight) BiasWeight(ReadingInventory inventory, string readingId, short weight)
     {
-        Assert.True(inventory.TryGetReadingIndex(readingId, out var index));
-        var mask = (uint)((1L << HashBits) - 1);
-        return (FeatureHashing.Mix(FeatureHashing.Feature(0, 0, 0), inventory.LabelSalt(index)) & mask, weight);
+        Assert.True(inventory.TryGetReadingIndex(readingId, out _));
+        return (readingId, FeatureHashing.Feature(0, 0, 0), weight);
     }
 
     /// <summary>

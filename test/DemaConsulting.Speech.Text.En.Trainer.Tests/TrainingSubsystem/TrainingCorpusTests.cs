@@ -83,8 +83,8 @@ public sealed class TrainingCorpusTests
         // Assert
         var row = corpus.Train.Single(item => item.Row.Id == "syn-unaligned");
         Assert.False(row.IsAligned);
-        Assert.Empty(row.Conjoined);
-        Assert.Empty(row.Shared);
+        Assert.Empty(row.Features);
+        Assert.Equal(0, row.LegacyCount);
         Assert.Equal(1, corpus.Train.Count(item => !item.IsAligned));
     }
 

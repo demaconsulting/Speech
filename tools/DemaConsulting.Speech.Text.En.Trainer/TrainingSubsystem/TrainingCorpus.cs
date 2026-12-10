@@ -41,8 +41,8 @@ internal sealed class PreparedRow
     /// <param name="labelIndex">The inventory index of the labeled reading.</param>
     /// <param name="candidates">The candidate reading indexes of the form, in table order.</param>
     /// <param name="upos">The tagger's part of speech of the target, or <see langword="null"/> when the row is not aligned.</param>
-    /// <param name="conjoined">The conjoined feature hashes; empty when the row is not aligned.</param>
-    /// <param name="shared">The shared feature hashes; empty when the row is not aligned.</param>
+    /// <param name="features">The feature keys: the features of the sentence, then the concepts; empty when the row is not aligned.</param>
+    /// <param name="legacyCount">The number of leading keys of <paramref name="features"/> that are features of the sentence.</param>
     /// <param name="context">The classifier context of the target's sentence, or <see langword="null"/> when not kept or not aligned.</param>
     /// <param name="target">The index of the target within <paramref name="context"/>.</param>
     public PreparedRow(
@@ -51,8 +51,8 @@ internal sealed class PreparedRow
         int labelIndex,
         IReadOnlyList<int> candidates,
         string? upos,
-        uint[] conjoined,
-        uint[] shared,
+        uint[] features,
+        int legacyCount,
         ContextToken[]? context,
         int target)
     {
@@ -61,8 +61,8 @@ internal sealed class PreparedRow
         LabelIndex = labelIndex;
         Candidates = candidates;
         Upos = upos;
-        Conjoined = conjoined;
-        Shared = shared;
+        Features = features;
+        LegacyCount = legacyCount;
         Context = context;
         Target = target;
     }
@@ -82,11 +82,11 @@ internal sealed class PreparedRow
     /// <summary>Gets the tagger's part of speech of the target; null when the row is not aligned.</summary>
     public string? Upos { get; }
 
-    /// <summary>Gets the conjoined feature hashes of the target.</summary>
-    public uint[] Conjoined { get; }
+    /// <summary>Gets the feature keys of the target: the features of the sentence, then the concepts.</summary>
+    public uint[] Features { get; }
 
-    /// <summary>Gets the shared feature hashes of the target.</summary>
-    public uint[] Shared { get; }
+    /// <summary>Gets the number of leading keys of <see cref="Features"/> that are features of the sentence (the rest are concepts).</summary>
+    public int LegacyCount { get; }
 
     /// <summary>Gets the classifier context of the target's sentence, or null.</summary>
     public ContextToken[]? Context { get; }
@@ -187,23 +187,22 @@ internal static class RowPreparer
                 }
 
                 var context = PartOfSpeechAdapter.DescribeSentence(analysisText, sentence, null);
-                Span<uint> conjoined = stackalloc uint[HeteronymFeatureExtractor.MaxConjoined];
-                Span<uint> shared = stackalloc uint[HeteronymFeatureExtractor.MaxShared];
-                HeteronymFeatureExtractor.Extract(context.AsSpan(0, sentence.Count), t, conjoined, shared, out var conjoinedCount, out var sharedCount);
+                Span<uint> features = stackalloc uint[HeteronymFeatureExtractor.MaxFeatures];
+                HeteronymFeatureExtractor.Extract(context.AsSpan(0, sentence.Count), t, ConceptCatalog.Embedded, features, out var legacyCount, out var count);
                 return new PreparedRow(
                     row,
                     formIndex,
                     labelIndex,
                     candidates,
                     sentence[t].Tag ?? "X",
-                    conjoined[..conjoinedCount].ToArray(),
-                    shared[..sharedCount].ToArray(),
+                    features[..count].ToArray(),
+                    legacyCount,
                     keepContext ? context[..sentence.Count] : null,
                     t);
             }
         }
 
-        return new PreparedRow(row, formIndex, labelIndex, candidates, null, [], [], null, -1);
+        return new PreparedRow(row, formIndex, labelIndex, candidates, null, [], 0, null, -1);
     }
 }
 
@@ -428,15 +427,15 @@ internal sealed class TrainingCorpus
                 continue;
             }
 
-            foreach (var group in new[] { item.Conjoined, item.Shared })
+            // The count of the features of the sentence, then the number of keys, then the keys, little-endian.
+            BinaryPrimitives.WriteInt32LittleEndian(word, item.LegacyCount);
+            features.AppendData(word);
+            BinaryPrimitives.WriteInt32LittleEndian(word, item.Features.Length);
+            features.AppendData(word);
+            foreach (var hash in item.Features)
             {
-                BinaryPrimitives.WriteInt32LittleEndian(word, group.Length);
+                BinaryPrimitives.WriteUInt32LittleEndian(word, hash);
                 features.AppendData(word);
-                foreach (var hash in group)
-                {
-                    BinaryPrimitives.WriteUInt32LittleEndian(word, hash);
-                    features.AppendData(word);
-                }
             }
         }
 

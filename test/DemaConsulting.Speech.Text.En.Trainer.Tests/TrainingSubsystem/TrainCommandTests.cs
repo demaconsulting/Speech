@@ -105,9 +105,8 @@ public sealed class TrainCommandTests
         Assert.Equal(0, exitCode);
         var model = HeteronymModel.Load(File.ReadAllBytes(Path.Combine(fixture.ModelDirectory, Model)));
         var record = TrainingRecord.Parse(File.ReadAllText(Path.Combine(fixture.ModelDirectory, Record)));
-        Assert.Equal(18, model.HashBits);
         Assert.Equal(18, record.Training.HashBits);
-        Assert.Equal(model.RowCount, record.Result.WeightCount);
+        Assert.Equal(model.WeightCount, record.Result.WeightCount);
         Assert.Contains("image sha256 " + record.Result.ImageSha256, output);
         Assert.Contains("kept " + record.Result.SelectedEpochs + " epochs", output);
     }
@@ -221,7 +220,7 @@ public sealed class TrainCommandTests
         using var fixture = new TrainingFixture();
         CommandHarness.TrainFixtureModel(fixture);
         var modelPath = Path.Combine(fixture.ModelDirectory, Model);
-        File.WriteAllBytes(modelPath, HeteronymModelWriter.Compile(18, ReadingInventory.CurrentVersion, 1f, 64f, []));
+        File.WriteAllBytes(modelPath, HeteronymModelWriter.Compile(ReadingInventory.CurrentVersion, 1f, 64f, [], []));
 
         // Act
         var replaced = CommandHarness.Train(fixture, "--check", "--model-dir", fixture.ModelDirectory);

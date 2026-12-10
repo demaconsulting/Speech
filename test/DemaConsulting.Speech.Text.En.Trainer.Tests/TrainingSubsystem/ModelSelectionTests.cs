@@ -71,7 +71,7 @@ public sealed class ModelSelectionTests
         Assert.Equal(first.UncompressedImage, second.UncompressedImage);
         Assert.Equal(first.Result, second.Result);
         Assert.Equal(first.UncompressedImage, HeteronymModelWriter.ToUncompressedImage(first.CompressedImage));
-        Assert.Equal(first.Result.WeightCount, loaded.RowCount);
+        Assert.Equal(first.Result.WeightCount, loaded.WeightCount);
         Assert.Equal(ModelSelection.TrainerVersion, loaded.TrainerVersion);
         Assert.Equal(Convert.ToHexString(SHA256.HashData(first.UncompressedImage)).ToLowerInvariant(), first.Result.ImageSha256);
     }
@@ -137,29 +137,19 @@ public sealed class ModelSelectionTests
     /// <returns>The loss.</returns>
     private static double Loss(TrainingCorpus corpus, TrainedModel model, int step)
     {
-        var loaded = HeteronymModel.Load(model.UncompressedImage);
-        var weights = new LoadedWeights(loaded);
+        var classifier = new HeteronymClassifier(corpus.Inventory, HeteronymModel.Load(model.UncompressedImage));
         var temperature = (float)step / 20;
         var divisor = (double)64 * temperature;
         var loss = 0.0;
         foreach (var row in corpus.Dev.Where(row => row.IsAligned && row.IsAmbiguous && row.Row.IsNatural))
         {
-            var scores = row.Candidates
-                .Select(reading => HeteronymClassifier.ScoreCandidate(weights, row.Conjoined, row.Shared, corpus.Inventory.LabelSalt(reading), corpus.Inventory.RoleSalt(reading), loaded.Mask))
-                .ToArray();
+            var scores = new int[row.Candidates.Count];
+            classifier.ScoreModel([.. row.Candidates], row.Features, row.LegacyCount, scores);
             var top = scores.Max();
             var sum = scores.Sum(score => Math.Exp((score - top) / divisor));
             loss += Math.Log(sum) - ((scores[row.Candidates.ToList().IndexOf(row.LabelIndex)] - top) / divisor);
         }
 
         return loss;
-    }
-
-    /// <summary>A loaded model as a weight source.</summary>
-    /// <param name="Model">The model.</param>
-    private readonly record struct LoadedWeights(HeteronymModel Model) : HeteronymClassifier.IWeightSource
-    {
-        /// <inheritdoc/>
-        public int GetWeight(uint bucket) => Model.GetWeight(bucket);
     }
 }

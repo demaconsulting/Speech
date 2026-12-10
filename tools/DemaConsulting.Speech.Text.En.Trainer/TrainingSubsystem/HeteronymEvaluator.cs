@@ -465,7 +465,6 @@ internal sealed class HeteronymEvaluator
 
         var model = HeteronymModel.Load(image);
         var classifier = new HeteronymClassifier(_corpus.Inventory, model);
-        var weights = new LoadedModelWeights(model);
         var results = new List<OverlayRowOutcome>(rows.Count);
         var violations = new List<string>();
         for (var i = 0; i < rows.Count; i++)
@@ -476,8 +475,16 @@ internal sealed class HeteronymEvaluator
             var modelOnly = emitted;
             if (row.IsAligned)
             {
+                // The model alone: the integer scores of the candidates without any cue; a tie keeps the earlier candidate.
                 var scores = new int[row.Candidates.Count];
-                var alone = row.Candidates[HeteronymTrainer.Decide(_corpus.Inventory, row, weights, model.Mask, scores)];
+                classifier.ScoreModel([.. row.Candidates], row.Features, row.LegacyCount, scores);
+                var best = 0;
+                for (var c = 1; c < scores.Length; c++)
+                {
+                    best = scores[c] > scores[best] ? c : best;
+                }
+
+                var alone = row.Candidates[best];
                 var withCues = classifier.Classify(row.Context!, row.Target, row.FormIndex).ReadingIndex;
                 cueFired = AnyCueFires(row);
                 if (!cueFired && withCues != alone)
@@ -1232,14 +1239,6 @@ internal sealed class HeteronymEvaluator
 
         var magnitude = ((2 * Math.Abs(numerator) * 10_000) + denominator) / (2 * denominator);
         return (int)(numerator < 0 ? -magnitude : magnitude);
-    }
-
-    /// <summary>The weights of a loaded model as a weight source, for the model-only decision.</summary>
-    /// <param name="Model">The model.</param>
-    private readonly record struct LoadedModelWeights(HeteronymModel Model) : HeteronymClassifier.IWeightSource
-    {
-        /// <inheritdoc/>
-        public int GetWeight(uint bucket) => Model.GetWeight(bucket);
     }
 
     /// <summary>One row's end-to-end result.</summary>

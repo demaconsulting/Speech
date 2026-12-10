@@ -96,6 +96,40 @@ public sealed class ConceptCatalogTests
     [Fact]
     public void ConceptCatalog_Version_IsOne() => Assert.Equal(1, ConceptCatalog.Version);
 
+    /// <summary>Proves every concept has a feature key that is the feature hash of its name, so reordering the table changes no key, and the keys are unique and not the key of any other template.</summary>
+    [Fact]
+    public void ConceptCatalog_FeatureKey_IsTheFeatureHashOfTheNameAndUnique()
+    {
+        // Arrange
+        var catalog = ConceptCatalog.Embedded;
+
+        // Act
+        var keys = Enumerable.Range(0, catalog.Count).Select(catalog.FeatureKey).ToArray();
+
+        // Assert
+        Assert.Equal(40u, ConceptCatalog.FeatureTemplate);
+        Assert.Equal(catalog.Concepts.Select(concept => FeatureHashing.Feature(ConceptCatalog.FeatureTemplate, FeatureHashing.Fnv1a(concept.Name), 0)), keys);
+        Assert.Equal(catalog.Count, keys.Distinct().Count());
+    }
+
+    /// <summary>Proves the same concepts in another table order keep their keys, so a model survives a reordering of the table (only an edit changes the hash of the tables).</summary>
+    [Fact]
+    public void ConceptCatalog_FeatureKey_TableOrder_DoesNotChangeTheKeys()
+    {
+        // Arrange: two concepts in both orders
+        var first = "alpha\tfamily\tText.\ttag[-1]=DET\tshared\n";
+        var second = "beta\tfamily\tText.\tword[+1]=@alpha\tshared\n";
+
+        // Act
+        var forward = ConceptCatalog.Parse(ConceptsHeader + first + second, ValidLists);
+        var backward = ConceptCatalog.Parse(ConceptsHeader + second + first, ValidLists);
+
+        // Assert
+        Assert.Equal(forward.FeatureKey(0), backward.FeatureKey(1));
+        Assert.Equal(forward.FeatureKey(1), backward.FeatureKey(0));
+        Assert.NotEqual(forward.Sha256Hex, backward.Sha256Hex);
+    }
+
     /// <summary>Proves the fingerprint is the SHA-256 of the bytes of the concepts table followed by the lists table.</summary>
     [Fact]
     public void ConceptCatalog_Sha256_IsTheHashOfTheEmbeddedTableBytes()

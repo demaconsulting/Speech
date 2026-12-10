@@ -76,6 +76,12 @@ internal sealed class ConceptCatalog
     /// <summary>The largest offset from the target that an atom may reach, in either direction.</summary>
     internal const int MaxWindowOffset = 8;
 
+    /// <summary>
+    ///     The feature template number under which a concept becomes a model feature; part of the feature-set definition
+    ///     (see <see cref="HeteronymFeatureExtractor"/>).
+    /// </summary>
+    internal const uint FeatureTemplate = 40;
+
     /// <summary>The manifest name of the embedded concepts table.</summary>
     internal const string ConceptsResourceName = "DemaConsulting.Speech.Text.En.Resources.concepts.tsv";
 
@@ -167,6 +173,9 @@ internal sealed class ConceptCatalog
     /// <summary>The SHA-256 of the canonical bytes of the two tables.</summary>
     private readonly byte[] _sha256;
 
+    /// <summary>The model feature key of each concept, by concept index.</summary>
+    private readonly uint[] _featureKeys;
+
     /// <summary>
     ///     Initializes a catalog from its compiled parts; only <see cref="Parse"/> calls it.
     /// </summary>
@@ -188,6 +197,19 @@ internal sealed class ConceptCatalog
         _usesFirst = compiled.UsesFirst;
         _usesLast = compiled.UsesLast;
         _sha256 = sha256;
+
+        // The feature key of a concept is the feature hash of its name, so reordering the table changes no key; two
+        // concepts whose keys collide would be one feature to a model, which is a defect of the table.
+        _featureKeys = new uint[_concepts.Length];
+        var seen = new HashSet<uint>(_concepts.Length);
+        for (var i = 0; i < _concepts.Length; i++)
+        {
+            _featureKeys[i] = FeatureHashing.Feature(FeatureTemplate, FeatureHashing.Fnv1a(_concepts[i].Name), 0);
+            if (!seen.Add(_featureKeys[i]))
+            {
+                throw new InvalidDataException($"concepts.tsv: the name of concept '{_concepts[i].Name}' has the same feature key as another concept.");
+            }
+        }
     }
 
     /// <summary>
@@ -205,6 +227,16 @@ internal sealed class ConceptCatalog
     ///     Gets the concepts in table order; the index of a concept is its bit in the value <see cref="Evaluate"/> returns.
     /// </summary>
     internal IReadOnlyList<ConceptInfo> Concepts => _concepts;
+
+    /// <summary>
+    ///     Gets the model feature key of a concept.
+    /// </summary>
+    /// <param name="index">The concept index, from 0 to <see cref="Count"/> minus 1.</param>
+    /// <returns>
+    ///     The 32-bit feature hash of the concept's name under <see cref="FeatureTemplate"/>: the key of the concept's
+    ///     per-word feature and of its shared role weight in a model. Unique within the catalog.
+    /// </returns>
+    internal uint FeatureKey(int index) => _featureKeys[index];
 
     /// <summary>
     ///     Gets the SHA-256 fingerprint (32 bytes) of the canonical bytes of the concepts table followed by the lists table.

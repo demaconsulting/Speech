@@ -175,11 +175,11 @@ public sealed class ReadingInventory
     /// <summary>The ordinal-sorted, read-only list of ids handed out by <see cref="ReadingIds"/>.</summary>
     private readonly ReadOnlyCollection<string> _sortedIds;
 
-    /// <summary>The label salt of each reading.</summary>
-    private readonly uint[] _labelSalts;
+    /// <summary>The headword group of each reading (by table index).</summary>
+    private readonly int[] _readingGroups;
 
-    /// <summary>The role salt of each reading.</summary>
-    private readonly uint[] _roleSalts;
+    /// <summary>The name of each headword group: its smallest lemma, compared by ordinal; the groups are in name order.</summary>
+    private readonly string[] _groupNames;
 
     /// <summary>The distinct forms in order of first appearance.</summary>
     private readonly string[] _forms;
@@ -230,15 +230,11 @@ public sealed class ReadingInventory
         _lemmas = lemmas;
         _forms = forms;
 
-        // Index and salts of the readings, computed once so the hot path does no hashing of ids.
+        // Index of the readings, computed once so the hot path does no hashing of ids.
         _indexById = new Dictionary<string, int>(ids.Length, StringComparer.Ordinal);
-        _labelSalts = new uint[ids.Length];
-        _roleSalts = new uint[ids.Length];
         for (var i = 0; i < ids.Length; i++)
         {
             _indexById[ids[i]] = i;
-            _labelSalts[i] = FeatureHashing.LabelSalt(ids[i]);
-            _roleSalts[i] = FeatureHashing.RoleSalt(ReadingIdSyntax.RoleOf(ids[i]));
         }
 
         var sorted = (string[])ids.Clone();
@@ -269,6 +265,9 @@ public sealed class ReadingInventory
         }
 
         _candidates = [.. flat];
+
+        // Derive the headword groups: lemmas that share a written form (wound is a form of wind and of wound) are one group.
+        (_readingGroups, _groupNames) = DeriveGroups(lemmas, candidateLists);
 
         // Open-addressing table over the folded FNV-1a of each form; at most half full, so a probe is short.
         var size = 16;
@@ -514,18 +513,36 @@ public sealed class ReadingInventory
     internal bool TryGetReadingIndex(string readingId, out int readingIndex) => _indexById.TryGetValue(readingId, out readingIndex);
 
     /// <summary>
-    ///     Gets the label salt of a reading.
+    ///     Gets the number of headword groups.
     /// </summary>
-    /// <param name="readingIndex">The reading's table index.</param>
-    /// <returns>The salt that binds a feature to this exact reading.</returns>
-    internal uint LabelSalt(int readingIndex) => _labelSalts[readingIndex];
+    /// <remarks>
+    ///     A group is a set of lemmas that are connected through forms they share (<i>wound</i> is a form of <i>wind</i>
+    ///     and of <i>wound</i>, so both lemmas are one group); every form's candidates lie in one group. The groups are
+    ///     derived from the inventory alone, never from training rows, so adding or removing rows cannot move a reading
+    ///     into another group.
+    /// </remarks>
+    internal int GroupCount => _groupNames.Length;
 
     /// <summary>
-    ///     Gets the role salt of a reading.
+    ///     Gets the headword group of a reading.
     /// </summary>
     /// <param name="readingIndex">The reading's table index.</param>
-    /// <returns>The salt that binds a feature to the reading's role, shared across lemmas.</returns>
-    internal uint RoleSalt(int readingIndex) => _roleSalts[readingIndex];
+    /// <returns>The group index, from 0 to <see cref="GroupCount"/> minus 1; the groups are in the ordinal order of their names.</returns>
+    internal int GroupOf(int readingIndex) => _readingGroups[readingIndex];
+
+    /// <summary>
+    ///     Gets the name of a headword group.
+    /// </summary>
+    /// <param name="group">The group index.</param>
+    /// <returns>The smallest lemma of the group by ordinal comparison, for example <c>wind</c>.</returns>
+    internal string GroupName(int group) => _groupNames[group];
+
+    /// <summary>
+    ///     Gets the role of a reading.
+    /// </summary>
+    /// <param name="readingIndex">The reading's table index.</param>
+    /// <returns>The text after the first dot of the reading id (<c>noun</c> for <c>record.noun</c>), shared by the readings of many lemmas.</returns>
+    internal string RoleOf(int readingIndex) => ReadingIdSyntax.RoleOf(_ids[readingIndex]);
 
     /// <summary>
     ///     Parses an inventory from two tables.
@@ -642,6 +659,78 @@ public sealed class ReadingInventory
         });
 
         return new ReadingInventory(version, [.. ids], [.. active], [.. adjective], [.. auxiliary], [.. noun], [.. properNoun], [.. lemmas], [.. formNames], [.. candidateLists]);
+    }
+
+    /// <summary>
+    ///     Derives the headword group of every reading: the connected components of the lemmas under "two lemmas that
+    ///     share a written form".
+    /// </summary>
+    /// <param name="lemmas">The lemma of each reading.</param>
+    /// <param name="candidateLists">For each form, its candidate reading indexes.</param>
+    /// <returns>The group of each reading and the group names; the groups are numbered in the ordinal order of their names.</returns>
+    private static (int[] ReadingGroups, string[] GroupNames) DeriveGroups(string[] lemmas, List<int>[] candidateLists)
+    {
+        // Union-find over the distinct lemmas, in ordinal order, so the result never depends on the table order.
+        var distinct = lemmas.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToArray();
+        var lemmaIndex = new Dictionary<string, int>(distinct.Length, StringComparer.Ordinal);
+        for (var i = 0; i < distinct.Length; i++)
+        {
+            lemmaIndex[distinct[i]] = i;
+        }
+
+        var parent = new int[distinct.Length];
+        for (var i = 0; i < parent.Length; i++)
+        {
+            parent[i] = i;
+        }
+
+        int Find(int x)
+        {
+            while (parent[x] != x)
+            {
+                parent[x] = parent[parent[x]];
+                x = parent[x];
+            }
+
+            return x;
+        }
+
+        foreach (var candidates in candidateLists)
+        {
+            var first = Find(lemmaIndex[lemmas[candidates[0]]]);
+            for (var c = 1; c < candidates.Count; c++)
+            {
+                var other = Find(lemmaIndex[lemmas[candidates[c]]]);
+
+                // The smaller lemma index becomes the root, so the root of a set is always its smallest lemma.
+                if (other < first)
+                {
+                    (first, other) = (other, first);
+                }
+
+                parent[other] = first;
+            }
+        }
+
+        // The roots in ascending order are the groups in ascending name order.
+        var groupOfRoot = new Dictionary<int, int>();
+        var names = new List<string>();
+        for (var i = 0; i < distinct.Length; i++)
+        {
+            if (Find(i) == i)
+            {
+                groupOfRoot[i] = names.Count;
+                names.Add(distinct[i]);
+            }
+        }
+
+        var readingGroups = new int[lemmas.Length];
+        for (var r = 0; r < lemmas.Length; r++)
+        {
+            readingGroups[r] = groupOfRoot[Find(lemmaIndex[lemmas[r]])];
+        }
+
+        return (readingGroups, [.. names]);
     }
 
     /// <summary>

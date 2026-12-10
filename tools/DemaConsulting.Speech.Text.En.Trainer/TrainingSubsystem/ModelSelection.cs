@@ -115,18 +115,10 @@ internal static class ModelSelection
         var (step, nllMicro) = ChooseTemperature(inventory, calibration, weights, mask, settings);
         var temperature = (float)step / settings.TemperatureDivisor;
 
-        // Build both images from the kept weights.
-        var pairs = new List<(uint Bucket, short Weight)>();
-        for (var bucket = 0; bucket < weights.Length; bucket++)
-        {
-            if (weights[bucket] != 0)
-            {
-                pairs.Add(((uint)bucket, weights[bucket]));
-            }
-        }
-
-        var uncompressed = HeteronymModelWriter.Compile(settings.HashBits, ReadingInventory.CurrentVersion, temperature, settings.Scale, pairs, compress: false, TrainerVersion, corpus.DataSha256Bytes);
-        var compressed = HeteronymModelWriter.Compile(settings.HashBits, ReadingInventory.CurrentVersion, temperature, settings.Scale, pairs, compress: true, TrainerVersion, corpus.DataSha256Bytes);
+        // Build both images from the kept weights: the hashed weights are laid out as per-headword dictionaries (interim, see LegacyHashing).
+        var (groups, weightCount) = Materialize(corpus, weights, mask);
+        var uncompressed = HeteronymModelWriter.Compile(ReadingInventory.CurrentVersion, temperature, settings.Scale, groups, [], compress: false, TrainerVersion, corpus.DataSha256Bytes);
+        var compressed = HeteronymModelWriter.Compile(ReadingInventory.CurrentVersion, temperature, settings.Scale, groups, [], compress: true, TrainerVersion, corpus.DataSha256Bytes);
 
         var devNatural = dev.Count(static row => row.Row.IsNatural);
         var final = epochs[bestEpoch - 1];
@@ -140,10 +132,72 @@ internal static class ModelSelection
             final.AllCorrect,
             dev.Count,
             nllMicro,
-            pairs.Count,
+            weightCount,
             uncompressed.Length,
             Convert.ToHexString(SHA256.HashData(uncompressed)).ToLowerInvariant());
         return new TrainedModel(inputs, result, uncompressed, compressed, epochs);
+    }
+
+    /// <summary>
+    ///     Lays out hashed bucket weights as per-headword weight dictionaries for the model writer.
+    /// </summary>
+    /// <param name="corpus">The corpus whose training rows name the (feature, reading) pairs to look up.</param>
+    /// <param name="weights">The kept weights by bucket.</param>
+    /// <param name="mask">The bucket mask.</param>
+    /// <returns>The groups with weights and the number of weights in them.</returns>
+    /// <remarks>
+    ///     Interim until the per-headword trainer replaces the perceptron: for every training and development row, every
+    ///     candidate reading and every feature key of the row, the weight of the bucket the key selects for the reading
+    ///     becomes the weight of the reading for the key in the reading's group. (The development rows are included so that
+    ///     the model scores them exactly as the hashed weights the epochs and the temperature were chosen on; only
+    ///     weights that training learned are read, never a label of a development row.) A pair that no row names has no
+    ///     weight, exactly as its bucket (apart from chance collisions) had none. Deterministic: the writer writes the one
+    ///     canonical order.
+    /// </remarks>
+    private static (List<ModelGroupInput> Groups, int WeightCount) Materialize(TrainingCorpus corpus, short[] weights, uint mask)
+    {
+        var inventory = corpus.Inventory;
+        var byGroup = new SortedDictionary<int, Dictionary<(int Reading, uint Key), short>>();
+        foreach (var row in corpus.Train.Concat(corpus.Dev))
+        {
+            if (!row.IsAligned || !row.IsAmbiguous)
+            {
+                continue;
+            }
+
+            foreach (var reading in row.Candidates)
+            {
+                var group = inventory.GroupOf(reading);
+                if (!byGroup.TryGetValue(group, out var pairs))
+                {
+                    pairs = [];
+                    byGroup[group] = pairs;
+                }
+
+                var salt = LegacyHashing.LabelSalt(inventory, reading);
+                foreach (var key in row.Features)
+                {
+                    var weight = weights[LegacyHashing.Bucket(key, salt, mask)];
+                    if (weight != 0)
+                    {
+                        pairs[(reading, key)] = weight;
+                    }
+                }
+            }
+        }
+
+        var groups = new List<ModelGroupInput>();
+        var count = 0;
+        foreach (var (group, pairs) in byGroup)
+        {
+            var readings = Enumerable.Range(0, inventory.ReadingCount).Where(reading => inventory.GroupOf(reading) == group).ToArray();
+            groups.Add(new ModelGroupInput(
+                [.. readings.Select(inventory.ReadingIdAt)],
+                pairs.Select(pair => new ModelWeightInput(pair.Key.Key, Array.IndexOf(readings, pair.Key.Reading), pair.Value)).ToList()));
+            count += pairs.Count;
+        }
+
+        return (groups, count);
     }
 
     /// <summary>

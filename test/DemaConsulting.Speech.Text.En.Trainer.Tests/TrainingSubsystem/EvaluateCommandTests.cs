@@ -161,7 +161,7 @@ public sealed class EvaluateCommandTests
         var recordDirectory = Path.Combine(fixture.BaseDirectory, "record");
         CommandHarness.Evaluate(fixture, "--model-dir", modelDirectory, "--write", "--record-dir", recordDirectory);
         var empty = Path.Combine(fixture.BaseDirectory, "empty.bin");
-        File.WriteAllBytes(empty, HeteronymModelWriter.Compile(18, ReadingInventory.CurrentVersion, 1f, 64f, []));
+        File.WriteAllBytes(empty, HeteronymModelWriter.Compile(ReadingInventory.CurrentVersion, 1f, 64f, [], []));
 
         // Act
         var (exitCode, output, _) = CommandHarness.Evaluate(fixture, "--model-dir", modelDirectory, "--model", empty, "--gate", "--record-dir", recordDirectory);

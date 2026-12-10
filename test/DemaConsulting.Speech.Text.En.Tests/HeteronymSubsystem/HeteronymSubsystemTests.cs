@@ -4,7 +4,7 @@ using DemaConsulting.Speech.Text.En.Tests.Fakes;
 namespace DemaConsulting.Speech.Text.En.Tests.HeteronymSubsystem;
 
 /// <summary>
-///     Subsystem tests for the HeteronymSubsystem: the inventory, the feature extractor, the sparse model,
+///     Subsystem tests for the HeteronymSubsystem: the inventory, the feature extractor, the model,
 ///     the classifier and the model provider working together. The tagger that feeds the contexts is the
 ///     real one (reached through the test fixture, the same path the analyzer uses).
 /// </summary>
@@ -69,7 +69,7 @@ public sealed class HeteronymSubsystemTests
     {
         // Arrange
         var inventory = ReadingInventory.Default;
-        var classifier = new HeteronymClassifier(inventory, HeteronymModel.Load(HeteronymModelWriter.Compile(18, inventory.Version, 1f, 64f, [])));
+        var classifier = new HeteronymClassifier(inventory, HeteronymModel.Load(HeteronymModelWriter.Compile(inventory.Version, 1f, 64f, [], [])));
 
         // Act / Assert
         for (var form = 0; form < inventory.FormCount; form++)

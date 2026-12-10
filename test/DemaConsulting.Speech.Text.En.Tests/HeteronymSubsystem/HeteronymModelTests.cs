@@ -7,56 +7,153 @@ namespace DemaConsulting.Speech.Text.En.Tests.HeteronymSubsystem;
 
 /// <summary>
 ///     Unit tests for <see cref="HeteronymModel"/>, <see cref="HeteronymModelWriter"/> and the
-///     <c>HETW</c> file rules they share through <see cref="ModelBinaryFormat"/>: round trips, strict
-///     validation of every field, strict Deflate handling and a seeded fuzz of the loader.
+///     <c>HETW</c> file rules they share through <see cref="ModelBinaryFormat"/>: round trips of the exact per-headword
+///     weights and the shared prior, canonical output, strict validation of every header field and every payload
+///     structure, strict Deflate handling, bounded allocation and a seeded fuzz of the loader.
 /// </summary>
 public sealed class HeteronymModelTests
 {
-    /// <summary>The weights of the standard test model: first and last buckets, word boundaries and negative values.</summary>
-    private static readonly (uint Bucket, short Weight)[] StandardWeights =
+    /// <summary>The header offsets of the fields the tests patch.</summary>
+    private const int FormatVersionOffset = 4, FlagsOffset = 6, FeatureSetOffset = 8, InventoryOffset = 10, ConceptsVersionOffset = 12,
+        ReservedLowOffset = 14, TemperatureOffset = 16, ScaleOffset = 20, TrainerOffset = 24, ReadingCountOffset = 28, GroupCountOffset = 32,
+        PriorCountOffset = 36, KeyCountOffset = 40, WeightCountOffset = 44, PayloadLengthOffset = 48, StoredLengthOffset = 52,
+        ChecksumOffset = 56, ReservedHighOffset = 60, ManifestOffset = 64, ConceptsHashOffset = 96;
+
+    /// <summary>The shared prior of the standard test model: two roles, one weight at the extremes of the key range.</summary>
+    private static readonly ModelPriorInput[] StandardPrior =
     [
-        (0u, 5), (1u, -7), (63u, 64), (64u, -64), (65u, 3), (127u, 100), (128u, -1), (1_000u, 32_767), (40_000u, -32_767), (65_535u, 9),
+        new("noun", 0u, 12), new("noun", uint.MaxValue, -34), new("verb", 77u, 5),
     ];
 
-    /// <summary>Proves a compressed model round-trips with every header field and weight preserved.</summary>
+    /// <summary>Proves a compressed model round-trips with every header field, every weight and the prior preserved exactly.</summary>
     [Fact]
-    public void HeteronymModel_Load_RoundTrip_PreservesHeaderAndWeights()
+    public void HeteronymModel_Load_RoundTrip_PreservesHeaderWeightsAndPrior()
     {
         // Arrange
         var manifest = Enumerable.Range(1, 32).Select(i => (byte)i).ToArray();
-        var image = HeteronymModelWriter.Compile(16, 2, 1.5f, 64f, StandardWeights, compress: true, trainerVersion: 77, dataManifestSha256: manifest);
+        var concepts = Enumerable.Range(100, 32).Select(i => (byte)i).ToArray();
+        var image = HeteronymModelWriter.Compile(2, 1.5f, 64f, StandardGroups(), StandardPrior, compress: true, trainerVersion: 77, dataManifestSha256: manifest, conceptsVersion: 9, conceptsSha256: concepts);
 
         // Act
         var model = HeteronymModel.Load(image);
 
-        // Assert
-        Assert.Equal(16, model.HashBits);
+        // Assert: the header
         Assert.Equal(1.5f, model.Temperature);
         Assert.Equal(64f, model.Scale);
         Assert.Equal(2, model.InventoryVersion);
         Assert.Equal(HeteronymFeatureExtractor.FeatureSetVersion, model.FeatureSetVersion);
+        Assert.Equal(2, model.FeatureSetVersion);
+        Assert.Equal(9, model.ConceptsVersion);
         Assert.Equal(77u, model.TrainerVersion);
-        Assert.Equal(StandardWeights.Length, model.RowCount);
-        Assert.Equal(65_535u, model.Mask);
-        Assert.All(StandardWeights, pair => Assert.Equal(pair.Weight, model.GetWeight(pair.Bucket)));
-        Assert.True((image[6] & 1) == 1);
+        Assert.Equal(manifest, model.DataManifestSha256.ToArray());
+        Assert.Equal(concepts, model.ConceptsSha256.ToArray());
+        Assert.Equal(2, BinaryPrimitives.ReadUInt16LittleEndian(image.AsSpan(FormatVersionOffset)));
+        Assert.Equal(77u, BinaryPrimitives.ReadUInt32LittleEndian(image.AsSpan(TrainerOffset)));
+        Assert.Equal(manifest, image.AsSpan(ManifestOffset, 32).ToArray());
+        Assert.Equal(concepts, image.AsSpan(ConceptsHashOffset, 32).ToArray());
+        Assert.True((image[FlagsOffset] & 1) == 1);
+
+        // Assert: the counts
+        Assert.Equal(8, model.ReadingCount);
+        Assert.Equal(4, model.GroupCount);
+        Assert.Equal(8, model.KeyCount);
+        Assert.Equal(10, model.WeightCount);
+        Assert.Equal(3, model.PriorCount);
+        Assert.Equal(2, model.RoleCount);
+
+        // Assert: every weight
+        Assert.Equal(5, Weight(model, "record.verb", 0u));
+        Assert.Equal(-7, Weight(model, "record.noun", 0u));
+        Assert.Equal(64, Weight(model, "record.noun", 1u));
+        Assert.Equal(100, Weight(model, "record.verb", 0x80000000u));
+        Assert.Equal(32_767, Weight(model, "record.noun", uint.MaxValue));
+        Assert.Equal(-32_767, Weight(model, "record.verb", 1_000u));
+        Assert.Equal(3, Weight(model, "wound.injury", 1u));
+        Assert.Equal(9, Weight(model, "wind.coil", 1u));
+        Assert.Equal(-1, Weight(model, "wind.coil", 4_000_000_000u));
+        Assert.Equal(1, Weight(model, "lead.guide", 7u));
+
+        // Assert: the prior
+        var noun = model.FindRole("noun");
+        var verb = model.FindRole("verb");
+        Assert.Equal(12, model.GetPriorWeight(noun, 0u));
+        Assert.Equal(-34, model.GetPriorWeight(noun, uint.MaxValue));
+        Assert.Equal(5, model.GetPriorWeight(verb, 77u));
+        Assert.Equal(0, model.GetPriorWeight(verb, 78u));
+        Assert.Equal(-1, model.FindRole("adj"));
     }
 
-    /// <summary>Proves buckets with no stored weight read as zero, including at word boundaries and beyond the table.</summary>
+    /// <summary>Proves the readings of a model are found by id, in canonical order: ids ascending, groups ordered by their first reading, readings of a group ascending.</summary>
     [Fact]
-    public void HeteronymModel_GetWeight_AbsentAndOutOfTableBuckets_AreZero()
+    public void HeteronymModel_TryFindReading_ReadingsAndGroups_AreInCanonicalOrder()
+    {
+        // Act
+        var model = HeteronymModel.Load(Standard(compress: true));
+
+        // Assert
+        Assert.Equal(["bass.fish", "bass.music", "lead.guide", "record.noun", "record.verb", "wind.air", "wind.coil", "wound.injury"], Enumerable.Range(0, model.ReadingCount).Select(model.ReadingIdAt));
+        Assert.True(model.TryFindReading("record.verb", out var group, out var ordinal));
+        Assert.Equal((2, 1), (group, ordinal));
+        Assert.Equal(2, model.GroupReadingCount(2));
+        Assert.Equal("record.noun", model.GroupReadingId(2, 0));
+        Assert.True(model.TryFindReading("wound.injury", out group, out ordinal));
+        Assert.Equal((3, 2), (group, ordinal));
+        Assert.Equal(3, model.GroupReadingCount(3));
+        Assert.True(model.TryFindReading("bass.fish", out group, out _));
+        Assert.Equal(0, group);
+        Assert.False(model.TryFindReading("record.adj", out group, out ordinal));
+        Assert.Equal((-1, -1), (group, ordinal));
+        Assert.Equal([0u, 1u, 1_000u, 0x80000000u, uint.MaxValue], model.GroupKeys(2).ToArray());
+        Assert.Equal(0, model.GroupKeys(0).Length);
+    }
+
+    /// <summary>Proves a key with no stored weight, a key another reading of the group has, a key of another group and a role without a prior all read as zero or absent.</summary>
+    [Fact]
+    public void HeteronymModel_GetWeight_AbsentKeyOrReading_IsZero()
     {
         // Arrange
-        var model = HeteronymModel.Load(HeteronymModelWriter.Compile(16, 1, 1f, 64f, StandardWeights));
+        var model = HeteronymModel.Load(Standard(compress: false));
+        Assert.True(model.TryFindReading("record.noun", out var recordGroup, out _));
 
-        // Act / Assert
-        foreach (var bucket in new uint[] { 2, 62, 66, 126, 129, 999, 1_001, 65_534 })
+        // Act / Assert: a key nobody has, a key of another group, and a key only the other reading of the group has
+        Assert.Equal(-1, model.FindKey(recordGroup, 2u));
+        Assert.Equal(0, Weight(model, "record.noun", 2u));
+        Assert.Equal(0, Weight(model, "record.noun", 4_000_000_000u));
+        Assert.Equal(0, Weight(model, "record.noun", 1_000u));
+        Assert.Equal(0, Weight(model, "wind.air", 1u));
+        Assert.Equal(0, Weight(model, "wind.air", 4_000_000_000u));
+
+        // Assert: a present key lists only the readings that have a weight, in ascending order
+        var row = model.FindKey(recordGroup, 0u);
+        Assert.True(row >= 0);
+        Assert.Equal(new[] { 0, 1 }, model.RowOrdinals(row).ToArray().Select(i => (int)i));
+        Assert.Equal(new[] { -7, 5 }, model.RowWeights(row).ToArray().Select(w => (int)w));
+        Assert.Equal(1, model.RowOrdinals(model.FindKey(recordGroup, 1u)).Length);
+    }
+
+    /// <summary>Proves the writer is canonical: the order of the groups, readings, weights and prior entries given never changes the bytes, and a weight of zero is the same as no weight.</summary>
+    [Fact]
+    public void HeteronymModelWriter_Compile_InputOrderAndZeroWeights_DoNotChangeBytes()
+    {
+        // Arrange: the same model with everything reversed, the readings of each group reordered with the weights renumbered, and zeros added
+        var reversed = Enumerable.Reverse(StandardGroups()).Select(group =>
         {
-            Assert.Equal(0, model.GetWeight(bucket));
-        }
+            var ids = group.ReadingIds.Reverse().ToArray();
+            var map = group.ReadingIds.Select((id, index) => (id, index)).ToDictionary(pair => pair.id, pair => Array.IndexOf(ids, pair.id));
+            var weights = group.Weights
+                .Select(weight => new ModelWeightInput(weight.Key, map[group.ReadingIds[weight.Reading]], weight.Weight))
+                .Reverse()
+                .Append(new ModelWeightInput(123_456u, 0, 0))
+                .ToList();
+            return new ModelGroupInput(ids, weights);
+        });
 
-        Assert.Equal(0, model.GetWeight(65_536));
-        Assert.Equal(0, model.GetWeight(uint.MaxValue));
+        // Act
+        var first = HeteronymModelWriter.Compile(2, 1f, 64f, StandardGroups(), StandardPrior, compress: false);
+        var second = HeteronymModelWriter.Compile(2, 1f, 64f, reversed, Enumerable.Reverse(StandardPrior).Append(new ModelPriorInput("adj", 5, 0)), compress: false);
+
+        // Assert
+        Assert.Equal(first, second);
     }
 
     /// <summary>Proves the compressed and the raw form of one model rewrite to byte-identical uncompressed images.</summary>
@@ -64,8 +161,8 @@ public sealed class HeteronymModelTests
     public void HeteronymModelWriter_ToUncompressedImage_CompressedAndRaw_AreIdentical()
     {
         // Arrange
-        var compressed = HeteronymModelWriter.Compile(16, 2, 1f, 64f, StandardWeights, compress: true);
-        var raw = HeteronymModelWriter.Compile(16, 2, 1f, 64f, StandardWeights, compress: false);
+        var compressed = Standard(compress: true);
+        var raw = Standard(compress: false);
 
         // Act
         var fromCompressed = HeteronymModelWriter.ToUncompressedImage(compressed);
@@ -82,27 +179,30 @@ public sealed class HeteronymModelTests
     public void HeteronymModel_Load_Stream_EqualsLoadBytes()
     {
         // Arrange
-        var image = HeteronymModelWriter.Compile(16, 1, 1f, 64f, StandardWeights);
-        using var stream = new MemoryStream(image);
+        using var stream = new MemoryStream(Standard(compress: true));
 
         // Act
         var model = HeteronymModel.Load(stream);
 
         // Assert
         Assert.True(stream.CanRead);
-        Assert.All(StandardWeights, pair => Assert.Equal(pair.Weight, model.GetWeight(pair.Bucket)));
+        Assert.Equal(5, Weight(model, "record.verb", 0u));
     }
 
-    /// <summary>Proves a model with no weights is valid.</summary>
+    /// <summary>Proves a model with no groups, and a model whose groups have no weights, are valid and score nothing.</summary>
     [Fact]
-    public void HeteronymModel_Load_NoWeights_IsValid()
+    public void HeteronymModel_Load_NoGroupsOrNoWeights_IsValid()
     {
         // Act
-        var model = HeteronymModel.Load(HeteronymModelWriter.Compile(16, 1, 1f, 64f, [], compress: true));
+        var empty = HeteronymModel.Load(HeteronymModelWriter.Compile(1, 1f, 64f, [], [], compress: true));
+        var hollow = HeteronymModel.Load(HeteronymModelWriter.Compile(1, 1f, 64f, [new ModelGroupInput(["a.b", "a.c"], [new ModelWeightInput(1u, 0, 0)])], []));
 
         // Assert
-        Assert.Equal(0, model.RowCount);
-        Assert.Equal(0, model.GetWeight(0));
+        Assert.Equal((0, 0, 0, 0), (empty.GroupCount, empty.ReadingCount, empty.KeyCount, empty.WeightCount));
+        Assert.False(empty.TryFindReading("a.b", out _, out _));
+        Assert.Equal((1, 2, 0, 0), (hollow.GroupCount, hollow.ReadingCount, hollow.KeyCount, hollow.WeightCount));
+        Assert.Equal(0, Weight(hollow, "a.b", 1u));
+        Assert.Equal(0, hollow.PriorCount);
     }
 
     /// <summary>Proves null arguments are rejected.</summary>
@@ -149,10 +249,25 @@ public sealed class HeteronymModelTests
     public void HeteronymModel_Load_ShortHeader_IsRejectedAsTruncated()
     {
         // Arrange
-        var image = Standard(compress: false)[..79];
+        var image = Standard(compress: false)[..(ModelBinaryFormat.HeaderLength - 1)];
 
         // Act / Assert
-        AssertInvalid(image, "truncated: the header needs 80 bytes");
+        AssertInvalid(image, "truncated: the header needs 128 bytes");
+    }
+
+    /// <summary>Proves the format version of the previous generation (1) and any other is rejected with a message that names it.</summary>
+    /// <param name="version">The version to patch in.</param>
+    [Theory]
+    [InlineData(1)]
+    [InlineData(3)]
+    public void HeteronymModel_Load_OtherFormatVersion_IsRejected(int version)
+    {
+        // Arrange
+        var image = Standard(compress: false);
+        BinaryPrimitives.WriteUInt16LittleEndian(image.AsSpan(FormatVersionOffset), (ushort)version);
+
+        // Act / Assert
+        AssertInvalid(image, $"Unsupported heteronym model format version {version}; this build reads version 2");
     }
 
     /// <summary>Proves each invalid header field is rejected with a message that names it.</summary>
@@ -160,13 +275,12 @@ public sealed class HeteronymModelTests
     /// <param name="bytes">The little-endian bytes to write there.</param>
     /// <param name="expected">The text the message must contain.</param>
     [Theory]
-    [InlineData(4, new byte[] { 2, 0 }, "Unsupported heteronym model format version 2")]
-    [InlineData(6, new byte[] { 2, 0 }, "unknown flag bits 0x0002")]
-    [InlineData(8, new byte[] { 0, 0 }, "the feature-set version must be at least 1")]
-    [InlineData(10, new byte[] { 0, 0 }, "the inventory version must be at least 1")]
-    [InlineData(12, new byte[] { 15 }, "the hash bits 15 are outside 16 to 24")]
-    [InlineData(12, new byte[] { 25 }, "the hash bits 25 are outside 16 to 24")]
-    [InlineData(44, new byte[] { 1, 0, 0, 0 }, "a reserved field is not zero")]
+    [InlineData(FlagsOffset, new byte[] { 2, 0 }, "unknown flag bits 0x0002")]
+    [InlineData(FeatureSetOffset, new byte[] { 0, 0 }, "the feature-set version must be at least 1")]
+    [InlineData(InventoryOffset, new byte[] { 0, 0 }, "the inventory version must be at least 1")]
+    [InlineData(ConceptsVersionOffset, new byte[] { 0, 0 }, "the concepts version must be at least 1")]
+    [InlineData(ReservedLowOffset, new byte[] { 1, 0 }, "a reserved field is not zero")]
+    [InlineData(ReservedHighOffset, new byte[] { 0, 0, 0, 1 }, "a reserved field is not zero")]
     public void HeteronymModel_Load_InvalidHeaderField_IsRejected(int offset, byte[] bytes, string expected)
     {
         // Arrange
@@ -177,32 +291,37 @@ public sealed class HeteronymModelTests
         AssertInvalid(image, expected);
     }
 
-    /// <summary>Proves a well-formed file that records another feature-set version still loads, with that version preserved, so the caller can report it as incompatible rather than invalid.</summary>
+    /// <summary>Proves a well-formed file that records another feature-set version, inventory version, concepts version or concepts hash still loads, with the values preserved, so the caller can report it as incompatible rather than invalid.</summary>
     [Fact]
-    public void HeteronymModel_Load_OtherFeatureSetVersion_LoadsAndPreservesVersion()
+    public void HeteronymModel_Load_OtherVersionsOrConceptsHash_LoadAndArePreserved()
     {
-        // Arrange: the header is not covered by the checksum, so patching the field keeps the file well-formed
+        // Arrange: the header is not covered by the checksum, so patching the fields keeps the file well-formed
         var image = Standard(compress: true);
-        BinaryPrimitives.WriteUInt16LittleEndian(image.AsSpan(8), 7);
+        BinaryPrimitives.WriteUInt16LittleEndian(image.AsSpan(FeatureSetOffset), 7);
+        BinaryPrimitives.WriteUInt16LittleEndian(image.AsSpan(InventoryOffset), 40_000);
+        BinaryPrimitives.WriteUInt16LittleEndian(image.AsSpan(ConceptsVersionOffset), 5);
+        image[ConceptsHashOffset] ^= 0xFF;
 
         // Act
         var model = HeteronymModel.Load(image);
 
         // Assert
         Assert.Equal(7, model.FeatureSetVersion);
-        Assert.Equal(StandardWeights.Length, model.RowCount);
-        Assert.All(StandardWeights, pair => Assert.Equal(pair.Weight, model.GetWeight(pair.Bucket)));
+        Assert.Equal(40_000, model.InventoryVersion);
+        Assert.Equal(5, model.ConceptsVersion);
+        Assert.Equal(image[ConceptsHashOffset], model.ConceptsSha256[0]);
+        Assert.Equal(5, Weight(model, "record.verb", 0u));
     }
 
     /// <summary>Proves a temperature or scale that is NaN, infinite, zero, negative or above the maximum is rejected.</summary>
     /// <param name="offset">16 for the temperature, 20 for the scale.</param>
     /// <param name="value">The invalid value.</param>
     [Theory]
-    [InlineData(16, float.NaN)]
-    [InlineData(16, 0f)]
-    [InlineData(16, 1.0000001e6f)]
-    [InlineData(20, -64f)]
-    [InlineData(20, 2e6f)]
+    [InlineData(TemperatureOffset, float.NaN)]
+    [InlineData(TemperatureOffset, 0f)]
+    [InlineData(TemperatureOffset, 1.0000001e6f)]
+    [InlineData(ScaleOffset, -64f)]
+    [InlineData(ScaleOffset, 2e6f)]
     public void HeteronymModel_Load_InvalidTemperatureOrScale_IsRejected(int offset, float value)
     {
         // Arrange
@@ -210,7 +329,7 @@ public sealed class HeteronymModelTests
         BinaryPrimitives.WriteSingleLittleEndian(image.AsSpan(offset), value);
 
         // Act / Assert
-        AssertInvalid(image, offset == 16 ? "the temperature must be finite and greater than zero" : "the scale must be finite and greater than zero");
+        AssertInvalid(image, offset == TemperatureOffset ? "the temperature must be finite and greater than zero" : "the scale must be finite and greater than zero");
     }
 
     /// <summary>Proves the boundary values of temperature and scale (1e6, tiny positive) are accepted.</summary>
@@ -218,23 +337,54 @@ public sealed class HeteronymModelTests
     public void HeteronymModel_Load_BoundaryTemperatureAndScale_AreAccepted()
     {
         // Act
-        var model = HeteronymModel.Load(HeteronymModelWriter.Compile(16, 1, 1e6f, float.Epsilon, StandardWeights));
+        var model = HeteronymModel.Load(HeteronymModelWriter.Compile(1, 1e6f, float.Epsilon, StandardGroups(), []));
 
         // Assert
         Assert.Equal(1e6f, model.Temperature);
         Assert.Equal(float.Epsilon, model.Scale);
     }
 
-    /// <summary>Proves a row count above the hash table size (or the payload cap) is rejected.</summary>
-    [Fact]
-    public void HeteronymModel_Load_RowCountAboveTable_IsRejected()
+    /// <summary>Proves counts that cannot be true (too many readings, more groups than readings, groups without readings, weights without keys or more weights per key than a group can have) are rejected.</summary>
+    /// <param name="offset">The offset of the count.</param>
+    /// <param name="value">The count to patch in.</param>
+    /// <param name="expected">The text the message must contain.</param>
+    [Theory]
+    [InlineData(ReadingCountOffset, 65_536u, "the reading count or the group count is out of range")]
+    [InlineData(GroupCountOffset, 9u, "the reading count or the group count is out of range")]
+    [InlineData(GroupCountOffset, 0u, "the reading count or the group count is out of range")]
+    [InlineData(WeightCountOffset, 7u, "the key count or the weight count is out of range")]
+    [InlineData(WeightCountOffset, 129u, "the key count or the weight count is out of range")]
+    [InlineData(KeyCountOffset, 11u, "the key count or the weight count is out of range")]
+    public void HeteronymModel_Load_ImpossibleCounts_AreRejected(int offset, uint value, string expected)
     {
-        // Arrange: 65,537 rows cannot fit 2^16 buckets
+        // Arrange
         var image = Standard(compress: false);
-        BinaryPrimitives.WriteUInt32LittleEndian(image.AsSpan(24), 65_537);
+        BinaryPrimitives.WriteUInt32LittleEndian(image.AsSpan(offset), value);
 
         // Act / Assert
-        AssertInvalid(image, "the row count is larger than the hash table or the payload cap allows");
+        AssertInvalid(image, expected);
+    }
+
+    /// <summary>Proves counts that the payload is too short to hold are rejected before anything is allocated for them.</summary>
+    [Fact]
+    public void HeteronymModel_Load_CountsLargerThanThePayload_AreRejectedWithoutAllocatingForThem()
+    {
+        // Arrange: claim the most readings, a million keys and half a million prior weights from a payload of a few hundred bytes
+        var image = Standard(compress: false);
+        BinaryPrimitives.WriteUInt32LittleEndian(image.AsSpan(ReadingCountOffset), ModelBinaryFormat.MaxReadings);
+        BinaryPrimitives.WriteUInt32LittleEndian(image.AsSpan(GroupCountOffset), ModelBinaryFormat.MaxReadings);
+        BinaryPrimitives.WriteUInt32LittleEndian(image.AsSpan(KeyCountOffset), 1_000_000);
+        BinaryPrimitives.WriteUInt32LittleEndian(image.AsSpan(WeightCountOffset), 2_000_000);
+        BinaryPrimitives.WriteUInt32LittleEndian(image.AsSpan(PriorCountOffset), 500_000);
+
+        // Act
+        var before = GC.GetAllocatedBytesForCurrentThread();
+        var exception = Assert.Throws<InvalidDataException>(() => HeteronymModel.Load(image));
+        var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+
+        // Assert: nothing close to the 20 MiB the claimed counts would need was allocated
+        Assert.Contains("the payload length does not fit the counts", exception.Message, StringComparison.Ordinal);
+        Assert.True(allocated < 256 * 1024, $"{allocated} bytes were allocated before the counts were rejected");
     }
 
     /// <summary>Proves a payload length above the cap is rejected before any inflation is attempted.</summary>
@@ -243,7 +393,7 @@ public sealed class HeteronymModelTests
     {
         // Arrange
         var image = Standard(compress: true);
-        BinaryPrimitives.WriteUInt32LittleEndian(image.AsSpan(28), (uint)ModelBinaryFormat.MaxPayloadLength + 1);
+        BinaryPrimitives.WriteUInt32LittleEndian(image.AsSpan(PayloadLengthOffset), (uint)ModelBinaryFormat.MaxPayloadLength + 1);
 
         // Act
         var exception = Assert.Throws<InvalidDataException>(() => HeteronymModel.Load(image));
@@ -252,19 +402,16 @@ public sealed class HeteronymModelTests
         Assert.Contains("is larger than the maximum", exception.Message, StringComparison.Ordinal);
     }
 
-    /// <summary>Proves a payload length that cannot fit the row count (too small for the weights, or larger than any gap encoding) is rejected.</summary>
-    /// <param name="payloadLength">The declared payload length.</param>
-    [Theory]
-    [InlineData(29)]
-    [InlineData(71)]
-    public void HeteronymModel_Load_PayloadLengthNotFittingRowCount_IsRejected(int payloadLength)
+    /// <summary>Proves a payload length that is too small for the declared counts is rejected.</summary>
+    [Fact]
+    public void HeteronymModel_Load_PayloadLengthNotFittingCounts_IsRejected()
     {
-        // Arrange: 10 rows need 30 to 70 payload bytes
+        // Arrange
         var image = Standard(compress: false);
-        BinaryPrimitives.WriteUInt32LittleEndian(image.AsSpan(28), (uint)payloadLength);
+        BinaryPrimitives.WriteUInt32LittleEndian(image.AsSpan(PayloadLengthOffset), 20);
 
         // Act / Assert
-        AssertInvalid(image, "the payload length does not fit the row count");
+        AssertInvalid(image, "the payload length does not fit the counts");
     }
 
     /// <summary>Proves a stored length shorter than the bytes after the header reports trailing bytes, a longer one reports truncation, and an uncompressed payload must have equal stored and payload lengths.</summary>
@@ -275,11 +422,11 @@ public sealed class HeteronymModelTests
         var shorter = Standard(compress: false);
         var longer = Standard(compress: false);
         var unequal = Standard(compress: false);
-        var stored = BinaryPrimitives.ReadUInt32LittleEndian(shorter.AsSpan(32));
-        BinaryPrimitives.WriteUInt32LittleEndian(shorter.AsSpan(32), stored - 1);
-        BinaryPrimitives.WriteUInt32LittleEndian(longer.AsSpan(32), stored + 1);
-        var payload = BinaryPrimitives.ReadUInt32LittleEndian(unequal.AsSpan(28));
-        BinaryPrimitives.WriteUInt32LittleEndian(unequal.AsSpan(28), payload + 1);
+        var stored = BinaryPrimitives.ReadUInt32LittleEndian(shorter.AsSpan(StoredLengthOffset));
+        BinaryPrimitives.WriteUInt32LittleEndian(shorter.AsSpan(StoredLengthOffset), stored - 1);
+        BinaryPrimitives.WriteUInt32LittleEndian(longer.AsSpan(StoredLengthOffset), stored + 1);
+        var payload = BinaryPrimitives.ReadUInt32LittleEndian(unequal.AsSpan(PayloadLengthOffset));
+        BinaryPrimitives.WriteUInt32LittleEndian(unequal.AsSpan(PayloadLengthOffset), payload + 1);
 
         // Act / Assert
         AssertInvalid(shorter, "1 unexpected trailing bytes");
@@ -297,7 +444,7 @@ public sealed class HeteronymModelTests
             var changedByte = Standard(compress);
             changedByte[^1] ^= 0x01;
             var changedField = Standard(compress);
-            changedField[36] ^= 0xFF;
+            changedField[ChecksumOffset] ^= 0xFF;
 
             // Act / Assert
             AssertInvalid(changedByte, "the checksum does not match");
@@ -305,65 +452,44 @@ public sealed class HeteronymModelTests
         }
     }
 
-    /// <summary>Proves the payload structure is validated even when the file is otherwise consistent: a gap of zero.</summary>
-    [Fact]
-    public void HeteronymModel_Load_ZeroGap_IsRejected()
+    /// <summary>Proves every defect of the payload structure is rejected with a message that names it, even when the header and the checksum are consistent.</summary>
+    /// <param name="name">The name of the case in <see cref="MalformedPayloads"/>.</param>
+    [Theory]
+    [MemberData(nameof(MalformedPayloadNames))]
+    public void HeteronymModel_Load_MalformedPayload_IsRejected(string name)
     {
-        // Arrange: one row with gap 0 and weight 5
-        var payload = new byte[] { 0, 5, 0 };
+        // Arrange
+        var malformed = MalformedPayloads[name];
+        var image = Craft(malformed.Payload, malformed.Readings, malformed.Groups, malformed.Priors, malformed.Keys, malformed.Weights);
 
         // Act / Assert
-        AssertInvalid(Craft(payload, rows: 1), "a bucket gap of zero");
+        AssertInvalid(image, malformed.Expected);
     }
 
-    /// <summary>Proves a bucket beyond the hash table is rejected.</summary>
+    /// <summary>Proves the reference payload the malformed cases are derived from loads, so a case fails for its defect and nothing else.</summary>
     [Fact]
-    public void HeteronymModel_Load_BucketOutsideTable_IsRejected()
+    public void HeteronymModel_Load_ReferencePayload_Loads()
     {
-        // Arrange: first gap 65,537 puts the bucket at 65,536, one past the end of a 16-bit table
-        var payload = new byte[] { 0x81, 0x80, 0x04, 5, 0 };
+        // Act
+        var model = HeteronymModel.Load(Craft(ValidPayload().ToArray(), 2, 1, 0, 1, 1));
 
-        // Act / Assert
-        AssertInvalid(Craft(payload, rows: 1), "a bucket outside the hash table");
+        // Assert
+        Assert.Equal(7, Weight(model, "a.b", 5u));
+        Assert.Equal(0, Weight(model, "a.c", 5u));
     }
 
     /// <summary>Proves a varint longer than five bytes or with bits above 32 is rejected, and so is one that is cut off.</summary>
     [Fact]
     public void HeteronymModel_Load_BadVarints_AreRejected()
     {
-        // Act / Assert
-        AssertInvalid(Craft([0xFF, 0xFF, 0xFF, 0xFF, 0x1F, 5, 0], rows: 1), "an overlong varint");
-        AssertInvalid(Craft([0x80, 0x80, 0x80, 0x80, 0x80, 5, 0], rows: 1), "an overlong varint");
-        AssertInvalid(Craft([0xFF, 0xFF, 0xFF, 0xFF, 0x0F, 5, 0], rows: 1), "a varint larger than 2147483647");
-        AssertInvalid(Craft([0x81, 5, 0], rows: 1), "truncated inside a varint");
-    }
-
-    /// <summary>Proves a stored weight of zero or -32768 is rejected.</summary>
-    /// <param name="weight">The invalid weight.</param>
-    [Theory]
-    [InlineData((short)0)]
-    [InlineData(short.MinValue)]
-    public void HeteronymModel_Load_InvalidWeight_IsRejected(short weight)
-    {
-        // Arrange
-        var bytes = new byte[] { 1, 0, 0 };
-        BinaryPrimitives.WriteInt16LittleEndian(bytes.AsSpan(1), weight);
+        // Arrange: the first value of the string table is a reading id length
+        var padding = Enumerable.Repeat((byte)0, 24);
 
         // Act / Assert
-        AssertInvalid(Craft(bytes, rows: 1), "a weight that is zero or -32768");
-    }
-
-    /// <summary>Proves a payload longer or shorter than its gaps and weights is rejected.</summary>
-    [Fact]
-    public void HeteronymModel_Load_PayloadNotMatchingStructure_IsRejected()
-    {
-        // Arrange: one row (gap 1, weight 5) with one spare gap byte, and two declared rows with only one row of payload
-        var spare = new byte[] { 1, 1, 5, 0 };
-        var tooShort = new byte[] { 1, 5, 0 };
-
-        // Act / Assert
-        AssertInvalid(Craft(spare, rows: 1), "does not match its gaps and weights");
-        AssertInvalid(Craft(tooShort, rows: 2), "the payload length does not fit the row count");
+        AssertInvalid(Craft([0xFF, 0xFF, 0xFF, 0xFF, 0x1F, .. padding], 1, 1, 0, 0, 0), "an overlong varint");
+        AssertInvalid(Craft([0x80, 0x80, 0x80, 0x80, 0x80, .. padding], 1, 1, 0, 0, 0), "an overlong varint");
+        AssertInvalid(Craft([0xFF, 0xFF, 0xFF, 0xFF, 0x0F, .. padding], 1, 1, 0, 0, 0), "a varint larger than 2147483647");
+        AssertInvalid(Craft([3, 97, 46, 98, 0, 1, 0, 0x81], 1, 1, 0, 0, 0), "truncated inside a varint");
     }
 
     /// <summary>Proves a Deflate stream that is cut off is rejected even when the stored length and checksum are forged to match.</summary>
@@ -390,9 +516,9 @@ public sealed class HeteronymModelTests
         var stored = image.AsSpan(ModelBinaryFormat.HeaderLength).ToArray().Concat(new byte[] { 0, 0, 0, 0 }).ToArray();
         var longer = Standard(compress: true);
         var shorter = Standard(compress: true);
-        var length = BinaryPrimitives.ReadUInt32LittleEndian(longer.AsSpan(28));
-        BinaryPrimitives.WriteUInt32LittleEndian(longer.AsSpan(28), length + 1);
-        BinaryPrimitives.WriteUInt32LittleEndian(shorter.AsSpan(28), length - 1);
+        var length = BinaryPrimitives.ReadUInt32LittleEndian(longer.AsSpan(PayloadLengthOffset));
+        BinaryPrimitives.WriteUInt32LittleEndian(longer.AsSpan(PayloadLengthOffset), length + 1);
+        BinaryPrimitives.WriteUInt32LittleEndian(shorter.AsSpan(PayloadLengthOffset), length - 1);
 
         // Act / Assert: fewer bytes than declared is reported either as a short stream or a stream without its end
         AssertInvalid(Forge(image, stored));
@@ -404,17 +530,14 @@ public sealed class HeteronymModelTests
     [Fact]
     public void HeteronymModel_Load_InflationBomb_IsRejected()
     {
-        // Arrange: claim 180,000 payload bytes (60,000 rows) from a tiny stored region
+        // Arrange: claim 600,000 payload bytes from a tiny stored region
         var hostile = Standard(compress: true);
-        BinaryPrimitives.WriteUInt32LittleEndian(hostile.AsSpan(24), 60_000);
-        BinaryPrimitives.WriteUInt32LittleEndian(hostile.AsSpan(28), 60_000 * 3);
+        BinaryPrimitives.WriteUInt32LittleEndian(hostile.AsSpan(PayloadLengthOffset), 600_000);
 
         // Arrange: 64 MiB of zeros compress to a small stream; the header declares only 300,000 payload bytes
         var bomb = DeflateZeros(64 * 1024 * 1024);
         var image = Standard(compress: true);
-        image[12] = 24;
-        BinaryPrimitives.WriteUInt32LittleEndian(image.AsSpan(24), 100_000);
-        BinaryPrimitives.WriteUInt32LittleEndian(image.AsSpan(28), 300_000);
+        BinaryPrimitives.WriteUInt32LittleEndian(image.AsSpan(PayloadLengthOffset), 300_000);
         var forged = Forge(image, bomb);
 
         // Act
@@ -425,26 +548,21 @@ public sealed class HeteronymModelTests
         Assert.Contains("longer than declared", exception.Message, StringComparison.Ordinal);
     }
 
-    /// <summary>Proves a stream that is valid Deflate but not a valid payload (all zero gaps at the largest allowed size) is rejected as bad data after a bounded inflation.</summary>
+    /// <summary>Proves a stream that is valid Deflate but not a valid payload (all zero bytes at the largest allowed size) is rejected as bad data after a bounded inflation.</summary>
     [Fact]
     public void HeteronymModel_Load_LargestAllowedPayloadOfZeros_IsRejectedAsBadData()
     {
-        // Arrange: 32 MiB of zeros and the matching row count at 24 hash bits
-        var rows = ModelBinaryFormat.MaxPayloadLength / 3;
-        var payload = ModelBinaryFormat.MaxPayloadLength - (ModelBinaryFormat.MaxPayloadLength % 3);
-        var stored = DeflateZeros(payload);
-        var header = new byte[ModelBinaryFormat.HeaderLength];
-        Standard(compress: true).AsSpan(0, header.Length).CopyTo(header);
-        header[12] = 24;
-        BinaryPrimitives.WriteUInt32LittleEndian(header.AsSpan(24), (uint)rows);
-        BinaryPrimitives.WriteUInt32LittleEndian(header.AsSpan(28), (uint)payload);
+        // Arrange: 32 MiB of zeros and counts the payload could hold
+        var stored = DeflateZeros(ModelBinaryFormat.MaxPayloadLength);
+        var header = Standard(compress: true).AsSpan(0, ModelBinaryFormat.HeaderLength).ToArray();
+        BinaryPrimitives.WriteUInt32LittleEndian(header.AsSpan(PayloadLengthOffset), (uint)ModelBinaryFormat.MaxPayloadLength);
         var image = Forge([.. header, .. stored], stored);
 
         // Act
         var exception = Assert.Throws<InvalidDataException>(() => HeteronymModel.Load(image));
 
-        // Assert: the payload is inflated and then rejected for its first gap of zero
-        Assert.Contains("a bucket gap of zero", exception.Message, StringComparison.Ordinal);
+        // Assert: the payload is inflated and then rejected for its first reading id of length zero
+        Assert.Contains("invalid length", exception.Message, StringComparison.Ordinal);
     }
 
     /// <summary>Proves arbitrary, seeded mutations of valid files (byte flips, truncation, extension, header-field changes with and without a repaired checksum, in both representations) only ever load or throw <see cref="InvalidDataException"/>.</summary>
@@ -478,42 +596,79 @@ public sealed class HeteronymModelTests
         Assert.True(rejected > 3_000, $"only {rejected} of 6000 mutations were rejected");
     }
 
-    /// <summary>Proves the writer sorts its input, drops zero weights, and records the row count.</summary>
+    /// <summary>Proves a lookup allocates nothing and the model reports its size: the number of weights and the stored size of a larger model are within the budget the format promises (about four bytes per weight before compression).</summary>
     [Fact]
-    public void HeteronymModelWriter_Compile_UnsortedInputWithZeros_SortsAndDropsZeros()
+    public void HeteronymModel_FindKeyAndGetWeight_AreAllocationFreeAndCompact()
     {
-        // Arrange
-        (uint, short)[] weights = [(500, 3), (7, 0), (2, -4), (65_535, 1)];
+        // Arrange: 20 groups of 3,000 keys, each key with weights for two of three readings
+        var groups = Enumerable.Range(0, 20).Select(g => new ModelGroupInput(
+            [$"w{g:D2}.a", $"w{g:D2}.b", $"w{g:D2}.c"],
+            Enumerable.Range(0, 3_000).SelectMany(i => new[]
+            {
+                new ModelWeightInput((uint)((i * 1_000_003) + g), i % 3, (short)(1 + (i % 100))),
+                new ModelWeightInput((uint)((i * 1_000_003) + g), (i + 1) % 3, (short)(1 + ((i + 7) % 100))),
+            }).ToList())).ToList();
+        var image = HeteronymModelWriter.Compile(1, 1f, 64f, groups, [], compress: false);
+        var model = HeteronymModel.Load(image);
+        Assert.True(model.TryFindReading("w07.b", out var group, out var ordinal));
+        _ = model.GetWeight(group, ordinal, 1u);
 
         // Act
-        var model = HeteronymModel.Load(HeteronymModelWriter.Compile(16, 1, 1f, 64f, weights));
+        var before = GC.GetAllocatedBytesForCurrentThread();
+        long sum = 0;
+        for (var i = 0; i < 3_000; i++)
+        {
+            sum += model.GetWeight(group, ordinal, (uint)((i * 1_000_003) + 7));
+            sum += model.GetWeight(group, ordinal, (uint)i);
+        }
+
+        var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
 
         // Assert
-        Assert.Equal(3, model.RowCount);
-        Assert.Equal(-4, model.GetWeight(2));
-        Assert.Equal(3, model.GetWeight(500));
-        Assert.Equal(1, model.GetWeight(65_535));
-        Assert.Equal(0, model.GetWeight(7));
+        Assert.Equal(0, allocated);
+        Assert.NotEqual(0, sum);
+        Assert.Equal(120_000, model.WeightCount);
+        Assert.InRange(image.Length, 1, 6 * model.WeightCount);
     }
 
     /// <summary>Proves the writer refuses input the loader would refuse.</summary>
     [Fact]
     public void HeteronymModelWriter_Compile_InvalidInput_Throws()
     {
-        // Act / Assert
-        Assert.Throws<ArgumentNullException>(() => HeteronymModelWriter.Compile(16, 1, 1f, 64f, null!));
-        Assert.Throws<ArgumentException>(() => HeteronymModelWriter.Compile(16, 1, 1f, 64f, [(5u, (short)1), (5u, (short)2)]));
-        Assert.Throws<ArgumentException>(() => HeteronymModelWriter.Compile(16, 1, 1f, 64f, [(5u, (short)1), (5u, (short)0)]));
-        Assert.Throws<ArgumentException>(() => HeteronymModelWriter.Compile(16, 1, 1f, 64f, [(5u, short.MinValue)]));
-        Assert.Throws<ArgumentOutOfRangeException>(() => HeteronymModelWriter.Compile(16, 1, 1f, 64f, [(65_536u, (short)1)]));
-        Assert.Throws<ArgumentOutOfRangeException>(() => HeteronymModelWriter.Compile(15, 1, 1f, 64f, []));
-        Assert.Throws<ArgumentOutOfRangeException>(() => HeteronymModelWriter.Compile(25, 1, 1f, 64f, []));
-        Assert.Throws<ArgumentOutOfRangeException>(() => HeteronymModelWriter.Compile(16, 0, 1f, 64f, []));
-        Assert.Throws<ArgumentOutOfRangeException>(() => HeteronymModelWriter.Compile(16, 65_536, 1f, 64f, []));
-        Assert.Throws<ArgumentOutOfRangeException>(() => HeteronymModelWriter.Compile(16, 1, float.NaN, 64f, []));
-        Assert.Throws<ArgumentOutOfRangeException>(() => HeteronymModelWriter.Compile(16, 1, 0f, 64f, []));
-        Assert.Throws<ArgumentOutOfRangeException>(() => HeteronymModelWriter.Compile(16, 1, 1f, -1f, []));
-        Assert.Throws<ArgumentException>(() => HeteronymModelWriter.Compile(16, 1, 1f, 64f, [], dataManifestSha256: new byte[31]));
+        // Arrange
+        var one = new[] { new ModelGroupInput(["a.b"], [new ModelWeightInput(1u, 0, 1)]) };
+
+        // Act / Assert: arguments
+        Assert.Throws<ArgumentNullException>(() => HeteronymModelWriter.Compile(1, 1f, 64f, null!, []));
+        Assert.Throws<ArgumentNullException>(() => HeteronymModelWriter.Compile(1, 1f, 64f, one, null!));
+        Assert.Throws<ArgumentNullException>(() => HeteronymModelWriter.Compile(1, 1f, 64f, [null!], []));
+
+        // Act / Assert: header fields
+        Assert.Throws<ArgumentOutOfRangeException>(() => HeteronymModelWriter.Compile(0, 1f, 64f, one, []));
+        Assert.Throws<ArgumentOutOfRangeException>(() => HeteronymModelWriter.Compile(65_536, 1f, 64f, one, []));
+        Assert.Throws<ArgumentOutOfRangeException>(() => HeteronymModelWriter.Compile(1, float.NaN, 64f, one, []));
+        Assert.Throws<ArgumentOutOfRangeException>(() => HeteronymModelWriter.Compile(1, 0f, 64f, one, []));
+        Assert.Throws<ArgumentOutOfRangeException>(() => HeteronymModelWriter.Compile(1, 1f, -1f, one, []));
+        Assert.Throws<ArgumentOutOfRangeException>(() => HeteronymModelWriter.Compile(1, 1f, 64f, one, [], conceptsVersion: 0));
+        Assert.Throws<ArgumentException>(() => HeteronymModelWriter.Compile(1, 1f, 64f, one, [], dataManifestSha256: new byte[31]));
+        Assert.Throws<ArgumentException>(() => HeteronymModelWriter.Compile(1, 1f, 64f, one, [], conceptsSha256: new byte[33]));
+
+        // Act / Assert: groups and weights
+        Assert.Throws<ArgumentException>(() => HeteronymModelWriter.Compile(1, 1f, 64f, [new ModelGroupInput([], [])], []));
+        Assert.Throws<ArgumentException>(() => HeteronymModelWriter.Compile(1, 1f, 64f, [new ModelGroupInput([.. Enumerable.Range(0, 17).Select(i => $"a.{(char)('a' + i)}")], [])], []));
+        Assert.Throws<ArgumentException>(() => HeteronymModelWriter.Compile(1, 1f, 64f, [new ModelGroupInput(["A.b"], [])], []));
+        Assert.Throws<ArgumentException>(() => HeteronymModelWriter.Compile(1, 1f, 64f, [new ModelGroupInput(["a.b", "a.b"], [])], []));
+        Assert.Throws<ArgumentException>(() => HeteronymModelWriter.Compile(1, 1f, 64f, [new ModelGroupInput(["a.b"], []), new ModelGroupInput(["a.b"], [])], []));
+        Assert.Throws<ArgumentException>(() => HeteronymModelWriter.Compile(1, 1f, 64f, [new ModelGroupInput(["a.b"], [new ModelWeightInput(5u, 0, 1), new ModelWeightInput(5u, 0, 2)])], []));
+        Assert.Throws<ArgumentException>(() => HeteronymModelWriter.Compile(1, 1f, 64f, [new ModelGroupInput(["a.b"], [new ModelWeightInput(5u, 0, 1), new ModelWeightInput(5u, 0, 0)])], []));
+        Assert.Throws<ArgumentException>(() => HeteronymModelWriter.Compile(1, 1f, 64f, [new ModelGroupInput(["a.b"], [new ModelWeightInput(5u, 0, short.MinValue)])], []));
+        Assert.Throws<ArgumentOutOfRangeException>(() => HeteronymModelWriter.Compile(1, 1f, 64f, [new ModelGroupInput(["a.b"], [new ModelWeightInput(5u, 1, 1)])], []));
+        Assert.Throws<ArgumentOutOfRangeException>(() => HeteronymModelWriter.Compile(1, 1f, 64f, [new ModelGroupInput(["a.b"], [new ModelWeightInput(5u, -1, 1)])], []));
+
+        // Act / Assert: the prior
+        Assert.Throws<ArgumentException>(() => HeteronymModelWriter.Compile(1, 1f, 64f, one, [new ModelPriorInput("Noun", 1u, 1)]));
+        Assert.Throws<ArgumentException>(() => HeteronymModelWriter.Compile(1, 1f, 64f, one, [new ModelPriorInput("noun", 1u, 1), new ModelPriorInput("noun", 1u, 2)]));
+        Assert.Throws<ArgumentException>(() => HeteronymModelWriter.Compile(1, 1f, 64f, one, [new ModelPriorInput("noun", 1u, short.MinValue)]));
     }
 
     /// <summary>Proves the model loads the same under a culture with unusual number formatting (floats are binary, never parsed from text).</summary>
@@ -527,11 +682,12 @@ public sealed class HeteronymModelTests
             CultureInfo.CurrentCulture = new CultureInfo("ar-SA");
 
             // Act
-            var model = HeteronymModel.Load(HeteronymModelWriter.Compile(16, 1, 1.25f, 64f, StandardWeights));
+            var model = HeteronymModel.Load(HeteronymModelWriter.Compile(1, 1.25f, 64f, StandardGroups(), StandardPrior));
 
             // Assert
             Assert.Equal(1.25f, model.Temperature);
-            Assert.Equal(5, model.GetWeight(0));
+            Assert.Equal(5, Weight(model, "record.verb", 0u));
+            Assert.Equal(12, model.GetPriorWeight(model.FindRole("noun"), 0u));
         }
         finally
         {
@@ -540,12 +696,51 @@ public sealed class HeteronymModelTests
     }
 
     /// <summary>
+    ///     Gets the names of the malformed payload cases, for the theory.
+    /// </summary>
+    public static TheoryData<string> MalformedPayloadNames => [.. MalformedPayloads.Keys];
+
+    /// <summary>
+    ///     Gets the malformed payload cases: each is the reference payload with one defect and the counts a consistent header declares.
+    /// </summary>
+    private static Dictionary<string, MalformedCase> MalformedPayloads { get; } = BuildMalformedPayloads();
+
+    /// <summary>
+    ///     Gets the groups of the standard test model: four groups of three, two, one and two readings (the last without weights), keys at the extremes of the 32-bit range.
+    /// </summary>
+    /// <returns>The groups, in an order that is not the canonical one.</returns>
+    private static List<ModelGroupInput> StandardGroups() =>
+    [
+        new(
+            ["record.verb", "record.noun"],
+            [
+                new(0u, 0, 5), new(0u, 1, -7), new(1u, 1, 64), new(0x80000000u, 0, 100), new(uint.MaxValue, 1, 32_767), new(1_000u, 0, -32_767),
+            ]),
+        new(["wind.coil", "wind.air", "wound.injury"], [new(1u, 2, 3), new(4_000_000_000u, 0, -1), new(1u, 0, 9)]),
+        new(["lead.guide"], [new(7u, 0, 1)]),
+        new(["bass.fish", "bass.music"], []),
+    ];
+
+    /// <summary>
+    ///     Gets the weight of a reading of a loaded model for a key.
+    /// </summary>
+    /// <param name="model">The model.</param>
+    /// <param name="readingId">The reading id.</param>
+    /// <param name="key">The key.</param>
+    /// <returns>The weight.</returns>
+    private static int Weight(HeteronymModel model, string readingId, uint key)
+    {
+        Assert.True(model.TryFindReading(readingId, out var group, out var ordinal));
+        return model.GetWeight(group, ordinal, key);
+    }
+
+    /// <summary>
     ///     Builds the standard test model.
     /// </summary>
     /// <param name="compress">Whether to store the payload as Deflate.</param>
     /// <returns>The file bytes.</returns>
     private static byte[] Standard(bool compress) =>
-        HeteronymModelWriter.Compile(16, 2, 1f, 64f, StandardWeights, compress);
+        HeteronymModelWriter.Compile(2, 1f, 64f, StandardGroups(), StandardPrior, compress, trainerVersion: 3);
 
     /// <summary>
     ///     Builds a model with a few thousand weights, so mutations hit varied payload structure.
@@ -554,19 +749,94 @@ public sealed class HeteronymModelTests
     /// <returns>The file bytes.</returns>
     private static byte[] LargerModel(bool compress)
     {
-        var weights = Enumerable.Range(0, 3_000).Select(i => ((uint)(i * 21) % 65_536u, (short)((i % 200) - 99 == 0 ? 1 : (i % 200) - 99))).DistinctBy(pair => pair.Item1);
-        return HeteronymModelWriter.Compile(16, 2, 2f, 64f, weights, compress);
+        var groups = Enumerable.Range(0, 5).Select(g => new ModelGroupInput(
+            [$"w{g}.a", $"w{g}.b"],
+            Enumerable.Range(0, 400).Select(i => new ModelWeightInput((uint)((i * 21_474_836) + g), i % 2, (short)(((i % 200) - 99) == 0 ? 1 : (i % 200) - 99))).ToList()));
+        return HeteronymModelWriter.Compile(2, 2f, 64f, groups, StandardPrior, compress);
+    }
+
+    /// <summary>
+    ///     Builds the reference payload: two readings, one group of both, no prior, one key (5) with one weight (7) for the first reading.
+    /// </summary>
+    /// <returns>The payload builder.</returns>
+    private static PayloadBuilder ValidPayload() => new PayloadBuilder().Id("a.b").Id("a.c").Varint(0).Varint(2).Varint(0).Varint(1).Varint(1).Varint(5).Varint(1).Int16(7);
+
+    /// <summary>
+    ///     Builds the malformed payload cases.
+    /// </summary>
+    /// <returns>The cases by name.</returns>
+    private static Dictionary<string, MalformedCase> BuildMalformedPayloads()
+    {
+        var cases = new Dictionary<string, MalformedCase>
+        {
+            ["ids out of order"] = new(new PayloadBuilder().Id("a.c").Id("a.b").Varint(0).Varint(2).Varint(0).Varint(1).Varint(0).ToArray(), 2, 1, 0, 0, 0, "not strictly ascending"),
+            ["duplicate ids"] = new(new PayloadBuilder().Id("a.b").Id("a.b").Varint(0).Varint(2).Varint(0).Varint(1).Varint(0).ToArray(), 2, 1, 0, 0, 0, "not strictly ascending"),
+            ["uppercase id"] = new(new PayloadBuilder().Id("A.b").Id("a.c").Varint(0).Varint(2).Varint(0).Varint(1).Varint(0).ToArray(), 2, 1, 0, 0, 0, "reading id that is not well-formed"),
+            ["id of two characters"] = new(new PayloadBuilder().Varint(2).Raw(97, 46).Raw(0, 0, 0, 0, 0, 0, 0, 0, 0, 0).ToArray(), 1, 1, 0, 0, 0, "invalid length"),
+            ["id longer than the payload"] = new(new PayloadBuilder().Varint(60).Raw(97, 46, 98).Raw(0, 0, 0, 0, 0, 0).ToArray(), 1, 1, 0, 0, 0, "cut off"),
+            ["group without readings"] = new(new PayloadBuilder().Id("a.b").Id("a.c").Varint(0).Varint(0).Varint(0).Varint(0).Raw(0, 0, 0, 0, 0, 0).ToArray(), 2, 1, 0, 0, 0, "no readings, too many readings"),
+            ["group reading out of order"] = new(new PayloadBuilder().Id("a.b").Id("a.c").Varint(0).Varint(2).Varint(1).Varint(0).Varint(0).ToArray(), 2, 1, 0, 0, 0, "out of order"),
+            ["group reading outside the table"] = new(new PayloadBuilder().Id("a.b").Id("a.c").Varint(0).Varint(2).Varint(0).Varint(5).Varint(0).ToArray(), 2, 1, 0, 0, 0, "outside the string table"),
+            ["reading in two groups"] = new(new PayloadBuilder().Id("a.b").Id("a.c").Id("a.d").Varint(0).Varint(2).Varint(0).Varint(1).Varint(0).Varint(1).Varint(0).Varint(0).ToArray(), 3, 2, 0, 0, 0, "more than one group"),
+            ["groups out of order"] = new(new PayloadBuilder().Id("a.b").Id("a.c").Varint(0).Varint(1).Varint(1).Varint(0).Varint(1).Varint(0).Varint(0).ToArray(), 2, 2, 0, 0, 0, "not ordered by their first reading"),
+            ["reading not in any group"] = new(new PayloadBuilder().Id("a.b").Id("a.c").Id("a.d").Varint(0).Varint(2).Varint(0).Varint(1).Varint(0).Raw(0, 0, 0, 0, 0).ToArray(), 3, 1, 0, 0, 0, "does not hold the readings and keys"),
+            ["more readings than the table"] = new(new PayloadBuilder().Id("a.b").Id("a.c").Varint(0).Varint(3).Varint(0).Varint(1).Varint(2).Varint(0).Varint(0).ToArray(), 2, 1, 0, 0, 0, "more readings than the string table"),
+            ["seventeen readings"] = new(SeventeenReadingsPayload(), 17, 1, 0, 0, 0, "too many readings"),
+            ["more keys than declared"] = new(ValidPayload().ToArray(), 2, 1, 0, 0, 0, "more keys than the header declares"),
+            ["fewer keys than declared"] = new([.. ValidPayload().ToArray(), 0, 0, 0, 0], 2, 1, 0, 2, 2, "does not hold the readings and keys"),
+            ["mask zero"] = new(new PayloadBuilder().Id("a.b").Id("a.c").Varint(0).Varint(2).Varint(0).Varint(1).Varint(1).Varint(5).Varint(0).Int16(7).ToArray(), 2, 1, 0, 1, 1, "mask that is zero"),
+            ["mask names a missing reading"] = new(new PayloadBuilder().Id("a.b").Id("a.c").Varint(0).Varint(2).Varint(0).Varint(1).Varint(1).Varint(5).Varint(4).Int16(7).ToArray(), 2, 1, 0, 1, 1, "mask that is zero or names a reading"),
+            ["more weights than declared"] = new(new PayloadBuilder().Id("a.b").Id("a.c").Varint(0).Varint(2).Varint(0).Varint(1).Varint(1).Varint(5).Varint(3).Int16(7).Int16(8).ToArray(), 2, 1, 0, 1, 1, "more weights than the header declares"),
+            ["weight zero"] = new(new PayloadBuilder().Id("a.b").Id("a.c").Varint(0).Varint(2).Varint(0).Varint(1).Varint(1).Varint(5).Varint(1).Int16(0).ToArray(), 2, 1, 0, 1, 1, "a weight that is zero or -32768"),
+            ["weight minimum"] = new(new PayloadBuilder().Id("a.b").Id("a.c").Varint(0).Varint(2).Varint(0).Varint(1).Varint(1).Varint(5).Varint(1).Int16(short.MinValue).ToArray(), 2, 1, 0, 1, 1, "a weight that is zero or -32768"),
+            ["key above the 32-bit range"] = new(new PayloadBuilder().Id("a.b").Id("a.c").Varint(0).Varint(2).Varint(0).Varint(1).Varint(2).Varint(uint.MaxValue).Varint(0).Varint(1).Varint(1).Int16(7).Int16(8).ToArray(), 2, 1, 0, 2, 2, "a key above 4294967295"),
+            ["trailing byte"] = new([.. ValidPayload().ToArray(), 0], 2, 1, 0, 1, 1, "length does not match its structure"),
+            ["role not well-formed"] = new(new PayloadBuilder().Id("a.b").Varint(1).Varint(2).Raw((byte)'N', (byte)'o').Varint(1).Varint(5).Int16(3).Varint(1).Varint(0).Varint(0).ToArray(), 1, 1, 1, 0, 0, "role name that is not well-formed"),
+            ["roles out of order"] = new(new PayloadBuilder().Id("a.b").Varint(2).Varint(1).Raw((byte)'b').Varint(1).Varint(5).Int16(3).Varint(1).Raw((byte)'a').Varint(1).Varint(5).Int16(3).Varint(1).Varint(0).Varint(0).ToArray(), 1, 1, 2, 0, 0, "not strictly ascending"),
+            ["role without entries"] = new(new PayloadBuilder().Id("a.b").Varint(1).Varint(1).Raw((byte)'n').Varint(0).Varint(1).Varint(0).Varint(0).ToArray(), 1, 1, 1, 0, 0, "role without prior weights"),
+            ["more roles than prior weights"] = new(new PayloadBuilder().Id("a.b").Varint(2).Raw(0, 0, 0, 0, 0, 0, 0).ToArray(), 1, 1, 1, 0, 0, "more prior roles than prior weights"),
+            ["prior weight zero"] = new(new PayloadBuilder().Id("a.b").Varint(1).Varint(1).Raw((byte)'n').Varint(1).Varint(5).Int16(0).Varint(1).Varint(0).Varint(0).ToArray(), 1, 1, 1, 0, 0, "prior weight that is zero or -32768"),
+            ["prior weight minimum"] = new(new PayloadBuilder().Id("a.b").Varint(1).Varint(1).Raw((byte)'n').Varint(1).Varint(5).Int16(short.MinValue).Varint(1).Varint(0).Varint(0).ToArray(), 1, 1, 1, 0, 0, "prior weight that is zero or -32768"),
+            ["prior key above the 32-bit range"] = new(new PayloadBuilder().Id("a.b").Varint(1).Varint(1).Raw((byte)'n').Varint(2).Varint(uint.MaxValue).Varint(0).Int16(3).Int16(4).Varint(1).Varint(0).Varint(0).ToArray(), 1, 1, 2, 0, 0, "a key above 4294967295"),
+            ["fewer prior weights than declared"] = new(new PayloadBuilder().Id("a.b").Varint(1).Varint(1).Raw((byte)'n').Varint(1).Varint(5).Int16(3).Varint(1).Varint(0).Varint(0).Raw(0, 0, 0).ToArray(), 1, 1, 2, 0, 0, "does not hold the prior weights"),
+        };
+        return cases;
+    }
+
+    /// <summary>
+    ///     Builds the payload of a group that claims 17 readings, one more than a group may have.
+    /// </summary>
+    /// <returns>The payload.</returns>
+    private static byte[] SeventeenReadingsPayload()
+    {
+        var payload = new PayloadBuilder();
+        for (var i = 0; i < 17; i++)
+        {
+            payload.Id($"a.{(char)('a' + i)}");
+        }
+
+        payload.Varint(0).Varint(17);
+        for (var i = 0; i < 17; i++)
+        {
+            payload.Varint((uint)i);
+        }
+
+        return payload.Varint(0).ToArray();
     }
 
     /// <summary>
     ///     Builds a raw (uncompressed) file around an arbitrary payload, with a consistent header.
     /// </summary>
     /// <param name="payload">The payload bytes.</param>
-    /// <param name="rows">The row count to declare.</param>
+    /// <param name="readings">The reading count to declare.</param>
+    /// <param name="groups">The group count to declare.</param>
+    /// <param name="priors">The prior weight count to declare.</param>
+    /// <param name="keys">The key count to declare.</param>
+    /// <param name="weights">The weight count to declare.</param>
     /// <returns>The file bytes.</returns>
-    private static byte[] Craft(byte[] payload, int rows)
+    private static byte[] Craft(byte[] payload, int readings, int groups, int priors, int keys, int weights)
     {
-        var header = new ModelHeader(0, 1, 2, 16, 1f, 64f, rows, payload.Length, 0, 0, 0, new byte[32]);
+        var header = new ModelHeader(0, 2, 2, 1, 1f, 64f, 0, readings, groups, priors, keys, weights, payload.Length, 0, 0, new byte[32], new byte[32]);
         return ModelBinaryFormat.WriteImage(header, payload, compress: false);
     }
 
@@ -581,8 +851,8 @@ public sealed class HeteronymModelTests
         var forged = new byte[ModelBinaryFormat.HeaderLength + stored.Length];
         image.AsSpan(0, ModelBinaryFormat.HeaderLength).CopyTo(forged);
         stored.CopyTo(forged, ModelBinaryFormat.HeaderLength);
-        BinaryPrimitives.WriteUInt32LittleEndian(forged.AsSpan(32), (uint)stored.Length);
-        BinaryPrimitives.WriteUInt32LittleEndian(forged.AsSpan(36), ModelBinaryFormat.Fnv1a(stored));
+        BinaryPrimitives.WriteUInt32LittleEndian(forged.AsSpan(StoredLengthOffset), (uint)stored.Length);
+        BinaryPrimitives.WriteUInt32LittleEndian(forged.AsSpan(ChecksumOffset), ModelBinaryFormat.Fnv1a(stored));
         return forged;
     }
 
@@ -652,15 +922,94 @@ public sealed class HeteronymModelTests
                 if (image.Length > ModelBinaryFormat.HeaderLength)
                 {
                     image[ModelBinaryFormat.HeaderLength + (int)(random.Next() % (ulong)(image.Length - ModelBinaryFormat.HeaderLength))] ^= (byte)(1 + (random.Next() % 255));
-                    BinaryPrimitives.WriteUInt32LittleEndian(image.AsSpan(36), ModelBinaryFormat.Fnv1a(image.AsSpan(ModelBinaryFormat.HeaderLength)));
+                    BinaryPrimitives.WriteUInt32LittleEndian(image.AsSpan(ChecksumOffset), ModelBinaryFormat.Fnv1a(image.AsSpan(ModelBinaryFormat.HeaderLength)));
                 }
 
                 return image;
             default:
-                // Overwrite a 32-bit length field (row count, payload length or stored length) with a random value.
-                BinaryPrimitives.WriteUInt32LittleEndian(image.AsSpan(24 + (4 * (int)(random.Next() % 3))), (uint)random.Next());
+                // Overwrite one of the 32-bit count and length fields (readings, groups, prior, keys, weights, payload, stored) with a random value.
+                BinaryPrimitives.WriteUInt32LittleEndian(image.AsSpan(ReadingCountOffset + (4 * (int)(random.Next() % 7))), (uint)random.Next());
                 return image;
         }
+    }
+
+    /// <summary>
+    ///     One malformed payload and the counts of a consistent header around it.
+    /// </summary>
+    /// <param name="Payload">The payload bytes.</param>
+    /// <param name="Readings">The declared reading count.</param>
+    /// <param name="Groups">The declared group count.</param>
+    /// <param name="Priors">The declared prior weight count.</param>
+    /// <param name="Keys">The declared key count.</param>
+    /// <param name="Weights">The declared weight count.</param>
+    /// <param name="Expected">The text the message must contain.</param>
+    private sealed record MalformedCase(byte[] Payload, int Readings, int Groups, int Priors, int Keys, int Weights, string Expected);
+
+    /// <summary>
+    ///     Builds payload bytes: varints, reading ids, int16 weights and raw bytes.
+    /// </summary>
+    private sealed class PayloadBuilder
+    {
+        /// <summary>The bytes so far.</summary>
+        private readonly List<byte> _bytes = [];
+
+        /// <summary>
+        ///     Appends an unsigned LEB128 varint.
+        /// </summary>
+        /// <param name="value">The value.</param>
+        /// <returns>This builder.</returns>
+        internal PayloadBuilder Varint(uint value)
+        {
+            while (value >= 0x80)
+            {
+                _bytes.Add((byte)(value | 0x80));
+                value >>= 7;
+            }
+
+            _bytes.Add((byte)value);
+            return this;
+        }
+
+        /// <summary>
+        ///     Appends a length-prefixed ASCII string.
+        /// </summary>
+        /// <param name="text">The text.</param>
+        /// <returns>This builder.</returns>
+        internal PayloadBuilder Id(string text)
+        {
+            Varint((uint)text.Length);
+            _bytes.AddRange(text.Select(c => (byte)c));
+            return this;
+        }
+
+        /// <summary>
+        ///     Appends a little-endian int16.
+        /// </summary>
+        /// <param name="value">The value.</param>
+        /// <returns>This builder.</returns>
+        internal PayloadBuilder Int16(short value)
+        {
+            _bytes.Add((byte)(value & 0xFF));
+            _bytes.Add((byte)((value >> 8) & 0xFF));
+            return this;
+        }
+
+        /// <summary>
+        ///     Appends raw bytes.
+        /// </summary>
+        /// <param name="bytes">The bytes.</param>
+        /// <returns>This builder.</returns>
+        internal PayloadBuilder Raw(params byte[] bytes)
+        {
+            _bytes.AddRange(bytes);
+            return this;
+        }
+
+        /// <summary>
+        ///     Gets the bytes.
+        /// </summary>
+        /// <returns>A copy of the bytes.</returns>
+        internal byte[] ToArray() => [.. _bytes];
     }
 
     /// <summary>

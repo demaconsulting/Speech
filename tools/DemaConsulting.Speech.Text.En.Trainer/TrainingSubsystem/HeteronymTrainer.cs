@@ -15,8 +15,13 @@ internal readonly record struct EpochWeights(int Epoch, short[] Weights);
 /// </summary>
 /// <remarks>
 ///     <para>
+///     <b>Interim.</b> The perceptron learns in a hashed table (<see cref="LegacyHashing"/>); model format 2 has no hashed
+///     table, so <see cref="ModelSelection"/> lays the learned weights out as per-headword dictionaries for the model
+///     writer. The per-headword logistic trainer replaces all of this; nothing here is the design of that trainer.
+///     </para>
+///     <para>
 ///     <b>Learning.</b> For each training row the trainer scores the candidate readings of the row's form with the
-///     runtime's own scoring (the same buckets, salts and integer sums) and, when the best candidate is not the
+///     same buckets, salts and integer sums the runtime used before model format 2 and, when the best candidate is not the
 ///     labeled one, adds one to the weights of the labeled candidate's buckets and subtracts one from those of the
 ///     predicted candidate's buckets, once per feature occurrence. An exact tie keeps the earlier candidate, the
 ///     runtime's tie rule. Rows are visited once per epoch in the configured order, and a natural row is visited as
@@ -121,7 +126,7 @@ internal sealed class HeteronymTrainer
             var isTail = settings.RowOrder == RowVisitingOrder.PositionalThenKeyed && i >= prefixRows;
             var rowVisits = row.Row.IsNatural ? settings.NaturalWeight : 1;
             visits += isTail ? TrainingSettings.TailVisitsPerEpoch : rowVisits;
-            features = Int128.Max(features, row.Conjoined.Length + row.Shared.Length);
+            features = Int128.Max(features, row.Features.Length);
         }
 
         // T, the 64-bit bound on the scaled numerator and its rounding, and the 32-bit bound on a live weight.
@@ -148,13 +153,13 @@ internal sealed class HeteronymTrainer
     /// <param name="scores">Receives the integer score of every candidate; at least as long as the candidate list.</param>
     /// <returns>The position of the best candidate in the row's candidate list; a tie keeps the earlier one.</returns>
     public static int Decide<TWeights>(ReadingInventory inventory, PreparedRow row, TWeights weights, uint mask, Span<int> scores)
-        where TWeights : struct, HeteronymClassifier.IWeightSource
+        where TWeights : struct, LegacyHashing.IWeightSource
     {
         var best = 0;
         for (var c = 0; c < row.Candidates.Count; c++)
         {
             var reading = row.Candidates[c];
-            scores[c] = HeteronymClassifier.ScoreCandidate(weights, row.Conjoined, row.Shared, inventory.LabelSalt(reading), inventory.RoleSalt(reading), mask);
+            scores[c] = LegacyHashing.ScoreCandidate(weights, row.Features, LegacyHashing.LabelSalt(inventory, reading), mask);
             if (scores[c] > scores[best])
             {
                 best = c;
@@ -382,18 +387,10 @@ internal sealed class HeteronymTrainer
     /// <param name="step">The current step number.</param>
     private void Update(int[] weights, long[] sums, PreparedRow row, ReadingInventory inventory, int reading, int delta, long step)
     {
-        var label = inventory.LabelSalt(reading);
-        foreach (var feature in row.Conjoined)
+        var label = LegacyHashing.LabelSalt(inventory, reading);
+        foreach (var feature in row.Features)
         {
-            var bucket = FeatureHashing.Bucket(feature, label, _mask);
-            weights[bucket] = checked(weights[bucket] + delta);
-            sums[bucket] = checked(sums[bucket] + (delta * step));
-        }
-
-        var role = inventory.RoleSalt(reading);
-        foreach (var feature in row.Shared)
-        {
-            var bucket = FeatureHashing.Bucket(feature, role, _mask);
+            var bucket = LegacyHashing.Bucket(feature, label, _mask);
             weights[bucket] = checked(weights[bucket] + delta);
             sums[bucket] = checked(sums[bucket] + (delta * step));
         }
@@ -434,7 +431,7 @@ internal sealed class HeteronymTrainer
 
     /// <summary>The live integer weights as a weight source.</summary>
     /// <param name="Weights">The weights by bucket.</param>
-    private readonly record struct IntWeights(int[] Weights) : HeteronymClassifier.IWeightSource
+    private readonly record struct IntWeights(int[] Weights) : LegacyHashing.IWeightSource
     {
         /// <inheritdoc/>
         public int GetWeight(uint bucket) => Weights[bucket];
@@ -648,7 +645,7 @@ internal sealed class HeteronymTrainer
 
 /// <summary>The deployable integer weights as a weight source.</summary>
 /// <param name="Weights">The weights by bucket.</param>
-internal readonly record struct ShortWeights(short[] Weights) : HeteronymClassifier.IWeightSource
+internal readonly record struct ShortWeights(short[] Weights) : LegacyHashing.IWeightSource
 {
     /// <inheritdoc/>
     public int GetWeight(uint bucket) => Weights[bucket];

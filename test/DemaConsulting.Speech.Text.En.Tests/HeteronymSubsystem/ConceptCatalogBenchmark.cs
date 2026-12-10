@@ -37,15 +37,14 @@ public sealed class ConceptCatalogBenchmark
         // Arrange: tag 4,000 evenly spaced training sentences once, so only extraction and evaluation are timed
         var contexts = LoadContexts();
         var catalog = ConceptCatalog.Embedded;
-        var conjoined = new uint[HeteronymFeatureExtractor.MaxConjoined];
-        var shared = new uint[HeteronymFeatureExtractor.MaxShared];
+        var features = new uint[HeteronymFeatureExtractor.MaxFeatures];
         var sink = 0UL;
 
         // Act: warm up until the tiered JIT has promoted both loops (it starts counting calls only after a quiet 100 ms and
         // compiles in the background, so the warm-up sleeps twice), then take the median of interleaved passes
         for (var i = 0; i < 40; i++)
         {
-            sink += RunExtraction(contexts, conjoined, shared);
+            sink += RunExtraction(contexts, catalog, features);
             sink += RunConcepts(contexts, catalog);
             if (i is 4 or 24)
             {
@@ -58,7 +57,7 @@ public sealed class ConceptCatalogBenchmark
         for (var pass = 0; pass < Passes; pass++)
         {
             var start = Stopwatch.GetTimestamp();
-            sink += RunExtraction(contexts, conjoined, shared);
+            sink += RunExtraction(contexts, catalog, features);
             var middle = Stopwatch.GetTimestamp();
             sink += RunConcepts(contexts, catalog);
             var end = Stopwatch.GetTimestamp();
@@ -73,7 +72,7 @@ public sealed class ConceptCatalogBenchmark
         // Assert: the structural claim, and a report
         var report = string.Create(
             CultureInfo.InvariantCulture,
-            $"targets {contexts.Count}, concepts {catalog.Count}: feature extraction {Median(extraction):F2} us per target, concept evaluation {Median(concepts):F2} us per target, allocated {allocated} bytes (sink {sink})");
+            $"targets {contexts.Count}, concepts {catalog.Count}: feature extraction including concepts {Median(extraction):F2} us per target, concept evaluation alone {Median(concepts):F2} us per target, allocated {allocated} bytes (sink {sink})");
         TestContext.Current.SendDiagnosticMessage(report);
         await File.WriteAllTextAsync(Path.Combine(AppContext.BaseDirectory, "concept-catalog-benchmark.txt"), report + Environment.NewLine, new UTF8Encoding(false), TestContext.Current.CancellationToken);
         Assert.Equal(0, allocated);
@@ -97,19 +96,19 @@ public sealed class ConceptCatalogBenchmark
     }
 
     /// <summary>
-    ///     Extracts the hashed features of every target once (the cost the catalog is compared with).
+    ///     Extracts the features of every target once, concepts included (the cost the catalog is a part of).
     /// </summary>
     /// <param name="contexts">The tagged sentences and targets.</param>
-    /// <param name="conjoined">The conjoined feature buffer.</param>
-    /// <param name="shared">The shared feature buffer.</param>
+    /// <param name="catalog">The catalog.</param>
+    /// <param name="features">The feature buffer.</param>
     /// <returns>A value derived from every result.</returns>
-    private static ulong RunExtraction(List<(ContextToken[] Tokens, int Target)> contexts, uint[] conjoined, uint[] shared)
+    private static ulong RunExtraction(List<(ContextToken[] Tokens, int Target)> contexts, ConceptCatalog catalog, uint[] features)
     {
         var sink = 0UL;
         foreach (var (tokens, target) in contexts)
         {
-            HeteronymFeatureExtractor.Extract(tokens, target, conjoined, shared, out var conjoinedCount, out var sharedCount);
-            sink += (ulong)(conjoinedCount + sharedCount);
+            HeteronymFeatureExtractor.Extract(tokens, target, catalog, features, out _, out var count);
+            sink += (ulong)count;
         }
 
         return sink;

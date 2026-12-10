@@ -4,33 +4,43 @@ using System.IO.Compression;
 namespace DemaConsulting.Speech.Text.En.HeteronymSubsystem;
 
 /// <summary>
-///     The validated header of a heteronym model file (<c>HETW</c> version 1).
+///     The validated header of a heteronym model file (<c>HETW</c> version 2).
 /// </summary>
 /// <param name="Flags">The flag bits; only <see cref="ModelBinaryFormat.FlagDeflate"/> is defined.</param>
 /// <param name="FeatureSetVersion">The feature-set version the model was trained with.</param>
 /// <param name="InventoryVersion">The inventory revision the model was trained for.</param>
-/// <param name="HashBits">The number of hash bits, 16 to 24.</param>
+/// <param name="ConceptsVersion">The version of the concept catalog the model was trained with.</param>
 /// <param name="Temperature">The calibration temperature; finite and positive.</param>
 /// <param name="Scale">The fixed-point scale of the integer weights; finite and positive.</param>
-/// <param name="RowCount">The number of stored (non-zero) weights.</param>
+/// <param name="TrainerVersion">The informational version of the trainer that wrote the file; 0 when unknown.</param>
+/// <param name="ReadingCount">The number of reading ids in the string table.</param>
+/// <param name="GroupCount">The number of headword groups.</param>
+/// <param name="PriorCount">The number of shared role weights.</param>
+/// <param name="KeyCount">The number of feature keys over all groups.</param>
+/// <param name="WeightCount">The number of stored (non-zero) per-reading weights over all groups.</param>
 /// <param name="PayloadLength">The exact number of payload bytes after inflation.</param>
 /// <param name="StoredLength">The number of stored bytes after the header.</param>
 /// <param name="Checksum">The FNV-1a checksum of the stored bytes.</param>
-/// <param name="TrainerVersion">The informational version of the trainer that wrote the file; 0 when unknown.</param>
 /// <param name="DataManifestSha256">The informational SHA-256 of the training data manifest; 32 bytes, all zero when unknown.</param>
+/// <param name="ConceptsSha256">The SHA-256 of the concept tables the model was trained with; 32 bytes.</param>
 internal sealed record ModelHeader(
     int Flags,
     int FeatureSetVersion,
     int InventoryVersion,
-    int HashBits,
+    int ConceptsVersion,
     float Temperature,
     float Scale,
-    int RowCount,
+    uint TrainerVersion,
+    int ReadingCount,
+    int GroupCount,
+    int PriorCount,
+    int KeyCount,
+    int WeightCount,
     int PayloadLength,
     int StoredLength,
     uint Checksum,
-    uint TrainerVersion,
-    byte[] DataManifestSha256);
+    byte[] DataManifestSha256,
+    byte[] ConceptsSha256);
 
 /// <summary>
 ///     The byte-level rules of the heteronym model file: the header, the checksum, the varints
@@ -39,16 +49,17 @@ internal sealed record ModelHeader(
 /// </summary>
 /// <remarks>
 ///     <para>
-///     <b>Layout</b> (little endian, 80-byte header): magic <c>HETW</c> (0), format version 1 (4), flags (6;
-///     bit 0 payload is raw Deflate), feature-set version (8), inventory version (10), hash bits (12),
-///     three reserved zero bytes (13), temperature float32 (16), scale float32 (20), row count (24),
-///     payload length (28), stored length (32), FNV-1a checksum of the stored bytes (36), trainer
-///     version (40), a reserved zero word (44) and the 32-byte data manifest hash (48). The payload
-///     is the bucket gaps as varints followed by the weights as int16.
+///     <b>Layout</b> (little endian, 128-byte header): magic <c>HETW</c> (0), format version 2 (4), flags (6;
+///     bit 0 payload is raw Deflate), feature-set version (8), inventory version (10), concepts version (12), a
+///     reserved zero word (14), temperature float32 (16), scale float32 (20), trainer version (24), reading count
+///     (28), group count (32), prior count (36), key count (40), weight count (44), payload length (48), stored
+///     length (52), FNV-1a checksum of the stored bytes (56), a reserved zero word (60), the 32-byte data manifest
+///     hash (64) and the 32-byte concepts hash (96). The payload follows the header; see
+///     <see cref="HeteronymModel"/> for its layout.
 ///     </para>
 ///     <para>
 ///     <b>Safety.</b> Every size that drives an allocation is checked against a fixed cap before
-///     the allocation (<see cref="MaxPayloadLength"/>, the hash bits, a ratio to the stored length),
+///     the allocation (<see cref="MaxPayloadLength"/>, the counts against the payload length, a ratio to the stored length),
 ///     the checksum of the stored bytes is verified before anything is inflated, and the inflater
 ///     is strict: it must produce exactly the declared number of bytes, must reach its own end of
 ///     stream inside the stored region and must use the whole region. Every failure is an
@@ -59,19 +70,19 @@ internal sealed record ModelHeader(
 internal static class ModelBinaryFormat
 {
     /// <summary>The length of the fixed header in bytes.</summary>
-    internal const int HeaderLength = 80;
+    internal const int HeaderLength = 128;
 
     /// <summary>The only format version this build reads and writes.</summary>
-    internal const int FormatVersion = 1;
+    internal const int FormatVersion = 2;
 
     /// <summary>The flag bit that marks a raw Deflate payload.</summary>
     internal const int FlagDeflate = 1;
 
-    /// <summary>The fewest hash bits a model may use.</summary>
-    internal const int MinHashBits = 16;
+    /// <summary>The most reading ids a model may name.</summary>
+    internal const int MaxReadings = 65_535;
 
-    /// <summary>The most hash bits a model may use.</summary>
-    internal const int MaxHashBits = 24;
+    /// <summary>The most readings one headword group may have: the per-key reading mask is 16 bits.</summary>
+    internal const int MaxGroupReadings = 16;
 
     /// <summary>The largest inflated payload, in bytes (32 MiB).</summary>
     internal const int MaxPayloadLength = 32 * 1024 * 1024;
@@ -82,7 +93,7 @@ internal static class ModelBinaryFormat
     /// <summary>The largest temperature or scale value.</summary>
     internal const float MaxFloatField = 1e6f;
 
-    /// <summary>The size of the data-manifest hash field.</summary>
+    /// <summary>The size of each hash field (the data manifest and the concepts).</summary>
     internal const int ManifestLength = 32;
 
     /// <summary>The most bytes of a varint that holds a 32-bit value.</summary>
@@ -134,13 +145,14 @@ internal static class ModelBinaryFormat
     /// <returns>The validated header.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="image"/> is null.</exception>
     /// <exception cref="InvalidDataException">
-    ///     The magic, format version, flags, feature-set version (below 1), inventory version (below 1), hash
-    ///     bits, reserved bytes, temperature, scale, row count, payload length or stored length is invalid, or
+    ///     The magic, format version, flags, feature-set version (below 1), inventory version (below 1), concepts
+    ///     version (below 1), reserved bytes, temperature, scale, counts, payload length or stored length is invalid, or
     ///     the file is truncated or has trailing bytes. The checksum is verified by <see cref="ReadPayload"/>.
     /// </exception>
     /// <remarks>
-    ///     Validates structure only: a feature-set version other than the one this build extracts is returned
-    ///     in the header, not rejected, so the caller can tell an incompatible model from a malformed one.
+    ///     Validates structure only: a feature-set version, inventory version or concepts hash that this build
+    ///     does not accept is returned in the header, not rejected, so the caller can tell an incompatible model
+    ///     from a malformed one.
     /// </remarks>
     internal static ModelHeader ParseHeader(byte[] image)
     {
@@ -185,13 +197,13 @@ internal static class ModelBinaryFormat
             throw new InvalidDataException("Invalid heteronym model file: the inventory version must be at least 1.");
         }
 
-        int hashBits = data[12];
-        if (hashBits is < MinHashBits or > MaxHashBits)
+        var conceptsVersion = BinaryPrimitives.ReadUInt16LittleEndian(data[12..]);
+        if (conceptsVersion < 1)
         {
-            throw new InvalidDataException($"Invalid heteronym model file: the hash bits {hashBits} are outside {MinHashBits} to {MaxHashBits}.");
+            throw new InvalidDataException("Invalid heteronym model file: the concepts version must be at least 1.");
         }
 
-        if (data[13] != 0 || data[14] != 0 || data[15] != 0 || BinaryPrimitives.ReadUInt32LittleEndian(data[44..]) != 0)
+        if (BinaryPrimitives.ReadUInt16LittleEndian(data[14..]) != 0 || BinaryPrimitives.ReadUInt32LittleEndian(data[60..]) != 0)
         {
             throw new InvalidDataException("Invalid heteronym model file: a reserved field is not zero.");
         }
@@ -208,25 +220,37 @@ internal static class ModelBinaryFormat
             throw new InvalidDataException("Invalid heteronym model file: the scale must be finite and greater than zero.");
         }
 
-        // The lengths: each must fit its cap before it is used for anything.
-        var rowCountValue = BinaryPrimitives.ReadUInt32LittleEndian(data[24..]);
-        var payloadLengthValue = BinaryPrimitives.ReadUInt32LittleEndian(data[28..]);
-        var storedLengthValue = BinaryPrimitives.ReadUInt32LittleEndian(data[32..]);
-        var maxRows = Math.Min(1L << hashBits, MaxPayloadLength / 3);
-        if (rowCountValue > maxRows)
-        {
-            throw new InvalidDataException("Invalid heteronym model file: the row count is larger than the hash table or the payload cap allows.");
-        }
-
+        // The counts and lengths: each must fit its cap, and the counts must fit the payload length, before any of them is used.
+        var trainerVersion = BinaryPrimitives.ReadUInt32LittleEndian(data[24..]);
+        var readingCountValue = BinaryPrimitives.ReadUInt32LittleEndian(data[28..]);
+        var groupCountValue = BinaryPrimitives.ReadUInt32LittleEndian(data[32..]);
+        var priorCountValue = BinaryPrimitives.ReadUInt32LittleEndian(data[36..]);
+        var keyCountValue = BinaryPrimitives.ReadUInt32LittleEndian(data[40..]);
+        var weightCountValue = BinaryPrimitives.ReadUInt32LittleEndian(data[44..]);
+        var payloadLengthValue = BinaryPrimitives.ReadUInt32LittleEndian(data[48..]);
+        var storedLengthValue = BinaryPrimitives.ReadUInt32LittleEndian(data[52..]);
         if (payloadLengthValue > MaxPayloadLength)
         {
             throw new InvalidDataException($"Invalid heteronym model file: the payload length {payloadLengthValue} is larger than the maximum {MaxPayloadLength}.");
         }
 
-        // Every row needs one to five gap bytes and two weight bytes.
-        if (payloadLengthValue < rowCountValue * 3L || payloadLengthValue > rowCountValue * 7L)
+        if (readingCountValue > MaxReadings || groupCountValue > readingCountValue || (groupCountValue == 0) != (readingCountValue == 0))
         {
-            throw new InvalidDataException("Invalid heteronym model file: the payload length does not fit the row count.");
+            throw new InvalidDataException("Invalid heteronym model file: the reading count or the group count is out of range.");
+        }
+
+        if ((groupCountValue == 0 && keyCountValue != 0) || weightCountValue < keyCountValue || weightCountValue > keyCountValue * (long)MaxGroupReadings)
+        {
+            throw new InvalidDataException("Invalid heteronym model file: the key count or the weight count is out of range.");
+        }
+
+        // The least bytes the declared structure needs: a reading id is a length byte and at least three characters and
+        // is named once by a group (one byte); a group has a reading count and a key count; the prior has its role count;
+        // a key has a gap and a mask; a weight and a prior weight have two bytes and a prior weight has a key gap.
+        var minimum = (5L * readingCountValue) + (2L * groupCountValue) + 1 + (2L * keyCountValue) + (2L * weightCountValue) + (3L * priorCountValue);
+        if (payloadLengthValue < minimum)
+        {
+            throw new InvalidDataException("Invalid heteronym model file: the payload length does not fit the counts.");
         }
 
         var available = image.Length - HeaderLength;
@@ -255,15 +279,20 @@ internal static class ModelBinaryFormat
             flags,
             featureSet,
             inventoryVersion,
-            hashBits,
+            conceptsVersion,
             temperature,
             scale,
-            (int)rowCountValue,
+            trainerVersion,
+            (int)readingCountValue,
+            (int)groupCountValue,
+            (int)priorCountValue,
+            (int)keyCountValue,
+            (int)weightCountValue,
             (int)payloadLengthValue,
             (int)storedLengthValue,
-            BinaryPrimitives.ReadUInt32LittleEndian(data[36..]),
-            BinaryPrimitives.ReadUInt32LittleEndian(data[40..]),
-            data.Slice(48, ManifestLength).ToArray());
+            BinaryPrimitives.ReadUInt32LittleEndian(data[56..]),
+            data.Slice(64, ManifestLength).ToArray(),
+            data.Slice(96, ManifestLength).ToArray());
     }
 
     /// <summary>
@@ -344,14 +373,14 @@ internal static class ModelBinaryFormat
     }
 
     /// <summary>
-    ///     Reads an unsigned LEB128 varint that must fit a positive 32-bit signed integer.
+    ///     Reads an unsigned LEB128 varint that must fit a 32-bit unsigned integer.
     /// </summary>
     /// <param name="data">The buffer.</param>
     /// <param name="position">The position of the first byte; advanced past the varint.</param>
     /// <param name="end">The exclusive end of the readable region.</param>
-    /// <returns>The value, never negative.</returns>
-    /// <exception cref="InvalidDataException">The varint is cut off, longer than five bytes, carries bits above 32 or exceeds <see cref="int.MaxValue"/>.</exception>
-    internal static int ReadVarint(byte[] data, ref int position, int end)
+    /// <returns>The value.</returns>
+    /// <exception cref="InvalidDataException">The varint is cut off, longer than five bytes or carries bits above 32.</exception>
+    internal static uint ReadVarintUInt32(byte[] data, ref int position, int end)
     {
         uint value = 0;
         for (var index = 0; index < MaxVarintBytes; index++)
@@ -372,12 +401,7 @@ internal static class ModelBinaryFormat
             value |= (uint)(next & 0x7F) << (7 * index);
             if ((next & 0x80) == 0)
             {
-                if (value > int.MaxValue)
-                {
-                    throw new InvalidDataException("The model payload has a varint larger than 2147483647.");
-                }
-
-                return (int)value;
+                return value;
             }
         }
 
@@ -385,9 +409,28 @@ internal static class ModelBinaryFormat
     }
 
     /// <summary>
+    ///     Reads an unsigned LEB128 varint that must fit a positive 32-bit signed integer.
+    /// </summary>
+    /// <param name="data">The buffer.</param>
+    /// <param name="position">The position of the first byte; advanced past the varint.</param>
+    /// <param name="end">The exclusive end of the readable region.</param>
+    /// <returns>The value, never negative.</returns>
+    /// <exception cref="InvalidDataException">The varint is cut off, longer than five bytes, carries bits above 32 or exceeds <see cref="int.MaxValue"/>.</exception>
+    internal static int ReadVarint(byte[] data, ref int position, int end)
+    {
+        var value = ReadVarintUInt32(data, ref position, end);
+        if (value > int.MaxValue)
+        {
+            throw new InvalidDataException("The model payload has a varint larger than 2147483647.");
+        }
+
+        return (int)value;
+    }
+
+    /// <summary>
     ///     Writes a model file around a payload.
     /// </summary>
-    /// <param name="header">The header fields; the lengths, checksum and flags are computed here and the fields of the record for them are ignored.</param>
+    /// <param name="header">The header fields; the format version, flags, payload and stored lengths and the checksum are computed here and the fields of the record for them are ignored.</param>
     /// <param name="payload">The uncompressed payload.</param>
     /// <param name="compress">Whether to store the payload as raw Deflate.</param>
     /// <returns>The file bytes.</returns>
@@ -401,15 +444,20 @@ internal static class ModelBinaryFormat
         BinaryPrimitives.WriteUInt16LittleEndian(span[6..], compress ? (ushort)FlagDeflate : (ushort)0);
         BinaryPrimitives.WriteUInt16LittleEndian(span[8..], (ushort)header.FeatureSetVersion);
         BinaryPrimitives.WriteUInt16LittleEndian(span[10..], (ushort)header.InventoryVersion);
-        span[12] = (byte)header.HashBits;
+        BinaryPrimitives.WriteUInt16LittleEndian(span[12..], (ushort)header.ConceptsVersion);
         BinaryPrimitives.WriteSingleLittleEndian(span[16..], header.Temperature);
         BinaryPrimitives.WriteSingleLittleEndian(span[20..], header.Scale);
-        BinaryPrimitives.WriteUInt32LittleEndian(span[24..], (uint)header.RowCount);
-        BinaryPrimitives.WriteUInt32LittleEndian(span[28..], (uint)payload.Length);
-        BinaryPrimitives.WriteUInt32LittleEndian(span[32..], (uint)stored.Length);
-        BinaryPrimitives.WriteUInt32LittleEndian(span[36..], Fnv1a(stored));
-        BinaryPrimitives.WriteUInt32LittleEndian(span[40..], header.TrainerVersion);
-        header.DataManifestSha256.CopyTo(span[48..]);
+        BinaryPrimitives.WriteUInt32LittleEndian(span[24..], header.TrainerVersion);
+        BinaryPrimitives.WriteUInt32LittleEndian(span[28..], (uint)header.ReadingCount);
+        BinaryPrimitives.WriteUInt32LittleEndian(span[32..], (uint)header.GroupCount);
+        BinaryPrimitives.WriteUInt32LittleEndian(span[36..], (uint)header.PriorCount);
+        BinaryPrimitives.WriteUInt32LittleEndian(span[40..], (uint)header.KeyCount);
+        BinaryPrimitives.WriteUInt32LittleEndian(span[44..], (uint)header.WeightCount);
+        BinaryPrimitives.WriteUInt32LittleEndian(span[48..], (uint)payload.Length);
+        BinaryPrimitives.WriteUInt32LittleEndian(span[52..], (uint)stored.Length);
+        BinaryPrimitives.WriteUInt32LittleEndian(span[56..], Fnv1a(stored));
+        header.DataManifestSha256.CopyTo(span[64..]);
+        header.ConceptsSha256.CopyTo(span[96..]);
         stored.CopyTo(span[HeaderLength..]);
         return image;
     }

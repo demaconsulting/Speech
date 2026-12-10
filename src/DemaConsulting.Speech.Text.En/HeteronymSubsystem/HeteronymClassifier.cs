@@ -19,9 +19,10 @@ internal readonly record struct HeteronymPrediction(int ReadingIndex, double Con
 ///     ambiguous: its reading is returned with confidence 1 without touching the model.
 ///     </para>
 ///     <para>
-///     <b>Decision.</b> A candidate's score is the sum, over the extracted features, of the integer weights of
-///     the buckets that the feature hashes select through the candidate's label salt (conjoined features) and
-///     role salt (shared features). The highest integer score wins; <b>an exact tie goes to the candidate
+///     <b>Decision.</b> A candidate's score is the sum, over the extracted features (the features of the sentence and the
+///     concepts that hold), of the integer weight that the candidate's headword group stores for the feature's key and the
+///     candidate's reading, plus the shared prior weight of the candidate's role for each concept. The highest integer
+///     score wins; <b>an exact tie goes to the candidate
 ///     that comes first in the inventory's <c>forms.tsv</c> row order</b>, because the inventory has no
 ///     default reading (a trained model's bias feature normally breaks real ties). The decision uses integers
 ///     only, so it is identical on every platform.
@@ -476,6 +477,18 @@ internal sealed class HeteronymClassifier
     /// <summary>The model whose weights are scored.</summary>
     private readonly HeteronymModel _model;
 
+    /// <summary>The concept catalog the model was trained against; the extractor evaluates it for every target.</summary>
+    private readonly ConceptCatalog _catalog;
+
+    /// <summary>The model group of each inventory reading, or -1 when the model does not name the reading.</summary>
+    private readonly int[] _readingGroup;
+
+    /// <summary>The position within its model group of each inventory reading; meaningful only where the group is not -1.</summary>
+    private readonly int[] _readingOrdinal;
+
+    /// <summary>The model prior role of each inventory reading, or -1 when the prior has none for its role.</summary>
+    private readonly int[] _readingRole;
+
     /// <summary>The integer score the adjective cue adds to an adjective reading: <see cref="AdjectiveCueLogOdds"/> on the model's scale.</summary>
     private readonly int _adjectiveCueBonus;
 
@@ -519,16 +532,17 @@ internal sealed class HeteronymClassifier
     /// </param>
     /// <exception cref="ArgumentNullException"><paramref name="inventory"/> or <paramref name="model"/> is null.</exception>
     /// <exception cref="InvalidDataException">
-    ///     The model's feature-set version is not the one this build extracts, or the model was trained for a newer
-    ///     inventory revision than <paramref name="inventory"/> has.
+    ///     The model's feature-set version is not the one this build extracts, the model was trained for a newer
+    ///     inventory revision than <paramref name="inventory"/> has, or the model was trained with another concept
+    ///     catalog than the one this build embeds (a different version or a different hash of the tables).
     /// </exception>
     internal HeteronymClassifier(ReadingInventory inventory, HeteronymModel model, Action<int>? classified = null)
     {
         ArgumentNullException.ThrowIfNull(inventory);
         ArgumentNullException.ThrowIfNull(model);
 
-        // A model binds its weights to reading ids through salts, so an older model works with a newer
-        // inventory, but a model of a newer inventory may name readings this build does not know.
+        // A model binds its weights to reading ids, so an older model works with a newer inventory (a reading it does
+        // not name scores zero), but a model of a newer inventory may name readings this build does not know.
         if (model.FeatureSetVersion != HeteronymFeatureExtractor.FeatureSetVersion)
         {
             throw new InvalidDataException("The heteronym model was trained with a different feature set than this build extracts.");
@@ -539,9 +553,29 @@ internal sealed class HeteronymClassifier
             throw new InvalidDataException("The heteronym model was trained for a newer reading inventory than this build has.");
         }
 
+        // The concept features are only meaningful against the catalog the weights were trained with.
+        var catalog = ConceptCatalog.Embedded;
+        if (model.ConceptsVersion != ConceptCatalog.Version || !model.ConceptsSha256.SequenceEqual(catalog.Sha256))
+        {
+            throw new InvalidDataException("The heteronym model was trained with a different concept catalog than this build embeds.");
+        }
+
         Inventory = inventory;
         _model = model;
+        _catalog = catalog;
         _classified = classified;
+
+        // Bind the model's readings and roles to the inventory's reading indexes once, so classification does no string work.
+        _readingGroup = new int[inventory.ReadingCount];
+        _readingOrdinal = new int[inventory.ReadingCount];
+        _readingRole = new int[inventory.ReadingCount];
+        for (var reading = 0; reading < _readingGroup.Length; reading++)
+        {
+            _readingGroup[reading] = model.TryFindReading(inventory.ReadingIdAt(reading), out var group, out var ordinal) ? group : -1;
+            _readingOrdinal[reading] = ordinal;
+            _readingRole[reading] = model.FindRole(inventory.RoleOf(reading));
+        }
+
         _adjectiveCueBonus = (int)Math.Round((double)model.Scale * model.Temperature * AdjectiveCueLogOdds, MidpointRounding.AwayFromZero);
         _auxiliaryCueBonus = (int)Math.Round((double)model.Scale * model.Temperature * AuxiliaryCueLogOdds, MidpointRounding.AwayFromZero);
         _postnominalCueBonus = (int)Math.Round((double)model.Scale * model.Temperature * PostnominalCueLogOdds, MidpointRounding.AwayFromZero);
@@ -581,15 +615,14 @@ internal sealed class HeteronymClassifier
             return new HeteronymPrediction(candidates[0], 1.0);
         }
 
-        // Extract the hashed features once; they are shared by every candidate and only the salts differ.
-        Span<uint> conjoined = stackalloc uint[HeteronymFeatureExtractor.MaxConjoined];
-        Span<uint> shared = stackalloc uint[HeteronymFeatureExtractor.MaxShared];
-        HeteronymFeatureExtractor.Extract(sentence, target, conjoined, shared, out var conjoinedCount, out var sharedCount);
+        // Extract the features once, and score every candidate from the model: the per-word weights of its group plus the shared prior of its role.
+        Span<uint> features = stackalloc uint[HeteronymFeatureExtractor.MaxFeatures];
+        HeteronymFeatureExtractor.Extract(sentence, target, _catalog, features, out var legacyCount, out var featureCount);
+        Span<int> modelScores = stackalloc int[candidates.Length];
+        ScoreModel(candidates, features[..featureCount], legacyCount, modelScores);
 
         // Score every candidate with integers; a strictly greater score wins, so a tie keeps the earlier candidate.
         // The adjective cue adds its fixed prior to the adjective readings.
-        var mask = _model.Mask;
-        var weights = new ModelWeights(_model);
         var cue = HasAdjectiveCue(sentence, target);
         var noun = OnlyNounOfTheForm(sentence[target].Upos, formIndex, candidates);
         var past = HasPastTimeCue(sentence, target);
@@ -602,7 +635,7 @@ internal sealed class HeteronymClassifier
         var best = 0;
         for (var c = 0; c < candidates.Length; c++)
         {
-            var score = ScoreCandidate(weights, conjoined[..conjoinedCount], shared[..sharedCount], Inventory.LabelSalt(candidates[c]), Inventory.RoleSalt(candidates[c]), mask);
+            var score = modelScores[c];
             if (cue && Inventory.IsAdjective(candidates[c]))
             {
                 score += _adjectiveCueBonus;
@@ -1324,64 +1357,66 @@ internal sealed class HeteronymClassifier
         (uint)index < (uint)sentence.Length && sentence[index].Upos == tag;
 
     /// <summary>
-    ///     Computes the integer score of one candidate reading: the sum of the weights of the buckets its
-    ///     features select.
+    ///     Scores every candidate from the model: the per-word weights of the candidate's group for each feature, plus the
+    ///     shared prior weight of the candidate's role for each concept.
     /// </summary>
-    /// <typeparam name="TWeights">The weight source; a struct, so the call is specialized and allocation-free.</typeparam>
-    /// <param name="weights">The weights of the buckets.</param>
-    /// <param name="conjoined">The conjoined feature hashes, scored through <paramref name="labelSalt"/>.</param>
-    /// <param name="shared">The shared feature hashes, scored through <paramref name="roleSalt"/>.</param>
-    /// <param name="labelSalt">The candidate's label salt.</param>
-    /// <param name="roleSalt">The candidate's role salt.</param>
-    /// <param name="mask">The bucket mask of the weights.</param>
-    /// <returns>The score; a duplicated feature hash counts once per occurrence.</returns>
+    /// <param name="candidates">The candidate reading indexes.</param>
+    /// <param name="features">The feature keys of the target: the features of the sentence, then the concepts.</param>
+    /// <param name="legacyCount">The number of leading keys that are features of the sentence.</param>
+    /// <param name="scores">Receives the integer model score of each candidate; as long as <paramref name="candidates"/>.</param>
     /// <remarks>
-    ///     The single definition of a candidate's score. The classifier scores a loaded model with it and the offline
-    ///     trainer scores its training weights with it, so training and run time cannot disagree.
+    ///     A reading the model does not name has no group and scores zero, and so does a feature the group has no weight for.
+    ///     One binary search per feature and group serves every candidate of that group; a duplicated key counts once per occurrence.
     /// </remarks>
-    internal static int ScoreCandidate<TWeights>(
-        TWeights weights,
-        ReadOnlySpan<uint> conjoined,
-        ReadOnlySpan<uint> shared,
-        uint labelSalt,
-        uint roleSalt,
-        uint mask)
-        where TWeights : struct, IWeightSource
+    internal void ScoreModel(ReadOnlySpan<int> candidates, ReadOnlySpan<uint> features, int legacyCount, Span<int> scores)
     {
-        var score = 0;
-        foreach (var feature in conjoined)
+        scores.Clear();
+        foreach (var feature in features)
         {
-            score += weights.GetWeight(FeatureHashing.Bucket(feature, labelSalt, mask));
+            var lastGroup = -1;
+            var row = -1;
+            for (var c = 0; c < candidates.Length; c++)
+            {
+                var group = _readingGroup[candidates[c]];
+                if (group < 0)
+                {
+                    continue;
+                }
+
+                if (group != lastGroup)
+                {
+                    row = _model.FindKey(group, feature);
+                    lastGroup = group;
+                }
+
+                if (row < 0)
+                {
+                    continue;
+                }
+
+                var wanted = _readingOrdinal[candidates[c]];
+                var ordinals = _model.RowOrdinals(row);
+                for (var i = 0; i < ordinals.Length; i++)
+                {
+                    if (ordinals[i] == wanted)
+                    {
+                        scores[c] += _model.RowWeights(row)[i];
+                        break;
+                    }
+                }
+            }
         }
 
-        foreach (var feature in shared)
+        for (var f = legacyCount; f < features.Length; f++)
         {
-            score += weights.GetWeight(FeatureHashing.Bucket(feature, roleSalt, mask));
+            for (var c = 0; c < candidates.Length; c++)
+            {
+                var role = _readingRole[candidates[c]];
+                if (role >= 0)
+                {
+                    scores[c] += _model.GetPriorWeight(role, features[f]);
+                }
+            }
         }
-
-        return score;
-    }
-
-    /// <summary>
-    ///     A source of integer bucket weights that <see cref="ScoreCandidate{TWeights}"/> can score.
-    /// </summary>
-    internal interface IWeightSource
-    {
-        /// <summary>
-        ///     Gets the weight of a bucket.
-        /// </summary>
-        /// <param name="bucket">The bucket, already masked.</param>
-        /// <returns>The integer weight; 0 for a bucket without one.</returns>
-        int GetWeight(uint bucket);
-    }
-
-    /// <summary>
-    ///     The weights of a loaded <see cref="HeteronymModel"/> as a weight source.
-    /// </summary>
-    /// <param name="Model">The model.</param>
-    private readonly record struct ModelWeights(HeteronymModel Model) : IWeightSource
-    {
-        /// <inheritdoc/>
-        public int GetWeight(uint bucket) => Model.GetWeight(bucket);
     }
 }
