@@ -16,7 +16,7 @@ between runs.
 `--check`, the experiment options `--seed`, `--hash-bits`, `--prune`, `--natural-weight` and `--max-epochs` (each takes
 a non-negative integer, as `--option value` or `--option=value`), the experiment option
 `--row-order positional|keyed|positional-then-keyed`
-(the visiting order of the training rows; see *AveragedPerceptronTrainer*) and `--help`. The exit codes are 0 (trained,
+(the visiting order of the training rows; see *HeteronymTrainer*) and `--help`. The exit codes are 0 (trained,
 or the committed model is current), 1 (the committed model or record is stale or missing) and 2 (a usage, input or I/O
 error, including a data or setting error). Usage errors go to the error writer as `train: error: <message>`; progress
 and results go to the output writer as lines that start with `train:`.
@@ -51,7 +51,7 @@ therefore never overwrite the committed files, and the committed configuration i
   `TrainingRecord.Parse`). Otherwise it retrains with the settings in the record and compares, naming every difference:
   the data hash, the tagger version, the feature-set, inventory and trainer versions, the feature stream hash and the
   recorded row counts (the inputs); the epochs and the temperature step and the image hash (the result); and the
-  committed model file, which is turned into an uncompressed image (`SparsePerceptronModelWriter.ToUncompressedImage`)
+  committed model file, which is turned into an uncompressed image (`HeteronymModelWriter.ToUncompressedImage`)
   and compared byte for byte with the retrained uncompressed image. The compressed bytes are never compared, because
   they depend on the runtime's Deflate implementation. A missing model file or one that is not a valid model is stale,
   and so is a record whose evaluation and gate settings differ from `EvaluationSettings.Default`
@@ -66,7 +66,7 @@ is the condition the check exists to find. Nothing else is caught, so a defect s
 model.
 
 **Dependencies**: `ModelSelection`, `TrainingCorpus`, `TrainingRecord` and its settings, `CheckDataCommand` (the data
-folder discovery, from the TrainingDataSubsystem) and `SparsePerceptronModelWriter` (the uncompressed image of the
+folder discovery, from the TrainingDataSubsystem) and `HeteronymModelWriter` (the uncompressed image of the
 committed file).
 
 **Callers**: `Program.cs` (the dispatch of the `train` command), `EvaluateCommand` (the file-name constants) and the

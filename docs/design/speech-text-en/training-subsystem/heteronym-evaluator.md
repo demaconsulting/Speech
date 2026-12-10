@@ -42,7 +42,7 @@ adapter) with a `HeteronymModelProvider` over the model under test and the corpu
 sentence and reads the reading annotation on exactly the row's span, with its confidence. A row for which the analyzer
 emits no reading counts as **wrong**: the metric is what a user gets, not what a classifier would get on rows it was
 shown. The **direct path** is the runtime `HeteronymClassifier` over the precomputed context of the row (the model
-loaded with `SparsePerceptronModel.Load` and the corpus inventory); the two paths are compared for every aligned row for
+loaded with `HeteronymModel.Load` and the corpus inventory); the two paths are compared for every aligned row for
 the parity counts. A mismatch means the features the model was trained on differ from what the analyzer sees, which is
 exactly the drift the parity check exists to find. `EvaluateDirect(set, image)` uses the direct path only, as the
 multi-seed study does, and reports zero parity counts.
@@ -70,7 +70,7 @@ cluster the overlay gives it, and adds, per row:
 - the **shipped** reading: the analyzer's, with the classifier's curated cue priors (the adjective, auxiliary,
   postnominal, unit-modifier, noun-form, past-time, context, fronted base-form and past-narrative cues);
 - the **model-only** reading: the candidate with the highest integer score of the row's own features over the loaded
-  weights, through `AveragedPerceptronTrainer.Decide` (the classifier's `ScoreCandidate` and its tie rule) and no
+  weights, through `HeteronymTrainer.Decide` (the classifier's `ScoreCandidate` and its tie rule) and no
   prior, on the same path: a row the analyzer leaves without a reading has none, and a row whose target is not one
   runtime token keeps the analyzer's reading, as its context is not available;
 - whether a **cue fires**: a prior is added to at least one candidate (the adjective cue with an adjective candidate,
@@ -165,12 +165,12 @@ read on the first harvested row, so a set of synthetic or independent rows needs
 cached. The evaluator does not verify data hashes; `check-data` is the validator of the data folder.
 
 **Dependencies**: `TrainingCorpus` and `RowPreparer` (rows, inventory, hints), `EvaluationSettings` (from
-`TrainingRecord`), `DeterministicRandom`, `AveragedPerceptronTrainer` (the integer decision), `EvaluationOverlay` (the
+`TrainingRecord`), `DeterministicRandom`, `HeteronymTrainer` (the integer decision), `EvaluationOverlay` (the
 row type), and from the TrainingDataSubsystem `TsvTable`,
 `CheckReport` and `TextEnDataSet` (the provenance table and its header). From the library it uses `EnglishTextAnalyzer`
 and `EnglishTextAnalyzerOptions`, `TextEnAnnotations` (the typed readers of the reading annotations),
 `PartOfSpeechAdapter`, `HeteronymModelProvider`, `HeteronymClassifier` (including its internal cue tests and weight
-source interface), `HeteronymContext` (the tag codes), `ReadingInventory` and `SparsePerceptronModel`.
+source interface), `HeteronymContext` (the tag codes), `ReadingInventory` and `HeteronymModel`.
 
 **Callers**: `EvaluateCommand`, `EvaluateExternalCommand` (the caller-supplied rows), `EvaluationRecord` (the result
 types and `RoundBasisPoints`, `DecideGate`), `ExternalEvaluationRecord` (the result types) and the unit tests.

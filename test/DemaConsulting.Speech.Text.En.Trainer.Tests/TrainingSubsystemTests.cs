@@ -59,7 +59,7 @@ public sealed class TrainingSubsystemTests
         // Act
         var (exitCode, _, _) = CommandHarness.Train(fixture, "--model-dir", fixture.ModelDirectory, "--hash-bits", "18");
         var image = File.ReadAllBytes(Path.Combine(fixture.ModelDirectory, TrainCommand.ModelFileName));
-        var model = SparsePerceptronModel.Load(image);
+        var model = HeteronymModel.Load(image);
         var analyzer = AnalyzerFor(fixture, image);
 
         // Assert
@@ -85,8 +85,8 @@ public sealed class TrainingSubsystemTests
 
         // Assert
         Assert.Equal(
-            SparsePerceptronModelWriter.ToUncompressedImage(File.ReadAllBytes(Path.Combine(first, TrainCommand.ModelFileName))),
-            SparsePerceptronModelWriter.ToUncompressedImage(File.ReadAllBytes(Path.Combine(second, TrainCommand.ModelFileName))));
+            HeteronymModelWriter.ToUncompressedImage(File.ReadAllBytes(Path.Combine(first, TrainCommand.ModelFileName))),
+            HeteronymModelWriter.ToUncompressedImage(File.ReadAllBytes(Path.Combine(second, TrainCommand.ModelFileName))));
         Assert.Equal(
             File.ReadAllText(Path.Combine(first, TrainCommand.RecordFileName)),
             File.ReadAllText(Path.Combine(second, TrainCommand.RecordFileName)));
@@ -105,7 +105,7 @@ public sealed class TrainingSubsystemTests
 
         // Act
         CommandHarness.Train(fixture, "--model-dir", fixture.ModelDirectory, "--hash-bits", "18");
-        var uncompressed = SparsePerceptronModelWriter.ToUncompressedImage(File.ReadAllBytes(Path.Combine(fixture.ModelDirectory, TrainCommand.ModelFileName)));
+        var uncompressed = HeteronymModelWriter.ToUncompressedImage(File.ReadAllBytes(Path.Combine(fixture.ModelDirectory, TrainCommand.ModelFileName)));
 
         // Assert
         Assert.Equal("b3dfa862d3372286cb5a4ca6d3f16f770ddb8d1931c87685dca28e78c2016859", Convert.ToHexString(SHA256.HashData(uncompressed)).ToLowerInvariant());

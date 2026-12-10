@@ -223,7 +223,7 @@ Speech, not a subsystem of it, and the library must never depend on it:
   deterministic hashed features (with the `HeteronymContext` and `FeatureHashing` helpers), the internal
   `ConceptCatalog` of named, data-defined context concepts with its two embedded tables (not yet consumed by the
   classifier), the internal
-  `SparsePerceptronModel` with its strict loader (and the `SparsePerceptronModelWriter` and `ModelBinaryFormat`
+  `HeteronymModel` with its strict loader (and the `HeteronymModelWriter` and `ModelBinaryFormat`
   helpers), and the internal `HeteronymClassifier` that picks a candidate reading with a calibrated confidence
   (with the lazy `HeteronymModelProvider`); it has no dependency on the other subsystems
 - **NormalizationSubsystem (Subsystem of SpeechTextEn)** — The alignment model with its public
@@ -244,7 +244,7 @@ Speech, not a subsystem of it, and the library must never depend on it:
   `DemaConsulting.Speech.Text.En.Trainer` tool, which train the heteronym model from the training and development
   data, verify a committed model by retraining, and measure a model end to end on the development and holdout sets with
   the library's own internals (through `InternalsVisibleTo`): the `TrainingCorpus` loader, the `DeterministicRandom` and
-  `DeterministicMath` helpers, the `AveragedPerceptronTrainer`, the `ModelSelection` of the epoch and temperature, the
+  `DeterministicMath` helpers, the `HeteronymTrainer`, the `ModelSelection` of the epoch and temperature, the
   `TrainingRecord` of the settings and results, the `TrainCommand` entry, the `HeteronymEvaluator` with the quality
   gate and the overlay evaluation with and without the curated cue priors, the `EvaluationOverlay` loader of the
   regression overlay and the generalization set, the `EvaluationRecord` files and the `EvaluateCommand` entry (with the
@@ -658,8 +658,8 @@ file of their own, and are documented with that owning unit:
   documented with the PronunciationOverrides unit.
 - `HeteronymContext` and `FeatureHashing` (the context builder and hash functions of the heteronym feature set) are
   documented with the HeteronymFeatureExtractor unit, `ConceptInfo` (the description of one concept) with the
-  ConceptCatalog unit, `SparsePerceptronModelWriter` and `ModelBinaryFormat` with the
-  SparsePerceptronModel unit, and `HeteronymModelProvider` (with `ModelLoadStatus`) with the HeteronymClassifier
+  ConceptCatalog unit, `HeteronymModelWriter` and `ModelBinaryFormat` with the
+  HeteronymModel unit, and `HeteronymModelProvider` (with `ModelLoadStatus`) with the HeteronymClassifier
   unit; all are internal and live in files of their own.
 - `NormalizationKind` and `CliticKind` (the public enumerations of the NormalizationSubsystem) are
   declared in `NormalizationAlignment.cs` and are documented with the NormalizationAlignment unit, as are
@@ -988,8 +988,8 @@ src/DemaConsulting.Speech.Text.En/
 │   ├── HeteronymContext.cs                                — Internal context token builder (word class, shape and tag codes)
 │   ├── FeatureHashing.cs                                  — Internal stable hash functions, salts and the feature bucket of the feature set
 │   ├── ConceptCatalog.cs                                  — Internal frozen, versioned catalog of named context concepts with a strict table parser and a compiled evaluator
-│   ├── SparsePerceptronModel.cs                           — Internal sparse averaged-perceptron model and its strict loader
-│   ├── SparsePerceptronModelWriter.cs                     — Internal model writer used by tests and the trainer
+│   ├── HeteronymModel.cs                           — Internal sparse averaged-perceptron model and its strict loader
+│   ├── HeteronymModelWriter.cs                     — Internal model writer used by tests and the trainer
 │   ├── ModelBinaryFormat.cs                               — Internal model file layout, checksum and compression primitives
 │   ├── HeteronymClassifier.cs                             — Internal candidate-restricted classifier with calibrated confidence and the shared candidate scoring
 │   ├── HeteronymModelProvider.cs                          — Internal lazy, once-only model provider and its load status
@@ -1033,7 +1033,7 @@ tools/DemaConsulting.Speech.Text.En.Trainer/
 │   ├── TrainingCorpus.cs                                  — Loader of the four training inputs; row preparation with the runtime's own units (with LabeledRow, PreparedRow and RowPreparer)
 │   ├── DeterministicRandom.cs                             — SplitMix64 generator with unbiased draws and a Fisher-Yates shuffle
 │   ├── DeterministicMath.cs                               — Exponential and natural logarithm from basic arithmetic only
-│   ├── AveragedPerceptronTrainer.cs                       — Candidate-restricted integer averaged perceptron (with EpochWeights and ShortWeights)
+│   ├── HeteronymTrainer.cs                       — Candidate-restricted integer averaged perceptron (with EpochWeights and ShortWeights)
 │   ├── ModelSelection.cs                                  — Development-set epoch and temperature choices and the model images (with TrainedModel and EpochScore)
 │   ├── TrainingRecord.cs                                  — Training and evaluation settings, inputs, result and the training.json form (with TrainingSettings, EvaluationSettings, TrainingInputs and TrainingResult)
 │   ├── TrainCommand.cs                                    — Command line entry of train and train --check

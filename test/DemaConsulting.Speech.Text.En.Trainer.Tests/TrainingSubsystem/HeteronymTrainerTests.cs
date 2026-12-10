@@ -4,10 +4,10 @@ using DemaConsulting.Speech.Text.En.Trainer.TrainingSubsystem;
 namespace DemaConsulting.Speech.Text.En.Trainer.Tests.TrainingSubsystem;
 
 /// <summary>
-///     Unit tests for <see cref="AveragedPerceptronTrainer"/>: the learning rule, the exact averaging and
+///     Unit tests for <see cref="HeteronymTrainer"/>: the learning rule, the exact averaging and
 ///     quantization of the weights, pruning and repeatability, observed through the weights it reports.
 /// </summary>
-public sealed class AveragedPerceptronTrainerTests
+public sealed class HeteronymTrainerTests
 {
     /// <summary>Settings small enough to train in a moment.</summary>
     private static readonly TrainingSettings Small = TrainingSettings.Default with { HashBits = 18, PruneThreshold = 0, NaturalWeight = 1, MaxEpochs = 1 };
@@ -21,13 +21,13 @@ public sealed class AveragedPerceptronTrainerTests
     private static List<short[]> TrainEpochs(TrainingCorpus corpus, TrainingSettings settings)
     {
         var epochs = new List<short[]>();
-        new AveragedPerceptronTrainer(corpus, settings).Train(epoch => epochs.Add((short[])epoch.Weights.Clone()));
+        new HeteronymTrainer(corpus, settings).Train(epoch => epochs.Add((short[])epoch.Weights.Clone()));
         return epochs;
     }
 
     /// <summary>Proves one mistake on one row gives exactly the averaged update: the gold candidate's buckets at plus the scale, the predicted candidate's at minus it, and a total of zero.</summary>
     [Fact]
-    public void AveragedPerceptronTrainer_Train_SingleMistakenRow_GivesExactAveragedWeights()
+    public void HeteronymTrainer_Train_SingleMistakenRow_GivesExactAveragedWeights()
     {
         // Arrange: one training row labeled with the second candidate, which loses the initial tie
         using var fixture = new TrainingFixture();
@@ -49,7 +49,7 @@ public sealed class AveragedPerceptronTrainerTests
 
     /// <summary>Proves training on separable rows ends with weights that decide every training row correctly.</summary>
     [Fact]
-    public void AveragedPerceptronTrainer_Train_SeparableFixture_DecidesEveryTrainingRow()
+    public void HeteronymTrainer_Train_SeparableFixture_DecidesEveryTrainingRow()
     {
         // Arrange
         using var fixture = new TrainingFixture();
@@ -63,14 +63,14 @@ public sealed class AveragedPerceptronTrainerTests
         var scores = new int[2];
         foreach (var row in corpus.Train.Where(row => row.IsAligned && row.IsAmbiguous))
         {
-            var decided = AveragedPerceptronTrainer.Decide(corpus.Inventory, row, new ShortWeights(weights), (1u << 18) - 1, scores);
+            var decided = HeteronymTrainer.Decide(corpus.Inventory, row, new ShortWeights(weights), (1u << 18) - 1, scores);
             Assert.Equal(row.LabelIndex, row.Candidates[decided]);
         }
     }
 
     /// <summary>Proves the same seed and settings give identical weights after every epoch.</summary>
     [Fact]
-    public void AveragedPerceptronTrainer_Train_SameSeedTwice_GivesIdenticalWeights()
+    public void HeteronymTrainer_Train_SameSeedTwice_GivesIdenticalWeights()
     {
         // Arrange
         using var fixture = new TrainingFixture();
@@ -91,7 +91,7 @@ public sealed class AveragedPerceptronTrainerTests
 
     /// <summary>Proves a prune threshold above every weight leaves no weight, while no pruning leaves some.</summary>
     [Fact]
-    public void AveragedPerceptronTrainer_Train_PruneThreshold_DropsSmallWeights()
+    public void HeteronymTrainer_Train_PruneThreshold_DropsSmallWeights()
     {
         // Arrange
         using var fixture = new TrainingFixture();
@@ -108,7 +108,7 @@ public sealed class AveragedPerceptronTrainerTests
 
     /// <summary>Proves the weight given to natural rows changes what is learned when the training file has natural rows.</summary>
     [Fact]
-    public void AveragedPerceptronTrainer_Train_NaturalWeight_ChangesTheWeights()
+    public void HeteronymTrainer_Train_NaturalWeight_ChangesTheWeights()
     {
         // Arrange: natural training rows, some contradicting the synthetic patterns
         using var fixture = new TrainingFixture();
@@ -126,7 +126,7 @@ public sealed class AveragedPerceptronTrainerTests
 
     /// <summary>Proves rows that are not aligned or have one candidate carry no signal: adding them does not change the weights.</summary>
     [Fact]
-    public void AveragedPerceptronTrainer_Train_UnalignedAndSingleCandidateRows_AreIgnored()
+    public void HeteronymTrainer_Train_UnalignedAndSingleCandidateRows_AreIgnored()
     {
         // Arrange
         using var fixture = new TrainingFixture();
@@ -143,7 +143,7 @@ public sealed class AveragedPerceptronTrainerTests
 
     /// <summary>Proves the largest validated scale, natural weight and epoch count train on a fixture and give finite, correctly signed weights (nothing wrapped).</summary>
     [Fact]
-    public void AveragedPerceptronTrainer_Train_ValidatedMaximumSettings_TrainsWithoutOverflow()
+    public void HeteronymTrainer_Train_ValidatedMaximumSettings_TrainsWithoutOverflow()
     {
         // Arrange: natural rows so the maximum natural weight is exercised, trained at scale 1 as a sign reference
         using var fixture = new TrainingFixture();
@@ -167,7 +167,7 @@ public sealed class AveragedPerceptronTrainerTests
 
     /// <summary>Proves settings whose worst-case averaging arithmetic could overflow 64 bits are rejected with a message naming the settings, before any training.</summary>
     [Fact]
-    public void AveragedPerceptronTrainer_Constructor_SettingsBeyondTheOverflowBound_ThrowsNamingTheSettings()
+    public void HeteronymTrainer_Constructor_SettingsBeyondTheOverflowBound_ThrowsNamingTheSettings()
     {
         // Arrange: enough natural rows that scale 1,000,000 at natural weight 100 for 100 epochs cannot be proven to fit
         using var fixture = new TrainingFixture();
@@ -181,8 +181,8 @@ public sealed class AveragedPerceptronTrainerTests
         var tolerable = tooBig with { Scale = 1, NaturalWeight = 1, MaxEpochs = 1 };
 
         // Act
-        var exception = Assert.Throws<InvalidDataException>(() => new AveragedPerceptronTrainer(corpus, tooBig));
-        var accepted = new AveragedPerceptronTrainer(corpus, tolerable);
+        var exception = Assert.Throws<InvalidDataException>(() => new HeteronymTrainer(corpus, tooBig));
+        var accepted = new HeteronymTrainer(corpus, tolerable);
 
         // Assert: a clear message, and the same corpus is fine with safe settings
         Assert.Contains("overflow", exception.Message);
@@ -194,17 +194,17 @@ public sealed class AveragedPerceptronTrainerTests
 
     /// <summary>Proves settings out of their range are rejected before any training.</summary>
     [Fact]
-    public void AveragedPerceptronTrainer_Constructor_InvalidSettings_ThrowsInvalidDataException()
+    public void HeteronymTrainer_Constructor_InvalidSettings_ThrowsInvalidDataException()
     {
         // Arrange
         using var fixture = new TrainingFixture();
         var corpus = TrainingCorpus.Load(fixture.Root);
 
         // Act / Assert
-        Assert.Throws<InvalidDataException>(() => new AveragedPerceptronTrainer(corpus, Small with { HashBits = 40 }));
-        Assert.Throws<InvalidDataException>(() => new AveragedPerceptronTrainer(corpus, Small with { NaturalWeight = 0 }));
-        Assert.Throws<InvalidDataException>(() => new AveragedPerceptronTrainer(corpus, Small with { RowOrder = (RowVisitingOrder)7 }));
-        Assert.Throws<ArgumentNullException>(() => new AveragedPerceptronTrainer(null!, Small));
+        Assert.Throws<InvalidDataException>(() => new HeteronymTrainer(corpus, Small with { HashBits = 40 }));
+        Assert.Throws<InvalidDataException>(() => new HeteronymTrainer(corpus, Small with { NaturalWeight = 0 }));
+        Assert.Throws<InvalidDataException>(() => new HeteronymTrainer(corpus, Small with { RowOrder = (RowVisitingOrder)7 }));
+        Assert.Throws<ArgumentNullException>(() => new HeteronymTrainer(null!, Small));
     }
 
     /// <summary>
@@ -212,15 +212,15 @@ public sealed class AveragedPerceptronTrainerTests
     ///     inserted before and after them, while the positional shuffle does not.
     /// </summary>
     [Fact]
-    public void AveragedPerceptronTrainer_Train_KeyedOrder_InsertedRowsKeepRelativeOrderOfExistingRows()
+    public void HeteronymTrainer_Train_KeyedOrder_InsertedRowsKeepRelativeOrderOfExistingRows()
     {
         // Arrange: a natural row so repeats are part of the order, and the order of every epoch before the insertion
         using var fixture = new TrainingFixture();
         fixture.AppendRow("train.tsv", "harvest-t1", "lead.noun", "They will lead the team today.", "lead", "harvest-masc");
         var keyed = Small with { MaxEpochs = 3, NaturalWeight = 2, Seed = 5, RowOrder = RowVisitingOrder.Keyed };
         var positional = keyed with { RowOrder = RowVisitingOrder.Positional };
-        var keyedBefore = AveragedPerceptronTrainer.VisitOrder(TrainingCorpus.Load(fixture.Root), keyed);
-        var positionalBefore = AveragedPerceptronTrainer.VisitOrder(TrainingCorpus.Load(fixture.Root), positional);
+        var keyedBefore = HeteronymTrainer.VisitOrder(TrainingCorpus.Load(fixture.Root), keyed);
+        var positionalBefore = HeteronymTrainer.VisitOrder(TrainingCorpus.Load(fixture.Root), positional);
 
         // Insert two rows at the top of the training file (after the header) and two natural rows at its end
         var original = fixture.Read("train.tsv");
@@ -235,8 +235,8 @@ public sealed class AveragedPerceptronTrainerTests
         var corpus = TrainingCorpus.Load(fixture.Root);
 
         // Act
-        var keyedAfter = AveragedPerceptronTrainer.VisitOrder(corpus, keyed);
-        var positionalAfter = AveragedPerceptronTrainer.VisitOrder(corpus, positional);
+        var keyedAfter = HeteronymTrainer.VisitOrder(corpus, keyed);
+        var positionalAfter = HeteronymTrainer.VisitOrder(corpus, positional);
 
         // Assert: every inserted row is visited, and without them each epoch's keyed order is unchanged
         Assert.Equal(3, keyedAfter.Count);
@@ -256,7 +256,7 @@ public sealed class AveragedPerceptronTrainerTests
     ///     and another seed gives another order.
     /// </summary>
     [Fact]
-    public void AveragedPerceptronTrainer_Train_KeyedOrderSameSeed_IsDeterministic()
+    public void HeteronymTrainer_Train_KeyedOrderSameSeed_IsDeterministic()
     {
         // Arrange
         using var fixture = new TrainingFixture();
@@ -266,9 +266,9 @@ public sealed class AveragedPerceptronTrainerTests
         var used = corpus.Train.Where(row => row.IsAligned && row.IsAmbiguous).Select(row => row.Row.Id).ToList();
 
         // Act
-        var first = AveragedPerceptronTrainer.VisitOrder(corpus, settings);
-        var second = AveragedPerceptronTrainer.VisitOrder(corpus, settings);
-        var otherSeed = AveragedPerceptronTrainer.VisitOrder(corpus, settings with { Seed = 12 });
+        var first = HeteronymTrainer.VisitOrder(corpus, settings);
+        var second = HeteronymTrainer.VisitOrder(corpus, settings);
+        var otherSeed = HeteronymTrainer.VisitOrder(corpus, settings with { Seed = 12 });
         var weightsFirst = TrainEpochs(corpus, settings);
         var weightsSecond = TrainEpochs(corpus, settings);
 
@@ -297,19 +297,19 @@ public sealed class AveragedPerceptronTrainerTests
     ///     after the prefix when more of them are added.
     /// </summary>
     [Fact]
-    public void AveragedPerceptronTrainer_Train_PositionalThenKeyedOrder_RowsAfterThePrefixDoNotMoveThePrefix()
+    public void HeteronymTrainer_Train_PositionalThenKeyedOrder_RowsAfterThePrefixDoNotMoveThePrefix()
     {
         // Arrange: the order of the prefix alone, then the same prefix with two rows after it
         using var fixture = new TrainingFixture();
         fixture.AppendRow("train.tsv", "harvest-t1", "lead.noun", "They will lead the team today.", "lead", "harvest-masc");
         var prefixRows = fixture.Read("train.tsv").Split('\n', StringSplitOptions.RemoveEmptyEntries).Length - 1;
         var settings = Small with { MaxEpochs = 3, NaturalWeight = 2, Seed = 5, RowOrder = RowVisitingOrder.PositionalThenKeyed };
-        var alone = AveragedPerceptronTrainer.VisitOrder(TrainingCorpus.Load(fixture.Root), settings with { RowOrder = RowVisitingOrder.Positional });
+        var alone = HeteronymTrainer.VisitOrder(TrainingCorpus.Load(fixture.Root), settings with { RowOrder = RowVisitingOrder.Positional });
         fixture.AppendRow("train.tsv", "syn-tail1", "lead.verb", "Who will lead the parade?", "lead", "synthetic");
         fixture.AppendRow("train.tsv", "syn-tail2", "lead.noun", "The lead weight sank fast.", "lead", "synthetic");
-        var withTwo = AveragedPerceptronTrainer.VisitOrder(TrainingCorpus.Load(fixture.Root), settings, prefixRows);
+        var withTwo = HeteronymTrainer.VisitOrder(TrainingCorpus.Load(fixture.Root), settings, prefixRows);
         fixture.AppendRow("train.tsv", "syn-tail3", "lead.verb", "We lead the band now.", "lead", "synthetic");
-        var withThree = AveragedPerceptronTrainer.VisitOrder(TrainingCorpus.Load(fixture.Root), settings, prefixRows);
+        var withThree = HeteronymTrainer.VisitOrder(TrainingCorpus.Load(fixture.Root), settings, prefixRows);
         var tailTwo = new HashSet<string>(StringComparer.Ordinal) { "syn-tail1", "syn-tail2" };
         var tailThree = new HashSet<string>(StringComparer.Ordinal) { "syn-tail1", "syn-tail2", "syn-tail3" };
 
@@ -338,7 +338,7 @@ public sealed class AveragedPerceptronTrainerTests
     ///     the rows after the prefix add weights of their own where it has none.
     /// </summary>
     [Fact]
-    public void AveragedPerceptronTrainer_Train_PositionalThenKeyedOrder_KeepsEveryPrefixWeightAndAddsTheTailWeights()
+    public void HeteronymTrainer_Train_PositionalThenKeyedOrder_KeepsEveryPrefixWeightAndAddsTheTailWeights()
     {
         // Arrange: the weights of the prefix alone, trained with the positional order
         using var fixture = new TrainingFixture();
@@ -349,7 +349,7 @@ public sealed class AveragedPerceptronTrainerTests
         fixture.AppendRow("train.tsv", "syn-tail2", "lead.noun", "The lead weight sank fast.", "lead", "synthetic");
         var corpus = TrainingCorpus.Load(fixture.Root);
         var epochs = new List<short[]>();
-        new AveragedPerceptronTrainer(corpus, settings, prefixRows).Train(epoch => epochs.Add((short[])epoch.Weights.Clone()));
+        new HeteronymTrainer(corpus, settings, prefixRows).Train(epoch => epochs.Add((short[])epoch.Weights.Clone()));
 
         // Assert: in every epoch, each bucket where the prefix model has a weight has that very weight
         Assert.Equal(alone.Count, epochs.Count);

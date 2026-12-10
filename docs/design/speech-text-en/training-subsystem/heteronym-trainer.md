@@ -1,4 +1,4 @@
-### AveragedPerceptronTrainer
+### HeteronymTrainer
 
 **Purpose**: Train the weights of the heteronym model: a candidate-restricted multi-class averaged perceptron over the
 hashed features, in integer arithmetic only, so that the same data, settings and seed give the same weights on every
@@ -7,7 +7,7 @@ platform. The unit makes no choice on the development set; it reports the deploy
 
 **Data Model**:
 
-- `AveragedPerceptronTrainer` (an internal sealed class): the corpus, the validated `TrainingSettings` and the bucket
+- `HeteronymTrainer` (an internal sealed class): the corpus, the validated `TrainingSettings` and the bucket
   mask `2^hashBits - 1`. One instance trains once and is not thread-safe. The training state lives inside `Train`: the
   live weights (`int` per bucket), the time-weighted sums of the updates (`long` per bucket), the deployable weights
   (`short` per bucket, reused by every epoch) and the step counter
@@ -76,7 +76,7 @@ and settings are far inside the bound.
 
 **Key Methods**:
 
-- **AveragedPerceptronTrainer(corpus, settings, prefixRows)**: null arguments throw `ArgumentNullException`; the
+- **HeteronymTrainer(corpus, settings, prefixRows)**: null arguments throw `ArgumentNullException`; the
   settings are validated and a setting out of range is an `InvalidDataException`, as are settings that fail the overflow
   bound for the corpus. `prefixRows` is the number of leading rows of the positional prefix of the positional-then-keyed
   order, `TrainingSettings.PositionalPrefixRows` unless a test trains on a corpus of a few rows

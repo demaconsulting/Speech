@@ -1,8 +1,8 @@
-package SpeechTextEn_SparsePerceptronModel {
+package SpeechTextEn_HeteronymModel {
     private import SoftwareItemMetadata::*;
     private import SpeechTextEn_HeteronymFeatureExtractor::*;
 
-    part def SparsePerceptronModel {
+    part def HeteronymModel {
         doc /* The immutable, thread-safe sparse averaged-perceptron model of the heteronym classifier and its strict
              * loader: reads the compressed binary model format (header, checksum, bounded sizes, non-zero integer
              * weights of hashed buckets), rejects any corrupt, truncated or oversized input with a fixed-reason
@@ -11,14 +11,14 @@ package SpeechTextEn_SparsePerceptronModel {
              * the same format so tests can build models and the trainer can write the model that the package embeds. */
 
         metadata info : SoftwareInfo {
-            sourceFiles = ("src/DemaConsulting.Speech.Text.En/HeteronymSubsystem/SparsePerceptronModel.cs", "src/DemaConsulting.Speech.Text.En/HeteronymSubsystem/SparsePerceptronModelWriter.cs", "src/DemaConsulting.Speech.Text.En/HeteronymSubsystem/ModelBinaryFormat.cs");
-            testFiles = ("test/DemaConsulting.Speech.Text.En.Tests/HeteronymSubsystem/SparsePerceptronModelTests.cs");
-            designFiles = ("docs/design/speech-text-en/heteronym-subsystem/sparse-perceptron-model.md");
-            verificationFiles = ("docs/verification/speech-text-en/heteronym-subsystem/sparse-perceptron-model.md");
-            requirementFiles = ("docs/reqstream/speech-text-en/heteronym-subsystem/sparse-perceptron-model.yaml");
+            sourceFiles = ("src/DemaConsulting.Speech.Text.En/HeteronymSubsystem/HeteronymModel.cs", "src/DemaConsulting.Speech.Text.En/HeteronymSubsystem/HeteronymModelWriter.cs", "src/DemaConsulting.Speech.Text.En/HeteronymSubsystem/ModelBinaryFormat.cs");
+            testFiles = ("test/DemaConsulting.Speech.Text.En.Tests/HeteronymSubsystem/HeteronymModelTests.cs");
+            designFiles = ("docs/design/speech-text-en/heteronym-subsystem/heteronym-model.md");
+            verificationFiles = ("docs/verification/speech-text-en/heteronym-subsystem/heteronym-model.md");
+            requirementFiles = ("docs/reqstream/speech-text-en/heteronym-subsystem/heteronym-model.yaml");
         }
 
         // Relies on the feature extractor's feature hashing so model weights match the runtime features.
-        dependency SparsePerceptronModel to HeteronymFeatureExtractor;
+        dependency HeteronymModel to HeteronymFeatureExtractor;
     }
 }

@@ -214,7 +214,7 @@ input-files:
   - docs/design/speech-text-en/heteronym-subsystem/reading-inventory.md
   - docs/design/speech-text-en/heteronym-subsystem/heteronym-feature-extractor.md
   - docs/design/speech-text-en/heteronym-subsystem/concept-catalog.md
-  - docs/design/speech-text-en/heteronym-subsystem/sparse-perceptron-model.md
+  - docs/design/speech-text-en/heteronym-subsystem/heteronym-model.md
   - docs/design/speech-text-en/heteronym-subsystem/heteronym-classifier.md
   - docs/design/speech-text-en/normalization-subsystem.md
   - docs/design/speech-text-en/normalization-subsystem/normalization-alignment.md
@@ -241,7 +241,7 @@ input-files:
   - docs/design/speech-text-en/training-subsystem/training-corpus.md
   - docs/design/speech-text-en/training-subsystem/deterministic-random.md
   - docs/design/speech-text-en/training-subsystem/deterministic-math.md
-  - docs/design/speech-text-en/training-subsystem/averaged-perceptron-trainer.md
+  - docs/design/speech-text-en/training-subsystem/heteronym-trainer.md
   - docs/design/speech-text-en/training-subsystem/model-selection.md
   - docs/design/speech-text-en/training-subsystem/training-record.md
   - docs/design/speech-text-en/training-subsystem/train-command.md

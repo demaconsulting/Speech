@@ -47,7 +47,7 @@ public sealed class HeteronymSubsystemTests
         const string readings = "reading_id\tlemma\tpos_hint\tdescription\tstatus\nrecord.verb\trecord\tVERB\td\tactive\nrecord.noun\trecord\tNOUN\td\tactive\n";
         const string forms = "form\treading_id\tkind\nrecord\trecord.verb\torigin\nrecord\trecord.noun\torigin\n";
         var reordered = ReadingInventory.Parse(new StringReader(readings), new StringReader(forms), ReadingInventory.CurrentVersion);
-        var model = SparsePerceptronModel.Load(HeteronymFixtureModel.Build(HeteronymFixtureModel.RecordExamples));
+        var model = HeteronymModel.Load(HeteronymFixtureModel.Build(HeteronymFixtureModel.RecordExamples));
         var original = new HeteronymClassifier(ReadingInventory.Default, model);
         var swapped = new HeteronymClassifier(reordered, model);
         var (context, _) = HeteronymFixtureModel.Describe("I want to record a record.");
@@ -69,7 +69,7 @@ public sealed class HeteronymSubsystemTests
     {
         // Arrange
         var inventory = ReadingInventory.Default;
-        var classifier = new HeteronymClassifier(inventory, SparsePerceptronModel.Load(SparsePerceptronModelWriter.Compile(18, inventory.Version, 1f, 64f, [])));
+        var classifier = new HeteronymClassifier(inventory, HeteronymModel.Load(HeteronymModelWriter.Compile(18, inventory.Version, 1f, 64f, [])));
 
         // Act / Assert
         for (var form = 0; form < inventory.FormCount; form++)

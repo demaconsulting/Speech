@@ -3566,23 +3566,23 @@ reviews:
       - "test/DemaConsulting.Speech.Text.En.Tests/TestData/concept-examples.tsv"                   # positive and negative example of every concept
       - "test/DemaConsulting.Speech.Text.En.Tests/TestData/concept-activations.tsv"                # golden activations through the real tagger
 
-  # SpeechTextEn-HeteronymSubsystem-SparsePerceptronModel Review (one per unit)
-  - id: SpeechTextEn-HeteronymSubsystem-SparsePerceptronModel
+  # SpeechTextEn-HeteronymSubsystem-HeteronymModel Review (one per unit)
+  - id: SpeechTextEn-HeteronymSubsystem-HeteronymModel
     title: >-
-      Review that SpeechTextEn HeteronymSubsystem SparsePerceptronModel Implementation is Correct
+      Review that SpeechTextEn HeteronymSubsystem HeteronymModel Implementation is Correct
     context:
       - "docs/design/speech-text-en.md"
       - "docs/design/speech-text-en/heteronym-subsystem.md"
       - "docs/reqstream/speech-text-en.yaml"
       - "docs/reqstream/speech-text-en/heteronym-subsystem.yaml"
     paths:
-      - "docs/reqstream/speech-text-en/heteronym-subsystem/sparse-perceptron-model.yaml"
-      - "docs/design/speech-text-en/heteronym-subsystem/sparse-perceptron-model.md"
-      - "docs/verification/speech-text-en/heteronym-subsystem/sparse-perceptron-model.md"
-      - "src/DemaConsulting.Speech.Text.En/HeteronymSubsystem/SparsePerceptronModel.cs"
-      - "src/DemaConsulting.Speech.Text.En/HeteronymSubsystem/SparsePerceptronModelWriter.cs"
+      - "docs/reqstream/speech-text-en/heteronym-subsystem/heteronym-model.yaml"
+      - "docs/design/speech-text-en/heteronym-subsystem/heteronym-model.md"
+      - "docs/verification/speech-text-en/heteronym-subsystem/heteronym-model.md"
+      - "src/DemaConsulting.Speech.Text.En/HeteronymSubsystem/HeteronymModel.cs"
+      - "src/DemaConsulting.Speech.Text.En/HeteronymSubsystem/HeteronymModelWriter.cs"
       - "src/DemaConsulting.Speech.Text.En/HeteronymSubsystem/ModelBinaryFormat.cs"
-      - "test/DemaConsulting.Speech.Text.En.Tests/HeteronymSubsystem/SparsePerceptronModelTests.cs"
+      - "test/DemaConsulting.Speech.Text.En.Tests/HeteronymSubsystem/HeteronymModelTests.cs"
 
   # SpeechTextEn-HeteronymSubsystem-HeteronymClassifier Review (one per unit)
   - id: SpeechTextEn-HeteronymSubsystem-HeteronymClassifier
@@ -4052,21 +4052,21 @@ reviews:
       - "tools/DemaConsulting.Speech.Text.En.Trainer/TrainingSubsystem/DeterministicMath.cs"
       - "test/DemaConsulting.Speech.Text.En.Trainer.Tests/TrainingSubsystem/DeterministicMathTests.cs"
 
-  # SpeechTextEn-TrainingSubsystem-AveragedPerceptronTrainer Review (one per unit)
-  - id: SpeechTextEn-TrainingSubsystem-AveragedPerceptronTrainer
+  # SpeechTextEn-TrainingSubsystem-HeteronymTrainer Review (one per unit)
+  - id: SpeechTextEn-TrainingSubsystem-HeteronymTrainer
     title: >-
-      Review that SpeechTextEn TrainingSubsystem AveragedPerceptronTrainer Implementation is Correct
+      Review that SpeechTextEn TrainingSubsystem HeteronymTrainer Implementation is Correct
     context:
       - "docs/design/speech-text-en.md"
       - "docs/design/speech-text-en/training-subsystem.md"
       - "docs/reqstream/speech-text-en.yaml"
       - "docs/reqstream/speech-text-en/training-subsystem.yaml"
     paths:
-      - "docs/reqstream/speech-text-en/training-subsystem/averaged-perceptron-trainer.yaml"
-      - "docs/design/speech-text-en/training-subsystem/averaged-perceptron-trainer.md"
-      - "docs/verification/speech-text-en/training-subsystem/averaged-perceptron-trainer.md"
-      - "tools/DemaConsulting.Speech.Text.En.Trainer/TrainingSubsystem/AveragedPerceptronTrainer.cs"
-      - "test/DemaConsulting.Speech.Text.En.Trainer.Tests/TrainingSubsystem/AveragedPerceptronTrainerTests.cs"
+      - "docs/reqstream/speech-text-en/training-subsystem/heteronym-trainer.yaml"
+      - "docs/design/speech-text-en/training-subsystem/heteronym-trainer.md"
+      - "docs/verification/speech-text-en/training-subsystem/heteronym-trainer.md"
+      - "tools/DemaConsulting.Speech.Text.En.Trainer/TrainingSubsystem/HeteronymTrainer.cs"
+      - "test/DemaConsulting.Speech.Text.En.Trainer.Tests/TrainingSubsystem/HeteronymTrainerTests.cs"
 
   # SpeechTextEn-TrainingSubsystem-ModelSelection Review (one per unit)
   - id: SpeechTextEn-TrainingSubsystem-ModelSelection

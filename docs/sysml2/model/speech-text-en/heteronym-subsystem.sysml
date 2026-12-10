@@ -4,7 +4,7 @@ package SpeechTextEn_HeteronymSubsystem {
     private import SpeechTextEn_HeteronymClassifier::*;
     private import SpeechTextEn_HeteronymFeatureExtractor::*;
     private import SpeechTextEn_ReadingInventory::*;
-    private import SpeechTextEn_SparsePerceptronModel::*;
+    private import SpeechTextEn_HeteronymModel::*;
 
     part def HeteronymSubsystem {
         doc /* The English heteronym reading support: the reading inventory (which readings a word such as record can
@@ -28,7 +28,7 @@ package SpeechTextEn_HeteronymSubsystem {
         part readingInventory : ReadingInventory;
         part heteronymFeatureExtractor : HeteronymFeatureExtractor;
         part conceptCatalog : ConceptCatalog;
-        part sparsePerceptronModel : SparsePerceptronModel;
+        part sparsePerceptronModel : HeteronymModel;
         part heteronymClassifier : HeteronymClassifier;
     }
 }

@@ -6,11 +6,11 @@ using DemaConsulting.Speech.Text.En.HeteronymSubsystem;
 namespace DemaConsulting.Speech.Text.En.Tests.HeteronymSubsystem;
 
 /// <summary>
-///     Unit tests for <see cref="SparsePerceptronModel"/>, <see cref="SparsePerceptronModelWriter"/> and the
+///     Unit tests for <see cref="HeteronymModel"/>, <see cref="HeteronymModelWriter"/> and the
 ///     <c>HETW</c> file rules they share through <see cref="ModelBinaryFormat"/>: round trips, strict
 ///     validation of every field, strict Deflate handling and a seeded fuzz of the loader.
 /// </summary>
-public sealed class SparsePerceptronModelTests
+public sealed class HeteronymModelTests
 {
     /// <summary>The weights of the standard test model: first and last buckets, word boundaries and negative values.</summary>
     private static readonly (uint Bucket, short Weight)[] StandardWeights =
@@ -20,14 +20,14 @@ public sealed class SparsePerceptronModelTests
 
     /// <summary>Proves a compressed model round-trips with every header field and weight preserved.</summary>
     [Fact]
-    public void SparsePerceptronModel_Load_RoundTrip_PreservesHeaderAndWeights()
+    public void HeteronymModel_Load_RoundTrip_PreservesHeaderAndWeights()
     {
         // Arrange
         var manifest = Enumerable.Range(1, 32).Select(i => (byte)i).ToArray();
-        var image = SparsePerceptronModelWriter.Compile(16, 2, 1.5f, 64f, StandardWeights, compress: true, trainerVersion: 77, dataManifestSha256: manifest);
+        var image = HeteronymModelWriter.Compile(16, 2, 1.5f, 64f, StandardWeights, compress: true, trainerVersion: 77, dataManifestSha256: manifest);
 
         // Act
-        var model = SparsePerceptronModel.Load(image);
+        var model = HeteronymModel.Load(image);
 
         // Assert
         Assert.Equal(16, model.HashBits);
@@ -44,10 +44,10 @@ public sealed class SparsePerceptronModelTests
 
     /// <summary>Proves buckets with no stored weight read as zero, including at word boundaries and beyond the table.</summary>
     [Fact]
-    public void SparsePerceptronModel_GetWeight_AbsentAndOutOfTableBuckets_AreZero()
+    public void HeteronymModel_GetWeight_AbsentAndOutOfTableBuckets_AreZero()
     {
         // Arrange
-        var model = SparsePerceptronModel.Load(SparsePerceptronModelWriter.Compile(16, 1, 1f, 64f, StandardWeights));
+        var model = HeteronymModel.Load(HeteronymModelWriter.Compile(16, 1, 1f, 64f, StandardWeights));
 
         // Act / Assert
         foreach (var bucket in new uint[] { 2, 62, 66, 126, 129, 999, 1_001, 65_534 })
@@ -61,15 +61,15 @@ public sealed class SparsePerceptronModelTests
 
     /// <summary>Proves the compressed and the raw form of one model rewrite to byte-identical uncompressed images.</summary>
     [Fact]
-    public void SparsePerceptronModelWriter_ToUncompressedImage_CompressedAndRaw_AreIdentical()
+    public void HeteronymModelWriter_ToUncompressedImage_CompressedAndRaw_AreIdentical()
     {
         // Arrange
-        var compressed = SparsePerceptronModelWriter.Compile(16, 2, 1f, 64f, StandardWeights, compress: true);
-        var raw = SparsePerceptronModelWriter.Compile(16, 2, 1f, 64f, StandardWeights, compress: false);
+        var compressed = HeteronymModelWriter.Compile(16, 2, 1f, 64f, StandardWeights, compress: true);
+        var raw = HeteronymModelWriter.Compile(16, 2, 1f, 64f, StandardWeights, compress: false);
 
         // Act
-        var fromCompressed = SparsePerceptronModelWriter.ToUncompressedImage(compressed);
-        var fromRaw = SparsePerceptronModelWriter.ToUncompressedImage(raw);
+        var fromCompressed = HeteronymModelWriter.ToUncompressedImage(compressed);
+        var fromRaw = HeteronymModelWriter.ToUncompressedImage(raw);
 
         // Assert
         Assert.Equal(raw, fromRaw);
@@ -79,14 +79,14 @@ public sealed class SparsePerceptronModelTests
 
     /// <summary>Proves loading from a stream gives the same model as loading from bytes, and does not dispose the stream.</summary>
     [Fact]
-    public void SparsePerceptronModel_Load_Stream_EqualsLoadBytes()
+    public void HeteronymModel_Load_Stream_EqualsLoadBytes()
     {
         // Arrange
-        var image = SparsePerceptronModelWriter.Compile(16, 1, 1f, 64f, StandardWeights);
+        var image = HeteronymModelWriter.Compile(16, 1, 1f, 64f, StandardWeights);
         using var stream = new MemoryStream(image);
 
         // Act
-        var model = SparsePerceptronModel.Load(stream);
+        var model = HeteronymModel.Load(stream);
 
         // Assert
         Assert.True(stream.CanRead);
@@ -95,10 +95,10 @@ public sealed class SparsePerceptronModelTests
 
     /// <summary>Proves a model with no weights is valid.</summary>
     [Fact]
-    public void SparsePerceptronModel_Load_NoWeights_IsValid()
+    public void HeteronymModel_Load_NoWeights_IsValid()
     {
         // Act
-        var model = SparsePerceptronModel.Load(SparsePerceptronModelWriter.Compile(16, 1, 1f, 64f, [], compress: true));
+        var model = HeteronymModel.Load(HeteronymModelWriter.Compile(16, 1, 1f, 64f, [], compress: true));
 
         // Assert
         Assert.Equal(0, model.RowCount);
@@ -107,23 +107,23 @@ public sealed class SparsePerceptronModelTests
 
     /// <summary>Proves null arguments are rejected.</summary>
     [Fact]
-    public void SparsePerceptronModel_Load_NullArgument_ThrowsArgumentNullException()
+    public void HeteronymModel_Load_NullArgument_ThrowsArgumentNullException()
     {
         // Act / Assert
-        Assert.Throws<ArgumentNullException>(() => SparsePerceptronModel.Load((byte[])null!));
-        Assert.Throws<ArgumentNullException>(() => SparsePerceptronModel.Load((Stream)null!));
-        Assert.Throws<ArgumentNullException>(() => SparsePerceptronModelWriter.ToUncompressedImage(null!));
+        Assert.Throws<ArgumentNullException>(() => HeteronymModel.Load((byte[])null!));
+        Assert.Throws<ArgumentNullException>(() => HeteronymModel.Load((Stream)null!));
+        Assert.Throws<ArgumentNullException>(() => HeteronymModelWriter.ToUncompressedImage(null!));
     }
 
     /// <summary>Proves a stream larger than the largest accepted file is rejected without being read to its end.</summary>
     [Fact]
-    public void SparsePerceptronModel_Load_EndlessStream_IsRejected()
+    public void HeteronymModel_Load_EndlessStream_IsRejected()
     {
         // Arrange
         using var endless = new EndlessStream();
 
         // Act
-        var exception = Assert.Throws<InvalidDataException>(() => SparsePerceptronModel.Load(endless));
+        var exception = Assert.Throws<InvalidDataException>(() => HeteronymModel.Load(endless));
 
         // Assert
         Assert.Contains("larger than the maximum", exception.Message, StringComparison.Ordinal);
@@ -135,7 +135,7 @@ public sealed class SparsePerceptronModelTests
     [Theory]
     [InlineData(2)]
     [InlineData(200)]
-    public void SparsePerceptronModel_Load_WrongMagic_IsRejectedAsForeignFile(int length)
+    public void HeteronymModel_Load_WrongMagic_IsRejectedAsForeignFile(int length)
     {
         // Arrange
         var foreign = Enumerable.Repeat((byte)'X', length).ToArray();
@@ -146,7 +146,7 @@ public sealed class SparsePerceptronModelTests
 
     /// <summary>Proves a file with the right magic but fewer bytes than the header is reported as truncated.</summary>
     [Fact]
-    public void SparsePerceptronModel_Load_ShortHeader_IsRejectedAsTruncated()
+    public void HeteronymModel_Load_ShortHeader_IsRejectedAsTruncated()
     {
         // Arrange
         var image = Standard(compress: false)[..79];
@@ -167,7 +167,7 @@ public sealed class SparsePerceptronModelTests
     [InlineData(12, new byte[] { 15 }, "the hash bits 15 are outside 16 to 24")]
     [InlineData(12, new byte[] { 25 }, "the hash bits 25 are outside 16 to 24")]
     [InlineData(44, new byte[] { 1, 0, 0, 0 }, "a reserved field is not zero")]
-    public void SparsePerceptronModel_Load_InvalidHeaderField_IsRejected(int offset, byte[] bytes, string expected)
+    public void HeteronymModel_Load_InvalidHeaderField_IsRejected(int offset, byte[] bytes, string expected)
     {
         // Arrange
         var image = Standard(compress: false);
@@ -179,14 +179,14 @@ public sealed class SparsePerceptronModelTests
 
     /// <summary>Proves a well-formed file that records another feature-set version still loads, with that version preserved, so the caller can report it as incompatible rather than invalid.</summary>
     [Fact]
-    public void SparsePerceptronModel_Load_OtherFeatureSetVersion_LoadsAndPreservesVersion()
+    public void HeteronymModel_Load_OtherFeatureSetVersion_LoadsAndPreservesVersion()
     {
         // Arrange: the header is not covered by the checksum, so patching the field keeps the file well-formed
         var image = Standard(compress: true);
         BinaryPrimitives.WriteUInt16LittleEndian(image.AsSpan(8), 7);
 
         // Act
-        var model = SparsePerceptronModel.Load(image);
+        var model = HeteronymModel.Load(image);
 
         // Assert
         Assert.Equal(7, model.FeatureSetVersion);
@@ -203,7 +203,7 @@ public sealed class SparsePerceptronModelTests
     [InlineData(16, 1.0000001e6f)]
     [InlineData(20, -64f)]
     [InlineData(20, 2e6f)]
-    public void SparsePerceptronModel_Load_InvalidTemperatureOrScale_IsRejected(int offset, float value)
+    public void HeteronymModel_Load_InvalidTemperatureOrScale_IsRejected(int offset, float value)
     {
         // Arrange
         var image = Standard(compress: false);
@@ -215,10 +215,10 @@ public sealed class SparsePerceptronModelTests
 
     /// <summary>Proves the boundary values of temperature and scale (1e6, tiny positive) are accepted.</summary>
     [Fact]
-    public void SparsePerceptronModel_Load_BoundaryTemperatureAndScale_AreAccepted()
+    public void HeteronymModel_Load_BoundaryTemperatureAndScale_AreAccepted()
     {
         // Act
-        var model = SparsePerceptronModel.Load(SparsePerceptronModelWriter.Compile(16, 1, 1e6f, float.Epsilon, StandardWeights));
+        var model = HeteronymModel.Load(HeteronymModelWriter.Compile(16, 1, 1e6f, float.Epsilon, StandardWeights));
 
         // Assert
         Assert.Equal(1e6f, model.Temperature);
@@ -227,7 +227,7 @@ public sealed class SparsePerceptronModelTests
 
     /// <summary>Proves a row count above the hash table size (or the payload cap) is rejected.</summary>
     [Fact]
-    public void SparsePerceptronModel_Load_RowCountAboveTable_IsRejected()
+    public void HeteronymModel_Load_RowCountAboveTable_IsRejected()
     {
         // Arrange: 65,537 rows cannot fit 2^16 buckets
         var image = Standard(compress: false);
@@ -239,14 +239,14 @@ public sealed class SparsePerceptronModelTests
 
     /// <summary>Proves a payload length above the cap is rejected before any inflation is attempted.</summary>
     [Fact]
-    public void SparsePerceptronModel_Load_PayloadLengthAboveCap_IsRejected()
+    public void HeteronymModel_Load_PayloadLengthAboveCap_IsRejected()
     {
         // Arrange
         var image = Standard(compress: true);
         BinaryPrimitives.WriteUInt32LittleEndian(image.AsSpan(28), (uint)ModelBinaryFormat.MaxPayloadLength + 1);
 
         // Act
-        var exception = Assert.Throws<InvalidDataException>(() => SparsePerceptronModel.Load(image));
+        var exception = Assert.Throws<InvalidDataException>(() => HeteronymModel.Load(image));
 
         // Assert
         Assert.Contains("is larger than the maximum", exception.Message, StringComparison.Ordinal);
@@ -257,7 +257,7 @@ public sealed class SparsePerceptronModelTests
     [Theory]
     [InlineData(29)]
     [InlineData(71)]
-    public void SparsePerceptronModel_Load_PayloadLengthNotFittingRowCount_IsRejected(int payloadLength)
+    public void HeteronymModel_Load_PayloadLengthNotFittingRowCount_IsRejected(int payloadLength)
     {
         // Arrange: 10 rows need 30 to 70 payload bytes
         var image = Standard(compress: false);
@@ -269,7 +269,7 @@ public sealed class SparsePerceptronModelTests
 
     /// <summary>Proves a stored length shorter than the bytes after the header reports trailing bytes, a longer one reports truncation, and an uncompressed payload must have equal stored and payload lengths.</summary>
     [Fact]
-    public void SparsePerceptronModel_Load_StoredLengthMismatch_IsRejected()
+    public void HeteronymModel_Load_StoredLengthMismatch_IsRejected()
     {
         // Arrange
         var shorter = Standard(compress: false);
@@ -289,7 +289,7 @@ public sealed class SparsePerceptronModelTests
 
     /// <summary>Proves a changed stored byte or a changed checksum field fails the checksum, which is verified before inflation, in both representations.</summary>
     [Fact]
-    public void SparsePerceptronModel_Load_ChangedStoredByte_FailsChecksum()
+    public void HeteronymModel_Load_ChangedStoredByte_FailsChecksum()
     {
         foreach (var compress in new[] { true, false })
         {
@@ -307,7 +307,7 @@ public sealed class SparsePerceptronModelTests
 
     /// <summary>Proves the payload structure is validated even when the file is otherwise consistent: a gap of zero.</summary>
     [Fact]
-    public void SparsePerceptronModel_Load_ZeroGap_IsRejected()
+    public void HeteronymModel_Load_ZeroGap_IsRejected()
     {
         // Arrange: one row with gap 0 and weight 5
         var payload = new byte[] { 0, 5, 0 };
@@ -318,7 +318,7 @@ public sealed class SparsePerceptronModelTests
 
     /// <summary>Proves a bucket beyond the hash table is rejected.</summary>
     [Fact]
-    public void SparsePerceptronModel_Load_BucketOutsideTable_IsRejected()
+    public void HeteronymModel_Load_BucketOutsideTable_IsRejected()
     {
         // Arrange: first gap 65,537 puts the bucket at 65,536, one past the end of a 16-bit table
         var payload = new byte[] { 0x81, 0x80, 0x04, 5, 0 };
@@ -329,7 +329,7 @@ public sealed class SparsePerceptronModelTests
 
     /// <summary>Proves a varint longer than five bytes or with bits above 32 is rejected, and so is one that is cut off.</summary>
     [Fact]
-    public void SparsePerceptronModel_Load_BadVarints_AreRejected()
+    public void HeteronymModel_Load_BadVarints_AreRejected()
     {
         // Act / Assert
         AssertInvalid(Craft([0xFF, 0xFF, 0xFF, 0xFF, 0x1F, 5, 0], rows: 1), "an overlong varint");
@@ -343,7 +343,7 @@ public sealed class SparsePerceptronModelTests
     [Theory]
     [InlineData((short)0)]
     [InlineData(short.MinValue)]
-    public void SparsePerceptronModel_Load_InvalidWeight_IsRejected(short weight)
+    public void HeteronymModel_Load_InvalidWeight_IsRejected(short weight)
     {
         // Arrange
         var bytes = new byte[] { 1, 0, 0 };
@@ -355,7 +355,7 @@ public sealed class SparsePerceptronModelTests
 
     /// <summary>Proves a payload longer or shorter than its gaps and weights is rejected.</summary>
     [Fact]
-    public void SparsePerceptronModel_Load_PayloadNotMatchingStructure_IsRejected()
+    public void HeteronymModel_Load_PayloadNotMatchingStructure_IsRejected()
     {
         // Arrange: one row (gap 1, weight 5) with one spare gap byte, and two declared rows with only one row of payload
         var spare = new byte[] { 1, 1, 5, 0 };
@@ -371,7 +371,7 @@ public sealed class SparsePerceptronModelTests
     [Theory]
     [InlineData(1)]
     [InlineData(5)]
-    public void SparsePerceptronModel_Load_CutOffDeflateWithForgedLengthAndChecksum_IsRejected(int removed)
+    public void HeteronymModel_Load_CutOffDeflateWithForgedLengthAndChecksum_IsRejected(int removed)
     {
         // Arrange
         var image = Standard(compress: true);
@@ -383,7 +383,7 @@ public sealed class SparsePerceptronModelTests
 
     /// <summary>Proves bytes after the end of the Deflate stream, inside the stored region, are rejected even when the lengths and checksum are forged to match, and so is a Deflate payload that inflates to fewer bytes than declared, or more.</summary>
     [Fact]
-    public void SparsePerceptronModel_Load_TrailingBytesInsideDeflateRegion_IsRejected()
+    public void HeteronymModel_Load_TrailingBytesInsideDeflateRegion_IsRejected()
     {
         // Arrange: the declared payload length is also one more, then one less, than the stream really holds
         var image = Standard(compress: true);
@@ -402,7 +402,7 @@ public sealed class SparsePerceptronModelTests
 
     /// <summary>Proves a declared payload length that the stored bytes cannot inflate to (a hostile length) is rejected without inflating, and an inflation bomb (a stream that inflates to far more than declared) is rejected.</summary>
     [Fact]
-    public void SparsePerceptronModel_Load_InflationBomb_IsRejected()
+    public void HeteronymModel_Load_InflationBomb_IsRejected()
     {
         // Arrange: claim 180,000 payload bytes (60,000 rows) from a tiny stored region
         var hostile = Standard(compress: true);
@@ -418,7 +418,7 @@ public sealed class SparsePerceptronModelTests
         var forged = Forge(image, bomb);
 
         // Act
-        var exception = Assert.Throws<InvalidDataException>(() => SparsePerceptronModel.Load(forged));
+        var exception = Assert.Throws<InvalidDataException>(() => HeteronymModel.Load(forged));
 
         // Assert
         AssertInvalid(hostile, "larger than the stored bytes can inflate to");
@@ -427,7 +427,7 @@ public sealed class SparsePerceptronModelTests
 
     /// <summary>Proves a stream that is valid Deflate but not a valid payload (all zero gaps at the largest allowed size) is rejected as bad data after a bounded inflation.</summary>
     [Fact]
-    public void SparsePerceptronModel_Load_LargestAllowedPayloadOfZeros_IsRejectedAsBadData()
+    public void HeteronymModel_Load_LargestAllowedPayloadOfZeros_IsRejectedAsBadData()
     {
         // Arrange: 32 MiB of zeros and the matching row count at 24 hash bits
         var rows = ModelBinaryFormat.MaxPayloadLength / 3;
@@ -441,7 +441,7 @@ public sealed class SparsePerceptronModelTests
         var image = Forge([.. header, .. stored], stored);
 
         // Act
-        var exception = Assert.Throws<InvalidDataException>(() => SparsePerceptronModel.Load(image));
+        var exception = Assert.Throws<InvalidDataException>(() => HeteronymModel.Load(image));
 
         // Assert: the payload is inflated and then rejected for its first gap of zero
         Assert.Contains("a bucket gap of zero", exception.Message, StringComparison.Ordinal);
@@ -449,7 +449,7 @@ public sealed class SparsePerceptronModelTests
 
     /// <summary>Proves arbitrary, seeded mutations of valid files (byte flips, truncation, extension, header-field changes with and without a repaired checksum, in both representations) only ever load or throw <see cref="InvalidDataException"/>.</summary>
     [Fact]
-    public void SparsePerceptronModel_Load_SeededFuzz_OnlyLoadsOrThrowsInvalidDataException()
+    public void HeteronymModel_Load_SeededFuzz_OnlyLoadsOrThrowsInvalidDataException()
     {
         // Arrange: valid images of both representations and a deterministic generator
         var images = new[] { Standard(compress: true), Standard(compress: false), LargerModel(compress: true), LargerModel(compress: false) };
@@ -464,7 +464,7 @@ public sealed class SparsePerceptronModelTests
             var mutated = Mutate(source, random, attempt);
             try
             {
-                SparsePerceptronModel.Load(mutated);
+                HeteronymModel.Load(mutated);
                 loaded++;
             }
             catch (InvalidDataException)
@@ -480,13 +480,13 @@ public sealed class SparsePerceptronModelTests
 
     /// <summary>Proves the writer sorts its input, drops zero weights, and records the row count.</summary>
     [Fact]
-    public void SparsePerceptronModelWriter_Compile_UnsortedInputWithZeros_SortsAndDropsZeros()
+    public void HeteronymModelWriter_Compile_UnsortedInputWithZeros_SortsAndDropsZeros()
     {
         // Arrange
         (uint, short)[] weights = [(500, 3), (7, 0), (2, -4), (65_535, 1)];
 
         // Act
-        var model = SparsePerceptronModel.Load(SparsePerceptronModelWriter.Compile(16, 1, 1f, 64f, weights));
+        var model = HeteronymModel.Load(HeteronymModelWriter.Compile(16, 1, 1f, 64f, weights));
 
         // Assert
         Assert.Equal(3, model.RowCount);
@@ -498,27 +498,27 @@ public sealed class SparsePerceptronModelTests
 
     /// <summary>Proves the writer refuses input the loader would refuse.</summary>
     [Fact]
-    public void SparsePerceptronModelWriter_Compile_InvalidInput_Throws()
+    public void HeteronymModelWriter_Compile_InvalidInput_Throws()
     {
         // Act / Assert
-        Assert.Throws<ArgumentNullException>(() => SparsePerceptronModelWriter.Compile(16, 1, 1f, 64f, null!));
-        Assert.Throws<ArgumentException>(() => SparsePerceptronModelWriter.Compile(16, 1, 1f, 64f, [(5u, (short)1), (5u, (short)2)]));
-        Assert.Throws<ArgumentException>(() => SparsePerceptronModelWriter.Compile(16, 1, 1f, 64f, [(5u, (short)1), (5u, (short)0)]));
-        Assert.Throws<ArgumentException>(() => SparsePerceptronModelWriter.Compile(16, 1, 1f, 64f, [(5u, short.MinValue)]));
-        Assert.Throws<ArgumentOutOfRangeException>(() => SparsePerceptronModelWriter.Compile(16, 1, 1f, 64f, [(65_536u, (short)1)]));
-        Assert.Throws<ArgumentOutOfRangeException>(() => SparsePerceptronModelWriter.Compile(15, 1, 1f, 64f, []));
-        Assert.Throws<ArgumentOutOfRangeException>(() => SparsePerceptronModelWriter.Compile(25, 1, 1f, 64f, []));
-        Assert.Throws<ArgumentOutOfRangeException>(() => SparsePerceptronModelWriter.Compile(16, 0, 1f, 64f, []));
-        Assert.Throws<ArgumentOutOfRangeException>(() => SparsePerceptronModelWriter.Compile(16, 65_536, 1f, 64f, []));
-        Assert.Throws<ArgumentOutOfRangeException>(() => SparsePerceptronModelWriter.Compile(16, 1, float.NaN, 64f, []));
-        Assert.Throws<ArgumentOutOfRangeException>(() => SparsePerceptronModelWriter.Compile(16, 1, 0f, 64f, []));
-        Assert.Throws<ArgumentOutOfRangeException>(() => SparsePerceptronModelWriter.Compile(16, 1, 1f, -1f, []));
-        Assert.Throws<ArgumentException>(() => SparsePerceptronModelWriter.Compile(16, 1, 1f, 64f, [], dataManifestSha256: new byte[31]));
+        Assert.Throws<ArgumentNullException>(() => HeteronymModelWriter.Compile(16, 1, 1f, 64f, null!));
+        Assert.Throws<ArgumentException>(() => HeteronymModelWriter.Compile(16, 1, 1f, 64f, [(5u, (short)1), (5u, (short)2)]));
+        Assert.Throws<ArgumentException>(() => HeteronymModelWriter.Compile(16, 1, 1f, 64f, [(5u, (short)1), (5u, (short)0)]));
+        Assert.Throws<ArgumentException>(() => HeteronymModelWriter.Compile(16, 1, 1f, 64f, [(5u, short.MinValue)]));
+        Assert.Throws<ArgumentOutOfRangeException>(() => HeteronymModelWriter.Compile(16, 1, 1f, 64f, [(65_536u, (short)1)]));
+        Assert.Throws<ArgumentOutOfRangeException>(() => HeteronymModelWriter.Compile(15, 1, 1f, 64f, []));
+        Assert.Throws<ArgumentOutOfRangeException>(() => HeteronymModelWriter.Compile(25, 1, 1f, 64f, []));
+        Assert.Throws<ArgumentOutOfRangeException>(() => HeteronymModelWriter.Compile(16, 0, 1f, 64f, []));
+        Assert.Throws<ArgumentOutOfRangeException>(() => HeteronymModelWriter.Compile(16, 65_536, 1f, 64f, []));
+        Assert.Throws<ArgumentOutOfRangeException>(() => HeteronymModelWriter.Compile(16, 1, float.NaN, 64f, []));
+        Assert.Throws<ArgumentOutOfRangeException>(() => HeteronymModelWriter.Compile(16, 1, 0f, 64f, []));
+        Assert.Throws<ArgumentOutOfRangeException>(() => HeteronymModelWriter.Compile(16, 1, 1f, -1f, []));
+        Assert.Throws<ArgumentException>(() => HeteronymModelWriter.Compile(16, 1, 1f, 64f, [], dataManifestSha256: new byte[31]));
     }
 
     /// <summary>Proves the model loads the same under a culture with unusual number formatting (floats are binary, never parsed from text).</summary>
     [Fact]
-    public void SparsePerceptronModel_Load_UnderArabicCulture_LoadsSameModel()
+    public void HeteronymModel_Load_UnderArabicCulture_LoadsSameModel()
     {
         // Arrange
         var previous = CultureInfo.CurrentCulture;
@@ -527,7 +527,7 @@ public sealed class SparsePerceptronModelTests
             CultureInfo.CurrentCulture = new CultureInfo("ar-SA");
 
             // Act
-            var model = SparsePerceptronModel.Load(SparsePerceptronModelWriter.Compile(16, 1, 1.25f, 64f, StandardWeights));
+            var model = HeteronymModel.Load(HeteronymModelWriter.Compile(16, 1, 1.25f, 64f, StandardWeights));
 
             // Assert
             Assert.Equal(1.25f, model.Temperature);
@@ -545,7 +545,7 @@ public sealed class SparsePerceptronModelTests
     /// <param name="compress">Whether to store the payload as Deflate.</param>
     /// <returns>The file bytes.</returns>
     private static byte[] Standard(bool compress) =>
-        SparsePerceptronModelWriter.Compile(16, 2, 1f, 64f, StandardWeights, compress);
+        HeteronymModelWriter.Compile(16, 2, 1f, 64f, StandardWeights, compress);
 
     /// <summary>
     ///     Builds a model with a few thousand weights, so mutations hit varied payload structure.
@@ -555,7 +555,7 @@ public sealed class SparsePerceptronModelTests
     private static byte[] LargerModel(bool compress)
     {
         var weights = Enumerable.Range(0, 3_000).Select(i => ((uint)(i * 21) % 65_536u, (short)((i % 200) - 99 == 0 ? 1 : (i % 200) - 99))).DistinctBy(pair => pair.Item1);
-        return SparsePerceptronModelWriter.Compile(16, 2, 2f, 64f, weights, compress);
+        return HeteronymModelWriter.Compile(16, 2, 2f, 64f, weights, compress);
     }
 
     /// <summary>
@@ -613,7 +613,7 @@ public sealed class SparsePerceptronModelTests
     /// <param name="expected">The expected message fragment; empty to require only the exception type.</param>
     private static void AssertInvalid(byte[] image, string expected = "")
     {
-        var exception = Assert.Throws<InvalidDataException>(() => SparsePerceptronModel.Load(image));
+        var exception = Assert.Throws<InvalidDataException>(() => HeteronymModel.Load(image));
         Assert.Contains(expected, exception.Message, StringComparison.Ordinal);
     }
 

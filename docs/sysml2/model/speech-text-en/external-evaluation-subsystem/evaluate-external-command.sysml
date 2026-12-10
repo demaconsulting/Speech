@@ -10,7 +10,7 @@ package SpeechTextEn_EvaluateExternalCommand {
     private import SpeechTextEn_HeteronymEvaluator::*;
     private import SpeechTextEn_LeakageChecker::*;
     private import SpeechTextEn_ModelSelection::*;
-    private import SpeechTextEn_SparsePerceptronModel::*;
+    private import SpeechTextEn_HeteronymModel::*;
     private import SpeechTextEn_TrainCommand::*;
     private import SpeechTextEn_TrainingCorpus::*;
     private import SpeechTextEn_TrainingRecord::*;
@@ -44,7 +44,7 @@ package SpeechTextEn_EvaluateExternalCommand {
         dependency EvaluateExternalCommand to HeteronymEvaluator;
         dependency EvaluateExternalCommand to LeakageChecker;
         dependency EvaluateExternalCommand to ModelSelection;
-        dependency EvaluateExternalCommand to SparsePerceptronModel;
+        dependency EvaluateExternalCommand to HeteronymModel;
         dependency EvaluateExternalCommand to TrainCommand;
         dependency EvaluateExternalCommand to TrainingCorpus;
         dependency EvaluateExternalCommand to TrainingRecord;

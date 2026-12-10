@@ -9,7 +9,7 @@ internal readonly record struct HeteronymPrediction(int ReadingIndex, double Con
 
 /// <summary>
 ///     Chooses which reading of an inventory form a word occurrence has, by scoring only that form's
-///     candidate readings with a <see cref="SparsePerceptronModel"/>, and reports a temperature-calibrated
+///     candidate readings with a <see cref="HeteronymModel"/>, and reports a temperature-calibrated
 ///     confidence.
 /// </summary>
 /// <remarks>
@@ -474,7 +474,7 @@ internal sealed class HeteronymClassifier
     ];
 
     /// <summary>The model whose weights are scored.</summary>
-    private readonly SparsePerceptronModel _model;
+    private readonly HeteronymModel _model;
 
     /// <summary>The integer score the adjective cue adds to an adjective reading: <see cref="AdjectiveCueLogOdds"/> on the model's scale.</summary>
     private readonly int _adjectiveCueBonus;
@@ -522,7 +522,7 @@ internal sealed class HeteronymClassifier
     ///     The model's feature-set version is not the one this build extracts, or the model was trained for a newer
     ///     inventory revision than <paramref name="inventory"/> has.
     /// </exception>
-    internal HeteronymClassifier(ReadingInventory inventory, SparsePerceptronModel model, Action<int>? classified = null)
+    internal HeteronymClassifier(ReadingInventory inventory, HeteronymModel model, Action<int>? classified = null)
     {
         ArgumentNullException.ThrowIfNull(inventory);
         ArgumentNullException.ThrowIfNull(model);
@@ -1376,10 +1376,10 @@ internal sealed class HeteronymClassifier
     }
 
     /// <summary>
-    ///     The weights of a loaded <see cref="SparsePerceptronModel"/> as a weight source.
+    ///     The weights of a loaded <see cref="HeteronymModel"/> as a weight source.
     /// </summary>
     /// <param name="Model">The model.</param>
-    private readonly record struct ModelWeights(SparsePerceptronModel Model) : IWeightSource
+    private readonly record struct ModelWeights(HeteronymModel Model) : IWeightSource
     {
         /// <inheritdoc/>
         public int GetWeight(uint bucket) => Model.GetWeight(bucket);

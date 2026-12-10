@@ -102,5 +102,5 @@ word starts the sentence. This proves that the catalog loads from the embedded t
 described by the production path; the full behavior of the unit is verified in *ConceptCatalog Verification*.
 
 See also the unit documents `reading-inventory.md`, `heteronym-feature-extractor.md`, `concept-catalog.md`,
-`sparse-perceptron-model.md` and
+`heteronym-model.md` and
 `heteronym-classifier.md`, and *SpeechTextEn System Verification* for the behavior through the public analyzer.

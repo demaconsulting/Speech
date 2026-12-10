@@ -77,7 +77,7 @@ internal static class ModelSelection
         short[]? best = null;
         var bestEpoch = 0;
         var bestSelection = -1;
-        var trainer = new AveragedPerceptronTrainer(corpus, settings);
+        var trainer = new HeteronymTrainer(corpus, settings);
         trainer.Train(epoch =>
         {
             var natural = 0;
@@ -85,7 +85,7 @@ internal static class ModelSelection
             Span<int> scores = stackalloc int[ReadingInventory.MaxCandidates];
             foreach (var row in dev)
             {
-                var decided = AveragedPerceptronTrainer.Decide(inventory, row, new ShortWeights(epoch.Weights), mask, scores);
+                var decided = HeteronymTrainer.Decide(inventory, row, new ShortWeights(epoch.Weights), mask, scores);
                 if (row.Candidates[decided] != row.LabelIndex)
                 {
                     continue;
@@ -125,8 +125,8 @@ internal static class ModelSelection
             }
         }
 
-        var uncompressed = SparsePerceptronModelWriter.Compile(settings.HashBits, ReadingInventory.CurrentVersion, temperature, settings.Scale, pairs, compress: false, TrainerVersion, corpus.DataSha256Bytes);
-        var compressed = SparsePerceptronModelWriter.Compile(settings.HashBits, ReadingInventory.CurrentVersion, temperature, settings.Scale, pairs, compress: true, TrainerVersion, corpus.DataSha256Bytes);
+        var uncompressed = HeteronymModelWriter.Compile(settings.HashBits, ReadingInventory.CurrentVersion, temperature, settings.Scale, pairs, compress: false, TrainerVersion, corpus.DataSha256Bytes);
+        var compressed = HeteronymModelWriter.Compile(settings.HashBits, ReadingInventory.CurrentVersion, temperature, settings.Scale, pairs, compress: true, TrainerVersion, corpus.DataSha256Bytes);
 
         var devNatural = dev.Count(static row => row.Row.IsNatural);
         var final = epochs[bestEpoch - 1];
@@ -196,7 +196,7 @@ internal static class ModelSelection
         for (var i = 0; i < rows.Count; i++)
         {
             var row = rows[i];
-            AveragedPerceptronTrainer.Decide(inventory, row, weightSource, mask, scores);
+            HeteronymTrainer.Decide(inventory, row, weightSource, mask, scores);
             scoreRows[i] = scores[..row.Candidates.Count].ToArray();
             gold[i] = row.Candidates.ToList().IndexOf(row.LabelIndex);
         }

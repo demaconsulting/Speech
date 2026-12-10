@@ -2,7 +2,7 @@ package SpeechTextEn_HeteronymClassifier {
     private import SoftwareItemMetadata::*;
     private import SpeechTextEn_HeteronymFeatureExtractor::*;
     private import SpeechTextEn_ReadingInventory::*;
-    private import SpeechTextEn_SparsePerceptronModel::*;
+    private import SpeechTextEn_HeteronymModel::*;
 
     enum def ModelLoadStatus {
         enum NotShipped;
@@ -49,6 +49,6 @@ package SpeechTextEn_HeteronymClassifier {
         // features.
         dependency HeteronymClassifier to HeteronymFeatureExtractor;
         dependency HeteronymClassifier to ReadingInventory;
-        dependency HeteronymClassifier to SparsePerceptronModel;
+        dependency HeteronymClassifier to HeteronymModel;
     }
 }

@@ -1,10 +1,10 @@
-### SparsePerceptronModel Verification
+### HeteronymModel Verification
 
 #### Verification Approach
 
-`SparsePerceptronModel`, `SparsePerceptronModelWriter` and the `HETW` rules they share through `ModelBinaryFormat` are
+`HeteronymModel`, `HeteronymModelWriter` and the `HETW` rules they share through `ModelBinaryFormat` are
 verified by automated unit tests in
-`test/DemaConsulting.Speech.Text.En.Tests/HeteronymSubsystem/SparsePerceptronModelTests.cs`. The files under test are
+`test/DemaConsulting.Speech.Text.En.Tests/HeteronymSubsystem/HeteronymModelTests.cs`. The files under test are
 produced by the real writer from a standard set of weights (the first and last buckets, the word boundaries 63 and 64,
 negative values and the largest magnitudes), and the defect tests change one field or one region of such a file. The
 hardest cases forge a file so that every cheap check passes: the stored length and the checksum are recomputed after the
@@ -36,15 +36,15 @@ mutations to valid files of both representations. No fake is needed.
 
 ##### Round trip and writer
 
-**Tests**: `SparsePerceptronModel_Load_RoundTrip_PreservesHeaderAndWeights`,
-`SparsePerceptronModel_GetWeight_AbsentAndOutOfTableBuckets_AreZero`,
-`SparsePerceptronModel_Load_Stream_EqualsLoadBytes`, `SparsePerceptronModel_Load_NoWeights_IsValid`,
-`SparsePerceptronModel_Load_NullArgument_ThrowsArgumentNullException`,
-`SparsePerceptronModel_Load_UnderArabicCulture_LoadsSameModel`,
-`SparsePerceptronModel_Load_OtherFeatureSetVersion_LoadsAndPreservesVersion`,
-`SparsePerceptronModelWriter_Compile_UnsortedInputWithZeros_SortsAndDropsZeros`,
-`SparsePerceptronModelWriter_Compile_InvalidInput_Throws`,
-`SparsePerceptronModelWriter_ToUncompressedImage_CompressedAndRaw_AreIdentical`
+**Tests**: `HeteronymModel_Load_RoundTrip_PreservesHeaderAndWeights`,
+`HeteronymModel_GetWeight_AbsentAndOutOfTableBuckets_AreZero`,
+`HeteronymModel_Load_Stream_EqualsLoadBytes`, `HeteronymModel_Load_NoWeights_IsValid`,
+`HeteronymModel_Load_NullArgument_ThrowsArgumentNullException`,
+`HeteronymModel_Load_UnderArabicCulture_LoadsSameModel`,
+`HeteronymModel_Load_OtherFeatureSetVersion_LoadsAndPreservesVersion`,
+`HeteronymModelWriter_Compile_UnsortedInputWithZeros_SortsAndDropsZeros`,
+`HeteronymModelWriter_Compile_InvalidInput_Throws`,
+`HeteronymModelWriter_ToUncompressedImage_CompressedAndRaw_AreIdentical`
 
 A compressed model with hash bits 16, temperature 1.5, scale 64, inventory version 2, a trainer version and a manifest
 digest loads with those values, the mask 65,535 and every weight (including the buckets 0, 63, 64, 65, 127, 128, 1,000,
@@ -59,15 +59,15 @@ compressed and the raw form of one model give byte-identical uncompressed images
 
 ##### Header and lengths
 
-**Tests**: `SparsePerceptronModel_Load_WrongMagic_IsRejectedAsForeignFile`,
-`SparsePerceptronModel_Load_ShortHeader_IsRejectedAsTruncated`,
-`SparsePerceptronModel_Load_InvalidHeaderField_IsRejected`,
-`SparsePerceptronModel_Load_InvalidTemperatureOrScale_IsRejected`,
-`SparsePerceptronModel_Load_BoundaryTemperatureAndScale_AreAccepted`,
-`SparsePerceptronModel_Load_RowCountAboveTable_IsRejected`,
-`SparsePerceptronModel_Load_StoredLengthMismatch_IsRejected`,
-`SparsePerceptronModel_Load_PayloadLengthAboveCap_IsRejected`,
-`SparsePerceptronModel_Load_PayloadLengthNotFittingRowCount_IsRejected`
+**Tests**: `HeteronymModel_Load_WrongMagic_IsRejectedAsForeignFile`,
+`HeteronymModel_Load_ShortHeader_IsRejectedAsTruncated`,
+`HeteronymModel_Load_InvalidHeaderField_IsRejected`,
+`HeteronymModel_Load_InvalidTemperatureOrScale_IsRejected`,
+`HeteronymModel_Load_BoundaryTemperatureAndScale_AreAccepted`,
+`HeteronymModel_Load_RowCountAboveTable_IsRejected`,
+`HeteronymModel_Load_StoredLengthMismatch_IsRejected`,
+`HeteronymModel_Load_PayloadLengthAboveCap_IsRejected`,
+`HeteronymModel_Load_PayloadLengthNotFittingRowCount_IsRejected`
 
 A file that does not start with `HETW` is reported as not a model, even when it is two bytes long; a file with the
 magic and fewer than 80 bytes is reported as truncated. The field theory rejects format version 2, an unknown flag bit,
@@ -80,11 +80,11 @@ lengths differ is rejected.
 
 ##### Checksum and payload structure
 
-**Tests**: `SparsePerceptronModel_Load_ChangedStoredByte_FailsChecksum`,
-`SparsePerceptronModel_Load_ZeroGap_IsRejected`,
-`SparsePerceptronModel_Load_BucketOutsideTable_IsRejected`, `SparsePerceptronModel_Load_BadVarints_AreRejected`,
-`SparsePerceptronModel_Load_InvalidWeight_IsRejected`,
-`SparsePerceptronModel_Load_PayloadNotMatchingStructure_IsRejected`
+**Tests**: `HeteronymModel_Load_ChangedStoredByte_FailsChecksum`,
+`HeteronymModel_Load_ZeroGap_IsRejected`,
+`HeteronymModel_Load_BucketOutsideTable_IsRejected`, `HeteronymModel_Load_BadVarints_AreRejected`,
+`HeteronymModel_Load_InvalidWeight_IsRejected`,
+`HeteronymModel_Load_PayloadNotMatchingStructure_IsRejected`
 
 Changing one stored byte, or the checksum field, in both representations fails with the checksum message, which is
 raised before anything is inflated. With the lengths and the checksum consistent, a gap of zero, a bucket beyond the
@@ -93,11 +93,11 @@ longer or shorter than its gaps and weights are each rejected with the message t
 
 ##### Strict Deflate handling
 
-**Tests**: `SparsePerceptronModel_Load_CutOffDeflateWithForgedLengthAndChecksum_IsRejected`,
-`SparsePerceptronModel_Load_TrailingBytesInsideDeflateRegion_IsRejected`,
-`SparsePerceptronModel_Load_InflationBomb_IsRejected`,
-`SparsePerceptronModel_Load_LargestAllowedPayloadOfZeros_IsRejectedAsBadData`,
-`SparsePerceptronModel_Load_EndlessStream_IsRejected`
+**Tests**: `HeteronymModel_Load_CutOffDeflateWithForgedLengthAndChecksum_IsRejected`,
+`HeteronymModel_Load_TrailingBytesInsideDeflateRegion_IsRejected`,
+`HeteronymModel_Load_InflationBomb_IsRejected`,
+`HeteronymModel_Load_LargestAllowedPayloadOfZeros_IsRejectedAsBadData`,
+`HeteronymModel_Load_EndlessStream_IsRejected`
 
 A Deflate stream with its last 1 or 5 bytes removed is rejected as cut off although the stored length and the checksum
 were recomputed to match (the case a plain Deflate reader accepts). Bytes after the end of the Deflate stream inside the
@@ -109,7 +109,7 @@ of zero. A stream that never ends is rejected as larger than the largest accepte
 
 ##### Seeded fuzz
 
-**Test**: `SparsePerceptronModel_Load_SeededFuzz_OnlyLoadsOrThrowsInvalidDataException`
+**Test**: `HeteronymModel_Load_SeededFuzz_OnlyLoadsOrThrowsInvalidDataException`
 
 Six thousand mutations of four valid files (two models, each compressed and raw) by a deterministic generator (byte
 flips, truncation, extension and changes of header fields, with and without a repaired checksum) each either load or

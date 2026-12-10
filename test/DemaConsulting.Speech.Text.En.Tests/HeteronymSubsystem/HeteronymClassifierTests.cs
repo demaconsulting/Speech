@@ -137,9 +137,9 @@ public sealed class HeteronymClassifierTests
     {
         // Arrange
         var inventory = ReadingInventory.Default;
-        var newer = SparsePerceptronModel.Load(SparsePerceptronModelWriter.Compile(HashBits, inventory.Version + 1, 1f, Scale, []));
-        var older = SparsePerceptronModel.Load(SparsePerceptronModelWriter.Compile(HashBits, 1, 1f, Scale, []));
-        var same = SparsePerceptronModel.Load(SparsePerceptronModelWriter.Compile(HashBits, inventory.Version, 1f, Scale, []));
+        var newer = HeteronymModel.Load(HeteronymModelWriter.Compile(HashBits, inventory.Version + 1, 1f, Scale, []));
+        var older = HeteronymModel.Load(HeteronymModelWriter.Compile(HashBits, 1, 1f, Scale, []));
+        var same = HeteronymModel.Load(HeteronymModelWriter.Compile(HashBits, inventory.Version, 1f, Scale, []));
 
         // Act / Assert
         var exception = Assert.Throws<InvalidDataException>(() => new HeteronymClassifier(inventory, newer));
@@ -153,7 +153,7 @@ public sealed class HeteronymClassifierTests
     public void HeteronymClassifier_Constructor_NullArgument_ThrowsArgumentNullException()
     {
         // Arrange
-        var model = SparsePerceptronModel.Load(SparsePerceptronModelWriter.Compile(HashBits, 1, 1f, Scale, []));
+        var model = HeteronymModel.Load(HeteronymModelWriter.Compile(HashBits, 1, 1f, Scale, []));
 
         // Act / Assert
         Assert.Throws<ArgumentNullException>(() => new HeteronymClassifier(null!, model));
@@ -196,7 +196,7 @@ public sealed class HeteronymClassifierTests
     {
         // Arrange: a real model trained on the record examples and four contexts
         var inventory = ReadingInventory.Default;
-        var model = SparsePerceptronModel.Load(HeteronymFixtureModel.Build(HeteronymFixtureModel.RecordExamples));
+        var model = HeteronymModel.Load(HeteronymFixtureModel.Build(HeteronymFixtureModel.RecordExamples));
         var classifier = new HeteronymClassifier(inventory, model);
         string[] sentences = ["I want to record a record.", "They will record the meeting.", "This record is old.", "Nobody keeps a record now."];
         var work = sentences
@@ -1323,7 +1323,7 @@ public sealed class HeteronymClassifierTests
     private static (ReadingInventory Inventory, HeteronymClassifier Classifier) Create(IEnumerable<(uint Bucket, short Weight)> weights, float temperature = 1f, Action<int>? observer = null)
     {
         var inventory = ReadingInventory.Default;
-        var model = SparsePerceptronModel.Load(SparsePerceptronModelWriter.Compile(HashBits, inventory.Version, temperature, Scale, weights));
+        var model = HeteronymModel.Load(HeteronymModelWriter.Compile(HashBits, inventory.Version, temperature, Scale, weights));
         return (inventory, new HeteronymClassifier(inventory, model, observer));
     }
 

@@ -1,23 +1,23 @@
 ---
-# Software Unit Requirements for AveragedPerceptronTrainer
+# Software Unit Requirements for HeteronymTrainer
 #
-# These requirements describe the design-level behavior of the AveragedPerceptronTrainer unit (and the
+# These requirements describe the design-level behavior of the HeteronymTrainer unit (and the
 # ShortWeights struct that is documented with it), the learner of the Text.En trainer that turns the aligned,
 # ambiguous training rows into integer weights, decomposing the parent SpeechTextEn TrainingSubsystem
 # requirements. Each requirement states one observable behavior.
 #
-# Covered by test/DemaConsulting.Speech.Text.En.Trainer.Tests/TrainingSubsystem/AveragedPerceptronTrainerTests.cs.
+# Covered by test/DemaConsulting.Speech.Text.En.Trainer.Tests/TrainingSubsystem/HeteronymTrainerTests.cs.
 
 sections:
   - title: SpeechTextEn Requirements
     sections:
       - title: TrainingSubsystem Requirements
         sections:
-          - title: AveragedPerceptronTrainer Requirements
+          - title: HeteronymTrainer Requirements
             requirements:
-              - id: SpeechTextEn-Training-AveragedPerceptronTrainer-Learning
+              - id: SpeechTextEn-Training-HeteronymTrainer-Learning
                 title: >-
-                  The AveragedPerceptronTrainer class shall learn from the aligned rows that have more than
+                  The HeteronymTrainer class shall learn from the aligned rows that have more than
                   one candidate reading integer weights that decide a separable set of those rows for their
                   labels, with the exact weights that a single correction gives, with the natural rows given
                   the configured weight, and without any change from rows that are not aligned or have a
@@ -29,14 +29,14 @@ sections:
                   The natural sentences are the closest examples to the text the analyzer meets, so the
                   owner controls how much they count.
                 tests:
-                  - AveragedPerceptronTrainer_Train_SeparableFixture_DecidesEveryTrainingRow
-                  - AveragedPerceptronTrainer_Train_SingleMistakenRow_GivesExactAveragedWeights
-                  - AveragedPerceptronTrainer_Train_NaturalWeight_ChangesTheWeights
-                  - AveragedPerceptronTrainer_Train_UnalignedAndSingleCandidateRows_AreIgnored
+                  - HeteronymTrainer_Train_SeparableFixture_DecidesEveryTrainingRow
+                  - HeteronymTrainer_Train_SingleMistakenRow_GivesExactAveragedWeights
+                  - HeteronymTrainer_Train_NaturalWeight_ChangesTheWeights
+                  - HeteronymTrainer_Train_UnalignedAndSingleCandidateRows_AreIgnored
 
-              - id: SpeechTextEn-Training-AveragedPerceptronTrainer-Repeatable
+              - id: SpeechTextEn-Training-HeteronymTrainer-Repeatable
                 title: >-
-                  The AveragedPerceptronTrainer class shall give the same weights after every epoch for
+                  The HeteronymTrainer class shall give the same weights after every epoch for
                   the same corpus, settings and seed, and shall drop every weight whose magnitude does not
                   exceed the prune threshold.
                 justification: |
@@ -44,12 +44,12 @@ sections:
                   depend on nothing but its inputs. Small weights add size to the model file without
                   changing many decisions, and the threshold lets the owner trade size against accuracy.
                 tests:
-                  - AveragedPerceptronTrainer_Train_SameSeedTwice_GivesIdenticalWeights
-                  - AveragedPerceptronTrainer_Train_PruneThreshold_DropsSmallWeights
+                  - HeteronymTrainer_Train_SameSeedTwice_GivesIdenticalWeights
+                  - HeteronymTrainer_Train_PruneThreshold_DropsSmallWeights
 
-              - id: SpeechTextEn-Training-AveragedPerceptronTrainer-StableRowOrder
+              - id: SpeechTextEn-Training-HeteronymTrainer-StableRowOrder
                 title: >-
-                  The AveragedPerceptronTrainer class shall offer a visiting order in which adding training
+                  The HeteronymTrainer class shall offer a visiting order in which adding training
                   rows does not change the relative order in which the existing rows are visited in any
                   epoch, and which depends only on the rows, the settings and the seed; and a visiting order
                   in which rows added after a frozen prefix of the training file leave every weight that
@@ -63,14 +63,14 @@ sections:
                   were accepted one listening at a time, so a retraining that moves any of them is not
                   acceptable: the new rows train a perceptron of their own beside the frozen prefix.
                 tests:
-                  - AveragedPerceptronTrainer_Train_KeyedOrder_InsertedRowsKeepRelativeOrderOfExistingRows
-                  - AveragedPerceptronTrainer_Train_KeyedOrderSameSeed_IsDeterministic
-                  - AveragedPerceptronTrainer_Train_PositionalThenKeyedOrder_RowsAfterThePrefixDoNotMoveThePrefix
-                  - AveragedPerceptronTrainer_Train_PositionalThenKeyedOrder_KeepsEveryPrefixWeightAndAddsTheTailWeights
+                  - HeteronymTrainer_Train_KeyedOrder_InsertedRowsKeepRelativeOrderOfExistingRows
+                  - HeteronymTrainer_Train_KeyedOrderSameSeed_IsDeterministic
+                  - HeteronymTrainer_Train_PositionalThenKeyedOrder_RowsAfterThePrefixDoNotMoveThePrefix
+                  - HeteronymTrainer_Train_PositionalThenKeyedOrder_KeepsEveryPrefixWeightAndAddsTheTailWeights
 
-              - id: SpeechTextEn-Training-AveragedPerceptronTrainer-SettingsValidation
+              - id: SpeechTextEn-Training-HeteronymTrainer-SettingsValidation
                 title: >-
-                  The AveragedPerceptronTrainer constructor shall throw InvalidDataException before any
+                  The HeteronymTrainer constructor shall throw InvalidDataException before any
                   training for settings outside their range and for settings whose worst-case arithmetic on
                   the corpus could overflow 64-bit integers, naming the settings, and shall train the
                   largest validated settings without corrupting any weight.
@@ -79,6 +79,6 @@ sections:
                   once and not after a long training run. A wrapped integer would silently corrupt the
                   weights and so the committed model, so the worst case is bounded up front.
                 tests:
-                  - AveragedPerceptronTrainer_Constructor_InvalidSettings_ThrowsInvalidDataException
-                  - AveragedPerceptronTrainer_Constructor_SettingsBeyondTheOverflowBound_ThrowsNamingTheSettings
-                  - AveragedPerceptronTrainer_Train_ValidatedMaximumSettings_TrainsWithoutOverflow
+                  - HeteronymTrainer_Constructor_InvalidSettings_ThrowsInvalidDataException
+                  - HeteronymTrainer_Constructor_SettingsBeyondTheOverflowBound_ThrowsNamingTheSettings
+                  - HeteronymTrainer_Train_ValidatedMaximumSettings_TrainsWithoutOverflow

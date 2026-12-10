@@ -6,7 +6,7 @@
 # supplies the reading inventory (ReadingInventory: the ids, forms and candidate readings of the
 # heteronyms the package knows), the deterministic feature extractor (HeteronymFeatureExtractor),
 # the catalog of named, data-defined context concepts (ConceptCatalog),
-# the strict loader and writer of the sparse model format (SparsePerceptronModel) and the
+# the strict loader and writer of the sparse model format (HeteronymModel) and the
 # candidate-restricted classifier with its model provider (HeteronymClassifier). It
 # knows nothing of the analyzer, the tagging package or the diagnostics sink: the AnalysisSubsystem
 # drives it. Each requirement states one observable behavior.
@@ -128,13 +128,13 @@ sections:
               readings the runtime does not know. The byte layout is specified in the sparse
               perceptron model design, which is the exchange-format specification.
             children:
-              - SpeechTextEn-Heteronym-SparsePerceptronModel-RoundTrip
-              - SpeechTextEn-Heteronym-SparsePerceptronModel-StrictFormat
-              - SpeechTextEn-Heteronym-SparsePerceptronModel-OnlyInvalidDataException
+              - SpeechTextEn-Heteronym-HeteronymModel-RoundTrip
+              - SpeechTextEn-Heteronym-HeteronymModel-StrictFormat
+              - SpeechTextEn-Heteronym-HeteronymModel-OnlyInvalidDataException
               - SpeechTextEn-Heteronym-HeteronymClassifier-ModelCompatibility
             tests:
-              - SparsePerceptronModel_Load_RoundTrip_PreservesHeaderAndWeights
-              - SparsePerceptronModel_Load_SeededFuzz_OnlyLoadsOrThrowsInvalidDataException
+              - HeteronymModel_Load_RoundTrip_PreservesHeaderAndWeights
+              - HeteronymModel_Load_SeededFuzz_OnlyLoadsOrThrowsInvalidDataException
               - HeteronymSubsystem_ModelBindsToReadingIds_NotTablePositions
               - HeteronymClassifier_Constructor_InventoryVersionCompatibility_IsChecked
 

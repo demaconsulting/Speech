@@ -91,7 +91,7 @@ internal static class HeteronymFixtureModel
             Assert.True(seen > example.Occurrence, "The labeled occurrence was not found in the sentence.");
         }
 
-        return SparsePerceptronModelWriter.Compile(
+        return HeteronymModelWriter.Compile(
             hashBits,
             inventoryVersion,
             temperature,

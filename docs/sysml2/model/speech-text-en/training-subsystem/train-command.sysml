@@ -2,7 +2,7 @@ package SpeechTextEn_TrainCommand {
     private import SoftwareItemMetadata::*;
     private import SpeechTextEn_CheckDataCommand::*;
     private import SpeechTextEn_ModelSelection::*;
-    private import SpeechTextEn_SparsePerceptronModel::*;
+    private import SpeechTextEn_HeteronymModel::*;
     private import SpeechTextEn_TrainingCorpus::*;
     private import SpeechTextEn_TrainingRecord::*;
 
@@ -26,7 +26,7 @@ package SpeechTextEn_TrainCommand {
         // training record.
         dependency TrainCommand to CheckDataCommand;
         dependency TrainCommand to ModelSelection;
-        dependency TrainCommand to SparsePerceptronModel;
+        dependency TrainCommand to HeteronymModel;
         dependency TrainCommand to TrainingCorpus;
         dependency TrainCommand to TrainingRecord;
     }

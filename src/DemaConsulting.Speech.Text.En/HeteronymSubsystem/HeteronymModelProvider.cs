@@ -160,12 +160,12 @@ internal sealed class HeteronymModelProvider
         }
 
         // Load strictly; any defect of the file is Invalid, any mismatch with this build is Incompatible.
-        SparsePerceptronModel model;
+        HeteronymModel model;
         try
         {
             using (stream)
             {
-                model = SparsePerceptronModel.Load(stream);
+                model = HeteronymModel.Load(stream);
             }
         }
         catch (Exception ex) when (ex is InvalidDataException or IOException or UnauthorizedAccessException or NotSupportedException)

@@ -359,7 +359,7 @@ internal static class TrainCommand
         {
             try
             {
-                var committed = SparsePerceptronModelWriter.ToUncompressedImage(File.ReadAllBytes(modelPath));
+                var committed = HeteronymModelWriter.ToUncompressedImage(File.ReadAllBytes(modelPath));
                 if (!committed.AsSpan().SequenceEqual(fresh.UncompressedImage))
                 {
                     stale.Add("the committed model file differs from the retrained model (weights differ)");

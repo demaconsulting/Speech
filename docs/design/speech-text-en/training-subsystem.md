@@ -19,7 +19,7 @@ following units:
   every row with the runtime's own units (with `LabeledRow`, `PreparedRow` and `RowPreparer`)
 - **DeterministicRandom**: the SplitMix64 generator with unbiased draws and a Fisher-Yates shuffle
 - **DeterministicMath**: the exponential and the natural logarithm from basic arithmetic only
-- **AveragedPerceptronTrainer**: the candidate-restricted averaged perceptron in integer arithmetic (with
+- **HeteronymTrainer**: the candidate-restricted averaged perceptron in integer arithmetic (with
   `ShortWeights`)
 - **ModelSelection**: the epoch and temperature choices on the development set, and the model images
 - **TrainingRecord**: the training and evaluation settings, the inputs and the result, and the `training.json` text form
@@ -55,7 +55,7 @@ files; continuous integration runs both on every operating system of the build m
 ### Design
 
 **Training flow.** `TrainCommand` finds the data folder and loads a `TrainingCorpus`. `ModelSelection` trains with
-`AveragedPerceptronTrainer`, which reports the deployable weights after each epoch; `ModelSelection` scores each epoch
+`HeteronymTrainer`, which reports the deployable weights after each epoch; `ModelSelection` scores each epoch
 on the development rows, keeps the best, chooses the temperature and builds the compressed and the uncompressed model
 image and the `TrainingResult`. `TrainCommand` writes the compressed model and the `TrainingRecord`. `train --check`
 runs the same flow with the recorded settings and compares the outcome with the record and the committed model.
@@ -75,7 +75,7 @@ byte-identical. A generalization row marked `cue_unsolvable=yes` on which a cue 
 error.
 
 **Model-only decision (decision).** The decision without the cue priors is an evaluation-only computation: the trainer
-scores the row's own features with the loaded weights through `AveragedPerceptronTrainer.Decide`, which calls
+scores the row's own features with the loaded weights through `HeteronymTrainer.Decide`, which calls
 `HeteronymClassifier.ScoreCandidate` and applies the runtime's tie rule, and adds no prior. The classifier, its priors,
 the model and `training.json` are unchanged, and no hook was added to the library. The library's internal cue tests
 (`HasAdjectiveCue`, `HasAuxiliaryCue`, `HasPostnominalCue`, `HasUnitModifierCue`, `HasPastTimeCue`, `HasContextCue`,
@@ -88,9 +88,9 @@ same reading with and without the priors, and the evaluation stops otherwise, so
 makes a development-set choice and builds a model, `HeteronymEvaluator` the only one that opens a holdout file, and
 `TrainingRecord` the only one that knows the text form of the settings and the record. The dependency direction is
 `TrainCommand` and `EvaluateCommand` to `ModelSelection`, `TrainingCorpus`, `TrainingRecord`, `HeteronymEvaluator` and
-`EvaluationRecord`, and `EvaluateCommand` also to `EvaluationOverlay`; `ModelSelection` to `AveragedPerceptronTrainer`,
-`DeterministicMath` and `TrainingCorpus`; `AveragedPerceptronTrainer` to `DeterministicRandom` and `TrainingCorpus`;
-`HeteronymEvaluator` to `TrainingCorpus`, `DeterministicRandom`, `AveragedPerceptronTrainer` (the integer decision) and
+`EvaluationRecord`, and `EvaluateCommand` also to `EvaluationOverlay`; `ModelSelection` to `HeteronymTrainer`,
+`DeterministicMath` and `TrainingCorpus`; `HeteronymTrainer` to `DeterministicRandom` and `TrainingCorpus`;
+`HeteronymEvaluator` to `TrainingCorpus`, `DeterministicRandom`, `HeteronymTrainer` (the integer decision) and
 `EvaluationOverlay` (the row type); `EvaluationOverlay` to `TrainingCorpus` (the row type) and the TrainingDataSubsystem
 loaders; and `EvaluationRecord` to `HeteronymEvaluator` and `EvaluationOverlay`. There are no cycles.
 
@@ -103,7 +103,7 @@ sees, so no step of the preparation or the scoring is a copy:
 - the bucket of a feature for a reading is `FeatureHashing.Bucket` and the score of a candidate is
   `HeteronymClassifier.ScoreCandidate`, each the single definition that the runtime classifier calls too; the tie rule,
   the earlier candidate in the order of `forms.tsv`, is the runtime's
-- the model is written by `SparsePerceptronModelWriter` and read back by the strict loader
+- the model is written by `HeteronymModelWriter` and read back by the strict loader
 - the evaluation runs the real `EnglishTextAnalyzer` over the row's sentence with a `HeteronymModelProvider` over the
   model under test, and counts a row with no emitted reading as wrong; the direct path (the runtime classifier over the
   precomputed context) is compared with it row by row, and the **parity counts** (compared, mismatched, suppressed) are

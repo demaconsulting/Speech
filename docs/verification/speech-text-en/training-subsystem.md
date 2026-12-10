@@ -165,5 +165,5 @@ labels, and they do not show that the result is the same on another operating sy
 figures are those of the committed record, with the limits stated there.
 
 See also *SpeechTextEn System Verification* and the unit documents `training-corpus.md`, `deterministic-random.md`,
-`deterministic-math.md`, `averaged-perceptron-trainer.md`, `model-selection.md`, `training-record.md`,
+`deterministic-math.md`, `heteronym-trainer.md`, `model-selection.md`, `training-record.md`,
 `train-command.md`, `heteronym-evaluator.md`, `evaluation-record.md`, `evaluation-overlay.md` and `evaluate-command.md`.

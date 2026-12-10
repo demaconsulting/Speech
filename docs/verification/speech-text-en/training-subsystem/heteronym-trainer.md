@@ -1,9 +1,9 @@
-### AveragedPerceptronTrainer Verification
+### HeteronymTrainer Verification
 
 #### Verification Approach
 
-`AveragedPerceptronTrainer` (with `ShortWeights`) is verified by automated unit tests in
-`test/DemaConsulting.Speech.Text.En.Trainer.Tests/TrainingSubsystem/AveragedPerceptronTrainerTests.cs`. The tests train
+`HeteronymTrainer` (with `ShortWeights`) is verified by automated unit tests in
+`test/DemaConsulting.Speech.Text.En.Trainer.Tests/TrainingSubsystem/HeteronymTrainerTests.cs`. The tests train
 on the small trainable corpus of the training fixture with one epoch and 18 hash bits, or with a handful of epochs, and
 check the observable result: the weights reported after each epoch. The exactness test trains on a single row that the
 initial weights get wrong, a case whose correct result is known without running the unit: one correction of size one,
@@ -43,10 +43,10 @@ that the weights decide rows the way the runtime will. Nothing is mocked.
 
 ##### Learning
 
-**Tests**: `AveragedPerceptronTrainer_Train_SeparableFixture_DecidesEveryTrainingRow`,
-`AveragedPerceptronTrainer_Train_SingleMistakenRow_GivesExactAveragedWeights`,
-`AveragedPerceptronTrainer_Train_NaturalWeight_ChangesTheWeights`,
-`AveragedPerceptronTrainer_Train_UnalignedAndSingleCandidateRows_AreIgnored`
+**Tests**: `HeteronymTrainer_Train_SeparableFixture_DecidesEveryTrainingRow`,
+`HeteronymTrainer_Train_SingleMistakenRow_GivesExactAveragedWeights`,
+`HeteronymTrainer_Train_NaturalWeight_ChangesTheWeights`,
+`HeteronymTrainer_Train_UnalignedAndSingleCandidateRows_AreIgnored`
 
 The whole fixture is learned and judged with the runtime's scoring. One row labeled with the second candidate gives the
 exact averaged weights. Two natural rows, one contradicting the synthetic patterns, give different weights under a
@@ -55,18 +55,18 @@ single-candidate row added.
 
 ##### Repeatability and pruning
 
-**Tests**: `AveragedPerceptronTrainer_Train_SameSeedTwice_GivesIdenticalWeights`,
-`AveragedPerceptronTrainer_Train_PruneThreshold_DropsSmallWeights`
+**Tests**: `HeteronymTrainer_Train_SameSeedTwice_GivesIdenticalWeights`,
+`HeteronymTrainer_Train_PruneThreshold_DropsSmallWeights`
 
 Two trainings with seed 11 give equal weights after each of three epochs. With no pruning some weight is non-zero; with
 a threshold above every weight all are zero.
 
 ##### Stable row order
 
-**Tests**: `AveragedPerceptronTrainer_Train_KeyedOrder_InsertedRowsKeepRelativeOrderOfExistingRows`,
-`AveragedPerceptronTrainer_Train_KeyedOrderSameSeed_IsDeterministic`,
-`AveragedPerceptronTrainer_Train_PositionalThenKeyedOrder_RowsAfterThePrefixDoNotMoveThePrefix`,
-`AveragedPerceptronTrainer_Train_PositionalThenKeyedOrder_KeepsEveryPrefixWeightAndAddsTheTailWeights`
+**Tests**: `HeteronymTrainer_Train_KeyedOrder_InsertedRowsKeepRelativeOrderOfExistingRows`,
+`HeteronymTrainer_Train_KeyedOrderSameSeed_IsDeterministic`,
+`HeteronymTrainer_Train_PositionalThenKeyedOrder_RowsAfterThePrefixDoNotMoveThePrefix`,
+`HeteronymTrainer_Train_PositionalThenKeyedOrder_KeepsEveryPrefixWeightAndAddsTheTailWeights`
 
 The visiting order of three epochs (seed 5, natural weight 2, one natural row) is taken before and after two rows are
 inserted after the header of the training file and two natural rows are appended. With the keyed order each epoch
@@ -82,9 +82,9 @@ weight, and some bucket where it has none holds a weight of the added rows.
 
 ##### Settings validation
 
-**Tests**: `AveragedPerceptronTrainer_Constructor_InvalidSettings_ThrowsInvalidDataException`,
-`AveragedPerceptronTrainer_Constructor_SettingsBeyondTheOverflowBound_ThrowsNamingTheSettings`,
-`AveragedPerceptronTrainer_Train_ValidatedMaximumSettings_TrainsWithoutOverflow`
+**Tests**: `HeteronymTrainer_Constructor_InvalidSettings_ThrowsInvalidDataException`,
+`HeteronymTrainer_Constructor_SettingsBeyondTheOverflowBound_ThrowsNamingTheSettings`,
+`HeteronymTrainer_Train_ValidatedMaximumSettings_TrainsWithoutOverflow`
 
 Out-of-range settings (including an undefined row order) and a null corpus are rejected by the constructor. With 200
 natural rows, scale 1,000,000, natural weight 100 and 100 epochs the constructor throws a message naming the overflow

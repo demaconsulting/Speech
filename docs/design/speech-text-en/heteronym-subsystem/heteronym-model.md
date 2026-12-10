@@ -1,4 +1,4 @@
-### SparsePerceptronModel
+### HeteronymModel
 
 **Purpose**: Hold the trained weights of the heteronym classifier as an immutable, thread-safe sparse model and load
 them from a strictly validated file. The unit owns the `HETW` file format (version 1), the loader that never trusts a
@@ -91,13 +91,13 @@ proven); no allocation depends on an unchecked count from the file.
 - **Load(image)** and **Load(stream)** (internal): the loader above. A null argument throws `ArgumentNullException`
 - **GetWeight(bucket)**: the integer weight of a bucket, 0 for a bucket with no stored weight or one outside the table;
   allocation-free and thread-safe. The caller passes a bucket already masked to the hash bits (`Mask`)
-- **SparsePerceptronModelWriter.Compile(hashBits, inventoryVersion, temperature, scale, weights, compress,
+- **HeteronymModelWriter.Compile(hashBits, inventoryVersion, temperature, scale, weights, compress,
   trainerVersion, dataManifestSha256)** (internal): builds the bytes of a model from `(bucket, weight)` pairs in any
   order. It validates the header fields with the loader's limits, orders the pairs, rejects a duplicate bucket, a bucket
   outside the table and a weight of -32768, drops zero weights, refuses more rows than a file may hold, and writes the
   payload compressed (the smallest size) or raw with the lengths, the flag and the checksum computed. A writer refuses
   everything the loader refuses, so a model it produces always loads
-- **SparsePerceptronModelWriter.ToUncompressedImage(image)**: rewrites a valid file with the Deflate flag cleared and
+- **HeteronymModelWriter.ToUncompressedImage(image)**: rewrites a valid file with the Deflate flag cleared and
   the checksum recomputed, every other field unchanged. The compressed and the raw form of one model give identical
   bytes, so a later staleness check can compare two models byte for byte without depending on the Deflate
   implementation of a runtime

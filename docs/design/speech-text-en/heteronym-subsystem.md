@@ -17,7 +17,7 @@ AnalysisSubsystem turns the answer into annotations. It contains the following u
 - **HeteronymFeatureExtractor**: the internal feature set (version 1): the description of one token
   (`HeteronymContext`, `ContextToken`), the hash functions (`FeatureHashing`) and the extraction of the hashed
   features of a target word from the tokens of its sentence
-- **SparsePerceptronModel**: the internal sparse averaged-perceptron model: the `HETW` file format, its strict loader
+- **HeteronymModel**: the internal sparse averaged-perceptron model: the `HETW` file format, its strict loader
   (with the internal writer that tests and the trainer use), and the immutable weight lookup
 - **ConceptCatalog**: the internal, frozen, versioned catalog of named concepts that describe the context of a target
   word ("a determiner comes right before", "water words nearby"), defined in two embedded data tables and decided by a
@@ -34,8 +34,8 @@ The model itself is data, not code: this release embeds the two inventory tables
 The subsystem exposes one public type, `ReadingInventory`, in the `DemaConsulting.Speech.Text.En.HeteronymSubsystem`
 namespace: a host uses it to check a reading id, to list the readings of the inventory and to list the readings a
 written form can carry. Everything else is internal: `HeteronymContext`, `ContextToken`, `HeteronymFeatureExtractor`
-and `FeatureHashing` (the features), `ConceptCatalog` and `ConceptInfo` (the named concepts), `SparsePerceptronModel`,
-`SparsePerceptronModelWriter` and `ModelBinaryFormat`
+and `FeatureHashing` (the features), `ConceptCatalog` and `ConceptInfo` (the named concepts), `HeteronymModel`,
+`HeteronymModelWriter` and `ModelBinaryFormat`
 (the model), and `HeteronymClassifier`, `HeteronymPrediction`, `HeteronymModelProvider` and `ModelLoadStatus` (the
 decision). The internal `ReadingIdSyntax` is the one grammar of a reading id, shared with the AnalysisSubsystem's
 reading override validation and typed annotation reader.
@@ -61,7 +61,7 @@ a confidence from 0 to 1.
 **Unit collaboration.** `ReadingInventory` is the only unit that knows the data tables: it answers whether a token is
 a form, which candidates it has, and the label and role salt of each reading, which it computes once with
 `FeatureHashing`. `HeteronymFeatureExtractor` is the only unit that knows the templates; it depends on nothing else
-of the subsystem except the hash functions and the token description. `SparsePerceptronModel` is the only unit that
+of the subsystem except the hash functions and the token description. `HeteronymModel` is the only unit that
 knows the bytes of a model file and the only one that decodes them; it knows nothing of readings, only of buckets and
 weights. `HeteronymClassifier` is the only unit that combines the three: it binds a feature hash to a reading with the
 reading's salt, masks it to the model's hash bits and reads the weight. `HeteronymModelProvider` is the only unit that

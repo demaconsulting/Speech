@@ -217,7 +217,7 @@ includes:
   - docs/reqstream/speech-text-en/heteronym-subsystem/reading-inventory.yaml
   - docs/reqstream/speech-text-en/heteronym-subsystem/heteronym-feature-extractor.yaml
   - docs/reqstream/speech-text-en/heteronym-subsystem/concept-catalog.yaml
-  - docs/reqstream/speech-text-en/heteronym-subsystem/sparse-perceptron-model.yaml
+  - docs/reqstream/speech-text-en/heteronym-subsystem/heteronym-model.yaml
   - docs/reqstream/speech-text-en/heteronym-subsystem/heteronym-classifier.yaml
   - docs/reqstream/speech-text-en/normalization-subsystem.yaml
   - docs/reqstream/speech-text-en/normalization-subsystem/normalization-alignment.yaml
@@ -244,7 +244,7 @@ includes:
   - docs/reqstream/speech-text-en/training-subsystem/training-corpus.yaml
   - docs/reqstream/speech-text-en/training-subsystem/deterministic-random.yaml
   - docs/reqstream/speech-text-en/training-subsystem/deterministic-math.yaml
-  - docs/reqstream/speech-text-en/training-subsystem/averaged-perceptron-trainer.yaml
+  - docs/reqstream/speech-text-en/training-subsystem/heteronym-trainer.yaml
   - docs/reqstream/speech-text-en/training-subsystem/model-selection.yaml
   - docs/reqstream/speech-text-en/training-subsystem/training-record.yaml
   - docs/reqstream/speech-text-en/training-subsystem/train-command.yaml

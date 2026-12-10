@@ -426,7 +426,7 @@ internal sealed class HeteronymEvaluator
     ///     </para>
     ///     <para>
     ///     <b>Model only.</b> The same decision without the curated cue priors: the candidate with the highest integer
-    ///     score over the row's own features and the loaded weights (<see cref="AveragedPerceptronTrainer.Decide"/>, the
+    ///     score over the row's own features and the loaded weights (<see cref="HeteronymTrainer.Decide"/>, the
     ///     scoring the classifier itself uses), on the same path, so a row the analyzer leaves without a reading stays
     ///     without one and a row whose target is not one runtime token keeps the analyzer's reading (its context is not
     ///     available). It is an evaluation-only computation: the classifier, the model and the analyzer are not changed.
@@ -463,7 +463,7 @@ internal sealed class HeteronymEvaluator
         var (outcomes, parity) = RunEndToEnd(prepared, image);
         var shipped = Summarize(outcomes, parity, set, ClusterOfRow, withAccuracyInterval: true);
 
-        var model = SparsePerceptronModel.Load(image);
+        var model = HeteronymModel.Load(image);
         var classifier = new HeteronymClassifier(_corpus.Inventory, model);
         var weights = new LoadedModelWeights(model);
         var results = new List<OverlayRowOutcome>(rows.Count);
@@ -477,7 +477,7 @@ internal sealed class HeteronymEvaluator
             if (row.IsAligned)
             {
                 var scores = new int[row.Candidates.Count];
-                var alone = row.Candidates[AveragedPerceptronTrainer.Decide(_corpus.Inventory, row, weights, model.Mask, scores)];
+                var alone = row.Candidates[HeteronymTrainer.Decide(_corpus.Inventory, row, weights, model.Mask, scores)];
                 var withCues = classifier.Classify(row.Context!, row.Target, row.FormIndex).ReadingIndex;
                 cueFired = AnyCueFires(row);
                 if (!cueFired && withCues != alone)
@@ -852,7 +852,7 @@ internal sealed class HeteronymEvaluator
     /// <param name="image">The model file bytes.</param>
     /// <returns>The classifier.</returns>
     /// <exception cref="InvalidDataException">The model does not load or does not fit this build.</exception>
-    private HeteronymClassifier CreateClassifier(byte[] image) => new(_corpus.Inventory, SparsePerceptronModel.Load(image));
+    private HeteronymClassifier CreateClassifier(byte[] image) => new(_corpus.Inventory, HeteronymModel.Load(image));
 
     /// <summary>
     ///     Decides an aligned row with the runtime classifier over its precomputed context.
@@ -1236,7 +1236,7 @@ internal sealed class HeteronymEvaluator
 
     /// <summary>The weights of a loaded model as a weight source, for the model-only decision.</summary>
     /// <param name="Model">The model.</param>
-    private readonly record struct LoadedModelWeights(SparsePerceptronModel Model) : HeteronymClassifier.IWeightSource
+    private readonly record struct LoadedModelWeights(HeteronymModel Model) : HeteronymClassifier.IWeightSource
     {
         /// <inheritdoc/>
         public int GetWeight(uint bucket) => Model.GetWeight(bucket);

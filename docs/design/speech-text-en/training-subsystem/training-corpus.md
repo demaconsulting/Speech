@@ -67,5 +67,5 @@ findings) and the row header of `TextEnDataSet`; from the HeteronymSubsystem, `R
 AnalysisSubsystem, `PartOfSpeechAdapter` and `EnglishTextAnalyzer.NeutralizePlaceholders`; the OTS item
 `DemaConsulting.PartOfSpeech` for its version only; and the framework (hashing, UTF-8).
 
-**Callers**: `ModelSelection`, `AveragedPerceptronTrainer`, `HeteronymEvaluator`, `TrainCommand`, `EvaluateCommand` and
+**Callers**: `ModelSelection`, `HeteronymTrainer`, `HeteronymEvaluator`, `TrainCommand`, `EvaluateCommand` and
 the unit tests.

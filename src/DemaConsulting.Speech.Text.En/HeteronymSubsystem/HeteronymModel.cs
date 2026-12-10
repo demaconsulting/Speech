@@ -24,7 +24,7 @@ namespace DemaConsulting.Speech.Text.En.HeteronymSubsystem;
 ///     whose message names the defect and never the data.
 ///     </para>
 /// </remarks>
-internal sealed class SparsePerceptronModel
+internal sealed class HeteronymModel
 {
     /// <summary>The occupancy bitmap: bit b of word w says bucket 64 w + b has a weight.</summary>
     private readonly ulong[] _occupancy;
@@ -42,7 +42,7 @@ internal sealed class SparsePerceptronModel
     /// <param name="occupancy">The occupancy bitmap; owned by the new instance.</param>
     /// <param name="rankBase">The rank bases; owned by the new instance.</param>
     /// <param name="weights">The packed weights; owned by the new instance.</param>
-    private SparsePerceptronModel(ModelHeader header, ulong[] occupancy, int[] rankBase, short[] weights)
+    private HeteronymModel(ModelHeader header, ulong[] occupancy, int[] rankBase, short[] weights)
     {
         HashBits = header.HashBits;
         Temperature = header.Temperature;
@@ -88,7 +88,7 @@ internal sealed class SparsePerceptronModel
     /// <exception cref="ArgumentNullException"><paramref name="stream"/> is null.</exception>
     /// <exception cref="InvalidDataException">The data is not a valid heteronym model; see <see cref="Load(byte[])"/>.</exception>
     /// <remarks>At most <see cref="ModelBinaryFormat.MaxFileLength"/> bytes are read, so an endless stream is rejected.</remarks>
-    internal static SparsePerceptronModel Load(Stream stream) => Load(ModelBinaryFormat.ReadAll(stream));
+    internal static HeteronymModel Load(Stream stream) => Load(ModelBinaryFormat.ReadAll(stream));
 
     /// <summary>
     ///     Loads a model from the bytes of a file.
@@ -103,7 +103,7 @@ internal sealed class SparsePerceptronModel
     ///     the wrong size; or has a payload that is not exactly the declared gaps and weights. A well-formed
     ///     file of another feature-set or inventory version loads; compatibility is decided by the classifier.
     /// </exception>
-    internal static SparsePerceptronModel Load(byte[] image)
+    internal static HeteronymModel Load(byte[] image)
     {
         ArgumentNullException.ThrowIfNull(image);
 
@@ -165,7 +165,7 @@ internal sealed class SparsePerceptronModel
             running += BitOperations.PopCount(occupancy[word]);
         }
 
-        return new SparsePerceptronModel(header, occupancy, rankBase, weights);
+        return new HeteronymModel(header, occupancy, rankBase, weights);
     }
 
     /// <summary>

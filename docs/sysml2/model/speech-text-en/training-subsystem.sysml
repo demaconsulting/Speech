@@ -1,6 +1,6 @@
 package SpeechTextEn_TrainingSubsystem {
     private import SoftwareItemMetadata::*;
-    private import SpeechTextEn_AveragedPerceptronTrainer::*;
+    private import SpeechTextEn_HeteronymTrainer::*;
     private import SpeechTextEn_DeterministicMath::*;
     private import SpeechTextEn_DeterministicRandom::*;
     private import SpeechTextEn_EvaluateCommand::*;
@@ -16,7 +16,7 @@ package SpeechTextEn_TrainingSubsystem {
         doc /* The train and evaluate commands of the non-shipped Text.En trainer: the corpus loader that opens only
              * the training, development and inventory files (TrainingCorpus), the deterministic random generator and
              * math (DeterministicRandom, DeterministicMath), the integer averaged perceptron
-             * (AveragedPerceptronTrainer), the development-set epoch and temperature choices and model images
+             * (HeteronymTrainer), the development-set epoch and temperature choices and model images
              * (ModelSelection), the training record (TrainingRecord) and its command (TrainCommand), and the
              * end-to-end evaluator with baselines, strata, clustered bootstrap, a statistical quality gate over four
              * scored sets with seed-derived thresholds, flip classification and parity check (HeteronymEvaluator),
@@ -35,7 +35,7 @@ package SpeechTextEn_TrainingSubsystem {
         part trainingCorpus : TrainingCorpus;
         part deterministicRandom : DeterministicRandom;
         part deterministicMath : DeterministicMath;
-        part averagedPerceptronTrainer : AveragedPerceptronTrainer;
+        part averagedPerceptronTrainer : HeteronymTrainer;
         part modelSelection : ModelSelection;
         part trainingRecord : TrainingRecord;
         part trainCommand : TrainCommand;

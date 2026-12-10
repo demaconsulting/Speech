@@ -47,7 +47,7 @@ public sealed class ModelSelectionTests
         var chosen = Loss(corpus, model, model.Result.TemperatureStep);
 
         // Assert: a nearby and a far temperature are no better, and the chosen one is the one stored in the image
-        Assert.Equal(model.Result.Temperature, SparsePerceptronModel.Load(model.CompressedImage).Temperature);
+        Assert.Equal(model.Result.Temperature, HeteronymModel.Load(model.CompressedImage).Temperature);
         foreach (var step in new[] { 1, 5, 20, 100, 1000, model.Result.TemperatureStep - 1, model.Result.TemperatureStep + 1 }.Where(step => step is >= 1 and <= 1000))
         {
             Assert.True(Loss(corpus, model, step) >= chosen - 1e-12, $"step {step} has a smaller loss than the chosen step {model.Result.TemperatureStep}");
@@ -65,12 +65,12 @@ public sealed class ModelSelectionTests
         // Act
         var first = ModelSelection.Train(corpus, Small);
         var second = ModelSelection.Train(corpus, Small);
-        var loaded = SparsePerceptronModel.Load(first.CompressedImage);
+        var loaded = HeteronymModel.Load(first.CompressedImage);
 
         // Assert
         Assert.Equal(first.UncompressedImage, second.UncompressedImage);
         Assert.Equal(first.Result, second.Result);
-        Assert.Equal(first.UncompressedImage, SparsePerceptronModelWriter.ToUncompressedImage(first.CompressedImage));
+        Assert.Equal(first.UncompressedImage, HeteronymModelWriter.ToUncompressedImage(first.CompressedImage));
         Assert.Equal(first.Result.WeightCount, loaded.RowCount);
         Assert.Equal(ModelSelection.TrainerVersion, loaded.TrainerVersion);
         Assert.Equal(Convert.ToHexString(SHA256.HashData(first.UncompressedImage)).ToLowerInvariant(), first.Result.ImageSha256);
@@ -137,7 +137,7 @@ public sealed class ModelSelectionTests
     /// <returns>The loss.</returns>
     private static double Loss(TrainingCorpus corpus, TrainedModel model, int step)
     {
-        var loaded = SparsePerceptronModel.Load(model.UncompressedImage);
+        var loaded = HeteronymModel.Load(model.UncompressedImage);
         var weights = new LoadedWeights(loaded);
         var temperature = (float)step / 20;
         var divisor = (double)64 * temperature;
@@ -157,7 +157,7 @@ public sealed class ModelSelectionTests
 
     /// <summary>A loaded model as a weight source.</summary>
     /// <param name="Model">The model.</param>
-    private readonly record struct LoadedWeights(SparsePerceptronModel Model) : HeteronymClassifier.IWeightSource
+    private readonly record struct LoadedWeights(HeteronymModel Model) : HeteronymClassifier.IWeightSource
     {
         /// <inheritdoc/>
         public int GetWeight(uint bucket) => Model.GetWeight(bucket);

@@ -8,7 +8,7 @@
 # that the committed model and its training record are what retraining produces, and measure the model on the
 # development and holdout sets with baselines, a confidence interval and a quality gate decision. It consists of
 # the loader that prepares the rows exactly as the analyzer sees them (TrainingCorpus), the reproducible random
-# source and mathematics (DeterministicRandom, DeterministicMath), the learner (AveragedPerceptronTrainer), the
+# source and mathematics (DeterministicRandom, DeterministicMath), the learner (HeteronymTrainer), the
 # choice of the epoch count and the calibration temperature and the model image (ModelSelection), the training
 # record (TrainingRecord), the train command (TrainCommand), the evaluator (HeteronymEvaluator), the evaluation
 # record (EvaluationRecord), the loader of the evaluation overlays (EvaluationOverlay) and the evaluate command
@@ -52,8 +52,8 @@ sections:
             children:
               - SpeechTextEn-Training-DeterministicRandom-Reproducible
               - SpeechTextEn-Training-DeterministicMath-Accuracy
-              - SpeechTextEn-Training-AveragedPerceptronTrainer-Repeatable
-              - SpeechTextEn-Training-AveragedPerceptronTrainer-StableRowOrder
+              - SpeechTextEn-Training-HeteronymTrainer-Repeatable
+              - SpeechTextEn-Training-HeteronymTrainer-StableRowOrder
               - SpeechTextEn-Training-ModelSelection-Images
               - SpeechTextEn-Training-TrainingCorpus-InputFiles
               - SpeechTextEn-Training-TrainingRecord-RoundTrip
@@ -84,7 +84,7 @@ sections:
               - SpeechTextEn-Training-TrainCommand-WritesModelAndRecord
               - SpeechTextEn-Training-EvaluateCommand-UsageErrors
               - SpeechTextEn-Training-TrainingCorpus-DataValidation
-              - SpeechTextEn-Training-AveragedPerceptronTrainer-SettingsValidation
+              - SpeechTextEn-Training-HeteronymTrainer-SettingsValidation
               - SpeechTextEn-Training-ModelSelection-SettingsValidation
               - SpeechTextEn-Training-DeterministicRandom-BoundValidation
               - SpeechTextEn-Training-HeteronymEvaluator-InputValidation
@@ -132,8 +132,8 @@ sections:
               every row turns "trained on what the analyzer sees" from an intention into a measured fact.
             children:
               - SpeechTextEn-Training-TrainingCorpus-RuntimeAlignment
-              - SpeechTextEn-Training-AveragedPerceptronTrainer-Learning
-              - SpeechTextEn-Training-AveragedPerceptronTrainer-Repeatable
+              - SpeechTextEn-Training-HeteronymTrainer-Learning
+              - SpeechTextEn-Training-HeteronymTrainer-Repeatable
               - SpeechTextEn-Training-ModelSelection-Images
               - SpeechTextEn-Training-HeteronymEvaluator-GateDecision
             tests:

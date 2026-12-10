@@ -1,6 +1,6 @@
 package SpeechTextEn_HeteronymEvaluator {
     private import SoftwareItemMetadata::*;
-    private import SpeechTextEn_AveragedPerceptronTrainer::*;
+    private import SpeechTextEn_HeteronymTrainer::*;
     private import SpeechTextEn_CheckReport::*;
     private import SpeechTextEn_DeterministicRandom::*;
     private import SpeechTextEn_EnglishTextAnalyzer::*;
@@ -9,7 +9,7 @@ package SpeechTextEn_HeteronymEvaluator {
     private import SpeechTextEn_HeteronymClassifier::*;
     private import SpeechTextEn_HeteronymFeatureExtractor::*;
     private import SpeechTextEn_PartOfSpeechAdapter::*;
-    private import SpeechTextEn_SparsePerceptronModel::*;
+    private import SpeechTextEn_HeteronymModel::*;
     private import SpeechTextEn_TextEnAnnotations::*;
     private import SpeechTextEn_TextEnDataSet::*;
     private import SpeechTextEn_TrainingCorpus::*;
@@ -40,7 +40,7 @@ package SpeechTextEn_HeteronymEvaluator {
 
         // Runs data rows through the real analyzer and classifier with the model and scores accuracy,
         // overlays and seeds.
-        dependency HeteronymEvaluator to AveragedPerceptronTrainer;
+        dependency HeteronymEvaluator to HeteronymTrainer;
         dependency HeteronymEvaluator to CheckReport;
         dependency HeteronymEvaluator to DeterministicRandom;
         dependency HeteronymEvaluator to EnglishTextAnalyzer;
@@ -49,7 +49,7 @@ package SpeechTextEn_HeteronymEvaluator {
         dependency HeteronymEvaluator to HeteronymClassifier;
         dependency HeteronymEvaluator to HeteronymFeatureExtractor;
         dependency HeteronymEvaluator to PartOfSpeechAdapter;
-        dependency HeteronymEvaluator to SparsePerceptronModel;
+        dependency HeteronymEvaluator to HeteronymModel;
         dependency HeteronymEvaluator to TextEnAnnotations;
         dependency HeteronymEvaluator to TextEnDataSet;
         dependency HeteronymEvaluator to TrainingCorpus;

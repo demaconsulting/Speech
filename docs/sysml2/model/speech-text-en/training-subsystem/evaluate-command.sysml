@@ -5,7 +5,7 @@ package SpeechTextEn_EvaluateCommand {
     private import SpeechTextEn_EvaluationRecord::*;
     private import SpeechTextEn_HeteronymEvaluator::*;
     private import SpeechTextEn_ModelSelection::*;
-    private import SpeechTextEn_SparsePerceptronModel::*;
+    private import SpeechTextEn_HeteronymModel::*;
     private import SpeechTextEn_TrainCommand::*;
     private import SpeechTextEn_TrainingCorpus::*;
     private import SpeechTextEn_TrainingRecord::*;
@@ -35,7 +35,7 @@ package SpeechTextEn_EvaluateCommand {
         dependency EvaluateCommand to EvaluationRecord;
         dependency EvaluateCommand to HeteronymEvaluator;
         dependency EvaluateCommand to ModelSelection;
-        dependency EvaluateCommand to SparsePerceptronModel;
+        dependency EvaluateCommand to HeteronymModel;
         dependency EvaluateCommand to TrainCommand;
         dependency EvaluateCommand to TrainingCorpus;
         dependency EvaluateCommand to TrainingRecord;

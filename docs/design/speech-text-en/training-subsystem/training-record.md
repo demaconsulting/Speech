@@ -11,7 +11,7 @@ this unit is where both are written down.
   scale of the integer weights), `PruneThreshold` (weights of at most this magnitude are dropped), `NaturalWeight` (the
   visits of each natural row per epoch), `MaxEpochs`, `TemperatureSteps` and `TemperatureDivisor` (the grid of
   candidate temperatures `k / divisor`) and `RowOrder` (a `RowVisitingOrder`: `Positional`, `Keyed` or
-  `PositionalThenKeyed`; see *AveragedPerceptronTrainer*). `TrainingSettings.Default` is the committed configuration:
+  `PositionalThenKeyed`; see *HeteronymTrainer*). `TrainingSettings.Default` is the committed configuration:
   seed 1, 22 hash bits, scale 64, prune threshold 2, natural weight 3, at most 12 epochs, a grid of 1,000 steps of 1/20,
   the positional-then-keyed order. Two constants belong to that order: `PositionalPrefixRows` (19,865, the rows of the
   first committed model's corpus that keep the positional shuffle) and `TailVisitsPerEpoch` (6, the visits per epoch of
@@ -67,6 +67,6 @@ the exception as an input error (or, for `train --check`, as a stale record).
 
 **Dependencies**: the framework only (`System.Text.Json`, invariant-culture formatting).
 
-**Callers**: `ModelSelection` (the inputs and result it builds), `AveragedPerceptronTrainer` (the training settings),
+**Callers**: `ModelSelection` (the inputs and result it builds), `HeteronymTrainer` (the training settings),
 `HeteronymEvaluator` and `EvaluationRecord` (the evaluation settings), `TrainCommand` and `EvaluateCommand` (writing,
 reading and verifying the record) and the unit tests.

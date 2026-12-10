@@ -4,14 +4,14 @@ namespace DemaConsulting.Speech.Text.En.HeteronymSubsystem;
 
 /// <summary>
 ///     Builds heteronym model files (<c>HETW</c> version 1) from a list of weights: the writer
-///     counterpart of <see cref="SparsePerceptronModel.Load(byte[])"/>.
+///     counterpart of <see cref="HeteronymModel.Load(byte[])"/>.
 /// </summary>
 /// <remarks>
 ///     Internal because the only writers are tests (which build hand-made models through the
 ///     real format) and the offline trainer tool. The writer refuses anything the
 ///     loader would refuse, so a model it produces always loads. It is stateless and thread-safe.
 /// </remarks>
-internal static class SparsePerceptronModelWriter
+internal static class HeteronymModelWriter
 {
     /// <summary>
     ///     Compiles weights into the bytes of a model file.

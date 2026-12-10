@@ -337,7 +337,7 @@ internal static class EvaluateExternalCommand
         var converted = ConvertSets(sets, pins, cache, corpus, root);
 
         var image = File.ReadAllBytes(modelPath);
-        var imageSha = Convert.ToHexString(SHA256.HashData(SparsePerceptronModelWriter.ToUncompressedImage(image))).ToLowerInvariant();
+        var imageSha = Convert.ToHexString(SHA256.HashData(HeteronymModelWriter.ToUncompressedImage(image))).ToLowerInvariant();
         output.WriteLine($"evaluate-external: model {modelPath} (image sha256 {imageSha})");
         output.WriteLine($"evaluate-external: cache {cachePath}");
         foreach (var source in NeededSources(sets).Select(pins.Find))

@@ -1,10 +1,10 @@
 package SpeechTextEn_ModelSelection {
     private import SoftwareItemMetadata::*;
-    private import SpeechTextEn_AveragedPerceptronTrainer::*;
+    private import SpeechTextEn_HeteronymTrainer::*;
     private import SpeechTextEn_DeterministicMath::*;
     private import SpeechTextEn_HeteronymFeatureExtractor::*;
     private import SpeechTextEn_ReadingInventory::*;
-    private import SpeechTextEn_SparsePerceptronModel::*;
+    private import SpeechTextEn_HeteronymModel::*;
     private import SpeechTextEn_TrainingCorpus::*;
     private import SpeechTextEn_TrainingRecord::*;
 
@@ -25,11 +25,11 @@ package SpeechTextEn_ModelSelection {
 
         // Trains over corpus epochs, picks the best epoch and calibration via deterministic math, and
         // builds the model.
-        dependency ModelSelection to AveragedPerceptronTrainer;
+        dependency ModelSelection to HeteronymTrainer;
         dependency ModelSelection to DeterministicMath;
         dependency ModelSelection to HeteronymFeatureExtractor;
         dependency ModelSelection to ReadingInventory;
-        dependency ModelSelection to SparsePerceptronModel;
+        dependency ModelSelection to HeteronymModel;
         dependency ModelSelection to TrainingCorpus;
         dependency ModelSelection to TrainingRecord;
     }

@@ -103,7 +103,7 @@ public sealed class TrainCommandTests
 
         // Assert
         Assert.Equal(0, exitCode);
-        var model = SparsePerceptronModel.Load(File.ReadAllBytes(Path.Combine(fixture.ModelDirectory, Model)));
+        var model = HeteronymModel.Load(File.ReadAllBytes(Path.Combine(fixture.ModelDirectory, Model)));
         var record = TrainingRecord.Parse(File.ReadAllText(Path.Combine(fixture.ModelDirectory, Record)));
         Assert.Equal(18, model.HashBits);
         Assert.Equal(18, record.Training.HashBits);
@@ -172,7 +172,7 @@ public sealed class TrainCommandTests
         CommandHarness.TrainFixtureModel(fixture);
         var fresh = CommandHarness.Train(fixture, "--check", "--model-dir", fixture.ModelDirectory);
         var modelPath = Path.Combine(fixture.ModelDirectory, Model);
-        File.WriteAllBytes(modelPath, SparsePerceptronModelWriter.ToUncompressedImage(File.ReadAllBytes(modelPath)));
+        File.WriteAllBytes(modelPath, HeteronymModelWriter.ToUncompressedImage(File.ReadAllBytes(modelPath)));
 
         // Act
         var (exitCode, output, _) = CommandHarness.Train(fixture, "--check", "--model-dir", fixture.ModelDirectory);
@@ -221,7 +221,7 @@ public sealed class TrainCommandTests
         using var fixture = new TrainingFixture();
         CommandHarness.TrainFixtureModel(fixture);
         var modelPath = Path.Combine(fixture.ModelDirectory, Model);
-        File.WriteAllBytes(modelPath, SparsePerceptronModelWriter.Compile(18, ReadingInventory.CurrentVersion, 1f, 64f, []));
+        File.WriteAllBytes(modelPath, HeteronymModelWriter.Compile(18, ReadingInventory.CurrentVersion, 1f, 64f, []));
 
         // Act
         var replaced = CommandHarness.Train(fixture, "--check", "--model-dir", fixture.ModelDirectory);

@@ -29,7 +29,7 @@ is the scale times the temperature. Only the chosen value, as a `float`, reaches
 there is nothing to calibrate on and the temperature is 1.
 
 *Images.* The kept weights are listed as sorted (bucket, weight) pairs of the non-zero buckets and compiled twice with
-`SparsePerceptronModelWriter.Compile`: once with a Deflate payload (the file that is committed) and once without. Both
+`HeteronymModelWriter.Compile`: once with a Deflate payload (the file that is committed) and once without. Both
 headers carry the inventory version, the feature-set version, the trainer version and the data hash. The **uncompressed
 image** is the representation that is hashed (`ImageSha256`) and compared, because the bytes of a Deflate stream depend
 on the runtime's compression implementation and could differ between operating systems for the same weights; the
@@ -39,7 +39,7 @@ No holdout set is read here: the corpus does not contain one.
 
 **Key Methods**:
 
-- **Train(corpus, settings)**: validates the settings, trains with `AveragedPerceptronTrainer` while scoring the
+- **Train(corpus, settings)**: validates the settings, trains with `HeteronymTrainer` while scoring the
   deployable weights of every epoch on the development rows, keeps a copy of the weights of the best epoch, chooses the
   temperature, builds both images and the `TrainingResult` (selected epochs, temperature step, the temperature, the
   development counts, the loss in millionths, the number of weights, the size and the SHA-256 of the uncompressed
@@ -53,11 +53,11 @@ No holdout set is read here: the corpus does not contain one.
   `(gold score - top) / divisor`, with the top score subtracted for stability
 
 **Error Handling**: argument and settings errors as above. A writer or model-format failure is an `InvalidDataException`
-of `SparsePerceptronModelWriter` and propagates. `InvalidOperationException` is thrown only when no epoch was trained,
+of `HeteronymModelWriter` and propagates. `InvalidOperationException` is thrown only when no epoch was trained,
 which cannot happen with validated settings.
 
-**Dependencies**: `AveragedPerceptronTrainer` and `ShortWeights`, `TrainingCorpus`, `TrainingRecord` (the settings,
-inputs and result), `DeterministicMath`, and from the HeteronymSubsystem `SparsePerceptronModelWriter`,
+**Dependencies**: `HeteronymTrainer` and `ShortWeights`, `TrainingCorpus`, `TrainingRecord` (the settings,
+inputs and result), `DeterministicMath`, and from the HeteronymSubsystem `HeteronymModelWriter`,
 `ReadingInventory` and `HeteronymFeatureExtractor` (the feature-set version).
 
 **Callers**: `TrainCommand` (the model to write and the model to compare), `EvaluateCommand` (the retraining of the

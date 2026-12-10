@@ -1,26 +1,26 @@
 ---
-# Software Unit Requirements for SparsePerceptronModel
+# Software Unit Requirements for HeteronymModel
 #
-# These requirements describe the design-level behavior of the SparsePerceptronModel unit (and the
-# internal SparsePerceptronModelWriter and ModelBinaryFormat members that are documented with it),
+# These requirements describe the design-level behavior of the HeteronymModel unit (and the
+# internal HeteronymModelWriter and ModelBinaryFormat members that are documented with it),
 # decomposing the parent SpeechTextEn HeteronymSubsystem requirements. The unit loads, validates,
 # holds and writes the sparse weights of a heteronym model: an 80-byte header followed by an
 # optionally compressed list of bucket gaps and 16-bit weights, protected by a checksum. Each
 # requirement states one observable behavior.
 #
 # Covered by
-# test/DemaConsulting.Speech.Text.En.Tests/HeteronymSubsystem/SparsePerceptronModelTests.cs.
+# test/DemaConsulting.Speech.Text.En.Tests/HeteronymSubsystem/HeteronymModelTests.cs.
 
 sections:
   - title: SpeechTextEn Requirements
     sections:
       - title: HeteronymSubsystem Requirements
         sections:
-          - title: SparsePerceptronModel Requirements
+          - title: HeteronymModel Requirements
             requirements:
-              - id: SpeechTextEn-Heteronym-SparsePerceptronModel-RoundTrip
+              - id: SpeechTextEn-Heteronym-HeteronymModel-RoundTrip
                 title: >-
-                  The SparsePerceptronModel class shall load from a byte array or a stream (without
+                  The HeteronymModel class shall load from a byte array or a stream (without
                   disposing the stream) a model that was written compressed or uncompressed, with
                   every header field (feature-set version, inventory version, hash bits,
                   temperature, scale, row count and the other fields of the header) and every
@@ -29,7 +29,7 @@ sections:
                   weight, or beyond the table, as zero, shall accept a model with no weights, shall
                   give the same model under every culture, shall give any number of concurrent
                   readers the same immutable weights, and shall throw ArgumentNullException for a
-                  null argument; the SparsePerceptronModelWriter shall write only models that the
+                  null argument; the HeteronymModelWriter shall write only models that the
                   loader reads back exactly (weights ordered, zero weights dropped, the same bytes
                   for the same input, and an uncompressed image with a recomputed checksum for a
                   compressed model) and shall throw for input that the format cannot represent.
@@ -44,20 +44,20 @@ sections:
                   strict loader accepts; the uncompressed image gives a staleness check one form to
                   compare for both representations.
                 tests:
-                  - SparsePerceptronModel_Load_RoundTrip_PreservesHeaderAndWeights
-                  - SparsePerceptronModel_GetWeight_AbsentAndOutOfTableBuckets_AreZero
-                  - SparsePerceptronModel_Load_Stream_EqualsLoadBytes
-                  - SparsePerceptronModel_Load_NoWeights_IsValid
-                  - SparsePerceptronModel_Load_NullArgument_ThrowsArgumentNullException
-                  - SparsePerceptronModel_Load_UnderArabicCulture_LoadsSameModel
-                  - SparsePerceptronModel_Load_OtherFeatureSetVersion_LoadsAndPreservesVersion
-                  - SparsePerceptronModelWriter_Compile_UnsortedInputWithZeros_SortsAndDropsZeros
-                  - SparsePerceptronModelWriter_Compile_InvalidInput_Throws
-                  - SparsePerceptronModelWriter_ToUncompressedImage_CompressedAndRaw_AreIdentical
+                  - HeteronymModel_Load_RoundTrip_PreservesHeaderAndWeights
+                  - HeteronymModel_GetWeight_AbsentAndOutOfTableBuckets_AreZero
+                  - HeteronymModel_Load_Stream_EqualsLoadBytes
+                  - HeteronymModel_Load_NoWeights_IsValid
+                  - HeteronymModel_Load_NullArgument_ThrowsArgumentNullException
+                  - HeteronymModel_Load_UnderArabicCulture_LoadsSameModel
+                  - HeteronymModel_Load_OtherFeatureSetVersion_LoadsAndPreservesVersion
+                  - HeteronymModelWriter_Compile_UnsortedInputWithZeros_SortsAndDropsZeros
+                  - HeteronymModelWriter_Compile_InvalidInput_Throws
+                  - HeteronymModelWriter_ToUncompressedImage_CompressedAndRaw_AreIdentical
 
-              - id: SpeechTextEn-Heteronym-SparsePerceptronModel-StrictFormat
+              - id: SpeechTextEn-Heteronym-HeteronymModel-StrictFormat
                 title: >-
-                  The SparsePerceptronModel class shall check the magic of a file first, so that a
+                  The HeteronymModel class shall check the magic of a file first, so that a
                   foreign or tiny file is reported as not a model, and shall then reject with an
                   InvalidDataException that names the defect a file that is shorter than the header,
                   an unsupported format version, an unknown flag bit, a feature-set or inventory
@@ -86,30 +86,30 @@ sections:
                   of checks are recorded in the sparse perceptron model design, which is the format
                   specification.
                 tests:
-                  - SparsePerceptronModel_Load_WrongMagic_IsRejectedAsForeignFile
-                  - SparsePerceptronModel_Load_ShortHeader_IsRejectedAsTruncated
-                  - SparsePerceptronModel_Load_InvalidHeaderField_IsRejected
-                  - SparsePerceptronModel_Load_InvalidTemperatureOrScale_IsRejected
-                  - SparsePerceptronModel_Load_BoundaryTemperatureAndScale_AreAccepted
-                  - SparsePerceptronModel_Load_RowCountAboveTable_IsRejected
-                  - SparsePerceptronModel_Load_StoredLengthMismatch_IsRejected
-                  - SparsePerceptronModel_Load_ChangedStoredByte_FailsChecksum
-                  - SparsePerceptronModel_Load_ZeroGap_IsRejected
-                  - SparsePerceptronModel_Load_BucketOutsideTable_IsRejected
-                  - SparsePerceptronModel_Load_BadVarints_AreRejected
-                  - SparsePerceptronModel_Load_InvalidWeight_IsRejected
-                  - SparsePerceptronModel_Load_PayloadLengthNotFittingRowCount_IsRejected
-                  - SparsePerceptronModel_Load_PayloadNotMatchingStructure_IsRejected
-                  - SparsePerceptronModel_Load_CutOffDeflateWithForgedLengthAndChecksum_IsRejected
-                  - SparsePerceptronModel_Load_TrailingBytesInsideDeflateRegion_IsRejected
-                  - SparsePerceptronModel_Load_PayloadLengthAboveCap_IsRejected
-                  - SparsePerceptronModel_Load_InflationBomb_IsRejected
-                  - SparsePerceptronModel_Load_LargestAllowedPayloadOfZeros_IsRejectedAsBadData
-                  - SparsePerceptronModel_Load_EndlessStream_IsRejected
+                  - HeteronymModel_Load_WrongMagic_IsRejectedAsForeignFile
+                  - HeteronymModel_Load_ShortHeader_IsRejectedAsTruncated
+                  - HeteronymModel_Load_InvalidHeaderField_IsRejected
+                  - HeteronymModel_Load_InvalidTemperatureOrScale_IsRejected
+                  - HeteronymModel_Load_BoundaryTemperatureAndScale_AreAccepted
+                  - HeteronymModel_Load_RowCountAboveTable_IsRejected
+                  - HeteronymModel_Load_StoredLengthMismatch_IsRejected
+                  - HeteronymModel_Load_ChangedStoredByte_FailsChecksum
+                  - HeteronymModel_Load_ZeroGap_IsRejected
+                  - HeteronymModel_Load_BucketOutsideTable_IsRejected
+                  - HeteronymModel_Load_BadVarints_AreRejected
+                  - HeteronymModel_Load_InvalidWeight_IsRejected
+                  - HeteronymModel_Load_PayloadLengthNotFittingRowCount_IsRejected
+                  - HeteronymModel_Load_PayloadNotMatchingStructure_IsRejected
+                  - HeteronymModel_Load_CutOffDeflateWithForgedLengthAndChecksum_IsRejected
+                  - HeteronymModel_Load_TrailingBytesInsideDeflateRegion_IsRejected
+                  - HeteronymModel_Load_PayloadLengthAboveCap_IsRejected
+                  - HeteronymModel_Load_InflationBomb_IsRejected
+                  - HeteronymModel_Load_LargestAllowedPayloadOfZeros_IsRejectedAsBadData
+                  - HeteronymModel_Load_EndlessStream_IsRejected
 
-              - id: SpeechTextEn-Heteronym-SparsePerceptronModel-OnlyInvalidDataException
+              - id: SpeechTextEn-Heteronym-HeteronymModel-OnlyInvalidDataException
                 title: >-
-                  The SparsePerceptronModel class shall, for any byte sequence including thousands
+                  The HeteronymModel class shall, for any byte sequence including thousands
                   of seeded mutations of valid files (flipped bytes, truncation, extension and
                   header changes with a recomputed checksum, in both representations), either
                   load a model or throw InvalidDataException and nothing else.
@@ -119,4 +119,4 @@ sections:
                   the speech path. The seeded fuzz run repeats the same mutations on every
                   platform and so is a repeatable proof, not a sample.
                 tests:
-                  - SparsePerceptronModel_Load_SeededFuzz_OnlyLoadsOrThrowsInvalidDataException
+                  - HeteronymModel_Load_SeededFuzz_OnlyLoadsOrThrowsInvalidDataException

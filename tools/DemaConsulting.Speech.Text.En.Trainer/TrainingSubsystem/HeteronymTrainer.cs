@@ -50,7 +50,7 @@ internal readonly record struct EpochWeights(int Epoch, short[] Weights);
 ///     thread-safe.
 ///     </para>
 /// </remarks>
-internal sealed class AveragedPerceptronTrainer
+internal sealed class HeteronymTrainer
 {
     /// <summary>The largest magnitude a stored weight may have (the writer cannot store -32768).</summary>
     private const int MaxWeight = short.MaxValue;
@@ -81,7 +81,7 @@ internal sealed class AveragedPerceptronTrainer
     ///     The settings are out of range, or, for this corpus, they could overflow the integer averaging arithmetic
     ///     (see the class remarks); the message names the settings to reduce.
     /// </exception>
-    public AveragedPerceptronTrainer(TrainingCorpus corpus, TrainingSettings settings, int prefixRows = TrainingSettings.PositionalPrefixRows)
+    public HeteronymTrainer(TrainingCorpus corpus, TrainingSettings settings, int prefixRows = TrainingSettings.PositionalPrefixRows)
     {
         ArgumentNullException.ThrowIfNull(corpus);
         ArgumentNullException.ThrowIfNull(settings);

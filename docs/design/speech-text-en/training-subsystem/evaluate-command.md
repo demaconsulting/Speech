@@ -72,7 +72,7 @@ code 2; a failed gate and a stale record are results (exit code 1), not errors. 
 
 **Dependencies**: `HeteronymEvaluator`, `EvaluationRecord` and `EvaluationOverlay`, `TrainingCorpus`, `ModelSelection`
 (the retraining of the study), `TrainingRecord` and its settings, `TrainCommand` (the file-name constants),
-`CheckDataCommand` (the data folder discovery, from the TrainingDataSubsystem) and `SparsePerceptronModelWriter` (the
+`CheckDataCommand` (the data folder discovery, from the TrainingDataSubsystem) and `HeteronymModelWriter` (the
 uncompressed image used for the hash).
 
 **Callers**: `Program.cs` (the dispatch of the `evaluate` command), `EvaluateExternalCommand` (which reuses the

@@ -27,5 +27,5 @@ draws and is not thread-safe.
 
 **Dependencies**: none (the framework's integer arithmetic only).
 
-**Callers**: `AveragedPerceptronTrainer` (the visiting order of the rows of each epoch), `HeteronymEvaluator` (the
+**Callers**: `HeteronymTrainer` (the visiting order of the rows of each epoch), `HeteronymEvaluator` (the
 cluster draws of the bootstrap) and the unit tests.

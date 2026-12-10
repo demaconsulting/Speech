@@ -481,7 +481,7 @@ of the stored bytes) and a payload of sparse buckets with one signed 16-bit weig
 it checks every field and length against fixed caps before allocating, verifies the checksum before inflating, inflates
 through a strict reader (a cut-off stream, trailing bytes, a size mismatch and an inflation bomb are detected) and
 decodes the payload strictly; every defect is an `InvalidDataException` with a fixed message that never carries the data
-(see *SparsePerceptronModel Design*). The model is an embedded resource, loaded **lazily and once** per process, only
+(see *HeteronymModel Design*). The model is an embedded resource, loaded **lazily and once** per process, only
 when an analyzer that selects readings meets a candidate word. An absent model is silent; one that is invalid or
 incompatible disables the family and is reported once.
 

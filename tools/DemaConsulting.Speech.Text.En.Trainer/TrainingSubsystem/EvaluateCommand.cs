@@ -279,7 +279,7 @@ internal static class EvaluateCommand
         }
 
         var image = File.ReadAllBytes(modelPath);
-        var imageSha = Convert.ToHexString(SHA256.HashData(SparsePerceptronModelWriter.ToUncompressedImage(image))).ToLowerInvariant();
+        var imageSha = Convert.ToHexString(SHA256.HashData(HeteronymModelWriter.ToUncompressedImage(image))).ToLowerInvariant();
 
         // The sets to evaluate: the record needs all of them, the gate needs its scored sets.
         var wantRecord = options.Write || options.Check;

@@ -15,7 +15,7 @@ nothing about annotations, thresholds or overrides: it returns the index of the 
   `Interlocked`
 - `HeteronymClassifier.IWeightSource` (an internal nested interface): a source of integer bucket weights with one
   method, `GetWeight(bucket)`, returning 0 for a bucket without a weight. `ModelWeights` (a private read-only record
-  struct) is the loaded `SparsePerceptronModel` as a weight source; the trainer supplies its own structs for its live
+  struct) is the loaded `HeteronymModel` as a weight source; the trainer supplies its own structs for its live
   and deployable weights. Both are structs so the generic scoring call is specialized and allocation-free
 - `ModelLoadStatus` (an internal enumeration): `NotShipped` (the provider has no model source, or the source supplied
   none; not an error), `Loaded`, `Invalid` (a model exists but cannot be read: corrupt, truncated or otherwise invalid,
@@ -301,7 +301,7 @@ caches an exception, is the same for every caller. The analyzer turns `Invalid` 
 warning (see *AnalysisDiagnostics Design*) and `NotShipped` (no model source) into silence.
 
 **Dependencies**: `ReadingInventory` (candidates, salts, version), `HeteronymFeatureExtractor` and `FeatureHashing`
-(features and mixing), `SparsePerceptronModel` (weights and the header values) and the framework.
+(features and mixing), `HeteronymModel` (weights and the header values) and the framework.
 
 **Callers**: `EnglishTextAnalyzer` (one provider per analyzer, usually the shared `Embedded` one, through its
 per-request reading pass), the trainer (`ScoreCandidate` and `IWeightSource` for training and model selection, and
