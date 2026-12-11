@@ -3110,7 +3110,8 @@ Notes on the study.
 - S8: the prior earns 8 dev rows (3017 against 3009), under the pre-registered 10, so by the dev rule alone it would be
   switched off. The eligibility rule decides first: the model without the prior is 484,210 bytes (the budget is 350,000)
   and no pruned variant was pre-registered, so "off" is ineligible and the prior stays. This is stated as the outcome of
-  the rules as written, not a free choice.
+  the rules as written, not a free choice. (The later re-decision without the size constraint is resolved in the entry
+  "Owner decisions of 2026-12-10" at the end of this log.)
 - S9: A1 (dev 3013 against 3017, prior cross-validation unchanged because the topic concepts are word-scoped) and A2
   (dev 2998, cross-validation 91.80% against 92.77%, that is 0.97 point lower, and 372,189 bytes, over the budget) each
   fail the rule, so the catalog is unchanged (80 concepts; `ConceptCatalog.Version` 1, hash unchanged). A12 was not a
@@ -3531,7 +3532,9 @@ README states.
   author) but the failing gate rows of the same classes were also known to the author. **This is the point to flag for
   the owner:** the 87 rows were authored after a gate read had listed failing rows of the very classes (*took a bow*,
   the lead role), though not after a read of the repair itself. By the owner's rule (remove only rows written after a
-  specific gate-row failure of that sentence class from a gate read of the repair) they are kept. Of the 9 rewrites that
+  specific gate-row failure of that sentence class from a gate read of the repair) they are kept. (Resolved: see
+  entry "Owner decisions of 2026-12-10" at the end of this log: the owner decided to keep the 87 rows, disclosed.) Of
+  the 9 rewrites that
   followed read 4 (novelty rules N1 to N3 of the generalization set, run by `check-data`), the reports do not say how
   many were rows of the 87; a rewrite moves a sentence away from the forms of the generalization sentences, so it cannot
   copy them. A counterfactual without the 87 rows was not run (it would be another read).
@@ -3622,7 +3625,8 @@ engineering answer if the package size matters.
 The list of the entry "records, runtime and what was dropped" stands with these changes: item 1 now counts 87 rows for
 the sixth batch (16 removed; see above); item 3 is 349,283 of 350,000 bytes; item 8 says `bow.weapon` is 1 of 5 on the
 independent holdout (it was 2 of 5 with the removed rows). The 87 rows remain flagged: they were written after read 1
-and before read 3, which the owner may judge differently from the rule applied here.
+and before read 3, which the owner may judge differently from the rule applied here. (Resolved: see entry "Owner
+decisions of 2026-12-10" at the end of this log; the owner kept the 87 rows.)
 
 (Superseded in part by the entry "Heteronym model v2: size budget and the prior re-decision" below: the budget is now
 1,000,000 bytes, so the options of "Model size and the budget" are no longer needed for the size.)
@@ -3635,6 +3639,9 @@ tables only. **No gate set, holdout, listening archive, evaluation record or ext
 was not run, for anything in this entry.**
 
 ### The budget is 1,000,000 bytes (owner decision)
+
+(For the prior decision that follows in this entry, Resolved: see entry "Owner decisions of 2026-12-10" at the end of
+this log.)
 
 The owner decided that the size budget may grow because accuracy and completeness matter more than bytes. The number
 350,000 was the plan's budget and only a rule of the study (`eligible` in the pre-registration, S3, S6 and S8 of the
@@ -3699,6 +3706,10 @@ future word with few rows, which the dev set does not contain.
 criterion, if it had been measurable, would have kept it. The owner's instruction was to apply the rule honestly on the
 development set, and the rule says off.
 
+*Owner decision (2026-12-10, later): Resolved, see entry "Owner decisions of 2026-12-10" at the end of this log. The
+owner kept the prior ON, overriding this pre-registered rule; the outcome above is the rule's outcome, not the
+decision.*
+
 ### What happens next (fixed before any gate read)
 
 1. The prior is dropped as an explicit empty prior (a header-only `concept-prior.tsv`, 0 weights, written by
@@ -3748,8 +3759,9 @@ editing expectations or goldens, adding rows or tuning, none of which this task 
 committed**: the committed model stays the prior-on model of read 6 (349,283 bytes, image `f89d85c5...`), restored from
 the commit, `train --check` exit 0, and read 6 remains the model of the committed records. This is a deviation from step
 3 of the instruction (it said to write and commit the records when all four floors pass); it is the owner's decision
-whether to adopt the prior-off model. To adopt it: `train-prior --empty`, `train`, `evaluate --write`,
-`evaluate-external --write`, regenerate the readings and sentence goldens, fix or re-pin
+whether to adopt the prior-off model (Resolved: see entry "Owner decisions of 2026-12-10" at the end of this log; the
+owner decided not to adopt it and to keep the prior on). To adopt it: `train-prior --empty`, `train`,
+`evaluate --write`, `evaluate-external --write`, regenerate the readings and sentence goldens, fix or re-pin
 `The Content Division published the report.`, and revert this note. The gate-read accounting is now 8 decision-relevant
 reads of a model (rows 0 to 7).
 
@@ -3854,3 +3866,41 @@ classification itself costs about 0.4 to 0.9 microseconds more than before (the 
 layer is +0.7 of it; the phases of the scoring were not timed separately in the old tree); the first load in a process
 costs about 15 ms more (it includes first-call compilation, not measured separately), the warm load 1.6 ms (inflating
 0.23 MB more and building the hash index).
+
+## Owner decisions of 2026-12-10 (listening check, the prior, the 87 rows)
+
+Recorded on 2026-12-10 after the owner's decisions. **Docs only: no code, data, model, record or test changed in this
+entry; no gate set was read, `evaluate`, `train` and the gates were not run for it.** The committed model is still the
+prior-on model of read 6 (349,283 bytes, image `f89d85c5...`).
+
+**(a) The listening check passed.** The owner listened to 11 sentences read by the CLI build `449f74fd` and accepted
+all of them: *bow* (ribbon, gesture, violin, archery, ship), *lead* (singer, metal, leash, follow, verb), *id*
+(identifier, contraction), *read* (past, present), *live* (adjective, verb) and *record* (noun, verb). "record button"
+read as REK-erd is accepted. "Mobile Task Force" against "Mobile Alabama" is correct.
+
+**(b) The prior stays ON, by an owner override of the pre-registered rule S8.** The pre-registered rule S8 says the
+prior stays on only if it earns at least 10 development rows over the prior-off model; it earned 8 (3,018 against
+3,010; the study measured 3,017 against 3,009). The entry "size budget and the prior re-decision" applied the rule as
+written and its outcome was "drop the prior". **This is an owner override of a pre-registered rule, not an outcome of
+that rule**, and it is recorded as such: the rule's outcome stays "off" and the owner decided otherwise. The owner's
+reasons:
+
+- The development set measures lemmas the model has seen (every headword has its own group), so the 8-row difference
+  says little about the shared layer. The held-out-lemma cross-validation measures lemmas that were never fitted: the
+  shared layer is worth 92.77 percent against 60.25 percent without it (the tie rule), 32.5 points.
+- The shared concept layer is the purpose of the design: it is what a new or sparse word is read with.
+- The prior-off candidate (read 7) helped no gate set (-16 rows on the independent holdout, -4 on the natural holdout,
+  -2 on the regression overlay, equal on the generalization set), and it broke golden tests (one Text.En test, *The
+  Content Division published the report.* reading `content.satisfied`, and two Phonemes.En reading-golden tests; 12
+  failures over the 4 target frameworks).
+
+Consequences: the committed model, `concept-prior.tsv`, the records and the goldens are unchanged. The prior-off model
+of read 7 stays uncommitted and its records were never committed. The pre-registered rule S8 is not changed
+retroactively; a future change of the shared layer is again judged by the held-out-lemma cross-validation, as the
+trainer's README says. The read count stays at 8 decision-relevant reads (rows 0 to 7); nothing was read for this entry.
+
+**(c) The 87 rows are kept.** The rows `syn4-525` to `syn4-611` (the sixth batch: `bow.bend`, `bow.weapon` and
+`lead.guide`) stay in `train.tsv`. They are **disclosed** as written after an early gate read (read 1, WP5) that had
+named related failing rows (`reg-0111`, `reg-0162`, `reg-0564`, `gen-0118`, `gen-0119`, `gen-0122`), as the entry
+"gate integrity" states; the evaluation README (limitation 8) and the data README carry the same disclosure. The 16
+rows `syn4-612` to `syn4-627` stay removed. A counterfactual without the 87 rows was not run, and none is planned.

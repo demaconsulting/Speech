@@ -387,7 +387,10 @@ never a side effect of a data change:
   catalog. `train-prior --empty` writes the explicit empty prior (no weight; the shared layer switched off). The prior
   is on: a development-only re-decision found that switching it off costs 8 of 3,140 development rows (3,010 against
   3,018) and, when tried, lowered three of the four gate sets (the fourth stayed equal) and broke pinned readings
-  (`RUN-LOG.md`, "size budget and the prior re-decision" and "read 7"), so the owner decides whether to adopt it.
+  (`RUN-LOG.md`, "size budget and the prior re-decision" and "read 7"). The pre-registered rule would have switched it
+  off (it earned 8 rows, under the 10 of rule S8); the owner decided on 2026-12-10 to keep it on, as a deliberate
+  override of that rule, because the held-out-lemma cross-validation is worth 92.77 percent against 60.25 percent
+  without it and the shared layer is the purpose of the design (`RUN-LOG.md`, "Owner decisions of 2026-12-10").
 - **Tagger or feature templates.** A new tagger package version changes `featuresSha256`; a change to a template, a
   number or a hash raises `FeatureSetVersion`; both need a retrain.
 - **Evidence.** Pre-register the study and choose on `dev.tsv` only (see the protocol of `RUN-LOG.md`), then report the
