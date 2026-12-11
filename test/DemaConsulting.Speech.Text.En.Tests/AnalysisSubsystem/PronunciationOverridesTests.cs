@@ -986,7 +986,7 @@ public sealed class PronunciationOverridesTests
             {
                 hit = entries.FirstOrDefault(entry =>
                     entry.CaseSensitive == sensitive
-                    && Equal(token, entry.Word.Replace('\u2019', '\''), sensitive, alias: false) | Equal(token, entry.Word.Replace('\u2019', '\''), sensitive, alias: true));
+                    && (Equal(token, entry.Word.Replace('\u2019', '\''), sensitive, alias: false) || Equal(token, entry.Word.Replace('\u2019', '\''), sensitive, alias: true)));
                 if (hit is not null)
                 {
                     break;
