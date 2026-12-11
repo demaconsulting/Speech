@@ -92,3 +92,22 @@ sections:
                 tests:
                   - EvaluateExternalCommand_Run_WriteTwice_ProducesIdenticalFiles
                   - EvaluateExternalCommand_Run_CheckStaleOrMissingRecord_ExitsOneNamingFile
+
+              - id: SpeechTextEn-ExternalEvaluation-EvaluateExternalCommand-ExperimentGuard
+                title: >-
+                  The EvaluateExternalCommand unit shall write the external evaluation record into the
+                  committed folder only for the committed run (the committed model and training record and the
+                  committed pins), shall exit with 2, writing nothing and fetching nothing, for an experiment that
+                  would write it (another model folder or model file, another training record or pins, or a record
+                  folder that is inside the committed evaluation records but is not the external record's own folder,
+                  however the paths are spelled), shall write a scratch record folder for an experiment, and shall
+                  take the evaluation settings of a model file of another origin from the record beside it, or the
+                  code's, and never from the committed record.
+                justification: |
+                  The external record is the evidence of the committed model's figures. Writing the figures of an
+                  experimental model or of other pins over it would replace that evidence with something that is not
+                  committed. The decision is the one rule of the ArtifactGuard unit, shared by every command.
+                tests:
+                  - EvaluateExternalCommand_Run_WriteOfAnExperiment_ExitsTwoAndLeavesTheCommittedFolderAlone
+                  - EvaluateExternalCommand_Run_CommittedRun_WritesTheCommittedExternalFolder
+                  - EvaluateExternalCommand_Run_ModelFileOfAnotherOrigin_EvaluatesWithTheCodeSettings

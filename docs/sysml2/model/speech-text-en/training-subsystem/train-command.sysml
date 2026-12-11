@@ -1,5 +1,6 @@
 package SpeechTextEn_TrainCommand {
     private import SoftwareItemMetadata::*;
+    private import SpeechTextEn_ArtifactGuard::*;
     private import SpeechTextEn_CheckDataCommand::*;
     private import SpeechTextEn_ConceptCatalog::*;
     private import SpeechTextEn_ConceptPriorTrainer::*;
@@ -15,9 +16,11 @@ package SpeechTextEn_TrainCommand {
              * that says to run train-prior; training never fits or rewrites the prior) and writes the model file and
              * the training record, or with --check verifies that the committed model, record, recipe, prior file hash
              * and inputs are what retraining produces, naming every difference (a recompressed model with equal content
-             * is current) and that the record's evaluation settings equal the code's. Recipe overrides need
-             * --model-dir so the committed files cannot be overwritten. Exit codes: 0 trained or current, 1 stale, 2
-             * usage or input error. The Program.cs entry point only dispatches to this unit. */
+             * is current) and that the record's evaluation settings equal the code's. It refuses a recipe that differs
+             * from the settings the prior file records it was fitted with, and copies the prior's provenance into the
+             * record without recomputing it. Experiments (recipe overrides, another prior file) need --model-dir so
+             * the committed files cannot be overwritten, decided by the ArtifactGuard rule. Exit codes: 0 trained or
+             * current, 1 stale, 2 usage or input error. The Program.cs entry point only dispatches to this unit. */
 
         metadata info : SoftwareInfo {
             sourceFiles = ("tools/DemaConsulting.Speech.Text.En.Trainer/TrainingSubsystem/TrainCommand.cs", "tools/DemaConsulting.Speech.Text.En.Trainer/Program.cs");
@@ -28,8 +31,9 @@ package SpeechTextEn_TrainCommand {
         }
 
         // Loads the training corpus and the frozen concept prior, trains the model with the pinned recipe and writes the
-        // model and training record, or verifies them; the prior block of the record comes from the prior trainer; the
-        // embedded concept catalog identifies the prior.
+        // model and training record, or verifies them; the prior block of the record is a copy of the prior file's own
+        // description; the embedded concept catalog identifies the prior; ArtifactGuard decides what may be written.
+        dependency TrainCommand to ArtifactGuard;
         dependency TrainCommand to CheckDataCommand;
         dependency TrainCommand to ConceptCatalog;
         dependency TrainCommand to ConceptPriorTrainer;

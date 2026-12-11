@@ -253,6 +253,7 @@ includes:
   - docs/reqstream/speech-text-en/training-subsystem/training-record.yaml
   - docs/reqstream/speech-text-en/training-subsystem/train-command.yaml
   - docs/reqstream/speech-text-en/training-subsystem/train-prior-command.yaml
+  - docs/reqstream/speech-text-en/training-subsystem/artifact-guard.yaml
   - docs/reqstream/speech-text-en/training-subsystem/heteronym-evaluator.yaml
   - docs/reqstream/speech-text-en/training-subsystem/quality-study.yaml
   - docs/reqstream/speech-text-en/training-subsystem/flip-report.yaml

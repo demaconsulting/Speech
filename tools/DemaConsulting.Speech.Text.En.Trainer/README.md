@@ -67,36 +67,52 @@ hashed into a table that other words share) and the fit has no random element: t
 that group's rows (taken in canonical content order), the settings and the prior, so **editing the rows of one word
 changes the stored weights of that word and of no other**. With `--check` it retrains with the settings in the record
 and fails when the committed model, record or prior file is stale, naming what differs: the data, the tagger, the
-concept catalog, the prior file, the feature stream, the recipe, the versions or the weights. The check verifies every
-field of the record's `prior` block too (the file's hash and weight count, the settings, the data hash and the
-held-out-lemma cross-validation, which it recomputes in a few seconds; the prior file itself is never refitted) and
-requires `training.json` to be exactly the text the trainer writes (a byte-order mark, CRLF, an added, repeated or
-reordered property or any other formatting makes it stale). After a change of the data, `train` refreshes the prior
-block for the unchanged prior file.
+concept catalog, the prior file, the feature stream, the recipe, the versions or the weights. The prior file carries its
+own provenance (the recipe it was fitted with, the versions, the data hash of the rows it was fitted on and its
+held-out-lemma cross-validation), written by `train-prior` together with the weights and never touched by `train`; the
+`prior` block of the record is a **copy** of it, never recomputed, so the record says truthfully "the prior was fitted
+on data X; the headwords were fitted on data Y" (`prior.dataSha256` and `inputs.dataSha256`) and rows added to
+`train.tsv` change only the second. The check requires the block to equal the prior file's description field by field,
+and recomputes the prior's cross-validation (a few seconds) only when the data and the versions are those the prior was
+fitted from; after rows were added it says that the frozen prior is older than the data and verifies it by its hash (the
+prior file itself is never refitted). It requires `training.json` to be exactly the text the trainer writes (a
+byte-order mark, CRLF, an added, repeated or reordered property or any other formatting makes it stale).
 
 Options:
 
-- `--data <dir>`: the data folder (default: `data/text-en`, searched upward from the current directory)
+- `--data <dir>`: the data folder (default: `data/text-en`, searched upward from the current directory). Without
+  `--model-dir` it must be a repository's `data/text-en` folder, because the committed locations are derived from it
 - `--model-dir <dir>`: the folder of `heteronyms.bin`, `training.json` and `concept-prior.tsv` (default: the committed
   locations)
-- `--prior <file>`: the prior file (default: `concept-prior.tsv` next to the record)
+- `--prior <file>`: the prior file (default: `concept-prior.tsv` next to the record). A prior other than the committed
+  one is an experiment input and requires `--model-dir`
 - `--check`: verify instead of write
 - `--scale`, `--prune`, `--natural-weight`, `--max-iterations`, `--tolerance`, `--lambda-lexical`,
   `--lambda-structure`, `--lambda-concept`, `--lambda-bias`: experiment overrides of the pinned recipe (below); they
   require `--model-dir` and cannot be combined with `--check`, so an experiment never overwrites the committed files.
   The temperature is pinned and has no override. The prior is fitted by `train-prior`, never by `train`, so the
   overrides that also shape the prior (`--scale`, `--prune`, `--natural-weight`) must be the ones the prior was fitted
-  with: run `train-prior` with the same overrides first. When the record's `prior` block for the prior file says it was
-  fitted with another prune threshold, natural-row weight or prior strength than the recipe, or the file is stored with
-  another scale, `train` stops with exit `2`, names the difference and writes nothing (for example `train-prior`, then
-  `train --prune 0` is refused; `train-prior --prune 0`, then `train --prune 0` works)
+  with: run `train-prior` with the same overrides first. When the prior file says it was fitted with another prune
+  threshold, natural-row weight, prior strength or concept catalog version than the recipe, or it is stored with
+  another scale, `train` stops with exit `2`, names the difference and writes nothing, with or without a record and in a
+  fresh `--model-dir` as well (for example `train-prior`, then `train --prune 0` is refused; `train-prior --prune 0`,
+  then `train --prune 0` works)
+
+**Committed run or experiment.** One rule, shared by every command that writes a file (`ArtifactGuard` in the design
+documents, with the audit table below): a run that writes none of the committed artifacts (the model, the record, the
+prior, the pins and the evaluation records) is free; a run that writes one must be the committed run, with no input
+other than the committed one (no recipe override, no other prior, model, record or pins) and every file it writes a
+committed artifact. So `--model-dir` set to the committed trainer folder, which holds the committed record and prior but
+not the model, is refused instead of leaving a half-replaced state, and paths are compared as full paths with links
+resolved, so no spelling of a committed path escapes the rule.
 
 Exit codes: `0` trained or current, `1` stale, `2` usage, I/O or data error (including a group that does not converge,
-a missing or unusable prior file when training, and a label that is not a candidate).
+a missing or unusable prior file when training, a recipe the prior was not fitted with, a refused experiment and a label
+that is not a candidate).
 
 ### The recipe
 
-The recipe is pinned in `training.json` (`training` block, schema 4) and in `FitSettings.Default`; `train --check`
+The recipe is pinned in `training.json` (`training` block, schema 5) and in `FitSettings.Default`; `train --check`
 reports a difference. It was chosen on the development set by a pre-registered one-pass study (`RUN-LOG.md`, entries
 "Heteronym model v2"): fixed-point scale 64; calibration temperature 19.6 (392 over 20), pinned because the classifier's
 cue priors are scaled with it; pruning of stored weights of magnitude at most 30; natural rows counted twice; the
@@ -131,21 +147,27 @@ dotnet run -c Release --project tools/DemaConsulting.Speech.Text.En.Trainer -- t
 
 Fits the **frozen shared concept prior**: one weight per (reading role, concept) that carries what the concepts say
 about the readings of every word, so that a word with few rows still gets sensible concept weights, and writes
-`concept-prior.tsv` (the file records the scale, the temperature, the concept catalog hash and the weights). It reads
-`train.tsv` only (never the development or a holdout set), prints the held-out-lemma cross-validation (every fold holds
-out whole lemmas, so it measures what the prior gives a word it has not seen) and its difference to the value recorded
-in `training.json`. When the model folder holds a valid record, the record's `prior` block (hash, data hash, weight
-count and the cross-validation) is updated; `train` then uses the file as a fixed input and checks its SHA-256, and
-`train --check` verifies the other fields of the block too (the data hash, and the cross-validation by recomputing it).
-After a data change `train` refreshes the block for the unchanged file, so `train-prior` is needed only to change the
-file.
+`concept-prior.tsv` (the file records the scale, the temperature, the concept catalog hash, the **provenance of the
+fit** and the weights; file format version 2, which a version 1 file without provenance is refused for). The provenance
+is the concept catalog, tagger, feature-set and trainer versions, the prior strength, prune threshold and natural-row
+weight the fit used, the data hash of the rows it was fitted on and the held-out-lemma cross-validation of those rows.
+It reads `train.tsv` only (never the development or a holdout set), prints the held-out-lemma cross-validation (every
+fold holds out whole lemmas, so it measures what the prior gives a word it has not seen) and its difference to the value
+recorded in `training.json`. When the model folder holds a valid record, the record's `prior` block (a copy of what the
+file says about itself) is updated; `train` then uses the file as a fixed input, checks its SHA-256 and copies its
+provenance into the record without recomputing it, and `train --check` requires the block to equal the file's
+description. Rows added later change the data hash of the headwords and not the prior's, so `train-prior` is needed only
+to change the file.
 
 Options: `--data <dir>`, `--model-dir <dir>` (write the file and update the record there instead of in the committed
-trainer folder), `--prior <file>`, `--empty` (write the explicit empty prior, with no weight, instead of fitting one,
+trainer folder), `--prior <file>` (the file to write; another file than the committed prior requires `--model-dir`),
+`--empty` (write the explicit empty prior, with no weight, instead of fitting one,
 stored with the recipe's scale and temperature like a fitted prior;
-the shared layer is then switched off and the cross-validation printed is that of the tie rule, the earlier candidate),
+the shared layer is then switched off and the cross-validation printed is that of the tie rule, the earlier candidate; a
+deliberate choice, not an experiment override, so it may be committed),
 and the experiment overrides `--lambda-prior`, `--scale`, `--prune`, `--natural-weight`, `--max-iterations` and
-`--tolerance` (they require `--model-dir`). Exit codes: `0` written, `2` usage, I/O or data error.
+`--tolerance` (they require `--model-dir`, and the committed trainer folder as `--model-dir` does not make them
+committed). Exit codes: `0` written, `2` usage, I/O or data error (including a refused experiment).
 
 ## evaluate
 
@@ -162,6 +184,12 @@ Options:
 
 - `--data <dir>`, `--model-dir <dir>`: as for `train`
 - `--model <file>`: evaluate this model file instead of the one in the model folder
+- `--record <file>`: the training record of the model under test, from which its fit recipe and evaluation settings are
+  taken. By default it is the `training.json` in the model folder (`--model-dir`), for `--model <file>` the one next to
+  that file, and the committed record only for the committed model itself (so a model file elsewhere never gets the
+  committed recipe). Everything that refits the model (`--margin`, `--refits`, `--write`, `--check`) needs it and stops
+  with an error that names `--record` and `--model-dir` when there is none; the record must describe the model under
+  test (its image hash) and name the prior in use, otherwise the run stops
 - `--prior <file>`: the frozen concept prior the margin study refits on. By default it is the prior the model under test
   was built with: the `concept-prior.tsv` in the model folder (`--model-dir`), for `--model <file>` the one next to that
   file, and the committed prior only for the committed model itself. A `--model` file elsewhere with no prior beside it
@@ -191,7 +219,10 @@ Options:
   record)
 - `--write`, `--check`, `--record-dir <dir>`: write or verify the deterministic evaluation record (default folder
   `docs/evaluation/text-en`); the record includes the overlays whose files exist, after the data sets, and the margin
-  (`margin.tsv`)
+  (`margin.tsv`). `--write` puts the record into the committed folder only for the committed model, record and prior;
+  any other model, record or prior is an experiment and needs a scratch `--record-dir` (exit `2` otherwise), and a
+  `--record-dir` that is inside the committed evaluation records but is not this folder (for example the external
+  record's) is refused
 
 Exit codes: `0` done or gate passed, `1` gate failed or record stale, `2` usage, I/O or data error.
 
@@ -283,7 +314,10 @@ Options:
 - `--pins <file>`: the pins (default `external-sources.json` in this folder, with the sibling `external-files.tsv`)
 - `--data <dir>`, `--model-dir <dir>`, `--model <file>`: as for `evaluate`
 - `--write`, `--check`, `--record-dir <dir>`: write or verify the deterministic external evaluation record (default
-  folder `docs/evaluation/text-en/external`)
+  folder `docs/evaluation/text-en/external`). `--write` puts the record into the committed folder only for the committed
+  model and pins; another model, training record or pins is an experiment and needs a scratch `--record-dir` (exit `2`
+  otherwise). A `--model <file>` elsewhere takes its evaluation settings from the record beside it, or the code's, never
+  from the committed record
 
 Exit codes: `0` done or record current, `1` record stale, `2` usage, I/O, pin, hash or data error (no figures are
 printed).
@@ -357,6 +391,47 @@ books. CI instead runs the cheap offline gate of `check-data` (check `corpus`): 
 be well formed, and every used book needs a pin. Whether the removals are still current needs the corpus cache, so
 `check-data` cannot tell; `corpus --audit` compares them byte for byte and is re-run before the corpus is next used.
 
+## Which commands may touch committed files
+
+The committed artifacts are the model (`heteronyms.bin`), `training.json`, `concept-prior.tsv`, the external pins and
+the evaluation records. One rule decides for every command (`ArtifactGuard`): a run that writes none of them is free; a
+run that writes one must be the **committed run**, with no input other than the committed one (a recipe override, a
+prior, model, record or pins other than the committed ones make it an **experiment**) and every file it writes a
+committed artifact. A refused run exits `2` before anything is read or written. Paths are compared as full paths with
+links resolved. This table lists every command and option combination that writes or checks a committed artifact or
+record:
+
+<!-- markdownlint-disable table-too-wide -->
+
+| Command and options | Class | May write | Validates | Misuse, exit code |
+| --- | --- | --- | --- | --- |
+| `train` | committed | model, record | prior file (strict, provenance), its settings against the recipe, data, size budget | missing or invalid prior, other recipe than the prior's, data error: 2 |
+| `train --model-dir D` | scratch | `D/heteronyms.bin`, `D/training.json` | as above; `D` must not hold some of the committed files | D is the committed trainer or model folder: 2 |
+| `train` with a recipe override | experiment | `--model-dir` only | override text and range; the prior's settings | no `--model-dir`, or with `--check`: 2 |
+| `train --prior P` | committed if `P` is the committed prior (any spelling), else experiment | model, record | as above | other `P` without `--model-dir`: 2 |
+| `train --check` | none | nothing | model, record and prior against a retraining; the record block against the prior file; the prior's evidence when the data is the one it was fitted on | stale: 1; overrides: 2 |
+| `train --data X` | committed if `X` is a `data/text-en` folder | as `train` | the committed locations can be derived | `X` is another folder without `--model-dir`: 2 |
+| `train-prior` | committed | prior, record's `prior` block | data, recipe, solver convergence | data error: 2 |
+| `train-prior --empty` | committed (a deliberate switch-off, not a recipe override) | prior, record's `prior` block | as above | as above |
+| `train-prior` with an override | experiment | `--model-dir` only | override text and range | no `--model-dir`, or the committed trainer folder as `--model-dir`: 2 |
+| `train-prior --prior P` | committed if `P` is the committed prior, else mixed | `P`, record's `prior` block when a valid record is there | as above | other `P` without `--model-dir`: 2 |
+| `train-prior --model-dir D` | scratch; committed if `D` is the committed trainer folder | `D/concept-prior.tsv`, `D/training.json` block | as above | as above |
+| `evaluate`, `--set`, `--gate`, `--bench` | none | nothing | model file, record settings, data files | missing model, harvested row without a source: 2; failed gate: 1 |
+| `evaluate --margin`, `--refits` | none | nothing | record of the model under test, its image hash, the prior it names, the prior's settings | no record, another model's record, another prior: 2 |
+| `evaluate --flips-against F` | none | nothing | `F` is read as a model (any model; the report says what changed) | `F` missing or not a model: 2 |
+| `evaluate --write` | committed if model, record and prior are the committed ones | evaluation record folder | as `--margin` | any other input without a scratch `--record-dir`, or a `--record-dir` that is another committed folder: 2 |
+| `evaluate --check` | none | nothing | as `--margin`; refits equal the record's | stale: 1; as `--margin`: 2 |
+| `evaluate --model F`, `--record R`, `--prior P`, `--model-dir D` | experiment inputs | nothing by themselves | the record is `R`, else beside `F` or in `D`, else the committed one only for the committed model | recipe needed and not found: 2 |
+| `evaluate-external` | none | nothing | model file, pins and cache (outside the repository or in the ignored folder) | missing model or pins, hash mismatch, cache in the repository: 2 |
+| `evaluate-external --write` | committed if model, record and pins are the committed ones | external evaluation record folder | as above | any other input without a scratch `--record-dir`, or another committed `--record-dir`: 2 |
+| `evaluate-external --check` | none | nothing | as above | stale: 1 |
+| `evaluate-external --model F` | experiment input | nothing by itself | evaluation settings come from the record beside `F`, else the code's | none |
+| `check-data` | none | nothing | the data files, manifest, licenses, leakage | findings: 1; usage: 2 |
+| `check-data --leakage-report F` | scratch | `F` | `F` is outside the data folder and is not a committed artifact | `F` inside the data folder or a committed artifact: 2 |
+| `corpus --fetch`, `--audit` | none | the cache (outside the repository or in the ignored folder); with `--write-pins` or `--write`, the pins and removals of the data folder | the pins and the cache location | stale: 1; usage: 2 |
+
+<!-- markdownlint-enable table-too-wide -->
+
 ## Maintainer workflows
 
 ### Adding rows for a heteronym word (the normal change)
@@ -369,7 +444,10 @@ rows by content and fits every headword from its own rows only. To add rows for 
 2. Add the rows for that word to `data/text-en/train.tsv` (unique ids; a `synthetic-v<n>` source needs its rows in
    `synthetic-provenance.tsv`; see the data README), regenerate `MANIFEST.tsv` and run `check-data`.
 3. Run `train`. The prior file, the catalog and every other word's rows are unchanged, so only that word's group is
-   refitted to a different result.
+   refitted to a different result. The prior stays frozen: `train` copies the prior's own provenance into the record, so
+   `training.json` then says that the prior was fitted on its old data (`prior.dataSha256`) and the headwords on the new
+   (`inputs.dataSha256`), and `train --check` passes (with a note that the frozen prior's evidence is not recomputed on
+   the new data). Do not run `train-prior` for a data change.
 4. Run `evaluate --flips-against $env:TEMP/heteronyms.previous.bin`. **Only that word may be listed.** A flip of another
    word means the shared layer or other data changed: stop and find out why. Review every `broken` row of the word.
 5. Run `evaluate --gate`; the floors must hold. Run `train --check`, `evaluate --write` (the record regenerates; its
@@ -393,8 +471,10 @@ never a side effect of a data change:
 - **Catalog.** Edit `concepts.tsv` or `lists.tsv`; the catalog's SHA-256 changes, so the committed model is
   `Incompatible` with the new catalog until it is retrained; raise `ConceptCatalog.Version` when the meaning of the set
   changes; update the golden concept examples and activations of the Text.En tests. Then `train-prior`, `train`.
-- **Prior.** `train-prior` rewrites `concept-prior.tsv` and the `prior` block of `training.json`; then `train`, which
-  never fits or rewrites the prior and fails with a message that names `train-prior` when the file does not match the
+- **Prior.** `train-prior` rewrites `concept-prior.tsv` (with the provenance of this fit: the recipe, the data hash of
+  the rows it fitted and their cross-validation) and the `prior` block of `training.json`; then `train`, which
+  never fits or rewrites the prior, refuses a recipe the prior was not fitted with, and fails with a message that names
+  `train-prior` when the file does not match the
   catalog. `train-prior --empty` writes the explicit empty prior (no weight; the shared layer switched off), still
   stored with the recipe's scale and temperature: `train` refuses a prior file, empty or not, whose scale or temperature
   is unusable or differs from the settings it trains with, and tells you to run `train-prior` again. The prior is on: a
@@ -425,7 +505,8 @@ isolation check (only the intended word changes) and, for the shared layer, the 
 | Feature set | 2 | `HeteronymFeatureExtractor.FeatureSetVersion` |
 | Model format | 2 | `ModelBinaryFormat.FormatVersion` |
 | Trainer | 3 | `ModelSelection.TrainerVersion` |
-| Training record schema | 4 | `TrainingRecord.SchemaVersion` |
+| Training record schema | 5 | `TrainingRecord.SchemaVersion` |
+| Concept prior file format | 2 | `ConceptPrior.FileVersion` |
 | Concept catalog | 1 | `ConceptCatalog.Version` |
 | Concept catalog fingerprint | SHA-256 of both tables | `ConceptCatalog.Sha256` |
 | Reading inventory | 3 (unchanged) | `ReadingInventory.CurrentVersion` |
@@ -436,22 +517,28 @@ The model header records the feature set, the format, the trainer, the concept c
 inventory version; `training.json` records them all and the others (`schema`, `inputs.featureSetVersion`,
 `inputs.modelFormatVersion`, `trainerVersion`, `conceptsVersion`, `conceptsSha256`, `inventoryVersion`, `taggerVersion`
 and `conceptPriorSha256`, plus the `prior` block), and `train --check` compares them (the model format version is
-compared with `ModelBinaryFormat.FormatVersion` and with the version in the committed model's own header). Schema 4
-added `inputs.modelFormatVersion` to schema 3, so a record of schema 3 is refused and is rewritten by `train`. At run
+compared with `ModelBinaryFormat.FormatVersion` and with the version in the committed model's own header). Schema 5
+differs from schema 4 in the `prior` block: it is a copy of the provenance the prior file carries (it gains `scale`,
+`temperature`, `conceptsVersion`, `taggerVersion`, `featureSetVersion` and `trainerVersion`, and its `dataSha256` is the
+data the prior was fitted on, no longer the data at hand); schema 4 added `inputs.modelFormatVersion` to schema 3. A
+record of schema 4 or 3 is refused and is rewritten by `train`; a prior file of format 1 (without provenance) is refused
+and is rewritten by `train-prior`. At run
 time the classifier rejects a model of another feature set, a newer inventory version or another catalog (version or
 fingerprint) as `Incompatible`, and the loader rejects another model format.
 
 ## Files
 
 - `training.json`: the committed training record of the shipped model: the pinned recipe, the evaluation settings
-  (floors, margin refits and seed), the prior block, the hash of the inputs and of the feature stream, the tagger,
+  (floors, margin refits and seed), the prior block (a copy of the provenance the prior file carries), the hash of the
+  inputs and of the feature stream, the tagger,
   catalog, feature-set, inventory, format and trainer versions and the results (development counts, weight and group
   counts, the convergence summary, sizes and the SHA-256 of the uncompressed model image). `train --check`
   verifies it, with `src/DemaConsulting.Speech.Text.En/Resources/heteronyms.bin` (the model the package embeds), by
   retraining. A model or a record is only ever written by `train` (and the prior block by `train-prior`); do not edit
   either by hand.
-- `concept-prior.tsv`: the frozen shared concept prior, written only by `train-prior` and pinned by its SHA-256 in
-  `training.json`
+- `concept-prior.tsv`: the frozen shared concept prior with the provenance of its own fit (the recipe, the versions, the
+  data hash of the rows it was fitted on and their cross-validation), written only by `train-prior` and pinned by its
+  SHA-256 in `training.json`
 - `RUN-LOG.md`: the protocol, the development-set exploration, and every run of the gate with its numbers, the
   public-domain corpus and its audit, and the word-class attempt (PR B) and its negative result
 - `docs/evaluation/text-en/` (in the repository root): the committed evaluation record that `evaluate --write` writes

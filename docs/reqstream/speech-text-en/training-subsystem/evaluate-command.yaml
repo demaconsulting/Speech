@@ -161,6 +161,53 @@ sections:
                   - EvaluateCommand_TryParse_Prior_IsParsedAndDocumented
                   - EvaluateCommand_Run_Margin_PrintsTheStatisticsNextToTheFloor
 
+              - id: SpeechTextEn-Training-EvaluateCommand-RecipeOfTheModel
+                title: >-
+                  The EvaluateCommand class shall refit the margin study and the evaluation record (the margin
+                  and refits options, the writing and the checking of the record) with the recipe and the
+                  evaluation settings of the training record of the model under test: the file of the record
+                  option when it is given, else the record of the model folder, else for a model file of the
+                  model option the record beside it, else the committed record only when the model is the
+                  committed model (also named through another spelling of its path), and shall give the exit
+                  code 2, before any data is read, naming the record and model options, when that record cannot
+                  be found, when the record describes another model (its image hash is not the model's), when the
+                  concept prior is not the one the record names (its file hash) or was fitted with other settings
+                  than the record's recipe, and when a record file that was named does not exist; a plain evaluation
+                  without a study shall still run without a record.
+                justification: |
+                  The recipe of an external model file is not the committed one, and the committed record taken
+                  for it would refit and record a margin of a model that was never trained that way, with no
+                  sign of it. The record and the prior are the inputs of the refit, so each has to belong to
+                  the model under test, and a mismatch has to stop the run instead of producing an
+                  evaluation record that looks current.
+                tests:
+                  - EvaluateCommand_ResolveRecordPath_FollowsTheModel
+                  - EvaluateCommand_TryParse_Record_IsParsedAndDocumented
+                  - EvaluateCommand_Run_ModelFileOfAnotherOriginWithoutItsRecord_ExitsTwoNamingTheRecord
+                  - EvaluateCommand_Run_ModelFileWithRecordOrCommittedModel_UsesTheRightRecipe
+                  - EvaluateCommand_Run_RecordOfAnotherModel_ExitsTwoNamingBothImages
+                  - EvaluateCommand_Run_PriorTheRecordDoesNotName_ExitsTwoNamingBothHashes
+                  - EvaluateCommand_Run_ModelFolderWithoutRecord_RefusesTheMarginButEvaluates
+                  - EvaluateCommand_Run_MarginOfModelFileWithoutPrior_ExitsTwoUnlessPriorIsGiven
+
+              - id: SpeechTextEn-Training-EvaluateCommand-ExperimentGuard
+                title: >-
+                  The EvaluateCommand class shall, with the write option, write the evaluation record into the
+                  committed folder only for the committed run (the committed model, training record and prior), and
+                  shall give the exit code 2, writing nothing, for any experiment that would write it: a model
+                  folder or model file other than the committed model, another training record or prior, and a
+                  record folder that is inside the committed evaluation records but is not the evaluation
+                  record's own folder (the folder of the external evaluation record included), however the paths
+                  are spelled, and shall write a scratch record folder for an experiment.
+                justification: |
+                  The evaluation record is the evidence of the gate decision for the committed model. Writing
+                  an experimental model's evaluation over it would replace that evidence with the evidence of
+                  something that is not committed, and the next check would then pass or fail for the wrong
+                  reason. The decision is the one rule of the ArtifactGuard unit, shared by every command.
+                tests:
+                  - EvaluateCommand_Run_WriteOfTheCommittedRun_WritesTheCommittedFolderAndCheckIsCurrent
+                  - EvaluateCommand_Run_WriteOfAnExperiment_ExitsTwoAndLeavesTheCommittedFolderAlone
+
               - id: SpeechTextEn-Training-EvaluateCommand-HeadwordFlips
                 title: >-
                   The EvaluateCommand class shall, with the flips-against option naming a previous model

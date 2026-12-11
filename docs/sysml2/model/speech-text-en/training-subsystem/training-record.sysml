@@ -39,11 +39,17 @@ package SpeechTextEn_TrainingRecord {
 
     attribute def PriorRecord {
         attribute sha256 : String;
-        attribute dataSha256 : String;
         attribute weightCount : Integer;
+        attribute scale : Integer;
+        attribute temperature : Real;
+        attribute conceptsVersion : Integer;
+        attribute taggerVersion : String;
+        attribute featureSetVersion : Integer;
+        attribute trainerVersion : Integer;
         attribute lambda : Real;
         attribute pruneThreshold : Integer;
         attribute naturalWeight : Integer;
+        attribute dataSha256 : String;
         attribute lemmaCvCorrect : Integer;
         attribute lemmaCvRows : Integer;
         attribute lemmaCvBasisPoints : Integer;
@@ -89,10 +95,12 @@ package SpeechTextEn_TrainingRecord {
     part def TrainingRecord {
         doc /* The fit recipe and the evaluation settings with their defaults and ranges (the evaluation settings hold
              * the bootstrap settings, the margin study's refits and seed and the fixed per-set gate floors), the block
-             * that describes the frozen concept prior (file hash, data hash, its own settings and the held-out-lemma
-             * cross-validation), what the training read (hashes, versions of the tagger, feature set, inventory, trainer
-             * and concept catalog, row counts) and what it produced (counts, groups, image hash), and the deterministic
-             * training.json text form (schema 4) that renders and parses them. Also holds the RecipeSettings,
+             * that copies what the frozen concept prior file says about itself (file hash, size, scale, temperature and
+             * its provenance: recipe, versions, the data hash of the rows it was fitted on and the held-out-lemma
+             * cross-validation), what the training read (hashes, including the data of the headword fit, versions of
+             * the tagger, feature set, inventory, trainer and concept catalog, row counts) and what it produced
+             * (counts, groups, image hash), and the deterministic training.json text form (schema 5) that renders and
+             * parses them. Also holds the RecipeSettings,
              * GateThreshold, EvaluationSettings, PriorRecord, TrainingInputs and TrainingResult records. */
 
         metadata info : SoftwareInfo {

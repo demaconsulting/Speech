@@ -1,5 +1,6 @@
 package SpeechTextEn_CheckDataCommand {
     private import SoftwareItemMetadata::*;
+    private import SpeechTextEn_ArtifactGuard::*;
     private import SpeechTextEn_CheckReport::*;
     private import SpeechTextEn_CorpusDataChecker::*;
     private import SpeechTextEn_DataManifest::*;
@@ -24,7 +25,8 @@ package SpeechTextEn_CheckDataCommand {
         }
 
         // Loads the data set and runs manifest, schema, license, leakage, overlay and corpus checks into a
-        // check report.
+        // check report; the leakage report path is authorized by the ArtifactGuard rule (never a committed artifact).
+        dependency CheckDataCommand to ArtifactGuard;
         dependency CheckDataCommand to CheckReport;
         dependency CheckDataCommand to CorpusDataChecker;
         dependency CheckDataCommand to DataManifest;

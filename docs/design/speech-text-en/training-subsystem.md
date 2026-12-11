@@ -39,7 +39,8 @@ contains the following units:
 - **EvaluationOverlay**: the loader of the regression overlay and the generalization set as rows with strata, slices
   and bootstrap clusters (with `OverlayRow`)
 - **EvaluateCommand**: the command line entry of `evaluate` (with the runtime cost measurement `RuntimeBench`)
-
+- **ArtifactGuard**: the one rule that decides whether a run is the committed run or an experiment, and the comparison
+  of paths it rests on (`CommittedArtifacts` and `RunScope`), used by every command that writes a file
 The data is a tool input, not a software item (see *SpeechTextEn TrainingDataSubsystem Design*).
 
 ### Interfaces
@@ -79,6 +80,19 @@ baselines, strata and bootstrap interval. It decides the gate with `HeteronymEva
 floors, and has `EvaluationRecord` write or verify the record. On request it runs the margin study (`QualityStudy`,
 which refits the model with `HeteronymTrainer`), the per-headword flip report against a previous model file
 (`FlipReport`) and the runtime cost measurement (`RuntimeBench`); none of them changes the verdict.
+
+**Committed run or experiment (decision).** The committed model, training record, concept prior and evaluation records
+are the reviewed state of the product, so a trial must never replace them. Every command that writes a file declares its
+inputs and the files it writes to `RunScope` (see *ArtifactGuard Design*), which allows a write of a committed artifact
+only for the committed run (no recipe override, no other prior, model, record or pins) and only when every file written
+is a committed artifact; anything else is exit code 2 before anything is read. The same unit compares paths as full
+paths with links resolved, so no spelling of a committed path escapes it. The commands that refit a model (the margin
+study and the evaluation record) take their recipe from the training record that describes the model under test and
+the prior that record names, never from the committed record for a model of another origin. The frozen prior carries
+its own provenance (see *ConceptPriorTrainer Design*): `train` refuses a recipe the prior was not fitted with and copies
+the provenance into the record without recomputing it, so rows added while the prior is frozen change the data hash of
+the headwords in the record and nothing about the prior. The audit of every command and option combination is in
+*ArtifactGuard Design*.
 
 **Overlay evaluation.** For the set names `regression` and `generalization` (and for the record, after the data sets),
 `EvaluateCommand` loads the overlay with `EvaluationOverlay` and has `HeteronymEvaluator.EvaluateOverlay` score it end

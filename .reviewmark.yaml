@@ -87,7 +87,8 @@ needs-review:
   # command, which retrains it, as the design documents explain.
   # The concept prior (tools/DemaConsulting.Speech.Text.En.Trainer/concept-prior.tsv) is a generated artifact that only
   # the trainer's train-prior command writes. It is deliberately not a review file (no pattern above matches it): it is
-  # pinned by the reviewed training.json (its SHA-256 and its cross-validation score) and verified by train --check.
+  # pinned by the reviewed training.json (its SHA-256 and a copy of the provenance it carries in its own file: the recipe,
+  # the data it was fitted on and its cross-validation score) and verified by train --check.
   # The large data tables of data/text-en (train, dev, holdout-*, both provenance tables, exclusions, gaps,
   # extension candidates, audit/*.tsv except the generalization and regression reviews, check-output.txt) are deliberately
   # not review files: they are pinned by the reviewed MANIFEST.tsv and verified by the trainer's check-data command, as
@@ -4145,8 +4146,26 @@ reviews:
       - "docs/verification/speech-text-en/training-subsystem/concept-prior-trainer.md"
       - "tools/DemaConsulting.Speech.Text.En.Trainer/TrainingSubsystem/ConceptPriorTrainer.cs"
       - "tools/DemaConsulting.Speech.Text.En.Trainer/TrainingSubsystem/ConceptPrior.cs"
+      - "tools/DemaConsulting.Speech.Text.En.Trainer/TrainingSubsystem/PriorProvenance.cs"
       - "test/DemaConsulting.Speech.Text.En.Trainer.Tests/TrainingSubsystem/ConceptPriorTrainerTests.cs"
       - "test/DemaConsulting.Speech.Text.En.Trainer.Tests/TrainingSubsystem/ConceptPriorTests.cs"
+      - "test/DemaConsulting.Speech.Text.En.Trainer.Tests/TrainingSubsystem/PriorProvenanceTests.cs"
+
+  # SpeechTextEn-TrainingSubsystem-ArtifactGuard Review (one per unit)
+  - id: SpeechTextEn-TrainingSubsystem-ArtifactGuard
+    title: >-
+      Review that SpeechTextEn TrainingSubsystem ArtifactGuard Implementation is Correct
+    context:
+      - "docs/design/speech-text-en.md"
+      - "docs/design/speech-text-en/training-subsystem.md"
+      - "docs/reqstream/speech-text-en.yaml"
+      - "docs/reqstream/speech-text-en/training-subsystem.yaml"
+    paths:
+      - "docs/reqstream/speech-text-en/training-subsystem/artifact-guard.yaml"
+      - "docs/design/speech-text-en/training-subsystem/artifact-guard.md"
+      - "docs/verification/speech-text-en/training-subsystem/artifact-guard.md"
+      - "tools/DemaConsulting.Speech.Text.En.Trainer/TrainingSubsystem/ArtifactGuard.cs"
+      - "test/DemaConsulting.Speech.Text.En.Trainer.Tests/TrainingSubsystem/ArtifactGuardTests.cs"
 
   # SpeechTextEn-TrainingSubsystem-ModelSelection Review (one per unit)
   - id: SpeechTextEn-TrainingSubsystem-ModelSelection

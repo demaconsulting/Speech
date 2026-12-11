@@ -40,6 +40,14 @@ accuracy lines.
 **Write and check.** `--write` twice gives identical files; `--check` of a current record exits 0 and of a stale or
 missing record exits 1 naming the file.
 
+**Experiment guard.** `--write` with another model folder or other pins and no `--record-dir`, or with a `--record-dir`
+that leads (through a `..` segment) to the committed external record folder, exits 2 with `make this run an experiment`
+naming the model and the pins, prints nothing, fetches nothing and leaves the committed folder absent, and a scratch
+`--record-dir` writes the six files; in a repository-layout fixture trained into the committed locations, with the fake
+pins at the committed place, the committed run writes the committed external folder and the check of it exits 0, while
+`--record-dir` naming the evaluation record's folder is refused. A model file named with `--model` elsewhere evaluates
+with the code's evaluation settings and the committed record is not read for it.
+
 #### Test Scenarios
 
 ##### Usage errors
@@ -95,3 +103,15 @@ development and inventory files).
 
 Two writes give identical bytes and exactly the six record files; the check of the written record exits 0; after a
 record file is edited or removed the check exits 1 and names that file, and a missing record names all six files.
+
+##### Experiment guard
+
+**Tests**: `EvaluateExternalCommand_Run_WriteOfAnExperiment_ExitsTwoAndLeavesTheCommittedFolderAlone`,
+`EvaluateExternalCommand_Run_CommittedRun_WritesTheCommittedExternalFolder`,
+`EvaluateExternalCommand_Run_ModelFileOfAnotherOrigin_EvaluatesWithTheCodeSettings`
+
+The first test runs the rig (a model folder and fake pins that are not the committed ones) with `--write` and no record
+folder, with a record folder spelled through a `..` segment to the committed one and with a scratch record folder. The
+second trains a fixture into its committed locations, copies the fake pins to the committed place and runs the committed
+`--write` and `--check`, and the refused parent folder. The third copies the model to a folder of its own and
+evaluates it.

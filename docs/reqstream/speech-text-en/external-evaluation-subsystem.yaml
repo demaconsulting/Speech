@@ -112,6 +112,7 @@ sections:
               - SpeechTextEn-ExternalEvaluation-EvaluateExternalCommand-UsageErrors
               - SpeechTextEn-ExternalEvaluation-EvaluateExternalCommand-Report
               - SpeechTextEn-ExternalEvaluation-EvaluateExternalCommand-WriteAndCheck
+              - SpeechTextEn-ExternalEvaluation-EvaluateExternalCommand-ExperimentGuard
               - SpeechTextEn-ExternalEvaluation-WikipediaHomographAdapter-StrictFormat
               - SpeechTextEn-ExternalEvaluation-HeteronymBenchAdapter-StrictFormat
               - SpeechTextEn-ExternalEvaluation-ExternalEvaluationRecord-Record

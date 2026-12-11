@@ -15,8 +15,8 @@
 # prior and its cross-validation (ConceptPriorTrainer), the model image (ModelSelection), the training record
 # (TrainingRecord), the train and train-prior commands (TrainCommand, TrainPriorCommand), the evaluator
 # (HeteronymEvaluator), the margin study and the flip report of the quality rule (QualityStudy, FlipReport), the
-# evaluation record (EvaluationRecord), the loader of the evaluation overlays (EvaluationOverlay) and the evaluate
-# command (EvaluateCommand). Each requirement states one observable behavior.
+# evaluation record (EvaluationRecord), the loader of the evaluation overlays (EvaluationOverlay), the evaluate
+# command (EvaluateCommand) and the one rule that keeps an experiment from the committed files (ArtifactGuard). Each requirement states one observable behavior.
 #
 # Unit-level content lives in per-unit files under
 # docs/reqstream/speech-text-en/training-subsystem/. Covered by
@@ -158,18 +158,23 @@ sections:
           - id: SpeechTextEn-Training-FrozenSharedLayer
             title: >-
               The TrainingSubsystem shall treat the layer that all words share (the concept catalog with its
-              version and fingerprint, the concept prior file with its hash and its held-out-lemma
-              cross-validation score, and the part-of-speech tagger version) as a frozen, recorded input of
-              training, shall change the prior file only when the prior command is run, and shall report a
-              prior file, catalog or tagger that differs from the record when the model is checked.
+              version and fingerprint, the concept prior file with its hash and the provenance it carries of
+              its own fit, namely its recipe and versions, the data hash of the rows it was fitted on and
+              their held-out-lemma cross-validation score, and the part-of-speech tagger version) as a
+              frozen, recorded input of training, shall change the prior file only when the prior command is
+              run, shall not recompute or relabel that provenance when rows are added or the model is trained,
+              shall refuse to train with a recipe that differs from the settings the prior was fitted with,
+              and shall report a prior file, catalog or tagger that differs from the record when the model is
+              checked.
             justification: |
               The shared layer carries what every word inherits, so a change to it moves many words at once.
               That must be a deliberate, reviewed step rather than a side effect of adding a training row:
-              the prior is fitted only by its own command, pinned by hash in the record, and compared with
+              the prior is fitted only by its own command, carries in its own hashed file what it was fitted
+              from, is copied (and never recomputed) into the record, pinned by hash and compared with
               the record on every check, and the catalog and the tagger are identified by version and
               fingerprint. The effect of such a step is read in the flip report, which shows every word whose
               decisions it changed. The cross-validation on held-out words records how well the shared layer
-              alone generalizes to words it never saw.
+              alone generalizes to words it never saw, on the data it was fitted on.
             children:
               - SpeechTextEn-Training-ConceptPriorTrainer-SharedRoles
               - SpeechTextEn-Training-ConceptPriorTrainer-SharedFit
@@ -178,6 +183,7 @@ sections:
               - SpeechTextEn-Training-ConceptPriorTrainer-FitFailure
               - SpeechTextEn-Training-ConceptPriorTrainer-CanonicalFile
               - SpeechTextEn-Training-ConceptPriorTrainer-StrictParse
+              - SpeechTextEn-Training-ConceptPriorTrainer-Provenance
               - SpeechTextEn-Training-ConceptPriorTrainer-WeightValidation
               - SpeechTextEn-Training-ConceptPriorTrainer-Sum
               - SpeechTextEn-Training-ConceptPriorTrainer-ModelInput
@@ -190,6 +196,7 @@ sections:
               - SpeechTextEn-Training-TrainPriorCommand-EmptyOption
               - SpeechTextEn-Training-TrainPriorCommand-FrozenPrior
               - SpeechTextEn-Training-TrainCommand-PriorFileInput
+              - SpeechTextEn-Training-TrainCommand-PriorFittedWithTheRecipe
               - SpeechTextEn-Training-TrainCommand-CheckPriorFile
               - SpeechTextEn-Training-ModelSelection-PriorStored
             tests:
@@ -197,7 +204,42 @@ sections:
               - TrainPriorCommand_Run_WithRecord_PrintsTheDifferenceAndRecordsThePriorBlockOnly
               - TrainCommand_Run_CheckAfterPriorFileChanged_ExitsOneNamingThePrior
               - TrainCommand_Run_CheckAfterInputOrRecordChanged_ExitsOneNamingTheCause
+              - TrainCommand_Run_RowsAddedWhileThePriorIsFrozen_TrainSucceedsAndTheRecordStatesBothDataHashes
               - TrainingSubsystem_TrainCheck_CommittedModelAndRecord_AreCurrent
+
+          - id: SpeechTextEn-Training-CommittedRunGuard
+            title: >-
+              The TrainingSubsystem shall write the committed model, training record, concept prior and
+              evaluation records (and the commands of the external evaluation shall write the external
+              evaluation record) only for the committed run, which has no input other than the committed
+              one (no recipe override, no other prior, model, record or pins), refusing every experiment that
+              would write them, and every run that would write some of them and not all, with the exit code 2
+              before anything is read or written, whatever the spelling of the paths, and shall refuse for
+              every command the output that is a committed artifact where the command has no committed run,
+              deciding all of it with one rule; shall fit the margin study and the evaluation record with the
+              recipe, the model and the prior that belong together (the training record of the model under
+              test, which describes that very model and names that very prior), and never with the committed
+              record taken for a model of another origin.
+            justification: |
+              The committed files are the reviewed state of the product. A trial that replaces any of them, or a
+              refit with a recipe that is not the model's, produces a state nobody reviewed that still looks
+              current to the next check. Repeated review rounds found the same gap in different commands, so the
+              decision is made in one place and tested for every combination, and the commands that need a
+              recipe take it from the record that belongs to the model under test.
+            children:
+              - SpeechTextEn-Training-ArtifactGuard-CommittedLocations
+              - SpeechTextEn-Training-ArtifactGuard-PathComparison
+              - SpeechTextEn-Training-ArtifactGuard-Rule
+              - SpeechTextEn-Training-TrainCommand-ExperimentGuard
+              - SpeechTextEn-Training-TrainPriorCommand-ExperimentGuard
+              - SpeechTextEn-Training-EvaluateCommand-ExperimentGuard
+              - SpeechTextEn-Training-EvaluateCommand-RecipeOfTheModel
+              - SpeechTextEn-ExternalEvaluation-EvaluateExternalCommand-ExperimentGuard
+              - SpeechTextEn-TrainingData-CheckDataCommand-Options
+            tests:
+              - TrainCommand_Run_OtherPriorWithoutModelDirectory_ExitsTwoAndLeavesTheCommittedFilesAlone
+              - EvaluateCommand_Run_WriteOfAnExperiment_ExitsTwoAndLeavesTheCommittedFolderAlone
+              - EvaluateCommand_Run_ModelFileOfAnotherOriginWithoutItsRecord_ExitsTwoNamingTheRecord
 
           - id: SpeechTextEn-Training-PinnedRecipe
             title: >-

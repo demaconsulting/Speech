@@ -1,0 +1,67 @@
+---
+# Software Unit Requirements for ArtifactGuard
+#
+# These requirements describe the design-level behavior of the ArtifactGuard unit (the CommittedArtifacts and RunScope
+# types of ArtifactGuard.cs), the one place where every command of the Text.En trainer decides whether a run is the
+# committed run, which may write the committed artifacts (the model, the training record, the concept prior and the
+# evaluation records), or an experiment, which may not. The requirements decompose the parent SpeechTextEn
+# TrainingSubsystem requirements. Each requirement states one observable behavior.
+#
+# Covered by test/DemaConsulting.Speech.Text.En.Trainer.Tests/TrainingSubsystem/ArtifactGuardTests.cs; the commands that
+# use the rule are covered with their own units.
+
+sections:
+  - title: SpeechTextEn Requirements
+    sections:
+      - title: TrainingSubsystem Requirements
+        sections:
+          - title: ArtifactGuard Requirements
+            requirements:
+              - id: SpeechTextEn-Training-ArtifactGuard-CommittedLocations
+                title: >-
+                  The CommittedArtifacts class shall derive the committed model, training record, concept prior,
+                  pins and evaluation record folders (and the folder of the external evaluation record inside it)
+                  from a data folder, as the repository that holds a data/text-en folder keeps them, shall tell
+                  whether the data folder is such a folder, and shall refuse, naming the command and the option
+                  that names the location instead, to give committed locations for a data folder that is not.
+                justification: |
+                  Every command derives the committed files from the data folder it reads. A data folder that is
+                  not a repository's data/text-en would put the derived locations into the folders around it, so
+                  the locations have to be derived in one place and refused when they cannot be told.
+                tests:
+                  - CommittedArtifacts_Of_DataFolder_DerivesTheCommittedLocations
+                  - CommittedArtifacts_RequireLayout_OtherFolder_ThrowsNamingTheCommandAndTheOption
+
+              - id: SpeechTextEn-Training-ArtifactGuard-PathComparison
+                title: >-
+                  The CommittedArtifacts class shall compare paths as full paths with every link resolved and as the
+                  operating system compares them, so that a relative path, a parent segment, a link or another case of
+                  a committed path is that path, and shall treat as committed the model, the record, the prior, the
+                  pins and everything inside the evaluation record folder, and nothing else.
+                justification: |
+                  The guard is only as good as its comparison. A committed file that can be named in another
+                  spelling would be written by an experiment that was meant to be refused, and a folder that only
+                  begins like the evaluation records' must not be refused.
+                tests:
+                  - CommittedArtifacts_SamePath_AnySpellingOfOnePath_IsTheSame
+                  - CommittedArtifacts_Contains_LinkToCommittedFolder_IsCommitted
+                  - CommittedArtifacts_Contains_CommittedFilesAndTheEvaluationTree_OnlyThose
+
+              - id: SpeechTextEn-Training-ArtifactGuard-Rule
+                title: >-
+                  The RunScope class shall allow a run that writes none of the committed artifacts whatever its
+                  inputs; shall allow a run that writes a committed artifact only when none of its inputs is other
+                  than the committed one and every file it writes is a committed artifact; shall refuse a run that
+                  writes a committed artifact and has an input that is not the committed one, naming each such input
+                  and the committed files, and a run that would write committed artifacts together with other files;
+                  and shall refuse any write of a committed artifact for a command that has no committed run; each
+                  refusal being an InvalidDataException that the command reports as a usage error.
+                justification: |
+                  This is the one rule that keeps an experiment (a recipe override, another prior, model, record or
+                  pins) from replacing the committed files, and keeps a folder that holds some of the committed files
+                  from giving a half-written state. Stating it once, with the combinations tested once, keeps every
+                  command consistent instead of each patching its own case.
+                tests:
+                  - RunScope_Authorize_EveryCombination_FollowsTheRule
+                  - RunScope_Authorize_Experiment_NamesTheInputsAndTheCommittedFiles
+                  - RunScope_Authorize_AliasOfACommittedPath_IsRefusedForAnExperiment

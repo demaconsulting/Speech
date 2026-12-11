@@ -66,22 +66,45 @@ sections:
 
               - id: SpeechTextEn-Training-TrainPriorCommand-RecordsPriorBlock
                 title: >-
-                  The TrainPriorCommand class shall, when the record folder holds a valid training record,
-                  print the cross-validation the record holds with the difference to the new one, and rewrite
-                  only the prior block of that record (the hash of the file, the data hash, the prior's own
-                  settings and the cross-validation), leaving the recipe, the inputs and the result as they
-                  were, so that the check of the model then names the prior as the stale input until the
-                  model is trained again; and when there is no valid record it shall write none, and the
-                  next training shall derive the block.
+                  The TrainPriorCommand class shall write the prior file with the provenance of its fit (the
+                  recipe and versions, the data hash of the rows it fitted and their held-out-lemma
+                  cross-validation); shall, when the record folder holds a valid training record, print the
+                  cross-validation the record holds with the difference to the new one, and rewrite only the prior
+                  block of that record (a copy of the file's hash, size, scale, temperature and provenance),
+                  leaving the recipe, the inputs and the result as they were, so that the check of the model then
+                  names the prior as the stale input until the model is trained again; when there is no valid
+                  record it shall write none, and the next training shall copy the block; and, when rows were
+                  added since an earlier run, shall record the new data in the new prior and nowhere else.
                 justification: |
                   Changing the prior is a deliberate step whose effect must be reviewed before the model is
-                  retrained. Recording the new prior's cross-validation at once keeps the evidence with the
-                  file, and leaving the rest of the record alone means the check shows exactly one stale
-                  input, the one that changed.
+                  retrained. The prior carries its own evidence, written in the step that writes its weights,
+                  so the record can only copy it. Leaving the rest of the record alone means the check shows
+                  exactly one stale input, the one that changed.
                 tests:
                   - TrainPriorCommand_Run_WithRecord_PrintsTheDifferenceAndRecordsThePriorBlockOnly
                   - TrainPriorCommand_Run_ThenTrain_RecordsTheBlockOfThePriorFile
+                  - TrainPriorCommand_Run_AfterRowsAdded_RecordsTheNewDataInThePriorOnly
                   - TrainCommand_Run_CheckAfterTrainPriorWithSameInputs_StaysCurrent
+
+              - id: SpeechTextEn-Training-TrainPriorCommand-ExperimentGuard
+                title: >-
+                  The TrainPriorCommand class shall write the committed prior file and the prior block of the
+                  committed record only for the committed run, and shall give the exit code 2, writing nothing and
+                  leaving the committed files byte for byte as they were, for any experiment that would write them
+                  or would write only some of them: a recipe override (the committed trainer folder given as the
+                  model folder included), a prior file other than the committed one named with the prior option
+                  and no model folder, and a data folder that is not a data/text-en folder; it shall write the
+                  committed files for the committed run, also when the committed trainer folder is given as
+                  the model folder.
+                justification: |
+                  The prior is the one file that changes every headword's weights, and its settings are the
+                  experiments that matter most. The same rule as for the train command (ArtifactGuard) keeps a
+                  trial of the prior's settings from replacing the committed prior or the record of the
+                  committed model.
+                tests:
+                  - TrainCommand_Run_OtherPriorWithoutModelDirectory_ExitsTwoAndLeavesTheCommittedFilesAlone
+                  - TrainCommand_Run_TrainPriorInCommittedFolders_FollowsTheRule
+                  - TrainCommand_Run_DataFolderThatIsNotDataTextEn_ExitsTwoSayingToUseModelDir
 
               - id: SpeechTextEn-Training-TrainPriorCommand-EmptyOption
                 title: >-

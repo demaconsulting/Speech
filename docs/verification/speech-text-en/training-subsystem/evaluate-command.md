@@ -59,9 +59,29 @@ included) are not unit tests: they are the subsystem test
   file without `--model-dir` exits 0, prints `evaluate: concept prior <model folder>/concept-prior.tsv` and the hash
   of that file in the margin line (the committed location does not exist in the fixture), a margin run with `--margin`
   or `--check` of a copy of the model in a folder without a prior exits 2 with `cannot be determined` and `--prior`
-  and prints no margin study line, the same copy with `--prior` of the trained prior exits 0 and names that file, and
-  a plain `--set dev` run of the copy exits 0 because it needs no prior; the margin run with `--model-dir` names the
-  model folder's prior.
+  and prints no margin study line, the same copy with `--prior` of the trained prior (and `--record`, see below) exits 0
+  and names that file, and a plain `--set dev` run of the copy exits 0 because it needs no prior; the margin run with
+  `--model-dir` names the model folder's prior.
+- **Recipe of the model (thread D)**: `--record r.json` parses (also `--record=s.json`, and `--record-dir` stays a
+  different option), a missing value is a usage error and the usage names `--record <file>`; the record is the explicit
+  file, else the model folder's, else (no `--model`) the committed one, else (for `--model <file>`) the one beside the
+  file, else the committed one only for the committed model itself (also through a path with a `..` segment), and null
+  for a model file elsewhere with no record beside it. With a committed record present and a copy of the model in
+  another folder, `--margin`, `--write` and `--check` (with `--prior` and a scratch `--record-dir`) each exit 2 naming
+  the training record, `--record <file>` and `--model-dir <dir>`, print no margin study line and create no record
+  folder; with `--record` naming the record of that model, the margin exits 0 and prints `margin study: 10`; `--model`
+  naming the committed model file uses the committed record and the committed prior and exits 0. A record that describes
+  another model (a second model trained on more rows) exits 2 with `describes another model` and both image hashes, and
+  a record file that does not exist with `was not found`. A prior that the record does not name (fitted with another
+  recipe) exits 2 with `is not the prior the model under test was trained with` and both hashes. A model folder whose
+  record was deleted exits 2 for `--margin` with `training record` and still evaluates `--set dev` with exit 0.
+- **Experiment guard (`--write`)**: in a repository-layout fixture that was trained into the committed locations, plain
+  `--write` writes the ten files into the committed `docs/evaluation/text-en` folder and `--check` (also with the folder
+  spelled `docs/evaluation/other/../text-en`, and with `--gate`) then exits 0 with `OK`. `--write` of another model
+  folder (with or without `--record-dir` naming the committed folder, also spelled through a `..` segment), and
+  `--write --record-dir` naming the external evaluation record's folder or a subfolder of the evaluation records, exit 2
+  with `make this run an experiment`, print no `evaluate: wrote` line and create no committed folder; the same model
+  folder with a scratch `--record-dir` exits 0 and still creates no committed folder.
 - **Headword flips**: `--flips-against` with the model with no weights exits 0 and prints, for `train` a line with more
   than one row, fixed rows and `1 headwords changed`, for `holdout-natural` `40 rows` and the changed headwords,
   `FLIPS-AGAINST train lead: fixed`, and `headwords changed (1): lead`; against the model under test itself it prints
@@ -157,8 +177,32 @@ The resolution rule is tested directly on temporary folders, one case per step o
 command tests use the trained fixture with its overlays (so that every gate set exists): the first runs the margin of
 the model file without `--model-dir`, where the old rule would have looked for the committed prior location that the
 fixture does not have, and checks the printed prior file and hash; the second copies the model alone to a folder without
-a prior and checks the refusal for `--margin` and `--check`, the success with an explicit `--prior`, and that a run that
-needs no prior still works.
+a prior and a record and checks the refusal for `--margin` and `--check`, the refusal for the missing record with a
+prior but no `--record`, the success with an explicit `--prior` and `--record`, and that a run that needs no prior still
+works.
+
+##### Recipe of the model
+
+**Tests**: `EvaluateCommand_TryParse_Record_IsParsedAndDocumented`, `EvaluateCommand_ResolveRecordPath_FollowsTheModel`,
+`EvaluateCommand_Run_ModelFileOfAnotherOriginWithoutItsRecord_ExitsTwoNamingTheRecord` (a theory over `--margin`,
+`--write` and `--check`), `EvaluateCommand_Run_ModelFileWithRecordOrCommittedModel_UsesTheRightRecipe`,
+`EvaluateCommand_Run_RecordOfAnotherModel_ExitsTwoNamingBothImages`,
+`EvaluateCommand_Run_PriorTheRecordDoesNotName_ExitsTwoNamingBothHashes`,
+`EvaluateCommand_Run_ModelFolderWithoutRecord_RefusesTheMarginButEvaluates`
+
+The record rule is tested directly on temporary folders, one case per step of the order. The command tests use a fixture
+laid out like a repository and trained into the committed locations (so a committed record exists that must not be taken
+for the model elsewhere), with a copy of the model in a folder of its own, a second model trained on more rows (so that
+its record describes other weights) and a prior fitted with another recipe; each refusal is checked for its message and
+for the absence of any margin line or written folder.
+
+##### Experiment guard
+
+**Tests**: `EvaluateCommand_Run_WriteOfTheCommittedRun_WritesTheCommittedFolderAndCheckIsCurrent`,
+`EvaluateCommand_Run_WriteOfAnExperiment_ExitsTwoAndLeavesTheCommittedFolderAlone` (a theory over five command lines)
+
+The committed run is written and checked; each experiment is run after a model folder was trained next to the committed
+files, and the committed evaluation folder is checked not to exist after it.
 
 ##### Headword flips
 

@@ -1,5 +1,6 @@
 package SpeechTextEn_EvaluateCommand {
     private import SoftwareItemMetadata::*;
+    private import SpeechTextEn_ArtifactGuard::*;
     private import SpeechTextEn_CheckDataCommand::*;
     private import SpeechTextEn_EvaluationOverlay::*;
     private import SpeechTextEn_EvaluationRecord::*;
@@ -19,7 +20,10 @@ package SpeechTextEn_EvaluateCommand {
              * (--margin, --refits: information only, never a verdict), the per-headword flip report against a previous
              * model (--flips-against) and the run-time bench of the heteronym path (--bench, informational, never
              * recorded; RuntimeBench is part of this unit). It writes or verifies the evaluation record, whose margin
-             * file always holds the margin study. A holdout file is read only when the gate, an explicit holdout set,
+             * file always holds the margin study; everything that refits the model uses the training record of the
+             * model under test (--record, or beside the model) and the prior it names, and --write goes into the
+             * committed folder only for the committed run (the ArtifactGuard rule). A holdout file is read only when
+             * the gate, an explicit holdout set,
              * the margin study, the flip report or the record asks for it. Exit codes: 0 done or gate passed, 1 gate
              * failed or record stale, 2 usage or input error or a missing gate set. The Program.cs entry point only
              * dispatches to this unit. */
@@ -34,6 +38,7 @@ package SpeechTextEn_EvaluateCommand {
 
         // Loads the model and corpus, evaluates them with overlays, applies the fixed-floor quality gate, runs the
         // margin study, the flip report and the bench on request, and writes the evaluation record.
+        dependency EvaluateCommand to ArtifactGuard;
         dependency EvaluateCommand to CheckDataCommand;
         dependency EvaluateCommand to EvaluationOverlay;
         dependency EvaluateCommand to EvaluationRecord;

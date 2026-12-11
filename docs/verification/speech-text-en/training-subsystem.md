@@ -59,10 +59,16 @@ stated there.
   tolerance within a tiny iteration limit stops the training and names the groups; every group of the fixture
   converges.
 - **Frozen shared layer** (`Training-FrozenSharedLayer`): after the rows of a word are edited the prior file keeps its
-  bytes; running `train-prior` against a record rewrites only the prior block; changing the prior file makes
+  bytes; after rows are added the prior file and the record's prior block keep their bytes and values while the
+  record's data hash of the headwords changes, and the check is current after `train`; running `train-prior` against a
+  record rewrites only the prior block; changing the prior file makes
   `train --check` exit 1 naming the prior; the committed prior is what the committed record pins.
 - **Pinned recipe** (`Training-PinnedRecipe`): the default settings are the pinned recipe; an experiment override is
   recorded with the invariant culture and makes the check name the recipe.
+- **Committed run guard** (`Training-CommittedRunGuard`): an experiment that would write the committed model, record,
+  prior or evaluation record (another prior, another model folder, a record folder that is another committed folder, in
+  any spelling of the paths) exits 2 and leaves the committed files as they were; a model file of another origin is
+  refused for the margin study, the record and the check unless its own training record is given or found.
 - **Holdout-free training** (`Training-HoldoutFreeTraining`): deleting a holdout file, filling the other with garbage
   and deleting the provenance table leaves the model and the record byte for byte unchanged, and a change of the
   development rows leaves the weights unchanged.
@@ -119,11 +125,26 @@ of the fixture converges. The solver itself is verified in isolation against ana
 **Tests**: `TrainPriorCommand_Train_AfterRowEdit_DoesNotChangeThePriorFile`,
 `TrainPriorCommand_Run_WithRecord_PrintsTheDifferenceAndRecordsThePriorBlockOnly`,
 `TrainCommand_Run_CheckAfterPriorFileChanged_ExitsOneNamingThePrior`,
-`TrainCommand_Run_CheckAfterInputOrRecordChanged_ExitsOneNamingTheCause`
+`TrainCommand_Run_CheckAfterInputOrRecordChanged_ExitsOneNamingTheCause`,
+`TrainCommand_Run_RowsAddedWhileThePriorIsFrozen_TrainSucceedsAndTheRecordStatesBothDataHashes`
 
 After the rows of one word are edited and `train` runs, the prior file has the same bytes and the record the same prior
-hash while the model differs. `train-prior` against a record rewrites only the prior block, after which the check names
-the prior as the stale input; a prior file that differs from the record's hash makes the check exit 1 naming the prior.
+hash while the model differs. After rows are added the same holds, the record names the data of the prior and the data
+of the headwords apart and the check is current. `train-prior` against a record rewrites only the prior block, after
+which the check names the prior as the stale input; a prior file that differs from the record's hash makes the check
+exit 1 naming the prior.
+
+#### Committed run guard
+
+**Tests**: `TrainCommand_Run_OtherPriorWithoutModelDirectory_ExitsTwoAndLeavesTheCommittedFilesAlone`,
+`EvaluateCommand_Run_WriteOfAnExperiment_ExitsTwoAndLeavesTheCommittedFolderAlone`,
+`EvaluateCommand_Run_ModelFileOfAnotherOriginWithoutItsRecord_ExitsTwoNamingTheRecord`
+
+A fixture laid out like a repository is trained into its committed locations. An experiment (another prior for `train`
+and `train-prior`, another model folder for `evaluate --write`) is refused with exit code 2 and the SHA-256 of the
+committed files, or the absence of the committed evaluation folder, shows that nothing was written; a model file of
+another origin is refused for the margin study, the record and the check, naming the record, instead of being refitted
+with the committed one. The rule and its combinations are verified with the *ArtifactGuard* unit.
 
 #### Pinned recipe
 
@@ -243,5 +264,5 @@ figures are those of the committed record, with the limits stated there.
 See also *SpeechTextEn System Verification* and the unit documents `training-corpus.md`, `deterministic-random.md`,
 `deterministic-math.md`, `logistic-solver.md`, `fit-settings.md`, `heteronym-trainer.md`, `feature-key-audit.md`,
 `concept-prior-trainer.md`, `model-selection.md`, `training-record.md`, `train-command.md`, `train-prior-command.md`,
-`heteronym-evaluator.md`, `quality-study.md`, `flip-report.md`, `evaluation-record.md`, `evaluation-overlay.md` and
-`evaluate-command.md`.
+`heteronym-evaluator.md`, `quality-study.md`, `flip-report.md`, `evaluation-record.md`, `evaluation-overlay.md`,
+`evaluate-command.md` and `artifact-guard.md`.

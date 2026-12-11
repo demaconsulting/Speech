@@ -28,10 +28,18 @@ and `--check` is exit 2), prints the usage for `--help`, finds the data folder (
 current directory and then from the tool's folder) and calls the evaluation inside a handler that turns every I/O,
 format, pin, hash and argument error into exit 2. The evaluation:
 
-1. resolves the repository (two folders above the data folder), the default cache (`<data>/external`), the cache, the
-   pins file, the model file (with the resolution that `evaluate` uses), the training record (for the settings, with the
-   defaults when it is absent) and the record folder; a cache folder that is inside the repository but is not the
-   default cache is refused, and a model file that does not exist is an error
+1. resolves the repository (two folders above the data folder, through `CommittedArtifacts.Of`), the default cache
+   (`<data>/external`), the cache, the pins file, the model file (with the resolution that `evaluate` uses), the
+   training record (found as `evaluate` finds it: the record of `--model-dir`, or beside the `--model` file, or the
+   committed one only for the committed model; it gives the evaluation settings only, and the code's defaults are used
+   when there is none) and the record folder; a cache folder that is inside the repository but is not the default cache
+   is refused, and a model file that does not exist is an error When `--write` is given the run is authorized by the one
+   rule of `RunScope` (see *ArtifactGuard*) before the pins are loaded or anything is fetched: the record is written
+   into the committed folder `docs/evaluation/text-en/external` only when the model, the training record and the pins
+   are the committed ones (compared as full paths with links resolved); any other model, record or pins is an experiment
+   that needs a scratch `--record-dir`, and a `--record-dir` that is inside the committed evaluation records but is not
+   this folder is refused; both are exit 2, as is a default record folder for a data folder that is not a repository's
+   `data/text-en`. `--check` writes nothing and is not restricted
 2. loads the pins and ensures each needed source is cached and verified through `ExternalSourceCache`, where the needed
    sources are `whd` for either WikipediaHomographData set and `bench` for the benchmark, so a run with one set neither
    downloads nor verifies the other source
@@ -67,7 +75,8 @@ folder or the standard output before the inputs are settled, except the record t
 
 **Dependencies**: every other unit of the subsystem; from the TrainingDataSubsystem `CheckDataCommand` (the data folder
 discovery) and `LeakageChecker` (the path test); from the TrainingSubsystem `TrainingCorpus`, `HeteronymEvaluator`,
-`TrainingRecord`, `EvaluationRecord` and `EvaluateCommand` (the model file resolution); and the
-library's model writer for the hash of the uncompressed image.
+`TrainingRecord`, `EvaluationRecord` and `EvaluateCommand` (the model file and record resolution) and
+`CommittedArtifacts` and `RunScope` (the one rule of *ArtifactGuard*); and the library's model writer for the hash of
+the uncompressed image.
 
 **Callers**: `Program.cs` (the dispatch of the `evaluate-external` command) and the unit tests.

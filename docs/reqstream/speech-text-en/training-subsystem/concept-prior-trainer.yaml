@@ -2,14 +2,14 @@
 # Software Unit Requirements for ConceptPriorTrainer
 #
 # These requirements describe the design-level behavior of the ConceptPriorTrainer unit (and the ConceptPrior,
-# PriorWeight and PriorCrossValidation values that are documented with it), the frozen shared layer of the Text.En
+# PriorProvenance, PriorWeight and PriorCrossValidation values that are documented with it), the frozen shared layer of the Text.En
 # heteronym model: the weight that each shared-scope concept adds to the readings of each role that several lemmas
-# share, fitted once from all headwords, stored in a canonical file that the trainer reads as a fixed input, and
+# share, fitted once from all headwords, stored in a canonical file with its own provenance that the trainer reads as a fixed input, and
 # measured by held-out-lemma cross-validation. The requirements decompose the parent SpeechTextEn TrainingSubsystem
 # requirements. Each requirement states one observable behavior.
 #
-# Covered by test/DemaConsulting.Speech.Text.En.Trainer.Tests/TrainingSubsystem/ConceptPriorTrainerTests.cs and
-# ConceptPriorTests.cs.
+# Covered by test/DemaConsulting.Speech.Text.En.Trainer.Tests/TrainingSubsystem/ConceptPriorTrainerTests.cs,
+# ConceptPriorTests.cs and PriorProvenanceTests.cs.
 
 sections:
   - title: SpeechTextEn Requirements
@@ -103,26 +103,29 @@ sections:
               - id: SpeechTextEn-Training-ConceptPriorTrainer-CanonicalFile
                 title: >-
                   The ConceptPrior class shall write one canonical text for a prior whatever the order its
-                  weights were given in (UTF-8 without a byte order mark and with line feeds, four metadata
-                  lines for the file version, the scale, the temperature and the SHA-256 of the concept
-                  catalog, the table header, and one line for each weight ordered by role and then concept
-                  name), shall read that text back to the same prior and the same SHA-256, and shall give
-                  as the identity of the prior the SHA-256 of the file bytes, which changes with any weight.
+                  weights were given in (UTF-8 without a byte order mark and with line feeds, fifteen metadata
+                  lines for the file version 2, the scale, the temperature, the SHA-256 of the concept catalog
+                  and the provenance, the table header, and one line for each weight ordered by role and then
+                  concept name), shall read that text back to the same prior, the same provenance and the same
+                  SHA-256, and shall give as the identity of the prior the SHA-256 of the file bytes, which
+                  changes with any weight and with the provenance.
                 justification: |
                   The model records the hash of the prior it was trained with and the check compares it, so
                   the file has to be exactly one text per prior. Concepts are named and never numbered, so a
                   reordering of the catalog does not change the file, and the catalog's own hash is stored
-                  so that a prior is never applied to a catalog it was not fitted with.
+                  so that a prior is never applied to a catalog it was not fitted with. The provenance is
+                  part of the file, so a prior and the statement of what it was fitted from cannot be
+                  separated or edited apart.
                 tests:
                   - ConceptPrior_Serialize_AnyOrder_IsCanonicalAndRoundTrips
-                  - ConceptPrior_Sha256_ChangesWithAnyWeight
+                  - ConceptPrior_Sha256_ChangesWithAnyWeightAndTheProvenance
                   - ConceptPrior_SaveAndLoad_RoundTrips
 
               - id: SpeechTextEn-Training-ConceptPriorTrainer-StrictParse
                 title: >-
                   The ConceptPrior class shall accept a prior file only when it is exactly the canonical text
                   of a valid prior (valid UTF-8, no byte order mark, no carriage return, a final line feed,
-                  the four metadata lines and the table header in their places, a scale and temperature in
+                  the metadata lines and the table header in their places, a scale and temperature in
                   their canonical form, the hash of the embedded concept catalog, weight lines of three cells
                   with a canonical integer, and the weights in order without repeats), and shall report every
                   defect as an InvalidDataException, a missing file included, and a missing argument as an
@@ -135,6 +138,41 @@ sections:
                   - ConceptPrior_Parse_NonCanonicalFile_ThrowsInvalidDataException
                   - ConceptPrior_Load_MissingFile_ThrowsInvalidDataException
                   - ConceptPrior_Parse_NullArguments_Throws
+
+              - id: SpeechTextEn-Training-ConceptPriorTrainer-Provenance
+                title: >-
+                  The ConceptPrior class shall carry in its own file the provenance of the fit that made it (the
+                  concept catalog version, the tagger, feature-set and trainer versions, the prior strength, the
+                  prune threshold and natural-row weight, the data hash of the rows it was fitted on and the
+                  held-out-lemma cross-validation of those rows), written by the prior command together with the
+                  weights, shall read it as strictly as the other metadata (each line in its place, once, in its
+                  canonical text and in range, the accuracy consistent with its counts, an unknown, missing,
+                  repeated or reordered line refused) and shall refuse a file of the previous version, which has
+                  no provenance, naming the version and asking for the prior command; shall refuse to save or
+                  describe a prior that has none; and shall describe a prior for the training record as a copy of
+                  the file's hash, size, scale, temperature and provenance, and the PriorProvenance value shall be
+                  valid only in range, be built from a fit's corpus, recipe and cross-validation with the versions
+                  of the build, tell whether the fit can be recomputed from the data at hand (the same data hash
+                  and versions) and refuse a recipe that differs from the prior strength, prune threshold,
+                  natural weight or concept catalog version it records, naming each difference.
+                justification: |
+                  The prior is frozen: rows added to the training data afterwards must not change what is said about
+                  the data it was fitted on. Keeping that statement inside the hashed file, written only with the
+                  weights, makes it impossible to relabel a prior as fitted from new rows, lets the training
+                  command refuse a recipe the prior was not fitted with without any record, and lets the record
+                  say truthfully that the prior and the headwords were fitted on different data.
+                tests:
+                  - ConceptPrior_Parse_DamagedProvenance_ThrowsInvalidDataException
+                  - ConceptPrior_Parse_VersionOneFile_IsRefusedAsAnOldFormat
+                  - ConceptPrior_WithoutProvenance_HasNoFileForm
+                  - ConceptPrior_ToRecord_CopiesTheFileAndItsProvenance
+                  - ConceptPrior_WithProvenance_InvalidOrOnNone_Throws
+                  - PriorProvenance_Validate_ValidProvenance_Passes
+                  - PriorProvenance_Validate_FieldOutOfRange_Throws
+                  - PriorProvenance_IsSha256_AcceptsOnlyLowerCaseHexOfTheRightLength
+                  - PriorProvenance_Of_AFit_TakesTheRecipeTheDataAndTheVersions
+                  - PriorProvenance_IsReproducibleFrom_OnlyTheSameDataAndVersions
+                  - PriorProvenance_RequireFittedWith_Recipe_AcceptsEqualAndNamesEveryDifference
 
               - id: SpeechTextEn-Training-ConceptPriorTrainer-WeightValidation
                 title: >-

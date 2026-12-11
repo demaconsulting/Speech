@@ -11,10 +11,12 @@ directories (apart from the timings of `--bench` and the progress lines of the m
 **Data Model**: `EvaluateCommand` is an internal static class with `Name` (`evaluate`). `EvaluateOptions` is the parsed
 command line: the data folder, the model directory, the model file, the prior file (or null to find it from the model),
 the requested sets, the flags for the gate, the margin study, the bench, writing the record, verifying the record and
-usage, the number of refits (or null for the record's), the previous model file (or null) and the record folder. The
+usage, the number of refits (or null for the record's), the previous model file (or null), the record folder and the
+training record file of the model under test (or null to find it from the model). The
 command keeps no state between runs.
 
-**Command line.** `evaluate [options]` with `--data <dir>`, `--model-dir <dir>`, `--model <file>`, `--prior <file>`,
+**Command line.** `evaluate [options]` with `--data <dir>`, `--model-dir <dir>`, `--model <file>`, `--record <file>`,
+`--prior <file>`,
 `--set <name>`
 (`train`, `dev`, `holdout-natural`, `holdout-independent` or `all`, which is the last three; repeatable; `dev` by
 default; `train` exists for the parity check of the training rows; `regression` and `generalization` are the evaluation
@@ -22,27 +24,46 @@ overlays, which `all` does not include), `--gate`, `--margin`, `--refits <n>`, `
 `--write`, `--check`, `--record-dir <dir>` and `--help`. A value is written `--name value` or `--name=value`. `--refits`
 takes a whole number from 10 to 20 (`EvaluationSettings.MarginRefitsMinimum` and `MarginRefitsMaximum`) and implies
 `--margin`; no other option implies a study. The exit codes are 0 (done, or the gate passed), 1 (the gate failed, or the
-evaluation record is stale) and 2 (a usage, input, I/O or data error). With `--gate` and `--check` (or `--write`)
+evaluation record is stale) and 2 (a usage, input, I/O or data error, including a refused experiment). With `--gate` and
+`--check` (or `--write`)
 together the exit code is the more severe of the two results, so 0 needs a passing gate and a current record. `--write`
 and `--check` cannot be combined; an unknown option or set name, a missing value, a number of refits that is not a whole
 number from 10 to 20, and a model file that does not exist are usage or input errors.
 
-**Locations.** The data folder is found as for `train`. The model under test is `--model`, or else `heteronyms.bin` in
-`--model-dir`, or else the committed location `src/DemaConsulting.Speech.Text.En/Resources/heteronyms.bin`. The training
-record is the `training.json` in the model directory or at the committed location
-`tools/DemaConsulting.Speech.Text.En.Trainer/training.json`; when it exists, its recipe and evaluation settings (the
-fixed floors, the margin refits and seed) are used, and otherwise the defaults. The frozen concept prior for the margin
-study is the one the model under test was built with, found by `ResolvePriorPath` in this order: the file of `--prior`;
-else the `concept-prior.tsv` of `--model-dir` (where `train --model-dir` writes it next to `heteronyms.bin`); else, for
-a `--model <file>`, the `concept-prior.tsv` in the folder of that file; else the committed prior, which is used for a
-`--model` only when the file is the committed model itself and for no `--model` at all. A `--model` file elsewhere with
-no prior beside it and no `--prior` has no prior that can be told, and the committed one is not guessed for it: the
-margin study (run by `--margin`, `--refits`, `--write` and `--check`) is then an `InvalidDataException` that names
-`--prior` and `--model-dir`, raised before any data is read or any model is fitted; runs that do not refit never need a
-prior and are not affected. The prior file used is printed (`evaluate: concept prior <path>`). The recipe and settings
-still come from the record of the model directory or the committed record; a prior stored with another scale or
-temperature than that recipe is refused by the fit. The evaluation record folder is `--record-dir` or else
-`docs/evaluation/text-en` of the repository.
+**Locations.** The data folder is found as for `train`. The committed locations come from `CommittedArtifacts.Of` (see
+*ArtifactGuard*). The model under test is `--model`, or else `heteronyms.bin` in `--model-dir`, or else the committed
+location `src/DemaConsulting.Speech.Text.En/Resources/heteronyms.bin`. The training record of the model under test, from
+which the recipe and the evaluation settings (the fixed floors, the margin refits and seed) are taken, is found by
+`ResolveRecordPath` in this order: the file of `--record`; else the `training.json` of `--model-dir`; else with no
+`--model` the committed record; else, for a `--model <file>`, the `training.json` in the folder of that file, or else
+the committed record only when the file is the committed model itself (compared as a full path with links resolved, so
+another spelling of it counts). The committed record is never taken for a model of another origin: its recipe is not
+that model's. A plain evaluation (sets, gate, flips, bench) takes the evaluation settings from the record when there is
+one and the code's defaults otherwise; everything that refits the model (`--margin`, `--refits`, `--write`, `--check`)
+needs the record, and `RequireRecipeInputs` refuses with an `InvalidDataException` that names `--record` and
+`--model-dir`, before any data is read or any model is fitted, when there is none, when the record describes another
+model (its `result.imageSha256` is not the image hash of the model under test; both are named), when the file of
+`--record` does not exist, and, after the prior is found, when the prior is not the one the record names
+(`inputs.conceptPriorSha256`; both hashes are named) or was fitted with other settings than the record's recipe
+(`PriorProvenance.RequireFittedWith`). The frozen concept prior for the margin study is the one the model under test was
+built with, found by `ResolvePriorPath` in this order: the file of `--prior`; else the `concept-prior.tsv` of
+`--model-dir` (where `train --model-dir` writes it next to `heteronyms.bin`); else, for a `--model <file>`, the
+`concept-prior.tsv` in the folder of that file; else the committed prior, which is used for a `--model` only when the
+file is the committed model itself and for no `--model` at all. A `--model` file elsewhere with no prior beside it and
+no `--prior` has no prior that can be told, and the committed one is not guessed for it: the margin study is then an
+`InvalidDataException` that names `--prior` and `--model-dir`; runs that do not refit never need a prior or a record and
+are not affected. The prior file used is printed (`evaluate: concept prior <path>`). The evaluation record folder is
+`--record-dir` or else `docs/evaluation/text-en` of the repository.
+
+**Experiment guard.** `--write` is the only act of this command that writes a file. It is authorized by the one rule of
+`RunScope` (see *ArtifactGuard*) before anything is read: the evaluation record folder is the file written; the model
+under test, the training record and the prior are the inputs, and each is the committed one only when its full path is
+the committed path. A run whose inputs are all committed (no `--model-dir`, no `--model`, no `--record`, no `--prior`
+other than the committed files) may write the committed folder `docs/evaluation/text-en` (also when `--record-dir` names
+it in another spelling); any other run is an experiment, which is refused with the exit code 2 unless `--record-dir`
+names a scratch folder. A `--record-dir` that is inside the committed evaluation records but is not this command's own
+folder (the folder of the external evaluation record, or a subfolder) is refused for every run. When `--record-dir` is
+not given the data folder must be a repository's `data/text-en`. `--check` writes nothing and is not restricted.
 
 **The quality rule.** Three parts, each of which is a separate step of the command:
 
@@ -61,8 +82,10 @@ temperature than that recipe is refused by the fit. The evaluation record folder
 
 **What it does.**
 
-1. Resolves the locations and settings, reads the model file and computes the SHA-256 of its uncompressed image (a
-   compressed or an uncompressed file gives the same hash).
+1. Resolves the locations and settings (including the record of the model under test), reads the model file and computes
+   the SHA-256 of its uncompressed image (a compressed or an uncompressed file gives the same hash). When the margin
+   study runs, checks the recipe inputs (`RequireRecipeInputs`, see *Locations*) and, for `--write`, authorizes the run
+   (see *Experiment guard*), all before anything else is read.
 2. Chooses the sets: all three, in ordinal order, followed by the overlays whose files exist (`generalization`, then
    `regression`; an absent file is named and left out, except that it is an `InvalidDataException` for a gate set with
    `--gate`), when the record is written or checked; the gate sets of the record's thresholds for `--gate`, each of
@@ -141,9 +164,11 @@ results (exit code 1), not errors. Nothing else is caught.
 
 **Dependencies**: `HeteronymEvaluator`, `EvaluationRecord` and `EvaluationOverlay`, `QualityStudy` (the margin study and
 the gate sets), `FlipReport`, `RuntimeBench` (documented above, in the same source folder), `TrainingCorpus`,
-`ConceptPrior` (through `TrainCommand.LoadPrior`), `TrainingRecord` and its settings, `FitSettings`, `TrainCommand` (the
-file-name constants and the prior loader), `CheckDataCommand` (the data folder discovery, from the
+`ConceptPrior` (through `TrainCommand.LoadPrior`), `PriorProvenance`, `TrainingRecord` and its settings, `FitSettings`,
+`TrainCommand` (the
+file-name constants and the prior loader), `CommittedArtifacts` and `RunScope` (the one rule of *ArtifactGuard*),
+`CheckDataCommand` (the data folder discovery, from the
 TrainingDataSubsystem) and `HeteronymModelWriter` (the uncompressed image used for the hash).
 
 **Callers**: `Program.cs` (the dispatch of the `evaluate` command), `EvaluateExternalCommand` (which reuses the
-resolution of the model file) and the unit tests.
+resolution of the model file and of its record) and the unit tests.

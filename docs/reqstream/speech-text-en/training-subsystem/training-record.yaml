@@ -3,7 +3,7 @@
 #
 # These requirements describe the design-level behavior of the TrainingRecord unit (and the FitSettings-based recipe,
 # EvaluationSettings, PriorRecord, TrainingInputs and TrainingResult members that are documented with it), the training
-# record (training.json, schema 4) that accompanies a trained Text.En model, decomposing the parent SpeechTextEn
+# record (training.json, schema 5) that accompanies a trained Text.En model, decomposing the parent SpeechTextEn
 # TrainingSubsystem requirements. Each requirement states one observable behavior.
 #
 # Covered by test/DemaConsulting.Speech.Text.En.Trainer.Tests/TrainingSubsystem/TrainingRecordTests.cs.
@@ -35,12 +35,15 @@ sections:
 
               - id: SpeechTextEn-Training-TrainingRecord-Layout
                 title: >-
-                  The TrainingRecord class shall write schema 4 with the sections training (the fit recipe:
+                  The TrainingRecord class shall write schema 5 with the sections training (the fit recipe:
                   scale, temperature step and divisor, prune threshold, natural weight, the five
                   regularization strengths, iteration limit, tolerance and concept catalog version),
                   evaluation (the bootstrap settings, then the margin refits and seed, then the gate floors),
-                  prior (the hash of the prior file, the data hash, the weight count, the prior's own
-                  settings and the held-out-lemma cross-validation), inputs (the data, feature stream, tagger,
+                  prior (a copy of what the prior file says about itself: the hash of the prior file, the
+                  weight count, the scale and temperature it is stored with, and its provenance, the concept
+                  catalog, tagger, feature-set and trainer versions, the prior strength, prune threshold and
+                  natural weight it was fitted with, the data hash of the rows it was fitted on and its
+                  held-out-lemma cross-validation), inputs (the data hash of the headword fit, the feature stream, tagger,
                   feature set, model binary format, inventory, trainer, concept catalog and prior hashes or
                   versions and the row counts) and result (the temperature, the development counts, the weight, group and prior
                   weight counts, the groups that did not converge, the slowest group and its iterations, and
@@ -50,10 +53,11 @@ sections:
                   A reviewer and the check compare the record by name, so the layout is part of the
                   contract. The recipe, the frozen prior and the concept catalog are everything besides the
                   rows that determines the weights of a headword, so each is recorded with its identity, and
-                  a record that carried settings of another trainer could not be trusted to describe this
-                  one.
+                  the data of the prior and the data of the headwords are recorded apart, because the prior
+                  is frozen while rows are added. A record that carried settings of another trainer could not
+                  be trusted to describe this one.
                 tests:
-                  - TrainingRecord_ToJson_IsSchema4WithoutThePerceptronSettings
+                  - TrainingRecord_ToJson_IsSchema5WithoutThePerceptronSettings
                   - TrainingRecord_ToJson_EvaluationBlockHasTheMarginSettings
                   - TrainingRecord_ToJson_NamesEveryFieldOfTheRecipePriorAndFit
 
@@ -79,16 +83,20 @@ sections:
                   setting outside its range, including a recipe setting that is out of range or a
                   regularization of zero, a margin refit count outside 10 to 20, a gate threshold outside 1 to
                   10,000 basis points, an unknown gate set or a gate set that is repeated, and a prior block
-                  that is not consistent with itself (negative counts, more rows correct than scored, or
-                  basis points that are not the accuracy of the counts).
+                  that is not consistent with itself (a hash that is not a lower-case SHA-256, negative counts,
+                  more rows correct than scored, basis points that are not the accuracy of the counts, a scale
+                  or temperature that is not usable, or a provenance field out of range), and a record of the
+                  previous schema.
                 justification: |
                   The record drives retraining and the quality gate. A damaged or hand-edited record must be
                   refused and explained, not trusted.
                 tests:
                   - TrainingRecord_Parse_MalformedOrOtherSchema_ThrowsInvalidDataException
+                  - TrainingRecord_Parse_PreviousSchema_ThrowsUnsupportedSchema
                   - TrainingRecord_Parse_MissingProperty_ThrowsNamingTheProperty
                   - TrainingRecord_Parse_SettingOutOfRange_ThrowsInvalidDataException
                   - TrainingRecord_Parse_InconsistentPriorBlock_ThrowsInvalidDataException
+                  - TrainingRecord_Parse_PriorBlockWithoutUsableScaleOrTemperature_ThrowsInvalidDataException
                   - PriorRecord_Validate_EmptyAndExactCounts_AreConsistent
 
               - id: SpeechTextEn-Training-TrainingRecord-CanonicalText

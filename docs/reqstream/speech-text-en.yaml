@@ -519,6 +519,7 @@ sections:
         children:
           - SpeechTextEn-Training-RepeatableModel
           - SpeechTextEn-Training-CommandContract
+          - SpeechTextEn-Training-CommittedRunGuard
           - SpeechTextEn-Training-HoldoutFreeTraining
           - SpeechTextEn-Training-PinnedRecipe
         tests:

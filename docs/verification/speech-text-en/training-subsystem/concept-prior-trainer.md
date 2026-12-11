@@ -2,15 +2,17 @@
 
 #### Verification Approach
 
-`ConceptPriorTrainer` (with `ConceptPrior`, `PriorWeight` and `PriorCrossValidation`) is verified by automated unit
-tests in two files under `test/DemaConsulting.Speech.Text.En.Trainer.Tests/TrainingSubsystem/`. `ConceptPriorTests.cs`
-builds priors from named weights of the embedded concept catalog and checks the file, the hash, the strict reader and
-the sums directly. `ConceptPriorTrainerTests.cs` fits and cross-validates on the small corpus of the grouped corpus
-fixture: the lemmas `bass` (roles that no other lemma has), `lead`, `record`, `wind` and `wound` with the roles `noun`
-and `verb` shared by several lemmas, and training rows that follow clear phrase patterns, so that the shared roles and
-the eligible lemmas are known in advance. The tests use the real tokenizer, tagger, feature extractor and solver;
-nothing is mocked. The strict reader is tested with a theory in which one defect at a time is introduced into the text
-of a valid file.
+`ConceptPriorTrainer` (with `ConceptPrior`, `PriorProvenance`, `PriorWeight` and `PriorCrossValidation`) is verified by
+automated unit tests in three files under `test/DemaConsulting.Speech.Text.En.Trainer.Tests/TrainingSubsystem/`.
+`ConceptPriorTests.cs` builds priors from named weights of the embedded concept catalog, gives them a sample provenance
+and checks the file, the hash, the strict reader (the weights and the provenance lines) and the sums directly.
+`PriorProvenanceTests.cs` checks the provenance value: its validation, how it is built for a fit, when it can be
+recomputed and which recipes it accepts. `ConceptPriorTrainerTests.cs` fits and cross-validates on the small corpus of
+the grouped corpus fixture: the lemmas `bass` (roles that no other lemma has), `lead`, `record`, `wind` and `wound` with
+the roles `noun` and `verb` shared by several lemmas, and training rows that follow clear phrase patterns, so that the
+shared roles and the eligible lemmas are known in advance. The tests use the real tokenizer, tagger, feature extractor
+and solver; nothing is mocked. The strict reader is tested with theories in which one defect at a time is introduced
+into the text of a valid file.
 
 #### Test Environment
 
@@ -40,27 +42,45 @@ of a valid file.
 - **Fit failure**: a scale of 0 throws `InvalidDataException`; an iteration limit of 1 throws `InvalidDataException`
   whose message contains `did not reach the gradient tolerance`.
 - **Canonical file**: four weights given in forward and reversed order give the same bytes; the bytes read back to the
-  same weights, scale, temperature and hash; the text starts with the metadata lines `# concept-prior`, `# scale`,
-  `# temperature` and `# concepts-sha256` and the header `role`, `concept`, `weight`, ends with a line feed and holds no
+  same weights, scale, temperature, provenance and hash; the text starts with the fifteen metadata lines (file version
+  `2`, `# scale`, `# temperature`, `# concepts-sha256` and the eleven lines of the provenance, in order) and the header
+  `role`, `concept`, `weight`, ends with a line feed and holds no
   carriage return; the hash is the SHA-256 of the bytes, has 64 hexadecimal digits and differs for a weight of 12 and
-  13; the file round trips through the file system byte for byte.
+  13 and for another data hash in the provenance; the file round trips through the file system byte for byte.
 - **Strict parse**: each of the twenty defects of the theory (a byte order mark, carriage returns, no final line feed,
-  an empty file, a short header, another file version, a renamed scale line, a scale that is not an integer, a
+  an empty file, a short header, a file of the previous version, a renamed scale line, a scale that is not an integer, a
   temperature that is not canonical, another catalog hash, another table header, a two-cell line, a plus sign, a zero, a
   weight of 40,000, unordered lines, a repeated line, an unknown concept, a word-scope concept and invalid UTF-8) throws
   `InvalidDataException`; a missing file throws `InvalidDataException`; null bytes, catalog, path or save path throw
   `ArgumentNullException`.
+- **Provenance**: each of the thirty-eight damages of the theory throws `InvalidDataException` (a canonical-form defect
+  of each of the eleven values: a leading zero, a plus sign, a sign, text that is not a number, an infinite strength, a
+  trailing zero; an out-of-range value; a hash that is short, in upper case or not hexadecimal; a tagger version that is
+  empty, has a space or is too long; correct rows above the rows scored or rows below the correct ones; basis points
+  that are not the accuracy of the counts; and a metadata line that is missing, repeated, reordered, unknown, renamed,
+  added before the header, without a value, with two values or without a tab); a file of version 1 is refused with a
+  message that contains `file version '1', not 2` and `train-prior`; a prior without provenance has `Provenance` null,
+  cannot be saved (`InvalidOperationException`, no file is created), cannot be described for the record
+  (`InvalidOperationException`), has text that the reader refuses and has another hash than the same prior with
+  provenance; the record block of a prior holds its hash, weight count, scale, temperature and provenance and is valid;
+  an invalid provenance, a null one and a provenance given to the never-fitted prior are refused; the provenance
+  validation refuses each of twenty-three out-of-range fields and accepts a valid one, an empty-prior evidence and the
+  longest tagger version; the hash test accepts exactly 64 lower-case hexadecimal characters; the provenance of a fit
+  takes the recipe, the data hash, the cross-validation and the versions of the build; the evidence can be recomputed
+  only from the same data (not after a row was added) and the same concept, tagger, feature-set and trainer versions;
+  the recipe check accepts the recipe the prior was fitted with and names the strength, prune threshold, natural weight
+  and concept catalog version when they differ, and only the ones that differ.
 - **Weight validation**: an unknown concept, a word-scope concept, a weight of 0 or -32768, a repeated pair, a scale of
   0 and a temperature of 0 each throw `InvalidDataException`; so does an empty prior (no weight) with a scale of 0 or -1
   and with a temperature of 0, -19.6, not-a-number, positive infinity or negative infinity, both from the constructor
   and as a file (the file cases also include a scale and temperature of 0 together); an empty prior file with the right
-  metadata reads, and with file version 2 or another catalog hash throws; so does every malformed role of the theory
-  (empty, upper case, a space, leading or trailing space, leading or trailing hyphen, leading, trailing or doubled dot,
-  three dot-separated segments, an underscore, non-ASCII letters, a line feed and a control character) and a role of 63
-  characters (one over the grammar's limit), while a role of 62 characters and the well-formed roles `noun`,
-  `verb-past`, `a1`, `0` and `noun.proper` are accepted and writable; the reader refuses a file whose role is upper
-  case, has a space, starts or ends with a hyphen, is non-ASCII or has three segments; a null catalog or weights throw
-  `ArgumentNullException`.
+  metadata reads, and with file version 1 or 3 or another catalog hash throws; so does every malformed role of the
+  theory (empty, upper case, a space, leading or trailing space, leading or trailing hyphen, leading, trailing or
+  doubled dot, three dot-separated segments, an underscore, non-ASCII letters, a line feed and a control character) and
+  a role of 63 characters (one over the grammar's limit), while a role of 62 characters and the well-formed roles
+  `noun`, `verb-past`, `a1`, `0` and `noun.proper` are accepted and writable; the reader refuses a file whose role is
+  upper case, has a space, starts or ends with a hyphen, is non-ASCII or has three segments; a null catalog or weights
+  throw `ArgumentNullException`.
 - **Sum**: with the weights noun 12 and 31 for two concepts and verb -5, the sums are 12, 43 (two concepts), 12 (a
   concept without a weight added), -5 for the verb, 0 for a role without a weight and 0 for no active concept; a null
   role throws.
@@ -117,8 +137,8 @@ corpus.
 
 ##### Canonical file
 
-**Tests**: `ConceptPrior_Serialize_AnyOrder_IsCanonicalAndRoundTrips`, `ConceptPrior_Sha256_ChangesWithAnyWeight`,
-`ConceptPrior_SaveAndLoad_RoundTrips`
+**Tests**: `ConceptPrior_Serialize_AnyOrder_IsCanonicalAndRoundTrips`,
+`ConceptPrior_Sha256_ChangesWithAnyWeightAndTheProvenance`, `ConceptPrior_SaveAndLoad_RoundTrips`
 
 ##### Strict parse
 
@@ -127,6 +147,24 @@ corpus.
 
 Each defect is made in the text of a valid file with two weights and the reader must refuse it. The theory shows that
 the reader refuses the defect; it does not check which message is given.
+
+##### Provenance
+
+**Tests**: `ConceptPrior_Parse_DamagedProvenance_ThrowsInvalidDataException` (a theory over thirty-eight damages),
+`ConceptPrior_Parse_VersionOneFile_IsRefusedAsAnOldFormat`, `ConceptPrior_WithoutProvenance_HasNoFileForm`,
+`ConceptPrior_ToRecord_CopiesTheFileAndItsProvenance`, `ConceptPrior_WithProvenance_InvalidOrOnNone_Throws`,
+`PriorProvenance_Validate_ValidProvenance_Passes`, `PriorProvenance_Validate_FieldOutOfRange_Throws` (a theory over
+twenty-three fields), `PriorProvenance_IsSha256_AcceptsOnlyLowerCaseHexOfTheRightLength`,
+`PriorProvenance_Of_AFit_TakesTheRecipeTheDataAndTheVersions`,
+`PriorProvenance_IsReproducibleFrom_OnlyTheSameDataAndVersions`,
+`PriorProvenance_RequireFittedWith_Recipe_AcceptsEqualAndNamesEveryDifference`
+
+The provenance theory damages the value of one line of a valid file at a time (or the structure of the lines), so that
+every field is shown to be read in its canonical form and range, and the reader is shown to refuse an unknown, missing,
+repeated or reordered line. The version 1 file is written in the old layout (four metadata lines, the weights) and its
+refusal message is checked. The recomputation test appends a training row to the fixture and shows that the provenance
+of the old corpus is no longer reproducible from the new one. The recipe check is run against the default recipe with
+one and with every setting changed.
 
 ##### Weight validation
 
@@ -163,5 +201,5 @@ the rows an independent filter selects and compares the total, the folds and the
 
 **Test**: `PriorCrossValidation_BasisPoints_RoundsHalfUp`
 
-The `Describe` method that copies the prior's identity and the cross-validation into the training record is exercised
-through the `train-prior` command tests of the TrainPriorCommand unit.
+The `ConceptPriorTrainer.Record` method that gives a fitted prior its provenance (the recipe, the versions, the data
+hash and the cross-validation) is exercised through the `train-prior` command tests of the TrainPriorCommand unit.

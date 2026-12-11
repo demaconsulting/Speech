@@ -24,13 +24,17 @@ written down.
   requires 100 to 1,000,000 resamples, a confidence of 50 to 99 percent, 10 to 20 margin refits, and at least one
   threshold, known gate sets once each in ordinal order and thresholds of 1 to 10,000; `SameValues` compares two
   settings value by value, which the training check uses
-- `PriorRecord`: what the frozen concept prior was made from and how well it generalizes, as `train-prior` recorded it:
-  the SHA-256 of the file, the data hash of the corpus it was fitted from, its weight count, the regularization, prune
-  threshold and natural weight it was fitted with, and the held-out-lemma cross-validation as the rows correct, the rows
-  scored and the accuracy in basis points. `Validate` requires counts that are not negative, correct rows that do not
-  exceed the rows scored and basis points that are the accuracy of those counts (`PriorCrossValidation.BasisPointsOf`,
-  rounded half up); `Parse` applies it, so an inconsistent block is not a valid record. `train --check` verifies every
-  field of the block (see *TrainCommand Design*)
+- `PriorRecord`: what the frozen concept prior is, as the prior file says about itself and `train` copies it: the
+  SHA-256 of the file, its weight count, the scale and temperature its weights are stored with, and its provenance
+  (`PriorProvenance`, see *ConceptPriorTrainer Design*): the concept catalog, tagger, feature-set and trainer versions
+  of the fit, the prior strength, prune threshold and natural weight it was fitted with, the data hash of the rows it
+  was fitted on, and the held-out-lemma cross-validation as the rows correct, the rows scored and the accuracy in basis
+  points. `Validate` requires a lower-case SHA-256, counts that are not negative, a usable scale and temperature, a
+  valid provenance (ranges, a lower-case data hash, correct rows that do not exceed the rows scored and basis points
+  that are the accuracy of those counts, `PriorCrossValidation.BasisPointsOf`, rounded half up); `Parse` applies it, so
+  an inconsistent block is not a valid record. The block is never derived from the data at hand: `train --check`
+  requires it to equal the prior file's own description field by field (see *TrainCommand Design*), and
+  `inputs.dataSha256`, the data of the headword fit, is recorded apart from `prior.dataSha256`, the data of the prior
 - `TrainingInputs`: what the training read: the data hash, the feature stream hash, the tagger version, the feature-set
   version, the model binary format version (`ModelBinaryFormat.FormatVersion`, also written in the model header), the
   inventory version, the trainer version, the concept catalog version and hash, the hash of the concept
@@ -42,7 +46,7 @@ written down.
   groups whose solver did not converge (a recorded model has none), the most iterations of any group and the name of the
   first group that took them (`-` when nothing was fitted), the size of the uncompressed image and its SHA-256
 - `TrainingRecord`: the five parts above (`Training`, `Evaluation`, `Prior`, `Inputs`, `Result`), with the layout
-  version `SchemaVersion` (4); a record of another schema is rejected
+  version `SchemaVersion` (5); a record of another schema is rejected
 
 **The record layout.** `training.json` is one JSON object with a fixed key order and the members `schema`, `training`,
 `evaluation`, `prior`, `inputs` and `result`, in the order of the records above:
@@ -51,8 +55,9 @@ written down.
   with `lexical`, `structure`, `concept`, `bias` and `prior`), `maxIterations`, `tolerance`, `conceptsVersion`
 - `evaluation`: `resamples`, `confidencePercent`, `bootstrapSeed`, `margin` (an object with `refits` and `seed`) and
   `gate` (an array of objects with `set` and `minAccuracyBasisPoints`)
-- `prior`: `sha256`, `dataSha256`, `weightCount`, `lambda`, `pruneThreshold`, `naturalWeight`, `lemmaCvCorrect`,
-  `lemmaCvRows`, `lemmaCvBp`
+- `prior`: `sha256`, `weightCount`, `scale`, `temperature`, `conceptsVersion`, `taggerVersion`, `featureSetVersion`,
+  `trainerVersion`, `lambda`, `pruneThreshold`, `naturalWeight`, `dataSha256`, `lemmaCvCorrect`, `lemmaCvRows`,
+  `lemmaCvBp`
 - `inputs`: `dataSha256`, `featuresSha256`, `taggerVersion`, `featureSetVersion`, `modelFormatVersion`,
   `inventoryVersion`, `trainerVersion`,
   `conceptsVersion`, `conceptsSha256`, `conceptPriorSha256`, then `trainRows`, `trainUsed`, `trainSkippedUnaligned`,
@@ -67,9 +72,12 @@ prior's `lambda`) are JSON numbers written with the shortest round-trip form and
 of the result is written as a string with the round-trip format and the invariant culture. It holds no time stamp, host
 name or duration, so the same record always renders to the same bytes and a committed record is comparable. The hashes
 are lower-case hexadecimal. The record is data of the repository, but is not a hand-edited file: `train` writes it,
-`train-prior` rewrites its `prior` block and `train --check` verifies it. Schema 4 differs from schema 3 only by
-`inputs.modelFormatVersion`, which records the binary format version of the model file so that the record, the code
-(`ModelBinaryFormat.FormatVersion`) and the model header can be compared; a record of schema 3 is refused and is
+`train-prior` rewrites its `prior` block and `train --check` verifies it. Schema 5 differs from schema 4 in the `prior`
+block only: the block is now a copy of the provenance that the prior file carries (it gains `scale`, `temperature`,
+`conceptsVersion`, `taggerVersion`, `featureSetVersion` and `trainerVersion`, and its `dataSha256` is the data the prior
+was fitted on, no longer the data at hand when the record was written). Schema 4 added `inputs.modelFormatVersion`,
+which records the binary format version of the model file so that the record, the code
+(`ModelBinaryFormat.FormatVersion`) and the model header can be compared; a record of schema 4 or 3 is refused and is
 rewritten by `train`.
 
 **Key Methods**:
@@ -97,6 +105,6 @@ the exception as an input error (or, for `train --check`, as a stale record).
 **Dependencies**: the framework only (`System.Text.Json`, invariant-culture formatting), and within the trainer
 `FitSettings` (the recipe) and `HeteronymEvaluator.GateSets` (the known gate sets).
 
-**Callers**: `ModelSelection` (the inputs and result it builds), `ConceptPriorTrainer` (the prior block),
+**Callers**: `ModelSelection` (the inputs and result it builds), `ConceptPrior` (`ToRecord`, the prior block),
 `HeteronymEvaluator`, `QualityStudy` and `EvaluationRecord` (the evaluation settings), `TrainCommand`,
 `TrainPriorCommand` and `EvaluateCommand` (writing, reading and verifying the record) and the unit tests.

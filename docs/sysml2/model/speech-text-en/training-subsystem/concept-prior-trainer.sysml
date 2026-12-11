@@ -16,14 +16,15 @@ package SpeechTextEn_ConceptPriorTrainer {
              * rows in canonical content order), measures by five-fold held-out-lemma cross-validation how well the
              * layer alone decides words it was not fitted on (accuracy in basis points), and holds the prior itself:
              * its canonical file concept-prior.tsv (UTF-8, LF, metadata lines for the layout version, the scale, the
-             * temperature and the SHA-256 of the concept catalog, then role, concept name and weight in order), its
+             * temperature, the SHA-256 of the concept catalog and the provenance of its own fit, then role, concept
+             * name and weight in order), its
              * SHA-256 identity, a strict parser, the role-and-concept sums that every headword's fit takes as offsets,
-             * and the entries the model writer stores. Also holds the ConceptPrior, PriorWeight and
+             * and the entries the model writer stores. Also holds the ConceptPrior, PriorProvenance, PriorWeight and
              * PriorCrossValidation values. */
 
         metadata info : SoftwareInfo {
-            sourceFiles = ("tools/DemaConsulting.Speech.Text.En.Trainer/TrainingSubsystem/ConceptPriorTrainer.cs", "tools/DemaConsulting.Speech.Text.En.Trainer/TrainingSubsystem/ConceptPrior.cs");
-            testFiles = ("test/DemaConsulting.Speech.Text.En.Trainer.Tests/TrainingSubsystem/ConceptPriorTrainerTests.cs", "test/DemaConsulting.Speech.Text.En.Trainer.Tests/TrainingSubsystem/ConceptPriorTests.cs");
+            sourceFiles = ("tools/DemaConsulting.Speech.Text.En.Trainer/TrainingSubsystem/ConceptPriorTrainer.cs", "tools/DemaConsulting.Speech.Text.En.Trainer/TrainingSubsystem/ConceptPrior.cs", "tools/DemaConsulting.Speech.Text.En.Trainer/TrainingSubsystem/PriorProvenance.cs");
+            testFiles = ("test/DemaConsulting.Speech.Text.En.Trainer.Tests/TrainingSubsystem/ConceptPriorTrainerTests.cs", "test/DemaConsulting.Speech.Text.En.Trainer.Tests/TrainingSubsystem/ConceptPriorTests.cs", "test/DemaConsulting.Speech.Text.En.Trainer.Tests/TrainingSubsystem/PriorProvenanceTests.cs");
             designFiles = ("docs/design/speech-text-en/training-subsystem/concept-prior-trainer.md");
             verificationFiles = ("docs/verification/speech-text-en/training-subsystem/concept-prior-trainer.md");
             requirementFiles = ("docs/reqstream/speech-text-en/training-subsystem/concept-prior-trainer.yaml");

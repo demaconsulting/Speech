@@ -1,5 +1,6 @@
 package SpeechTextEn_EvaluateExternalCommand {
     private import SoftwareItemMetadata::*;
+    private import SpeechTextEn_ArtifactGuard::*;
     private import SpeechTextEn_CheckDataCommand::*;
     private import SpeechTextEn_EvaluateCommand::*;
     private import SpeechTextEn_EvaluationRecord::*;
@@ -20,7 +21,8 @@ package SpeechTextEn_EvaluateExternalCommand {
              * on request, verifies the pinned sources, converts and evaluates the requested external sets once with the
              * model under test (one deterministic result per set; nothing is retrained and there is no option for a
              * study of repeated trainings), prints only counts and our own identifiers,
-             * and writes or verifies the external evaluation record. Exit codes: 0 done or record current, 1 record
+             * and writes or verifies the external evaluation record, which goes into the committed folder only for the
+             * committed run (the ArtifactGuard rule). Exit codes: 0 done or record current, 1 record
              * stale, 2 usage, input, pin, hash or data error (with no figures printed). The Program.cs entry point
              * only dispatches to this unit. */
 
@@ -34,6 +36,7 @@ package SpeechTextEn_EvaluateExternalCommand {
 
         // Fetches and converts external datasets via the adapters and cache, then evaluates the model and
         // writes records.
+        dependency EvaluateExternalCommand to ArtifactGuard;
         dependency EvaluateExternalCommand to CheckDataCommand;
         dependency EvaluateExternalCommand to EvaluateCommand;
         dependency EvaluateExternalCommand to EvaluationRecord;

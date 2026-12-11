@@ -1,5 +1,6 @@
 package SpeechTextEn_TrainingSubsystem {
     private import SoftwareItemMetadata::*;
+    private import SpeechTextEn_ArtifactGuard::*;
     private import SpeechTextEn_ConceptPriorTrainer::*;
     private import SpeechTextEn_DeterministicMath::*;
     private import SpeechTextEn_DeterministicRandom::*;
@@ -31,7 +32,8 @@ package SpeechTextEn_TrainingSubsystem {
              * four scored sets with fixed floors, flip classification and parity check (HeteronymEvaluator), the
              * bootstrap margin study and the per-headword flip report of the quality rule (QualityStudy, FlipReport),
              * the evaluation record with its gate rows, flip report and margin (EvaluationRecord) and its command
-             * (EvaluateCommand). It reuses the Text.En library's internal tokenization adapter, feature extractor,
+             * (EvaluateCommand), and the one rule that keeps an experiment from the committed files (ArtifactGuard).
+             * It reuses the Text.En library's internal tokenization adapter, feature extractor,
              * concept catalog, scoring and model format through InternalsVisibleTo, so the trained model matches
              * what the analyzer computes. */
 
@@ -60,5 +62,6 @@ package SpeechTextEn_TrainingSubsystem {
         part evaluationRecord : EvaluationRecord;
         part evaluateCommand : EvaluateCommand;
         part evaluationOverlay : EvaluationOverlay;
+        part artifactGuard : ArtifactGuard;
     }
 }
