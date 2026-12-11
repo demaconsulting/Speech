@@ -316,7 +316,7 @@ internal static class EvaluateCommand
         var evaluationSettings = EvaluationSettings.Default;
         if (File.Exists(recordPath))
         {
-            var record = TrainingRecord.Parse(File.ReadAllText(recordPath));
+            var record = TrainingRecord.Load(recordPath);
             trainingSettings = record.Training;
             evaluationSettings = record.Evaluation;
         }

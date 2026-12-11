@@ -169,6 +169,137 @@ public sealed class TrainingRecordTests
         Assert.Contains(name, exception.Message);
     }
 
+    /// <summary>
+    ///     Proves a record whose values are valid but whose text is not exactly the canonical rendering is rejected: an unknown
+    ///     property, a repeated property, a reordered property, other white space, other line ends, other number formatting and a
+    ///     string escape each fail, and the message names the first differing line and says the text is not canonical.
+    /// </summary>
+    /// <param name="defect">The defect to put into the text.</param>
+    [Theory]
+    [InlineData("unknown-root-property")]
+    [InlineData("unknown-nested-property")]
+    [InlineData("unknown-gate-property")]
+    [InlineData("duplicate-property")]
+    [InlineData("duplicate-property-other-value")]
+    [InlineData("reordered-nested-properties")]
+    [InlineData("reordered-prior-properties")]
+    [InlineData("extra-spaces")]
+    [InlineData("tab-indent")]
+    [InlineData("trailing-spaces")]
+    [InlineData("compact")]
+    [InlineData("crlf")]
+    [InlineData("no-final-newline")]
+    [InlineData("extra-final-newline")]
+    [InlineData("leading-space")]
+    [InlineData("byte-order-mark")]
+    [InlineData("number-trailing-zero")]
+    [InlineData("number-exponent-case")]
+    [InlineData("temperature-spelling")]
+    [InlineData("string-escape")]
+    public void TrainingRecord_Parse_NoncanonicalText_ThrowsInvalidDataException(string defect)
+    {
+        // Arrange
+        var good = Sample.ToJson();
+        var json = defect switch
+        {
+            "unknown-root-property" => good.Replace("{\n  \"schema\": 3,\n", "{\n  \"schema\": 3,\n  \"extra\": 1,\n", StringComparison.Ordinal),
+            "unknown-nested-property" => good.Replace("\"imageBytes\": 99999,", "\"imageBytes\": 99999,\n    \"note\": \"added by hand\",", StringComparison.Ordinal),
+            "unknown-gate-property" => good.Replace("\"minAccuracyBasisPoints\": 9520", "\"minAccuracyBasisPoints\": 9520,\n        \"comment\": \"x\"", StringComparison.Ordinal),
+            "duplicate-property" => good.Replace("\"schema\": 3,", "\"schema\": 3,\n  \"schema\": 3,", StringComparison.Ordinal),
+            "duplicate-property-other-value" => good.Replace("\"scale\": 32,", "\"scale\": 64,\n    \"scale\": 32,", StringComparison.Ordinal),
+            "reordered-nested-properties" => good.Replace("\"refits\": 12,\n      \"seed\": 11", "\"seed\": 11,\n      \"refits\": 12", StringComparison.Ordinal),
+            "reordered-prior-properties" => good.Replace("\"sha256\": \"p1\",\n    \"dataSha256\": \"d2\"", "\"dataSha256\": \"d2\",\n    \"sha256\": \"p1\"", StringComparison.Ordinal),
+            "extra-spaces" => good.Replace("\"schema\": 3", "\"schema\":  3", StringComparison.Ordinal),
+            "tab-indent" => good.Replace("\n  \"training\"", "\n\t\"training\"", StringComparison.Ordinal),
+            "trailing-spaces" => good.Replace("\"schema\": 3,\n", "\"schema\": 3, \n", StringComparison.Ordinal),
+            "compact" => System.Text.Json.JsonSerializer.Serialize(System.Text.Json.JsonDocument.Parse(good).RootElement) + "\n",
+            "crlf" => good.Replace("\n", "\r\n", StringComparison.Ordinal),
+            "no-final-newline" => good[..^1],
+            "extra-final-newline" => good + "\n",
+            "leading-space" => " " + good,
+            "byte-order-mark" => "\uFEFF" + good,
+            "number-trailing-zero" => good.Replace("\"lexical\": 0.5", "\"lexical\": 0.50", StringComparison.Ordinal),
+            "number-exponent-case" => good.Replace("1E-05", "1e-05", StringComparison.Ordinal),
+            "temperature-spelling" => good.Replace("\"temperature\": \"20\"", "\"temperature\": \"20.0\"", StringComparison.Ordinal),
+            _ => good.Replace("\"slowestGroup\": \"id\"", "\"slowestGroup\": \"\\u0069d\"", StringComparison.Ordinal),
+        };
+        Assert.NotEqual(good, json);
+
+        // Act
+        var exception = Assert.Throws<InvalidDataException>(() => TrainingRecord.Parse(json));
+
+        // Assert: a defect that parses as a value reports the canonical-text rule; the others fail as invalid records
+        if (defect is not "compact" and not "byte-order-mark")
+        {
+            Assert.Contains("canonical text form", exception.Message, StringComparison.Ordinal);
+            Assert.Contains("at line", exception.Message, StringComparison.Ordinal);
+        }
+    }
+
+    /// <summary>Proves the canonical text still parses, so the strict reader accepts exactly what the writer writes (checked for the sample and for a record of the default recipe).</summary>
+    [Fact]
+    public void TrainingRecord_Parse_CanonicalText_IsAcceptedAndRendersToTheSameText()
+    {
+        // Arrange
+        var defaults = new TrainingRecord(FitSettings.Default, EvaluationSettings.Default, Sample.Prior, Sample.Inputs, Sample.Result);
+
+        // Act / Assert
+        Assert.Equal(Sample.ToJson(), TrainingRecord.Parse(Sample.ToJson()).ToJson());
+        Assert.Equal(defaults.ToJson(), TrainingRecord.Parse(defaults.ToJson()).ToJson());
+    }
+
+    /// <summary>Proves the file reader keeps a byte order mark visible (the framework's text readers drop it) and refuses carriage returns and invalid UTF-8.</summary>
+    /// <param name="defect">The defect of the file bytes.</param>
+    [Theory]
+    [InlineData("byte-order-mark")]
+    [InlineData("crlf")]
+    [InlineData("invalid-utf8")]
+    public void TrainingRecord_Load_NoncanonicalFile_ThrowsInvalidDataException(string defect)
+    {
+        // Arrange
+        var path = Path.Combine(Path.GetTempPath(), "training-record-" + Guid.NewGuid().ToString("N") + ".json");
+        var good = Sample.ToJson();
+        byte[] bytes = defect switch
+        {
+            "byte-order-mark" => [0xEF, 0xBB, 0xBF, .. System.Text.Encoding.UTF8.GetBytes(good)],
+            "crlf" => System.Text.Encoding.UTF8.GetBytes(good.Replace("\n", "\r\n", StringComparison.Ordinal)),
+            _ => [0xFF, 0xFE, 0xFD],
+        };
+        File.WriteAllBytes(path, bytes);
+        try
+        {
+            // Act / Assert
+            Assert.Throws<InvalidDataException>(() => TrainingRecord.Load(path));
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    /// <summary>Proves the file reader reads the canonical file and rejects a null path.</summary>
+    [Fact]
+    public void TrainingRecord_Load_CanonicalFile_RoundTrips()
+    {
+        // Arrange
+        var path = Path.Combine(Path.GetTempPath(), "training-record-" + Guid.NewGuid().ToString("N") + ".json");
+        File.WriteAllBytes(path, new System.Text.UTF8Encoding(false).GetBytes(Sample.ToJson()));
+        try
+        {
+            // Act
+            var loaded = TrainingRecord.Load(path);
+
+            // Assert
+            Assert.Equal(Sample.Inputs, loaded.Inputs);
+            Assert.Equal(Sample.ToJson(), loaded.ToJson());
+            Assert.Throws<ArgumentNullException>(() => TrainingRecord.Load(null!));
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
     /// <summary>Proves a setting outside its range is rejected when the record is parsed.</summary>
     [Theory]
     [InlineData("\"scale\": 32", "\"scale\": 0")]

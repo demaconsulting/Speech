@@ -226,6 +226,9 @@ internal sealed record TrainingRecord(
     /// <summary>The version of the record layout; 3 holds the per-headword fit recipe, the prior block and the concept identity.</summary>
     public const int SchemaVersion = 3;
 
+    /// <summary>The strict UTF-8 decoder: invalid bytes throw, and a byte order mark is kept in the text so the reader refuses it.</summary>
+    private static readonly UTF8Encoding StrictUtf8 = new(false, true);
+
     /// <summary>
     ///     Renders the record as text.
     /// </summary>
@@ -332,11 +335,48 @@ internal sealed record TrainingRecord(
     }
 
     /// <summary>
+    ///     Reads a record file strictly.
+    /// </summary>
+    /// <param name="path">The record file. Must not be null.</param>
+    /// <returns>The record.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="path"/> is null.</exception>
+    /// <exception cref="InvalidDataException">The bytes are not valid UTF-8, or the text is not a canonical record (see <see cref="Parse"/>).</exception>
+    /// <remarks>
+    ///     The bytes are decoded without dropping a byte order mark (the text readers of the framework do), so a file that starts
+    ///     with one is not the canonical text and is refused.
+    /// </remarks>
+    public static TrainingRecord Load(string path)
+    {
+        ArgumentNullException.ThrowIfNull(path);
+        string text;
+        try
+        {
+            text = StrictUtf8.GetString(File.ReadAllBytes(path));
+        }
+        catch (DecoderFallbackException)
+        {
+            throw new InvalidDataException("the training record is not valid UTF-8");
+        }
+
+        return Parse(text);
+    }
+
+    /// <summary>
     ///     Parses the text form of a record.
     /// </summary>
     /// <param name="json">The JSON text. Must not be null.</param>
     /// <returns>The record.</returns>
-    /// <exception cref="InvalidDataException">The text is not a valid record of this schema, or a setting is out of range.</exception>
+    /// <exception cref="InvalidDataException">
+    ///     The text is not a valid record of this schema, a setting is out of range, or the text is not exactly the canonical
+    ///     rendering (<see cref="ToJson"/>) of the values it holds: an unknown, repeated or reordered property, other white
+    ///     space, line ends or number formatting, a byte order mark or a missing final line feed.
+    /// </exception>
+    /// <remarks>
+    ///     A record is a committed, hashed artifact that the tool alone writes, so there is exactly one accepted text per record:
+    ///     after the values are read, the record renders itself and the rendering must equal the input character by character.
+    ///     That one comparison makes the reader reject everything the typed reads would otherwise ignore (an added or repeated
+    ///     property, a different order or layout).
+    /// </remarks>
     public static TrainingRecord Parse(string json)
     {
         ArgumentNullException.ThrowIfNull(json);
@@ -432,12 +472,42 @@ internal sealed record TrainingRecord(
                 Section(result, "imageBytes").GetInt32(),
                 Section(result, "imageSha256").GetString() ?? string.Empty);
 
-            return new TrainingRecord(settings, evaluationSettings, recordedPrior, recordedInputs, recordedResult);
+            var parsed = new TrainingRecord(settings, evaluationSettings, recordedPrior, recordedInputs, recordedResult);
+            RequireCanonical(json, parsed.ToJson());
+            return parsed;
         }
-        catch (Exception exception) when (exception is JsonException or InvalidOperationException or FormatException or KeyNotFoundException)
+        catch (Exception exception) when (exception is JsonException or InvalidOperationException or FormatException or KeyNotFoundException or OverflowException or ArgumentException)
         {
             throw new InvalidDataException("the training record is not valid: " + exception.Message, exception);
         }
+    }
+
+    /// <summary>
+    ///     Requires that a text is exactly the canonical rendering of the record it was read as.
+    /// </summary>
+    /// <param name="actual">The text that was read.</param>
+    /// <param name="canonical">The canonical rendering of the values that were read from it.</param>
+    /// <exception cref="InvalidDataException">The texts differ; the message names the first line that differs (the text itself is not echoed).</exception>
+    private static void RequireCanonical(string actual, string canonical)
+    {
+        if (string.Equals(actual, canonical, StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        // Name the first differing line so a maintainer can find an added property or a reformatted value.
+        var actualLines = actual.Split('\n');
+        var canonicalLines = canonical.Split('\n');
+        var line = 0;
+        while (line < actualLines.Length && line < canonicalLines.Length && string.Equals(actualLines[line], canonicalLines[line], StringComparison.Ordinal))
+        {
+            line++;
+        }
+
+        throw new InvalidDataException(
+            $"the training record is not in its canonical text form (it differs from the rendering of its own values at line {line + 1}: "
+            + "an unknown, repeated or reordered property, other white space, line ends or number formatting, or a byte order mark); "
+            + "only the trainer writes the record, so retrain instead of editing it");
     }
 
     /// <summary>

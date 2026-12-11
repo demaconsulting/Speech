@@ -73,7 +73,14 @@ are lower-case hexadecimal. The record is data of the repository, but is not a h
 - **TrainingRecord.Parse(json)**: parses and validates a record: every member of the layout is required, the recipe and
   the evaluation settings are validated after reading. A null text throws `ArgumentNullException`. Malformed JSON, a
   missing or mistyped member (the message names the property), an unsupported schema version or a setting out of range
-  is an `InvalidDataException` with a message that names the problem
+  is an `InvalidDataException` with a message that names the problem. The text must also be **canonical**: once the
+  values are read, the record renders itself with `ToJson()` and the rendering must equal the input character by
+  character, so an unknown, repeated or reordered property, other white space or indentation, CRLF or another line end,
+  a missing or extra final line feed, another number format (`0.50`, `1e-05`) or a string escape, and a byte order mark
+  are all refused; the message names the first line that differs and does not echo the text
+- **TrainingRecord.Load(path)**: reads a record file: the bytes are decoded as strict UTF-8 without dropping a byte
+  order mark (the framework's text readers drop it, which would hide one), and the text is handed to `Parse`; invalid
+  UTF-8 is an `InvalidDataException`. The commands read the record with `Load`
 
 **Error Handling**: every defect of a record is an `InvalidDataException`; the JSON, format and lookup exceptions of
 the parser are translated into it, with the original as the inner exception. Nothing else is caught. The commands treat

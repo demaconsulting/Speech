@@ -443,6 +443,43 @@ public sealed class TrainCommandTests
         Assert.Contains("record", missing.Output);
     }
 
+    /// <summary>Proves a record whose values are those of the current training but whose text is not the canonical text (an added property, a repeated property, CRLF, a byte order mark or other layout) is stale, not current.</summary>
+    /// <param name="defect">The defect to put into the committed record's bytes.</param>
+    [Theory]
+    [InlineData("extra-property")]
+    [InlineData("duplicate-property")]
+    [InlineData("crlf")]
+    [InlineData("byte-order-mark")]
+    [InlineData("compact")]
+    [InlineData("extra-blank-line")]
+    public void TrainCommand_Run_CheckWithNoncanonicalRecord_ExitsOne(string defect)
+    {
+        // Arrange
+        using var fixture = new TrainingFixture();
+        CommandHarness.TrainFixtureModel(fixture);
+        var recordPath = Path.Combine(fixture.ModelDirectory, Record);
+        var good = File.ReadAllText(recordPath);
+        var utf8 = new System.Text.UTF8Encoding(false);
+        var bytes = defect switch
+        {
+            "extra-property" => utf8.GetBytes(good.Replace("\"schema\": 3,\n", "\"schema\": 3,\n  \"note\": \"hand edit\",\n", StringComparison.Ordinal)),
+            "duplicate-property" => utf8.GetBytes(good.Replace("\"schema\": 3,\n", "\"schema\": 3,\n  \"schema\": 3,\n", StringComparison.Ordinal)),
+            "crlf" => utf8.GetBytes(good.Replace("\n", "\r\n", StringComparison.Ordinal)),
+            "byte-order-mark" => [0xEF, 0xBB, 0xBF, .. utf8.GetBytes(good)],
+            "compact" => utf8.GetBytes(System.Text.Json.JsonSerializer.Serialize(System.Text.Json.JsonDocument.Parse(good).RootElement) + "\n"),
+            _ => utf8.GetBytes(good + "\n"),
+        };
+        Assert.NotEqual(utf8.GetBytes(good), bytes);
+        File.WriteAllBytes(recordPath, bytes);
+
+        // Act
+        var (exitCode, output, _) = CommandHarness.Train(fixture, "--check", "--model-dir", fixture.ModelDirectory);
+
+        // Assert
+        Assert.Equal(1, exitCode);
+        Assert.Contains("STALE: the training record is not", output);
+    }
+
     /// <summary>Proves a data error while checking (a label that is not a candidate) is a usage or input error, not staleness.</summary>
     [Fact]
     public void TrainCommand_Run_CheckWithDataError_ExitsTwo()

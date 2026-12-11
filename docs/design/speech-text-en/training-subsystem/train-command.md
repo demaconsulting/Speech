@@ -79,21 +79,23 @@ the 490 KB model in about 2.3 ms on a loaded machine), and the image in memory i
   all rows), the number of groups fitted and not converged with the slowest group and its iteration count, the
   temperature, the weight count with the compressed and uncompressed sizes, the image hash and, for information only,
   the time taken (never written to a file). It returns 0
-- **Check** (private): the verification. A missing or unparsable record is stale (the record is parsed with
-  `TrainingRecord.Parse`). A prior file that is missing, not valid or of another catalog is stale ("the concept prior is
-  not usable", exit 1, not 2) and nothing is retrained. Otherwise it retrains with the recipe in the record and the
-  prior file and compares, naming every difference: the recipe in the record against `FitSettings.Default`; the data
-  hash, the tagger version, the concept catalog version and hash, the hash of the prior file, the feature-set, inventory
-  and trainer versions, the feature stream hash and the recorded row counts (the inputs); the prior block of the record
-  (its hash and weight count against the file, and its regularization, prune threshold and natural weight against the
-  recipe's); the image hash and the other recorded results; the committed model file, which is turned into an
-  uncompressed image (`HeteronymModelWriter.ToUncompressedImage`) and compared byte for byte with the retrained
-  uncompressed image; and the evaluation and gate settings of the record against `EvaluationSettings.Default`
-  (`SameValues`), so a threshold edited in only one of the two places is found. A recipe in the record that cannot be
-  retrained with the prior and the data is stale. The compressed bytes are never compared, because they depend on the
-  runtime's Deflate implementation, so a recompressed model with equal content is current. A missing model file or one
-  that is not a valid model is stale. The prior is verified by its hash and never refitted. It prints
-  `train: --check: OK (...)` and returns 0, or one `STALE` line per difference and a `FAILED` line and returns 1
+- **Check** (private): the verification. A missing or unreadable record is stale (the record is read with
+  `TrainingRecord.Load`, which refuses invalid UTF-8, a byte order mark and any text that is not the canonical rendering
+  of its own values, so an added or repeated property, CRLF or other layout makes the record stale). A prior file that
+  is missing, not valid or of another catalog is stale ("the concept prior is not usable", exit 1, not 2) and nothing is
+  retrained. Otherwise it retrains with the recipe in the record and the prior file and compares, naming every
+  difference: the recipe in the record against `FitSettings.Default`; the data hash, the tagger version, the concept
+  catalog version and hash, the hash of the prior file, the feature-set, inventory and trainer versions, the feature
+  stream hash and the recorded row counts (the inputs); the prior block of the record (its hash and weight count against
+  the file, and its regularization, prune threshold and natural weight against the recipe's); the image hash and the
+  other recorded results; the committed model file, which is turned into an uncompressed image
+  (`HeteronymModelWriter.ToUncompressedImage`) and compared byte for byte with the retrained uncompressed image; and the
+  evaluation and gate settings of the record against `EvaluationSettings.Default` (`SameValues`), so a threshold edited
+  in only one of the two places is found. A recipe in the record that cannot be retrained with the prior and the data is
+  stale. The compressed bytes are never compared, because they depend on the runtime's Deflate implementation, so a
+  recompressed model with equal content is current. A missing model file or one that is not a valid model is stale. The
+  prior is verified by its hash and never refitted. It prints `train: --check: OK (...)` and returns 0, or one `STALE`
+  line per difference and a `FAILED` line and returns 1
 
 **Error Handling**: `IOException`, `UnauthorizedAccessException`, `InvalidDataException` (data, setting, record and
 prior errors, a solver that does not converge), `ArgumentException` and `NotSupportedException` are caught by `Run` and

@@ -86,3 +86,22 @@ sections:
                   - TrainingRecord_Parse_MalformedOrOtherSchema_ThrowsInvalidDataException
                   - TrainingRecord_Parse_MissingProperty_ThrowsNamingTheProperty
                   - TrainingRecord_Parse_SettingOutOfRange_ThrowsInvalidDataException
+
+              - id: SpeechTextEn-Training-TrainingRecord-CanonicalText
+                title: >-
+                  The TrainingRecord class shall accept a record text only when it is exactly the canonical
+                  text the class writes for the values the text holds, and shall reject with an
+                  InvalidDataException, naming the first line that differs, a text with an unknown, repeated or
+                  reordered property, other white space or indentation, other line ends, a missing or extra final
+                  line feed, other number formatting or string escapes, or a byte order mark, and shall read a
+                  record file from its bytes, without dropping a byte order mark, as strictly decoded UTF-8.
+                justification: |
+                  The record is a committed, hashed artifact that only the tool writes, and the check
+                  compares what it parses. A reader that ignored an added property or accepted another layout
+                  would let a hand-edited or augmented file pass as current, so there is exactly one accepted
+                  text for a record.
+                tests:
+                  - TrainingRecord_Parse_NoncanonicalText_ThrowsInvalidDataException
+                  - TrainingRecord_Parse_CanonicalText_IsAcceptedAndRendersToTheSameText
+                  - TrainingRecord_Load_NoncanonicalFile_ThrowsInvalidDataException
+                  - TrainingRecord_Load_CanonicalFile_RoundTrips

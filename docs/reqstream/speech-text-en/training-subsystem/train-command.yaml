@@ -129,8 +129,9 @@ sections:
                   catalog, the feature stream, the feature set, inventory or trainer version, a recipe in
                   the record that is not the code's or that no longer fits, a record whose prior block was
                   made with other settings than the recipe's, a model file that holds other weights, is not
-                  a valid model or is missing, a record that is missing, not valid or of another schema, and
-                  evaluation and gate settings of the record that differ from the code's.
+                  a valid model or is missing, a record that is missing, not valid, of another schema or not
+                  in its canonical text form (an added or repeated property, other layout, line ends or a byte
+                  order mark), and evaluation and gate settings of the record that differ from the code's.
                 justification: |
                   The check lets the build prove that the committed model is what the committed data, recipe
                   and prior produce, and a model that no longer matches its inputs would ship weights nobody
@@ -142,6 +143,7 @@ sections:
                   - TrainCommand_Run_CheckAfterInputOrRecordChanged_ExitsOneNamingTheCause
                   - TrainCommand_Run_CheckAfterModelFileReplaced_ExitsOneNamingTheModelFile
                   - TrainCommand_Run_CheckMissingOrInvalidRecord_ExitsOne
+                  - TrainCommand_Run_CheckWithNoncanonicalRecord_ExitsOne
                   - TrainCommand_Run_ExistingRecord_WritesTheCodeEvaluationSettingsAndCheckReportsDrift
                   - TrainCommand_Run_Overrides_AreRecordedWithTheInvariantCultureAndCheckNamesTheRecipe
 

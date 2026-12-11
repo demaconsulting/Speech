@@ -309,7 +309,7 @@ internal static class EvaluateExternalCommand
         var evaluationSettings = EvaluationSettings.Default;
         if (File.Exists(recordPath))
         {
-            evaluationSettings = TrainingRecord.Parse(File.ReadAllText(recordPath)).Evaluation;
+            evaluationSettings = TrainingRecord.Load(recordPath).Evaluation;
         }
 
         var wantRecord = options.Write || options.Check;

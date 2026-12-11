@@ -38,6 +38,14 @@ and restores it in a `finally` block. Nothing is mocked.
   a confidence of 5 percent, 1 resample, a gate threshold of 0 or 10,001 basis points, the gate set `dev`, a repeated
   gate set, schema 1, 9 or 21 margin refits, a missing `margin` section and a missing `refits` property each throw
   `InvalidDataException`.
+- **Canonical text**: each of the twenty defects of the theory (an unknown property at the root, nested and in a gate
+  entry; a repeated property with the same and with another value; reordered margin and prior properties; two spaces,
+  a tab indent, trailing spaces, compact text, CRLF, a missing and an extra final line feed, a leading space, a byte
+  order mark; `0.50` for `0.5`, `1e-05` for `1E-05`, `"20.0"` for the temperature `"20"`; and the escape `\u0069d` for
+  `id`) throws `InvalidDataException`, and each defect that still parses as values reports the canonical-text rule with
+  the first differing line; the canonical text of the sample and of a record of the default recipe is accepted and
+  renders to itself; a file with a byte order mark, with carriage returns or with invalid UTF-8 is refused by `Load`,
+  and the canonical file loads.
 
 #### Test Scenarios
 
@@ -68,3 +76,13 @@ and the gate array. The default evaluation settings are compared with the four f
 to differ from the valid one)
 
 Each damaged text throws `InvalidDataException`; the message for a missing property names the property.
+
+##### Canonical text
+
+**Tests**: `TrainingRecord_Parse_NoncanonicalText_ThrowsInvalidDataException` (a theory over twenty damaged texts, each
+checked to differ from the valid one), `TrainingRecord_Parse_CanonicalText_IsAcceptedAndRendersToTheSameText`,
+`TrainingRecord_Load_NoncanonicalFile_ThrowsInvalidDataException` (a theory over three damaged files),
+`TrainingRecord_Load_CanonicalFile_RoundTrips`
+
+Values that read fine but are not laid out as the writer lays them out are refused, and the first differing line is
+named. The file reader keeps a byte order mark visible, which the framework's text readers would drop.

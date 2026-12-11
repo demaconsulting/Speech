@@ -54,7 +54,9 @@ is mocked. The check of the real committed model, record and prior is not a unit
   `prior was fitted with other settings` and another feature stream hash with `feature stream changed`; a model file
   with other weights exits 1 with `committed model file differs`, a corrupt one with `not a valid model` and a missing
   one with `is missing`; a record that is not valid exits 1 with `not valid`, a record of schema 2 with
-  `unsupported schema` and a missing record exits 1 naming the record.
+  `unsupported schema` and a missing record exits 1 naming the record; a record with an added property, a repeated
+  property, CRLF line ends, a byte order mark, compact layout or an extra blank line exits 1 with `STALE: the training
+  record is not`.
 - **Prior file in the check**: a prior file edited after the record was written exits 1 with `concept prior changed` and
   `record's prior block describes`; a garbage prior file exits 1 with `concept prior is not usable`, one of another
   catalog with `different concept catalog` and a missing one with `was not found`, always exit 1 and not 2; running
@@ -108,14 +110,15 @@ code's settings.
 of the record: the scale, the natural weight, the tagger version, the concept hash, the concept version, the trainer
 version, the prior's regularization and the feature stream hash),
 `TrainCommand_Run_CheckAfterModelFileReplaced_ExitsOneNamingTheModelFile`,
-`TrainCommand_Run_CheckMissingOrInvalidRecord_ExitsOne`
+`TrainCommand_Run_CheckMissingOrInvalidRecord_ExitsOne`,
+`TrainCommand_Run_CheckWithNoncanonicalRecord_ExitsOne` (a theory over six defects of the committed record's bytes)
 
 A freshly trained model passes, and so does a model file replaced by the uncompressed image of the same model. Each
 cause is introduced into a trained model folder and the check is run; the exit code is 1 and the output contains the
 line listed in the acceptance criteria. The tagger version and the other values are changed in the record, not in the
 tagger or the catalog, so the tests show that the check compares the recorded value with the running one. The model file
 is replaced by an empty model, then by three bytes, then deleted. The record is replaced by broken text, by a record of
-the previous schema and then deleted.
+the previous schema and then deleted, and the bytes of a valid record are changed without changing its values.
 
 ##### Size budget
 

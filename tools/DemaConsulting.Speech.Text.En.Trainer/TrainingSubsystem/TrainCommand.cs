@@ -351,7 +351,7 @@ internal static class TrainCommand
 
         try
         {
-            return TrainingRecord.Parse(File.ReadAllText(path));
+            return TrainingRecord.Load(path);
         }
         catch (InvalidDataException)
         {
@@ -432,7 +432,7 @@ internal static class TrainCommand
         TrainingRecord record;
         try
         {
-            record = TrainingRecord.Parse(File.ReadAllText(locations.Record));
+            record = TrainingRecord.Load(locations.Record);
         }
         catch (InvalidDataException exception)
         {
