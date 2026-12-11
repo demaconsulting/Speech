@@ -10,6 +10,9 @@ namespace DemaConsulting.Speech.Text.En.Trainer.Tests.TrainingSubsystem;
 /// </summary>
 public sealed class ConceptPriorTests
 {
+    /// <summary>The 1-based number of the table header line of a file.</summary>
+    private const int HeaderLine = 16;
+
     /// <summary>The embedded catalog.</summary>
     private static readonly ConceptCatalog Catalog = ConceptCatalog.Embedded;
 
@@ -19,14 +22,44 @@ public sealed class ConceptPriorTests
     /// <summary>The name of a word-scope concept.</summary>
     private static readonly string WordScope = Catalog.Concepts.First(concept => concept.IsWordScope).Name;
 
-    /// <summary>Proves a prior renders to one canonical text whatever the order of its weights, and reads back to the same prior and the same hash.</summary>
+    /// <summary>The provenance the tests give a prior: a fit of the default recipe on data with the hash of 64 twos.</summary>
+    private static readonly PriorProvenance Provenance = new(1, "0.1.0", 2, 3, 10, 30, 2, new string('2', 64), 14816, 15971, 9277);
+
+    /// <summary>The fifteen metadata lines of a file of <see cref="Provenance"/> up to the table header, as a prior of scale 64 and temperature 19.6 renders them.</summary>
+    private static readonly string[] MetadataLines =
+    [
+        "# concept-prior\t2",
+        "# scale\t64",
+        "# temperature\t19.6",
+        "# concepts-sha256\t" + Catalog.Sha256Hex,
+        "# concepts-version\t1",
+        "# tagger-version\t0.1.0",
+        "# feature-set-version\t2",
+        "# trainer-version\t3",
+        "# lambda-prior\t10",
+        "# prune-threshold\t30",
+        "# natural-weight\t2",
+        "# data-sha256\t" + new string('2', 64),
+        "# lemma-cv-correct\t14816",
+        "# lemma-cv-rows\t15971",
+        "# lemma-cv-bp\t9277",
+    ];
+
+    /// <summary>
+    ///     Gives a prior the provenance of <see cref="Provenance"/>, so it has a file form.
+    /// </summary>
+    /// <param name="prior">The prior.</param>
+    /// <returns>The prior with provenance.</returns>
+    private static ConceptPrior Recorded(ConceptPrior prior) => prior.WithProvenance(Provenance);
+
+    /// <summary>Proves a prior renders to one canonical text whatever the order of its weights, and reads back to the same prior, the same provenance and the same hash.</summary>
     [Fact]
     public void ConceptPrior_Serialize_AnyOrder_IsCanonicalAndRoundTrips()
     {
         // Arrange
         PriorWeight[] weights = [new("verb", Shared[1], -7), new("noun", Shared[0], 12), new("noun", Shared[2], 31), new("verb", Shared[0], 5)];
-        var prior = new ConceptPrior(Catalog, 64, 19.6f, weights);
-        var reordered = new ConceptPrior(Catalog, 64, 19.6f, weights.Reverse());
+        var prior = Recorded(new ConceptPrior(Catalog, 64, 19.6f, weights));
+        var reordered = Recorded(new ConceptPrior(Catalog, 64, 19.6f, weights.Reverse()));
 
         // Act
         var bytes = prior.Serialize();
@@ -36,26 +69,31 @@ public sealed class ConceptPriorTests
         Assert.Equal(bytes, reordered.Serialize());
         Assert.Equal(prior.Sha256, parsed.Sha256);
         Assert.Equal(prior.Weights, parsed.Weights);
+        Assert.Equal(Provenance, parsed.Provenance);
         Assert.Equal(64, parsed.Scale);
         Assert.Equal(19.6f, parsed.Temperature);
         Assert.Equal(["noun", "noun", "verb", "verb"], parsed.Weights.Select(weight => weight.Role).ToArray());
         var text = Encoding.UTF8.GetString(bytes);
-        Assert.StartsWith("# concept-prior\t1\n# scale\t64\n# temperature\t19.6\n# concepts-sha256\t" + Catalog.Sha256Hex + "\nrole\tconcept\tweight\n", text, StringComparison.Ordinal);
+        Assert.Equal(2, ConceptPrior.FileVersion);
+        Assert.Equal(ConceptPrior.MetadataLineCount, MetadataLines.Length);
+        Assert.StartsWith(string.Join('\n', MetadataLines) + "\nrole\tconcept\tweight\n", text, StringComparison.Ordinal);
         Assert.EndsWith("\n", text, StringComparison.Ordinal);
         Assert.DoesNotContain('\r', text);
     }
 
-    /// <summary>Proves the hash is the SHA-256 of the file and changes with a single weight.</summary>
+    /// <summary>Proves the hash is the SHA-256 of the file and changes with a single weight and with the provenance.</summary>
     [Fact]
-    public void ConceptPrior_Sha256_ChangesWithAnyWeight()
+    public void ConceptPrior_Sha256_ChangesWithAnyWeightAndTheProvenance()
     {
         // Arrange
-        var one = new ConceptPrior(Catalog, 64, 19.6f, [new PriorWeight("noun", Shared[0], 12)]);
-        var other = new ConceptPrior(Catalog, 64, 19.6f, [new PriorWeight("noun", Shared[0], 13)]);
+        var one = Recorded(new ConceptPrior(Catalog, 64, 19.6f, [new PriorWeight("noun", Shared[0], 12)]));
+        var other = Recorded(new ConceptPrior(Catalog, 64, 19.6f, [new PriorWeight("noun", Shared[0], 13)]));
+        var elsewhere = one.WithProvenance(Provenance with { DataSha256 = new string('3', 64) });
 
         // Act / Assert
         Assert.Equal(Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(one.Serialize())).ToLowerInvariant(), one.Sha256);
         Assert.NotEqual(one.Sha256, other.Sha256);
+        Assert.NotEqual(one.Sha256, elsewhere.Sha256);
         Assert.Equal(64, one.Sha256.Length);
     }
 
@@ -65,7 +103,7 @@ public sealed class ConceptPriorTests
     {
         // Arrange
         var path = Path.Combine(Path.GetTempPath(), "concept-prior-" + Guid.NewGuid().ToString("N") + ".tsv");
-        var prior = new ConceptPrior(Catalog, 64, 19.6f, [new PriorWeight("noun", Shared[0], 12), new PriorWeight("verb", Shared[1], -40)]);
+        var prior = Recorded(new ConceptPrior(Catalog, 64, 19.6f, [new PriorWeight("noun", Shared[0], 12), new PriorWeight("verb", Shared[1], -40)]));
         try
         {
             // Act
@@ -75,11 +113,58 @@ public sealed class ConceptPriorTests
             // Assert
             Assert.Equal(prior.Serialize(), File.ReadAllBytes(path));
             Assert.Equal(prior.Weights, loaded.Weights);
+            Assert.Equal(prior.Provenance, loaded.Provenance);
         }
         finally
         {
             File.Delete(path);
         }
+    }
+
+    /// <summary>Proves a prior without provenance exists only in memory: it cannot be saved, described for the record or given to a record block, and its text is not a valid file.</summary>
+    [Fact]
+    public void ConceptPrior_WithoutProvenance_HasNoFileForm()
+    {
+        // Arrange
+        var path = Path.Combine(Path.GetTempPath(), "concept-prior-" + Guid.NewGuid().ToString("N") + ".tsv");
+        var unrecorded = new ConceptPrior(Catalog, 64, 19.6f, [new PriorWeight("noun", Shared[0], 12)]);
+
+        // Act / Assert
+        Assert.Null(unrecorded.Provenance);
+        Assert.Throws<InvalidOperationException>(() => unrecorded.Save(path));
+        Assert.False(File.Exists(path));
+        Assert.Throws<InvalidOperationException>(() => unrecorded.ToRecord());
+        Assert.Throws<InvalidDataException>(() => ConceptPrior.Parse(unrecorded.Serialize(), Catalog));
+        Assert.NotEqual(Recorded(unrecorded).Sha256, unrecorded.Sha256);
+    }
+
+    /// <summary>Proves the record block of a prior copies its hash, size, scale, temperature and provenance.</summary>
+    [Fact]
+    public void ConceptPrior_ToRecord_CopiesTheFileAndItsProvenance()
+    {
+        // Arrange
+        var prior = Recorded(new ConceptPrior(Catalog, 64, 19.6f, [new PriorWeight("noun", Shared[0], 12), new PriorWeight("verb", Shared[1], -40)]));
+
+        // Act
+        var record = prior.ToRecord();
+
+        // Assert
+        Assert.Equal(new PriorRecord(prior.Sha256, 2, 64, 19.6f, Provenance), record);
+        record.Validate();
+    }
+
+    /// <summary>Proves a provenance that is not valid, or one given to the never-fitted prior, is refused when it is attached.</summary>
+    [Fact]
+    public void ConceptPrior_WithProvenance_InvalidOrOnNone_Throws()
+    {
+        // Arrange
+        var prior = new ConceptPrior(Catalog, 64, 19.6f, [new PriorWeight("noun", Shared[0], 12)]);
+
+        // Act / Assert
+        Assert.Throws<ArgumentNullException>(() => prior.WithProvenance(null!));
+        Assert.Throws<InvalidDataException>(() => prior.WithProvenance(Provenance with { LemmaCvBasisPoints = 1 }));
+        Assert.Throws<InvalidDataException>(() => ConceptPrior.None(Catalog).WithProvenance(Provenance));
+        Assert.Throws<InvalidDataException>(() => new ConceptPrior(Catalog, 64, 19.6f, [], Provenance with { DataSha256 = "abc" }));
     }
 
     /// <summary>Proves a missing file is a data error, not an IO error.</summary>
@@ -109,7 +194,7 @@ public sealed class ConceptPriorTests
     public void ConceptPrior_Parse_ExplicitEmptyPrior_ReadsBackAndIsAcceptedByItsRecipe()
     {
         // Arrange
-        var empty = ConceptPriorTrainer.Empty(FitSettings.Default);
+        var empty = Recorded(ConceptPriorTrainer.Empty(FitSettings.Default));
 
         // Act
         var parsed = ConceptPrior.Parse(empty.Serialize(), Catalog);
@@ -119,6 +204,7 @@ public sealed class ConceptPriorTests
         Assert.Equal(FitSettings.Default.Scale, parsed.Scale);
         Assert.Equal(FitSettings.Default.Temperature, parsed.Temperature);
         Assert.Equal(empty.Sha256, parsed.Sha256);
+        Assert.Equal(Provenance, parsed.Provenance);
         parsed.RequireStoredWith(FitSettings.Default);
     }
 
@@ -128,7 +214,7 @@ public sealed class ConceptPriorTests
     {
         // Arrange
         var empty = ConceptPriorTrainer.Empty(FitSettings.Default);
-        var other = ConceptPrior.Parse(ConceptPriorTrainer.Empty(FitSettings.Default with { Scale = 32 }).Serialize(), Catalog);
+        var other = ConceptPrior.Parse(Recorded(ConceptPriorTrainer.Empty(FitSettings.Default with { Scale = 32 })).Serialize(), Catalog);
 
         // Act / Assert
         Assert.Throws<InvalidDataException>(() => empty.RequireStoredWith(FitSettings.Default with { Scale = 32 }));
@@ -169,7 +255,7 @@ public sealed class ConceptPriorTests
     public void ConceptPrior_Parse_EmptyPriorWithUnusableSettings_ThrowsInvalidDataException(string scale, string temperature)
     {
         // Arrange
-        var bytes = EmptyFile("1", scale, temperature, Catalog.Sha256Hex);
+        var bytes = EmptyFile("2", scale, temperature, Catalog.Sha256Hex);
 
         // Act / Assert
         Assert.Throws<InvalidDataException>(() => ConceptPrior.Parse(bytes, Catalog));
@@ -180,13 +266,29 @@ public sealed class ConceptPriorTests
     public void ConceptPrior_Parse_EmptyPriorMetadata_ChecksVersionAndCatalogHash()
     {
         // Act / Assert
-        Assert.Equal(0, ConceptPrior.Parse(EmptyFile("1", "64", "19.6", Catalog.Sha256Hex), Catalog).Count);
-        Assert.Throws<InvalidDataException>(() => ConceptPrior.Parse(EmptyFile("2", "64", "19.6", Catalog.Sha256Hex), Catalog));
-        Assert.Throws<InvalidDataException>(() => ConceptPrior.Parse(EmptyFile("1", "64", "19.6", new string('0', 64)), Catalog));
+        Assert.Equal(0, ConceptPrior.Parse(EmptyFile("2", "64", "19.6", Catalog.Sha256Hex), Catalog).Count);
+        Assert.Throws<InvalidDataException>(() => ConceptPrior.Parse(EmptyFile("1", "64", "19.6", Catalog.Sha256Hex), Catalog));
+        Assert.Throws<InvalidDataException>(() => ConceptPrior.Parse(EmptyFile("3", "64", "19.6", Catalog.Sha256Hex), Catalog));
+        Assert.Throws<InvalidDataException>(() => ConceptPrior.Parse(EmptyFile("2", "64", "19.6", new string('0', 64)), Catalog));
+    }
+
+    /// <summary>Proves a file of the previous format (version 1, which has no provenance) is refused naming the version and asking for train-prior, whether it has weights or not.</summary>
+    [Fact]
+    public void ConceptPrior_Parse_VersionOneFile_IsRefusedAsAnOldFormat()
+    {
+        // Arrange: the layout of version 1: four metadata lines, the header, the weights
+        var version1 = Encoding.UTF8.GetBytes($"# concept-prior\t1\n# scale\t64\n# temperature\t19.6\n# concepts-sha256\t{Catalog.Sha256Hex}\nrole\tconcept\tweight\nnoun\t{Shared[0]}\t12\n");
+
+        // Act
+        var exception = Assert.Throws<InvalidDataException>(() => ConceptPrior.Parse(version1, Catalog));
+
+        // Assert
+        Assert.Contains("file version '1', not 2", exception.Message, StringComparison.Ordinal);
+        Assert.Contains("train-prior", exception.Message, StringComparison.Ordinal);
     }
 
     /// <summary>
-    ///     Renders the bytes of a prior file without weights with the given metadata text.
+    ///     Renders the bytes of a prior file without weights with the given metadata text and the provenance of <see cref="Provenance"/>.
     /// </summary>
     /// <param name="version">The file version text.</param>
     /// <param name="scale">The scale text.</param>
@@ -194,7 +296,9 @@ public sealed class ConceptPriorTests
     /// <param name="catalogHash">The catalog hash text.</param>
     /// <returns>The file bytes.</returns>
     private static byte[] EmptyFile(string version, string scale, string temperature, string catalogHash) =>
-        Encoding.UTF8.GetBytes($"# concept-prior\t{version}\n# scale\t{scale}\n# temperature\t{temperature}\n# concepts-sha256\t{catalogHash}\nrole\tconcept\tweight\n");
+        Encoding.UTF8.GetBytes(
+            $"# concept-prior\t{version}\n# scale\t{scale}\n# temperature\t{temperature}\n# concepts-sha256\t{catalogHash}\n"
+            + string.Join('\n', MetadataLines.Skip(4)) + "\nrole\tconcept\tweight\n");
 
     /// <summary>Proves the sum adds the weights of the active concepts of a role only, in integer units.</summary>
     [Fact]
@@ -335,7 +439,7 @@ public sealed class ConceptPriorTests
     public void ConceptPrior_Parse_MalformedRole_ThrowsInvalidDataException(string role)
     {
         // Arrange
-        var good = Encoding.UTF8.GetString(new ConceptPrior(Catalog, 64, 19.6f, [new PriorWeight("noun", Shared[0], 12), new PriorWeight("noun", Shared[1], 13)]).Serialize());
+        var good = Encoding.UTF8.GetString(Recorded(new ConceptPrior(Catalog, 64, 19.6f, [new PriorWeight("noun", Shared[0], 12), new PriorWeight("noun", Shared[1], 13)])).Serialize());
         var bytes = Encoding.UTF8.GetBytes(good.Replace("\nnoun\t", "\n" + role + "\t", StringComparison.Ordinal));
 
         // Act / Assert
@@ -367,7 +471,7 @@ public sealed class ConceptPriorTests
     public void ConceptPrior_Parse_NonCanonicalFile_ThrowsInvalidDataException(string defect)
     {
         // Arrange
-        var good = Encoding.UTF8.GetString(new ConceptPrior(Catalog, 64, 19.6f, [new PriorWeight("noun", Shared[0], 12), new PriorWeight("noun", Shared[1], 13)]).Serialize());
+        var good = Encoding.UTF8.GetString(Recorded(new ConceptPrior(Catalog, 64, 19.6f, [new PriorWeight("noun", Shared[0], 12), new PriorWeight("noun", Shared[1], 13)])).Serialize());
         var lines = good[..^1].Split('\n').ToList();
         byte[] bytes = defect switch
         {
@@ -376,7 +480,7 @@ public sealed class ConceptPriorTests
             "no-final-newline" => Encoding.UTF8.GetBytes(good[..^1]),
             "empty" => [],
             "short-header" => Encoding.UTF8.GetBytes(string.Join('\n', lines.Take(3)) + "\n"),
-            "wrong-version" => Encoding.UTF8.GetBytes(good.Replace("# concept-prior\t1", "# concept-prior\t2", StringComparison.Ordinal)),
+            "wrong-version" => Encoding.UTF8.GetBytes(good.Replace("# concept-prior\t2", "# concept-prior\t1", StringComparison.Ordinal)),
             "wrong-scale-line" => Encoding.UTF8.GetBytes(good.Replace("# scale", "# size", StringComparison.Ordinal)),
             "scale-not-integer" => Encoding.UTF8.GetBytes(good.Replace("# scale\t64", "# scale\t6.4", StringComparison.Ordinal)),
             "temperature-not-canonical" => Encoding.UTF8.GetBytes(good.Replace("19.6", "19.60", StringComparison.Ordinal)),
@@ -386,12 +490,134 @@ public sealed class ConceptPriorTests
             "weight-plus-sign" => Encoding.UTF8.GetBytes(good.Replace("\t12\n", "\t+12\n", StringComparison.Ordinal)),
             "weight-zero" => Encoding.UTF8.GetBytes(good.Replace("\t12\n", "\t0\n", StringComparison.Ordinal)),
             "weight-too-large" => Encoding.UTF8.GetBytes(good.Replace("\t12\n", "\t40000\n", StringComparison.Ordinal)),
-            "unordered" => Encoding.UTF8.GetBytes(string.Join('\n', [.. lines.Take(5), lines[6], lines[5]]) + "\n"),
-            "repeated" => Encoding.UTF8.GetBytes(good + lines[6] + "\n"),
+            "unordered" => Encoding.UTF8.GetBytes(string.Join('\n', [.. lines.Take(HeaderLine), lines[HeaderLine + 1], lines[HeaderLine]]) + "\n"),
+            "repeated" => Encoding.UTF8.GetBytes(good + lines[HeaderLine] + "\n"),
             "unknown-concept" => Encoding.UTF8.GetBytes(good.Replace(Shared[0], "zzz not a concept", StringComparison.Ordinal)),
             "word-scope-concept" => Encoding.UTF8.GetBytes(good.Replace(Shared[0], WordScope, StringComparison.Ordinal)),
             _ => [0xFF, 0xFE, 0xFD],
         };
+
+        // Act / Assert
+        Assert.Throws<InvalidDataException>(() => ConceptPrior.Parse(bytes, Catalog));
+    }
+
+    /// <summary>
+    ///     Proves the provenance lines are read as strictly as the other metadata: every line of the provenance, when it is damaged
+    ///     alone (a value that is not in its canonical text, out of range or inconsistent, a name that is unknown, a line that is
+    ///     missing, repeated, reordered, added or empty), makes the file invalid, so no field of the provenance can be edited without
+    ///     the reader naming it.
+    /// </summary>
+    /// <param name="defect">The line (by its name) and the damage, as <c>name:damage</c>.</param>
+    [Theory]
+    [InlineData("concepts-version:leading-zero")]
+    [InlineData("concepts-version:zero")]
+    [InlineData("concepts-version:plus-sign")]
+    [InlineData("concepts-version:not-a-number")]
+    [InlineData("tagger-version:empty")]
+    [InlineData("tagger-version:space")]
+    [InlineData("tagger-version:too-long")]
+    [InlineData("feature-set-version:leading-zero")]
+    [InlineData("feature-set-version:negative")]
+    [InlineData("trainer-version:leading-zero")]
+    [InlineData("trainer-version:negative")]
+    [InlineData("lambda-prior:trailing-zero")]
+    [InlineData("lambda-prior:zero")]
+    [InlineData("lambda-prior:not-a-number")]
+    [InlineData("lambda-prior:infinity")]
+    [InlineData("prune-threshold:leading-zero")]
+    [InlineData("prune-threshold:too-large")]
+    [InlineData("natural-weight:zero")]
+    [InlineData("natural-weight:too-large")]
+    [InlineData("data-sha256:short")]
+    [InlineData("data-sha256:upper-case")]
+    [InlineData("data-sha256:not-hex")]
+    [InlineData("lemma-cv-correct:above-rows")]
+    [InlineData("lemma-cv-correct:negative")]
+    [InlineData("lemma-cv-correct:leading-zero")]
+    [InlineData("lemma-cv-rows:below-correct")]
+    [InlineData("lemma-cv-bp:inconsistent")]
+    [InlineData("lemma-cv-bp:leading-zero")]
+    [InlineData("lemma-cv-bp:too-large")]
+    [InlineData("any:missing-line")]
+    [InlineData("any:repeated-line")]
+    [InlineData("any:reordered-lines")]
+    [InlineData("any:unknown-line")]
+    [InlineData("any:unknown-line-after-provenance")]
+    [InlineData("any:renamed-line")]
+    [InlineData("any:no-value")]
+    [InlineData("any:two-values")]
+    [InlineData("any:no-tab")]
+    public void ConceptPrior_Parse_DamagedProvenance_ThrowsInvalidDataException(string defect)
+    {
+        // Arrange
+        var (name, damage) = (defect[..defect.IndexOf(':', StringComparison.Ordinal)], defect[(defect.IndexOf(':', StringComparison.Ordinal) + 1)..]);
+        var good = Encoding.UTF8.GetString(Recorded(new ConceptPrior(Catalog, 64, 19.6f, [new PriorWeight("noun", Shared[0], 12)])).Serialize());
+        var lines = good[..^1].Split('\n').ToList();
+        var index = name == "any" ? 8 : lines.FindIndex(line => line.StartsWith("# " + name + "\t", StringComparison.Ordinal));
+        Assert.True(index >= 4, $"the line {name} must be in the file");
+        var value = lines[index][(lines[index].IndexOf('\t', StringComparison.Ordinal) + 1)..];
+        var damaged = lines.ToList();
+        var replacement = damage switch
+        {
+            "leading-zero" => "0" + value,
+            "zero" => "0",
+            "plus-sign" => "+" + value,
+            "not-a-number" => "abc",
+            "negative" => "-1",
+            "empty" => string.Empty,
+            "space" => "0.1 0",
+            "too-long" => new string('a', PriorProvenance.MaximumTaggerVersionLength + 1),
+            "trailing-zero" => value + ".0",
+            "infinity" => "Infinity",
+            "too-large" => "100000",
+            "short" => value[1..],
+            "upper-case" => new string('A', 64),
+            "not-hex" => new string('g', 64),
+            "above-rows" => "15972",
+            "below-correct" => "14815",
+            "inconsistent" => "9278",
+            _ => null,
+        };
+        if (replacement is not null)
+        {
+            damaged[index] = "# " + name + "\t" + replacement;
+        }
+        else
+        {
+            switch (damage)
+            {
+                case "missing-line":
+                    damaged.RemoveAt(index);
+                    break;
+                case "repeated-line":
+                    damaged.Insert(index, lines[index]);
+                    break;
+                case "reordered-lines":
+                    (damaged[index], damaged[index + 1]) = (damaged[index + 1], damaged[index]);
+                    break;
+                case "unknown-line":
+                    damaged.Insert(index, "# note\thand edit");
+                    break;
+                case "unknown-line-after-provenance":
+                    damaged.Insert(ConceptPrior.MetadataLineCount, "# note\thand edit");
+                    break;
+                case "renamed-line":
+                    damaged[index] = lines[index].Replace("# ", "# x-", StringComparison.Ordinal);
+                    break;
+                case "no-value":
+                    damaged[index] = lines[index][..lines[index].IndexOf('\t', StringComparison.Ordinal)];
+                    break;
+                case "two-values":
+                    damaged[index] += "\textra";
+                    break;
+                default:
+                    damaged[index] = lines[index].Replace('\t', ' ');
+                    break;
+            }
+        }
+
+        Assert.NotEqual(lines, damaged);
+        var bytes = Encoding.UTF8.GetBytes(string.Join('\n', damaged) + "\n");
 
         // Act / Assert
         Assert.Throws<InvalidDataException>(() => ConceptPrior.Parse(bytes, Catalog));
@@ -405,6 +631,6 @@ public sealed class ConceptPriorTests
         Assert.Throws<ArgumentNullException>(() => ConceptPrior.Parse(null!, Catalog));
         Assert.Throws<ArgumentNullException>(() => ConceptPrior.Parse([], null!));
         Assert.Throws<ArgumentNullException>(() => ConceptPrior.Load(null!, Catalog));
-        Assert.Throws<ArgumentNullException>(() => new ConceptPrior(Catalog, 1, 1f, []).Save(null!));
+        Assert.Throws<ArgumentNullException>(() => Recorded(new ConceptPrior(Catalog, 1, 1f, [])).Save(null!));
     }
 }

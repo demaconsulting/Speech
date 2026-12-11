@@ -368,6 +368,86 @@ public sealed class EvaluateExternalCommandTests
     }
 
     /// <summary>
+    ///     Proves the external evaluation record is written into the committed folder only by the committed run: another model folder or other
+    ///     pins is an experiment (exit 2 with nothing fetched or written), and so is a record folder spelled through a path that leads to the
+    ///     committed folder; a scratch record folder works.
+    /// </summary>
+    [Fact]
+    public void EvaluateExternalCommand_Run_WriteOfAnExperiment_ExitsTwoAndLeavesTheCommittedFolderAlone()
+    {
+        // Arrange: the rig's model folder and fake pins are not the committed model and pins
+        using var rig = new ExternalEvaluationRig();
+
+        // Act
+        var plain = rig.Run("--fetch", "--write");
+        var alias = rig.Run("--fetch", "--write", "--record-dir", "docs/evaluation/other/../text-en/external");
+        var scratch = rig.Run("--fetch", "--write", "--record-dir", rig.RecordDirectory);
+
+        // Assert
+        Assert.Equal(2, plain.ExitCode);
+        Assert.Equal(2, alias.ExitCode);
+        Assert.All(new[] { plain, alias }, result =>
+        {
+            Assert.Contains("make this run an experiment", result.Error, StringComparison.Ordinal);
+            Assert.Contains("the model", result.Error, StringComparison.Ordinal);
+            Assert.Contains("--pins", result.Error, StringComparison.Ordinal);
+            Assert.Equal(string.Empty, result.Output);
+        });
+        Assert.False(Directory.Exists(rig.Training.CommittedEvaluationDirectory));
+        Assert.Equal(0, scratch.ExitCode);
+        Assert.Equal(RecordFiles, ExternalSourceFixture.FilesBelow(rig.RecordDirectory));
+        Assert.False(Directory.Exists(rig.Training.CommittedEvaluationDirectory));
+    }
+
+    /// <summary>
+    ///     Proves the committed run (the committed model, record and pins; no --model-dir) writes the committed external folder and checks as
+    ///     current, and that a record folder that is the evaluation record's folder rather than the external one's own is refused.
+    /// </summary>
+    [Fact]
+    public void EvaluateExternalCommand_Run_CommittedRun_WritesTheCommittedExternalFolder()
+    {
+        // Arrange: the committed model, record and prior, and the fake pins at the committed place of the pins
+        using var training = new TrainingFixture();
+        CommandHarness.TrainCommitted(training);
+        using var external = new ExternalSourceFixture(training, null);
+        File.Copy(external.PinsPath, Path.Combine(training.TrainerDirectory, "external-sources.json"));
+        File.Copy(Path.Combine(Path.GetDirectoryName(external.PinsPath)!, "external-files.tsv"), Path.Combine(training.TrainerDirectory, "external-files.tsv"));
+        var cache = external.NewFolder("cache");
+
+        // Act
+        var parent = CommandHarness.EvaluateExternal(training, external.Fetcher(), "--cache", cache, "--fetch", "--write", "--record-dir", "docs/evaluation/text-en");
+        var write = CommandHarness.EvaluateExternal(training, external.Fetcher(), "--cache", cache, "--fetch", "--write");
+        var check = CommandHarness.EvaluateExternal(training, external.Fetcher(), "--cache", cache, "--check");
+
+        // Assert
+        Assert.Equal(2, parent.ExitCode);
+        Assert.Contains("make this run an experiment", parent.Error, StringComparison.Ordinal);
+        Assert.Equal(0, write.ExitCode);
+        Assert.Equal(RecordFiles, ExternalSourceFixture.FilesBelow(training.CommittedExternalDirectory));
+        Assert.Equal(0, check.ExitCode);
+        Assert.Contains("--check: OK", check.Output, StringComparison.Ordinal);
+    }
+
+    /// <summary>Proves the model file named with --model has no committed record taken for it: without a record beside it the evaluation settings are the code's, and its run still evaluates.</summary>
+    [Fact]
+    public void EvaluateExternalCommand_Run_ModelFileOfAnotherOrigin_EvaluatesWithTheCodeSettings()
+    {
+        // Arrange
+        using var rig = new ExternalEvaluationRig();
+        var lonely = rig.External.NewFolder("lonely");
+        Directory.CreateDirectory(lonely);
+        var model = Path.Combine(lonely, "heteronyms.bin");
+        File.Copy(Path.Combine(rig.ModelDirectory, "heteronyms.bin"), model);
+
+        // Act
+        var (exitCode, output, _) = CommandHarness.EvaluateExternal(rig.Training, rig.External.Fetcher(), "--model", model, "--pins", rig.External.PinsPath, "--cache", rig.CacheDirectory, "--fetch");
+
+        // Assert
+        Assert.Equal(0, exitCode);
+        Assert.Contains($"model {model}", output, StringComparison.Ordinal);
+    }
+
+    /// <summary>
     ///     Asserts that a text holds no sentence and no external label of the fake content.
     /// </summary>
     /// <param name="content">The fake content.</param>

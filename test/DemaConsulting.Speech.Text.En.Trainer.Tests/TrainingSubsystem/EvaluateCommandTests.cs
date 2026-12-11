@@ -438,11 +438,15 @@ public sealed class EvaluateCommandTests
         Assert.Contains($"prior {ConceptPrior.Load(priorFile, ConceptCatalog.Embedded).Sha256}", output, StringComparison.Ordinal);
     }
 
-    /// <summary>Proves a margin run (and so --write and --check) of a model whose prior cannot be told is refused, naming --prior, unless --prior names the file.</summary>
+    /// <summary>
+    ///     Proves a margin run (and so --write and --check) of a model whose prior cannot be told is refused, naming --prior, unless --prior
+    ///     names the file; and that the model's recipe (its training record) is then required too and never guessed: without --record the
+    ///     run is refused naming --record and --model-dir (thread D: the committed record is not the recipe of a model elsewhere).
+    /// </summary>
     [Fact]
     public void EvaluateCommand_Run_MarginOfModelFileWithoutPrior_ExitsTwoUnlessPriorIsGiven()
     {
-        // Arrange: the model alone, copied to a folder that holds no prior
+        // Arrange: the model alone, copied to a folder that holds no prior and no record
         using var fixture = new TrainingFixture("ADV", "ADV");
         var modelDirectory = CommandHarness.TrainFixtureModel(fixture);
         WriteOverlays(fixture);
@@ -451,11 +455,13 @@ public sealed class EvaluateCommandTests
         var model = Path.Combine(lonely, TrainCommand.ModelFileName);
         File.Copy(Path.Combine(modelDirectory, TrainCommand.ModelFileName), model);
         var priorFile = Path.Combine(modelDirectory, TrainCommand.PriorFileName);
+        var recordFile = Path.Combine(modelDirectory, TrainCommand.RecordFileName);
 
         // Act
         var margin = CommandHarness.Evaluate(fixture, "--model", model, "--margin");
         var check = CommandHarness.Evaluate(fixture, "--model", model, "--check", "--record-dir", fixture.BaseDirectory);
-        var given = CommandHarness.Evaluate(fixture, "--model", model, "--margin", "--prior", priorFile);
+        var noRecord = CommandHarness.Evaluate(fixture, "--model", model, "--margin", "--prior", priorFile);
+        var given = CommandHarness.Evaluate(fixture, "--model", model, "--margin", "--prior", priorFile, "--record", recordFile);
         var noMargin = CommandHarness.Evaluate(fixture, "--model", model, "--set", "dev");
 
         // Assert
@@ -465,6 +471,11 @@ public sealed class EvaluateCommandTests
         Assert.DoesNotContain("margin study:", margin.Output, StringComparison.Ordinal);
         Assert.Equal(2, check.ExitCode);
         Assert.Contains("cannot be determined", check.Error, StringComparison.Ordinal);
+        Assert.Equal(2, noRecord.ExitCode);
+        Assert.Contains("training record", noRecord.Error, StringComparison.Ordinal);
+        Assert.Contains("--record <file>", noRecord.Error, StringComparison.Ordinal);
+        Assert.Contains("--model-dir <dir>", noRecord.Error, StringComparison.Ordinal);
+        Assert.DoesNotContain("margin study:", noRecord.Output, StringComparison.Ordinal);
         Assert.Equal(0, given.ExitCode);
         Assert.Contains($"evaluate: concept prior {priorFile}", given.Output, StringComparison.Ordinal);
         Assert.Equal(0, noMargin.ExitCode);
@@ -673,6 +684,266 @@ public sealed class EvaluateCommandTests
         Assert.Equal(File.ReadAllText(Path.Combine(before, EvaluationRecord.GateFile)), File.ReadAllText(Path.Combine(after, EvaluationRecord.GateFile)));
         Assert.Equal(6, File.ReadAllLines(Path.Combine(after, EvaluationRecord.OverlayRowsFile)).Length);
         Assert.Contains("regression\tall\t2\t2\t2\t10000", File.ReadAllText(Path.Combine(after, EvaluationRecord.CuratedAblationFile)));
+    }
+
+    /// <summary>
+    ///     Trains the fixture into its committed locations, as the maintainer's committed run does, and gates it on the natural holdout only
+    ///     (the fixture has no overlays), so the committed evaluation, margin and record can run on it.
+    /// </summary>
+    /// <param name="fixture">The fixture, made with the part-of-speech hints that give the baseline no help.</param>
+    private static void TrainCommittedGatedOnTheNaturalHoldout(TrainingFixture fixture)
+    {
+        CommandHarness.TrainCommitted(fixture);
+        CommandHarness.SetGateThresholds(fixture.TrainerDirectory, ("holdout-natural", 9000));
+    }
+
+    /// <summary>Proves the committed run (the committed model, record and prior, no --model-dir) writes the evaluation record into the committed folder, also when the folder is spelled with a .. segment, and the check of it is current.</summary>
+    [Fact]
+    public void EvaluateCommand_Run_WriteOfTheCommittedRun_WritesTheCommittedFolderAndCheckIsCurrent()
+    {
+        // Arrange
+        using var fixture = new TrainingFixture("ADV", "ADV");
+        TrainCommittedGatedOnTheNaturalHoldout(fixture);
+
+        // Act
+        var write = CommandHarness.Evaluate(fixture, "--write");
+        var written = Directory.GetFiles(fixture.CommittedEvaluationDirectory).Length;
+        var check = CommandHarness.Evaluate(fixture, "--check");
+        var alias = CommandHarness.Evaluate(fixture, "--check", "--record-dir", "docs/evaluation/other/../text-en");
+        var gate = CommandHarness.Evaluate(fixture, "--gate", "--check");
+
+        // Assert
+        Assert.Equal(0, write.ExitCode);
+        Assert.Equal(10, written);
+        Assert.Equal(0, check.ExitCode);
+        Assert.Equal(0, alias.ExitCode);
+        Assert.Equal(0, gate.ExitCode);
+        Assert.Contains("OK", check.Output);
+    }
+
+    /// <summary>
+    ///     Proves an evaluation record is written into the committed folder only by the committed run: another model folder (with its own
+    ///     record and prior), the same folder named through a path that spells the committed record folder differently, and a record folder that
+    ///     is inside the committed evaluation records but is not the evaluation record's own are experiments that are refused with exit 2 before
+    ///     anything is read, and the committed folder stays as it was (here: absent). A scratch record folder works.
+    /// </summary>
+    /// <param name="arguments">The arguments: <c>{model}</c> stands for the trained fixture model folder.</param>
+    [Theory]
+    [InlineData("--model-dir {model} --write")]
+    [InlineData("--model-dir {model} --write --record-dir docs/evaluation/text-en")]
+    [InlineData("--model-dir {model} --write --record-dir docs/evaluation/other/../text-en")]
+    [InlineData("--write --record-dir docs/evaluation/text-en/external")]
+    [InlineData("--write --record-dir docs/evaluation/text-en/sub")]
+    public void EvaluateCommand_Run_WriteOfAnExperiment_ExitsTwoAndLeavesTheCommittedFolderAlone(string arguments)
+    {
+        // Arrange
+        using var fixture = new TrainingFixture("ADV", "ADV");
+        TrainCommittedGatedOnTheNaturalHoldout(fixture);
+        var modelDirectory = CommandHarness.TrainFixtureModel(fixture);
+        CommandHarness.SetGateThresholds(modelDirectory, ("holdout-natural", 9000));
+        var args = arguments.Split(' ').Select(argument => argument == "{model}" ? modelDirectory : argument).ToArray();
+
+        // Act
+        var (exitCode, output, error) = CommandHarness.Evaluate(fixture, args);
+        var scratch = CommandHarness.Evaluate(fixture, "--model-dir", modelDirectory, "--write", "--record-dir", Path.Combine(fixture.BaseDirectory, "scratch"));
+
+        // Assert
+        Assert.Equal(2, exitCode);
+        Assert.Contains("make this run an experiment", error, StringComparison.Ordinal);
+        Assert.DoesNotContain("evaluate: wrote", output, StringComparison.Ordinal);
+        Assert.False(Directory.Exists(fixture.CommittedEvaluationDirectory));
+        Assert.Equal(0, scratch.ExitCode);
+        Assert.False(Directory.Exists(fixture.CommittedEvaluationDirectory));
+    }
+
+    /// <summary>Proves the margin study, the record and the check of a model file of another origin use that model's own record: the committed record is never taken for it (thread D), with --margin, --write and --check, and the message names --record and --model-dir.</summary>
+    /// <param name="mode">The mode: --margin, --write or --check.</param>
+    [Theory]
+    [InlineData("--margin")]
+    [InlineData("--write")]
+    [InlineData("--check")]
+    public void EvaluateCommand_Run_ModelFileOfAnotherOriginWithoutItsRecord_ExitsTwoNamingTheRecord(string mode)
+    {
+        // Arrange: a committed record exists, and a model file elsewhere that has no record beside it
+        using var fixture = new TrainingFixture("ADV", "ADV");
+        TrainCommittedGatedOnTheNaturalHoldout(fixture);
+        var modelDirectory = CommandHarness.TrainFixtureModel(fixture);
+        var lonely = Path.Combine(fixture.BaseDirectory, "lonely");
+        Directory.CreateDirectory(lonely);
+        var model = Path.Combine(lonely, TrainCommand.ModelFileName);
+        File.Copy(Path.Combine(modelDirectory, TrainCommand.ModelFileName), model);
+        var prior = Path.Combine(modelDirectory, TrainCommand.PriorFileName);
+
+        // Act
+        var (exitCode, output, error) = CommandHarness.Evaluate(fixture, "--model", model, "--prior", prior, mode, "--record-dir", Path.Combine(fixture.BaseDirectory, "scratch"));
+
+        // Assert
+        Assert.Equal(2, exitCode);
+        Assert.Contains("training record", error, StringComparison.Ordinal);
+        Assert.Contains("--record <file>", error, StringComparison.Ordinal);
+        Assert.Contains("--model-dir <dir>", error, StringComparison.Ordinal);
+        Assert.DoesNotContain("margin study:", output, StringComparison.Ordinal);
+        Assert.False(Directory.Exists(Path.Combine(fixture.BaseDirectory, "scratch")));
+    }
+
+    /// <summary>Proves a model file with its record named by --record is refit with that record's recipe, and the committed model file named by --model uses the committed record.</summary>
+    [Fact]
+    public void EvaluateCommand_Run_ModelFileWithRecordOrCommittedModel_UsesTheRightRecipe()
+    {
+        // Arrange
+        using var fixture = new TrainingFixture("ADV", "ADV");
+        TrainCommittedGatedOnTheNaturalHoldout(fixture);
+        var modelDirectory = CommandHarness.TrainFixtureModel(fixture);
+        CommandHarness.SetGateThresholds(modelDirectory, ("holdout-natural", 9000));
+        var lonely = Path.Combine(fixture.BaseDirectory, "lonely");
+        Directory.CreateDirectory(lonely);
+        var model = Path.Combine(lonely, TrainCommand.ModelFileName);
+        File.Copy(Path.Combine(modelDirectory, TrainCommand.ModelFileName), model);
+
+        // Act
+        var withRecord = CommandHarness.Evaluate(fixture, "--model", model, "--prior", Path.Combine(modelDirectory, TrainCommand.PriorFileName), "--record", Path.Combine(modelDirectory, TrainCommand.RecordFileName), "--margin");
+        var committed = CommandHarness.Evaluate(fixture, "--model", fixture.CommittedModel, "--margin");
+
+        // Assert
+        Assert.Equal(0, withRecord.ExitCode);
+        Assert.Contains("margin study: 10", withRecord.Output, StringComparison.Ordinal);
+        Assert.Equal(0, committed.ExitCode);
+        Assert.Contains($"evaluate: concept prior {fixture.CommittedPrior}", committed.Output, StringComparison.Ordinal);
+    }
+
+    /// <summary>Proves a record that describes another model than the one under test (another image hash) is refused for the margin study, the record and the check, naming both hashes, and a record file that does not exist is refused.</summary>
+    [Fact]
+    public void EvaluateCommand_Run_RecordOfAnotherModel_ExitsTwoNamingBothImages()
+    {
+        // Arrange: a second model trained on more rows, so its record describes other weights
+        using var fixture = new TrainingFixture("ADV", "ADV");
+        var first = CommandHarness.TrainFixtureModel(fixture);
+        CommandHarness.SetGateThresholds(first, ("holdout-natural", 9000));
+        fixture.AppendRow("train.tsv", "syn-v900", "lead.verb", "We shall lead the way again.", "lead", "synthetic");
+        fixture.AppendRow("train.tsv", "syn-n900", "lead.noun", "A lead cup stood there.", "lead", "synthetic");
+        var second = Path.Combine(fixture.BaseDirectory, "model2");
+        Assert.Equal(0, CommandHarness.TrainWithPrior(fixture, second).ExitCode);
+        var secondRecord = TrainingRecord.Parse(File.ReadAllText(Path.Combine(second, TrainCommand.RecordFileName)));
+        var firstRecord = TrainingRecord.Parse(File.ReadAllText(Path.Combine(first, TrainCommand.RecordFileName)));
+        Assert.NotEqual(firstRecord.Result.ImageSha256, secondRecord.Result.ImageSha256);
+
+        // Act
+        var margin = CommandHarness.Evaluate(fixture, "--model-dir", first, "--record", Path.Combine(second, TrainCommand.RecordFileName), "--margin");
+        var missing = CommandHarness.Evaluate(fixture, "--model-dir", first, "--record", Path.Combine(second, "nowhere.json"), "--margin");
+
+        // Assert
+        Assert.Equal(2, margin.ExitCode);
+        Assert.Contains("describes another model", margin.Error, StringComparison.Ordinal);
+        Assert.Contains(secondRecord.Result.ImageSha256, margin.Error, StringComparison.Ordinal);
+        Assert.Contains(firstRecord.Result.ImageSha256, margin.Error, StringComparison.Ordinal);
+        Assert.Equal(2, missing.ExitCode);
+        Assert.Contains("was not found", missing.Error, StringComparison.Ordinal);
+    }
+
+    /// <summary>Proves a prior that the record of the model under test does not name (another file hash) is refused for the margin study, naming both hashes.</summary>
+    [Fact]
+    public void EvaluateCommand_Run_PriorTheRecordDoesNotName_ExitsTwoNamingBothHashes()
+    {
+        // Arrange: a prior fitted with another recipe
+        using var fixture = new TrainingFixture("ADV", "ADV");
+        var directory = CommandHarness.TrainFixtureModel(fixture);
+        CommandHarness.SetGateThresholds(directory, ("holdout-natural", 9000));
+        var other = Path.Combine(fixture.BaseDirectory, "other-prior.tsv");
+        Assert.Equal(0, CommandHarness.TrainPrior(fixture, "--model-dir", Path.Combine(fixture.BaseDirectory, "scratch"), "--prior", other, "--prune", "0").ExitCode);
+        var recorded = TrainingRecord.Parse(File.ReadAllText(Path.Combine(directory, TrainCommand.RecordFileName))).Inputs.ConceptPriorSha256;
+
+        // Act
+        var (exitCode, output, error) = CommandHarness.Evaluate(fixture, "--model-dir", directory, "--prior", other, "--margin");
+
+        // Assert
+        Assert.Equal(2, exitCode);
+        Assert.Contains("is not the prior the model under test was trained with", error, StringComparison.Ordinal);
+        Assert.Contains(recorded, error, StringComparison.Ordinal);
+        Assert.Contains(ConceptPrior.Load(other, ConceptCatalog.Embedded).Sha256, error, StringComparison.Ordinal);
+        Assert.DoesNotContain("margin study:", output, StringComparison.Ordinal);
+    }
+
+    /// <summary>Proves a model folder without a record is refused for the margin study (it has no recipe) while a plain evaluation of it still runs.</summary>
+    [Fact]
+    public void EvaluateCommand_Run_ModelFolderWithoutRecord_RefusesTheMarginButEvaluates()
+    {
+        // Arrange
+        using var fixture = new TrainingFixture("ADV", "ADV");
+        var directory = CommandHarness.TrainFixtureModel(fixture);
+        File.Delete(Path.Combine(directory, TrainCommand.RecordFileName));
+
+        // Act
+        var margin = CommandHarness.Evaluate(fixture, "--model-dir", directory, "--margin");
+        var plain = CommandHarness.Evaluate(fixture, "--model-dir", directory, "--set", "dev");
+
+        // Assert
+        Assert.Equal(2, margin.ExitCode);
+        Assert.Contains("training record", margin.Error, StringComparison.Ordinal);
+        Assert.Equal(0, plain.ExitCode);
+    }
+
+    /// <summary>Proves the record of a model is found where the model lives: explicit file, model folder, the committed one with no --model, beside a --model file, the committed one only for the committed model file, else none.</summary>
+    [Fact]
+    public void EvaluateCommand_ResolveRecordPath_FollowsTheModel()
+    {
+        // Arrange
+        var repository = Path.Combine(Path.GetTempPath(), "repo-" + Guid.NewGuid().ToString("N"));
+        var committed = CommittedArtifacts.Of(Path.Combine(repository, "data", "text-en"));
+        var folder = Path.Combine(Path.GetTempPath(), "model-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(folder);
+        try
+        {
+            var current = Path.GetTempPath();
+            var modelFile = Path.Combine(folder, "candidate.bin");
+            static EvaluateCommand.EvaluateOptions Options(params string[] args) => EvaluateCommand.TryParse(args, out _)!;
+
+            // Act / Assert: nothing given is the committed record
+            Assert.Equal(committed.Record, EvaluateCommand.ResolveRecordPath(Options(), null, committed.Model, committed, current));
+
+            // a model folder holds its own record
+            Assert.Equal(Path.Combine(folder, TrainCommand.RecordFileName), EvaluateCommand.ResolveRecordPath(Options("--model-dir", folder), folder, Path.Combine(folder, TrainCommand.ModelFileName), committed, current));
+
+            // a --model file without a record beside it has none to tell, whatever the committed one is
+            Assert.Null(EvaluateCommand.ResolveRecordPath(Options("--model", modelFile), null, modelFile, committed, current));
+
+            // a record beside the --model file is the one
+            File.WriteAllText(Path.Combine(folder, TrainCommand.RecordFileName), "x");
+            Assert.Equal(Path.Combine(folder, TrainCommand.RecordFileName), EvaluateCommand.ResolveRecordPath(Options("--model", modelFile), null, modelFile, committed, current));
+
+            // an explicit record wins over all of them
+            var explicitRecord = Path.Combine(folder, "mine.json");
+            Assert.Equal(explicitRecord, EvaluateCommand.ResolveRecordPath(Options("--model", modelFile, "--record", explicitRecord), null, modelFile, committed, current));
+            Assert.Equal(explicitRecord, EvaluateCommand.ResolveRecordPath(Options("--model-dir", folder, "--record", explicitRecord), folder, Path.Combine(folder, TrainCommand.ModelFileName), committed, current));
+
+            // the committed model named with --model, also through a path with a .. segment, keeps the committed record
+            Assert.Equal(committed.Record, EvaluateCommand.ResolveRecordPath(Options("--model", committed.Model), null, committed.Model, committed, current));
+            var alias = Path.Combine(Path.GetDirectoryName(committed.Model)!, "..", "Resources", TrainCommand.ModelFileName);
+            Assert.Equal(committed.Record, EvaluateCommand.ResolveRecordPath(Options("--model", alias), null, alias, committed, current));
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    /// <summary>Proves --record is parsed and documented.</summary>
+    [Fact]
+    public void EvaluateCommand_TryParse_Record_IsParsedAndDocumented()
+    {
+        // Act
+        var none = EvaluateCommand.TryParse([], out _);
+        var record = EvaluateCommand.TryParse(["--record", "r.json", "--record-dir", "d"], out _);
+        var inline = EvaluateCommand.TryParse(["--record=s.json"], out _);
+        var missing = EvaluateCommand.TryParse(["--record"], out var error);
+
+        // Assert
+        Assert.Null(none!.Record);
+        Assert.Equal("r.json", record!.Record);
+        Assert.Equal("d", record.RecordDirectory);
+        Assert.Equal("s.json", inline!.Record);
+        Assert.Null(missing);
+        Assert.Contains("needs a value", error, StringComparison.Ordinal);
+        Assert.Contains("--record <file>", EvaluateCommand.Usage, StringComparison.Ordinal);
     }
 
     /// <summary>

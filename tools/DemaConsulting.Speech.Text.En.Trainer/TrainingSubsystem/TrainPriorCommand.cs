@@ -18,13 +18,21 @@ namespace DemaConsulting.Speech.Text.En.Trainer.TrainingSubsystem;
 ///     </para>
 ///     <para>
 ///     The prior file is a trainer input that is not shipped: the model carries the weights inside <c>heteronyms.bin</c>. The
-///     default location is <c>concept-prior.tsv</c> next to <c>training.json</c> in the trainer's folder. When a valid training record
-///     is present, its prior block (hash, data hash, fit settings, cross-validation) is rewritten and the rest of the record is
-///     left as it is, so <c>train --check</c> then names the stale model until <c>train</c> is run; without one, the next
-///     <c>train</c> derives the block.
+///     default location is <c>concept-prior.tsv</c> next to <c>training.json</c> in the trainer's folder. The file carries its own
+///     provenance (the recipe, the versions, the data hash of the rows it was fitted on and their cross-validation), written here
+///     together with the weights and never touched by <c>train</c>. When a valid training record is present, its prior block (a copy of
+///     that provenance) is rewritten and the rest of the record is left as it is, so <c>train --check</c> then names the stale model
+///     until <c>train</c> is run; without one, the next <c>train</c> copies the block.
 ///     </para>
 ///     <para>
-///     Exit codes: <c>0</c> written, <c>2</c> a usage, I/O or data error (including a solver that does not converge).
+///     <b>Committed run or experiment.</b> Without <c>--model-dir</c> and without overrides the committed prior (and the record's
+///     prior block) is written; overrides, and a <c>--prior</c> file other than the committed prior, require <c>--model-dir</c>
+///     (<see cref="RunScope"/>: an experiment never writes a committed artifact, and a run never writes only some of them).
+///     <c>--empty</c> is the deliberate switch-off of the shared layer and may be committed.
+///     </para>
+///     <para>
+///     Exit codes: <c>0</c> written, <c>2</c> a usage, I/O or data error (including a solver that does not converge and a refused
+///     experiment).
 ///     </para>
 /// </remarks>
 internal static class TrainPriorCommand
@@ -43,7 +51,8 @@ internal static class TrainPriorCommand
           --data <dir>            The data folder (default: data/text-en, searched upward from the current directory).
           --model-dir <dir>       Write concept-prior.tsv (and update training.json there when it holds a valid record)
                                   in this folder instead of the committed trainer folder.
-          --prior <file>          The prior file to write (default: concept-prior.tsv next to the record).
+          --prior <file>          The prior file to write (default: concept-prior.tsv next to the record). A file other
+                                  than the committed prior requires --model-dir.
           --empty                 Write the explicit empty prior (no weight; the shared layer is switched off) instead
                                   of fitting one; the cross-validation is then that of the tie rule (the earlier candidate).
           --help                  Shows this text.
@@ -98,7 +107,7 @@ internal static class TrainPriorCommand
                 return UsageError(error, $"data folder '{root ?? "data/text-en"}' was not found; use --data <dir>");
             }
 
-            return FitAndWrite(options, empty, root, TrainCommand.Locations(options, root, currentDirectory), output);
+            return FitAndWrite(options, empty, root, TrainCommand.Locations(options, root, currentDirectory, Name), output);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidDataException or ArgumentException or NotSupportedException)
         {
@@ -118,15 +127,33 @@ internal static class TrainPriorCommand
     private static int FitAndWrite(TrainCommand.FitCommandOptions options, bool empty, string root, TrainCommand.FileLocations locations, TextWriter output)
     {
         var settings = FitOverrides.Apply(FitSettings.Default, options.Overrides);
+
+        // The record is rewritten (its prior block only) when a valid one is there, so it is one of the files this run writes. One rule
+        // for every command (RunScope): an experiment (an override) never writes a committed artifact, and a run that writes one
+        // writes all of its committed counterparts; refused before anything is fitted or written.
+        var record = TrainCommand.TryReadRecord(locations.Record);
+        if (record is null)
+        {
+            TrainCommand.AuthorizeFit(Name, options, root, locations, priorIsInput: false, locations.Prior);
+        }
+        else
+        {
+            TrainCommand.AuthorizeFit(Name, options, root, locations, priorIsInput: false, locations.Prior, locations.Record);
+        }
+
         var stopwatch = Stopwatch.StartNew();
         var corpus = TrainingCorpus.Load(root);
         output.WriteLine($"train-prior: data folder {root}");
         output.WriteLine($"train-prior: {corpus.Train.Count} training rows prepared in {stopwatch.Elapsed.TotalSeconds:F1} s; recipe {TrainCommand.Describe(settings)}");
 
         stopwatch.Restart();
-        var prior = empty ? ConceptPriorTrainer.Empty(settings) : ConceptPriorTrainer.Fit(corpus, settings);
+        var fitted = empty ? ConceptPriorTrainer.Empty(settings) : ConceptPriorTrainer.Fit(corpus, settings);
         var validation = ConceptPriorTrainer.CrossValidate(corpus, settings, empty: empty);
+
+        // The prior is saved with what it was fitted with and from: the recipe, the data hash and this cross-validation.
+        var prior = ConceptPriorTrainer.Record(fitted, corpus, settings, validation);
         output.WriteLine($"train-prior: {(empty ? "the explicit empty prior (--empty), not fitted" : "fitted")} {prior.Count} weights in {stopwatch.Elapsed.TotalSeconds:F1} s, sha256 {prior.Sha256}");
+        output.WriteLine($"train-prior: fitted on data {corpus.DataSha256}");
         for (var fold = 0; fold < validation.FoldRows.Count; fold++)
         {
             output.WriteLine($"train-prior: fold {fold + 1}: {validation.FoldCorrect[fold]}/{validation.FoldRows[fold]}");
@@ -135,14 +162,13 @@ internal static class TrainPriorCommand
         output.WriteLine($"train-prior: held-out-lemma cross-validation {validation.Correct}/{validation.Rows} ({FormatPercent(validation.BasisPoints)})");
 
         // The difference to the value the record holds, when there is a valid record of this schema.
-        var record = TrainCommand.TryReadRecord(locations.Record);
         if (record is null)
         {
             output.WriteLine($"train-prior: no recorded cross-validation to compare with (no valid training record at {locations.Record})");
         }
         else
         {
-            var recorded = record.Prior;
+            var recorded = record.Prior.Provenance;
             output.WriteLine(
                 $"train-prior: recorded {recorded.LemmaCvCorrect}/{recorded.LemmaCvRows} ({FormatPercent(recorded.LemmaCvBasisPoints)}); "
                 + $"difference {FormatSigned(validation.BasisPoints - recorded.LemmaCvBasisPoints)} bp ({FormatSigned(validation.Correct - recorded.LemmaCvCorrect)} correct, {FormatSigned(validation.Rows - recorded.LemmaCvRows)} scored)");
@@ -161,15 +187,15 @@ internal static class TrainPriorCommand
 
         if (record is null)
         {
-            output.WriteLine("train-prior: the next train records the prior block in the training record");
+            output.WriteLine("train-prior: the next train copies the prior's provenance into the training record");
         }
         else
         {
             File.WriteAllText(
                 locations.Record,
-                (record with { Prior = ConceptPriorTrainer.Describe(prior, corpus, settings, validation) }).ToJson(),
+                (record with { Prior = prior.ToRecord() }).ToJson(),
                 new System.Text.UTF8Encoding(false));
-            output.WriteLine($"train-prior: recorded the prior block in {locations.Record}; run train to retrain the model with the new prior");
+            output.WriteLine($"train-prior: copied the prior's provenance into the prior block of {locations.Record}; run train to retrain the model with the new prior");
         }
 
         return 0;

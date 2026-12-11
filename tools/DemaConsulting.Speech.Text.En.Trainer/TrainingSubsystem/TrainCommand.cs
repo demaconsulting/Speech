@@ -16,8 +16,12 @@ namespace DemaConsulting.Speech.Text.En.Trainer.TrainingSubsystem;
 ///     (<c>concept-prior.tsv</c>, written by <c>train-prior</c>), fits every headword group with the pinned recipe
 ///     (<see cref="FitSettings.Default"/>) and writes the model file (Deflate-compressed) and the training record
 ///     (<c>training.json</c>). Nothing is selected from the data: the fit is exact and deterministic. Without <c>--model-dir</c>
-///     the committed locations are written; the experiment overrides of the recipe (<see cref="FitOverrides"/>) require
-///     <c>--model-dir</c>, so an experiment can never overwrite the committed files.
+///     the committed locations are written; the experiment inputs, the overrides of the recipe (<see cref="FitOverrides"/>) and a
+///     prior file other than the committed one (<c>--prior</c>), require <c>--model-dir</c>, so an experiment can never overwrite the
+///     committed files (the one rule of <see cref="RunScope"/>, shared by every trainer command). The prior carries its own provenance
+///     (its recipe, its data hash and its held-out-lemma cross-validation, written by <c>train-prior</c>): <c>train</c> refuses a recipe
+///     that differs from it, with or without an existing record, and copies it into the record without recomputing it, so rows added
+///     after the prior was fitted change the record's <c>inputs.dataSha256</c> and not its prior block.
 ///     </para>
 ///     <para>
 ///     <b>Check.</b> Retrains with the recipe in the committed record and compares everything that could make the committed
@@ -26,8 +30,8 @@ namespace DemaConsulting.Speech.Text.En.Trainer.TrainingSubsystem;
 ///     prior file), the prior block of the record, the image hash and the other results recorded, the committed model file itself as
 ///     an uncompressed image (the compressed bytes depend on the runtime's Deflate implementation and are never compared), and the
 ///     record's evaluation and gate settings against the code's. Every difference is named. The prior file is verified by its hash
-///     and never refitted: it is frozen; every other field of the record's prior block is verified too, including the data hash
-///     and the held-out-lemma cross-validation, which the check recomputes.
+///     and never refitted: it is frozen; the record's prior block must equal what the prior file says about itself, and the prior's
+///     cross-validation is recomputed only when the data and versions are those it was fitted from.
 ///     </para>
 ///     <para>
 ///     Exit codes: <c>0</c> success (or a current model), <c>1</c> a stale or missing committed model, record or prior,
@@ -69,7 +73,8 @@ internal static class TrainCommand
           --data <dir>            The data folder (default: data/text-en, searched upward from the current directory).
           --model-dir <dir>       The folder of heteronyms.bin, training.json and concept-prior.tsv (default: the
                                   committed locations; the prior is in tools/DemaConsulting.Speech.Text.En.Trainer).
-          --prior <file>          The concept prior file (default: concept-prior.tsv next to the record).
+          --prior <file>          The concept prior file (default: concept-prior.tsv next to the record). A prior other than
+                                  the committed one is an experiment input and requires --model-dir.
           --check                 Verify instead of write; exit 1 when the model, record or prior is stale.
           --help                  Shows this text.
 
@@ -87,8 +92,10 @@ internal static class TrainCommand
 
         Experiment overrides require --model-dir and cannot be combined with --check. The prior is fitted by
         'train-prior' (see 'train-prior --help'); --scale, --prune and --natural-weight must be the ones it was fitted
-        with, so run 'train-prior' with them first; the temperature is pinned and has no override.
-        Exit codes: 0 = trained or current, 1 = stale, 2 = usage, I/O or data error.
+        with (its file records them), so run 'train-prior' with them first; the temperature is pinned and has no override.
+        A run that would write some of the committed files and not all of them (for example --model-dir set to the committed
+        trainer folder) is refused.
+        Exit codes: 0 = trained or current, 1 = stale, 2 = usage, I/O or data error (also a refused experiment).
         """;
 
     /// <summary>
@@ -289,8 +296,10 @@ internal static class TrainCommand
     /// <param name="options">The options.</param>
     /// <param name="dataRoot">The data folder.</param>
     /// <param name="currentDirectory">The current directory.</param>
+    /// <param name="command">The command name for the message of a refusal.</param>
     /// <returns>The model file path, the record file path and the prior file path.</returns>
-    internal static FileLocations Locations(FitCommandOptions options, string dataRoot, string currentDirectory)
+    /// <exception cref="InvalidDataException">There is no <c>--model-dir</c> and the data folder is not a repository's <c>data/text-en</c>, so there are no committed locations to derive.</exception>
+    internal static FileLocations Locations(FitCommandOptions options, string dataRoot, string currentDirectory, string command = Name)
     {
         ArgumentNullException.ThrowIfNull(options);
         var explicitPrior = options.Prior is null ? null : Path.GetFullPath(options.Prior, currentDirectory);
@@ -304,19 +313,16 @@ internal static class TrainCommand
         }
 
         // The committed locations, relative to the repository that holds data/text-en.
-        var repository = Path.GetFullPath(Path.Combine(dataRoot, "..", ".."));
-        var trainer = Path.Combine(repository, "tools", "DemaConsulting.Speech.Text.En.Trainer");
-        return new FileLocations(
-            Path.Combine(repository, "src", "DemaConsulting.Speech.Text.En", "Resources", ModelFileName),
-            Path.Combine(trainer, RecordFileName),
-            explicitPrior ?? Path.Combine(trainer, PriorFileName));
+        var committed = CommittedArtifacts.Of(dataRoot);
+        committed.RequireLayout(command, "--model-dir <dir>");
+        return new FileLocations(committed.Model, committed.Record, explicitPrior ?? committed.Prior);
     }
 
     /// <summary>
     ///     Loads the concept prior a fit takes as its input.
     /// </summary>
     /// <param name="path">The prior file.</param>
-    /// <returns>The prior, fitted with the embedded concept catalog.</returns>
+    /// <returns>The prior, fitted with the embedded concept catalog, with its provenance.</returns>
     /// <exception cref="InvalidDataException">The file is missing (the message says to run <c>train-prior</c>) or is not a prior of the embedded catalog.</exception>
     internal static ConceptPrior LoadPrior(string path)
     {
@@ -329,43 +335,31 @@ internal static class TrainCommand
     }
 
     /// <summary>
-    ///     Checks that the recipe of a training is the one its frozen prior was fitted with, as the record's prior block says.
+    ///     Decides whether a fit command may write what it is about to write, with the one rule every trainer command shares
+    ///     (<see cref="RunScope"/>).
     /// </summary>
-    /// <param name="recorded">The prior block of the record, recorded for the prior file the training uses.</param>
-    /// <param name="settings">The recipe of the training.</param>
-    /// <exception cref="InvalidDataException">
-    ///     The prior strength, the prune threshold or the natural-row weight of the block differs from the recipe's; the message names
-    ///     each difference and asks for <c>train-prior</c> with the same settings (the scale is checked against the prior file itself
-    ///     by <see cref="ConceptPrior.RequireStoredWith"/>).
-    /// </exception>
-    internal static void RequirePriorFittedWith(PriorRecord recorded, FitSettings settings)
+    /// <param name="command">The command name.</param>
+    /// <param name="options">The options.</param>
+    /// <param name="dataRoot">The data folder.</param>
+    /// <param name="locations">The files the command reads and writes.</param>
+    /// <param name="priorIsInput">Whether the prior file is an input of the command (<c>train</c>) and so an experiment input when it is not the committed prior; false when it is an output (<c>train-prior</c>), which the writes already cover.</param>
+    /// <param name="writes">The files the command writes.</param>
+    /// <exception cref="InvalidDataException">The run is an experiment that would write a committed artifact, or would write some of them only.</exception>
+    internal static void AuthorizeFit(string command, FitCommandOptions options, string dataRoot, FileLocations locations, bool priorIsInput, params string[] writes)
     {
-        ArgumentNullException.ThrowIfNull(recorded);
-        ArgumentNullException.ThrowIfNull(settings);
-        var differences = new List<string>();
-        if (BitConverter.DoubleToInt64Bits(recorded.Lambda) != BitConverter.DoubleToInt64Bits(settings.Lambdas.Prior))
+        ArgumentNullException.ThrowIfNull(options);
+        ArgumentNullException.ThrowIfNull(locations);
+        var committed = CommittedArtifacts.Of(dataRoot);
+        var scope = new RunScope(command, committed);
+        foreach (var path in writes)
         {
-            differences.Add(
-                $"prior regularization {recorded.Lambda.ToString("R", CultureInfo.InvariantCulture)} (the recipe has {settings.Lambdas.Prior.ToString("R", CultureInfo.InvariantCulture)}; "
-                + "train has no --lambda-prior, so fit the prior without it)");
+            scope.Writes(path);
         }
 
-        if (recorded.PruneThreshold != settings.PruneThreshold)
-        {
-            differences.Add($"--prune {recorded.PruneThreshold} (the recipe has {settings.PruneThreshold})");
-        }
-
-        if (recorded.NaturalWeight != settings.NaturalWeight)
-        {
-            differences.Add($"--natural-weight {recorded.NaturalWeight} (the recipe has {settings.NaturalWeight})");
-        }
-
-        if (differences.Count > 0)
-        {
-            throw new InvalidDataException(
-                $"the concept prior was fitted with other settings than this recipe: {string.Join("; ", differences)}; "
-                + "train never refits the prior, so run train-prior with the same settings first (or train without the override)");
-        }
+        scope
+            .Input($"the recipe override {string.Join(" ", options.Overrides.Keys.Order(StringComparer.Ordinal))}", options.Overrides.Count == 0)
+            .Input($"--prior {locations.Prior}", !priorIsInput || CommittedArtifacts.SamePath(locations.Prior, committed.Prior))
+            .Authorize();
     }
 
     /// <summary>
@@ -415,21 +409,19 @@ internal static class TrainCommand
     {
         var settings = FitOverrides.Apply(FitSettings.Default, options.Common.Overrides);
 
+        // One rule for every command: an experiment (an override, another prior) never writes a committed artifact, and a run that
+        // writes one writes all of its committed counterparts; refused before anything is read or fitted.
+        AuthorizeFit(Name, options.Common, root, locations, priorIsInput: true, locations.Model, locations.Record);
+
         // The evaluation and gate settings are the code's; a threshold changes only by a reviewed change of the code,
         // and the check reports a record whose settings differ from them.
         var evaluation = EvaluationSettings.Default;
         var prior = LoadPrior(locations.Prior);
 
-        // The block of the record that describes this very prior file says what the prior was fitted with. Train never refits the
-        // prior, so a recipe that differs from it would write a record whose headwords and prior block disagree (and that
-        // train --check reports as stale): refuse before anything is fitted or written.
-        var recordedBlock = TryReadRecord(locations.Record) is { } existing && string.Equals(existing.Prior.Sha256, prior.Sha256, StringComparison.Ordinal)
-            ? existing.Prior
-            : null;
-        if (recordedBlock is not null)
-        {
-            RequirePriorFittedWith(recordedBlock, settings);
-        }
+        // The prior says what it was fitted with. Train never refits it, so a recipe that differs from that would give headwords
+        // that were fitted with other settings than the prior they sit on (and a record that claimed otherwise): refuse before
+        // anything is fitted or written, with or without an existing record, in a fresh model folder as well.
+        prior.Provenance!.RequireFittedWith(settings);
 
         var stopwatch = Stopwatch.StartNew();
         var corpus = TrainingCorpus.Load(root);
@@ -437,6 +429,7 @@ internal static class TrainCommand
         output.WriteLine($"train: data folder {root}");
         output.WriteLine($"train: {corpus.Train.Count} training rows, {corpus.Dev.Count} development rows prepared in {loaded.TotalSeconds:F1} s");
         output.WriteLine($"train: concept prior {locations.Prior}: {prior.Count} weights, sha256 {prior.Sha256}");
+        output.WriteLine($"train: the prior was fitted on data {prior.Provenance.DataSha256}; the headwords are fitted on data {corpus.DataSha256}");
         output.WriteLine($"train: recipe {Describe(settings)}");
 
         stopwatch.Restart();
@@ -446,14 +439,9 @@ internal static class TrainCommand
         // A model over the size budget is a data or recipe problem to fix, not a file to write.
         CheckSizeBudget(trained.CompressedImage.Length);
 
-        // The prior block is what train-prior recorded for this exact file and these exact data; for another file or after a change of
-        // the data it is derived now from the data (the file itself is frozen and never changes here). A block recorded for this
-        // file already agrees with the recipe (checked above), so deriving it from the recipe states the same fit.
-        var priorBlock = recordedBlock is not null && string.Equals(recordedBlock.DataSha256, corpus.DataSha256, StringComparison.Ordinal)
-            ? recordedBlock
-            : ConceptPriorTrainer.Describe(prior, corpus, settings, ConceptPriorTrainer.CrossValidate(corpus, settings, empty: prior.Count == 0));
-
-        var record = new TrainingRecord(settings, evaluation, priorBlock, trained.Inputs, trained.Result);
+        // The prior block is a copy of what the prior file says about itself: it is never recomputed here, so a change of the data
+        // changes the headwords' data hash (inputs.dataSha256) and leaves the statement about the frozen prior as it was.
+        var record = new TrainingRecord(settings, evaluation, prior.ToRecord(), trained.Inputs, trained.Result);
         Directory.CreateDirectory(Path.GetDirectoryName(locations.Model)!);
         Directory.CreateDirectory(Path.GetDirectoryName(locations.Record)!);
         File.WriteAllBytes(locations.Model, trained.CompressedImage);
@@ -516,6 +504,16 @@ internal static class TrainCommand
             stale.Add("the record's training settings differ from the recipe in the code (retrain to rewrite the record)");
         }
 
+        // The headwords and the prior they sit on are one recipe: the prior's own provenance must agree with the record's recipe.
+        try
+        {
+            prior.Provenance!.RequireFittedWith(record.Training);
+        }
+        catch (InvalidDataException exception)
+        {
+            stale.Add(exception.Message);
+        }
+
         // Retrain with the committed settings and compare every input and every result.
         var corpus = TrainingCorpus.Load(root);
         TrainedModel fresh;
@@ -537,7 +535,7 @@ internal static class TrainCommand
         }
 
         CompareInputs(record.Inputs, fresh.Inputs, stale);
-        ComparePrior(record, prior, corpus, stale);
+        ComparePrior(record, prior, corpus, stale, output);
         CompareResult(record.Result, fresh.Result, stale);
         if (!record.Evaluation.SameValues(EvaluationSettings.Default))
         {
@@ -636,37 +634,73 @@ internal static class TrainCommand
     }
 
     /// <summary>
-    ///     Names every difference between the record's prior block and the prior file and the current data.
+    ///     Names every difference between the record's prior block and the prior file.
     /// </summary>
     /// <param name="record">The record.</param>
     /// <param name="prior">The prior file as loaded.</param>
     /// <param name="corpus">The corpus the check retrains from.</param>
     /// <param name="stale">Receives a message per difference.</param>
+    /// <param name="output">Receives the note that the prior's evidence is not recomputed, when it cannot be.</param>
     /// <remarks>
-    ///     The prior file is frozen: it is verified by its hash and never refitted. Every other field of the block is verified too:
-    ///     the weight count against the file, the prior's regularization, prune threshold and natural weight against the record's
-    ///     recipe, the data hash against the data the check reads, and the held-out-lemma cross-validation by recomputing it from
-    ///     that data (five folds, a few seconds), so no field of the block can be edited without the check naming it. The block is
-    ///     refreshed by <c>train-prior</c> and by <c>train</c> after a data change (the file itself does not change).
+    ///     The prior file is frozen: it is verified by its hash and never refitted, and the record's prior block must be exactly what
+    ///     the file says about itself (<see cref="ConceptPrior.ToRecord"/>), field by field: nothing in it is recomputed from the
+    ///     current data or relabeled by <c>train</c>. The prior's cross-validation is evidence about the data it was fitted on; it is
+    ///     recomputed and compared only when the current data and versions are those the prior was fitted from
+    ///     (<see cref="PriorProvenance.IsReproducibleFrom"/>, five folds, a few seconds). After rows were added the prior is simply
+    ///     older than the data, which is the normal state: the check says so and does not call it stale.
     /// </remarks>
-    private static void ComparePrior(TrainingRecord record, ConceptPrior prior, TrainingCorpus corpus, List<string> stale)
+    private static void ComparePrior(TrainingRecord record, ConceptPrior prior, TrainingCorpus corpus, List<string> stale, TextWriter output)
     {
+        var expected = prior.ToRecord();
         var recorded = record.Prior;
-        if (!string.Equals(recorded.Sha256, prior.Sha256, StringComparison.Ordinal) || recorded.WeightCount != prior.Count)
+        var differences = new List<string>();
+        if (!string.Equals(recorded.Sha256, expected.Sha256, StringComparison.Ordinal))
         {
-            stale.Add("the concept prior file differs from the one the record's prior block describes (run train-prior, then train)");
+            differences.Add("sha256");
         }
 
-        if (BitConverter.DoubleToInt64Bits(recorded.Lambda) != BitConverter.DoubleToInt64Bits(record.Training.Lambdas.Prior)
-            || recorded.PruneThreshold != record.Training.PruneThreshold
-            || recorded.NaturalWeight != record.Training.NaturalWeight)
+        if (recorded.WeightCount != expected.WeightCount)
         {
-            stale.Add("the prior was fitted with other settings than the recipe's (settings differ; run train-prior)");
+            differences.Add("weightCount");
         }
 
-        if (!string.Equals(recorded.DataSha256, corpus.DataSha256, StringComparison.Ordinal))
+        if (recorded.Scale != expected.Scale)
         {
-            stale.Add("the prior block was recorded for other data (the prior block's dataSha256 differs from the current data; run train to refresh the block)");
+            differences.Add("scale");
+        }
+
+        if (BitConverter.SingleToInt32Bits(recorded.Temperature) != BitConverter.SingleToInt32Bits(expected.Temperature))
+        {
+            differences.Add("temperature");
+        }
+
+        var (have, want) = (recorded.Provenance, expected.Provenance);
+        AddDifference(differences, "conceptsVersion", have.ConceptsVersion != want.ConceptsVersion);
+        AddDifference(differences, "taggerVersion", !string.Equals(have.TaggerVersion, want.TaggerVersion, StringComparison.Ordinal));
+        AddDifference(differences, "featureSetVersion", have.FeatureSetVersion != want.FeatureSetVersion);
+        AddDifference(differences, "trainerVersion", have.TrainerVersion != want.TrainerVersion);
+        AddDifference(differences, "lambda", BitConverter.DoubleToInt64Bits(have.Lambda) != BitConverter.DoubleToInt64Bits(want.Lambda));
+        AddDifference(differences, "pruneThreshold", have.PruneThreshold != want.PruneThreshold);
+        AddDifference(differences, "naturalWeight", have.NaturalWeight != want.NaturalWeight);
+        AddDifference(differences, "dataSha256", !string.Equals(have.DataSha256, want.DataSha256, StringComparison.Ordinal));
+        AddDifference(differences, "lemmaCvCorrect", have.LemmaCvCorrect != want.LemmaCvCorrect);
+        AddDifference(differences, "lemmaCvRows", have.LemmaCvRows != want.LemmaCvRows);
+        AddDifference(differences, "lemmaCvBp", have.LemmaCvBasisPoints != want.LemmaCvBasisPoints);
+        if (differences.Count > 0)
+        {
+            stale.Add(
+                $"the record's prior block differs from the concept prior file in {string.Join(", ", differences)}: the block is a copy of what the prior file says about itself "
+                + "(run train to copy it, or train-prior to fit the prior again)");
+        }
+
+        // The evidence of the prior can be recomputed only from the data it was fitted on.
+        var provenance = prior.Provenance!;
+        if (!provenance.IsReproducibleFrom(corpus))
+        {
+            output.WriteLine(
+                $"train: --check: note: the frozen prior was fitted on data {provenance.DataSha256}, the data now is {corpus.DataSha256} (or a version changed); "
+                + "the prior is verified by its hash, and its recorded evidence is not recomputed");
+            return;
         }
 
         // The cross-validation is a deterministic function of the data, the recipe and whether the layer is empty.
@@ -677,15 +711,29 @@ internal static class TrainCommand
         }
         catch (InvalidDataException exception)
         {
-            stale.Add($"the prior block's held-out-lemma cross-validation cannot be recomputed with the record's recipe: {exception.Message}");
+            stale.Add($"the prior's held-out-lemma cross-validation cannot be recomputed with the record's recipe: {exception.Message}");
             return;
         }
 
-        if (recorded.LemmaCvCorrect != validation.Correct || recorded.LemmaCvRows != validation.Rows || recorded.LemmaCvBasisPoints != validation.BasisPoints)
+        if (provenance.LemmaCvCorrect != validation.Correct || provenance.LemmaCvRows != validation.Rows || provenance.LemmaCvBasisPoints != validation.BasisPoints)
         {
             stale.Add(
-                $"the prior block's held-out-lemma cross-validation differs from the recomputed one (recorded {recorded.LemmaCvCorrect}/{recorded.LemmaCvRows} = {recorded.LemmaCvBasisPoints} bp "
-                + $"in lemmaCvCorrect, lemmaCvRows and lemmaCvBp; now {validation.Correct}/{validation.Rows} = {validation.BasisPoints} bp; run train-prior)");
+                $"the prior's held-out-lemma cross-validation differs from the recomputed one (recorded {provenance.LemmaCvCorrect}/{provenance.LemmaCvRows} = {provenance.LemmaCvBasisPoints} bp "
+                + $"in lemma-cv-correct, lemma-cv-rows and lemma-cv-bp; now {validation.Correct}/{validation.Rows} = {validation.BasisPoints} bp; run train-prior)");
+        }
+    }
+
+    /// <summary>
+    ///     Adds a field name to a list of differences when it differs.
+    /// </summary>
+    /// <param name="differences">The names so far.</param>
+    /// <param name="name">The field name.</param>
+    /// <param name="differs">Whether the field differs.</param>
+    private static void AddDifference(List<string> differences, string name, bool differs)
+    {
+        if (differs)
+        {
+            differences.Add(name);
         }
     }
 

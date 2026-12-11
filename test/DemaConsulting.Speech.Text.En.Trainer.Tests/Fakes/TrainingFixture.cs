@@ -131,6 +131,27 @@ internal sealed class TrainingFixture : IDisposable
     /// <summary>Gets a model folder inside the base folder.</summary>
     public string ModelDirectory { get; }
 
+    /// <summary>Gets the folder of the committed model (<c>src/DemaConsulting.Speech.Text.En/Resources</c> under the base folder).</summary>
+    public string CommittedModelDirectory => Path.Combine(BaseDirectory, "src", "DemaConsulting.Speech.Text.En", "Resources");
+
+    /// <summary>Gets the trainer folder (<c>tools/DemaConsulting.Speech.Text.En.Trainer</c> under the base folder): the committed record, prior and pins.</summary>
+    public string TrainerDirectory => Path.Combine(BaseDirectory, "tools", "DemaConsulting.Speech.Text.En.Trainer");
+
+    /// <summary>Gets the committed model file.</summary>
+    public string CommittedModel => Path.Combine(CommittedModelDirectory, "heteronyms.bin");
+
+    /// <summary>Gets the committed training record.</summary>
+    public string CommittedRecord => Path.Combine(TrainerDirectory, "training.json");
+
+    /// <summary>Gets the committed frozen concept prior.</summary>
+    public string CommittedPrior => Path.Combine(TrainerDirectory, "concept-prior.tsv");
+
+    /// <summary>Gets the folder of the committed evaluation record (<c>docs/evaluation/text-en</c> under the base folder).</summary>
+    public string CommittedEvaluationDirectory => Path.Combine(BaseDirectory, "docs", "evaluation", "text-en");
+
+    /// <summary>Gets the folder of the committed external evaluation record.</summary>
+    public string CommittedExternalDirectory => Path.Combine(CommittedEvaluationDirectory, "external");
+
     /// <summary>
     ///     Gets the full path of a file of the data root.
     /// </summary>

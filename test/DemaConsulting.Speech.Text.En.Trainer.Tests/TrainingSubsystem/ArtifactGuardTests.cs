@@ -1,0 +1,235 @@
+using DemaConsulting.Speech.Text.En.Trainer.Tests.Fakes;
+using DemaConsulting.Speech.Text.En.Trainer.TrainingSubsystem;
+
+namespace DemaConsulting.Speech.Text.En.Trainer.Tests.TrainingSubsystem;
+
+/// <summary>
+///     Unit tests for <see cref="CommittedArtifacts"/> and <see cref="RunScope"/>: the one decision every trainer command shares,
+///     whether a run is the committed run (it may write the committed artifacts) or an experiment (it may not), and how paths are
+///     compared so no spelling of a committed path escapes it.
+/// </summary>
+public sealed class ArtifactGuardTests
+{
+    /// <summary>A repository folder that need not exist: the locations are derived from the data folder in it.</summary>
+    private static readonly string Repository = Path.Combine(Path.GetTempPath(), "guard-" + Guid.NewGuid().ToString("N"));
+
+    /// <summary>The committed artifacts of <see cref="Repository"/>.</summary>
+    private static readonly CommittedArtifacts Committed = CommittedArtifacts.Of(Path.Combine(Repository, "data", "text-en"));
+
+    /// <summary>Proves the committed locations are derived from the data folder, two levels above it, and the data folder name is checked.</summary>
+    [Fact]
+    public void CommittedArtifacts_Of_DataFolder_DerivesTheCommittedLocations()
+    {
+        // Act
+        var other = CommittedArtifacts.Of(Path.Combine(Repository, "elsewhere"));
+
+        // Assert
+        Assert.True(Committed.Layout);
+        Assert.Equal(Repository, Committed.Repository);
+        Assert.Equal(Path.Combine(Repository, "src", "DemaConsulting.Speech.Text.En", "Resources", "heteronyms.bin"), Committed.Model);
+        Assert.Equal(Path.Combine(Repository, "tools", "DemaConsulting.Speech.Text.En.Trainer", "training.json"), Committed.Record);
+        Assert.Equal(Path.Combine(Repository, "tools", "DemaConsulting.Speech.Text.En.Trainer", "concept-prior.tsv"), Committed.Prior);
+        string[] pins =
+        [
+            Path.Combine(Repository, "tools", "DemaConsulting.Speech.Text.En.Trainer", "external-sources.json"),
+            Path.Combine(Repository, "tools", "DemaConsulting.Speech.Text.En.Trainer", "external-files.tsv"),
+        ];
+        Assert.Equal(pins, Committed.Pins);
+        Assert.Equal(Path.Combine(Repository, "docs", "evaluation", "text-en"), Committed.EvaluationDirectory);
+        Assert.Equal(Path.Combine(Repository, "docs", "evaluation", "text-en", "external"), Committed.ExternalDirectory);
+        Assert.False(other.Layout);
+        Assert.False(CommittedArtifacts.Of(Path.Combine(Repository, "data", "other")).Layout);
+        Assert.False(CommittedArtifacts.Of(Path.Combine(Repository, "x", "text-en")).Layout);
+        Assert.Throws<ArgumentNullException>(() => CommittedArtifacts.Of(null!));
+    }
+
+    /// <summary>Proves a data folder that is not a repository's data/text-en has no committed locations to derive, and the refusal names the command and the option to use.</summary>
+    [Fact]
+    public void CommittedArtifacts_RequireLayout_OtherFolder_ThrowsNamingTheCommandAndTheOption()
+    {
+        // Arrange
+        var other = CommittedArtifacts.Of(Path.Combine(Repository, "elsewhere"));
+
+        // Act
+        Committed.RequireLayout("train", "--model-dir <dir>");
+        var exception = Assert.Throws<InvalidDataException>(() => other.RequireLayout("train", "--model-dir <dir>"));
+
+        // Assert
+        Assert.Contains("train:", exception.Message, StringComparison.Ordinal);
+        Assert.Contains("data/text-en", exception.Message, StringComparison.Ordinal);
+        Assert.Contains("--model-dir <dir>", exception.Message, StringComparison.Ordinal);
+    }
+
+    /// <summary>Proves paths are compared as full paths: a relative path, a .. segment, a repeated separator and (where the file system is case-insensitive) another case are the same path, and a sibling is not.</summary>
+    [Fact]
+    public void CommittedArtifacts_SamePath_AnySpellingOfOnePath_IsTheSame()
+    {
+        // Arrange
+        var trainer = Path.Combine(Repository, "tools", "DemaConsulting.Speech.Text.En.Trainer");
+        var viaParent = Path.Combine(trainer, "..", "DemaConsulting.Speech.Text.En.Trainer", "training.json");
+        var viaOther = Path.Combine(Repository, "tools", "elsewhere", "..", "DemaConsulting.Speech.Text.En.Trainer", "training.json");
+        var relative = Path.GetRelativePath(Directory.GetCurrentDirectory(), Committed.Record);
+
+        // Act / Assert
+        Assert.True(CommittedArtifacts.SamePath(Committed.Record, Committed.Record));
+        Assert.True(CommittedArtifacts.SamePath(Committed.Record, viaParent));
+        Assert.True(CommittedArtifacts.SamePath(viaOther, Committed.Record));
+        Assert.True(CommittedArtifacts.SamePath(relative, Committed.Record));
+        Assert.Equal(OperatingSystem.IsWindows(), CommittedArtifacts.SamePath(Committed.Record, Committed.Record.ToUpperInvariant()));
+        Assert.False(CommittedArtifacts.SamePath(Committed.Record, Committed.Prior));
+        Assert.False(CommittedArtifacts.SamePath(Committed.Record, trainer));
+        Assert.False(CommittedArtifacts.SamePath(Committed.Record, Committed.Record + "x"));
+        Assert.Throws<ArgumentNullException>(() => CommittedArtifacts.SamePath(null!, "x"));
+        Assert.Throws<ArgumentNullException>(() => CommittedArtifacts.SamePath("x", null!));
+    }
+
+    /// <summary>Proves a link to a committed file or folder is the committed path: a symbolic link or junction cannot hide a committed artifact.</summary>
+    [Fact]
+    public void CommittedArtifacts_Contains_LinkToCommittedFolder_IsCommitted()
+    {
+        // Arrange: a folder outside the repository that links to the trainer folder
+        using var fixture = new TrainingFixture();
+        var committed = CommittedArtifacts.Of(fixture.Root);
+        Directory.CreateDirectory(fixture.TrainerDirectory);
+        var link = Path.Combine(Path.GetTempPath(), "guard-link-" + Guid.NewGuid().ToString("N"));
+        Assert.SkipUnless(DirectoryLink.TryCreate(link, fixture.TrainerDirectory), DirectoryLink.SkipReason);
+        try
+        {
+            // Act / Assert
+            Assert.True(committed.Contains(Path.Combine(link, "training.json")));
+            Assert.True(committed.Contains(Path.Combine(link, "concept-prior.tsv")));
+            Assert.False(committed.Contains(Path.Combine(link, "README.md")));
+        }
+        finally
+        {
+            Directory.Delete(link);
+        }
+    }
+
+    /// <summary>Proves what counts as a committed artifact: the model, the record, the prior, the pins and everything inside the evaluation record folder, and nothing else (not another file of the trainer folder, not the data folder, not a folder whose name only begins like the record folder's).</summary>
+    [Fact]
+    public void CommittedArtifacts_Contains_CommittedFilesAndTheEvaluationTree_OnlyThose()
+    {
+        // Act / Assert
+        Assert.True(Committed.Contains(Committed.Model));
+        Assert.True(Committed.Contains(Committed.Record));
+        Assert.True(Committed.Contains(Committed.Prior));
+        Assert.All(Committed.Pins, pin => Assert.True(Committed.Contains(pin)));
+        Assert.True(Committed.Contains(Committed.EvaluationDirectory));
+        Assert.True(Committed.Contains(Path.Combine(Committed.EvaluationDirectory, "summary.tsv")));
+        Assert.True(Committed.Contains(Committed.ExternalDirectory));
+        Assert.True(Committed.Contains(Path.Combine(Committed.ExternalDirectory, "summary.tsv")));
+        Assert.True(Committed.Contains(Path.Combine(Committed.EvaluationDirectory, "..", "text-en", "summary.tsv")));
+        Assert.False(Committed.Contains(Path.Combine(Repository, "tools", "DemaConsulting.Speech.Text.En.Trainer", "README.md")));
+        Assert.False(Committed.Contains(Path.Combine(Repository, "tools", "DemaConsulting.Speech.Text.En.Trainer")));
+        Assert.False(Committed.Contains(Path.Combine(Repository, "data", "text-en", "train.tsv")));
+        Assert.False(Committed.Contains(Path.Combine(Repository, "docs", "evaluation", "text-en-other", "summary.tsv")));
+        Assert.False(Committed.Contains(Path.Combine(Repository, "docs", "evaluation", "other")));
+        Assert.False(Committed.Contains(Path.Combine(Path.GetTempPath(), "scratch", "heteronyms.bin")));
+        Assert.Throws<ArgumentNullException>(() => Committed.Contains(null!));
+    }
+
+    /// <summary>
+    ///     Proves the rule of <see cref="RunScope"/> for every combination of what a run writes, whether it has an input that is not the
+    ///     committed one and whether the command has a committed run: a run that writes nothing committed is free; a run that writes a
+    ///     committed artifact must have no such input and must write committed artifacts only; a command without a committed run never writes one.
+    /// </summary>
+    /// <param name="writes">What the run writes: none, scratch, committed-all, committed-model-only, committed-and-scratch, evaluation-folder or evaluation-subfolder.</param>
+    /// <param name="experiment">Whether some input is not the committed one.</param>
+    /// <param name="hasCommittedRun">Whether the command has a committed run.</param>
+    /// <param name="expected">The outcome: <c>ok</c>, or the text the refusal contains.</param>
+    [Theory]
+    [InlineData("none", false, true, "ok")]
+    [InlineData("none", true, true, "ok")]
+    [InlineData("scratch", false, true, "ok")]
+    [InlineData("scratch", true, true, "ok")]
+    [InlineData("scratch", true, false, "ok")]
+    [InlineData("committed-all", false, true, "ok")]
+    [InlineData("committed-all", true, true, "make this run an experiment")]
+    [InlineData("committed-all", false, false, "never writes one")]
+    [InlineData("committed-all", true, false, "never writes one")]
+    [InlineData("committed-model-only", false, true, "ok")]
+    [InlineData("committed-model-only", true, true, "make this run an experiment")]
+    [InlineData("committed-and-scratch", false, true, "never a mixture")]
+    [InlineData("committed-and-scratch", true, true, "make this run an experiment")]
+    [InlineData("evaluation-folder", false, true, "ok")]
+    [InlineData("evaluation-folder", true, true, "make this run an experiment")]
+    [InlineData("evaluation-subfolder", false, true, "ok")]
+    [InlineData("evaluation-subfolder", true, true, "make this run an experiment")]
+    [InlineData("evaluation-folder", false, false, "never writes one")]
+    public void RunScope_Authorize_EveryCombination_FollowsTheRule(string writes, bool experiment, bool hasCommittedRun, string expected)
+    {
+        // Arrange
+        var scope = new RunScope("train", Committed, hasCommittedRun);
+        var scratch = Path.Combine(Path.GetTempPath(), "scratch-" + Guid.NewGuid().ToString("N"));
+        string[] paths = writes switch
+        {
+            "none" => [],
+            "scratch" => [Path.Combine(scratch, "heteronyms.bin"), Path.Combine(scratch, "training.json")],
+            "committed-all" => [Committed.Model, Committed.Record],
+            "committed-model-only" => [Committed.Model],
+            "committed-and-scratch" => [Committed.Record, Path.Combine(scratch, "heteronyms.bin")],
+            "evaluation-folder" => [Committed.EvaluationDirectory],
+            _ => [Committed.ExternalDirectory],
+        };
+        foreach (var path in paths)
+        {
+            scope.Writes(path);
+        }
+
+        scope.Input("--prune 0", !experiment);
+
+        // Act
+        var exception = Record.Exception(scope.Authorize);
+
+        // Assert
+        Assert.Equal(experiment, scope.IsExperiment);
+        string[] expectedInputs = experiment ? ["--prune 0"] : [];
+        Assert.Equal(expectedInputs, scope.ExperimentInputs);
+        if (expected == "ok")
+        {
+            Assert.Null(exception);
+        }
+        else
+        {
+            var refusal = Assert.IsType<InvalidDataException>(exception);
+            Assert.Contains(expected, refusal.Message, StringComparison.Ordinal);
+            Assert.StartsWith("train:", refusal.Message, StringComparison.Ordinal);
+        }
+    }
+
+    /// <summary>Proves the refusal names every input that makes the run an experiment and the committed files it would have written, with an advice to use a scratch folder.</summary>
+    [Fact]
+    public void RunScope_Authorize_Experiment_NamesTheInputsAndTheCommittedFiles()
+    {
+        // Arrange
+        var scope = new RunScope("evaluate", Committed)
+            .Writes(Committed.EvaluationDirectory)
+            .Input("the model m.bin", isCommitted: false)
+            .Input("the training record r.json", isCommitted: true)
+            .Input("the concept prior p.tsv", isCommitted: false);
+
+        // Act
+        var exception = Assert.Throws<InvalidDataException>(scope.Authorize);
+
+        // Assert
+        Assert.Contains("the model m.bin, the concept prior p.tsv", exception.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain("r.json", exception.Message, StringComparison.Ordinal);
+        Assert.Contains(Committed.EvaluationDirectory, exception.Message, StringComparison.Ordinal);
+        Assert.Contains("scratch folder", exception.Message, StringComparison.Ordinal);
+    }
+
+    /// <summary>Proves an alias of a committed path is a committed write: a relative path or a .. segment cannot hide it from the rule.</summary>
+    [Fact]
+    public void RunScope_Authorize_AliasOfACommittedPath_IsRefusedForAnExperiment()
+    {
+        // Arrange
+        var alias = Path.Combine(Repository, "tools", "elsewhere", "..", "DemaConsulting.Speech.Text.En.Trainer", "training.json");
+        var scope = new RunScope("train", Committed).Writes(alias).Input("--prune 0", isCommitted: false);
+
+        // Act / Assert
+        Assert.Throws<InvalidDataException>(scope.Authorize);
+        Assert.Throws<ArgumentNullException>(() => new RunScope(null!, Committed));
+        Assert.Throws<ArgumentNullException>(() => new RunScope("train", null!));
+    }
+}

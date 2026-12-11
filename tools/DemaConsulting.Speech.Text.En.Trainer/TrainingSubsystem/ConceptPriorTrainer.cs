@@ -152,30 +152,19 @@ internal static class ConceptPriorTrainer
     }
 
     /// <summary>
-    ///     Describes how a prior was made, for the training record.
+    ///     Gives a prior the provenance it is saved with: the recipe, the versions, the data hash of the corpus it was fitted from
+    ///     and the held-out-lemma cross-validation of that fit.
     /// </summary>
-    /// <param name="prior">The prior. Must not be null.</param>
+    /// <param name="prior">The prior just fitted (or the explicit empty prior). Must not be null.</param>
     /// <param name="corpus">The corpus the prior was fitted from. Must not be null.</param>
     /// <param name="settings">The settings the prior was fitted with. Must not be null.</param>
     /// <param name="validation">The held-out-lemma cross-validation of those settings. Must not be null.</param>
-    /// <returns>The record block: the file hash, the data hash, the fit settings and the cross-validation.</returns>
+    /// <returns>The same prior with its provenance, ready to save; its record block is <see cref="ConceptPrior.ToRecord"/>.</returns>
     /// <exception cref="ArgumentNullException">An argument is null.</exception>
-    public static PriorRecord Describe(ConceptPrior prior, TrainingCorpus corpus, FitSettings settings, PriorCrossValidation validation)
+    public static ConceptPrior Record(ConceptPrior prior, TrainingCorpus corpus, FitSettings settings, PriorCrossValidation validation)
     {
         ArgumentNullException.ThrowIfNull(prior);
-        ArgumentNullException.ThrowIfNull(corpus);
-        ArgumentNullException.ThrowIfNull(settings);
-        ArgumentNullException.ThrowIfNull(validation);
-        return new PriorRecord(
-            prior.Sha256,
-            corpus.DataSha256,
-            prior.Count,
-            settings.Lambdas.Prior,
-            settings.PruneThreshold,
-            settings.NaturalWeight,
-            validation.Correct,
-            validation.Rows,
-            validation.BasisPoints);
+        return prior.WithProvenance(PriorProvenance.Of(corpus, settings, validation));
     }
 
     /// <summary>

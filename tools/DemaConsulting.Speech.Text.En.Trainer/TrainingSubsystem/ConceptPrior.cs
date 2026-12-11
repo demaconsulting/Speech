@@ -26,12 +26,22 @@ internal readonly record struct PriorWeight(string Role, string Concept, short W
 ///     deliberately, and the trained model records its hash.
 ///     </para>
 ///     <para>
-///     <b>File.</b> UTF-8 without a byte order mark, LF line ends, a final LF. Four lines of metadata (<c># concept-prior</c>
-///     with the format version, <c># scale</c>, <c># temperature</c> and <c># concepts-sha256</c>, each as <c>name TAB value</c>), the header
-///     <c>role TAB concept TAB weight</c>, then one line per weight, ordered by role and then concept name (ordinal), without
-///     repeats. Concepts are named, never numbered, so reordering the catalog changes nothing; the hash of the catalog's tables
-///     is recorded and must match, so a prior is never applied to a catalog it was not fitted with. The weights are the
-///     stored integers: the file is the exact artifact the model image takes, with no rounding in between.
+///     <b>File.</b> UTF-8 without a byte order mark, LF line ends, a final LF. Fifteen lines of metadata, each as
+///     <c>name TAB value</c>, in this order: <c># concept-prior</c> (the format version, 2), <c># scale</c>, <c># temperature</c>,
+///     <c># concepts-sha256</c>, then the provenance (<see cref="PriorProvenance"/>): <c># concepts-version</c>,
+///     <c># tagger-version</c>, <c># feature-set-version</c>, <c># trainer-version</c>, <c># lambda-prior</c>,
+///     <c># prune-threshold</c>, <c># natural-weight</c>, <c># data-sha256</c>, <c># lemma-cv-correct</c>, <c># lemma-cv-rows</c> and
+///     <c># lemma-cv-bp</c>; the header <c>role TAB concept TAB weight</c>; then one line per weight, ordered by role and then
+///     concept name (ordinal), without repeats. Concepts are named, never numbered, so reordering the catalog changes nothing; the
+///     hash of the catalog's tables is recorded and must match, so a prior is never applied to a catalog it was not fitted with.
+///     The weights are the stored integers: the file is the exact artifact the model image takes, with no rounding in between.
+///     </para>
+///     <para>
+///     <b>Provenance.</b> The file carries what it was fitted with and from (the recipe, the data hash, the held-out-lemma
+///     cross-validation of those rows), written by <c>train-prior</c> together with the weights and read strictly: an unknown,
+///     repeated, missing or reordered metadata line, or a value that is not in its canonical text, is refused. Version 1 files (no
+///     provenance) are refused and must be fitted again. A prior that has no provenance exists only in memory (for the fit that
+///     produces it); it cannot be saved, and its bytes are not a valid file.
 ///     </para>
 ///     <para>
 ///     Immutable and thread-safe.
@@ -40,7 +50,10 @@ internal readonly record struct PriorWeight(string Role, string Concept, short W
 internal sealed class ConceptPrior
 {
     /// <summary>The version of the file layout.</summary>
-    public const int FileVersion = 1;
+    public const int FileVersion = 2;
+
+    /// <summary>The number of metadata lines before the table header.</summary>
+    public const int MetadataLineCount = 15;
 
     /// <summary>The metadata marker that starts the first line.</summary>
     private const string VersionLine = "# concept-prior";
@@ -56,6 +69,22 @@ internal sealed class ConceptPrior
 
     /// <summary>The header of the weight table.</summary>
     private const string Header = "role\tconcept\tweight";
+
+    /// <summary>The names of the provenance metadata lines, in file order.</summary>
+    private static readonly string[] ProvenanceLines =
+    [
+        "# concepts-version",
+        "# tagger-version",
+        "# feature-set-version",
+        "# trainer-version",
+        "# lambda-prior",
+        "# prune-threshold",
+        "# natural-weight",
+        "# data-sha256",
+        "# lemma-cv-correct",
+        "# lemma-cv-rows",
+        "# lemma-cv-bp",
+    ];
 
     /// <summary>The strict UTF-8 decoder; invalid bytes throw and a byte order mark is kept so the parser rejects it.</summary>
     private static readonly UTF8Encoding StrictUtf8 = new(false, true);
@@ -79,14 +108,15 @@ internal sealed class ConceptPrior
     /// <param name="scale">The fixed-point scale the weights are stored on; at least 1, also for a prior without weights.</param>
     /// <param name="temperature">The calibration temperature the weights are stored with; finite and greater than zero, also for a prior without weights.</param>
     /// <param name="weights">The weights, in any order. Must not be null.</param>
-    /// <exception cref="ArgumentNullException">An argument is null.</exception>
+    /// <param name="provenance">What the prior was fitted with and from, or null for a prior that exists only in memory (it cannot be saved).</param>
+    /// <exception cref="ArgumentNullException">An argument other than <paramref name="provenance"/> is null.</exception>
     /// <exception cref="InvalidDataException">
     ///     A weight names a concept the catalog does not have or a concept of word scope (a word-scope concept has no shared
     ///     weight), has an empty or ill-formed role, is zero or -32768, or repeats a (role, concept) pair; or the scale or
-    ///     temperature is unusable.
+    ///     temperature is unusable; or the provenance is not valid (<see cref="PriorProvenance.Validate"/>).
     /// </exception>
-    public ConceptPrior(ConceptCatalog catalog, int scale, float temperature, IEnumerable<PriorWeight> weights)
-        : this(catalog, scale, temperature, weights, stored: true)
+    public ConceptPrior(ConceptCatalog catalog, int scale, float temperature, IEnumerable<PriorWeight> weights, PriorProvenance? provenance = null)
+        : this(catalog, scale, temperature, weights, stored: true, provenance)
     {
     }
 
@@ -102,9 +132,10 @@ internal sealed class ConceptPrior
     ///     written to a file is always stored with the settings it was made for); false only for the in-memory prior of
     ///     <see cref="None"/>, which has no weight and never reaches a file.
     /// </param>
+    /// <param name="provenance">What the prior was fitted with and from, or null; only a stored prior can have it.</param>
     /// <exception cref="ArgumentNullException">An argument is null.</exception>
     /// <exception cref="InvalidDataException">See the public constructor.</exception>
-    private ConceptPrior(ConceptCatalog catalog, int scale, float temperature, IEnumerable<PriorWeight> weights, bool stored)
+    private ConceptPrior(ConceptCatalog catalog, int scale, float temperature, IEnumerable<PriorWeight> weights, bool stored, PriorProvenance? provenance = null)
     {
         ArgumentNullException.ThrowIfNull(catalog);
         ArgumentNullException.ThrowIfNull(weights);
@@ -112,6 +143,7 @@ internal sealed class ConceptPrior
         _stored = stored;
         Scale = scale;
         Temperature = temperature;
+        Provenance = provenance;
         _weights = [.. weights.Order(WeightComparer.Instance)];
 
         // Validate the settings the prior is stored with (a prior without weights too: an empty file is still a statement about
@@ -122,10 +154,12 @@ internal sealed class ConceptPrior
             throw new InvalidDataException("the concept prior needs a scale of at least 1 and a finite temperature greater than zero");
         }
 
-        if (!stored && (_weights.Length > 0 || scale != 0 || temperature != 0f))
+        if (!stored && (_weights.Length > 0 || scale != 0 || temperature != 0f || provenance is not null))
         {
-            throw new InvalidDataException("a concept prior that is not stored has no weight and no scale or temperature");
+            throw new InvalidDataException("a concept prior that is not stored has no weight, no scale or temperature and no provenance");
         }
+
+        provenance?.Validate();
 
         var indexOf = IndexOfConcepts(catalog);
         PriorWeight? previous = null;
@@ -181,7 +215,11 @@ internal sealed class ConceptPrior
     /// <summary>Gets the number of weights.</summary>
     public int Count => _weights.Length;
 
+    /// <summary>Gets what the prior was fitted with and from, or null for a prior that exists only in memory and cannot be saved.</summary>
+    public PriorProvenance? Provenance { get; }
+
     /// <summary>Gets the SHA-256 of the file bytes as lower-case hex; the identity the trained model records.</summary>
+    /// <remarks>For a prior without provenance, which has no file, it is the hash of <see cref="Serialize"/>, which can never equal the hash of a file.</remarks>
     public string Sha256 => Convert.ToHexString(SHA256.HashData(Serialize())).ToLowerInvariant();
 
     /// <summary>
@@ -197,6 +235,29 @@ internal sealed class ConceptPrior
     /// <returns>The empty prior.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="catalog"/> is null.</exception>
     public static ConceptPrior None(ConceptCatalog catalog) => new(catalog, 0, 0f, [], stored: false);
+
+    /// <summary>
+    ///     Gives the prior the provenance it is saved with.
+    /// </summary>
+    /// <param name="provenance">What the prior was fitted with and from. Must not be null and valid.</param>
+    /// <returns>A prior with the same weights, scale and temperature and this provenance.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="provenance"/> is null.</exception>
+    /// <exception cref="InvalidDataException">The provenance is not valid, or this is the never-fitted <see cref="None"/> prior.</exception>
+    public ConceptPrior WithProvenance(PriorProvenance provenance)
+    {
+        ArgumentNullException.ThrowIfNull(provenance);
+        return new ConceptPrior(_catalog, Scale, Temperature, _weights, _stored, provenance);
+    }
+
+    /// <summary>
+    ///     Describes the prior for the training record: its hash, its size, its settings and its provenance, copied from the file.
+    /// </summary>
+    /// <returns>The record block.</returns>
+    /// <exception cref="InvalidOperationException">The prior has no provenance (it never came from a file or from <c>train-prior</c>).</exception>
+    public PriorRecord ToRecord() =>
+        Provenance is { } provenance
+            ? new PriorRecord(Sha256, Count, Scale, Temperature, provenance)
+            : throw new InvalidOperationException("a concept prior without provenance cannot be described for the training record");
 
     /// <summary>
     ///     Adds up the weights of a role for the concepts that hold.
@@ -264,18 +325,45 @@ internal sealed class ConceptPrior
     /// <summary>
     ///     Renders the file bytes: the one canonical text of this prior.
     /// </summary>
-    /// <returns>The UTF-8 bytes, LF line ends, ending with a line feed.</returns>
+    /// <returns>
+    ///     The UTF-8 bytes, LF line ends, ending with a line feed. A prior without provenance renders without its provenance lines:
+    ///     that text identifies the in-memory prior (<see cref="Sha256"/>) but is not a file (<see cref="Save"/> refuses it and
+    ///     <see cref="Parse"/> rejects it).
+    /// </returns>
     public byte[] Serialize()
     {
+        var c = CultureInfo.InvariantCulture;
         var text = new StringBuilder();
-        text.Append(VersionLine).Append('\t').Append(FileVersion.ToString(CultureInfo.InvariantCulture)).Append('\n');
-        text.Append(ScaleLine).Append('\t').Append(Scale.ToString(CultureInfo.InvariantCulture)).Append('\n');
-        text.Append(TemperatureLine).Append('\t').Append(Temperature.ToString("R", CultureInfo.InvariantCulture)).Append('\n');
+        text.Append(VersionLine).Append('\t').Append(FileVersion.ToString(c)).Append('\n');
+        text.Append(ScaleLine).Append('\t').Append(Scale.ToString(c)).Append('\n');
+        text.Append(TemperatureLine).Append('\t').Append(Temperature.ToString("R", c)).Append('\n');
         text.Append(CatalogLine).Append('\t').Append(_catalog.Sha256Hex).Append('\n');
+        if (Provenance is { } p)
+        {
+            string[] values =
+            [
+                p.ConceptsVersion.ToString(c),
+                p.TaggerVersion,
+                p.FeatureSetVersion.ToString(c),
+                p.TrainerVersion.ToString(c),
+                p.Lambda.ToString("R", c),
+                p.PruneThreshold.ToString(c),
+                p.NaturalWeight.ToString(c),
+                p.DataSha256,
+                p.LemmaCvCorrect.ToString(c),
+                p.LemmaCvRows.ToString(c),
+                p.LemmaCvBasisPoints.ToString(c),
+            ];
+            for (var i = 0; i < ProvenanceLines.Length; i++)
+            {
+                text.Append(ProvenanceLines[i]).Append('\t').Append(values[i]).Append('\n');
+            }
+        }
+
         text.Append(Header).Append('\n');
         foreach (var weight in _weights)
         {
-            text.Append(weight.Role).Append('\t').Append(weight.Concept).Append('\t').Append(weight.Weight.ToString(CultureInfo.InvariantCulture)).Append('\n');
+            text.Append(weight.Role).Append('\t').Append(weight.Concept).Append('\t').Append(weight.Weight.ToString(c)).Append('\n');
         }
 
         return new UTF8Encoding(false).GetBytes(text.ToString());
@@ -286,13 +374,16 @@ internal sealed class ConceptPrior
     /// </summary>
     /// <param name="bytes">The file bytes. Must not be null.</param>
     /// <param name="catalog">The concept catalog the prior must have been fitted with. Must not be null.</param>
-    /// <returns>The prior.</returns>
+    /// <returns>The prior, with its provenance.</returns>
     /// <exception cref="ArgumentNullException">An argument is null.</exception>
     /// <exception cref="InvalidDataException">
-    ///     The file is not valid UTF-8, has a byte order mark or a carriage return, lacks a final line feed, has a wrong layout
-    ///     line, has a scale below 1 or a temperature that is not finite and greater than zero (also without a weight),
-    ///     names another catalog (by hash), has a weight line that is not three cells with an integer weight, is not
-    ///     ordered or repeats a pair, or a weight is rejected by <see cref="ConceptPrior(ConceptCatalog, int, float, IEnumerable{PriorWeight})"/>.
+    ///     The file is not valid UTF-8, has a byte order mark or a carriage return, lacks a final line feed, is of another file
+    ///     version (a version 1 file has no provenance and must be fitted again), lacks one of the fifteen metadata lines or has
+    ///     one that is unknown, repeated, reordered or not <c>name TAB value</c>, has a value that is not in its canonical text,
+    ///     has a scale below 1 or a temperature that is not finite and greater than zero (also without a weight), has a provenance
+    ///     that is not valid (<see cref="PriorProvenance.Validate"/>), names another catalog (by hash), has a weight line that is
+    ///     not three cells with an integer weight, is not ordered or repeats a pair, or a weight is rejected by
+    ///     <see cref="ConceptPrior(ConceptCatalog, int, float, IEnumerable{PriorWeight}, PriorProvenance)"/>.
     ///     The message names the line and a fixed reason.
     /// </exception>
     public static ConceptPrior Parse(byte[] bytes, ConceptCatalog catalog)
@@ -314,25 +405,32 @@ internal sealed class ConceptPrior
             throw new InvalidDataException("the concept prior must use LF line ends, end with a line feed and have no byte order mark");
         }
 
+        // The format version first, so a file of the old format is told apart from a damaged one.
         var lines = text[..^1].Split('\n');
-        if (lines.Length < 5)
-        {
-            throw new InvalidDataException("the concept prior has fewer than the five header lines");
-        }
-
-        // The four metadata lines and the table header.
         var version = Metadata(lines[0], VersionLine, 1);
         if (version != FileVersion.ToString(CultureInfo.InvariantCulture))
         {
-            throw new InvalidDataException($"the concept prior has file version '{version}', not {FileVersion}");
+            throw new InvalidDataException($"the concept prior has file version '{version}', not {FileVersion} (a prior without provenance must be fitted again with train-prior)");
         }
 
+        if (lines.Length < MetadataLineCount + 1)
+        {
+            throw new InvalidDataException($"the concept prior has fewer than the {MetadataLineCount + 1} header lines");
+        }
+
+        // The fifteen metadata lines, each in its place, and the table header.
         var scaleText = Metadata(lines[1], ScaleLine, 2);
         var temperatureText = Metadata(lines[2], TemperatureLine, 3);
         var catalogText = Metadata(lines[3], CatalogLine, 4);
-        if (lines[4] != Header)
+        var provenanceText = new string[ProvenanceLines.Length];
+        for (var i = 0; i < ProvenanceLines.Length; i++)
         {
-            throw new InvalidDataException("line 5 of the concept prior is not the table header");
+            provenanceText[i] = Metadata(lines[4 + i], ProvenanceLines[i], 5 + i);
+        }
+
+        if (lines[MetadataLineCount] != Header)
+        {
+            throw new InvalidDataException($"line {MetadataLineCount + 1} of the concept prior is not the table header");
         }
 
         if (!int.TryParse(scaleText, NumberStyles.None, CultureInfo.InvariantCulture, out var scale)
@@ -347,9 +445,12 @@ internal sealed class ConceptPrior
             throw new InvalidDataException("the concept prior was fitted with a different concept catalog than the embedded one; run train-prior again");
         }
 
+        var provenance = ParseProvenance(provenanceText);
+
         // The weights, which must already be in the canonical order.
-        var weights = new List<PriorWeight>(lines.Length - 5);
-        for (var i = 5; i < lines.Length; i++)
+        var first = MetadataLineCount + 1;
+        var weights = new List<PriorWeight>(lines.Length - first);
+        for (var i = first; i < lines.Length; i++)
         {
             var cells = lines[i].Split('\t');
             if (cells.Length != 3
@@ -368,7 +469,7 @@ internal sealed class ConceptPrior
             weights.Add(entry);
         }
 
-        return new ConceptPrior(catalog, scale, temperature, weights);
+        return new ConceptPrior(catalog, scale, temperature, weights, provenance);
     }
 
     /// <summary>
@@ -396,11 +497,46 @@ internal sealed class ConceptPrior
     /// </summary>
     /// <param name="path">The file path. Must not be null; its folder must exist.</param>
     /// <exception cref="ArgumentNullException"><paramref name="path"/> is null.</exception>
+    /// <exception cref="InvalidOperationException">The prior has no provenance, so its bytes are not a valid prior file.</exception>
     /// <exception cref="IOException">The file cannot be written.</exception>
     public void Save(string path)
     {
         ArgumentNullException.ThrowIfNull(path);
+        if (Provenance is null)
+        {
+            throw new InvalidOperationException("a concept prior without provenance is not a valid file; give it its provenance (WithProvenance) before it is saved");
+        }
+
         File.WriteAllBytes(path, Serialize());
+    }
+
+    /// <summary>
+    ///     Reads the provenance values of a file, each in its canonical text.
+    /// </summary>
+    /// <param name="values">The texts of the provenance lines, in file order.</param>
+    /// <returns>The provenance, validated.</returns>
+    /// <exception cref="InvalidDataException">A value is not in its canonical text or the provenance is not valid.</exception>
+    private static PriorProvenance ParseProvenance(string[] values)
+    {
+        var c = CultureInfo.InvariantCulture;
+        string Fail(int index) => $"line {5 + index} of the concept prior has a {ProvenanceLines[index][2..]} that is not in the canonical form";
+
+        int Whole(int index)
+        {
+            return int.TryParse(values[index], NumberStyles.None, c, out var number) && number.ToString(c) == values[index]
+                ? number
+                : throw new InvalidDataException(Fail(index));
+        }
+
+        var trainer = uint.TryParse(values[3], NumberStyles.None, c, out var trainerVersion) && trainerVersion.ToString(c) == values[3]
+            ? trainerVersion
+            : throw new InvalidDataException(Fail(3));
+        var lambda = double.TryParse(values[4], NumberStyles.Float, c, out var strength) && strength.ToString("R", c) == values[4]
+            ? strength
+            : throw new InvalidDataException(Fail(4));
+        var provenance = new PriorProvenance(Whole(0), values[1], Whole(2), trainer, lambda, Whole(5), Whole(6), values[7], Whole(8), Whole(9), Whole(10));
+        provenance.Validate();
+        return provenance;
     }
 
     /// <summary>

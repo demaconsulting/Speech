@@ -118,14 +118,20 @@ public sealed class TrainPriorCommandTests
         // Assert
         Assert.Equal(0, exitCode);
         var path = Path.Combine(directory, TrainCommand.PriorFileName);
-        Assert.Equal(expected.Serialize(), File.ReadAllBytes(path));
-        Assert.True(ConceptPrior.Load(path, ConceptCatalog.Embedded).Count > 0);
-        Assert.Contains($"fitted {expected.Count} weights", output);
-        Assert.Contains($"sha256 {expected.Sha256}", output);
+        var loaded = ConceptPrior.Load(path, ConceptCatalog.Embedded);
+        Assert.Equal(ConceptPriorTrainer.Record(expected, corpus, FitSettings.Default, validation).Serialize(), File.ReadAllBytes(path));
+        Assert.True(loaded.Count > 0);
+        Assert.Equal(corpus.DataSha256, loaded.Provenance!.DataSha256);
+        Assert.Equal((validation.Correct, validation.Rows, validation.BasisPoints), (loaded.Provenance.LemmaCvCorrect, loaded.Provenance.LemmaCvRows, loaded.Provenance.LemmaCvBasisPoints));
+        Assert.Equal((FitSettings.Default.PruneThreshold, FitSettings.Default.NaturalWeight, FitSettings.Default.Lambdas.Prior), (loaded.Provenance.PruneThreshold, loaded.Provenance.NaturalWeight, loaded.Provenance.Lambda));
+        Assert.Equal((TrainingCorpus.TaggerVersion, HeteronymFeatureExtractor.FeatureSetVersion, ModelSelection.TrainerVersion, ConceptCatalog.Version), (loaded.Provenance.TaggerVersion, loaded.Provenance.FeatureSetVersion, loaded.Provenance.TrainerVersion, loaded.Provenance.ConceptsVersion));
+        Assert.Contains($"fitted {loaded.Count} weights", output);
+        Assert.Contains($"sha256 {loaded.Sha256}", output);
+        Assert.Contains($"fitted on data {corpus.DataSha256}", output);
         Assert.Contains($"held-out-lemma cross-validation {validation.Correct}/{validation.Rows}", output);
         Assert.Equal(ConceptPriorTrainer.Folds, output.Split('\n').Count(static line => line.Contains("train-prior: fold ", StringComparison.Ordinal)));
         Assert.Contains("no recorded cross-validation to compare with", output);
-        Assert.Contains("the next train records the prior block", output);
+        Assert.Contains("the next train copies the prior's provenance", output);
         Assert.False(File.Exists(Path.Combine(directory, TrainCommand.RecordFileName)));
     }
 
@@ -173,20 +179,20 @@ public sealed class TrainPriorCommandTests
 
         // Assert
         Assert.Equal(0, exitCode);
-        Assert.Contains($"recorded {before.Prior.LemmaCvCorrect}/{before.Prior.LemmaCvRows}", output);
+        Assert.Contains($"recorded {before.Prior.Provenance.LemmaCvCorrect}/{before.Prior.Provenance.LemmaCvRows}", output);
         Assert.Contains("difference", output);
         Assert.Contains("the prior file changes; the model must be retrained", output);
         Assert.Equal(before.Inputs, after.Inputs);
         Assert.Equal(before.Result, after.Result);
         Assert.Equal(before.Training, after.Training);
         Assert.NotEqual(before.Prior.Sha256, after.Prior.Sha256);
-        Assert.Equal(5000.0, after.Prior.Lambda);
-        Assert.Equal(0, after.Prior.PruneThreshold);
+        Assert.Equal(5000.0, after.Prior.Provenance.Lambda);
+        Assert.Equal(0, after.Prior.Provenance.PruneThreshold);
         Assert.Equal(1, check.ExitCode);
         Assert.Contains("concept prior changed", check.Output);
     }
 
-    /// <summary>Proves the prior block records the hash of the file, the data hash and the cross-validation the command printed, and that train keeps the block of the prior it was given.</summary>
+    /// <summary>Proves the prior block of the record is the copy of what the prior file says about itself: its hash, its size, its settings and its provenance (the recipe, the data hash and the cross-validation the command printed); train keeps it as the file has it.</summary>
     [Fact]
     public void TrainPriorCommand_Run_ThenTrain_RecordsTheBlockOfThePriorFile()
     {
@@ -208,10 +214,11 @@ public sealed class TrainPriorCommandTests
         Assert.Equal(prior.Sha256, record.Prior.Sha256);
         Assert.Equal(prior.Count, record.Prior.WeightCount);
         Assert.Equal(prior.Count, record.Result.PriorWeightCount);
-        Assert.Equal(corpus.DataSha256, record.Prior.DataSha256);
-        Assert.Equal(validation.Correct, record.Prior.LemmaCvCorrect);
-        Assert.Equal(validation.Rows, record.Prior.LemmaCvRows);
-        Assert.Equal(validation.BasisPoints, record.Prior.LemmaCvBasisPoints);
+        Assert.Equal(prior.ToRecord(), record.Prior);
+        Assert.Equal(corpus.DataSha256, record.Prior.Provenance.DataSha256);
+        Assert.Equal(validation.Correct, record.Prior.Provenance.LemmaCvCorrect);
+        Assert.Equal(validation.Rows, record.Prior.Provenance.LemmaCvRows);
+        Assert.Equal(validation.BasisPoints, record.Prior.Provenance.LemmaCvBasisPoints);
         Assert.Contains($"{prior.Count} prior weights", output);
         Assert.Equal(0, check.ExitCode);
         Assert.Contains("OK", check.Output);
@@ -247,8 +254,8 @@ public sealed class TrainPriorCommandTests
         Assert.Contains("0 prior weights", retrained.Output);
         Assert.Equal(0, record.Prior.WeightCount);
         Assert.Equal(0, record.Result.PriorWeightCount);
-        Assert.Equal(tieRule.Correct, record.Prior.LemmaCvCorrect);
-        Assert.Equal(tieRule.Rows, record.Prior.LemmaCvRows);
+        Assert.Equal(tieRule.Correct, record.Prior.Provenance.LemmaCvCorrect);
+        Assert.Equal(tieRule.Rows, record.Prior.Provenance.LemmaCvRows);
         Assert.Equal(0, check.ExitCode);
         Assert.Contains("OK", check.Output);
     }
@@ -283,22 +290,29 @@ public sealed class TrainPriorCommandTests
 
     /// <summary>
     ///     Proves every field of the record's prior block is verified by the check: editing any one of them, alone, makes the check
-    ///     exit 1 and name the cause (the data hash, the weight count, the file hash, the prior's own settings and, with the basis points
-    ///     kept consistent, each cross-validation count), and an inconsistent block is not a valid record, so none of them is unverified evidence.
+    ///     exit 1 and name the field (the file hash, the weight count, the scale, the temperature and each field of the provenance the
+    ///     prior file carries), and a block that is not consistent with itself is not a valid record, so none of them is unverified
+    ///     evidence: the block is a copy of the prior file and is never recomputed from the data at hand.
     /// </summary>
     /// <param name="field">The field of the prior block to edit.</param>
     /// <param name="message">The text the check output must contain.</param>
     [Theory]
-    [InlineData("sha256", "concept prior file differs from the one the record's prior block describes")]
-    [InlineData("dataSha256", "prior block was recorded for other data")]
-    [InlineData("weightCount", "concept prior file differs from the one the record's prior block describes")]
-    [InlineData("lambda", "prior was fitted with other settings")]
-    [InlineData("pruneThreshold", "prior was fitted with other settings")]
-    [InlineData("naturalWeight", "prior was fitted with other settings")]
-    [InlineData("lemmaCvCorrect-consistent", "held-out-lemma cross-validation differs from the recomputed one")]
-    [InlineData("lemmaCvRows-consistent", "held-out-lemma cross-validation differs from the recomputed one")]
-    [InlineData("lemmaCvBp-only", "lemmaCvBp is not the accuracy")]
-    [InlineData("lemmaCvCorrect-only", "lemmaCvBp is not the accuracy")]
+    [InlineData("sha256", "differs from the concept prior file in sha256")]
+    [InlineData("weightCount", "differs from the concept prior file in weightCount")]
+    [InlineData("scale", "differs from the concept prior file in scale")]
+    [InlineData("temperature", "differs from the concept prior file in temperature")]
+    [InlineData("conceptsVersion", "differs from the concept prior file in conceptsVersion")]
+    [InlineData("taggerVersion", "differs from the concept prior file in taggerVersion")]
+    [InlineData("featureSetVersion", "differs from the concept prior file in featureSetVersion")]
+    [InlineData("trainerVersion", "differs from the concept prior file in trainerVersion")]
+    [InlineData("lambda", "differs from the concept prior file in lambda")]
+    [InlineData("pruneThreshold", "differs from the concept prior file in pruneThreshold")]
+    [InlineData("naturalWeight", "differs from the concept prior file in naturalWeight")]
+    [InlineData("dataSha256", "differs from the concept prior file in dataSha256")]
+    [InlineData("lemmaCvCorrect-consistent", "differs from the concept prior file in lemmaCvCorrect, lemmaCvBp")]
+    [InlineData("lemmaCvRows-consistent", "differs from the concept prior file in lemmaCvRows, lemmaCvBp")]
+    [InlineData("lemmaCvBp-only", "not the accuracy of its correct and scored rows")]
+    [InlineData("lemmaCvCorrect-only", "not the accuracy of its correct and scored rows")]
     [InlineData("lemmaCvCorrect-above-rows", "out of range")]
     public void TrainPriorCommand_Check_PriorBlockFieldEdited_ExitsOneNamingTheField(string field, string message)
     {
@@ -311,21 +325,28 @@ public sealed class TrainPriorCommandTests
         var recordPath = Path.Combine(directory, TrainCommand.RecordFileName);
         var record = TrainingRecord.Parse(File.ReadAllText(recordPath));
         var block = record.Prior;
-        Assert.True(block.LemmaCvRows > 1, "the fixture must score rows for the cross-validation edits to mean something");
-        var correct = block.LemmaCvCorrect == block.LemmaCvRows ? block.LemmaCvCorrect - 1 : block.LemmaCvCorrect + 1;
+        var provenance = block.Provenance;
+        Assert.True(provenance.LemmaCvRows > 1, "the fixture must score rows for the cross-validation edits to mean something");
+        var correct = provenance.LemmaCvCorrect == provenance.LemmaCvRows ? provenance.LemmaCvCorrect - 1 : provenance.LemmaCvCorrect + 1;
         var edited = field switch
         {
             "sha256" => block with { Sha256 = new string('0', 64) },
-            "dataSha256" => block with { DataSha256 = new string('0', 64) },
             "weightCount" => block with { WeightCount = block.WeightCount + 1 },
-            "lambda" => block with { Lambda = block.Lambda + 1 },
-            "pruneThreshold" => block with { PruneThreshold = block.PruneThreshold + 1 },
-            "naturalWeight" => block with { NaturalWeight = block.NaturalWeight + 1 },
-            "lemmaCvCorrect-consistent" => block with { LemmaCvCorrect = correct, LemmaCvBasisPoints = PriorCrossValidation.BasisPointsOf(correct, block.LemmaCvRows) },
-            "lemmaCvRows-consistent" => block with { LemmaCvRows = block.LemmaCvRows + 1, LemmaCvBasisPoints = PriorCrossValidation.BasisPointsOf(block.LemmaCvCorrect, block.LemmaCvRows + 1) },
-            "lemmaCvBp-only" => block with { LemmaCvBasisPoints = block.LemmaCvBasisPoints + 1 },
-            "lemmaCvCorrect-only" => block with { LemmaCvCorrect = correct },
-            _ => block with { LemmaCvCorrect = block.LemmaCvRows + 1 },
+            "scale" => block with { Scale = block.Scale + 1 },
+            "temperature" => block with { Temperature = block.Temperature + 1f },
+            "conceptsVersion" => block with { Provenance = provenance with { ConceptsVersion = provenance.ConceptsVersion + 1 } },
+            "taggerVersion" => block with { Provenance = provenance with { TaggerVersion = "9.9.9" } },
+            "featureSetVersion" => block with { Provenance = provenance with { FeatureSetVersion = provenance.FeatureSetVersion + 1 } },
+            "trainerVersion" => block with { Provenance = provenance with { TrainerVersion = provenance.TrainerVersion + 1 } },
+            "lambda" => block with { Provenance = provenance with { Lambda = provenance.Lambda + 1 } },
+            "pruneThreshold" => block with { Provenance = provenance with { PruneThreshold = provenance.PruneThreshold + 1 } },
+            "naturalWeight" => block with { Provenance = provenance with { NaturalWeight = provenance.NaturalWeight + 1 } },
+            "dataSha256" => block with { Provenance = provenance with { DataSha256 = new string('0', 64) } },
+            "lemmaCvCorrect-consistent" => block with { Provenance = provenance with { LemmaCvCorrect = correct, LemmaCvBasisPoints = PriorCrossValidation.BasisPointsOf(correct, provenance.LemmaCvRows) } },
+            "lemmaCvRows-consistent" => block with { Provenance = provenance with { LemmaCvRows = provenance.LemmaCvRows + 1, LemmaCvBasisPoints = PriorCrossValidation.BasisPointsOf(provenance.LemmaCvCorrect, provenance.LemmaCvRows + 1) } },
+            "lemmaCvBp-only" => block with { Provenance = provenance with { LemmaCvBasisPoints = provenance.LemmaCvBasisPoints + 1 } },
+            "lemmaCvCorrect-only" => block with { Provenance = provenance with { LemmaCvCorrect = correct } },
+            _ => block with { Provenance = provenance with { LemmaCvCorrect = provenance.LemmaCvRows + 1 } },
         };
         Assert.NotEqual(block, edited);
         File.WriteAllText(recordPath, (record with { Prior = edited }).ToJson());
@@ -338,11 +359,16 @@ public sealed class TrainPriorCommandTests
         Assert.Contains(message, output);
     }
 
-    /// <summary>Proves training after a data change refreshes the prior block (the data hash and the cross-validation) for the unchanged prior file, so the check is current again with no train-prior run.</summary>
+    /// <summary>
+    ///     Proves the normal maintenance case: rows are added to the training data while the prior stays frozen. The check names the
+    ///     headwords' data as changed (and not the prior); train then succeeds, leaves the prior file and the prior block of the record exactly as they
+    ///     were (the block says the prior was fitted on the old data) and records the new data hash for the headwords; the check is then
+    ///     current and says the prior's evidence is not recomputed. Nothing relabels the frozen prior as fitted from the new rows.
+    /// </summary>
     [Fact]
-    public void TrainPriorCommand_Train_AfterDataChange_RefreshesThePriorBlockAndKeepsThePriorFile()
+    public void TrainPriorCommand_Train_AfterRowsAdded_KeepsThePriorAndItsProvenanceAndRecordsBothDataHashes()
     {
-        // Arrange: a trained folder, then a training row of one word changes
+        // Arrange: a trained folder, then rows are added to the training data
         using var fixture = new GroupedCorpusFixture();
         var directory = Path.Combine(fixture.Root, "model");
         Assert.Equal(0, Prior(fixture, "--model-dir", directory).ExitCode);
@@ -351,25 +377,81 @@ public sealed class TrainPriorCommandTests
         var priorPath = Path.Combine(directory, TrainCommand.PriorFileName);
         var priorBytes = File.ReadAllBytes(priorPath);
         var before = TrainingRecord.Parse(File.ReadAllText(recordPath));
-        var index = fixture.TrainRows.FindIndex(static row => row[0] == "lead-n00a");
-        fixture.TrainRows[index] = GroupedCorpusFixture.Row("lead-n00a", "lead.noun", "The lead pole was very heavy.", "lead");
+        fixture.TrainRows.Add(GroupedCorpusFixture.Row("lead-n99a", "lead.noun", "The lead pole was very heavy.", "lead"));
+        fixture.TrainRows.Add(GroupedCorpusFixture.Row("record-v99a", "record.verb", "Please record the tour now.", "record"));
         fixture.Save();
         var stale = Train(fixture, "--check", "--model-dir", directory);
 
         // Act
-        var (exitCode, _, _) = Train(fixture, "--model-dir", directory);
+        var (exitCode, output, _) = Train(fixture, "--model-dir", directory);
         var check = Train(fixture, "--check", "--model-dir", directory);
         var after = TrainingRecord.Parse(File.ReadAllText(recordPath));
 
-        // Assert
+        // Assert: the headwords' data changed and the prior's did not
         Assert.Equal(1, stale.ExitCode);
-        Assert.Contains("prior block was recorded for other data", stale.Output);
+        Assert.Contains("the training data changed", stale.Output);
+        Assert.DoesNotContain("prior block", stale.Output);
+        Assert.DoesNotContain("cross-validation", stale.Output);
         Assert.Equal(0, exitCode);
         Assert.Equal(0, check.ExitCode);
         Assert.Equal(priorBytes, File.ReadAllBytes(priorPath));
-        Assert.Equal(before.Prior.Sha256, after.Prior.Sha256);
-        Assert.NotEqual(before.Prior.DataSha256, after.Prior.DataSha256);
-        Assert.Equal(after.Inputs.DataSha256, after.Prior.DataSha256);
+        Assert.Equal(before.Prior, after.Prior);
+        Assert.Equal(before.Inputs.DataSha256, after.Prior.Provenance.DataSha256);
+        Assert.NotEqual(before.Inputs.DataSha256, after.Inputs.DataSha256);
+        Assert.Contains($"the prior was fitted on data {before.Inputs.DataSha256}; the headwords are fitted on data {after.Inputs.DataSha256}", output);
+        Assert.Contains($"the frozen prior was fitted on data {before.Inputs.DataSha256}, the data now is {after.Inputs.DataSha256}", check.Output);
+        Assert.Contains("OK", check.Output);
+    }
+
+    /// <summary>Proves the check recomputes the prior's evidence when the data and versions are those the prior was fitted from: a prior file whose cross-validation was edited (consistently, so it still parses) is stale, named by the recomputation.</summary>
+    [Fact]
+    public void TrainPriorCommand_Check_PriorFileEvidenceEditedOnTheSameData_ExitsOneNamingTheCrossValidation()
+    {
+        // Arrange: the file and the record both carry the edited evidence, so only the recomputation can tell
+        using var fixture = new GroupedCorpusFixture();
+        var directory = Path.Combine(fixture.Root, "model");
+        Assert.Equal(0, Prior(fixture, "--model-dir", directory).ExitCode);
+        Assert.Equal(0, Train(fixture, "--model-dir", directory).ExitCode);
+        var priorPath = Path.Combine(directory, TrainCommand.PriorFileName);
+        var recordPath = Path.Combine(directory, TrainCommand.RecordFileName);
+        var prior = ConceptPrior.Load(priorPath, ConceptCatalog.Embedded);
+        var provenance = prior.Provenance!;
+        var correct = provenance.LemmaCvCorrect - 1;
+        var edited = prior.WithProvenance(provenance with { LemmaCvCorrect = correct, LemmaCvBasisPoints = PriorCrossValidation.BasisPointsOf(correct, provenance.LemmaCvRows) });
+        edited.Save(priorPath);
+        var record = TrainingRecord.Parse(File.ReadAllText(recordPath));
+        File.WriteAllText(recordPath, (record with { Prior = edited.ToRecord(), Inputs = record.Inputs with { ConceptPriorSha256 = edited.Sha256 } }).ToJson());
+
+        // Act
+        var (exitCode, output, _) = Train(fixture, "--check", "--model-dir", directory);
+
+        // Assert
+        Assert.Equal(1, exitCode);
+        Assert.Contains("held-out-lemma cross-validation differs from the recomputed one", output);
+        Assert.DoesNotContain("differs from the concept prior file", output);
+    }
+
+    /// <summary>Proves train-prior writes the provenance of the data it fitted, so a later train on more rows does not change it, and that train-prior run again on the new rows does (the one way a prior's provenance changes).</summary>
+    [Fact]
+    public void TrainPriorCommand_Run_AfterRowsAdded_RecordsTheNewDataInThePriorOnly()
+    {
+        // Arrange
+        using var fixture = new GroupedCorpusFixture();
+        var directory = Path.Combine(fixture.Root, "model");
+        Assert.Equal(0, Prior(fixture, "--model-dir", directory).ExitCode);
+        var priorPath = Path.Combine(directory, TrainCommand.PriorFileName);
+        var before = ConceptPrior.Load(priorPath, ConceptCatalog.Embedded);
+        fixture.TrainRows.Add(GroupedCorpusFixture.Row("lead-n99a", "lead.noun", "The lead pole was very heavy.", "lead"));
+        fixture.Save();
+
+        // Act
+        var (exitCode, _, _) = Prior(fixture, "--model-dir", directory);
+        var after = ConceptPrior.Load(priorPath, ConceptCatalog.Embedded);
+
+        // Assert
+        Assert.Equal(0, exitCode);
+        Assert.NotEqual(before.Provenance!.DataSha256, after.Provenance!.DataSha256);
+        Assert.Equal(TrainingCorpus.Load(fixture.Root).DataSha256, after.Provenance.DataSha256);
     }
 
     /// <summary>Proves the entry point dispatches train-prior and lists it in its usage.</summary>

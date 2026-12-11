@@ -104,50 +104,56 @@ internal sealed record EvaluationSettings(
 }
 
 /// <summary>
-///     What the frozen concept prior was fitted from and how well it generalizes, as <c>train-prior</c> recorded it.
+///     What the frozen concept prior is, as <c>train-prior</c> recorded it in the prior file itself and as the training record copies
+///     it: the file's hash and size, the settings it is stored with, and its provenance (what it was fitted with and from).
 /// </summary>
 /// <remarks>
-///     <c>train --check</c> verifies every field: the <see cref="Sha256"/> and the weight count against the file, the fit settings
-///     against the recipe, the <see cref="DataSha256"/> against the data the check reads, and the cross-validation by recomputing it
-///     (the five folds fit a prior each, a few seconds); it never refits the prior file itself, which is frozen. A block that is not
-///     consistent with itself (see <see cref="Validate"/>) is not a valid record.
+///     <para>
+///     The block is a copy, never a derivation: <c>train</c> copies it from the prior file it trains with, and <c>train --check</c>
+///     requires it to equal what the prior file says (the hash is of the file bytes, so a file whose provenance was edited has
+///     another hash). Rows added after the prior was fitted change the training data hash of <see cref="TrainingInputs"/> and not
+///     this block: the record then says "the prior was fitted on data X with recipe R; the headwords were fitted on data Y".
+///     <c>train --check</c> recomputes the cross-validation only when the current data and versions are those the prior was fitted
+///     from (<see cref="PriorProvenance.IsReproducibleFrom"/>); it never refits the prior file itself, which is frozen. A block that
+///     is not consistent with itself (see <see cref="Validate"/>) is not a valid record.
+///     </para>
 /// </remarks>
 /// <param name="Sha256">The SHA-256 (hex) of the <c>concept-prior.tsv</c> bytes.</param>
-/// <param name="DataSha256">The data hash of the corpus the prior was fitted from.</param>
 /// <param name="WeightCount">The number of weights of the prior.</param>
-/// <param name="Lambda">The prior regularization the prior was fitted with.</param>
-/// <param name="PruneThreshold">The prune threshold the prior was fitted with.</param>
-/// <param name="NaturalWeight">The natural-row weight the prior was fitted with.</param>
-/// <param name="LemmaCvCorrect">The held-out-lemma rows the prior decided correctly.</param>
-/// <param name="LemmaCvRows">The held-out-lemma rows scored.</param>
-/// <param name="LemmaCvBasisPoints">The held-out-lemma accuracy in basis points.</param>
+/// <param name="Scale">The fixed-point scale the prior's weights are stored on.</param>
+/// <param name="Temperature">The calibration temperature the prior's weights are stored with.</param>
+/// <param name="Provenance">What the prior was fitted with and from.</param>
 internal sealed record PriorRecord(
     string Sha256,
-    string DataSha256,
     int WeightCount,
-    double Lambda,
-    int PruneThreshold,
-    int NaturalWeight,
-    int LemmaCvCorrect,
-    int LemmaCvRows,
-    int LemmaCvBasisPoints)
+    int Scale,
+    float Temperature,
+    PriorProvenance Provenance)
 {
     /// <summary>
-    ///     Checks that the block is consistent with itself: the counts are not negative, the correct rows do not exceed the rows
-    ///     scored and the basis points are the accuracy of those counts (<see cref="PriorCrossValidation.BasisPointsOf"/>).
+    ///     Checks that the block is consistent with itself: the hash is a lower-case SHA-256, the counts are not negative, the scale
+    ///     and the temperature are usable, and the provenance is valid (<see cref="PriorProvenance.Validate"/>).
     /// </summary>
     /// <exception cref="InvalidDataException">The block is not consistent; the message names the fields.</exception>
     public void Validate()
     {
-        if (WeightCount < 0 || LemmaCvCorrect < 0 || LemmaCvRows < 0 || LemmaCvCorrect > LemmaCvRows)
+        ArgumentNullException.ThrowIfNull(Provenance);
+        if (!PriorProvenance.IsSha256(Sha256))
         {
-            throw new InvalidDataException("the prior block's weight count or held-out-lemma counts are out of range (lemmaCvCorrect must be 0 to lemmaCvRows)");
+            throw new InvalidDataException("the prior block's sha256 is not a lower-case SHA-256");
         }
 
-        if (LemmaCvBasisPoints != PriorCrossValidation.BasisPointsOf(LemmaCvCorrect, LemmaCvRows))
+        if (WeightCount < 0)
         {
-            throw new InvalidDataException("the prior block's lemmaCvBp is not the accuracy of its lemmaCvCorrect and lemmaCvRows");
+            throw new InvalidDataException("the prior block's weightCount is out of range");
         }
+
+        if (Scale < 1 || !float.IsFinite(Temperature) || Temperature <= 0)
+        {
+            throw new InvalidDataException("the prior block needs a scale of at least 1 and a finite temperature greater than zero");
+        }
+
+        Provenance.Validate();
     }
 }
 
@@ -245,8 +251,8 @@ internal sealed record TrainingRecord(
     TrainingInputs Inputs,
     TrainingResult Result)
 {
-    /// <summary>The version of the record layout; 4 adds <c>inputs.modelFormatVersion</c> to schema 3 (the per-headword fit recipe, the prior block and the concept identity).</summary>
-    public const int SchemaVersion = 4;
+    /// <summary>The version of the record layout; 5 makes the prior block a copy of the provenance the prior file carries (its recipe, versions, data hash and cross-validation) and adds <c>prior.scale</c> and <c>prior.temperature</c> to schema 4 (which added <c>inputs.modelFormatVersion</c>).</summary>
+    public const int SchemaVersion = 5;
 
     /// <summary>The strict UTF-8 decoder: invalid bytes throw, and a byte order mark is kept in the text so the reader refuses it.</summary>
     private static readonly UTF8Encoding StrictUtf8 = new(false, true);
@@ -303,14 +309,20 @@ internal sealed record TrainingRecord(
 
             writer.WriteStartObject("prior");
             writer.WriteString("sha256", Prior.Sha256);
-            writer.WriteString("dataSha256", Prior.DataSha256);
             writer.WriteNumber("weightCount", Prior.WeightCount);
-            writer.WriteNumber("lambda", Prior.Lambda);
-            writer.WriteNumber("pruneThreshold", Prior.PruneThreshold);
-            writer.WriteNumber("naturalWeight", Prior.NaturalWeight);
-            writer.WriteNumber("lemmaCvCorrect", Prior.LemmaCvCorrect);
-            writer.WriteNumber("lemmaCvRows", Prior.LemmaCvRows);
-            writer.WriteNumber("lemmaCvBp", Prior.LemmaCvBasisPoints);
+            writer.WriteNumber("scale", Prior.Scale);
+            writer.WriteString("temperature", Prior.Temperature.ToString("R", CultureInfo.InvariantCulture));
+            writer.WriteNumber("conceptsVersion", Prior.Provenance.ConceptsVersion);
+            writer.WriteString("taggerVersion", Prior.Provenance.TaggerVersion);
+            writer.WriteNumber("featureSetVersion", Prior.Provenance.FeatureSetVersion);
+            writer.WriteNumber("trainerVersion", Prior.Provenance.TrainerVersion);
+            writer.WriteNumber("lambda", Prior.Provenance.Lambda);
+            writer.WriteNumber("pruneThreshold", Prior.Provenance.PruneThreshold);
+            writer.WriteNumber("naturalWeight", Prior.Provenance.NaturalWeight);
+            writer.WriteString("dataSha256", Prior.Provenance.DataSha256);
+            writer.WriteNumber("lemmaCvCorrect", Prior.Provenance.LemmaCvCorrect);
+            writer.WriteNumber("lemmaCvRows", Prior.Provenance.LemmaCvRows);
+            writer.WriteNumber("lemmaCvBp", Prior.Provenance.LemmaCvBasisPoints);
             writer.WriteEndObject();
 
             writer.WriteStartObject("inputs");
@@ -451,14 +463,21 @@ internal sealed record TrainingRecord(
 
             var recordedPrior = new PriorRecord(
                 Section(prior, "sha256").GetString() ?? string.Empty,
-                Section(prior, "dataSha256").GetString() ?? string.Empty,
                 Section(prior, "weightCount").GetInt32(),
-                Section(prior, "lambda").GetDouble(),
-                Section(prior, "pruneThreshold").GetInt32(),
-                Section(prior, "naturalWeight").GetInt32(),
-                Section(prior, "lemmaCvCorrect").GetInt32(),
-                Section(prior, "lemmaCvRows").GetInt32(),
-                Section(prior, "lemmaCvBp").GetInt32());
+                Section(prior, "scale").GetInt32(),
+                float.Parse(Section(prior, "temperature").GetString() ?? string.Empty, NumberStyles.Float, CultureInfo.InvariantCulture),
+                new PriorProvenance(
+                    Section(prior, "conceptsVersion").GetInt32(),
+                    Section(prior, "taggerVersion").GetString() ?? string.Empty,
+                    Section(prior, "featureSetVersion").GetInt32(),
+                    Section(prior, "trainerVersion").GetUInt32(),
+                    Section(prior, "lambda").GetDouble(),
+                    Section(prior, "pruneThreshold").GetInt32(),
+                    Section(prior, "naturalWeight").GetInt32(),
+                    Section(prior, "dataSha256").GetString() ?? string.Empty,
+                    Section(prior, "lemmaCvCorrect").GetInt32(),
+                    Section(prior, "lemmaCvRows").GetInt32(),
+                    Section(prior, "lemmaCvBp").GetInt32()));
             recordedPrior.Validate();
 
             var recordedInputs = new TrainingInputs(

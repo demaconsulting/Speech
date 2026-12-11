@@ -80,6 +80,21 @@ internal static class CommandHarness
     }
 
     /// <summary>
+    ///     Trains the fixture into the committed locations of its repository layout (the prior with <c>train-prior</c>, then the model with
+    ///     <c>train</c>, neither with <c>--model-dir</c>), as the maintainer's committed run does.
+    /// </summary>
+    /// <param name="fixture">The fixture.</param>
+    public static void TrainCommitted(TrainingFixture fixture)
+    {
+        var prior = TrainPrior(fixture);
+        var (exitCode, output, error) = prior.ExitCode != 0 ? prior : Train(fixture);
+        if (exitCode != 0)
+        {
+            throw new InvalidOperationException($"training the fixture into the committed locations failed with {exitCode}: {output}{error}");
+        }
+    }
+
+    /// <summary>
     ///     Trains the fixture into its model folder, as most tests need a model: the prior first, then the model.
     /// </summary>
     /// <param name="fixture">The fixture.</param>

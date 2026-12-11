@@ -17,7 +17,9 @@ namespace DemaConsulting.Speech.Text.En.Trainer.ExternalEvaluationSubsystem;
 ///     outside the repository. External rows are only evaluated, never trained on and never used to choose anything: the
 ///     result is one deterministic evaluation of the shipped model (the fit has no seed, so there is nothing to repeat, and a margin
 ///     study there would add nothing). Console output and record files hold only
-///     counts, our own reading ids, set names and pins, never a sentence, a target word or an external label. Exit codes:
+///     counts, our own reading ids, set names and pins, never a sentence, a target word or an external label. The record goes into
+///     the committed folder only for the committed model and pins (<see cref="RunScope"/>); any other is an experiment and needs
+///     <c>--record-dir</c>. Exit codes:
 ///     <c>0</c> done or record current, <c>1</c> record stale, <c>2</c> usage, I/O, pin, hash or data error.
 ///     </para>
 /// </remarks>
@@ -48,7 +50,9 @@ internal static class EvaluateExternalCommand
           --data <dir>        The data folder (default: data/text-en, searched upward from the current directory).
           --model-dir <dir>   The folder of heteronyms.bin and training.json (default: the committed locations).
           --model <file>      Evaluate this model file instead of the one in the model folder.
-          --write             Write the external evaluation record (all sets) to --record-dir.
+          --write             Write the external evaluation record (all sets) to --record-dir. Into the committed folder only
+                              for the committed model and pins; any other model, record or pins is an experiment and
+                              needs --record-dir <scratch folder> (exit 2 otherwise).
           --check             Verify the external evaluation record in --record-dir; exit 1 when it is stale.
           --record-dir <dir>  The record folder (default: docs/evaluation/text-en/external of the repository).
           --help              Shows this text.
@@ -282,32 +286,50 @@ internal static class EvaluateExternalCommand
     private static int Evaluate(EvaluateExternalOptions options, string root, string currentDirectory, TextWriter output, Func<Uri, CancellationToken, Stream>? fetcher)
     {
         // Resolve the folders, the model and the settings.
-        var repository = Path.GetFullPath(Path.Combine(root, "..", ".."));
+        var committed = CommittedArtifacts.Of(root);
+        var repository = committed.Repository;
         var defaultCache = Path.Combine(root, "external");
         var cachePath = options.Cache is null ? defaultCache : Path.GetFullPath(options.Cache, currentDirectory);
         RejectCacheInRepository(cachePath, root, defaultCache);
         var pinsPath = options.Pins is null
-            ? Path.Combine(repository, "tools", "DemaConsulting.Speech.Text.En.Trainer", "external-sources.json")
+            ? committed.Pins[0]
             : Path.GetFullPath(options.Pins, currentDirectory);
         var modelDirectory = options.ModelDirectory is null ? null : Path.GetFullPath(options.ModelDirectory, currentDirectory);
-        var modelPath = EvaluateCommand.ResolveModelPath(
-            new EvaluateCommand.EvaluateOptions(null, modelDirectory, options.Model, null, [], false, false, null, null, false, false, false, null, false),
-            modelDirectory,
-            repository,
-            currentDirectory);
-        var recordPath = modelDirectory is not null
-            ? Path.Combine(modelDirectory, TrainCommand.RecordFileName)
-            : Path.Combine(repository, "tools", "DemaConsulting.Speech.Text.En.Trainer", TrainCommand.RecordFileName);
+        var modelOptions = new EvaluateCommand.EvaluateOptions(null, modelDirectory, options.Model, null, [], false, false, null, null, false, false, false, null, null, false);
+        var modelPath = EvaluateCommand.ResolveModelPath(modelOptions, modelDirectory, repository, currentDirectory);
+
+        // The record gives the evaluation settings only; a model of another origin without a record uses the code's.
+        var recordPath = EvaluateCommand.ResolveRecordPath(modelOptions, modelDirectory, modelPath, committed, currentDirectory);
         var recordDirectory = options.RecordDirectory is null
-            ? Path.Combine(repository, "docs", "evaluation", "text-en", "external")
+            ? committed.ExternalDirectory
             : Path.GetFullPath(options.RecordDirectory, currentDirectory);
         if (!File.Exists(modelPath))
         {
             throw new InvalidDataException($"the model file {modelPath} was not found");
         }
 
+        // One rule for every command (RunScope): the external evaluation record is written into the committed folder only by the
+        // committed run (the committed model, record and pins); anything else is an experiment that writes to a scratch folder.
+        if (options.Write)
+        {
+            var scope = new RunScope(Name, committed).Writes(recordDirectory);
+            scope
+                .Input($"the model {modelPath}", CommittedArtifacts.SamePath(modelPath, committed.Model))
+                .Input($"the training record {recordPath}", recordPath is null || !File.Exists(recordPath) || CommittedArtifacts.SamePath(recordPath, committed.Record))
+                .Input($"--pins {pinsPath}", CommittedArtifacts.SamePath(pinsPath, committed.Pins[0]))
+                .Input(
+                    $"--record-dir {recordDirectory} (a committed folder that is not the external evaluation record's)",
+                    CommittedArtifacts.SamePath(recordDirectory, committed.ExternalDirectory) || !committed.Contains(recordDirectory));
+            if (options.RecordDirectory is null)
+            {
+                committed.RequireLayout(Name, "--record-dir <dir>");
+            }
+
+            scope.Authorize();
+        }
+
         var evaluationSettings = EvaluationSettings.Default;
-        if (File.Exists(recordPath))
+        if (recordPath is not null && File.Exists(recordPath))
         {
             evaluationSettings = TrainingRecord.Load(recordPath).Evaluation;
         }

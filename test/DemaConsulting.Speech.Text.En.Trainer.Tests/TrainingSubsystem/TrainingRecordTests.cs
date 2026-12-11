@@ -4,17 +4,23 @@ using DemaConsulting.Speech.Text.En.Trainer.TrainingSubsystem;
 namespace DemaConsulting.Speech.Text.En.Trainer.Tests.TrainingSubsystem;
 
 /// <summary>
-///     Unit tests for <see cref="TrainingRecord"/> (schema 4): the deterministic text form, its round trip, the fields of the
-///     fit recipe, the prior block, the concept identity and the fit outcome, and the rejection of records that are malformed,
-///     of another schema or out of range.
+///     Unit tests for <see cref="TrainingRecord"/> (schema 5): the deterministic text form, its round trip, the fields of the
+///     fit recipe, the prior block (a copy of the provenance the prior file carries), the concept identity and the fit outcome, and the
+///     rejection of records that are malformed, of another schema or out of range.
 /// </summary>
 public sealed class TrainingRecordTests
 {
+    /// <summary>The SHA-256 of the sample prior file.</summary>
+    private static readonly string PriorHash = new('1', 64);
+
+    /// <summary>The data hash the sample prior was fitted on.</summary>
+    private static readonly string PriorDataHash = new('2', 64);
+
     /// <summary>A record with a distinct value in every field.</summary>
     private static readonly TrainingRecord Sample = new(
         new FitSettings(32, 400, 20, 25, 2, new Regularization(0.5, 1.5, 0.25, 0.0625, 3.5), 1500, 1e-5, 1),
         new EvaluationSettings(5000, 95, 9, 12, 11, [new GateThreshold("holdout-natural", 9520), new GateThreshold("regression", 9603)]),
-        new PriorRecord("p1", "d2", 285, 3.5, 25, 2, 14811, 15971, 9274),
+        new PriorRecord(PriorHash, 285, 32, 20f, new PriorProvenance(1, "0.1.0-beta.5", 2, 3, 3.5, 25, 2, PriorDataHash, 14811, 15971, 9274)),
         new TrainingInputs("a1", "b2", "0.1.0-beta.5", 2, 7, 3, 3, 1, "c0", "p1", 100, 90, 4, 6, 50, 45, 2, 3),
         new TrainingResult(20f, 40, 42, 90, 100, 112887578, 12345, 196, 285, 0, 521, "id", 99999, "c3"));
 
@@ -36,16 +42,16 @@ public sealed class TrainingRecordTests
         Assert.Equal(Sample.Result, parsed.Result);
     }
 
-    /// <summary>Proves the layout is schema 4 (the model format version is recorded), and that the removed settings of the perceptron trainer and the seed study are gone from the text.</summary>
+    /// <summary>Proves the layout is schema 5 (the prior block is a copy of the prior file's provenance, with its scale and temperature), and that the removed settings of the perceptron trainer and the seed study are gone from the text.</summary>
     [Fact]
-    public void TrainingRecord_ToJson_IsSchema4WithoutThePerceptronSettings()
+    public void TrainingRecord_ToJson_IsSchema5WithoutThePerceptronSettings()
     {
         // Act
         var json = Sample.ToJson();
 
         // Assert
-        Assert.Equal(4, TrainingRecord.SchemaVersion);
-        Assert.Contains("\"schema\": 4", json);
+        Assert.Equal(5, TrainingRecord.SchemaVersion);
+        Assert.Contains("\"schema\": 5", json);
         foreach (var removed in new[] { "\"seed\": 7", "hashBits", "maxEpochs", "rowOrder", "temperatureSteps", "selectedEpochs", "\"temperatureStep\": 422", "\"seeds\"" })
         {
             Assert.DoesNotContain(removed, json);
@@ -90,6 +96,7 @@ public sealed class TrainingRecordTests
             "\"lambdas\"", "\"lexical\": 0.5", "\"structure\": 1.5", "\"concept\": 0.25", "\"bias\": 0.0625", "\"prior\": 3.5",
             "\"maxIterations\": 1500", "\"tolerance\": 1E-05", "\"conceptsVersion\": 1",
             "\"lemmaCvBp\": 9274", "\"lemmaCvCorrect\": 14811", "\"lemmaCvRows\": 15971", "\"lambda\": 3.5",
+            $"\"sha256\": \"{PriorHash}\"", $"\"dataSha256\": \"{PriorDataHash}\"", "\"weightCount\": 285", "\"taggerVersion\": \"0.1.0-beta.5\"",
             "\"conceptsSha256\": \"c0\"", "\"conceptPriorSha256\": \"p1\"", "\"trainerVersion\": 3", "\"featureSetVersion\": 2", "\"modelFormatVersion\": 7",
             "\"groupCount\": 196", "\"priorWeightCount\": 285", "\"unconvergedGroups\": 0", "\"maxGroupIterations\": 521", "\"slowestGroup\": \"id\"",
         ];
@@ -143,6 +150,7 @@ public sealed class TrainingRecordTests
     [Theory]
     [InlineData("not json")]
     [InlineData("[]")]
+    [InlineData("{\"schema\": 5}")]
     [InlineData("{\"schema\": 4}")]
     [InlineData("{\"schema\": 3}")]
     [InlineData("{\"schema\": 2}")]
@@ -152,6 +160,20 @@ public sealed class TrainingRecordTests
         Assert.Throws<InvalidDataException>(() => TrainingRecord.Parse(json));
     }
 
+    /// <summary>Proves a record of the previous schema (4: the prior block carried a data hash recomputed from the data at hand) is refused as another schema, not read.</summary>
+    [Fact]
+    public void TrainingRecord_Parse_PreviousSchema_ThrowsUnsupportedSchema()
+    {
+        // Arrange
+        var json = Sample.ToJson().Replace("\"schema\": 5", "\"schema\": 4", StringComparison.Ordinal);
+
+        // Act
+        var exception = Assert.Throws<InvalidDataException>(() => TrainingRecord.Parse(json));
+
+        // Assert
+        Assert.Contains("unsupported schema", exception.Message, StringComparison.Ordinal);
+    }
+
     /// <summary>Proves a record with a missing property is rejected and the message names the property.</summary>
     [Theory]
     [InlineData("\"imageSha256\"", "imageSha256")]
@@ -159,10 +181,12 @@ public sealed class TrainingRecordTests
     [InlineData("\"conceptPriorSha256\"", "conceptPriorSha256")]
     [InlineData("\"modelFormatVersion\"", "modelFormatVersion")]
     [InlineData("\"lambdas\"", "lambdas")]
+    [InlineData("\"weightCount\"", "weightCount")]
     public void TrainingRecord_Parse_MissingProperty_ThrowsNamingTheProperty(string key, string name)
     {
         // Arrange
         var json = Sample.ToJson().Replace(key, "\"missing\"", StringComparison.Ordinal);
+        Assert.NotEqual(Sample.ToJson(), json);
 
         // Act
         var exception = Assert.Throws<InvalidDataException>(() => TrainingRecord.Parse(json));
@@ -204,16 +228,16 @@ public sealed class TrainingRecordTests
         var good = Sample.ToJson();
         var json = defect switch
         {
-            "unknown-root-property" => good.Replace("{\n  \"schema\": 4,\n", "{\n  \"schema\": 4,\n  \"extra\": 1,\n", StringComparison.Ordinal),
+            "unknown-root-property" => good.Replace("{\n  \"schema\": 5,\n", "{\n  \"schema\": 5,\n  \"extra\": 1,\n", StringComparison.Ordinal),
             "unknown-nested-property" => good.Replace("\"imageBytes\": 99999,", "\"imageBytes\": 99999,\n    \"note\": \"added by hand\",", StringComparison.Ordinal),
             "unknown-gate-property" => good.Replace("\"minAccuracyBasisPoints\": 9520", "\"minAccuracyBasisPoints\": 9520,\n        \"comment\": \"x\"", StringComparison.Ordinal),
-            "duplicate-property" => good.Replace("\"schema\": 4,", "\"schema\": 4,\n  \"schema\": 4,", StringComparison.Ordinal),
+            "duplicate-property" => good.Replace("\"schema\": 5,", "\"schema\": 5,\n  \"schema\": 5,", StringComparison.Ordinal),
             "duplicate-property-other-value" => good.Replace("\"scale\": 32,", "\"scale\": 64,\n    \"scale\": 32,", StringComparison.Ordinal),
             "reordered-nested-properties" => good.Replace("\"refits\": 12,\n      \"seed\": 11", "\"seed\": 11,\n      \"refits\": 12", StringComparison.Ordinal),
-            "reordered-prior-properties" => good.Replace("\"sha256\": \"p1\",\n    \"dataSha256\": \"d2\"", "\"dataSha256\": \"d2\",\n    \"sha256\": \"p1\"", StringComparison.Ordinal),
-            "extra-spaces" => good.Replace("\"schema\": 4", "\"schema\":  4", StringComparison.Ordinal),
+            "reordered-prior-properties" => good.Replace($"\"sha256\": \"{PriorHash}\",\n    \"weightCount\": 285", $"\"weightCount\": 285,\n    \"sha256\": \"{PriorHash}\"", StringComparison.Ordinal),
+            "extra-spaces" => good.Replace("\"schema\": 5", "\"schema\":  5", StringComparison.Ordinal),
             "tab-indent" => good.Replace("\n  \"training\"", "\n\t\"training\"", StringComparison.Ordinal),
-            "trailing-spaces" => good.Replace("\"schema\": 4,\n", "\"schema\": 4, \n", StringComparison.Ordinal),
+            "trailing-spaces" => good.Replace("\"schema\": 5,\n", "\"schema\": 5, \n", StringComparison.Ordinal),
             "compact" => System.Text.Json.JsonSerializer.Serialize(System.Text.Json.JsonDocument.Parse(good).RootElement) + "\n",
             "crlf" => good.Replace("\n", "\r\n", StringComparison.Ordinal),
             "no-final-newline" => good[..^1],
@@ -302,7 +326,7 @@ public sealed class TrainingRecordTests
         }
     }
 
-    /// <summary>Proves a prior block that is not consistent with itself is rejected when the record is parsed: a basis-point value that is not the accuracy of the counts, counts out of range and a negative weight count.</summary>
+    /// <summary>Proves a prior block that is not consistent with itself is rejected when the record is parsed: a basis-point value that is not the accuracy of the counts, counts out of range, a negative weight count and a provenance field that is not valid.</summary>
     /// <param name="valid">The text of the sample's prior block to damage.</param>
     /// <param name="invalid">The damaged text.</param>
     [Theory]
@@ -312,7 +336,14 @@ public sealed class TrainingRecordTests
     [InlineData("\"lemmaCvCorrect\": 14811", "\"lemmaCvCorrect\": 15972")]
     [InlineData("\"lemmaCvCorrect\": 14811", "\"lemmaCvCorrect\": -1")]
     [InlineData("\"lemmaCvRows\": 15971", "\"lemmaCvRows\": 15972")]
-    [InlineData("\"weightCount\": 285,\n    \"lambda\"", "\"weightCount\": -1,\n    \"lambda\"")]
+    [InlineData("\"weightCount\": 285,\n    \"scale\"", "\"weightCount\": -1,\n    \"scale\"")]
+    [InlineData("\"sha256\": \"1111111111111111111111111111111111111111111111111111111111111111\"", "\"sha256\": \"p1\"")]
+    [InlineData("\"dataSha256\": \"2222222222222222222222222222222222222222222222222222222222222222\"", "\"dataSha256\": \"D2\"")]
+    [InlineData("\"taggerVersion\": \"0.1.0-beta.5\",\n    \"featureSetVersion\"", "\"taggerVersion\": \"\",\n    \"featureSetVersion\"")]
+    [InlineData("\"taggerVersion\": \"0.1.0-beta.5\",\n    \"featureSetVersion\"", "\"taggerVersion\": \"0 1\",\n    \"featureSetVersion\"")]
+    [InlineData("\"lambda\": 3.5,\n    \"pruneThreshold\": 25", "\"lambda\": 0,\n    \"pruneThreshold\": 25")]
+    [InlineData("\"lambda\": 3.5,\n    \"pruneThreshold\": 25,\n    \"naturalWeight\": 2", "\"lambda\": 3.5,\n    \"pruneThreshold\": 25,\n    \"naturalWeight\": 0")]
+    [InlineData("\"conceptsVersion\": 1,\n    \"taggerVersion\"", "\"conceptsVersion\": 0,\n    \"taggerVersion\"")]
     public void TrainingRecord_Parse_InconsistentPriorBlock_ThrowsInvalidDataException(string valid, string invalid)
     {
         // Arrange
@@ -323,17 +354,40 @@ public sealed class TrainingRecordTests
         var exception = Assert.Throws<InvalidDataException>(() => TrainingRecord.Parse(json));
 
         // Assert
-        Assert.Contains("prior block", exception.Message, StringComparison.Ordinal);
+        Assert.Contains("prior", exception.Message, StringComparison.Ordinal);
+    }
+
+    /// <summary>Proves a prior block needs a usable scale and temperature (the settings its weights are stored with).</summary>
+    /// <param name="valid">The text of the sample's prior block to damage.</param>
+    /// <param name="invalid">The damaged text.</param>
+    [Theory]
+    [InlineData("\"scale\": 32,\n    \"temperature\": \"20\",\n    \"conceptsVersion\"", "\"scale\": 0,\n    \"temperature\": \"20\",\n    \"conceptsVersion\"")]
+    [InlineData("\"scale\": 32,\n    \"temperature\": \"20\",\n    \"conceptsVersion\"", "\"scale\": 32,\n    \"temperature\": \"0\",\n    \"conceptsVersion\"")]
+    public void TrainingRecord_Parse_PriorBlockWithoutUsableScaleOrTemperature_ThrowsInvalidDataException(string valid, string invalid)
+    {
+        // Arrange
+        var json = Sample.ToJson().Replace(valid, invalid, StringComparison.Ordinal);
+        Assert.NotEqual(Sample.ToJson(), json);
+
+        // Act
+        var exception = Assert.Throws<InvalidDataException>(() => TrainingRecord.Parse(json));
+
+        // Assert
+        Assert.Contains("scale", exception.Message, StringComparison.Ordinal);
     }
 
     /// <summary>Proves the accuracy of a prior block is computed in basis points, rounded half up, and 0 when no row was scored (an empty prior records no rows).</summary>
     [Fact]
     public void PriorRecord_Validate_EmptyAndExactCounts_AreConsistent()
     {
+        // Arrange
+        PriorRecord Block(int weights, int correct, int rows, int basisPoints) =>
+            new(PriorHash, weights, 64, 19.6f, new PriorProvenance(1, "0.1.0", 2, 3, 10, 30, 2, PriorDataHash, correct, rows, basisPoints));
+
         // Act / Assert
-        new PriorRecord("p", "d", 0, 10, 30, 2, 0, 0, 0).Validate();
-        new PriorRecord("p", "d", 3, 10, 30, 2, 1, 2, 5000).Validate();
-        new PriorRecord("p", "d", 3, 10, 30, 2, 2, 3, 6667).Validate();
+        Block(0, 0, 0, 0).Validate();
+        Block(3, 1, 2, 5000).Validate();
+        Block(3, 2, 3, 6667).Validate();
         Assert.Equal(6667, PriorCrossValidation.BasisPointsOf(2, 3));
         Assert.Equal(0, PriorCrossValidation.BasisPointsOf(0, 0));
     }
@@ -350,7 +404,7 @@ public sealed class TrainingRecordTests
     [InlineData("\"minAccuracyBasisPoints\": 9603", "\"minAccuracyBasisPoints\": 10001")]
     [InlineData("\"set\": \"regression\"", "\"set\": \"dev\"")]
     [InlineData("\"set\": \"regression\"", "\"set\": \"holdout-natural\"")]
-    [InlineData("\"schema\": 4", "\"schema\": 1")]
+    [InlineData("\"schema\": 5", "\"schema\": 1")]
     [InlineData("\"refits\": 12", "\"refits\": 9")]
     [InlineData("\"refits\": 12", "\"refits\": 21")]
     [InlineData("\"margin\"", "\"seeds\"")]
