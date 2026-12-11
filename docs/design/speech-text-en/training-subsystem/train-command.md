@@ -6,7 +6,8 @@ verify that the committed model, record and prior file are what retraining produ
 its arguments, its two writers and the directories, so the tests run it in memory.
 
 **Data Model**: `TrainCommand` is an internal static class. `Name` is `train`, `ModelFileName` is `heteronyms.bin`,
-`RecordFileName` is `training.json` and `PriorFileName` is `concept-prior.tsv`. `FitCommandOptions` is the parsed
+`RecordFileName` is `training.json`, `PriorFileName` is `concept-prior.tsv` and `ModelSizeBudgetBytes` is the size
+budget of the compressed model, 1,000,000 bytes (see *Size budget*). `FitCommandOptions` is the parsed
 command line that `train` and `train-prior` share: the data folder (or null to discover it), the model directory (or
 null for the committed locations), the prior file (or null for the default), whether to verify, the recipe overrides (a
 dictionary from option name to the text of its value) and whether usage was requested; `TrainOptions` wraps it for
@@ -42,6 +43,17 @@ overwrite the committed files, and the committed recipe is always `FitSettings.D
 valid prior, or was fitted with another catalog, is an `InvalidDataException` that names the problem. Nothing is written
 in either case. `train` never fits or rewrites the prior: it is frozen and only `train-prior` writes it.
 
+**Size budget.** `ModelSizeBudgetBytes` (1,000,000) is the one place that states the size budget of the compressed
+model, and `CheckSizeBudget(compressedBytes)` (internal) throws an `InvalidDataException` that names the size and the
+budget when a model is larger (exactly the budget is accepted). `train` calls it after the fit and before anything is
+written, so a model over the budget is exit code 2 and no file changes; the subsystem test also holds the committed
+model file to it. The number is the owner's decision, not a property of the algorithm. It was 350,000 bytes while the
+model had to be small for the first study and is 1,000,000 now, because accuracy and completeness matter more than
+bytes: it leaves headroom for months of added rows (about 15 to 30 bytes a row) over a model of about 350 KB and for the
+model without the shared concept prior (about 490 KB), the package carries the model once, inflating and parsing a model
+of that size takes a few milliseconds (measured: the Deflate stream of the 350 KB model inflates in about 2 ms, that of
+the 490 KB model in about 2.3 ms on a loaded machine), and the image in memory is about twice the compressed size.
+
 **Key Methods**:
 
 - **Run(args, output, error, currentDirectory, baseDirectory)**: parses the options, answers `--help`, finds the data
@@ -58,7 +70,8 @@ in either case. `train` never fits or rewrites the prior: it is frozen and only 
   weight, the five regularization strengths, the iteration limit and the tolerance) that the commands print
 - **Train and write** (private): applies the overrides to `FitSettings.Default`, takes the evaluation and gate settings
   of the code (`EvaluationSettings.Default`, whatever an existing record holds), loads the prior and the corpus
-  (`TrainingCorpus.Load`), trains (`ModelSelection.Train`), and writes the compressed model and the record
+  (`TrainingCorpus.Load`), trains (`ModelSelection.Train`), checks the compressed model against the size budget
+  (`CheckSizeBudget`) and writes the compressed model and the record
   (`TrainingRecord.ToJson`, UTF-8 without a byte order mark), creating the folders. The prior block of the record is the
   existing record's block when its hash is the hash of this prior file (what `train-prior` recorded), else it is derived
   now from the data (`ConceptPriorTrainer.Describe` with the cross-validation). It prints the data folder, the number of

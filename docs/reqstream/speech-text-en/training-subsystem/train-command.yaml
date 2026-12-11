@@ -100,6 +100,25 @@ sections:
                 tests:
                   - TrainCommand_Run_Fixture_WritesLoadableModelAndRecord
 
+              - id: SpeechTextEn-Training-TrainCommand-ModelSizeBudget
+                title: >-
+                  The TrainCommand class shall hold the size budget of the compressed model in one constant of
+                  1,000,000 bytes, shall give the exit code 2 with a message that names the size and the budget,
+                  writing no model and no record, when a trained model is larger than the budget, and shall
+                  accept a model of exactly the budget.
+                justification: |
+                  The model is embedded in the package and inflated and parsed at the first use, so its size
+                  is a cost to every user. The budget is an owner decision, not a property of the algorithm: it
+                  was 350,000 bytes while the model had to be small enough for the first study and it is
+                  1,000,000 bytes now, because accuracy and completeness matter more than bytes. One million
+                  bytes leaves room for months of added rows (about 15 to 30 bytes a row) over the model of
+                  about 350 KB and for the model without the shared concept prior (about 490 KB), and costs a
+                  few milliseconds to inflate and parse. A number kept in one constant and enforced by the
+                  command that writes the model cannot be forgotten by a later change.
+                tests:
+                  - TrainCommand_CheckSizeBudget_BoundaryOfTheBudget_AcceptsTheBudgetAndRefusesOneByteMore
+                  - TrainingSubsystem_CommittedModel_IsWithinTheSizeBudget
+
               - id: SpeechTextEn-Training-TrainCommand-Check
                 title: >-
                   The TrainCommand class shall, with the check option, retrain with the recipe of the

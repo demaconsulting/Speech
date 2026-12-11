@@ -43,6 +43,9 @@ is mocked. The check of the real committed model, record and prior is not a unit
   training again writes the code's evaluation and gate settings.
 - **Report**: the output holds `image sha256` followed by the image hash of the record, `1 headword groups fitted (0 not
   converged)` and the line about the concept prior.
+- **Size budget**: a compressed size equal to 1,000,000 bytes (the constant `TrainCommand.ModelSizeBudgetBytes`) is
+  accepted, one byte more throws an `InvalidDataException` naming both numbers and saying nothing was written (which
+  `Run` reports as exit code 2), and the committed model file is within the budget.
 - **Check**: a fresh model passes the check with `OK`, and so does a model file that holds the same model with an
   uncompressed payload; a changed training row exits 1 with `STALE: the training data changed`, and in the record a
   changed scale or natural weight with `training settings differ from the recipe in the code`, another tagger version
@@ -113,6 +116,15 @@ line listed in the acceptance criteria. The tagger version and the other values 
 tagger or the catalog, so the tests show that the check compares the recorded value with the running one. The model file
 is replaced by an empty model, then by three bytes, then deleted. The record is replaced by broken text, by a record of
 the previous schema and then deleted.
+
+##### Size budget
+
+**Tests**: `TrainCommand_CheckSizeBudget_BoundaryOfTheBudget_AcceptsTheBudgetAndRefusesOneByteMore` (and, for the
+committed file, the subsystem test `TrainingSubsystem_CommittedModel_IsWithinTheSizeBudget`)
+
+The check is called with 0, with the budget and with the budget plus one; the first two return and the last throws an
+`InvalidDataException` whose message holds both numbers and `nothing was written`. A model over the budget cannot be
+trained from the small fixture, so the refusal in `train` is the call of this method before the files are written.
 
 ##### Prior file in the check
 

@@ -46,6 +46,14 @@ internal static class TrainCommand
     /// <summary>The file name of the frozen concept prior, a trainer input, in a model directory.</summary>
     public const string PriorFileName = "concept-prior.tsv";
 
+    /// <summary>
+    ///     The size budget of the compressed model in bytes (1,000,000): the one number the budget is stated by. It leaves room for
+    ///     months of added training rows (about 15 to 30 bytes a row) over a model of about 350 KB, and for a model without the
+    ///     shared concept prior (about 490 KB); inflating and parsing a model of that size takes a few milliseconds and its
+    ///     image is about twice its compressed size in memory. <c>train</c> refuses to write a larger model.
+    /// </summary>
+    public const long ModelSizeBudgetBytes = 1_000_000;
+
     /// <summary>The usage text.</summary>
     public const string Usage = """
         Usage: train [options]
@@ -317,6 +325,19 @@ internal static class TrainCommand
     }
 
     /// <summary>
+    ///     Checks that a compressed model is within <see cref="ModelSizeBudgetBytes"/>.
+    /// </summary>
+    /// <param name="compressedBytes">The size of the compressed model in bytes.</param>
+    /// <exception cref="InvalidDataException">The model is larger than the budget.</exception>
+    internal static void CheckSizeBudget(long compressedBytes)
+    {
+        if (compressedBytes > ModelSizeBudgetBytes)
+        {
+            throw new InvalidDataException($"the compressed model is {compressedBytes} bytes, over the size budget of {ModelSizeBudgetBytes} bytes; nothing was written");
+        }
+    }
+
+    /// <summary>
     ///     Reads a training record if the file holds a valid one of this schema.
     /// </summary>
     /// <param name="path">The record file.</param>
@@ -366,6 +387,9 @@ internal static class TrainCommand
         stopwatch.Restart();
         var trained = ModelSelection.Train(corpus, settings, prior);
         var elapsed = stopwatch.Elapsed;
+
+        // A model over the size budget is a data or recipe problem to fix, not a file to write.
+        CheckSizeBudget(trained.CompressedImage.Length);
 
         // The prior block is what train-prior recorded for this exact file; without one the block is derived from the data now.
         var priorBlock = TryReadRecord(locations.Record) is { } existing && string.Equals(existing.Prior.Sha256, prior.Sha256, StringComparison.Ordinal)

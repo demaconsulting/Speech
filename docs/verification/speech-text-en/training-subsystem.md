@@ -51,7 +51,9 @@ stated there.
   are what `train --check` reproduces.
 - **Command contract** (`Training-CommandContract`): the entry point dispatches `train`, `train-prior` and `evaluate`
   and reports an unknown command with exit code 2; a label that is not a candidate of its form exits 2 naming the row
-  and writes no model; `train` without a prior file exits 2 saying to run `train-prior`.
+  and writes no model; `train` without a prior file exits 2 saying to run `train-prior`; the size budget of the model is
+  1,000,000 bytes (a model of exactly that size is accepted, one byte more is refused) and the committed model file is
+  within it.
 - **Isolated headword fit** (`Training-IsolatedHeadwordFit`): on the fixture and on the committed data, editing the
   training rows of two words changes the stored weights of those words' groups only; a fit that cannot reach its
   tolerance within a tiny iteration limit stops the training and names the groups; every group of the fixture
@@ -156,6 +158,14 @@ counts one row skipped as not aligned, two as single-candidate, thirty-four used
 A development row relabeled with a reading of another word makes training exit 2 naming the row and create no model
 folder. The entry point runs `train --help` and `evaluate --help`, each exits 0 and prints its usage, and an unknown
 command exits 2.
+
+#### Size budget
+
+**Tests**: `TrainingSubsystem_CommittedModel_IsWithinTheSizeBudget` (the boundary of the budget is the unit test
+`TrainCommand_CheckSizeBudget_BoundaryOfTheBudget_AcceptsTheBudgetAndRefusesOneByteMore`)
+
+The length of the committed model file in the package resources is read and must be at most the 1,000,000 bytes of
+`TrainCommand.ModelSizeBudgetBytes`, the constant that `train` enforces before it writes a model.
 
 #### Staleness check
 

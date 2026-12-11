@@ -459,4 +459,23 @@ public sealed class TrainCommandTests
         Assert.Equal(2, exitCode);
         Assert.Contains("syn-v000", error);
     }
+
+    /// <summary>Proves the size budget is one million bytes, a model of exactly that size is accepted and one byte more is refused naming both numbers.</summary>
+    [Fact]
+    public void TrainCommand_CheckSizeBudget_BoundaryOfTheBudget_AcceptsTheBudgetAndRefusesOneByteMore()
+    {
+        // Arrange
+        const long budget = 1_000_000;
+
+        // Act
+        TrainCommand.CheckSizeBudget(budget);
+        TrainCommand.CheckSizeBudget(0);
+        var exception = Assert.Throws<InvalidDataException>(() => TrainCommand.CheckSizeBudget(budget + 1));
+
+        // Assert
+        Assert.Equal(budget, TrainCommand.ModelSizeBudgetBytes);
+        Assert.Contains("1000001", exception.Message, StringComparison.Ordinal);
+        Assert.Contains("1000000", exception.Message, StringComparison.Ordinal);
+        Assert.Contains("nothing was written", exception.Message, StringComparison.Ordinal);
+    }
 }

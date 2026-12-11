@@ -349,6 +349,22 @@ public sealed class TrainingSubsystemTests
         Assert.True(exitCode == 0, output.ToString() + error);
     }
 
+    /// <summary>Proves the committed model file is within the size budget of the trainer.</summary>
+    [Fact]
+    public void TrainingSubsystem_CommittedModel_IsWithinTheSizeBudget()
+    {
+        // Arrange
+        var root = FindRepositoryRoot();
+        Assert.SkipUnless(root is not null, "The repository root (Speech.slnx) was not found above the test binaries.");
+        var model = new FileInfo(Path.Combine(root, "src", "DemaConsulting.Speech.Text.En", "Resources", TrainCommand.ModelFileName));
+
+        // Act
+        var length = model.Length;
+
+        // Assert
+        Assert.InRange(length, 1, TrainCommand.ModelSizeBudgetBytes);
+    }
+
     /// <summary>Proves the committed model meets the quality gate on the natural holdout, end to end through the analyzer that embeds it, and the committed evaluation record is exactly what that evaluation produces.</summary>
     [Fact]
     public void TrainingSubsystem_Evaluate_CommittedModelAndData_PassesGate()

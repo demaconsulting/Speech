@@ -81,19 +81,22 @@ sections:
               The TrainingSubsystem shall provide a train command, a train-prior command and an evaluate
               command that signal success, a stale model or a failed gate, and a usage, input or data error
               with different exit codes, that name the row or the file of a data error, that reject settings
-              out of their range, that refuse to train without a valid concept prior, and that let an
+              out of their range, that refuse to train without a valid concept prior, that refuse to write a
+              model over the size budget, and that let an
               experiment with other settings never replace the committed model and record.
             justification: |
               The commands are run by hand, by scripts and by the build. A stable exit code contract
               lets them tell a real finding from a mistake, and keeping experiments away from the
               committed files means the committed model changes only when its owner means it to. Training
               needs the frozen prior, so a missing or foreign prior is a mistake that stops the run and says
-              what to do instead of fitting a model the record could not describe.
+              what to do instead of fitting a model the record could not describe. The size of the model is a
+              cost to every user of the package, so a model over the owner's budget is not written.
             children:
               - SpeechTextEn-Training-TrainCommand-UsageAndDataErrors
               - SpeechTextEn-Training-TrainCommand-PriorFileInput
               - SpeechTextEn-Training-TrainCommand-RecipeOverrides
               - SpeechTextEn-Training-TrainCommand-WritesModelAndRecord
+              - SpeechTextEn-Training-TrainCommand-ModelSizeBudget
               - SpeechTextEn-Training-TrainPriorCommand-UsageAndDataErrors
               - SpeechTextEn-Training-TrainPriorCommand-Dispatch
               - SpeechTextEn-Training-EvaluateCommand-UsageErrors
@@ -110,6 +113,8 @@ sections:
               - TrainingSubsystem_Train_LabelNotACandidate_ExitsTwoNamingTheRow
               - TrainPriorCommand_Program_DispatchesTrainPrior
               - TrainCommand_Run_NoPriorFile_ExitsTwoSayingToRunTrainPrior
+              - TrainCommand_CheckSizeBudget_BoundaryOfTheBudget_AcceptsTheBudgetAndRefusesOneByteMore
+              - TrainingSubsystem_CommittedModel_IsWithinTheSizeBudget
 
           - id: SpeechTextEn-Training-IsolatedHeadwordFit
             title: >-
