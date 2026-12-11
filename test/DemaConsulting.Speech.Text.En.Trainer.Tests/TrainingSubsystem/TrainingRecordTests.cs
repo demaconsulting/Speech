@@ -4,7 +4,7 @@ using DemaConsulting.Speech.Text.En.Trainer.TrainingSubsystem;
 namespace DemaConsulting.Speech.Text.En.Trainer.Tests.TrainingSubsystem;
 
 /// <summary>
-///     Unit tests for <see cref="TrainingRecord"/> (schema 3): the deterministic text form, its round trip, the fields of the
+///     Unit tests for <see cref="TrainingRecord"/> (schema 4): the deterministic text form, its round trip, the fields of the
 ///     fit recipe, the prior block, the concept identity and the fit outcome, and the rejection of records that are malformed,
 ///     of another schema or out of range.
 /// </summary>
@@ -15,7 +15,7 @@ public sealed class TrainingRecordTests
         new FitSettings(32, 400, 20, 25, 2, new Regularization(0.5, 1.5, 0.25, 0.0625, 3.5), 1500, 1e-5, 1),
         new EvaluationSettings(5000, 95, 9, 12, 11, [new GateThreshold("holdout-natural", 9520), new GateThreshold("regression", 9603)]),
         new PriorRecord("p1", "d2", 285, 3.5, 25, 2, 14811, 15971, 9274),
-        new TrainingInputs("a1", "b2", "0.1.0-beta.5", 2, 3, 3, 1, "c0", "p1", 100, 90, 4, 6, 50, 45, 2, 3),
+        new TrainingInputs("a1", "b2", "0.1.0-beta.5", 2, 7, 3, 3, 1, "c0", "p1", 100, 90, 4, 6, 50, 45, 2, 3),
         new TrainingResult(20f, 40, 42, 90, 100, 112887578, 12345, 196, 285, 0, 521, "id", 99999, "c3"));
 
     /// <summary>Proves a record parses back to an equal record, including every setting, the prior block, the inputs and the result.</summary>
@@ -36,16 +36,16 @@ public sealed class TrainingRecordTests
         Assert.Equal(Sample.Result, parsed.Result);
     }
 
-    /// <summary>Proves the layout is schema 3, and that the removed settings of the perceptron trainer and the seed study are gone from the text.</summary>
+    /// <summary>Proves the layout is schema 4 (the model format version is recorded), and that the removed settings of the perceptron trainer and the seed study are gone from the text.</summary>
     [Fact]
-    public void TrainingRecord_ToJson_IsSchema3WithoutThePerceptronSettings()
+    public void TrainingRecord_ToJson_IsSchema4WithoutThePerceptronSettings()
     {
         // Act
         var json = Sample.ToJson();
 
         // Assert
-        Assert.Equal(3, TrainingRecord.SchemaVersion);
-        Assert.Contains("\"schema\": 3", json);
+        Assert.Equal(4, TrainingRecord.SchemaVersion);
+        Assert.Contains("\"schema\": 4", json);
         foreach (var removed in new[] { "\"seed\": 7", "hashBits", "maxEpochs", "rowOrder", "temperatureSteps", "selectedEpochs", "\"temperatureStep\": 422", "\"seeds\"" })
         {
             Assert.DoesNotContain(removed, json);
@@ -90,7 +90,7 @@ public sealed class TrainingRecordTests
             "\"lambdas\"", "\"lexical\": 0.5", "\"structure\": 1.5", "\"concept\": 0.25", "\"bias\": 0.0625", "\"prior\": 3.5",
             "\"maxIterations\": 1500", "\"tolerance\": 1E-05", "\"conceptsVersion\": 1",
             "\"lemmaCvBp\": 9274", "\"lemmaCvCorrect\": 14811", "\"lemmaCvRows\": 15971", "\"lambda\": 3.5",
-            "\"conceptsSha256\": \"c0\"", "\"conceptPriorSha256\": \"p1\"", "\"trainerVersion\": 3", "\"featureSetVersion\": 2",
+            "\"conceptsSha256\": \"c0\"", "\"conceptPriorSha256\": \"p1\"", "\"trainerVersion\": 3", "\"featureSetVersion\": 2", "\"modelFormatVersion\": 7",
             "\"groupCount\": 196", "\"priorWeightCount\": 285", "\"unconvergedGroups\": 0", "\"maxGroupIterations\": 521", "\"slowestGroup\": \"id\"",
         ];
         foreach (var name in names)
@@ -143,6 +143,7 @@ public sealed class TrainingRecordTests
     [Theory]
     [InlineData("not json")]
     [InlineData("[]")]
+    [InlineData("{\"schema\": 4}")]
     [InlineData("{\"schema\": 3}")]
     [InlineData("{\"schema\": 2}")]
     public void TrainingRecord_Parse_MalformedOrOtherSchema_ThrowsInvalidDataException(string json)
@@ -156,6 +157,7 @@ public sealed class TrainingRecordTests
     [InlineData("\"imageSha256\"", "imageSha256")]
     [InlineData("\"lemmaCvBp\"", "lemmaCvBp")]
     [InlineData("\"conceptPriorSha256\"", "conceptPriorSha256")]
+    [InlineData("\"modelFormatVersion\"", "modelFormatVersion")]
     [InlineData("\"lambdas\"", "lambdas")]
     public void TrainingRecord_Parse_MissingProperty_ThrowsNamingTheProperty(string key, string name)
     {
@@ -202,16 +204,16 @@ public sealed class TrainingRecordTests
         var good = Sample.ToJson();
         var json = defect switch
         {
-            "unknown-root-property" => good.Replace("{\n  \"schema\": 3,\n", "{\n  \"schema\": 3,\n  \"extra\": 1,\n", StringComparison.Ordinal),
+            "unknown-root-property" => good.Replace("{\n  \"schema\": 4,\n", "{\n  \"schema\": 4,\n  \"extra\": 1,\n", StringComparison.Ordinal),
             "unknown-nested-property" => good.Replace("\"imageBytes\": 99999,", "\"imageBytes\": 99999,\n    \"note\": \"added by hand\",", StringComparison.Ordinal),
             "unknown-gate-property" => good.Replace("\"minAccuracyBasisPoints\": 9520", "\"minAccuracyBasisPoints\": 9520,\n        \"comment\": \"x\"", StringComparison.Ordinal),
-            "duplicate-property" => good.Replace("\"schema\": 3,", "\"schema\": 3,\n  \"schema\": 3,", StringComparison.Ordinal),
+            "duplicate-property" => good.Replace("\"schema\": 4,", "\"schema\": 4,\n  \"schema\": 4,", StringComparison.Ordinal),
             "duplicate-property-other-value" => good.Replace("\"scale\": 32,", "\"scale\": 64,\n    \"scale\": 32,", StringComparison.Ordinal),
             "reordered-nested-properties" => good.Replace("\"refits\": 12,\n      \"seed\": 11", "\"seed\": 11,\n      \"refits\": 12", StringComparison.Ordinal),
             "reordered-prior-properties" => good.Replace("\"sha256\": \"p1\",\n    \"dataSha256\": \"d2\"", "\"dataSha256\": \"d2\",\n    \"sha256\": \"p1\"", StringComparison.Ordinal),
-            "extra-spaces" => good.Replace("\"schema\": 3", "\"schema\":  3", StringComparison.Ordinal),
+            "extra-spaces" => good.Replace("\"schema\": 4", "\"schema\":  4", StringComparison.Ordinal),
             "tab-indent" => good.Replace("\n  \"training\"", "\n\t\"training\"", StringComparison.Ordinal),
-            "trailing-spaces" => good.Replace("\"schema\": 3,\n", "\"schema\": 3, \n", StringComparison.Ordinal),
+            "trailing-spaces" => good.Replace("\"schema\": 4,\n", "\"schema\": 4, \n", StringComparison.Ordinal),
             "compact" => System.Text.Json.JsonSerializer.Serialize(System.Text.Json.JsonDocument.Parse(good).RootElement) + "\n",
             "crlf" => good.Replace("\n", "\r\n", StringComparison.Ordinal),
             "no-final-newline" => good[..^1],
@@ -348,7 +350,7 @@ public sealed class TrainingRecordTests
     [InlineData("\"minAccuracyBasisPoints\": 9603", "\"minAccuracyBasisPoints\": 10001")]
     [InlineData("\"set\": \"regression\"", "\"set\": \"dev\"")]
     [InlineData("\"set\": \"regression\"", "\"set\": \"holdout-natural\"")]
-    [InlineData("\"schema\": 3", "\"schema\": 1")]
+    [InlineData("\"schema\": 4", "\"schema\": 1")]
     [InlineData("\"refits\": 12", "\"refits\": 9")]
     [InlineData("\"refits\": 12", "\"refits\": 21")]
     [InlineData("\"margin\"", "\"seeds\"")]

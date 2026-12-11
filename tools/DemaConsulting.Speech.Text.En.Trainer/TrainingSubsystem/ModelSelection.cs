@@ -153,6 +153,7 @@ internal static class ModelSelection
             corpus.FeaturesSha256,
             TrainingCorpus.TaggerVersion,
             HeteronymFeatureExtractor.FeatureSetVersion,
+            ModelBinaryFormat.FormatVersion,
             ReadingInventory.CurrentVersion,
             TrainerVersion,
             ConceptCatalog.Version,

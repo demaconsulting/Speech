@@ -91,7 +91,7 @@ a missing or unusable prior file when training, and a label that is not a candid
 
 ### The recipe
 
-The recipe is pinned in `training.json` (`training` block, schema 3) and in `FitSettings.Default`; `train --check`
+The recipe is pinned in `training.json` (`training` block, schema 4) and in `FitSettings.Default`; `train --check`
 reports a difference. It was chosen on the development set by a pre-registered one-pass study (`RUN-LOG.md`, entries
 "Heteronym model v2"): fixed-point scale 64; calibration temperature 19.6 (392 over 20), pinned because the classifier's
 cue priors are scaled with it; pruning of stored weights of magnitude at most 30; natural rows counted twice; the
@@ -130,7 +130,10 @@ about the readings of every word, so that a word with few rows still gets sensib
 `train.tsv` only (never the development or a holdout set), prints the held-out-lemma cross-validation (every fold holds
 out whole lemmas, so it measures what the prior gives a word it has not seen) and its difference to the value recorded
 in `training.json`. When the model folder holds a valid record, the record's `prior` block (hash, data hash, weight
-count and the cross-validation) is updated; `train` then uses the file as a fixed input and checks its SHA-256.
+count and the cross-validation) is updated; `train` then uses the file as a fixed input and checks its SHA-256, and
+`train --check` verifies the other fields of the block too (the data hash, and the cross-validation by recomputing it).
+After a data change `train` refreshes the block for the unchanged file, so `train-prior` is needed only to change the
+file.
 
 Options: `--data <dir>`, `--model-dir <dir>` (write the file and update the record there instead of in the committed
 trainer folder), `--prior <file>`, `--empty` (write the explicit empty prior, with no weight, instead of fitting one;
@@ -406,7 +409,7 @@ isolation check (only the intended word changes) and, for the shared layer, the 
 | Feature set | 2 | `HeteronymFeatureExtractor.FeatureSetVersion` |
 | Model format | 2 | `ModelBinaryFormat.FormatVersion` |
 | Trainer | 3 | `ModelSelection.TrainerVersion` |
-| Training record schema | 3 | `TrainingRecord.SchemaVersion` |
+| Training record schema | 4 | `TrainingRecord.SchemaVersion` |
 | Concept catalog | 1 | `ConceptCatalog.Version` |
 | Concept catalog fingerprint | SHA-256 of both tables | `ConceptCatalog.Sha256` |
 | Reading inventory | 3 (unchanged) | `ReadingInventory.CurrentVersion` |
@@ -415,10 +418,12 @@ isolation check (only the intended word changes) and, for the shared layer, the 
 
 The model header records the feature set, the format, the trainer, the concept catalog version and fingerprint and the
 inventory version; `training.json` records them all and the others (`schema`, `inputs.featureSetVersion`,
-`trainerVersion`, `conceptsVersion`, `conceptsSha256`, `inventoryVersion`, `taggerVersion` and `conceptPriorSha256`,
-plus the `prior` block), and `train --check` compares them. At run time the classifier rejects a model of another
-feature set, a newer inventory version or another catalog (version or fingerprint) as `Incompatible`, and the loader
-rejects another model format.
+`inputs.modelFormatVersion`, `trainerVersion`, `conceptsVersion`, `conceptsSha256`, `inventoryVersion`, `taggerVersion`
+and `conceptPriorSha256`, plus the `prior` block), and `train --check` compares them (the model format version is
+compared with `ModelBinaryFormat.FormatVersion` and with the version in the committed model's own header). Schema 4
+added `inputs.modelFormatVersion` to schema 3, so a record of schema 3 is refused and is rewritten by `train`. At run
+time the classifier rejects a model of another feature set, a newer inventory version or another catalog (version or
+fingerprint) as `Incompatible`, and the loader rejects another model format.
 
 ## Files
 

@@ -158,6 +158,7 @@ internal sealed record PriorRecord(
 /// <param name="FeaturesSha256">The SHA-256 (hex) of the ordered feature stream of the training and development rows, concept features included.</param>
 /// <param name="TaggerVersion">The version of the part-of-speech package whose tags are features.</param>
 /// <param name="FeatureSetVersion">The feature-set version of the extractor.</param>
+/// <param name="ModelFormatVersion">The binary format version of the model file (<c>ModelBinaryFormat.FormatVersion</c>), which is also written in the model header.</param>
 /// <param name="InventoryVersion">The reading-inventory revision the model is trained for.</param>
 /// <param name="TrainerVersion">The version of the trainer.</param>
 /// <param name="ConceptsVersion">The version of the embedded concept catalog.</param>
@@ -176,6 +177,7 @@ internal sealed record TrainingInputs(
     string FeaturesSha256,
     string TaggerVersion,
     int FeatureSetVersion,
+    int ModelFormatVersion,
     int InventoryVersion,
     uint TrainerVersion,
     int ConceptsVersion,
@@ -243,8 +245,8 @@ internal sealed record TrainingRecord(
     TrainingInputs Inputs,
     TrainingResult Result)
 {
-    /// <summary>The version of the record layout; 3 holds the per-headword fit recipe, the prior block and the concept identity.</summary>
-    public const int SchemaVersion = 3;
+    /// <summary>The version of the record layout; 4 adds <c>inputs.modelFormatVersion</c> to schema 3 (the per-headword fit recipe, the prior block and the concept identity).</summary>
+    public const int SchemaVersion = 4;
 
     /// <summary>The strict UTF-8 decoder: invalid bytes throw, and a byte order mark is kept in the text so the reader refuses it.</summary>
     private static readonly UTF8Encoding StrictUtf8 = new(false, true);
@@ -316,6 +318,7 @@ internal sealed record TrainingRecord(
             writer.WriteString("featuresSha256", Inputs.FeaturesSha256);
             writer.WriteString("taggerVersion", Inputs.TaggerVersion);
             writer.WriteNumber("featureSetVersion", Inputs.FeatureSetVersion);
+            writer.WriteNumber("modelFormatVersion", Inputs.ModelFormatVersion);
             writer.WriteNumber("inventoryVersion", Inputs.InventoryVersion);
             writer.WriteNumber("trainerVersion", Inputs.TrainerVersion);
             writer.WriteNumber("conceptsVersion", Inputs.ConceptsVersion);
@@ -463,6 +466,7 @@ internal sealed record TrainingRecord(
                 Section(inputs, "featuresSha256").GetString() ?? string.Empty,
                 Section(inputs, "taggerVersion").GetString() ?? string.Empty,
                 Section(inputs, "featureSetVersion").GetInt32(),
+                Section(inputs, "modelFormatVersion").GetInt32(),
                 Section(inputs, "inventoryVersion").GetInt32(),
                 Section(inputs, "trainerVersion").GetUInt32(),
                 Section(inputs, "conceptsVersion").GetInt32(),

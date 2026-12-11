@@ -126,7 +126,8 @@ sections:
                   what the retraining produces, including a model file that holds the same weights in a
                   different compressed form, and shall give the exit code 1 and name each way in which they
                   differ: the training or development data, the part-of-speech tagger version, the concept
-                  catalog, the feature stream, the feature set, inventory or trainer version, a recipe in
+                  catalog, the feature stream, the feature set, model binary format, inventory or trainer
+                  version, a recipe in
                   the record that is not the code's or that no longer fits, a record whose prior block was
                   made with other settings than the recipe's, a model file that holds other weights, is not
                   a valid model or is missing, a record that is missing, not valid, of another schema or not
@@ -144,6 +145,7 @@ sections:
                   - TrainCommand_Run_CheckAfterModelFileReplaced_ExitsOneNamingTheModelFile
                   - TrainCommand_Run_CheckMissingOrInvalidRecord_ExitsOne
                   - TrainCommand_Run_CheckWithNoncanonicalRecord_ExitsOne
+                  - TrainCommand_Run_CheckAfterModelHeaderFormatVersionChanged_ExitsOneNamingTheFormat
                   - TrainCommand_Run_ExistingRecord_WritesTheCodeEvaluationSettingsAndCheckReportsDrift
                   - TrainCommand_Run_Overrides_AreRecordedWithTheInvariantCultureAndCheckNamesTheRecipe
 

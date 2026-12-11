@@ -3,7 +3,7 @@
 #
 # These requirements describe the design-level behavior of the TrainingRecord unit (and the FitSettings-based recipe,
 # EvaluationSettings, PriorRecord, TrainingInputs and TrainingResult members that are documented with it), the training
-# record (training.json, schema 3) that accompanies a trained Text.En model, decomposing the parent SpeechTextEn
+# record (training.json, schema 4) that accompanies a trained Text.En model, decomposing the parent SpeechTextEn
 # TrainingSubsystem requirements. Each requirement states one observable behavior.
 #
 # Covered by test/DemaConsulting.Speech.Text.En.Trainer.Tests/TrainingSubsystem/TrainingRecordTests.cs.
@@ -35,14 +35,14 @@ sections:
 
               - id: SpeechTextEn-Training-TrainingRecord-Layout
                 title: >-
-                  The TrainingRecord class shall write schema 3 with the sections training (the fit recipe:
+                  The TrainingRecord class shall write schema 4 with the sections training (the fit recipe:
                   scale, temperature step and divisor, prune threshold, natural weight, the five
                   regularization strengths, iteration limit, tolerance and concept catalog version),
                   evaluation (the bootstrap settings, then the margin refits and seed, then the gate floors),
                   prior (the hash of the prior file, the data hash, the weight count, the prior's own
                   settings and the held-out-lemma cross-validation), inputs (the data, feature stream, tagger,
-                  feature set, inventory, trainer, concept catalog and prior hashes or versions and the row
-                  counts) and result (the temperature, the development counts, the weight, group and prior
+                  feature set, model binary format, inventory, trainer, concept catalog and prior hashes or
+                  versions and the row counts) and result (the temperature, the development counts, the weight, group and prior
                   weight counts, the groups that did not converge, the slowest group and its iterations, and
                   the size and hash of the model image), under these names and in this order, and no other
                   section or setting.
@@ -53,7 +53,7 @@ sections:
                   a record that carried settings of another trainer could not be trusted to describe this
                   one.
                 tests:
-                  - TrainingRecord_ToJson_IsSchema3WithoutThePerceptronSettings
+                  - TrainingRecord_ToJson_IsSchema4WithoutThePerceptronSettings
                   - TrainingRecord_ToJson_EvaluationBlockHasTheMarginSettings
                   - TrainingRecord_ToJson_NamesEveryFieldOfTheRecipePriorAndFit
 

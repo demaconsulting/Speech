@@ -92,7 +92,7 @@ package SpeechTextEn_TrainingRecord {
              * that describes the frozen concept prior (file hash, data hash, its own settings and the held-out-lemma
              * cross-validation), what the training read (hashes, versions of the tagger, feature set, inventory, trainer
              * and concept catalog, row counts) and what it produced (counts, groups, image hash), and the deterministic
-             * training.json text form (schema 3) that renders and parses them. Also holds the RecipeSettings,
+             * training.json text form (schema 4) that renders and parses them. Also holds the RecipeSettings,
              * GateThreshold, EvaluationSettings, PriorRecord, TrainingInputs and TrainingResult records. */
 
         metadata info : SoftwareInfo {

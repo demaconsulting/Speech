@@ -47,7 +47,7 @@ folder; without it the prior and the record are in `tools/DemaConsulting.Speech.
    the file bytes, one line per fold (`fold <n>: <correct>/<rows>`) and the total as
    `held-out-lemma cross-validation <correct>/<rows> (<percent with two decimals>%)`, where the percent is the accuracy
    in basis points rounded half up.
-3. Compares with the record. When the record file holds a valid record of schema 3 (`TryReadRecord`), it prints the
+3. Compares with the record. When the record file holds a valid record of schema 4 (`TryReadRecord`), it prints the
    recorded cross-validation and the difference as `recorded <correct>/<rows> (<percent>%); difference <±bp> bp (<±n>
    correct, <±n> scored)`; otherwise it prints that there is no recorded cross-validation to compare with.
 4. When the prior file exists it says whether the new bytes are equal (`the prior file is unchanged`) or not (`the prior

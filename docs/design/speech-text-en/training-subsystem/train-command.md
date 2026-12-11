@@ -86,21 +86,23 @@ the 490 KB model in about 2.3 ms on a loaded machine), and the image in memory i
   is missing, not valid or of another catalog is stale ("the concept prior is not usable", exit 1, not 2) and nothing is
   retrained. Otherwise it retrains with the recipe in the record and the prior file and compares, naming every
   difference: the recipe in the record against `FitSettings.Default`; the data hash, the tagger version, the concept
-  catalog version and hash, the hash of the prior file, the feature-set, inventory and trainer versions, the feature
-  stream hash and the recorded row counts (the inputs); the prior block of the record (its hash and weight count against
-  the file; its regularization, prune threshold and natural weight against the recipe's; its data hash against the data
-  the check read; and its held-out-lemma cross-validation, which is recomputed with `ConceptPriorTrainer.CrossValidate`
-  from the data and the record's recipe, five folds and a few seconds, and compared field by field: `lemmaCvCorrect`,
-  `lemmaCvRows` and `lemmaCvBp`; a block whose basis points are not the accuracy of its counts never gets this far,
-  `TrainingRecord.Parse` refuses it; the prior file itself is never refitted); the image hash and the
-  other recorded results; the committed model file, which is turned into an uncompressed image
+  catalog version and hash, the hash of the prior file, the feature-set, model format, inventory and trainer versions,
+  the feature stream hash and the recorded row counts (the inputs); the prior block of the record (its hash and weight
+  count against the file; its regularization, prune threshold and natural weight against the recipe's; its data hash
+  against the data the check read; and its held-out-lemma cross-validation, which is recomputed with
+  `ConceptPriorTrainer.CrossValidate` from the data and the record's recipe, five folds and a few seconds, and compared
+  field by field: `lemmaCvCorrect`, `lemmaCvRows` and `lemmaCvBp`; a block whose basis points are not the accuracy of
+  its counts never gets this far, `TrainingRecord.Parse` refuses it; the prior file itself is never refitted); the image
+  hash and the other recorded results; the committed model file, which is turned into an uncompressed image
   (`HeteronymModelWriter.ToUncompressedImage`) and compared byte for byte with the retrained uncompressed image; and the
   evaluation and gate settings of the record against `EvaluationSettings.Default` (`SameValues`), so a threshold edited
   in only one of the two places is found. A recipe in the record that cannot be retrained with the prior and the data is
   stale. The compressed bytes are never compared, because they depend on the runtime's Deflate implementation, so a
   recompressed model with equal content is current. A missing model file or one that is not a valid model is stale. The
-  prior is verified by its hash and never refitted. It prints `train: --check: OK (...)` and returns 0, or one `STALE`
-  line per difference and a `FAILED` line and returns 1
+  format version in the committed model's own header (the 16-bit value at offset 4) is compared with the record's
+  `inputs.modelFormatVersion`, and the record's value with `ModelBinaryFormat.FormatVersion`. The prior file is verified
+  by its hash and never refitted. It prints `train: --check: OK (...)` and returns 0, or one `STALE` line per difference
+  and a `FAILED` line and returns 1
 
 **Error Handling**: `IOException`, `UnauthorizedAccessException`, `InvalidDataException` (data, setting, record and
 prior errors, a solver that does not converge), `ArgumentException` and `NotSupportedException` are caught by `Run` and

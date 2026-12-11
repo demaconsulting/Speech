@@ -150,7 +150,7 @@ public sealed class TrainCommandTests
         Assert.Contains("different concept catalog", otherCatalog.Error);
     }
 
-    /// <summary>Proves training writes a loadable model and a parseable schema 3 record that names the recipe, the prior and the fit, and reports them.</summary>
+    /// <summary>Proves training writes a loadable model and a parseable schema 4 record that names the recipe, the prior, the model format and the fit, and reports them.</summary>
     [Fact]
     public void TrainCommand_Run_Fixture_WritesLoadableModelAndRecord()
     {
@@ -171,6 +171,10 @@ public sealed class TrainCommandTests
         Assert.Equal(1, record.Result.GroupCount);
         Assert.Equal(0, record.Result.UnconvergedGroups);
         Assert.Equal(ConceptCatalog.Version, record.Inputs.ConceptsVersion);
+        Assert.Equal(ModelBinaryFormat.FormatVersion, record.Inputs.ModelFormatVersion);
+        Assert.Equal(
+            record.Inputs.ModelFormatVersion,
+            System.Buffers.Binary.BinaryPrimitives.ReadUInt16LittleEndian(HeteronymModelWriter.ToUncompressedImage(File.ReadAllBytes(Path.Combine(fixture.ModelDirectory, Model))).AsSpan(4)));
         Assert.Equal(ConceptCatalog.Embedded.Sha256Hex, record.Inputs.ConceptsSha256);
         Assert.Equal(record.Prior.Sha256, record.Inputs.ConceptPriorSha256);
         Assert.Equal(record.Prior.Sha256, ConceptPrior.Load(Path.Combine(fixture.ModelDirectory, Prior), ConceptCatalog.Embedded).Sha256);
@@ -313,6 +317,8 @@ public sealed class TrainCommandTests
     [InlineData("record", "{concepts}", "0000000000000000000000000000000000000000000000000000000000000000", "concept catalog changed")]
     [InlineData("record", "\"conceptsVersion\": 1,\n    \"conceptsSha256\"", "\"conceptsVersion\": 2,\n    \"conceptsSha256\"", "concept catalog changed")]
     [InlineData("record", "\"trainerVersion\": 3", "\"trainerVersion\": 2", "feature set, inventory or trainer version changed")]
+    [InlineData("record", "\"modelFormatVersion\": 2", "\"modelFormatVersion\": 3", "model binary format changed")]
+    [InlineData("record", "\"modelFormatVersion\": 2", "\"modelFormatVersion\": 1", "committed model file's header declares binary format version 2, but the record says 1")]
     [InlineData("record", "\"lambda\": 10,", "\"lambda\": 4,", "prior was fitted with other settings")]
     [InlineData("record", "{features}", "0000000000000000000000000000000000000000000000000000000000000000", "feature stream changed")]
     public void TrainCommand_Run_CheckAfterInputOrRecordChanged_ExitsOneNamingTheCause(string target, string original, string replacement, string message)
@@ -417,6 +423,28 @@ public sealed class TrainCommandTests
         Assert.Contains("is missing", missing.Output);
     }
 
+    /// <summary>Proves a committed model whose own header declares another binary format version is stale and says so, so the format cannot drift between the model and the record.</summary>
+    [Fact]
+    public void TrainCommand_Run_CheckAfterModelHeaderFormatVersionChanged_ExitsOneNamingTheFormat()
+    {
+        // Arrange: the format version is the little-endian 16-bit value at offset 4 of the header
+        using var fixture = new TrainingFixture();
+        CommandHarness.TrainFixtureModel(fixture);
+        var modelPath = Path.Combine(fixture.ModelDirectory, Model);
+        var bytes = File.ReadAllBytes(modelPath);
+        Assert.Equal(ModelBinaryFormat.FormatVersion, bytes[4]);
+        bytes[4] = (byte)(ModelBinaryFormat.FormatVersion + 1);
+        File.WriteAllBytes(modelPath, bytes);
+
+        // Act
+        var (exitCode, output, _) = CommandHarness.Train(fixture, "--check", "--model-dir", fixture.ModelDirectory);
+
+        // Assert
+        Assert.Equal(1, exitCode);
+        Assert.Contains("not a valid model", output);
+        Assert.Contains($"format version {ModelBinaryFormat.FormatVersion + 1}", output);
+    }
+
     /// <summary>Proves a missing or unreadable record (and a record of the previous schema) is stale.</summary>
     [Fact]
     public void TrainCommand_Run_CheckMissingOrInvalidRecord_ExitsOne()
@@ -462,8 +490,8 @@ public sealed class TrainCommandTests
         var utf8 = new System.Text.UTF8Encoding(false);
         var bytes = defect switch
         {
-            "extra-property" => utf8.GetBytes(good.Replace("\"schema\": 3,\n", "\"schema\": 3,\n  \"note\": \"hand edit\",\n", StringComparison.Ordinal)),
-            "duplicate-property" => utf8.GetBytes(good.Replace("\"schema\": 3,\n", "\"schema\": 3,\n  \"schema\": 3,\n", StringComparison.Ordinal)),
+            "extra-property" => utf8.GetBytes(good.Replace("\"schema\": 4,\n", "\"schema\": 4,\n  \"note\": \"hand edit\",\n", StringComparison.Ordinal)),
+            "duplicate-property" => utf8.GetBytes(good.Replace("\"schema\": 4,\n", "\"schema\": 4,\n  \"schema\": 4,\n", StringComparison.Ordinal)),
             "crlf" => utf8.GetBytes(good.Replace("\n", "\r\n", StringComparison.Ordinal)),
             "byte-order-mark" => [0xEF, 0xBB, 0xBF, .. utf8.GetBytes(good)],
             "compact" => utf8.GetBytes(System.Text.Json.JsonSerializer.Serialize(System.Text.Json.JsonDocument.Parse(good).RootElement) + "\n"),

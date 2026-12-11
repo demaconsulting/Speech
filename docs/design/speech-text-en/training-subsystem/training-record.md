@@ -32,7 +32,8 @@ written down.
   rounded half up); `Parse` applies it, so an inconsistent block is not a valid record. `train --check` verifies every
   field of the block (see *TrainCommand Design*)
 - `TrainingInputs`: what the training read: the data hash, the feature stream hash, the tagger version, the feature-set
-  version, the inventory version, the trainer version, the concept catalog version and hash, the hash of the concept
+  version, the model binary format version (`ModelBinaryFormat.FormatVersion`, also written in the model header), the
+  inventory version, the trainer version, the concept catalog version and hash, the hash of the concept
   prior file, and for the training and the development file the number of rows, of rows used, of rows skipped because
   the target is not exactly one runtime token and of rows skipped because the form has one candidate
 - `TrainingResult`: what the training produced: the calibration temperature as stored, the natural and all development
@@ -41,7 +42,7 @@ written down.
   groups whose solver did not converge (a recorded model has none), the most iterations of any group and the name of the
   first group that took them (`-` when nothing was fitted), the size of the uncompressed image and its SHA-256
 - `TrainingRecord`: the five parts above (`Training`, `Evaluation`, `Prior`, `Inputs`, `Result`), with the layout
-  version `SchemaVersion` (3); a record of another schema is rejected
+  version `SchemaVersion` (4); a record of another schema is rejected
 
 **The record layout.** `training.json` is one JSON object with a fixed key order and the members `schema`, `training`,
 `evaluation`, `prior`, `inputs` and `result`, in the order of the records above:
@@ -52,7 +53,8 @@ written down.
   `gate` (an array of objects with `set` and `minAccuracyBasisPoints`)
 - `prior`: `sha256`, `dataSha256`, `weightCount`, `lambda`, `pruneThreshold`, `naturalWeight`, `lemmaCvCorrect`,
   `lemmaCvRows`, `lemmaCvBp`
-- `inputs`: `dataSha256`, `featuresSha256`, `taggerVersion`, `featureSetVersion`, `inventoryVersion`, `trainerVersion`,
+- `inputs`: `dataSha256`, `featuresSha256`, `taggerVersion`, `featureSetVersion`, `modelFormatVersion`,
+  `inventoryVersion`, `trainerVersion`,
   `conceptsVersion`, `conceptsSha256`, `conceptPriorSha256`, then `trainRows`, `trainUsed`, `trainSkippedUnaligned`,
   `trainSkippedSingleCandidate` and the four `dev` counterparts
 - `result`: `temperature`, `devNaturalCorrect`, `devNaturalRows`, `devAllCorrect`, `devAllRows`, `devNaturalNllMicro`,
@@ -65,7 +67,10 @@ prior's `lambda`) are JSON numbers written with the shortest round-trip form and
 of the result is written as a string with the round-trip format and the invariant culture. It holds no time stamp, host
 name or duration, so the same record always renders to the same bytes and a committed record is comparable. The hashes
 are lower-case hexadecimal. The record is data of the repository, but is not a hand-edited file: `train` writes it,
-`train-prior` rewrites its `prior` block and `train --check` verifies it.
+`train-prior` rewrites its `prior` block and `train --check` verifies it. Schema 4 differs from schema 3 only by
+`inputs.modelFormatVersion`, which records the binary format version of the model file so that the record, the code
+(`ModelBinaryFormat.FormatVersion`) and the model header can be compared; a record of schema 3 is refused and is
+rewritten by `train`.
 
 **Key Methods**:
 

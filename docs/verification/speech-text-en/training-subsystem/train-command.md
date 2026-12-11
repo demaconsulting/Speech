@@ -50,7 +50,9 @@ is mocked. The check of the real committed model, record and prior is not a unit
   uncompressed payload; a changed training row exits 1 with `STALE: the training data changed`, and in the record a
   changed scale or natural weight with `training settings differ from the recipe in the code`, another tagger version
   with `tagger changed`, another concept hash or version with `concept catalog changed`, another trainer version with
-  `feature set, inventory or trainer version changed`, another prior regularization with
+  `feature set, inventory or trainer version changed`, another model format version with `model binary format changed`
+  (and, because the model header is compared with the record, `committed model file's header declares binary format
+  version 2, but the record says 1`), another prior regularization with
   `prior was fitted with other settings` and another feature stream hash with `feature stream changed`; a model file
   with other weights exits 1 with `committed model file differs`, a corrupt one with `not a valid model` and a missing
   one with `is missing`; a record that is not valid exits 1 with `not valid`, a record of schema 2 with
@@ -115,12 +117,14 @@ code's settings.
 ##### Check
 
 **Tests**: `TrainCommand_Run_CheckRecompressedButEqualModel_ExitsZero`,
-`TrainCommand_Run_CheckAfterInputOrRecordChanged_ExitsOneNamingTheCause` (a theory over a training row and eight values
+`TrainCommand_Run_CheckAfterInputOrRecordChanged_ExitsOneNamingTheCause` (a theory over a training row and ten values
 of the record: the scale, the natural weight, the tagger version, the concept hash, the concept version, the trainer
-version, the prior's regularization and the feature stream hash),
+version, the model format version twice, the prior's regularization and the feature stream hash),
 `TrainCommand_Run_CheckAfterModelFileReplaced_ExitsOneNamingTheModelFile`,
 `TrainCommand_Run_CheckMissingOrInvalidRecord_ExitsOne`,
-`TrainCommand_Run_CheckWithNoncanonicalRecord_ExitsOne` (a theory over six defects of the committed record's bytes)
+`TrainCommand_Run_CheckWithNoncanonicalRecord_ExitsOne` (a theory over six defects of the committed record's bytes),
+`TrainCommand_Run_CheckAfterModelHeaderFormatVersionChanged_ExitsOneNamingTheFormat` (the version byte in the model
+header is changed, which the model reader refuses as an unsupported format version)
 
 A freshly trained model passes, and so does a model file replaced by the uncompressed image of the same model. Each
 cause is introduced into a trained model folder and the check is run; the exit code is 1 and the output contains the

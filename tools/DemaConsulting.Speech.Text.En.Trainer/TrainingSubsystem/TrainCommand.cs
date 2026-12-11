@@ -1,3 +1,4 @@
+using System.Buffers.Binary;
 using System.Diagnostics;
 using System.Globalization;
 using DemaConsulting.Speech.Text.En.HeteronymSubsystem;
@@ -20,7 +21,8 @@ namespace DemaConsulting.Speech.Text.En.Trainer.TrainingSubsystem;
 ///     </para>
 ///     <para>
 ///     <b>Check.</b> Retrains with the recipe in the committed record and compares everything that could make the committed
-///     model stale: the recipe against the code's, the inputs (data, feature stream, tagger, versions, the concept catalog and the
+///     model stale: the recipe against the code's, the inputs (data, feature stream, tagger, the feature-set, model format,
+///     inventory and trainer versions, the concept catalog and the
 ///     prior file), the prior block of the record, the image hash and the other results recorded, the committed model file itself as
 ///     an uncompressed image (the compressed bytes depend on the runtime's Deflate implementation and are never compared), and the
 ///     record's evaluation and gate settings against the code's. Every difference is named. The prior file is verified by its hash
@@ -501,6 +503,14 @@ internal static class TrainCommand
             try
             {
                 var committed = HeteronymModelWriter.ToUncompressedImage(File.ReadAllBytes(locations.Model));
+
+                // The format version in the model's own header (little-endian 16 bits at offset 4) must be the recorded one too, so
+                // a model and a record that name different formats are stale even before the weights are compared.
+                var headerFormat = BinaryPrimitives.ReadUInt16LittleEndian(committed.AsSpan(4));
+                if (headerFormat != record.Inputs.ModelFormatVersion)
+                {
+                    stale.Add($"the committed model file's header declares binary format version {headerFormat}, but the record says {record.Inputs.ModelFormatVersion}");
+                }
                 if (!committed.AsSpan().SequenceEqual(fresh.UncompressedImage))
                 {
                     stale.Add("the committed model file differs from the retrained model (weights differ)");
@@ -554,6 +564,11 @@ internal static class TrainCommand
         if (recorded.FeatureSetVersion != current.FeatureSetVersion || recorded.InventoryVersion != current.InventoryVersion || recorded.TrainerVersion != current.TrainerVersion)
         {
             stale.Add("the feature set, inventory or trainer version changed");
+        }
+
+        if (recorded.ModelFormatVersion != current.ModelFormatVersion)
+        {
+            stale.Add($"the model binary format changed (recorded version {recorded.ModelFormatVersion}, this build writes {current.ModelFormatVersion}; retrain to rewrite the model and the record)");
         }
 
         if (recorded.FeaturesSha256 != current.FeaturesSha256)
