@@ -96,6 +96,18 @@ internal sealed class HeteronymModel
     /// <summary>The prior weights.</summary>
     private readonly short[] _priorWeights;
 
+    /// <summary>The first slot of each group's hash index in <see cref="_keySlots"/>, plus the total; a group's slot count is a power of two.</summary>
+    private readonly int[] _groupSlotStart;
+
+    /// <summary>The hash index over the keys of every group: for each slot the row (index into <see cref="_keys"/>) or -1 when empty.</summary>
+    private readonly int[] _keySlots;
+
+    /// <summary>The first slot of each role's hash index in <see cref="_priorSlots"/>, plus the total.</summary>
+    private readonly int[] _roleSlotStart;
+
+    /// <summary>The hash index over the prior keys of every role: for each slot the index into <see cref="_priorKeys"/> or -1 when empty.</summary>
+    private readonly int[] _priorSlots;
+
     /// <summary>The table ordinal of each reading id.</summary>
     private readonly Dictionary<string, int> _ordinalById;
 
@@ -134,6 +146,8 @@ internal sealed class HeteronymModel
         _roleStart = parts.RoleStart;
         _priorKeys = parts.PriorKeys;
         _priorWeights = parts.PriorWeights;
+        (_groupSlotStart, _keySlots) = BuildHashIndex(_keys, _groupKeyStart);
+        (_roleSlotStart, _priorSlots) = BuildHashIndex(_priorKeys, _roleStart);
         _ordinalById = new Dictionary<string, int>(_readingIds.Length, StringComparer.Ordinal);
         for (var i = 0; i < _readingIds.Length; i++)
         {
@@ -272,12 +286,26 @@ internal sealed class HeteronymModel
     /// <param name="group">The group.</param>
     /// <param name="key">The feature key.</param>
     /// <returns>The row, an index to pass to <see cref="RowOrdinals"/> and <see cref="RowWeights"/>; -1 when the group has no weight for the key.</returns>
-    /// <remarks>Allocation-free and thread-safe: one binary search over the group's keys.</remarks>
+    /// <remarks>
+    ///     Allocation-free and thread-safe: one probe sequence of a hash index built when the model is loaded. The keys are
+    ///     already well-mixed 32-bit hashes, so the low bits of a key are its slot. This returns exactly the row a binary
+    ///     search over <see cref="GroupKeys"/> would, only faster (a lookup of a key the group lacks is usually one probe).
+    /// </remarks>
     internal int FindKey(int group, uint key)
     {
-        var start = _groupKeyStart[group];
-        var index = _keys.AsSpan(start, _groupKeyStart[group + 1] - start).BinarySearch(key);
-        return index < 0 ? -1 : start + index;
+        var slotStart = _groupSlotStart[group];
+        var mask = _groupSlotStart[group + 1] - slotStart - 1;
+        var slot = (int)(key & (uint)mask);
+        while (true)
+        {
+            var row = _keySlots[slotStart + slot];
+            if (row < 0 || _keys[row] == key)
+            {
+                return row;
+            }
+
+            slot = (slot + 1) & mask;
+        }
     }
 
     /// <summary>
@@ -335,12 +363,27 @@ internal sealed class HeteronymModel
     /// <param name="role">A role index from <see cref="FindRole"/>.</param>
     /// <param name="key">The concept's feature key.</param>
     /// <returns>The integer weight; 0 when the prior has none.</returns>
-    /// <remarks>Allocation-free and thread-safe.</remarks>
+    /// <remarks>Allocation-free and thread-safe; the same probe sequence as <see cref="FindKey"/> over the role's prior keys.</remarks>
     internal int GetPriorWeight(int role, uint key)
     {
-        var start = _roleStart[role];
-        var index = _priorKeys.AsSpan(start, _roleStart[role + 1] - start).BinarySearch(key);
-        return index < 0 ? 0 : _priorWeights[start + index];
+        var slotStart = _roleSlotStart[role];
+        var mask = _roleSlotStart[role + 1] - slotStart - 1;
+        var slot = (int)(key & (uint)mask);
+        while (true)
+        {
+            var index = _priorSlots[slotStart + slot];
+            if (index < 0)
+            {
+                return 0;
+            }
+
+            if (_priorKeys[index] == key)
+            {
+                return _priorWeights[index];
+            }
+
+            slot = (slot + 1) & mask;
+        }
     }
 
     /// <summary>
@@ -363,6 +406,50 @@ internal sealed class HeteronymModel
     /// <param name="role">A role index.</param>
     /// <returns>The weights, parallel to <see cref="PriorKeys"/>.</returns>
     internal ReadOnlySpan<short> PriorWeights(int role) => _priorWeights.AsSpan(_roleStart[role], _roleStart[role + 1] - _roleStart[role]);
+
+    /// <summary>
+    ///     Builds the open-addressing hash index over ranges of ascending keys (the keys of each group, or of each role).
+    /// </summary>
+    /// <param name="keys">The keys, each range ascending and so free of duplicates.</param>
+    /// <param name="rangeStart">The first key of each range plus the total number of keys.</param>
+    /// <returns>
+    ///     The first slot of each range plus the total number of slots, and the slots: the index into <paramref name="keys"/>
+    ///     of the key that lives in the slot, or -1 for an empty slot.
+    /// </returns>
+    /// <remarks>
+    ///     A range gets the smallest power of two of at least twice its keys (and at least two) slots, so a probe sequence is
+    ///     short and the slot of a key is its low bits; the feature keys are Murmur3-finalized hashes, which spread them evenly.
+    ///     The index is derived data: it is not stored in the file and does not change what a lookup returns.
+    /// </remarks>
+    private static (int[] SlotStart, int[] Slots) BuildHashIndex(uint[] keys, int[] rangeStart)
+    {
+        var ranges = rangeStart.Length - 1;
+        var slotStart = new int[ranges + 1];
+        for (var r = 0; r < ranges; r++)
+        {
+            var count = rangeStart[r + 1] - rangeStart[r];
+            slotStart[r + 1] = slotStart[r] + (int)BitOperations.RoundUpToPowerOf2((uint)Math.Max(2, 2 * count));
+        }
+
+        var slots = new int[slotStart[ranges]];
+        Array.Fill(slots, -1);
+        for (var r = 0; r < ranges; r++)
+        {
+            var mask = slotStart[r + 1] - slotStart[r] - 1;
+            for (var index = rangeStart[r]; index < rangeStart[r + 1]; index++)
+            {
+                var slot = (int)(keys[index] & (uint)mask);
+                while (slots[slotStart[r] + slot] >= 0)
+                {
+                    slot = (slot + 1) & mask;
+                }
+
+                slots[slotStart[r] + slot] = index;
+            }
+        }
+
+        return (slotStart, slots);
+    }
 
     /// <summary>
     ///     Decodes and validates the payload.

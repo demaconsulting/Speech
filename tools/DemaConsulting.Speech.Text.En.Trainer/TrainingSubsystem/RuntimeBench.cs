@@ -11,10 +11,13 @@ namespace DemaConsulting.Speech.Text.En.Trainer.TrainingSubsystem;
 /// </summary>
 /// <remarks>
 ///     <para>
-///     Four costs are timed, each over every aligned development row that has more than one candidate: the concept layer alone
+///     Five costs are timed, each over every aligned development row that has more than one candidate: the concept layer alone
 ///     (<see cref="ConceptCatalog.Evaluate"/>), the whole feature extraction (the features of the sentence plus the concepts), the
-///     classification of a target (feature extraction, scoring and cue priors, through <see cref="HeteronymClassifier.Classify"/>)
-///     and the analyzer over the row's whole sentence. One warm-up pass that is not timed comes first, then <see cref="Passes"/> timed passes run;
+///     classification of a target (feature extraction, scoring and cue priors, through <see cref="HeteronymClassifier.Classify"/>),
+///     the model scoring alone (<see cref="HeteronymClassifier.ScoreModel(ReadOnlySpan{int}, ReadOnlySpan{uint}, int, Span{int})"/>
+///     on features prepared beforehand) and the analyzer over the row's whole sentence. Warm-up passes that are not timed come first, for at least
+///     <see cref="WarmUpMilliseconds"/> (so that the runtime's tiered compilation has optimized the measured code), then
+///     <see cref="Passes"/> timed passes run;
 ///     the median pass is reported in nanoseconds per target (per sentence for the analyzer) with the fastest and slowest pass.
 ///     </para>
 ///     <para>
@@ -26,6 +29,9 @@ internal static class RuntimeBench
 {
     /// <summary>The number of timed passes over the rows.</summary>
     public const int Passes = 5;
+
+    /// <summary>The least time, in milliseconds, spent in warm-up passes that are not timed, before each measurement (at least one pass runs).</summary>
+    public const int WarmUpMilliseconds = 500;
 
     /// <summary>
     ///     Runs the benchmark and prints its results.
@@ -51,7 +57,7 @@ internal static class RuntimeBench
         var catalog = ConceptCatalog.Embedded;
         var classifier = new HeteronymClassifier(corpus.Inventory, HeteronymModel.Load(image));
         var analyzer = evaluator.CreateAnalyzerFor(image);
-        output.WriteLine($"evaluate: bench: {rows.Length} development targets, {Passes} timed passes after one warm-up pass; informational, never recorded");
+        output.WriteLine($"evaluate: bench: {rows.Length} development targets, {Passes} timed passes after at least {WarmUpMilliseconds} ms of warm-up passes; informational, never recorded");
 
         var sink = 0L;
         Report("concept layer", rows.Length, "target", Measure(() =>
@@ -80,6 +86,23 @@ internal static class RuntimeBench
             }
         }), output);
 
+        // The model scoring alone, on the features and candidates prepared outside the timed pass
+        var prepared = rows.Select(row =>
+        {
+            var keys = new uint[HeteronymFeatureExtractor.MaxFeatures];
+            HeteronymFeatureExtractor.Extract(row.Context!, row.Target, catalog, keys, out var legacy, out var count);
+            return (Keys: keys, Legacy: legacy, Count: count, Candidates: corpus.Inventory.GetCandidates(row.FormIndex).ToArray());
+        }).ToArray();
+        var modelScores = new int[prepared.Max(static p => p.Candidates.Length)];
+        Report("model scoring (weight lookups)", rows.Length, "target", Measure(() =>
+        {
+            foreach (var p in prepared)
+            {
+                classifier.ScoreModel(p.Candidates, p.Keys.AsSpan(0, p.Count), p.Legacy, modelScores.AsSpan(0, p.Candidates.Length));
+                sink += modelScores[0];
+            }
+        }), output);
+
         Report("analyzer over the sentence", rows.Length, "sentence", Measure(() =>
         {
             foreach (var row in rows)
@@ -93,13 +116,22 @@ internal static class RuntimeBench
     }
 
     /// <summary>
-    ///     Times a pass after a warm-up pass.
+    ///     Times a pass after warm-up passes.
     /// </summary>
     /// <param name="pass">The work of one pass.</param>
     /// <returns>The elapsed ticks of each timed pass, in order.</returns>
     private static long[] Measure(Action pass)
     {
-        pass();
+        // Warm up until the runtime has promoted the measured methods to optimized code: tiered compilation starts a method
+        // unoptimized, waits for it to be called often and for no new method to start for 100 ms, then recompiles it in the
+        // background, so a single pass measures mostly the unoptimized code (about twice as slow for the classification).
+        var warmUp = Stopwatch.StartNew();
+        do
+        {
+            pass();
+        }
+        while (warmUp.ElapsedMilliseconds < WarmUpMilliseconds);
+
         var ticks = new long[Passes];
         for (var i = 0; i < Passes; i++)
         {

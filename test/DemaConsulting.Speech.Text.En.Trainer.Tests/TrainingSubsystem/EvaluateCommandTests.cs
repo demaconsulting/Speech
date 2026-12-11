@@ -438,7 +438,7 @@ public sealed class EvaluateCommandTests
         // Assert: the format only; the numbers depend on the machine
         Assert.Equal(0, exitCode);
         Assert.DoesNotContain("set dev", output);
-        foreach (var path in new[] { "concept layer", @"feature extraction \(features \+ concepts\)", @"classification \(extraction \+ scoring \+ cues\)", "analyzer over the sentence" })
+        foreach (var path in new[] { "concept layer", @"feature extraction \(features \+ concepts\)", @"classification \(extraction \+ scoring \+ cues\)", @"model scoring \(weight lookups\)", "analyzer over the sentence" })
         {
             Assert.Matches($@"bench: {path}: median \d+ ns per (target|sentence) \(fastest \d+, slowest \d+\)", output);
         }

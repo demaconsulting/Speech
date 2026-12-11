@@ -131,6 +131,70 @@ public sealed class HeteronymModelTests
         Assert.Equal(1, model.RowOrdinals(model.FindKey(recordGroup, 1u)).Length);
     }
 
+    /// <summary>
+    ///     Proves the hash index of the lookups returns exactly what a binary search over the sorted keys does: for every key of
+    ///     every group and every role, for neighbors of the keys, for keys that share their low bits (the colliding slots of the
+    ///     index) and for seeded pseudo-random keys, including the ends of the key range, empty groups and a group of one key.
+    /// </summary>
+    [Fact]
+    public void HeteronymModel_FindKeyAndGetPriorWeight_EqualBinarySearchOverTheSortedKeys()
+    {
+        // Arrange: a group whose keys all collide in their low 12 bits, a dense group, a one-key group, an empty group and the extremes
+        var collide = Enumerable.Range(0, 300).Select(i => (uint)((i << 12) | 0x2A5)).Append(0u).Append(uint.MaxValue).Distinct().ToArray();
+        var groups = new List<ModelGroupInput>
+        {
+            new(["a.x", "a.y"], collide.Select((key, i) => new ModelWeightInput(key, i % 2, (short)(1 + (i % 50)))).ToList()),
+            new(["b.x"], Enumerable.Range(0, 2_000).Select(i => new ModelWeightInput((uint)i, 0, (short)(1 + (i % 9)))).ToList()),
+            new(["c.x", "c.y"], [new ModelWeightInput(5u, 1, 3)]),
+            new(["d.x"], []),
+        };
+        var prior = new List<ModelPriorInput> { new("noun", 0u, 1), new("noun", uint.MaxValue, -2), new("verb", 1u, 3) };
+        prior.AddRange(collide.Select((key, i) => new ModelPriorInput("noun", key, (short)(1 + (i % 20)))).Where(p => p.Key is not (0u or uint.MaxValue)));
+        var model = HeteronymModel.Load(HeteronymModelWriter.Compile(1, 1f, 64f, groups, prior, compress: false));
+        var state = 12345u;
+        var random = Enumerable.Range(0, 3_000).Select(_ => state = unchecked((state * 1664525u) + 1013904223u)).ToArray();
+
+        // Act / Assert: the group lookup against the binary search
+        var mismatches = 0;
+        var probes = 0;
+        var start = 0;
+        for (var group = 0; group < model.GroupCount; group++)
+        {
+            var keys = model.GroupKeys(group).ToArray();
+            foreach (var key in keys.SelectMany(k => new[] { k, k - 1, k + 1, k ^ 1u, k ^ 0x1000u, k ^ 0x80000000u }).Concat(random).Append(0u).Append(uint.MaxValue))
+            {
+                var index = Array.BinarySearch(keys, key);
+                var expected = index >= 0 ? start + index : -1;
+                mismatches += model.FindKey(group, key) == expected ? 0 : 1;
+                probes++;
+            }
+
+            start += keys.Length;
+        }
+
+        // Assert: the prior lookup against the binary search
+        for (var role = 0; role < model.RoleCount; role++)
+        {
+            var keys = model.PriorKeys(role).ToArray();
+            var weights = model.PriorWeights(role).ToArray();
+            foreach (var key in keys.SelectMany(k => new[] { k, k - 1, k + 1, k ^ 0x1000u }).Concat(random).Append(0u).Append(uint.MaxValue))
+            {
+                var index = Array.BinarySearch(keys, key);
+                var expected = index >= 0 ? weights[index] : 0;
+                mismatches += model.GetPriorWeight(role, key) == expected ? 0 : 1;
+                probes++;
+            }
+        }
+
+        Assert.Equal(0, mismatches);
+        Assert.True(probes > 20_000);
+        Assert.Equal(4, model.GroupCount);
+        Assert.Equal(0, model.GroupKeys(3).Length);
+        Assert.Equal(-1, model.FindKey(3, 0u));
+        Assert.Equal(-1, model.FindKey(2, 4u));
+        Assert.True(model.FindKey(2, 5u) >= 0);
+    }
+
     /// <summary>Proves the writer is canonical: the order of the groups, readings, weights and prior entries given never changes the bytes, and a weight of zero is the same as no weight.</summary>
     [Fact]
     public void HeteronymModelWriter_Compile_InputOrderAndZeroWeights_DoNotChangeBytes()
