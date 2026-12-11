@@ -3622,3 +3622,89 @@ The list of the entry "records, runtime and what was dropped" stands with these 
 the sixth batch (16 removed; see above); item 3 is 349,283 of 350,000 bytes; item 8 says `bow.weapon` is 1 of 5 on the
 independent holdout (it was 2 of 5 with the removed rows). The 87 rows remain flagged: they were written after read 1
 and before read 3, which the owner may judge differently from the rule applied here.
+
+(Superseded in part by the entry "Heteronym model v2: size budget and the prior re-decision" below: the budget is now
+1,000,000 bytes, so the options of "Model size and the budget" are no longer needed for the size.)
+
+## Heteronym model v2: size budget and the prior re-decision (2026-12-10)
+
+Written on 2026-12-10 in the evening, **before any gate set was read after read 6** (see the timeline of the entry
+"gate integrity"): the decision below was made on `train.tsv`, `dev.tsv`, `readings.tsv`, `forms.tsv` and the concept
+tables only. **No gate set, holdout, listening archive, evaluation record or external dataset was read, and `evaluate`
+was not run, for anything in this entry.**
+
+### The budget is 1,000,000 bytes (owner decision)
+
+The owner decided that the size budget may grow because accuracy and completeness matter more than bytes. The number
+350,000 was the plan's budget and only a rule of the study (`eligible` in the pre-registration, S3, S6 and S8 of the
+development study); no code, test or requirement enforced it. It is now one constant,
+`TrainCommand.ModelSizeBudgetBytes = 1_000_000`, enforced by `train` (a model over the budget is exit code 2 and nothing
+is written), with the requirement `SpeechTextEn-Training-TrainCommand-ModelSizeBudget`, a unit test of the boundary and
+a test that holds the committed model file to it (commit `7221029d`). Why 1,000,000:
+
+- **Headroom.** The model is 349,283 bytes. Removing 16 rows saved 241 bytes, about 15 bytes a row, so 650,000 bytes
+  hold of the order of 20,000 to 40,000 further rows of the same kind (15 to 30 bytes a row): months of additions.
+- **A model without the shared prior.** The same recipe with an empty prior is 489,922 bytes (below), which must fit
+  with a large margin.
+- **Costs measured.** Inflating the raw Deflate stream of the committed model (608,281 bytes inflated) takes about
+  1.7 ms (median of 40 runs; 1.4 ms best) on this heavily loaded machine, and that of the 489,922-byte model (877,269
+  bytes inflated) about 2.3 ms (best 2.0 ms), with the PowerShell runtime of `System.IO.Compression.DeflateStream`; the
+  parser then reads the groups once, the first time a heteronym is analyzed (the load is lazy and once). At the budget
+  the figures would be about three times these: milliseconds. The image in memory is about twice the compressed size
+  (at most 2 MB at the budget).
+- **Package.** The model is one embedded resource; 1 MB is the size already accepted for the lexicon resource of
+  `Phonemes.En` (its budget is 1 MB, `BuildLexiconCommand.SizeBudgetBytes`).
+
+### The prior re-decision on the development set only
+
+**Rule (pre-registration S8, quoted).** "The prior stays on only if, at the settings S1 to S7 chose, it earns at least
+10 dev rows over the prior-off model (the plan's D3; its second criterion, 0.3 point of held-out-lemma accuracy, is
+vacuous here because a model without a shared layer has nothing to score unseen lemmas with, so the dev difference alone
+decides). The cross-validation of the chosen prior is recorded either way." In the study, "off" was ruled ineligible by
+size (484,210 bytes against 350,000), and the prior stayed although it earned 8 rows. The size constraint is gone, so
+the rule is applied as written.
+
+**Method.** The current data (20,370 training rows, 3,140 aligned ambiguous development rows), the pinned recipe
+(scale 64, temperature 19.6, prune 30, natural weight 2, lambdas 0.5, 1, 0.3, 0.1 and prior 10), the catalog of 80
+concepts, one `train --model-dir <scratch>` for each prior file, the scratch folders deleted afterwards: "on" is the
+committed `concept-prior.tsv` (267 weights, `965dfedf...`); "off" is a prior file that has only the header (0 weights,
+SHA-256 `a59903a3...`). Nothing else differs; no hyperparameter was retuned for "off".
+
+| Prior | Dev all (of 3,140) | Dev natural (of 1,301) | Weights | Bytes | Image SHA-256 |
+| --- | ---: | ---: | ---: | ---: | --- |
+| on | 3,018 | 1,274 | 137,460 | 349,283 | `f89d85c5...` (the committed model) |
+| off | 3,010 | 1,271 | 199,723 | 489,922 | `b9ed1dbc...` |
+| difference | 8 | 3 | -62,263 | -140,639 | |
+
+Both converged (196 groups, 0 not converged, slowest `id` with 361 iterations). The prior earns **8 dev rows, under the
+10 of the rule** (the study measured 8 as well: 3,017 against 3,009). The size of "off" (489,922 bytes) is within the
+new budget, so it is eligible. **By the rule as written the prior is switched off.**
+
+**Supplementary dev-side evidence (decided nothing).** The held-out-lemma cross-validation of `train-prior` scores the
+train and dev rows of lemmas that were held out of the fit (5 folds by lemma, 15,971 rows) with the shared layer alone:
+14,816 correct, **92.77 percent** (folds 2910/3003, 3007/3189, 3090/3605, 3098/3312, 2711/2862), the value in
+`training.json`. The "without" value is what a model without a shared layer decides for such a word: every candidate
+scores 0, a tie, and the runtime's tie rule keeps the earlier candidate. It was counted on the same 15,971 rows with a
+throwaway counter in `ConceptPriorTrainer.CrossValidate` (the edit was reverted, not committed): 1,759 + 1,832 + 2,442
+
+- 2,071 + 1,518 = 9,622 correct, **60.25 percent**. So the shared layer is worth 32.5 points on lemmas that were never
+fitted, which is the thing the second criterion of the plan's D3 measured; the pre-registration called that criterion
+vacuous (there was no "without" number) and let the dev difference decide. The number is recorded as information: for a
+word with its own group (all 196 groups of the shipped model, and every word in the readings inventory), the group's own
+fit makes the difference between "on" and "off" small (8 of 3,140 dev rows, 0.25 percent), and the prior matters for a
+future word with few rows, which the dev set does not contain.
+
+**Outcome: DROP the prior (an empty prior), by the rule.** I note the tension for the owner: the rule's own second
+criterion, if it had been measurable, would have kept it. The owner's instruction was to apply the rule honestly on the
+development set, and the rule says off.
+
+### What happens next (fixed before any gate read)
+
+1. The prior is dropped as an explicit empty prior (a header-only `concept-prior.tsv`, 0 weights, written by
+   `train-prior` through an explicit option; `train` and `train --check` then work unchanged; the model format 2 allows
+   a prior with no role). The model is retrained with the pinned recipe, `train --check` and `check-data` must exit 0.
+2. **Exactly one more gate read (read 7)**: `evaluate --gate` read-only. This is a **second read after the row
+   removal**, forced by this re-decision made after read 6; it is disclosed as such. Only if all four floors pass are
+   the records written (`evaluate --write`, `evaluate-external --write`, with the checks).
+3. If a floor fails: no row is added, nothing is tuned, no threshold is lowered; the committed prior-on model of read 6
+   stays, the records of the prior-off model are not committed, and the numbers are reported to the owner.
