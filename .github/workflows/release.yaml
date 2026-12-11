@@ -64,6 +64,12 @@ jobs:
           name: documents
           path: artifacts
 
+      # The documents artifact also carries docs/generated/canvasnet/, the CanvasNet filter's
+      # cache of figures already embedded in the PDFs. The release action only uploads files,
+      # so drop directories explicitly rather than let it warn about skipping them.
+      - name: Remove directories from release assets
+        run: find artifacts -mindepth 1 -type d -prune -exec rm -rf {} +
+
       - name: Create GitHub Release
         if: inputs.publish == 'release' || inputs.publish == 'publish'
         uses: ncipollo/release-action@v1
