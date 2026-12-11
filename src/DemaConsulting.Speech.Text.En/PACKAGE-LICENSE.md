@@ -54,12 +54,12 @@ This package embeds the following data.
 - **Heteronym model (CC BY 3.0 US terms).** The file `heteronyms.bin` holds the trained weights with which the analyzer
   decides which reading of a heteronym a word has in its sentence: the weights of every heteronym word and a small set
   of shared weights that say what each concept of the concept tables above means for each kind of reading. The weights
-  are numbers that a training program computed from labeled sentences; the model contains no sentence text. The 20,386
-  training rows (19,456 distinct sentences), of which the model is the result, come from three license classes: 2,328
+  are numbers that a training program computed from labeled sentences; the model contains no sentence text. The 20,370
+  training rows (19,440 distinct sentences), of which the model is the result, come from three license classes: 2,328
   rows adapted from the
   Manually Annotated Sub-Corpus (MASC), licensed under CC BY 3.0 US (the sentences, their part-of-speech tags and their
   selection come from MASC); 3,860 public-domain rows (works of the United States federal government and Project
-  Gutenberg texts); and 14,198 rows under CC0-1.0 (sentences written by language models for this purpose, and CC0
+  Gutenberg texts); and 14,182 rows under CC0-1.0 (sentences written by language models for this purpose, and CC0
   sentences of the Tatoeba project). The labels (the reading of each word) were chosen by rules from part-of-speech
   tags or by language models, and DEMA Consulting dedicated all content that it generated or labeled to the public
   domain under CC0 1.0. A development set of 3,341 rows of the same classes was used only to choose the settings of

@@ -18,12 +18,12 @@ recorded per file and per row. Nothing here is legal advice.
 | [forms.tsv](forms.tsv) | 863 | candidate readings per surface form (`form reading_id kind`): 506 forms | CC0-1.0 |
 | [whd-mapping.tsv](whd-mapping.tsv) | 326 | id-to-id mapping `whd_wordid reading_id` for the external evaluation (ids only, no text, no IPA, no gloss) | CC0-1.0 |
 | [bench-mapping.tsv](bench-mapping.tsv) | 60 | id-to-id mapping `bench_key reading_id` for the external evaluation: the benchmark's own reading key of a word to our reading id (ids only, no text, no IPA, no gloss) | CC0-1.0 |
-| [train.tsv](train.tsv) | 20,386 | training rows: 13,585 synthetic (9,242 first round, 3,172 second round, 650 third round, 521 fourth round, fifth and sixth batch), 1,621 LLM-labeled natural, 5,180 UPOS-derived natural | per row (`license` column) |
+| [train.tsv](train.tsv) | 20,370 | training rows: 13,569 synthetic (9,242 first round, 3,172 second round, 650 third round, 521 fourth round, fifth and sixth batch), 1,621 LLM-labeled natural, 5,180 UPOS-derived natural | per row (`license` column) |
 | [dev.tsv](dev.tsv) | 3,341 | development rows (model selection): 2,040 synthetic, 317 LLM-labeled natural, 984 UPOS-derived natural | per row |
 | [holdout-natural.tsv](holdout-natural.tsv) | 1,167 | natural rows reserved for the final accuracy gate, document-separated; never used for training or model selection (283 LLM-labeled, 884 UPOS-derived) | per row |
 | [holdout-independent.tsv](holdout-independent.tsv) | 1,972 | test-only rows, 5 per reading (2 for `jesus.spanish`), written blind by a different model family than the training data | CC0-1.0 |
 | [harvest-provenance.tsv](harvest-provenance.tsv) | 9,269 | per natural row: source document, PartOfSpeech corpus, sentence id, label method (`upos` or `llm`) | CC0-1.0 |
-| [synthetic-provenance.tsv](synthetic-provenance.tsv) | 15,625 | per synthetic row: generation batch, template (split unit), id in the first-round spike | CC0-1.0 |
+| [synthetic-provenance.tsv](synthetic-provenance.tsv) | 15,609 | per synthetic row: generation batch, template (split unit), id in the first-round spike | CC0-1.0 |
 | [exclusions.tsv](exclusions.tsv) | 70 | rows and candidates removed (evaluation-set overlap, audit and holdout-review drops, template conflicts, one skipped by the labeler) with reason | CC0-1.0 |
 | [gaps-v4.tsv](gaps-v4.tsv) | 398 | per reading: train natural/synthetic, dev, holdouts, synthetic and natural rows still needed | CC0-1.0 |
 | [extension-candidates.tsv](extension-candidates.tsv) | 61 | the ranked proposal of heteronyms that inventory v1 did not cover (natural frequency, class Y/R/S); rank 61 is `id`, proposed by a listening finding and not by a corpus count | CC0-1.0 |
@@ -107,7 +107,7 @@ are not claimed by DEMA Consulting. Labels are two kinds:
   rows for the extension forms (`claude-sonnet-5.5`, 2026-11-16, [prompt](prompts/labeling-natural-v2.md); 1 candidate skipped as garbled). The 2 `recount`
   rows that the rule had produced were checked by hand and re-marked as labeled (owner decision).
 
-### Synthetic sentences: 15,625 rows
+### Synthetic sentences: 15,609 rows
 
 - **First round**: 10,528 rows, generated on 2026-11-15 by four GitHub Copilot CLI sub-agents (`general-purpose`) running Anthropic
   `claude-sonnet-5.5`, each writing from scratch for the (homograph, reading) pairs of its share, with no access to any test set, the web or
@@ -139,19 +139,21 @@ are not claimed by DEMA Consulting. Labels are two kinds:
   evaluation records; `check-data` proves the separation of every (reading, template) pair. The batches are `syn4-<reading>-bw<n>` in
   `synthetic-provenance.tsv` (at most 8 sentences per batch, `spike_id` `-`). Retraining with them changes the stored weights of the two words `lead` and `mobile` only
   (the trainer fits every headword on its own rows; see the trainer's README). The four affected rows of `gaps-v4.tsv` were recounted.
-- **Sixth batch**: 103 rows, all `train` (2026-12-10), numbered `syn4-525` to `syn4-627` with `source` `synthetic-v4`: 51 `bow.bend` (30 for the gesture noun, such as
-  "took a bow", "made a low bow" and "her graceful bow"; 18 for the verb, such as "bow to the queen", "bow to pressure" and "bow out"; 3 for the front of a ship),
-  28 `bow.weapon` (the hunting bow, the bow of a string instrument and the ribbon bow, in the same frames of "took", "made" and "gave" a bow, so that the gesture
-  rows do not take over the ambiguous frames), 16 `lead.guide` (the modifier uses: the lead role, actor, singer, author, counsel, time) and 8 `lead.metal` (the
-  bare noun as an object or a subject: "traces of lead were found"). They were written by the maintainer's coding agent from general usage (idioms and
-  constructions, one frame per template) after the retrained model v2 read "took a bow" as the weapon and "the lead role" as the metal (see the trainer's
-  `RUN-LOG.md`, entry "Heteronym model v2: repair of `bow` and `lead`"). **They were written knowing the failing sentences, so they are not independent evidence**;
-  they were not part of the blind audit, and the external leakage check was not run for them. A one-off check on 2026-12-10 found no sentence of these 103 rows
-  (compared as lower-case alphanumerics) in the listening findings, `dev.tsv`, `regression.tsv`, `generalization.tsv`, either holdout, the renderer corpora, the
-  golden files or the evaluation records, and no template (two words on each side) of the same lemma in any of the splits or overlays; `check-data` proves the
-  separation of every (reading, template) pair. The batches are `syn4-<reading>-bw<n>` in `synthetic-provenance.tsv` (at most 8 sentences per batch, `spike_id` `-`;
-  the batches continue the numbering of the fifth batch for `lead.guide`). Retraining with them changes the stored weights of the two words `bow` and `lead` only.
-  The four affected rows of `gaps-v4.tsv` were recounted.
+- **Sixth batch**: 87 rows, all `train` (2026-12-10), numbered `syn4-525` to `syn4-611` with `source` `synthetic-v4`: 45 `bow.bend` (24 for the gesture noun, such as
+  "took a bow", "a low bow" and "her graceful bow"; 18 for the verb, such as "bow to the queen", "bow to pressure" and "bow out"; 3 for the front of a ship),
+  26 `bow.weapon` (the hunting bow, the bow of a string instrument and the ribbon bow, in the same frames of "took", "made" and "gave" a bow, so that the gesture
+  rows do not take over the ambiguous frames) and 16 `lead.guide` (the modifier uses: the lead role, actor, singer, author, counsel, time). They were written by the
+  maintainer's coding agent from general usage (idioms and constructions, one frame per template) after the retrained model v2 read "took a bow" as the weapon and
+  "the lead role" as the metal (see the trainer's `RUN-LOG.md`, entry "Heteronym model v2: repair of `bow` and `lead`"). **They were written knowing the failing
+  sentences, so they are not independent evidence**; they were not part of the blind audit, and the external leakage check was not run for them. A one-off check on
+  2026-12-10 found no sentence of these rows (compared as lower-case alphanumerics) in the listening findings, `dev.tsv`, `regression.tsv`, `generalization.tsv`, either
+  holdout, the renderer corpora, the golden files or the evaluation records, and no template (two words on each side) of the same lemma in any of the splits or
+  overlays; `check-data` proves the separation of every (reading, template) pair. The batches are `syn4-<reading>-bw<n>` in `synthetic-provenance.tsv` (at most 8
+  sentences per batch, `spike_id` `-`; the batches continue the numbering of the fifth batch for `lead.guide`). Retraining with them changes the stored weights of
+  the two words `bow` and `lead` only. The affected rows of `gaps-v4.tsv` were recounted. **Sixteen rows were removed again on 2026-12-10 (gate integrity):** the
+  rows `syn4-612` to `syn4-627` (6 `bow.bend` in the batch `bw8`, 2 `bow.weapon` in the batch `bw5` and 8 `lead.metal` with the bare noun) had been written after a read
+  of the four gate sets had shown that the sentences `gen-0118`, `gen-0122`, `gen-0145` and `hind-1175` were still read wrongly. The numbers `syn4-612` to `syn4-627`
+  are not reused, and the 87 rows that stay were written before that read (see the RUN-LOG for the timeline and its caveat).
 
   Rows of the training file may be added at any position and in any order: the fit sorts the rows by id and fits every headword from its own rows, so the order of
   `train.tsv` is not part of the model and the file is an ordinary editable file. **Isolation:** the stored weights of a
