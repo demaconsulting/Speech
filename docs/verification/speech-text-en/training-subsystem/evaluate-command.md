@@ -52,6 +52,16 @@ included) are not unit tests: they are the subsystem test
   and the line `MARGIN: information only`, and prints neither `set dev` nor `GATE`; `--refits 12` and `--refits=12`
   print twelve refit lines and, once the timings are removed, the same `MARGIN` and refit lines; with the committed
   four-set floors and no overlays it exits 2 naming the gate set.
+- **Margin prior**: `--prior p.tsv`, `--prior=q.tsv` and no option parse to the file or to null, `--prior` without a
+  value is a usage error, and the usage names `--prior <file>`; the prior is the explicit file, else the model
+  folder's, else (for `--model <file>`) the one beside the file, else the committed one only for the committed model
+  itself, and null for a model file elsewhere with no prior beside it; `--margin` of the trained fixture's `--model`
+  file without `--model-dir` exits 0, prints `evaluate: concept prior <model folder>/concept-prior.tsv` and the hash
+  of that file in the margin line (the committed location does not exist in the fixture), a margin run with `--margin`
+  or `--check` of a copy of the model in a folder without a prior exits 2 with `cannot be determined` and `--prior`
+  and prints no margin study line, the same copy with `--prior` of the trained prior exits 0 and names that file, and
+  a plain `--set dev` run of the copy exits 0 because it needs no prior; the margin run with `--model-dir` names the
+  model folder's prior.
 - **Headword flips**: `--flips-against` with the model with no weights exits 0 and prints, for `train` a line with more
   than one row, fixed rows and `1 headwords changed`, for `holdout-natural` `40 rows` and the changed headwords,
   `FLIPS-AGAINST train lead: fixed`, and `headwords changed (1): lead`; against the model under test itself it prints
@@ -136,6 +146,19 @@ The two runs of the second test (`--refits 12` and `--refits=12`) are compared l
 parentheses are removed. The third test keeps the committed four-set floors, which name overlays the fixture lacks. That
 the statistics themselves are exact is verified in the *QualityStudy* unit; the margin never changing a verdict is
 verified by the margin run printing no `GATE` line and by the gate tests, which pass or fail on the shipped model alone.
+
+##### Margin prior
+
+**Tests**: `EvaluateCommand_TryParse_Prior_IsParsedAndDocumented`, `EvaluateCommand_ResolvePriorPath_FollowsTheModel`,
+`EvaluateCommand_Run_MarginOfModelFile_UsesThePriorBesideTheModel`,
+`EvaluateCommand_Run_MarginOfModelFileWithoutPrior_ExitsTwoUnlessPriorIsGiven`
+
+The resolution rule is tested directly on temporary folders, one case per step of the order, with no data. The two
+command tests use the trained fixture with its overlays (so that every gate set exists): the first runs the margin of
+the model file without `--model-dir`, where the old rule would have looked for the committed prior location that the
+fixture does not have, and checks the printed prior file and hash; the second copies the model alone to a folder without
+a prior and checks the refusal for `--margin` and `--check`, the success with an explicit `--prior`, and that a run that
+needs no prior still works.
 
 ##### Headword flips
 

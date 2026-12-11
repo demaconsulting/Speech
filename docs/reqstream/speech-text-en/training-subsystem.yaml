@@ -357,6 +357,7 @@ sections:
               - SpeechTextEn-Training-FlipReport-Print
               - SpeechTextEn-Training-EvaluateCommand-QualityOptions
               - SpeechTextEn-Training-EvaluateCommand-MarginStudy
+              - SpeechTextEn-Training-EvaluateCommand-MarginPrior
               - SpeechTextEn-Training-EvaluateCommand-HeadwordFlips
               - SpeechTextEn-Training-EvaluateCommand-Bench
               - SpeechTextEn-Training-EvaluationRecord-Margin

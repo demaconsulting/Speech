@@ -42,14 +42,16 @@ sections:
               - id: SpeechTextEn-Training-EvaluateCommand-QualityOptions
                 title: >-
                   The EvaluateCommand class shall accept the margin option, the refits option (whose value
-                  implies the margin option), the flips-against option with a file name and the bench option,
-                  with no other option implying a study, and shall describe each of them in its usage.
+                  implies the margin option), the flips-against option with a file name, the bench option and
+                  the prior option with a file name, with no other option implying a study, and shall describe
+                  each of them in its usage.
                 justification: |
                   The quality rule has three studies besides the gate, and each is run on request because
                   each costs time or reads files. A study must not start by implication, and an owner must be
                   able to find every option in the usage.
                 tests:
                   - EvaluateCommand_TryParse_QualityOptions_AreParsed
+                  - EvaluateCommand_TryParse_Prior_IsParsedAndDocumented
                   - EvaluateCommand_Usage_DescribesTheQualityRule
 
               - id: SpeechTextEn-Training-EvaluateCommand-HoldoutDiscipline
@@ -137,6 +139,27 @@ sections:
                   - EvaluateCommand_Run_Margin_PrintsTheStatisticsNextToTheFloor
                   - EvaluateCommand_Run_MarginWithRefits_IsDeterministic
                   - EvaluateCommand_Run_MarginWithMissingGateSet_ExitsTwo
+
+              - id: SpeechTextEn-Training-EvaluateCommand-MarginPrior
+                title: >-
+                  The EvaluateCommand class shall refit the margin study (which the margin and refits
+                  options, and the writing and the checking of the record, run) on the frozen concept prior
+                  that the model under test was built with: the file of the prior option when it is given, else
+                  the prior file of the model folder, else for a model file of the model option the prior file
+                  beside it, else the committed prior only when the model is the committed model; shall print
+                  the prior file it used; and shall give the exit code 2 naming the prior option when the prior
+                  of another model file cannot be told, before any data is read or any model is fitted.
+                justification: |
+                  The margin refits the whole model on the frozen prior. Taking the committed prior for an
+                  experimental model that was fitted on another one would record or report a margin of a
+                  different model than the one under test, without any sign of it, so the prior has to follow
+                  the model or be named, and an unknown prior has to stop the run.
+                tests:
+                  - EvaluateCommand_ResolvePriorPath_FollowsTheModel
+                  - EvaluateCommand_Run_MarginOfModelFile_UsesThePriorBesideTheModel
+                  - EvaluateCommand_Run_MarginOfModelFileWithoutPrior_ExitsTwoUnlessPriorIsGiven
+                  - EvaluateCommand_TryParse_Prior_IsParsedAndDocumented
+                  - EvaluateCommand_Run_Margin_PrintsTheStatisticsNextToTheFloor
 
               - id: SpeechTextEn-Training-EvaluateCommand-HeadwordFlips
                 title: >-

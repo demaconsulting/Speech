@@ -62,6 +62,10 @@ internal static class EvaluateCommand
           --data <dir>        The data folder (default: data/text-en, searched upward from the current directory).
           --model-dir <dir>   The folder of heteronyms.bin and training.json (default: the committed locations).
           --model <file>      Evaluate this model file instead of the one in the model folder.
+          --prior <file>      The concept prior the margin study refits on (default: concept-prior.tsv in the model
+                              folder; for --model <file> the one next to that file, or the committed prior when the
+                              file is the committed model; otherwise the margin study, which --write and --check run,
+                              stops and asks for --prior).
           --set <name>        train, dev, holdout-natural, holdout-independent or all (the last three; repeatable;
                               default: dev). 'train' exists for the parity check of the training rows.
                               regression and generalization are the evaluation overlays (not part of all): they
@@ -100,6 +104,7 @@ internal static class EvaluateCommand
     /// <param name="Data">The data folder, or null to discover it.</param>
     /// <param name="ModelDirectory">The model directory, or null for the committed locations.</param>
     /// <param name="Model">The model file, or null.</param>
+    /// <param name="Prior">The concept prior file the margin study refits on, or null to find it from the model.</param>
     /// <param name="Sets">The requested set names.</param>
     /// <param name="Gate">Whether to decide the quality gate.</param>
     /// <param name="Margin">Whether to run the bootstrap margin study.</param>
@@ -114,6 +119,7 @@ internal static class EvaluateCommand
         string? Data,
         string? ModelDirectory,
         string? Model,
+        string? Prior,
         IReadOnlyList<string> Sets,
         bool Gate,
         bool Margin,
@@ -182,6 +188,7 @@ internal static class EvaluateCommand
         string? data = null;
         string? modelDirectory = null;
         string? model = null;
+        string? prior = null;
         string? recordDirectory = null;
         string? flipsAgainst = null;
         int? refits = null;
@@ -216,7 +223,7 @@ internal static class EvaluateCommand
                 case "--check":
                     check = true;
                     break;
-                case "--data" or "--model-dir" or "--model" or "--set" or "--record-dir" or "--refits" or "--flips-against":
+                case "--data" or "--model-dir" or "--model" or "--prior" or "--set" or "--record-dir" or "--refits" or "--flips-against":
                     var value = inline ?? (position < args.Count ? args[position++] : null);
                     if (string.IsNullOrEmpty(value))
                     {
@@ -234,6 +241,9 @@ internal static class EvaluateCommand
                             break;
                         case "--model":
                             model = value;
+                            break;
+                        case "--prior":
+                            prior = value;
                             break;
                         case "--record-dir":
                             recordDirectory = value;
@@ -283,7 +293,7 @@ internal static class EvaluateCommand
             return null;
         }
 
-        return new EvaluateOptions(data, modelDirectory, model, sets, gate, margin, refits, flipsAgainst, bench, write, check, recordDirectory, help);
+        return new EvaluateOptions(data, modelDirectory, model, prior, sets, gate, margin, refits, flipsAgainst, bench, write, check, recordDirectory, help);
     }
 
     /// <summary>
@@ -321,9 +331,7 @@ internal static class EvaluateCommand
             evaluationSettings = record.Evaluation;
         }
 
-        var priorPath = modelDirectory is not null
-            ? Path.Combine(modelDirectory, TrainCommand.PriorFileName)
-            : Path.Combine(repository, "tools", "DemaConsulting.Speech.Text.En.Trainer", TrainCommand.PriorFileName);
+        var priorPath = ResolvePriorPath(options, modelDirectory, modelPath, repository, currentDirectory);
 
         var image = File.ReadAllBytes(modelPath);
         var imageSha = Convert.ToHexString(SHA256.HashData(HeteronymModelWriter.ToUncompressedImage(image))).ToLowerInvariant();
@@ -331,6 +339,16 @@ internal static class EvaluateCommand
         // The sets to evaluate: the record needs all of them, the gate needs its scored sets; a study alone (margin, flips, bench) needs none.
         var wantRecord = options.Write || options.Check;
         var margin = options.Margin || wantRecord;
+
+        // The margin study refits on the frozen prior the model under test was built with, so a margin run needs that prior known
+        // before anything is read or fitted; it is never guessed from the committed one for a model of another origin.
+        if (margin && priorPath is null)
+        {
+            throw new InvalidDataException(
+                $"the concept prior of the model {modelPath} cannot be determined for the margin study: there is no {TrainCommand.PriorFileName} next to the model file; "
+                + "use --prior <file> for the prior the model was trained with, or --model-dir <dir> for a folder that holds it");
+        }
+
         var studyOnly = (options.Margin || options.FlipsAgainst is not null || options.Bench) && !options.Gate && !wantRecord && options.Sets.Count == 0;
         if (options.Refits is { } requested && wantRecord && requested != evaluationSettings.MarginRefits)
         {
@@ -382,7 +400,8 @@ internal static class EvaluateCommand
         if (margin)
         {
             var gateSets = GateSetsOf(evaluationSettings, root, lenient: wantRecord && !options.Gate);
-            marginReport = RunMargin(corpus, evaluator, trainingSettings, TrainCommand.LoadPrior(priorPath), evaluationSettings, options.Refits ?? evaluationSettings.MarginRefits, gateSets, output);
+            output.WriteLine($"evaluate: concept prior {priorPath}");
+            marginReport = RunMargin(corpus, evaluator, trainingSettings, TrainCommand.LoadPrior(priorPath!), evaluationSettings, options.Refits ?? evaluationSettings.MarginRefits, gateSets, output);
             PrintMargin(marginReport, output);
         }
 
@@ -548,6 +567,57 @@ internal static class EvaluateCommand
         return modelDirectory is not null
             ? Path.Combine(modelDirectory, TrainCommand.ModelFileName)
             : Path.Combine(repository, "src", "DemaConsulting.Speech.Text.En", "Resources", TrainCommand.ModelFileName);
+    }
+
+    /// <summary>
+    ///     Finds the frozen concept prior the model under test was built with, which the margin study refits on.
+    /// </summary>
+    /// <param name="options">The options.</param>
+    /// <param name="modelDirectory">The model directory, or null for the committed locations.</param>
+    /// <param name="modelPath">The model file the evaluation measures.</param>
+    /// <param name="repository">The repository that holds the data folder.</param>
+    /// <param name="currentDirectory">The directory relative paths are resolved against.</param>
+    /// <returns>The prior file, or null when a model of another origin has no prior that can be told.</returns>
+    /// <remarks>
+    ///     <para>
+    ///     The rule is the one <c>train</c> and <c>train-prior</c> use, applied to the place the model lives: <c>--prior</c> names the
+    ///     file; else the model folder's <c>concept-prior.tsv</c> (<c>--model-dir</c>, as <c>train --model-dir</c> writes it); else for
+    ///     <c>--model &lt;file&gt;</c> the <c>concept-prior.tsv</c> in the folder of that file; else the committed prior. The committed
+    ///     prior is chosen for <c>--model</c> only when the file is the committed model itself, because the margin study of a model
+    ///     fitted on another prior would measure the wrong thing, so a model elsewhere without a prior beside it gives null and the
+    ///     caller reports it.
+    ///     </para>
+    /// </remarks>
+    internal static string? ResolvePriorPath(EvaluateOptions options, string? modelDirectory, string modelPath, string repository, string currentDirectory)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+        if (options.Prior is not null)
+        {
+            return Path.GetFullPath(options.Prior, currentDirectory);
+        }
+
+        if (modelDirectory is not null)
+        {
+            return Path.Combine(modelDirectory, TrainCommand.PriorFileName);
+        }
+
+        var trainer = Path.Combine(repository, "tools", "DemaConsulting.Speech.Text.En.Trainer");
+        if (options.Model is null)
+        {
+            return Path.Combine(trainer, TrainCommand.PriorFileName);
+        }
+
+        var beside = Path.Combine(Path.GetDirectoryName(modelPath) ?? currentDirectory, TrainCommand.PriorFileName);
+        if (File.Exists(beside))
+        {
+            return beside;
+        }
+
+        var committedModel = Path.Combine(repository, "src", "DemaConsulting.Speech.Text.En", "Resources", TrainCommand.ModelFileName);
+        var comparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+        return string.Equals(Path.GetFullPath(modelPath), Path.GetFullPath(committedModel), comparison)
+            ? Path.Combine(trainer, TrainCommand.PriorFileName)
+            : null;
     }
 
     /// <summary>

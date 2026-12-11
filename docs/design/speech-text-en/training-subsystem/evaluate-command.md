@@ -9,11 +9,13 @@ record asks for it, and says so in its output. The command is a pure function of
 directories (apart from the timings of `--bench` and the progress lines of the margin study).
 
 **Data Model**: `EvaluateCommand` is an internal static class with `Name` (`evaluate`). `EvaluateOptions` is the parsed
-command line: the data folder, the model directory, the model file, the requested sets, the flags for the gate, the
-margin study, the bench, writing the record, verifying the record and usage, the number of refits (or null for the
-record's), the previous model file (or null) and the record folder. The command keeps no state between runs.
+command line: the data folder, the model directory, the model file, the prior file (or null to find it from the model),
+the requested sets, the flags for the gate, the margin study, the bench, writing the record, verifying the record and
+usage, the number of refits (or null for the record's), the previous model file (or null) and the record folder. The
+command keeps no state between runs.
 
-**Command line.** `evaluate [options]` with `--data <dir>`, `--model-dir <dir>`, `--model <file>`, `--set <name>`
+**Command line.** `evaluate [options]` with `--data <dir>`, `--model-dir <dir>`, `--model <file>`, `--prior <file>`,
+`--set <name>`
 (`train`, `dev`, `holdout-natural`, `holdout-independent` or `all`, which is the last three; repeatable; `dev` by
 default; `train` exists for the parity check of the training rows; `regression` and `generalization` are the evaluation
 overlays, which `all` does not include), `--gate`, `--margin`, `--refits <n>`, `--flips-against <file>`, `--bench`,
@@ -30,7 +32,16 @@ number from 10 to 20, and a model file that does not exist are usage or input er
 record is the `training.json` in the model directory or at the committed location
 `tools/DemaConsulting.Speech.Text.En.Trainer/training.json`; when it exists, its recipe and evaluation settings (the
 fixed floors, the margin refits and seed) are used, and otherwise the defaults. The frozen concept prior for the margin
-study is the `concept-prior.tsv` beside the record. The evaluation record folder is `--record-dir` or else
+study is the one the model under test was built with, found by `ResolvePriorPath` in this order: the file of `--prior`;
+else the `concept-prior.tsv` of `--model-dir` (where `train --model-dir` writes it next to `heteronyms.bin`); else, for
+a `--model <file>`, the `concept-prior.tsv` in the folder of that file; else the committed prior, which is used for a
+`--model` only when the file is the committed model itself and for no `--model` at all. A `--model` file elsewhere with
+no prior beside it and no `--prior` has no prior that can be told, and the committed one is not guessed for it: the
+margin study (run by `--margin`, `--refits`, `--write` and `--check`) is then an `InvalidDataException` that names
+`--prior` and `--model-dir`, raised before any data is read or any model is fitted; runs that do not refit never need a
+prior and are not affected. The prior file used is printed (`evaluate: concept prior <path>`). The recipe and settings
+still come from the record of the model directory or the committed record; a prior stored with another scale or
+temperature than that recipe is refused by the fit. The evaluation record folder is `--record-dir` or else
 `docs/evaluation/text-en` of the repository.
 
 **The quality rule.** Three parts, each of which is a separate step of the command:
@@ -68,9 +79,10 @@ study is the `concept-prior.tsv` beside the record. The evaluation record folder
    verified cue-unsolvable rows and one line per slice with the accuracy with and without the curated cue priors, both
    intervals, the cue effect and its interval, and the rows on which a cue acts and whose reading it changes.
 5. With `--margin` or `--refits`, or when the record is written or checked, runs the margin study (`MarginStudy.Run`)
-   with the recipe of the record, the frozen prior loaded from the prior file (`TrainCommand.LoadPrior`; a missing or
+   with the recipe of the record, the frozen prior loaded from the prior file found as described under *Locations*
+   (`TrainCommand.LoadPrior`; a missing or
    unusable file is an error that says to run `train-prior`), the margin seed of the evaluation settings and the number
-   of refits (`--refits`, else the record's). It first prints
+   of refits (`--refits`, else the record's). It first prints `concept prior <path>` and then
    `margin study: <n> within-headword bootstrap refits, seed <s>, prior <hash>`, then one line per refit, then for each
    gate set
    `MARGIN <set>: floor <p>%, <n> refits: mean <p>%, sd <p>%, mean - 2 sd <p>% (<bp> bp), min <c>, max <c> of <rows>`
@@ -121,11 +133,11 @@ only) and never decide an exit code; two runs are compared on one machine, one a
 model errors, a harvested row that has no source document in `harvest-provenance.tsv`, reported before any gate verdict
 is printed, a missing or malformed overlay file asked for by name, a gate set without a file or rows for the margin
 study or the flip report, a previous model file that does not exist, a prior file that is missing or unusable for the
-margin study, a number of refits that differs from the record's with `--write` or `--check`, and a generalization row
-marked `cue_unsolvable=yes` on which a curated cue acts, reported before any figure of that overlay is printed),
-`ArgumentException` and `NotSupportedException` are caught by `Run` and reported on the error writer as
-`evaluate: error: <message>` with exit code 2; a failed gate and a stale record are results (exit code 1), not errors.
-Nothing else is caught.
+margin study, a prior that cannot be told for a model file elsewhere, a number of refits that differs from the record's
+with `--write` or `--check`, and a generalization row marked `cue_unsolvable=yes` on which a curated cue acts, reported
+before any figure of that overlay is printed), `ArgumentException` and `NotSupportedException` are caught by `Run` and
+reported on the error writer as `evaluate: error: <message>` with exit code 2; a failed gate and a stale record are
+results (exit code 1), not errors. Nothing else is caught.
 
 **Dependencies**: `HeteronymEvaluator`, `EvaluationRecord` and `EvaluationOverlay`, `QualityStudy` (the margin study and
 the gate sets), `FlipReport`, `RuntimeBench` (documented above, in the same source folder), `TrainingCorpus`,

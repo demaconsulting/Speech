@@ -157,6 +157,11 @@ Options:
 
 - `--data <dir>`, `--model-dir <dir>`: as for `train`
 - `--model <file>`: evaluate this model file instead of the one in the model folder
+- `--prior <file>`: the frozen concept prior the margin study refits on. By default it is the prior the model under test
+  was built with: the `concept-prior.tsv` in the model folder (`--model-dir`), for `--model <file>` the one next to that
+  file, and the committed prior only for the committed model itself. A `--model` file elsewhere with no prior beside it
+  has no prior that can be told, so the margin study (and so `--write` and `--check`) stops with an error that asks for
+  `--prior`; the committed prior is never guessed for an experimental model. The prior file used is printed
 - `--set <name>`: `train`, `dev`, `holdout-natural`, `holdout-independent` or `all` (the last three; repeatable;
   default `dev`; `train` exists for the parity check of the training rows); `regression` and `generalization` evaluate
   the evaluation overlays (not part of `all`) with and without the curated cue priors

@@ -291,7 +291,7 @@ internal static class EvaluateExternalCommand
             : Path.GetFullPath(options.Pins, currentDirectory);
         var modelDirectory = options.ModelDirectory is null ? null : Path.GetFullPath(options.ModelDirectory, currentDirectory);
         var modelPath = EvaluateCommand.ResolveModelPath(
-            new EvaluateCommand.EvaluateOptions(null, modelDirectory, options.Model, [], false, false, null, null, false, false, false, null, false),
+            new EvaluateCommand.EvaluateOptions(null, modelDirectory, options.Model, null, [], false, false, null, null, false, false, false, null, false),
             modelDirectory,
             repository,
             currentDirectory);

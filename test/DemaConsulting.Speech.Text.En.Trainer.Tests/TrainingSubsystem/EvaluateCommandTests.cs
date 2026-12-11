@@ -310,6 +310,7 @@ public sealed class EvaluateCommandTests
         Assert.Equal(10, System.Text.RegularExpressions.Regex.Matches(output, @"margin refit \d+/10: holdout-natural \d+/40").Count);
         Assert.Matches(@"MARGIN holdout-natural: floor 90\.00%, 10 refits: mean \d+\.\d\d%, sd \d+\.\d\d%, mean - 2 sd \d+\.\d\d% \(\d+ bp\), min \d+, max \d+ of 40", output);
         Assert.Contains("MARGIN: information only", output);
+        Assert.Contains($"evaluate: concept prior {Path.Combine(modelDirectory, TrainCommand.PriorFileName)}", output);
         Assert.DoesNotContain("set dev", output);
         Assert.DoesNotContain("GATE", output);
     }
@@ -349,6 +350,124 @@ public sealed class EvaluateCommandTests
         // Assert
         Assert.Equal(2, exitCode);
         Assert.Contains("the gate set", error);
+    }
+
+    /// <summary>Proves --prior is parsed, and that the quality-rule usage text names it.</summary>
+    [Fact]
+    public void EvaluateCommand_TryParse_Prior_IsParsedAndDocumented()
+    {
+        // Act
+        var none = EvaluateCommand.TryParse([], out _);
+        var prior = EvaluateCommand.TryParse(["--prior", "p.tsv"], out _);
+        var inline = EvaluateCommand.TryParse(["--prior=q.tsv"], out _);
+        var missing = EvaluateCommand.TryParse(["--prior"], out var error);
+
+        // Assert
+        Assert.Null(none!.Prior);
+        Assert.Equal("p.tsv", prior!.Prior);
+        Assert.Equal("q.tsv", inline!.Prior);
+        Assert.Null(missing);
+        Assert.Contains("needs a value", error, StringComparison.Ordinal);
+        Assert.Contains("--prior <file>", EvaluateCommand.Usage, StringComparison.Ordinal);
+    }
+
+    /// <summary>Proves the prior of a margin run is found where the model lives: explicit file, model folder, the folder of a --model file, else the committed one only for the committed model.</summary>
+    [Fact]
+    public void EvaluateCommand_ResolvePriorPath_FollowsTheModel()
+    {
+        // Arrange
+        var repository = Path.Combine(Path.GetTempPath(), "repo-" + Guid.NewGuid().ToString("N"));
+        var trainer = Path.Combine(repository, "tools", "DemaConsulting.Speech.Text.En.Trainer");
+        var committedPrior = Path.Combine(trainer, TrainCommand.PriorFileName);
+        var committedModel = Path.Combine(repository, "src", "DemaConsulting.Speech.Text.En", "Resources", TrainCommand.ModelFileName);
+        var folder = Path.Combine(Path.GetTempPath(), "model-" + Guid.NewGuid().ToString("N"));
+        var elsewhere = Path.Combine(Path.GetTempPath(), "other-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(folder);
+        Directory.CreateDirectory(elsewhere);
+        try
+        {
+            var current = Path.GetTempPath();
+            var modelFile = Path.Combine(folder, "candidate.bin");
+            static EvaluateCommand.EvaluateOptions Options(params string[] args) => EvaluateCommand.TryParse(args, out _)!;
+
+            // Act / Assert: nothing given is the committed prior
+            Assert.Equal(committedPrior, EvaluateCommand.ResolvePriorPath(Options(), null, committedModel, repository, current));
+
+            // a model folder holds its own prior
+            Assert.Equal(Path.Combine(folder, TrainCommand.PriorFileName), EvaluateCommand.ResolvePriorPath(Options("--model-dir", folder), folder, Path.Combine(folder, TrainCommand.ModelFileName), repository, current));
+
+            // a --model file without a prior beside it has none to tell, whatever the committed one is
+            Assert.Null(EvaluateCommand.ResolvePriorPath(Options("--model", modelFile), null, modelFile, repository, current));
+
+            // a prior beside the --model file is the one
+            File.WriteAllText(Path.Combine(folder, TrainCommand.PriorFileName), "x");
+            Assert.Equal(Path.Combine(folder, TrainCommand.PriorFileName), EvaluateCommand.ResolvePriorPath(Options("--model", modelFile), null, modelFile, repository, current));
+
+            // an explicit prior wins over all of them
+            var explicitPrior = Path.Combine(elsewhere, "mine.tsv");
+            Assert.Equal(explicitPrior, EvaluateCommand.ResolvePriorPath(Options("--model", modelFile, "--prior", explicitPrior), null, modelFile, repository, current));
+            Assert.Equal(explicitPrior, EvaluateCommand.ResolvePriorPath(Options("--model-dir", folder, "--prior", explicitPrior), folder, Path.Combine(folder, TrainCommand.ModelFileName), repository, current));
+
+            // the committed model named with --model keeps the committed prior
+            Assert.Equal(committedPrior, EvaluateCommand.ResolvePriorPath(Options("--model", committedModel), null, committedModel, repository, current));
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+            Directory.Delete(elsewhere, recursive: true);
+        }
+    }
+
+    /// <summary>Proves a margin run of --model takes the prior from the model's own folder, and says which file it used.</summary>
+    [Fact]
+    public void EvaluateCommand_Run_MarginOfModelFile_UsesThePriorBesideTheModel()
+    {
+        // Arrange
+        using var fixture = new TrainingFixture("ADV", "ADV");
+        var modelDirectory = CommandHarness.TrainFixtureModel(fixture);
+        WriteOverlays(fixture);
+        var priorFile = Path.Combine(modelDirectory, TrainCommand.PriorFileName);
+
+        // Act: no --model-dir, so the committed prior location (which the fixture lacks) must not be what is read
+        var (exitCode, output, error) = CommandHarness.Evaluate(fixture, "--model", Path.Combine(modelDirectory, TrainCommand.ModelFileName), "--margin");
+
+        // Assert
+        Assert.Equal(0, exitCode);
+        Assert.Equal(string.Empty, error);
+        Assert.Contains($"evaluate: concept prior {priorFile}", output, StringComparison.Ordinal);
+        Assert.Contains($"prior {ConceptPrior.Load(priorFile, ConceptCatalog.Embedded).Sha256}", output, StringComparison.Ordinal);
+    }
+
+    /// <summary>Proves a margin run (and so --write and --check) of a model whose prior cannot be told is refused, naming --prior, unless --prior names the file.</summary>
+    [Fact]
+    public void EvaluateCommand_Run_MarginOfModelFileWithoutPrior_ExitsTwoUnlessPriorIsGiven()
+    {
+        // Arrange: the model alone, copied to a folder that holds no prior
+        using var fixture = new TrainingFixture("ADV", "ADV");
+        var modelDirectory = CommandHarness.TrainFixtureModel(fixture);
+        WriteOverlays(fixture);
+        var lonely = Path.Combine(fixture.BaseDirectory, "lonely");
+        Directory.CreateDirectory(lonely);
+        var model = Path.Combine(lonely, TrainCommand.ModelFileName);
+        File.Copy(Path.Combine(modelDirectory, TrainCommand.ModelFileName), model);
+        var priorFile = Path.Combine(modelDirectory, TrainCommand.PriorFileName);
+
+        // Act
+        var margin = CommandHarness.Evaluate(fixture, "--model", model, "--margin");
+        var check = CommandHarness.Evaluate(fixture, "--model", model, "--check", "--record-dir", fixture.BaseDirectory);
+        var given = CommandHarness.Evaluate(fixture, "--model", model, "--margin", "--prior", priorFile);
+        var noMargin = CommandHarness.Evaluate(fixture, "--model", model, "--set", "dev");
+
+        // Assert
+        Assert.Equal(2, margin.ExitCode);
+        Assert.Contains("cannot be determined", margin.Error, StringComparison.Ordinal);
+        Assert.Contains("--prior", margin.Error, StringComparison.Ordinal);
+        Assert.DoesNotContain("margin study:", margin.Output, StringComparison.Ordinal);
+        Assert.Equal(2, check.ExitCode);
+        Assert.Contains("cannot be determined", check.Error, StringComparison.Ordinal);
+        Assert.Equal(0, given.ExitCode);
+        Assert.Contains($"evaluate: concept prior {priorFile}", given.Output, StringComparison.Ordinal);
+        Assert.Equal(0, noMargin.ExitCode);
     }
 
     /// <summary>Proves the margin is part of the deterministic record: written, checked as current, and a different number of refits is refused.</summary>
