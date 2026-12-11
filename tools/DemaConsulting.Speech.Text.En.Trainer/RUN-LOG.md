@@ -3708,3 +3708,46 @@ development set, and the rule says off.
    the records written (`evaluate --write`, `evaluate-external --write`, with the checks).
 3. If a floor fails: no row is added, nothing is tuned, no threshold is lowered; the committed prior-on model of read 6
    stays, the records of the prior-off model are not committed, and the numbers are reported to the owner.
+
+### Read 7: the prior-off model (candidate), and what was committed
+
+The prior was dropped in a working tree as the entry says (`train-prior --empty`, added in commit `aeff59e7`, then
+`train`: image SHA-256 `b9ed1dbce6265f0862286384af938bd37247eb5961924a5185f5bef6df699294`, 199,723 weights, 489,922
+bytes, dev 3,010 of 3,140, natural 1,271; `train --check` and `check-data` exit 0; the image is the one of the scratch
+model of the decision, so the dev decision and this model are the same). **Read 7** is `evaluate --gate` on it (a second
+read after the row removal, forced by this re-decision; the first run's output was cut by a pipe of mine after the
+generalization set, the second run gave the full output, the numbers are identical, one read of one model;
+`evaluate --write`, `evaluate --check --gate`, `evaluate-external --write` and `--check` then wrote and checked the
+records of that candidate, which are **not** committed). Counts, with cues, as the gate decides them (the floors of read
+6 unchanged):
+
+| Set | Prior on (read 6, committed) | Prior off (read 7) | Floor | Flips against read 6 |
+| --- | ---: | ---: | ---: | --- |
+| generalization (242) | 187 (77.27%) | 187 (77.27%) | 6,902 | 2 fixed, 2 broken |
+| holdout-independent (1,972) | 1,917 (97.21%) | 1,901 (96.40%) | 9,483 | 3 fixed, 19 broken |
+| holdout-natural (1,167) | 1,139 (97.60%) | 1,135 (97.26%) | 9,520 | 1 fixed, 5 broken |
+| regression (641) | 631 (98.44%) | 629 (98.13%) | 9,601 | 0 fixed, 2 broken |
+
+All four floors pass (`GATE: PASS`), parity 0 mismatches in every set. The margin refits (10, seed 7, information only):
+generalization 7,387 bp (floor 6,902), holdout-independent 9,540 (9,483), holdout-natural **9,508 (floor 9,520)**,
+regression 9,615 (9,601). External: `whd-eval` 1,493 of 1,615 (1,494 with the prior), `whd-train` 13,317 of 14,487
+(13,351) and `bench` 289 of 299 (291).
+
+Downstream tests with the candidate model: Text.En.Tests 4 failures over the 4 target frameworks, one test each
+(`The Content Division published the report.` reads `content.satisfied` instead of `content.noun`); Phonemes.En.Tests 8
+failures over the 4 frameworks, two tests each (`SpeechPhonemesEn_ReadingGolden_EveryReadingIsPronouncedAsReviewed`
+lists readings such as `advocate.verb` and `animate.verb` whose end-to-end pronunciation no longer matches the reviewed
+one, and `SpeechPhonemesEn_Render_EveryHeteronymReading_BothVoicesRenderTheChosenPronunciation`); Piper.Tests 1,736 and
+Kokoro.Tests 1,116 passed. Trainer.Tests were not run for the candidate.
+
+**Outcome.** The rule said "off" and the floors pass, but the candidate is lower than the committed model on three of
+the four gate sets (-16, -4 and -2 rows; equal on generalization), on dev (-8), on the external sets and on the margin
+of the natural holdout, and it breaks one pinned analyzer test and two pinned phoneme tests. Those can only be cured by
+editing expectations or goldens, adding rows or tuning, none of which this task allows. So **the candidate is not
+committed**: the committed model stays the prior-on model of read 6 (349,283 bytes, image `f89d85c5...`), restored from
+the commit, `train --check` exit 0, and read 6 remains the model of the committed records. This is a deviation from step
+3 of the instruction (it said to write and commit the records when all four floors pass); it is the owner's decision
+whether to adopt the prior-off model. To adopt it: `train-prior --empty`, `train`, `evaluate --write`,
+`evaluate-external --write`, regenerate the readings and sentence goldens, fix or re-pin
+`The Content Division published the report.`, and revert this note. The gate-read accounting is now 8 decision-relevant
+reads of a model (rows 0 to 7).

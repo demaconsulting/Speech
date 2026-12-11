@@ -358,8 +358,9 @@ rows by content and fits every headword from its own rows only. To add rows for 
    together. When the rows were written knowing failing sentences, say so in the data README and the RUN-LOG: such rows
    are not independent evidence.
 
-The compressed model is 349,283 bytes and the size budget of the study is 350,000 (717 bytes of headroom), so the rows
-of the next word may need shorter sentences or a decision about the budget. A new lemma also needs its readings and
+The compressed model is 349,283 bytes and the size budget is 1,000,000 bytes (`TrainCommand.ModelSizeBudgetBytes`,
+which `train` enforces; it was 350,000 during the first study), so there is room for a long time of added rows at about
+15 to 30 bytes a row. A new lemma also needs its readings and
 forms in the inventory (`readings.tsv`, `forms.tsv` and the embedded copy), and a reading that is added or removed
 raises the inventory version.
 
@@ -374,7 +375,10 @@ never a side effect of a data change:
   changes; update the golden concept examples and activations of the Text.En tests. Then `train-prior`, `train`.
 - **Prior.** `train-prior` rewrites `concept-prior.tsv` and the `prior` block of `training.json`; then `train`, which
   never fits or rewrites the prior and fails with a message that names `train-prior` when the file does not match the
-  catalog.
+  catalog. `train-prior --empty` writes the explicit empty prior (no weight; the shared layer switched off). The prior
+  is on: a development-only re-decision found that switching it off costs 8 of 3,140 development rows (3,010 against
+  3,018) and, when tried, lowered every gate set and broke pinned readings (`RUN-LOG.md`, "size budget and the prior
+  re-decision" and "read 7"), so the owner decides whether to adopt it.
 - **Tagger or feature templates.** A new tagger package version changes `featuresSha256`; a change to a template, a
   number or a hash raises `FeatureSetVersion`; both need a retrain.
 - **Evidence.** Pre-register the study and choose on `dev.tsv` only (see the protocol of `RUN-LOG.md`), then report the
