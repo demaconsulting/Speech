@@ -1,5 +1,5 @@
 {
-  "schema": 3,
+  "schema": 4,
   "training": {
     "scale": 64,
     "temperatureStep": 392,
@@ -46,7 +46,7 @@
   },
   "prior": {
     "sha256": "965dfedf839839515ce4bdd2c3aa5ee2c2080758b5034d55379c8fff60d7f172",
-    "dataSha256": "fa60418fb708f07cc470b28152923c0b3335bd8027e82f412a99f2f7c0131fd0",
+    "dataSha256": "dd6e7c8751d98e415d3f301b71effea9119cca2792eb23ca94bd1716dd439593",
     "weightCount": 267,
     "lambda": 10,
     "pruneThreshold": 30,
@@ -60,6 +60,7 @@
     "featuresSha256": "cde1ad14065e63a372f92799a1930c56aa172d7f411a18cfd0099cb6b8fe8438",
     "taggerVersion": "0.1.0",
     "featureSetVersion": 2,
+    "modelFormatVersion": 2,
     "inventoryVersion": 3,
     "trainerVersion": 3,
     "conceptsVersion": 1,
