@@ -1,5 +1,5 @@
 {
-  "schema": 4,
+  "schema": 5,
   "training": {
     "scale": 64,
     "temperatureStep": 392,
@@ -45,12 +45,18 @@
     ]
   },
   "prior": {
-    "sha256": "965dfedf839839515ce4bdd2c3aa5ee2c2080758b5034d55379c8fff60d7f172",
-    "dataSha256": "dd6e7c8751d98e415d3f301b71effea9119cca2792eb23ca94bd1716dd439593",
+    "sha256": "1a59b986d17dafa1947bdae0921080ef167c2113bbc60540b3290701aa01b022",
     "weightCount": 267,
+    "scale": 64,
+    "temperature": "19.6",
+    "conceptsVersion": 1,
+    "taggerVersion": "0.1.0",
+    "featureSetVersion": 2,
+    "trainerVersion": 3,
     "lambda": 10,
     "pruneThreshold": 30,
     "naturalWeight": 2,
+    "dataSha256": "fa60418fb708f07cc470b28152923c0b3335bd8027e82f412a99f2f7c0131fd0",
     "lemmaCvCorrect": 14816,
     "lemmaCvRows": 15971,
     "lemmaCvBp": 9277
@@ -65,7 +71,7 @@
     "trainerVersion": 3,
     "conceptsVersion": 1,
     "conceptsSha256": "6d2f063c13589b750494dd42e9e1c9dc78f1ec74df232921dab73c64864f686e",
-    "conceptPriorSha256": "965dfedf839839515ce4bdd2c3aa5ee2c2080758b5034d55379c8fff60d7f172",
+    "conceptPriorSha256": "1a59b986d17dafa1947bdae0921080ef167c2113bbc60540b3290701aa01b022",
     "trainRows": 20370,
     "trainUsed": 18975,
     "trainSkippedUnaligned": 8,

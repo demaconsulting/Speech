@@ -1,7 +1,18 @@
-# concept-prior	1
+# concept-prior	2
 # scale	64
 # temperature	19.6
 # concepts-sha256	6d2f063c13589b750494dd42e9e1c9dc78f1ec74df232921dab73c64864f686e
+# concepts-version	1
+# tagger-version	0.1.0
+# feature-set-version	2
+# trainer-version	3
+# lambda-prior	10
+# prune-threshold	30
+# natural-weight	2
+# data-sha256	fa60418fb708f07cc470b28152923c0b3335bd8027e82f412a99f2f7c0131fd0
+# lemma-cv-correct	14816
+# lemma-cv-rows	15971
+# lemma-cv-bp	9277
 role	concept	weight
 adj	after adjective	-510
 adj	after adverb	473
