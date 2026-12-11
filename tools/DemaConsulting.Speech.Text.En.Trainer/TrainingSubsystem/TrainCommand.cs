@@ -394,7 +394,7 @@ internal static class TrainCommand
         // The prior block is what train-prior recorded for this exact file; without one the block is derived from the data now.
         var priorBlock = TryReadRecord(locations.Record) is { } existing && string.Equals(existing.Prior.Sha256, prior.Sha256, StringComparison.Ordinal)
             ? existing.Prior
-            : ConceptPriorTrainer.Describe(prior, corpus, settings, ConceptPriorTrainer.CrossValidate(corpus, settings));
+            : ConceptPriorTrainer.Describe(prior, corpus, settings, ConceptPriorTrainer.CrossValidate(corpus, settings, empty: prior.Count == 0));
 
         var record = new TrainingRecord(settings, evaluation, priorBlock, trained.Inputs, trained.Result);
         Directory.CreateDirectory(Path.GetDirectoryName(locations.Model)!);

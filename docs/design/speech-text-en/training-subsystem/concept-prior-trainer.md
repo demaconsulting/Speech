@@ -84,6 +84,9 @@ the identity `training.json` pins and the model records.
   character, is neither 0 nor -32768, and no pair of role and concept repeats. Defects are `InvalidDataException`; null
   arguments are `ArgumentNullException`
 - **ConceptPrior.None(catalog)**: the prior without weights
+- **ConceptPriorTrainer.Empty(settings, catalog)**: the explicit empty prior (the shared layer switched off): no weight,
+  stored with the validated settings' scale and temperature and the catalog's hash, so its file has the settings' scale
+  and temperature in the metadata lines and no weight line; nothing is fitted
 - **Sum(role, active)**: the sum of the stored weights of the role over the concepts whose bit is set in the 128-bit set
   `active`, in integer units; 0 for a role that has no weight
 - **RequireStoredWith(settings)**: a prior with weights must have the settings' scale and the bit pattern of the
@@ -103,7 +106,9 @@ the identity `training.json` pins and the model records.
   id
 - **ConceptPriorTrainer.Fit(corpus, settings, catalog)**: validates the settings and fits as described; an unconverged
   solver is an `InvalidDataException` with the stop reason and gradient
-- **ConceptPriorTrainer.CrossValidate(corpus, settings, catalog)**: the five-fold held-out-lemma measure
+- **ConceptPriorTrainer.CrossValidate(corpus, settings, catalog, empty)**: the five-fold held-out-lemma measure; with
+  `empty` no prior is fitted and every fold scores with the empty prior, so every row goes to the earlier candidate (the
+  tie rule) and the number is the accuracy of a model without a shared layer on the same rows
 - **ConceptPriorTrainer.Describe(prior, corpus, settings, validation)**: the `PriorRecord` of the training record: the
   file hash, the data hash, the number of weights, the prior strength, the prune threshold, the natural weight and the
   cross-validation (correct, rows, basis points)

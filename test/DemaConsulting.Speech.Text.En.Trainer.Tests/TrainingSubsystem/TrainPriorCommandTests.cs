@@ -48,6 +48,7 @@ public sealed class TrainPriorCommandTests
         Assert.Equal(0, exitCode);
         Assert.Contains("Usage: train-prior", output);
         Assert.Contains("--lambda-prior", output);
+        Assert.Contains("--empty", output);
         Assert.Contains("held-out-lemma", output);
         Assert.DoesNotContain("--lambda-lexical", output);
         Assert.DoesNotContain("--seed", output);
@@ -212,6 +213,42 @@ public sealed class TrainPriorCommandTests
         Assert.Equal(validation.Rows, record.Prior.LemmaCvRows);
         Assert.Equal(validation.BasisPoints, record.Prior.LemmaCvBasisPoints);
         Assert.Contains($"{prior.Count} prior weights", output);
+        Assert.Equal(0, check.ExitCode);
+        Assert.Contains("OK", check.Output);
+    }
+
+    /// <summary>Proves the explicit empty prior (--empty) writes a file without a weight, records the cross-validation of the tie rule, trains and checks like any other prior, and replaces a fitted prior as a stale input.</summary>
+    [Fact]
+    public void TrainPriorCommand_Run_Empty_WritesAPriorWithoutWeightsAndTrainsWithIt()
+    {
+        // Arrange
+        using var fixture = new GroupedCorpusFixture();
+        var directory = Path.Combine(fixture.Root, "model");
+        var corpus = TrainingCorpus.Load(fixture.Root);
+        var tieRule = ConceptPriorTrainer.CrossValidate(corpus, FitSettings.Default, empty: true);
+        Assert.Equal(0, Prior(fixture, "--model-dir", directory).ExitCode);
+        Assert.Equal(0, Train(fixture, "--model-dir", directory).ExitCode);
+
+        // Act: the fitted prior is replaced by the empty one, which makes the model stale until it is retrained
+        var (priorExit, priorOutput, _) = Prior(fixture, "--model-dir", directory, "--empty");
+        var path = Path.Combine(directory, TrainCommand.PriorFileName);
+        var stale = Train(fixture, "--check", "--model-dir", directory);
+        var retrained = Train(fixture, "--model-dir", directory);
+        var check = Train(fixture, "--check", "--model-dir", directory);
+        var record = TrainingRecord.Parse(File.ReadAllText(Path.Combine(directory, TrainCommand.RecordFileName)));
+
+        // Assert
+        Assert.Equal(0, priorExit);
+        Assert.Contains("the explicit empty prior (--empty), not fitted 0 weights", priorOutput);
+        Assert.Contains($"held-out-lemma cross-validation {tieRule.Correct}/{tieRule.Rows}", priorOutput);
+        Assert.Equal(0, ConceptPrior.Load(path, ConceptCatalog.Embedded).Count);
+        Assert.Equal(1, stale.ExitCode);
+        Assert.Equal(0, retrained.ExitCode);
+        Assert.Contains("0 prior weights", retrained.Output);
+        Assert.Equal(0, record.Prior.WeightCount);
+        Assert.Equal(0, record.Result.PriorWeightCount);
+        Assert.Equal(tieRule.Correct, record.Prior.LemmaCvCorrect);
+        Assert.Equal(tieRule.Rows, record.Prior.LemmaCvRows);
         Assert.Equal(0, check.ExitCode);
         Assert.Contains("OK", check.Output);
     }

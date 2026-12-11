@@ -103,6 +103,42 @@ public sealed class ConceptPriorTrainerTests
         Assert.Throws<ArgumentNullException>(() => ConceptPriorTrainer.Fit(corpus, null!));
     }
 
+    /// <summary>Proves the explicit empty prior has no weight, is stored with the settings' scale and temperature and the embedded catalog, and rejects invalid settings.</summary>
+    [Fact]
+    public void ConceptPriorTrainer_Empty_Settings_GivesAPriorWithoutWeights()
+    {
+        // Arrange / Act
+        var prior = ConceptPriorTrainer.Empty(Settings);
+
+        // Assert
+        Assert.Equal(0, prior.Count);
+        Assert.Equal(Settings.Scale, prior.Scale);
+        Assert.Contains(ConceptCatalog.Embedded.Sha256Hex, System.Text.Encoding.UTF8.GetString(prior.Serialize().ToArray()), StringComparison.Ordinal);
+        Assert.Equal(prior.Serialize(), ConceptPriorTrainer.Empty(Settings).Serialize());
+        Assert.Throws<ArgumentNullException>(() => ConceptPriorTrainer.Empty(null!));
+        Assert.Throws<InvalidDataException>(() => ConceptPriorTrainer.Empty(Settings with { Scale = 0 }));
+    }
+
+    /// <summary>Proves the cross-validation of the empty prior scores the same rows as that of a fitted one and counts the rows whose label is the earlier candidate.</summary>
+    [Fact]
+    public void ConceptPriorTrainer_CrossValidate_EmptyPrior_ScoresTheSameRowsByTheTieRule()
+    {
+        // Arrange
+        using var fixture = new GroupedCorpusFixture();
+        var corpus = TrainingCorpus.Load(fixture.Root);
+        var fitted = ConceptPriorTrainer.CrossValidate(corpus, Settings);
+        var eligible = new[] { "lead", "record", "wind", "wound" };
+        var firstCandidate = corpus.Train.Concat(corpus.Dev)
+            .Count(row => row.IsAligned && row.IsAmbiguous && eligible.Contains(ConceptPriorTrainer.LemmaOf(corpus.Inventory.ReadingIdAt(row.LabelIndex))) && row.Candidates[0] == row.LabelIndex);
+
+        // Act
+        var empty = ConceptPriorTrainer.CrossValidate(corpus, Settings, empty: true);
+
+        // Assert
+        Assert.Equal(fitted.FoldRows, empty.FoldRows);
+        Assert.Equal(firstCandidate, empty.Correct);
+    }
+
     /// <summary>Proves invalid settings are rejected by the fit.</summary>
     [Fact]
     public void ConceptPriorTrainer_Fit_InvalidSettings_ThrowsInvalidDataException()

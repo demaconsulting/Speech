@@ -83,6 +83,20 @@ sections:
                   - TrainPriorCommand_Run_ThenTrain_RecordsTheBlockOfThePriorFile
                   - TrainCommand_Run_CheckAfterTrainPriorWithSameInputs_StaysCurrent
 
+              - id: SpeechTextEn-Training-TrainPriorCommand-EmptyOption
+                title: >-
+                  The TrainPriorCommand class shall, with the empty option, write a prior file that has no
+                  weight instead of fitting one, print the cross-validation of the tie rule, record a prior
+                  block with no weight and that cross-validation, and let the train command train and check
+                  with it like with any other prior.
+                justification: |
+                  The shared layer may be switched off by the owner's decision. That decision has to be
+                  made by the same command and the same recorded block as every other change of the
+                  prior, so that the model, the record and the check stay consistent and the change shows
+                  up as a stale prior until the model is retrained.
+                tests:
+                  - TrainPriorCommand_Run_Empty_WritesAPriorWithoutWeightsAndTrainsWithIt
+
               - id: SpeechTextEn-Training-TrainPriorCommand-FrozenPrior
                 title: >-
                   The TrainPriorCommand class shall be the only writer of the prior file: after the train

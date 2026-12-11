@@ -70,15 +70,31 @@ internal static class ConceptPriorTrainer
     }
 
     /// <summary>
+    ///     Makes the explicit empty prior: the shared layer switched off, a prior that has no weight.
+    /// </summary>
+    /// <param name="settings">The settings whose scale and temperature the prior is stored with. Must not be null and valid.</param>
+    /// <param name="catalog">The concept catalog; the embedded catalog when null.</param>
+    /// <returns>A prior without any weight: every candidate scores zero, so a model is fitted around offsets of zero.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="settings"/> is null.</exception>
+    /// <exception cref="InvalidDataException">The settings are out of range.</exception>
+    public static ConceptPrior Empty(FitSettings settings, ConceptCatalog? catalog = null)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        settings.Validate();
+        return new ConceptPrior(catalog ?? ConceptCatalog.Embedded, settings.Scale, settings.Temperature, []);
+    }
+
+    /// <summary>
     ///     Measures the held-out-lemma accuracy of the prior.
     /// </summary>
     /// <param name="corpus">The corpus. Must not be null.</param>
     /// <param name="settings">The settings the priors are fitted with. Must not be null and valid.</param>
     /// <param name="catalog">The concept catalog; the embedded catalog when null.</param>
+    /// <param name="empty">Whether the layer is the empty prior, which is not fitted: every fold scores with no weight, so the number is the accuracy of the runtime's tie rule (the earlier candidate).</param>
     /// <returns>The accuracy over the five folds.</returns>
     /// <exception cref="ArgumentNullException">A required argument is null.</exception>
     /// <exception cref="InvalidDataException">The settings are out of range or a fold's solver did not converge.</exception>
-    public static PriorCrossValidation CrossValidate(TrainingCorpus corpus, FitSettings settings, ConceptCatalog? catalog = null)
+    public static PriorCrossValidation CrossValidate(TrainingCorpus corpus, FitSettings settings, ConceptCatalog? catalog = null, bool empty = false)
     {
         ArgumentNullException.ThrowIfNull(corpus);
         ArgumentNullException.ThrowIfNull(settings);
@@ -105,9 +121,9 @@ internal static class ConceptPriorTrainer
         var foldRows = new int[Folds];
         for (var fold = 0; fold < Folds; fold++)
         {
-            // Fit without the held-out lemmas, then score them with the prior alone.
+            // Fit without the held-out lemmas (or take the empty prior), then score them with the prior alone.
             var fitRows = corpus.Train.Where(row => foldOf[LemmaOf(inventory.ReadingIdAt(row.LabelIndex))] != fold);
-            var prior = Fit(fitRows, inventory, settings, concepts);
+            var prior = empty ? Empty(settings, concepts) : Fit(fitRows, inventory, settings, concepts);
             foreach (var row in corpus.Train.Concat(corpus.Dev))
             {
                 var lemma = LemmaOf(inventory.ReadingIdAt(row.LabelIndex));

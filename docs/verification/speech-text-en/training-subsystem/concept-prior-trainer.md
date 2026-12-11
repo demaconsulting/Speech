@@ -32,6 +32,9 @@ of a valid file.
 - **Empty prior**: a corpus whose only row is a `bass` row (roles that are not shared) gives a prior with 0 weights; the
   empty prior has no model input, a sum of 0 for every role and concept set, and a valid file that reads back with 0
   weights; a null corpus and null settings throw `ArgumentNullException`.
+- **Explicit empty prior**: `Empty(settings)` has 0 weights, the settings' scale and the embedded catalog's hash, the
+  same bytes on every call, and throws for null and invalid settings; the cross-validation with `empty` scores the same
+  rows per fold as the fitted one and counts the rows whose label is the first candidate as correct.
 - **Fit failure**: a scale of 0 throws `InvalidDataException`; an iteration limit of 1 throws `InvalidDataException`
   whose message contains `did not reach the gradient tolerance`.
 - **Canonical file**: four weights given in forward and reversed order give the same bytes; the bytes read back to the
@@ -83,6 +86,16 @@ development file emptied, then again with some `lead` noun rows removed.
 ##### Empty prior
 
 **Tests**: `ConceptPriorTrainer_Fit_NoRowTakesPart_GivesAnEmptyPrior`, `ConceptPrior_None_HasNoWeights`
+
+##### Explicit empty prior
+
+**Tests**: `ConceptPriorTrainer_Empty_Settings_GivesAPriorWithoutWeights`,
+`ConceptPriorTrainer_CrossValidate_EmptyPrior_ScoresTheSameRowsByTheTieRule`
+
+The empty prior has 0 weights, the settings' scale and the catalog hash in its file, is the same bytes every time and
+rejects null and invalid settings. The cross-validation with `empty` has the same rows in every fold as that of a fitted
+prior and counts as correct exactly the scored rows whose label is the first candidate, counted in the test from the
+corpus.
 
 ##### Fit failure
 

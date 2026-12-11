@@ -128,9 +128,10 @@ in `training.json`. When the model folder holds a valid record, the record's `pr
 count and the cross-validation) is updated; `train` then uses the file as a fixed input and checks its SHA-256.
 
 Options: `--data <dir>`, `--model-dir <dir>` (write the file and update the record there instead of in the committed
-trainer folder), `--prior <file>`, and the experiment overrides `--lambda-prior`, `--scale`, `--prune`,
-`--natural-weight`, `--max-iterations` and `--tolerance` (they require `--model-dir`). Exit codes: `0` written, `2`
-usage, I/O or data error.
+trainer folder), `--prior <file>`, `--empty` (write the explicit empty prior, with no weight, instead of fitting one;
+the shared layer is then switched off and the cross-validation printed is that of the tie rule, the earlier candidate),
+and the experiment overrides `--lambda-prior`, `--scale`, `--prune`, `--natural-weight`, `--max-iterations` and
+`--tolerance` (they require `--model-dir`). Exit codes: `0` written, `2` usage, I/O or data error.
 
 ## evaluate
 

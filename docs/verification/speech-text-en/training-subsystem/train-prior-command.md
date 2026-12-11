@@ -48,6 +48,11 @@ TrainingSubsystem Verification*).
   leaves the record text byte for byte as it was and the check stays current.
 - **Frozen prior**: after one headword's training row is changed and `train` is run again, the prior file has the same
   bytes, the model file has other bytes and the record holds the same prior hash.
+- **Empty option**: after a fitted prior and a trained model, `train-prior --empty` exits 0, prints
+  `the explicit empty prior (--empty), not fitted 0 weights` and the cross-validation of the tie rule computed in the
+  test, writes a file that loads with 0 weights, makes `train --check` exit 1 (the prior is stale); `train` then exits 0
+  and names `0 prior weights`, the record has a prior block and a result with 0 weights and the tie-rule
+  cross-validation, and the check exits 0 with `OK`.
 - **Dispatch**: `train-prior --help` through the program exits 0 and prints the usage of the command, and an unknown
   command exits 2 with a usage that lists `train-prior`.
 
@@ -81,6 +86,13 @@ but the prior block fails the test; the check of the folder is run after it. The
 compares the block with the prior file loaded from disk and with the cross-validation computed in the test. The
 no-change case is the test `TrainCommand_Run_CheckAfterTrainPriorWithSameInputs_StaysCurrent` of the *TrainCommand*
 unit, which compares the record text before and after.
+
+##### Empty option
+
+**Test**: `TrainPriorCommand_Run_Empty_WritesAPriorWithoutWeightsAndTrainsWithIt`
+
+The fixture is trained with a fitted prior, then `--empty` replaces the prior file; the check of the folder is stale
+until the model is trained again, after which the record and the check are examined.
 
 ##### Frozen prior
 

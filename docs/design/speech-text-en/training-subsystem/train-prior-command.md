@@ -15,15 +15,20 @@ files are `concept-prior.tsv` (see *ConceptPrior* for its layout: four metadata 
 ordered by role and concept name, with the hash of the concept catalog's tables) and the training record
 `training.json` (see *TrainingRecord Design*).
 
-**Command line.** `train-prior [options]` with `--data <dir>`, `--model-dir <dir>`, `--prior <file>`, `--help` and the
-overrides of the settings the prior's fit uses: `--lambda-prior`, `--scale`, `--prune`, `--natural-weight`,
-`--max-iterations` and `--tolerance` (written `--name value`, `--name=value` or `name=value`, numbers read with the
-invariant culture, as for `train`). The overrides need `--model-dir`, so an experiment cannot replace the committed
-file; `--check` and the regularization strengths of the headword fits (`--lambda-lexical` and the others) are unknown
-options.
-The exit codes are 0 (the prior was written) and 2 (a usage, I/O or data error, including a solver that does not
-converge); the command has no exit code 1. Usage errors go to the error writer as `train-prior: error: <message>`;
-progress and results go to the output writer as lines that start with `train-prior:`.
+**Command line.** `train-prior [options]` with `--data <dir>`, `--model-dir <dir>`, `--prior <file>`, `--empty`,
+`--help` and the overrides of the settings the prior's fit uses: `--lambda-prior`, `--scale`, `--prune`,
+`--natural-weight`, `--max-iterations` and `--tolerance` (written `--name value`, `--name=value` or `name=value`,
+numbers read with the invariant culture, as for `train`). The overrides need `--model-dir`, so an experiment cannot
+replace the committed file; `--check` and the regularization strengths of the headword fits (`--lambda-lexical` and the
+others) are unknown options. With `--empty` nothing is fitted: the prior is the explicit empty prior
+(`ConceptPriorTrainer.Empty`, no weight), the cross-validation is that of the tie rule (`CrossValidate` with `empty`:
+the accuracy of the earlier candidate on the same rows), and the file, the printed lines and the record's prior block
+are otherwise as below. It is how the shared layer is switched off: the model is then fitted around offsets of zero, and
+`train` (which derives the block of an empty prior with the same tie-rule cross-validation when no record holds it) and
+`train --check` treat the file like any other prior. The exit codes are 0 (the prior was written) and 2 (a usage, I/O or
+data error, including a solver that does not converge); the command has no exit code 1. Usage errors go to the error
+writer as `train-prior: error: <message>`; progress and results go to the output writer as lines that start with
+`train-prior:`.
 
 **Locations.** As for `train`: with `--model-dir` the prior (and the record, when it holds a valid one) is in that
 folder; without it the prior and the record are in `tools/DemaConsulting.Speech.Text.En.Trainer`, beside

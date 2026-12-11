@@ -44,6 +44,8 @@ internal static class TrainPriorCommand
           --model-dir <dir>       Write concept-prior.tsv (and update training.json there when it holds a valid record)
                                   in this folder instead of the committed trainer folder.
           --prior <file>          The prior file to write (default: concept-prior.tsv next to the record).
+          --empty                 Write the explicit empty prior (no weight; the shared layer is switched off) instead
+                                  of fitting one; the cross-validation is then that of the tie rule (the earlier candidate).
           --help                  Shows this text.
 
         Experiment overrides of the fit recipe (each as '--name value', '--name=value' or 'name=value'; the numbers are
@@ -73,7 +75,8 @@ internal static class TrainPriorCommand
         ArgumentNullException.ThrowIfNull(output);
         ArgumentNullException.ThrowIfNull(error);
 
-        var options = TrainCommand.TryParseFit(args, Name, allowCheck: false, static name => name is "--lambda-prior" or "--scale" or "--prune" or "--natural-weight" or "--max-iterations" or "--tolerance", out var parseError);
+        var empty = args.Contains("--empty", StringComparer.Ordinal);
+        var options = TrainCommand.TryParseFit([.. args.Where(static argument => argument != "--empty")], Name, allowCheck: false, static name => name is "--lambda-prior" or "--scale" or "--prune" or "--natural-weight" or "--max-iterations" or "--tolerance", out var parseError);
         if (options is null)
         {
             return UsageError(error, parseError!);
@@ -95,7 +98,7 @@ internal static class TrainPriorCommand
                 return UsageError(error, $"data folder '{root ?? "data/text-en"}' was not found; use --data <dir>");
             }
 
-            return FitAndWrite(options, root, TrainCommand.Locations(options, root, currentDirectory), output);
+            return FitAndWrite(options, empty, root, TrainCommand.Locations(options, root, currentDirectory), output);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidDataException or ArgumentException or NotSupportedException)
         {
@@ -107,11 +110,12 @@ internal static class TrainPriorCommand
     ///     Fits, cross-validates and writes the prior.
     /// </summary>
     /// <param name="options">The options.</param>
+    /// <param name="empty">Whether to write the explicit empty prior (no weight) instead of fitting one.</param>
     /// <param name="root">The data folder.</param>
     /// <param name="locations">The files.</param>
     /// <param name="output">The output writer.</param>
     /// <returns>The exit code, 0.</returns>
-    private static int FitAndWrite(TrainCommand.FitCommandOptions options, string root, TrainCommand.FileLocations locations, TextWriter output)
+    private static int FitAndWrite(TrainCommand.FitCommandOptions options, bool empty, string root, TrainCommand.FileLocations locations, TextWriter output)
     {
         var settings = FitOverrides.Apply(FitSettings.Default, options.Overrides);
         var stopwatch = Stopwatch.StartNew();
@@ -120,9 +124,9 @@ internal static class TrainPriorCommand
         output.WriteLine($"train-prior: {corpus.Train.Count} training rows prepared in {stopwatch.Elapsed.TotalSeconds:F1} s; recipe {TrainCommand.Describe(settings)}");
 
         stopwatch.Restart();
-        var prior = ConceptPriorTrainer.Fit(corpus, settings);
-        var validation = ConceptPriorTrainer.CrossValidate(corpus, settings);
-        output.WriteLine($"train-prior: fitted {prior.Count} weights in {stopwatch.Elapsed.TotalSeconds:F1} s, sha256 {prior.Sha256}");
+        var prior = empty ? ConceptPriorTrainer.Empty(settings) : ConceptPriorTrainer.Fit(corpus, settings);
+        var validation = ConceptPriorTrainer.CrossValidate(corpus, settings, empty: empty);
+        output.WriteLine($"train-prior: {(empty ? "the explicit empty prior (--empty), not fitted" : "fitted")} {prior.Count} weights in {stopwatch.Elapsed.TotalSeconds:F1} s, sha256 {prior.Sha256}");
         for (var fold = 0; fold < validation.FoldRows.Count; fold++)
         {
             output.WriteLine($"train-prior: fold {fold + 1}: {validation.FoldCorrect[fold]}/{validation.FoldRows[fold]}");

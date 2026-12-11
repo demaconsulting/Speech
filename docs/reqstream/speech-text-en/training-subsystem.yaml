@@ -172,6 +172,7 @@ sections:
               - SpeechTextEn-Training-ConceptPriorTrainer-SharedRoles
               - SpeechTextEn-Training-ConceptPriorTrainer-SharedFit
               - SpeechTextEn-Training-ConceptPriorTrainer-EmptyPrior
+              - SpeechTextEn-Training-ConceptPriorTrainer-ExplicitEmptyPrior
               - SpeechTextEn-Training-ConceptPriorTrainer-FitFailure
               - SpeechTextEn-Training-ConceptPriorTrainer-CanonicalFile
               - SpeechTextEn-Training-ConceptPriorTrainer-StrictParse
@@ -184,6 +185,7 @@ sections:
               - SpeechTextEn-Training-TrainPriorCommand-WritesPriorAndCrossValidation
               - SpeechTextEn-Training-TrainPriorCommand-Deterministic
               - SpeechTextEn-Training-TrainPriorCommand-RecordsPriorBlock
+              - SpeechTextEn-Training-TrainPriorCommand-EmptyOption
               - SpeechTextEn-Training-TrainPriorCommand-FrozenPrior
               - SpeechTextEn-Training-TrainCommand-PriorFileInput
               - SpeechTextEn-Training-TrainCommand-CheckPriorFile

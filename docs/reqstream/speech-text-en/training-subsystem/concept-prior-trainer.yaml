@@ -70,6 +70,23 @@ sections:
                   - ConceptPriorTrainer_Fit_NoRowTakesPart_GivesAnEmptyPrior
                   - ConceptPrior_None_HasNoWeights
 
+              - id: SpeechTextEn-Training-ConceptPriorTrainer-ExplicitEmptyPrior
+                title: >-
+                  The ConceptPriorTrainer unit shall make, for given fit settings, an explicit empty prior that
+                  has no weight and is stored with the settings' scale and temperature and the embedded
+                  concept catalog, without fitting anything, and shall measure its held-out-lemma
+                  cross-validation over the same rows as a fitted prior, scoring every row by the tie rule of
+                  the runtime (the earlier candidate).
+                justification: |
+                  Whether the shared layer earns its bytes is a question the owner decides on numbers: the
+                  development accuracy with and without it, and what it is worth for words that were never
+                  fitted. A switched-off layer must be a real, recorded state of the model and not an absent
+                  file, and its cross-validation is the baseline that the fitted prior's must be read
+                  against.
+                tests:
+                  - ConceptPriorTrainer_Empty_Settings_GivesAPriorWithoutWeights
+                  - ConceptPriorTrainer_CrossValidate_EmptyPrior_ScoresTheSameRowsByTheTieRule
+
               - id: SpeechTextEn-Training-ConceptPriorTrainer-FitFailure
                 title: >-
                   The ConceptPriorTrainer unit shall throw InvalidDataException for fit settings out of their
