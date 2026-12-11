@@ -35,11 +35,20 @@ folder (`--model-dir`, or `--record-dir` for an evaluation record). Every comman
 code 2, before anything is read, fitted or written.
 
 **Paths.** `CommittedArtifacts.SamePath(a, b)` compares full paths after every link is resolved
-(`LeakageChecker.ResolveRealPath`) with the comparison the operating system uses for paths (so another case is the same
-path on Windows), through `Path.GetRelativePath`; `Contains(path)` is true for the model, the record, the prior, the
-pins and for everything inside the evaluation record folder (the external record folder included), and for nothing else
-(a folder that merely begins like the evaluation folder's name is not inside it). A relative path, a `..` segment, a
-link or a trailing separator is therefore the committed path. `RequireLayout(command, alternative)` refuses, naming the
+(`LeakageChecker.ResolveRealPath`), component by component (`LeakageChecker.IsSamePath`, `PathCase`). Components that
+differ only in letter case are the same place only when the file system of the folder that holds them says so; the
+operating system is never asked, because case sensitivity belongs to the file system (a macOS volume is
+case-insensitive by default, a Linux mount can be, a Windows folder can be case-sensitive). The file system is asked in
+this order: when exactly one of the two spellings exists they are two entries; when both exist they are two entries only
+if the folder lists both names exactly; when neither exists a probe file with a unique mixed-case name is created in
+the nearest existing ancestor folder and looked up under its upper-case spelling (the answer is cached per folder, and
+the probe file is deleted). When the file system cannot be asked (the folder is not writable or cannot be listed) the
+spellings are treated as the same place: a guard that refuses writes to committed files takes the safer direction, so a
+spelling that may be a committed file is refused rather than written. `Contains(path)` is true for the model, the
+record, the prior, the pins and for everything inside the evaluation record folder (the external record folder
+included), and for nothing else (a folder that merely begins like the evaluation folder's name is not inside it). A
+relative path, a `..` segment, a link or a trailing separator is therefore the committed path.
+`RequireLayout(command, alternative)` refuses, naming the
 command and the option that names the location instead, committed locations derived from a data folder that is not
 `<repository>/data/text-en`: they would be the folders around it. It is called whenever a default location is used.
 
@@ -49,7 +58,8 @@ command and the option that names the location instead, committed locations deri
 **Error Handling**: null arguments throw `ArgumentNullException`; a refusal throws `InvalidDataException`; a link cycle
 while resolving a path is an `IOException` from `LeakageChecker.ResolveRealPath`; both are caught by the commands.
 
-**Dependencies**: `LeakageChecker` (the real-path resolution), `TrainCommand` (the file names).
+**Dependencies**: `LeakageChecker` (the real-path resolution and the file-system-aware path comparison), `TrainCommand`
+(the file names).
 
 **Callers**: `TrainCommand.AuthorizeFit` (for `train` and `train-prior`), `EvaluateCommand`, `EvaluateExternalCommand`
 and `CheckDataCommand` (the leakage report), and the unit tests.

@@ -10,7 +10,8 @@ namespace DemaConsulting.Speech.Text.En.Trainer.TrainingSubsystem;
 ///     <para>
 ///     The locations are derived from the data folder (<c>&lt;repository&gt;/data/text-en</c>), the way every command derives
 ///     them, so a command run against another checkout names that checkout's files. Paths are compared as full paths with every
-///     link resolved (<see cref="LeakageChecker.ResolveRealPath"/>) and with the comparison of the operating system, so a relative
+///     link resolved (<see cref="LeakageChecker.ResolveRealPath"/>) and with the letter case of the file system that holds them (asked
+///     of the file system, <see cref="LeakageChecker.IsSamePath"/>, never assumed from the operating system), so a relative
 ///     path, a <c>..</c> segment, a link or another spelling of a committed path is the committed path.
 ///     </para>
 ///     <para>
@@ -63,8 +64,9 @@ internal sealed record CommittedArtifacts(
     }
 
     /// <summary>
-    ///     Tells whether two paths name the same place: the same full path once links are resolved, compared as the operating
-    ///     system compares paths.
+    ///     Tells whether two paths name the same place: the same full path once links are resolved, with letter case compared as
+    ///     the file system of each folder compares it (<see cref="LeakageChecker.IsSamePath"/>), not as the operating system
+    ///     usually does. Spellings that may be one file when the file system cannot be asked count as the same.
     /// </summary>
     /// <param name="first">The first path. Must not be null.</param>
     /// <param name="second">The second path. Must not be null.</param>
@@ -74,7 +76,7 @@ internal sealed record CommittedArtifacts(
     {
         ArgumentNullException.ThrowIfNull(first);
         ArgumentNullException.ThrowIfNull(second);
-        return Path.GetRelativePath(LeakageChecker.ResolveRealPath(first), LeakageChecker.ResolveRealPath(second)) == ".";
+        return LeakageChecker.IsSamePath(first, second);
     }
 
     /// <summary>

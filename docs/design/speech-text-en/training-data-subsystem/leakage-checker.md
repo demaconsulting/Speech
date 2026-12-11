@@ -37,7 +37,14 @@ five-grams occur in the union of all five-grams of all evaluation sets.
   splits in file order).
 - **WriteReport(path, rows)** (static): writes the rows in the format of `leakage-report.tsv` (header
   `eval_set eval_sentences split rows exact near_duplicate share_5gram`, UTF-8 without byte order mark, LF).
-- **IsInside(directory, root)** (static): whether a folder is the data folder or lies below it, by full path.
+- **IsInside(directory, root)** (static): whether a folder is the data folder or lies below it, by full path with every
+  link resolved, comparing path components. **IsSamePath(first, second)** (static) is the same comparison for equality.
+  Two components that differ only in letter case are one component only when the file system of the folder that holds
+  them ignores case (the nested `PathCase` helper asks it: when one spelling exists and the other does not they differ,
+  when both exist they differ if the folder lists both names, and otherwise a uniquely named probe file is created in
+  the nearest existing ancestor folder and looked up in upper case, the answer cached per folder); the operating system
+  is never consulted. When the file system cannot be asked (not writable, not listable) the spellings count as the same
+  place, the safe direction for the committed-artifact guard.
 
 **Error Handling**: violations are findings; a missing or empty evaluation folder, or an evaluation file without a
 sentence, is an exception that `CheckDataCommand` reports as a usage error, because silently passing without evaluating

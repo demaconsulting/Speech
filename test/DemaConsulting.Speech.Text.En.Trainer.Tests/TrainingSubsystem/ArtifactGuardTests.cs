@@ -60,7 +60,7 @@ public sealed class ArtifactGuardTests
         Assert.Contains("--model-dir <dir>", exception.Message, StringComparison.Ordinal);
     }
 
-    /// <summary>Proves paths are compared as full paths: a relative path, a .. segment, a repeated separator and (where the file system is case-insensitive) another case are the same path, and a sibling is not.</summary>
+    /// <summary>Proves paths are compared as full paths: a relative path, a .. segment, a repeated separator and a trailing separator are the same path, and a sibling is not. The letter case is decided by the file system, in the next test.</summary>
     [Fact]
     public void CommittedArtifacts_SamePath_AnySpellingOfOnePath_IsTheSame()
     {
@@ -75,12 +75,65 @@ public sealed class ArtifactGuardTests
         Assert.True(CommittedArtifacts.SamePath(Committed.Record, viaParent));
         Assert.True(CommittedArtifacts.SamePath(viaOther, Committed.Record));
         Assert.True(CommittedArtifacts.SamePath(relative, Committed.Record));
-        Assert.Equal(OperatingSystem.IsWindows(), CommittedArtifacts.SamePath(Committed.Record, Committed.Record.ToUpperInvariant()));
+        Assert.True(CommittedArtifacts.SamePath(trainer + Path.DirectorySeparatorChar, trainer));
+        Assert.True(CommittedArtifacts.SamePath(Path.Combine(trainer, ".", "training.json"), Committed.Record));
+        Assert.True(CommittedArtifacts.SamePath(Path.Combine(trainer, "training.json") + Path.AltDirectorySeparatorChar, Committed.Record));
         Assert.False(CommittedArtifacts.SamePath(Committed.Record, Committed.Prior));
         Assert.False(CommittedArtifacts.SamePath(Committed.Record, trainer));
         Assert.False(CommittedArtifacts.SamePath(Committed.Record, Committed.Record + "x"));
+        Assert.False(CommittedArtifacts.SamePath(Committed.Record, Path.Combine(trainer, "training.json", "x")));
         Assert.Throws<ArgumentNullException>(() => CommittedArtifacts.SamePath(null!, "x"));
         Assert.Throws<ArgumentNullException>(() => CommittedArtifacts.SamePath("x", null!));
+    }
+
+    /// <summary>
+    ///     Proves another letter case of a path is the same path exactly when the file system of the folder says so, whatever the
+    ///     operating system: the expectation is the file system's own answer for a real file (does the other spelling open it?),
+    ///     asked without the code under test, for the file, for a folder in the path and for a path that does not exist yet.
+    /// </summary>
+    [Fact]
+    public void CommittedArtifacts_SamePath_OtherCase_IsTheSameExactlyWhenTheFileSystemSaysSo()
+    {
+        // Arrange: a real file with letters of both cases in its name, in a real folder
+        var folder = Path.Combine(Path.GetTempPath(), "Guard-Case-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(Path.Combine(folder, "Sub"));
+        try
+        {
+            var file = Path.Combine(folder, "Sub", "Training-Record.json");
+            File.WriteAllText(file, "{}");
+            var upperFile = Path.Combine(folder, "Sub", "TRAINING-RECORD.JSON");
+            var upperFolder = Path.Combine(folder, "SUB", "Training-Record.json");
+            var lowerAll = file.ToLowerInvariant();
+
+            // The expectation, from the file system alone: the file opens under the other spelling or it does not
+            var fileIsCaseInsensitive = File.Exists(upperFile);
+            var lowerFileIsTheFile = File.Exists(lowerAll);
+            var folderIsCaseInsensitive = File.Exists(upperFolder);
+
+            // Act / Assert: an existing file and an existing folder
+            Assert.Equal(fileIsCaseInsensitive, CommittedArtifacts.SamePath(file, upperFile));
+            Assert.Equal(folderIsCaseInsensitive, CommittedArtifacts.SamePath(file, upperFolder));
+            Assert.Equal(lowerFileIsTheFile, CommittedArtifacts.SamePath(file, lowerAll));
+            Assert.True(CommittedArtifacts.SamePath(file, file));
+            Assert.False(CommittedArtifacts.SamePath(file, Path.Combine(folder, "Sub", "Training-Record.json.old")));
+
+            // A file that is not there yet, and a folder that is not there yet, follow the folder that would hold them
+            var fresh = Path.Combine(folder, "Sub", "Fresh-File.json");
+            var freshUpper = Path.Combine(folder, "Sub", "FRESH-FILE.JSON");
+            Assert.Equal(fileIsCaseInsensitive, CommittedArtifacts.SamePath(fresh, freshUpper));
+            var deepFresh = Path.Combine(folder, "Sub", "New-Folder", "Fresh-File.json");
+            var deepFreshUpper = Path.Combine(folder, "Sub", "NEW-FOLDER", "FRESH-FILE.JSON");
+            Assert.Equal(fileIsCaseInsensitive, CommittedArtifacts.SamePath(deepFresh, deepFreshUpper));
+
+            // Containment follows the same answer: the evaluation folder is looked for under another case of the test folder
+            var committed = CommittedArtifacts.Of(Path.Combine(folder, "Data", "Text-En"));
+            var upperRoot = Path.Combine(Path.GetDirectoryName(folder)!, Path.GetFileName(folder).ToUpperInvariant());
+            Assert.Equal(Directory.Exists(upperRoot), committed.Contains(Path.Combine(upperRoot, "Docs", "Evaluation", "Text-En", "Summary.tsv")));
+        }
+        finally
+        {
+            Directory.Delete(folder, true);
+        }
     }
 
     /// <summary>Proves a link to a committed file or folder is the committed path: a symbolic link or junction cannot hide a committed artifact.</summary>

@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Globalization;
 using System.Text;
 
@@ -190,16 +191,27 @@ internal sealed class LeakageChecker
         IsLexicallyInside(ResolveRealPath(directory), ResolveRealPath(root));
 
     /// <summary>
-    ///     Determines whether a full path lies inside (or is) a root by comparing the path text only.
+    ///     Determines whether a full path lies inside (or is) a root by comparing the path components, without following links.
     /// </summary>
+    /// <remarks>
+    ///     Components are compared exactly; two components that differ only in letter case are the same component when the
+    ///     file system of the folder that holds them ignores case (<see cref="PathCase"/>), not when the operating system
+    ///     usually does.
+    /// </remarks>
     /// <param name="directory">The folder.</param>
     /// <param name="root">The root.</param>
     /// <returns><see langword="true"/> when <paramref name="directory"/> is <paramref name="root"/> or below it.</returns>
-    public static bool IsLexicallyInside(string directory, string root)
-    {
-        var relative = Path.GetRelativePath(Path.GetFullPath(root), Path.GetFullPath(directory));
-        return relative == "." || (!relative.StartsWith("..", StringComparison.Ordinal) && !Path.IsPathRooted(relative));
-    }
+    public static bool IsLexicallyInside(string directory, string root) => PathCase.IsInside(directory, root);
+
+    /// <summary>
+    ///     Determines whether two paths name the same place: the same real path once every link is resolved, with letter case
+    ///     compared as the file system of each folder compares it.
+    /// </summary>
+    /// <param name="first">The first path.</param>
+    /// <param name="second">The second path.</param>
+    /// <returns><see langword="true"/> when the paths are, or may be, the same place.</returns>
+    public static bool IsSamePath(string first, string second) =>
+        PathCase.IsSame(ResolveRealPath(first), ResolveRealPath(second));
 
     /// <summary>
     ///     Resolves a path to its real location by following symbolic links and junctions on every existing component.
@@ -575,4 +587,218 @@ internal sealed class LeakageChecker
     /// <param name="value">The value.</param>
     /// <returns>The text.</returns>
     private static string Format(int value) => value.ToString(CultureInfo.InvariantCulture);
+}
+
+/// <summary>
+///     Compares paths component by component, deciding whether two spellings that differ only in letter case are one place from
+///     the file system itself, never from the operating system.
+/// </summary>
+/// <remarks>
+///     <para>
+///     Case sensitivity is a property of a file system, and of a folder in it (macOS volumes are case-insensitive by default,
+///     Linux can mount one, Windows can mark a folder case-sensitive), so no operating-system test answers it. For two components
+///     that differ only in case, the folder that holds them is asked: (1) when exactly one of the two spellings exists, the
+///     file system tells them apart; (2) when both exist, they are two entries when the folder lists both names exactly and
+///     one entry otherwise; (3) when neither exists, a uniquely named probe file is created in the nearest existing ancestor
+///     folder and looked up under another case (the answer is cached per folder). When the file system cannot be asked (the
+///     folder is not writable, the listing fails), the spellings are treated as the same place: the safer direction for a guard
+///     that refuses writes to committed files, since a spelling that may be a committed file is refused rather than written.
+///     </para>
+///     <para>
+///     Thread-safe.
+///     </para>
+/// </remarks>
+internal static class PathCase
+{
+    /// <summary>The probe answer per folder: whether the folder ignores letter case.</summary>
+    private static readonly ConcurrentDictionary<string, bool> InsensitiveFolders = new(StringComparer.Ordinal);
+
+    /// <summary>
+    ///     Determines whether a full path lies inside (or is) a root, comparing components.
+    /// </summary>
+    /// <param name="directory">The path.</param>
+    /// <param name="root">The root.</param>
+    /// <returns><see langword="true"/> when <paramref name="directory"/> is <paramref name="root"/> or below it.</returns>
+    public static bool IsInside(string directory, string root)
+    {
+        var (directoryRoot, directoryParts) = Split(directory);
+        var (rootRoot, rootParts) = Split(root);
+        return IsPrefix(directoryRoot, directoryParts, rootRoot, rootParts);
+    }
+
+    /// <summary>
+    ///     Determines whether two full paths name the same place, comparing components.
+    /// </summary>
+    /// <param name="first">The first path.</param>
+    /// <param name="second">The second path.</param>
+    /// <returns><see langword="true"/> when the paths are, or may be, the same place.</returns>
+    public static bool IsSame(string first, string second)
+    {
+        var (firstRoot, firstParts) = Split(first);
+        var (secondRoot, secondParts) = Split(second);
+        return firstParts.Length == secondParts.Length && IsPrefix(firstRoot, firstParts, secondRoot, secondParts);
+    }
+
+    /// <summary>
+    ///     Asks the file system of a folder whether it ignores letter case, by creating and looking up a probe file.
+    /// </summary>
+    /// <param name="directory">An existing folder.</param>
+    /// <returns><see langword="true"/> when the folder ignores case, <see langword="false"/> when it distinguishes it, <see langword="null"/> when it cannot be asked (not writable, not there).</returns>
+    public static bool? ProbeFolder(string directory)
+    {
+        // A name with both letter cases, so its upper-case spelling differs from it
+        var name = "CaseProbe-" + Guid.NewGuid().ToString("N");
+        var path = Path.Combine(directory, name);
+        try
+        {
+            // The name is unique, so the file is new; creating it needs write access, which is what the probe tests
+            File.WriteAllBytes(path, []);
+            try
+            {
+                return File.Exists(Path.Combine(directory, name.ToUpperInvariant()));
+            }
+            finally
+            {
+                File.Delete(path);
+            }
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or System.Security.SecurityException or NotSupportedException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>
+    ///     Compares the components of a path with those of a prefix.
+    /// </summary>
+    /// <param name="root">The root of the path.</param>
+    /// <param name="parts">The components of the path.</param>
+    /// <param name="prefixRoot">The root of the prefix.</param>
+    /// <param name="prefixParts">The components of the prefix.</param>
+    /// <returns><see langword="true"/> when the path begins with the prefix.</returns>
+    private static bool IsPrefix(string root, string[] parts, string prefixRoot, string[] prefixParts)
+    {
+        // Roots are a drive or share (Windows, never case-sensitive) or "/" (no letters at all)
+        if (parts.Length < prefixParts.Length || !string.Equals(root, prefixRoot, StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        var parent = root;
+        for (var index = 0; index < prefixParts.Length; index++)
+        {
+            if (!SameComponent(parent, parts[index], prefixParts[index]))
+            {
+                return false;
+            }
+
+            parent = Path.Combine(parent, parts[index]);
+        }
+
+        return true;
+    }
+
+    /// <summary>
+    ///     Determines whether two names are the same entry of a folder.
+    /// </summary>
+    /// <param name="parent">The folder that holds the entries (it may not exist).</param>
+    /// <param name="first">The first name.</param>
+    /// <param name="second">The second name.</param>
+    /// <returns><see langword="true"/> when the names are equal, or differ only in case and may be one entry.</returns>
+    private static bool SameComponent(string parent, string first, string second)
+    {
+        if (string.Equals(first, second, StringComparison.Ordinal))
+        {
+            return true;
+        }
+
+        if (!string.Equals(first, second, StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        // The names differ only in case: ask the file system of the folder
+        var firstExists = Path.Exists(Path.Combine(parent, first));
+        var secondExists = Path.Exists(Path.Combine(parent, second));
+        if (firstExists != secondExists)
+        {
+            return false;
+        }
+
+        if (firstExists)
+        {
+            var listed = ListedNames(parent);
+            if (listed is not null)
+            {
+                return !(listed.Contains(first) && listed.Contains(second));
+            }
+        }
+
+        return IgnoresCase(parent) ?? true;
+    }
+
+    /// <summary>
+    ///     Lists the exact names of the entries of a folder.
+    /// </summary>
+    /// <param name="directory">The folder.</param>
+    /// <returns>The names, or <see langword="null"/> when the folder cannot be listed.</returns>
+    private static HashSet<string>? ListedNames(string directory)
+    {
+        try
+        {
+            return new HashSet<string>(
+                new DirectoryInfo(directory).EnumerateFileSystemInfos().Select(static info => info.Name),
+                StringComparer.Ordinal);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or System.Security.SecurityException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>
+    ///     Tells whether the file system at a folder ignores letter case, using the nearest existing ancestor folder.
+    /// </summary>
+    /// <param name="directory">The folder (it may not exist).</param>
+    /// <returns>The answer, or <see langword="null"/> when it cannot be found out.</returns>
+    private static bool? IgnoresCase(string directory)
+    {
+        var existing = directory;
+        while (!Directory.Exists(existing))
+        {
+            var parent = Path.GetDirectoryName(existing);
+            if (parent is null)
+            {
+                return null;
+            }
+
+            existing = parent;
+        }
+
+        if (InsensitiveFolders.TryGetValue(existing, out var known))
+        {
+            return known;
+        }
+
+        var probed = ProbeFolder(existing);
+        if (probed is { } answer)
+        {
+            InsensitiveFolders[existing] = answer;
+        }
+
+        return probed;
+    }
+
+    /// <summary>
+    ///     Splits a path into its root and its components.
+    /// </summary>
+    /// <param name="path">The path.</param>
+    /// <returns>The root and the components, with <c>.</c> and <c>..</c> resolved.</returns>
+    private static (string Root, string[] Parts) Split(string path)
+    {
+        var full = Path.GetFullPath(path);
+        var root = Path.GetPathRoot(full) ?? string.Empty;
+        var parts = full[root.Length..].Split([Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar], StringSplitOptions.RemoveEmptyEntries);
+        return (root, parts);
+    }
 }

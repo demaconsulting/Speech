@@ -28,13 +28,19 @@ fixture and the before-and-after hashes of the committed files. Nothing is mocke
   accepts the layout and refuses another folder with a message that names the command, `data/text-en` and the option to
   use.
 - **Path comparison**: the same path, a path with a `..` segment, a path through another folder and back, a relative
-  path and (on Windows) the upper-case path are the same path; a different file, the folder of a file and a file name
-  with a suffix are not; null arguments throw. A link to the trainer folder makes the record and the prior of the link
-  the committed ones and a file of the link that is not committed stays not committed (skipped, with the helper's
-  reason, where no link can be created). `Contains` is true for the model, record, prior, both pins, the evaluation
-  folder, a file in it, the external folder and a file in it (also through a `..` segment), and false for another file
-  of the trainer folder, the trainer folder itself, a data file, a folder whose name only begins like the evaluation
-  folder's, a sibling of it and a scratch path.
+  path, a trailing separator and a `.` segment are the same path; a different file, the folder of a file, a file below a
+  file and a file name with a suffix are not; null arguments throw. Another letter case of a path (of the file name, of
+  a folder in the path, of a file or folder that does not exist yet, of the whole path, and of the evaluation folder for
+  `Contains`) is the same path exactly when the file system says so: the test creates a real file and takes the
+  expectation from `File.Exists` of the other spelling, which does not use the code under test, so it asserts "same" on
+  a case-insensitive file system (Windows, macOS by default) and "different" on a case-sensitive one (Linux by default)
+  and is never skipped. The file-system probe (`PathCase.ProbeFolder`) agrees with the same `File.Exists` answer, leaves
+  no file behind and declines to answer (`null`, which the guard reads as "may be the same") for a folder that is not
+  there. A link to the trainer folder makes the record and the prior of the link the committed ones and a file of the
+  link that is not committed stays not committed (skipped, with the helper's reason, where no link can be created).
+  `Contains` is true for the model, record, prior, both pins, the evaluation folder, a file in it, the external folder
+  and a file in it (also through a `..` segment), and false for another file of the trainer folder, the trainer folder
+  itself, a data file, a folder whose name only begins like the evaluation folder's, a sibling of it and a scratch path.
 - **Rule**: for all eighteen combinations the outcome is as stated: nothing committed written is allowed whatever the
   inputs; all the committed files written with no input other than the committed one is allowed; with such an input the
   refusal contains `make this run an experiment`; a committed file written together with a scratch file with no such
@@ -54,8 +60,10 @@ fixture and the before-and-after hashes of the committed files. Nothing is mocke
 ##### Path comparison
 
 **Tests**: `CommittedArtifacts_SamePath_AnySpellingOfOnePath_IsTheSame`,
+`CommittedArtifacts_SamePath_OtherCase_IsTheSameExactlyWhenTheFileSystemSaysSo`,
 `CommittedArtifacts_Contains_LinkToCommittedFolder_IsCommitted`,
-`CommittedArtifacts_Contains_CommittedFilesAndTheEvaluationTree_OnlyThose`
+`CommittedArtifacts_Contains_CommittedFilesAndTheEvaluationTree_OnlyThose`; the file-system probe itself is verified
+by `LeakageChecker_IsInside_OtherCase_FollowsTheFileSystemOfTheFolder` (see *LeakageChecker* verification)
 
 ##### Rule
 

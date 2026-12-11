@@ -352,6 +352,41 @@ public sealed class LeakageCheckerTests
         Assert.Equal(expected, inside);
     }
 
+    /// <summary>Proves the probe of a folder's file system answers for a folder that can be written, and cannot answer (so the guard takes the safer direction) for one that is not there, and that the case of a path is decided by the file system of its folder.</summary>
+    [Fact]
+    public void LeakageChecker_IsInside_OtherCase_FollowsTheFileSystemOfTheFolder()
+    {
+        // Arrange
+        var folder = Path.Combine(Path.GetTempPath(), "Probe-Folder-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(folder);
+        try
+        {
+            // The file system's own answer, from a file made here
+            var name = "Probe-File-" + Guid.NewGuid().ToString("N");
+            File.WriteAllText(Path.Combine(folder, name), string.Empty);
+            var insensitive = File.Exists(Path.Combine(folder, name.ToUpperInvariant()));
+            var upperFolder = Path.Combine(Path.GetDirectoryName(folder)!, Path.GetFileName(folder).ToUpperInvariant());
+
+            // Act
+            var answer = PathCase.ProbeFolder(folder);
+            var missing = PathCase.ProbeFolder(Path.Combine(folder, "missing"));
+            var inside = LeakageChecker.IsInside(Path.Combine(upperFolder, "Eval"), folder);
+            var same = LeakageChecker.IsSamePath(Path.Combine(folder, "Eval"), Path.Combine(upperFolder, "EVAL"));
+
+            // Assert: the probe agrees with the file system and leaves nothing behind; a case variant counts only where the file system says so
+            Assert.Equal(insensitive, answer);
+            Assert.Null(missing);
+            Assert.Single(Directory.GetFileSystemEntries(folder));
+            Assert.Equal(insensitive, inside);
+            Assert.Equal(insensitive, same);
+            Assert.False(LeakageChecker.IsInside(Path.Combine(folder + "-other", "Eval"), folder));
+        }
+        finally
+        {
+            Directory.Delete(folder, true);
+        }
+    }
+
     /// <summary>Proves a link outside the root that points into it counts as inside, and a link inside the root that points out counts as outside.</summary>
     [Fact]
     public void LeakageChecker_IsInside_LinkedPaths_UseRealLocations()

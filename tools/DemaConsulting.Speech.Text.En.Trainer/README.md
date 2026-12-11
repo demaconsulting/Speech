@@ -104,7 +104,9 @@ prior, the pins and the evaluation records) is free; a run that writes one must 
 other than the committed one (no recipe override, no other prior, model, record or pins) and every file it writes a
 committed artifact. So `--model-dir` set to the committed trainer folder, which holds the committed record and prior but
 not the model, is refused instead of leaving a half-replaced state, and paths are compared as full paths with links
-resolved, so no spelling of a committed path escapes the rule.
+resolved and with the letter case of the file system that holds them (asked of the file system, never assumed from the
+operating system; when it cannot be asked, spellings that may be one file count as one), so no spelling of a committed
+path escapes the rule.
 
 Exit codes: `0` trained or current, `1` stale, `2` usage, I/O or data error (including a group that does not converge,
 a missing or unusable prior file when training, a recipe the prior was not fitted with, a refused experiment and a label

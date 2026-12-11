@@ -34,18 +34,26 @@ sections:
 
               - id: SpeechTextEn-Training-ArtifactGuard-PathComparison
                 title: >-
-                  The CommittedArtifacts class shall compare paths as full paths with every link resolved and as the
-                  operating system compares them, so that a relative path, a parent segment, a link or another case of
-                  a committed path is that path, and shall treat as committed the model, the record, the prior, the
+                  The CommittedArtifacts class shall compare paths as full paths with every link resolved and with
+                  letter case decided by the file system that holds the path, not by the operating system (two
+                  spellings that differ only in case are one path when that file system ignores case, are two when
+                  it distinguishes case, and are one when it cannot be asked), so that a relative path, a parent
+                  segment, a link or another case of a committed path is that path wherever the file system says
+                  so, and shall treat as committed the model, the record, the prior, the
                   pins and everything inside the evaluation record folder, and nothing else.
                 justification: |
                   The guard is only as good as its comparison. A committed file that can be named in another
                   spelling would be written by an experiment that was meant to be refused, and a folder that only
-                  begins like the evaluation records' must not be refused.
+                  begins like the evaluation records' must not be refused. Case sensitivity is a property of the
+                  file system (macOS volumes ignore case by default, Linux mounts and Windows folders can differ),
+                  so an operating-system test would be wrong on some machine; when the file system cannot be asked,
+                  the spellings that may be one file are treated as one, the safer direction for a guard.
                 tests:
                   - CommittedArtifacts_SamePath_AnySpellingOfOnePath_IsTheSame
+                  - CommittedArtifacts_SamePath_OtherCase_IsTheSameExactlyWhenTheFileSystemSaysSo
                   - CommittedArtifacts_Contains_LinkToCommittedFolder_IsCommitted
                   - CommittedArtifacts_Contains_CommittedFilesAndTheEvaluationTree_OnlyThose
+                  - LeakageChecker_IsInside_OtherCase_FollowsTheFileSystemOfTheFolder
 
               - id: SpeechTextEn-Training-ArtifactGuard-Rule
                 title: >-
