@@ -93,8 +93,9 @@ the 490 KB model in about 2.3 ms on a loaded machine), and the image in memory i
   no options and a message
 - **Locations(options, dataRoot, currentDirectory, command)** (internal): the model, record and prior paths; refuses,
   naming the command, a data folder that is not `data/text-en` when no `--model-dir` is given
-- **AuthorizeFit(command, options, dataRoot, locations, priorIsInput, writes)** (internal): builds the `RunScope` of a
-  fit command (the files it writes, the recipe overrides and the prior as inputs that may make it an experiment) and
+- **AuthorizeFit(command, options, dataRoot, locations, prior, writes)** (internal): builds the `RunScope` of a
+  fit command (the files it writes, the recipe overrides as an input that may make it an experiment, and the prior
+  classified by `PriorUse`: an input for `train`, an output for `train-prior`) and
   authorizes it; shared with `train-prior`
 - **LoadPrior(path)** and **TryReadRecord(path)** (internal): the prior as above; the record when the file holds a valid
   record of this schema, else null

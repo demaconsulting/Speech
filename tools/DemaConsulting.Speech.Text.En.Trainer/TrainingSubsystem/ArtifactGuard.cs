@@ -3,6 +3,19 @@ using DemaConsulting.Speech.Text.En.Trainer.TrainingDataSubsystem;
 namespace DemaConsulting.Speech.Text.En.Trainer.TrainingSubsystem;
 
 /// <summary>
+///     Whether a command reads the concept prior (<c>train</c>, <c>evaluate</c>) or writes it (<c>train-prior</c>), so the guard
+///     classifies <c>--prior</c> as an experiment input or as an output that must not alias another artifact.
+/// </summary>
+internal enum PriorUse
+{
+    /// <summary>The prior is read: another file than the committed prior makes the run an experiment.</summary>
+    Input,
+
+    /// <summary>The prior is written: the committed run writes the committed prior, a scratch run a file of its own.</summary>
+    Output,
+}
+
+/// <summary>
 ///     The committed artifacts of a repository that the trainer commands read or write: the heteronym model, the training record,
 ///     the frozen concept prior, the pins of the external datasets and the evaluation records.
 /// </summary>
@@ -26,6 +39,7 @@ namespace DemaConsulting.Speech.Text.En.Trainer.TrainingSubsystem;
 /// <param name="Pins">The pins of the external datasets and their per-file pins.</param>
 /// <param name="EvaluationDirectory">The folder of the evaluation record (it contains the external evaluation record folder).</param>
 /// <param name="ExternalDirectory">The folder of the external evaluation record.</param>
+/// <param name="Data">The data folder the artifacts were derived from (the training data, the evaluation sets, <c>README.md</c> and <c>MANIFEST.tsv</c> are in it).</param>
 internal sealed record CommittedArtifacts(
     string Repository,
     bool Layout,
@@ -34,7 +48,8 @@ internal sealed record CommittedArtifacts(
     string Prior,
     IReadOnlyList<string> Pins,
     string EvaluationDirectory,
-    string ExternalDirectory)
+    string ExternalDirectory,
+    string Data)
 {
     /// <summary>
     ///     Derives the committed locations from a data folder.
@@ -60,8 +75,21 @@ internal sealed record CommittedArtifacts(
             Path.Combine(trainer, TrainCommand.PriorFileName),
             [Path.Combine(trainer, "external-sources.json"), Path.Combine(trainer, "external-files.tsv")],
             evaluation,
-            Path.Combine(evaluation, "external"));
+            Path.Combine(evaluation, "external"),
+            root);
     }
+
+    /// <summary>
+    ///     Gets the folders that hold committed files: the trainer folder (record, prior, pins and the tool's sources), the model
+    ///     folder, the data folder and the evaluation record folder. A scratch run writes in none of them.
+    /// </summary>
+    public IReadOnlyList<string> Folders =>
+    [
+        Path.GetDirectoryName(Record)!,
+        Path.GetDirectoryName(Model)!,
+        Data,
+        EvaluationDirectory,
+    ];
 
     /// <summary>
     ///     Tells whether two paths name the same place: the same full path once links are resolved, with letter case compared as
@@ -93,6 +121,20 @@ internal sealed record CommittedArtifacts(
             || SamePath(path, Prior)
             || Pins.Any(pin => SamePath(path, pin))
             || LeakageChecker.IsInside(path, EvaluationDirectory);
+    }
+
+    /// <summary>
+    ///     Tells whether a path is a committed artifact (<see cref="Contains"/>) or lies inside a folder that holds committed files
+    ///     (<see cref="Folders"/>): the data files, <c>README.md</c> and <c>MANIFEST.tsv</c>, the trainer's own sources, the other
+    ///     files of the model folder.
+    /// </summary>
+    /// <param name="path">The path of a file a command would write. Must not be null.</param>
+    /// <returns><see langword="true"/> when the path is a committed artifact or in a committed folder.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="path"/> is null.</exception>
+    public bool IsCommittedOrInCommittedFolder(string path)
+    {
+        ArgumentNullException.ThrowIfNull(path);
+        return Contains(path) || Folders.Any(folder => LeakageChecker.IsInside(path, folder));
     }
 
     /// <summary>
@@ -130,6 +172,14 @@ internal sealed record CommittedArtifacts(
 ///     Paths are compared by <see cref="CommittedArtifacts.SamePath"/>, so relative paths, <c>..</c> segments and links cannot
 ///     hide a committed file. Reading is never restricted: <c>--check</c> runs and the studies write nothing.
 ///     </para>
+///     <para>
+///     <b>The prior is an input or an output, stated explicitly.</b> <c>train</c> and <c>evaluate</c> read <c>--prior</c>
+///     (<see cref="PriorInput"/>): a prior other than the committed one makes the run an experiment. <c>train-prior</c> writes it
+///     (<see cref="PriorOutput"/>): an explicit prior is the committed prior in the committed run and a file of its own in a scratch
+///     run, never another artifact, so the committed prior, the model, the record, the evaluation files, the data files and the
+///     other files of the committed folders cannot be overwritten with the text of a prior. Reading the committed prior as an input
+///     is always fine.
+///     </para>
 /// </remarks>
 internal sealed class RunScope
 {
@@ -147,6 +197,9 @@ internal sealed class RunScope
 
     /// <summary>The descriptions of the inputs that are not the committed ones.</summary>
     private readonly List<string> _experimentInputs = [];
+
+    /// <summary>The refusals that hold whatever else the run does (an output that aliases another artifact, an experiment without a scratch folder).</summary>
+    private readonly List<string> _refusals = [];
 
     /// <summary>
     ///     Initializes the scope of a run.
@@ -198,11 +251,78 @@ internal sealed class RunScope
     }
 
     /// <summary>
+    ///     States the concept prior of a command that reads it (<c>train</c>, <c>evaluate</c>): an input, committed when it is the
+    ///     committed prior.
+    /// </summary>
+    /// <param name="description">What the input is, for the message (an option and its value).</param>
+    /// <param name="path">The prior file, or null when it cannot be told (then it is not the committed one).</param>
+    /// <returns>This scope.</returns>
+    public RunScope PriorInput(string description, string? path) =>
+        Input(description, path is not null && CommittedArtifacts.SamePath(path, _committed.Prior));
+
+    /// <summary>
+    ///     States the concept prior of a command that writes it (<c>train-prior</c>): an output, whose name decides what the run is.
+    /// </summary>
+    /// <remarks>
+    ///     <para>
+    ///     The only writer of the committed prior is the committed run, which has no <c>--model-dir</c>: there an explicit prior must
+    ///     be the committed prior, so another file is an experiment that needs <c>--model-dir</c>. A scratch run (<c>--model-dir</c>)
+    ///     writes an explicit prior to a file that is none of the committed artifacts, lies in none of the folders that hold
+    ///     them, and is not the model or the record the run writes (it would replace the binary model or the record with the
+    ///     text of the prior). A prior that is not named takes the folder's place and is the committed prior exactly when the folder
+    ///     is the committed trainer folder, which is the committed run.
+    ///     </para>
+    /// </remarks>
+    /// <param name="path">The full path the prior is written to.</param>
+    /// <param name="isExplicit">Whether the path was named (<c>--prior</c>) rather than taken from the folder.</param>
+    /// <param name="scratchRun">Whether the run names a scratch folder (<c>--model-dir</c>).</param>
+    /// <param name="siblings">The other files the run writes (the model and the record), which the prior must not be.</param>
+    /// <returns>This scope.</returns>
+    public RunScope PriorOutput(string path, bool isExplicit, bool scratchRun, params string[] siblings)
+    {
+        _writes.Add(path);
+        if (!isExplicit)
+        {
+            return this;
+        }
+
+        if (!scratchRun)
+        {
+            if (!CommittedArtifacts.SamePath(path, _committed.Prior))
+            {
+                _refusals.Add(
+                    $"--prior {path} is not the committed prior, so this run is an experiment, and the committed run writes the committed prior only; "
+                    + "an experiment writes to a scratch folder (--model-dir <dir>) and never to the committed files");
+            }
+
+            return this;
+        }
+
+        if (_committed.IsCommittedOrInCommittedFolder(path))
+        {
+            _refusals.Add(
+                $"--prior {path} is a committed file or lies in a folder that holds committed files (the trainer, model, data and evaluation folders); "
+                + "a scratch run (--model-dir) never writes there, so name a file of its own");
+        }
+        else if (siblings.Any(sibling => CommittedArtifacts.SamePath(path, sibling)))
+        {
+            _refusals.Add($"--prior {path} is also the model or the record this run writes; name another file for the prior");
+        }
+
+        return this;
+    }
+
+    /// <summary>
     ///     Refuses a run that would put an experiment into the committed files, or that would write only some of them.
     /// </summary>
     /// <exception cref="InvalidDataException">The run breaks the rule of this class; the message names the inputs and the files.</exception>
     public void Authorize()
     {
+        if (_refusals.Count > 0)
+        {
+            throw new InvalidDataException($"{_command}: {string.Join("; ", _refusals)}");
+        }
+
         var committed = _writes.Where(_committed.Contains).ToList();
         if (committed.Count == 0)
         {

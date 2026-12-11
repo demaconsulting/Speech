@@ -342,10 +342,10 @@ internal static class TrainCommand
     /// <param name="options">The options.</param>
     /// <param name="dataRoot">The data folder.</param>
     /// <param name="locations">The files the command reads and writes.</param>
-    /// <param name="priorIsInput">Whether the prior file is an input of the command (<c>train</c>) and so an experiment input when it is not the committed prior; false when it is an output (<c>train-prior</c>), which the writes already cover.</param>
-    /// <param name="writes">The files the command writes.</param>
-    /// <exception cref="InvalidDataException">The run is an experiment that would write a committed artifact, or would write some of them only.</exception>
-    internal static void AuthorizeFit(string command, FitCommandOptions options, string dataRoot, FileLocations locations, bool priorIsInput, params string[] writes)
+    /// <param name="prior">Whether the prior file is an input of the command (<c>train</c>: an experiment input when it is not the committed prior) or an output (<c>train-prior</c>: the file the run writes, which must not alias another artifact).</param>
+    /// <param name="writes">The other files the command writes (the prior of <c>train-prior</c> is added from <paramref name="locations"/>).</param>
+    /// <exception cref="InvalidDataException">The run is an experiment that would write a committed artifact, or would write some of them only, or names a prior output that is another artifact.</exception>
+    internal static void AuthorizeFit(string command, FitCommandOptions options, string dataRoot, FileLocations locations, PriorUse prior, params string[] writes)
     {
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(locations);
@@ -356,10 +356,17 @@ internal static class TrainCommand
             scope.Writes(path);
         }
 
-        scope
-            .Input($"the recipe override {string.Join(" ", options.Overrides.Keys.Order(StringComparer.Ordinal))}", options.Overrides.Count == 0)
-            .Input($"--prior {locations.Prior}", !priorIsInput || CommittedArtifacts.SamePath(locations.Prior, committed.Prior))
-            .Authorize();
+        scope.Input($"the recipe override {string.Join(" ", options.Overrides.Keys.Order(StringComparer.Ordinal))}", options.Overrides.Count == 0);
+        if (prior == PriorUse.Input)
+        {
+            scope.PriorInput($"--prior {locations.Prior}", locations.Prior);
+        }
+        else
+        {
+            scope.PriorOutput(locations.Prior, options.Prior is not null, options.ModelDirectory is not null, locations.Model, locations.Record);
+        }
+
+        scope.Authorize();
     }
 
     /// <summary>
@@ -411,7 +418,7 @@ internal static class TrainCommand
 
         // One rule for every command: an experiment (an override, another prior) never writes a committed artifact, and a run that
         // writes one writes all of its committed counterparts; refused before anything is read or fitted.
-        AuthorizeFit(Name, options.Common, root, locations, priorIsInput: true, locations.Model, locations.Record);
+        AuthorizeFit(Name, options.Common, root, locations, PriorUse.Input, locations.Model, locations.Record);
 
         // The evaluation and gate settings are the code's; a threshold changes only by a reviewed change of the code,
         // and the check reports a record whose settings differ from them.

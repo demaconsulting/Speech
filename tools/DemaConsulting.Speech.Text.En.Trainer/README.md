@@ -162,14 +162,15 @@ description. Rows added later change the data hash of the headwords and not the 
 to change the file.
 
 Options: `--data <dir>`, `--model-dir <dir>` (write the file and update the record there instead of in the committed
-trainer folder), `--prior <file>` (the file to write; another file than the committed prior requires `--model-dir`),
-`--empty` (write the explicit empty prior, with no weight, instead of fitting one,
-stored with the recipe's scale and temperature like a fitted prior;
-the shared layer is then switched off and the cross-validation printed is that of the tie rule, the earlier candidate; a
-deliberate choice, not an experiment override, so it may be committed),
-and the experiment overrides `--lambda-prior`, `--scale`, `--prune`, `--natural-weight`, `--max-iterations` and
-`--tolerance` (they require `--model-dir`, and the committed trainer folder as `--model-dir` does not make them
-committed). Exit codes: `0` written, `2` usage, I/O or data error (including a refused experiment).
+trainer folder), `--prior <file>` (the file to write, an output: without `--model-dir` it must be the committed prior,
+with `--model-dir` a file of its own, never a committed file, the model or the record of the run, or a file of the
+trainer, model, data or evaluation folders), `--empty` (write the explicit empty prior, with no weight, instead of
+fitting one, stored with the recipe's scale and temperature like a fitted prior; the shared layer is then switched off
+and the cross-validation printed is that of the tie rule, the earlier candidate; a deliberate choice, not an experiment
+override, so it may be committed), and the experiment overrides `--lambda-prior`, `--scale`, `--prune`,
+`--natural-weight`, `--max-iterations` and `--tolerance` (they require `--model-dir`, and the committed trainer folder
+as `--model-dir` does not make them committed). Exit codes: `0` written, `2` usage, I/O or data error (including a
+refused experiment).
 
 ## evaluate
 
@@ -416,7 +417,7 @@ record:
 | `train-prior` | committed | prior, record's `prior` block | data, recipe, solver convergence | data error: 2 |
 | `train-prior --empty` | committed (a deliberate switch-off, not a recipe override) | prior, record's `prior` block | as above | as above |
 | `train-prior` with an override | experiment | `--model-dir` only | override text and range | no `--model-dir`, or the committed trainer folder as `--model-dir`: 2 |
-| `train-prior --prior P` | committed if `P` is the committed prior, else mixed | `P`, record's `prior` block when a valid record is there | as above | other `P` without `--model-dir`: 2 |
+| `train-prior --prior P` | committed if `P` is the committed prior (any spelling); else refused | `P`, record's `prior` block when a valid record is there | `P` is an output: with `--model-dir` a file of its own (no committed file, no file of a committed folder, not the run's model or record) | other `P` without `--model-dir`; a committed file or committed-folder file with `--model-dir`: 2 |
 | `train-prior --model-dir D` | scratch; committed if `D` is the committed trainer folder | `D/concept-prior.tsv`, `D/training.json` block | as above | as above |
 | `evaluate`, `--set`, `--gate`, `--bench` | none | nothing | model file, record settings, data files | missing model, harvested row without a source: 2; failed gate: 1 |
 | `evaluate --margin`, `--refits` | none | nothing | record of the model under test, its image hash, the prior it names, the prior's settings | no record, another model's record, another prior: 2 |

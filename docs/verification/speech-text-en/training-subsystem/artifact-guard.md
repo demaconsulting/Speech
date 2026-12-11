@@ -49,6 +49,17 @@ fixture and the before-and-after hashes of the committed files. Nothing is mocke
   `ExperimentInputs` report the inputs. The refusal names only the inputs that are not committed (not the committed
   ones), the committed folder and the advice to use a scratch folder; an alias of a committed path is refused like the
   path; a null command or committed set throws `ArgumentNullException`.
+- **Prior classification**: `IsCommittedOrInCommittedFolder` is true for the committed artifacts and for the trainer
+  source, an other file of the model folder, a data file, `README.md`, `MANIFEST.tsv` and a file of the external record
+  folder, and false for a scratch path and a folder whose name only begins like the data folder's; there are four
+  committed folders. `PriorInput` makes the run an experiment exactly when the prior is not the committed one (an alias
+  of the committed prior is committed; a prior that cannot be told is not). `PriorOutput` over eighteen combinations: in
+  the committed run the committed prior (also an alias, also not named) is allowed and the model, record, a data file or
+  an evaluation record file, and a scratch file, are refused with `is not the committed prior` and the advice for
+  `--model-dir`; in a scratch run the committed prior (also an alias), the model, the record, a data file and an
+  evaluation record file are refused with `committed file or lies in a folder`, a file of its own is allowed (named or
+  not), and the model or the record of the run (also through a `..` segment) is refused with
+  `also the model or the record`.
 
 #### Test Scenarios
 
@@ -73,3 +84,10 @@ by `LeakageChecker_IsInside_OtherCase_FollowsTheFileSystemOfTheFolder` (see *Lea
 
 The theory builds the scope for each combination and compares the outcome and the message with the expected one; the
 second test gives three inputs, one of them committed, and checks that the refusal names the two that are not.
+
+##### Prior classification
+
+**Tests**: `CommittedArtifacts_IsCommittedOrInCommittedFolder_FilesOfTheCommittedFolders_OnlyThose`,
+`RunScope_PriorInput_OtherThanTheCommittedPrior_IsAnExperimentInput`,
+`RunScope_PriorOutput_EveryCombination_FollowsTheRule` (a theory over eighteen combinations); the commands are
+verified end to end in *TrainPriorCommand* verification.

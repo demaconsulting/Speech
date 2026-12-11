@@ -73,3 +73,21 @@ sections:
                   - RunScope_Authorize_EveryCombination_FollowsTheRule
                   - RunScope_Authorize_Experiment_NamesTheInputsAndTheCommittedFiles
                   - RunScope_Authorize_AliasOfACommittedPath_IsRefusedForAnExperiment
+
+              - id: SpeechTextEn-Training-ArtifactGuard-PriorClassification
+                title: >-
+                  The RunScope class shall classify the concept prior explicitly as an input or an output: as an input
+                  (train, evaluate) it shall make the run an experiment exactly when it is not the committed prior; as
+                  an output (train-prior) it shall require an explicitly named file to be the committed prior in the
+                  committed run (no scratch folder), and in a scratch run shall refuse a file that is a committed
+                  artifact (the committed prior included), lies in a folder that holds committed files (trainer, model,
+                  data or evaluation folder), or is the model or the record the run writes, however the path is spelled.
+                justification: |
+                  A prior that is written is not an experiment input. Treating it as one let an explicit prior path
+                  that was the committed model, the record, a data file or an evaluation record authorize a write
+                  that replaced that file with the text of a prior, and let a scratch run overwrite the committed
+                  prior. Classifying the prior as an input or an output once, in the guard, closes every such alias.
+                tests:
+                  - CommittedArtifacts_IsCommittedOrInCommittedFolder_FilesOfTheCommittedFolders_OnlyThose
+                  - RunScope_PriorInput_OtherThanTheCommittedPrior_IsAnExperimentInput
+                  - RunScope_PriorOutput_EveryCombination_FollowsTheRule

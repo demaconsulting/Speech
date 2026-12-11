@@ -4009,3 +4009,18 @@ committed artifact. (8) `ResolvePriorPath` compared paths lexically (no links, c
 `d351381e` (same prior); new `train-prior` into the committed prior from the `d351381e` extract; committed `train`
 (model SHA-256 unchanged); `train --check` (exit 0, with the note that the frozen prior was fitted on other data);
 the full trainer test project.
+
+## Review round 4: the prior as an output, the evaluation record file set and the narrowed order claim (2026-12-11)
+
+Three review threads on PR 124. No model, prior or training-record byte changed (`heteronyms.bin` SHA-256
+`AF3ABB1B...FB08E18`, `concept-prior.tsv` `1a59b986...01b022` and `training.json` are as committed).
+
+1. **`train-prior --prior` is an output, not an experiment input.** The guard classified an explicit prior as an input
+   (so a path that was the committed model, the record, a data file or an evaluation record authorized the write, and
+   `prior.Save` replaced it with the text of a prior), and a scratch `--model-dir` run could target the committed prior.
+   The guard now classifies the prior once as an input (`train`, `evaluate`) or an output (`train-prior`, `PriorUse`):
+   in the committed run an explicit prior must be the committed prior; in a scratch run it must be a file of its own,
+   never a committed file (the committed prior included), a file of the trainer, model, data or evaluation folders, or
+   the model or record the run writes. Tests cover every artifact kind in both runs and the relative, `..` and
+   other-case spellings. A scratch run that names the committed trainer folder without `--prior` is still the committed
+   run, as before.

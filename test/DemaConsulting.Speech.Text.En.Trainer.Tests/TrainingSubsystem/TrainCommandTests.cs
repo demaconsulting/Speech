@@ -748,6 +748,154 @@ public sealed class TrainCommandTests
         Assert.Equal(before, Snapshot(fixture));
     }
 
+    /// <summary>Hashes a file, or says it is absent, so a test can prove a refused run neither changed nor created it.</summary>
+    /// <param name="path">The file.</param>
+    /// <returns>The SHA-256 in hex, or <c>absent</c>.</returns>
+    private static string Digest(string path) =>
+        File.Exists(path) ? Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(path))) : "absent";
+
+    /// <summary>Creates the artifacts a train-prior output must not be, besides the three committed ones, and lists them by name.</summary>
+    /// <param name="fixture">The fixture.</param>
+    /// <returns>The names and full paths of the model, the record, the prior, a pin, a data file, the README of the data folder, an evaluation record file, an external evaluation record file and a source file of the trainer.</returns>
+    private static (string Name, string Path)[] OtherArtifacts(TrainingFixture fixture)
+    {
+        var files = new (string Name, string Path)[]
+        {
+            ("model", fixture.CommittedModel),
+            ("record", fixture.CommittedRecord),
+            ("prior", fixture.CommittedPrior),
+            ("pins", Path.Combine(fixture.TrainerDirectory, "external-sources.json")),
+            ("data file", fixture.PathOf("train.tsv")),
+            ("data README", fixture.PathOf("README.md")),
+            ("evaluation record", Path.Combine(fixture.CommittedEvaluationDirectory, "summary.tsv")),
+            ("external record", Path.Combine(fixture.CommittedExternalDirectory, "summary.tsv")),
+            ("trainer source", Path.Combine(fixture.TrainerDirectory, "Program.cs")),
+        };
+        foreach (var (_, path) in files)
+        {
+            if (!File.Exists(path))
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+                File.WriteAllText(path, "content of " + Path.GetFileName(path) + "\n");
+            }
+        }
+
+        return files;
+    }
+
+    /// <summary>Spells a path in one of the ways that must not hide it: as it is, relative to the current directory, through a .. segment, and in another letter case.</summary>
+    /// <param name="fixture">The fixture, whose folder is the current directory of the commands.</param>
+    /// <param name="path">The full path of an existing file.</param>
+    /// <returns>The spellings; the other-case spelling is left out when the file system tells it is another file.</returns>
+    private static string[] Spellings(TrainingFixture fixture, string path)
+    {
+        var upper = path.ToUpperInvariant();
+        var spellings = new List<string>
+        {
+            path,
+            Path.GetRelativePath(fixture.BaseDirectory, path),
+            Path.Combine(Path.GetDirectoryName(path)!, "x", "..", Path.GetFileName(path)),
+        };
+        if (File.Exists(upper))
+        {
+            spellings.Add(upper);
+        }
+
+        return [.. spellings];
+    }
+
+    /// <summary>
+    ///     Proves thread 1 for the committed run: <c>train-prior --prior</c> names the file the prior is written to, so another file than the
+    ///     committed prior (the model, the record, a pin, a data file, an evaluation record file, a source file, or any other path) is an
+    ///     experiment that needs <c>--model-dir</c>, however it is spelled; the run is refused before anything is fitted, and not one of those
+    ///     files is changed (the binary model is not replaced by the text of a prior). The committed prior spelled relative, through a .. segment or in
+    ///     another case is the committed run and works.
+    /// </summary>
+    [Fact]
+    public void TrainCommand_Run_TrainPriorOutputNamesAnotherArtifactWithoutModelDirectory_ExitsTwoAndLeavesEveryFileAlone()
+    {
+        // Arrange
+        using var fixture = new TrainingFixture();
+        CommandHarness.TrainCommitted(fixture);
+        var artifacts = OtherArtifacts(fixture);
+        var before = artifacts.Select(static artifact => Digest(artifact.Path)).ToArray();
+        var failures = new List<string>();
+
+        // Act
+        foreach (var (name, path) in artifacts.Where(static artifact => artifact.Name != "prior"))
+        {
+            foreach (var spelling in Spellings(fixture, path))
+            {
+                var (exitCode, output, error) = CommandHarness.TrainPrior(fixture, "--prior", spelling);
+                if (exitCode != 2 || !error.Contains("is not the committed prior", StringComparison.Ordinal) || !error.Contains("--model-dir", StringComparison.Ordinal) || output.Contains("wrote", StringComparison.Ordinal))
+                {
+                    failures.Add($"{name} spelled {spelling}: exit {exitCode}: {output}{error}");
+                }
+            }
+        }
+
+        // Assert
+        Assert.Empty(failures);
+        Assert.Equal(before, artifacts.Select(static artifact => Digest(artifact.Path)).ToArray());
+        Assert.Equal(0, CommandHarness.TrainPrior(fixture, "--prior", Path.GetRelativePath(fixture.BaseDirectory, fixture.CommittedPrior)).ExitCode);
+        Assert.Equal(0, CommandHarness.TrainPrior(fixture, "--prior", Path.Combine(fixture.TrainerDirectory, "x", "..", Prior)).ExitCode);
+        var upper = fixture.CommittedPrior.ToUpperInvariant();
+        if (File.Exists(upper))
+        {
+            Assert.Equal(0, CommandHarness.TrainPrior(fixture, "--prior", upper).ExitCode);
+        }
+    }
+
+    /// <summary>
+    ///     Proves thread 1 for a scratch run: with <c>--model-dir</c>, <c>--prior</c> is an output that may be none of the committed files (the
+    ///     committed prior included), no file of the folders that hold them (data, trainer, model, evaluation), and not the model or the record the
+    ///     run writes in the scratch folder, however it is spelled; the refusal comes before anything is written, no committed file changes and the
+    ///     scratch folder is not created. A prior of its own works, and the committed prior is still readable as the input of <c>train</c>.
+    /// </summary>
+    [Fact]
+    public void TrainCommand_Run_TrainPriorOutputNamesAnotherArtifactWithModelDirectory_ExitsTwoAndLeavesEveryFileAlone()
+    {
+        // Arrange
+        using var fixture = new TrainingFixture();
+        CommandHarness.TrainCommitted(fixture);
+        var artifacts = OtherArtifacts(fixture);
+        var before = artifacts.Select(static artifact => Digest(artifact.Path)).ToArray();
+        var scratch = Path.Combine(fixture.BaseDirectory, "scratch");
+        var failures = new List<string>();
+
+        // Act
+        foreach (var (name, path) in artifacts)
+        {
+            foreach (var spelling in Spellings(fixture, path))
+            {
+                var (exitCode, output, error) = CommandHarness.TrainPrior(fixture, "--model-dir", scratch, "--prior", spelling);
+                if (exitCode != 2 || !error.Contains("committed file or lies in a folder that holds committed files", StringComparison.Ordinal) || output.Contains("wrote", StringComparison.Ordinal))
+                {
+                    failures.Add($"{name} spelled {spelling}: exit {exitCode}: {output}{error}");
+                }
+            }
+        }
+
+        var ownModel = CommandHarness.TrainPrior(fixture, "--model-dir", scratch, "--prior", Path.Combine(scratch, "x", "..", Model));
+        var ownRecord = CommandHarness.TrainPrior(fixture, "--model-dir", scratch, "--prior", Path.Combine(scratch, Record));
+        var own = CommandHarness.TrainPrior(fixture, "--model-dir", scratch, "--prior", Path.Combine(scratch, "my-prior.tsv"));
+        var reading = CommandHarness.Train(fixture, "--model-dir", Path.Combine(fixture.BaseDirectory, "scratch-train"), "--prior", fixture.CommittedPrior);
+
+        // Assert
+        Assert.Empty(failures);
+        Assert.Equal(before, artifacts.Select(static artifact => Digest(artifact.Path)).ToArray());
+        Assert.Equal(2, ownModel.ExitCode);
+        Assert.Contains("also the model or the record", ownModel.Error, StringComparison.Ordinal);
+        Assert.Equal(2, ownRecord.ExitCode);
+        Assert.Contains("also the model or the record", ownRecord.Error, StringComparison.Ordinal);
+        Assert.False(File.Exists(Path.Combine(scratch, Model)));
+        Assert.False(File.Exists(Path.Combine(scratch, Record)));
+        Assert.Equal(0, own.ExitCode);
+        Assert.True(File.Exists(Path.Combine(scratch, "my-prior.tsv")));
+        Assert.Equal(0, reading.ExitCode);
+        Assert.Equal(before, artifacts.Select(static artifact => Digest(artifact.Path)).ToArray());
+    }
+
     /// <summary>Proves a data folder that is not a repository's data/text-en has no committed locations: train, train --check and train-prior without --model-dir refuse it saying so, instead of writing into the folders around it.</summary>
     [Fact]
     public void TrainCommand_Run_DataFolderThatIsNotDataTextEn_ExitsTwoSayingToUseModelDir()

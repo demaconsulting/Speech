@@ -27,7 +27,9 @@ namespace DemaConsulting.Speech.Text.En.Trainer.TrainingSubsystem;
 ///     <para>
 ///     <b>Committed run or experiment.</b> Without <c>--model-dir</c> and without overrides the committed prior (and the record's
 ///     prior block) is written; overrides, and a <c>--prior</c> file other than the committed prior, require <c>--model-dir</c>
-///     (<see cref="RunScope"/>: an experiment never writes a committed artifact, and a run never writes only some of them).
+///     (<see cref="RunScope"/>: an experiment never writes a committed artifact, and a run never writes only some of them). Here
+///     <c>--prior</c> is an output: with <c>--model-dir</c> it must be a file of its own, never the committed prior, the model or the
+///     record, the data, evaluation or trainer files, nor any file of the committed folders (<see cref="RunScope.PriorOutput"/>).
 ///     <c>--empty</c> is the deliberate switch-off of the shared layer and may be committed.
 ///     </para>
 ///     <para>
@@ -51,8 +53,10 @@ internal static class TrainPriorCommand
           --data <dir>            The data folder (default: data/text-en, searched upward from the current directory).
           --model-dir <dir>       Write concept-prior.tsv (and update training.json there when it holds a valid record)
                                   in this folder instead of the committed trainer folder.
-          --prior <file>          The prior file to write (default: concept-prior.tsv next to the record). A file other
-                                  than the committed prior requires --model-dir.
+          --prior <file>          The prior file to write (default: concept-prior.tsv next to the record). Without
+                                  --model-dir it must be the committed prior; with --model-dir it must be a file of its
+                                  own (never a committed file, the model, the record, or a file of the data, trainer,
+                                  model or evaluation folders).
           --empty                 Write the explicit empty prior (no weight; the shared layer is switched off) instead
                                   of fitting one; the cross-validation is then that of the tie rule (the earlier candidate).
           --help                  Shows this text.
@@ -134,11 +138,11 @@ internal static class TrainPriorCommand
         var record = TrainCommand.TryReadRecord(locations.Record);
         if (record is null)
         {
-            TrainCommand.AuthorizeFit(Name, options, root, locations, priorIsInput: false, locations.Prior);
+            TrainCommand.AuthorizeFit(Name, options, root, locations, PriorUse.Output);
         }
         else
         {
-            TrainCommand.AuthorizeFit(Name, options, root, locations, priorIsInput: false, locations.Prior, locations.Record);
+            TrainCommand.AuthorizeFit(Name, options, root, locations, PriorUse.Output, locations.Record);
         }
 
         var stopwatch = Stopwatch.StartNew();

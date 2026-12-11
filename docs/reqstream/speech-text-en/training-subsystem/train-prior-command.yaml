@@ -95,15 +95,20 @@ sections:
                   model folder included), a prior file other than the committed one named with the prior option
                   and no model folder, and a data folder that is not a data/text-en folder; it shall write the
                   committed files for the committed run, also when the committed trainer folder is given as
-                  the model folder.
+                  the model folder; and with the prior option it shall treat the named file as the output it is: in
+                  the committed run it must be the committed prior, and with a model folder it must be a file of its
+                  own, never the committed prior, the model or the record, or any file of the trainer, model, data or
+                  evaluation folders, however the path is spelled, with the exit code 2 and no file changed or created.
                 justification: |
                   The prior is the one file that changes every headword's weights, and its settings are the
                   experiments that matter most. The same rule as for the train command (ArtifactGuard) keeps a
-                  trial of the prior's settings from replacing the committed prior or the record of the
-                  committed model.
+                  trial of the prior's settings, or a prior path that is really another artifact, from replacing the
+                  committed prior, the model, or the record of the committed model.
                 tests:
                   - TrainCommand_Run_OtherPriorWithoutModelDirectory_ExitsTwoAndLeavesTheCommittedFilesAlone
                   - TrainCommand_Run_TrainPriorInCommittedFolders_FollowsTheRule
+                  - TrainCommand_Run_TrainPriorOutputNamesAnotherArtifactWithoutModelDirectory_ExitsTwoAndLeavesEveryFileAlone
+                  - TrainCommand_Run_TrainPriorOutputNamesAnotherArtifactWithModelDirectory_ExitsTwoAndLeavesEveryFileAlone
                   - TrainCommand_Run_DataFolderThatIsNotDataTextEn_ExitsTwoSayingToUseModelDir
 
               - id: SpeechTextEn-Training-TrainPriorCommand-EmptyOption

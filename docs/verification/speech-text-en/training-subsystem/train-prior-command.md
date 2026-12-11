@@ -57,7 +57,13 @@ TrainingSubsystem Verification*).
   committed trainer folder as `--model-dir`, exit 2 and leave the committed prior and record as they were; the committed
   trainer folder as `--model-dir` without an override is the committed run and leaves the files unchanged; a data folder
   that is not `data/text-en` without `--model-dir` exits 2 (see *TrainCommand Verification*, whose tests run both
-  commands).
+  commands). `--prior` is an output: without `--model-dir`, naming the model, the record, a pin, a data file, the data
+  `README.md`, an evaluation or external record file or a trainer source file (as written, relative, through a `..`
+  segment and in another letter case) exits 2 with `is not the committed prior` and changes no file; the committed prior
+  spelled relative, through `..` or in another case is the committed run; with `--model-dir`, the same files and the
+  committed prior exit 2 with `committed file or lies in a folder that holds committed files`, naming the model or the
+  record of the scratch folder exits 2 with `also the model or the record` and creates neither, a prior of its own
+  works, and `train --prior` naming the committed prior (an input) works in a scratch folder.
 - **Empty option**: after a fitted prior and a trained model, `train-prior --empty` exits 0, prints
   `the explicit empty prior (--empty), not fitted 0 weights` and the cross-validation of the tie rule computed in the
   test, writes a file that loads with 0 weights, makes `train --check` exit 1 (the prior is stale); `train` then exits 0
@@ -103,6 +109,8 @@ hash in the prior file is the new corpus's and differs from the earlier one.
 
 **Tests**: `TrainCommand_Run_OtherPriorWithoutModelDirectory_ExitsTwoAndLeavesTheCommittedFilesAlone` (the
 `train-prior` case of the theory), `TrainCommand_Run_TrainPriorInCommittedFolders_FollowsTheRule`,
+`TrainCommand_Run_TrainPriorOutputNamesAnotherArtifactWithoutModelDirectory_ExitsTwoAndLeavesEveryFileAlone`,
+`TrainCommand_Run_TrainPriorOutputNamesAnotherArtifactWithModelDirectory_ExitsTwoAndLeavesEveryFileAlone`,
 `TrainCommand_Run_DataFolderThatIsNotDataTextEn_ExitsTwoSayingToUseModelDir`
 
 These tests live with the *TrainCommand* tests because they share the repository-layout fixture; each runs `train-prior`

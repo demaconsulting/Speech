@@ -13,10 +13,14 @@ not; the rule is now stated once and tested for every combination.
 
 - `CommittedArtifacts` (a sealed record, immutable): the repository root, whether the data folder is a `data/text-en`
   folder (`Layout`), and the committed paths: `Model`, `Record`, `Prior`, `Pins` (the pins file and its per-file
-  sibling), `EvaluationDirectory` and `ExternalDirectory` (inside it). `Of(dataRoot)` derives them from the data folder,
-  two levels above it, exactly as the commands always did
+  sibling), `EvaluationDirectory` and `ExternalDirectory` (inside it), and the `Data` folder it was derived from.
+  `Of(dataRoot)` derives them from the data folder, two levels above it, exactly as the commands always did. `Folders`
+  lists the folders that hold committed files (the trainer, model, data and evaluation folders)
+- `PriorUse` (an enum): whether a command reads the concept prior (`Input`: `train`, `evaluate`) or writes it
+  (`Output`: `train-prior`)
 - `RunScope` (a sealed class): the description of one run: the command name, the files and folders it writes
-  (`Writes`), the inputs it takes that are not the committed ones (`Input(description, isCommitted)`), and whether the
+  (`Writes`), the inputs it takes that are not the committed ones (`Input(description, isCommitted)`), the prior as an
+  input (`PriorInput`) or as an output (`PriorOutput`), and whether the
   command has a committed run at all (`hasCommittedRun`; false for the leakage report of `check-data`)
 
 **The rule** (`RunScope.Authorize`). A run lists what it writes and the inputs that are not the committed ones (a recipe
@@ -33,6 +37,24 @@ committed record, other pins, a record folder that is another committed folder):
 A refusal is an `InvalidDataException` that names the inputs and the committed files, with the advice to write a scratch
 folder (`--model-dir`, or `--record-dir` for an evaluation record). Every command catches it as a usage error, exit
 code 2, before anything is read, fitted or written.
+
+**The prior is an input or an output, stated once.** `--prior` means two things, and the guard keeps them apart.
+Read by `train` and `evaluate` it is an *input* (`RunScope.PriorInput`): a prior other than the committed prior makes
+the run an experiment, and reading the committed prior is always fine. Written by `train-prior` it is an *output*
+(`RunScope.PriorOutput(path, isExplicit, scratchRun, siblings)`), and what the run is follows from its name:
+
+- in the committed run (no `--model-dir`) an explicit prior must be the committed prior (any spelling); another file is
+  an experiment, which needs `--model-dir`;
+- in a scratch run (`--model-dir`) an explicit prior must be a file of its own: not a committed artifact (the
+  committed prior included, since a scratch run never writes it), not a file of any folder that holds committed files
+  (`CommittedArtifacts.IsCommittedOrInCommittedFolder`: the trainer folder, the model folder, the data folder with its
+  data files, `README.md` and `MANIFEST.tsv`, and the evaluation record folders), and not the model or the record the
+  run writes in the scratch folder (`siblings`), because `prior.Save` would replace a binary model or a record with the
+  text of a prior;
+- a prior that is not named is the folder's `concept-prior.tsv`, which is the committed prior exactly when the folder
+  is the committed trainer folder (that run is the committed run).
+
+The refusals are collected and thrown first by `Authorize`, whatever else the run writes.
 
 **Paths.** `CommittedArtifacts.SamePath(a, b)` compares full paths after every link is resolved
 (`LeakageChecker.ResolveRealPath`), component by component (`LeakageChecker.IsSamePath`, `PathCase`). Components that
@@ -52,8 +74,9 @@ relative path, a `..` segment, a link or a trailing separator is therefore the c
 command and the option that names the location instead, committed locations derived from a data folder that is not
 `<repository>/data/text-en`: they would be the folders around it. It is called whenever a default location is used.
 
-**Key Methods**: `CommittedArtifacts.Of`, `SamePath`, `Contains`, `RequireLayout`, and `RunScope.Writes`, `Input`,
-`Authorize` and the `IsExperiment` and `ExperimentInputs` properties.
+**Key Methods**: `CommittedArtifacts.Of`, `SamePath`, `Contains`, `IsCommittedOrInCommittedFolder`, `RequireLayout`, and
+`RunScope.Writes`, `Input`, `PriorInput`, `PriorOutput`, `Authorize` and the `IsExperiment` and `ExperimentInputs`
+properties.
 
 **Error Handling**: null arguments throw `ArgumentNullException`; a refusal throws `InvalidDataException`; a link cycle
 while resolving a path is an `IOException` from `LeakageChecker.ResolveRealPath`; both are caught by the commands.
@@ -82,7 +105,7 @@ it writes only outside the committed artifacts.
 | `train-prior` | committed | prior, record's `prior` block | data, recipe, solver convergence | data error: 2 |
 | `train-prior --empty` | committed (a deliberate switch-off, not a recipe override) | prior, record's `prior` block | as above | as above |
 | `train-prior` with an override | experiment | `--model-dir` only | override text and range | no `--model-dir`, or the committed trainer folder as `--model-dir`: 2 |
-| `train-prior --prior P` | committed if `P` is the committed prior, else mixed | `P`, record's `prior` block when a valid record is there | as above | other `P` without `--model-dir` (a scratch prior and the committed record): 2 |
+| `train-prior --prior P` | committed if `P` is the committed prior (any spelling); else refused | `P`, record's `prior` block when a valid record is there | `P` is an output: with `--model-dir` a file of its own (no committed file, no file of a committed folder, not the run's model or record) | other `P` without `--model-dir`; any committed file or committed-folder file with `--model-dir`: 2 |
 | `train-prior --model-dir D` | scratch; committed if `D` is the committed trainer folder | `D/concept-prior.tsv`, `D/training.json` block | as above | as above |
 | `evaluate`, `--set`, `--gate`, `--bench` | none | nothing | model file, record settings, data files | missing model, harvested row without a source: 2; failed gate: 1 |
 | `evaluate --margin`, `--refits` | none | nothing | record of the model under test, its image hash, the prior it names, the prior's settings | no record, another model's record, another prior: 2 |

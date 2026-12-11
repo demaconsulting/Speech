@@ -37,10 +37,14 @@ folder; without it the prior and the record are in `tools/DemaConsulting.Speech.
 **Experiment guard.** The files `train-prior` writes are the prior and, when a valid record is there, the record (its
 prior block). The one rule of `RunScope` (see *ArtifactGuard*), applied by `TrainCommand.AuthorizeFit` before anything
 is fitted, decides: a recipe override makes the run an experiment (so it must not write a committed artifact), and a run
-that writes a committed artifact must write all of its committed counterparts. So `train-prior --prior <other file>`
-without `--model-dir` (a scratch prior and the committed record's block) and any override with the committed trainer
-folder as `--model-dir` are refused with the exit code 2 and no file written, while the committed trainer folder as
-`--model-dir` without overrides is the committed run (its prior and record are the committed ones).
+that writes a committed artifact must write all of its committed counterparts. The prior itself is an *output* here, not
+an input (`RunScope.PriorOutput`): without `--model-dir` an explicit `--prior` must be the committed prior (any
+spelling), so `train-prior --prior <other file>` is refused, and with `--model-dir` an explicit `--prior` must be a file
+of its own: never the committed prior, the model or the record, nor any file of the data, trainer, model or evaluation
+folders, so a prior can never replace the binary model, the record, a data file or an evaluation record. Any override
+with the committed trainer folder as `--model-dir` is refused too, with the exit code 2 and no file written, while the
+committed trainer folder as `--model-dir` without overrides is the committed run (its prior and record are the committed
+ones).
 
 **What it does.**
 

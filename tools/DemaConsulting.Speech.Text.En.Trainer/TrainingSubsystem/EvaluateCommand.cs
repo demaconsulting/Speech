@@ -379,7 +379,7 @@ internal static class EvaluateCommand
             scope
                 .Input($"the model {modelPath}", CommittedArtifacts.SamePath(modelPath, committed.Model))
                 .Input($"the training record {recordPath}", recordPath is not null && CommittedArtifacts.SamePath(recordPath, committed.Record))
-                .Input($"the concept prior {priorPath}", priorPath is not null && CommittedArtifacts.SamePath(priorPath, committed.Prior))
+                .PriorInput($"the concept prior {priorPath}", priorPath)
                 .Input(
                     $"--record-dir {recordDirectory} (a committed folder that is not the evaluation record's)",
                     CommittedArtifacts.SamePath(recordDirectory, committed.EvaluationDirectory) || !committed.Contains(recordDirectory));

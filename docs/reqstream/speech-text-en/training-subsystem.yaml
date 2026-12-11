@@ -230,6 +230,7 @@ sections:
               - SpeechTextEn-Training-ArtifactGuard-CommittedLocations
               - SpeechTextEn-Training-ArtifactGuard-PathComparison
               - SpeechTextEn-Training-ArtifactGuard-Rule
+              - SpeechTextEn-Training-ArtifactGuard-PriorClassification
               - SpeechTextEn-Training-TrainCommand-ExperimentGuard
               - SpeechTextEn-Training-TrainPriorCommand-ExperimentGuard
               - SpeechTextEn-Training-EvaluateCommand-ExperimentGuard
