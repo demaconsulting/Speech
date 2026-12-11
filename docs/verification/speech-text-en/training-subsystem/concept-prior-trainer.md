@@ -48,9 +48,14 @@ of a valid file.
   weight of 40,000, unordered lines, a repeated line, an unknown concept, a word-scope concept and invalid UTF-8) throws
   `InvalidDataException`; a missing file throws `InvalidDataException`; null bytes, catalog, path or save path throw
   `ArgumentNullException`.
-- **Weight validation**: an unknown concept, a word-scope concept, a weight of 0 or -32768, an empty role, a role with a
-  tab, a repeated pair, a scale of 0 and a temperature of 0 each throw `InvalidDataException`; a null catalog or weights
-  throw `ArgumentNullException`.
+- **Weight validation**: an unknown concept, a word-scope concept, a weight of 0 or -32768, a repeated pair, a scale of
+  0 and a temperature of 0 each throw `InvalidDataException`; so does every malformed role of the theory (empty, upper
+  case, a space, leading or trailing space, leading or trailing hyphen, leading, trailing or doubled dot, three
+  dot-separated segments, an underscore, non-ASCII letters, a line feed and a control character) and a role of 63
+  characters (one over the grammar's limit), while a role of 62 characters and the well-formed roles `noun`,
+  `verb-past`, `a1`, `0` and `noun.proper` are accepted and writable; the reader refuses a file whose role is upper
+  case, has a space, starts or ends with a hyphen, is non-ASCII or has three segments; a null catalog or weights throw
+  `ArgumentNullException`.
 - **Sum**: with the weights noun 12 and 31 for two concepts and verb -5, the sums are 12, 43 (two concepts), 12 (a
   concept without a weight added), -5 for the verb, 0 for a role without a weight and 0 for no active concept; a null
   role throws.
@@ -117,7 +122,11 @@ the reader refuses the defect; it does not check which message is given.
 
 ##### Weight validation
 
-**Test**: `ConceptPrior_Constructor_InvalidWeights_ThrowsInvalidDataException`
+**Tests**: `ConceptPrior_Constructor_InvalidWeights_ThrowsInvalidDataException`,
+`ConceptPrior_Constructor_MalformedRole_ThrowsInvalidDataException`,
+`ConceptPrior_Constructor_RoleLength_RefusesOnlyWhatTheGrammarRefuses`,
+`ConceptPrior_Constructor_WellFormedRole_IsAcceptedAndWritable`,
+`ConceptPrior_Parse_MalformedRole_ThrowsInvalidDataException`
 
 ##### Sum
 

@@ -138,15 +138,22 @@ sections:
               - id: SpeechTextEn-Training-ConceptPriorTrainer-WeightValidation
                 title: >-
                   The ConceptPrior class shall throw InvalidDataException for a weight that names a concept
-                  the catalog does not have or a concept of word scope, has an empty or ill-formed role, is
-                  zero or -32768, or repeats a pair of role and concept, for a scale below 1 or a temperature
-                  that is not greater than zero when there is a weight, and ArgumentNullException for a missing
-                  catalog or weights.
+                  the catalog does not have or a concept of word scope, has an empty role or a role that the
+                  reading-id grammar of the model writer and loader (ReadingIdSyntax, applied to a reading id
+                  made of one lemma segment and the role) does not accept, is zero or -32768, or repeats a pair
+                  of role and concept, for a scale below 1 or a temperature that is not greater than zero when
+                  there is a weight, and ArgumentNullException for a missing catalog or weights, and shall
+                  apply the same role grammar when it reads a prior file.
                 justification: |
                   A weight the model file cannot store, or one that names a concept that has no shared
-                  meaning, would fail late and obscurely when the model is built.
+                  meaning, would fail late and obscurely when the model is built. A role the model writer
+                  would refuse must be refused when the prior is read, not after a long fit.
                 tests:
                   - ConceptPrior_Constructor_InvalidWeights_ThrowsInvalidDataException
+                  - ConceptPrior_Constructor_MalformedRole_ThrowsInvalidDataException
+                  - ConceptPrior_Constructor_RoleLength_RefusesOnlyWhatTheGrammarRefuses
+                  - ConceptPrior_Constructor_WellFormedRole_IsAcceptedAndWritable
+                  - ConceptPrior_Parse_MalformedRole_ThrowsInvalidDataException
 
               - id: SpeechTextEn-Training-ConceptPriorTrainer-Sum
                 title: >-

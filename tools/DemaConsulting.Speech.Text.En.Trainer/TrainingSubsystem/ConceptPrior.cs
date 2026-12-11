@@ -101,9 +101,11 @@ internal sealed class ConceptPrior
         PriorWeight? previous = null;
         foreach (var weight in _weights)
         {
-            if (string.IsNullOrEmpty(weight.Role) || weight.Role.Any(static c => c is '\t' or '\n' or '\r' || char.IsControl(c)))
+            // The role must satisfy the reading-id grammar the model writer and the runtime loader enforce (a role is the text
+            // after the first dot of a reading id), so a malformed role is refused here, not later while the model is written.
+            if (string.IsNullOrEmpty(weight.Role) || !ReadingIdSyntax.IsValid("a." + weight.Role))
             {
-                throw new InvalidDataException("a concept prior weight has an empty or ill-formed role");
+                throw new InvalidDataException("a concept prior weight has an empty or ill-formed role (a role is lower-case letters, digits and hyphens in one or two dot-separated segments)");
             }
 
             if (!indexOf.TryGetValue(weight.Concept, out var concept))

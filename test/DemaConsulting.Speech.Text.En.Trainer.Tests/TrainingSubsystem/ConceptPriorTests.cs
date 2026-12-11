@@ -170,6 +170,83 @@ public sealed class ConceptPriorTests
         Assert.Throws<InvalidDataException>(() => new ConceptPrior(Catalog, 64, 0f, [new PriorWeight("noun", Shared[0], 3)]));
     }
 
+    /// <summary>Proves the constructor refuses every role the reading-id grammar forbids, so the model writer is never the first to reject it.</summary>
+    /// <param name="role">The malformed role.</param>
+    [Theory]
+    [InlineData("")]
+    [InlineData("Noun")]
+    [InlineData("NOUN")]
+    [InlineData("no un")]
+    [InlineData(" noun")]
+    [InlineData("noun ")]
+    [InlineData("-noun")]
+    [InlineData("noun-")]
+    [InlineData(".noun")]
+    [InlineData("noun.")]
+    [InlineData("noun..past")]
+    [InlineData("a.b.c")]
+    [InlineData("no_un")]
+    [InlineData("nöun")]
+    [InlineData("n\u043E")]
+    [InlineData("noun\n")]
+    [InlineData("no\u0000un")]
+    public void ConceptPrior_Constructor_MalformedRole_ThrowsInvalidDataException(string role) =>
+        Assert.Throws<InvalidDataException>(() => new ConceptPrior(Catalog, 64, 19.6f, [new PriorWeight(role, Shared[0], 3)]));
+
+    /// <summary>Proves a role longer than the longest reading id is refused and the longest accepted role is kept.</summary>
+    [Fact]
+    public void ConceptPrior_Constructor_RoleLength_RefusesOnlyWhatTheGrammarRefuses()
+    {
+        // Arrange: a reading id is at most 64 characters and the prior role is the text after "a."
+        var longest = new string('a', ReadingIdSyntax.MaxLength - 2);
+        var tooLong = new string('a', ReadingIdSyntax.MaxLength - 1);
+
+        // Act
+        var prior = new ConceptPrior(Catalog, 64, 19.6f, [new PriorWeight(longest, Shared[0], 3)]);
+
+        // Assert
+        Assert.Equal(longest, prior.Weights[0].Role);
+        Assert.Throws<InvalidDataException>(() => new ConceptPrior(Catalog, 64, 19.6f, [new PriorWeight(tooLong, Shared[0], 3)]));
+    }
+
+    /// <summary>Proves the roles the grammar allows are accepted, and that they are exactly the roles the model writer takes.</summary>
+    /// <param name="role">The well-formed role.</param>
+    [Theory]
+    [InlineData("noun")]
+    [InlineData("verb-past")]
+    [InlineData("a1")]
+    [InlineData("0")]
+    [InlineData("noun.proper")]
+    public void ConceptPrior_Constructor_WellFormedRole_IsAcceptedAndWritable(string role)
+    {
+        // Arrange
+        var prior = new ConceptPrior(Catalog, 64, 19.6f, [new PriorWeight(role, Shared[0], 3)]);
+
+        // Act / Assert: the model writer accepts the same input
+        Assert.Equal(role, prior.Weights[0].Role);
+        Assert.Single(prior.ToModelInput());
+        Assert.True(ReadingIdSyntax.IsValid("a." + role));
+    }
+
+    /// <summary>Proves the reader refuses a file whose role is outside the grammar, naming it at parse time.</summary>
+    /// <param name="role">The malformed role written in the file.</param>
+    [Theory]
+    [InlineData("Noun")]
+    [InlineData("no un")]
+    [InlineData("-noun")]
+    [InlineData("noun-")]
+    [InlineData("nöun")]
+    [InlineData("a.b.c")]
+    public void ConceptPrior_Parse_MalformedRole_ThrowsInvalidDataException(string role)
+    {
+        // Arrange
+        var good = Encoding.UTF8.GetString(new ConceptPrior(Catalog, 64, 19.6f, [new PriorWeight("noun", Shared[0], 12), new PriorWeight("noun", Shared[1], 13)]).Serialize());
+        var bytes = Encoding.UTF8.GetBytes(good.Replace("\nnoun\t", "\n" + role + "\t", StringComparison.Ordinal));
+
+        // Act / Assert
+        Assert.Throws<InvalidDataException>(() => ConceptPrior.Parse(bytes, Catalog));
+    }
+
     /// <summary>Proves the reader refuses a file that is not exactly the canonical text, and names the line.</summary>
     [Theory]
     [InlineData("bom")]

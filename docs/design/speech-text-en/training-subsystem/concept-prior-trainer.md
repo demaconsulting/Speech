@@ -80,8 +80,12 @@ the identity `training.json` pins and the model records.
 
 - **ConceptPrior(catalog, scale, temperature, weights)**: orders the weights canonically and validates them: with at
   least one weight the scale is at least 1 and the temperature finite and greater than 0; each weight names a concept of
-  the catalog that is not of word scope, has a role that is not empty and holds no tab, line break or control
-  character, is neither 0 nor -32768, and no pair of role and concept repeats. Defects are `InvalidDataException`; null
+  the catalog that is not of word scope, has a role that is not empty and satisfies the reading-id grammar
+  (`ReadingIdSyntax.IsValid("a." + role)`, the check the model writer and the runtime loader apply: lower-case ASCII
+  letters, digits and hyphens in one or two dot-separated segments, no segment starting or ending with a hyphen, at most
+  64 characters with the `a.` prefix), is neither 0 nor -32768, and no pair of role and concept repeats; the strict
+  reader applies the same check to the role of each line, so a malformed role fails at parse time and never later in the
+  model writer. Defects are `InvalidDataException`; null
   arguments are `ArgumentNullException`
 - **ConceptPrior.None(catalog)**: the prior without weights
 - **ConceptPriorTrainer.Empty(settings, catalog)**: the explicit empty prior (the shared layer switched off): no weight,
