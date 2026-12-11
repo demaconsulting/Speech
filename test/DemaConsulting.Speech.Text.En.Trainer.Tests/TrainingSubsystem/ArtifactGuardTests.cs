@@ -235,14 +235,19 @@ public sealed class ArtifactGuardTests
         File.WriteAllText(Path.Combine(worktree, ".git"), "a worktree points to its repository from this file\n");
         try
         {
+            // The root is returned as a real path (every link resolved), and the temporary folder can be behind a link (on macOS
+            // /var is /private/var), so the expectation is the real path of the folders made above
+            var realClone = RealPath.Of(clone);
+            var realWorktree = RealPath.Of(worktree);
+
             // Act / Assert
-            Assert.Equal(clone, CommittedArtifacts.FindRepositoryRoot(Path.Combine(clone, "data", "text-en")));
-            Assert.Equal(clone, CommittedArtifacts.FindRepositoryRoot(clone));
-            Assert.Equal(clone, CommittedArtifacts.FindRepositoryRoot(Path.Combine(clone, "not", "yet", "there")));
-            Assert.Equal(clone, CommittedArtifacts.FindRepositoryRoot(Path.Combine(clone, "x", "..", "data")));
-            Assert.Equal(worktree, CommittedArtifacts.FindRepositoryRoot(Path.Combine(worktree, "data", "text-en")));
-            Assert.Equal(clone, CommittedArtifacts.Of(Path.Combine(clone, "data", "text-en")).WorkingTree);
-            Assert.Equal(worktree, CommittedArtifacts.Of(Path.Combine(worktree, "data", "text-en")).WorkingTree);
+            Assert.Equal(realClone, CommittedArtifacts.FindRepositoryRoot(Path.Combine(clone, "data", "text-en")));
+            Assert.Equal(realClone, CommittedArtifacts.FindRepositoryRoot(clone));
+            Assert.Equal(realClone, CommittedArtifacts.FindRepositoryRoot(Path.Combine(clone, "not", "yet", "there")));
+            Assert.Equal(realClone, CommittedArtifacts.FindRepositoryRoot(Path.Combine(clone, "x", "..", "data")));
+            Assert.Equal(realWorktree, CommittedArtifacts.FindRepositoryRoot(Path.Combine(worktree, "data", "text-en")));
+            Assert.Equal(realClone, CommittedArtifacts.Of(Path.Combine(clone, "data", "text-en")).WorkingTree);
+            Assert.Equal(realWorktree, CommittedArtifacts.Of(Path.Combine(worktree, "data", "text-en")).WorkingTree);
 
             // The tree also decides what is inside: a folder of the clone that no committed location names is inside, a sibling is not
             var committed = CommittedArtifacts.Of(Path.Combine(clone, "data", "text-en"));
