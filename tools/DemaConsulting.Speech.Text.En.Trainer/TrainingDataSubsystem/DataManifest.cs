@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Security.Cryptography;
 using System.Text.RegularExpressions;
 
@@ -151,10 +150,11 @@ internal sealed class DataManifest
             valid = false;
         }
 
-        if (!long.TryParse(row[2], NumberStyles.None, CultureInfo.InvariantCulture, out var bytes)
-            || !long.TryParse(row[3], NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var rows))
+        // Canonical numbers only: a count with a sign or a leading zero is another text of the same value, not the manifest the tool writes
+        if (!TsvTable.TryParseCanonicalInt64(row[2], allowNegative: false, out var bytes)
+            || !TsvTable.TryParseCanonicalInt64(row[3], allowNegative: true, out var rows))
         {
-            report.Add(Check, location, "bytes and rows must be integers");
+            report.Add(Check, location, "bytes and rows must be integers in their canonical text (digits only, no sign and no leading zero)");
             return null;
         }
 

@@ -623,6 +623,150 @@ public sealed class ConceptPriorTests
         Assert.Throws<InvalidDataException>(() => ConceptPrior.Parse(bytes, Catalog));
     }
 
+    /// <summary>
+    ///     Proves a number of the file in another spelling of the same value (a leading zero, a plus sign, a fraction, an exponent, white
+    ///     space) is refused, so a file edited to a spelling that parses to the same value cannot pass as the artifact it was edited from.
+    /// </summary>
+    /// <param name="field">The number: scale, temperature or weight.</param>
+    /// <param name="spelling">The other spelling of the value (64, 19.6 and 12).</param>
+    [Theory]
+    [InlineData("scale", "064")]
+    [InlineData("scale", "+64")]
+    [InlineData("scale", "6.4e1")]
+    [InlineData("scale", "6.4E1")]
+    [InlineData("scale", "64.0")]
+    [InlineData("scale", "64 ")]
+    [InlineData("scale", " 64")]
+    [InlineData("scale", "0064")]
+    [InlineData("temperature", "019.6")]
+    [InlineData("temperature", "+19.6")]
+    [InlineData("temperature", "1.96e1")]
+    [InlineData("temperature", "19.60")]
+    [InlineData("temperature", "19.6 ")]
+    [InlineData("weight", "012")]
+    [InlineData("weight", "+12")]
+    [InlineData("weight", "12.0")]
+    [InlineData("weight", "1.2e1")]
+    [InlineData("weight", "12 ")]
+    public void ConceptPrior_Parse_NumberInAnotherSpellingOfTheSameValue_IsRefused(string field, string spelling)
+    {
+        // Arrange
+        var good = Encoding.UTF8.GetString(Recorded(new ConceptPrior(Catalog, 64, 19.6f, [new PriorWeight("noun", Shared[0], 12)])).Serialize());
+        var edited = field switch
+        {
+            "scale" => good.Replace("# scale\t64\n", $"# scale\t{spelling}\n", StringComparison.Ordinal),
+            "temperature" => good.Replace("# temperature\t19.6\n", $"# temperature\t{spelling}\n", StringComparison.Ordinal),
+            _ => good.Replace("\t12\n", $"\t{spelling}\n", StringComparison.Ordinal),
+        };
+        Assert.NotEqual(good, edited);
+        var bytes = Encoding.UTF8.GetBytes(edited);
+
+        // Act
+        var exception = Assert.Throws<InvalidDataException>(() => ConceptPrior.Parse(bytes, Catalog));
+
+        // Assert: the number is named as not canonical (scale, temperature) or as not an integer weight (weight)
+        Assert.True(
+            exception.Message.Contains("canonical", StringComparison.Ordinal) || exception.Message.Contains("integer weight", StringComparison.Ordinal),
+            exception.Message);
+    }
+
+    /// <summary>
+    ///     Proves no line of the file can be changed to another text that parses to the same values: for every line (metadata and weights) a
+    ///     trailing blank, a trailing tab, a leading blank and a doubled line feed are refused, and the one text that is accepted renders back to
+    ///     exactly the bytes that were read.
+    /// </summary>
+    [Fact]
+    public void ConceptPrior_Parse_EveryLineEditedToTheSameValues_IsRefusedAndTheAcceptedTextRendersBackToItself()
+    {
+        // Arrange
+        var prior = Recorded(new ConceptPrior(Catalog, 64, 19.6f, [new PriorWeight("noun", Shared[0], 12), new PriorWeight("noun", Shared[1], 13)]));
+        var good = Encoding.UTF8.GetString(prior.Serialize());
+        var lines = good[..^1].Split('\n');
+        var failures = new List<string>();
+
+        // Act
+        for (var index = 0; index < lines.Length; index++)
+        {
+            foreach (var (name, edit) in new (string, Func<string, string>)[]
+            {
+                ("trailing blank", static line => line + " "),
+                ("trailing tab", static line => line + "\t"),
+                ("leading blank", static line => " " + line),
+                ("doubled line feed", static line => line + "\n"),
+            })
+            {
+                var edited = lines.ToArray();
+                edited[index] = edit(edited[index]);
+                var bytes = Encoding.UTF8.GetBytes(string.Join('\n', edited) + "\n");
+                if (Record.Exception(() => ConceptPrior.Parse(bytes, Catalog)) is not InvalidDataException)
+                {
+                    failures.Add($"line {index + 1} with a {name} was accepted");
+                }
+            }
+        }
+
+        var accepted = ConceptPrior.Parse(Encoding.UTF8.GetBytes(good), Catalog);
+
+        // Assert
+        Assert.Empty(failures);
+        Assert.Equal(Encoding.UTF8.GetBytes(good), accepted.Serialize());
+    }
+
+    /// <summary>
+    ///     Proves the identity of a prior read from a file is the SHA-256 of the bytes that were loaded (the same for <c>Parse</c> and for
+    ///     <c>Load</c>), of a prior saved and read back, and of the committed prior file of this repository, and that a prior that was not read
+    ///     from a file is identified by its rendering.
+    /// </summary>
+    [Fact]
+    public void ConceptPrior_Sha256_LoadedFile_IsTheHashOfTheFileBytes()
+    {
+        // Arrange
+        var prior = Recorded(new ConceptPrior(Catalog, 64, 19.6f, [new PriorWeight("noun", Shared[0], 12)]));
+        var path = Path.Combine(Path.GetTempPath(), "prior-hash-" + Guid.NewGuid().ToString("N") + ".tsv");
+        try
+        {
+            // Act
+            prior.Save(path);
+            var bytes = File.ReadAllBytes(path);
+            var loaded = ConceptPrior.Load(path, Catalog);
+            var parsed = ConceptPrior.Parse(bytes, Catalog);
+
+            // Assert
+            var expected = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(bytes)).ToLowerInvariant();
+            Assert.Equal(expected, loaded.Sha256);
+            Assert.Equal(expected, parsed.Sha256);
+            Assert.Equal(prior.Sha256, loaded.Sha256);
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+
+        // The committed prior of the repository, when the sources are beside the test binaries
+        var committed = FindCommittedPrior();
+        Assert.SkipWhen(committed is null, "The committed prior file is not beside the test binaries.");
+        var committedBytes = File.ReadAllBytes(committed);
+        var committedPrior = ConceptPrior.Load(committed, Catalog);
+        Assert.Equal(Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(committedBytes)).ToLowerInvariant(), committedPrior.Sha256);
+        Assert.Equal(committedBytes, committedPrior.Serialize());
+    }
+
+    /// <summary>Finds the committed <c>concept-prior.tsv</c> by walking up from the test binaries to the folder that holds <c>Speech.slnx</c>.</summary>
+    /// <returns>The file path, or null when it is not found.</returns>
+    private static string? FindCommittedPrior()
+    {
+        for (var directory = new DirectoryInfo(AppContext.BaseDirectory); directory is not null; directory = directory.Parent)
+        {
+            if (File.Exists(Path.Combine(directory.FullName, "Speech.slnx")))
+            {
+                var file = Path.Combine(directory.FullName, "tools", "DemaConsulting.Speech.Text.En.Trainer", "concept-prior.tsv");
+                return File.Exists(file) ? file : null;
+            }
+        }
+
+        return null;
+    }
+
     /// <summary>Proves the reader rejects null arguments.</summary>
     [Fact]
     public void ConceptPrior_Parse_NullArguments_Throws()

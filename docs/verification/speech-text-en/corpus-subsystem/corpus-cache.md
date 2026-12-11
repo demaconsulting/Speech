@@ -49,6 +49,8 @@ pinned.
 ##### Source list and pins
 
 **Tests**: `CorpusSourceList_Load_ValidList_ParsesRows`, `CorpusSourceList_Load_InvalidRows_Throw`,
+`CorpusSourceList_Load_NumberInAnotherSpellingOfTheSameValue_IsRefused` (a theory over ten spellings of a year and of a
+pin's byte count that parse to the valid value: a leading zero, a plus sign, a fraction, an exponent, white space),
 `CorpusSourceList_WithPins_FillsOnlyUnpinnedRows`
 
 Rows 9, 10 and 11 load in that order with the used books in ordinal order (11 before 9). Each defective list throws

@@ -174,6 +174,41 @@ public sealed class DataManifestTests
         Assert.True(DatasetFixture.Has(report, "manifest", "must be integers"));
     }
 
+    /// <summary>
+    ///     Proves the recorded byte count and row count are read only in their canonical text: another spelling of the true value (a leading
+    ///     zero, a plus sign, a fraction, an exponent, white space) is a finding and the entry is not used, so an edited manifest is not
+    ///     the manifest the tool wrote even when every number is right.
+    /// </summary>
+    /// <param name="column">The column: 2 for the byte count, 3 for the row count.</param>
+    /// <param name="spelling">The other spelling, with <c>{n}</c> for the true value.</param>
+    [Theory]
+    [InlineData(2, "0{n}")]
+    [InlineData(2, "+{n}")]
+    [InlineData(2, "{n}.0")]
+    [InlineData(2, "{n}e0")]
+    [InlineData(2, " {n}")]
+    [InlineData(2, "{n} ")]
+    [InlineData(3, "0{n}")]
+    [InlineData(3, "+{n}")]
+    [InlineData(3, "{n}.0")]
+    [InlineData(3, "{n}e0")]
+    [InlineData(3, " {n}")]
+    public void DataManifest_Verify_NumberInAnotherSpellingOfTheTrueValue_IsAFinding(int column, string spelling)
+    {
+        // Arrange: the true values of README.md, which the untouched manifest passes
+        using var fixture = new DatasetFixture();
+        Assert.Empty(fixture.CheckManifest().Findings);
+        var entry = fixture.Read("MANIFEST.tsv").Split('\n').First(line => line.StartsWith("README.md\t", StringComparison.Ordinal)).Split('\t');
+        var value = entry[column];
+        SetCell(fixture, "README.md", column, spelling.Replace("{n}", value, StringComparison.Ordinal));
+
+        // Act
+        var report = fixture.CheckManifest();
+
+        // Assert
+        Assert.True(DatasetFixture.Has(report, "manifest", "canonical text"));
+    }
+
     /// <summary>Proves a missing manifest is a finding on the manifest check.</summary>
     [Fact]
     public void DataManifest_Verify_MissingManifest_ReportsFinding()

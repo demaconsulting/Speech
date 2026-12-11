@@ -3,6 +3,7 @@ using System.Numerics;
 using System.Security.Cryptography;
 using System.Text;
 using DemaConsulting.Speech.Text.En.HeteronymSubsystem;
+using DemaConsulting.Speech.Text.En.Trainer.TrainingDataSubsystem;
 
 namespace DemaConsulting.Speech.Text.En.Trainer.TrainingSubsystem;
 
@@ -100,6 +101,9 @@ internal sealed class ConceptPrior
 
     /// <summary>The weight of each concept index, by role.</summary>
     private readonly Dictionary<string, short[]> _byRole = new(StringComparer.Ordinal);
+
+    /// <summary>The bytes of the file this prior was read from, or null for a prior that was built in memory.</summary>
+    private byte[]? _fileBytes;
 
     /// <summary>
     ///     Initializes a prior.
@@ -219,8 +223,12 @@ internal sealed class ConceptPrior
     public PriorProvenance? Provenance { get; }
 
     /// <summary>Gets the SHA-256 of the file bytes as lower-case hex; the identity the trained model records.</summary>
-    /// <remarks>For a prior without provenance, which has no file, it is the hash of <see cref="Serialize"/>, which can never equal the hash of a file.</remarks>
-    public string Sha256 => Convert.ToHexString(SHA256.HashData(Serialize())).ToLowerInvariant();
+    /// <remarks>
+    ///     For a prior read from a file it is the hash of the bytes as they were loaded (<see cref="Parse"/> accepts only bytes that
+    ///     are the canonical rendering, so these are also the bytes of <see cref="Serialize"/>). For a prior without a file it is the hash
+    ///     of <see cref="Serialize"/>, which for one without provenance can never equal the hash of a file.
+    /// </remarks>
+    public string Sha256 => Convert.ToHexString(SHA256.HashData(_fileBytes ?? Serialize())).ToLowerInvariant();
 
     /// <summary>
     ///     Creates the in-memory prior with no weight and no recipe: every headword is then fitted without any shared layer.
@@ -383,7 +391,9 @@ internal sealed class ConceptPrior
     ///     has a scale below 1 or a temperature that is not finite and greater than zero (also without a weight), has a provenance
     ///     that is not valid (<see cref="PriorProvenance.Validate"/>), names another catalog (by hash), has a weight line that is
     ///     not three cells with an integer weight, is not ordered or repeats a pair, or a weight is rejected by
-    ///     <see cref="ConceptPrior(ConceptCatalog, int, float, IEnumerable{PriorWeight}, PriorProvenance)"/>.
+    ///     <see cref="ConceptPrior(ConceptCatalog, int, float, IEnumerable{PriorWeight}, PriorProvenance)"/>, or whose text is not exactly
+    ///     the canonical rendering (<see cref="Serialize"/>) of the values it holds (a number in another spelling of the same value, such
+    ///     as a scale of <c>064</c>, other white space or another ordering).
     ///     The message names the line and a fixed reason.
     /// </exception>
     public static ConceptPrior Parse(byte[] bytes, ConceptCatalog catalog)
@@ -433,7 +443,7 @@ internal sealed class ConceptPrior
             throw new InvalidDataException($"line {MetadataLineCount + 1} of the concept prior is not the table header");
         }
 
-        if (!int.TryParse(scaleText, NumberStyles.None, CultureInfo.InvariantCulture, out var scale)
+        if (!TsvTable.TryParseCanonicalInt32(scaleText, allowNegative: false, out var scale)
             || !float.TryParse(temperatureText, NumberStyles.Float, CultureInfo.InvariantCulture, out var temperature)
             || temperature.ToString("R", CultureInfo.InvariantCulture) != temperatureText)
         {
@@ -469,7 +479,38 @@ internal sealed class ConceptPrior
             weights.Add(entry);
         }
 
-        return new ConceptPrior(catalog, scale, temperature, weights, provenance);
+        return new ConceptPrior(catalog, scale, temperature, weights, provenance).RequireCanonical(bytes);
+    }
+
+    /// <summary>
+    ///     Requires that the bytes a prior was read from are exactly its one canonical rendering, and keeps them as the identity of the
+    ///     artifact.
+    /// </summary>
+    /// <param name="bytes">The file bytes the prior was read from.</param>
+    /// <returns>This prior, whose <see cref="Sha256"/> is now the hash of <paramref name="bytes"/>.</returns>
+    /// <exception cref="InvalidDataException">The bytes differ from <see cref="Serialize"/>; the message names the first differing line.</exception>
+    private ConceptPrior RequireCanonical(byte[] bytes)
+    {
+        var canonical = Serialize();
+        if (!canonical.AsSpan().SequenceEqual(bytes))
+        {
+            var actualLines = StrictUtf8.GetString(bytes).Split('\n');
+            var canonicalLines = StrictUtf8.GetString(canonical).Split('\n');
+            var line = 0;
+            while (line < actualLines.Length && line < canonicalLines.Length && string.Equals(actualLines[line], canonicalLines[line], StringComparison.Ordinal))
+            {
+                line++;
+            }
+
+            throw new InvalidDataException(
+                $"the concept prior is not in its canonical text form (it differs from the rendering of its own values at line {line + 1}: "
+                + "a number with a leading zero, a sign, an exponent or a fraction, other white space, line ends or ordering); "
+                + "only train-prior writes the prior, so fit it again instead of editing it");
+        }
+
+        // The identity of the artifact is the bytes that were read (the same as the rendering, which was just compared).
+        _fileBytes = (byte[])bytes.Clone();
+        return this;
     }
 
     /// <summary>

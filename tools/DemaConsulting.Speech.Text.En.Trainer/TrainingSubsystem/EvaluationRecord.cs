@@ -163,7 +163,13 @@ internal static class EvaluationRecord
     ///     and the rows of <c>gate-rows.tsv</c>.
     /// </summary>
     /// <param name="directory">The record folder.</param>
-    /// <returns>The committed state, or null when either file is missing or does not have the expected form.</returns>
+    /// <returns>The committed state, or null when either file is missing (a first write).</returns>
+    /// <exception cref="InvalidDataException">
+    ///     A file is there but is not in the one canonical text the tool writes: not valid UTF-8, a byte order mark, a carriage return,
+    ///     no final line feed, another header, an empty line, a cell with surrounding white space, a repeated key or row, rows that are
+    ///     not ordered by set and id, or a text that is not exactly the rendering of the
+    ///     rows it holds. The state is the input of the previous column of the next record, so an edited file is refused, not read leniently.
+    /// </exception>
     public static CommittedGate? ReadCommitted(string directory)
     {
         ArgumentNullException.ThrowIfNull(directory);
@@ -174,37 +180,107 @@ internal static class EvaluationRecord
             return null;
         }
 
-        var values = new Dictionary<string, string>(StringComparer.Ordinal);
-        foreach (var line in File.ReadAllLines(gatePath).Skip(1))
+        // gate.tsv: the header, then the two images in the order the tool writes them, then the other keys (each key once)
+        var gateLines = CanonicalLines(gatePath, GateFile);
+        if (gateLines.Length < 3 || gateLines[0] != "key\tvalue")
         {
-            var cells = line.Split('\t');
-            if (cells.Length == 2)
-            {
-                values[cells[0]] = cells[1];
-            }
+            throw new InvalidDataException($"{GateFile}: the file is not in its canonical text form (the header, the image and the previous image are expected first)");
         }
 
-        var lines = File.ReadAllLines(rowsPath);
-        if (!values.TryGetValue("image_sha256", out var image) || !values.TryGetValue("previous_image_sha256", out var previousImage)
-            || lines.Length == 0 || lines[0] != GateRowsHeader)
+        var keys = new HashSet<string>(StringComparer.Ordinal);
+        var values = new Dictionary<string, string>(StringComparer.Ordinal);
+        for (var index = 1; index < gateLines.Length; index++)
         {
-            return null;
+            var cells = gateLines[index].Split('\t');
+            if (cells.Length != 2 || cells[0].Length == 0 || cells[1].Length == 0 || HasSurroundingWhiteSpace(cells[0]) || HasSurroundingWhiteSpace(cells[1]) || !keys.Add(cells[0]))
+            {
+                throw new InvalidDataException($"{GateFile}:{index + 1}: the line is not a key and a value in their canonical text, or the key is repeated");
+            }
+
+            values[cells[0]] = cells[1];
+        }
+
+        if (gateLines[1].Split('\t')[0] != "image_sha256" || gateLines[2].Split('\t')[0] != "previous_image_sha256")
+        {
+            throw new InvalidDataException($"{GateFile}: the file is not in its canonical text form (the image and the previous image must come first)");
+        }
+
+        // gate-rows.tsv: the header, then one row per set and id in ordinal order, and the text is the rendering of those rows
+        var rowLines = CanonicalLines(rowsPath, GateRowsFile);
+        if (rowLines.Length == 0 || rowLines[0] != GateRowsHeader)
+        {
+            throw new InvalidDataException($"{GateRowsFile}: the file is not in its canonical text form (the header is not '{GateRowsHeader.Replace("\t", "<TAB>", StringComparison.Ordinal)}')");
         }
 
         var rows = new Dictionary<(string Set, string Id), GateRowState>();
-        foreach (var line in lines.Skip(1).Where(static line => line.Length > 0))
+        var ordered = new List<GateRowState>();
+        for (var index = 1; index < rowLines.Length; index++)
         {
-            var cells = line.Split('\t');
-            if (cells.Length != 5)
+            var cells = rowLines[index].Split('\t');
+            if (cells.Length != 5 || cells.Any(static cell => cell.Length == 0 || HasSurroundingWhiteSpace(cell)))
             {
-                return null;
+                throw new InvalidDataException($"{GateRowsFile}:{index + 1}: the line is not five cells in their canonical text");
             }
 
-            rows[(cells[0], cells[1])] = new GateRowState(cells[0], cells[1], cells[2], cells[3], cells[4]);
+            var row = new GateRowState(cells[0], cells[1], cells[2], cells[3], cells[4]);
+            if (ordered.Count > 0 && (string.CompareOrdinal(ordered[^1].Set, row.Set) > 0
+                || (ordered[^1].Set == row.Set && string.CompareOrdinal(ordered[^1].Id, row.Id) >= 0)))
+            {
+                throw new InvalidDataException($"{GateRowsFile}:{index + 1}: the rows are not unique and ordered by set and id");
+            }
+
+            ordered.Add(row);
+            rows[(row.Set, row.Id)] = row;
         }
 
-        return new CommittedGate(image, previousImage, rows);
+        if (!string.Equals(RenderGateRows(ordered), string.Concat(rowLines.Select(static line => line + "\n")), StringComparison.Ordinal))
+        {
+            throw new InvalidDataException($"{GateRowsFile}: the file is not in its canonical text form (it differs from the rendering of its own rows)");
+        }
+
+        return new CommittedGate(values["image_sha256"], values["previous_image_sha256"], rows);
     }
+
+    /// <summary>
+    ///     Reads a record file as its lines, requiring the plain form every file of a record has: valid UTF-8, no byte order mark, no
+    ///     carriage return, no empty line, and one final line feed.
+    /// </summary>
+    /// <param name="path">The file.</param>
+    /// <param name="name">The file name for the message.</param>
+    /// <returns>The lines without their line feeds.</returns>
+    /// <exception cref="InvalidDataException">The file is not in that form.</exception>
+    private static string[] CanonicalLines(string path, string name)
+    {
+        string text;
+        try
+        {
+            text = new UTF8Encoding(false, true).GetString(File.ReadAllBytes(path));
+        }
+        catch (DecoderFallbackException)
+        {
+            throw new InvalidDataException($"{name}: the file is not valid UTF-8");
+        }
+
+        if (text.Length == 0 || text[0] == '\uFEFF' || text.Contains('\r') || text[^1] != '\n')
+        {
+            throw new InvalidDataException($"{name}: the file is not in its canonical text form (LF line ends, a final line feed and no byte order mark)");
+        }
+
+        var lines = text[..^1].Split('\n');
+        if (lines.Any(static line => line.Length == 0))
+        {
+            throw new InvalidDataException($"{name}: the file is not in its canonical text form (it has an empty line)");
+        }
+
+        return lines;
+    }
+
+    /// <summary>
+    ///     Tells whether a cell starts or ends with white space.
+    /// </summary>
+    /// <param name="cell">The cell.</param>
+    /// <returns><see langword="true"/> when it does.</returns>
+    private static bool HasSurroundingWhiteSpace(string cell) => cell.Length > 0 && (char.IsWhiteSpace(cell[0]) || char.IsWhiteSpace(cell[^1]));
 
     /// <summary>
     ///     Writes the record files into a folder, creating it when needed, and deletes the files of an earlier layout

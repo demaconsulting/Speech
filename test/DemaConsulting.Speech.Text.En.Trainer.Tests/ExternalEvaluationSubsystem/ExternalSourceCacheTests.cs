@@ -134,6 +134,11 @@ public sealed class ExternalSourceCacheTests
     [InlineData("99999999999999999999", "malformed")]
     [InlineData("16777217", "larger than")]
     [InlineData("9223372036854775807", "larger than")]
+    [InlineData("05", "malformed")]
+    [InlineData("5.0", "malformed")]
+    [InlineData("5e0", "malformed")]
+    [InlineData(" 5", "malformed")]
+    [InlineData("5 ", "malformed")]
     public void ExternalSourcePins_Load_InvalidByteCount_Throws(string bytes, string expected)
     {
         // Arrange: the byte count of the first bench row is replaced
@@ -147,6 +152,43 @@ public sealed class ExternalSourceCacheTests
         // Assert: the error names the per-file pins and the row, before any consistency check against the JSON document
         Assert.Contains("external-files.tsv:", exception.Message, StringComparison.Ordinal);
         Assert.Contains(expected, exception.Message, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    ///     Proves the per-file pins are read only in the one text they are written in: a defect that keeps every value (a carriage return,
+    ///     a byte order mark, a missing or an extra final line feed, a size with a leading zero) is refused with an error that names the file, so
+    ///     an edited file is not the pins it was edited from.
+    /// </summary>
+    /// <param name="defect">The defect.</param>
+    [Theory]
+    [InlineData("crlf")]
+    [InlineData("byte-order-mark")]
+    [InlineData("no-final-newline")]
+    [InlineData("extra-final-newline")]
+    [InlineData("leading-zero-size")]
+    public void ExternalSourcePins_Load_NotCanonicalFilesTsv_Throws(string defect)
+    {
+        // Arrange
+        using var training = new TrainingFixture();
+        using var external = new ExternalSourceFixture(training);
+        var path = CopyPins(
+            external,
+            defect,
+            static json => json,
+            tsv => defect switch
+            {
+                "crlf" => tsv.Replace("\n", "\r\n", StringComparison.Ordinal),
+                "byte-order-mark" => "\uFEFF" + tsv,
+                "no-final-newline" => tsv.TrimEnd('\n'),
+                "extra-final-newline" => tsv + "\n",
+                _ => EditRow(tsv, "bench", cells => [cells[0], cells[1], cells[2], "0" + cells[3]]),
+            });
+
+        // Act
+        var exception = Assert.Throws<InvalidDataException>(() => ExternalSourcePins.Load(path));
+
+        // Assert
+        Assert.StartsWith("external-files.tsv", exception.Message, StringComparison.Ordinal);
     }
 
     /// <summary>Proves a missing pins file is refused.</summary>

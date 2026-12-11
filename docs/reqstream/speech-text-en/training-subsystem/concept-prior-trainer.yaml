@@ -128,15 +128,24 @@ sections:
                   of a valid prior (valid UTF-8, no byte order mark, no carriage return, a final line feed,
                   the metadata lines and the table header in their places, a scale and temperature in
                   their canonical form, the hash of the embedded concept catalog, weight lines of three cells
-                  with a canonical integer, and the weights in order without repeats), and shall report every
+                  with a canonical integer, and the weights in order without repeats), so that no spelling of
+                  a number that parses to the same value (a leading zero, a plus sign, a fraction, an exponent,
+                  white space) and no other edit that keeps every value is accepted and the accepted text
+                  renders back to the bytes that were read, shall identify a prior read from a file by the
+                  SHA-256 of the bytes as loaded, and shall report every
                   defect as an InvalidDataException, a missing file included, and a missing argument as an
                   ArgumentNullException.
                 justification: |
                   The file is committed, reviewed and hashed. A file that is accepted in a variant form
                   would give a prior whose hash differs from the one in the training record for no visible
-                  reason, and a prior fitted with another catalog would silently mean something else.
+                  reason, and a prior fitted with another catalog would silently mean something else. The
+                  identity of an artifact is its file bytes, so an edit that parses to the same values must
+                  be refused, not treated as the same artifact.
                 tests:
                   - ConceptPrior_Parse_NonCanonicalFile_ThrowsInvalidDataException
+                  - ConceptPrior_Parse_NumberInAnotherSpellingOfTheSameValue_IsRefused
+                  - ConceptPrior_Parse_EveryLineEditedToTheSameValues_IsRefusedAndTheAcceptedTextRendersBackToItself
+                  - ConceptPrior_Sha256_LoadedFile_IsTheHashOfTheFileBytes
                   - ConceptPrior_Load_MissingFile_ThrowsInvalidDataException
                   - ConceptPrior_Parse_NullArguments_Throws
 

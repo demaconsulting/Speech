@@ -42,7 +42,8 @@ sections:
                   The SchemaChecker class shall report a finding for a data row whose identifier is not
                   unique across the four data files, whose split column differs from its file, whose
                   reading does not exist, whose lemma differs from the reading's lemma, whose source is
-                  outside the vocabulary, or whose target span fails the strict whole-word check; shall
+                  outside the vocabulary, whose start or end is not a whole number in its canonical text (a leading
+                  zero, a plus sign, a fraction or an exponent is another text of the same value), or whose target span fails the strict whole-word check; shall
                   decide from the source of each row, never from its identifier, which provenance table
                   must describe it and report a row or a provenance entry that has no counterpart or is
                   repeated; shall report a row of the independent holdout source outside the independent
@@ -59,6 +60,7 @@ sections:
                 tests:
                   - SchemaChecker_Run_ValidFixture_ReportsNoFindings
                   - SchemaChecker_Run_RowFieldDefects_ReportsEachFinding
+                  - SchemaChecker_Run_OffsetInAnotherSpelling_ReportsMustBeIntegers
                   - SchemaChecker_Run_ProvenanceDefects_ReportsEachFinding
                   - SchemaChecker_Run_SyntheticRowRenamedToHoldoutId_ReportsIdAndMissingProvenance
                   - SchemaChecker_Run_HoldoutIndependentRowWithSyntheticSource_ReportsFindings

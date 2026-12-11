@@ -93,7 +93,10 @@ Each damaged text throws `InvalidDataException`; the message for a missing prope
 **Tests**: `TrainingRecord_Parse_NotCanonicalText_ThrowsInvalidDataException` (a theory over twenty damaged texts, each
 checked to differ from the valid one), `TrainingRecord_Parse_CanonicalText_IsAcceptedAndRendersToTheSameText`,
 `TrainingRecord_Load_NotCanonicalFile_ThrowsInvalidDataException` (a theory over three damaged files),
-`TrainingRecord_Load_CanonicalFile_RoundTrips`
+`TrainingRecord_Load_CanonicalFile_RoundTrips`,
+`TrainingRecord_Parse_NonCanonicalWholeNumber_ThrowsInvalidDataException` (a theory over eight spellings of a whole
+number of the recipe and of the prior block: a leading zero, a plus sign, a fraction, an exponent in both cases, a
+hexadecimal number and a string)
 
 Values that read fine but are not laid out as the writer lays them out are refused, and the first differing line is
 named. The file reader keeps a byte order mark visible, which the framework's text readers would drop.

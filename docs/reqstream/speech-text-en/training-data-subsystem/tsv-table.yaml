@@ -24,7 +24,10 @@ sections:
                   columns as a row, shall split every line on the tab character only and never
                   interpret quotation marks, shall report a different header, when the caller expects
                   one, and return no rows, and shall skip a line that begins with a number sign only
-                  when the caller allows comment lines.
+                  when the caller allows comment lines, and shall give the readers of the other committed
+                  artifacts a canonical-number reader that accepts a whole number only in its one text (the
+                  digits with no leading zero, plus sign, white space, fraction or exponent, and a minus sign
+                  only where a negative value is allowed and never before a zero).
                 justification: |
                   Sentence offsets are counted in UTF-16 code units of the text as stored, and the
                   manifest pins the exact bytes of every file. A byte order mark, a carriage return,
@@ -32,8 +35,11 @@ sections:
                   hashes silently on another platform, so every such deviation must fail the check
                   instead of being tolerated. A row with missing cells must never reach a check that
                   indexes its cells, a renamed column would make every later check read the wrong
-                  data, and a comment accepted in a data file would hide a row from every check.
+                  data, and a comment accepted in a data file would hide a row from every check. A number
+                  that is accepted in another spelling than the one the tool writes would let an edited
+                  file pass as the file it was edited from.
                 tests:
+                  - TsvTable_TryParseCanonicalNumbers_OnlyTheCanonicalText_IsAccepted
                   - TsvTable_Load_ValidFile_ReturnsHeaderAndRowsWithoutFindings
                   - TsvTable_Load_MissingFile_ReportsFindingAndReturnsEmptyTable
                   - TsvTable_Load_EmptyFile_ReportsFinding

@@ -69,7 +69,12 @@ bytes of a committed record and break the byte comparison; plain tab-separated f
 - **Render(report)** and **Render(report, committed)**: the content of the ten files by name, in ordinal name order, as
   a first write or rotated from a committed gate state
 - **ReadCommitted(directory)**: the committed gate state of a folder, or null when `gate.tsv` or `gate-rows.tsv` is
-  missing or not of the expected form
+  missing (a first write). A file that is there is read only in the one text the unit writes: valid UTF-8, no byte order
+  mark, no carriage return, a final line feed, no empty line, no blank around a cell, the header, the `image_sha256` and
+  `previous_image_sha256` lines first and each key once, the rows with five cells unique and ordered by set and id, and
+  the rows file exactly the rendering (`RenderGateRows`) of the rows it holds; any other text is an
+  `InvalidDataException` that names the file, so `Write`, `Compare` and `evaluate --gate` never rotate from or compare
+  with an edited state (they used to read it leniently and ignore a bad line)
 - **Write(report, directory)**: renders against the folder's committed state, creates the folder when needed, writes
   the ten files as UTF-8 without a byte order mark, deletes the files of an earlier layout that the folder still holds
   (`ObsoleteFiles`, today `seeds.tsv` of the removed seed study) and returns their names; no other file is ever deleted

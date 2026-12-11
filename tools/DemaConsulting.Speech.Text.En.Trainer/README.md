@@ -478,6 +478,38 @@ when a write call is added to the sources without an audit):
 
 <!-- markdownlint-enable table-too-wide -->
 
+## How committed text artifacts are read
+
+The identity of a committed artifact is its file bytes, so every strict reader of a text artifact the trainer reads
+accepts exactly one text for the values it holds, and hashes the bytes as loaded. A reader that took `064`, `+64`,
+`6.4e1` or `64.0` for `64`, or ignored white space, a byte order mark, a carriage return or a missing final line feed,
+would let an edited file pass as the file it was edited from. Two mechanisms, applied to every reader below: **round
+trip** (the reader renders what it read with the writer of the same artifact and requires the rendering to equal the
+bytes), and for artifacts that have no writer in the tool, the **canonical number reader**
+(`TsvTable.TryParseCanonicalInt32` and `TryParseCanonicalInt64`: digits only, no leading zero, plus sign, white space,
+fraction or exponent) together with the strict file-format rules of `TsvTable` (valid UTF-8, no byte order mark, no
+carriage return, a final line feed, no empty line).
+
+<!-- markdownlint-disable table-too-wide -->
+
+| Artifact | Reader | Rule |
+| --- | --- | --- |
+| `concept-prior.tsv` | `ConceptPrior.Parse`/`Load` | round trip against `Serialize`; the scale through the canonical number reader; `Sha256` is the hash of the loaded bytes |
+| `training.json` (and the `prior` block, the provenance) | `TrainingRecord.Parse`/`Load` | round trip against `ToJson` (whole numbers, reals, layout, line ends, byte order mark) |
+| `gate.tsv`, `gate-rows.tsv` of the evaluation record | `EvaluationRecord.ReadCommitted` | strict text; the rows file round-trips against `RenderGateRows`; another text is an error, not an ignored line |
+| the other files of the evaluation records | `Compare` | byte comparison with the rendering |
+| `MANIFEST.tsv` | `DataManifest.Load` | `TsvTable` format rules; byte and row counts through the canonical number reader |
+| the data files (`train.tsv`, `dev.tsv`, the holdouts, the overlays) | `TsvTable`, `TextEnDataSet`, `TrainingCorpus.ReadRows` | `TsvTable` format rules; offsets through the canonical number reader; the data hash is over the raw bytes |
+| `cluster-sources.tsv` | `CorpusSourceList.Load` | `TsvTable` format rules; year and pin size through the canonical number reader; the list hash is over the loaded bytes |
+| `cluster-removals.tsv` | `CorpusLeakageAudit.Parse` | round trip against `Write` |
+| `external-files.tsv` | `ExternalSourcePins.Load` | round trip against the rendering of the rows read; sizes through the canonical number reader |
+| `external-sources.json` | `ExternalSourcePins.Load` | JSON numbers are canonical by grammar and read as exact integers; the file has no writer in the tool, and its consistency with `external-files.tsv` (counts, sizes, listing hash) is checked |
+| `whd-mapping.tsv`, `bench-mapping.tsv` | `ReadingIdMap.Load` | round trip against the rendering of the rows read |
+| `concepts.tsv`, `lists.tsv` (product) | `ConceptCatalog` | already byte-canonical by its own strict rule (LF, no byte order mark, no control characters); the catalog hash is over the text as loaded; not changed here |
+| `heteronyms.bin` | `HeteronymModelWriter.ToUncompressedImage` | binary; compared byte for byte with the retrained image |
+
+<!-- markdownlint-enable table-too-wide -->
+
 ## Maintainer workflows
 
 ### Adding rows for a heteronym word (the normal change)

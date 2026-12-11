@@ -262,6 +262,31 @@ public sealed class TrainingRecordTests
         }
     }
 
+    /// <summary>Proves a whole number of the record in another spelling of the same value (a leading zero, a plus sign, a fraction, an exponent) is refused wherever it stands, in the recipe, the prior block and the inputs, so an edit that keeps every value is still not the record the tool wrote.</summary>
+    /// <param name="spelling">The other spelling of the value 32 in the recipe's scale, and of 285 in the prior block's weight count.</param>
+    [Theory]
+    [InlineData("032")]
+    [InlineData("+32")]
+    [InlineData("32.0")]
+    [InlineData("3.2e1")]
+    [InlineData("3.2E1")]
+    [InlineData("32e0")]
+    [InlineData("0x20")]
+    [InlineData("\"32\"")]
+    public void TrainingRecord_Parse_NonCanonicalWholeNumber_ThrowsInvalidDataException(string spelling)
+    {
+        // Arrange
+        var good = Sample.ToJson();
+        var inTraining = good.Replace("\"scale\": 32,\n    \"temperatureStep\"", $"\"scale\": {spelling},\n    \"temperatureStep\"", StringComparison.Ordinal);
+        var inPrior = good.Replace("\"weightCount\": 285,\n    \"scale\"", $"\"weightCount\": {spelling.Replace("32", "285", StringComparison.Ordinal)},\n    \"scale\"", StringComparison.Ordinal);
+        Assert.NotEqual(good, inTraining);
+        Assert.NotEqual(good, inPrior);
+
+        // Act / Assert
+        Assert.Throws<InvalidDataException>(() => TrainingRecord.Parse(inTraining));
+        Assert.Throws<InvalidDataException>(() => TrainingRecord.Parse(inPrior));
+    }
+
     /// <summary>Proves the canonical text still parses, so the strict reader accepts exactly what the writer writes (checked for the sample and for a record of the default recipe).</summary>
     [Fact]
     public void TrainingRecord_Parse_CanonicalText_IsAcceptedAndRendersToTheSameText()

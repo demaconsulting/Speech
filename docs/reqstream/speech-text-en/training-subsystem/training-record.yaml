@@ -105,7 +105,8 @@ sections:
                   text the class writes for the values the text holds, and shall reject with an
                   InvalidDataException, naming the first line that differs, a text with an unknown, repeated or
                   reordered property, other white space or indentation, other line ends, a missing or extra final
-                  line feed, other number formatting or string escapes, or a byte order mark, and shall read a
+                  line feed, other number formatting (a leading zero, a plus sign, a fraction or an exponent on a
+                  whole number as well) or string escapes, or a byte order mark, and shall read a
                   record file from its bytes, without dropping a byte order mark, as strictly decoded UTF-8.
                 justification: |
                   The record is a committed, hashed artifact that only the tool writes, and the check
@@ -114,6 +115,7 @@ sections:
                   text for a record.
                 tests:
                   - TrainingRecord_Parse_NotCanonicalText_ThrowsInvalidDataException
+                  - TrainingRecord_Parse_NonCanonicalWholeNumber_ThrowsInvalidDataException
                   - TrainingRecord_Parse_CanonicalText_IsAcceptedAndRendersToTheSameText
                   - TrainingRecord_Load_NotCanonicalFile_ThrowsInvalidDataException
                   - TrainingRecord_Load_CanonicalFile_RoundTrips

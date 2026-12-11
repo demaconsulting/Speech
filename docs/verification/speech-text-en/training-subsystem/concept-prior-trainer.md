@@ -144,6 +144,12 @@ corpus.
 ##### Strict parse
 
 **Tests**: `ConceptPrior_Parse_NonCanonicalFile_ThrowsInvalidDataException` (a theory over twenty defects),
+`ConceptPrior_Parse_NumberInAnotherSpellingOfTheSameValue_IsRefused` (a theory over eighteen spellings of the scale, the
+temperature and a weight: a leading zero, a plus sign, a fraction, an exponent and white space),
+`ConceptPrior_Parse_EveryLineEditedToTheSameValues_IsRefusedAndTheAcceptedTextRendersBackToItself` (every line of a
+valid file with a trailing blank, a trailing tab, a leading blank and a doubled line feed),
+`ConceptPrior_Sha256_LoadedFile_IsTheHashOfTheFileBytes` (a saved and loaded prior and the committed prior file:
+`Sha256` is the SHA-256 of the bytes as loaded and the committed file renders back to its bytes),
 `ConceptPrior_Load_MissingFile_ThrowsInvalidDataException`, `ConceptPrior_Parse_NullArguments_Throws`
 
 Each defect is made in the text of a valid file with two weights and the reader must refuse it. The theory shows that

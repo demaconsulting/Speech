@@ -62,9 +62,11 @@ shows even when the data files are unchanged; the training record keeps it for d
   target's span the row is returned not aligned, with no features, no concepts and no context. A target that is not a
   form, or a label that is not a candidate of it, is an `InvalidDataException`
 - **TrainingCorpus.Load(dataRoot)** and **Load(dataRoot, adapter)**: read the four files (a missing file or invalid
-  UTF-8 is an `InvalidDataException`), compute the data hash, parse the inventory from the two tables with the current
-  inventory version, read the part-of-speech hints, prepare every row of `train.tsv` and then of `dev.tsv` while
-  feeding the features hash, and return the corpus. The overload with an adapter lets tests supply one
+  UTF-8 is an `InvalidDataException`; the offsets of a row must be non-negative integers in their canonical text, no
+  leading zero or sign, `TsvTable.TryParseCanonicalInt32`), compute the data hash from the file bytes as loaded, parse
+  the inventory from the two tables with the current inventory version, read the part-of-speech hints, prepare every row
+  of `train.tsv` and then of `dev.tsv` while feeding the features hash, and return the corpus. The overload with an
+  adapter lets tests supply one
 - **TrainingCorpus.TaggerVersion**: the informational version of the part-of-speech assembly without build metadata,
   read once
 

@@ -229,6 +229,53 @@ public sealed class TsvTableTests
         Assert.Equal(3, table.Rows[0].LineNumber);
     }
 
+    /// <summary>
+    ///     Proves a number of a committed artifact is read only in its one canonical text: the digits with no leading zero, plus sign,
+    ///     white space, fraction or exponent, and a minus sign only where a negative value is allowed and never in front of a zero, for
+    ///     32-bit and 64-bit integers.
+    /// </summary>
+    /// <param name="text">The text of the cell.</param>
+    /// <param name="allowNegative">Whether a negative value is allowed.</param>
+    /// <param name="expected">Whether the text is accepted.</param>
+    [Theory]
+    [InlineData("0", false, true)]
+    [InlineData("64", false, true)]
+    [InlineData("2147483647", false, true)]
+    [InlineData("-3", true, true)]
+    [InlineData("-3", false, false)]
+    [InlineData("064", false, false)]
+    [InlineData("00", false, false)]
+    [InlineData("+64", false, false)]
+    [InlineData("+64", true, false)]
+    [InlineData("6.4e1", false, false)]
+    [InlineData("64.0", false, false)]
+    [InlineData("64e0", false, false)]
+    [InlineData(" 64", false, false)]
+    [InlineData("64 ", false, false)]
+    [InlineData("", false, false)]
+    [InlineData("-0", true, false)]
+    [InlineData("-", true, false)]
+    [InlineData("2147483648", false, false)]
+    [InlineData("1,000", false, false)]
+    public void TsvTable_TryParseCanonicalNumbers_OnlyTheCanonicalText_IsAccepted(string text, bool allowNegative, bool expected)
+    {
+        // Act
+        var int32 = TsvTable.TryParseCanonicalInt32(text, allowNegative, out var small);
+        var int64 = TsvTable.TryParseCanonicalInt64(text, allowNegative, out var large);
+
+        // Assert: both widths agree except where a value fits only the wider one
+        Assert.Equal(expected, int32);
+        Assert.Equal(expected || text == "2147483648", int64);
+        if (expected)
+        {
+            Assert.Equal(text, small.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            Assert.Equal(text, large.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        }
+
+        Assert.Throws<ArgumentNullException>(() => TsvTable.TryParseCanonicalInt32(null!, false, out _));
+        Assert.Throws<ArgumentNullException>(() => TsvTable.TryParseCanonicalInt64(null!, false, out _));
+    }
+
     /// <summary>Proves a sentence that starts with a double quote keeps the quote and its columns (no quoting).</summary>
     [Fact]
     public void TsvTable_Load_SentenceStartingWithQuote_KeepsQuoteAndColumns()

@@ -15,7 +15,8 @@ and the two local cache folders `external/` and `work/`. Its findings use the ch
 
 - **Load(root, report)**: reads the manifest through `TsvTable` with comments allowed and without a header, and parses
   each line; a line that does not have four columns, whose hash is not 64 lowercase hexadecimal digits or whose counts
-  are not integers is a finding with its line and is not an entry.
+  are not integers in their canonical text (no leading zero, plus sign, fraction, exponent or white space:
+  `TsvTable.TryParseCanonicalInt64`) is a finding with its line and is not an entry.
 - **Verify(root, report)**: loads the manifest and then checks it: the entries must be unique and in ordinal path order
   (a finding for each violation); each entry's path must be a relative path with forward slashes below the folder, with
   no empty, `.` or `..` segment; the file must exist, and its SHA-256, byte count and row count must equal the entry's,

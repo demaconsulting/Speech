@@ -45,7 +45,9 @@ sections:
                   The ExternalRowConversion unit shall load a mapping file of dataset labels to reading
                   identifiers only when it is valid UTF-8 with the expected header, two non-empty cells
                   in every row, each label once and only identifiers that are in the reading inventory,
-                  throwing InvalidDataException that names the file and the line otherwise, and shall give
+                  throwing InvalidDataException that names the file and the line otherwise (a file that is not
+                  exactly the rendering of its rows, a byte order mark, a carriage return, or a missing or extra
+                  final line feed included), and shall give
                   each converted row the mapped reading identifier and the stratum of its source.
                 justification: |
                   The mapping is the one place where the datasets are related to the repository's readings.

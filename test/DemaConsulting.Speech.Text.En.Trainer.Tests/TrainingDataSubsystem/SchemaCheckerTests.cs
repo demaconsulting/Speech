@@ -104,6 +104,29 @@ public sealed class SchemaCheckerTests
         Assert.Contains(report.Findings, finding => finding.Location == "train.tsv:2" && finding.Message.Contains("span:"));
     }
 
+    /// <summary>Proves an offset in another spelling of a valid number (a leading zero, a plus sign, a fraction, an exponent) is reported as not an integer, so an edited row is not the row it was edited from.</summary>
+    /// <param name="start">The start cell.</param>
+    /// <param name="end">The end cell.</param>
+    [Theory]
+    [InlineData("010", "13")]
+    [InlineData("+10", "13")]
+    [InlineData("10.0", "13")]
+    [InlineData("10", "013")]
+    [InlineData("10", "1.3e1")]
+    [InlineData("10", "-0")]
+    public void SchemaChecker_Run_OffsetInAnotherSpelling_ReportsMustBeIntegers(string start, string end)
+    {
+        // Arrange
+        using var fixture = new DatasetFixture();
+        fixture.EditRow("train.tsv", "harvest-00001", ("start", start), ("end", end));
+
+        // Act
+        var report = fixture.CheckSchema();
+
+        // Assert
+        Assert.Contains(report.Findings, finding => finding.Message.Contains("start and end must be integers", StringComparison.Ordinal));
+    }
+
     /// <summary>Proves the reading inventory rules: identifier grammar and uniqueness, lemma prefix, closed tokens, descriptions and IPA.</summary>
     [Fact]
     public void SchemaChecker_Run_ReadingInventoryDefects_ReportsEachFinding()

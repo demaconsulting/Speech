@@ -110,6 +110,95 @@ public sealed class EvaluationRecordTests : IDisposable
         Assert.Empty(EvaluationRecord.Compare(Sample, _directory));
     }
 
+    /// <summary>Proves a folder without the two gate files has no committed state (a first write), and that the state a write leaves reads back as the rows and images it holds.</summary>
+    [Fact]
+    public void EvaluationRecord_ReadCommitted_MissingOrWrittenFiles_AreNoStateOrTheRecordedState()
+    {
+        // Arrange
+        EvaluationRecord.Write(Sample, _directory);
+
+        // Act
+        var state = EvaluationRecord.ReadCommitted(_directory);
+
+        // Assert
+        Assert.Null(EvaluationRecord.ReadCommitted(Path.Combine(_directory, "nothing-here")));
+        Assert.NotNull(state);
+        Assert.Equal("abc123", state.ImageSha256);
+        Assert.Equal("abc123", state.PreviousImageSha256);
+        Assert.Equal(3, state.Rows.Count);
+        Assert.Equal("read.present", state.Rows[("holdout-natural", "h-1")].Current);
+    }
+
+    /// <summary>
+    ///     Proves the committed gate state is read only in the one text the tool writes: a defect that keeps every value (a carriage
+    ///     return, a byte order mark, a missing or extra line feed, an empty line, a blank around a cell, a repeated or reordered row or
+    ///     key, another header, an invalid byte sequence) makes the read throw instead of using the file, as the previous column of the
+    ///     next record rotates from it.
+    /// </summary>
+    /// <param name="defect">The defect and the file it is made in, as <c>file:defect</c>.</param>
+    [Theory]
+    [InlineData("rows:crlf")]
+    [InlineData("rows:byte-order-mark")]
+    [InlineData("rows:no-final-newline")]
+    [InlineData("rows:empty-line")]
+    [InlineData("rows:blank-around-cell")]
+    [InlineData("rows:repeated-row")]
+    [InlineData("rows:unordered-rows")]
+    [InlineData("rows:four-cells")]
+    [InlineData("rows:other-header")]
+    [InlineData("rows:empty-cell")]
+    [InlineData("rows:invalid-utf8")]
+    [InlineData("gate:crlf")]
+    [InlineData("gate:byte-order-mark")]
+    [InlineData("gate:no-final-newline")]
+    [InlineData("gate:empty-line")]
+    [InlineData("gate:blank-around-cell")]
+    [InlineData("gate:repeated-key")]
+    [InlineData("gate:images-reordered")]
+    [InlineData("gate:other-header")]
+    [InlineData("gate:three-cells")]
+    [InlineData("gate:invalid-utf8")]
+    public void EvaluationRecord_ReadCommitted_NotCanonicalFile_ThrowsInvalidDataException(string defect)
+    {
+        // Arrange
+        EvaluationRecord.Write(Sample, _directory);
+        var (file, kind) = (defect[..defect.IndexOf(':', StringComparison.Ordinal)], defect[(defect.IndexOf(':', StringComparison.Ordinal) + 1)..]);
+        var path = Path.Combine(_directory, file == "rows" ? EvaluationRecord.GateRowsFile : EvaluationRecord.GateFile);
+        var good = File.ReadAllText(path);
+        var lines = good[..^1].Split('\n').ToList();
+        var bytes = kind switch
+        {
+            "crlf" => Utf8(good.Replace("\n", "\r\n", StringComparison.Ordinal)),
+            "byte-order-mark" => [0xEF, 0xBB, 0xBF, .. Utf8(good)],
+            "no-final-newline" => Utf8(good[..^1]),
+            "empty-line" => Utf8(string.Join('\n', lines.Take(2)) + "\n\n" + string.Join('\n', lines.Skip(2)) + "\n"),
+            "blank-around-cell" => Utf8(good.Replace("h-2\t", "h-2 \t", StringComparison.Ordinal).Replace("abc123\n", "abc123 \n", StringComparison.Ordinal)),
+            "repeated-row" => Utf8(good + lines[^1] + "\n"),
+            "unordered-rows" => Utf8(string.Join('\n', [lines[0], lines[2], lines[1], .. lines.Skip(3)]) + "\n"),
+            "four-cells" => Utf8(good.Replace("\th-3\t", "\th-3\tx\t", StringComparison.Ordinal)),
+            "other-header" => Utf8(good.Replace(file == "rows" ? "set\tid" : "key\tvalue", file == "rows" ? "set\tname" : "key\tdata", StringComparison.Ordinal)),
+            "empty-cell" => Utf8(good.Replace("\tread.present\tread.present\n", "\t\tread.present\n", StringComparison.Ordinal)),
+            "repeated-key" => Utf8(good + "confidence_percent\t95\n"),
+            "images-reordered" => Utf8(string.Join('\n', [lines[0], lines[2], lines[1], .. lines.Skip(3)]) + "\n"),
+            "three-cells" => Utf8(good.Replace("image_sha256\tabc123\n", "image_sha256\tabc123\textra\n", StringComparison.Ordinal)),
+            _ => [0xFF, 0xFE, 0xFD],
+        };
+        Assert.NotEqual(Utf8(good), bytes);
+        File.WriteAllBytes(path, bytes);
+
+        // Act
+        var exception = Assert.Throws<InvalidDataException>(() => EvaluationRecord.ReadCommitted(_directory));
+
+        // Assert: the message names the file, and the write refuses to rotate from it as well
+        Assert.Contains(Path.GetFileName(path), exception.Message, StringComparison.Ordinal);
+        Assert.Throws<InvalidDataException>(() => EvaluationRecord.Write(Sample, _directory));
+    }
+
+    /// <summary>Encodes a text as UTF-8 without a byte order mark.</summary>
+    /// <param name="text">The text.</param>
+    /// <returns>The bytes.</returns>
+    private static byte[] Utf8(string text) => new System.Text.UTF8Encoding(false).GetBytes(text);
+
     /// <summary>Proves a rewrite with the same model image keeps the committed previous column and image, and a new row gets '-'.</summary>
     [Fact]
     public void EvaluationRecord_Write_SameModel_KeepsThePreviousColumn()

@@ -76,7 +76,12 @@ test from the counts; with the margin removed from the report the file has the h
 ##### Gate rows and flips
 
 **Tests**: `EvaluationRecord_Write_FirstWrite_PreviousEqualsCurrentAndNoFlips`,
-`EvaluationRecord_Write_SameModel_KeepsThePreviousColumn`, `EvaluationRecord_Write_NewModel_RotatesAndReportsFlips`
+`EvaluationRecord_Write_SameModel_KeepsThePreviousColumn`, `EvaluationRecord_Write_NewModel_RotatesAndReportsFlips`,
+`EvaluationRecord_ReadCommitted_MissingOrWrittenFiles_AreNoStateOrTheRecordedState`,
+`EvaluationRecord_ReadCommitted_NotCanonicalFile_ThrowsInvalidDataException` (a theory over twenty-one defects of the
+two gate files: a carriage return, a byte order mark, a missing final line feed, an empty line, a blank around a cell, a
+repeated or unordered row or key, another header, a wrong cell count, an empty cell, the images reordered and invalid
+UTF-8; each makes the read and the write throw and name the file)
 
 Each test writes records into a temporary folder in sequence and compares the gate rows, flips and gate files with the
 expected text, so the rotation is checked against the folder's committed state as the command uses it.

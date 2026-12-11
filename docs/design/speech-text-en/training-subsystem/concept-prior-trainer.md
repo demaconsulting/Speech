@@ -147,12 +147,17 @@ the hash of a file).
   strict reader, which refuses invalid UTF-8, a byte order mark, a carriage return, a missing final line feed, another
   file version (checked first, so an old file is told from a damaged one), fewer than the sixteen header lines, a
   metadata line that is not `name TAB value` in its place (an unknown, missing, repeated or reordered line included), a
-  scale that is not digits or a temperature that is not in the canonical form, another catalog hash, a provenance value
-  that is not in its canonical form or fails `Validate`, a table header that is not the documented one, a weight line
-  that is not three cells with a canonical 16-bit integer, weights out of canonical order or repeated, and every defect
-  the constructor refuses (the message names the line and a fixed reason; nothing is repaired); `Load` also refuses a
-  missing file as an `InvalidDataException`; `Save` replaces the file, the folder must exist (an `IOException`
-  otherwise) and a prior without provenance is an `InvalidOperationException`
+  scale that is not digits in their canonical text (a leading zero, a plus sign, a fraction, an exponent or white space
+  is another text of the same value, read through `TsvTable.TryParseCanonicalInt32`) or a temperature that is not in the
+  canonical form, another catalog hash, a provenance value that is not in its canonical form or fails `Validate`, a
+  table header that is not the documented one, a weight line that is not three cells with a canonical 16-bit integer,
+  weights out of canonical order or repeated, and every defect the constructor refuses (the message names the line and a
+  fixed reason; nothing is repaired). Last, the reader renders the prior it read with `Serialize` and requires the
+  result to equal the bytes it was given, byte for byte, so no edit that keeps every value can pass (the message names
+  the first line that differs); a prior read from a file keeps those bytes and its `Sha256` is the hash of the bytes as
+  loaded, which for an accepted file are also the bytes of `Serialize`. `Load` also refuses a missing file as an
+  `InvalidDataException`; `Save` replaces the file, the folder must exist (an `IOException` otherwise) and a prior
+  without provenance is an `InvalidOperationException`
 - **ConceptPriorTrainer.SharedRoles(inventory)** and **LemmaOf(readingId)**: the shared roles and the lemma of a reading
   id
 - **ConceptPriorTrainer.Fit(corpus, settings, catalog)**: validates the settings and fits as described; an unconverged

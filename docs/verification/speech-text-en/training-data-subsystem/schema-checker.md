@@ -51,7 +51,9 @@ stale, missing, unknown or repeated gap row is a finding.
 `SchemaChecker_Run_SyntheticRowRenamedToHoldoutId_ReportsIdAndMissingProvenance`,
 `SchemaChecker_Run_HoldoutIndependentRowWithSyntheticSource_ReportsFindings`,
 `SchemaChecker_Run_IdentifierAndSourceMismatches_ReportsEachFinding`,
-`SchemaChecker_Run_AllIdentifierFamiliesWithMatchingSources_ReportsNoFindings` (the positive control)
+`SchemaChecker_Run_AllIdentifierFamiliesWithMatchingSources_ReportsNoFindings` (the positive control),
+`SchemaChecker_Run_OffsetInAnotherSpelling_ReportsMustBeIntegers` (a theory over six spellings of an offset: a leading
+zero, a plus sign, a fraction, an exponent and a negative zero)
 
 ##### Reading counts
 

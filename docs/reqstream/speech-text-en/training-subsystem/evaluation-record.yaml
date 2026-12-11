@@ -110,12 +110,20 @@ sections:
                   current readings differ and its change, rotating the previous column from the committed
                   record: equal to the current one on a first write, kept with the previous image when the
                   committed record is of the same model image (a new row getting -), and taken from the
-                  committed current column and image when the model image changed.
+                  committed current column and image when the model image changed, and shall read the committed
+                  gate state (gate.tsv and gate-rows.tsv) only in the one text the class writes (no byte order mark,
+                  carriage return, empty line or blank around a cell, a final line feed, the images first, the rows
+                  unique and ordered by set and id, and the rows file exactly the rendering of its rows), refusing
+                  any other file with an InvalidDataException that names it instead of rotating from it, and
+                  treating a folder without the two files as a first write.
                 justification: |
                   The flip report makes every row a model change fixes or breaks visible, and the rotation
                   keeps it reproducible: a check of the same model gives the same files, and a new model is
-                  compared with the one before it.
+                  compared with the one before it. The committed state is the input of the next record, so an
+                  edited file must not be read leniently.
                 tests:
                   - EvaluationRecord_Write_FirstWrite_PreviousEqualsCurrentAndNoFlips
                   - EvaluationRecord_Write_SameModel_KeepsThePreviousColumn
+                  - EvaluationRecord_ReadCommitted_MissingOrWrittenFiles_AreNoStateOrTheRecordedState
+                  - EvaluationRecord_ReadCommitted_NotCanonicalFile_ThrowsInvalidDataException
                   - EvaluationRecord_Write_NewModel_RotatesAndReportsFlips

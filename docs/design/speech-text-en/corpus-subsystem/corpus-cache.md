@@ -35,6 +35,10 @@ Every file is written to a `.partial` sibling and renamed, so a reader never see
 
 **Key Methods**:
 
+- **CorpusSourceList.Load(path)**: reads the list through `TsvTable` and validates each row; the year and the body pin's
+  size are read in their canonical text (`TsvTable.TryParseCanonicalInt32` and `TryParseCanonicalInt64`: no leading
+  zero, plus sign, fraction, exponent or white space); the list keeps the bytes it was loaded from, and `Sha256` is the
+  hash of those bytes
 - **CorpusSourceList.WithPins(pins)**: returns the file bytes with the two pin cells of each unpinned row in `pins`
   filled; every other byte is unchanged and a pinned row is never changed
 - **Fetch(sources, log, token)**: for each used book in ordinal id order: fetches the metadata if it is missing; does

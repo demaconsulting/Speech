@@ -92,7 +92,8 @@ rewritten by `train`.
   is an `InvalidDataException` with a message that names the problem. The text must also be **canonical**: once the
   values are read, the record renders itself with `ToJson()` and the rendering must equal the input character by
   character, so an unknown, repeated or reordered property, other white space or indentation, CRLF or another line end,
-  a missing or extra final line feed, another number format (`0.50`, `1e-05`) or a string escape, and a byte order mark
+  a missing or extra final line feed, another number format (`0.50`, `1e-05`, and `32.0`, `3.2e1`, `032` or `+32` for a
+  whole number) or a string escape, and a byte order mark
   are all refused; the message names the first line that differs and does not echo the text
 - **TrainingRecord.Load(path)**: reads a record file: the bytes are decoded as strict UTF-8 without dropping a byte
   order mark (the framework's text readers drop it, which would hide one), and the text is handed to `Parse`; invalid

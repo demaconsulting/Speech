@@ -41,7 +41,10 @@ The size test changes a byte count and a row count in one manifest and expects b
 
 **Tests**: `DataManifest_Verify_UnsortedEntries_ReportsOrder`,
 `DataManifest_Verify_UpperCaseDigest_ReportsMalformedDigest`, `DataManifest_Verify_NonRelativePath_IsRejected`,
-`DataManifest_Verify_MalformedLine_ReportsColumns`
+`DataManifest_Verify_MalformedLine_ReportsColumns`,
+`DataManifest_Verify_NumberInAnotherSpellingOfTheTrueValue_IsAFinding` (a theory over eleven spellings of the true byte
+count and row count of one entry: a leading zero, a plus sign, a fraction, an exponent and white space, each a finding
+that says `canonical text`)
 
 The order test swaps two entries and repeats another, and the malformed-line test adds a one-column line and a
 non-integer size; each defect must give its own finding.

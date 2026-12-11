@@ -1,5 +1,4 @@
 using System.Buffers.Binary;
-using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using DemaConsulting.Speech.Text.En.AnalysisSubsystem;
@@ -143,11 +142,10 @@ internal static class RowPreparer
         var rows = new List<LabeledRow>(table.Rows.Count);
         foreach (var cells in table.Rows)
         {
-            // Both offsets must be plain non-negative integers (NumberStyles.None admits no sign, and the explicit
-            // range test keeps that guarantee independent of the parse style), compared without arithmetic so no
-            // combination of offsets can overflow; later stages slice the sentence with them unchecked.
-            if (!int.TryParse(cells[4], NumberStyles.None, CultureInfo.InvariantCulture, out var start)
-                || !int.TryParse(cells[5], NumberStyles.None, CultureInfo.InvariantCulture, out var end)
+            // Both offsets must be plain non-negative integers in their canonical text (no sign, no leading zero), compared
+            // without arithmetic so no combination of offsets can overflow; later stages slice the sentence with them unchecked.
+            if (!TsvTable.TryParseCanonicalInt32(cells[4], allowNegative: false, out var start)
+                || !TsvTable.TryParseCanonicalInt32(cells[5], allowNegative: false, out var end)
                 || start < 0
                 || end < 0
                 || start >= end

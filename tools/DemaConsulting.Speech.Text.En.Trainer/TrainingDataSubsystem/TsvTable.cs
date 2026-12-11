@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 
 namespace DemaConsulting.Speech.Text.En.Trainer.TrainingDataSubsystem;
@@ -59,6 +60,40 @@ internal sealed class TsvTable
 
     /// <summary>Gets the trustworthy data rows.</summary>
     public IReadOnlyList<TsvRow> Rows { get; }
+
+    /// <summary>
+    ///     Reads a 32-bit integer cell in its one canonical text: the digits with no leading zero, no plus sign, no white space, no
+    ///     exponent and no fraction, and (when <paramref name="allowNegative"/>) a single minus sign that is never in front of a zero. A
+    ///     committed artifact is identified by its bytes, so a reader that accepted <c>064</c>, <c>+64</c> or <c>64.0</c> for <c>64</c>
+    ///     would treat an edited file as the file it was edited from; every strict reader of a number in an artifact the trainer reads
+    ///     uses this method (or <see cref="TryParseCanonicalInt64"/>).
+    /// </summary>
+    /// <param name="text">The cell. Must not be null.</param>
+    /// <param name="allowNegative">Whether a minus sign is allowed.</param>
+    /// <param name="value">The value when this method returns <see langword="true"/>.</param>
+    /// <returns><see langword="true"/> when the text is exactly the invariant rendering of a value in range.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="text"/> is null.</exception>
+    public static bool TryParseCanonicalInt32(string text, bool allowNegative, out int value)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        return int.TryParse(text, allowNegative ? NumberStyles.AllowLeadingSign : NumberStyles.None, CultureInfo.InvariantCulture, out value)
+            && string.Equals(value.ToString(CultureInfo.InvariantCulture), text, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    ///     Reads a 64-bit integer cell in its one canonical text (see <see cref="TryParseCanonicalInt32"/>).
+    /// </summary>
+    /// <param name="text">The cell. Must not be null.</param>
+    /// <param name="allowNegative">Whether a minus sign is allowed.</param>
+    /// <param name="value">The value when this method returns <see langword="true"/>.</param>
+    /// <returns><see langword="true"/> when the text is exactly the invariant rendering of a value in range.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="text"/> is null.</exception>
+    public static bool TryParseCanonicalInt64(string text, bool allowNegative, out long value)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        return long.TryParse(text, allowNegative ? NumberStyles.AllowLeadingSign : NumberStyles.None, CultureInfo.InvariantCulture, out value)
+            && string.Equals(value.ToString(CultureInfo.InvariantCulture), text, StringComparison.Ordinal);
+    }
 
     /// <summary>
     ///     Initializes a table.

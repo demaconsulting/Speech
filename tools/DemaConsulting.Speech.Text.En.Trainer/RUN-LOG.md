@@ -4070,3 +4070,20 @@ plus the outside spellings that work. The test fixtures keep their scratch folde
 inside it. Behavior that changes: a `--model-dir` or `--record-dir` or `--prior` or `--leakage-report` in the repository
 is refused where it was accepted as scratch; a cache folder is still the ignored `data/text-en/external` (or inside it)
 or outside.
+
+**Class B: canonical reading of committed text artifacts.** `concept-prior.tsv` accepted a scale of `064` (it parsed to
+64 and rendered as `64`), and `Sha256` hashed the rendering instead of the loaded bytes, so an edited file could be
+taken for the artifact it was edited from. The rule is now general: every strictly parsed committed text artifact is
+read in exactly one text, by a round trip (parse, then render with the writer of the same artifact, and require the
+rendering to equal the bytes: prior, record, the removals, the per-file pins, the mapping files, the committed gate
+state) or, where the tool has no writer for it, by the canonical number reader (`TsvTable.TryParseCanonicalInt32` and
+`...Int64`) with the `TsvTable` format rules (manifest, offsets of the data files, the source list); the identity of an
+artifact is the hash of the bytes as loaded (`ConceptPrior.Sha256`, the data hash, the source list hash). The audit of
+the readers is in the trainer README ("How committed text artifacts are read"). Two findings were fixed beyond the
+prior: the committed gate state (`gate.tsv`, `gate-rows.tsv`) was read leniently (CRLF, blank lines, a repeated row and
+a bad line were ignored or accepted), and the data manifest, the offsets of the data files, the source list, the pins
+and the mapping files accepted another spelling of a number or a text without a final line feed. The training record
+already rendered itself and compared (round trip), so only tests for whole-number spellings were added. The concept
+catalog tables of the product are already byte-canonical by their own rule (LF, no byte order mark, hash over the text
+as loaded) and are unchanged; no `src/` behavior changed. Behavior that changes: `evaluate --write`, `--check` and
+`--gate` stop with exit 2 on a committed gate state that is not canonical, instead of rotating from or ignoring it.

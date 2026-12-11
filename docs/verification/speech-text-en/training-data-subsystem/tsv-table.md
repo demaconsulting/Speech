@@ -35,7 +35,10 @@ line.
 `TsvTable_Load_CarriageReturn_ReportsFindingWithLine`, `TsvTable_Load_MissingFinalNewline_ReportsFinding`,
 `TsvTable_Load_EmptyLine_ReportsFindingWithLine`, `TsvTable_Load_WrongColumnCount_ReportsFindingAndSkipsRow`,
 `TsvTable_Load_NonNfcLine_ReportsFinding`, `TsvTable_Load_SentenceStartingWithQuote_KeepsQuoteAndColumns`,
-`TsvTable_Load_WrongHeader_ReportsFindingAndReturnsNoRows`, `TsvTable_Load_CommentLinesAllowed_AreSkipped`
+`TsvTable_Load_WrongHeader_ReportsFindingAndReturnsNoRows`, `TsvTable_Load_CommentLinesAllowed_AreSkipped`,
+`TsvTable_TryParseCanonicalNumbers_OnlyTheCanonicalText_IsAccepted` (a theory over nineteen texts for the 32-bit and the
+64-bit reader: digits only, a minus sign only where allowed, and `064`, `+64`, `6.4e1`, `64.0`, white space, `-0`, an
+empty text and a value out of range refused)
 
 A quoting-aware reader would swallow the quotation marks of the sentence row and shift the offsets, so the quote test
 compares the cell unchanged.

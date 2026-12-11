@@ -159,6 +159,12 @@ public sealed class TrainingCorpusTests
     [InlineData("-1", "7")]
     [InlineData("3", "99999999999")]
     [InlineData("7", "7")]
+    [InlineData("03", "7")]
+    [InlineData("+3", "7")]
+    [InlineData("3.0", "7")]
+    [InlineData("3", "07")]
+    [InlineData("3", "7e0")]
+    [InlineData(" 3", "7")]
     public void RowPreparer_ReadRows_InvalidOffsets_ThrowsInvalidDataExceptionNamingFileAndLine(string start, string end)
     {
         // Arrange: the first dev row (line 2) gets the offsets under test

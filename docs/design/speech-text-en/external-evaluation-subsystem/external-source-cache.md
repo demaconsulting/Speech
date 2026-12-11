@@ -35,7 +35,9 @@ file alone is therefore detected when the pins are loaded.
 **Key Methods**:
 
 - **ExternalSourcePins.Load(jsonPath)**: loads and validates the pins as above; the per-file list is the sibling
-  `external-files.tsv`
+  `external-files.tsv`, which is read only in the one text it is written in: the byte counts in their canonical digits
+  (`TsvTable.TryParseCanonicalInt64`), and the whole text exactly the rendering of the rows read (so a byte order mark,
+  a carriage return, or a missing or extra final line feed is refused, naming the file)
 - **EnsureCached(source, fetch)**: makes the source present and verified. A cache that verifies is left alone and the
   fetcher is not called. When it is missing or fails and `fetch` is false the call throws, saying that the cache is
   missing or fails verification and to run with `--fetch`. When `fetch` is true the source is downloaded: only the
