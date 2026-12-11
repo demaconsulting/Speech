@@ -30,7 +30,8 @@ of random mutations to valid files of both representations. No fake is needed.
   raw; a model without groups or without weights is valid; loading from a stream equals loading from bytes; the culture
   has no effect; null arguments are rejected
 - **Group lookup**: readings are found by id in canonical order, a weight comes only from the reading's own group, an
-  absent key, reading or role gives zero or no result, and a lookup allocates nothing
+  absent key, reading or role gives zero or no result, a lookup allocates nothing, and the hash index of the lookups
+  gives exactly the rows and prior weights of a binary search over the sorted keys
 - **Identity**: a well-formed model of another feature-set, inventory or concepts version, or another concepts hash,
   loads with those values preserved
 - **Strict format**: every defect of the header, the counts, the lengths, the checksum, the payload structure and the
@@ -62,7 +63,10 @@ temperature, weights and prior, because floats are binary and never parsed from 
 
 **Tests**: `HeteronymModel_TryFindReading_ReadingsAndGroups_AreInCanonicalOrder`,
 `HeteronymModel_GetWeight_AbsentKeyOrReading_IsZero`,
-`HeteronymModel_FindKeyAndGetWeight_AreAllocationFreeAndCompact`
+`HeteronymModel_FindKeyAndGetWeight_AreAllocationFreeAndCompact`,
+`HeteronymModel_FindKeyAndGetPriorWeight_EqualBinarySearchOverTheSortedKeys`,
+`HeteronymClassifier_ScoreModel_TrainAndDevRows_EqualsTheReferenceScorer` (in the trainer's test project, which owns the
+data)
 
 The eight ids come back in ascending order; `record.verb` is the second reading of the third group; the group of
 `wound.injury` has three readings; an id the model does not name (`record.adj`) has no group and gives -1 for both
@@ -71,6 +75,17 @@ only the other reading of the group has and a key of another group all give
 zero, a present key lists only the readings that have a weight, in ascending position order. A model of 20 groups with
 3,000 keys each (120,000 weights) answers 6,000 lookups with no allocated byte, and its file is no larger than six
 bytes per weight.
+
+The hash index is compared with a binary search over the sorted keys: a model of four groups (300 keys that all share
+their low 12 bits and the ends of the key range, 2,000 consecutive keys, one key and none) and a prior of two roles is
+probed with every key, its neighbors (the key plus and minus one, with the low bit and a high bit flipped), 3,000 seeded
+pseudo-random keys and the ends of the range, more than 20,000 probes in all, and `FindKey` and `GetPriorWeight` must
+give the row or weight of the binary search every time (an empty group gives -1). The classifier's scores are compared,
+in the trainer's tests, with a reference scorer that implements the plain definition (a binary search of the group's
+sorted keys for every feature, a scan of the row for the reading, a binary search of the role's prior keys for every
+concept) for every candidate of every aligned ambiguous training and development row of the committed data with the
+committed model (more than 20,000 rows, no holdout or generalization row): not one score differs, and the choice and the
+explanation of the classifier, whose terms add up exactly, agree with the scores.
 
 ##### Identity and the shared prior
 

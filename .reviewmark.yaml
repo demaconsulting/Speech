@@ -3586,6 +3586,7 @@ reviews:
       - "src/DemaConsulting.Speech.Text.En/HeteronymSubsystem/HeteronymModelWriter.cs"
       - "src/DemaConsulting.Speech.Text.En/HeteronymSubsystem/ModelBinaryFormat.cs"
       - "test/DemaConsulting.Speech.Text.En.Tests/HeteronymSubsystem/HeteronymModelTests.cs"
+      - "test/DemaConsulting.Speech.Text.En.Trainer.Tests/TrainingSubsystem/HeteronymScoringReferenceTests.cs"  # scores against the plain definition on the committed rows
 
   # SpeechTextEn-HeteronymSubsystem-HeteronymClassifier Review (one per unit)
   - id: SpeechTextEn-HeteronymSubsystem-HeteronymClassifier

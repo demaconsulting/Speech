@@ -307,7 +307,10 @@ a classification for the observer. Thread-safe.
   prior weights of its role for the concept keys that follow the first `legacyCount` keys; the sink is told of every
   non-zero weight. It is the **single definition of a candidate's model score**: `Classify`, `Explain` and the trainer's
   evaluator (through the overload without a sink) all use it, so training, run time and explanations cannot disagree
-  about a score. It reads only the spans and the model and allocates nothing
+  about a score. It reads only the spans and the model and allocates nothing. Its cost is the model's lookups (one hash
+  probe per feature and group, see *HeteronymModel Design*): about 1.1 microseconds per target of the 2.1 of a
+  classification on the development rows (measured in the RUN-LOG of the trainer, entry of 2026-12-10, *Classification
+  cost*)
 - **`ApplyCues<TSink>`** (private): adds the curated cues to the model scores and tells the sink of each; the single
   definition of the cue arithmetic for `Classify` and `Explain`
 

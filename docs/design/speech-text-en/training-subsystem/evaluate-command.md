@@ -100,11 +100,14 @@ study is the `concept-prior.tsv` beside the record. The evaluation record folder
 **RuntimeBench.** `RuntimeBench.Run(corpus, evaluator, image, output)` measures the run-time cost per target of the
 heteronym path on the aligned development rows that have more than one candidate and a context (at least one such row is
 required, else an `InvalidDataException`), for the before-and-after comparison a change of the feature set, the concept
-layer or the model records in the review. Four costs are timed: the concept layer alone (`ConceptCatalog.Evaluate`), the
+layer or the model records in the review. Five costs are timed: the concept layer alone (`ConceptCatalog.Evaluate`), the
 whole feature extraction (`HeteronymFeatureExtractor.Extract`: the features of the sentence plus the concepts), the
-classification of a target (`HeteronymClassifier.Classify`: extraction, scoring and cue priors) and the analyzer over
+classification of a target (`HeteronymClassifier.Classify`: extraction, scoring and cue priors), the model scoring alone
+(`HeteronymClassifier.ScoreModel` on features and candidates prepared outside the timed pass) and the analyzer over
 the row's whole sentence (`EnglishTextAnalyzer.Analyze`, built by `HeteronymEvaluator.CreateAnalyzerFor`). Each is run
-once without timing as a warm-up and then `RuntimeBench.Passes` (5) timed passes over all rows; the median pass is
+without timing for at least `RuntimeBench.WarmUpMilliseconds` (500) as a warm-up, so that the runtime's tiered
+compilation has replaced the unoptimized code of the measured methods (a single warm-up pass measured the classification
+at about twice its optimized cost), and then `RuntimeBench.Passes` (5) timed passes over all rows; the median pass is
 reported in
 nanoseconds per target (per sentence for the analyzer), `t * 10^9 / Stopwatch.Frequency / rows` with `t` the ticks of
 the pass, with the fastest and the slowest pass:

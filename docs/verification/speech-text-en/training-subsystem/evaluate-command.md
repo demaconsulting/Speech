@@ -57,7 +57,8 @@ included) are not unit tests: they are the subsystem test
   `FLIPS-AGAINST train lead: fixed`, and `headwords changed (1): lead`; against the model under test itself it prints
   `headwords changed: none` and no headword line.
 - **Bench**: `--bench` exits 0, prints no `set dev` line, and prints for `concept layer`, `feature extraction (features
-  - concepts)`, `classification (extraction + scoring + cues)`and`analyzer over the sentence` a line of the form
+  - concepts)`, `classification (extraction + scoring + cues)`, `model scoring (weight lookups)`and`analyzer over the
+  sentence` a line of the form
   `bench: <path>: median <n> ns per target (fastest <n>, slowest <n>)` (per sentence for the analyzer).
 - **Record write and check**: `--write` writes the ten record files and `--check` then exits 0, and exits 1 with a
   `STALE:` line for each file that was appended to or deleted; the record written with the margin has `margin.tsv` with
@@ -149,7 +150,7 @@ in the *FlipReport* unit.
 
 **Test**: `EvaluateCommand_Run_Bench_PrintsTheCostsPerTarget`
 
-The four lines are matched by a pattern for their format only: no number is compared and no timing is asserted, because
+The five lines are matched by a pattern for their format only: no number is compared and no timing is asserted, because
 the figures depend on the machine. The test also shows that no data set is evaluated (`set dev` is absent). That the
 timings are never recorded follows from the record being rendered from the evaluation report alone, which has no field
 for them (see *EvaluationRecord Design*).

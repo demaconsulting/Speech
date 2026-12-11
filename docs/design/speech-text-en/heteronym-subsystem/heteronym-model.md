@@ -91,8 +91,21 @@ the Deflate flag is clear the stored bytes are the payload and the two lengths a
 ordinals of its readings and the span of its keys; the keys of all groups in one sorted array with each group's span;
 per key the span of its weights, with the weights' positions (bytes) and values (int16) in parallel arrays; the role
 names with the keys and weights of the prior. Counts, versions, temperature, scale, trainer version, the concepts hash
-and the manifest hash are properties. A weight lookup is one binary search over a group's keys and a scan of the at
-most 16 entries of the row, without allocation.
+and the manifest hash are properties. A weight lookup is one probe sequence of a hash index (see below) and a scan of
+the at most 16 entries of the row, without allocation.
+
+*The hash index.* Besides the sorted keys, the loader derives, and keeps in memory only, an open-addressing hash index
+over the keys of each group and over the prior keys of each role: for each range of keys a table of the smallest power
+of two of at least twice its keys (and at least two) slots, each slot holding the position of a key or -1. The slot of a
+key is its low bits (the keys are Murmur3-finalized hashes, so they spread evenly) and a collision moves to the next
+slot, wrapping. A lookup reads slots until it finds the key or an empty slot, so the common lookup, a key the group has
+no weight for, costs one or two reads instead of the eleven steps of a binary search over the largest group (2,041 keys
+in the committed model). The index is not in the file, it adds about 0.8 MB and 0.4 ms to the load of the committed
+model, and it cannot change a result: `FindKey` returns the position a binary search over the sorted keys of the group
+would, and `GetPriorWeight` the weight of the prior key a binary search would find (a test compares the two for every
+key of the committed model's groups and of a model with colliding keys, and the classifier's scores against a reference
+scorer for every training and development row). The sorted key arrays stay the stored form and the public view
+(`GroupKeys`, `PriorKeys`).
 
 **Loading rules** (`Load(byte[])` and `Load(Stream)`; the checks run in this order and each failure is an
 `InvalidDataException` with a fixed message that names the defect and never the data):
@@ -163,11 +176,13 @@ model gives the same bytes whatever the order of the input.
   the string table, the readings of a group in position order and the sorted keys of a group, for the classifier, the
   trainer and the diagnostics
 - **FindKey(group, key)**, **RowOrdinals(row)**, **RowWeights(row)**, **GetWeight(group, position, key)**: the row of a
-  key within a group (-1 when the group has no weight for the key) with the positions and the integer weights of the
+  key within a group (-1 when the group has no weight for the key; one probe sequence of the hash index) with the
+  positions and the integer weights of the
   readings that have one, and the weight of one reading, 0 for a key or a reading without one. Allocation-free and
   thread-safe
 - **FindRole(role)**, **GetPriorWeight(role index, key)**, **RoleAt**, **PriorKeys**, **PriorWeights**: the index of a
-  role (-1 when the prior has none) and the prior weight of a role for a concept key, 0 when there is none
+  role (-1 when the prior has none) and the prior weight of a role for a concept key (through the hash index), 0 when
+  there is none
 - **HeteronymModelWriter.Compile(inventoryVersion, temperature, scale, groups, prior, compress, trainerVersion,
   dataManifestSha256, conceptsVersion, conceptsSha256)** (internal): builds the bytes of a model. It validates the
   header fields with the loader's limits and refuses everything the loader refuses (a group without readings or with

@@ -156,7 +156,7 @@ sections:
               - id: SpeechTextEn-Training-EvaluateCommand-Bench
                 title: >-
                   The EvaluateCommand class shall, with the bench option, print for the concept layer, the
-                  feature extraction, the classification of a target and the analyzer over a sentence the
+                  feature extraction, the classification of a target, the model scoring and the analyzer over a sentence the
                   median, fastest and slowest time per target or per sentence in nanoseconds over the
                   development targets, evaluating no data set.
                 justification: |

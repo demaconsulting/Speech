@@ -48,7 +48,8 @@ sections:
                   on how the model was built, shall give the weight of a reading for a feature from
                   the weights of its own group only (zero for a feature the group has no weight
                   for, for a reading that has none and for a reading the model does not name), and
-                  shall answer a weight lookup without allocating.
+                  shall answer a weight lookup without allocating, through an index that gives exactly the
+                  result of a binary search over the sorted keys.
                 justification: |
                   A weight that is looked up in a table that other words also write to can be changed
                   by another word, so a model of exact per-headword groups is what lets one word be
@@ -57,11 +58,15 @@ sections:
                   that names ids keeps working when the inventory is reordered or grows. A feature
                   that was never seen for a group is the ordinary case and means no evidence; the
                   lookup runs for every candidate of every heteronym on the speech path, so it must
-                  cost no allocation.
+                  cost no allocation, and it is the largest part of the cost of a classification, so
+                  it is answered from an index; the index is derived data, and what it returns must be
+                  exactly what the plain sorted search returns, so that no decision depends on it.
                 tests:
                   - HeteronymModel_TryFindReading_ReadingsAndGroups_AreInCanonicalOrder
                   - HeteronymModel_GetWeight_AbsentKeyOrReading_IsZero
                   - HeteronymModel_FindKeyAndGetWeight_AreAllocationFreeAndCompact
+                  - HeteronymModel_FindKeyAndGetPriorWeight_EqualBinarySearchOverTheSortedKeys
+                  - HeteronymClassifier_ScoreModel_TrainAndDevRows_EqualsTheReferenceScorer
 
               - id: SpeechTextEn-Heteronym-HeteronymModel-SharedPrior
                 title: >-

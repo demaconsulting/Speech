@@ -3751,3 +3751,79 @@ whether to adopt the prior-off model. To adopt it: `train-prior --empty`, `train
 `evaluate-external --write`, regenerate the readings and sentence goldens, fix or re-pin
 `The Content Division published the report.`, and revert this note. The gate-read accounting is now 8 decision-relevant
 reads of a model (rows 0 to 7).
+
+## Heteronym model v2: classification cost (2026-12-10)
+
+**Classification cost.** The owner asked why a classification costs about twice what it did before the concept layer
+(`evaluate --bench`: 7,074 to 13,706 ns per target of the entry "records, runtime and what was dropped"). No model,
+feature, record or decision changed; no set was evaluated (the bench reads the 3,140 aligned ambiguous development rows
+only; the unit tests read the training and development rows of the committed data and no holdout or generalization row).
+
+*Finding 1: the bench measured unoptimized code.* The bench ran one warm-up pass that was not timed, but the runtime's
+tiered compilation needs about 100 ms without new methods, then a call count, then a background recompile, so the five
+timed passes mostly ran tier-0 code. The same classification, measured by `evaluate --bench` and then, in the same
+process, after more warm-up, gave 9,244 against 4,312 ns per target. The bench now warms up for at least 500 ms
+(`RuntimeBench.WarmUpMilliseconds`) before each measurement and has a fifth line, `model scoring (weight lookups)`.
+Figures taken with the old harness (above, and the 94.5 and 105.5 microseconds of the analyzer) are inflated by tier-0
+code by an amount that depends on the load and on the code size, so they are not comparable with the figures below.
+
+*Finding 2: the cost was the weight lookups.* Profile of the classification of one target (median ns per target over the
+3,140 rows, HEAD `1a8d5b8b`, quiet machine, same process, features prepared once and timed in isolation; the target has
+2.05 candidates, 68.9 features of which 61.1 are features of the sentence and 7.8 concepts):
+
+| Phase | ns per target |
+| --- | ---: |
+| candidates of the form (`GetCandidates`) | 9 |
+| feature extraction, features of the sentence | about 320 |
+| feature extraction, concept layer (`ConceptCatalog.Evaluate`) | about 530 |
+| model scoring, 61 features of the sentence (one binary search per feature and group) | 2,571 |
+| model scoring, 8 concept features (group search and shared prior search per candidate) | 605 |
+| curated cues (`ApplyCues`, including `ContextCuePrior` for each candidate) | 157 |
+| rest (confidence softmax, choice) | about 120 |
+| total, `Classify` | 4,312 |
+
+Allocation: `Classify` allocated 0 bytes over the 3,140 rows (`GC.GetAllocatedBytesForCurrentThread`); the analyzer
+allocates 8,824 bytes per sentence. So the model lookups are 74 percent of a classification: a binary search of a sorted
+key array of up to 2,041 keys (eleven unpredictable branches) for each of the 69 features, nearly every one a miss (a
+feature the word never had in training). The concept layer and the cues are not the cost.
+
+*Change (behavior-preserving).* `HeteronymModel` derives, when it loads, an open-addressing hash index over the keys of
+each group and over the prior keys of each role (the smallest power-of-two slot count of at least twice the keys; the
+slot of a key is its low bits, because the keys are Murmur3-finalized; linear probing); `FindKey` and `GetPriorWeight`
+probe it instead of binary-searching. Nothing is stored in the file (the bytes of the model and of every record are
+unchanged), `ScoreModel`, the cues, the explanation and the choice are untouched. Cost: 0.79 MB of memory and 0.4 ms of
+load (3.7 to 4.1 ms, median of 15 loads, three alternated runs).
+
+*Before and after*, `evaluate --bench` with the new warm-up, old build (HEAD with the new harness) against new build,
+five alternated runs, median of the five runs' medians (the runs themselves: classification old 4,179 to 4,789, new
+2,138 to 2,236):
+
+| Measure | Before | After | Change |
+| --- | ---: | ---: | ---: |
+| model scoring, ns per target | 3,116 | 1,110 | -64% |
+| classification, ns per target | 4,197 | 2,149 | -49% |
+| analyzer, microseconds per sentence | 45.5 | 33.3 | -27% |
+| feature extraction with concepts, ns per target | 822 | 821 | 0 |
+| concept layer, ns per target | 519 | 519 | 0 |
+
+With the previous one-warm-up harness the same pair of builds gave classification 9,270 against 5,826 (five alternated
+runs): the improvement is the same in kind, and the absolute figures are those of unoptimized code. So the doubling of
+the earlier figures is explained by the lookups (3,116 of 4,197 ns: the perceptron model before the four-layer model
+read one hashed table per feature, the new model searches the sorted keys of a group for each of about 69 features) and
+by the tier-0 inflation, which grows with the amount of code run; the concept layer itself costs 0.52 microseconds per
+target, as the design says. The old origin/main figures were not re-measured here.
+
+*Evidence that nothing else changed.* `HeteronymScoringReferenceTests` scores every candidate of every aligned ambiguous
+training and development row (more than 20,000 rows) with a reference scorer that follows the plain definition (binary
+search of the group's sorted keys, row scan, binary search of the role's sorted prior keys) and with `ScoreModel`: 0
+rows differ; `Classify` and `Explain` choose the same reading on each row and the explanation terms add up exactly (the
+method throws otherwise). `HeteronymModel_FindKeyAndGetPriorWeight_EqualBinarySearchOverTheSortedKeys` compares the
+index with the binary search for more than 20,000 probes on colliding keys, the ends of the key range, a dense group, a
+group of one key and an empty group. The checksum of the bench (the sum of the chosen reading over the development rows)
+is identical before and after (7588749853785685766). The allocation test of `Classify` (0 bytes) passes.
+
+*What is left.* A classification is now 2.1 microseconds: model scoring 1.1 (about 16 ns per feature and group: two
+array reads, a compare and the row scan), extraction 0.8 (0.5 of it the concept layer, whose design target of about 0.5
+is met), cues 0.16. A cheaper scoring would need a different layout (all rows of a group in one array, or a per-word
+perfect hash with the weights inline) for at most a few hundred nanoseconds more; an analyzer sentence costs 33
+microseconds, of which the classification of the target is about 6 percent.

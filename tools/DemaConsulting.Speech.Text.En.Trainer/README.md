@@ -166,9 +166,10 @@ Options:
   file (for example the `heteronyms.bin` of the last commit) on every training, development and gate row, and list the
   changes per headword (fixed, broken, changed) for each set. A change that is meant to touch one word must list only
   that word
-- `--bench`: measure the run time per target of the feature extraction with the concept layer and of the full
-  classification, and per sentence of the analyzer, for before-and-after comparisons (informational; never written to
-  the record)
+- `--bench`: measure the run time per target of the feature extraction with the concept layer, of the model scoring and
+  of the full classification, and per sentence of the analyzer, for before-and-after comparisons (each measurement warms
+  up for at least half a second so that the runtime's optimizing compiler has run; informational; never written to the
+  record)
 - `--write`, `--check`, `--record-dir <dir>`: write or verify the deterministic evaluation record (default folder
   `docs/evaluation/text-en`); the record includes the overlays whose files exist, after the data sets, and the margin
   (`margin.tsv`)
