@@ -142,7 +142,7 @@ internal static class TrainPriorCommand
         }
         else
         {
-            TrainCommand.AuthorizeFit(Name, options, root, locations, PriorUse.Output, locations.Record);
+            TrainCommand.AuthorizeFit(Name, options, root, locations, PriorUse.Output, Destination.Record);
         }
 
         var stopwatch = Stopwatch.StartNew();

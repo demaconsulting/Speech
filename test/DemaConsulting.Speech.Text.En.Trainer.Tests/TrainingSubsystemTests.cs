@@ -76,8 +76,8 @@ public sealed class TrainingSubsystemTests
     {
         // Arrange
         using var fixture = new TrainingFixture();
-        var first = Path.Combine(fixture.BaseDirectory, "first");
-        var second = Path.Combine(fixture.BaseDirectory, "second");
+        var first = Path.Combine(fixture.ScratchDirectory, "first");
+        var second = Path.Combine(fixture.ScratchDirectory, "second");
 
         // Act
         CommandHarness.TrainWithPrior(fixture, first);
@@ -120,25 +120,25 @@ public sealed class TrainingSubsystemTests
     {
         // Arrange
         using var fixture = new TrainingFixture();
-        CommandHarness.TrainWithPrior(fixture, Path.Combine(fixture.BaseDirectory, "a"));
+        CommandHarness.TrainWithPrior(fixture, Path.Combine(fixture.ScratchDirectory, "a"));
 
         // Act: delete one holdout, fill the other with garbage and delete the provenance file the holdouts are clustered by
         File.Delete(fixture.PathOf("holdout-natural.tsv"));
         fixture.Write("holdout-independent.tsv", "garbage that is not a data file\n");
         File.Delete(fixture.PathOf("harvest-provenance.tsv"));
-        var (exitCode, _, _) = CommandHarness.TrainWithPrior(fixture, Path.Combine(fixture.BaseDirectory, "b"));
+        var (exitCode, _, _) = CommandHarness.TrainWithPrior(fixture, Path.Combine(fixture.ScratchDirectory, "b"));
 
         // Assert
         Assert.Equal(0, exitCode);
         Assert.Equal(
-            File.ReadAllBytes(Path.Combine(fixture.BaseDirectory, "a", TrainCommand.ModelFileName)),
-            File.ReadAllBytes(Path.Combine(fixture.BaseDirectory, "b", TrainCommand.ModelFileName)));
+            File.ReadAllBytes(Path.Combine(fixture.ScratchDirectory, "a", TrainCommand.ModelFileName)),
+            File.ReadAllBytes(Path.Combine(fixture.ScratchDirectory, "b", TrainCommand.ModelFileName)));
         Assert.Equal(
-            File.ReadAllText(Path.Combine(fixture.BaseDirectory, "a", TrainCommand.RecordFileName)),
-            File.ReadAllText(Path.Combine(fixture.BaseDirectory, "b", TrainCommand.RecordFileName)));
+            File.ReadAllText(Path.Combine(fixture.ScratchDirectory, "a", TrainCommand.RecordFileName)),
+            File.ReadAllText(Path.Combine(fixture.ScratchDirectory, "b", TrainCommand.RecordFileName)));
         Assert.Equal(
-            File.ReadAllBytes(Path.Combine(fixture.BaseDirectory, "a", TrainCommand.PriorFileName)),
-            File.ReadAllBytes(Path.Combine(fixture.BaseDirectory, "b", TrainCommand.PriorFileName)));
+            File.ReadAllBytes(Path.Combine(fixture.ScratchDirectory, "a", TrainCommand.PriorFileName)),
+            File.ReadAllBytes(Path.Combine(fixture.ScratchDirectory, "b", TrainCommand.PriorFileName)));
     }
 
     /// <summary>Proves a training row whose target is not a runtime token is skipped and counted in the record while training still succeeds.</summary>
@@ -263,7 +263,7 @@ public sealed class TrainingSubsystemTests
         // Arrange
         using var fixture = new TrainingFixture();
         var modelDirectory = CommandHarness.TrainFixtureModel(fixture);
-        var record = Path.Combine(fixture.BaseDirectory, "record");
+        var record = Path.Combine(fixture.ScratchDirectory, "record");
         CommandHarness.Evaluate(fixture, "--model-dir", modelDirectory, "--write", "--record-dir", record);
 
         // Act
@@ -290,7 +290,7 @@ public sealed class TrainingSubsystemTests
         fixture.WriteGeneralization(
             ("gen-0001", "lead.verb", "Please lead the hike now.", "novel-construction", "lead:request", "yes"),
             ("gen-0002", "lead.noun", "A lead ball fell down.", "novel-vocabulary", "lead:metal", "no"));
-        var record = Path.Combine(fixture.BaseDirectory, "record");
+        var record = Path.Combine(fixture.ScratchDirectory, "record");
 
         // Act
         var report = CommandHarness.Evaluate(fixture, "--model-dir", modelDirectory, "--set", "regression", "--set", "generalization");

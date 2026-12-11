@@ -231,7 +231,7 @@ public sealed class TrainCommandTests
     {
         // Arrange
         using var fixture = new TrainingFixture();
-        var elsewhere = Path.Combine(fixture.BaseDirectory, "elsewhere", "my-prior.tsv");
+        var elsewhere = Path.Combine(fixture.ScratchDirectory, "elsewhere", "my-prior.tsv");
         Directory.CreateDirectory(Path.GetDirectoryName(elsewhere)!);
         var (priorCode, _, _) = CommandHarness.TrainPrior(fixture, "--model-dir", fixture.ModelDirectory, "--prior", elsewhere);
 
@@ -650,7 +650,7 @@ public sealed class TrainCommandTests
         // Arrange: committed files, and another prior (fitted with another recipe) in a scratch folder
         using var fixture = new TrainingFixture();
         CommandHarness.TrainCommitted(fixture);
-        var scratch = Path.Combine(fixture.BaseDirectory, "scratch");
+        var scratch = Path.Combine(fixture.ScratchDirectory, "scratch");
         var other = Path.Combine(scratch, "other-prior.tsv");
         Assert.Equal(0, CommandHarness.TrainPrior(fixture, "--model-dir", scratch, "--prior", other, "--prune", "0").ExitCode);
         var before = Snapshot(fixture);
@@ -676,7 +676,8 @@ public sealed class TrainCommandTests
         // Arrange
         using var fixture = new TrainingFixture();
         CommandHarness.TrainCommitted(fixture);
-        var copy = Path.Combine(fixture.BaseDirectory, "copy-of-prior.tsv");
+        var copy = Path.Combine(fixture.ScratchDirectory, "copy-of-prior.tsv");
+        Directory.CreateDirectory(fixture.ScratchDirectory);
         File.Copy(fixture.CommittedPrior, copy);
         var before = Snapshot(fixture);
 
@@ -691,19 +692,18 @@ public sealed class TrainCommandTests
 
     /// <summary>
     ///     Proves a <c>--model-dir</c> that is the folder of a committed artifact (the trainer folder or the model folder, also spelled with a
-    ///     .. segment or relative to the current directory) is refused for train because it would write some of the committed files and not
-    ///     all of them (or, for the model folder, whose prior is another file than the committed one, because that makes the run an experiment),
-    ///     and nothing is written, not even a stray file next to the committed ones.
+    ///     .. segment or relative to the current directory) is refused for train, because the destination rule allows a model or a record file
+    ///     only as its committed file or entirely outside the repository, whichever the other file of the pair is, and nothing is written,
+    ///     not even a stray file next to the committed ones.
     /// </summary>
     /// <param name="folder">The model folder as spelled on the command line, relative to the fixture folder.</param>
-    /// <param name="message">A text the refusal must contain.</param>
     [Theory]
-    [InlineData("tools/DemaConsulting.Speech.Text.En.Trainer", "never a mixture")]
-    [InlineData("tools/elsewhere/../DemaConsulting.Speech.Text.En.Trainer", "never a mixture")]
-    [InlineData("./tools/DemaConsulting.Speech.Text.En.Trainer/", "never a mixture")]
-    [InlineData("src/DemaConsulting.Speech.Text.En/Resources", "make this run an experiment")]
-    [InlineData("src/DemaConsulting.Speech.Text.En/Resources/../Resources", "make this run an experiment")]
-    public void TrainCommand_Run_ModelDirectoryIsACommittedFolder_ExitsTwoAndWritesNothing(string folder, string message)
+    [InlineData("tools/DemaConsulting.Speech.Text.En.Trainer")]
+    [InlineData("tools/elsewhere/../DemaConsulting.Speech.Text.En.Trainer")]
+    [InlineData("./tools/DemaConsulting.Speech.Text.En.Trainer/")]
+    [InlineData("src/DemaConsulting.Speech.Text.En/Resources")]
+    [InlineData("src/DemaConsulting.Speech.Text.En/Resources/../Resources")]
+    public void TrainCommand_Run_ModelDirectoryIsACommittedFolder_ExitsTwoAndWritesNothing(string folder)
     {
         // Arrange
         using var fixture = new TrainingFixture();
@@ -717,7 +717,7 @@ public sealed class TrainCommandTests
 
         // Assert
         Assert.Equal(2, exitCode);
-        Assert.Contains(message, error, StringComparison.Ordinal);
+        Assert.Contains("is inside the repository", error, StringComparison.Ordinal);
         Assert.DoesNotContain("wrote", output, StringComparison.Ordinal);
         Assert.Equal(before, Snapshot(fixture));
         Assert.Equal(trainerListing, Directory.GetFiles(fixture.TrainerDirectory).Order().ToArray());
@@ -860,7 +860,7 @@ public sealed class TrainCommandTests
         CommandHarness.TrainCommitted(fixture);
         var artifacts = OtherArtifacts(fixture);
         var before = artifacts.Select(static artifact => Digest(artifact.Path)).ToArray();
-        var scratch = Path.Combine(fixture.BaseDirectory, "scratch");
+        var scratch = Path.Combine(fixture.ScratchDirectory, "scratch");
         var failures = new List<string>();
 
         // Act
@@ -869,7 +869,8 @@ public sealed class TrainCommandTests
             foreach (var spelling in Spellings(fixture, path))
             {
                 var (exitCode, output, error) = CommandHarness.TrainPrior(fixture, "--model-dir", scratch, "--prior", spelling);
-                if (exitCode != 2 || !error.Contains("committed file or lies in a folder that holds committed files", StringComparison.Ordinal) || output.Contains("wrote", StringComparison.Ordinal))
+                var expected = name == "prior" ? "is the committed prior" : "is inside the repository";
+                if (exitCode != 2 || !error.Contains(expected, StringComparison.Ordinal) || output.Contains("wrote", StringComparison.Ordinal))
                 {
                     failures.Add($"{name} spelled {spelling}: exit {exitCode}: {output}{error}");
                 }
@@ -879,7 +880,7 @@ public sealed class TrainCommandTests
         var ownModel = CommandHarness.TrainPrior(fixture, "--model-dir", scratch, "--prior", Path.Combine(scratch, "x", "..", Model));
         var ownRecord = CommandHarness.TrainPrior(fixture, "--model-dir", scratch, "--prior", Path.Combine(scratch, Record));
         var own = CommandHarness.TrainPrior(fixture, "--model-dir", scratch, "--prior", Path.Combine(scratch, "my-prior.tsv"));
-        var reading = CommandHarness.Train(fixture, "--model-dir", Path.Combine(fixture.BaseDirectory, "scratch-train"), "--prior", fixture.CommittedPrior);
+        var reading = CommandHarness.Train(fixture, "--model-dir", Path.Combine(fixture.ScratchDirectory, "scratch-train"), "--prior", fixture.CommittedPrior);
 
         // Assert
         Assert.Empty(failures);

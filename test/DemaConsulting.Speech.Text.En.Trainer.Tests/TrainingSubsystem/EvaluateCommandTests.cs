@@ -207,7 +207,7 @@ public sealed class EvaluateCommandTests
         using var fixture = new TrainingFixture("ADV", "ADV");
         var modelDirectory = CommandHarness.TrainFixtureModel(fixture);
         CommandHarness.SetGateThresholds(modelDirectory, ("holdout-natural", 1));
-        var recordDirectory = Path.Combine(fixture.BaseDirectory, "record");
+        var recordDirectory = Path.Combine(fixture.ScratchDirectory, "record");
         CommandHarness.Evaluate(fixture, "--model-dir", modelDirectory, "--write", "--record-dir", recordDirectory);
         var empty = Path.Combine(fixture.BaseDirectory, "empty.bin");
         File.WriteAllBytes(empty, HeteronymModelWriter.Compile(ReadingInventory.CurrentVersion, 1f, 64f, [], []));
@@ -231,7 +231,7 @@ public sealed class EvaluateCommandTests
         using var fixture = new TrainingFixture("ADV", "ADV");
         var modelDirectory = CommandHarness.TrainFixtureModel(fixture);
         CommandHarness.SetGateThresholds(modelDirectory, ("holdout-natural", 9600));
-        var recordDirectory = Path.Combine(fixture.BaseDirectory, "record");
+        var recordDirectory = Path.Combine(fixture.ScratchDirectory, "record");
 
         // Act
         var (exitCode, output, _) = CommandHarness.Evaluate(fixture, "--model-dir", modelDirectory, "--gate", "--write", "--record-dir", recordDirectory);
@@ -255,7 +255,7 @@ public sealed class EvaluateCommandTests
         using var fixture = new TrainingFixture("ADV", "ADV");
         var modelDirectory = CommandHarness.TrainFixtureModel(fixture);
         CommandHarness.SetGateThresholds(modelDirectory, ("holdout-natural", threshold));
-        var recordDirectory = Path.Combine(fixture.BaseDirectory, "record");
+        var recordDirectory = Path.Combine(fixture.ScratchDirectory, "record");
         CommandHarness.Evaluate(fixture, "--model-dir", modelDirectory, "--write", "--record-dir", recordDirectory);
         if (tamper)
         {
@@ -489,7 +489,7 @@ public sealed class EvaluateCommandTests
         using var fixture = new TrainingFixture("ADV", "ADV");
         var modelDirectory = CommandHarness.TrainFixtureModel(fixture);
         CommandHarness.SetGateThresholds(modelDirectory, ("holdout-natural", 9000));
-        var recordDirectory = Path.Combine(fixture.BaseDirectory, "record");
+        var recordDirectory = Path.Combine(fixture.ScratchDirectory, "record");
 
         // Act
         var write = CommandHarness.Evaluate(fixture, "--model-dir", modelDirectory, "--write", "--record-dir", recordDirectory);
@@ -522,7 +522,7 @@ public sealed class EvaluateCommandTests
         using var fixture = new TrainingFixture("ADV", "ADV");
         var modelDirectory = CommandHarness.TrainFixtureModel(fixture);
         CommandHarness.SetGateThresholds(modelDirectory, ("holdout-natural", 9000));
-        var recordDirectory = Path.Combine(fixture.BaseDirectory, "record");
+        var recordDirectory = Path.Combine(fixture.ScratchDirectory, "record");
         Assert.Equal(0, CommandHarness.Evaluate(fixture, "--model-dir", modelDirectory, "--write", "--record-dir", recordDirectory).ExitCode);
         File.WriteAllText(Path.Combine(recordDirectory, "README.md"), "# Record\n");
         Directory.CreateDirectory(Path.Combine(recordDirectory, "external"));
@@ -621,7 +621,7 @@ public sealed class EvaluateCommandTests
         // Arrange
         using var fixture = new TrainingFixture();
         var modelDirectory = CommandHarness.TrainFixtureModel(fixture);
-        var recordDirectory = Path.Combine(fixture.BaseDirectory, "record");
+        var recordDirectory = Path.Combine(fixture.ScratchDirectory, "record");
 
         // Act
         var write = CommandHarness.Evaluate(fixture, "--model-dir", modelDirectory, "--write", "--record-dir", recordDirectory);
@@ -698,8 +698,8 @@ public sealed class EvaluateCommandTests
         using var fixture = new TrainingFixture("ADV", "ADV");
         var modelDirectory = CommandHarness.TrainFixtureModel(fixture);
         CommandHarness.SetGateThresholds(modelDirectory, ("holdout-natural", 9000));
-        var before = Path.Combine(fixture.BaseDirectory, "before");
-        var after = Path.Combine(fixture.BaseDirectory, "after");
+        var before = Path.Combine(fixture.ScratchDirectory, "before");
+        var after = Path.Combine(fixture.ScratchDirectory, "after");
         var plain = CommandHarness.Evaluate(fixture, "--model-dir", modelDirectory, "--write", "--record-dir", before);
         WriteOverlays(fixture);
 
@@ -768,13 +768,14 @@ public sealed class EvaluateCommandTests
     ///     anything is read, and the committed folder stays as it was (here: absent). A scratch record folder works.
     /// </summary>
     /// <param name="arguments">The arguments: <c>{model}</c> stands for the trained fixture model folder.</param>
+    /// <param name="message">A text the refusal contains: an experiment input, or the destination rule for a record folder that is not the committed one.</param>
     [Theory]
-    [InlineData("--model-dir {model} --write")]
-    [InlineData("--model-dir {model} --write --record-dir docs/evaluation/text-en")]
-    [InlineData("--model-dir {model} --write --record-dir docs/evaluation/other/../text-en")]
-    [InlineData("--write --record-dir docs/evaluation/text-en/external")]
-    [InlineData("--write --record-dir docs/evaluation/text-en/sub")]
-    public void EvaluateCommand_Run_WriteOfAnExperiment_ExitsTwoAndLeavesTheCommittedFolderAlone(string arguments)
+    [InlineData("--model-dir {model} --write", "make this run an experiment")]
+    [InlineData("--model-dir {model} --write --record-dir docs/evaluation/text-en", "make this run an experiment")]
+    [InlineData("--model-dir {model} --write --record-dir docs/evaluation/other/../text-en", "make this run an experiment")]
+    [InlineData("--write --record-dir docs/evaluation/text-en/external", "is inside the repository")]
+    [InlineData("--write --record-dir docs/evaluation/text-en/sub", "is inside the repository")]
+    public void EvaluateCommand_Run_WriteOfAnExperiment_ExitsTwoAndLeavesTheCommittedFolderAlone(string arguments, string message)
     {
         // Arrange
         using var fixture = new TrainingFixture("ADV", "ADV");
@@ -785,11 +786,11 @@ public sealed class EvaluateCommandTests
 
         // Act
         var (exitCode, output, error) = CommandHarness.Evaluate(fixture, args);
-        var scratch = CommandHarness.Evaluate(fixture, "--model-dir", modelDirectory, "--write", "--record-dir", Path.Combine(fixture.BaseDirectory, "scratch"));
+        var scratch = CommandHarness.Evaluate(fixture, "--model-dir", modelDirectory, "--write", "--record-dir", Path.Combine(fixture.ScratchDirectory, "scratch"));
 
         // Assert
         Assert.Equal(2, exitCode);
-        Assert.Contains("make this run an experiment", error, StringComparison.Ordinal);
+        Assert.Contains(message, error, StringComparison.Ordinal);
         Assert.DoesNotContain("evaluate: wrote", output, StringComparison.Ordinal);
         Assert.False(Directory.Exists(fixture.CommittedEvaluationDirectory));
         Assert.Equal(0, scratch.ExitCode);
@@ -815,7 +816,7 @@ public sealed class EvaluateCommandTests
         var prior = Path.Combine(modelDirectory, TrainCommand.PriorFileName);
 
         // Act
-        var (exitCode, output, error) = CommandHarness.Evaluate(fixture, "--model", model, "--prior", prior, mode, "--record-dir", Path.Combine(fixture.BaseDirectory, "scratch"));
+        var (exitCode, output, error) = CommandHarness.Evaluate(fixture, "--model", model, "--prior", prior, mode, "--record-dir", Path.Combine(fixture.ScratchDirectory, "scratch"));
 
         // Assert
         Assert.Equal(2, exitCode);
@@ -823,7 +824,7 @@ public sealed class EvaluateCommandTests
         Assert.Contains("--record <file>", error, StringComparison.Ordinal);
         Assert.Contains("--model-dir <dir>", error, StringComparison.Ordinal);
         Assert.DoesNotContain("margin study:", output, StringComparison.Ordinal);
-        Assert.False(Directory.Exists(Path.Combine(fixture.BaseDirectory, "scratch")));
+        Assert.False(Directory.Exists(Path.Combine(fixture.ScratchDirectory, "scratch")));
     }
 
     /// <summary>Proves a model file with its record named by --record is refit with that record's recipe, and the committed model file named by --model uses the committed record.</summary>
@@ -861,7 +862,7 @@ public sealed class EvaluateCommandTests
         CommandHarness.SetGateThresholds(first, ("holdout-natural", 9000));
         fixture.AppendRow("train.tsv", "syn-v900", "lead.verb", "We shall lead the way again.", "lead", "synthetic");
         fixture.AppendRow("train.tsv", "syn-n900", "lead.noun", "A lead cup stood there.", "lead", "synthetic");
-        var second = Path.Combine(fixture.BaseDirectory, "model2");
+        var second = Path.Combine(fixture.ScratchDirectory, "model2");
         Assert.Equal(0, CommandHarness.TrainWithPrior(fixture, second).ExitCode);
         var secondRecord = TrainingRecord.Parse(File.ReadAllText(Path.Combine(second, TrainCommand.RecordFileName)));
         var firstRecord = TrainingRecord.Parse(File.ReadAllText(Path.Combine(first, TrainCommand.RecordFileName)));
@@ -888,8 +889,8 @@ public sealed class EvaluateCommandTests
         using var fixture = new TrainingFixture("ADV", "ADV");
         var directory = CommandHarness.TrainFixtureModel(fixture);
         CommandHarness.SetGateThresholds(directory, ("holdout-natural", 9000));
-        var other = Path.Combine(fixture.BaseDirectory, "other-prior.tsv");
-        Assert.Equal(0, CommandHarness.TrainPrior(fixture, "--model-dir", Path.Combine(fixture.BaseDirectory, "scratch"), "--prior", other, "--prune", "0").ExitCode);
+        var other = Path.Combine(fixture.ScratchDirectory, "other-prior.tsv");
+        Assert.Equal(0, CommandHarness.TrainPrior(fixture, "--model-dir", Path.Combine(fixture.ScratchDirectory, "scratch"), "--prior", other, "--prune", "0").ExitCode);
         var recorded = TrainingRecord.Parse(File.ReadAllText(Path.Combine(directory, TrainCommand.RecordFileName))).Inputs.ConceptPriorSha256;
 
         // Act

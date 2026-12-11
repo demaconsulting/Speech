@@ -123,9 +123,17 @@ internal sealed class GroupedCorpusFixture : IDisposable
     /// </summary>
     public void SaveTrainReversed() => WriteTable("train.tsv", DataHeader, Enumerable.Reverse(TrainRows));
 
+    /// <summary>Gets the folder for scratch output, a sibling of <see cref="Root"/> (the data folder), so entirely outside the repository.</summary>
+    public string ScratchDirectory => Root + "-scratch";
+
     /// <inheritdoc/>
     public void Dispose()
     {
+        if (Directory.Exists(ScratchDirectory))
+        {
+            Directory.Delete(ScratchDirectory, true);
+        }
+
         if (Directory.Exists(Root))
         {
             Directory.Delete(Root, true);

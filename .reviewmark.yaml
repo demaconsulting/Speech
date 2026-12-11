@@ -4166,6 +4166,7 @@ reviews:
       - "docs/verification/speech-text-en/training-subsystem/artifact-guard.md"
       - "tools/DemaConsulting.Speech.Text.En.Trainer/TrainingSubsystem/ArtifactGuard.cs"
       - "test/DemaConsulting.Speech.Text.En.Trainer.Tests/TrainingSubsystem/ArtifactGuardTests.cs"
+      - "test/DemaConsulting.Speech.Text.En.Trainer.Tests/TrainingSubsystem/WriteDestinationTests.cs"
 
   # SpeechTextEn-TrainingSubsystem-ModelSelection Review (one per unit)
   - id: SpeechTextEn-TrainingSubsystem-ModelSelection

@@ -412,7 +412,7 @@ public sealed class CheckDataCommandTests
         Assert.All(results, result =>
         {
             Assert.Equal(2, result.ExitCode);
-            Assert.Contains("is a committed artifact", result.Error);
+            Assert.Contains("is inside the repository", result.Error);
         });
         Assert.All(targets, target => Assert.Equal("keep\n", File.ReadAllText(target)));
         Assert.Equal(0, scratch.ExitCode);

@@ -221,7 +221,10 @@ sections:
               would write them, and every run that would write some of them and not all, with the exit code 2
               before anything is read or written, whatever the spelling of the paths, and shall refuse for
               every command the output that is a committed artifact where the command has no committed run,
-              deciding all of it with one rule; shall fit the margin study and the evaluation record with the
+              deciding all of it with one rule; shall write every destination (model, record, prior, evaluation and
+              external evaluation record folders, leakage report) only exactly at its committed destination or
+              entirely outside the repository, refusing every other place inside the repository; shall fit the
+              margin study and the evaluation record with the
               recipe, the model and the prior that belong together (the training record of the model under
               test, which describes that very model and names that very prior), and never with the committed
               record taken for a model of another origin.
@@ -234,6 +237,7 @@ sections:
             children:
               - SpeechTextEn-Training-ArtifactGuard-CommittedLocations
               - SpeechTextEn-Training-ArtifactGuard-PathComparison
+              - SpeechTextEn-Training-ArtifactGuard-WriteDestination
               - SpeechTextEn-Training-ArtifactGuard-Rule
               - SpeechTextEn-Training-ArtifactGuard-PriorClassification
               - SpeechTextEn-Training-TrainCommand-ExperimentGuard
@@ -245,6 +249,7 @@ sections:
             tests:
               - TrainCommand_Run_OtherPriorWithoutModelDirectory_ExitsTwoAndLeavesTheCommittedFilesAlone
               - EvaluateCommand_Run_WriteOfAnExperiment_ExitsTwoAndLeavesTheCommittedFolderAlone
+              - WriteDestination_InsideTheRepositoryAndNotCommitted_IsRefusedAndNothingIsWritten
               - EvaluateCommand_Run_ModelFileOfAnotherOriginWithoutItsRecord_ExitsTwoNamingTheRecord
 
           - id: SpeechTextEn-Training-PinnedRecipe

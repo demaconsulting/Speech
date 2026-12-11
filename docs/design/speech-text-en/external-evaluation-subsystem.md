@@ -66,7 +66,8 @@ sibling partial folder, verified in full and only then published, so a failed do
 the paths that the pins name are written, each limited to its pinned size.
 
 **Cache location (decision).** The cache must be the git-ignored `external` folder of the data folder, which is the
-default, or a folder outside the repository; any other folder inside the repository is refused before anything is
+default, or a folder entirely outside the repository (`CommittedArtifacts.RequireCacheFolder`, shared with the `corpus`
+command); any other folder inside the repository is refused before anything is
 written, so a dataset cannot be committed by accident.
 
 **External rows never reach training or selection (decision).** The command evaluates the model under test once for each

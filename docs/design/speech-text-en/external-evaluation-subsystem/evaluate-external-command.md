@@ -37,8 +37,10 @@ format, pin, hash and argument error into exit 2. The evaluation:
    rule of `RunScope` (see *ArtifactGuard*) before the pins are loaded or anything is fetched: the record is written
    into the committed folder `docs/evaluation/text-en/external` only when the model, the training record and the pins
    are the committed ones (compared as full paths with links resolved); any other model, record or pins is an experiment
-   that needs a scratch `--record-dir`, and a `--record-dir` that is inside the committed evaluation records but is not
-   this folder is refused; both are exit 2, as is a default record folder for a data folder that is not a repository's
+   that needs a scratch `--record-dir` entirely outside the repository, and a `--record-dir` that is not exactly this
+   folder and not outside the repository (the evaluation record folder, a subfolder, a data folder, anything else in the
+   repository: the destination rule of `RunScope`, kind `ExternalEvaluationRecord`) is refused for every run; both are
+   exit 2, as is a default record folder for a data folder that is not a repository's
    `data/text-en`. `--check` writes nothing and is not restricted
 2. loads the pins and ensures each needed source is cached and verified through `ExternalSourceCache`, where the needed
    sources are `whd` for either WikipediaHomographData set and `bench` for the benchmark, so a run with one set neither

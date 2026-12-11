@@ -19,11 +19,12 @@ of the environment variable `TEXTEN_EVAL_SETS`, else none.
 - **Run(args, output, error, currentDirectory, baseDirectory, getEnvironmentVariable)**: parses the options first, so a
   bad command line is a usage error before any file is touched; prints the usage for `--help`; resolves the data folder
   (a folder that cannot be found is a usage error); and rejects `--leakage-report` without evaluation sets or with a
-  path inside the data folder, a `--leakage-report` path that is a committed artifact of the repository (the model, the
-  training record, the concept prior, the pins or a file of an evaluation record, however spelled: the report is a
-  scratch output and the command has no committed run, `RunScope` with `hasCommittedRun` false, see *ArtifactGuard*),
-  and a `--generalization` file that does not exist. It then creates the `CheckReport` and
-  runs, in this order, `DataManifest.Verify`, `TextEnDataSet.Load`, `SchemaChecker.Run`, `LicenseChecker.Run`,
+  path inside the data folder, a `--leakage-report` path inside the repository at all (the report has no committed
+  destination: the destination rule of `RunScope`, kind `LeakageReport`, allows only a place entirely outside the
+  repository, so the model, the training record, the concept prior, the pins, a file of an evaluation record, a data
+  folder or any other place of the repository is refused however spelled; `hasCommittedRun` is false, see
+  *ArtifactGuard*), and a `--generalization` file that does not exist. It then creates the `CheckReport` and runs, in
+  this order, `DataManifest.Verify`, `TextEnDataSet.Load`, `SchemaChecker.Run`, `LicenseChecker.Run`,
   `LeakageChecker.CheckInternal`, the overlay checks and `CorpusDataChecker.Run`, and then the external leakage check;
   every check runs even after findings of an earlier one. The overlay checks run
   `EvaluationOverlayChecker.CheckRegression` and then `CheckGeneralization` on the committed set with matches revealed,

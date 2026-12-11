@@ -371,18 +371,16 @@ internal static class EvaluateCommand
             marginPrior = RequireRecipeInputs(trained, recordPath, modelPath, imageSha, priorPath);
         }
 
-        // One rule for every command (RunScope): an evaluation record is written into the committed folder only by the committed run,
-        // and anything else (another model, record or prior) is an experiment that writes to a scratch folder.
+        // One rule for every command (RunScope): every destination is exactly its committed destination or entirely outside the
+        // repository; an evaluation record is written into the committed folder only by the committed run, and anything else (another
+        // model, record or prior) is an experiment that writes to a scratch folder outside the repository.
         if (options.Write)
         {
-            var scope = new RunScope(Name, committed).Writes(recordDirectory);
+            var scope = new RunScope(Name, committed).Writes(Destination.EvaluationRecord, recordDirectory);
             scope
                 .Input($"the model {modelPath}", CommittedArtifacts.SamePath(modelPath, committed.Model))
                 .Input($"the training record {recordPath}", recordPath is not null && CommittedArtifacts.SamePath(recordPath, committed.Record))
-                .PriorInput($"the concept prior {priorPath}", priorPath)
-                .Input(
-                    $"--record-dir {recordDirectory} (a committed folder that is not the evaluation record's)",
-                    CommittedArtifacts.SamePath(recordDirectory, committed.EvaluationDirectory) || !committed.Contains(recordDirectory));
+                .PriorInput($"the concept prior {priorPath}", priorPath);
             if (options.RecordDirectory is null)
             {
                 committed.RequireLayout(Name, "--record-dir <dir>");

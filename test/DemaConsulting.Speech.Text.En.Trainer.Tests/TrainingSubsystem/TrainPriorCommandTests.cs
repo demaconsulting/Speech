@@ -107,7 +107,7 @@ public sealed class TrainPriorCommandTests
     {
         // Arrange
         using var fixture = new GroupedCorpusFixture();
-        var directory = Path.Combine(fixture.Root, "model");
+        var directory = Path.Combine(fixture.ScratchDirectory, "model");
         var corpus = TrainingCorpus.Load(fixture.Root);
         var expected = ConceptPriorTrainer.Fit(corpus, FitSettings.Default);
         var validation = ConceptPriorTrainer.CrossValidate(corpus, FitSettings.Default);
@@ -141,7 +141,7 @@ public sealed class TrainPriorCommandTests
     {
         // Arrange
         using var fixture = new GroupedCorpusFixture();
-        var directory = Path.Combine(fixture.Root, "model");
+        var directory = Path.Combine(fixture.ScratchDirectory, "model");
         var path = Path.Combine(directory, TrainCommand.PriorFileName);
         var first = Prior(fixture, "--model-dir", directory);
         var firstBytes = File.ReadAllBytes(path);
@@ -166,7 +166,7 @@ public sealed class TrainPriorCommandTests
     {
         // Arrange: train once with the default prior fit, then refit the prior with a much stronger penalty
         using var fixture = new GroupedCorpusFixture();
-        var directory = Path.Combine(fixture.Root, "model");
+        var directory = Path.Combine(fixture.ScratchDirectory, "model");
         Assert.Equal(0, Prior(fixture, "--model-dir", directory).ExitCode);
         Assert.Equal(0, Train(fixture, "--model-dir", directory).ExitCode);
         var recordPath = Path.Combine(directory, TrainCommand.RecordFileName);
@@ -198,7 +198,7 @@ public sealed class TrainPriorCommandTests
     {
         // Arrange
         using var fixture = new GroupedCorpusFixture();
-        var directory = Path.Combine(fixture.Root, "model");
+        var directory = Path.Combine(fixture.ScratchDirectory, "model");
         var corpus = TrainingCorpus.Load(fixture.Root);
         var validation = ConceptPriorTrainer.CrossValidate(corpus, FitSettings.Default);
 
@@ -230,7 +230,7 @@ public sealed class TrainPriorCommandTests
     {
         // Arrange
         using var fixture = new GroupedCorpusFixture();
-        var directory = Path.Combine(fixture.Root, "model");
+        var directory = Path.Combine(fixture.ScratchDirectory, "model");
         var corpus = TrainingCorpus.Load(fixture.Root);
         var tieRule = ConceptPriorTrainer.CrossValidate(corpus, FitSettings.Default, empty: true);
         Assert.Equal(0, Prior(fixture, "--model-dir", directory).ExitCode);
@@ -266,7 +266,7 @@ public sealed class TrainPriorCommandTests
     {
         // Arrange
         using var fixture = new GroupedCorpusFixture();
-        var directory = Path.Combine(fixture.Root, "model");
+        var directory = Path.Combine(fixture.ScratchDirectory, "model");
         Assert.Equal(0, Prior(fixture, "--model-dir", directory).ExitCode);
         Assert.Equal(0, Train(fixture, "--model-dir", directory).ExitCode);
         var path = Path.Combine(directory, TrainCommand.PriorFileName);
@@ -318,7 +318,7 @@ public sealed class TrainPriorCommandTests
     {
         // Arrange: a current record whose prior block has one field edited
         using var fixture = new GroupedCorpusFixture();
-        var directory = Path.Combine(fixture.Root, "model");
+        var directory = Path.Combine(fixture.ScratchDirectory, "model");
         Assert.Equal(0, Prior(fixture, "--model-dir", directory).ExitCode);
         Assert.Equal(0, Train(fixture, "--model-dir", directory).ExitCode);
         Assert.Equal(0, Train(fixture, "--check", "--model-dir", directory).ExitCode);
@@ -370,7 +370,7 @@ public sealed class TrainPriorCommandTests
     {
         // Arrange: a trained folder, then rows are added to the training data
         using var fixture = new GroupedCorpusFixture();
-        var directory = Path.Combine(fixture.Root, "model");
+        var directory = Path.Combine(fixture.ScratchDirectory, "model");
         Assert.Equal(0, Prior(fixture, "--model-dir", directory).ExitCode);
         Assert.Equal(0, Train(fixture, "--model-dir", directory).ExitCode);
         var recordPath = Path.Combine(directory, TrainCommand.RecordFileName);
@@ -409,7 +409,7 @@ public sealed class TrainPriorCommandTests
     {
         // Arrange: the file and the record both carry the edited evidence, so only the recomputation can tell
         using var fixture = new GroupedCorpusFixture();
-        var directory = Path.Combine(fixture.Root, "model");
+        var directory = Path.Combine(fixture.ScratchDirectory, "model");
         Assert.Equal(0, Prior(fixture, "--model-dir", directory).ExitCode);
         Assert.Equal(0, Train(fixture, "--model-dir", directory).ExitCode);
         var priorPath = Path.Combine(directory, TrainCommand.PriorFileName);
@@ -437,7 +437,7 @@ public sealed class TrainPriorCommandTests
     {
         // Arrange
         using var fixture = new GroupedCorpusFixture();
-        var directory = Path.Combine(fixture.Root, "model");
+        var directory = Path.Combine(fixture.ScratchDirectory, "model");
         Assert.Equal(0, Prior(fixture, "--model-dir", directory).ExitCode);
         var priorPath = Path.Combine(directory, TrainCommand.PriorFileName);
         var before = ConceptPrior.Load(priorPath, ConceptCatalog.Embedded);

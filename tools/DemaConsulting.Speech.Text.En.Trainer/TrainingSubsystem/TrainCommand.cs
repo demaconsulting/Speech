@@ -343,17 +343,17 @@ internal static class TrainCommand
     /// <param name="dataRoot">The data folder.</param>
     /// <param name="locations">The files the command reads and writes.</param>
     /// <param name="prior">Whether the prior file is an input of the command (<c>train</c>: an experiment input when it is not the committed prior) or an output (<c>train-prior</c>: the file the run writes, which must not alias another artifact).</param>
-    /// <param name="writes">The other files the command writes (the prior of <c>train-prior</c> is added from <paramref name="locations"/>).</param>
-    /// <exception cref="InvalidDataException">The run is an experiment that would write a committed artifact, or would write some of them only, or names a prior output that is another artifact.</exception>
-    internal static void AuthorizeFit(string command, FitCommandOptions options, string dataRoot, FileLocations locations, PriorUse prior, params string[] writes)
+    /// <param name="writes">The kinds of the other files the command writes, whose paths are taken from <paramref name="locations"/> (the prior of <c>train-prior</c> is added from <paramref name="locations"/>).</param>
+    /// <exception cref="InvalidDataException">The run is an experiment that would write a committed artifact, or would write some of them only, or names a destination the destination rule refuses (inside the repository and not the committed one), or names a prior output that is another artifact.</exception>
+    internal static void AuthorizeFit(string command, FitCommandOptions options, string dataRoot, FileLocations locations, PriorUse prior, params Destination[] writes)
     {
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(locations);
         var committed = CommittedArtifacts.Of(dataRoot);
         var scope = new RunScope(command, committed);
-        foreach (var path in writes)
+        foreach (var kind in writes)
         {
-            scope.Writes(path);
+            scope.Writes(kind, kind == Destination.Model ? locations.Model : locations.Record);
         }
 
         scope.Input($"the recipe override {string.Join(" ", options.Overrides.Keys.Order(StringComparer.Ordinal))}", options.Overrides.Count == 0);
@@ -418,7 +418,7 @@ internal static class TrainCommand
 
         // One rule for every command: an experiment (an override, another prior) never writes a committed artifact, and a run that
         // writes one writes all of its committed counterparts; refused before anything is read or fitted.
-        AuthorizeFit(Name, options.Common, root, locations, PriorUse.Input, locations.Model, locations.Record);
+        AuthorizeFit(Name, options.Common, root, locations, PriorUse.Input, Destination.Model, Destination.Record);
 
         // The evaluation and gate settings are the code's; a threshold changes only by a reviewed change of the code,
         // and the check reports a record whose settings differ from them.

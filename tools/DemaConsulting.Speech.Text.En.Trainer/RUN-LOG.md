@@ -4043,3 +4043,30 @@ Three review threads on PR 124. No model, prior or training-record byte changed 
    group weights and prior, whole images equal outside the 32 hash bytes (compressed and uncompressed), different data
    and image hashes, and a repeat from the same bytes identical. Requirements, design, verification, README and the code
    comments say the same; no model, prior or record byte changed.
+
+## Review round 5: one rule for every write destination (2026-12-11)
+
+Four more review threads on PR 124, of two classes, answered by general rules instead of patches. No model, prior or
+training-record byte changed (`heteronyms.bin` SHA-256 `AF3ABB1B...FB08E18`, `concept-prior.tsv` `1a59b986...01b022`,
+`training.json` `B3B990B9...65BD6C9`), and no committed evaluation record changed.
+
+**Class A: write destinations.** A `--record-dir` such as `data/text-en` or `src/.../Resources/subdir` was treated as
+scratch although it is inside the repository, and any folder inside `docs/evaluation/text-en` (for example `external`)
+counted as the committed record folder, so `evaluate --write` could overwrite the external record with the main
+evaluation files. The rule is now stated once in `ArtifactGuard` and applied by `RunScope.Authorize` to every
+destination of every command before anything is written or deleted: a destination of a kind (`Destination`: model,
+record, prior, evaluation record folder, external evaluation record folder, leakage report) is allowed exactly when it
+is the committed destination of that kind (the same file or folder, not inside it, not a parent, not the destination of
+another kind) or lies entirely outside the repository working tree. The tree is found by one function
+(`FindRepositoryRoot`: the nearest folder with a `.git` entry, a folder or a worktree's file); links are resolved, a
+folder that does not exist yet is judged by its nearest existing ancestor, and a scratch folder that is a link into the
+repository is inside it. The ad hoc checks (the record-dir input of the two evaluate commands, the committed-folder test
+of the prior output, the leakage report's own committed-artifact test, the two copies of the cache check) are subsumed;
+the cache check is one method (`RequireCacheFolder`) shared by `evaluate-external` and `corpus`. The audit of every
+place that writes or deletes a file is in the README and the design of `ArtifactGuard`, and a test reads the trainer's
+sources and fails when a file has a write call that is not in that audit. Tests run every command that writes over about
+twenty places inside the repository in several spellings, with a snapshot of the repository folder before and after,
+plus the outside spellings that work. The test fixtures keep their scratch folders beside the repository folder, not
+inside it. Behavior that changes: a `--model-dir` or `--record-dir` or `--prior` or `--leakage-report` in the repository
+is refused where it was accepted as scratch; a cache folder is still the ignored `data/text-en/external` (or inside it)
+or outside.

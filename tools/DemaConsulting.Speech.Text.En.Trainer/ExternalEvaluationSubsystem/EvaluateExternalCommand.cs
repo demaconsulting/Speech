@@ -248,33 +248,6 @@ internal static class EvaluateExternalCommand
     }
 
     /// <summary>
-    ///     Refuses a cache folder that would put downloaded third-party files into the repository.
-    /// </summary>
-    /// <remarks>
-    ///     The comparison is made on real paths: a link below an outside cache folder can lead into the repository, a
-    ///     link in the data folder can move the repository, and a link in place of the ignored folder can lead into
-    ///     tracked files, so a lexical comparison would not be a boundary.
-    /// </remarks>
-    /// <param name="cachePath">The requested cache folder.</param>
-    /// <param name="root">The data folder.</param>
-    /// <param name="defaultCache">The git-ignored external folder of the data folder.</param>
-    /// <exception cref="InvalidDataException">Thrown when the real cache folder is inside the repository but not inside the ignored folder.</exception>
-    private static void RejectCacheInRepository(string cachePath, string root, string defaultCache)
-    {
-        // Real paths on every side; the repository is derived from the real data folder so ".." cannot pass through a link
-        var realRoot = LeakageChecker.ResolveRealPath(root);
-        var realRepository = Path.GetFullPath(Path.Combine(realRoot, "..", ".."));
-        var realCache = LeakageChecker.ResolveRealPath(cachePath);
-        var allowed = Path.Combine(realRoot, "external");
-
-        // The ignored folder is judged by its own path (not its target), so a link standing in for it cannot lead into tracked files
-        if (!LeakageChecker.IsLexicallyInside(realCache, allowed) && LeakageChecker.IsLexicallyInside(realCache, realRepository))
-        {
-            throw new InvalidDataException($"the cache folder must be {defaultCache} (git-ignored) or outside the repository {realRepository}; refusing {cachePath}");
-        }
-    }
-
-    /// <summary>
     ///     Runs the evaluation and prints the results.
     /// </summary>
     /// <param name="options">The options.</param>
@@ -290,7 +263,7 @@ internal static class EvaluateExternalCommand
         var repository = committed.Repository;
         var defaultCache = Path.Combine(root, "external");
         var cachePath = options.Cache is null ? defaultCache : Path.GetFullPath(options.Cache, currentDirectory);
-        RejectCacheInRepository(cachePath, root, defaultCache);
+        committed.RequireCacheFolder(cachePath);
         var pinsPath = options.Pins is null
             ? committed.Pins[0]
             : Path.GetFullPath(options.Pins, currentDirectory);
@@ -308,18 +281,16 @@ internal static class EvaluateExternalCommand
             throw new InvalidDataException($"the model file {modelPath} was not found");
         }
 
-        // One rule for every command (RunScope): the external evaluation record is written into the committed folder only by the
-        // committed run (the committed model, record and pins); anything else is an experiment that writes to a scratch folder.
+        // One rule for every command (RunScope): every destination is exactly its committed destination or entirely outside the
+        // repository; the external evaluation record is written into the committed folder only by the committed run (the committed
+        // model, record and pins), and anything else is an experiment that writes to a scratch folder outside the repository.
         if (options.Write)
         {
-            var scope = new RunScope(Name, committed).Writes(recordDirectory);
+            var scope = new RunScope(Name, committed).Writes(Destination.ExternalEvaluationRecord, recordDirectory);
             scope
                 .Input($"the model {modelPath}", CommittedArtifacts.SamePath(modelPath, committed.Model))
                 .Input($"the training record {recordPath}", recordPath is null || !File.Exists(recordPath) || CommittedArtifacts.SamePath(recordPath, committed.Record))
-                .Input($"--pins {pinsPath}", CommittedArtifacts.SamePath(pinsPath, committed.Pins[0]))
-                .Input(
-                    $"--record-dir {recordDirectory} (a committed folder that is not the external evaluation record's)",
-                    CommittedArtifacts.SamePath(recordDirectory, committed.ExternalDirectory) || !committed.Contains(recordDirectory));
+                .Input($"--pins {pinsPath}", CommittedArtifacts.SamePath(pinsPath, committed.Pins[0]));
             if (options.RecordDirectory is null)
             {
                 committed.RequireLayout(Name, "--record-dir <dir>");

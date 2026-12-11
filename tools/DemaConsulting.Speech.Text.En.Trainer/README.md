@@ -99,7 +99,7 @@ Options:
   then `train --prune 0` works)
 
 **Committed run or experiment.** One rule, shared by every command that writes a file (`ArtifactGuard` in the design
-documents, with the audit table below): a run that writes none of the committed artifacts (the model, the record, the
+documents, with the audit tables below): a run that writes none of the committed artifacts (the model, the record, the
 prior, the pins and the evaluation records) is free; a run that writes one must be the committed run, with no input
 other than the committed one (no recipe override, no other prior, model, record or pins) and every file it writes a
 committed artifact. So `--model-dir` set to the committed trainer folder, which holds the committed record and prior but
@@ -107,6 +107,17 @@ not the model, is refused instead of leaving a half-replaced state, and paths ar
 resolved and with the letter case of the file system that holds them (asked of the file system, never assumed from the
 operating system; when it cannot be asked, spellings that may be one file count as one), so no spelling of a committed
 path escapes the rule.
+
+**Where a command may write.** One more rule, for every destination of every command (a model, record or prior file, an
+evaluation or external record folder, the leakage report): a destination is allowed only when it is exactly the
+committed destination of its own kind (the same file or folder, not a folder inside it, not a parent of it, not the
+committed destination of another kind) or lies entirely outside the repository working tree (the folder with the `.git`
+entry, a folder or a worktree's file; links are resolved, a folder that does not exist yet is judged by its nearest
+existing ancestor, a scratch folder that is a link into the repository is inside it). So `--model-dir data/text-en`,
+`--record-dir docs/evaluation/text-en/external` for `evaluate`,
+`--record-dir src/DemaConsulting.Speech.Text.En/Resources/x` or a `--leakage-report` in the repository are refused with
+exit `2` before anything is written or deleted, whatever the other inputs. A cache folder is the git-ignored
+`data/text-en/external` (or a folder in it) or outside the repository.
 
 Exit codes: `0` trained or current, `1` stale, `2` usage, I/O or data error (including a group that does not converge,
 a missing or unusable prior file when training, a recipe the prior was not fitted with, a refused experiment and a label
@@ -228,9 +239,10 @@ Options:
 - `--write`, `--check`, `--record-dir <dir>`: write or verify the deterministic evaluation record (default folder
   `docs/evaluation/text-en`); the record includes the overlays whose files exist, after the data sets, and the margin
   (`margin.tsv`). `--write` puts the record into the committed folder only for the committed model, record and prior;
-  any other model, record or prior is an experiment and needs a scratch `--record-dir` (exit `2` otherwise), and a
-  `--record-dir` that is inside the committed evaluation records but is not this folder (for example the external
-  record's) is refused. The record folder holds exactly the ten record files, its `README.md` and the `external` folder:
+  any other model, record or prior is an experiment and needs a scratch `--record-dir` outside the repository (exit `2`
+  otherwise), and a `--record-dir` that is not exactly `docs/evaluation/text-en` and not outside the repository (the
+  external record's folder, a subfolder, a data folder, any other folder of the repository) is refused for every
+  run. The record folder holds exactly the ten record files, its `README.md` and the `external` folder:
   `--check` names every other file or folder as stale (so a `seeds.tsv` left by the earlier layout no longer passes as a
   current record), and `--write` deletes the files of the earlier layout (`seeds.tsv`) and no other file
 
@@ -325,10 +337,12 @@ Options:
 - `--data <dir>`, `--model-dir <dir>`, `--model <file>`: as for `evaluate`
 - `--write`, `--check`, `--record-dir <dir>`: write or verify the deterministic external evaluation record (default
   folder `docs/evaluation/text-en/external`). `--write` puts the record into the committed folder only for the committed
-  model and pins; another model, training record or pins is an experiment and needs a scratch `--record-dir` (exit `2`
-  otherwise). A `--model <file>` elsewhere takes its evaluation settings from the record beside it, or the code's, never
-  from the committed record. The external record folder holds exactly its six files and a `README.md` (no cache pointer,
-  no folder): `--check` names every other entry as stale, and `--write` deletes the files of the earlier layout
+  model and pins; another model, training record or pins is an experiment and needs a scratch `--record-dir` outside the
+  repository (exit `2` otherwise), and a `--record-dir` that is not exactly `docs/evaluation/text-en/external` and not
+  outside the repository (the evaluation record's folder, a subfolder, any other folder of the repository) is refused
+  for every run. A `--model <file>` elsewhere takes its evaluation settings from the record beside it, or the code's,
+  never from the committed record. The external record folder holds exactly its six files and a `README.md` (no cache
+  pointer, no folder): `--check` names every other entry as stale, and `--write` deletes the files of the earlier layout
   (`seeds.tsv`)
 
 Exit codes: `0` done or record current, `1` record stale, `2` usage, I/O, pin, hash or data error (no figures are
@@ -418,7 +432,7 @@ record:
 | Command and options | Class | May write | Validates | Misuse, exit code |
 | --- | --- | --- | --- | --- |
 | `train` | committed | model, record | prior file (strict, provenance), its settings against the recipe, data, size budget | missing or invalid prior, other recipe than the prior's, data error: 2 |
-| `train --model-dir D` | scratch | `D/heteronyms.bin`, `D/training.json` | as above; `D` must not hold some of the committed files | D is the committed trainer or model folder: 2 |
+| `train --model-dir D` | scratch | `D/heteronyms.bin`, `D/training.json` | as above; both files are entirely outside the repository | D inside the repository, the committed trainer or model folder included: 2 |
 | `train` with a recipe override | experiment | `--model-dir` only | override text and range; the prior's settings | no `--model-dir`, or with `--check`: 2 |
 | `train --prior P` | committed if `P` is the committed prior (any spelling), else experiment | model, record | as above | other `P` without `--model-dir`: 2 |
 | `train --check` | none | nothing | model, record and prior against a retraining; the record block against the prior file; the prior's evidence when the data is the one it was fitted on | stale: 1; overrides: 2 |
@@ -426,21 +440,41 @@ record:
 | `train-prior` | committed | prior, record's `prior` block | data, recipe, solver convergence | data error: 2 |
 | `train-prior --empty` | committed (a deliberate switch-off, not a recipe override) | prior, record's `prior` block | as above | as above |
 | `train-prior` with an override | experiment | `--model-dir` only | override text and range | no `--model-dir`, or the committed trainer folder as `--model-dir`: 2 |
-| `train-prior --prior P` | committed if `P` is the committed prior (any spelling); else refused | `P`, record's `prior` block when a valid record is there | `P` is an output: with `--model-dir` a file of its own (no committed file, no file of a committed folder, not the run's model or record) | other `P` without `--model-dir`; a committed file or committed-folder file with `--model-dir`: 2 |
-| `train-prior --model-dir D` | scratch; committed if `D` is the committed trainer folder | `D/concept-prior.tsv`, `D/training.json` block | as above | as above |
+| `train-prior --prior P` | committed if `P` is the committed prior (any spelling); else refused | `P`, record's `prior` block when a valid record is there | `P` is an output: with `--model-dir` a file of its own (not the committed prior, outside the repository, not the run's model or record) | other `P` without `--model-dir`; the committed prior or any file inside the repository with `--model-dir`: 2 |
+| `train-prior --model-dir D` | scratch; committed if `D` is the committed trainer folder | `D/concept-prior.tsv`, `D/training.json` block | as above; the files are the committed ones or entirely outside the repository | `D` inside the repository and not the committed trainer folder: 2 |
 | `evaluate`, `--set`, `--gate`, `--bench` | none | nothing | model file, record settings, data files | missing model, harvested row without a source: 2; failed gate: 1 |
 | `evaluate --margin`, `--refits` | none | nothing | record of the model under test, its image hash, the prior it names, the prior's settings | no record, another model's record, another prior: 2 |
 | `evaluate --flips-against F` | none | nothing | `F` is read as a model (any model; the report says what changed) | `F` missing or not a model: 2 |
-| `evaluate --write` | committed if model, record and prior are the committed ones | evaluation record folder | as `--margin` | any other input without a scratch `--record-dir`, or a `--record-dir` that is another committed folder: 2 |
+| `evaluate --write` | committed if model, record and prior are the committed ones | evaluation record folder | as `--margin` | any other input without a scratch `--record-dir`; a `--record-dir` that is not exactly `docs/evaluation/text-en` and not outside the repository: 2 |
 | `evaluate --check` | none | nothing | as `--margin`; refits equal the record's; the record folder holds only the record, its README and `external` | stale or an unexpected file: 1; as `--margin`: 2 |
 | `evaluate --model F`, `--record R`, `--prior P`, `--model-dir D` | experiment inputs | nothing by themselves | the record is `R`, else beside `F` or in `D`, else the committed one only for the committed model | recipe needed and not found: 2 |
 | `evaluate-external` | none | nothing | model file, pins and cache (outside the repository or in the ignored folder) | missing model or pins, hash mismatch, cache in the repository: 2 |
-| `evaluate-external --write` | committed if model, record and pins are the committed ones | external evaluation record folder | as above | any other input without a scratch `--record-dir`, or another committed `--record-dir`: 2 |
+| `evaluate-external --write` | committed if model, record and pins are the committed ones | external evaluation record folder | as above | any other input without a scratch `--record-dir`; a `--record-dir` that is not exactly `docs/evaluation/text-en/external` and not outside the repository: 2 |
 | `evaluate-external --check` | none | nothing | as above; the record folder holds only the record and its README | stale or an unexpected file: 1 |
 | `evaluate-external --model F` | experiment input | nothing by itself | evaluation settings come from the record beside `F`, else the code's | none |
 | `check-data` | none | nothing | the data files, manifest, licenses, leakage | findings: 1; usage: 2 |
-| `check-data --leakage-report F` | scratch | `F` | `F` is outside the data folder and is not a committed artifact | `F` inside the data folder or a committed artifact: 2 |
-| `corpus --fetch`, `--audit` | none | the cache (outside the repository or in the ignored folder); with `--write-pins` or `--write`, the pins and removals of the data folder | the pins and the cache location | stale: 1; usage: 2 |
+| `check-data --leakage-report F` | scratch | `F` | `F` is outside the data folder and entirely outside the repository (the report has no committed destination) | `F` inside the data folder or anywhere in the repository: 2 |
+| `corpus --fetch`, `--audit` | none | the cache (the ignored folder or entirely outside the repository); with `--write-pins` or `--write`, the pins and removals of the data folder (fixed names) | the pins and the cache location | stale: 1; usage: 2 |
+
+<!-- markdownlint-enable table-too-wide -->
+
+Every place where a trainer command writes or deletes a file or a folder, and the rule that decides it (the same table
+is in the design of `ArtifactGuard`; the test `WriteDestination_WriteCallsInTheTrainerSources_AreTheAuditedOnes` fails
+when a write call is added to the sources without an audit):
+
+<!-- markdownlint-disable table-too-wide -->
+
+| Command | Destination (option) | Kind | Allowed when |
+| --- | --- | --- | --- |
+| `train` | model file, record file (`--model-dir D`, or the committed ones) | `Model`, `Record` | the committed model and record (no `--model-dir`), or both entirely outside the repository |
+| `train-prior` | prior file (`--prior P`, `--model-dir D`, or the committed one); the record of the model folder when a valid one is there | `Prior`, `Record` | the committed one, or entirely outside the repository (and the prior not the run's model or record) |
+| `evaluate --write` | the record folder (`--record-dir D`) and its obsolete `seeds.tsv` | `EvaluationRecord` | exactly `docs/evaluation/text-en`, or entirely outside the repository |
+| `evaluate-external --write` | the record folder (`--record-dir D`) and its obsolete files | `ExternalEvaluationRecord` | exactly `docs/evaluation/text-en/external`, or entirely outside the repository |
+| `check-data` | the leakage report (`--leakage-report F`) | `LeakageReport` | entirely outside the repository (and outside the data folder) |
+| `evaluate-external`, `corpus --fetch` | the download cache (`--cache D`) | cache folder | the git-ignored `data/text-en/external` (or inside it), or entirely outside the repository |
+| `corpus --fetch --write-pins`, `corpus --audit --write` | `cluster-sources.tsv`, `cluster-removals.tsv` of the data folder | fixed names | always the data folder's file (the command's purpose; no destination option) |
+| every path comparison | a unique `CaseProbe-*` file, created and deleted at once in the nearest existing folder | transient | never an artifact; skipped when the folder is not writable |
+| `evaluate --margin`, `--bench`, `--flips-against` | none (printed only) | none | there is no output file |
 
 <!-- markdownlint-enable table-too-wide -->
 

@@ -132,7 +132,7 @@ internal static class CheckDataCommand
             // The report is never a committed artifact: it may not overwrite the model, the training record, the prior, the pins or an evaluation record.
             if (reportPath is not null)
             {
-                new RunScope(Name, CommittedArtifacts.Of(root), hasCommittedRun: false).Writes(reportPath).Authorize();
+                new RunScope(Name, CommittedArtifacts.Of(root), hasCommittedRun: false).Writes(Destination.LeakageReport, reportPath).Authorize();
             }
 
             // A staged generalization set that does not exist is an operator error, not a data finding

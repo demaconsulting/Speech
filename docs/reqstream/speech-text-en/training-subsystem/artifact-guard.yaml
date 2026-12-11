@@ -7,8 +7,8 @@
 # evaluation records), or an experiment, which may not. The requirements decompose the parent SpeechTextEn
 # TrainingSubsystem requirements. Each requirement states one observable behavior.
 #
-# Covered by test/DemaConsulting.Speech.Text.En.Trainer.Tests/TrainingSubsystem/ArtifactGuardTests.cs; the commands that
-# use the rule are covered with their own units.
+# Covered by test/DemaConsulting.Speech.Text.En.Trainer.Tests/TrainingSubsystem/ArtifactGuardTests.cs and
+# WriteDestinationTests.cs; the commands that use the rule are covered with their own units.
 
 sections:
   - title: SpeechTextEn Requirements
@@ -39,8 +39,9 @@ sections:
                   spellings that differ only in case are one path when that file system ignores case, are two when
                   it distinguishes case, and are one when it cannot be asked), so that a relative path, a parent
                   segment, a link or another case of a committed path is that path wherever the file system says
-                  so, and shall treat as committed the model, the record, the prior, the
-                  pins and everything inside the evaluation record folder, and nothing else.
+                  so, and shall treat as the committed destination of a kind of write exactly the model, the record,
+                  the prior, the evaluation record folder or the external evaluation record folder of its own kind
+                  (the same file or folder, not one inside it, not a parent of it, not the destination of another kind).
                 justification: |
                   The guard is only as good as its comparison. A committed file that can be named in another
                   spelling would be written by an experiment that was meant to be refused, and a folder that only
@@ -51,9 +52,45 @@ sections:
                 tests:
                   - CommittedArtifacts_SamePath_AnySpellingOfOnePath_IsTheSame
                   - CommittedArtifacts_SamePath_OtherCase_IsTheSameExactlyWhenTheFileSystemSaysSo
-                  - CommittedArtifacts_Contains_LinkToCommittedFolder_IsCommitted
-                  - CommittedArtifacts_Contains_CommittedFilesAndTheEvaluationTree_OnlyThose
+                  - CommittedArtifacts_IsCommittedDestination_LinkToCommittedFolder_IsCommitted
+                  - CommittedArtifacts_IsCommittedDestination_ExactlyTheDestinationOfTheKind_OnlyThat
                   - LeakageChecker_IsInside_OtherCase_FollowsTheFileSystemOfTheFolder
+
+              - id: SpeechTextEn-Training-ArtifactGuard-WriteDestination
+                title: >-
+                  The CommittedArtifacts class shall allow a write destination of a kind (model, training record,
+                  concept prior, evaluation record folder, external evaluation record folder, leakage report) exactly
+                  when it is the committed destination of that kind, or lies entirely outside the repository working
+                  tree (found as the folder with a .git entry, a folder or a file, that holds the data folder's
+                  repository; a scratch folder that does not exist yet is judged by its nearest existing ancestor, and a
+                  scratch folder that is a link into the repository is inside it), and shall refuse every other
+                  destination inside the repository (a data folder, a new folder, a subfolder of a committed folder, a
+                  parent of one, the repository root, the committed folder of another kind, any other spelling of these),
+                  and the RunScope class shall apply that rule to every destination of a run before anything is written
+                  or deleted, as a usage error naming the destination and the rule; the cache folder of a command that
+                  downloads shall be the git-ignored external folder of the data folder or entirely outside the
+                  repository; and every place in the trainer's sources that writes or deletes a file shall be one of the
+                  audited places.
+                justification: |
+                  A write destination that is neither the committed one nor a scratch folder outside the repository
+                  can overwrite tracked files (a record folder of data/text-en, a subfolder of the model folder, the
+                  external record folder written with the main evaluation files). One rule, stated once and applied to
+                  every destination of every command, replaces per-command checks that each missed a place, and a
+                  test that lists the commands, the kinds of destination and the write calls of the sources fails
+                  when a new write is not covered.
+                tests:
+                  - CommittedArtifacts_FindRepositoryRoot_NearestGitEntry_IsTheWorkingTree
+                  - CommittedArtifacts_IsInRepository_WorkingTreeAndItsParents_AreInsideAndOtherPlacesAreNot
+                  - CommittedArtifacts_IsInRepository_NoWorkingTree_TheCommittedFoldersAreStillInside
+                  - CommittedArtifacts_MayWrite_EveryKindAndPlace_FollowsTheOneRule
+                  - CommittedArtifacts_RequireCacheFolder_IgnoredFolderOrOutside_OnlyThose
+                  - WriteDestination_EveryKindOfDestination_IsTakenByACommandOfTheTable
+                  - WriteDestination_WriteCallsInTheTrainerSources_AreTheAuditedOnes
+                  - WriteDestination_InsideTheRepositoryAndNotCommitted_IsRefusedAndNothingIsWritten
+                  - WriteDestination_CommittedDestinationOfAnotherKind_IsRefusedAndNothingIsWritten
+                  - WriteDestination_OutsideTheRepository_ModelFolderAndPriorAreWritten
+                  - WriteDestination_OutsideTheRepository_EvaluationRecordIsWritten
+                  - WriteDestination_RefusedFolderWithObsoleteFile_IsNotCleanedUp
 
               - id: SpeechTextEn-Training-ArtifactGuard-Rule
                 title: >-
@@ -79,15 +116,14 @@ sections:
                   The RunScope class shall classify the concept prior explicitly as an input or an output: as an input
                   (train, evaluate) it shall make the run an experiment exactly when it is not the committed prior; as
                   an output (train-prior) it shall require an explicitly named file to be the committed prior in the
-                  committed run (no scratch folder), and in a scratch run shall refuse a file that is a committed
-                  artifact (the committed prior included), lies in a folder that holds committed files (trainer, model,
-                  data or evaluation folder), or is the model or the record the run writes, however the path is spelled.
+                  committed run (no scratch folder), and in a scratch run shall refuse the committed prior, a file
+                  inside the repository (the destination rule), and the model or the record the run writes, however the
+                  path is spelled.
                 justification: |
                   A prior that is written is not an experiment input. Treating it as one let an explicit prior path
                   that was the committed model, the record, a data file or an evaluation record authorize a write
                   that replaced that file with the text of a prior, and let a scratch run overwrite the committed
                   prior. Classifying the prior as an input or an output once, in the guard, closes every such alias.
                 tests:
-                  - CommittedArtifacts_IsCommittedOrInCommittedFolder_FilesOfTheCommittedFolders_OnlyThose
                   - RunScope_PriorInput_OtherThanTheCommittedPrior_IsAnExperimentInput
                   - RunScope_PriorOutput_EveryCombination_FollowsTheRule

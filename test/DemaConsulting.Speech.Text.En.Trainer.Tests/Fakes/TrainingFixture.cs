@@ -46,7 +46,8 @@ internal sealed class TrainingFixture : IDisposable
         BaseDirectory = Path.Combine(Path.GetTempPath(), "texten-training-" + Guid.NewGuid().ToString("N"));
         Root = Path.Combine(BaseDirectory, "data", "text-en");
         Directory.CreateDirectory(Root);
-        ModelDirectory = Path.Combine(BaseDirectory, "model");
+        ScratchDirectory = BaseDirectory + "-scratch";
+        ModelDirectory = Path.Combine(ScratchDirectory, "model");
 
         Table("readings.tsv", ["reading_id", "lemma", "pos_hint", "description", "status"], [
             ["lead.verb", "lead", verbHint, "Verb use of lead, to guide.", "active"],
@@ -128,7 +129,10 @@ internal sealed class TrainingFixture : IDisposable
     /// <summary>Gets the base folder, laid out like a repository root.</summary>
     public string BaseDirectory { get; }
 
-    /// <summary>Gets a model folder inside the base folder.</summary>
+    /// <summary>Gets the folder for scratch output (a sibling of the repository folder, so entirely outside it): the model, record and prior folders of the experiments.</summary>
+    public string ScratchDirectory { get; }
+
+    /// <summary>Gets a model folder inside the scratch folder, outside the repository.</summary>
     public string ModelDirectory { get; }
 
     /// <summary>Gets the folder of the committed model (<c>src/DemaConsulting.Speech.Text.En/Resources</c> under the base folder).</summary>
@@ -232,6 +236,11 @@ internal sealed class TrainingFixture : IDisposable
         if (Directory.Exists(BaseDirectory))
         {
             Directory.Delete(BaseDirectory, true);
+        }
+
+        if (Directory.Exists(ScratchDirectory))
+        {
+            Directory.Delete(ScratchDirectory, true);
         }
     }
 

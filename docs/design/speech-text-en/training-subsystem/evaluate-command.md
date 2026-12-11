@@ -61,8 +61,10 @@ under test, the training record and the prior are the inputs, and each is the co
 the committed path. A run whose inputs are all committed (no `--model-dir`, no `--model`, no `--record`, no `--prior`
 other than the committed files) may write the committed folder `docs/evaluation/text-en` (also when `--record-dir` names
 it in another spelling); any other run is an experiment, which is refused with the exit code 2 unless `--record-dir`
-names a scratch folder. A `--record-dir` that is inside the committed evaluation records but is not this command's own
-folder (the folder of the external evaluation record, or a subfolder) is refused for every run. When `--record-dir` is
+names a scratch folder entirely outside the repository. Every `--record-dir` is also judged by the destination rule of
+`RunScope` (kind `EvaluationRecord`): exactly `docs/evaluation/text-en` or entirely outside the repository, so a folder
+of the repository that is not that one (a subfolder, the folder of the external evaluation record, a data folder, a new
+folder, the repository itself) is refused for every run, committed inputs included. When `--record-dir` is
 not given the data folder must be a repository's `data/text-en`. `--check` writes nothing and is not restricted.
 
 **The quality rule.** Three parts, each of which is a separate step of the command:

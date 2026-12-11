@@ -452,7 +452,7 @@ public sealed class EvaluateExternalCommandTests
 
         // Assert
         Assert.Equal(2, parent.ExitCode);
-        Assert.Contains("make this run an experiment", parent.Error, StringComparison.Ordinal);
+        Assert.Contains("is inside the repository", parent.Error, StringComparison.Ordinal);
         Assert.Equal(0, write.ExitCode);
         Assert.Equal(RecordFiles, ExternalSourceFixture.FilesBelow(training.CommittedExternalDirectory));
         Assert.Equal(0, check.ExitCode);
