@@ -3507,13 +3507,14 @@ and `--check`. Reads inside the development of the trainer (the study of 23 `tra
 `dev.tsv` only.
 
 **Total.** In the work of the concept model: 7 decision-relevant reads of a model (rows 0 to 6; 5 if the spike and the
-counterfactual are left out) and the mechanical regenerations above. Before the concept model, the RUN-LOG above records
-16 entries in which a gate set was evaluated for the committed model (gate run 1, the adjective cue, the noun-form cues,
-the first overlay evaluation and the baseline of the overlays, PR B read 1, the first statistical gate run, the cue
-priors `does`, `everyone present`, `Mobile Task Force`, the read cues, `lead` (metal), `row`, `lead` (guide) and `id`,
-and the review fix of inventory 3); not every command line of those entries is counted there. The gate sets were
-therefore never untouched during the project: the holdouts and the generalization set are repeated-use gate sets, as the
-evaluation README states.
+counterfactual are left out; the later entry "read 7" adds one more, the uncommitted prior-off model, so 8 in all) and
+the mechanical regenerations above. Before the concept model, the RUN-LOG above records 16 entries in which a gate set
+was evaluated for the committed model (gate run 1, the adjective cue, the noun-form cues, the first overlay evaluation
+and the baseline of the overlays, PR B read 1, the first statistical gate run, the cue priors `does`,
+`everyone present`, `Mobile Task Force`, the read cues, `lead` (metal), `row`, `lead` (guide) and `id`, and the review
+fix of inventory 3); not every command line of those entries is counted there. The gate sets were therefore never
+untouched during the project: the holdouts and the generalization set are repeated-use gate sets, as the evaluation
+README states.
 
 **Which rows were written before or after which read.**
 
