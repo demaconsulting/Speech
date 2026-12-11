@@ -43,9 +43,12 @@ penalty of a parameter is half the strength of its feature family times its squa
 family is taken from the template (`HeteronymFeatureExtractor.KindOf`). The objective, its gradient and the algorithm
 that minimizes it are those of *LogisticSolver Design*; it is strictly convex, so its optimum is unique.
 
-*Quantization.* A fitted weight `w` is stored as `round(w * unit)` with halves away from zero, clamped to
--32767..32767 (the format cannot store -32768), and set to zero, and so not stored, when its magnitude is at most the
-prune threshold. A weight that is NaN or an infinity is never quantized (see *Error Handling*).
+*Quantization.* A fitted weight `w` is stored as `round(w * unit)` with halves away from zero, clamped to -32767..32767
+(the format cannot store -32768), and set to zero, and so not stored, when its magnitude is at most the prune threshold.
+A weight that is NaN or an infinity is never quantized, and neither is a weight whose product with the unit is not
+finite or exceeds `MaxScaledMagnitude` (the 32-bit range, 2,147,483,647) although both factors are finite: that is a
+diverged fit, not a saturated weight, and it must not be clamped to the largest stored weight (see *Error Handling*). A
+scaled value inside that bound but beyond 32767 is a plausible saturated weight and is clamped as above.
 
 **Key Methods**:
 
@@ -57,7 +60,8 @@ prune threshold. A weight that is NaN or an infinity is never quantized (see *Er
 - **CompareRows(a, b)** (static): the canonical row order above; null rows throw `ArgumentNullException`. The prior
   trainer sorts its rows with it too
 - **Quantize(weight, unit, pruneThreshold)** (static): the stored integer of a fitted weight as described above; a
-  weight or unit that is NaN or an infinity throws `ArgumentOutOfRangeException`; the
+  weight or unit that is NaN or an infinity, or a product `weight * unit` that is not finite or larger than
+  `MaxScaledMagnitude` in magnitude, throws `ArgumentOutOfRangeException`; the
   prior trainer quantizes its weights with it too
 - **FitGroup(group, multiplicity)**: fits one group from its own rows. A group without rows gives an empty fit that has
   converged, with no weight. For a bootstrap refit `multiplicity(name, rowCount)` returns for each row, in canonical
@@ -75,11 +79,11 @@ prune threshold. A weight that is NaN or an infinity is never quantized (see *Er
   groups and names up to five with their stop reason and gradient, the tolerance and the iteration limit
 
 **Error Handling**: null arguments throw `ArgumentNullException`; settings out of range, a prior stored with another
-scale or temperature, a key collision and an unconverged group throw `InvalidDataException`; a non-finite weight or unit
-given to `Quantize` throws `ArgumentOutOfRangeException`; a row without a classifier
-context, features that differ from the prepared row's, or a label that is not a candidate throw
-`InvalidOperationException` (a defect or a stale corpus, never a data condition); invalid multiplicities throw
-`ArgumentException`. Nothing is swallowed and the unit does no I/O.
+scale or temperature, a key collision and an unconverged group throw `InvalidDataException`; a non-finite weight or
+unit, or a scaled weight that overflows or is beyond the 32-bit range, given to `Quantize` throws
+`ArgumentOutOfRangeException`; a row without a classifier context, features that differ from the prepared row's, or a
+label that is not a candidate throw `InvalidOperationException` (a defect or a stale corpus, never a data condition);
+invalid multiplicities throw `ArgumentException`. Nothing is swallowed and the unit does no I/O.
 
 **Dependencies**: `TrainingCorpus` (the prepared rows and the inventory), `FitSettings` and `Regularization`,
 `ConceptPrior`, `LogisticSolver`, `FeatureKeyAudit` and `FeatureRecorder`, and from the HeteronymSubsystem

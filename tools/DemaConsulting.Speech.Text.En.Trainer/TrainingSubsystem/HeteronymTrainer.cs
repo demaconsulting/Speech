@@ -82,6 +82,12 @@ internal sealed class HeteronymTrainer
     /// <summary>The largest magnitude a stored weight may have (the writer cannot store -32768).</summary>
     private const int MaxStoredWeight = short.MaxValue;
 
+    /// <summary>
+    ///     The largest magnitude of <c>weight * unit</c> that is still quantized (and clamped to <see cref="MaxStoredWeight"/>):
+    ///     the 32-bit range, about 65,000 times the stored range. Anything beyond it is a diverged fit, not a saturated weight.
+    /// </summary>
+    public const double MaxScaledMagnitude = int.MaxValue;
+
     /// <summary>The corpus whose training rows are fitted.</summary>
     private readonly TrainingCorpus _corpus;
 
@@ -218,9 +224,15 @@ internal sealed class HeteronymTrainer
     ///     <c>round(weight * unit)</c> with halves away from zero, clamped to -32767..32767, or 0 when its magnitude is at most
     ///     <paramref name="pruneThreshold"/>.
     /// </returns>
+    /// <remarks>
+    ///     Clamping is the saturation of a weight that is large but plausible (a fitted log-odds weight is far below the 500 that
+    ///     the stored range holds at the usual scale). A scaled value beyond <see cref="MaxScaledMagnitude"/>, or one that overflows
+    ///     to an infinity although both factors are finite, is no weight but a diverged fit, and it is refused instead of being
+    ///     clamped and stored as if it were a saturated weight.
+    /// </remarks>
     /// <exception cref="ArgumentOutOfRangeException">
-    ///     <paramref name="weight"/> or <paramref name="unit"/> is NaN or an infinity (a diverged fit must never be stored as a
-    ///     clamped weight).
+    ///     <paramref name="weight"/> or <paramref name="unit"/> is NaN or an infinity, or <c>weight * unit</c> is not finite or has a
+    ///     magnitude above <see cref="MaxScaledMagnitude"/> (a diverged fit must never be stored as a clamped weight).
     /// </exception>
     public static short Quantize(double weight, double unit, int pruneThreshold)
     {
@@ -234,7 +246,18 @@ internal sealed class HeteronymTrainer
             throw new ArgumentOutOfRangeException(nameof(unit), unit, "The stored units per unit of log-odds must be finite (not NaN or an infinity).");
         }
 
-        var rounded = Math.Round(weight * unit, MidpointRounding.AwayFromZero);
+        // Finite factors can still overflow to an infinity in the product (and Math.Clamp would then store the maximum), so the
+        // scaled value is checked as well, before it is rounded and clamped.
+        var scaled = weight * unit;
+        if (!double.IsFinite(scaled) || Math.Abs(scaled) > MaxScaledMagnitude)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(weight),
+                weight,
+                $"The scaled weight (weight times unit) must be finite and at most {MaxScaledMagnitude} in magnitude; the fit diverged or the unit is out of range.");
+        }
+
+        var rounded = Math.Round(scaled, MidpointRounding.AwayFromZero);
         var clamped = Math.Clamp(rounded, -MaxStoredWeight, MaxStoredWeight);
         return (short)(Math.Abs(clamped) <= pruneThreshold ? 0 : clamped);
     }

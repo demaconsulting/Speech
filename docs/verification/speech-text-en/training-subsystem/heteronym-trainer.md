@@ -127,14 +127,21 @@ reason without throwing.
 
 ##### Quantization
 
-**Test**: `HeteronymTrainer_Quantize_Cases_GiveTheStoredInteger` (a theory with ten cases)
+**Test**: `HeteronymTrainer_Quantize_Cases_GiveTheStoredInteger` (a theory with thirteen cases)
 
-Rounding of halves away from zero, the clamp that excludes -32768 and the prune threshold, with both signs.
+Rounding of halves away from zero, the clamp that excludes -32768 and the prune threshold, with both signs, and the
+saturation of large but plausible weights (up to a scaled value just under 2,147,483,647).
 
 **Test**: `HeteronymTrainer_Quantize_NonFiniteInput_Throws` (a theory with five cases)
 
 A NaN, a positive or a negative infinity as the weight, and a NaN or an infinity as the unit, throw
 `ArgumentOutOfRangeException` that names the parameter and says it must be finite.
+
+**Test**: `HeteronymTrainer_Quantize_FiniteOperandsWithAnOverflowingProduct_Throws` (a theory with nine cases)
+
+Finite operands whose product overflows to an infinity (`double.MaxValue` times 64, `1e300` times `1e300`, 64 times
+`double.MaxValue`, both signs) or exceeds the 32-bit range (`1e300`, `1e9` and `2147484` times 1000) throw
+`ArgumentOutOfRangeException` that names the weight and the scaled weight; nothing is clamped and stored.
 
 ##### Input validation
 

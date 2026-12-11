@@ -290,8 +290,36 @@ public sealed class HeteronymTrainerTests
     [InlineData(-0.03, 1000.0, 30, 0)]
     [InlineData(100.0, 1254.4, 30, 32767)]
     [InlineData(-100.0, 1254.4, 30, -32767)]
+    [InlineData(1e6, 1000.0, 30, 32767)]
+    [InlineData(-1e6, 1000.0, 30, -32767)]
+    [InlineData(2147483.0, 1000.0, 30, 32767)]
     public void HeteronymTrainer_Quantize_Cases_GiveTheStoredInteger(double weight, double unit, int prune, int expected) =>
         Assert.Equal(expected, HeteronymTrainer.Quantize(weight, unit, prune));
+
+    /// <summary>
+    ///     Proves finite operands whose product overflows to an infinity, or is far beyond the stored range, are rejected with a
+    ///     clear exception and are not silently clamped to the largest stored weight.
+    /// </summary>
+    [Theory]
+    [InlineData(double.MaxValue, 64.0)]
+    [InlineData(-double.MaxValue, 64.0)]
+    [InlineData(1e300, 1e300)]
+    [InlineData(1e300, -1e300)]
+    [InlineData(64.0, double.MaxValue)]
+    [InlineData(1e300, 1000.0)]
+    [InlineData(-1e300, 1000.0)]
+    [InlineData(1e9, 1000.0)]
+    [InlineData(2147484.0, 1000.0)]
+    public void HeteronymTrainer_Quantize_FiniteOperandsWithAnOverflowingProduct_Throws(double weight, double unit)
+    {
+        // Act
+        var error = Assert.Throws<ArgumentOutOfRangeException>(() => HeteronymTrainer.Quantize(weight, unit, 30));
+
+        // Assert
+        Assert.Equal("weight", error.ParamName);
+        Assert.Contains("scaled weight", error.Message, StringComparison.Ordinal);
+        Assert.True(double.IsFinite(weight) && double.IsFinite(unit));
+    }
 
     /// <summary>Proves a NaN or an infinite weight (or unit) is rejected with a clear exception instead of being clamped or stored.</summary>
     [Theory]
