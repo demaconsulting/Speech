@@ -136,7 +136,8 @@ After a data change `train` refreshes the block for the unchanged file, so `trai
 file.
 
 Options: `--data <dir>`, `--model-dir <dir>` (write the file and update the record there instead of in the committed
-trainer folder), `--prior <file>`, `--empty` (write the explicit empty prior, with no weight, instead of fitting one;
+trainer folder), `--prior <file>`, `--empty` (write the explicit empty prior, with no weight, instead of fitting one,
+stored with the recipe's scale and temperature like a fitted prior;
 the shared layer is then switched off and the cross-validation printed is that of the tie rule, the earlier candidate),
 and the experiment overrides `--lambda-prior`, `--scale`, `--prune`, `--natural-weight`, `--max-iterations` and
 `--tolerance` (they require `--model-dir`). Exit codes: `0` written, `2` usage, I/O or data error.
@@ -384,13 +385,15 @@ never a side effect of a data change:
   changes; update the golden concept examples and activations of the Text.En tests. Then `train-prior`, `train`.
 - **Prior.** `train-prior` rewrites `concept-prior.tsv` and the `prior` block of `training.json`; then `train`, which
   never fits or rewrites the prior and fails with a message that names `train-prior` when the file does not match the
-  catalog. `train-prior --empty` writes the explicit empty prior (no weight; the shared layer switched off). The prior
-  is on: a development-only re-decision found that switching it off costs 8 of 3,140 development rows (3,010 against
-  3,018) and, when tried, lowered three of the four gate sets (the fourth stayed equal) and broke pinned readings
-  (`RUN-LOG.md`, "size budget and the prior re-decision" and "read 7"). The pre-registered rule would have switched it
-  off (it earned 8 rows, under the 10 of rule S8); the owner decided on 2026-12-10 to keep it on, as a deliberate
-  override of that rule, because the held-out-lemma cross-validation is worth 92.77 percent against 60.25 percent
-  without it and the shared layer is the purpose of the design (`RUN-LOG.md`, "Owner decisions of 2026-12-10").
+  catalog. `train-prior --empty` writes the explicit empty prior (no weight; the shared layer switched off), still
+  stored with the recipe's scale and temperature: `train` refuses a prior file, empty or not, whose scale or temperature
+  is unusable or differs from the settings it trains with, and tells you to run `train-prior` again. The prior is on: a
+  development-only re-decision found that switching it off costs 8 of 3,140 development rows (3,010 against 3,018) and,
+  when tried, lowered three of the four gate sets (the fourth stayed equal) and broke pinned readings (`RUN-LOG.md`,
+  "size budget and the prior re-decision" and "read 7"). The pre-registered rule would have switched it off (it earned 8
+  rows, under the 10 of rule S8); the owner decided on 2026-12-10 to keep it on, as a deliberate override of that rule,
+  because the held-out-lemma cross-validation is worth 92.77 percent against 60.25 percent without it and the shared
+  layer is the purpose of the design (`RUN-LOG.md`, "Owner decisions of 2026-12-10").
 - **Tagger or feature templates.** A new tagger package version changes `featuresSha256`; a change to a template, a
   number or a hash raises `FeatureSetVersion`; both need a retrain.
 - **Evidence.** Pre-register the study and choose on `dev.tsv` only (see the protocol of `RUN-LOG.md`), then report the

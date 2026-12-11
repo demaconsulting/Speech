@@ -87,7 +87,10 @@ public sealed class ConceptPriorTests
     public void ConceptPrior_Load_MissingFile_ThrowsInvalidDataException() =>
         Assert.Throws<InvalidDataException>(() => ConceptPrior.Load(Path.Combine(Path.GetTempPath(), "no-such-" + Guid.NewGuid().ToString("N")), Catalog));
 
-    /// <summary>Proves the empty prior has no weight, scores zero everywhere and writes a valid empty file.</summary>
+    /// <summary>
+    ///     Proves the in-memory prior without a recipe has no weight and scores zero everywhere, and that its bytes are not a
+    ///     valid prior file (a file always carries the scale and temperature of the recipe, with or without a weight).
+    /// </summary>
     [Fact]
     public void ConceptPrior_None_HasNoWeights()
     {
@@ -98,8 +101,100 @@ public sealed class ConceptPriorTests
         Assert.Equal(0, none.Count);
         Assert.Empty(none.ToModelInput());
         Assert.Equal(0, none.Sum("noun", UInt128.MaxValue));
-        Assert.Equal(0, ConceptPrior.Parse(none.Serialize(), Catalog).Count);
+        Assert.Throws<InvalidDataException>(() => ConceptPrior.Parse(none.Serialize(), Catalog));
     }
+
+    /// <summary>Proves the empty prior that train-prior writes is stored with the recipe, reads back and is accepted by the recipe that wrote it.</summary>
+    [Fact]
+    public void ConceptPrior_Parse_ExplicitEmptyPrior_ReadsBackAndIsAcceptedByItsRecipe()
+    {
+        // Arrange
+        var empty = ConceptPriorTrainer.Empty(FitSettings.Default);
+
+        // Act
+        var parsed = ConceptPrior.Parse(empty.Serialize(), Catalog);
+
+        // Assert
+        Assert.Equal(0, parsed.Count);
+        Assert.Equal(FitSettings.Default.Scale, parsed.Scale);
+        Assert.Equal(FitSettings.Default.Temperature, parsed.Temperature);
+        Assert.Equal(empty.Sha256, parsed.Sha256);
+        parsed.RequireStoredWith(FitSettings.Default);
+    }
+
+    /// <summary>Proves a prior without weights is stored with the recipe's scale and temperature and refuses another recipe, like a fitted one.</summary>
+    [Fact]
+    public void ConceptPrior_RequireStoredWith_EmptyPriorOfAnotherRecipe_Throws()
+    {
+        // Arrange
+        var empty = ConceptPriorTrainer.Empty(FitSettings.Default);
+        var other = ConceptPrior.Parse(ConceptPriorTrainer.Empty(FitSettings.Default with { Scale = 32 }).Serialize(), Catalog);
+
+        // Act / Assert
+        Assert.Throws<InvalidDataException>(() => empty.RequireStoredWith(FitSettings.Default with { Scale = 32 }));
+        Assert.Throws<InvalidDataException>(() => empty.RequireStoredWith(FitSettings.Default with { TemperatureStep = 100 }));
+        Assert.Throws<InvalidDataException>(() => other.RequireStoredWith(FitSettings.Default));
+        other.RequireStoredWith(FitSettings.Default with { Scale = 32 });
+    }
+
+    /// <summary>Proves the constructor refuses a prior without weights whose scale or temperature is unusable.</summary>
+    /// <param name="scale">The scale.</param>
+    /// <param name="temperature">The temperature.</param>
+    [Theory]
+    [InlineData(0, 19.6f)]
+    [InlineData(-1, 19.6f)]
+    [InlineData(64, 0f)]
+    [InlineData(64, -19.6f)]
+    [InlineData(64, float.NaN)]
+    [InlineData(64, float.PositiveInfinity)]
+    [InlineData(64, float.NegativeInfinity)]
+    public void ConceptPrior_Constructor_EmptyPriorWithUnusableSettings_ThrowsInvalidDataException(int scale, float temperature)
+    {
+        // Act / Assert
+        Assert.Throws<InvalidDataException>(() => new ConceptPrior(Catalog, scale, temperature, []));
+    }
+
+    /// <summary>Proves the reader refuses an empty prior file whose scale or temperature is unusable, as it does one with weights.</summary>
+    /// <param name="scale">The scale text of the file.</param>
+    /// <param name="temperature">The temperature text of the file.</param>
+    [Theory]
+    [InlineData("0", "19.6")]
+    [InlineData("-1", "19.6")]
+    [InlineData("64", "0")]
+    [InlineData("64", "-19.6")]
+    [InlineData("64", "NaN")]
+    [InlineData("64", "Infinity")]
+    [InlineData("64", "-Infinity")]
+    [InlineData("0", "0")]
+    public void ConceptPrior_Parse_EmptyPriorWithUnusableSettings_ThrowsInvalidDataException(string scale, string temperature)
+    {
+        // Arrange
+        var bytes = EmptyFile("1", scale, temperature, Catalog.Sha256Hex);
+
+        // Act / Assert
+        Assert.Throws<InvalidDataException>(() => ConceptPrior.Parse(bytes, Catalog));
+    }
+
+    /// <summary>Proves the reader refuses an empty prior file of another layout version or another catalog, and accepts the same file with valid metadata.</summary>
+    [Fact]
+    public void ConceptPrior_Parse_EmptyPriorMetadata_ChecksVersionAndCatalogHash()
+    {
+        // Act / Assert
+        Assert.Equal(0, ConceptPrior.Parse(EmptyFile("1", "64", "19.6", Catalog.Sha256Hex), Catalog).Count);
+        Assert.Throws<InvalidDataException>(() => ConceptPrior.Parse(EmptyFile("2", "64", "19.6", Catalog.Sha256Hex), Catalog));
+        Assert.Throws<InvalidDataException>(() => ConceptPrior.Parse(EmptyFile("1", "64", "19.6", new string('0', 64)), Catalog));
+    }
+
+    /// <summary>
+    ///     Renders the bytes of a prior file without weights with the given metadata text.
+    /// </summary>
+    /// <param name="version">The file version text.</param>
+    /// <param name="scale">The scale text.</param>
+    /// <param name="temperature">The temperature text.</param>
+    /// <param name="catalogHash">The catalog hash text.</param>
+    /// <returns>The file bytes.</returns>
+    private static byte[] EmptyFile(string version, string scale, string temperature, string catalogHash) =>
+        Encoding.UTF8.GetBytes($"# concept-prior\t{version}\n# scale\t{scale}\n# temperature\t{temperature}\n# concepts-sha256\t{catalogHash}\nrole\tconcept\tweight\n");
 
     /// <summary>Proves the sum adds the weights of the active concepts of a role only, in integer units.</summary>
     [Fact]

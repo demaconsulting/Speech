@@ -52,10 +52,11 @@ scaled value inside that bound but beyond 32767 is a plausible saturated weight 
 
 **Key Methods**:
 
-- **HeteronymTrainer(corpus, settings, prior, catalog)**: null arguments throw `ArgumentNullException`; the settings
-  are validated (`InvalidDataException` naming the setting) and the prior must have been stored with the settings' scale
-  and temperature when it has weights (`ConceptPrior.RequireStoredWith`, `InvalidDataException`). Computes the roles,
-  the readings of every group and the rows by group in canonical order
+- **HeteronymTrainer(corpus, settings, prior, catalog)**: null arguments throw `ArgumentNullException`; the settings are
+  validated (`InvalidDataException` naming the setting) and the prior must have been stored with the settings' scale and
+  temperature (`ConceptPrior.RequireStoredWith`, `InvalidDataException`; an empty prior is held to them too, only the
+  in-memory `ConceptPrior.None` has none). Computes the roles, the readings of every group and the rows by group in
+  canonical order
 - **TrainedGroups**: the groups with at least one row that carries signal, in group order
 - **CompareRows(a, b)** (static): the canonical row order above; null rows throw `ArgumentNullException`. The prior
   trainer sorts its rows with it too

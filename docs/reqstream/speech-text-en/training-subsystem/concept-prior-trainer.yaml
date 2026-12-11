@@ -61,7 +61,7 @@ sections:
                 title: >-
                   The ConceptPriorTrainer unit shall give a prior without any weight, stored with the fit
                   settings, when no training row can take part in the fit, and an empty prior shall have no
-                  weight, add nothing to any score and write a valid file.
+                  weight, add nothing to any score and write a valid file that reads back.
                 justification: |
                   A data set with no word that shares a role has nothing to say about shared roles. That is
                   a valid state of the model and not an error, and the fit of the words must work without a
@@ -69,6 +69,7 @@ sections:
                 tests:
                   - ConceptPriorTrainer_Fit_NoRowTakesPart_GivesAnEmptyPrior
                   - ConceptPrior_None_HasNoWeights
+                  - ConceptPrior_Parse_ExplicitEmptyPrior_ReadsBackAndIsAcceptedByItsRecipe
 
               - id: SpeechTextEn-Training-ConceptPriorTrainer-ExplicitEmptyPrior
                 title: >-
@@ -141,19 +142,27 @@ sections:
                   the catalog does not have or a concept of word scope, has an empty role or a role that the
                   reading-id grammar of the model writer and loader (ReadingIdSyntax, applied to a reading id
                   made of one lemma segment and the role) does not accept, is zero or -32768, or repeats a pair
-                  of role and concept, for a scale below 1 or a temperature that is not greater than zero when
-                  there is a weight, and ArgumentNullException for a missing catalog or weights, and shall
-                  apply the same role grammar when it reads a prior file.
+                  of role and concept, for a scale below 1 or a temperature that is not finite and greater
+                  than zero (with or without a weight, so that an empty prior file with a zero scale or a
+                  not-a-number temperature is refused as a fitted one is), and ArgumentNullException for a
+                  missing catalog or weights, and shall apply the same role grammar and the same scale and
+                  temperature check when it reads a prior file, which also checks the file version and the
+                  catalog hash of an empty prior.
                 justification: |
                   A weight the model file cannot store, or one that names a concept that has no shared
                   meaning, would fail late and obscurely when the model is built. A role the model writer
-                  would refuse must be refused when the prior is read, not after a long fit.
+                  would refuse must be refused when the prior is read, not after a long fit. An empty prior
+                  file states the recipe it was made for just as a fitted one does, so a scale or a
+                  temperature that cannot be a recipe must never read as valid training input.
                 tests:
                   - ConceptPrior_Constructor_InvalidWeights_ThrowsInvalidDataException
                   - ConceptPrior_Constructor_MalformedRole_ThrowsInvalidDataException
                   - ConceptPrior_Constructor_RoleLength_RefusesOnlyWhatTheGrammarRefuses
                   - ConceptPrior_Constructor_WellFormedRole_IsAcceptedAndWritable
+                  - ConceptPrior_Constructor_EmptyPriorWithUnusableSettings_ThrowsInvalidDataException
                   - ConceptPrior_Parse_MalformedRole_ThrowsInvalidDataException
+                  - ConceptPrior_Parse_EmptyPriorWithUnusableSettings_ThrowsInvalidDataException
+                  - ConceptPrior_Parse_EmptyPriorMetadata_ChecksVersionAndCatalogHash
 
               - id: SpeechTextEn-Training-ConceptPriorTrainer-Sum
                 title: >-
@@ -179,14 +188,17 @@ sections:
               - id: SpeechTextEn-Training-ConceptPriorTrainer-StoredWith
                 title: >-
                   The ConceptPrior class shall refuse, with an InvalidDataException, a use of its weights
-                  with fit settings whose scale or temperature differ from those it was stored with, and
-                  shall accept any settings for a prior without weights.
+                  with fit settings whose scale or temperature differ from those it was stored with, with or
+                  without weights, and shall accept any settings only for the in-memory prior without a
+                  recipe (None), which is never stored.
                 justification: |
                   The weights are stored integers. On another scale or temperature they would be a
                   different number of log-odds, and every word's fit would be around the wrong offsets
-                  without any sign of it.
+                  without any sign of it. An empty prior is a recorded statement of the recipe too, so it
+                  is held to the recipe it was made for.
                 tests:
                   - ConceptPrior_RequireStoredWith_OtherScaleOrTemperature_Throws
+                  - ConceptPrior_RequireStoredWith_EmptyPriorOfAnotherRecipe_Throws
 
               - id: SpeechTextEn-Training-ConceptPriorTrainer-HeldOutLemmaCrossValidation
                 title: >-

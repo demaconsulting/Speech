@@ -17,7 +17,8 @@ training record pins its SHA-256 and `train` never changes it.
 - `PriorWeight` (an internal read-only record struct): the role (the text after the first dot of a reading id), the
   concept name and the stored integer weight, on the scale of the model's weights; never 0 and never -32768
 - `ConceptPrior` (an internal sealed class, immutable and thread-safe): the concept catalog its weights refer to, the
-  scale and the temperature the weights are stored with (0 for a prior without weights that was never fitted), the
+  scale and the temperature the weights are stored with (always usable, a scale of at least 1 and a finite temperature
+  above 0, also without a weight; 0 only for the in-memory `None` prior that is never stored), the
   weights in canonical order (role, then concept name, both ordinal), the weight of each concept index by role, and the
   `Sha256` of the file bytes as lower-case hex, the identity the trained model records. `Count` is the number of weights
 - `PriorCrossValidation` (an internal sealed record): the held-out rows decided correctly and the rows scored, over all
@@ -73,13 +74,16 @@ and the stored integer in its canonical decimal form (an optional minus sign, no
 The concepts are named, never numbered, so reordering the catalog changes nothing in the file; the catalog hash must
 match the embedded catalog's, so a prior is never applied to a catalog it was not fitted with. The weights are the
 stored integers, so the file is the exact artifact the model image takes, with no rounding in between. An empty prior is
-the five header lines, with `0` for the scale and the temperature. The file's SHA-256 is the hash of its bytes, which is
-the identity `training.json` pins and the model records.
+the five header lines, with the scale and the temperature of the recipe it was made for (`train-prior --empty` writes
+the settings' own, `64` and `19.6` for the default recipe); the reader checks them as strictly as it does those of a
+prior with weights, so `0`, a negative scale, a zero, negative, infinite or not-a-number temperature never reads as an
+empty prior. The file's SHA-256 is the hash of its bytes, which is the identity `training.json` pins and the model
+records.
 
 **Key Methods**:
 
-- **ConceptPrior(catalog, scale, temperature, weights)**: orders the weights canonically and validates them: with at
-  least one weight the scale is at least 1 and the temperature finite and greater than 0; each weight names a concept of
+- **ConceptPrior(catalog, scale, temperature, weights)**: orders the weights canonically and validates them: the scale
+  is at least 1 and the temperature finite and greater than 0, with or without a weight; each weight names a concept of
   the catalog that is not of word scope, has a role that is not empty and satisfies the reading-id grammar
   (`ReadingIdSyntax.IsValid("a." + role)`, the check the model writer and the runtime loader apply: lower-case ASCII
   letters, digits and hyphens in one or two dot-separated segments, no segment starting or ending with a hyphen, at most
@@ -87,15 +91,17 @@ the identity `training.json` pins and the model records.
   reader applies the same check to the role of each line, so a malformed role fails at parse time and never later in the
   model writer. Defects are `InvalidDataException`; null
   arguments are `ArgumentNullException`
-- **ConceptPrior.None(catalog)**: the prior without weights
+- **ConceptPrior.None(catalog)**: the in-memory prior without weights and without a recipe (scale and temperature 0),
+  for code that fits with the layer switched off and never stores it; it accepts any settings, and its bytes are not a
+  valid prior file, so the reader refuses them
 - **ConceptPriorTrainer.Empty(settings, catalog)**: the explicit empty prior (the shared layer switched off): no weight,
   stored with the validated settings' scale and temperature and the catalog's hash, so its file has the settings' scale
   and temperature in the metadata lines and no weight line; nothing is fitted
 - **Sum(role, active)**: the sum of the stored weights of the role over the concepts whose bit is set in the 128-bit set
   `active`, in integer units; 0 for a role that has no weight
-- **RequireStoredWith(settings)**: a prior with weights must have the settings' scale and the bit pattern of the
-  settings' temperature, otherwise an `InvalidDataException` names both and asks for `train-prior` again; a prior
-  without weights has nothing to check
+- **RequireStoredWith(settings)**: a stored prior, with or without weights, must have the settings' scale and the bit
+  pattern of the settings' temperature, otherwise an `InvalidDataException` names both and asks for `train-prior` again;
+  only the in-memory `None` prior has nothing to check
 - **ToModelInput()**: one `ModelPriorInput` per weight in file order: the role, the concept's 32-bit feature key
   (`ConceptCatalog.FeatureKey`) and the weight
 - **Serialize()**, **Parse(bytes, catalog)**, **Load(path, catalog)**, **Save(path)**: the canonical file bytes; the

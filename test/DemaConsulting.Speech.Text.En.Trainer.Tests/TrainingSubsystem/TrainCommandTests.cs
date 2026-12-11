@@ -351,23 +351,29 @@ public sealed class TrainCommandTests
         Assert.Contains(message, output);
     }
 
-    /// <summary>Proves a prior file that was changed after the record was written (still a valid prior) is stale, and that the message names the prior.</summary>
+    /// <summary>Proves a prior file that was changed after the record was written (still a valid prior) is stale, that the message names the prior, and that an empty prior stored with another scale is stale too.</summary>
     [Fact]
     public void TrainCommand_Run_CheckAfterPriorFileChanged_ExitsOneNamingThePrior()
     {
-        // Arrange: the same prior with another stored scale metadata line, which is valid for a prior without weights
+        // Arrange: the prior of the fixture has no weight; one valid weight is appended, and separately another stored scale is written
         using var fixture = new TrainingFixture();
         CommandHarness.TrainFixtureModel(fixture);
         var path = Path.Combine(fixture.ModelDirectory, Prior);
-        File.WriteAllText(path, File.ReadAllText(path).Replace("# scale\t64", "# scale\t65", StringComparison.Ordinal));
+        var original = File.ReadAllText(path);
+        var concept = ConceptCatalog.Embedded.Concepts.First(candidate => !candidate.IsWordScope).Name;
 
         // Act
+        File.WriteAllText(path, original + $"noun\t{concept}\t12\n");
         var (exitCode, output, _) = CommandHarness.Train(fixture, "--check", "--model-dir", fixture.ModelDirectory);
+        File.WriteAllText(path, original.Replace("# scale\t64", "# scale\t65", StringComparison.Ordinal));
+        var otherScale = CommandHarness.Train(fixture, "--check", "--model-dir", fixture.ModelDirectory);
 
         // Assert
         Assert.Equal(1, exitCode);
         Assert.Contains("concept prior changed", output);
         Assert.Contains("record's prior block describes", output);
+        Assert.Equal(1, otherScale.ExitCode);
+        Assert.Contains("stored with scale 65", otherScale.Output);
     }
 
     /// <summary>Proves a prior file that is missing, invalid or fitted with another catalog is stale (exit 1), not an error, and that the message names it.</summary>

@@ -30,8 +30,10 @@ of a valid file.
 - **Training rows only**: the same prior bytes come from the reversed training file and from a corpus without
   development rows, and other bytes from a corpus with some training rows removed.
 - **Empty prior**: a corpus whose only row is a `bass` row (roles that are not shared) gives a prior with 0 weights; the
-  empty prior has no model input, a sum of 0 for every role and concept set, and a valid file that reads back with 0
-  weights; a null corpus and null settings throw `ArgumentNullException`.
+  in-memory prior without a recipe (`None`) has no model input, a sum of 0 for every role and concept set, and bytes
+  that the reader refuses (a file always carries the recipe's scale and temperature); the empty prior made with the
+  default recipe reads back with 0 weights, scale 64, temperature 19.6 and the same hash, and is accepted by the default
+  recipe; a null corpus and null settings throw `ArgumentNullException`.
 - **Explicit empty prior**: `Empty(settings)` has 0 weights, the settings' scale and the embedded catalog's hash, the
   same bytes on every call, and throws for null and invalid settings; the cross-validation with `empty` scores the same
   rows per fold as the fitted one and counts the rows whose label is the first candidate as correct.
@@ -49,9 +51,12 @@ of a valid file.
   `InvalidDataException`; a missing file throws `InvalidDataException`; null bytes, catalog, path or save path throw
   `ArgumentNullException`.
 - **Weight validation**: an unknown concept, a word-scope concept, a weight of 0 or -32768, a repeated pair, a scale of
-  0 and a temperature of 0 each throw `InvalidDataException`; so does every malformed role of the theory (empty, upper
-  case, a space, leading or trailing space, leading or trailing hyphen, leading, trailing or doubled dot, three
-  dot-separated segments, an underscore, non-ASCII letters, a line feed and a control character) and a role of 63
+  0 and a temperature of 0 each throw `InvalidDataException`; so does an empty prior (no weight) with a scale of 0 or -1
+  and with a temperature of 0, -19.6, not-a-number, positive infinity or negative infinity, both from the constructor
+  and as a file (the file cases also include a scale and temperature of 0 together); an empty prior file with the right
+  metadata reads, and with file version 2 or another catalog hash throws; so does every malformed role of the theory
+  (empty, upper case, a space, leading or trailing space, leading or trailing hyphen, leading, trailing or doubled dot,
+  three dot-separated segments, an underscore, non-ASCII letters, a line feed and a control character) and a role of 63
   characters (one over the grammar's limit), while a role of 62 characters and the well-formed roles `noun`,
   `verb-past`, `a1`, `0` and `noun.proper` are accepted and writable; the reader refuses a file whose role is upper
   case, has a space, starts or ends with a hyphen, is non-ASCII or has three segments; a null catalog or weights throw
@@ -61,7 +66,9 @@ of a valid file.
   role throws.
 - **Model input**: the entries are the role, the catalog's feature key of the concept and the weight, in file order.
 - **Stored with**: a prior stored with scale 64 and temperature 19.6 accepts the default recipe and refuses scale 32 and
-  a temperature numerator of 100; the empty prior accepts any scale; a null recipe throws `ArgumentNullException`.
+  a temperature numerator of 100; the prior without a weight made for scale 64 refuses scale 32 and a temperature
+  numerator of 100 too, and one made for scale 32 refuses the default recipe and accepts scale 32; only the in-memory
+  `None` prior accepts any scale; a null recipe throws `ArgumentNullException`.
 - **Cross-validation**: the rows scored equal the aligned, ambiguous training and development rows of `lead`, `record`,
   `wind` and `wound` (the eligible lemmas) and not those of `bass`; the first fold, which holds `bass`, scores 0 rows
   and each other fold scores rows; the fold counts add up to the totals; the correct count lies between 0 and the rows;
@@ -90,7 +97,8 @@ development file emptied, then again with some `lead` noun rows removed.
 
 ##### Empty prior
 
-**Tests**: `ConceptPriorTrainer_Fit_NoRowTakesPart_GivesAnEmptyPrior`, `ConceptPrior_None_HasNoWeights`
+**Tests**: `ConceptPriorTrainer_Fit_NoRowTakesPart_GivesAnEmptyPrior`, `ConceptPrior_None_HasNoWeights`,
+`ConceptPrior_Parse_ExplicitEmptyPrior_ReadsBackAndIsAcceptedByItsRecipe`
 
 ##### Explicit empty prior
 
@@ -126,7 +134,10 @@ the reader refuses the defect; it does not check which message is given.
 `ConceptPrior_Constructor_MalformedRole_ThrowsInvalidDataException`,
 `ConceptPrior_Constructor_RoleLength_RefusesOnlyWhatTheGrammarRefuses`,
 `ConceptPrior_Constructor_WellFormedRole_IsAcceptedAndWritable`,
-`ConceptPrior_Parse_MalformedRole_ThrowsInvalidDataException`
+`ConceptPrior_Constructor_EmptyPriorWithUnusableSettings_ThrowsInvalidDataException`,
+`ConceptPrior_Parse_MalformedRole_ThrowsInvalidDataException`,
+`ConceptPrior_Parse_EmptyPriorWithUnusableSettings_ThrowsInvalidDataException`,
+`ConceptPrior_Parse_EmptyPriorMetadata_ChecksVersionAndCatalogHash`
 
 ##### Sum
 
@@ -138,7 +149,8 @@ the reader refuses the defect; it does not check which message is given.
 
 ##### Stored with
 
-**Test**: `ConceptPrior_RequireStoredWith_OtherScaleOrTemperature_Throws`
+**Tests**: `ConceptPrior_RequireStoredWith_OtherScaleOrTemperature_Throws`,
+`ConceptPrior_RequireStoredWith_EmptyPriorOfAnotherRecipe_Throws`
 
 ##### Held-out-lemma cross-validation
 

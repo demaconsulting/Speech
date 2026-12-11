@@ -66,6 +66,9 @@ internal sealed class ConceptPrior
     /// <summary>The weights in file order.</summary>
     private readonly PriorWeight[] _weights;
 
+    /// <summary>True for a prior with a usable scale and temperature; false only for the in-memory prior of <see cref="None"/>.</summary>
+    private readonly bool _stored;
+
     /// <summary>The weight of each concept index, by role.</summary>
     private readonly Dictionary<string, short[]> _byRole = new(StringComparer.Ordinal);
 
@@ -73,8 +76,8 @@ internal sealed class ConceptPrior
     ///     Initializes a prior.
     /// </summary>
     /// <param name="catalog">The concept catalog the weights refer to. Must not be null.</param>
-    /// <param name="scale">The fixed-point scale the weights are stored on; at least 1 when there is a weight.</param>
-    /// <param name="temperature">The calibration temperature the weights are stored with; greater than zero when there is a weight.</param>
+    /// <param name="scale">The fixed-point scale the weights are stored on; at least 1, also for a prior without weights.</param>
+    /// <param name="temperature">The calibration temperature the weights are stored with; finite and greater than zero, also for a prior without weights.</param>
     /// <param name="weights">The weights, in any order. Must not be null.</param>
     /// <exception cref="ArgumentNullException">An argument is null.</exception>
     /// <exception cref="InvalidDataException">
@@ -83,18 +86,45 @@ internal sealed class ConceptPrior
     ///     temperature is unusable.
     /// </exception>
     public ConceptPrior(ConceptCatalog catalog, int scale, float temperature, IEnumerable<PriorWeight> weights)
+        : this(catalog, scale, temperature, weights, stored: true)
+    {
+    }
+
+    /// <summary>
+    ///     Initializes a prior, either one that is stored with a scale and a temperature or the never-fitted one of <see cref="None"/>.
+    /// </summary>
+    /// <param name="catalog">The concept catalog the weights refer to. Must not be null.</param>
+    /// <param name="scale">The fixed-point scale the weights are stored on.</param>
+    /// <param name="temperature">The calibration temperature the weights are stored with.</param>
+    /// <param name="weights">The weights, in any order. Must not be null.</param>
+    /// <param name="stored">
+    ///     True when the scale and the temperature must be usable, with or without a weight (a prior that is read from or
+    ///     written to a file is always stored with the settings it was made for); false only for the in-memory prior of
+    ///     <see cref="None"/>, which has no weight and never reaches a file.
+    /// </param>
+    /// <exception cref="ArgumentNullException">An argument is null.</exception>
+    /// <exception cref="InvalidDataException">See the public constructor.</exception>
+    private ConceptPrior(ConceptCatalog catalog, int scale, float temperature, IEnumerable<PriorWeight> weights, bool stored)
     {
         ArgumentNullException.ThrowIfNull(catalog);
         ArgumentNullException.ThrowIfNull(weights);
         _catalog = catalog;
+        _stored = stored;
         Scale = scale;
         Temperature = temperature;
         _weights = [.. weights.Order(WeightComparer.Instance)];
 
-        // Validate the settings the weights were stored with, then each weight against the catalog.
-        if (_weights.Length > 0 && (scale < 1 || !float.IsFinite(temperature) || temperature <= 0))
+        // Validate the settings the prior is stored with (a prior without weights too: an empty file is still a statement about
+        // the settings of the recipe, and a zero scale or a not-a-number temperature must never pass as one), then each weight
+        // against the catalog.
+        if (stored && (scale < 1 || !float.IsFinite(temperature) || temperature <= 0))
         {
-            throw new InvalidDataException("the concept prior needs a scale of at least 1 and a temperature greater than zero");
+            throw new InvalidDataException("the concept prior needs a scale of at least 1 and a finite temperature greater than zero");
+        }
+
+        if (!stored && (_weights.Length > 0 || scale != 0 || temperature != 0f))
+        {
+            throw new InvalidDataException("a concept prior that is not stored has no weight and no scale or temperature");
         }
 
         var indexOf = IndexOfConcepts(catalog);
@@ -139,10 +169,10 @@ internal sealed class ConceptPrior
         }
     }
 
-    /// <summary>Gets the fixed-point scale the weights are stored on (0 for a prior without weights that was never fitted).</summary>
+    /// <summary>Gets the fixed-point scale the weights are stored on (0 only for the in-memory <see cref="None"/> prior).</summary>
     public int Scale { get; }
 
-    /// <summary>Gets the calibration temperature the weights are stored with (0 for a prior without weights that was never fitted).</summary>
+    /// <summary>Gets the calibration temperature the weights are stored with (0 only for the in-memory <see cref="None"/> prior).</summary>
     public float Temperature { get; }
 
     /// <summary>Gets the weights ordered by role and then concept name (ordinal).</summary>
@@ -155,12 +185,18 @@ internal sealed class ConceptPrior
     public string Sha256 => Convert.ToHexString(SHA256.HashData(Serialize())).ToLowerInvariant();
 
     /// <summary>
-    ///     Creates the prior with no weight: every headword is then fitted without any shared layer.
+    ///     Creates the in-memory prior with no weight and no recipe: every headword is then fitted without any shared layer.
     /// </summary>
+    /// <remarks>
+    ///     This prior is for code that fits with the layer switched off and never stores it: it has no scale or temperature,
+    ///     so it accepts any settings, and its bytes are not a valid prior file (<see cref="Parse"/> refuses them). The prior
+    ///     that a <c>concept-prior.tsv</c> holds for the switched-off layer is made by
+    ///     <see cref="ConceptPriorTrainer.Empty"/>, stored with the settings of the recipe.
+    /// </remarks>
     /// <param name="catalog">The concept catalog. Must not be null.</param>
     /// <returns>The empty prior.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="catalog"/> is null.</exception>
-    public static ConceptPrior None(ConceptCatalog catalog) => new(catalog, 0, 0f, []);
+    public static ConceptPrior None(ConceptCatalog catalog) => new(catalog, 0, 0f, [], stored: false);
 
     /// <summary>
     ///     Adds up the weights of a role for the concepts that hold.
@@ -200,11 +236,14 @@ internal sealed class ConceptPrior
     /// </summary>
     /// <param name="settings">The fit settings. Must not be null.</param>
     /// <exception cref="ArgumentNullException"><paramref name="settings"/> is null.</exception>
-    /// <exception cref="InvalidDataException">The prior has weights stored with another scale or temperature (it has none to check when empty).</exception>
+    /// <exception cref="InvalidDataException">
+    ///     The prior is stored with another scale or temperature, with or without weights (only the in-memory
+    ///     <see cref="None"/> prior has nothing to check).
+    /// </exception>
     public void RequireStoredWith(FitSettings settings)
     {
         ArgumentNullException.ThrowIfNull(settings);
-        if (_weights.Length > 0 && (Scale != settings.Scale || BitConverter.SingleToInt32Bits(Temperature) != BitConverter.SingleToInt32Bits(settings.Temperature)))
+        if (_stored && (Scale != settings.Scale || BitConverter.SingleToInt32Bits(Temperature) != BitConverter.SingleToInt32Bits(settings.Temperature)))
         {
             throw new InvalidDataException(
                 $"the concept prior was stored with scale {Scale} and temperature {Temperature.ToString("R", CultureInfo.InvariantCulture)}, "
@@ -251,7 +290,8 @@ internal sealed class ConceptPrior
     /// <exception cref="ArgumentNullException">An argument is null.</exception>
     /// <exception cref="InvalidDataException">
     ///     The file is not valid UTF-8, has a byte order mark or a carriage return, lacks a final line feed, has a wrong layout
-    ///     line, names another catalog (by hash), has a weight line that is not three cells with an integer weight, is not
+    ///     line, has a scale below 1 or a temperature that is not finite and greater than zero (also without a weight),
+    ///     names another catalog (by hash), has a weight line that is not three cells with an integer weight, is not
     ///     ordered or repeats a pair, or a weight is rejected by <see cref="ConceptPrior(ConceptCatalog, int, float, IEnumerable{PriorWeight})"/>.
     ///     The message names the line and a fixed reason.
     /// </exception>

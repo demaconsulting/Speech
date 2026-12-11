@@ -151,7 +151,9 @@ trained from the small fixture, so the refusal in `train` is the call of this me
 the grouped fixture, which scores rows in the cross-validation),
 `TrainPriorCommand_Train_AfterDataChange_RefreshesThePriorBlockAndKeepsThePriorFile`
 
-The prior file of a trained folder is changed in its scale metadata line (still a valid prior), replaced by garbage, by
+The prior file of a trained folder is changed by appending a valid weight, and its scale metadata line is changed
+separately to 65 (valid for the file format, but another scale than the recipe's: stale with `stored with scale 65`),
+replaced by garbage, by
 a file with another catalog hash and deleted. The next test runs `train-prior` on the unchanged fixture and compares the
 record text before and after, then the check. Each field of the prior block is edited alone in a current record (the
 hash, the data hash, the weight count, the three settings, each cross-validation count with the basis points kept
