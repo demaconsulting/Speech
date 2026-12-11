@@ -142,12 +142,12 @@ generalization	gen-0141	lead:signal	novel-construction	-	yes	lead.guide	lead.gui
 generalization	gen-0142	lead:syntax	novel-construction	-	no	lead.guide	lead.guide	lead.guide	no
 generalization	gen-0143	lead:syntax	novel-construction	-	no	lead.guide	lead.guide	lead.guide	no
 generalization	gen-0144	lead:syntax	novel-construction	-	no	lead.guide	lead.guide	lead.guide	no
-generalization	gen-0145	lead:geology	novel-vocabulary	-	yes	lead.metal	lead.metal	lead.metal	no
+generalization	gen-0145	lead:geology	novel-vocabulary	-	yes	lead.metal	lead.guide	lead.guide	no
 generalization	gen-0146	lead:geology	novel-vocabulary	-	yes	lead.metal	lead.metal	lead.metal	no
 generalization	gen-0147	lead:geology	novel-vocabulary	-	no	lead.metal	lead.metal	lead.guide	yes
 generalization	gen-0148	lead:plumbing	novel-vocabulary	-	no	lead.metal	lead.metal	lead.metal	yes
 generalization	gen-0149	lead:plumbing	novel-vocabulary	-	no	lead.metal	lead.metal	lead.metal	no
-generalization	gen-0150	lead:plumbing	novel-construction	-	yes	lead.metal	lead.metal	lead.metal	no
+generalization	gen-0150	lead:plumbing	novel-construction	-	yes	lead.metal	lead.guide	lead.guide	no
 generalization	gen-0151	lead:syntax	novel-construction	-	no	lead.metal	lead.guide	lead.guide	no
 generalization	gen-0152	lead:syntax	novel-construction	-	no	lead.metal	lead.guide	lead.guide	no
 generalization	gen-0153	lead:syntax	novel-construction	-	no	lead.metal	lead.guide	lead.guide	no

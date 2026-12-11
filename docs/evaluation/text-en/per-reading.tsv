@@ -396,9 +396,9 @@ dev	use.verb	131	131	10000	66
 dev	wind.air	35	35	10000	35
 dev	wound.injury	8	8	10000	0
 holdout-independent	jesus.spanish	2	0	0	0
+holdout-independent	bow.weapon	5	1	2000	0
 holdout-independent	august.name	5	2	4000	0
 holdout-independent	bass.fish	5	2	4000	5
-holdout-independent	bow.weapon	5	2	4000	0
 holdout-independent	number.noun	5	2	4000	5
 holdout-independent	put.verb	5	2	4000	5
 holdout-independent	sewer.seamstress	5	2	4000	0
@@ -415,6 +415,7 @@ holdout-independent	exploit.noun	5	4	8000	4
 holdout-independent	intercept.noun	5	4	8000	4
 holdout-independent	invalid.noun	5	4	8000	4
 holdout-independent	job.bible	5	4	8000	3
+holdout-independent	lead.metal	5	4	8000	0
 holdout-independent	learned.adj	5	4	8000	4
 holdout-independent	live.verb	5	4	8000	4
 holdout-independent	mate.companion	5	4	8000	5
@@ -651,7 +652,6 @@ holdout-independent	job.work	5	5	10000	5
 holdout-independent	laminate.noun	5	5	10000	5
 holdout-independent	laminate.verb	5	5	10000	5
 holdout-independent	lead.guide	5	5	10000	5
-holdout-independent	lead.metal	5	5	10000	0
 holdout-independent	learn.verb	5	5	10000	5
 holdout-independent	legitimate.adj	5	5	10000	5
 holdout-independent	legitimate.verb	5	5	10000	5
@@ -960,9 +960,9 @@ holdout-natural	use.verb	132	132	10000	73
 holdout-natural	wind.air	23	23	10000	23
 generalization	tear.rip	9	0	0	0
 generalization	bass.music	9	4	4444	0
+generalization	lead.metal	9	4	4444	0
 generalization	bow.weapon	9	5	5556	0
 generalization	wind.coil	27	16	5926	22
-generalization	lead.metal	9	6	6667	0
 generalization	read.present	9	6	6667	1
 generalization	bow.bend	8	6	7500	8
 generalization	bass.fish	9	7	7778	9

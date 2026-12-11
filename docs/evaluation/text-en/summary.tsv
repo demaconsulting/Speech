@@ -1,6 +1,6 @@
 set	rows	aligned	single_candidate	covered	correct	accuracy_bp	upos_baseline_correct	upos_baseline_bp	majority_baseline_correct	majority_baseline_bp	first_baseline_correct	first_baseline_bp	difference_bp	ci_lower_bp	ci_upper_bp	ci_lower_positive	clusters	parity_compared	parity_mismatched	parity_suppressed
 dev	3341	3338	198	3338	3219	9635	2908	8704	2183	6534	1993	5965	931	814	1053	yes	2358	3338	0	0
-holdout-independent	1972	1972	23	1972	1919	9731	1799	9123	1012	5132	1009	5117	609	497	730	yes	1972	1972	0	0
+holdout-independent	1972	1972	23	1972	1917	9721	1799	9123	1012	5132	1009	5117	598	487	720	yes	1972	1972	0	0
 holdout-natural	1167	1167	0	1167	1139	9760	1058	9066	968	8295	791	6778	694	477	923	yes	266	1167	0	0
-generalization	242	242	0	242	189	7810	157	6488	116	4793	125	5165	1322	512	2159	yes	64	242	0	0
+generalization	242	242	0	242	187	7727	157	6488	116	4793	125	5165	1240	456	2025	yes	64	242	0	0
 regression	641	641	1	641	631	9844	526	8206	320	4992	313	4883	1638	1342	1934	yes	641	641	0	0

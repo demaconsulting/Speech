@@ -262,7 +262,7 @@ whd-train	increment.verb	11	4	3636	0
 whd-train	buffet.strike	5	2	4000	2
 whd-train	axe.tool	43	19	4419	43
 whd-train	minute.time	75	35	4667	73
-whd-train	bow.bend	47	23	4894	47
+whd-train	bow.bend	47	26	5532	47
 whd-train	upset.noun	65	37	5692	49
 whd-train	recount.narrate	25	15	6000	0
 whd-train	rodeo.event	83	51	6145	45
@@ -284,6 +284,7 @@ whd-train	compress.noun	4	3	7500	4
 whd-train	minute.tiny	12	9	7500	2
 whd-train	mobile.city	4	3	7500	3
 whd-train	coordinate.adj-noun	45	34	7556	42
+whd-train	lead.metal	21	16	7619	0
 whd-train	sow.pig	34	26	7647	34
 whd-train	bass.fish	13	10	7692	13
 whd-train	exploit.noun	13	10	7692	10
@@ -299,7 +300,6 @@ whd-train	discharge.verb	10	8	8000	9
 whd-train	reject.noun	5	4	8000	5
 whd-train	transport.verb	5	4	8000	4
 whd-train	wind.coil	40	32	8000	39
-whd-train	lead.metal	21	17	8095	0
 whd-train	tear.drop	32	26	8125	31
 whd-train	insert.verb	43	35	8140	36
 whd-train	moped.noun	86	70	8140	27
