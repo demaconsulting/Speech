@@ -105,7 +105,7 @@ sections:
                   would let a hand-edited or augmented file pass as current, so there is exactly one accepted
                   text for a record.
                 tests:
-                  - TrainingRecord_Parse_NoncanonicalText_ThrowsInvalidDataException
+                  - TrainingRecord_Parse_NotCanonicalText_ThrowsInvalidDataException
                   - TrainingRecord_Parse_CanonicalText_IsAcceptedAndRendersToTheSameText
-                  - TrainingRecord_Load_NoncanonicalFile_ThrowsInvalidDataException
+                  - TrainingRecord_Load_NotCanonicalFile_ThrowsInvalidDataException
                   - TrainingRecord_Load_CanonicalFile_RoundTrips

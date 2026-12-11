@@ -83,9 +83,9 @@ Each damaged text throws `InvalidDataException`; the message for a missing prope
 
 ##### Canonical text
 
-**Tests**: `TrainingRecord_Parse_NoncanonicalText_ThrowsInvalidDataException` (a theory over twenty damaged texts, each
+**Tests**: `TrainingRecord_Parse_NotCanonicalText_ThrowsInvalidDataException` (a theory over twenty damaged texts, each
 checked to differ from the valid one), `TrainingRecord_Parse_CanonicalText_IsAcceptedAndRendersToTheSameText`,
-`TrainingRecord_Load_NoncanonicalFile_ThrowsInvalidDataException` (a theory over three damaged files),
+`TrainingRecord_Load_NotCanonicalFile_ThrowsInvalidDataException` (a theory over three damaged files),
 `TrainingRecord_Load_CanonicalFile_RoundTrips`
 
 Values that read fine but are not laid out as the writer lays them out are refused, and the first differing line is

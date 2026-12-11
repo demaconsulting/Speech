@@ -64,6 +64,7 @@ sections:
               - SpeechTextEn-Training-TrainingRecord-RoundTrip
               - SpeechTextEn-Training-TrainingRecord-Layout
               - SpeechTextEn-Training-TrainingRecord-Validation
+              - SpeechTextEn-Training-TrainingRecord-CanonicalText
               - SpeechTextEn-Training-TrainCommand-WritesModelAndRecord
               - SpeechTextEn-Training-TrainCommand-Report
               - SpeechTextEn-Training-TrainCommand-Check

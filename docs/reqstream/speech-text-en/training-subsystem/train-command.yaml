@@ -144,7 +144,7 @@ sections:
                   - TrainCommand_Run_CheckAfterInputOrRecordChanged_ExitsOneNamingTheCause
                   - TrainCommand_Run_CheckAfterModelFileReplaced_ExitsOneNamingTheModelFile
                   - TrainCommand_Run_CheckMissingOrInvalidRecord_ExitsOne
-                  - TrainCommand_Run_CheckWithNoncanonicalRecord_ExitsOne
+                  - TrainCommand_Run_CheckWithNotCanonicalRecord_ExitsOne
                   - TrainCommand_Run_CheckAfterModelHeaderFormatVersionChanged_ExitsOneNamingTheFormat
                   - TrainCommand_Run_ExistingRecord_WritesTheCodeEvaluationSettingsAndCheckReportsDrift
                   - TrainCommand_Run_Overrides_AreRecordedWithTheInvariantCultureAndCheckNamesTheRecipe

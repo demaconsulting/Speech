@@ -186,7 +186,7 @@ public sealed class ConceptPriorTests
     [InlineData("noun..past")]
     [InlineData("a.b.c")]
     [InlineData("no_un")]
-    [InlineData("nöun")]
+    [InlineData("n\u00F6un")]
     [InlineData("n\u043E")]
     [InlineData("noun\n")]
     [InlineData("no\u0000un")]
@@ -235,7 +235,7 @@ public sealed class ConceptPriorTests
     [InlineData("no un")]
     [InlineData("-noun")]
     [InlineData("noun-")]
-    [InlineData("nöun")]
+    [InlineData("n\u00F6un")]
     [InlineData("a.b.c")]
     public void ConceptPrior_Parse_MalformedRole_ThrowsInvalidDataException(string role)
     {

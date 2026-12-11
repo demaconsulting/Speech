@@ -198,7 +198,7 @@ public sealed class TrainingRecordTests
     [InlineData("number-exponent-case")]
     [InlineData("temperature-spelling")]
     [InlineData("string-escape")]
-    public void TrainingRecord_Parse_NoncanonicalText_ThrowsInvalidDataException(string defect)
+    public void TrainingRecord_Parse_NotCanonicalText_ThrowsInvalidDataException(string defect)
     {
         // Arrange
         var good = Sample.ToJson();
@@ -256,7 +256,7 @@ public sealed class TrainingRecordTests
     [InlineData("byte-order-mark")]
     [InlineData("crlf")]
     [InlineData("invalid-utf8")]
-    public void TrainingRecord_Load_NoncanonicalFile_ThrowsInvalidDataException(string defect)
+    public void TrainingRecord_Load_NotCanonicalFile_ThrowsInvalidDataException(string defect)
     {
         // Arrange
         var path = Path.Combine(Path.GetTempPath(), "training-record-" + Guid.NewGuid().ToString("N") + ".json");

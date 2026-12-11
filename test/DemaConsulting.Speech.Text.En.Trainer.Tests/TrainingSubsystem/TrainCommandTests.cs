@@ -480,7 +480,7 @@ public sealed class TrainCommandTests
     [InlineData("byte-order-mark")]
     [InlineData("compact")]
     [InlineData("extra-blank-line")]
-    public void TrainCommand_Run_CheckWithNoncanonicalRecord_ExitsOne(string defect)
+    public void TrainCommand_Run_CheckWithNotCanonicalRecord_ExitsOne(string defect)
     {
         // Arrange
         using var fixture = new TrainingFixture();

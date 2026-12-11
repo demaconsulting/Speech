@@ -122,7 +122,7 @@ of the record: the scale, the natural weight, the tagger version, the concept ha
 version, the model format version twice, the prior's regularization and the feature stream hash),
 `TrainCommand_Run_CheckAfterModelFileReplaced_ExitsOneNamingTheModelFile`,
 `TrainCommand_Run_CheckMissingOrInvalidRecord_ExitsOne`,
-`TrainCommand_Run_CheckWithNoncanonicalRecord_ExitsOne` (a theory over six defects of the committed record's bytes),
+`TrainCommand_Run_CheckWithNotCanonicalRecord_ExitsOne` (a theory over six defects of the committed record's bytes),
 `TrainCommand_Run_CheckAfterModelHeaderFormatVersionChanged_ExitsOneNamingTheFormat` (the version byte in the model
 header is changed, which the model reader refuses as an unsupported format version)
 
