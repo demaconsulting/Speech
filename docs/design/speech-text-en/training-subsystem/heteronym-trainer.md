@@ -29,7 +29,10 @@ change nothing.
 comparison of the row id, the labeled reading id, the sentence, the span start, the span end and the source (equal rows
 have equal features and weight, so their order cannot matter). The parameters are sorted by (reading rank, key), where a
 reading's rank is its position among the group's reading ids in ordinal order, and the parameters of one candidate are
-listed in increasing index. A shuffled or reversed `train.tsv` therefore trains the same bytes.
+listed in increasing index. A shuffled or reversed `train.tsv` therefore gives the same fitted weights (every group's
+stored weights, byte for byte, and the prior weights). The model header and the record carry the SHA-256 of the exact
+bytes of the input files, so the whole image of such a model differs from the original's in the 32 header bytes of the
+data hash and nowhere else; the claim is the weights, not the hash of the input.
 
 *Model.* The parameters of a group are one weight for each pair of a candidate reading and a feature key that some row
 can use. The features of a row are those of the extractor (feature set 2: the per-word templates, each conjoined with

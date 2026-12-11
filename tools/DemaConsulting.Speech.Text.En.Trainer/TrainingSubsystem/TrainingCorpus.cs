@@ -237,10 +237,12 @@ internal static class RowPreparer
 ///     </para>
 ///     <para>
 ///     <b>Hashes.</b> <see cref="DataSha256"/> is the SHA-256 of the canonical listing <c>name TAB sha256 LF</c> of
-///     those four files in ordinal name order, so any change to a training or selection input changes it and an edit
-///     of any other file of the folder does not. <see cref="FeaturesSha256"/> hashes the ordered feature stream of
-///     the prepared rows, so a drift of the tagger or the extractor is visible even when the data files are
-///     unchanged. Immutable after loading.
+///     those four files in ordinal name order, each file hashed as its exact bytes, so any change to a training or selection
+///     input changes it (a reordered or reformatted <c>train.tsv</c> included: it is the provenance of the exact input, not a
+///     hash of the set of rows) and an edit of any other file of the folder does not. <see cref="FeaturesSha256"/> hashes the
+///     ordered feature stream of the prepared rows in file order, so a drift of the tagger or the extractor is visible even when
+///     the data files are unchanged, and it too follows the row order. The fitted weights do not (see
+///     <see cref="HeteronymTrainer"/>). Immutable after loading.
 ///     </para>
 /// </remarks>
 internal sealed class TrainingCorpus

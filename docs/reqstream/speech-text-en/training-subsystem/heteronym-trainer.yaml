@@ -76,26 +76,30 @@ sections:
 
               - id: SpeechTextEn-Training-HeteronymTrainer-CanonicalRowOrder
                 title: >-
-                  The HeteronymTrainer class shall give the same weights for the same set of training rows
-                  whatever their order in the training file, by taking the rows in an order that depends
+                  The HeteronymTrainer class shall give the same fitted weights for the same set of training
+                  rows whatever their order in the training file, by taking the rows in an order that depends
                   only on their content (identifier, reading, sentence, span and source) and never on their
-                  position.
+                  position, and shall leave the hash of the input to the artifacts, which is that of the exact
+                  file bytes: the same rows in another order give identical group weights and prior weights, a
+                  model image that differs from the original's in the data hash of its header alone, and a
+                  different recorded data hash.
                 justification: |
                   The training file is edited by people and tools that append, sort and merge. If the order
-                  of the rows could change a weight, a reformatted file would silently change the model and
-                  a staleness check could not tell a reformatting from a data change. A fit that is a
-                  function of the set of rows makes the weights a function of the data alone.
+                  of the rows could change a weight, a reformatted file would silently change the model. A fit
+                  that is a function of the set of rows makes the weights a function of the data alone. The
+                  artifacts still name the exact bytes that were read, which is honest provenance and lets a
+                  check tell that the file was reformatted, so the claim is the weights, not the whole image.
                 tests:
-                  - HeteronymTrainer_Train_ShuffledTrainingFile_GivesTheSameWeights
+                  - HeteronymTrainer_Train_ReorderedTrainingFile_GivesTheSameWeightsUnderAnotherDataHash
                   - HeteronymTrainer_Train_RealDataReversedTrainingFile_GivesIdenticalGroupsAndPrior
                   - HeteronymTrainer_CompareRows_ByContent_IgnoresFilePosition
                   - HeteronymTrainer_CompareRows_EqualIds_FallsBackToTheOtherContent
 
               - id: SpeechTextEn-Training-HeteronymTrainer-Determinism
                 title: >-
-                  The HeteronymTrainer class shall give identical stored weights and identical model images
-                  for the same inputs, whether the corpus was loaded once or separately twice and whatever
-                  the culture of the running thread.
+                  The HeteronymTrainer class shall give identical stored weights and identical whole model images
+                  (header and payload, compressed or not) for the same input bytes, whether the corpus was loaded
+                  once or separately twice and whatever the culture of the running thread.
                 justification: |
                   A model that cannot be reproduced cannot be checked for staleness, so the training must
                   depend on nothing but its inputs, and a machine whose language settings differ must not

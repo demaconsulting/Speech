@@ -43,8 +43,8 @@ multinomial logistic regression over all taking rows:
   are what each concept says about a role across every word
 - a natural row counts `NaturalWeight` times and every other row once; the penalty of every parameter is
   `Lambdas.Prior`; the rows are taken in the canonical order of `HeteronymTrainer.CompareRows` and the parameters are
-  sorted by role and concept name (ordinal), so the fit depends on the set of rows only and not on the file order or the
-  catalog order
+  sorted by role and concept name (ordinal), so the fitted weights depend on the set of rows only and not on the file
+  order or the catalog order
 - the development rows are not used
 - the solution is quantized and pruned like the weights of a headword (`HeteronymTrainer.Quantize` with the settings'
   unit and prune threshold), and the weights that are not zero make the prior, stored with the settings' scale and

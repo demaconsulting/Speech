@@ -4032,3 +4032,14 @@ Three review threads on PR 124. No model, prior or training-record byte changed 
    record only, the `external` folder. `--check` names every other entry as stale; `--write` deletes `seeds.tsv` (the
    only file an earlier layout wrote and the current one does not) and no other file. Tests: leftover `seeds.tsv`, an
    unexpected file and folder, README and subfolder allowed, clean folder, and the two commands end to end.
+
+3. **The row-order claim is narrowed to the weights.** The model header embeds `corpus.DataSha256Bytes`, the hash of the
+   exact bytes of the input files, so reordering `train.tsv` changes the model image and the recorded data hash even
+   though the fitted weights are canonical. The raw-bytes hash is kept (it is honest provenance of what was read; it is
+   also what makes the check notice a reformatted file). The claim is now exactly: the fitted weights (every group's
+   weights and the prior weights) are row-order independent and byte-identical; the artifacts differ when the file bytes
+   differ, in the 32 header bytes of the data hash and in `dataSha256`, `featuresSha256` and the image hash of the
+   record; retraining from the same bytes gives byte-identical whole artifacts. The shuffle test now asserts that: equal
+   group weights and prior, whole images equal outside the 32 hash bytes (compressed and uncompressed), different data
+   and image hashes, and a repeat from the same bytes identical. Requirements, design, verification, README and the code
+   comments say the same; no model, prior or record byte changed.

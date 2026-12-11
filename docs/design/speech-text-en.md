@@ -531,15 +531,17 @@ nothing else of `data/text-en/` is embedded, referenced or shipped. The subsyste
 - **Training.** The trainer fits each headword (the lemmas that share a written form) separately: an exact,
   L2-regularized multinomial logistic regression over that headword's own training rows, around the fixed scores of a
   frozen concept prior, solved to its unique optimum in double-precision arithmetic with its own exponential and
-  logarithm (never `Math.Exp` or `Math.Log`), a fixed order of the rows (by content, not by position in the file),
-  ordinal sorts and the invariant culture, and quantized to 16-bit integers. The same data, recipe and prior give the
-  same model on every platform and a committed model is verified by retraining (`train --check`) rather than trusted.
-  Editing the rows of one word changes that word's weights only. What all words share (the concept catalog, the prior
-  and the tagger) is frozen and recorded: the prior is written only by `train-prior`, pinned by hash and scored by a
-  held-out-lemma cross-validation, and a change of it is a deliberate step whose effect the per-headword flip report
-  shows. The recipe (scale, calibration temperature, pruning, natural-row weight, regularization strengths) was fixed on
-  the development set only, by studies written down before they were run, and `TrainingCorpus.Load` opens exactly
-  `train.tsv`, `dev.tsv`, `readings.tsv` and `forms.tsv`, so the holdout sets cannot influence a model by construction
+  logarithm (never `Math.Exp` or `Math.Log`), a fixed order of the rows (by content, not by position in the file, so the
+  fitted weights do not depend on the order of `train.tsv`, though the hash of the input that the model records is that
+  of its exact bytes), ordinal sorts and the invariant culture, and quantized to 16-bit integers. The same data bytes,
+  recipe and prior give the same model on every platform and a committed model is verified by retraining
+  (`train --check`) rather than trusted. Editing the rows of one word changes that word's weights only. What all words
+  share (the concept catalog, the prior and the tagger) is frozen and recorded: the prior is written only by
+  `train-prior`, pinned by hash and scored by a held-out-lemma cross-validation, and a change of it is a deliberate step
+  whose effect the per-headword flip report shows. The recipe (scale, calibration temperature, pruning, natural-row
+  weight, regularization strengths) was fixed on the development set only, by studies written down before they were run,
+  and `TrainingCorpus.Load` opens exactly `train.tsv`, `dev.tsv`, `readings.tsv` and `forms.tsv`, so the holdout sets
+  cannot influence a model by construction
 - **Evaluation and the quality gate.** A row is decided by the real `EnglishTextAnalyzer` over the model under test,
   reading the reading annotation on exactly the row's span (no reading counts as wrong). Baselines are the own
   part-of-speech baseline, the majority reading in `train.tsv` and the first candidate; the improvement over the

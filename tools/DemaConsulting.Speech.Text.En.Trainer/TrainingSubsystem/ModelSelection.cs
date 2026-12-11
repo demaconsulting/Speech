@@ -77,6 +77,10 @@ internal static class ModelSelection
         var weightCount = fits.Sum(static fit => fit.StoredWeights);
         var priorInput = prior.ToModelInput();
         var temperature = settings.Temperature;
+
+        // The header carries the SHA-256 of the exact bytes of train.tsv (corpus.DataSha256Bytes): honest provenance of the input. The
+        // weights below do not depend on the row order, but the header does, so a reordered file gives the same weights under another
+        // image (the 32 header bytes differ) and another recorded data hash.
         var uncompressed = HeteronymModelWriter.Compile(ReadingInventory.CurrentVersion, temperature, settings.Scale, groups, priorInput, compress: false, TrainerVersion, corpus.DataSha256Bytes);
         var compressed = HeteronymModelWriter.Compile(ReadingInventory.CurrentVersion, temperature, settings.Scale, groups, priorInput, compress: true, TrainerVersion, corpus.DataSha256Bytes);
 

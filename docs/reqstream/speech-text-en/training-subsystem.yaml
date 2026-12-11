@@ -31,8 +31,10 @@ sections:
             title: >-
               The TrainingSubsystem shall give, for the same training data, development data, inventory,
               concept catalog, concept prior and recipe, a model with the same content on every run and on
-              every operating system, byte for byte in its uncompressed form and whatever the order of the
-              training rows in the training file, shall record in every model it builds the inventory
+              every operating system, byte for byte in its uncompressed form for the same input bytes, with
+              fitted weights that do not depend on the order of the training rows in the training file (the
+              header of the model and the record carry the hash of the exact bytes of the files, so the same
+              rows in another order give the same weights under another data hash), shall record in every model it builds the inventory
               version, the feature-set version, the trainer version, the concept catalog version and hash and
               the hash of the training data and write with it a record in a deterministic text form that reads
               back to the same values and is refused, with the reason, when it is damaged or out of range, and
@@ -42,7 +44,10 @@ sections:
             justification: |
               A model nobody can reproduce cannot be reviewed or trusted. The repeatability rests on the
               reproducible mathematics, a content-defined order of the examples and a fit that depends on
-              nothing but its inputs, so the same bytes come out of a shuffled file and of another machine.
+              nothing but its inputs, so the same bytes come out of the same input on another machine, and the
+              same weights come out of a shuffled file. The hash of the input is that of its exact bytes,
+              the honest provenance of what was read, so a reordered file is a different input to the check
+              even though its weights are the same.
               The test pins the hash of the uncompressed model trained from a small fixture; the same hash
               must come out on every operating system of the build matrix, and that matrix, which runs this
               test on each system, is the evidence of the identity across systems. The record is what lets

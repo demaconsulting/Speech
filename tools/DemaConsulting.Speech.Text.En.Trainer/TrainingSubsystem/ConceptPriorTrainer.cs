@@ -40,7 +40,9 @@ internal sealed record PriorCrossValidation(int Correct, int Rows, IReadOnlyList
 ///     </para>
 ///     <para>
 ///     <b>Canonical.</b> Rows are sorted by content (<see cref="HeteronymTrainer.CompareRows"/>) and the parameters by role and
-///     concept name, so the fit depends on the set of rows only, not on the file order or the catalog order.
+///     concept name, so the fitted weights depend on the set of rows only, not on the file order or the catalog order (the
+///     provenance of the prior file records the hash of the exact bytes of <c>train.tsv</c>, so that line, and only it,
+///     follows the file order).
 ///     </para>
 ///     <para>
 ///     <b>Cross-validation.</b> <see cref="CrossValidate"/> assigns the lemmas alphabetically to five folds (lemma <c>i</c> of the

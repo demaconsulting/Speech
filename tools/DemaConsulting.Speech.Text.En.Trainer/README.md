@@ -131,10 +131,15 @@ data while training: the solver runs to its tolerance, and the temperature is fi
   development set (see `RUN-LOG.md`).
 - **Inputs hash.** `training.json` records `dataSha256`, the hash of the four input files, and `featuresSha256`, the
   hash of the ordered feature stream of the training and development rows, so a drift of the tagger or the
-  extractor is visible even when the data files are unchanged. The tagger package version is recorded too.
+  extractor is visible even when the data files are unchanged. The tagger package version is recorded too. Both are
+  hashes of what was read, in file order: the model header and the record name the exact bytes of the input, so the same
+  rows in another order are another input hash. The fitted weights do not follow the order (next item).
 - **Determinism contract.** Every group is fitted by one thread on its own rows (the groups share nothing, so they are
   fitted in parallel and the result does not depend on the schedule); rows in canonical content order (id, reading,
-  sentence, span, source), never file position; a fixed iteration order and a hand-written, platform-independent
+  sentence, span, source), never file position, so the **fitted weights are row-order independent and byte-identical**
+  for a reordered `train.tsv`, while the whole model image of such a file differs from the original's in the 32 header
+  bytes of the data hash and nowhere else (retraining from the same bytes gives byte-identical artifacts); a fixed
+  iteration order and a hand-written, platform-independent
   exponential and logarithm (`DeterministicMath`) in the solver, so the double-precision arithmetic gives the same
   numbers on every platform; weights rounded to integers at the recipe's scale; ordinal sorting everywhere;
   invariant-culture formatting (the evaluator also builds its analyzer with the invariant culture, so the reading of an

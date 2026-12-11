@@ -29,8 +29,9 @@ into the text of a valid file.
   and of `a.b.c` is `a`; a null inventory throws `ArgumentNullException`.
 - **Shared fit**: the fit has weights, stored with scale 64 and temperature 19.6; every weight is a non-zero integer of
   the role `noun` or `verb` and of a concept that is not of word scope.
-- **Training rows only**: the same prior bytes come from the reversed training file and from a corpus without
-  development rows, and other bytes from a corpus with some training rows removed.
+- **Training rows only**: the same prior weights (the serialized fit, without the provenance, whose data hash is that of
+  the exact file bytes) come from the reversed training file and from a corpus without
+  development rows, and other weights from a corpus with some training rows removed.
 - **Empty prior**: a corpus whose only row is a `bass` row (roles that are not shared) gives a prior with 0 weights; the
   in-memory prior without a recipe (`None`) has no model input, a sum of 0 for every role and concept set, and bytes
   that the reader refuses (a file always carries the recipe's scale and temperature); the empty prior made with the
@@ -112,8 +113,8 @@ into the text of a valid file.
 
 **Test**: `ConceptPriorTrainer_Fit_Fixture_DependsOnTheTrainingRowsOnly`
 
-The prior of the fixture is serialized, then again after the training file is written reversed, then again with the
-development file emptied, then again with some `lead` noun rows removed.
+The prior weights of the fixture are serialized, then again after the training file is written reversed, then again with
+the development file emptied, then again with some `lead` noun rows removed.
 
 ##### Empty prior
 

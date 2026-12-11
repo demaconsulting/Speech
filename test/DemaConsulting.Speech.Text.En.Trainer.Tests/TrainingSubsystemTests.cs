@@ -70,7 +70,7 @@ public sealed class TrainingSubsystemTests
         Assert.Equal("lead.noun", ReadingOf(analyzer, "The lead roof was very heavy.", "lead"));
     }
 
-    /// <summary>Proves training the same inputs twice gives byte-identical uncompressed images and identical records.</summary>
+    /// <summary>Proves training the same inputs (the same file bytes) twice gives byte-identical uncompressed images, identical records and an identical prior file.</summary>
     [Fact]
     public void TrainingSubsystem_Train_SameInputsTwice_ProduceIdenticalUncompressedImagesAndRecords()
     {

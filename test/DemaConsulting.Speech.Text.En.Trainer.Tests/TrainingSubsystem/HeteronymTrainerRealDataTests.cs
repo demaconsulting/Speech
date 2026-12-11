@@ -66,8 +66,8 @@ public sealed class HeteronymTrainerRealDataTests
     }
 
     /// <summary>
-    ///     Proves the whole fit on the real data is independent of the order of the training file: reversing the file gives an
-    ///     identical prior and identical weights in every group.
+    ///     Proves the fitted weights on the real data are independent of the order of the training file: reversing the file gives an
+    ///     identical prior and identical weights in every group (the data hash of the artifacts, which is that of the exact file bytes, differs).
     /// </summary>
     [Fact]
     public void HeteronymTrainer_Train_RealDataReversedTrainingFile_GivesIdenticalGroupsAndPrior()

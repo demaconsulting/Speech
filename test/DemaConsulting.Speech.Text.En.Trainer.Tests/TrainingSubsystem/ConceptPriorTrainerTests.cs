@@ -59,7 +59,7 @@ public sealed class ConceptPriorTrainerTests
         });
     }
 
-    /// <summary>Proves the fit depends on the set of training rows only: the same bytes from a shuffled file and when the development rows change, and different bytes when a training row changes.</summary>
+    /// <summary>Proves the fitted prior weights depend on the set of training rows only: the same weights from a shuffled file (the provenance a prior file records, which holds the hash of the exact file bytes, does differ) and when the development rows change, and different weights when a training row changes.</summary>
     [Fact]
     public void ConceptPriorTrainer_Fit_Fixture_DependsOnTheTrainingRowsOnly()
     {

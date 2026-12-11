@@ -8,8 +8,8 @@ namespace DemaConsulting.Speech.Text.En.Trainer.Tests.TrainingSubsystem;
 
 /// <summary>
 ///     Unit tests for <see cref="HeteronymTrainer"/> on a small corpus of several headword groups: the exact per-headword fit,
-///     its isolation (a word's weights depend only on that word's rows, the frozen prior and the settings), its determinism and its
-///     independence of the order of the training file.
+///     its isolation (a word's weights depend only on that word's rows, the frozen prior and the settings), its determinism and the
+///     independence of its weights of the order of the training file (the artifact headers still carry the hash of the exact file bytes).
 /// </summary>
 public sealed class HeteronymTrainerTests
 {
@@ -127,25 +127,63 @@ public sealed class HeteronymTrainerTests
         Assert.Equal(expected, actual);
     }
 
-    /// <summary>Proves a training file with its rows in another order trains the same weights: rows are visited in a canonical order of their content.</summary>
+    /// <summary>
+    ///     Proves exactly what a training file with its rows in another order changes and what it does not. The fitted weights are
+    ///     row-order independent: every group's weights and the prior are identical. The artifacts carry the SHA-256 of the exact bytes
+    ///     of <c>train.tsv</c> (honest provenance of the input), so the data hash, the model image hash and the recorded inputs differ, and the
+    ///     two whole images differ in the 32 bytes of the header's data hash and nowhere else: the rest of the header and the whole payload
+    ///     (the group tables and the prior weights) are byte for byte equal, compressed or not. Retraining from the very same bytes gives
+    ///     whole artifacts that are byte-identical.
+    /// </summary>
     [Fact]
-    public void HeteronymTrainer_Train_ShuffledTrainingFile_GivesTheSameWeights()
+    public void HeteronymTrainer_Train_ReorderedTrainingFile_GivesTheSameWeightsUnderAnotherDataHash()
     {
-        // Arrange
+        // Arrange: the original file, the same bytes loaded again, and the file with its rows reversed
+        const int dataHashOffset = 64;
         using var fixture = new GroupedCorpusFixture();
         var original = TrainingCorpus.Load(fixture.Root);
+        var sameBytes = TrainingCorpus.Load(fixture.Root);
         var prior = ConceptPriorTrainer.Fit(original, Settings);
         var expected = new HeteronymTrainer(original, Settings, prior).Train();
+        var originalModel = ModelSelection.Train(original, Settings, prior);
+        var sameBytesModel = ModelSelection.Train(sameBytes, Settings, prior);
         fixture.SaveTrainReversed();
-        var shuffled = TrainingCorpus.Load(fixture.Root);
+        var reordered = TrainingCorpus.Load(fixture.Root);
 
         // Act
-        var actual = new HeteronymTrainer(shuffled, Settings, prior).Train();
+        var actual = new HeteronymTrainer(reordered, Settings, prior).Train();
+        var reorderedModel = ModelSelection.Train(reordered, Settings, prior);
 
-        // Assert: the data hash differs (the file bytes differ) but every group's weights are identical, and so is the prior fitted from them
-        Assert.NotEqual(original.DataSha256, shuffled.DataSha256);
+        // Assert: the same bytes retrain to byte-identical whole artifacts
+        Assert.Equal(originalModel.UncompressedImage, sameBytesModel.UncompressedImage);
+        Assert.Equal(originalModel.CompressedImage, sameBytesModel.CompressedImage);
+        Assert.Equal(originalModel.Result.ImageSha256, sameBytesModel.Result.ImageSha256);
+        Assert.Equal(originalModel.Inputs.DataSha256, sameBytesModel.Inputs.DataSha256);
+
+        // Assert: the weights do not depend on the row order, and neither does the prior fitted from the rows
         Assert.Equal(expected.Select(fit => fit.WeightsSha256), actual.Select(fit => fit.WeightsSha256));
-        Assert.Equal(prior.Serialize(), ConceptPriorTrainer.Fit(shuffled, Settings).Serialize());
+        Assert.Equal(prior.Serialize(), ConceptPriorTrainer.Fit(reordered, Settings).Serialize());
+
+        // Assert: the data hash is that of the exact file bytes, so it differs, and so do the recorded inputs and the image hash
+        Assert.NotEqual(original.DataSha256, reordered.DataSha256);
+        Assert.NotEqual(originalModel.Inputs.DataSha256, reorderedModel.Inputs.DataSha256);
+        Assert.NotEqual(originalModel.Result.ImageSha256, reorderedModel.Result.ImageSha256);
+        Assert.NotEqual(originalModel.UncompressedImage, reorderedModel.UncompressedImage);
+
+        // Assert: the images differ in the header's data hash alone; the payload with every group table and the prior weights is identical
+        foreach (var (before, after) in new[]
+        {
+            (originalModel.UncompressedImage, reorderedModel.UncompressedImage),
+            (originalModel.CompressedImage, reorderedModel.CompressedImage),
+        })
+        {
+            Assert.Equal(before.Length, after.Length);
+            Assert.Equal(original.DataSha256Bytes, before[dataHashOffset..(dataHashOffset + ModelBinaryFormat.ManifestLength)]);
+            Assert.Equal(reordered.DataSha256Bytes, after[dataHashOffset..(dataHashOffset + ModelBinaryFormat.ManifestLength)]);
+            Assert.Equal(before[..dataHashOffset], after[..dataHashOffset]);
+            Assert.Equal(before[(dataHashOffset + ModelBinaryFormat.ManifestLength)..ModelBinaryFormat.HeaderLength], after[(dataHashOffset + ModelBinaryFormat.ManifestLength)..ModelBinaryFormat.HeaderLength]);
+            Assert.Equal(before[ModelBinaryFormat.HeaderLength..], after[ModelBinaryFormat.HeaderLength..]);
+        }
     }
 
     /// <summary>

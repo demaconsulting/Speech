@@ -178,7 +178,12 @@ platform, and a committed model can therefore be verified by retraining. The con
   sequential with a fixed order of the rows and parameters and a fixed order of every double-precision sum, and an error
   is reported for the lowest group index
 - the order of the rows is a function of their content (`HeteronymTrainer.CompareRows`), never of their position in the
-  file, so a shuffled training file trains the same bytes
+  file, so a shuffled training file gives the same fitted weights (the same per-group weights and prior weights, byte
+  for byte). The artifacts do not claim more than that: the model header and the training record carry the SHA-256 of
+  the exact bytes of the input files (honest provenance, so a reformatted or reordered file is visible to the check), so
+  a reordered `train.tsv` gives a model image that differs from the original's in the 32 header bytes of the data hash
+  and nowhere else, and another recorded `dataSha256` (and `featuresSha256`, which hashes the feature stream in file
+  order)
 - every floating-point computation that influences a stored value uses `DeterministicMath`, never `Math.Exp` or
   `Math.Log`, and the quantization to 16-bit integers is the only rounding step
 - every sort is ordinal, every number is formatted with the invariant culture, and every file has LF line ends and no

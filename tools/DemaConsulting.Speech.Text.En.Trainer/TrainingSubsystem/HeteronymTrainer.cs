@@ -48,10 +48,13 @@ internal sealed record GroupFit(
 ///     constraint the rest of this unit serves, and tests prove it on a small corpus and on the real data.
 ///     </para>
 ///     <para>
-///     <b>Canonical order.</b> The fit is a function of the set of rows, never of the order of the training file: rows of a
+///     <b>Canonical order.</b> The fitted weights are a function of the set of rows, never of the order of the training file: rows of a
 ///     group are sorted by their content (id, reading, sentence, span, source; <see cref="CompareRows"/>), the parameters
 ///     are sorted by (reading id, key), and the parameters of a candidate are listed in increasing index. A shuffled
-///     <c>train.tsv</c> therefore trains the same bytes. Groups are fitted in parallel, which is safe because they share
+///     <c>train.tsv</c> therefore gives the same fitted weights (the same per-group weights, byte for byte). The model
+///     header and the training record carry the SHA-256 of the exact bytes of <c>train.tsv</c> (honest provenance of the
+///     input), so a reordered file gives the same weights under another data hash, and its whole model image differs from the
+///     original's in those 32 header bytes and nowhere else. Groups are fitted in parallel, which is safe because they share
 ///     nothing, and are collected in group order.
 ///     </para>
 ///     <para>

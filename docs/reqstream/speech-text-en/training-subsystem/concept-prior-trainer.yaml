@@ -47,11 +47,12 @@ sections:
 
               - id: SpeechTextEn-Training-ConceptPriorTrainer-TrainingRowsOnly
                 title: >-
-                  The ConceptPriorTrainer unit shall give the same prior, byte for byte, for the same set of
+                  The ConceptPriorTrainer unit shall give the same prior weights, byte for byte, for the same set of
                   training rows whatever their order in the training file and whatever the development rows
-                  are, and another prior when a training row changes.
+                  are, and other weights when a training row changes; the provenance that a prior file carries names the
+                  exact bytes of the files it was fitted on, so it is the weights that are independent of the order, not the hash of the input.
                 justification: |
-                  The prior is a deliberate, reviewed step, and its hash is recorded. A prior that moved
+                  The prior is a deliberate, reviewed step, and its hash is recorded. A prior whose weights moved
                   with the order of the file or with the development set would change every word's fit
                   without any data change, and the development set would stop being independent.
                 tests:

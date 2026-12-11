@@ -40,10 +40,15 @@ words are compared between the two models. The quantization is verified as a pur
   words.
 - **Training rows only**: replacing all development rows leaves every group's weights hash, and the prior, unchanged.
 - **Canonical row order**: a training file with its rows reversed gives the same weights hashes and the same prior bytes
-  on the small corpus and on the committed data, although the data hash differs; the canonical order sorts by id, then
-  reading, sentence, span and source and gives the same list for a forward and a reversed input.
-- **Determinism**: two corpora loaded separately give identical uncompressed model images and weights hashes, and so
-  does a training under the culture `ar-SA`.
+  on the small corpus and on the committed data, although the data hash differs (it is the hash of the exact file
+  bytes). On the small corpus the model images of the original and of the reversed file have the same length and differ
+  in the 32 bytes of the header's data hash alone, compressed and uncompressed: the rest of the header and the whole
+  payload (every group table and the prior weights) are equal, the image hashes and the recorded inputs differ, and the
+  original's data hash is in the one header and the reversed file's in the other. Retraining from the same bytes gives
+  byte-identical whole images, compressed and uncompressed, and the same image hash. The canonical order sorts by id,
+  then reading, sentence, span and source and gives the same list for a forward and a reversed input.
+- **Determinism**: two corpora loaded separately (the same bytes) give identical uncompressed model images and weights
+  hashes, and so does a training under the culture `ar-SA`.
 - **Prior offsets**: with a fitted prior (which has weights) the weights hashes differ from those fitted without.
 - **Convergence**: an iteration limit of 1 makes `Train` throw `InvalidDataException` whose message contains `did not
   reach the gradient tolerance` and `lead`, while `FitGroup` returns a result with the stop reason `IterationLimit` that
@@ -93,15 +98,17 @@ are unchanged.
 
 ##### Canonical row order
 
-**Tests**: `HeteronymTrainer_Train_ShuffledTrainingFile_GivesTheSameWeights`,
+**Tests**: `HeteronymTrainer_Train_ReorderedTrainingFile_GivesTheSameWeightsUnderAnotherDataHash`,
 `HeteronymTrainer_Train_RealDataReversedTrainingFile_GivesIdenticalGroupsAndPrior`,
 `HeteronymTrainer_CompareRows_ByContent_IgnoresFilePosition`,
 `HeteronymTrainer_CompareRows_EqualIds_FallsBackToTheOtherContent`
 
-The training file is written reversed. The data hash differs, the weights hashes and the prior bytes do not. The
-comparer sorts a forward and a reversed list of the aligned rows into the same ordinal order of ids, and for rows of
-equal id decides by reading, then sentence, then source; comparing a row with itself gives 0 and a null row throws
-`ArgumentNullException`.
+The training file is written reversed. The data hash differs (it is that of the exact bytes of the file), the weights
+hashes and the prior bytes do not. On the small corpus the whole images of the two files are compared byte by byte: they
+differ in the 32 bytes of the header's data hash and nowhere else, and the same bytes retrained give identical whole
+images. The comparer sorts a forward and a reversed list of the aligned rows into the same ordinal order of ids, and for
+rows of equal id decides by reading, then sentence, then source; comparing a row with itself gives 0 and a null row
+throws `ArgumentNullException`.
 
 ##### Determinism
 

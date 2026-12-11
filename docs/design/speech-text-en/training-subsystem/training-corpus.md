@@ -24,9 +24,10 @@ four.
   when its form has more than one candidate (`IsAmbiguous`); a one-candidate form carries no signal
 - `TrainingCorpus` (an internal sealed class, immutable after loading): the `ReadingInventory`, the part-of-speech
   hints of every reading (the `|`-separated `pos_hint` column of `readings.tsv`, split, by reading index), the prepared
-  training rows and development rows in the order of their files, the **data hash** and the **features hash**, and the
+  training rows and development rows in the order of their files, the **data hash** (of the exact bytes of the four
+  files, so a reordered file has another one) and the **features hash** (of the feature stream in file order), and the
   version of the part-of-speech package (`TaggerVersion`). The order of the rows is the order of the files; no later
-  step depends on it (the fit takes the rows in a canonical order of their content)
+  step depends on it except those two hashes (the fit takes the rows in a canonical order of their content)
 - `RowPreparer` (an internal static class): the reader of one labeled data file and the preparer of one row
 
 *Isolation (a structural property).* `Load` opens exactly four files of the data folder: `train.tsv`, `dev.tsv`,

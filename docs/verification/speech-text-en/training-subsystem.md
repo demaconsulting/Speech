@@ -46,9 +46,9 @@ stated there.
 - **Repeatable model** (`Training-RepeatableModel`): training the fixture exits 0 and gives a model that the runtime
   loads, with the inventory version, the feature-set version and the concept catalog identity in its header; training
   twice gives identical uncompressed images, prior files and records, and the uncompressed fixture image has the pinned
-  hash; a shuffled or reversed training file gives the same groups and prior on the committed data; a fresh model passes
-  `train --check`, and a changed training row makes it exit 1 naming the training data; the committed model and record
-  are what `train --check` reproduces.
+  hash; a shuffled or reversed training file gives the same groups and prior weights on the committed data; a fresh
+  model passes `train --check`, and a changed training row makes it exit 1 naming the training data; the committed model
+  and record are what `train --check` reproduces.
 - **Command contract** (`Training-CommandContract`): the entry point dispatches `train`, `train-prior` and `evaluate`
   and reports an unknown command with exit code 2; a label that is not a candidate of its form exits 2 naming the row
   and writes no model; `train` without a prior file exits 2 saying to run `train-prior`; the size budget of the model is
@@ -106,7 +106,9 @@ will lead the class today.` and `lead.noun` in `The lead roof was very heavy.`.
 Two runs into separate folders give equal uncompressed images, equal prior files and equal record text, and the
 uncompressed fixture image has the pinned SHA-256 hash, which the CI matrix checks on every operating system. The
 canonical row order is verified by `HeteronymTrainer_Train_RealDataReversedTrainingFile_GivesIdenticalGroupsAndPrior`
-on the committed data and by the shuffled-file test of the trainer.
+on the committed data (identical group weights and prior weights) and by the reordered-file test of the trainer, which
+also states what does not follow the order: the whole images of the original and of the reversed file differ in the
+header's data hash alone, as the data hash is that of the exact file bytes.
 
 #### Isolated headword fit
 

@@ -22,10 +22,13 @@ here: the corpus does not contain one. The unit is the place where training beco
 *The model.* The stored weights of every group that has at least one are the group inputs of
 `HeteronymModelWriter.Compile`; the prior's entries come from `ConceptPrior.ToModelInput`. The model is compiled twice
 with the inventory version, the settings' temperature (as the 32-bit float), the settings' scale, the group inputs, the
-prior entries, the trainer version and the data hash: once with a Deflate payload (the file that is committed) and once
+prior entries, the trainer version and the data hash (the SHA-256 of the exact bytes of the input files, written in the
+32 header bytes at offset 64): once with a Deflate payload (the file that is committed) and once
 without. The **uncompressed image** is hashed (`ImageSha256`) and compared, because the bytes of a Deflate stream depend
 on the runtime's compression implementation and could differ between operating systems for the same weights; the weights
-themselves never do.
+themselves never do. The weights do not depend on the row order of the training file, but the data hash does, so the
+image of a reordered file differs from the original's in those 32 header bytes alone (the payload is equal); retraining
+from the same bytes gives the same image.
 
 *The development score.* The development rows that are aligned and have more than one candidate are scored with the
 runtime's own model scoring (`HeteronymClassifier.ScoreModel`, which adds the group's weights and the prior's weights
