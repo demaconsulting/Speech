@@ -3827,3 +3827,29 @@ array reads, a compare and the row scan), extraction 0.8 (0.5 of it the concept 
 is met), cues 0.16. A cheaper scoring would need a different layout (all rows of a group in one array, or a per-word
 perfect hash with the weights inline) for at most a few hundred nanoseconds more; an analyzer sentence costs 33
 microseconds, of which the classification of the target is about 6 percent.
+
+### Addendum (2026-12-10): old against new with the same warm-up
+
+Final comparison of `origin/main` (`1e8252b5`, exported with `git archive`) against `95ecb541`, one throwaway harness
+compiled into both trees (outside the repository, deleted afterwards): the 3,140 aligned ambiguous development rows,
+at least 500 ms of warm-up before each phase, median of five timed passes, each tree with its own committed model, 11
+runs alternated old/new back to back. The machine was shared and loaded (other builds ran), so the absolute figures are
+about 1.4 times those of the quiet-machine entry above; compare the two columns, not the earlier entry.
+
+| Measure (median of 11 runs, range of the runs) | Old (`1e8252b5`) | New (`95ecb541`) |
+| --- | ---: | ---: |
+| feature extraction, ns per target | 539 (350 to 935) | 1,199 (839 to 2,043) |
+| classification, ns per target | 2,789 (2,086 to 4,123) | 3,147 (3,048 to 4,865) |
+| analyzer, microseconds per sentence | 60.7 (56.6 to 84.7) | 59.0 (46.2 to 91.6) |
+| model load, warm median of 15 loads, ms | 2.9 (2.2 to 3.7) | 4.5 (3.4 to 5.7) |
+| model load, first load in the process, ms | 5.8 (4.5 to 7.9) | 20.6 (16.5 to 29.4) |
+| model file bytes (inflated) | 266,865 (381,389) | 349,283 (608,409) |
+| allocation, bytes per analyzed sentence (per classification) | 8,824 (0) | 8,824 (0) |
+
+Paired by run, new over old: classification 1.4 (median of the 11 pair ratios; 0.74 to 1.89), analyzer 0.93 (0.55 to
+1.46). Synthesis does not slow: the analyzer's cost per sentence is the same within the noise and the allocation is
+identical, because the classification is about 5 percent of a sentence (tokenizing and tagging dominate). The
+classification itself costs about 0.4 to 0.9 microseconds more than before (the feature extraction with the concept
+layer is +0.7 of it; the phases of the scoring were not timed separately in the old tree); the first load in a process
+costs about 15 ms more (it includes first-call compilation, not measured separately), the warm load 1.6 ms (inflating
+0.23 MB more and building the hash index).
