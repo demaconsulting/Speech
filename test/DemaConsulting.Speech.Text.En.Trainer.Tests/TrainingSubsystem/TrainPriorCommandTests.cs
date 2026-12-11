@@ -281,6 +281,97 @@ public sealed class TrainPriorCommandTests
             TrainingRecord.Parse(File.ReadAllText(Path.Combine(directory, TrainCommand.RecordFileName))).Prior.Sha256);
     }
 
+    /// <summary>
+    ///     Proves every field of the record's prior block is verified by the check: editing any one of them, alone, makes the check
+    ///     exit 1 and name the cause (the data hash, the weight count, the file hash, the prior's own settings and, with the basis points
+    ///     kept consistent, each cross-validation count), and an inconsistent block is not a valid record, so none of them is unverified evidence.
+    /// </summary>
+    /// <param name="field">The field of the prior block to edit.</param>
+    /// <param name="message">The text the check output must contain.</param>
+    [Theory]
+    [InlineData("sha256", "concept prior file differs from the one the record's prior block describes")]
+    [InlineData("dataSha256", "prior block was recorded for other data")]
+    [InlineData("weightCount", "concept prior file differs from the one the record's prior block describes")]
+    [InlineData("lambda", "prior was fitted with other settings")]
+    [InlineData("pruneThreshold", "prior was fitted with other settings")]
+    [InlineData("naturalWeight", "prior was fitted with other settings")]
+    [InlineData("lemmaCvCorrect-consistent", "held-out-lemma cross-validation differs from the recomputed one")]
+    [InlineData("lemmaCvRows-consistent", "held-out-lemma cross-validation differs from the recomputed one")]
+    [InlineData("lemmaCvBp-only", "lemmaCvBp is not the accuracy")]
+    [InlineData("lemmaCvCorrect-only", "lemmaCvBp is not the accuracy")]
+    [InlineData("lemmaCvCorrect-above-rows", "out of range")]
+    public void TrainPriorCommand_Check_PriorBlockFieldEdited_ExitsOneNamingTheField(string field, string message)
+    {
+        // Arrange: a current record whose prior block has one field edited
+        using var fixture = new GroupedCorpusFixture();
+        var directory = Path.Combine(fixture.Root, "model");
+        Assert.Equal(0, Prior(fixture, "--model-dir", directory).ExitCode);
+        Assert.Equal(0, Train(fixture, "--model-dir", directory).ExitCode);
+        Assert.Equal(0, Train(fixture, "--check", "--model-dir", directory).ExitCode);
+        var recordPath = Path.Combine(directory, TrainCommand.RecordFileName);
+        var record = TrainingRecord.Parse(File.ReadAllText(recordPath));
+        var block = record.Prior;
+        Assert.True(block.LemmaCvRows > 1, "the fixture must score rows for the cross-validation edits to mean something");
+        var correct = block.LemmaCvCorrect == block.LemmaCvRows ? block.LemmaCvCorrect - 1 : block.LemmaCvCorrect + 1;
+        var edited = field switch
+        {
+            "sha256" => block with { Sha256 = new string('0', 64) },
+            "dataSha256" => block with { DataSha256 = new string('0', 64) },
+            "weightCount" => block with { WeightCount = block.WeightCount + 1 },
+            "lambda" => block with { Lambda = block.Lambda + 1 },
+            "pruneThreshold" => block with { PruneThreshold = block.PruneThreshold + 1 },
+            "naturalWeight" => block with { NaturalWeight = block.NaturalWeight + 1 },
+            "lemmaCvCorrect-consistent" => block with { LemmaCvCorrect = correct, LemmaCvBasisPoints = PriorCrossValidation.BasisPointsOf(correct, block.LemmaCvRows) },
+            "lemmaCvRows-consistent" => block with { LemmaCvRows = block.LemmaCvRows + 1, LemmaCvBasisPoints = PriorCrossValidation.BasisPointsOf(block.LemmaCvCorrect, block.LemmaCvRows + 1) },
+            "lemmaCvBp-only" => block with { LemmaCvBasisPoints = block.LemmaCvBasisPoints + 1 },
+            "lemmaCvCorrect-only" => block with { LemmaCvCorrect = correct },
+            _ => block with { LemmaCvCorrect = block.LemmaCvRows + 1 },
+        };
+        Assert.NotEqual(block, edited);
+        File.WriteAllText(recordPath, (record with { Prior = edited }).ToJson());
+
+        // Act
+        var (exitCode, output, _) = Train(fixture, "--check", "--model-dir", directory);
+
+        // Assert
+        Assert.Equal(1, exitCode);
+        Assert.Contains(message, output);
+    }
+
+    /// <summary>Proves training after a data change refreshes the prior block (the data hash and the cross-validation) for the unchanged prior file, so the check is current again with no train-prior run.</summary>
+    [Fact]
+    public void TrainPriorCommand_Train_AfterDataChange_RefreshesThePriorBlockAndKeepsThePriorFile()
+    {
+        // Arrange: a trained folder, then a training row of one word changes
+        using var fixture = new GroupedCorpusFixture();
+        var directory = Path.Combine(fixture.Root, "model");
+        Assert.Equal(0, Prior(fixture, "--model-dir", directory).ExitCode);
+        Assert.Equal(0, Train(fixture, "--model-dir", directory).ExitCode);
+        var recordPath = Path.Combine(directory, TrainCommand.RecordFileName);
+        var priorPath = Path.Combine(directory, TrainCommand.PriorFileName);
+        var priorBytes = File.ReadAllBytes(priorPath);
+        var before = TrainingRecord.Parse(File.ReadAllText(recordPath));
+        var index = fixture.TrainRows.FindIndex(static row => row[0] == "lead-n00a");
+        fixture.TrainRows[index] = GroupedCorpusFixture.Row("lead-n00a", "lead.noun", "The lead pole was very heavy.", "lead");
+        fixture.Save();
+        var stale = Train(fixture, "--check", "--model-dir", directory);
+
+        // Act
+        var (exitCode, _, _) = Train(fixture, "--model-dir", directory);
+        var check = Train(fixture, "--check", "--model-dir", directory);
+        var after = TrainingRecord.Parse(File.ReadAllText(recordPath));
+
+        // Assert
+        Assert.Equal(1, stale.ExitCode);
+        Assert.Contains("prior block was recorded for other data", stale.Output);
+        Assert.Equal(0, exitCode);
+        Assert.Equal(0, check.ExitCode);
+        Assert.Equal(priorBytes, File.ReadAllBytes(priorPath));
+        Assert.Equal(before.Prior.Sha256, after.Prior.Sha256);
+        Assert.NotEqual(before.Prior.DataSha256, after.Prior.DataSha256);
+        Assert.Equal(after.Inputs.DataSha256, after.Prior.DataSha256);
+    }
+
     /// <summary>Proves the entry point dispatches train-prior and lists it in its usage.</summary>
     [Fact]
     public void TrainPriorCommand_Program_DispatchesTrainPrior()

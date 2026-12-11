@@ -78,7 +78,9 @@ sections:
                   record, has an unsupported schema, lacks a property (naming the property) or holds a
                   setting outside its range, including a recipe setting that is out of range or a
                   regularization of zero, a margin refit count outside 10 to 20, a gate threshold outside 1 to
-                  10,000 basis points, an unknown gate set or a gate set that is repeated.
+                  10,000 basis points, an unknown gate set or a gate set that is repeated, and a prior block
+                  that is not consistent with itself (negative counts, more rows correct than scored, or
+                  basis points that are not the accuracy of the counts).
                 justification: |
                   The record drives retraining and the quality gate. A damaged or hand-edited record must be
                   refused and explained, not trusted.
@@ -86,6 +88,8 @@ sections:
                   - TrainingRecord_Parse_MalformedOrOtherSchema_ThrowsInvalidDataException
                   - TrainingRecord_Parse_MissingProperty_ThrowsNamingTheProperty
                   - TrainingRecord_Parse_SettingOutOfRange_ThrowsInvalidDataException
+                  - TrainingRecord_Parse_InconsistentPriorBlock_ThrowsInvalidDataException
+                  - PriorRecord_Validate_EmptyAndExactCounts_AreConsistent
 
               - id: SpeechTextEn-Training-TrainingRecord-CanonicalText
                 title: >-

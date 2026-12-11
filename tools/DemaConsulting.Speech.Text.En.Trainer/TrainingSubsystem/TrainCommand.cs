@@ -23,8 +23,9 @@ namespace DemaConsulting.Speech.Text.En.Trainer.TrainingSubsystem;
 ///     model stale: the recipe against the code's, the inputs (data, feature stream, tagger, versions, the concept catalog and the
 ///     prior file), the prior block of the record, the image hash and the other results recorded, the committed model file itself as
 ///     an uncompressed image (the compressed bytes depend on the runtime's Deflate implementation and are never compared), and the
-///     record's evaluation and gate settings against the code's. Every difference is named. The prior is verified by its hash and
-///     never refitted: it is frozen.
+///     record's evaluation and gate settings against the code's. Every difference is named. The prior file is verified by its hash
+///     and never refitted: it is frozen; every other field of the record's prior block is verified too, including the data hash
+///     and the held-out-lemma cross-validation, which the check recomputes.
 ///     </para>
 ///     <para>
 ///     Exit codes: <c>0</c> success (or a current model), <c>1</c> a stale or missing committed model, record or prior,
@@ -391,8 +392,11 @@ internal static class TrainCommand
         // A model over the size budget is a data or recipe problem to fix, not a file to write.
         CheckSizeBudget(trained.CompressedImage.Length);
 
-        // The prior block is what train-prior recorded for this exact file; without one the block is derived from the data now.
-        var priorBlock = TryReadRecord(locations.Record) is { } existing && string.Equals(existing.Prior.Sha256, prior.Sha256, StringComparison.Ordinal)
+        // The prior block is what train-prior recorded for this exact file and these exact data; for another file or after a change of
+        // the data it is derived now from the data (the file itself is frozen and never changes here).
+        var priorBlock = TryReadRecord(locations.Record) is { } existing
+            && string.Equals(existing.Prior.Sha256, prior.Sha256, StringComparison.Ordinal)
+            && string.Equals(existing.Prior.DataSha256, corpus.DataSha256, StringComparison.Ordinal)
             ? existing.Prior
             : ConceptPriorTrainer.Describe(prior, corpus, settings, ConceptPriorTrainer.CrossValidate(corpus, settings, empty: prior.Count == 0));
 
@@ -480,7 +484,7 @@ internal static class TrainCommand
         }
 
         CompareInputs(record.Inputs, fresh.Inputs, stale);
-        ComparePrior(record, prior, stale);
+        ComparePrior(record, prior, corpus, stale);
         CompareResult(record.Result, fresh.Result, stale);
         if (!record.Evaluation.SameValues(EvaluationSettings.Default))
         {
@@ -566,23 +570,56 @@ internal static class TrainCommand
     }
 
     /// <summary>
-    ///     Names every difference between the record's prior block and the prior file, which is frozen and is verified by its hash.
+    ///     Names every difference between the record's prior block and the prior file and the current data.
     /// </summary>
     /// <param name="record">The record.</param>
     /// <param name="prior">The prior file as loaded.</param>
+    /// <param name="corpus">The corpus the check retrains from.</param>
     /// <param name="stale">Receives a message per difference.</param>
-    private static void ComparePrior(TrainingRecord record, ConceptPrior prior, List<string> stale)
+    /// <remarks>
+    ///     The prior file is frozen: it is verified by its hash and never refitted. Every other field of the block is verified too:
+    ///     the weight count against the file, the prior's regularization, prune threshold and natural weight against the record's
+    ///     recipe, the data hash against the data the check reads, and the held-out-lemma cross-validation by recomputing it from
+    ///     that data (five folds, a few seconds), so no field of the block can be edited without the check naming it. The block is
+    ///     refreshed by <c>train-prior</c> and by <c>train</c> after a data change (the file itself does not change).
+    /// </remarks>
+    private static void ComparePrior(TrainingRecord record, ConceptPrior prior, TrainingCorpus corpus, List<string> stale)
     {
-        if (!string.Equals(record.Prior.Sha256, prior.Sha256, StringComparison.Ordinal) || record.Prior.WeightCount != prior.Count)
+        var recorded = record.Prior;
+        if (!string.Equals(recorded.Sha256, prior.Sha256, StringComparison.Ordinal) || recorded.WeightCount != prior.Count)
         {
             stale.Add("the concept prior file differs from the one the record's prior block describes (run train-prior, then train)");
         }
 
-        if (BitConverter.DoubleToInt64Bits(record.Prior.Lambda) != BitConverter.DoubleToInt64Bits(record.Training.Lambdas.Prior)
-            || record.Prior.PruneThreshold != record.Training.PruneThreshold
-            || record.Prior.NaturalWeight != record.Training.NaturalWeight)
+        if (BitConverter.DoubleToInt64Bits(recorded.Lambda) != BitConverter.DoubleToInt64Bits(record.Training.Lambdas.Prior)
+            || recorded.PruneThreshold != record.Training.PruneThreshold
+            || recorded.NaturalWeight != record.Training.NaturalWeight)
         {
             stale.Add("the prior was fitted with other settings than the recipe's (settings differ; run train-prior)");
+        }
+
+        if (!string.Equals(recorded.DataSha256, corpus.DataSha256, StringComparison.Ordinal))
+        {
+            stale.Add("the prior block was recorded for other data (the prior block's dataSha256 differs from the current data; run train to refresh the block)");
+        }
+
+        // The cross-validation is a deterministic function of the data, the recipe and whether the layer is empty.
+        PriorCrossValidation validation;
+        try
+        {
+            validation = ConceptPriorTrainer.CrossValidate(corpus, record.Training, empty: prior.Count == 0);
+        }
+        catch (InvalidDataException exception)
+        {
+            stale.Add($"the prior block's held-out-lemma cross-validation cannot be recomputed with the record's recipe: {exception.Message}");
+            return;
+        }
+
+        if (recorded.LemmaCvCorrect != validation.Correct || recorded.LemmaCvRows != validation.Rows || recorded.LemmaCvBasisPoints != validation.BasisPoints)
+        {
+            stale.Add(
+                $"the prior block's held-out-lemma cross-validation differs from the recomputed one (recorded {recorded.LemmaCvCorrect}/{recorded.LemmaCvRows} = {recorded.LemmaCvBasisPoints} bp "
+                + $"in lemmaCvCorrect, lemmaCvRows and lemmaCvBp; now {validation.Correct}/{validation.Rows} = {validation.BasisPoints} bp; run train-prior)");
         }
     }
 

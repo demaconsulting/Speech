@@ -37,7 +37,9 @@ and restores it in a `finally` block. Nothing is mocked.
   throws with a message that names it; a scale of 0, a prune threshold of 5,000, 0 iterations, a lexical strength of 0,
   a confidence of 5 percent, 1 resample, a gate threshold of 0 or 10,001 basis points, the gate set `dev`, a repeated
   gate set, schema 1, 9 or 21 margin refits, a missing `margin` section and a missing `refits` property each throw
-  `InvalidDataException`.
+  `InvalidDataException`; a prior block with basis points that are not the accuracy of the counts (three edits), counts
+  above the rows or negative, or a negative weight count throws `InvalidDataException` naming the prior block, and
+  blocks with 0 rows, 1 of 2 and 2 of 3 rows are consistent.
 - **Canonical text**: each of the twenty defects of the theory (an unknown property at the root, nested and in a gate
   entry; a repeated property with the same and with another value; reordered margin and prior properties; two spaces,
   a tab indent, trailing spaces, compact text, CRLF, a missing and an extra final line feed, a leading space, a byte
@@ -73,7 +75,8 @@ and the gate array. The default evaluation settings are compared with the four f
 **Tests**: `TrainingRecord_Parse_MalformedOrOtherSchema_ThrowsInvalidDataException` (a theory over four texts),
 `TrainingRecord_Parse_MissingProperty_ThrowsNamingTheProperty` (a theory over four properties),
 `TrainingRecord_Parse_SettingOutOfRange_ThrowsInvalidDataException` (a theory over fifteen damaged texts, each checked
-to differ from the valid one)
+to differ from the valid one), `TrainingRecord_Parse_InconsistentPriorBlock_ThrowsInvalidDataException` (a theory over
+seven damaged texts), `PriorRecord_Validate_EmptyAndExactCounts_AreConsistent`
 
 Each damaged text throws `InvalidDataException`; the message for a missing property names the property.
 

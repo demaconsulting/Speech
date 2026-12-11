@@ -71,14 +71,15 @@ the 490 KB model in about 2.3 ms on a loaded machine), and the image in memory i
 - **Train and write** (private): applies the overrides to `FitSettings.Default`, takes the evaluation and gate settings
   of the code (`EvaluationSettings.Default`, whatever an existing record holds), loads the prior and the corpus
   (`TrainingCorpus.Load`), trains (`ModelSelection.Train`), checks the compressed model against the size budget
-  (`CheckSizeBudget`) and writes the compressed model and the record
-  (`TrainingRecord.ToJson`, UTF-8 without a byte order mark), creating the folders. The prior block of the record is the
-  existing record's block when its hash is the hash of this prior file (what `train-prior` recorded), else it is derived
-  now from the data (`ConceptPriorTrainer.Describe` with the cross-validation). It prints the data folder, the number of
-  training and development rows, the prior's weight count and hash, the recipe, the development accuracy (natural and
-  all rows), the number of groups fitted and not converged with the slowest group and its iteration count, the
-  temperature, the weight count with the compressed and uncompressed sizes, the image hash and, for information only,
-  the time taken (never written to a file). It returns 0
+  (`CheckSizeBudget`) and writes the compressed model and the record (`TrainingRecord.ToJson`, UTF-8 without a byte
+  order mark), creating the folders. The prior block of the record is the existing record's block when its hash is the
+  hash of this prior file and its data hash is the hash of the current data (what `train-prior` recorded for these
+  data), else it is derived now from the data (`ConceptPriorTrainer.Describe` with the cross-validation), so a data
+  change refreshes the block while the prior file stays as it is. It prints the data folder, the number of training and
+  development rows, the prior's weight count and hash, the recipe, the development accuracy (natural and all rows), the
+  number of groups fitted and not converged with the slowest group and its iteration count, the temperature, the weight
+  count with the compressed and uncompressed sizes, the image hash and, for information only, the time taken (never
+  written to a file). It returns 0
 - **Check** (private): the verification. A missing or unreadable record is stale (the record is read with
   `TrainingRecord.Load`, which refuses invalid UTF-8, a byte order mark and any text that is not the canonical rendering
   of its own values, so an added or repeated property, CRLF or other layout makes the record stale). A prior file that
@@ -87,7 +88,11 @@ the 490 KB model in about 2.3 ms on a loaded machine), and the image in memory i
   difference: the recipe in the record against `FitSettings.Default`; the data hash, the tagger version, the concept
   catalog version and hash, the hash of the prior file, the feature-set, inventory and trainer versions, the feature
   stream hash and the recorded row counts (the inputs); the prior block of the record (its hash and weight count against
-  the file, and its regularization, prune threshold and natural weight against the recipe's); the image hash and the
+  the file; its regularization, prune threshold and natural weight against the recipe's; its data hash against the data
+  the check read; and its held-out-lemma cross-validation, which is recomputed with `ConceptPriorTrainer.CrossValidate`
+  from the data and the record's recipe, five folds and a few seconds, and compared field by field: `lemmaCvCorrect`,
+  `lemmaCvRows` and `lemmaCvBp`; a block whose basis points are not the accuracy of its counts never gets this far,
+  `TrainingRecord.Parse` refuses it; the prior file itself is never refitted); the image hash and the
   other recorded results; the committed model file, which is turned into an uncompressed image
   (`HeteronymModelWriter.ToUncompressedImage`) and compared byte for byte with the retrained uncompressed image; and the
   evaluation and gate settings of the record against `EvaluationSettings.Default` (`SameValues`), so a threshold edited

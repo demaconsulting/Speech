@@ -58,9 +58,18 @@ is mocked. The check of the real committed model, record and prior is not a unit
   property, CRLF line ends, a byte order mark, compact layout or an extra blank line exits 1 with `STALE: the training
   record is not`.
 - **Prior file in the check**: a prior file edited after the record was written exits 1 with `concept prior changed` and
-  `record's prior block describes`; a garbage prior file exits 1 with `concept prior is not usable`, one of another
-  catalog with `different concept catalog` and a missing one with `was not found`, always exit 1 and not 2; running
-  `train-prior` again on unchanged data leaves the record byte for byte as it was and the check passes.
+  `record's prior block describes`; each field of the prior block of a trained folder edited alone exits 1: a changed
+  file hash or weight count with `concept prior file differs from the one the record's prior block describes`, a changed
+  regularization, prune threshold or natural weight with `prior was fitted with other settings`, a changed data hash
+  with `prior block was recorded for other data`, a changed `lemmaCvCorrect` or `lemmaCvRows` (the basis points kept
+  consistent) with `held-out-lemma cross-validation differs from the recomputed one`, and a changed `lemmaCvBp`, a
+  changed `lemmaCvCorrect` alone or a `lemmaCvCorrect` above the rows with the record being not valid
+  (`lemmaCvBp is not the accuracy`, `out of range`); after a training row changes, the check exits 1 with
+  `prior block was recorded for other data`, training again refreshes the block (the data hash and the counts) and
+  leaves the prior file's bytes alone, and the check passes; a garbage prior file exits 1 with
+  `concept prior is not usable`, one of another catalog with `different concept catalog` and a missing one with
+  `was not found`, always exit 1 and not 2; running `train-prior` again on unchanged data leaves the record byte for
+  byte as it was and the check passes.
 
 #### Test Scenarios
 
@@ -133,8 +142,14 @@ trained from the small fixture, so the refusal in `train` is the call of this me
 
 **Tests**: `TrainCommand_Run_CheckAfterPriorFileChanged_ExitsOneNamingThePrior`,
 `TrainCommand_Run_CheckWithMissingOrUnusablePrior_ExitsOneNamingThePrior`,
-`TrainCommand_Run_CheckAfterTrainPriorWithSameInputs_StaysCurrent`
+`TrainCommand_Run_CheckAfterTrainPriorWithSameInputs_StaysCurrent`,
+`TrainPriorCommand_Check_PriorBlockFieldEdited_ExitsOneNamingTheField` (a theory over eleven edits of the prior block of
+the grouped fixture, which scores rows in the cross-validation),
+`TrainPriorCommand_Train_AfterDataChange_RefreshesThePriorBlockAndKeepsThePriorFile`
 
 The prior file of a trained folder is changed in its scale metadata line (still a valid prior), replaced by garbage, by
-a file with another catalog hash and deleted. The last test runs `train-prior` on the unchanged fixture and compares the
-record text before and after, then the check.
+a file with another catalog hash and deleted. The next test runs `train-prior` on the unchanged fixture and compares the
+record text before and after, then the check. Each field of the prior block is edited alone in a current record (the
+hash, the data hash, the weight count, the three settings, each cross-validation count with the basis points kept
+consistent, and three inconsistent edits) and the check is run; a training row is then changed, the check shows the data
+hash of the block as stale and one training run refreshes it.

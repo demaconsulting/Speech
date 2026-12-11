@@ -67,7 +67,12 @@ hashed into a table that other words share) and the fit has no random element: t
 that group's rows (taken in canonical content order), the settings and the prior, so **editing the rows of one word
 changes the stored weights of that word and of no other**. With `--check` it retrains with the settings in the record
 and fails when the committed model, record or prior file is stale, naming what differs: the data, the tagger, the
-concept catalog, the prior file, the feature stream, the recipe, the versions or the weights.
+concept catalog, the prior file, the feature stream, the recipe, the versions or the weights. The check verifies every
+field of the record's `prior` block too (the file's hash and weight count, the settings, the data hash and the
+held-out-lemma cross-validation, which it recomputes in a few seconds; the prior file itself is never refitted) and
+requires `training.json` to be exactly the text the trainer writes (a byte-order mark, CRLF, an added, repeated or
+reordered property or any other formatting makes it stale). After a change of the data, `train` refreshes the prior
+block for the unchanged prior file.
 
 Options:
 

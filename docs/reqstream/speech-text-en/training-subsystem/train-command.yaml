@@ -150,16 +150,24 @@ sections:
               - id: SpeechTextEn-Training-TrainCommand-CheckPriorFile
                 title: >-
                   The TrainCommand class shall, with the check option, verify the concept prior file by its
-                  hash against the prior block of the record without ever refitting it, and shall give the
-                  exit code 1, naming the prior, when the file differs from the one the record describes,
-                  is missing, is not valid or was fitted with another concept catalog, and shall keep a
-                  current record current when the prior command is run again on unchanged inputs.
+                  hash against the prior block of the record without ever refitting it, shall verify every
+                  other field of the prior block (the weight count against the file, the regularization,
+                  prune threshold and natural weight against the recipe, the data hash against the data it
+                  reads, and the held-out-lemma cross-validation counts and basis points by recomputing
+                  them), and shall give the exit code 1, naming the prior or the field, when the file differs
+                  from the one the record describes, is missing, is not valid or was fitted with another
+                  concept catalog or any field of the block was edited, and shall keep a current record
+                  current when the prior command is run again on unchanged inputs; the training command
+                  shall refresh the block, without changing the prior file, when the data changed.
                 justification: |
                   The prior is frozen and shared by every headword, so a change of it moves every word's
-                  weights and must be a deliberate step. Verifying it by its hash, and never refitting it,
-                  is what makes a change of the shared layer visible, and a missing or damaged file is a
-                  stale input to report, not a crash.
+                  weights and must be a deliberate step. Verifying the file by its hash, and never refitting
+                  it, is what makes a change of the shared layer visible; the rest of the block is the
+                  reviewed evidence of how the layer generalizes, so it is recomputed (a few seconds) rather
+                  than trusted, and a missing or damaged file is a stale input to report, not a crash.
                 tests:
                   - TrainCommand_Run_CheckAfterPriorFileChanged_ExitsOneNamingThePrior
                   - TrainCommand_Run_CheckWithMissingOrUnusablePrior_ExitsOneNamingThePrior
                   - TrainCommand_Run_CheckAfterTrainPriorWithSameInputs_StaysCurrent
+                  - TrainPriorCommand_Check_PriorBlockFieldEdited_ExitsOneNamingTheField
+                  - TrainPriorCommand_Train_AfterDataChange_RefreshesThePriorBlockAndKeepsThePriorFile

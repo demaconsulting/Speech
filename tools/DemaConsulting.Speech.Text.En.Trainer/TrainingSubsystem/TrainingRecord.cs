@@ -107,9 +107,10 @@ internal sealed record EvaluationSettings(
 ///     What the frozen concept prior was fitted from and how well it generalizes, as <c>train-prior</c> recorded it.
 /// </summary>
 /// <remarks>
-///     <c>train --check</c> verifies the <see cref="Sha256"/> against the file and the fit settings against the recipe; it never
-///     refits the prior (it is frozen), so the data hash and the cross-validation here are the reviewed evidence of how the file
-///     was made.
+///     <c>train --check</c> verifies every field: the <see cref="Sha256"/> and the weight count against the file, the fit settings
+///     against the recipe, the <see cref="DataSha256"/> against the data the check reads, and the cross-validation by recomputing it
+///     (the five folds fit a prior each, a few seconds); it never refits the prior file itself, which is frozen. A block that is not
+///     consistent with itself (see <see cref="Validate"/>) is not a valid record.
 /// </remarks>
 /// <param name="Sha256">The SHA-256 (hex) of the <c>concept-prior.tsv</c> bytes.</param>
 /// <param name="DataSha256">The data hash of the corpus the prior was fitted from.</param>
@@ -129,7 +130,26 @@ internal sealed record PriorRecord(
     int NaturalWeight,
     int LemmaCvCorrect,
     int LemmaCvRows,
-    int LemmaCvBasisPoints);
+    int LemmaCvBasisPoints)
+{
+    /// <summary>
+    ///     Checks that the block is consistent with itself: the counts are not negative, the correct rows do not exceed the rows
+    ///     scored and the basis points are the accuracy of those counts (<see cref="PriorCrossValidation.BasisPointsOf"/>).
+    /// </summary>
+    /// <exception cref="InvalidDataException">The block is not consistent; the message names the fields.</exception>
+    public void Validate()
+    {
+        if (WeightCount < 0 || LemmaCvCorrect < 0 || LemmaCvRows < 0 || LemmaCvCorrect > LemmaCvRows)
+        {
+            throw new InvalidDataException("the prior block's weight count or held-out-lemma counts are out of range (lemmaCvCorrect must be 0 to lemmaCvRows)");
+        }
+
+        if (LemmaCvBasisPoints != PriorCrossValidation.BasisPointsOf(LemmaCvCorrect, LemmaCvRows))
+        {
+            throw new InvalidDataException("the prior block's lemmaCvBp is not the accuracy of its lemmaCvCorrect and lemmaCvRows");
+        }
+    }
+}
 
 /// <summary>
 ///     What the training read: hashes of the inputs and the row counts the trainer saw.
@@ -436,6 +456,7 @@ internal sealed record TrainingRecord(
                 Section(prior, "lemmaCvCorrect").GetInt32(),
                 Section(prior, "lemmaCvRows").GetInt32(),
                 Section(prior, "lemmaCvBp").GetInt32());
+            recordedPrior.Validate();
 
             var recordedInputs = new TrainingInputs(
                 Section(inputs, "dataSha256").GetString() ?? string.Empty,

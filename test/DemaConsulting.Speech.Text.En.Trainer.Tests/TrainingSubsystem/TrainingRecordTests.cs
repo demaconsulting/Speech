@@ -300,6 +300,42 @@ public sealed class TrainingRecordTests
         }
     }
 
+    /// <summary>Proves a prior block that is not consistent with itself is rejected when the record is parsed: a basis-point value that is not the accuracy of the counts, counts out of range and a negative weight count.</summary>
+    /// <param name="valid">The text of the sample's prior block to damage.</param>
+    /// <param name="invalid">The damaged text.</param>
+    [Theory]
+    [InlineData("\"lemmaCvBp\": 9274", "\"lemmaCvBp\": 9275")]
+    [InlineData("\"lemmaCvBp\": 9274", "\"lemmaCvBp\": 0")]
+    [InlineData("\"lemmaCvCorrect\": 14811", "\"lemmaCvCorrect\": 14810")]
+    [InlineData("\"lemmaCvCorrect\": 14811", "\"lemmaCvCorrect\": 15972")]
+    [InlineData("\"lemmaCvCorrect\": 14811", "\"lemmaCvCorrect\": -1")]
+    [InlineData("\"lemmaCvRows\": 15971", "\"lemmaCvRows\": 15972")]
+    [InlineData("\"weightCount\": 285,\n    \"lambda\"", "\"weightCount\": -1,\n    \"lambda\"")]
+    public void TrainingRecord_Parse_InconsistentPriorBlock_ThrowsInvalidDataException(string valid, string invalid)
+    {
+        // Arrange
+        var json = Sample.ToJson().Replace(valid, invalid, StringComparison.Ordinal);
+        Assert.NotEqual(Sample.ToJson(), json);
+
+        // Act
+        var exception = Assert.Throws<InvalidDataException>(() => TrainingRecord.Parse(json));
+
+        // Assert
+        Assert.Contains("prior block", exception.Message, StringComparison.Ordinal);
+    }
+
+    /// <summary>Proves the accuracy of a prior block is computed in basis points, rounded half up, and 0 when no row was scored (an empty prior records no rows).</summary>
+    [Fact]
+    public void PriorRecord_Validate_EmptyAndExactCounts_AreConsistent()
+    {
+        // Act / Assert
+        new PriorRecord("p", "d", 0, 10, 30, 2, 0, 0, 0).Validate();
+        new PriorRecord("p", "d", 3, 10, 30, 2, 1, 2, 5000).Validate();
+        new PriorRecord("p", "d", 3, 10, 30, 2, 2, 3, 6667).Validate();
+        Assert.Equal(6667, PriorCrossValidation.BasisPointsOf(2, 3));
+        Assert.Equal(0, PriorCrossValidation.BasisPointsOf(0, 0));
+    }
+
     /// <summary>Proves a setting outside its range is rejected when the record is parsed.</summary>
     [Theory]
     [InlineData("\"scale\": 32", "\"scale\": 0")]

@@ -12,7 +12,15 @@ namespace DemaConsulting.Speech.Text.En.Trainer.TrainingSubsystem;
 internal sealed record PriorCrossValidation(int Correct, int Rows, IReadOnlyList<int> FoldCorrect, IReadOnlyList<int> FoldRows)
 {
     /// <summary>Gets the accuracy in basis points (9290 is 92.90%), rounded half up; 0 when no row was scored.</summary>
-    public int BasisPoints => Rows == 0 ? 0 : (int)(((2L * Correct * 10_000) + Rows) / (2L * Rows));
+    public int BasisPoints => BasisPointsOf(Correct, Rows);
+
+    /// <summary>
+    ///     Computes an accuracy in basis points, rounded half up.
+    /// </summary>
+    /// <param name="correct">The rows decided correctly; 0 to <paramref name="rows"/>.</param>
+    /// <param name="rows">The rows scored; not negative.</param>
+    /// <returns>The accuracy (9290 is 92.90%); 0 when no row was scored.</returns>
+    public static int BasisPointsOf(int correct, int rows) => rows == 0 ? 0 : (int)(((2L * correct * 10_000) + rows) / (2L * rows));
 }
 
 /// <summary>

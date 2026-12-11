@@ -27,7 +27,10 @@ written down.
 - `PriorRecord`: what the frozen concept prior was made from and how well it generalizes, as `train-prior` recorded it:
   the SHA-256 of the file, the data hash of the corpus it was fitted from, its weight count, the regularization, prune
   threshold and natural weight it was fitted with, and the held-out-lemma cross-validation as the rows correct, the rows
-  scored and the accuracy in basis points
+  scored and the accuracy in basis points. `Validate` requires counts that are not negative, correct rows that do not
+  exceed the rows scored and basis points that are the accuracy of those counts (`PriorCrossValidation.BasisPointsOf`,
+  rounded half up); `Parse` applies it, so an inconsistent block is not a valid record. `train --check` verifies every
+  field of the block (see *TrainCommand Design*)
 - `TrainingInputs`: what the training read: the data hash, the feature stream hash, the tagger version, the feature-set
   version, the inventory version, the trainer version, the concept catalog version and hash, the hash of the concept
   prior file, and for the training and the development file the number of rows, of rows used, of rows skipped because
