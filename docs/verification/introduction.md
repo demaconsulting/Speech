@@ -83,7 +83,8 @@ The following software items of the SpeechTextEn system are also covered; it is 
   **TrainingDataSubsystem** (the `check-data` command that verifies the training data in `data/text-en/`: the strict
   file reader, the typed loader, the manifest verifier, the span validator, the finding collector, the schema,
   license, leakage, evaluation-overlay and corpus checks and the command entry), the **TrainingSubsystem** (the
-  `train` and `evaluate` commands, including the overlay evaluation with and without the cue priors), the
+  `train-prior`, `train` and `evaluate` commands: the exact per-headword fit and its solver, the frozen concept prior,
+  the quality study and flip report, and the overlay evaluation with and without the cue priors), the
   **ExternalEvaluationSubsystem** (the `evaluate-external` command, offline on fake datasets) and the
   **CorpusSubsystem** (the `corpus` command that fetches and audits the public-domain corpus, offline on
   generated books served by a fake mirror)

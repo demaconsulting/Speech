@@ -46,7 +46,8 @@ internal sealed class TrainingFixture : IDisposable
         BaseDirectory = Path.Combine(Path.GetTempPath(), "texten-training-" + Guid.NewGuid().ToString("N"));
         Root = Path.Combine(BaseDirectory, "data", "text-en");
         Directory.CreateDirectory(Root);
-        ModelDirectory = Path.Combine(BaseDirectory, "model");
+        ScratchDirectory = BaseDirectory + "-scratch";
+        ModelDirectory = Path.Combine(ScratchDirectory, "model");
 
         Table("readings.tsv", ["reading_id", "lemma", "pos_hint", "description", "status"], [
             ["lead.verb", "lead", verbHint, "Verb use of lead, to guide.", "active"],
@@ -128,8 +129,32 @@ internal sealed class TrainingFixture : IDisposable
     /// <summary>Gets the base folder, laid out like a repository root.</summary>
     public string BaseDirectory { get; }
 
-    /// <summary>Gets a model folder inside the base folder.</summary>
+    /// <summary>Gets the folder for scratch output (a sibling of the repository folder, so entirely outside it): the model, record and prior folders of the experiments.</summary>
+    public string ScratchDirectory { get; }
+
+    /// <summary>Gets a model folder inside the scratch folder, outside the repository.</summary>
     public string ModelDirectory { get; }
+
+    /// <summary>Gets the folder of the committed model (<c>src/DemaConsulting.Speech.Text.En/Resources</c> under the base folder).</summary>
+    public string CommittedModelDirectory => Path.Combine(BaseDirectory, "src", "DemaConsulting.Speech.Text.En", "Resources");
+
+    /// <summary>Gets the trainer folder (<c>tools/DemaConsulting.Speech.Text.En.Trainer</c> under the base folder): the committed record, prior and pins.</summary>
+    public string TrainerDirectory => Path.Combine(BaseDirectory, "tools", "DemaConsulting.Speech.Text.En.Trainer");
+
+    /// <summary>Gets the committed model file.</summary>
+    public string CommittedModel => Path.Combine(CommittedModelDirectory, "heteronyms.bin");
+
+    /// <summary>Gets the committed training record.</summary>
+    public string CommittedRecord => Path.Combine(TrainerDirectory, "training.json");
+
+    /// <summary>Gets the committed frozen concept prior.</summary>
+    public string CommittedPrior => Path.Combine(TrainerDirectory, "concept-prior.tsv");
+
+    /// <summary>Gets the folder of the committed evaluation record (<c>docs/evaluation/text-en</c> under the base folder).</summary>
+    public string CommittedEvaluationDirectory => Path.Combine(BaseDirectory, "docs", "evaluation", "text-en");
+
+    /// <summary>Gets the folder of the committed external evaluation record.</summary>
+    public string CommittedExternalDirectory => Path.Combine(CommittedEvaluationDirectory, "external");
 
     /// <summary>
     ///     Gets the full path of a file of the data root.
@@ -211,6 +236,11 @@ internal sealed class TrainingFixture : IDisposable
         if (Directory.Exists(BaseDirectory))
         {
             Directory.Delete(BaseDirectory, true);
+        }
+
+        if (Directory.Exists(ScratchDirectory))
+        {
+            Directory.Delete(ScratchDirectory, true);
         }
     }
 

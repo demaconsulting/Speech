@@ -11,7 +11,7 @@ public sealed class EvaluationRecordTests : IDisposable
     /// <summary>A temporary folder for record files.</summary>
     private readonly string _directory = Path.Combine(Path.GetTempPath(), "texten-record-" + Guid.NewGuid().ToString("N"));
 
-    /// <summary>A hand-built evaluation: one natural holdout set, gated at 94.00%, with three rows of readings, and two seeds.</summary>
+    /// <summary>A hand-built evaluation: one natural holdout set, gated at 94.00%, with three rows of readings, and a ten-refit margin.</summary>
     private static readonly EvaluationReport Sample = new(
         "abc123",
         EvaluationSettings.Default with { GateThresholds = [new GateThreshold("holdout-natural", 9400)] },
@@ -34,10 +34,7 @@ public sealed class EvaluationRecordTests : IDisposable
                 new BootstrapInterval(266, 9426, 9300, 9550, true),
                 [new RowReading("h-2", "read.past", "read.past"), new RowReading("h-1", "read.past", "read.present"), new RowReading("h-3", "bass.fish", "bass.music")]),
         ],
-        [
-            new SeedResult(1, [new SeedSetCount("holdout-independent", 1972, 1900), new SeedSetCount("holdout-natural", 1167, 1100)]),
-            new SeedResult(2, [new SeedSetCount("holdout-independent", 1972, 1910), new SeedSetCount("holdout-natural", 1167, 1090)]),
-        ]);
+        Margin: new MarginReport(10, 7, [new MarginSetResult("holdout-natural", 1167, 9400, [1090, 1095, 1100, 1105, 1110, 1100, 1100, 1100, 1100, 1100])]));
 
     /// <inheritdoc/>
     public void Dispose()
@@ -113,6 +110,95 @@ public sealed class EvaluationRecordTests : IDisposable
         Assert.Empty(EvaluationRecord.Compare(Sample, _directory));
     }
 
+    /// <summary>Proves a folder without the two gate files has no committed state (a first write), and that the state a write leaves reads back as the rows and images it holds.</summary>
+    [Fact]
+    public void EvaluationRecord_ReadCommitted_MissingOrWrittenFiles_AreNoStateOrTheRecordedState()
+    {
+        // Arrange
+        EvaluationRecord.Write(Sample, _directory);
+
+        // Act
+        var state = EvaluationRecord.ReadCommitted(_directory);
+
+        // Assert
+        Assert.Null(EvaluationRecord.ReadCommitted(Path.Combine(_directory, "nothing-here")));
+        Assert.NotNull(state);
+        Assert.Equal("abc123", state.ImageSha256);
+        Assert.Equal("abc123", state.PreviousImageSha256);
+        Assert.Equal(3, state.Rows.Count);
+        Assert.Equal("read.present", state.Rows[("holdout-natural", "h-1")].Current);
+    }
+
+    /// <summary>
+    ///     Proves the committed gate state is read only in the one text the tool writes: a defect that keeps every value (a carriage
+    ///     return, a byte order mark, a missing or extra line feed, an empty line, a blank around a cell, a repeated or reordered row or
+    ///     key, another header, an invalid byte sequence) makes the read throw instead of using the file, as the previous column of the
+    ///     next record rotates from it.
+    /// </summary>
+    /// <param name="defect">The defect and the file it is made in, as <c>file:defect</c>.</param>
+    [Theory]
+    [InlineData("rows:crlf")]
+    [InlineData("rows:byte-order-mark")]
+    [InlineData("rows:no-final-newline")]
+    [InlineData("rows:empty-line")]
+    [InlineData("rows:blank-around-cell")]
+    [InlineData("rows:repeated-row")]
+    [InlineData("rows:unordered-rows")]
+    [InlineData("rows:four-cells")]
+    [InlineData("rows:other-header")]
+    [InlineData("rows:empty-cell")]
+    [InlineData("rows:invalid-utf8")]
+    [InlineData("gate:crlf")]
+    [InlineData("gate:byte-order-mark")]
+    [InlineData("gate:no-final-newline")]
+    [InlineData("gate:empty-line")]
+    [InlineData("gate:blank-around-cell")]
+    [InlineData("gate:repeated-key")]
+    [InlineData("gate:images-reordered")]
+    [InlineData("gate:other-header")]
+    [InlineData("gate:three-cells")]
+    [InlineData("gate:invalid-utf8")]
+    public void EvaluationRecord_ReadCommitted_NotCanonicalFile_ThrowsInvalidDataException(string defect)
+    {
+        // Arrange
+        EvaluationRecord.Write(Sample, _directory);
+        var (file, kind) = (defect[..defect.IndexOf(':', StringComparison.Ordinal)], defect[(defect.IndexOf(':', StringComparison.Ordinal) + 1)..]);
+        var path = Path.Combine(_directory, file == "rows" ? EvaluationRecord.GateRowsFile : EvaluationRecord.GateFile);
+        var good = File.ReadAllText(path);
+        var lines = good[..^1].Split('\n').ToList();
+        var bytes = kind switch
+        {
+            "crlf" => Utf8(good.Replace("\n", "\r\n", StringComparison.Ordinal)),
+            "byte-order-mark" => [0xEF, 0xBB, 0xBF, .. Utf8(good)],
+            "no-final-newline" => Utf8(good[..^1]),
+            "empty-line" => Utf8(string.Join('\n', lines.Take(2)) + "\n\n" + string.Join('\n', lines.Skip(2)) + "\n"),
+            "blank-around-cell" => Utf8(good.Replace("h-2\t", "h-2 \t", StringComparison.Ordinal).Replace("abc123\n", "abc123 \n", StringComparison.Ordinal)),
+            "repeated-row" => Utf8(good + lines[^1] + "\n"),
+            "unordered-rows" => Utf8(string.Join('\n', [lines[0], lines[2], lines[1], .. lines.Skip(3)]) + "\n"),
+            "four-cells" => Utf8(good.Replace("\th-3\t", "\th-3\tx\t", StringComparison.Ordinal)),
+            "other-header" => Utf8(good.Replace(file == "rows" ? "set\tid" : "key\tvalue", file == "rows" ? "set\tname" : "key\tdata", StringComparison.Ordinal)),
+            "empty-cell" => Utf8(good.Replace("\tread.present\tread.present\n", "\t\tread.present\n", StringComparison.Ordinal)),
+            "repeated-key" => Utf8(good + "confidence_percent\t95\n"),
+            "images-reordered" => Utf8(string.Join('\n', [lines[0], lines[2], lines[1], .. lines.Skip(3)]) + "\n"),
+            "three-cells" => Utf8(good.Replace("image_sha256\tabc123\n", "image_sha256\tabc123\textra\n", StringComparison.Ordinal)),
+            _ => [0xFF, 0xFE, 0xFD],
+        };
+        Assert.NotEqual(Utf8(good), bytes);
+        File.WriteAllBytes(path, bytes);
+
+        // Act
+        var exception = Assert.Throws<InvalidDataException>(() => EvaluationRecord.ReadCommitted(_directory));
+
+        // Assert: the message names the file, and the write refuses to rotate from it as well
+        Assert.Contains(Path.GetFileName(path), exception.Message, StringComparison.Ordinal);
+        Assert.Throws<InvalidDataException>(() => EvaluationRecord.Write(Sample, _directory));
+    }
+
+    /// <summary>Encodes a text as UTF-8 without a byte order mark.</summary>
+    /// <param name="text">The text.</param>
+    /// <returns>The bytes.</returns>
+    private static byte[] Utf8(string text) => new System.Text.UTF8Encoding(false).GetBytes(text);
+
     /// <summary>Proves a rewrite with the same model image keeps the committed previous column and image, and a new row gets '-'.</summary>
     [Fact]
     public void EvaluationRecord_Write_SameModel_KeepsThePreviousColumn()
@@ -176,23 +262,30 @@ public sealed class EvaluationRecordTests : IDisposable
         Assert.Contains("holdout-natural\t>=0.900\t1027\t1000\t9737\t0\n", files[EvaluationRecord.ConfidenceFile]);
     }
 
-    /// <summary>Proves the seed file lists each seed per gate set and the mean, minimum, maximum and threshold by rule.</summary>
+    /// <summary>Proves the margin file lists per gate set the floor, the shipped accuracy, the refit statistics in basis points and every refit's count.</summary>
     [Fact]
-    public void EvaluationRecord_Render_Seeds_HasRowsAndSpread()
+    public void EvaluationRecord_Render_Margin_HasFloorShippedAndStatistics()
     {
         // Act
-        var seeds = EvaluationRecord.Render(Sample)[EvaluationRecord.SeedsFile];
+        var margin = EvaluationRecord.Render(Sample)[EvaluationRecord.MarginFile];
 
-        // Assert: natural 1100/1167 = 9426 and 1090/1167 = 9340; independent 1900/1972 = 9635 and 1910/1972 = 9686
+        // Assert: mean 1100 of 1167 = 9426; sd 5.27 = 45; mean - 2 sd = 1089.46 = 9335 (rounded down); the shipped model 1100 of 1167 = 9426
         Assert.Equal(
-            "seed\tholdout-independent_rows\tholdout-independent_correct\tholdout-independent_bp\tholdout-natural_rows\tholdout-natural_correct\tholdout-natural_bp\n"
-            + "1\t1972\t1900\t9635\t1167\t1100\t9426\n"
-            + "2\t1972\t1910\t9686\t1167\t1090\t9340\n"
-            + "mean\t\t\t9661\t\t\t9383\n"
-            + "min\t\t\t9635\t\t\t9340\n"
-            + "max\t\t\t9686\t\t\t9426\n"
-            + $"threshold_by_rule\t\t\t{HeteronymEvaluator.DeriveGateThreshold([1900, 1910], 1972)}\t\t\t{HeteronymEvaluator.DeriveGateThreshold([1100, 1090], 1167)}\n",
-            seeds);
+            "set\trows\tfloor_bp\tshipped_correct\tshipped_bp\trefits\tseed\tmean_bp\tsd_bp\tmean_minus_2sd_bp\tmin_correct\tmax_correct\tcounts\n"
+            + "holdout-natural\t1167\t9400\t1100\t9426\t10\t7\t9426\t45\t9335\t1090\t1110\t1090,1095,1100,1105,1110,1100,1100,1100,1100,1100\n",
+            margin);
+    }
+
+    /// <summary>Proves the margin file holds its header only when the study was not run.</summary>
+    [Fact]
+    public void EvaluationRecord_Render_MarginNotRun_HasHeaderOnly()
+    {
+        // Act
+        var margin = EvaluationRecord.Render(Sample with { Margin = null })[EvaluationRecord.MarginFile];
+
+        // Assert
+        Assert.Single(margin.Split('\n', StringSplitOptions.RemoveEmptyEntries));
+        Assert.StartsWith("set\trows\tfloor_bp\t", margin, StringComparison.Ordinal);
     }
 
     /// <summary>Proves the overlays are appended after the data sets, leaving every line of the data sets unchanged, and are listed per row and per slice with and without the cue priors.</summary>
@@ -243,7 +336,7 @@ public sealed class EvaluationRecordTests : IDisposable
         }
 
         Assert.Equal(plain[EvaluationRecord.GateFile], files[EvaluationRecord.GateFile]);
-        Assert.Equal(plain[EvaluationRecord.SeedsFile], files[EvaluationRecord.SeedsFile]);
+        Assert.Equal(plain[EvaluationRecord.MarginFile], files[EvaluationRecord.MarginFile]);
 
         // Assert: the per-row and the per-slice files
         Assert.Equal(
@@ -288,14 +381,101 @@ public sealed class EvaluationRecordTests : IDisposable
         EvaluationRecord.Write(Sample, _directory);
         var current = EvaluationRecord.Compare(Sample, _directory);
         File.AppendAllText(Path.Combine(_directory, EvaluationRecord.SummaryFile), "extra\n");
-        File.Delete(Path.Combine(_directory, EvaluationRecord.SeedsFile));
+        File.Delete(Path.Combine(_directory, EvaluationRecord.MarginFile));
 
         // Act
         var stale = EvaluationRecord.Compare(Sample, _directory);
 
         // Assert
         Assert.Empty(current);
-        Assert.Equal([EvaluationRecord.SeedsFile, EvaluationRecord.SummaryFile], stale);
+        Assert.Equal([EvaluationRecord.MarginFile, EvaluationRecord.SummaryFile], stale);
+    }
+
+    /// <summary>Proves the declared file set of the record is exactly what is rendered, and the files of the earlier layout are not part of it.</summary>
+    [Fact]
+    public void EvaluationRecord_RecordFiles_AreExactlyTheRenderedFiles()
+    {
+        // Act
+        var rendered = EvaluationRecord.Render(Sample).Keys.Order(StringComparer.Ordinal).ToArray();
+
+        // Assert
+        Assert.Equal(rendered, EvaluationRecord.RecordFiles.Order(StringComparer.Ordinal).ToArray());
+        Assert.Equal(["seeds.tsv"], EvaluationRecord.ObsoleteFiles);
+        Assert.Empty(EvaluationRecord.RecordFiles.Intersect(EvaluationRecord.ObsoleteFiles));
+    }
+
+    /// <summary>Proves a folder with exactly the record files is current, also with its README and the external record folder, and a folder that is not there holds nothing unexpected.</summary>
+    [Fact]
+    public void EvaluationRecord_Unexpected_RecordReadmeAndExternalFolder_AreAllowed()
+    {
+        // Arrange
+        EvaluationRecord.Write(Sample, _directory);
+        File.WriteAllText(Path.Combine(_directory, "README.md"), "# Record\n");
+        Directory.CreateDirectory(Path.Combine(_directory, "external"));
+        File.WriteAllText(Path.Combine(_directory, "external", "summary.tsv"), "not looked at\n");
+
+        // Act / Assert
+        Assert.Empty(EvaluationRecord.Compare(Sample, _directory));
+        Assert.Empty(EvaluationRecord.Unexpected(_directory));
+        Assert.Empty(EvaluationRecord.Unexpected(Path.Combine(_directory, "nothing-here")));
+    }
+
+    /// <summary>
+    ///     Proves a seeds.tsv left behind by the earlier layout is reported (the record files alone are current, which is the defect), and
+    ///     <c>Write</c> deletes it and says so, leaves the record files, the README and the external folder alone, and a second write has nothing to delete.
+    /// </summary>
+    [Fact]
+    public void EvaluationRecord_WriteAfterSeedsFile_DeletesTheObsoleteFileOnly()
+    {
+        // Arrange
+        EvaluationRecord.Write(Sample, _directory);
+        File.WriteAllText(Path.Combine(_directory, "seeds.tsv"), "old\n");
+        File.WriteAllText(Path.Combine(_directory, "README.md"), "# Record\n");
+        Directory.CreateDirectory(Path.Combine(_directory, "external"));
+        var stale = EvaluationRecord.Compare(Sample, _directory);
+        var before = EvaluationRecord.Unexpected(_directory);
+
+        // Act
+        var removed = EvaluationRecord.Write(Sample, _directory);
+        var again = EvaluationRecord.Write(Sample, _directory);
+
+        // Assert
+        Assert.Empty(stale);
+        Assert.Equal(["seeds.tsv"], before);
+        Assert.Equal(["seeds.tsv"], removed);
+        Assert.Empty(again);
+        Assert.False(File.Exists(Path.Combine(_directory, "seeds.tsv")));
+        Assert.True(File.Exists(Path.Combine(_directory, "README.md")));
+        Assert.True(Directory.Exists(Path.Combine(_directory, "external")));
+        Assert.Empty(EvaluationRecord.Unexpected(_directory));
+        Assert.Empty(EvaluationRecord.Compare(Sample, _directory));
+    }
+
+    /// <summary>Proves any other file or folder is reported in name order, only <c>Write</c>'s own obsolete names are ever deleted, and another letter case of a record file name is that file exactly when the file system says so.</summary>
+    [Fact]
+    public void EvaluationRecord_Unexpected_OtherFilesAndFolders_AreReportedAndNeverDeleted()
+    {
+        // Arrange
+        EvaluationRecord.Write(Sample, _directory);
+        File.WriteAllText(Path.Combine(_directory, "notes.txt"), "mine\n");
+        File.WriteAllText(Path.Combine(_directory, "README.txt"), "not the README\n");
+        Directory.CreateDirectory(Path.Combine(_directory, "old-run"));
+        Directory.CreateDirectory(Path.Combine(_directory, "README.md.d"));
+
+        // Act
+        var reported = EvaluationRecord.Unexpected(_directory);
+        var removed = EvaluationRecord.Write(Sample, _directory);
+
+        // Assert
+        Assert.Equal(["README.md.d", "README.txt", "notes.txt", "old-run"], reported);
+        Assert.Empty(removed);
+        Assert.Equal(reported, EvaluationRecord.Unexpected(_directory));
+
+        // Another case of a record file name is that file when the file system ignores case
+        File.Delete(Path.Combine(_directory, EvaluationRecord.MarginFile));
+        File.WriteAllText(Path.Combine(_directory, "MARGIN.TSV"), "x\n");
+        var upperIsTheFile = File.Exists(Path.Combine(_directory, EvaluationRecord.MarginFile));
+        Assert.Equal(!upperIsTheFile, EvaluationRecord.Unexpected(_directory).Contains("MARGIN.TSV"));
     }
 
     /// <summary>

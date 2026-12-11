@@ -43,7 +43,10 @@ permission is replaced by a verified download.
 theory over eight defects: short commit, parent, absolute and backslash paths, HTTP archive address, unsorted rows,
 wrong schema and wrong header), `ExternalSourcePins_Load_InvalidUtf8InFilesTsv_ThrowsNamingFilesTsv`,
 `ExternalSourcePins_Load_InvalidUtf8InJson_ThrowsNamingJson`, `ExternalSourcePins_Load_InvalidByteCount_Throws` (a
-theory over eight byte counts: negative, signed, not a number, beyond 64 bits and beyond 16 MiB),
+theory over thirteen byte counts: negative, signed, not a number, beyond 64 bits, beyond 16 MiB, and a leading zero, a
+fraction, an exponent and white space around a valid number), `ExternalSourcePins_Load_NotCanonicalFilesTsv_Throws` (a
+carriage return, a byte order mark, a missing or extra final line feed and a size with a leading zero, each refused with
+a message that starts with the file name),
 `ExternalSourcePins_Load_MissingFile_Throws`
 
 Each edit of one pins file, and each malformed pin, throws `InvalidDataException` with a message that contains the

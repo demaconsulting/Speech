@@ -1,0 +1,127 @@
+---
+# Software Unit Requirements for LogisticSolver
+#
+# These requirements describe the design-level behavior of the LogisticSolver unit (and the LogisticRow, SolverStop and
+# LogisticSolution values that are documented with it), the deterministic minimizer of the regularized multinomial
+# logistic objective that the Text.En trainer fits every headword group and the shared concept prior with, decomposing
+# the parent SpeechTextEn TrainingSubsystem requirements. Each requirement states one observable behavior.
+#
+# Covered by test/DemaConsulting.Speech.Text.En.Trainer.Tests/TrainingSubsystem/LogisticSolverTests.cs.
+
+sections:
+  - title: SpeechTextEn Requirements
+    sections:
+      - title: TrainingSubsystem Requirements
+        sections:
+          - title: LogisticSolver Requirements
+            requirements:
+              - id: SpeechTextEn-Training-LogisticSolver-Optimum
+                title: >-
+                  The LogisticSolver class shall return weights that minimize the L2-regularized, weighted
+                  negative log-likelihood of the correct candidate of every row, so that the largest gradient
+                  component at the returned weights is below the requested tolerance and no small change of
+                  any weight lowers the objective.
+                justification: |
+                  The objective has one minimum, so a solver that reaches it gives weights that depend on the
+                  rows and nothing else: not on the order the rows were visited and not on a random seed.
+                  That is what lets the trainer promise that a word's weights are a function of that word's
+                  rows. The gradient is the certificate that the minimum was reached, so it is checked
+                  against an independent computation.
+                tests:
+                  - LogisticSolver_Solve_SingleParameter_ReachesTheAnalyticStationaryPoint
+                  - LogisticSolver_Solve_GeneratedProblem_HasVanishingGradientAtTheSolution
+                  - LogisticSolver_Objective_AtTheSolution_IsNotLargerThanAtNeighbors
+
+              - id: SpeechTextEn-Training-LogisticSolver-Offsets
+                title: >-
+                  The LogisticSolver class shall add the fixed offset of each candidate to its score, so that
+                  the optimum is the one of the problem in which the offsets are given.
+                justification: |
+                  The frozen concept prior is a fixed score that every headword's fit takes as given. A word
+                  must learn only what the shared layer leaves unexplained, so the offsets have to enter the
+                  scores and not the weights.
+                tests:
+                  - LogisticSolver_Solve_OffsetOnTheCorrectCandidate_ShiftsTheStationaryPoint
+
+              - id: SpeechTextEn-Training-LogisticSolver-RepeatedParameters
+                title: >-
+                  The LogisticSolver class shall count a parameter that a candidate lists more than once once
+                  for each occurrence in the score of that candidate.
+                justification: |
+                  A feature that occurs twice in a sentence counts twice in the score the runtime computes.
+                  A fit that counted it once would learn weights for a score the classifier never computes.
+                tests:
+                  - LogisticSolver_Solve_RepeatedParameter_CountsOncePerOccurrence
+
+              - id: SpeechTextEn-Training-LogisticSolver-RowWeights
+                title: >-
+                  The LogisticSolver class shall give a row of weight w the same optimum as w identical rows
+                  of weight 1.
+                justification: |
+                  The owner counts natural sentences more than generated ones, and the bootstrap study
+                  counts a resampled row as often as it was drawn. Both are row weights, and a weight must
+                  mean exactly "this many copies" or the two uses would not mean what they say.
+                tests:
+                  - LogisticSolver_Solve_RowWeight_EqualsRepeatingTheRow
+
+              - id: SpeechTextEn-Training-LogisticSolver-Regularization
+                title: >-
+                  The LogisticSolver class shall shrink a weight more the greater the strength of its own
+                  penalty is, with one strength for each parameter.
+                justification: |
+                  The families of features differ in how easily they memorize a training sentence, so the
+                  recipe gives each family its own strength. The strength has to act on exactly its own
+                  parameters for the recipe to mean what it says.
+                tests:
+                  - LogisticSolver_Solve_StrongerRegularization_ShrinksTheWeight
+
+              - id: SpeechTextEn-Training-LogisticSolver-EmptyProblem
+                title: >-
+                  The LogisticSolver class shall return the zero weights as converged at once for a problem
+                  without rows, and an empty weight vector as converged for a problem without parameters.
+                justification: |
+                  A group can have all of its rows left out of a refit, and a candidate can have no feature.
+                  Neither is an error, and neither may make the solver loop or throw.
+                tests:
+                  - LogisticSolver_Solve_NoRows_ReturnsZeroWeights
+                  - LogisticSolver_Solve_NoParameters_ConvergesWithAnEmptyVector
+
+              - id: SpeechTextEn-Training-LogisticSolver-StopReason
+                title: >-
+                  The LogisticSolver class shall report why it stopped, as converged when the gradient is
+                  below the tolerance, as not converged when the iteration limit was reached first, and as no
+                  progress when no step length decreases the objective, and shall never return a result that
+                  did not meet the tolerance as converged.
+                justification: |
+                  The trainer refuses a group whose weights are not the optimum, and it can only do so if the
+                  solver tells the truth about what it reached. A problem on a scale the solver cannot handle
+                  must end with an outcome and not loop forever.
+                tests:
+                  - LogisticSolver_Solve_IterationLimit_ReportsNotConverged
+                  - LogisticSolver_Solve_ImpossibleScale_ReportsNoProgress
+
+              - id: SpeechTextEn-Training-LogisticSolver-BitExact
+                title: >-
+                  The LogisticSolver class shall return the same bits for the same problem every time, and
+                  the recorded bits for a fixed generated problem on every platform.
+                justification: |
+                  The trained model is verified by training it again and comparing the bytes, on every
+                  operating system of the build matrix. That only works if the solver's floating-point
+                  arithmetic is identical everywhere, so a recorded solution is a tripwire that shows at once
+                  when a platform computes it differently.
+                tests:
+                  - LogisticSolver_Solve_SameProblemTwice_GivesIdenticalBits
+                  - LogisticSolver_Solve_GoldenProblem_GivesTheRecordedBits
+
+              - id: SpeechTextEn-Training-LogisticSolver-InputValidation
+                title: >-
+                  The LogisticSolver class shall reject with an exception, before any work, a missing rows or
+                  strengths argument, an iteration limit below 1, a tolerance that is not finite and positive,
+                  a strength that is not finite and positive, and a malformed row (no candidate, a gold
+                  candidate outside the list, offsets that do not match the candidates or are not finite, a
+                  weight that is not finite and positive, a parameter outside the vector).
+                justification: |
+                  A malformed row would give a meaningless optimum or an index outside the arrays. A
+                  defect of the caller has to surface at once and name what is wrong.
+                tests:
+                  - LogisticSolver_Solve_MalformedInput_Throws

@@ -290,18 +290,22 @@ Verifies the trainer's requirements through the one observable interface of each
 a malformed or changed file, a wrong label or span, a sentence, document or template shared between splits, a missing
 attribution file, an overlap with a synthetic external set) makes the command fail with a finding that names the check;
 the labels themselves are not claimed correct. Training is verified on a small data folder written in code: two
-trainings of the same inputs give the same image and record, the fixture model has a pinned hash (its identity on every
-operating system is evidenced by the CI build matrix, not by one local run), the holdout files have no influence,
-unusable rows are counted, the trainer and the analyzer decide alike on every aligned row, and the evaluation figures,
-gate exit codes and record follow the fixture exactly. The overlay evaluation runs on a fixture regression overlay and
+trainings of the same inputs give the same image, prior file and record, the fixture model has a pinned hash (its
+identity on every operating system is evidenced by the CI build matrix, not by one local run), the holdout files have no
+influence, editing the rows of some words changes the weights of those words only (also on the committed data), the
+frozen prior file keeps its bytes when rows change, unusable rows are counted, the trainer and the analyzer decide alike
+on every aligned row, and the evaluation figures, gate exit codes, margin study, flip report and record follow the
+fixture exactly. The overlay evaluation runs on a fixture regression overlay and
 generalization set: the figures with and without the cue priors and their family-clustered intervals are reported, the
 results are appended to the evaluation record without changing its earlier lines, and a cue-unsolvable row that a cue
-can act on stops the evaluation. Three tests run against the committed files: the committed model and record are what
-retraining produces, the committed model passes the statistical gate on its four scored sets through the analyzer that
-embeds it, and the committed external record has the expected files with a strict numeric grammar. External evaluation
+can act on stops the evaluation. Three tests run against the committed files: the committed model, prior and record are
+what retraining produces, the committed model passes the statistical gate on its four scored sets through the analyzer
+that embeds it, and the committed external record has the expected files with a strict numeric grammar. External
+evaluation
 runs on hand-written fake datasets in fake archives with matching pins: **no automated test uses the network, the real
 datasets or a sentence of them**. A tampered or malformed source is refused with exit code 2 and no figure, unusable
-rows are counted by reason, the seed study reports its spread and intervals, and neither the output nor the record holds
+rows are counted by reason, each set has one deterministic result with its intervals, and neither the output nor the
+record holds
 any dataset text. The external figures themselves are not asserted by any automated test: they come from a local run,
 are committed as the external evaluation record and are claimed exactly as that record and its limits state them. The
 public-domain corpus command runs on three generated books served by a fake mirror: fetching with pins and the audit
@@ -334,8 +338,9 @@ honest:
   which is evidenced by the upstream package's regression tests, with the remaining gap stated for the repository
   owner's approval
 - **Trainer scenarios** pass when the real committed data passes `check-data` and each seeded defect is reported by the
-  check that owns it; the fixture model is repeatable with the pinned hash; holdout files have no influence; the trainer
-  and the analyzer decide alike; the evaluation figures, gate and record follow the fixture; the committed model,
-  training record and evaluation record are what retraining and evaluation produce and the committed model passes the
-  gate; and a fake external source is verified, converted, evaluated and recorded while a tampered or malformed input
-  exits 2 with no figure and no dataset text appears in the output or the record
+  check that owns it; the fixture model is repeatable with the pinned hash; holdout files have no influence; the edit of
+  one word changes that word only; the trainer and the analyzer decide alike; the evaluation figures, gate and record
+  follow the fixture; the committed model, prior, training record and evaluation record are what retraining and
+  evaluation produce and the committed model passes the gate; and a fake external source is verified, converted,
+  evaluated and recorded while a tampered or malformed input exits 2 with no figure and no dataset text appears in the
+  output or the record

@@ -160,6 +160,65 @@ public sealed class ReadingInventoryTests
         Assert.Throws<NotSupportedException>(() => candidates[0] = "x.y");
     }
 
+    /// <summary>Proves the headword groups of the embedded inventory: lemmas that share a form are one group (<i>wound</i> with <i>wind</i>), every form's candidates lie in one group, the groups are named by their smallest lemma and numbered in name order, and every reading has a role.</summary>
+    [Fact]
+    public void ReadingInventory_Groups_EmbeddedTables_JoinLemmasThatShareAFormAndNameGroupsBySmallestLemma()
+    {
+        // Act
+        var inventory = ReadingInventory.Default;
+        Assert.True(inventory.TryGetReadingIndex("wind.coil", out var windCoil));
+        Assert.True(inventory.TryGetReadingIndex("wound.injury", out var woundInjury));
+        Assert.True(inventory.TryGetReadingIndex("record.noun", out var recordNoun));
+
+        // Assert: the pinned shape of the group structure of revision 3
+        Assert.Equal(196, inventory.GroupCount);
+        Assert.Equal(inventory.GroupOf(windCoil), inventory.GroupOf(woundInjury));
+        Assert.NotEqual(inventory.GroupOf(windCoil), inventory.GroupOf(recordNoun));
+        Assert.Equal("wind", inventory.GroupName(inventory.GroupOf(woundInjury)));
+        Assert.Equal("record", inventory.GroupName(inventory.GroupOf(recordNoun)));
+
+        // Assert: the candidates of every form are in one group, the groups are in ordinal name order and every group has a reading
+        for (var form = 0; form < inventory.FormCount; form++)
+        {
+            var candidates = inventory.GetCandidates(form).ToArray();
+            Assert.All(candidates, reading => Assert.Equal(inventory.GroupOf(candidates[0]), inventory.GroupOf(reading)));
+        }
+
+        var names = Enumerable.Range(0, inventory.GroupCount).Select(inventory.GroupName).ToArray();
+        Assert.Equal(names.Order(StringComparer.Ordinal), names);
+        Assert.Equal(inventory.GroupCount, Enumerable.Range(0, inventory.ReadingCount).Select(inventory.GroupOf).Distinct().Count());
+        Assert.Equal("noun", inventory.RoleOf(recordNoun));
+        Assert.Equal("injury", inventory.RoleOf(woundInjury));
+    }
+
+    /// <summary>Proves the groups depend on the shared forms only, not on the order of the tables: a chain of lemmas joined through two forms is one group whatever the row order, and a lemma with no shared form is a group of its own.</summary>
+    [Fact]
+    public void ReadingInventory_Groups_HandBuiltTables_AreTheConnectedComponentsOfSharedForms()
+    {
+        // Arrange: a joins b through "ab", b joins c through "bc"; d stands alone
+        var readings = ReadingsHeader + "c.x\tc\tNOUN\td\tactive\nb.x\tb\tNOUN\td\tactive\nb.y\tb\tVERB\td\tactive\na.x\ta\tNOUN\td\tactive\nd.x\td\tNOUN\td\tactive\n";
+        var forms = FormsHeader + "bc\tc.x\torigin\nbc\tb.x\torigin\nab\ta.x\torigin\nab\tb.y\torigin\nd\td.x\torigin\n";
+        var reversed = ReadingsHeader + "d.x\td\tNOUN\td\tactive\na.x\ta\tNOUN\td\tactive\nb.y\tb\tVERB\td\tactive\nb.x\tb\tNOUN\td\tactive\nc.x\tc\tNOUN\td\tactive\n";
+
+        // Act
+        var inventory = Parse(readings, forms);
+        var other = Parse(reversed, forms);
+
+        // Assert: groups a (with b and c) and d, named by the smallest lemma
+        Assert.Equal(2, inventory.GroupCount);
+        Assert.Equal(["a", "d"], Enumerable.Range(0, inventory.GroupCount).Select(inventory.GroupName));
+        foreach (var id in new[] { "a.x", "b.x", "b.y", "c.x" })
+        {
+            Assert.True(inventory.TryGetReadingIndex(id, out var reading));
+            Assert.Equal(0, inventory.GroupOf(reading));
+            Assert.True(other.TryGetReadingIndex(id, out var otherReading));
+            Assert.Equal(0, other.GroupOf(otherReading));
+        }
+
+        Assert.True(inventory.TryGetReadingIndex("d.x", out var alone));
+        Assert.Equal(1, inventory.GroupOf(alone));
+    }
+
     /// <summary>Proves a hand-built valid table parses, with one ambiguous and one single-candidate form and the supplied version.</summary>
     [Fact]
     public void ReadingInventory_Parse_ValidTables_BuildsInventory()

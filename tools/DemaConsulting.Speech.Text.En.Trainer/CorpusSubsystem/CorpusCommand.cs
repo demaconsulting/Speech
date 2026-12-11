@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Globalization;
 using DemaConsulting.Speech.Text.En.Trainer.TrainingDataSubsystem;
+using DemaConsulting.Speech.Text.En.Trainer.TrainingSubsystem;
 
 namespace DemaConsulting.Speech.Text.En.Trainer.CorpusSubsystem;
 
@@ -302,14 +303,7 @@ internal static class CorpusCommand
     {
         var external = Path.Combine(root, "external");
         var cache = options.Cache is null ? Path.Combine(external, "cluster-corpus") : Path.GetFullPath(options.Cache, currentDirectory);
-        var realRoot = LeakageChecker.ResolveRealPath(root);
-        var realRepository = Path.GetFullPath(Path.Combine(realRoot, "..", ".."));
-        var realCache = LeakageChecker.ResolveRealPath(cache);
-        if (!LeakageChecker.IsLexicallyInside(realCache, Path.Combine(realRoot, "external")) && LeakageChecker.IsLexicallyInside(realCache, realRepository))
-        {
-            throw new InvalidDataException($"the cache folder must be inside {external} (git-ignored) or outside the repository; refusing {cache}");
-        }
-
+        CommittedArtifacts.Of(root).RequireCacheFolder(cache);
         return new CorpusPaths(root, cache);
     }
 

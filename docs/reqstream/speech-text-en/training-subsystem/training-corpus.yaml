@@ -18,17 +18,17 @@ sections:
               - id: SpeechTextEn-Training-TrainingCorpus-InputFiles
                 title: >-
                   The TrainingCorpus class shall read exactly four files of the data folder, the training
-                  rows, the development rows, the reading inventory and its forms, in file order, shall
-                  never read a holdout file, so that the corpus is the same whether a holdout file is
-                  present, absent or altered, and shall provide a SHA-256 hash of the four input files that
-                  changes when any of them changes and does not change when any other file of the data
-                  folder changes.
+                  rows, the development rows, the reading inventory and its forms, shall hold the rows of
+                  the training and development files in the order of the files, shall never read a holdout
+                  file, so that the corpus is the same whether a holdout file is present, absent or altered,
+                  and shall provide a SHA-256 hash of the four input files that changes when any of them
+                  changes and does not change when any other file of the data folder changes.
                 justification: |
                   A holdout set only measures a model that never saw it. The loader is the one place the
                   training data enters the trainer, so keeping every holdout file out of it keeps every
-                  later step free of holdout influence, and the file order makes the rows, and therefore
-                  the training, reproducible. A hash of exactly the inputs that can change the model lets
-                  the check find a stale model without flagging an unrelated edit of a documentation file.
+                  later step free of holdout influence. A hash of exactly the inputs that can change the
+                  model lets the check find a stale model without flagging an unrelated edit of a
+                  documentation file.
                 tests:
                   - TrainingCorpus_Load_Fixture_PreparesRowsInFileOrder
                   - TrainingCorpus_Load_HoldoutFilesMissingOrGarbage_GivesTheSameCorpus
@@ -38,9 +38,9 @@ sections:
                 title: >-
                   The TrainingCorpus class shall prepare each labeled row by running the analyzer's own
                   tokenizer, part-of-speech tagger and feature extractor on its sentence, shall mark the
-                  row aligned, with its features, its tag and whether its word has more than one candidate
-                  reading, only when exactly one runtime token has the span of the row's target, and shall
-                  otherwise mark the row not aligned, with no features, and count it.
+                  row aligned, with its features and its tag and whether its word has more than one
+                  candidate reading, only when exactly one runtime token has the span of the row's target,
+                  and shall otherwise mark the row not aligned, with no features, and count it.
                 justification: |
                   The model is only as good as the match between the examples it learns from and the
                   contexts the analyzer presents to it. A row whose target the analyzer does not see as one

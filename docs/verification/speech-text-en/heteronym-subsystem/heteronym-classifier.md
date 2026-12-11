@@ -2,8 +2,10 @@
 
 #### Verification Approach
 
-`HeteronymClassifier` (with `HeteronymPrediction`) and `HeteronymModelProvider` (with `ModelLoadStatus`) are verified by
-automated unit tests in `test/DemaConsulting.Speech.Text.En.Tests/HeteronymSubsystem/HeteronymClassifierTests.cs`. The
+`HeteronymClassifier` (with `HeteronymPrediction`, the explanation records and `FeatureDescriber`) and
+`HeteronymModelProvider` (with `ModelLoadStatus`) are verified by
+automated unit tests in `test/DemaConsulting.Speech.Text.En.Tests/HeteronymSubsystem/HeteronymClassifierTests.cs` and
+`FeatureDescriberTests.cs`. The
 decision tests use the real inventory, the real feature extractor and the real model writer with hand-built weights: a
 single weight on the bias feature of one reading makes the expected winner and the expected softmax confidence exact,
 so the formulas are checked against closed-form values, not against the implementation. The contexts are described
@@ -26,6 +28,12 @@ stream, and the real fixture model for the success path. No fake of the classifi
   weights; the confidence equals the temperature-calibrated softmax of the top candidate for two and three candidates
   (to twelve decimals); a form with one candidate returns that reading with confidence 1; a target outside the
   sentence is rejected for both kinds of form
+- **Model scoring**: a model that names only the readings of one word and gives a large bias to one of them decides that
+  word by it, leaves the candidates of another word a tie, and gives a reading it does not name the score 0 (no per-word
+  weight and no shared prior, so it cannot beat a named reading by a prior; the shipped model names every reading of the
+  inventory, so none of its decisions depends on this); a shared prior of a role for every concept that holds adds to
+  the readings of that role (that the model names) and makes the role win with the confidence the closed-form softmax
+  gives
 - **Adjective cue**: with a model that prefers the time reading of `minute` by a quarter of the cue's odds, a word
   tagged `ADJ` after a degree adverb or coordinated with an adjective gets `minute.tiny`, while the same model keeps
   `minute.time` when the word is tagged `NOUN`, when the word before it is a degree word tagged `ADJ` or when the
@@ -89,13 +97,36 @@ stream, and the real fixture model for the success path. No fake of the classifi
   `NOUN`, and when a model is sure of the present; the embedded model reads the flagged sentences, the compounds
   `reread`, `misread` and `proofread` in a past and in a present sentence and the controls (`He read as I might have.`,
   `He said I read too much.`) as the grammar says
-- **Model compatibility**: a model for a newer inventory is rejected while an older or equal one is accepted; null
-  arguments are rejected
+- **Model compatibility**: a model for a newer inventory, a model of another feature set and a model of another concept
+  catalog (another version or another hash of the tables) are rejected while an older or equal inventory with the
+  embedded catalog is accepted; null arguments are rejected
+- **Explanation**: for every ambiguous form of the inventory, in two sentences, with a model that has a weight for every
+  feature of the sentence and every candidate and a shared prior for every concept and role, the terms of each candidate
+  add up to its integer score, the chosen reading equals the one `Classify` returns, the confidence equals it exactly
+  and equals the softmax of the explained scores (to twelve decimals), no term is 0 or unnamed, and the kinds concept,
+  shared concept, part of speech, structure, lexical and bias all occur. A model trained on the record examples explains
+  *They will record the meeting.* with named terms for the bias, the words around the target, the bag, the structure and
+  tag features, and one term for every concept that holds (counted with the catalog); without the text, or with a text
+  that does not belong to the tokens, the names keep their template and offset and show no word. The adjective cue is a
+  term `cue: adjective` of exactly the integer bonus on the adjective reading only; the metal context cue is the term
+  `cue: context (lead.metal)` of 192 (3.0 log-odds) and the model's bias is the only term of the other reading; the
+  shared prior gives one term per active concept, named with the role, for the candidate whose role has weights, and
+  none for the other. The runner-up and the margin are exact (the margin 106 is the cue 141 minus the bias 35), the
+  margin terms are the largest differences by name and an `all other` remainder and add up to the margin, an exact tie
+  gives the first candidate, the next one as runner-up, a margin of 0 and no terms, a single-candidate form gives one
+  candidate without a runner-up or terms, a target outside the sentence is rejected for both kinds of form, the observer
+  is not called, and concurrent callers get the single-threaded explanation term for term
+- **Feature names**: the extractor's features of a real target all get a specific, unique name with and without the
+  text; words are shown normalized (lower case, a number as `<num>`, the sentence markers `<S>` and `</S>`), punctuation
+  shows the sentence edge, none or the mark (with the text), and tags, tag pairs, classes, distances and positions are
+  named from their codes
+- **Allocation**: 1,000 classifications of an ambiguous form after warm-up allocate 0 bytes on the calling thread
 - **Thread safety and observer**: concurrent callers obtain the single-threaded results; the observer receives the
   running count of model-scored classifications only
 - **Model supply**: the embedded provider is configured and loads the embedded model, the provider with no source is
   not configured and has no model, concurrent first requests all receive a classifier whose predictions equal those
-  of a sequentially obtained one, and an absent, corrupt, unreadable, newer-inventory or other-feature-set model is
+  of a sequentially obtained one, and an absent, corrupt, unreadable, newer-inventory, other-feature-set or
+  other-concept-catalog model is
   reported as a status value with no classifier and never as an exception. Whether a source is opened lazily, once, and
   whether a failure is cached rather than retried are design choices (see *HeteronymClassifier Design*) and are not
   asserted
@@ -119,6 +150,29 @@ of 128 on the middle candidate makes it win with the confidence e^2 / (e^2 + 2).
 returns its only reading with confidence exactly 1. A target that is negative, equal to the sentence length or
 `int.MaxValue` throws `ArgumentOutOfRangeException` naming `target` for an ambiguous form, and a target equal to the
 length does so for a single-candidate form.
+
+##### Model scoring
+
+**Tests**: `HeteronymClassifier_Classify_ReadingsTheModelDoesNotName_ScoreZeroAndOtherHeadwordsAreIsolated`,
+`HeteronymClassifier_Classify_SharedPrior_AddsToTheRoleOfEveryCandidate`,
+`HeteronymClassifier_ScoreModel_ReadingTheModelDoesNotName_GetsNoSharedPrior`,
+`HeteronymClassifier_ScoreModel_ReadingTheModelNames_GetsItsSharedPrior`,
+`HeteronymModel_Embedded_NamesEveryReadingOfTheInventory`,
+`HeteronymClassifier_Classify_TwoCandidates64Apart_ConfidenceIsCalibratedSoftmax`
+
+A model that holds a bias of 200 for `lead.metal` alone (it names no other reading) makes `lead` in
+`We saw the lead there .` the metal, while `record` in `I want to record it .` is the tie of an empty model
+(`record.noun`, confidence exactly 0.5): the weight of the lead group does not reach the record candidates, and the
+readings the model does not name score 0. A model that names the readings of `record` and holds a prior of 64 for the
+role `verb` for every concept that holds for `record` in `I want to record it .` makes `record.verb` win with the
+confidence 1/(1+e^-(n*64/64)), n being the number of concepts that hold (to nine decimals); the weight of a candidate's
+own group and the prior of its role are the only evidence. A model that names `record.noun` only, with a prior of 32 for
+the role `noun` and of 64 for the role `verb`, scores `record.noun` n*32 and the reading it does not name exactly 0 (the
+64 of its role is not given to it), so the named reading wins in the classification and in the explanation: the
+explanation lists the n prior terms of the named reading, none for the other, and the terms add up to each score; with
+both readings named the verb reading wins by its larger prior and both scores equal the sum of their terms. The shipped
+model names every reading of the inventory (checked by a test), so the rule changes none of its decisions. The scenario
+of the confidence formula (the bias of `record.verb` at 64) is also described under *Decision*.
 
 ##### Adjective cue
 
@@ -290,11 +344,14 @@ with `reread` in full), own-written sentences for each class and the compounds: 
 ##### Model compatibility
 
 **Tests**: `HeteronymClassifier_Constructor_InventoryVersionCompatibility_IsChecked`,
+`HeteronymClassifier_Constructor_FeatureSetAndConceptCatalogCompatibility_IsChecked`,
 `HeteronymClassifier_Constructor_NullArgument_ThrowsArgumentNullException`
 
 A model written for the inventory revision plus one is rejected with an `InvalidDataException` whose message names the
-newer inventory; models for revision 1 and for the current revision are accepted. A null inventory and a null model
-throw `ArgumentNullException`.
+newer inventory; models for revision 1 and for the current revision are accepted. A model whose header names a feature
+set one above the build's is rejected as a different feature set; a model with one bit of the embedded catalog's hash
+flipped and a model with another concepts version are rejected as a different concept catalog; a model written for the
+embedded catalog is accepted. A null inventory and a null model throw `ArgumentNullException`.
 
 ##### Thread safety and observer
 
@@ -302,7 +359,8 @@ throw `ArgumentNullException`.
 `HeteronymClassifier_Classify_Observer_ReceivesRunningCount`
 
 A classifier over the fixture model, four sentences with `record` and sixteen tasks of 200 rounds each classify the
-same contexts; every prediction equals the single-threaded prediction. The observer (the test seam that lets a caller
+same contexts; every prediction equals the single-threaded prediction (the explanation's concurrency is verified under
+*Explanation*). The observer (the test seam that lets a caller
 act at an exact classification, for example to cancel) is not called for a single-candidate form, and three
 classifications of an ambiguous form call it with 1, 2 and 3.
 
@@ -313,7 +371,8 @@ classifications of an ambiguous form call it with 1, 2 and 3.
 `HeteronymModelProvider_GetClassifier_NoModel_ReportsNotShipped`,
 `HeteronymModelProvider_GetClassifier_CorruptOrFailingSource_ReportsInvalid`,
 `HeteronymModelProvider_GetClassifier_ModelOfNewerInventory_ReportsIncompatible`,
-`HeteronymModelProvider_GetClassifier_ModelOfOtherFeatureSet_ReportsIncompatible`
+`HeteronymModelProvider_GetClassifier_ModelOfOtherFeatureSet_ReportsIncompatible`,
+`HeteronymModelProvider_GetClassifier_OtherConceptCatalog_ReportsIncompatible`
 
 The embedded provider is configured and returns a classifier with status `Loaded`, while the provider with no source is
 not configured, returns no classifier and reports `NotShipped`. Thirty-two concurrent first requests each receive a
@@ -322,4 +381,52 @@ classifier from a separate, sequentially used provider does, and the provider ex
 with no model gives `NotShipped` and no classifier, however often it is asked. A model with its last byte changed, a
 source that throws `IOException` and one that throws `UnauthorizedAccessException` all give `Invalid` and no
 classifier without throwing. A well-formed model written for a newer inventory gives `Incompatible` and no classifier,
-and so does a well-formed model whose header names another feature-set version (2 and 65,535).
+and so does a well-formed model whose header names another feature-set version (1, 3 and 65,535) and one that names
+another concepts hash.
+
+##### Explanation
+
+**Tests**: `HeteronymClassifier_Explain_EveryAmbiguousForm_TermsSumToTheScoreAndMatchClassify`,
+`HeteronymClassifier_Explain_RecordModelWithText_NamesEveryKindOfFeature`,
+`HeteronymClassifier_Explain_WithoutTextOrWithForeignText_NamesKeepTemplateAndOffset`,
+`HeteronymClassifier_Explain_AdjectiveCue_IsATermOfTheAdjectiveReading`,
+`HeteronymClassifier_Explain_ContextCue_NamesTheReadingAndScalesTheLogOdds`,
+`HeteronymClassifier_Explain_SharedPrior_ListsEachConceptOfTheRole`,
+`HeteronymClassifier_Explain_RunnerUpAndMarginTerms_BreakTheMarginDown`,
+`HeteronymClassifier_Explain_NoWeights_IsATieWithNoTerms`,
+`HeteronymClassifier_Explain_SingleCandidateForm_HasNoRunnerUpAndNoTerms`,
+`HeteronymClassifier_Explain_TargetOutsideSentence_ThrowsArgumentOutOfRangeException`,
+`HeteronymClassifier_Explain_Observer_IsNotCalled`,
+`HeteronymClassifier_Explain_ConcurrentCallers_GetSingleThreadedExplanations`
+
+The exactness test builds, for every ambiguous form of the inventory, a sentence with the form after *the* and one with
+it after *will*, tags them with the real tagger, and writes a model whose weights for every feature of those sentences
+and every candidate are a fixed pseudo-random mix of positive, negative and absent values, with a shared prior of
+varying weight for every concept and role. For each sentence it checks the acceptance criteria above against
+`Classify` on the same model: identical reading and confidence, terms that add up to every candidate's score, scores
+that reproduce the confidence, and every kind of term present. The naming tests use the model trained on the record
+examples (every feature of *They will record the meeting.* has a weight for the verb reading, so each appears as a term)
+and check the exact names, for example `word[-1]=will`, `bigram[-2,-1]=they will`, `bag: meeting` and `class[-1]=modal`.
+The cue tests use the tags of the existing cue tests and closed-form integers: the adjective bonus is `round(64 * 2.2)`
+= 141 and the metal context cue `round(64 * 3.0)` = 192. The shared-prior test gives the verb role a weight of 64 for
+every concept that holds, so the verb reading has that many terms of 64 and the margin is their sum.
+
+##### Feature names
+
+**Tests**: `FeatureDescriber_Describe_EveryTemplate_HasASpecificName`,
+`FeatureDescriber_Describe_WordsMarkersNumbersAndPunctuation_AreShown`,
+`FeatureDescriber_Describe_CodesAndPositions_AreNamed`
+(in `test/DemaConsulting.Speech.Text.En.Tests/HeteronymSubsystem/FeatureDescriberTests.cs`)
+
+The first test extracts every feature of a real target with the extractor's observer and names each with and without the
+text: none falls back to the generic `feature n(a,b)` name and all names are unique. The second checks words (a
+capitalized word is shown lower case, `Dr.` keeps its period), the number form, the sentence markers and the three
+punctuation values. The third checks tags, tag pairs, classes, distances, positions, the concept name and the fallback
+name of an unknown template.
+
+##### Allocation
+
+**Tests**: `HeteronymClassifier_Classify_AmbiguousForm_AllocatesNothing`
+
+After five warm-up calls, a thousand classifications of `record` in a sentence on the model trained on the record
+examples allocate exactly 0 bytes on the calling thread.

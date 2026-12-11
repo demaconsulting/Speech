@@ -41,8 +41,8 @@ written. The default and outside-repository cache folders are the only ones acce
 by reason and the remaining rows evaluated; a sentence with non-ASCII characters before the target is evaluated at the
 target; the committed benchmark mapping resolves to readings of the committed inventory.
 
-**Seed variance and output.** The seed study prints each seed with its interval and the record holds the per-seed rows
-with a consistent mean, minimum and maximum; neither the printed output nor any record file contains a sentence or a
+**Single result and output.** One summary row is written for each set and there is no seed line on the console and no
+file for repeated trainings in the record; neither the printed output nor any record file contains a sentence or a
 label of the fixtures.
 
 **Command contract.** Failures of every kind exit 2 with no figure, a good cache exits 0 and a record that was never
@@ -56,7 +56,7 @@ written is stale (exit 1); the committed record files are well formed.
 `ExternalEvaluationSubsystem_Evaluate_TamperedCache_IsRefusedWithNoFigures`
 
 With an empty cache, `--fetch --write` downloads the two fake sources (two fetches), exits 0 with an empty error stream
-and writes the seven record files; the cache holds exactly the pinned files, the sources file lists the commit and
+and writes the six record files; the cache holds exactly the pinned files, the sources file lists the commit and
 listing hash of each pin, and the conversion file has the counts of each set (for the benchmark, two rows skipped as
 duplicates of the other dataset). With one byte of a cached file changed and no `--fetch`, the command exits 2, names
 the source and the file, prints no accuracy, baseline or interval line and writes no record.
@@ -73,16 +73,15 @@ Sentences with non-ASCII characters before the target, whose offsets are in byte
 row lost. The committed benchmark mapping has one row for each reading key of each word, every identifier in it is a
 reading and a candidate of its word, and the two keys of a word map to different readings.
 
-#### Seed study and no dataset text
+#### Single result and no dataset text
 
-**Tests**: `ExternalEvaluationSubsystem_Seeds_ReportSpreadAndIntervals`,
+**Tests**: `ExternalEvaluationSubsystem_NoSeedStudy_OneDeterministicResultPerSet`,
 `ExternalEvaluationSubsystem_Output_HoldsNoDatasetText`
 
-With `--seeds` the command retrains with each evaluation seed and prints, for every set and seed, the accuracy and the
-interval of the improvement; the seeds table of the record has the per-seed rows and a mean, minimum and maximum that
-are
-consistent with them. The sentences and labels of the fake sources occur nowhere in the training fixture or the
-command's fixed text, and after a `--write` run none of them occurs in the console output or in any record file.
+A `--fetch --write` run exits 0, prints no line that mentions a seed, writes no file for repeated trainings and a
+summary file whose first column is exactly the three sets in report order. The sentences and labels of the fake sources
+occur nowhere in the training fixture or the command's fixed text, and after a `--write` run none of them occurs in the
+console output or in any record file.
 
 #### Command contract
 
@@ -92,7 +91,7 @@ command's fixed text, and after a `--write` run none of them occurs in the conso
 A missing cache that may not be fetched, a tampered cache, an unknown set and a mapping with an unknown reading
 identifier each exit 2, name the problem on the error stream and print nothing on the output stream; a run with a good
 cache exits 0 and the check of a record that was never written exits 1. The committed external record folder has the
-seven record tables, and every row matches the grammar of its columns and agrees with the committed pins; the test
+six record tables, and every row matches the grammar of its columns and agrees with the committed pins; the test
 verifies the shape of the committed files, not the correctness of the figures.
 
 See also *SpeechTextEn System Verification* and the unit documents `external-source-cache.md`,

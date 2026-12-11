@@ -24,19 +24,33 @@ lower-case ASCII letters. The unit keeps:
 - the reading ids in table order, an index by id, an active flag per reading, an adjective flag per reading (whether
   its `pos_hint`, tags separated by `|`, includes `ADJ`), and the ordinal-sorted read-only list of ids that
   `ReadingIds` returns;
-- for each reading its **label salt** and its **role salt**, computed once when the inventory is built with the hash
-  functions of the feature extractor (see *HeteronymFeatureExtractor Design*), so the classification path never hashes
-  an id;
+- the **headword groups** (below): the group of each reading, and the name of each group;
 - the distinct forms in order of first appearance, and for each form its candidate reading indexes **in the order of
   the rows of `forms.tsv`**, which is also the tie-break order of the classifier (the inventory has no default reading);
 - an open-addressing table of form indexes, with a size that is a power of two and at least twice the number of forms,
   keyed by the folded FNV-1a hash of the form, plus the length of the shortest and of the longest form.
 
+*Headword groups.* A **group** is the unit in which the model is trained and looked up (see *HeteronymModel Design*):
+the set of lemmas that are connected through the forms they share. Two lemmas are in one group when some form of the
+forms table has a candidate reading of each (the form `wound` has `wind.coil` and `wound.injury`, so the lemmas `wind`
+and `wound` are one group), and the relation is closed over chains (a lemma that shares a form with a member joins the
+group). Every candidate list of a form therefore lies in one group, and a lemma that shares no form with another is a
+group of its own. The groups are derived by a union-find over the distinct lemmas in ordinal order, where the smaller
+lemma becomes the root of a set, so the result never depends on the order of the table rows; the group is **named by
+its smallest lemma** by ordinal comparison (`wind` for the group of `wound`), and the groups are numbered in the
+ordinal order of their names. The groups come from the inventory alone and never from training rows, so adding or
+removing rows cannot move a reading into another group. `GroupCount`, `GroupOf(readingIndex)` and `GroupName(group)`
+(internal) expose them; the embedded inventory of revision 3 has 196 groups.
+
+The **role** of a reading (`RoleOf(readingIndex)`, internal) is the role of its id: the text after the first dot
+(`noun` for `record.noun`), shared by the readings of many lemmas; the model keeps a prior for each role.
+
 The inventory is a revision: `Version` is the integer revision of the tables, a constant of the code (`CurrentVersion`)
 that a test checks against the embedded tables, so a change of the data cannot pass without a deliberate decision about
 the revision. **Version policy:** a model records the revision it was trained for and is accepted only by an inventory
-of the same or a higher revision, because a model binds its weights to reading ids through salts and never to table
-positions; the classifier enforces it (see *HeteronymClassifier Design*).
+of the same or a higher revision, because a model binds its weights to reading ids and never to table positions, so a
+newer inventory only adds readings the model never scored; the classifier enforces it (see
+*HeteronymClassifier Design*).
 
 The tables are the repository's `data/text-en/readings.tsv` and `forms.tsv`, embedded by link (the data folder is the
 single source of truth and the files are not copied) under the fixed manifest names
@@ -74,11 +88,13 @@ and reading occurs once.
   table and the folded characters are compared with the stored form. Only a whole tokenizer token can match, and a
   hyphenated compound never does because `-` is not a letter
 - **GetCandidates(formIndex)**, **ReadingIdAt**, **FormAt**, **IsActive**, **IsAdjective**, **IsAuxiliary**,
-  **TryGetReadingIndex**,
-  **LabelSalt**, **RoleSalt**, **FormCount** and **ReadingCount** (internal): the index-based accessors of the
+  **TryGetReadingIndex**, **FormCount** and **ReadingCount** (internal): the index-based accessors of the
   classifier (which reads `IsAdjective` for its adjective cue and `IsAuxiliary`, whether the reading's hint includes
   `AUX`, for its auxiliary cue), the override validation and the tests; the candidates
   are returned as a span over the shared array, in table order
+- **GroupCount**, **GroupOf(readingIndex)**, **GroupName(group)** and **RoleOf(readingIndex)** (internal): the
+  headword groups and the roles above, for the trainer (one fit per group, the rows of a word in its group), the
+  classifier (the model's group of a reading and the role of a candidate) and the tests
  - **IsBaseForm(formIndex, readingIndex)** (internal): whether the form's text is the lemma of the reading (`present`
   for `present.verb`, not `presents`); with `IsAdjective` it decides which candidates get the postnominal cue of the
   classifier, which only a base form can violate the agreement of
@@ -102,10 +118,11 @@ embedded table is a defective build: the failure is deterministic and is neither
 inventory. The public lookups throw only `ArgumentNullException` for a null argument and never fail for any other
 text.
 
-**Dependencies**: the framework and the hash functions of the feature extractor (`FeatureHashing`) for the salts and
-the folded hash. No other unit and no OTS item.
+**Dependencies**: the framework and the hash functions of the feature extractor (`FeatureHashing`) for the folded hash
+of a form. No other unit and no OTS item.
 
-**Callers**: `HeteronymClassifier` and `HeteronymModelProvider` (candidates, salts, version, default inventory),
+**Callers**: `HeteronymClassifier` and `HeteronymModelProvider` (candidates, groups, roles, version, default
+inventory), `HeteronymModel` and `HeteronymModelWriter` (the reading id grammar and the role syntax),
 `EnglishTextAnalyzer` (the allocation-free lookup, through the provider), `PronunciationOverrides` (reading override
-validation: existence, activity and candidacy of a reading id), `TextEnAnnotations` (the id grammar), hosts (the public
-lookups) and the tests.
+validation: existence, activity and candidacy of a reading id), `TextEnAnnotations` (the id grammar), the trainer (the
+groups and the roles of the training rows), hosts (the public lookups) and the tests.

@@ -3,13 +3,15 @@
 #
 # These requirements describe the design-level behavior of the HeteronymEvaluator unit (and the result records
 # that are documented with it), the part of the Text.En trainer that scores a model on a labeled set end to end
-# through the analyzer, with baselines, strata, a clustered confidence interval and the quality gate decision,
+# through the analyzer, with baselines, strata, a clustered confidence interval, the quality gate decision against
+# fixed floors and a count of correct rows for the margin study,
 # decomposing the parent SpeechTextEn TrainingSubsystem requirements. Each requirement states one observable
 # behavior. The input requirement (SpeechTextEn-Training-HeteronymEvaluator-InputValidation) also covers the rows
 # supplied by a caller and is a child of the ExternalEvaluationSubsystem too, whose command evaluates the external
 # sets through this unit.
 #
-# Covered by test/DemaConsulting.Speech.Text.En.Trainer.Tests/TrainingSubsystem/HeteronymEvaluatorTests.cs.
+# Covered by test/DemaConsulting.Speech.Text.En.Trainer.Tests/TrainingSubsystem/HeteronymEvaluatorTests.cs; the
+# count of correct rows is covered by QualityStudyTests.cs in the same folder.
 
 sections:
   - title: SpeechTextEn Requirements
@@ -89,21 +91,23 @@ sections:
               - id: SpeechTextEn-Training-HeteronymEvaluator-GateDecision
                 title: >-
                   The HeteronymEvaluator class shall decide that a model passes the statistical quality gate
-                  only when, for every gate set that has a threshold, the correct rows times 10,000 are at
-                  least the threshold in basis points times the rows, the threshold itself being enough,
+                  only when, for every gate set that has a floor in the evaluation settings, the correct rows
+                  times 10,000 are at least the floor in basis points times the rows, the floor itself being
+                  enough,
                   shall name every set that fails, shall decide that a set without rows does not pass and
                   shall throw InvalidDataException when a gate set was not evaluated, and shall compare, for
                   every aligned row, the reading the trainer's own scoring decides with the reading the
                   analyzer emits, reporting the number compared, mismatched and suppressed and giving the
                   same decided rows when only the trainer's scoring is evaluated.
                 justification: |
-                  The learned classifier is judged statistically, on scored sets, not per sentence. The
-                  point estimate decides in exact integer arithmetic, so the decision is the same on every
-                  platform; the clustered interval is reported for each set but does not decide, because its
-                  lower bound would fail the shipped model on the small sets and its upper bound would accept
-                  almost anything there. The trainer and the analyzer are separate code paths over the same
-                  model, and if they ever disagreed the weights would have been tuned for decisions the
-                  analyzer never makes.
+                  The learned classifier is judged statistically, on scored sets, not per sentence, against
+                  fixed floors: the promised minimum of the deterministic shipped model, which no retraining
+                  or later data change lowers. The point estimate decides in exact integer arithmetic, so
+                  the decision is the same on every platform; the clustered interval is reported for each set
+                  but does not decide, because its lower bound would fail the shipped model on the small sets
+                  and its upper bound would accept almost anything there. The trainer and the analyzer are
+                  separate code paths over the same model, and if they ever disagreed the weights would have
+                  been tuned for decisions the analyzer never makes.
                 tests:
                   - HeteronymEvaluator_DecideGate_EverySetAtThreshold_Passes
                   - HeteronymEvaluator_DecideGate_OneSetBelow_FailsNamingTheSet
@@ -111,22 +115,19 @@ sections:
                   - HeteronymEvaluator_Evaluate_AllSets_TrainerAndAnalyzerAgreeOnEveryRow
                   - HeteronymEvaluator_EvaluateDirect_AgreesWithEndToEndOnTheFixture
 
-              - id: SpeechTextEn-Training-HeteronymEvaluator-GateThresholdDerivation
+              - id: SpeechTextEn-Training-HeteronymEvaluator-CountCorrect
                 title: >-
-                  The HeteronymEvaluator class shall derive the threshold of a gate set from the correct
-                  counts of at least two seeds as the largest whole number of basis points that is at most
-                  10,000 times the mean minus two sample standard deviations over the rows, in exact integer
-                  arithmetic, giving 0 when even 0 is above that, and shall refuse fewer than two counts.
+                  The HeteronymEvaluator class shall count the rows of a set that a model decides correctly
+                  end to end through the real analyzer, without baselines, intervals or parity, and the count
+                  shall equal the number of correct rows that the full evaluation of the same set and model
+                  reports.
                 justification: |
-                  The threshold is the recipe's typical score minus a margin: a model of the same quality
-                  falls below the mean minus two seed standard deviations in about 2.5 percent of training
-                  runs. For five seeds every seed's own count is within 1.789 standard deviations of the
-                  mean (Samuelson's inequality), so the seeds the threshold is derived from pass it by
-                  construction at derivation time; the threshold is a promised minimum, derived only when
-                  the recipe is deliberately changed, and later data or cue changes do not lower it.
+                  The bootstrap margin study scores several refitted models on every gate set, and only the
+                  count of correct rows matters there. A cheap count that could decide differently from the
+                  gate would make the margin a statement about another measure than the floors it is
+                  compared with.
                 tests:
-                  - HeteronymEvaluator_DeriveGateThreshold_FiveSeeds_FloorOfMeanMinusTwoSd
-                  - HeteronymEvaluator_DeriveGateThreshold_EverySeedPasses
+                  - HeteronymEvaluator_CountCorrect_EqualsTheEndToEndEvaluation
 
               - id: SpeechTextEn-Training-HeteronymEvaluator-FlipClassification
                 title: >-

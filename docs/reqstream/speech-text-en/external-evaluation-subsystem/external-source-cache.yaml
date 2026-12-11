@@ -25,13 +25,16 @@ sections:
                   pins file is missing, when the two files disagree on the file count, the total size or
                   the hash of the listing of a source, or when a revision is not a full hexadecimal
                   commit, an archive address is not an HTTPS address of its revision, a path is not a safe
-                  relative path, or the rows are not unique and sorted.
+                  relative path, or the rows are not unique and sorted, and shall read the per-file list only in the
+                  one text it is written in (a byte count in its canonical digits, no byte order mark, carriage return
+                  or missing or extra final line feed), naming the file otherwise.
                 justification: |
                   Everything that the external evaluation reads is defined by the pins, so the committed
                   pins are the one statement of which revision of which dataset is measured. They are in
                   two files so that they are easy to review, and editing one file alone, or loosening a
                   path so that it can leave the cache folder, must be found when the pins are loaded and
-                  not after something was fetched.
+                  not after something was fetched. An edit that keeps every value must not pass as the pins
+                  it was edited from.
                 tests:
                   - ExternalSourcePins_Load_CommittedConfig_IsConsistent
                   - ExternalSourcePins_Load_EditedFilesTsv_FailsConsistencyCheck
@@ -39,6 +42,7 @@ sections:
                   - ExternalSourcePins_Load_InvalidUtf8InFilesTsv_ThrowsNamingFilesTsv
                   - ExternalSourcePins_Load_InvalidUtf8InJson_ThrowsNamingJson
                   - ExternalSourcePins_Load_InvalidByteCount_Throws
+                  - ExternalSourcePins_Load_NotCanonicalFilesTsv_Throws
                   - ExternalSourcePins_Load_MissingFile_Throws
 
               - id: SpeechTextEn-ExternalEvaluation-ExternalSourceCache-VerifiedFetch

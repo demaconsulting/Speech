@@ -2,17 +2,21 @@
 # Software Subsystem Requirements for the SpeechTextEn TrainingSubsystem
 #
 # These requirements describe the subsystem-level behavior of the SpeechTextEn TrainingSubsystem, decomposing
-# the system-level requirements in docs/reqstream/speech-text-en.yaml. The subsystem is the non-shipped train
-# and evaluate commands of the Text.En trainer (tools/DemaConsulting.Speech.Text.En.Trainer): they train the
-# English heteronym model from the committed training and development data and the reading inventory, check
-# that the committed model and its training record are what retraining produces, and measure the model on the
-# development and holdout sets with baselines, a confidence interval and a quality gate decision. It consists of
-# the loader that prepares the rows exactly as the analyzer sees them (TrainingCorpus), the reproducible random
-# source and mathematics (DeterministicRandom, DeterministicMath), the learner (AveragedPerceptronTrainer), the
-# choice of the epoch count and the calibration temperature and the model image (ModelSelection), the training
-# record (TrainingRecord), the train command (TrainCommand), the evaluator (HeteronymEvaluator), the evaluation
-# record (EvaluationRecord), the loader of the evaluation overlays (EvaluationOverlay) and the evaluate command
-# (EvaluateCommand). Each requirement states one observable behavior.
+# the system-level requirements in docs/reqstream/speech-text-en.yaml. The subsystem is the non-shipped
+# train-prior, train and evaluate commands of the Text.En trainer (tools/DemaConsulting.Speech.Text.En.Trainer):
+# they train the English heteronym model from the committed training and development data, the reading
+# inventory, the concept catalog and the frozen concept prior, check that the committed model and its training
+# record are what retraining produces, and measure the model on the development and holdout sets with baselines,
+# a confidence interval, a quality gate decision and the evidence for judging a change (the bootstrap margin and
+# the per-headword flip report). It consists of the loader that prepares the rows exactly as the analyzer sees
+# them (TrainingCorpus), the reproducible random source and mathematics (DeterministicRandom, DeterministicMath),
+# the deterministic convex solver (LogisticSolver), the pinned recipe and its overrides (FitSettings), the
+# per-headword learner (HeteronymTrainer), the audit of the feature keys (FeatureKeyAudit), the frozen concept
+# prior and its cross-validation (ConceptPriorTrainer), the model image (ModelSelection), the training record
+# (TrainingRecord), the train and train-prior commands (TrainCommand, TrainPriorCommand), the evaluator
+# (HeteronymEvaluator), the margin study and the flip report of the quality rule (QualityStudy, FlipReport), the
+# evaluation record (EvaluationRecord), the loader of the evaluation overlays (EvaluationOverlay), the evaluate
+# command (EvaluateCommand) and the one rule that keeps an experiment from the committed files (ArtifactGuard). Each requirement states one observable behavior.
 #
 # Unit-level content lives in per-unit files under
 # docs/reqstream/speech-text-en/training-subsystem/. Covered by
@@ -25,40 +29,49 @@ sections:
         requirements:
           - id: SpeechTextEn-Training-RepeatableModel
             title: >-
-              The TrainingSubsystem shall give, for the same training data, development data, inventory
-              and settings, a model with the same content on every run and on every operating system,
-              byte for byte in its uncompressed form, shall record in every model it builds the inventory
-              version, the feature-set version, the trainer version and the hash of the training data and
-              write with it a record in a deterministic text form that reads back to the same values and
-              is refused, with the reason, when it is damaged or out of range, and shall verify on request
-              that the committed model and its record are what retraining from the current inputs and the
-              recorded settings produces, reporting each way in which they are not, naming it, and not
-              reporting a model whose content is equal but whose compressed form differs, and shall offer
-              an order of visiting the training rows in which added rows leave the relative order of the
-              existing rows unchanged.
+              The TrainingSubsystem shall give, for the same training data, development data, inventory,
+              concept catalog, concept prior and recipe, a model with the same content on every run and on
+              every operating system, byte for byte in its uncompressed form for the same input bytes, with
+              fitted weights that do not depend on the order of the training rows in the training file (the
+              header of the model and the record carry the hash of the exact bytes of the files, so the same
+              rows in another order give the same weights under another data hash), shall record in every model it builds the inventory
+              version, the feature-set version, the trainer version, the concept catalog version and hash and
+              the hash of the training data and write with it a record in a deterministic text form that reads
+              back to the same values and is refused, with the reason, when it is damaged or out of range, and
+              shall verify on request that the committed model and its record are what retraining from the
+              current inputs and the recorded recipe produces, reporting each way in which they are not,
+              naming it, and not reporting a model whose content is equal but whose compressed form differs.
             justification: |
               A model nobody can reproduce cannot be reviewed or trusted. The repeatability rests on the
-              reproducible random source and mathematics, the fixed order of the examples and a learning
-              step that depends on nothing but its inputs. The test pins the hash of the uncompressed
-              model trained from a small fixture; the same hash must come out on every operating system
-              of the build matrix, and that matrix, which runs this test on each system, is the evidence
-              of the identity across systems. The record is what lets anyone retrain the model and verify
-              it, and the runtime refuses a model whose inventory or feature set it does not support. A
-              change to the data, to the tagger or to a setting, or an edit of the model or its record,
-              makes the committed model something the repository can no longer reproduce, and the check
-              lets the build find that before a model ships; naming the cause tells the owner what to do.
-              An order that is stable under added rows lets the effect of new data be measured without
-              the confounding reshuffle of the existing rows.
+              reproducible mathematics, a content-defined order of the examples and a fit that depends on
+              nothing but its inputs, so the same bytes come out of the same input on another machine, and the
+              same weights come out of a shuffled file. The hash of the input is that of its exact bytes,
+              the honest provenance of what was read, so a reordered file is a different input to the check
+              even though its weights are the same.
+              The test pins the hash of the uncompressed model trained from a small fixture; the same hash
+              must come out on every operating system of the build matrix, and that matrix, which runs this
+              test on each system, is the evidence of the identity across systems. The record is what lets
+              anyone retrain the model and verify it, and the runtime refuses a model whose inventory,
+              feature set or concept catalog it does not support. A change to the data, to the tagger, to the
+              catalog or to a setting, or an edit of the model or its record, makes the committed model
+              something the repository can no longer reproduce, and the check lets the build find that before
+              a model ships; naming the cause tells the owner what to do.
             children:
-              - SpeechTextEn-Training-DeterministicRandom-Reproducible
               - SpeechTextEn-Training-DeterministicMath-Accuracy
-              - SpeechTextEn-Training-AveragedPerceptronTrainer-Repeatable
-              - SpeechTextEn-Training-AveragedPerceptronTrainer-StableRowOrder
+              - SpeechTextEn-Training-LogisticSolver-BitExact
+              - SpeechTextEn-Training-HeteronymTrainer-Determinism
+              - SpeechTextEn-Training-HeteronymTrainer-CanonicalRowOrder
               - SpeechTextEn-Training-ModelSelection-Images
+              - SpeechTextEn-Training-ModelSelection-ModelIdentity
+              - SpeechTextEn-Training-ModelSelection-InputsRecord
+              - SpeechTextEn-Training-ModelSelection-FitReport
               - SpeechTextEn-Training-TrainingCorpus-InputFiles
               - SpeechTextEn-Training-TrainingRecord-RoundTrip
+              - SpeechTextEn-Training-TrainingRecord-Layout
               - SpeechTextEn-Training-TrainingRecord-Validation
+              - SpeechTextEn-Training-TrainingRecord-CanonicalText
               - SpeechTextEn-Training-TrainCommand-WritesModelAndRecord
+              - SpeechTextEn-Training-TrainCommand-Report
               - SpeechTextEn-Training-TrainCommand-Check
             tests:
               - TrainingSubsystem_Train_SameInputsTwice_ProduceIdenticalUncompressedImagesAndRecords
@@ -67,49 +80,230 @@ sections:
               - TrainingSubsystem_Train_UnalignedRow_SkippedAndCountedInRecord
               - TrainingSubsystem_TrainCheck_FreshModelIsCurrentAndChangesMakeItStale
               - TrainingSubsystem_TrainCheck_CommittedModelAndRecord_AreCurrent
+              - HeteronymTrainer_Train_RealDataReversedTrainingFile_GivesIdenticalGroupsAndPrior
 
           - id: SpeechTextEn-Training-CommandContract
             title: >-
-              The TrainingSubsystem shall provide a train command and an evaluate command that signal
-              success, a stale model or a failed gate, and a usage, input or data error with different
-              exit codes, that name the row or the file of a data error, that reject settings out of
-              their range, and that let an experiment with other settings never replace the committed
-              model and record.
+              The TrainingSubsystem shall provide a train command, a train-prior command and an evaluate
+              command that signal success, a stale model or a failed gate, and a usage, input or data error
+              with different exit codes, that name the row or the file of a data error, that reject settings
+              out of their range, that refuse to train without a valid concept prior, that refuse to write a
+              model over the size budget, and that let an
+              experiment with other settings never replace the committed model and record.
             justification: |
               The commands are run by hand, by scripts and by the build. A stable exit code contract
               lets them tell a real finding from a mistake, and keeping experiments away from the
-              committed files means the committed model changes only when its owner means it to.
+              committed files means the committed model changes only when its owner means it to. Training
+              needs the frozen prior, so a missing or foreign prior is a mistake that stops the run and says
+              what to do instead of fitting a model the record could not describe. The size of the model is a
+              cost to every user of the package, so a model over the owner's budget is not written.
             children:
               - SpeechTextEn-Training-TrainCommand-UsageAndDataErrors
+              - SpeechTextEn-Training-TrainCommand-PriorFileInput
+              - SpeechTextEn-Training-TrainCommand-PriorFittedWithTheRecipe
+              - SpeechTextEn-Training-TrainCommand-RecipeOverrides
               - SpeechTextEn-Training-TrainCommand-WritesModelAndRecord
+              - SpeechTextEn-Training-TrainCommand-ModelSizeBudget
+              - SpeechTextEn-Training-TrainPriorCommand-UsageAndDataErrors
+              - SpeechTextEn-Training-TrainPriorCommand-Dispatch
               - SpeechTextEn-Training-EvaluateCommand-UsageErrors
               - SpeechTextEn-Training-TrainingCorpus-DataValidation
-              - SpeechTextEn-Training-AveragedPerceptronTrainer-SettingsValidation
+              - SpeechTextEn-Training-FitSettings-Validation
+              - SpeechTextEn-Training-FitSettings-OverrideRejection
+              - SpeechTextEn-Training-HeteronymTrainer-InputValidation
               - SpeechTextEn-Training-ModelSelection-SettingsValidation
+              - SpeechTextEn-Training-LogisticSolver-InputValidation
               - SpeechTextEn-Training-DeterministicRandom-BoundValidation
               - SpeechTextEn-Training-HeteronymEvaluator-InputValidation
             tests:
               - TrainingSubsystem_Program_DispatchesTrainAndEvaluate
               - TrainingSubsystem_Train_LabelNotACandidate_ExitsTwoNamingTheRow
+              - TrainPriorCommand_Program_DispatchesTrainPrior
+              - TrainCommand_Run_NoPriorFile_ExitsTwoSayingToRunTrainPrior
+              - TrainCommand_CheckSizeBudget_BoundaryOfTheBudget_AcceptsTheBudgetAndRefusesOneByteMore
+              - TrainingSubsystem_CommittedModel_IsWithinTheSizeBudget
+
+          - id: SpeechTextEn-Training-IsolatedHeadwordFit
+            title: >-
+              The TrainingSubsystem shall fit the weights of every headword (the lemmas that share a written
+              form) from that headword's own training rows alone, to the unique optimum of a convex
+              regularized objective, around the fixed scores of the frozen concept prior, so that adding,
+              removing or changing the rows of some words changes the stored weights of those words only and
+              leaves the weights and the decisions of every other word identical, and shall refuse to train
+              when the fit of a headword does not converge, naming the headwords.
+            justification: |
+              Words that share nothing must not move each other: a maintainer who adds rows for one word
+              has to be able to retrain, see that only that word changed and trust that nothing else in the
+              model did, which a model that shares weights across words (a hashed table, a shared update
+              order) cannot promise. A convex objective has one answer, so the fit depends on its inputs
+              and not on the path of an optimizer, and a fit that stopped short of its tolerance would
+              silently be another model on another machine, so it is an error. The isolation is proved on the
+              committed data, where editing the rows of two words changes the groups of those words only.
+            children:
+              - SpeechTextEn-Training-HeteronymTrainer-GroupFit
+              - SpeechTextEn-Training-HeteronymTrainer-IsolatedHeadwordFit
+              - SpeechTextEn-Training-HeteronymTrainer-PriorOffsets
+              - SpeechTextEn-Training-HeteronymTrainer-Convergence
+              - SpeechTextEn-Training-LogisticSolver-Optimum
+              - SpeechTextEn-Training-LogisticSolver-Offsets
+              - SpeechTextEn-Training-LogisticSolver-RepeatedParameters
+              - SpeechTextEn-Training-LogisticSolver-Regularization
+              - SpeechTextEn-Training-LogisticSolver-EmptyProblem
+              - SpeechTextEn-Training-LogisticSolver-StopReason
+              - SpeechTextEn-Training-FeatureKeyAudit-KeyCollision
+              - SpeechTextEn-Training-FeatureKeyAudit-RepeatedFeature
+              - SpeechTextEn-Training-FeatureKeyAudit-KeyKinds
+              - SpeechTextEn-Training-FeatureKeyAudit-Recording
+            tests:
+              - HeteronymTrainer_Train_RealDataEditsOfTwoWords_ChangeOnlyTheEditedGroups
+              - HeteronymTrainer_Train_EditsOfTwoWords_ChangeOnlyThoseGroups
+              - HeteronymTrainer_Train_TooFewIterations_ThrowsAndNamesTheGroups
+              - HeteronymTrainer_Train_Fixture_FitsEveryGroupWithRowsToConvergence
+
+          - id: SpeechTextEn-Training-FrozenSharedLayer
+            title: >-
+              The TrainingSubsystem shall treat the layer that all words share (the concept catalog with its
+              version and fingerprint, the concept prior file with its hash and the provenance it carries of
+              its own fit, namely its recipe and versions, the data hash of the rows it was fitted on and
+              their held-out-lemma cross-validation score, and the part-of-speech tagger version) as a
+              frozen, recorded input of training, shall change the prior file only when the prior command is
+              run, shall not recompute or relabel that provenance when rows are added or the model is trained,
+              shall refuse to train with a recipe that differs from the settings the prior was fitted with,
+              and shall report a prior file, catalog or tagger that differs from the record when the model is
+              checked.
+            justification: |
+              The shared layer carries what every word inherits, so a change to it moves many words at once.
+              That must be a deliberate, reviewed step rather than a side effect of adding a training row:
+              the prior is fitted only by its own command, carries in its own hashed file what it was fitted
+              from, is copied (and never recomputed) into the record, pinned by hash and compared with
+              the record on every check, and the catalog and the tagger are identified by version and
+              fingerprint. The effect of such a step is read in the flip report, which shows every word whose
+              decisions it changed. The cross-validation on held-out words records how well the shared layer
+              alone generalizes to words it never saw, on the data it was fitted on.
+            children:
+              - SpeechTextEn-Training-ConceptPriorTrainer-SharedRoles
+              - SpeechTextEn-Training-ConceptPriorTrainer-SharedFit
+              - SpeechTextEn-Training-ConceptPriorTrainer-EmptyPrior
+              - SpeechTextEn-Training-ConceptPriorTrainer-ExplicitEmptyPrior
+              - SpeechTextEn-Training-ConceptPriorTrainer-FitFailure
+              - SpeechTextEn-Training-ConceptPriorTrainer-CanonicalFile
+              - SpeechTextEn-Training-ConceptPriorTrainer-StrictParse
+              - SpeechTextEn-Training-ConceptPriorTrainer-Provenance
+              - SpeechTextEn-Training-ConceptPriorTrainer-WeightValidation
+              - SpeechTextEn-Training-ConceptPriorTrainer-Sum
+              - SpeechTextEn-Training-ConceptPriorTrainer-ModelInput
+              - SpeechTextEn-Training-ConceptPriorTrainer-StoredWith
+              - SpeechTextEn-Training-ConceptPriorTrainer-HeldOutLemmaCrossValidation
+              - SpeechTextEn-Training-ConceptPriorTrainer-AccuracyBasisPoints
+              - SpeechTextEn-Training-TrainPriorCommand-WritesPriorAndCrossValidation
+              - SpeechTextEn-Training-TrainPriorCommand-Deterministic
+              - SpeechTextEn-Training-TrainPriorCommand-RecordsPriorBlock
+              - SpeechTextEn-Training-TrainPriorCommand-EmptyOption
+              - SpeechTextEn-Training-TrainPriorCommand-FrozenPrior
+              - SpeechTextEn-Training-TrainCommand-PriorFileInput
+              - SpeechTextEn-Training-TrainCommand-PriorFittedWithTheRecipe
+              - SpeechTextEn-Training-TrainCommand-CheckPriorFile
+              - SpeechTextEn-Training-ModelSelection-PriorStored
+            tests:
+              - TrainPriorCommand_Train_AfterRowEdit_DoesNotChangeThePriorFile
+              - TrainPriorCommand_Run_WithRecord_PrintsTheDifferenceAndRecordsThePriorBlockOnly
+              - TrainCommand_Run_CheckAfterPriorFileChanged_ExitsOneNamingThePrior
+              - TrainCommand_Run_CheckAfterInputOrRecordChanged_ExitsOneNamingTheCause
+              - TrainCommand_Run_RowsAddedWhileThePriorIsFrozen_TrainSucceedsAndTheRecordStatesBothDataHashes
+              - TrainingSubsystem_TrainCheck_CommittedModelAndRecord_AreCurrent
+
+          - id: SpeechTextEn-Training-CommittedRunGuard
+            title: >-
+              The TrainingSubsystem shall write the committed model, training record, concept prior and
+              evaluation records (and the commands of the external evaluation shall write the external
+              evaluation record) only for the committed run, which has no input other than the committed
+              one (no recipe override, no other prior, model, record or pins), refusing every experiment that
+              would write them, and every run that would write some of them and not all, with the exit code 2
+              before anything is read or written, whatever the spelling of the paths, and shall refuse for
+              every command the output that is a committed artifact where the command has no committed run,
+              deciding all of it with one rule; shall write every destination (model, record, prior, evaluation and
+              external evaluation record folders, leakage report) only exactly at its committed destination or
+              entirely outside the repository, refusing every other place inside the repository; shall fit the
+              margin study and the evaluation record with the
+              recipe, the model and the prior that belong together (the training record of the model under
+              test, which describes that very model and names that very prior), and never with the committed
+              record taken for a model of another origin.
+            justification: |
+              The committed files are the reviewed state of the product. A trial that replaces any of them, or a
+              refit with a recipe that is not the model's, produces a state nobody reviewed that still looks
+              current to the next check. Repeated review rounds found the same gap in different commands, so the
+              decision is made in one place and tested for every combination, and the commands that need a
+              recipe take it from the record that belongs to the model under test.
+            children:
+              - SpeechTextEn-Training-ArtifactGuard-CommittedLocations
+              - SpeechTextEn-Training-ArtifactGuard-PathComparison
+              - SpeechTextEn-Training-ArtifactGuard-WriteDestination
+              - SpeechTextEn-Training-ArtifactGuard-Rule
+              - SpeechTextEn-Training-ArtifactGuard-PriorClassification
+              - SpeechTextEn-Training-TrainCommand-ExperimentGuard
+              - SpeechTextEn-Training-TrainPriorCommand-ExperimentGuard
+              - SpeechTextEn-Training-EvaluateCommand-ExperimentGuard
+              - SpeechTextEn-Training-EvaluateCommand-RecipeOfTheModel
+              - SpeechTextEn-ExternalEvaluation-EvaluateExternalCommand-ExperimentGuard
+              - SpeechTextEn-TrainingData-CheckDataCommand-Options
+            tests:
+              - TrainCommand_Run_OtherPriorWithoutModelDirectory_ExitsTwoAndLeavesTheCommittedFilesAlone
+              - EvaluateCommand_Run_WriteOfAnExperiment_ExitsTwoAndLeavesTheCommittedFolderAlone
+              - WriteDestination_InsideTheRepositoryAndNotCommitted_IsRefusedAndNothingIsWritten
+              - EvaluateCommand_Run_ModelFileOfAnotherOriginWithoutItsRecord_ExitsTwoNamingTheRecord
+
+          - id: SpeechTextEn-Training-PinnedRecipe
+            title: >-
+              The TrainingSubsystem shall define the recipe of the shipped model (the fixed-point scale, the
+              calibration temperature, the pruning threshold, the weight of the natural rows, the
+              regularization strength of each feature family and the limits of the solver) in one place,
+              record it in the training record, validate its ranges, let an experiment override single
+              settings by name, and report a recorded recipe that is not the code's when the model is
+              checked.
+            justification: |
+              The recipe was chosen once, on the development set, before any holdout was read; keeping it
+              pinned and recorded means every later model is made by the recipe that was chosen and a change
+              of it is a visible, reviewed edit. Overrides make experiments cheap without touching the
+              committed files, and because the record then differs from the code the check names the
+              difference instead of passing it.
+            children:
+              - SpeechTextEn-Training-FitSettings-PinnedRecipe
+              - SpeechTextEn-Training-FitSettings-RegularizationClasses
+              - SpeechTextEn-Training-FitSettings-OverrideNames
+              - SpeechTextEn-Training-FitSettings-OverrideForms
+              - SpeechTextEn-Training-FitSettings-OverrideApplication
+              - SpeechTextEn-Training-FitSettings-InvariantCulture
+              - SpeechTextEn-Training-ModelSelection-PinnedTemperature
+              - SpeechTextEn-Training-TrainCommand-RecipeOverrides
+              - SpeechTextEn-Training-TrainingRecord-Layout
+              - SpeechTextEn-Training-TrainCommand-Check
+            tests:
+              - TrainCommand_Run_Overrides_AreRecordedWithTheInvariantCultureAndCheckNamesTheRecipe
+              - FitSettings_Default_IsThePinnedRecipe
+              - TrainingSubsystem_TrainCheck_CommittedModelAndRecord_AreCurrent
 
           - id: SpeechTextEn-Training-HoldoutFreeTraining
             title: >-
-              The TrainingSubsystem shall use only the training data, the development data and the
-              reading inventory to train a model and to choose its epoch count and calibration
-              temperature, so that the holdout files can be absent or altered without changing the model
-              or its record, and shall read a holdout file only when the operator asks to evaluate a
-              holdout set or to decide the gate, announcing it.
+              The TrainingSubsystem shall use only the training data, the concept catalog and the reading
+              inventory to fit a model and the concept prior, so that the development rows only measure the
+              model (they change no weight) and the holdout files can be absent or altered without changing
+              the model or its record, and shall read a holdout file only when the operator asks to evaluate
+              a holdout set or to decide the gate, announcing it.
             justification: |
               A holdout set measures a model only while nothing the model or its choices were made from
-              has seen it. Choices made on the development set leave the holdout sets as the honest
-              measurement, and the evaluation commands read a holdout only when the owner takes that
-              irreversible step.
+              has seen it. Fitting from the training rows alone leaves the development set as the place to
+              choose a recipe and the holdout sets as the honest measurement, and the evaluation commands
+              read a holdout only when the owner takes that irreversible step.
             children:
               - SpeechTextEn-Training-TrainingCorpus-InputFiles
-              - SpeechTextEn-Training-ModelSelection-Selection
+              - SpeechTextEn-Training-HeteronymTrainer-TrainingRowsOnly
+              - SpeechTextEn-Training-ConceptPriorTrainer-TrainingRowsOnly
+              - SpeechTextEn-Training-ModelSelection-DevelopmentAccuracy
+              - SpeechTextEn-Training-ModelSelection-CalibrationLoss
               - SpeechTextEn-Training-EvaluateCommand-HoldoutDiscipline
             tests:
               - TrainingSubsystem_Train_HoldoutFilesAbsentOrAltered_ImageUnchanged
+              - HeteronymTrainer_Train_DevelopmentRowsChange_LeavesTheWeightsUnchanged
 
           - id: SpeechTextEn-Training-RuntimeAlignedTraining
             title: >-
@@ -132,8 +326,9 @@ sections:
               every row turns "trained on what the analyzer sees" from an intention into a measured fact.
             children:
               - SpeechTextEn-Training-TrainingCorpus-RuntimeAlignment
-              - SpeechTextEn-Training-AveragedPerceptronTrainer-Learning
-              - SpeechTextEn-Training-AveragedPerceptronTrainer-Repeatable
+              - SpeechTextEn-Training-HeteronymTrainer-Decisions
+              - SpeechTextEn-Training-HeteronymTrainer-Quantization
+              - SpeechTextEn-Training-LogisticSolver-RowWeights
               - SpeechTextEn-Training-ModelSelection-Images
               - SpeechTextEn-Training-HeteronymEvaluator-GateDecision
             tests:
@@ -146,29 +341,29 @@ sections:
               The TrainingSubsystem shall report the reading accuracy of a model on the development and
               holdout sets, end to end through the analyzer, with the own-part-of-speech, majority and
               first-candidate baselines, the accuracy by source, reading and confidence, the readings with
-              the lowest accuracy, a paired confidence interval of the improvement over the
-              own-part-of-speech baseline that treats the rows of a document as one unit, and every gate
-              set's counts for each evaluation seed with the threshold the gate's rule derives from them,
-              shall decide the statistical quality gate, passing a model only when each of the regression
-              overlay, the generalization set and both holdouts reaches its recorded threshold, the
-              threshold itself being enough, with the clustered interval of each accuracy reported, shall
-              report every gate row whose reading changed from the previous model, and shall write the
-              evaluation as deterministic record files and verify them on request, naming each file that
-              is edited, missing or different from what the evaluation produces.
+              the lowest accuracy and a paired confidence interval of the improvement over the
+              own-part-of-speech baseline that treats the rows of a document as one unit, shall decide the
+              statistical quality gate, passing a model only when each of the regression overlay, the
+              generalization set and both holdouts reaches its fixed floor, the floor itself being enough,
+              with the clustered interval of each accuracy reported, shall report every gate row whose
+              reading changed from the previous model, and shall write the evaluation as deterministic
+              record files and verify them on request, naming each file that is edited, missing or different
+              from what the evaluation produces, and each file of the folder that is not part of the record,
+              deleting the files of an earlier layout when it writes the record.
             justification: |
               Whether a model is worth shipping depends on what it adds beyond what is free, how sure that
               is, and where it fails. A figure for the model alone shows none of that. Counting a row the
-              analyzer cannot read as wrong keeps the figure honest. The thresholds are derived by a fixed
-              rule from the seed spread of the current recipe and live in the code, where a change is
-              reviewed; the record mirrors them and the training check reports a difference. The
-              evaluation record is the evidence of the gate decision, so it has to be reproducible, and a
-              change to it that is not the product of an evaluation has to be found.
+              analyzer cannot read as wrong keeps the figure honest. The floors are fixed numbers that live
+              in the code, where a change is reviewed; they were set once from the spread of the recipe and
+              are never derived again from a run, so a model cannot lower the bar it is measured by; the
+              record mirrors them and the training check reports a difference. The evaluation record is the
+              evidence of the gate decision, so it has to be reproducible, and a change to it that is not
+              the product of an evaluation has to be found.
             children:
               - SpeechTextEn-Training-HeteronymEvaluator-Metrics
               - SpeechTextEn-Training-HeteronymEvaluator-Baselines
               - SpeechTextEn-Training-HeteronymEvaluator-ImprovementInterval
               - SpeechTextEn-Training-HeteronymEvaluator-GateDecision
-              - SpeechTextEn-Training-HeteronymEvaluator-GateThresholdDerivation
               - SpeechTextEn-Training-HeteronymEvaluator-FlipClassification
               - SpeechTextEn-Training-HeteronymEvaluator-InputValidation
               - SpeechTextEn-Training-EvaluateCommand-UsageErrors
@@ -178,13 +373,56 @@ sections:
               - SpeechTextEn-Training-EvaluateCommand-RecordWriteAndCheck
               - SpeechTextEn-Training-EvaluationRecord-Files
               - SpeechTextEn-Training-EvaluationRecord-Deterministic
+              - SpeechTextEn-Training-EvaluationRecord-FileSet
               - SpeechTextEn-Training-EvaluationRecord-GateRowsAndFlips
+              - SpeechTextEn-Training-TrainingRecord-FixedFloors
               - SpeechTextEn-Training-TrainingRecord-RoundTrip
             tests:
               - TrainingSubsystem_Evaluate_FixtureSets_ComputesAccuracyBaselinesAndCoverage
               - TrainingSubsystem_Evaluate_Gate_ExitCodeFollowsThresholds
               - TrainingSubsystem_Evaluate_WriteThenCheck_MatchesAndDetectsEditedRecord
               - TrainingSubsystem_Evaluate_CommittedModelAndData_PassesGate
+
+          - id: SpeechTextEn-Training-QualityRule
+            title: >-
+              The TrainingSubsystem shall give the owner of a change the evidence to judge it beyond the
+              fixed floors: on request, the bootstrap margin of every gate set (the mean and the standard
+              deviation of the accuracy of refits of the whole model on within-headword resamples of the
+              training rows, and their mean minus two deviations next to the floor), the per-headword flip
+              report of a model against a previous model file that lists only the headwords whose
+              decisions changed, and the runtime cost per target of each layer, and shall record the margin
+              with the evaluation, none of these deciding the gate.
+            justification: |
+              The floors decide whether a model may ship; they do not say how much room it has or which
+              words a change moved. The margin shows whether the shipped counts are typical of what the
+              recipe gives or a lucky draw, and the flip report turns a change of data, catalog or prior
+              into a list of words that a person can review, where an aggregate accuracy would hide a
+              broken word behind a fixed one. The refits resample each word on its own with deterministic
+              draws, so the study is repeatable and the words stay independent. The study is information:
+              a refit sees about two thirds of the distinct rows and is pessimistic by construction, so a
+              rule that gated on it would punish a good model, and the owner reads it next to the floor.
+            children:
+              - SpeechTextEn-Training-DeterministicRandom-Reproducible
+              - SpeechTextEn-Training-HeteronymEvaluator-CountCorrect
+              - SpeechTextEn-Training-QualityStudy-Resampling
+              - SpeechTextEn-Training-QualityStudy-Refits
+              - SpeechTextEn-Training-QualityStudy-Statistics
+              - SpeechTextEn-Training-QualityStudy-Run
+              - SpeechTextEn-Training-FlipReport-Tally
+              - SpeechTextEn-Training-FlipReport-Compare
+              - SpeechTextEn-Training-FlipReport-Print
+              - SpeechTextEn-Training-EvaluateCommand-QualityOptions
+              - SpeechTextEn-Training-EvaluateCommand-MarginStudy
+              - SpeechTextEn-Training-EvaluateCommand-MarginPrior
+              - SpeechTextEn-Training-EvaluateCommand-HeadwordFlips
+              - SpeechTextEn-Training-EvaluateCommand-Bench
+              - SpeechTextEn-Training-EvaluationRecord-Margin
+            tests:
+              - EvaluateCommand_Run_Margin_PrintsTheStatisticsNextToTheFloor
+              - EvaluateCommand_Run_FlipsAgainst_ListsTheChangedHeadwords
+              - EvaluateCommand_Run_WriteThenCheck_RecordsTheMargin
+              - MarginStudy_Run_SmallCorpus_IsDeterministicAndBoundedByTheRows
+              - FlipReport_Compute_EditOfOneWord_ListsThatWordOnly
 
           - id: SpeechTextEn-Training-OverlayReport
             title: >-

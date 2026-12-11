@@ -1,0 +1,81 @@
+name	family	description	rule	scope
+tagger: verb	tagger	The part-of-speech tagger calls the target a verb	target.tag=VERB	shared
+tagger: verb (sure)	tagger	The tagger calls the target a verb with confidence of at least 0.99	target.tag=VERB & target.conf>=3	shared
+tagger: noun	tagger	The tagger calls the target a noun	target.tag=NOUN	shared
+tagger: noun (sure)	tagger	The tagger calls the target a noun with confidence of at least 0.99	target.tag=NOUN & target.conf>=3	shared
+tagger: adjective	tagger	The tagger calls the target an adjective	target.tag=ADJ	shared
+tagger: proper noun	tagger	The tagger calls the target a proper noun	target.tag=PROPN	shared
+tagger: other	tagger	The tagger calls the target something other than verb, noun, adjective or proper noun	!target.tag=VERB|NOUN|ADJ|PROPN	shared
+tagger: unsure	tagger	The tagger is not confident about the target (confidence below 0.9)	target.conf<=1	shared
+after to	left context	The previous word is the infinitive marker to	class[-1]=to	shared
+after modal	left context	A modal (can, will, must ...) comes right before, or before one adverb	class[-1]=modal || class[-2]=modal & tag[-1]=ADV	shared
+after auxiliary	left context	An auxiliary (have, be, do) comes right before, or before one adverb	class[-1]=aux || class[-2]=aux & tag[-1]=ADV	shared
+after negation	left context	A negation (not, n't, never) comes right before	class[-1]=neg	shared
+after determiner	left context	A determiner (the, a, this, my ...) comes right before	class[-1]=det	shared
+after determiner and modifier	left context	A determiner, then an adjective, number or noun, comes right before	class[-2]=det & tag[-1]=ADJ|NUM|NOUN|PROPN	shared
+after preposition	left context	A preposition (of, in, on ...) comes right before	class[-1]=prep	shared
+after pronoun	left context	A pronoun (I, they, him ...) comes right before	class[-1]=pron	shared
+after noun	left context	A noun or proper noun comes right before	tag[-1]=NOUN|PROPN	shared
+after adjective	left context	An adjective comes right before	tag[-1]=ADJ	shared
+after adverb	left context	An adverb comes right before	tag[-1]=ADV	shared
+after conjunction	left context	A conjunction (and, or, but) comes right before	class[-1]=conj	shared
+after possessive clitic	left context	The possessive 's comes right before	word[-1]='s	shared
+after number	left context	A number comes right before	class[-1]=num	shared
+after clause mark	left context	A comma, semicolon, colon, dash or opening bracket comes right before	punct[-1]=,|;|:|-|(	shared
+at sentence start	left context	The target is the first word of its sentence	first	shared
+after relative or question word	left context	That, which, who, what, how, when or where comes right before	word[-1]=that|which|who|whom|what|how|when|where|why|if|whether	shared
+to, modal or auxiliary near	left context	To, a modal or an auxiliary comes within the three words before	class[-3..-1]=to|modal|aux	shared
+determiner near	left context	A determiner comes within the three words before	class[-3..-1]=det	shared
+negation near	left context	A negation comes within the three words before	class[-3..-1]=neg	shared
+before determiner	right context	A determiner comes right after	class[+1]=det	shared
+before noun	right context	A noun or proper noun comes right after	tag[+1]=NOUN|PROPN	shared
+before adjective	right context	An adjective comes right after	tag[+1]=ADJ	shared
+before preposition	right context	A preposition comes right after	class[+1]=prep	shared
+before pronoun	right context	A pronoun comes right after	class[+1]=pron	shared
+before adverb	right context	An adverb comes right after	tag[+1]=ADV	shared
+before conjunction	right context	A conjunction comes right after	class[+1]=conj	shared
+before to	right context	The word to comes right after	class[+1]=to	shared
+before verb	right context	A verb, modal or auxiliary comes right after	tag[+1]=VERB|AUX || class[+1]=modal|aux	shared
+before number	right context	A number comes right after	class[+1]=num	shared
+before clause mark	right context	A comma, period, semicolon, colon, question or exclamation mark comes right after	punct[+1]=,|.|;|:|?|!	shared
+at sentence end	right context	The target is the last word of its sentence	last	shared
+capitalized	shape	The target starts with a capital letter and does not start the sentence	target.shape=initcap & !first	shared
+all capitals	shape	The target is written in capitals	target.shape=allcaps	shared
+ends in -s	shape	The target ends in s	target.suffix=s	shared
+ends in -ed	shape	The target ends in ed	target.suffix=ed	shared
+ends in -ing	shape	The target ends in ing	target.suffix=ing	shared
+topic: computing	topic	Computing words nearby	word[-8..8]=@computing	word
+topic: music	topic	Music words nearby	word[-8..8]=@music	word
+topic: fish and water	topic	Fishing and water words nearby	word[-8..8]=@fish	word
+topic: metal and materials	topic	Metal, material and industry words nearby	word[-8..8]=@metal	word
+topic: psychology	topic	Psychology words nearby	word[-8..8]=@psychology	word
+topic: sport and competition	topic	Sport and competition words nearby	word[-8..8]=@sport	word
+topic: military and police	topic	Military, police and conflict words nearby	word[-8..8]=@military	word
+topic: body and emotion	topic	Body, medical and emotion words nearby	word[-8..8]=@body	word
+topic: time	topic	Clock and time words nearby	word[-8..8]=@time	word
+topic: weather and air	topic	Weather, air and sailing words nearby	word[-8..8]=@weather	word
+topic: money and business	topic	Money, business and law words nearby	word[-8..8]=@money	word
+topic: stage and performance	topic	Theater and performance words nearby	word[-8..8]=@stage	word
+topic: farm and animals	topic	Farm, plant and animal words nearby	word[-8..8]=@farm	word
+topic: reading and writing	topic	Book, text and writing words nearby	word[-8..8]=@text	word
+topic: motion and leading	topic	Walking, leading, following and leash words nearby	word[-8..8]=@leading	word
+after copula	left context	A form of be comes right before, or before one adverb (is, are, was, were, be, been, 's, 're)	word[-1]=is|are|was|were|be|been|being|am|'s|'re|'m || word[-2]=is|are|was|were|be|been|being|am|'s|'re|'m & tag[-1]=ADV	shared
+after linking verb	left context	A linking verb (become, grow, turn, feel, seem ...) comes right before, or before one adverb	word[-1]=@linking || word[-2]=@linking & tag[-1]=ADV	shared
+before subordinator	right context	That, which, who, because, while, when, where or if comes right after	word[+1]=that|which|who|because|while|when|where|if|as|though	shared
+tagger: adverb	tagger	The tagger calls the target an adverb	target.tag=ADV	shared
+tagger: adposition	tagger	The tagger calls the target an adposition	target.tag=ADP	shared
+ends in -ate	shape	The target ends in ate (separate, estimate, advocate)	target.suffix=ate	shared
+ends in -e	shape	The target ends in e	target.suffix=e	shared
+ends in -t	shape	The target ends in t	target.suffix=t	shared
+ends in -se	shape	The target ends in se	target.suffix=se	shared
+two before is a verb	left context	A verb is two words before	tag[-2]=VERB	shared
+two before is a determiner	left context	A determiner is two words before	tag[-2]=DET	shared
+two before is a noun	left context	A noun is two words before	tag[-2]=NOUN	shared
+after verb	left context	A verb comes right before	tag[-1]=VERB	shared
+after particle	left context	A particle (to, not, 's) comes right before	tag[-1]=PART	shared
+two after is a noun	right context	A noun is two words after	tag[+2]=NOUN	shared
+two after is a verb	right context	A verb is two words after	tag[+2]=VERB	shared
+two after is a determiner	right context	A determiner is two words after	class[+2]=det	shared
+three after is a preposition	right context	A preposition is three words after	class[+3]=prep	shared
+of right after	right context	The word of comes right after	word[+1]=of	shared
+the two after	right context	The word the is two words after	word[+2]=the	shared

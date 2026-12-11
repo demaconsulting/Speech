@@ -85,6 +85,10 @@ needs-review:
   # review file: it is a binary that a person cannot review. It is pinned by the reviewed training.json (the SHA-256
   # of its uncompressed image, the hash of its inputs and its settings) and verified by the trainer's train --check
   # command, which retrains it, as the design documents explain.
+  # The concept prior (tools/DemaConsulting.Speech.Text.En.Trainer/concept-prior.tsv) is a generated artifact that only
+  # the trainer's train-prior command writes. It is deliberately not a review file (no pattern above matches it): it is
+  # pinned by the reviewed training.json (its SHA-256 and a copy of the provenance it carries in its own file: the recipe,
+  # the data it was fitted on and its cross-validation score) and verified by train --check.
   # The large data tables of data/text-en (train, dev, holdout-*, both provenance tables, exclusions, gaps,
   # extension candidates, audit/*.tsv except the generalization and regression reviews, check-output.txt) are deliberately
   # not review files: they are pinned by the reviewed MANIFEST.tsv and verified by the trainer's check-data command, as
@@ -3543,23 +3547,47 @@ reviews:
       - "test/DemaConsulting.Speech.Text.En.Tests/HeteronymSubsystem/HeteronymFeatureExtractorTests.cs"
       - "test/DemaConsulting.Speech.Text.En.Tests/TestData/heteronym-feature-vectors.tsv"  # golden feature vectors
 
-  # SpeechTextEn-HeteronymSubsystem-SparsePerceptronModel Review (one per unit)
-  - id: SpeechTextEn-HeteronymSubsystem-SparsePerceptronModel
+  # SpeechTextEn-HeteronymSubsystem-ConceptCatalog Review (one per unit)
+  - id: SpeechTextEn-HeteronymSubsystem-ConceptCatalog
     title: >-
-      Review that SpeechTextEn HeteronymSubsystem SparsePerceptronModel Implementation is Correct
+      Review that SpeechTextEn HeteronymSubsystem ConceptCatalog Implementation is Correct
     context:
       - "docs/design/speech-text-en.md"
       - "docs/design/speech-text-en/heteronym-subsystem.md"
       - "docs/reqstream/speech-text-en.yaml"
       - "docs/reqstream/speech-text-en/heteronym-subsystem.yaml"
     paths:
-      - "docs/reqstream/speech-text-en/heteronym-subsystem/sparse-perceptron-model.yaml"
-      - "docs/design/speech-text-en/heteronym-subsystem/sparse-perceptron-model.md"
-      - "docs/verification/speech-text-en/heteronym-subsystem/sparse-perceptron-model.md"
-      - "src/DemaConsulting.Speech.Text.En/HeteronymSubsystem/SparsePerceptronModel.cs"
-      - "src/DemaConsulting.Speech.Text.En/HeteronymSubsystem/SparsePerceptronModelWriter.cs"
+      - "docs/reqstream/speech-text-en/heteronym-subsystem/concept-catalog.yaml"
+      - "docs/design/speech-text-en/heteronym-subsystem/concept-catalog.md"
+      - "docs/verification/speech-text-en/heteronym-subsystem/concept-catalog.md"
+      - "src/DemaConsulting.Speech.Text.En/HeteronymSubsystem/ConceptCatalog.cs"
+      - "src/DemaConsulting.Speech.Text.En/Resources/concepts.tsv"      # the embedded concept table
+      - "src/DemaConsulting.Speech.Text.En/Resources/lists.tsv"         # the embedded word lists the concept rules name
+      - "test/DemaConsulting.Speech.Text.En.Tests/HeteronymSubsystem/ConceptCatalogTests.cs"
+      - "test/DemaConsulting.Speech.Text.En.Tests/HeteronymSubsystem/ConceptCatalogBenchmark.cs"  # opt-in runtime benchmark
+      - "test/DemaConsulting.Speech.Text.En.Tests/Fakes/AnnotatedSentence.cs"                      # annotated sentence notation
+      - "test/DemaConsulting.Speech.Text.En.Tests/Fakes/ReferenceConceptInterpreter.cs"            # naive reference interpreter (oracle)
+      - "test/DemaConsulting.Speech.Text.En.Tests/TestData/concept-examples.tsv"                   # positive and negative example of every concept
+      - "test/DemaConsulting.Speech.Text.En.Tests/TestData/concept-activations.tsv"                # golden activations through the real tagger
+
+  # SpeechTextEn-HeteronymSubsystem-HeteronymModel Review (one per unit)
+  - id: SpeechTextEn-HeteronymSubsystem-HeteronymModel
+    title: >-
+      Review that SpeechTextEn HeteronymSubsystem HeteronymModel Implementation is Correct
+    context:
+      - "docs/design/speech-text-en.md"
+      - "docs/design/speech-text-en/heteronym-subsystem.md"
+      - "docs/reqstream/speech-text-en.yaml"
+      - "docs/reqstream/speech-text-en/heteronym-subsystem.yaml"
+    paths:
+      - "docs/reqstream/speech-text-en/heteronym-subsystem/heteronym-model.yaml"
+      - "docs/design/speech-text-en/heteronym-subsystem/heteronym-model.md"
+      - "docs/verification/speech-text-en/heteronym-subsystem/heteronym-model.md"
+      - "src/DemaConsulting.Speech.Text.En/HeteronymSubsystem/HeteronymModel.cs"
+      - "src/DemaConsulting.Speech.Text.En/HeteronymSubsystem/HeteronymModelWriter.cs"
       - "src/DemaConsulting.Speech.Text.En/HeteronymSubsystem/ModelBinaryFormat.cs"
-      - "test/DemaConsulting.Speech.Text.En.Tests/HeteronymSubsystem/SparsePerceptronModelTests.cs"
+      - "test/DemaConsulting.Speech.Text.En.Tests/HeteronymSubsystem/HeteronymModelTests.cs"
+      - "test/DemaConsulting.Speech.Text.En.Trainer.Tests/TrainingSubsystem/HeteronymScoringReferenceTests.cs"  # scores against the plain definition on the committed rows
 
   # SpeechTextEn-HeteronymSubsystem-HeteronymClassifier Review (one per unit)
   - id: SpeechTextEn-HeteronymSubsystem-HeteronymClassifier
@@ -3575,8 +3603,11 @@ reviews:
       - "docs/design/speech-text-en/heteronym-subsystem/heteronym-classifier.md"
       - "docs/verification/speech-text-en/heteronym-subsystem/heteronym-classifier.md"
       - "src/DemaConsulting.Speech.Text.En/HeteronymSubsystem/HeteronymClassifier.cs"
+      - "src/DemaConsulting.Speech.Text.En/HeteronymSubsystem/HeteronymExplanation.cs"
+      - "src/DemaConsulting.Speech.Text.En/HeteronymSubsystem/FeatureDescriber.cs"
       - "src/DemaConsulting.Speech.Text.En/HeteronymSubsystem/HeteronymModelProvider.cs"
       - "test/DemaConsulting.Speech.Text.En.Tests/HeteronymSubsystem/HeteronymClassifierTests.cs"
+      - "test/DemaConsulting.Speech.Text.En.Tests/HeteronymSubsystem/FeatureDescriberTests.cs"
       - "test/DemaConsulting.Speech.Text.En.Tests/Fakes/HeteronymFixtureModel.cs"  # fixture model built through the real pipeline
       - "test/DemaConsulting.Speech.Text.En.Tests/Fakes/CountingModelSource.cs"    # counting model source
 
@@ -3976,6 +4007,8 @@ reviews:
       - "test/DemaConsulting.Speech.Text.En.Trainer.Tests/TrainingSubsystemTests.cs"
       - "test/DemaConsulting.Speech.Text.En.Trainer.Tests/Fakes/TrainingFixture.cs"  # test data set built in code
       - "test/DemaConsulting.Speech.Text.En.Trainer.Tests/Fakes/CommandHarness.cs"   # runs the commands in memory
+      - "test/DemaConsulting.Speech.Text.En.Trainer.Tests/Fakes/GroupedCorpusFixture.cs"  # grouped training corpus built in code
+      - "test/DemaConsulting.Speech.Text.En.Trainer.Tests/Fakes/TrainedModels.cs"         # trained models shared by the trainer tests
       - "tools/DemaConsulting.Speech.Text.En.Trainer/README.md"            # trainer commands and determinism contract
       - "tools/DemaConsulting.Speech.Text.En.Trainer/RUN-LOG.md"           # protocol, development exploration and gate runs
       - "tools/DemaConsulting.Speech.Text.En.Trainer/training.json"        # committed training record of the shipped model
@@ -4029,21 +4062,111 @@ reviews:
       - "tools/DemaConsulting.Speech.Text.En.Trainer/TrainingSubsystem/DeterministicMath.cs"
       - "test/DemaConsulting.Speech.Text.En.Trainer.Tests/TrainingSubsystem/DeterministicMathTests.cs"
 
-  # SpeechTextEn-TrainingSubsystem-AveragedPerceptronTrainer Review (one per unit)
-  - id: SpeechTextEn-TrainingSubsystem-AveragedPerceptronTrainer
+  # SpeechTextEn-TrainingSubsystem-LogisticSolver Review (one per unit)
+  - id: SpeechTextEn-TrainingSubsystem-LogisticSolver
     title: >-
-      Review that SpeechTextEn TrainingSubsystem AveragedPerceptronTrainer Implementation is Correct
+      Review that SpeechTextEn TrainingSubsystem LogisticSolver Implementation is Correct
     context:
       - "docs/design/speech-text-en.md"
       - "docs/design/speech-text-en/training-subsystem.md"
       - "docs/reqstream/speech-text-en.yaml"
       - "docs/reqstream/speech-text-en/training-subsystem.yaml"
     paths:
-      - "docs/reqstream/speech-text-en/training-subsystem/averaged-perceptron-trainer.yaml"
-      - "docs/design/speech-text-en/training-subsystem/averaged-perceptron-trainer.md"
-      - "docs/verification/speech-text-en/training-subsystem/averaged-perceptron-trainer.md"
-      - "tools/DemaConsulting.Speech.Text.En.Trainer/TrainingSubsystem/AveragedPerceptronTrainer.cs"
-      - "test/DemaConsulting.Speech.Text.En.Trainer.Tests/TrainingSubsystem/AveragedPerceptronTrainerTests.cs"
+      - "docs/reqstream/speech-text-en/training-subsystem/logistic-solver.yaml"
+      - "docs/design/speech-text-en/training-subsystem/logistic-solver.md"
+      - "docs/verification/speech-text-en/training-subsystem/logistic-solver.md"
+      - "tools/DemaConsulting.Speech.Text.En.Trainer/TrainingSubsystem/LogisticSolver.cs"
+      - "test/DemaConsulting.Speech.Text.En.Trainer.Tests/TrainingSubsystem/LogisticSolverTests.cs"
+
+  # SpeechTextEn-TrainingSubsystem-FitSettings Review (one per unit)
+  - id: SpeechTextEn-TrainingSubsystem-FitSettings
+    title: >-
+      Review that SpeechTextEn TrainingSubsystem FitSettings Implementation is Correct
+    context:
+      - "docs/design/speech-text-en.md"
+      - "docs/design/speech-text-en/training-subsystem.md"
+      - "docs/reqstream/speech-text-en.yaml"
+      - "docs/reqstream/speech-text-en/training-subsystem.yaml"
+    paths:
+      - "docs/reqstream/speech-text-en/training-subsystem/fit-settings.yaml"
+      - "docs/design/speech-text-en/training-subsystem/fit-settings.md"
+      - "docs/verification/speech-text-en/training-subsystem/fit-settings.md"
+      - "tools/DemaConsulting.Speech.Text.En.Trainer/TrainingSubsystem/FitSettings.cs"
+      - "tools/DemaConsulting.Speech.Text.En.Trainer/TrainingSubsystem/FitOverrides.cs"
+      - "test/DemaConsulting.Speech.Text.En.Trainer.Tests/TrainingSubsystem/FitSettingsTests.cs"
+      - "test/DemaConsulting.Speech.Text.En.Trainer.Tests/TrainingSubsystem/FitOverridesTests.cs"
+
+  # SpeechTextEn-TrainingSubsystem-HeteronymTrainer Review (one per unit)
+  - id: SpeechTextEn-TrainingSubsystem-HeteronymTrainer
+    title: >-
+      Review that SpeechTextEn TrainingSubsystem HeteronymTrainer Implementation is Correct
+    context:
+      - "docs/design/speech-text-en.md"
+      - "docs/design/speech-text-en/training-subsystem.md"
+      - "docs/reqstream/speech-text-en.yaml"
+      - "docs/reqstream/speech-text-en/training-subsystem.yaml"
+    paths:
+      - "docs/reqstream/speech-text-en/training-subsystem/heteronym-trainer.yaml"
+      - "docs/design/speech-text-en/training-subsystem/heteronym-trainer.md"
+      - "docs/verification/speech-text-en/training-subsystem/heteronym-trainer.md"
+      - "tools/DemaConsulting.Speech.Text.En.Trainer/TrainingSubsystem/HeteronymTrainer.cs"
+      - "test/DemaConsulting.Speech.Text.En.Trainer.Tests/TrainingSubsystem/HeteronymTrainerTests.cs"
+      - "test/DemaConsulting.Speech.Text.En.Trainer.Tests/TrainingSubsystem/HeteronymTrainerRealDataTests.cs"  # isolation on the committed data
+
+  # SpeechTextEn-TrainingSubsystem-FeatureKeyAudit Review (one per unit)
+  - id: SpeechTextEn-TrainingSubsystem-FeatureKeyAudit
+    title: >-
+      Review that SpeechTextEn TrainingSubsystem FeatureKeyAudit Implementation is Correct
+    context:
+      - "docs/design/speech-text-en.md"
+      - "docs/design/speech-text-en/training-subsystem.md"
+      - "docs/reqstream/speech-text-en.yaml"
+      - "docs/reqstream/speech-text-en/training-subsystem.yaml"
+    paths:
+      - "docs/reqstream/speech-text-en/training-subsystem/feature-key-audit.yaml"
+      - "docs/design/speech-text-en/training-subsystem/feature-key-audit.md"
+      - "docs/verification/speech-text-en/training-subsystem/feature-key-audit.md"
+      - "tools/DemaConsulting.Speech.Text.En.Trainer/TrainingSubsystem/FeatureKeyAudit.cs"
+      - "test/DemaConsulting.Speech.Text.En.Trainer.Tests/TrainingSubsystem/FeatureKeyAuditTests.cs"
+
+  # SpeechTextEn-TrainingSubsystem-ConceptPriorTrainer Review (one per unit)
+  # The generated concept-prior.tsv (tools/DemaConsulting.Speech.Text.En.Trainer/concept-prior.tsv) is deliberately not a
+  # review file: it is written only by train-prior and pinned by the reviewed training.json (its SHA-256).
+  - id: SpeechTextEn-TrainingSubsystem-ConceptPriorTrainer
+    title: >-
+      Review that SpeechTextEn TrainingSubsystem ConceptPriorTrainer Implementation is Correct
+    context:
+      - "docs/design/speech-text-en.md"
+      - "docs/design/speech-text-en/training-subsystem.md"
+      - "docs/reqstream/speech-text-en.yaml"
+      - "docs/reqstream/speech-text-en/training-subsystem.yaml"
+    paths:
+      - "docs/reqstream/speech-text-en/training-subsystem/concept-prior-trainer.yaml"
+      - "docs/design/speech-text-en/training-subsystem/concept-prior-trainer.md"
+      - "docs/verification/speech-text-en/training-subsystem/concept-prior-trainer.md"
+      - "tools/DemaConsulting.Speech.Text.En.Trainer/TrainingSubsystem/ConceptPriorTrainer.cs"
+      - "tools/DemaConsulting.Speech.Text.En.Trainer/TrainingSubsystem/ConceptPrior.cs"
+      - "tools/DemaConsulting.Speech.Text.En.Trainer/TrainingSubsystem/PriorProvenance.cs"
+      - "test/DemaConsulting.Speech.Text.En.Trainer.Tests/TrainingSubsystem/ConceptPriorTrainerTests.cs"
+      - "test/DemaConsulting.Speech.Text.En.Trainer.Tests/TrainingSubsystem/ConceptPriorTests.cs"
+      - "test/DemaConsulting.Speech.Text.En.Trainer.Tests/TrainingSubsystem/PriorProvenanceTests.cs"
+
+  # SpeechTextEn-TrainingSubsystem-ArtifactGuard Review (one per unit)
+  - id: SpeechTextEn-TrainingSubsystem-ArtifactGuard
+    title: >-
+      Review that SpeechTextEn TrainingSubsystem ArtifactGuard Implementation is Correct
+    context:
+      - "docs/design/speech-text-en.md"
+      - "docs/design/speech-text-en/training-subsystem.md"
+      - "docs/reqstream/speech-text-en.yaml"
+      - "docs/reqstream/speech-text-en/training-subsystem.yaml"
+    paths:
+      - "docs/reqstream/speech-text-en/training-subsystem/artifact-guard.yaml"
+      - "docs/design/speech-text-en/training-subsystem/artifact-guard.md"
+      - "docs/verification/speech-text-en/training-subsystem/artifact-guard.md"
+      - "tools/DemaConsulting.Speech.Text.En.Trainer/TrainingSubsystem/ArtifactGuard.cs"
+      - "test/DemaConsulting.Speech.Text.En.Trainer.Tests/TrainingSubsystem/ArtifactGuardTests.cs"
+      - "test/DemaConsulting.Speech.Text.En.Trainer.Tests/TrainingSubsystem/WriteDestinationTests.cs"
 
   # SpeechTextEn-TrainingSubsystem-ModelSelection Review (one per unit)
   - id: SpeechTextEn-TrainingSubsystem-ModelSelection
@@ -4094,6 +4217,23 @@ reviews:
       - "tools/DemaConsulting.Speech.Text.En.Trainer/TrainingSubsystem/TrainCommand.cs"
       - "test/DemaConsulting.Speech.Text.En.Trainer.Tests/TrainingSubsystem/TrainCommandTests.cs"
 
+  # SpeechTextEn-TrainingSubsystem-TrainPriorCommand Review (one per unit)
+  - id: SpeechTextEn-TrainingSubsystem-TrainPriorCommand
+    title: >-
+      Review that SpeechTextEn TrainingSubsystem TrainPriorCommand Implementation is Correct
+    context:
+      - "docs/design/speech-text-en.md"
+      - "docs/design/speech-text-en/training-subsystem.md"
+      - "docs/reqstream/speech-text-en.yaml"
+      - "docs/reqstream/speech-text-en/training-subsystem.yaml"
+    paths:
+      - "docs/reqstream/speech-text-en/training-subsystem/train-prior-command.yaml"
+      - "docs/design/speech-text-en/training-subsystem/train-prior-command.md"
+      - "docs/verification/speech-text-en/training-subsystem/train-prior-command.md"
+      - "tools/DemaConsulting.Speech.Text.En.Trainer/Program.cs"                        # entry-point glue
+      - "tools/DemaConsulting.Speech.Text.En.Trainer/TrainingSubsystem/TrainPriorCommand.cs"
+      - "test/DemaConsulting.Speech.Text.En.Trainer.Tests/TrainingSubsystem/TrainPriorCommandTests.cs"
+
   # SpeechTextEn-TrainingSubsystem-HeteronymEvaluator Review (one per unit)
   - id: SpeechTextEn-TrainingSubsystem-HeteronymEvaluator
     title: >-
@@ -4109,6 +4249,38 @@ reviews:
       - "docs/verification/speech-text-en/training-subsystem/heteronym-evaluator.md"
       - "tools/DemaConsulting.Speech.Text.En.Trainer/TrainingSubsystem/HeteronymEvaluator.cs"
       - "test/DemaConsulting.Speech.Text.En.Trainer.Tests/TrainingSubsystem/HeteronymEvaluatorTests.cs"
+
+  # SpeechTextEn-TrainingSubsystem-QualityStudy Review (one per unit)
+  - id: SpeechTextEn-TrainingSubsystem-QualityStudy
+    title: >-
+      Review that SpeechTextEn TrainingSubsystem QualityStudy Implementation is Correct
+    context:
+      - "docs/design/speech-text-en.md"
+      - "docs/design/speech-text-en/training-subsystem.md"
+      - "docs/reqstream/speech-text-en.yaml"
+      - "docs/reqstream/speech-text-en/training-subsystem.yaml"
+    paths:
+      - "docs/reqstream/speech-text-en/training-subsystem/quality-study.yaml"
+      - "docs/design/speech-text-en/training-subsystem/quality-study.md"
+      - "docs/verification/speech-text-en/training-subsystem/quality-study.md"
+      - "tools/DemaConsulting.Speech.Text.En.Trainer/TrainingSubsystem/QualityStudy.cs"
+      - "test/DemaConsulting.Speech.Text.En.Trainer.Tests/TrainingSubsystem/QualityStudyTests.cs"
+
+  # SpeechTextEn-TrainingSubsystem-FlipReport Review (one per unit)
+  - id: SpeechTextEn-TrainingSubsystem-FlipReport
+    title: >-
+      Review that SpeechTextEn TrainingSubsystem FlipReport Implementation is Correct
+    context:
+      - "docs/design/speech-text-en.md"
+      - "docs/design/speech-text-en/training-subsystem.md"
+      - "docs/reqstream/speech-text-en.yaml"
+      - "docs/reqstream/speech-text-en/training-subsystem.yaml"
+    paths:
+      - "docs/reqstream/speech-text-en/training-subsystem/flip-report.yaml"
+      - "docs/design/speech-text-en/training-subsystem/flip-report.md"
+      - "docs/verification/speech-text-en/training-subsystem/flip-report.md"
+      - "tools/DemaConsulting.Speech.Text.En.Trainer/TrainingSubsystem/FlipReport.cs"
+      - "test/DemaConsulting.Speech.Text.En.Trainer.Tests/TrainingSubsystem/FlipReportTests.cs"
 
   # SpeechTextEn-TrainingSubsystem-EvaluationRecord Review (one per unit)
   - id: SpeechTextEn-TrainingSubsystem-EvaluationRecord
@@ -4156,6 +4328,7 @@ reviews:
       - "docs/verification/speech-text-en/training-subsystem/evaluate-command.md"
       - "tools/DemaConsulting.Speech.Text.En.Trainer/Program.cs"                        # entry-point glue
       - "tools/DemaConsulting.Speech.Text.En.Trainer/TrainingSubsystem/EvaluateCommand.cs"
+      - "tools/DemaConsulting.Speech.Text.En.Trainer/TrainingSubsystem/RuntimeBench.cs"            # runtime cost measurement of evaluate --bench
       - "test/DemaConsulting.Speech.Text.En.Trainer.Tests/TrainingSubsystem/EvaluateCommandTests.cs"
 
   # SpeechTextEn-ExternalEvaluationSubsystem Review (one per subsystem)

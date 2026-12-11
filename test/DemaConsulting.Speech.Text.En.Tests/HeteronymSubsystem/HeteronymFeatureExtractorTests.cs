@@ -15,6 +15,9 @@ public sealed class HeteronymFeatureExtractorTests
     /// <summary>The name of the golden vectors file in the <c>TestData</c> folder.</summary>
     private const string GoldenFileName = "heteronym-feature-vectors.tsv";
 
+    /// <summary>The name of the environment variable that makes the opt-in regeneration tool write the golden file.</summary>
+    private const string RegenerateSwitch = "SPEECH_REGENERATE_GOLDEN";
+
     /// <summary>Proves the golden feature vectors are reproduced exactly, under cultures whose rules differ (so no extraction step depends on the current culture).</summary>
     /// <param name="cultureName">The culture to run under.</param>
     [Theory]
@@ -29,13 +32,11 @@ public sealed class HeteronymFeatureExtractorTests
         {
             CultureInfo.CurrentCulture = new CultureInfo(cultureName);
 
-            // Act / Assert: every row's hashes equal the file's
+            // Act / Assert: every row's keys equal the file's
             Assert.NotEmpty(rows);
             foreach (var row in rows)
             {
-                var (conjoined, shared) = ExtractHex(row.Tokens, row.Target);
-                Assert.True(row.Conjoined == conjoined, $"{row.Id}: conjoined hashes differ");
-                Assert.True(row.Shared == shared, $"{row.Id}: shared hashes differ");
+                Assert.True(row.Features == ExtractHex(row.Tokens, row.Target), $"{row.Id}: feature keys differ");
             }
         }
         finally
@@ -57,6 +58,34 @@ public sealed class HeteronymFeatureExtractorTests
             ids);
     }
 
+    /// <summary>
+    ///     Opt-in tool, not a test of behavior: rewrites the golden vectors file. Set <c>SPEECH_REGENERATE_GOLDEN</c> to the
+    ///     path of the file to write (the checked-in <c>TestData/heteronym-feature-vectors.tsv</c>); the case names, token
+    ///     descriptions and targets are kept from the file next to the test binary and only the keys are recomputed, so the
+    ///     diff of the regenerated file shows exactly what a feature-set change did. Skipped otherwise.
+    /// </summary>
+    [Fact]
+    public void HeteronymFeatureExtractor_Regenerate_GoldenVectors_OptIn()
+    {
+        // Arrange
+        var path = Environment.GetEnvironmentVariable(RegenerateSwitch);
+        Assert.SkipUnless(!string.IsNullOrEmpty(path), $"Opt-in tool: set {RegenerateSwitch} to the path of the golden file to write.");
+        var lines = File.ReadAllLines(Path.Combine(AppContext.BaseDirectory, "TestData", GoldenFileName)).Skip(1).Where(line => line.Length > 0);
+        var output = new List<string> { "id\ttokens\ttarget\tfeatures" };
+
+        // Act: keep the first three columns of every row and recompute the keys
+        foreach (var line in lines)
+        {
+            var columns = line.Split('\t');
+            var target = int.Parse(columns[2], CultureInfo.InvariantCulture);
+            output.Add(string.Join('\t', columns[0], columns[1], columns[2], ExtractHex(Describe(columns[1]), target)));
+        }
+
+        // Assert
+        File.WriteAllText(path, string.Join('\n', output) + "\n", new UTF8Encoding(false));
+        Assert.Equal(lines.Count() + 1, output.Count);
+    }
+
     /// <summary>Proves the hashes do not depend on where the sentence sits in the text (the context is the sentence only).</summary>
     [Fact]
     public void HeteronymFeatureExtractor_Extract_SentenceOffsetsInText_DoNotChangeFeatures()
@@ -76,46 +105,108 @@ public sealed class HeteronymFeatureExtractorTests
     {
         // Arrange
         var context = Describe("Read:VERB:0.9 it:PRON:0.99");
-        Span<uint> conjoined = stackalloc uint[HeteronymFeatureExtractor.MaxConjoined];
-        Span<uint> shared = stackalloc uint[HeteronymFeatureExtractor.MaxShared];
+        Span<uint> features = stackalloc uint[HeteronymFeatureExtractor.MaxFeatures];
 
         // Act
-        HeteronymFeatureExtractor.Extract(context, 0, conjoined, shared, out var conjoinedCount, out _);
-        var hashes = conjoined[..conjoinedCount].ToArray();
+        HeteronymFeatureExtractor.Extract(context, 0, ConceptCatalog.Embedded, features, out _, out var count);
+        var keys = features[..count].ToArray();
 
         // Assert: the word feature at offset -1 (template 4, argument 7) names the sentence-start marker
-        Assert.Contains(FeatureHashing.Feature(4, 7, FeatureHashing.Fnv1a("<S>")), hashes);
-        Assert.Contains(FeatureHashing.Feature(4, 11, FeatureHashing.Fnv1a("</S>")), hashes);
+        Assert.Contains(FeatureHashing.Feature(4, 7, FeatureHashing.Fnv1a("<S>")), keys);
+        Assert.Contains(FeatureHashing.Feature(4, 11, FeatureHashing.Fnv1a("</S>")), keys);
     }
 
-    /// <summary>Proves the number of features stays inside the buffers for a maximal context, and reports sizes within the limits.</summary>
+    /// <summary>Proves the number of features stays inside the buffer for a maximal context, the sentence features and the concepts are reported apart, and the concepts come last in concept order under the catalog's keys.</summary>
     [Fact]
-    public void HeteronymFeatureExtractor_Extract_MaximalContext_StaysWithinBuffers()
+    public void HeteronymFeatureExtractor_Extract_MaximalContext_StaysWithinBufferAndAppendsConcepts()
     {
         // Arrange: 21 long content words around the target, so the bag, the neighbor suffixes and every window feature are present
         var tokens = string.Join(' ', Enumerable.Range(0, 21).Select(i => i == 10 ? "record:VERB:0.95" : "running:VERB:0.95"));
         var context = Describe(tokens);
-        Span<uint> conjoined = stackalloc uint[HeteronymFeatureExtractor.MaxConjoined];
-        Span<uint> shared = stackalloc uint[HeteronymFeatureExtractor.MaxShared];
+        var catalog = ConceptCatalog.Embedded;
+        var features = new uint[HeteronymFeatureExtractor.MaxFeatures];
 
         // Act
-        HeteronymFeatureExtractor.Extract(context, 10, conjoined, shared, out var conjoinedCount, out var sharedCount);
+        HeteronymFeatureExtractor.Extract(context, 10, catalog, features, out var legacyCount, out var count);
 
-        // Assert: the documented maxima are 78 and 37, well inside the 96 and 48 buffers
-        Assert.InRange(conjoinedCount, 70, HeteronymFeatureExtractor.MaxConjoined);
-        Assert.InRange(sharedCount, 30, HeteronymFeatureExtractor.MaxShared);
+        // Assert: the documented maximum of the sentence features is 78, well inside the limit
+        Assert.InRange(legacyCount, 70, HeteronymFeatureExtractor.MaxLegacyFeatures);
+        Assert.InRange(count, legacyCount, HeteronymFeatureExtractor.MaxFeatures);
+        Assert.Equal(2, HeteronymFeatureExtractor.FeatureSetVersion);
+
+        // Assert: the concepts that hold are appended in concept order, each under its catalog key
+        var active = catalog.Evaluate(context, 10);
+        var expected = Enumerable.Range(0, catalog.Count).Where(i => ((active >> i) & 1) != 0).Select(catalog.FeatureKey).ToArray();
+        Assert.NotEmpty(expected);
+        Assert.Equal(expected, features[legacyCount..count]);
     }
 
-    /// <summary>Proves a buffer that is too small is reported as a defect, never overrun.</summary>
+    /// <summary>Proves the observer is told every feature in the order it is written, with the key, the template and the arguments the key was built from, and that observing changes nothing.</summary>
     [Fact]
-    public void HeteronymFeatureExtractor_Extract_BufferTooSmall_ThrowsInvalidOperationException()
+    public void HeteronymFeatureExtractor_Extract_Observer_SeesEveryFeatureIdentity()
+    {
+        // Arrange
+        var context = Describe("I:PRON:0.99 want:VERB:0.95 to:PART:0.99 record:VERB:0.97 a:DET:0.99 record:NOUN:0.98 .:PUNCT:1.0");
+        var catalog = ConceptCatalog.Embedded;
+        var plain = new uint[HeteronymFeatureExtractor.MaxFeatures];
+        var observed = new uint[HeteronymFeatureExtractor.MaxFeatures];
+        var seen = new List<(uint Key, uint Template, uint First, uint Second)>();
+
+        // Act
+        HeteronymFeatureExtractor.Extract(context, 3, catalog, plain, out var legacy, out var count);
+        HeteronymFeatureExtractor.Extract(context, 3, catalog, observed, new ListObserver(seen), out var observedLegacy, out var observedCount);
+
+        // Assert: the same keys; one observation per key, in order
+        Assert.Equal((legacy, count), (observedLegacy, observedCount));
+        Assert.Equal(plain.AsSpan(0, count).ToArray(), observed.AsSpan(0, count).ToArray());
+        Assert.Equal(plain.AsSpan(0, count).ToArray(), seen.Select(item => item.Key).ToArray());
+
+        // Assert: a sentence feature's key is the hash of its identity; a concept's identity is its template and index
+        Assert.All(seen.Take(legacy), item => Assert.Equal(FeatureHashing.Feature(item.Template, item.First, item.Second), item.Key));
+        Assert.Equal((0u, 0u, 0u), (seen[0].Template, seen[0].First, seen[0].Second));
+        Assert.All(seen.Skip(legacy), item => Assert.Equal((HeteronymFeatureExtractor.ConceptTemplate, 0u), (item.Template, item.Second)));
+        Assert.All(seen.Skip(legacy), item => Assert.Equal(catalog.FeatureKey((int)item.First), item.Key));
+    }
+
+    /// <summary>Proves the feature kinds of the templates: the bias, the lexical templates, the tagger's templates and the concepts are told apart and every other template is structure.</summary>
+    /// <param name="template">The template number.</param>
+    /// <param name="kind">The name of the expected kind.</param>
+    [Theory]
+    [InlineData(0u, "Bias")]
+    [InlineData(1u, "Lexical")]
+    [InlineData(2u, "Structure")]
+    [InlineData(3u, "Structure")]
+    [InlineData(4u, "Lexical")]
+    [InlineData(7u, "Lexical")]
+    [InlineData(8u, "Structure")]
+    [InlineData(9u, "Lexical")]
+    [InlineData(11u, "Structure")]
+    [InlineData(15u, "Structure")]
+    [InlineData(26u, "Lexical")]
+    [InlineData(27u, "Pos")]
+    [InlineData(30u, "Pos")]
+    [InlineData(31u, "Lexical")]
+    [InlineData(40u, "Concept")]
+    public void HeteronymFeatureExtractor_KindOf_Template_IsTheDocumentedFamily(uint template, string kind)
+    {
+        // Act / Assert
+        Assert.Equal(Enum.Parse<FeatureKind>(kind), HeteronymFeatureExtractor.KindOf(template));
+    }
+
+    /// <summary>Proves a buffer that is too small is reported as a defect, never overrun, and a null catalog is rejected.</summary>
+    [Fact]
+    public void HeteronymFeatureExtractor_Extract_BufferTooSmallOrNullCatalog_Throws()
     {
         // Arrange
         var context = Describe("I:PRON:0.99 record:VERB:0.9 it:PRON:0.99");
+        var catalog = ConceptCatalog.Embedded;
 
-        // Act / Assert
-        Assert.Throws<InvalidOperationException>(() => HeteronymFeatureExtractor.Extract(context, 1, new uint[4], new uint[HeteronymFeatureExtractor.MaxShared], out _, out _));
-        Assert.Throws<InvalidOperationException>(() => HeteronymFeatureExtractor.Extract(context, 1, new uint[HeteronymFeatureExtractor.MaxConjoined], new uint[2], out _, out _));
+        // Act / Assert: too small for the sentence features, and too small for the concepts that follow them
+        Assert.Throws<InvalidOperationException>(() => HeteronymFeatureExtractor.Extract(context, 1, catalog, new uint[4], out _, out _));
+        HeteronymFeatureExtractor.Extract(context, 1, catalog, new uint[HeteronymFeatureExtractor.MaxFeatures], out var legacy, out var count);
+        Assert.True(count > legacy, "the test needs at least one concept");
+        Assert.Throws<InvalidOperationException>(() => HeteronymFeatureExtractor.Extract(context, 1, catalog, new uint[count - 1], out _, out _));
+        Assert.Throws<ArgumentNullException>(() => HeteronymFeatureExtractor.Extract(context, 1, null!, new uint[HeteronymFeatureExtractor.MaxFeatures], out _, out _));
     }
 
     /// <summary>Proves a target outside the sentence is rejected.</summary>
@@ -130,10 +221,33 @@ public sealed class HeteronymFeatureExtractorTests
         var context = Describe("I:PRON:0.99 record:VERB:0.9");
 
         // Act / Assert
-        Assert.Throws<ArgumentOutOfRangeException>(() => HeteronymFeatureExtractor.Extract(context, target, new uint[HeteronymFeatureExtractor.MaxConjoined], new uint[HeteronymFeatureExtractor.MaxShared], out _, out _));
+        Assert.Throws<ArgumentOutOfRangeException>(() => HeteronymFeatureExtractor.Extract(context, target, ConceptCatalog.Embedded, new uint[HeteronymFeatureExtractor.MaxFeatures], out _, out _));
     }
 
-    /// <summary>Proves FNV-1a over code units gives the published known answers, the folded hash equals the plain hash of the ASCII-lowered text and leaves non-ASCII letters alone, and the combiner, the feature hash, the salts and the bucket reduction equal values computed by an independent implementation.</summary>
+    /// <summary>Proves extraction allocates nothing on the heap.</summary>
+    [Fact]
+    public void HeteronymFeatureExtractor_Extract_IsAllocationFree()
+    {
+        // Arrange
+        var context = Describe("I:PRON:0.99 want:VERB:0.95 to:PART:0.99 record:VERB:0.97 a:DET:0.99 record:NOUN:0.98 .:PUNCT:1.0");
+        var catalog = ConceptCatalog.Embedded;
+        var features = new uint[HeteronymFeatureExtractor.MaxFeatures];
+        HeteronymFeatureExtractor.Extract(context, 3, catalog, features, out _, out _);
+
+        // Act
+        var before = GC.GetAllocatedBytesForCurrentThread();
+        for (var i = 0; i < 100; i++)
+        {
+            HeteronymFeatureExtractor.Extract(context, 3, catalog, features, out _, out _);
+        }
+
+        var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+
+        // Assert
+        Assert.Equal(0, allocated);
+    }
+
+    /// <summary>Proves FNV-1a over code units gives the published known answers, the folded hash equals the plain hash of the ASCII-lowered text and leaves non-ASCII letters alone, and the combiner and the feature hash equal values computed by an independent implementation.</summary>
     [Fact]
     public void FeatureHashing_MixAndFeature_ReferenceValues()
     {
@@ -153,9 +267,6 @@ public sealed class HeteronymFeatureExtractorTests
         Assert.Equal(0xDC472F75u, FeatureHashing.Feature(0, 0, 0));
         Assert.Equal(0x70860BBFu, FeatureHashing.Feature(1, 5, 9));
         Assert.Equal(0xB83C48B6u, FeatureHashing.Feature(4, 7, FeatureHashing.Fnv1a("<S>")));
-        Assert.Equal(0xC523ACF4u, FeatureHashing.LabelSalt("record.noun"));
-        Assert.Equal(0x38AF8491u, FeatureHashing.RoleSalt("noun"));
-        Assert.Equal(0xA7CCu, FeatureHashing.Bucket(0x12345678u, 0x9ABCDEF0u, 0xFFFFu));
     }
 
     /// <summary>Proves the lower-case hash folds ASCII only, so the Turkish dotted capital I is not the letter i, under any culture.</summary>
@@ -354,12 +465,12 @@ public sealed class HeteronymFeatureExtractorTests
     private static List<GoldenRow> ReadGolden()
     {
         var lines = File.ReadAllLines(Path.Combine(AppContext.BaseDirectory, "TestData", GoldenFileName));
-        Assert.StartsWith("id\ttokens\ttarget\tconjoined\tshared", lines[0], StringComparison.Ordinal);
+        Assert.Equal("id\ttokens\ttarget\tfeatures", lines[0]);
         return [.. lines.Skip(1).Where(line => line.Length > 0).Select(line =>
         {
             var columns = line.Split('\t');
-            Assert.Equal(5, columns.Length);
-            return new GoldenRow(columns[0], Describe(columns[1]), int.Parse(columns[2], CultureInfo.InvariantCulture), columns[3], columns[4]);
+            Assert.Equal(4, columns.Length);
+            return new GoldenRow(columns[0], columns[1], Describe(columns[1]), int.Parse(columns[2], CultureInfo.InvariantCulture), columns[3]);
         })];
     }
 
@@ -393,24 +504,23 @@ public sealed class HeteronymFeatureExtractorTests
     }
 
     /// <summary>
-    ///     Extracts the features of a target and renders them as comma-separated hexadecimal hashes.
+    ///     Extracts the features of a target and renders them as comma-separated hexadecimal keys.
     /// </summary>
     /// <param name="context">The sentence.</param>
     /// <param name="target">The target index.</param>
-    /// <returns>The conjoined and shared hash lists.</returns>
-    private static (string Conjoined, string Shared) ExtractHex(ContextToken[] context, int target)
+    /// <returns>The keys: the features of the sentence, then the concepts.</returns>
+    private static string ExtractHex(ContextToken[] context, int target)
     {
-        var conjoined = new uint[HeteronymFeatureExtractor.MaxConjoined];
-        var shared = new uint[HeteronymFeatureExtractor.MaxShared];
-        HeteronymFeatureExtractor.Extract(context, target, conjoined, shared, out var conjoinedCount, out var sharedCount);
-        return (Render(conjoined, conjoinedCount), Render(shared, sharedCount));
+        var features = new uint[HeteronymFeatureExtractor.MaxFeatures];
+        HeteronymFeatureExtractor.Extract(context, target, ConceptCatalog.Embedded, features, out _, out var count);
+        return Render(features, count);
     }
 
     /// <summary>
-    ///     Renders hashes as comma-separated eight-digit hexadecimal numbers.
+    ///     Renders keys as comma-separated eight-digit hexadecimal numbers.
     /// </summary>
-    /// <param name="hashes">The hash buffer.</param>
-    /// <param name="count">The number of valid hashes.</param>
+    /// <param name="hashes">The key buffer.</param>
+    /// <param name="count">The number of valid keys.</param>
     /// <returns>The text.</returns>
     private static string Render(uint[] hashes, int count) =>
         string.Join(',', hashes.Take(count).Select(hash => hash.ToString("x8", CultureInfo.InvariantCulture)));
@@ -420,8 +530,8 @@ public sealed class HeteronymFeatureExtractorTests
     /// </summary>
     /// <param name="text">The text.</param>
     /// <param name="target">The target word.</param>
-    /// <returns>The token texts and the hashes of the target.</returns>
-    private static (List<string> Words, (string Conjoined, string Shared) Hex) DescribeWithTokenizer(string text, string target)
+    /// <returns>The token texts and the keys of the target.</returns>
+    private static (List<string> Words, string Hex) DescribeWithTokenizer(string text, string target)
     {
         var sentences = PartOfSpeechAdapter.Shared.Analyze(text, tag: false, TestContext.Current.CancellationToken);
         var words = new List<string>();
@@ -447,9 +557,19 @@ public sealed class HeteronymFeatureExtractorTests
     ///     One row of the golden vectors file.
     /// </summary>
     /// <param name="Id">The case name.</param>
+    /// <param name="Description">The token description as written in the file.</param>
     /// <param name="Tokens">The context tokens.</param>
     /// <param name="Target">The target index.</param>
-    /// <param name="Conjoined">The expected conjoined hashes.</param>
-    /// <param name="Shared">The expected shared hashes.</param>
-    private sealed record GoldenRow(string Id, ContextToken[] Tokens, int Target, string Conjoined, string Shared);
+    /// <param name="Features">The expected keys: the features of the sentence, then the concepts.</param>
+    private sealed record GoldenRow(string Id, string Description, ContextToken[] Tokens, int Target, string Features);
+
+    /// <summary>
+    ///     An observer that records every feature it is told about in a list it holds.
+    /// </summary>
+    /// <param name="Seen">The list that receives the features.</param>
+    private readonly record struct ListObserver(List<(uint Key, uint Template, uint First, uint Second)> Seen) : IFeatureObserver
+    {
+        /// <inheritdoc/>
+        public void Observe(uint key, uint template, uint first, uint second) => Seen.Add((key, template, first, second));
+    }
 }

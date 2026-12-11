@@ -67,6 +67,45 @@ public sealed class CorpusCacheTests
         Assert.Throws<InvalidDataException>(() => CorpusSourceList.Load(path));
     }
 
+    /// <summary>
+    ///     Proves the year and the body pin of a row are read only in their canonical text: another spelling of the same number (a leading
+    ///     zero, a plus sign, a fraction, an exponent, white space) is refused, and the same row with the canonical spelling is accepted, so
+    ///     an edited list is not the list it was edited from.
+    /// </summary>
+    /// <param name="column">The column: 4 for the year, 9 for the byte count of the pin.</param>
+    /// <param name="canonical">The canonical text of the value.</param>
+    /// <param name="other">Another spelling of the same value.</param>
+    [Theory]
+    [InlineData(4, "1920", "01920")]
+    [InlineData(4, "1920", "+1920")]
+    [InlineData(4, "1920", "1920.0")]
+    [InlineData(4, "1920", "1.92e3")]
+    [InlineData(4, "1920", " 1920")]
+    [InlineData(9, "10", "010")]
+    [InlineData(9, "10", "+10")]
+    [InlineData(9, "10", "10.0")]
+    [InlineData(9, "10", "1e1")]
+    [InlineData(9, "10", "10 ")]
+    public void CorpusSourceList_Load_NumberInAnotherSpellingOfTheSameValue_IsRefused(int column, string canonical, string other)
+    {
+        // Arrange: a used, pinned book
+        using var fixture = new CorpusFixture();
+        fixture.WriteSources((101, "used", new string('b', 64), 10));
+        var path = fixture.Data.PathOf(CorpusSourceList.FileName);
+        var lines = File.ReadAllText(path).Split('\n');
+        var cells = lines[1].Split('\t');
+        cells[column] = canonical;
+        lines[1] = string.Join('\t', cells);
+        File.WriteAllText(path, string.Join('\n', lines));
+        Assert.Single(CorpusSourceList.Load(path).Sources);
+        cells[column] = other;
+        lines[1] = string.Join('\t', cells);
+        File.WriteAllText(path, string.Join('\n', lines));
+
+        // Act / Assert
+        Assert.Throws<InvalidDataException>(() => CorpusSourceList.Load(path));
+    }
+
     /// <summary>Proves new pins fill only rows without one and leave every other byte unchanged.</summary>
     [Fact]
     public void CorpusSourceList_WithPins_FillsOnlyUnpinnedRows()

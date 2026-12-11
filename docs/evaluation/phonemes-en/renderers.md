@@ -2489,7 +2489,8 @@ session found three new items, recorded below as items 11 to 13 (`L122-20` to `L
     model (the selected epoch, the temperature and 16 regression rows, seven of them the guide `lead` of earlier
     listening fixes, and three archived findings failed their replay), so the trainer has a third row order that keeps
     the earlier model exactly and trains the new rows beside it; the gate has no flip at all (see the trainer's
-    `RUN-LOG.md`, entry "New heteronym `id`").
+    `RUN-LOG.md`, entry "New heteronym `id`"). Since 2026-12-10 the trainer has no row order at all: it fits every word
+    from its own rows only, so adding the rows of one word changes that word alone (see item 15).
 
     **Counter-examples (asserted).** `ID` and `IDs` stay spelled (`ˈI dˈi`, `ˈI dˈiz`), `Idaho`, `idea`, `idle` and
     `I'd` with its apostrophe are not forms and are unchanged, the Freudian id keeps `ˈɪd` next to *ego*, *superego* and
@@ -2504,6 +2505,19 @@ session found three new items, recorded below as items 11 to 13 (`L122-20` to `L
     **Record.** `L122-23` (`fixed`, class `heteronym-new-lemma-id`, replay `Paste the ticket id into the form.` pins
     `ˈIdˈi`; the contraction and the Freudian id are pinned by the overlay rows `reg-0597` and `reg-0598`, the analyzer
     tests and the readings golden).
+
+15. **The heteronym model was replaced (2026-12-10).** The learned classifier is now the four-layer model (tagger,
+    named concept catalog, frozen shared concept prior and an exact per-headword fit; see the trainer's `RUN-LOG.md`,
+    entry "Heteronym model v2: records, runtime and what was dropped"). No renderer, lexicon or rule changed. What the
+    renderers measure moved only where a reading moved: the replay of the 125 archived listening examples is 125 of 125;
+    the readings golden changed in four lines, each `forced` to `e2e` because the analyzer now reads the labeled reading
+    itself (`associate.verb`, `moderate.adj-noun`, `reading.town`, `recount.narrate`), so 5 forced rows remain
+    (`axe.tool`, `bass.music`, `confine.verb`, `life.plural`, `sewer.seamstress`) and the classifier hit rate of the
+    golden is 393 of 398; the sentences golden, every phoneme column of the readings golden and the Piper and Kokoro
+    pipeline goldens did not change. The first model of the generation read *took a bow* as the weapon (`bow.bend`
+    as `bow.weapon`: the sentence `s098`, two renderer goldens and the Piper `s098` failed with `B OW1` for `B AW1`);
+    the cause was a data gap, not a renderer fault, and 103 training rows of `bow` and `lead` repaired it (README of
+    `data/text-en`, sixth batch). The goldens were not edited to follow the model.
 
 ## Residual Classes
 

@@ -7,11 +7,12 @@ package SpeechTextEn_ExternalEvaluationRecord {
     private import SpeechTextEn_TrainingRecord::*;
 
     part def ExternalEvaluationRecord {
-        doc /* Renderer and verifier of the external evaluation record: seven deterministic tab-separated files
-             * (sources, conversion, summary, by-source, per-reading, confidence, seeds) of integers and basis points
-             * with LF line ends and no time stamps, written to a folder and compared with it byte for byte. They hold
+        doc /* Renderer and verifier of the external evaluation record: six deterministic tab-separated files
+             * (sources, conversion, summary, by-source, per-reading, confidence) of integers and basis points
+             * with LF line ends and no time stamps, one result per evaluated set, written to a folder and compared with
+             * it byte for byte. They hold
              * only numbers, pins and our own reading identifiers, never a sentence, word or label of an external
-             * dataset. Also holds the ExternalEvaluationReport, ExternalSetResult and ExternalSeedResult records. */
+             * dataset. Also holds the ExternalEvaluationReport and ExternalSetResult records. */
 
         metadata info : SoftwareInfo {
             sourceFiles = ("tools/DemaConsulting.Speech.Text.En.Trainer/ExternalEvaluationSubsystem/ExternalEvaluationRecord.cs");

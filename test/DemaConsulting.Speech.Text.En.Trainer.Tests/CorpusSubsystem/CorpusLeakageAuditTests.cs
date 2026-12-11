@@ -174,6 +174,57 @@ public sealed class CorpusLeakageAuditTests
         Assert.Throws<InvalidDataException>(() => CorpusLeakageAudit.Parse(Encoding.UTF8.GetBytes("wrong header\n")));
     }
 
+    /// <summary>
+    ///     Proves the removals file is read only in the one text the tool writes: a defect that keeps every row (a number with a leading zero
+    ///     or a sign, a byte order mark, a missing or an extra final line feed, a carriage return) is refused, so an
+    ///     edited file is not the file it was edited from, and the file the tool wrote is accepted and renders back to its bytes.
+    /// </summary>
+    /// <param name="defect">The defect.</param>
+    [Theory]
+    [InlineData("leading-zero-paragraph")]
+    [InlineData("plus-sign-sentence")]
+    [InlineData("fraction")]
+    [InlineData("byte-order-mark")]
+    [InlineData("no-final-newline")]
+    [InlineData("extra-final-newline")]
+    [InlineData("crlf")]
+    public void CorpusLeakageAudit_Parse_NotCanonicalFile_Throws(string defect)
+    {
+        // Arrange
+        var hash = new string('f', 64);
+        var good = Encoding.UTF8.GetString(CorpusLeakageAudit.Write([new("gutenberg-9", 12, 3, "exact", "dev.tsv", "d1", hash)]));
+        var edited = defect switch
+        {
+            "leading-zero-paragraph" => good.Replace("\t12\t3\t", "\t012\t3\t", StringComparison.Ordinal),
+            "plus-sign-sentence" => good.Replace("\t12\t3\t", "\t12\t+3\t", StringComparison.Ordinal),
+            "fraction" => good.Replace("\t12\t3\t", "\t12.0\t3\t", StringComparison.Ordinal),
+            "byte-order-mark" => "\uFEFF" + good,
+            "no-final-newline" => good[..^1],
+            "extra-final-newline" => good + "\n",
+            _ => good.Replace("\n", "\r\n", StringComparison.Ordinal),
+        };
+        Assert.NotEqual(good, edited);
+
+        // Act / Assert
+        Assert.Throws<InvalidDataException>(() => CorpusLeakageAudit.Parse(Encoding.UTF8.GetBytes(edited)));
+        Assert.Equal(Encoding.UTF8.GetBytes(good), CorpusLeakageAudit.Write(CorpusLeakageAudit.Parse(Encoding.UTF8.GetBytes(good))));
+    }
+
+    /// <summary>Proves the committed removals file and the committed source list of this repository are in their canonical text: the strict readers accept them and the removals render back to their bytes.</summary>
+    [Fact]
+    public void CorpusLeakageAudit_Parse_CommittedFiles_AreCanonical()
+    {
+        // Arrange
+        var root = ExternalSourceFixture.FindRepositoryRoot();
+        Assert.SkipUnless(root is not null, "The repository root (Speech.slnx) was not found above the test binaries.");
+        var data = Path.Combine(root, "data", "text-en");
+        var removals = File.ReadAllBytes(Path.Combine(data, CorpusLeakageAudit.FileName));
+
+        // Act / Assert
+        Assert.Equal(removals, CorpusLeakageAudit.Write(CorpusLeakageAudit.Parse(removals)));
+        Assert.NotEmpty(CorpusSourceList.Load(Path.Combine(data, CorpusSourceList.FileName)).Sources);
+    }
+
     /// <summary>Proves the evaluation sentences of a data folder are every row of the five evaluation files and none of the training file.</summary>
     [Fact]
     public void CorpusLeakageAudit_LoadEvaluationSentences_FixtureData_FiveFilesNoTraining()

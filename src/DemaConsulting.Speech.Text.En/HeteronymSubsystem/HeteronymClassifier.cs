@@ -9,19 +9,20 @@ internal readonly record struct HeteronymPrediction(int ReadingIndex, double Con
 
 /// <summary>
 ///     Chooses which reading of an inventory form a word occurrence has, by scoring only that form's
-///     candidate readings with a <see cref="SparsePerceptronModel"/>, and reports a temperature-calibrated
+///     candidate readings with a <see cref="HeteronymModel"/>, and reports a temperature-calibrated
 ///     confidence.
 /// </summary>
 /// <remarks>
 ///     <para>
 ///     <b>Candidate-restricted.</b> Only the candidates of the word's form are scored, so a reading that is
-///     not a candidate can never win, whatever the weights of its buckets. A form with one candidate is not
+///     not a candidate can never win, whatever the weights of the model. A form with one candidate is not
 ///     ambiguous: its reading is returned with confidence 1 without touching the model.
 ///     </para>
 ///     <para>
-///     <b>Decision.</b> A candidate's score is the sum, over the extracted features, of the integer weights of
-///     the buckets that the feature hashes select through the candidate's label salt (conjoined features) and
-///     role salt (shared features). The highest integer score wins; <b>an exact tie goes to the candidate
+///     <b>Decision.</b> A candidate's score is the sum, over the extracted features (the features of the sentence and the
+///     concepts that hold), of the integer weight that the candidate's headword group stores for the feature's key and the
+///     candidate's reading, plus the shared prior weight of the candidate's role for each concept. The highest integer
+///     score wins; <b>an exact tie goes to the candidate
 ///     that comes first in the inventory's <c>forms.tsv</c> row order</b>, because the inventory has no
 ///     default reading (a trained model's bias feature normally breaks real ties). The decision uses integers
 ///     only, so it is identical on every platform.
@@ -31,7 +32,7 @@ internal readonly record struct HeteronymPrediction(int ReadingIndex, double Con
 ///     prior: when the tagger tags the word <c>ADJ</c> and a degree adverb stands right before it (<i>very minute</i>,
 ///     <i>so close</i>, <i>quite content</i>) or it is coordinated with another adjective (<i>minute and clear</i>,
 ///     <i>grey and minute</i>), every candidate whose part-of-speech hint includes <c>ADJ</c> gets a bonus worth odds of
-///     <see cref="AdjectiveCueLogOdds"/> (about 9 to 1) on the model's own calibrated scale. The model's sparse features
+///     <see cref="AdjectiveCueLogOdds"/> (about 9 to 1) on the model's own calibrated scale. The model's features
 ///     see these constructions too rarely to weigh them (the flagged <i>very minute and clear</i> got the time reading at
 ///     0.59), while a degree adverb before a word that the tagger reads as an adjective leaves almost no room for a noun
 ///     or a verb. It is a prior, not a rule: a strong contrary verdict of the model still wins. The bonus is an integer, so
@@ -56,8 +57,7 @@ internal readonly record struct HeteronymPrediction(int ReadingIndex, double Con
 ///     <b>Context cues.</b> A short table of cue words per reading marks a use the training data seldom shows: a word of
 ///     the body or of a material within <see cref="ContextCueWindow"/> words of <i>tear</i> (<i>a deep muscle tear</i>, <i>a
 ///     tear in the fabric</i>, <i>wear and tear</i>) gives the rip reading a prior of <see cref="ContextCueLogOdds"/>. The
-///     training data has one noun use of that reading; adding rows was tried, but retraining the single-epoch model
-///     re-rolled other readings, so the evidence is a prior instead. The same table holds the material cue of the metal
+///     training data has one noun use of that reading, so the evidence is a prior. The same table holds the material cue of the metal
 ///     <i>lead</i>: a word of a closed vocabulary of the material domain (<i>pipe</i>, <i>paint</i>, <i>poisoning</i>,
 ///     <i>tin</i> ...) within the window gives <c>lead.metal</c> a prior of <see cref="LeadMetalCueLogOdds"/> (<i>the lead
 ///     pipe leaked</i>, <i>lead paint</i>), unless the tagger tags <i>lead</i> <c>VERB</c> or <c>AUX</c> (<i>lead the
@@ -127,6 +127,14 @@ internal readonly record struct HeteronymPrediction(int ReadingIndex, double Con
 ///     <c>1 / sum(exp((s - m) / (scale * temperature)))</c> over the candidates, clamped to [0, 1]. Only this
 ///     reported number uses <see cref="Math.Exp(double)"/>; it can differ in the last bits between platforms,
 ///     which rounding to three decimals hides except exactly on a rounding or threshold boundary.
+///     </para>
+///     <para>
+///     <b>Explanation.</b> <see cref="Explain"/> returns the same decision as a sum of named terms: the per-word weight of
+///     each named concept, part-of-speech, structure and lexical feature and of the bias, the shared prior of each
+///     concept for the candidate's role, and each curated cue. The terms are integers that add up exactly to the
+///     candidate's score, so the explanation can never disagree with the decision. Both methods run the same scoring
+///     code; the scoring is generic over a sink (<see cref="IContributionSink"/>) that <see cref="Classify"/> sets to an
+///     empty struct, which keeps the classification free of any cost for the explanation.
 ///     </para>
 ///     <para>
 ///     Instances are immutable and thread-safe; <see cref="Classify"/> allocates nothing (its feature buffers
@@ -474,7 +482,19 @@ internal sealed class HeteronymClassifier
     ];
 
     /// <summary>The model whose weights are scored.</summary>
-    private readonly SparsePerceptronModel _model;
+    private readonly HeteronymModel _model;
+
+    /// <summary>The concept catalog the model was trained against; the extractor evaluates it for every target.</summary>
+    private readonly ConceptCatalog _catalog;
+
+    /// <summary>The model group of each inventory reading, or -1 when the model does not name the reading.</summary>
+    private readonly int[] _readingGroup;
+
+    /// <summary>The position within its model group of each inventory reading; meaningful only where the group is not -1.</summary>
+    private readonly int[] _readingOrdinal;
+
+    /// <summary>The model prior role of each inventory reading, or -1 when the model does not name the reading or the prior has none for its role.</summary>
+    private readonly int[] _readingRole;
 
     /// <summary>The integer score the adjective cue adds to an adjective reading: <see cref="AdjectiveCueLogOdds"/> on the model's scale.</summary>
     private readonly int _adjectiveCueBonus;
@@ -519,16 +539,17 @@ internal sealed class HeteronymClassifier
     /// </param>
     /// <exception cref="ArgumentNullException"><paramref name="inventory"/> or <paramref name="model"/> is null.</exception>
     /// <exception cref="InvalidDataException">
-    ///     The model's feature-set version is not the one this build extracts, or the model was trained for a newer
-    ///     inventory revision than <paramref name="inventory"/> has.
+    ///     The model's feature-set version is not the one this build extracts, the model was trained for a newer
+    ///     inventory revision than <paramref name="inventory"/> has, or the model was trained with another concept
+    ///     catalog than the one this build embeds (a different version or a different hash of the tables).
     /// </exception>
-    internal HeteronymClassifier(ReadingInventory inventory, SparsePerceptronModel model, Action<int>? classified = null)
+    internal HeteronymClassifier(ReadingInventory inventory, HeteronymModel model, Action<int>? classified = null)
     {
         ArgumentNullException.ThrowIfNull(inventory);
         ArgumentNullException.ThrowIfNull(model);
 
-        // A model binds its weights to reading ids through salts, so an older model works with a newer
-        // inventory, but a model of a newer inventory may name readings this build does not know.
+        // A model binds its weights to reading ids, so an older model works with a newer inventory (a reading it does
+        // not name scores zero), but a model of a newer inventory may name readings this build does not know.
         if (model.FeatureSetVersion != HeteronymFeatureExtractor.FeatureSetVersion)
         {
             throw new InvalidDataException("The heteronym model was trained with a different feature set than this build extracts.");
@@ -539,9 +560,32 @@ internal sealed class HeteronymClassifier
             throw new InvalidDataException("The heteronym model was trained for a newer reading inventory than this build has.");
         }
 
+        // The concept features are only meaningful against the catalog the weights were trained with.
+        var catalog = ConceptCatalog.Embedded;
+        if (model.ConceptsVersion != ConceptCatalog.Version || !model.ConceptsSha256.SequenceEqual(catalog.Sha256))
+        {
+            throw new InvalidDataException("The heteronym model was trained with a different concept catalog than this build embeds.");
+        }
+
         Inventory = inventory;
         _model = model;
+        _catalog = catalog;
         _classified = classified;
+
+        // Bind the model's readings and roles to the inventory's reading indexes once, so classification does no string work.
+        _readingGroup = new int[inventory.ReadingCount];
+        _readingOrdinal = new int[inventory.ReadingCount];
+        _readingRole = new int[inventory.ReadingCount];
+        for (var reading = 0; reading < _readingGroup.Length; reading++)
+        {
+            _readingGroup[reading] = model.TryFindReading(inventory.ReadingIdAt(reading), out var group, out var ordinal) ? group : -1;
+            _readingOrdinal[reading] = ordinal;
+
+            // A reading the model does not name gets no prior either: the prior is the offset of the model's own fit of a group, which
+            // a reading outside every group never took part in, so such a reading scores zero and cannot beat the readings the model names.
+            _readingRole[reading] = _readingGroup[reading] >= 0 ? model.FindRole(inventory.RoleOf(reading)) : -1;
+        }
+
         _adjectiveCueBonus = (int)Math.Round((double)model.Scale * model.Temperature * AdjectiveCueLogOdds, MidpointRounding.AwayFromZero);
         _auxiliaryCueBonus = (int)Math.Round((double)model.Scale * model.Temperature * AuxiliaryCueLogOdds, MidpointRounding.AwayFromZero);
         _postnominalCueBonus = (int)Math.Round((double)model.Scale * model.Temperature * PostnominalCueLogOdds, MidpointRounding.AwayFromZero);
@@ -581,76 +625,20 @@ internal sealed class HeteronymClassifier
             return new HeteronymPrediction(candidates[0], 1.0);
         }
 
-        // Extract the hashed features once; they are shared by every candidate and only the salts differ.
-        Span<uint> conjoined = stackalloc uint[HeteronymFeatureExtractor.MaxConjoined];
-        Span<uint> shared = stackalloc uint[HeteronymFeatureExtractor.MaxShared];
-        HeteronymFeatureExtractor.Extract(sentence, target, conjoined, shared, out var conjoinedCount, out var sharedCount);
+        // Extract the features once, and score every candidate from the model: the per-word weights of its group plus the shared prior of its role.
+        Span<uint> features = stackalloc uint[HeteronymFeatureExtractor.MaxFeatures];
+        HeteronymFeatureExtractor.Extract(sentence, target, _catalog, features, out var legacyCount, out var featureCount);
+        Span<int> modelScores = stackalloc int[candidates.Length];
+        ScoreModel(candidates, features[..featureCount], legacyCount, modelScores);
 
-        // Score every candidate with integers; a strictly greater score wins, so a tie keeps the earlier candidate.
-        // The adjective cue adds its fixed prior to the adjective readings.
-        var mask = _model.Mask;
-        var weights = new ModelWeights(_model);
-        var cue = HasAdjectiveCue(sentence, target);
-        var noun = OnlyNounOfTheForm(sentence[target].Upos, formIndex, candidates);
-        var past = HasPastTimeCue(sentence, target);
-        var auxiliary = HasAuxiliaryCue(sentence, target);
-        var postnominal = HasPostnominalCue(sentence, target);
-        var unitModifier = HasUnitModifierCue(sentence, target) && AnyProperNoun(candidates);
-        var frontedBase = HasFrontedBaseFormCue(sentence, target) && AnyPastTense(candidates);
-        var narrative = HasPastNarrativeCue(sentence, target);
+        // Add the curated cues to the model scores, then choose with integers: a strictly greater score wins,
+        // so a tie keeps the earlier candidate.
         Span<int> scores = stackalloc int[candidates.Length];
+        ApplyCues(sentence, target, formIndex, candidates, modelScores, scores, default(NoContributionSink));
         var best = 0;
-        for (var c = 0; c < candidates.Length; c++)
+        for (var c = 1; c < candidates.Length; c++)
         {
-            var score = ScoreCandidate(weights, conjoined[..conjoinedCount], shared[..sharedCount], Inventory.LabelSalt(candidates[c]), Inventory.RoleSalt(candidates[c]), mask);
-            if (cue && Inventory.IsAdjective(candidates[c]))
-            {
-                score += _adjectiveCueBonus;
-            }
-
-            if (c == noun)
-            {
-                score += _nounFormCueBonus;
-            }
-
-            if (past && Inventory.IsPastTense(candidates[c]))
-            {
-                score += _pastTimeCueBonus;
-            }
-
-            if (auxiliary && Inventory.IsAuxiliary(candidates[c]))
-            {
-                score += _auxiliaryCueBonus;
-            }
-
-            if (postnominal && Inventory.IsAdjective(candidates[c]) && Inventory.IsBaseForm(formIndex, candidates[c]))
-            {
-                score += _postnominalCueBonus;
-            }
-
-            if (unitModifier && Inventory.IsAdjective(candidates[c]))
-            {
-                score += _unitModifierCueBonus;
-            }
-
-            var contextPrior = ContextCuePrior(sentence, target, Inventory.ReadingIdAt(candidates[c]));
-            if (contextPrior > 0)
-            {
-                score += (int)Math.Round(_priorScale * contextPrior, MidpointRounding.AwayFromZero);
-            }
-
-            if (frontedBase && !Inventory.IsPastTense(candidates[c]))
-            {
-                score += _frontedBaseFormCueBonus;
-            }
-
-            if (narrative && Inventory.IsPastTense(candidates[c]) && Inventory.IsBaseForm(formIndex, candidates[c]))
-            {
-                score += _pastNarrativeCueBonus;
-            }
-
-            scores[c] = score;
-            if (score > scores[best])
+            if (scores[c] > scores[best])
             {
                 best = c;
             }
@@ -672,6 +660,319 @@ internal sealed class HeteronymClassifier
         }
 
         return prediction;
+    }
+
+    /// <summary>
+    ///     Explains one classification: for every candidate, its integer score as an exact sum of named terms.
+    /// </summary>
+    /// <param name="sentence">The tokens of the occurrence's sentence in text order, punctuation included.</param>
+    /// <param name="target">The index of the word within <paramref name="sentence"/>.</param>
+    /// <param name="formIndex">The inventory form of the word, from <see cref="ReadingInventory.TryFindForm"/>.</param>
+    /// <param name="text">
+    ///     The analyzed text that the tokens' <see cref="ContextToken.Start"/> and <see cref="ContextToken.Length"/> index, or
+    ///     <see langword="null"/>. With it the names show the words (<c>word[-1]=the</c>, <c>bag: password</c>); without it they show
+    ///     the template and the offset only (<c>word[-1]</c>). A text that does not belong to the tokens is ignored for the words
+    ///     it does not reproduce.
+    /// </param>
+    /// <returns>
+    ///     The chosen reading, the runner-up, the confidence and every candidate's terms: the per-word weight of each named
+    ///     concept, part-of-speech, structure and lexical feature and of the bias, the shared prior of each concept for the
+    ///     candidate's role, and each curated cue that fired. The terms of a candidate add up exactly to its integer score,
+    ///     and the choice and the confidence are the ones <see cref="Classify"/> returns for the same input.
+    /// </returns>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="target"/> is negative or not below the length of <paramref name="sentence"/>.</exception>
+    /// <exception cref="InvalidOperationException">The terms do not add up to a candidate's score, which is a defect of this class and not a data condition.</exception>
+    /// <remarks>
+    ///     <para>
+    ///     Explanations are for diagnosis (a future <c>analyze --explain</c>), not for the speech path: this method allocates
+    ///     its result and runs the same scoring code as <see cref="Classify"/> with a sink that records every term, so
+    ///     <see cref="Classify"/> itself stays allocation-free. It does not count as a classification for the observer given to
+    ///     the constructor. Thread-safe.
+    ///     </para>
+    ///     <para>
+    ///     A term the model or a cue gives a candidate as 0 is not listed. A feature that occurs more than once for the target (a
+    ///     word twice in the bag of content words) is one term with the weights added, named with its count (<c>bag: tape (x2)</c>).
+    ///     </para>
+    /// </remarks>
+    internal HeteronymExplanation Explain(ReadOnlySpan<ContextToken> sentence, int target, int formIndex, string? text = null)
+    {
+        // The same target validation as Classify, for every form
+        if ((uint)target >= (uint)sentence.Length)
+        {
+            throw new ArgumentOutOfRangeException(nameof(target), "The target is not a token of the sentence.");
+        }
+
+        var candidates = Inventory.GetCandidates(formIndex).ToArray();
+        var scale = (double)_model.Scale * _model.Temperature;
+        if (candidates.Length == 1)
+        {
+            var only = candidates[0];
+            var id = Inventory.ReadingIdAt(only);
+            return new HeteronymExplanation(only, id, 1.0, -1, 0, scale, [new CandidateExplanation(only, id, 0, 1.0, [])]);
+        }
+
+        // Extract the features with their identities, and score through the recording sink
+        var features = new uint[HeteronymFeatureExtractor.MaxFeatures];
+        var identities = new List<(uint Template, uint First, uint Second)>(HeteronymFeatureExtractor.MaxFeatures);
+        HeteronymFeatureExtractor.Extract(sentence, target, _catalog, features, new IdentityObserver(identities), out var legacyCount, out var featureCount);
+        var weights = new List<(int Feature, int Candidate, bool Shared, int Weight)>();
+        var cues = new List<(int Candidate, HeteronymCue Cue, int Score)>();
+        var sink = new RecordingSink(weights, cues);
+        var modelScores = new int[candidates.Length];
+        ScoreModel(candidates, features.AsSpan(0, featureCount), legacyCount, modelScores, sink);
+        var scores = new int[candidates.Length];
+        ApplyCues(sentence, target, formIndex, candidates, modelScores, scores, sink);
+
+        // The decision, exactly as Classify makes it: the first strictly greatest score; the runner-up is the next best
+        var best = 0;
+        for (var c = 1; c < candidates.Length; c++)
+        {
+            if (scores[c] > scores[best])
+            {
+                best = c;
+            }
+        }
+
+        var runnerUp = -1;
+        for (var c = 0; c < candidates.Length; c++)
+        {
+            if (c != best && (runnerUp < 0 || scores[c] > scores[runnerUp]))
+            {
+                runnerUp = c;
+            }
+        }
+
+        // Group the recorded terms per candidate by kind and name, naming each feature once
+        var names = new string?[featureCount];
+        var grouped = new Dictionary<(ContributionKind Kind, string Name), (int Score, int Count)>[candidates.Length];
+        for (var c = 0; c < grouped.Length; c++)
+        {
+            grouped[c] = [];
+        }
+
+        foreach (var (feature, candidate, shared, weight) in weights)
+        {
+            var (template, first, second) = identities[feature];
+            string name;
+            ContributionKind kind;
+            if (shared)
+            {
+                kind = ContributionKind.SharedConcept;
+                name = $"{_catalog.Concepts[(int)first].Name} (shared prior, role {Inventory.RoleOf(candidates[candidate])})";
+            }
+            else
+            {
+                kind = HeteronymFeatureExtractor.KindOf(template) switch
+                {
+                    FeatureKind.Bias => ContributionKind.Bias,
+                    FeatureKind.Lexical => ContributionKind.Lexical,
+                    FeatureKind.Structure => ContributionKind.Structure,
+                    FeatureKind.Pos => ContributionKind.Pos,
+                    _ => ContributionKind.Concept,
+                };
+                name = names[feature] ??= FeatureDescriber.Describe(template, first, second, sentence, target, text, _catalog);
+            }
+
+            Accumulate(grouped[candidate], kind, name, weight);
+        }
+
+        foreach (var (candidate, cue, score) in cues)
+        {
+            Accumulate(grouped[candidate], ContributionKind.Cue, CueName(cue, Inventory.ReadingIdAt(candidates[candidate])), score);
+        }
+
+        // The calibrated probabilities, computed like the confidence of Classify
+        var sum = 0.0;
+        for (var c = 0; c < scores.Length; c++)
+        {
+            sum += Math.Exp((scores[c] - scores[best]) / scale);
+        }
+
+        var explained = new CandidateExplanation[candidates.Length];
+        for (var c = 0; c < explained.Length; c++)
+        {
+            var terms = grouped[c]
+                .Where(pair => pair.Value.Score != 0)
+                .Select(pair => new FeatureContribution(
+                    pair.Key.Kind,
+                    pair.Value.Count > 1 ? $"{pair.Key.Name} (x{pair.Value.Count})" : pair.Key.Name,
+                    candidates[c],
+                    pair.Value.Score,
+                    pair.Value.Score / scale))
+                .OrderByDescending(term => Math.Abs((long)term.Score))
+                .ThenBy(term => term.Kind)
+                .ThenBy(term => term.Name, StringComparer.Ordinal)
+                .ToArray();
+
+            // The breakdown is the score or this class is defective: never hand out an explanation that does not add up
+            if (terms.Sum(term => (long)term.Score) != scores[c])
+            {
+                throw new InvalidOperationException("The explanation terms do not add up to the candidate score.");
+            }
+
+            var probability = Math.Clamp(Math.Exp((scores[c] - scores[best]) / scale) / sum, 0.0, 1.0);
+            explained[c] = new CandidateExplanation(candidates[c], Inventory.ReadingIdAt(candidates[c]), scores[c], probability, terms);
+        }
+
+        return new HeteronymExplanation(
+            candidates[best],
+            Inventory.ReadingIdAt(candidates[best]),
+            Math.Clamp(1.0 / sum, 0.0, 1.0),
+            candidates[runnerUp],
+            scores[best] - scores[runnerUp],
+            scale,
+            explained);
+    }
+
+    /// <summary>
+    ///     Adds the curated cues to the model scores of the candidates.
+    /// </summary>
+    /// <typeparam name="TSink">The sink that observes each cue; <see cref="NoContributionSink"/> on the classification path.</typeparam>
+    /// <param name="sentence">The tokens of the sentence.</param>
+    /// <param name="target">The index of the word.</param>
+    /// <param name="formIndex">The inventory form of the word.</param>
+    /// <param name="candidates">The candidate reading indexes.</param>
+    /// <param name="modelScores">The integer model score of each candidate.</param>
+    /// <param name="scores">Receives the model score plus the cues of each candidate; as long as <paramref name="candidates"/>.</param>
+    /// <param name="sink">The sink, told of every cue that adds a non-zero score.</param>
+    /// <remarks>Each cue is a fixed prior on the model's scale: the adjective cue adds its bonus to the adjective readings and so on, as documented on the class.</remarks>
+    private void ApplyCues<TSink>(
+        ReadOnlySpan<ContextToken> sentence,
+        int target,
+        int formIndex,
+        ReadOnlySpan<int> candidates,
+        ReadOnlySpan<int> modelScores,
+        Span<int> scores,
+        TSink sink)
+        where TSink : IContributionSink
+    {
+        var cue = HasAdjectiveCue(sentence, target);
+        var noun = OnlyNounOfTheForm(sentence[target].Upos, formIndex, candidates);
+        var past = HasPastTimeCue(sentence, target);
+        var auxiliary = HasAuxiliaryCue(sentence, target);
+        var postnominal = HasPostnominalCue(sentence, target);
+        var unitModifier = HasUnitModifierCue(sentence, target) && AnyProperNoun(candidates);
+        var frontedBase = HasFrontedBaseFormCue(sentence, target) && AnyPastTense(candidates);
+        var narrative = HasPastNarrativeCue(sentence, target);
+        for (var c = 0; c < candidates.Length; c++)
+        {
+            var score = modelScores[c];
+            if (cue && Inventory.IsAdjective(candidates[c]))
+            {
+                score += _adjectiveCueBonus;
+                sink.Cue(c, HeteronymCue.Adjective, _adjectiveCueBonus);
+            }
+
+            if (c == noun)
+            {
+                score += _nounFormCueBonus;
+                sink.Cue(c, HeteronymCue.NounForm, _nounFormCueBonus);
+            }
+
+            if (past && Inventory.IsPastTense(candidates[c]))
+            {
+                score += _pastTimeCueBonus;
+                sink.Cue(c, HeteronymCue.PastTime, _pastTimeCueBonus);
+            }
+
+            if (auxiliary && Inventory.IsAuxiliary(candidates[c]))
+            {
+                score += _auxiliaryCueBonus;
+                sink.Cue(c, HeteronymCue.Auxiliary, _auxiliaryCueBonus);
+            }
+
+            if (postnominal && Inventory.IsAdjective(candidates[c]) && Inventory.IsBaseForm(formIndex, candidates[c]))
+            {
+                score += _postnominalCueBonus;
+                sink.Cue(c, HeteronymCue.Postnominal, _postnominalCueBonus);
+            }
+
+            if (unitModifier && Inventory.IsAdjective(candidates[c]))
+            {
+                score += _unitModifierCueBonus;
+                sink.Cue(c, HeteronymCue.UnitModifier, _unitModifierCueBonus);
+            }
+
+            var contextPrior = ContextCuePrior(sentence, target, Inventory.ReadingIdAt(candidates[c]));
+            if (contextPrior > 0)
+            {
+                var bonus = (int)Math.Round(_priorScale * contextPrior, MidpointRounding.AwayFromZero);
+                score += bonus;
+                sink.Cue(c, HeteronymCue.Context, bonus);
+            }
+
+            if (frontedBase && !Inventory.IsPastTense(candidates[c]))
+            {
+                score += _frontedBaseFormCueBonus;
+                sink.Cue(c, HeteronymCue.FrontedBaseForm, _frontedBaseFormCueBonus);
+            }
+
+            if (narrative && Inventory.IsPastTense(candidates[c]) && Inventory.IsBaseForm(formIndex, candidates[c]))
+            {
+                score += _pastNarrativeCueBonus;
+                sink.Cue(c, HeteronymCue.PastNarrative, _pastNarrativeCueBonus);
+            }
+
+            scores[c] = score;
+        }
+    }
+
+    /// <summary>
+    ///     Adds a term to the per-candidate table of terms, merging the weights of a feature that occurs more than once.
+    /// </summary>
+    /// <param name="terms">The candidate's table.</param>
+    /// <param name="kind">The kind of the term.</param>
+    /// <param name="name">The name of the term.</param>
+    /// <param name="score">The integer score of this occurrence.</param>
+    private static void Accumulate(Dictionary<(ContributionKind Kind, string Name), (int Score, int Count)> terms, ContributionKind kind, string name, int score)
+    {
+        terms.TryGetValue((kind, name), out var seen);
+        terms[(kind, name)] = (seen.Score + score, seen.Count + 1);
+    }
+
+    /// <summary>
+    ///     Names a curated cue for an explanation.
+    /// </summary>
+    /// <param name="cue">The cue.</param>
+    /// <param name="readingId">The candidate reading the cue acted on; part of the name of a context cue, which is specific to a reading.</param>
+    /// <returns>The name, beginning with <c>cue: </c>.</returns>
+    private static string CueName(HeteronymCue cue, string readingId) => cue switch
+    {
+        HeteronymCue.Adjective => "cue: adjective",
+        HeteronymCue.NounForm => "cue: noun form",
+        HeteronymCue.PastTime => "cue: past time",
+        HeteronymCue.Auxiliary => "cue: auxiliary",
+        HeteronymCue.Postnominal => "cue: postnominal adjective",
+        HeteronymCue.UnitModifier => "cue: unit modifier",
+        HeteronymCue.Context => $"cue: context ({readingId})",
+        HeteronymCue.FrontedBaseForm => "cue: fronted base form",
+        _ => "cue: past narrative",
+    };
+
+    /// <summary>
+    ///     The extractor observer that keeps the identity of every feature, in the order the keys are written.
+    /// </summary>
+    /// <param name="Seen">The list that receives the identities; the observer reaches its state through it.</param>
+    private readonly record struct IdentityObserver(List<(uint Template, uint First, uint Second)> Seen) : IFeatureObserver
+    {
+        /// <inheritdoc/>
+        public void Observe(uint key, uint template, uint first, uint second) => Seen.Add((template, first, second));
+    }
+
+    /// <summary>
+    ///     The sink that records every term for <see cref="Explain"/>.
+    /// </summary>
+    /// <param name="Weights">Receives the model weights.</param>
+    /// <param name="Cues">Receives the cues.</param>
+    private readonly record struct RecordingSink(
+        List<(int Feature, int Candidate, bool Shared, int Weight)> Weights,
+        List<(int Candidate, HeteronymCue Cue, int Score)> Cues) : IContributionSink
+    {
+        /// <inheritdoc/>
+        public void ModelWeight(int featureIndex, int candidate, bool shared, int weight) => Weights.Add((featureIndex, candidate, shared, weight));
+
+        /// <inheritdoc/>
+        public void Cue(int candidate, HeteronymCue cue, int score) => Cues.Add((candidate, cue, score));
     }
 
     /// <summary>
@@ -1324,64 +1625,88 @@ internal sealed class HeteronymClassifier
         (uint)index < (uint)sentence.Length && sentence[index].Upos == tag;
 
     /// <summary>
-    ///     Computes the integer score of one candidate reading: the sum of the weights of the buckets its
-    ///     features select.
+    ///     Scores every candidate from the model: the per-word weights of the candidate's group for each feature, plus the
+    ///     shared prior weight of the candidate's role for each concept (for a reading the model names).
     /// </summary>
-    /// <typeparam name="TWeights">The weight source; a struct, so the call is specialized and allocation-free.</typeparam>
-    /// <param name="weights">The weights of the buckets.</param>
-    /// <param name="conjoined">The conjoined feature hashes, scored through <paramref name="labelSalt"/>.</param>
-    /// <param name="shared">The shared feature hashes, scored through <paramref name="roleSalt"/>.</param>
-    /// <param name="labelSalt">The candidate's label salt.</param>
-    /// <param name="roleSalt">The candidate's role salt.</param>
-    /// <param name="mask">The bucket mask of the weights.</param>
-    /// <returns>The score; a duplicated feature hash counts once per occurrence.</returns>
+    /// <param name="candidates">The candidate reading indexes.</param>
+    /// <param name="features">The feature keys of the target: the features of the sentence, then the concepts.</param>
+    /// <param name="legacyCount">The number of leading keys that are features of the sentence.</param>
+    /// <param name="scores">Receives the integer model score of each candidate; as long as <paramref name="candidates"/>.</param>
     /// <remarks>
-    ///     The single definition of a candidate's score. The classifier scores a loaded model with it and the offline
-    ///     trainer scores its training weights with it, so training and run time cannot disagree.
+    ///     A reading the model does not name has no group and scores zero (no per-word weight and no shared prior), and so does a feature the group has no weight for.
+    ///     One binary search per feature and group serves every candidate of that group; a duplicated key counts once per occurrence.
     /// </remarks>
-    internal static int ScoreCandidate<TWeights>(
-        TWeights weights,
-        ReadOnlySpan<uint> conjoined,
-        ReadOnlySpan<uint> shared,
-        uint labelSalt,
-        uint roleSalt,
-        uint mask)
-        where TWeights : struct, IWeightSource
-    {
-        var score = 0;
-        foreach (var feature in conjoined)
-        {
-            score += weights.GetWeight(FeatureHashing.Bucket(feature, labelSalt, mask));
-        }
-
-        foreach (var feature in shared)
-        {
-            score += weights.GetWeight(FeatureHashing.Bucket(feature, roleSalt, mask));
-        }
-
-        return score;
-    }
+    internal void ScoreModel(ReadOnlySpan<int> candidates, ReadOnlySpan<uint> features, int legacyCount, Span<int> scores) =>
+        ScoreModel(candidates, features, legacyCount, scores, default(NoContributionSink));
 
     /// <summary>
-    ///     A source of integer bucket weights that <see cref="ScoreCandidate{TWeights}"/> can score.
+    ///     Scores every candidate from the model and reports each weight that is added to a sink.
     /// </summary>
-    internal interface IWeightSource
+    /// <typeparam name="TSink">The sink; <see cref="NoContributionSink"/> costs nothing.</typeparam>
+    /// <param name="candidates">The candidate reading indexes.</param>
+    /// <param name="features">The feature keys of the target: the features of the sentence, then the concepts.</param>
+    /// <param name="legacyCount">The number of leading keys that are features of the sentence.</param>
+    /// <param name="scores">Receives the integer model score of each candidate; as long as <paramref name="candidates"/>.</param>
+    /// <param name="sink">Told of every non-zero weight with the index of its feature in <paramref name="features"/>.</param>
+    /// <remarks>The sum of the weights told to the sink for a candidate is exactly the score written for it.</remarks>
+    internal void ScoreModel<TSink>(ReadOnlySpan<int> candidates, ReadOnlySpan<uint> features, int legacyCount, Span<int> scores, TSink sink)
+        where TSink : IContributionSink
     {
-        /// <summary>
-        ///     Gets the weight of a bucket.
-        /// </summary>
-        /// <param name="bucket">The bucket, already masked.</param>
-        /// <returns>The integer weight; 0 for a bucket without one.</returns>
-        int GetWeight(uint bucket);
-    }
+        scores.Clear();
+        for (var f = 0; f < features.Length; f++)
+        {
+            var feature = features[f];
+            var lastGroup = -1;
+            var row = -1;
+            for (var c = 0; c < candidates.Length; c++)
+            {
+                var group = _readingGroup[candidates[c]];
+                if (group < 0)
+                {
+                    continue;
+                }
 
-    /// <summary>
-    ///     The weights of a loaded <see cref="SparsePerceptronModel"/> as a weight source.
-    /// </summary>
-    /// <param name="Model">The model.</param>
-    private readonly record struct ModelWeights(SparsePerceptronModel Model) : IWeightSource
-    {
-        /// <inheritdoc/>
-        public int GetWeight(uint bucket) => Model.GetWeight(bucket);
+                if (group != lastGroup)
+                {
+                    row = _model.FindKey(group, feature);
+                    lastGroup = group;
+                }
+
+                if (row < 0)
+                {
+                    continue;
+                }
+
+                var wanted = _readingOrdinal[candidates[c]];
+                var ordinals = _model.RowOrdinals(row);
+                for (var i = 0; i < ordinals.Length; i++)
+                {
+                    if (ordinals[i] == wanted)
+                    {
+                        var weight = _model.RowWeights(row)[i];
+                        scores[c] += weight;
+                        sink.ModelWeight(f, c, false, weight);
+                        break;
+                    }
+                }
+            }
+        }
+
+        for (var f = legacyCount; f < features.Length; f++)
+        {
+            for (var c = 0; c < candidates.Length; c++)
+            {
+                var role = _readingRole[candidates[c]];
+                if (role >= 0)
+                {
+                    var weight = _model.GetPriorWeight(role, features[f]);
+                    scores[c] += weight;
+                    if (weight != 0)
+                    {
+                        sink.ModelWeight(f, c, true, weight);
+                    }
+                }
+            }
+        }
     }
 }

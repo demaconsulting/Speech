@@ -5,12 +5,15 @@
 # internal HeteronymModelProvider, ModelLoadStatus and HeteronymPrediction members that are
 # documented with it), decomposing the parent SpeechTextEn HeteronymSubsystem requirements. The unit
 # chooses among the candidate readings of a word in its sentence context by integer scoring of the
-# weights of a sparse model and reports a calibrated confidence, and the provider supplies the
+# weights of the exact per-headword model and of its shared concept prior, reports a calibrated
+# confidence, explains a decision as an exact
+# sum of named terms, and the provider supplies the
 # classifier from a model source and contains its failures. Each requirement states one observable
 # behavior.
 #
 # Covered by
-# test/DemaConsulting.Speech.Text.En.Tests/HeteronymSubsystem/HeteronymClassifierTests.cs, with the
+# test/DemaConsulting.Speech.Text.En.Tests/HeteronymSubsystem/HeteronymClassifierTests.cs and
+# FeatureDescriberTests.cs, with the
 # fixture model builder Fakes/HeteronymFixtureModel.cs and the model source fake
 # Fakes/CountingModelSource.cs.
 
@@ -51,6 +54,34 @@ sections:
                   - HeteronymClassifier_Classify_SingleCandidateForm_ReturnsConfidenceOne
                   - HeteronymClassifier_Classify_TargetOutsideSentence_ThrowsArgumentOutOfRangeException
 
+              - id: SpeechTextEn-Heteronym-HeteronymClassifier-ModelScoring
+                title: >-
+                  The HeteronymClassifier class shall score each candidate reading as the sum of the
+                  weights that the model's group of the candidate's headword holds for the candidate
+                  and for the features of the occurrence (the features of the sentence and the
+                  concepts that hold), plus the shared weight that the model holds for the
+                  candidate's role for each concept that holds, shall score a reading that the model
+                  does not name (with no weight of its own and no shared weight of its role), and a
+                  feature for which the model has no weight, as zero, and shall
+                  never let the weights of one headword reach the candidates of another.
+                justification: |
+                  The model is exact per headword: a word is decided by the evidence the model has
+                  for that word, and what the grammar shares across words comes only through the
+                  role of the reading. That is what lets one word be retrained or reviewed without
+                  changing any other, and what lets an older model serve a newer inventory, whose
+                  added readings simply have no weights and no prior, so they can never beat a reading
+                  the model names by evidence the model never gave them. A reading or a feature that
+                  the model has no evidence for must add nothing, not fail. How the weights are found
+                  (binding the readings to the model once, one search per feature and group) is
+                  recorded in the heteronym classifier design.
+                tests:
+                  - HeteronymClassifier_Classify_ReadingsTheModelDoesNotName_ScoreZeroAndOtherHeadwordsAreIsolated
+                  - HeteronymClassifier_Classify_SharedPrior_AddsToTheRoleOfEveryCandidate
+                  - HeteronymClassifier_ScoreModel_ReadingTheModelDoesNotName_GetsNoSharedPrior
+                  - HeteronymClassifier_ScoreModel_ReadingTheModelNames_GetsItsSharedPrior
+                  - HeteronymModel_Embedded_NamesEveryReadingOfTheInventory
+                  - HeteronymClassifier_Classify_TwoCandidates64Apart_ConfidenceIsCalibratedSoftmax
+
               - id: SpeechTextEn-Heteronym-HeteronymClassifier-AdjectiveCue
                 title: >-
                   The HeteronymClassifier class shall add a fixed prior worth odds of about 9 to 1 to
@@ -62,8 +93,8 @@ sections:
                 justification: |
                   A degree adverb before a word that the tagger reads as an adjective (very minute, so
                   close) or the coordination with another adjective (minute and clear) leaves almost
-                  no room for a noun or a verb, but the model's sparse features see these
-                  constructions too rarely to weigh them: a listener flagged "very minute and clear"
+                  no room for a noun or a verb, but the training data shows these
+                  constructions too rarely for the model to weigh them: a listener flagged "very minute and clear"
                   read as the unit of time. Requiring both the tag and the construction keeps a degree
                   word in another role (the very minute) from triggering it, and a prior rather than a
                   rule leaves the model the last word when it is confident.
@@ -171,8 +202,8 @@ sections:
                   A listener flagged "a knife wound" read as the past of wind, which is never a noun in
                   that form, and "a deep muscle tear" read as the drop from the eye, a use of the rip
                   reading the training data has once. The tense of read depends on words such as
-                  yesterday that the sparse features rarely see with it. Retraining with added rows
-                  re-rolled other readings of the single-epoch model, so the evidence is added as
+                  yesterday that the training data rarely shows with it. The evidence that the
+                  training data lacks is therefore added as
                   priors that leave a confident model its reading; the noun-form prior is small
                   because a strong one lost a development row to a tagging error. A listener flagged
                   the metal lead, as a bare noun or a modifier ("the lead pipe"), read as the verb or
@@ -248,16 +279,76 @@ sections:
                 title: >-
                   The HeteronymClassifier constructor shall throw InvalidDataException for a model
                   that was trained for a newer reading-inventory version than the inventory it is
-                  given, shall accept a model of the same or an older version, and shall throw
+                  given, for a model of another feature set, and for a model trained with another
+                  concept catalog than the one the build embeds (another catalog version or another
+                  hash of its tables), shall accept a model of the same or an older inventory
+                  version that fits the feature set and the catalog, and shall throw
                   ArgumentNullException for a null inventory or model.
                 justification: |
                   A model for a newer inventory may name readings that this runtime does not
                   know, so applying it would give wrong or missing decisions; a model for an older
                   inventory only lacks weights for the readings added since, which is a safe
-                  default, so the library upgrades without retraining.
+                  default, so the library upgrades without retraining. A model of another feature
+                  set was trained on features this build does not extract, and the concept
+                  features and the shared prior of a model only mean something against the catalog
+                  they were trained with, so a different catalog must never be applied silently.
                 tests:
                   - HeteronymClassifier_Constructor_InventoryVersionCompatibility_IsChecked
+                  - HeteronymClassifier_Constructor_FeatureSetAndConceptCatalogCompatibility_IsChecked
                   - HeteronymClassifier_Constructor_NullArgument_ThrowsArgumentNullException
+
+              - id: SpeechTextEn-Heteronym-HeteronymClassifier-Explanation
+                title: >-
+                  The HeteronymClassifier class shall explain a classification as an immutable
+                  result that names the chosen reading, the runner-up, the confidence, the margin
+                  and, for every candidate, its integer score as an exact sum of named terms of
+                  the kinds concept, shared concept, part of speech, structure, lexical, bias and
+                  curated cue, with the same choice and confidence that classifying the same input
+                  gives, shall name each feature in readable text (showing the words when the
+                  analyzed text is given and never a wrong word otherwise), shall break the
+                  margin down into the largest terms and the rest, shall give a form with one
+                  candidate a result without terms or a runner-up, shall reject a target outside
+                  the sentence, and shall give the same result to any number of concurrent callers
+                  without counting as a classification.
+                justification: |
+                  A decision that cannot be inspected cannot be reviewed or improved: a maintainer
+                  who sees a wrong reading must be able to see which concepts, words, tags and cues
+                  produced it. Because the terms are integers that add up to the very scores that
+                  the decision compares, the explanation cannot disagree with the decision, which
+                  is what makes it trustworthy as a debugging and review tool for a future analysis
+                  command. Naming the words needs the text and must degrade to a less specific
+                  name rather than a wrong one. The explanation is for diagnosis, so it allocates;
+                  the classification itself must not pay for it, which the allocation requirement
+                  below states.
+                tests:
+                  - HeteronymClassifier_Explain_EveryAmbiguousForm_TermsSumToTheScoreAndMatchClassify
+                  - HeteronymClassifier_Explain_RecordModelWithText_NamesEveryKindOfFeature
+                  - HeteronymClassifier_Explain_WithoutTextOrWithForeignText_NamesKeepTemplateAndOffset
+                  - HeteronymClassifier_Explain_AdjectiveCue_IsATermOfTheAdjectiveReading
+                  - HeteronymClassifier_Explain_ContextCue_NamesTheReadingAndScalesTheLogOdds
+                  - HeteronymClassifier_Explain_SharedPrior_ListsEachConceptOfTheRole
+                  - HeteronymClassifier_Explain_RunnerUpAndMarginTerms_BreakTheMarginDown
+                  - HeteronymClassifier_Explain_NoWeights_IsATieWithNoTerms
+                  - HeteronymClassifier_Explain_SingleCandidateForm_HasNoRunnerUpAndNoTerms
+                  - HeteronymClassifier_Explain_TargetOutsideSentence_ThrowsArgumentOutOfRangeException
+                  - HeteronymClassifier_Explain_Observer_IsNotCalled
+                  - HeteronymClassifier_Explain_ConcurrentCallers_GetSingleThreadedExplanations
+                  - FeatureDescriber_Describe_EveryTemplate_HasASpecificName
+                  - FeatureDescriber_Describe_WordsMarkersNumbersAndPunctuation_AreShown
+                  - FeatureDescriber_Describe_CodesAndPositions_AreNamed
+
+              - id: SpeechTextEn-Heteronym-HeteronymClassifier-AllocationFreeClassification
+                title: >-
+                  The HeteronymClassifier class shall classify a word of a form with several
+                  candidates without allocating any managed memory, so that supporting explanations
+                  costs the classification nothing.
+                justification: |
+                  Classification runs for every candidate word of every analyzed text on the speech
+                  path, where an allocation per word is garbage pressure that a synthesizer feeding
+                  audio in real time must not pay. The explanation shares the scoring code, so a
+                  regression that made the shared code allocate would show here first.
+                tests:
+                  - HeteronymClassifier_Classify_AmbiguousForm_AllocatesNothing
 
               - id: SpeechTextEn-Heteronym-HeteronymClassifier-ThreadSafetyAndCancellation
                 title: >-
@@ -283,7 +374,8 @@ sections:
                   and fits this build, shall report the provider without a source as not
                   configured and without a model, and shall report a source without a model, a
                   damaged model, a source that fails to read, a well-formed model of another
-                  feature set and a model of a newer inventory as a status (not shipped, invalid
+                  feature set, a model of a newer inventory and a model of another concept catalog
+                  as a status (not shipped, invalid
                   for the damaged and unreadable, incompatible for the well-formed models that do
                   not fit this build) with no classifier rather than by throwing.
                 justification: |
@@ -301,3 +393,4 @@ sections:
                   - HeteronymModelProvider_GetClassifier_CorruptOrFailingSource_ReportsInvalid
                   - HeteronymModelProvider_GetClassifier_ModelOfNewerInventory_ReportsIncompatible
                   - HeteronymModelProvider_GetClassifier_ModelOfOtherFeatureSet_ReportsIncompatible
+                  - HeteronymModelProvider_GetClassifier_OtherConceptCatalog_ReportsIncompatible

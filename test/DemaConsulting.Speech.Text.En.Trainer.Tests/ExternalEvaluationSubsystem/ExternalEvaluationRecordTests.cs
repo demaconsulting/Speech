@@ -14,10 +14,10 @@ public sealed class ExternalEvaluationRecordTests
     /// <summary>The names of the three sets in report order.</summary>
     private static readonly string[] SetNames = ["whd-eval", "whd-train", "bench"];
 
-    /// <summary>The names of the seven record files in ordinal order.</summary>
+    /// <summary>The names of the six record files in ordinal order.</summary>
     private static readonly string[] FileNames =
     [
-        "by-source.tsv", "confidence.tsv", "conversion.tsv", "per-reading.tsv", "seeds.tsv", "sources.tsv", "summary.tsv",
+        "by-source.tsv", "confidence.tsv", "conversion.tsv", "per-reading.tsv", "sources.tsv", "summary.tsv",
     ];
 
     /// <summary>Proves rendering twice gives the same files, with the fixed set of files, LF line endings, a final newline and no byte order mark.</summary>
@@ -66,7 +66,7 @@ public sealed class ExternalEvaluationRecordTests
         Assert.Contains("resamples\t10000", sources);
         Assert.Contains("confidence_percent\t95", sources);
         Assert.Contains("bootstrap_seed\t7", sources);
-        Assert.Contains("seeds\t1,2,3", sources);
+        Assert.DoesNotContain(sources, static line => line.StartsWith("seeds\t", StringComparison.Ordinal));
         foreach (var pin in external.Pins.Sources)
         {
             Assert.Contains($"{pin.Id}.repository\t{pin.Repository}", sources);
@@ -112,30 +112,20 @@ public sealed class ExternalEvaluationRecordTests
         Assert.All(files.Values.SelectMany(Lines), line => Assert.Matches("^[^\t]+(\t[^\t]*)+$", line));
     }
 
-    /// <summary>Proves the seeds file has one row per set and seed and then the mean, minimum and maximum of each set in integer basis points rounded half up.</summary>
+    /// <summary>Proves the external record has no seed study file and no margin file: the numbers are single deterministic results.</summary>
     [Fact]
-    public void ExternalEvaluationRecord_Render_Seeds_HasPerSeedRowsAndSpread()
+    public void ExternalEvaluationRecord_Render_HasNoSeedStudy()
     {
         // Arrange
         using var training = new TrainingFixture();
         using var external = new ExternalSourceFixture(training);
 
         // Act
-        var seeds = Lines(ExternalEvaluationRecord.Render(Report(external.Pins))["seeds.tsv"]);
+        var files = ExternalEvaluationRecord.Render(Report(external.Pins));
 
-        // Assert: three seeds and three summary rows for each of the three sets, after the header
-        Assert.Equal(1 + (3 * 6), seeds.Count);
-        Assert.Equal(
-            [
-                "bench\t1\t200\t190\t9500\t100\t50\t150",
-                "bench\t2\t200\t192\t9600\t125\t60\t160",
-                "bench\t3\t200\t195\t9750\t150\t80\t170",
-                "bench\tmean\t\t\t9617\t125\t63\t160",
-                "bench\tmin\t\t\t9500\t100\t50\t150",
-                "bench\tmax\t\t\t9750\t150\t80\t170",
-            ],
-            seeds.Where(static line => line.StartsWith("bench\t", StringComparison.Ordinal)));
-        Assert.Equal(["whd-eval", "whd-train", "bench"], seeds.Skip(1).Select(static line => line.Split('\t')[0]).Distinct());
+        // Assert
+        Assert.DoesNotContain("seeds.tsv", files.Keys);
+        Assert.DoesNotContain("margin.tsv", files.Keys);
     }
 
     /// <summary>Proves a written record compares as current, and an edited file and a missing file are named as stale in file name order.</summary>
@@ -152,18 +142,71 @@ public sealed class ExternalEvaluationRecordTests
         // Act
         var current = ExternalEvaluationRecord.Compare(report, directory);
         File.AppendAllText(Path.Combine(directory, "summary.tsv"), "tampered\n");
-        File.Delete(Path.Combine(directory, "seeds.tsv"));
+        File.Delete(Path.Combine(directory, "conversion.tsv"));
         var stale = ExternalEvaluationRecord.Compare(report, directory);
         var absent = ExternalEvaluationRecord.Compare(report, external.NewFolder("nothing"));
 
         // Assert
         Assert.Empty(current);
-        Assert.Equal(["seeds.tsv", "summary.tsv"], stale);
+        Assert.Equal(["conversion.tsv", "summary.tsv"], stale);
         Assert.Equal(FileNames, absent);
     }
 
+    /// <summary>Proves the declared file set of the external record is exactly what is rendered, and the earlier layout's seeds.tsv is not part of it.</summary>
+    [Fact]
+    public void ExternalEvaluationRecord_RecordFiles_AreExactlyTheRenderedFiles()
+    {
+        // Arrange
+        using var training = new TrainingFixture();
+        using var external = new ExternalSourceFixture(training);
+
+        // Act
+        var rendered = ExternalEvaluationRecord.Render(Report(external.Pins)).Keys.ToArray();
+
+        // Assert
+        Assert.Equal(rendered, ExternalEvaluationRecord.RecordFiles.Order(StringComparer.Ordinal).ToArray());
+        Assert.Equal(["seeds.tsv"], ExternalEvaluationRecord.ObsoleteFiles);
+    }
+
     /// <summary>
-    ///     Builds a report of three sets with fixed figures and a three-seed study.
+    ///     Proves the external record folder holds exactly the record files and a README: a seeds.tsv left behind by the earlier layout is
+    ///     reported while the record files alone compare as current (the defect), <c>Write</c> deletes it and says so, any other file or any
+    ///     folder is reported and never deleted, and a clean folder with its README is current.
+    /// </summary>
+    [Fact]
+    public void ExternalEvaluationRecord_UnexpectedAndWrite_SeedsFileIsDeletedOthersAreReported()
+    {
+        // Arrange
+        using var training = new TrainingFixture();
+        using var external = new ExternalSourceFixture(training);
+        var directory = external.NewFolder("record");
+        var report = Report(external.Pins);
+        ExternalEvaluationRecord.Write(report, directory);
+        File.WriteAllText(Path.Combine(directory, "README.md"), "# External\n");
+        var clean = ExternalEvaluationRecord.Unexpected(directory);
+        File.WriteAllText(Path.Combine(directory, "seeds.tsv"), "old\n");
+        File.WriteAllText(Path.Combine(directory, "cache-pointer.txt"), "somewhere\n");
+        Directory.CreateDirectory(Path.Combine(directory, "external"));
+
+        // Act
+        var staleRecord = ExternalEvaluationRecord.Compare(report, directory);
+        var reported = ExternalEvaluationRecord.Unexpected(directory);
+        var removed = ExternalEvaluationRecord.Write(report, directory);
+        var after = ExternalEvaluationRecord.Unexpected(directory);
+
+        // Assert
+        Assert.Empty(clean);
+        Assert.Empty(staleRecord);
+        Assert.Equal(["cache-pointer.txt", "external", "seeds.tsv"], reported);
+        Assert.Equal(["seeds.tsv"], removed);
+        Assert.Equal(["cache-pointer.txt", "external"], after);
+        Assert.False(File.Exists(Path.Combine(directory, "seeds.tsv")));
+        Assert.True(File.Exists(Path.Combine(directory, "README.md")));
+        Assert.Empty(ExternalEvaluationRecord.Unexpected(external.NewFolder("nothing-here")));
+    }
+
+    /// <summary>
+    ///     Builds a report of three sets with fixed figures.
     /// </summary>
     /// <param name="pins">The pins.</param>
     /// <returns>The report.</returns>
@@ -180,18 +223,11 @@ public sealed class ExternalEvaluationRecordTests
         var sets = SetNames
             .Select(name => new ExternalSetResult(Evaluation(name), new ConversionCounts(210, 200, skipped, 12, 9, 0, 7)))
             .ToList();
-        var seeds = new List<ExternalSeedResult>
-        {
-            new(1, SetNames.Select(name => Direct(name, 190, 100, 50, 150)).ToList()),
-            new(2, SetNames.Select(name => Direct(name, 192, 125, 60, 160)).ToList()),
-            new(3, SetNames.Select(name => Direct(name, 195, 150, 80, 170)).ToList()),
-        };
         return new ExternalEvaluationReport(
             new string('a', 64),
-            EvaluationSettings.Default with { Seeds = [1UL, 2UL, 3UL] },
+            EvaluationSettings.Default,
             pins,
-            sets,
-            seeds);
+            sets);
     }
 
     /// <summary>
@@ -216,32 +252,6 @@ public sealed class ExternalEvaluationRecordTests
             new BootstrapInterval(40, 500, 300, 700, true),
             new ParityCounts(198, 0, 0),
             new BootstrapInterval(40, 9500, 9450, 9540, true));
-
-    /// <summary>
-    ///     Builds the direct-path evaluation of a set for one seed.
-    /// </summary>
-    /// <param name="name">The set name.</param>
-    /// <param name="correct">The rows decided correctly of 200.</param>
-    /// <param name="difference">The improvement over the baseline in basis points.</param>
-    /// <param name="lower">The lower bound in basis points.</param>
-    /// <param name="upper">The upper bound in basis points.</param>
-    /// <returns>The evaluation.</returns>
-    private static SetEvaluation Direct(string name, int correct, int difference, int lower, int upper) =>
-        new(
-            name,
-            200,
-            198,
-            3,
-            199,
-            correct,
-            180,
-            182,
-            170,
-            [],
-            [],
-            [],
-            new BootstrapInterval(40, difference, lower, upper, lower > 0),
-            new ParityCounts(0, 0, 0));
 
     /// <summary>
     ///     Gets all the lines of a file text, the header first.

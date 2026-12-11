@@ -1,10 +1,11 @@
 ---
 # Software Unit Requirements for EvaluateCommand
 #
-# These requirements describe the design-level behavior of the EvaluateCommand unit, the evaluate command of the
-# Text.En trainer that measures a trained model on the development and holdout sets, decides the quality gate and
-# writes or verifies the evaluation record, decomposing the parent SpeechTextEn TrainingSubsystem requirements.
-# Each requirement states one observable behavior.
+# These requirements describe the design-level behavior of the EvaluateCommand unit (with the RuntimeBench that it
+# runs for the bench option), the evaluate command of the Text.En trainer that measures a trained model on the
+# development and holdout sets, decides the quality gate against the fixed floors, studies the margin above the floors
+# and the per-headword change against a previous model, and writes or verifies the evaluation record, decomposing the
+# parent SpeechTextEn TrainingSubsystem requirements. Each requirement states one observable behavior.
 #
 # Covered by test/DemaConsulting.Speech.Text.En.Trainer.Tests/TrainingSubsystem/EvaluateCommandTests.cs. The
 # program entry point (Program.cs) is glue that dispatches to this unit.
@@ -20,9 +21,11 @@ sections:
                 title: >-
                   The EvaluateCommand class shall print its usage and give the exit code 0 for the help
                   option, and shall give the exit code 2 with a message on the error stream that names the
-                  problem, and without a gate verdict, for an unknown option, an option without a value, an
-                  unknown set name, the write and check options together, a missing model file and a
-                  harvested row without a source document.
+                  problem, and without a gate verdict, for an unknown option, an option without a value, a
+                  number of refits that is not a whole number
+                  from 10 to 20, an unknown set name, the write and check options together, a missing model
+                  file, a previous model file that does not exist and a harvested row without a source
+                  document.
                 justification: |
                   The build and the owner act on the exit code. A mistake in the command must not look
                   like a failed gate or a stale record, and a measurement whose confidence interval rests
@@ -33,7 +36,23 @@ sections:
                   - EvaluateCommand_Run_BadCommandLine_ExitsTwoNamingTheProblem
                   - EvaluateCommand_Run_UnknownSetOrWriteWithCheck_ExitsTwo
                   - EvaluateCommand_Run_MissingModel_ExitsTwo
+                  - EvaluateCommand_Run_FlipsAgainstMissingFile_ExitsTwo
                   - EvaluateCommand_Run_HarvestedRowWithoutProvenance_ExitsTwoNamingTheProblem
+
+              - id: SpeechTextEn-Training-EvaluateCommand-QualityOptions
+                title: >-
+                  The EvaluateCommand class shall accept the margin option, the refits option (whose value
+                  implies the margin option), the flips-against option with a file name, the bench option and
+                  the prior option with a file name, with no other option implying a study, and shall describe
+                  each of them in its usage.
+                justification: |
+                  The quality rule has three studies besides the gate, and each is run on request because
+                  each costs time or reads files. A study must not start by implication, and an owner must be
+                  able to find every option in the usage.
+                tests:
+                  - EvaluateCommand_TryParse_QualityOptions_AreParsed
+                  - EvaluateCommand_TryParse_Prior_IsParsedAndDocumented
+                  - EvaluateCommand_Usage_DescribesTheQualityRule
 
               - id: SpeechTextEn-Training-EvaluateCommand-HoldoutDiscipline
                 title: >-
@@ -55,16 +74,17 @@ sections:
               - id: SpeechTextEn-Training-EvaluateCommand-GateExitCodes
                 title: >-
                   The EvaluateCommand class shall, with the gate option, evaluate every gate set that has a
-                  threshold in the record, print for each its accuracy, the clustered interval of the
-                  accuracy, the threshold and whether it is met, and give the exit code 0 and the verdict
-                  pass only when every set reaches its threshold and, with the check option, the record is
+                  fixed floor in the record, print for each its accuracy, the clustered interval of the
+                  accuracy, the floor and whether it is met, and give the exit code 0 and the verdict
+                  pass only when every set reaches its floor and, with the check option, the record is
                   current, shall otherwise give the exit code 1, printing both results, and shall give the
                   exit code 2 naming the set when a gate set has no file or no rows.
                 justification: |
                   The quality gate decision has to be a command whose exit code a pipeline can act on, and a
                   failure has to say which set failed. A passing record check must not hide a failing gate,
                   a passing gate must not hide a stale evidence record, and a gate set that is missing must
-                  not be skipped silently.
+                  not be skipped silently. The floors decide on the shipped model alone; the studies of the
+                  margin and of the flips inform the review and are not part of the verdict.
                 tests:
                   - EvaluateCommand_Run_GateAccuracyBelowThreshold_ExitsOne
                   - EvaluateCommand_Gate_MissingGateSet_ExitsTwo
@@ -87,19 +107,135 @@ sections:
               - id: SpeechTextEn-Training-EvaluateCommand-RecordWriteAndCheck
                 title: >-
                   The EvaluateCommand class shall, with the write option, write the evaluation record
-                  files, shall, with the check option, give the exit code 0 when the record is current and
-                  the exit code 1 naming each file that is edited or missing, and shall, with the seeds
-                  option, train once with each evaluation seed of the record, score each model end to end on
-                  every gate set with rows, and print the aggregate counts of each and the threshold the
-                  gate's rule derives from them, never a per-row result.
+                  files, the margin study of the gate sets included, shall, with the check option, give the
+                  exit code 0 when the record is current and the exit code 1 naming each file that is edited
+                  or missing, and shall refuse with the exit code 2 a number of refits that is not the
+                  number the record was written with.
                 justification: |
                   The evaluation record is the evidence of the quality gate decision. It has to be
                   reproducible, and a change to it that is not the product of an evaluation has to be
-                  found. The variation of the accuracy between seeds says how far one run's figure can be
-                  trusted, and it is what the gate thresholds are derived from.
+                  found. The margin is part of that evidence, so a check with another number of refits would
+                  compare the record with a study it was not made by.
                 tests:
                   - EvaluateCommand_Run_WriteThenCheck_MatchesAndDetectsEditedRecord
-                  - EvaluateCommand_Run_Seeds_ReportsEachSeed
+                  - EvaluateCommand_Run_WriteThenCheck_RecordsTheMargin
+
+              - id: SpeechTextEn-Training-EvaluateCommand-MarginStudy
+                title: >-
+                  The EvaluateCommand class shall, with the margin option, refit the model the requested
+                  number of times (the number of the record by default) on within-headword resamples of the
+                  training rows and print one line for each refit and, for each gate set, its fixed floor,
+                  the number of refits, the mean, the sample standard deviation and the mean minus two
+                  deviations as percentages and the fewest and most correct rows, followed by a line that says
+                  the margin is information only, evaluating no data set and printing no gate verdict,
+                  printing the same statistics on every run, and giving the exit code 2 naming the set
+                  when a gate set has no file or no rows.
+                justification: |
+                  The floors say what the shipped model promises; the margin says how far above them it sits
+                  when the fit is repeated on other draws of the same rows, which is what a reviewer needs to
+                  judge a change near a floor. It has to be reproducible to be reviewed, and it has to refuse
+                  a gate set it cannot score instead of reporting a margin over fewer sets.
+                tests:
+                  - EvaluateCommand_Run_Margin_PrintsTheStatisticsNextToTheFloor
+                  - EvaluateCommand_Run_MarginWithRefits_IsDeterministic
+                  - EvaluateCommand_Run_MarginWithMissingGateSet_ExitsTwo
+
+              - id: SpeechTextEn-Training-EvaluateCommand-MarginPrior
+                title: >-
+                  The EvaluateCommand class shall refit the margin study (which the margin and refits
+                  options, and the writing and the checking of the record, run) on the frozen concept prior
+                  that the model under test was built with: the file of the prior option when it is given, else
+                  the prior file of the model folder, else for a model file of the model option the prior file
+                  beside it, else the committed prior only when the model is the committed model; shall print
+                  the prior file it used; and shall give the exit code 2 naming the prior option when the prior
+                  of another model file cannot be told, before any data is read or any model is fitted.
+                justification: |
+                  The margin refits the whole model on the frozen prior. Taking the committed prior for an
+                  experimental model that was fitted on another one would record or report a margin of a
+                  different model than the one under test, without any sign of it, so the prior has to follow
+                  the model or be named, and an unknown prior has to stop the run.
+                tests:
+                  - EvaluateCommand_ResolvePriorPath_FollowsTheModel
+                  - EvaluateCommand_Run_MarginOfModelFile_UsesThePriorBesideTheModel
+                  - EvaluateCommand_Run_MarginOfModelFileWithoutPrior_ExitsTwoUnlessPriorIsGiven
+                  - EvaluateCommand_TryParse_Prior_IsParsedAndDocumented
+                  - EvaluateCommand_Run_Margin_PrintsTheStatisticsNextToTheFloor
+
+              - id: SpeechTextEn-Training-EvaluateCommand-RecipeOfTheModel
+                title: >-
+                  The EvaluateCommand class shall refit the margin study and the evaluation record (the margin
+                  and refits options, the writing and the checking of the record) with the recipe and the
+                  evaluation settings of the training record of the model under test: the file of the record
+                  option when it is given, else the record of the model folder, else for a model file of the
+                  model option the record beside it, else the committed record only when the model is the
+                  committed model (also named through another spelling of its path), and shall give the exit
+                  code 2, before any data is read, naming the record and model options, when that record cannot
+                  be found, when the record describes another model (its image hash is not the model's), when the
+                  concept prior is not the one the record names (its file hash) or was fitted with other settings
+                  than the record's recipe, and when a record file that was named does not exist; a plain evaluation
+                  without a study shall still run without a record.
+                justification: |
+                  The recipe of an external model file is not the committed one, and the committed record taken
+                  for it would refit and record a margin of a model that was never trained that way, with no
+                  sign of it. The record and the prior are the inputs of the refit, so each has to belong to
+                  the model under test, and a mismatch has to stop the run instead of producing an
+                  evaluation record that looks current.
+                tests:
+                  - EvaluateCommand_ResolveRecordPath_FollowsTheModel
+                  - EvaluateCommand_TryParse_Record_IsParsedAndDocumented
+                  - EvaluateCommand_Run_ModelFileOfAnotherOriginWithoutItsRecord_ExitsTwoNamingTheRecord
+                  - EvaluateCommand_Run_ModelFileWithRecordOrCommittedModel_UsesTheRightRecipe
+                  - EvaluateCommand_Run_RecordOfAnotherModel_ExitsTwoNamingBothImages
+                  - EvaluateCommand_Run_PriorTheRecordDoesNotName_ExitsTwoNamingBothHashes
+                  - EvaluateCommand_Run_ModelFolderWithoutRecord_RefusesTheMarginButEvaluates
+                  - EvaluateCommand_Run_MarginOfModelFileWithoutPrior_ExitsTwoUnlessPriorIsGiven
+
+              - id: SpeechTextEn-Training-EvaluateCommand-ExperimentGuard
+                title: >-
+                  The EvaluateCommand class shall, with the write option, write the evaluation record into the
+                  committed folder only for the committed run (the committed model, training record and prior), and
+                  shall give the exit code 2, writing nothing, for any experiment that would write it: a model
+                  folder or model file other than the committed model, another training record or prior, and a
+                  record folder that is inside the committed evaluation records but is not the evaluation
+                  record's own folder (the folder of the external evaluation record included), however the paths
+                  are spelled, and shall write a scratch record folder for an experiment.
+                justification: |
+                  The evaluation record is the evidence of the gate decision for the committed model. Writing
+                  an experimental model's evaluation over it would replace that evidence with the evidence of
+                  something that is not committed, and the next check would then pass or fail for the wrong
+                  reason. The decision is the one rule of the ArtifactGuard unit, shared by every command.
+                tests:
+                  - EvaluateCommand_Run_WriteOfTheCommittedRun_WritesTheCommittedFolderAndCheckIsCurrent
+                  - EvaluateCommand_Run_WriteOfAnExperiment_ExitsTwoAndLeavesTheCommittedFolderAlone
+
+              - id: SpeechTextEn-Training-EvaluateCommand-HeadwordFlips
+                title: >-
+                  The EvaluateCommand class shall, with the flips-against option naming a previous model
+                  file, print the per-headword flip report of the model under test against that model, listing
+                  for each of the training, development and gate sets the headwords whose model-only decisions
+                  changed and none for the same model, and shall give the exit code 2 naming the file when
+                  the previous model file does not exist.
+                justification: |
+                  A change meant to touch one word has to be seen to touch only that word, and a deliberate
+                  change of the shared layer has to show every word it moves. The report is the review
+                  evidence for both, run before anything is committed.
+                tests:
+                  - EvaluateCommand_Run_FlipsAgainst_ListsTheChangedHeadwords
+                  - EvaluateCommand_Run_FlipsAgainstMissingFile_ExitsTwo
+
+              - id: SpeechTextEn-Training-EvaluateCommand-Bench
+                title: >-
+                  The EvaluateCommand class shall, with the bench option, print for the concept layer, the
+                  feature extraction, the classification of a target, the model scoring and the analyzer over a sentence the
+                  median, fastest and slowest time per target or per sentence in nanoseconds over the
+                  development targets, evaluating no data set.
+                justification: |
+                  A change of the feature set, the concept layer or the model must be judged for its
+                  run-time cost, and the cost can only be compared on one machine, so it is printed for a
+                  person and nothing is decided by it. A timing in a record or behind an exit code would
+                  make the build depend on the machine's load.
+                tests:
+                  - EvaluateCommand_Run_Bench_PrintsTheCostsPerTarget
 
               - id: SpeechTextEn-Training-EvaluateCommand-OverlaySets
                 title: >-

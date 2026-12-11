@@ -381,6 +381,43 @@ public sealed class CheckDataCommandTests
         Assert.StartsWith("eval_set\teval_sentences\tsplit\trows\texact\tnear_duplicate\tshare_5gram\n", File.ReadAllText(reportPath));
     }
 
+    /// <summary>Proves a leakage report written over a committed artifact (the training record, the prior, the model or a file of an evaluation record, also named through a path with a .. segment) is a usage error that leaves the artifact alone: the report is never a committed artifact.</summary>
+    [Fact]
+    public void CheckDataCommand_Run_LeakageReportOverACommittedArtifact_ExitsTwoAndLeavesItAlone()
+    {
+        // Arrange: a repository layout (data/text-en) with committed files
+        using var fixture = new DatasetFixture(Path.Combine("data", "text-en"));
+        fixture.WriteEvaluationSet("gold", "something else entirely");
+        var trainer = Path.Combine(fixture.BaseDirectory, "tools", "DemaConsulting.Speech.Text.En.Trainer");
+        var evaluation = Path.Combine(fixture.BaseDirectory, "docs", "evaluation", "text-en");
+        var model = Path.Combine(fixture.BaseDirectory, "src", "DemaConsulting.Speech.Text.En", "Resources", "heteronyms.bin");
+        string[] targets =
+        [
+            Path.Combine(trainer, "training.json"),
+            Path.Combine(trainer, "elsewhere", "..", "concept-prior.tsv"),
+            model,
+            Path.Combine(evaluation, "summary.tsv"),
+        ];
+        foreach (var target in targets)
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(target))!);
+            File.WriteAllText(target, "keep\n");
+        }
+
+        // Act
+        var results = targets.Select(target => Run(fixture.BaseDirectory, null, "--data", fixture.Root, "--eval-sets", fixture.EvaluationDirectory, "--leakage-report", target)).ToList();
+        var scratch = Run(fixture.BaseDirectory, null, "--data", fixture.Root, "--eval-sets", fixture.EvaluationDirectory, "--leakage-report", Path.Combine(fixture.BaseDirectory + "-eval", "out.tsv"));
+
+        // Assert
+        Assert.All(results, result =>
+        {
+            Assert.Equal(2, result.ExitCode);
+            Assert.Contains("is inside the repository", result.Error);
+        });
+        Assert.All(targets, target => Assert.Equal("keep\n", File.ReadAllText(target)));
+        Assert.Equal(0, scratch.ExitCode);
+    }
+
     /// <summary>Proves a leakage report without evaluation sets, or inside the data folder, is a usage error.</summary>
     [Fact]
     public void CheckDataCommand_Run_LeakageReportWithoutSetsOrInsideData_ExitsTwo()

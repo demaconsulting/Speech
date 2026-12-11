@@ -16,9 +16,9 @@ internal sealed record FixtureExample(string Sentence, string Word, int Occurren
 /// <summary>
 ///     Builds hand-made heteronym models for tests by running the real pipeline (tagger adapter, context
 ///     construction, feature extraction) on labeled example sentences and giving every feature of the
-///     gold reading a positive weight, then writing the result through the real model writer. No binary
-///     fixture is committed: the bytes are produced on demand, so they can never go stale against the
-///     feature set.
+///     gold reading a positive weight in the per-word dictionary of its headword group, then writing the result through
+///     the real model writer. No binary fixture is committed: the bytes are produced on demand, so they can never go
+///     stale against the feature set.
 /// </summary>
 internal static class HeteronymFixtureModel
 {
@@ -43,18 +43,26 @@ internal static class HeteronymFixtureModel
     ///     Builds the bytes of a model trained on examples.
     /// </summary>
     /// <param name="examples">The labeled examples.</param>
-    /// <param name="hashBits">The number of hash bits.</param>
     /// <param name="temperature">The calibration temperature.</param>
     /// <param name="inventoryVersion">The inventory revision to record.</param>
     /// <param name="compress">Whether to store the payload as Deflate.</param>
+    /// <param name="prior">The shared prior weights, or null for none.</param>
+    /// <param name="conceptsVersion">The concepts version to record.</param>
+    /// <param name="conceptsSha256">The concepts hash to record, or null for the embedded catalog's.</param>
     /// <returns>The model file bytes.</returns>
-    internal static byte[] Build(IEnumerable<FixtureExample> examples, int hashBits = 18, float temperature = 20f, int inventoryVersion = ReadingInventory.CurrentVersion, bool compress = true)
+    internal static byte[] Build(
+        IEnumerable<FixtureExample> examples,
+        float temperature = 20f,
+        int inventoryVersion = ReadingInventory.CurrentVersion,
+        bool compress = true,
+        IEnumerable<ModelPriorInput>? prior = null,
+        int conceptsVersion = ConceptCatalog.Version,
+        byte[]? conceptsSha256 = null)
     {
         var inventory = ReadingInventory.Default;
-        var mask = (uint)((1L << hashBits) - 1);
-        var weights = new Dictionary<uint, int>();
-        Span<uint> conjoined = stackalloc uint[HeteronymFeatureExtractor.MaxConjoined];
-        Span<uint> shared = stackalloc uint[HeteronymFeatureExtractor.MaxShared];
+        var catalog = ConceptCatalog.Embedded;
+        var weights = new Dictionary<(int Group, int Reading, uint Key), int>();
+        Span<uint> features = stackalloc uint[HeteronymFeatureExtractor.MaxFeatures];
         foreach (var example in examples)
         {
             // Describe the sentence exactly as the analyzer does and find the labeled occurrence.
@@ -73,17 +81,14 @@ internal static class HeteronymFixtureModel
                         continue;
                     }
 
-                    // Reward every feature of the gold reading, through its label and role salts.
+                    // Reward every feature of the gold reading in the dictionary of its group.
                     Assert.True(inventory.TryGetReadingIndex(example.ReadingId, out var readingIndex));
-                    HeteronymFeatureExtractor.Extract(context, i, conjoined, shared, out var conjoinedCount, out var sharedCount);
-                    for (var c = 0; c < conjoinedCount; c++)
+                    HeteronymFeatureExtractor.Extract(context, i, catalog, features, out _, out var count);
+                    var group = inventory.GroupOf(readingIndex);
+                    for (var f = 0; f < count; f++)
                     {
-                        Add(weights, FeatureHashing.Mix(conjoined[c], inventory.LabelSalt(readingIndex)) & mask);
-                    }
-
-                    for (var s = 0; s < sharedCount; s++)
-                    {
-                        Add(weights, FeatureHashing.Mix(shared[s], inventory.RoleSalt(readingIndex)) & mask);
+                        var slot = (group, readingIndex, features[f]);
+                        weights[slot] = weights.GetValueOrDefault(slot) + FeatureWeight;
                     }
                 }
             }
@@ -91,13 +96,26 @@ internal static class HeteronymFixtureModel
             Assert.True(seen > example.Occurrence, "The labeled occurrence was not found in the sentence.");
         }
 
-        return SparsePerceptronModelWriter.Compile(
-            hashBits,
-            inventoryVersion,
-            temperature,
-            Scale,
-            weights.Select(pair => (pair.Key, (short)Math.Clamp(pair.Value, short.MinValue + 1, short.MaxValue))),
-            compress);
+        // One model group per group that has a rewarded reading, with every reading of the group named.
+        var groups = weights.Keys
+            .Select(slot => slot.Group)
+            .Distinct()
+            .Order()
+            .Select(group =>
+            {
+                var readings = Enumerable.Range(0, inventory.ReadingCount).Where(reading => inventory.GroupOf(reading) == group).ToArray();
+                return new ModelGroupInput(
+                    [.. readings.Select(inventory.ReadingIdAt)],
+                    weights
+                        .Where(pair => pair.Key.Group == group)
+                        .Select(pair => new ModelWeightInput(
+                            pair.Key.Key,
+                            Array.IndexOf(readings, pair.Key.Reading),
+                            (short)Math.Clamp(pair.Value, short.MinValue + 1, short.MaxValue)))
+                        .ToList());
+            })
+            .ToList();
+        return HeteronymModelWriter.Compile(inventoryVersion, temperature, Scale, groups, prior ?? [], compress, conceptsVersion: conceptsVersion, conceptsSha256: conceptsSha256);
     }
 
     /// <summary>
@@ -121,16 +139,5 @@ internal static class HeteronymFixtureModel
             .Select(token => HeteronymContext.Create(sentence, token.Start, token.Length, token.Tag, token.Confidence))
             .ToArray();
         return (context, tokens.Select(token => sentence.Substring(token.Start, token.Length)).ToArray());
-    }
-
-    /// <summary>
-    ///     Adds one feature weight to the accumulator.
-    /// </summary>
-    /// <param name="weights">The accumulator.</param>
-    /// <param name="bucket">The bucket.</param>
-    private static void Add(Dictionary<uint, int> weights, uint bucket)
-    {
-        weights.TryGetValue(bucket, out var current);
-        weights[bucket] = current + FeatureWeight;
     }
 }

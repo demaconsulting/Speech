@@ -312,6 +312,7 @@ sections:
           - SpeechTextEn-Heteronym-Classification
           - SpeechTextEn-Heteronym-ReadingIds
           - SpeechTextEn-Heteronym-ModelSupply
+          - SpeechTextEn-Heteronym-Explanation
         tests:
           - SpeechTextEn_SynthesisSession_EndToEnd_AnnotationsReachBackendAcrossChunksAndTags
           - SpeechTextEn_Analyze_DefaultAnalyzerClearHeteronymSentences_EmitOneCandidateReadingWithConfidence
@@ -322,22 +323,25 @@ sections:
       - id: SpeechTextEn-Heteronym-ModelIntegrity
         title: >-
           The library shall load a heteronym model only from a file that passes strict validation and
-          whose feature set and reading-inventory version it supports, shall continue without readings
-          and report the problem once per analyzer when a model is damaged or incompatible, and shall
-          derive the features of a reading decision and write the confidence identically on every
-          operating system, runtime and current culture.
+          whose feature set, reading-inventory version and concept catalog it supports, shall continue
+          without readings and report the problem once per analyzer when a model is damaged or
+          incompatible, and shall derive the features of a reading decision and write the confidence
+          identically on every operating system, runtime and current culture.
         tags: [system]
         justification: |
-          A model file is data from outside the process: it can be truncated, corrupted, hostile or
-          trained for another version of the reading inventory, and trusting it would risk wrong
-          pronunciations, an out-of-memory failure or a crash on the speech path. A model that cannot
-          be used must not break speech, so the analysis goes on without readings and the host is told
-          once. The weights are indexed by hashed features, so a derivation that depends on the culture
-          (a Turkish dotted I) or the platform would make a model decide differently from the one that
-          was trained, which no test of the weights alone could reveal.
+          A model file is data from outside the process: it can be truncated, corrupted, hostile, trained
+          for another version of the reading inventory or trained against another concept catalog, and
+          trusting it would risk wrong pronunciations, an out-of-memory failure or a crash on the speech
+          path. A model that cannot be used must not break speech, so the analysis goes on without
+          readings and the host is told once. The weights are stored under keys derived from the features,
+          so a derivation that depends on the culture (a Turkish dotted I) or the platform would make a
+          model decide differently from the one that was trained, which no test of the weights alone could
+          reveal; and a model trained against other concept tables would read the concepts it was given as
+          something else, which only the fingerprint of the tables can tell.
         children:
-          - SpeechTextEn-Heteronym-SparseFormat
+          - SpeechTextEn-Heteronym-ModelFormat
           - SpeechTextEn-Heteronym-Classification
+          - SpeechTextEn-Heteronym-ConceptLayer
           - SpeechTextEn-Analysis-ReadingAnnotations
         tests:
           - EnglishTextAnalyzer_Analyze_ModelWarning_OncePerAnalyzerOnlyForUnusableModel
@@ -496,31 +500,57 @@ sections:
       - id: SpeechTextEn-Training-Reproducible
         title: >-
           The repository shall provide a command that trains the heteronym model from the committed
-          training and development data, the reading inventory and the committed settings alone (the
-          holdout sets have no influence) with the same content on every run and on every supported
-          operating system, together with a record of its settings, inputs and image hash, and a command
-          that detects and reports by name a model, a record or an input that no longer matches what
-          retraining produces.
+          training and development data, the reading inventory, the concept catalog, the frozen concept
+          prior and the committed recipe alone (the holdout sets have no influence) with the same content
+          on every run and on every supported operating system, together with a record of its recipe,
+          inputs and image hash, and a command that detects and reports by name a model, a record or an
+          input that no longer matches what retraining produces.
         tags: [system]
         justification: |
           A model that ships in a package must be one the repository can rebuild, so that a reviewer can
           check where its weights came from, and a classifier is only measured honestly when nothing it
-          was made from has seen the holdout sets (not the weights, the number of epochs or the
-          confidence calibration). The identity across operating systems is evidenced by the
+          was made from has seen the holdout sets (not the weights, the recipe or the confidence
+          calibration). The identity across operating systems is evidenced by the
           continuous-integration build matrix, which runs the same test, with the hash of a model
           trained from a small fixture pinned in the test, on every supported operating system. A model
-          that no longer matches its data, its tagger or its settings, or a record or model file edited
-          by hand, would ship weights nobody can reproduce, so the check finds it and names the cause.
+          that no longer matches its data, its tagger, its catalog or its recipe, or a record or model
+          file edited by hand, would ship weights nobody can reproduce, so the check finds it and names
+          the cause.
         children:
           - SpeechTextEn-Training-RepeatableModel
           - SpeechTextEn-Training-CommandContract
+          - SpeechTextEn-Training-CommittedRunGuard
           - SpeechTextEn-Training-HoldoutFreeTraining
+          - SpeechTextEn-Training-PinnedRecipe
         tests:
           - TrainingSubsystem_Train_SameInputsTwice_ProduceIdenticalUncompressedImagesAndRecords
           - TrainingSubsystem_Train_FixtureImage_MatchesPinnedHash
           - TrainingSubsystem_Train_HoldoutFilesAbsentOrAltered_ImageUnchanged
           - TrainingSubsystem_TrainCheck_FreshModelIsCurrentAndChangesMakeItStale
           - TrainingSubsystem_TrainCheck_CommittedModelAndRecord_AreCurrent
+
+      - id: SpeechTextEn-Training-HeadwordIsolation
+        title: >-
+          The repository shall train the heteronym model so that a change to the training rows of one
+          word changes the weights of that word only, shall keep what all words share (the concept
+          catalog, the concept prior and the tagger) a versioned, recorded dependency that changes only
+          by a deliberate step, and shall show the effect of any change as a per-headword report of the
+          decisions that moved.
+        tags: [system]
+        justification: |
+          The reason to improve a pronunciation model by adding examples for one word is lost if every such
+          change can silently move other words. A model whose words are independent lets a maintainer add
+          rows, retrain and review exactly the word that changed; the shared layer, which does move many
+          words, is therefore frozen and recorded, so touching it is a decision with a visible and
+          reviewable consequence rather than a side effect of the data.
+        children:
+          - SpeechTextEn-Training-IsolatedHeadwordFit
+          - SpeechTextEn-Training-FrozenSharedLayer
+          - SpeechTextEn-Training-QualityRule
+        tests:
+          - HeteronymTrainer_Train_RealDataEditsOfTwoWords_ChangeOnlyTheEditedGroups
+          - TrainPriorCommand_Train_AfterRowEdit_DoesNotChangeThePriorFile
+          - EvaluateCommand_Run_FlipsAgainst_ListsTheChangedHeadwords
 
       - id: SpeechTextEn-Training-RuntimeParity
         title: >-
@@ -546,31 +576,31 @@ sections:
           The repository shall provide a command that reports, deterministically, the reading accuracy of
           the heteronym model on the development and holdout sets with always-default (majority) and
           own-part-of-speech baselines, a paired document-clustered confidence interval of the
-          improvement, the readings with the lowest accuracy and the variation between seeds, and that
-          decides a statistical quality gate: end to end through the analyzer, with its cue priors, the
-          embedded model shall reach the recorded threshold on each of four scored sets (the regression
-          overlay of goldens and listening flags, the natural and the independent holdout, and the
-          generalization set), each threshold being the mean minus two sample standard deviations of the
-          current recipe's scores over the evaluation seeds; the command shall report the 95 percent
-          clustered confidence interval of each set's accuracy and a flip report of every scored row
-          whose reading changed from the previous model.
+          improvement and the readings with the lowest accuracy, and that decides a statistical quality
+          gate: end to end through the analyzer, with its cue priors, the embedded model shall reach the
+          fixed floor of each of four scored sets (the regression overlay of goldens and listening flags,
+          the natural and the independent holdout, and the generalization set); the command shall report
+          the 95 percent clustered confidence interval of each set's accuracy and a flip report of every
+          scored row whose reading changed from the previous model, and on request the bootstrap margin of
+          each set next to its floor and the per-headword flip report against a previous model.
         tags: [system]
         justification: |
           A learned classifier is right most of the time, not always, so it is judged statistically on
-          scored sets, not by a rule that every golden sentence must come out right on the shipped seed;
-          the rule-based parts (normalization, lexicon, rendering) stay strict pass or fail. A threshold
-          A threshold at the recipe's typical score minus two seed standard deviations, derived when the
-          recipe is deliberately set or changed, rejects a model clearly worse than the recipe while every
-          seed of the recipe passes at derivation time; it is a promised minimum that later overlay rows
-          and cue priors do not lower, so a seed below it is not shippable. The decision is made by a command
-          from the recorded thresholds, through the same analyzer a host uses, and a result that is the
-          same on every run can be committed and checked. The flip report names every golden or
-          listening row a change breaks, so the review sees what the aggregate hides. The committed
-          evaluation record carries the numbers and the honest limits of the measure (labels chosen by
-          rule or by language models, tagger exposure to part of the natural set, holdouts that are now
-          repeated-use gate sets, and a separate synthetic set written by another model family).
+          scored sets, not by a rule that every golden sentence must come out right; the rule-based parts
+          (normalization, lexicon, rendering) stay strict pass or fail. The floors are fixed numbers in the
+          code, set once from the spread of the recipe and promised as a minimum that later overlay rows
+          and cue priors do not lower, so a model clearly worse than the recipe is not shippable and a
+          model cannot lower the bar it is measured by. The decision is made by a command from the
+          recorded floors, through the same analyzer a host uses, and a result that is the same on every
+          run can be committed and checked. The flip reports name every golden or listening row a change
+          breaks and every word whose decisions moved, so the review sees what the aggregate hides, and
+          the margin shows how much room the shipped counts have. The committed evaluation record carries
+          the numbers and the honest limits of the measure (labels chosen by rule or by language models,
+          tagger exposure to part of the natural set, holdouts that are now repeated-use gate sets, and a
+          separate synthetic set written by another model family).
         children:
           - SpeechTextEn-Training-EvaluationReport
+          - SpeechTextEn-Training-QualityRule
         tests:
           - TrainingSubsystem_Evaluate_FixtureSets_ComputesAccuracyBaselinesAndCoverage
           - TrainingSubsystem_Evaluate_Gate_ExitCodeFollowsThresholds
@@ -653,37 +683,36 @@ sections:
           is refused instead of silently measured.
         children:
           - SpeechTextEn-ExternalEvaluation-FetchAndVerify
-          - SpeechTextEn-ExternalEvaluation-SeedVariance
+          - SpeechTextEn-ExternalEvaluation-SingleEvaluation
         tests:
           - ExternalEvaluationSubsystem_Evaluate_FetchConvertEvaluateAndRecord_EndToEnd
           - ExternalEvaluationSubsystem_Evaluate_TamperedCache_IsRefusedWithNoFigures
-          - ExternalEvaluationSubsystem_Seeds_ReportSpreadAndIntervals
+          - ExternalEvaluationSubsystem_NoSeedStudy_OneDeterministicResultPerSet
 
       - id: SpeechTextEn-Evaluation-ExternalReport
         title: >-
           The external evaluation shall report, for each external set, the accuracy of the embedded
           heteronym model with always-default, majority and own-part-of-speech baselines, the results for
-          each reading, the rows that were skipped with the reason, and the variation of the accuracy
-          across training seeds with clustered confidence intervals, and the committed external record
-          shall be deterministic, hold only numbers, pins and the repository's own identifiers, and be
-          verifiable against a fresh evaluation.
+          each reading, the rows that were skipped with the reason, and one deterministic result with
+          clustered confidence intervals, and the committed external record shall be deterministic, hold
+          only numbers, pins and the repository's own identifiers, and be verifiable against a fresh
+          evaluation.
         tags: [system]
         justification: |
           A single accuracy on a dataset of another domain says little. The baselines show what the model
           adds, the per-reading results show where it fails, the skipped rows show how much of the
-          dataset the figure does not cover, and the seeds with their intervals show how much of the
-          result is the model and how much is luck. The record is the reviewable evidence of the figures:
-          it has to come out the same on every run so that it can be compared, it must carry nothing of
-          the licensed datasets, and a record nobody can check against a fresh evaluation would be a
-          claim and not evidence.
+          dataset the figure does not cover, and the intervals show how sure the figure is. The record is
+          the reviewable evidence of the figures: it has to come out the same on every run so that it can
+          be compared, it must carry nothing of the licensed datasets, and a record nobody can check
+          against a fresh evaluation would be a claim and not evidence.
         children:
           - SpeechTextEn-ExternalEvaluation-LabelMapping
-          - SpeechTextEn-ExternalEvaluation-SeedVariance
+          - SpeechTextEn-ExternalEvaluation-SingleEvaluation
           - SpeechTextEn-ExternalEvaluation-CommandContract
         tests:
           - ExternalEvaluationSubsystem_Evaluate_SkippedRows_AreReportedNotFatal
           - ExternalEvaluationSubsystem_CommittedBenchMapping_ResolvesToInventoryReadings
-          - ExternalEvaluationSubsystem_Seeds_ReportSpreadAndIntervals
+          - ExternalEvaluationSubsystem_NoSeedStudy_OneDeterministicResultPerSet
           - ExternalEvaluationSubsystem_Failures_ExitTwoWithNoFigures
           - ExternalEvaluationSubsystem_CommittedRecord_HasExpectedFilesAndNumericGrammar
           - ExternalEvaluationSubsystem_Output_HoldsNoDatasetText

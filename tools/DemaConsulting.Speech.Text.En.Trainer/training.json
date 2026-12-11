@@ -1,27 +1,30 @@
 {
-  "schema": 2,
+  "schema": 5,
   "training": {
-    "seed": 1,
-    "hashBits": 22,
     "scale": 64,
-    "pruneThreshold": 2,
-    "naturalWeight": 3,
-    "maxEpochs": 12,
-    "temperatureSteps": 1000,
+    "temperatureStep": 392,
     "temperatureDivisor": 20,
-    "rowOrder": "positional-then-keyed"
+    "pruneThreshold": 30,
+    "naturalWeight": 2,
+    "lambdas": {
+      "lexical": 0.5,
+      "structure": 1,
+      "concept": 0.3,
+      "bias": 0.1,
+      "prior": 10
+    },
+    "maxIterations": 2000,
+    "tolerance": 0.0001,
+    "conceptsVersion": 1
   },
   "evaluation": {
-    "seeds": [
-      1,
-      2,
-      3,
-      4,
-      5
-    ],
     "resamples": 10000,
     "confidencePercent": 95,
     "bootstrapSeed": 7,
+    "margin": {
+      "refits": 10,
+      "seed": 7
+    },
     "gate": [
       {
         "set": "generalization",
@@ -41,15 +44,36 @@
       }
     ]
   },
-  "inputs": {
-    "dataSha256": "fa60418fb708f07cc470b28152923c0b3335bd8027e82f412a99f2f7c0131fd0",
-    "featuresSha256": "9cce2c9aef48e7dc73c62ad74c087cf11120233816e3a78611757a32495b2338",
+  "prior": {
+    "sha256": "1a59b986d17dafa1947bdae0921080ef167c2113bbc60540b3290701aa01b022",
+    "weightCount": 267,
+    "scale": 64,
+    "temperature": "19.6",
+    "conceptsVersion": 1,
     "taggerVersion": "0.1.0",
-    "featureSetVersion": 1,
+    "featureSetVersion": 2,
+    "trainerVersion": 3,
+    "lambda": 10,
+    "pruneThreshold": 30,
+    "naturalWeight": 2,
+    "dataSha256": "fa60418fb708f07cc470b28152923c0b3335bd8027e82f412a99f2f7c0131fd0",
+    "lemmaCvCorrect": 14816,
+    "lemmaCvRows": 15971,
+    "lemmaCvBp": 9277
+  },
+  "inputs": {
+    "dataSha256": "dd6e7c8751d98e415d3f301b71effea9119cca2792eb23ca94bd1716dd439593",
+    "featuresSha256": "cde1ad14065e63a372f92799a1930c56aa172d7f411a18cfd0099cb6b8fe8438",
+    "taggerVersion": "0.1.0",
+    "featureSetVersion": 2,
+    "modelFormatVersion": 2,
     "inventoryVersion": 3,
-    "trainerVersion": 2,
-    "trainRows": 20239,
-    "trainUsed": 18844,
+    "trainerVersion": 3,
+    "conceptsVersion": 1,
+    "conceptsSha256": "6d2f063c13589b750494dd42e9e1c9dc78f1ec74df232921dab73c64864f686e",
+    "conceptPriorSha256": "1a59b986d17dafa1947bdae0921080ef167c2113bbc60540b3290701aa01b022",
+    "trainRows": 20370,
+    "trainUsed": 18975,
     "trainSkippedUnaligned": 8,
     "trainSkippedSingleCandidate": 1387,
     "devRows": 3341,
@@ -58,16 +82,19 @@
     "devSkippedSingleCandidate": 198
   },
   "result": {
-    "selectedEpochs": 1,
-    "temperatureStep": 392,
     "temperature": "19.6",
-    "devNaturalCorrect": 1267,
+    "devNaturalCorrect": 1274,
     "devNaturalRows": 1301,
-    "devAllCorrect": 2977,
+    "devAllCorrect": 3018,
     "devAllRows": 3140,
-    "devNaturalNllMicro": 119526595,
-    "weightCount": 126236,
-    "imageBytes": 381389,
-    "imageSha256": "cb45615a52a604b97f9e215e3423fb0771cab8ae0338c0676bd118fb8c8ed3f9"
+    "devNaturalNllMicro": 98119816,
+    "weightCount": 137460,
+    "groupCount": 196,
+    "priorWeightCount": 267,
+    "unconvergedGroups": 0,
+    "maxGroupIterations": 361,
+    "slowestGroup": "id",
+    "imageBytes": 608409,
+    "imageSha256": "f89d85c55ffc2c205c7b793eb2b0d655e09903d38f7091ccc05d0b22c98ea3be"
   }
 }

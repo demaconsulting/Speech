@@ -24,7 +24,9 @@ gives 2 with a message on the error stream.
 **Options** (`Options`). `--help` prints the usage and the exit codes; the data folder comes from `--data` (also with an
 equals sign) or is discovered from the current directory and then from the tool directory; the evaluation folder comes
 from `--eval-sets` or the environment variable, the option winning; `--leakage-report` writes the report and is a usage
-error without evaluation sets or inside the data folder; `--max-findings` caps the printed findings; `--counts` prints
+error without evaluation sets, inside the data folder or over a committed artifact of the repository (the model, the
+training record, the concept prior, a file of an evaluation record, also spelled through a `..` segment), the artifact
+being left as it was; `--max-findings` caps the printed findings; `--counts` prints
 the per-reading table.
 
 **Staged generalization set** (`StagedGeneralization`). `--generalization` is parsed with a space and with an equals
@@ -59,10 +61,13 @@ empty folder and an empty file, each in its own run.
 `CheckDataCommand_Run_EvalSetsOptionAndEnvironment_OptionTakesPrecedence`,
 `CheckDataCommand_Run_LeakageReportOption_WritesReportFile`,
 `CheckDataCommand_Run_LeakageReportWithoutSetsOrInsideData_ExitsTwo`,
+`CheckDataCommand_Run_LeakageReportOverACommittedArtifact_ExitsTwoAndLeavesItAlone`,
 `CheckDataCommand_Run_MaxFindings_CapsPrintedFindings`, `CheckDataCommand_Run_CountsOption_PrintsPerReadingTable`
 
 The discovery test runs once from a folder below the data's parent and once from an unrelated folder with the tool
-directory below it.
+directory below it. The committed-artifact test lays the data out as `data/text-en` and writes a marker into four
+committed files (the record, the prior through a `..` path, the model and an evaluation record file), asks for each as
+the report and checks that each exits 2 and keeps its marker, then writes a report to a scratch file.
 
 ##### Staged generalization set
 

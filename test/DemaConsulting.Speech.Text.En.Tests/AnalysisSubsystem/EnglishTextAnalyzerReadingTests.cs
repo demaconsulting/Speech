@@ -439,6 +439,9 @@ public sealed class EnglishTextAnalyzerReadingTests
     [InlineData("The id has no sense of right and wrong.", "id.psyche")]
     [InlineData("The id acts on impulse alone.", "id.psyche")]
     [InlineData("The id lives in the basement of the psyche.", "id.psyche")]
+    [InlineData("The id has fourteen digits.", "id.identifier")]
+    [InlineData("She asked whether id mind helping.", "id.contraction")]
+    [InlineData("A strong id can overwhelm a weak ego.", "id.psyche")]
     public void EnglishTextAnalyzer_Analyze_IdInContext_IsTheIdentifierTheContractionOrTheFreudianId(string text, string expected)
     {
         // Arrange
@@ -463,10 +466,7 @@ public sealed class EnglishTextAnalyzerReadingTests
     /// <param name="current">The reading the model gives today (not the labeled one).</param>
     [Theory]
     [InlineData("Check that the id matches the name on the receipt.", "id.identifier", "id.psyche")]
-    [InlineData("The id has fourteen digits.", "id.identifier", "id.psyche")]
-    [InlineData("She asked whether id mind helping.", "id.contraction", "id.identifier")]
     [InlineData("His id got the better of him at the party.", "id.psyche", "id.identifier")]
-    [InlineData("A strong id can overwhelm a weak ego.", "id.psyche", "id.identifier")]
     [InlineData("The novel is a portrait of a man whose id never grew up.", "id.psyche", "id.identifier")]
     public void EnglishTextAnalyzer_Analyze_IdKnownMisses_KeepTheirCurrentReading(string text, string labeled, string current)
     {

@@ -74,6 +74,11 @@ public sealed class ExternalRowConversionTests
     [InlineData("whd_wordid\treading_id\nlead_guide\n", "two non-empty cells")]
     [InlineData("whd_wordid\treading_id\n\tlead.verb\n", "two non-empty cells")]
     [InlineData("whd_wordid\treading_id\nlead_guide\t\n", "two non-empty cells")]
+    [InlineData("whd_wordid\treading_id\nlead_guide\tlead.verb", "canonical text form")]
+    [InlineData("whd_wordid\treading_id\nlead_guide\tlead.verb\n\n", "two non-empty cells")]
+    [InlineData("\uFEFF" + "whd_wordid\treading_id\nlead_guide\tlead.verb\n", "header")]
+    [InlineData("whd_wordid\treading_id\r\nlead_guide\tlead.verb\r\n", "header")]
+    [InlineData("whd_wordid\treading_id\nlead_guide\tlead.verb\r\n", "not in the reading inventory")]
     public void ReadingIdMap_Load_InvalidFile_Throws(string? content, string expected)
     {
         // Arrange

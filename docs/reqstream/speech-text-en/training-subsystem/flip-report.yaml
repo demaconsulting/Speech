@@ -1,0 +1,59 @@
+---
+# Software Unit Requirements for FlipReport
+#
+# These requirements describe the design-level behavior of the FlipReport unit (with the FlipRow, HeadwordFlips and
+# SetFlips members that are documented with it), the per-headword flip report of the quality rule of the Text.En
+# trainer: the model-only decisions that differ between a previous and a current model on every training, development
+# and gate row, listed per headword, decomposing the parent SpeechTextEn TrainingSubsystem requirements. Each
+# requirement states one observable behavior.
+#
+# Covered by test/DemaConsulting.Speech.Text.En.Trainer.Tests/TrainingSubsystem/FlipReportTests.cs.
+
+sections:
+  - title: SpeechTextEn Requirements
+    sections:
+      - title: TrainingSubsystem Requirements
+        sections:
+          - title: FlipReport Requirements
+            requirements:
+              - id: SpeechTextEn-Training-FlipReport-Tally
+                title: >-
+                  The FlipReport class shall count, for the decisions of the rows of one set, the rows fixed,
+                  broken and changed from one wrong reading to another per headword, shall list only the
+                  headwords that have at least one changed decision, in the ordinal order of their names,
+                  shall report the number of rows compared and the totals of the set, and shall list nothing
+                  for decisions that are all unchanged.
+                justification: |
+                  A change of the model that was meant to touch one word must be seen to touch only that
+                  word. Listing every headword would bury the one that matters, and listing none for an
+                  identical pair of models is the evidence that nothing else moved.
+                tests:
+                  - FlipReport_Tally_CraftedDecisions_ListsOnlyChangedHeadwords
+                  - FlipReport_Tally_IdenticalDecisions_ListsNothing
+
+              - id: SpeechTextEn-Training-FlipReport-Compare
+                title: >-
+                  The FlipReport class shall compare two model files on every aligned training row,
+                  development row and gate row that has more than one candidate reading, deciding each row
+                  with the model alone and taking a tie to the earlier candidate, and report the sets in the
+                  order training, development and the gate sets, so that a change of the rows of one word lists
+                  that word only and the same model compared with itself lists no headword.
+                justification: |
+                  The decisions of the model alone are what the per-headword weights determine, so a curated
+                  cue or a replacement cannot hide or add a flip. The comparison is the review evidence for the
+                  claim that the weights of every other headword are bit-identical after an edit of one word.
+                tests:
+                  - FlipReport_Compute_EditOfOneWord_ListsThatWordOnly
+
+              - id: SpeechTextEn-Training-FlipReport-Print
+                title: >-
+                  The FlipReport class shall print a header line naming both model files, for each set its
+                  rows, its totals fixed, broken and changed and the number of headwords changed, one line for
+                  each changed headword with its three counts, and a last line that lists the changed
+                  headwords of all sets in ordinal order or says that none changed.
+                justification: |
+                  The report is read by a person deciding whether a change touched only what it was meant to
+                  touch, so the totals and the list of headwords have to be stated in a fixed, searchable
+                  form.
+                tests:
+                  - FlipReport_Print_ListsTotalsPerSetAndTheChangedHeadwords

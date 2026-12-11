@@ -1,0 +1,87 @@
+---
+# Software Unit Requirements for QualityStudy
+#
+# These requirements describe the design-level behavior of the QualityStudy unit (with the MarginSetResult,
+# MarginGateSet, MarginReport and MarginStudy members that are documented with it), the bootstrap margin study of the
+# quality rule of the Text.En trainer: it refits the whole heteronym model on within-headword resamples of the training
+# rows and scores the gate sets, to show how far above its fixed floors the shipped model sits, decomposing the parent
+# SpeechTextEn TrainingSubsystem requirements. Each requirement states one observable behavior.
+#
+# Covered by test/DemaConsulting.Speech.Text.En.Trainer.Tests/TrainingSubsystem/QualityStudyTests.cs.
+
+sections:
+  - title: SpeechTextEn Requirements
+    sections:
+      - title: TrainingSubsystem Requirements
+        sections:
+          - title: QualityStudy Requirements
+            requirements:
+              - id: SpeechTextEn-Training-QualityStudy-Resampling
+                title: >-
+                  The QualityStudy unit shall draw, for a headword group, a refit number and a seed, as many
+                  draws with replacement as the group has rows and report for each row how often it was
+                  drawn, so that the multiplicities sum to the number of rows, are the same every time for the
+                  same group name, refit number and seed, differ when any of the three differs, are empty for
+                  a group without rows, and do not depend on any other group: the draw of a group is the same
+                  whatever draws were made for other groups before or after it.
+                justification: |
+                  A bootstrap that depended on the order or the size of the other groups would make an edit
+                  of one word move the resample of another word, and the study could not show that the model
+                  is local to its headword. Keying the draws by the group name, the refit and the seed makes
+                  the study a deterministic function that every machine reproduces.
+                tests:
+                  - MarginStudy_Multiplicities_AreDeterministicAndKeyedByGroupRefitAndSeed
+                  - MarginStudy_Multiplicities_OfAGroupDoNotDependOnAnyOtherGroup
+
+              - id: SpeechTextEn-Training-QualityStudy-Refits
+                title: >-
+                  The QualityStudy unit shall refit the model with the resampled multiplicities such that a
+                  refit with every multiplicity one equals the ordinary fit of every group, a bootstrap
+                  refit differs from the ordinary fit and from another refit in the weights of every group,
+                  and, with the same seed and refit number, an edit of the rows of one word changes the
+                  refitted weights of that word's group only.
+                justification: |
+                  The margin is only a statement about the shipped model if a refit is the same fit on other
+                  rows. Showing the identity at multiplicity one, the effect of a resample on every group and
+                  the isolation of one word's edit keeps the study honest about what it varies.
+                tests:
+                  - HeteronymTrainer_Train_WithEveryMultiplicityOne_EqualsTheOrdinaryFit
+                  - HeteronymTrainer_Train_BootstrapRefit_ChangesTheWeightsOfEveryGroup
+                  - HeteronymTrainer_Train_BootstrapRefit_EditOfOneWordChangesOnlyThatGroup
+
+              - id: SpeechTextEn-Training-QualityStudy-Statistics
+                title: >-
+                  The QualityStudy unit shall compute from the correct counts of the refits on a gate set,
+                  in exact integer arithmetic, the number of refits, the fewest and most correct rows, the
+                  mean accuracy and the sample standard deviation of the accuracy in basis points rounded to
+                  the nearest integer (halves away from zero for the mean, up for the deviation), and the
+                  mean minus two sample standard deviations in basis points rounded down and never below
+                  zero, giving a deviation of zero and a mean minus two deviations equal to the mean rounded
+                  down for counts that do not vary.
+                justification: |
+                  The margin is read next to the fixed floor in a committed record, so every statistic must be
+                  identical on every platform, and a floating-point rounding must not decide whether the
+                  mean minus two deviations is above or below the floor. Rounding that statistic down means
+                  it never claims more than the counts show.
+                tests:
+                  - MarginSetResult_KnownCounts_GiveKnownStatistics
+                  - MarginSetResult_MeanMinusTwoDeviations_IsTheFloorOfTheRule
+                  - MarginSetResult_EqualCounts_HaveNoDeviation
+                  - MarginSetResult_MeanMinusTwoDeviations_RoundsDownAndIsNeverNegative
+                  - MarginStudy_RoundedSquareRootOfRatio_RoundsHalvesUp
+
+              - id: SpeechTextEn-Training-QualityStudy-Run
+                title: >-
+                  The QualityStudy unit shall, for a number of refits from 10 to 20 and any other number
+                  refused with an ArgumentOutOfRangeException, refit the model that many times with the
+                  recipe and the frozen prior, score every refit end to end on every given gate set, report
+                  for each set its rows, its fixed floor from the evaluation settings and the correct count
+                  of every refit in refit order, report one progress line for each refit, and give the same
+                  counts on every run.
+                justification: |
+                  The study is the evidence of how far above the floors the model is under resampling. It
+                  has to be reproducible, bounded in cost, and scored by the same end-to-end measure as the
+                  gate, and the floor has to travel with the counts so that the margin is read against the
+                  number that decides the gate.
+                tests:
+                  - MarginStudy_Run_SmallCorpus_IsDeterministicAndBoundedByTheRows

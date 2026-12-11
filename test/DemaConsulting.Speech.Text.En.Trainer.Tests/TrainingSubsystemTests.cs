@@ -57,9 +57,9 @@ public sealed class TrainingSubsystemTests
         using var fixture = new TrainingFixture();
 
         // Act
-        var (exitCode, _, _) = CommandHarness.Train(fixture, "--model-dir", fixture.ModelDirectory, "--hash-bits", "18");
+        var (exitCode, _, _) = CommandHarness.TrainWithPrior(fixture, fixture.ModelDirectory);
         var image = File.ReadAllBytes(Path.Combine(fixture.ModelDirectory, TrainCommand.ModelFileName));
-        var model = SparsePerceptronModel.Load(image);
+        var model = HeteronymModel.Load(image);
         var analyzer = AnalyzerFor(fixture, image);
 
         // Assert
@@ -70,26 +70,29 @@ public sealed class TrainingSubsystemTests
         Assert.Equal("lead.noun", ReadingOf(analyzer, "The lead roof was very heavy.", "lead"));
     }
 
-    /// <summary>Proves training the same inputs twice gives byte-identical uncompressed images and identical records.</summary>
+    /// <summary>Proves training the same inputs (the same file bytes) twice gives byte-identical uncompressed images, identical records and an identical prior file.</summary>
     [Fact]
     public void TrainingSubsystem_Train_SameInputsTwice_ProduceIdenticalUncompressedImagesAndRecords()
     {
         // Arrange
         using var fixture = new TrainingFixture();
-        var first = Path.Combine(fixture.BaseDirectory, "first");
-        var second = Path.Combine(fixture.BaseDirectory, "second");
+        var first = Path.Combine(fixture.ScratchDirectory, "first");
+        var second = Path.Combine(fixture.ScratchDirectory, "second");
 
         // Act
-        CommandHarness.Train(fixture, "--model-dir", first, "--hash-bits", "18");
-        CommandHarness.Train(fixture, "--model-dir", second, "--hash-bits", "18");
+        CommandHarness.TrainWithPrior(fixture, first);
+        CommandHarness.TrainWithPrior(fixture, second);
 
         // Assert
         Assert.Equal(
-            SparsePerceptronModelWriter.ToUncompressedImage(File.ReadAllBytes(Path.Combine(first, TrainCommand.ModelFileName))),
-            SparsePerceptronModelWriter.ToUncompressedImage(File.ReadAllBytes(Path.Combine(second, TrainCommand.ModelFileName))));
+            HeteronymModelWriter.ToUncompressedImage(File.ReadAllBytes(Path.Combine(first, TrainCommand.ModelFileName))),
+            HeteronymModelWriter.ToUncompressedImage(File.ReadAllBytes(Path.Combine(second, TrainCommand.ModelFileName))));
         Assert.Equal(
             File.ReadAllText(Path.Combine(first, TrainCommand.RecordFileName)),
             File.ReadAllText(Path.Combine(second, TrainCommand.RecordFileName)));
+        Assert.Equal(
+            File.ReadAllBytes(Path.Combine(first, TrainCommand.PriorFileName)),
+            File.ReadAllBytes(Path.Combine(second, TrainCommand.PriorFileName)));
     }
 
     /// <summary>
@@ -104,11 +107,11 @@ public sealed class TrainingSubsystemTests
         using var fixture = new TrainingFixture();
 
         // Act
-        CommandHarness.Train(fixture, "--model-dir", fixture.ModelDirectory, "--hash-bits", "18");
-        var uncompressed = SparsePerceptronModelWriter.ToUncompressedImage(File.ReadAllBytes(Path.Combine(fixture.ModelDirectory, TrainCommand.ModelFileName)));
+        CommandHarness.TrainWithPrior(fixture, fixture.ModelDirectory);
+        var uncompressed = HeteronymModelWriter.ToUncompressedImage(File.ReadAllBytes(Path.Combine(fixture.ModelDirectory, TrainCommand.ModelFileName)));
 
         // Assert
-        Assert.Equal("b3dfa862d3372286cb5a4ca6d3f16f770ddb8d1931c87685dca28e78c2016859", Convert.ToHexString(SHA256.HashData(uncompressed)).ToLowerInvariant());
+        Assert.Equal("1d39ab14ba2ecc843f40ce19476b2ea67a85a913d7feacebd484e84beaeb93ad", Convert.ToHexString(SHA256.HashData(uncompressed)).ToLowerInvariant());
     }
 
     /// <summary>Proves the holdout sets have no influence on the model: absent, altered or replaced, the image is the same.</summary>
@@ -117,22 +120,25 @@ public sealed class TrainingSubsystemTests
     {
         // Arrange
         using var fixture = new TrainingFixture();
-        CommandHarness.Train(fixture, "--model-dir", Path.Combine(fixture.BaseDirectory, "a"), "--hash-bits", "18");
+        CommandHarness.TrainWithPrior(fixture, Path.Combine(fixture.ScratchDirectory, "a"));
 
         // Act: delete one holdout, fill the other with garbage and delete the provenance file the holdouts are clustered by
         File.Delete(fixture.PathOf("holdout-natural.tsv"));
         fixture.Write("holdout-independent.tsv", "garbage that is not a data file\n");
         File.Delete(fixture.PathOf("harvest-provenance.tsv"));
-        var (exitCode, _, _) = CommandHarness.Train(fixture, "--model-dir", Path.Combine(fixture.BaseDirectory, "b"), "--hash-bits", "18");
+        var (exitCode, _, _) = CommandHarness.TrainWithPrior(fixture, Path.Combine(fixture.ScratchDirectory, "b"));
 
         // Assert
         Assert.Equal(0, exitCode);
         Assert.Equal(
-            File.ReadAllBytes(Path.Combine(fixture.BaseDirectory, "a", TrainCommand.ModelFileName)),
-            File.ReadAllBytes(Path.Combine(fixture.BaseDirectory, "b", TrainCommand.ModelFileName)));
+            File.ReadAllBytes(Path.Combine(fixture.ScratchDirectory, "a", TrainCommand.ModelFileName)),
+            File.ReadAllBytes(Path.Combine(fixture.ScratchDirectory, "b", TrainCommand.ModelFileName)));
         Assert.Equal(
-            File.ReadAllText(Path.Combine(fixture.BaseDirectory, "a", TrainCommand.RecordFileName)),
-            File.ReadAllText(Path.Combine(fixture.BaseDirectory, "b", TrainCommand.RecordFileName)));
+            File.ReadAllText(Path.Combine(fixture.ScratchDirectory, "a", TrainCommand.RecordFileName)),
+            File.ReadAllText(Path.Combine(fixture.ScratchDirectory, "b", TrainCommand.RecordFileName)));
+        Assert.Equal(
+            File.ReadAllBytes(Path.Combine(fixture.ScratchDirectory, "a", TrainCommand.PriorFileName)),
+            File.ReadAllBytes(Path.Combine(fixture.ScratchDirectory, "b", TrainCommand.PriorFileName)));
     }
 
     /// <summary>Proves a training row whose target is not a runtime token is skipped and counted in the record while training still succeeds.</summary>
@@ -144,7 +150,7 @@ public sealed class TrainingSubsystemTests
         fixture.AppendRow("train.tsv", "syn-unaligned", "lead.noun", "The leader spoke softly.", "lead", "synthetic");
 
         // Act
-        var (exitCode, _, _) = CommandHarness.Train(fixture, "--model-dir", fixture.ModelDirectory, "--hash-bits", "18");
+        var (exitCode, _, _) = CommandHarness.TrainWithPrior(fixture, fixture.ModelDirectory);
 
         // Assert
         var record = TrainingRecord.Parse(File.ReadAllText(Path.Combine(fixture.ModelDirectory, TrainCommand.RecordFileName)));
@@ -164,7 +170,7 @@ public sealed class TrainingSubsystemTests
         fixture.Replace("dev.tsv", "harvest-d00\tlead\tlead.verb", "harvest-d00\tlead\twind.noun");
 
         // Act
-        var (exitCode, _, error) = CommandHarness.Train(fixture, "--model-dir", fixture.ModelDirectory);
+        var (exitCode, _, error) = CommandHarness.TrainWithPrior(fixture, fixture.ModelDirectory);
 
         // Assert
         Assert.Equal(2, exitCode);
@@ -257,18 +263,18 @@ public sealed class TrainingSubsystemTests
         // Arrange
         using var fixture = new TrainingFixture();
         var modelDirectory = CommandHarness.TrainFixtureModel(fixture);
-        var record = Path.Combine(fixture.BaseDirectory, "record");
+        var record = Path.Combine(fixture.ScratchDirectory, "record");
         CommandHarness.Evaluate(fixture, "--model-dir", modelDirectory, "--write", "--record-dir", record);
 
         // Act
         var fresh = CommandHarness.Evaluate(fixture, "--model-dir", modelDirectory, "--check", "--record-dir", record);
-        File.WriteAllText(Path.Combine(record, EvaluationRecord.SeedsFile), "seed\n");
+        File.WriteAllText(Path.Combine(record, EvaluationRecord.MarginFile), "set\n");
         var stale = CommandHarness.Evaluate(fixture, "--model-dir", modelDirectory, "--check", "--record-dir", record);
 
         // Assert
         Assert.Equal(0, fresh.ExitCode);
         Assert.Equal(1, stale.ExitCode);
-        Assert.Contains("seeds.tsv", stale.Output);
+        Assert.Contains("margin.tsv", stale.Output);
     }
 
     /// <summary>Proves the overlays are evaluated with and without the cue priors and appended to the evaluation record after the data sets, which then checks as current.</summary>
@@ -284,7 +290,7 @@ public sealed class TrainingSubsystemTests
         fixture.WriteGeneralization(
             ("gen-0001", "lead.verb", "Please lead the hike now.", "novel-construction", "lead:request", "yes"),
             ("gen-0002", "lead.noun", "A lead ball fell down.", "novel-vocabulary", "lead:metal", "no"));
-        var record = Path.Combine(fixture.BaseDirectory, "record");
+        var record = Path.Combine(fixture.ScratchDirectory, "record");
 
         // Act
         var report = CommandHarness.Evaluate(fixture, "--model-dir", modelDirectory, "--set", "regression", "--set", "generalization");
@@ -341,6 +347,22 @@ public sealed class TrainingSubsystemTests
 
         // Assert: any difference fails the test and its message names what is stale
         Assert.True(exitCode == 0, output.ToString() + error);
+    }
+
+    /// <summary>Proves the committed model file is within the size budget of the trainer.</summary>
+    [Fact]
+    public void TrainingSubsystem_CommittedModel_IsWithinTheSizeBudget()
+    {
+        // Arrange
+        var root = FindRepositoryRoot();
+        Assert.SkipUnless(root is not null, "The repository root (Speech.slnx) was not found above the test binaries.");
+        var model = new FileInfo(Path.Combine(root, "src", "DemaConsulting.Speech.Text.En", "Resources", TrainCommand.ModelFileName));
+
+        // Act
+        var length = model.Length;
+
+        // Assert
+        Assert.InRange(length, 1, TrainCommand.ModelSizeBudgetBytes);
     }
 
     /// <summary>Proves the committed model meets the quality gate on the natural holdout, end to end through the analyzer that embeds it, and the committed evaluation record is exactly what that evaluation produces.</summary>

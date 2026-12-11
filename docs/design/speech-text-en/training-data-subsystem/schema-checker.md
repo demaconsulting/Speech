@@ -25,8 +25,9 @@ the `ReadingCount` of every reading. The rules it applies are the following.
   `add` or `defer`, an `add` lists readings that exist and a `defer` lists none.
 - **Rows**: the identifier is unique over the four data files; the `split` cell equals the split of the file; the
   reading exists; the `lemma` equals the lemma of the reading; the source is in the vocabulary (`SourceInfo.TryGet`);
-  and, when both offsets are integers (otherwise the load reported it), the span passes `SpanValidator.Validate` with
-  the forms of the reading.
+  and, when both offsets are integers in their canonical text (otherwise the load reported it: a leading zero, a plus
+  sign, a fraction or an exponent is another text of the same value, `TsvTable.TryParseCanonicalInt32`), the span passes
+  `SpanValidator.Validate` with the forms of the reading.
 - **Provenance identifiers**: what a row needs is decided by its `source`, never by its identifier. A row of a
   `synthetic*` source has an entry in the synthetic provenance table and a row of a `harvest-*` source (including the
   `-llm` variants) has an entry in the harvest provenance table; the only row without a provenance table is a row of the

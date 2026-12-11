@@ -5,12 +5,12 @@
 `DeterministicMath` is verified by automated unit tests in
 `test/DemaConsulting.Speech.Text.En.Trainer.Tests/TrainingSubsystem/DeterministicMathTests.cs`. The reference is the
 framework's own `Math.Exp` and `Math.Log`: the tests sweep wide ranges of arguments and require the unit's results to
-agree with them to a relative error of 1e-12, which is the accuracy that keeps the chosen calibration temperature the
-right one. The tests cannot show that the unit's results are identical on every platform, because the framework's
-functions that they compare with may themselves differ in the last bits; that property rests on the unit using only
-operations whose results are specified exactly (it is the reason the unit exists) and is evidenced across operating
-systems by the pinned model hash of the subsystem test, which the CI build matrix runs on every system. No fake is
-needed.
+agree with them to a relative error of 1e-12, which is the accuracy that keeps the fit at the same optimum and the
+calibration loss at the same value as with exact functions. The tests cannot show that the unit's results are identical
+on every platform, because the framework's functions that they compare with may themselves differ in the last bits;
+that property rests on the unit using only operations whose results are specified exactly (it is the reason the unit
+exists) and is evidenced across operating systems by the recorded solution bits of the `LogisticSolver` golden test and
+the pinned model hash of the subsystem test, which the CI build matrix runs on every system. No fake is needed.
 
 #### Test Environment
 

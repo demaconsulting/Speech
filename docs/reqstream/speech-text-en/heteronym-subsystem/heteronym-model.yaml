@@ -1,0 +1,243 @@
+---
+# Software Unit Requirements for HeteronymModel
+#
+# These requirements describe the design-level behavior of the HeteronymModel unit (and the
+# internal HeteronymModelWriter and ModelBinaryFormat members that are documented with it),
+# decomposing the parent SpeechTextEn HeteronymSubsystem requirement SpeechTextEn-Heteronym-ModelFormat.
+# The unit loads, validates, holds and writes the trained model of the heteronym classifier: exact weights
+# for every headword group, a shared prior for the concepts of each reading role, and the identity of the
+# feature set, the inventory and the concept catalog the weights belong to, in a strictly validated, optionally
+# compressed file. Each requirement states one observable behavior.
+#
+# Covered by
+# test/DemaConsulting.Speech.Text.En.Tests/HeteronymSubsystem/HeteronymModelTests.cs.
+
+sections:
+  - title: SpeechTextEn Requirements
+    sections:
+      - title: HeteronymSubsystem Requirements
+        sections:
+          - title: HeteronymModel Requirements
+            requirements:
+              - id: SpeechTextEn-Heteronym-HeteronymModel-RoundTrip
+                title: >-
+                  The HeteronymModel unit shall load from a byte array or from a stream (without
+                  disposing the stream) a model that was written compressed or uncompressed, with
+                  every header field, every headword group, every weight and every weight of the
+                  shared prior preserved exactly, shall accept a model with no groups or with
+                  groups that have no weights, shall give the same model under every culture, and
+                  shall throw ArgumentNullException for a null argument.
+                justification: |
+                  The file is what the trainer produces and the runtime consumes, so what is
+                  written must be exactly what is read, whether or not the file is compressed and
+                  whatever the machine's culture. A model with nothing to weigh is a valid, if
+                  useless, model and must not be mistaken for a damaged one. The caller owns the
+                  stream it passes in.
+                tests:
+                  - HeteronymModel_Load_RoundTrip_PreservesHeaderWeightsAndPrior
+                  - HeteronymModel_Load_Stream_EqualsLoadBytes
+                  - HeteronymModel_Load_NoGroupsOrNoWeights_IsValid
+                  - HeteronymModel_Load_NullArgument_ThrowsArgumentNullException
+                  - HeteronymModel_Load_UnderArabicCulture_LoadsSameModel
+
+              - id: SpeechTextEn-Heteronym-HeteronymModel-GroupLookup
+                title: >-
+                  The HeteronymModel unit shall bind a model to reading ids and divide its weights
+                  into exact per-headword groups, shall find the group of a reading and the position
+                  of the reading in it by the reading id, in a canonical order that does not depend
+                  on how the model was built, shall give the weight of a reading for a feature from
+                  the weights of its own group only (zero for a feature the group has no weight
+                  for, for a reading that has none and for a reading the model does not name), and
+                  shall answer a weight lookup without allocating, through an index that gives exactly the
+                  result of a binary search over the sorted keys.
+                justification: |
+                  A weight that is looked up in a table that other words also write to can be changed
+                  by another word, so a model of exact per-headword groups is what lets one word be
+                  retrained, reviewed and explained without touching any other. Reading ids, not
+                  table positions, are the vocabulary the inventory and the hosts share, so a model
+                  that names ids keeps working when the inventory is reordered or grows. A feature
+                  that was never seen for a group is the ordinary case and means no evidence; the
+                  lookup runs for every candidate of every heteronym on the speech path, so it must
+                  cost no allocation, and it is the largest part of the cost of a classification, so
+                  it is answered from an index; the index is derived data, and what it returns must be
+                  exactly what the plain sorted search returns, so that no decision depends on it.
+                tests:
+                  - HeteronymModel_TryFindReading_ReadingsAndGroups_AreInCanonicalOrder
+                  - HeteronymModel_GetWeight_AbsentKeyOrReading_IsZero
+                  - HeteronymModel_FindKeyAndGetWeight_AreAllocationFreeAndCompact
+                  - HeteronymModel_FindKeyAndGetPriorWeight_EqualBinarySearchOverTheSortedKeys
+                  - HeteronymClassifier_ScoreModel_TrainAndDevRows_EqualsTheReferenceScorer
+
+              - id: SpeechTextEn-Heteronym-HeteronymModel-SharedPrior
+                title: >-
+                  The HeteronymModel unit shall hold, besides the groups, a shared prior with a
+                  weight for each pair of a reading role (the part of a reading id after its first
+                  dot) and a concept, shall give the weight of a pair, and shall give zero for a
+                  concept the role has no weight for and report no prior for a role that has none.
+                justification: |
+                  Grammar that is true of every noun or every verb, such as a determiner right before,
+                  is learned once for the role and shared by every word with a reading of that role,
+                  so that a word with few examples still has the evidence of the many. The prior is
+                  part of the file because the weights of a group are fitted around it: a model whose
+                  prior differs from the one it was trained with scores differently from what was
+                  evaluated.
+                tests:
+                  - HeteronymModel_Load_RoundTrip_PreservesHeaderWeightsAndPrior
+                  - HeteronymModel_Load_UnderArabicCulture_LoadsSameModel
+
+              - id: SpeechTextEn-Heteronym-HeteronymModel-ModelIdentity
+                title: >-
+                  The HeteronymModel unit shall record in the file and give back the feature-set
+                  version, the inventory version, the concepts version and the SHA-256 fingerprint of
+                  the concept tables that the model was trained with, also when they differ from
+                  those of the running build, and shall leave the decision whether such a model is
+                  usable to its caller.
+                justification: |
+                  A model is valid only for the features, the readings and the concept vocabulary it
+                  was trained with, and the file is the only place that can say which those were. A
+                  well-formed file of another version is a different thing from a damaged file: the
+                  classifier reports it as incompatible, with a reason a host can act on, which it can
+                  do only if the loader hands over what the file says instead of rejecting it.
+                tests:
+                  - HeteronymModel_Load_OtherVersionsOrConceptsHash_LoadAndArePreserved
+                  - HeteronymModel_Load_RoundTrip_PreservesHeaderWeightsAndPrior
+
+              - id: SpeechTextEn-Heteronym-HeteronymModel-StrictHeader
+                title: >-
+                  The HeteronymModel unit shall check the magic of a file first, so that a foreign or
+                  tiny file is reported as not a model, and shall then reject with an
+                  InvalidDataException that names the defect a file that is shorter than the header,
+                  an unsupported format version, an unknown flag bit, a feature-set, inventory or
+                  concepts version below one, a non-zero reserved field, a temperature or scale that
+                  is not finite, not positive or above one million (accepting the boundary values),
+                  a reading, group, key, weight or prior count that cannot be true, a payload length
+                  that is too small for the declared counts, and a stored length that does not match
+                  the bytes after the header.
+                justification: |
+                  The file is an input from outside the process. Every field of the header either
+                  selects how the rest is read or bounds what is allocated, so each must be validated
+                  before it is used, and a message that names the defect lets whoever supplied the
+                  file correct it. A file of another format version is refused rather than guessed
+                  at, because the layout of every later byte depends on it. The byte layout and the
+                  order of the checks are recorded in the heteronym model design, which is the
+                  exchange-format specification.
+                tests:
+                  - HeteronymModel_Load_WrongMagic_IsRejectedAsForeignFile
+                  - HeteronymModel_Load_ShortHeader_IsRejectedAsTruncated
+                  - HeteronymModel_Load_OtherFormatVersion_IsRejected
+                  - HeteronymModel_Load_InvalidHeaderField_IsRejected
+                  - HeteronymModel_Load_InvalidTemperatureOrScale_IsRejected
+                  - HeteronymModel_Load_BoundaryTemperatureAndScale_AreAccepted
+                  - HeteronymModel_Load_ImpossibleCounts_AreRejected
+                  - HeteronymModel_Load_PayloadLengthNotFittingCounts_IsRejected
+                  - HeteronymModel_Load_StoredLengthMismatch_IsRejected
+
+              - id: SpeechTextEn-Heteronym-HeteronymModel-StoredIntegrity
+                title: >-
+                  The HeteronymModel unit shall reject with an InvalidDataException a file whose
+                  stored bytes differ from what its checksum demands, before any weight is
+                  interpreted, and a compressed payload that is cut off (even with a forged length
+                  and checksum), that has bytes after the end of its stream or that inflates to a
+                  different size than the file declares.
+                justification: |
+                  A flipped bit in a compressed stream can inflate to plausible but wrong weights,
+                  which would change pronunciations without any error, and the lengths and the
+                  checksum can be made to match a damaged stream. The loader must therefore detect
+                  damage itself, before it believes any value, and must see that the compressed data
+                  ends exactly where the header says.
+                tests:
+                  - HeteronymModel_Load_ChangedStoredByte_FailsChecksum
+                  - HeteronymModel_Load_CutOffDeflateWithForgedLengthAndChecksum_IsRejected
+                  - HeteronymModel_Load_TrailingBytesInsideDeflateRegion_IsRejected
+
+              - id: SpeechTextEn-Heteronym-HeteronymModel-StrictPayload
+                title: >-
+                  The HeteronymModel unit shall accept a payload only when it has exactly the
+                  canonical structure that its header declares, and shall reject with an
+                  InvalidDataException that names the defect a reading id that is ill-formed,
+                  repeated or out of order, a group without readings or with more than sixteen, a
+                  group reading that is out of order, outside the table or already in another
+                  group, groups that are out of order, a reading that no group names, a role that is
+                  ill-formed, repeated, out of order or without weights, keys that are out of order or
+                  above the 32-bit range, a reading mask that is zero or names a reading the group does
+                  not have, a weight that is zero or the smallest 16-bit value, a malformed
+                  variable-length integer, counts that differ from the header, and a payload that
+                  has bytes left or is cut off.
+                justification: |
+                  A model has one canonical form, so that two files with the same meaning are the
+                  same bytes and a file that says anything ambiguous or impossible is a defective
+                  file, not a model with a surprising meaning. A zero weight would make the stored
+                  model ambiguous, a reading in two groups would give it two sets of weights, and
+                  counts that do not match what is found are the signature of a corrupted or forged
+                  file.
+                tests:
+                  - HeteronymModel_Load_ReferencePayload_Loads
+                  - HeteronymModel_Load_MalformedPayload_IsRejected
+                  - HeteronymModel_Load_BadVarints_AreRejected
+
+              - id: SpeechTextEn-Heteronym-HeteronymModel-AllocationBounds
+                title: >-
+                  The HeteronymModel unit shall allocate no more than a fixed cap for any file,
+                  whatever the file claims, by refusing a stream that is longer than the largest
+                  accepted file, a payload length above its cap, counts that a payload of the declared
+                  length cannot hold (before it allocates anything for them), a payload length that
+                  the stored bytes cannot inflate to, a compression bomb and a payload of the largest
+                  allowed size that is not a model.
+                justification: |
+                  A few hostile bytes that claim a very large payload, or a stream that never ends,
+                  must be refused rather than loaded, so that a damaged or hostile file can neither
+                  exhaust the memory of the process nor disturb the speech path. The bound must come
+                  from what the file contains and from fixed caps, never from a number the file merely
+                  asserts.
+                tests:
+                  - HeteronymModel_Load_EndlessStream_IsRejected
+                  - HeteronymModel_Load_PayloadLengthAboveCap_IsRejected
+                  - HeteronymModel_Load_CountsLargerThanThePayload_AreRejectedWithoutAllocatingForThem
+                  - HeteronymModel_Load_InflationBomb_IsRejected
+                  - HeteronymModel_Load_LargestAllowedPayloadOfZeros_IsRejectedAsBadData
+
+              - id: SpeechTextEn-Heteronym-HeteronymModel-OnlyInvalidDataException
+                title: >-
+                  The HeteronymModel unit shall, for any byte sequence including thousands of seeded
+                  mutations of valid files (flipped bytes, truncation, extension and header changes
+                  with a recomputed checksum, in both representations), either load a model or throw
+                  InvalidDataException and nothing else.
+                justification: |
+                  A caller handles one documented exception for a bad file; any other exception type
+                  escaping from the inflater or from an index calculation would be a crash on the
+                  speech path. The seeded fuzz run repeats the same mutations on every platform and
+                  so is a repeatable proof, not a sample.
+                tests:
+                  - HeteronymModel_Load_SeededFuzz_OnlyLoadsOrThrowsInvalidDataException
+
+              - id: SpeechTextEn-Heteronym-HeteronymModel-CanonicalWriter
+                title: >-
+                  The HeteronymModel unit shall write a model file whose bytes depend only on the model
+                  and never on the order in which its groups, readings, weights and prior weights
+                  were given (a weight of zero being the same as no weight), and shall rewrite a
+                  compressed or an uncompressed file to one identical uncompressed form.
+                justification: |
+                  The trainer's output is committed and checked by comparison with a fresh training, and
+                  the weights are produced by a computation whose order is not the file's order, so the
+                  same model must always give the same bytes. The uncompressed form gives a staleness
+                  check one form to compare for both representations, independent of the Deflate
+                  implementation of a runtime.
+                tests:
+                  - HeteronymModelWriter_Compile_InputOrderAndZeroWeights_DoNotChangeBytes
+                  - HeteronymModelWriter_ToUncompressedImage_CompressedAndRaw_AreIdentical
+
+              - id: SpeechTextEn-Heteronym-HeteronymModel-WriterRefusal
+                title: >-
+                  The HeteronymModel unit shall write only models that its loader reads back, by
+                  throwing for a null argument, a header field out of range, a hash of the wrong
+                  length, a group without readings or with more than sixteen, an ill-formed or repeated
+                  reading id, a reading in two groups, a weight for a reading the group does not
+                  have, a weight of the smallest 16-bit value, a feature or a prior key given twice
+                  and an ill-formed role.
+                justification: |
+                  The trainer and the tests build models through the writer, so it must never produce a
+                  file that the strict loader refuses: a defect of the input must stop at the writer,
+                  with a message about the input, and not surface later as a damaged model.
+                tests:
+                  - HeteronymModelWriter_Compile_InvalidInput_Throws
+                  - HeteronymModel_Load_RoundTrip_PreservesHeaderWeightsAndPrior

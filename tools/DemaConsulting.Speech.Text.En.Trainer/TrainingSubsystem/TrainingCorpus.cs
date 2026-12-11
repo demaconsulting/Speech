@@ -1,5 +1,4 @@
 using System.Buffers.Binary;
-using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using DemaConsulting.Speech.Text.En.AnalysisSubsystem;
@@ -29,7 +28,9 @@ internal sealed record LabeledRow(string Id, string ReadingId, string Sentence, 
 /// </summary>
 /// <remarks>
 ///     A row is <em>aligned</em> when its target span is exactly one token of the runtime tokenizer; only an aligned
-///     row has features. Immutable after construction.
+///     row has features. The row keeps its classifier context (the tokens of its sentence) so the trainer can extract
+///     the identity of every feature again, which it needs to classify the features and to audit that no two of them
+///     share a key. Immutable after construction.
 /// </remarks>
 internal sealed class PreparedRow
 {
@@ -40,9 +41,11 @@ internal sealed class PreparedRow
     /// <param name="formIndex">The inventory form of the target.</param>
     /// <param name="labelIndex">The inventory index of the labeled reading.</param>
     /// <param name="candidates">The candidate reading indexes of the form, in table order.</param>
+    /// <param name="group">The headword group of the form's readings.</param>
     /// <param name="upos">The tagger's part of speech of the target, or <see langword="null"/> when the row is not aligned.</param>
-    /// <param name="conjoined">The conjoined feature hashes; empty when the row is not aligned.</param>
-    /// <param name="shared">The shared feature hashes; empty when the row is not aligned.</param>
+    /// <param name="features">The feature keys: the features of the sentence, then the concepts; empty when the row is not aligned.</param>
+    /// <param name="legacyCount">The number of leading keys of <paramref name="features"/> that are features of the sentence.</param>
+    /// <param name="conceptBits">The concepts that hold for the target, one bit per catalog concept; zero when the row is not aligned.</param>
     /// <param name="context">The classifier context of the target's sentence, or <see langword="null"/> when not kept or not aligned.</param>
     /// <param name="target">The index of the target within <paramref name="context"/>.</param>
     public PreparedRow(
@@ -50,9 +53,11 @@ internal sealed class PreparedRow
         int formIndex,
         int labelIndex,
         IReadOnlyList<int> candidates,
+        int group,
         string? upos,
-        uint[] conjoined,
-        uint[] shared,
+        uint[] features,
+        int legacyCount,
+        UInt128 conceptBits,
         ContextToken[]? context,
         int target)
     {
@@ -60,9 +65,11 @@ internal sealed class PreparedRow
         FormIndex = formIndex;
         LabelIndex = labelIndex;
         Candidates = candidates;
+        Group = group;
         Upos = upos;
-        Conjoined = conjoined;
-        Shared = shared;
+        Features = features;
+        LegacyCount = legacyCount;
+        ConceptBits = conceptBits;
         Context = context;
         Target = target;
     }
@@ -79,14 +86,23 @@ internal sealed class PreparedRow
     /// <summary>Gets the candidate reading indexes of the form, in table order.</summary>
     public IReadOnlyList<int> Candidates { get; }
 
+    /// <summary>
+    ///     Gets the headword group of the form: the group every candidate belongs to (the inventory derives groups from
+    ///     the shared forms of lemmas, so all candidates of a form lie in one group).
+    /// </summary>
+    public int Group { get; }
+
     /// <summary>Gets the tagger's part of speech of the target; null when the row is not aligned.</summary>
     public string? Upos { get; }
 
-    /// <summary>Gets the conjoined feature hashes of the target.</summary>
-    public uint[] Conjoined { get; }
+    /// <summary>Gets the feature keys of the target: the features of the sentence, then the concepts.</summary>
+    public uint[] Features { get; }
 
-    /// <summary>Gets the shared feature hashes of the target.</summary>
-    public uint[] Shared { get; }
+    /// <summary>Gets the number of leading keys of <see cref="Features"/> that are features of the sentence (the rest are concepts).</summary>
+    public int LegacyCount { get; }
+
+    /// <summary>Gets the concepts that hold for the target, as one bit per concept of the catalog (bit <c>i</c> is concept <c>i</c>).</summary>
+    public UInt128 ConceptBits { get; }
 
     /// <summary>Gets the classifier context of the target's sentence, or null.</summary>
     public ContextToken[]? Context { get; }
@@ -126,11 +142,10 @@ internal static class RowPreparer
         var rows = new List<LabeledRow>(table.Rows.Count);
         foreach (var cells in table.Rows)
         {
-            // Both offsets must be plain non-negative integers (NumberStyles.None admits no sign, and the explicit
-            // range test keeps that guarantee independent of the parse style), compared without arithmetic so no
-            // combination of offsets can overflow; later stages slice the sentence with them unchecked.
-            if (!int.TryParse(cells[4], NumberStyles.None, CultureInfo.InvariantCulture, out var start)
-                || !int.TryParse(cells[5], NumberStyles.None, CultureInfo.InvariantCulture, out var end)
+            // Both offsets must be plain non-negative integers in their canonical text (no sign, no leading zero), compared
+            // without arithmetic so no combination of offsets can overflow; later stages slice the sentence with them unchecked.
+            if (!TsvTable.TryParseCanonicalInt32(cells[4], allowNegative: false, out var start)
+                || !TsvTable.TryParseCanonicalInt32(cells[5], allowNegative: false, out var end)
                 || start < 0
                 || end < 0
                 || start >= end
@@ -187,23 +202,25 @@ internal static class RowPreparer
                 }
 
                 var context = PartOfSpeechAdapter.DescribeSentence(analysisText, sentence, null);
-                Span<uint> conjoined = stackalloc uint[HeteronymFeatureExtractor.MaxConjoined];
-                Span<uint> shared = stackalloc uint[HeteronymFeatureExtractor.MaxShared];
-                HeteronymFeatureExtractor.Extract(context.AsSpan(0, sentence.Count), t, conjoined, shared, out var conjoinedCount, out var sharedCount);
+                var tokens = context.AsSpan(0, sentence.Count);
+                Span<uint> features = stackalloc uint[HeteronymFeatureExtractor.MaxFeatures];
+                HeteronymFeatureExtractor.Extract(tokens, t, ConceptCatalog.Embedded, features, out var legacyCount, out var count);
                 return new PreparedRow(
                     row,
                     formIndex,
                     labelIndex,
                     candidates,
+                    inventory.GroupOf(candidates[0]),
                     sentence[t].Tag ?? "X",
-                    conjoined[..conjoinedCount].ToArray(),
-                    shared[..sharedCount].ToArray(),
+                    features[..count].ToArray(),
+                    legacyCount,
+                    ConceptCatalog.Embedded.Evaluate(tokens, t),
                     keepContext ? context[..sentence.Count] : null,
                     t);
             }
         }
 
-        return new PreparedRow(row, formIndex, labelIndex, candidates, null, [], [], null, -1);
+        return new PreparedRow(row, formIndex, labelIndex, candidates, inventory.GroupOf(candidates[0]), null, [], 0, UInt128.Zero, null, -1);
     }
 }
 
@@ -218,10 +235,12 @@ internal static class RowPreparer
 ///     </para>
 ///     <para>
 ///     <b>Hashes.</b> <see cref="DataSha256"/> is the SHA-256 of the canonical listing <c>name TAB sha256 LF</c> of
-///     those four files in ordinal name order, so any change to a training or selection input changes it and an edit
-///     of any other file of the folder does not. <see cref="FeaturesSha256"/> hashes the ordered feature stream of
-///     the prepared rows, so a drift of the tagger or the extractor is visible even when the data files are
-///     unchanged. Immutable after loading.
+///     those four files in ordinal name order, each file hashed as its exact bytes, so any change to a training or selection
+///     input changes it (a reordered or reformatted <c>train.tsv</c> included: it is the provenance of the exact input, not a
+///     hash of the set of rows) and an edit of any other file of the folder does not. <see cref="FeaturesSha256"/> hashes the
+///     ordered feature stream of the prepared rows in file order, so a drift of the tagger or the extractor is visible even when
+///     the data files are unchanged, and it too follows the row order. The fitted weights do not (see
+///     <see cref="HeteronymTrainer"/>). Immutable after loading.
 ///     </para>
 /// </remarks>
 internal sealed class TrainingCorpus
@@ -417,7 +436,7 @@ internal sealed class TrainingCorpus
         Span<byte> word = stackalloc byte[4];
         foreach (var row in rows)
         {
-            var item = RowPreparer.Prepare(row, inventory, adapter, keepContext: false);
+            var item = RowPreparer.Prepare(row, inventory, adapter, keepContext: true);
             prepared.Add(item);
 
             // Id, label and alignment, then the features of an aligned row: counts and hashes, little-endian.
@@ -428,15 +447,15 @@ internal sealed class TrainingCorpus
                 continue;
             }
 
-            foreach (var group in new[] { item.Conjoined, item.Shared })
+            // The count of the features of the sentence, then the number of keys, then the keys, little-endian.
+            BinaryPrimitives.WriteInt32LittleEndian(word, item.LegacyCount);
+            features.AppendData(word);
+            BinaryPrimitives.WriteInt32LittleEndian(word, item.Features.Length);
+            features.AppendData(word);
+            foreach (var hash in item.Features)
             {
-                BinaryPrimitives.WriteInt32LittleEndian(word, group.Length);
+                BinaryPrimitives.WriteUInt32LittleEndian(word, hash);
                 features.AppendData(word);
-                foreach (var hash in group)
-                {
-                    BinaryPrimitives.WriteUInt32LittleEndian(word, hash);
-                    features.AppendData(word);
-                }
             }
         }
 

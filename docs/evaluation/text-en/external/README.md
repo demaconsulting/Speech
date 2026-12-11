@@ -8,13 +8,14 @@ WikipediaHomographData (WHD) and the English read set of heteronym-bench. It is 
 points are 100 percent), so the record is identical on every operating system. It holds **only numbers, the pinned
 revisions, set and stratum names and our own reading ids**. No sentence, target word, label or other text of either
 dataset is in this folder, in the repository or in the model. The model under test is the embedded model with the
-uncompressed image SHA-256 `73de5a3f74e34b9373d165e4bedd603988e5d1d81bab36fb6c3ab6444f603df0` (`sources.tsv`); if the
+uncompressed image SHA-256 `f89d85c55ffc2c205c7b793eb2b0d655e09903d38f7091ccc05d0b22c98ea3be` (`sources.tsv`); if the
 model changes, the record is regenerated and the numbers below must be updated with it. The record was regenerated on
-2026-11-20 for the classifier's adjective cue (same model, see `RUN-LOG.md`): the shipped model lost 1 `whd-eval` row
-(1,502 to 1,501 right) and on `whd-train` gained one row and lost one; the cue was designed from a listening flag and
-the development set, and nothing was chosen from these numbers. It was regenerated again on 2026-11-20 for the
-noun-form, past-time and context cues (same model): `whd-eval` 1,501 to 1,502, `whd-train` 13,270 to 13,278, `bench`
-278 to 279 right (the cues were designed from the listening flag and the development set; see `RUN-LOG.md`).
+2026-12-10 for the four-layer model (named concept catalog, frozen shared concept prior, exact per-headword fit; model
+format 2, feature set 2, trainer version 3). Against the record of the previous model (a candidate-restricted averaged
+perceptron), `whd-eval` fell from 1,502 to 1,494 right rows of 1,615, `whd-train` rose from 13,278 to 13,351 of 14,487
+and `bench` from 279 to 291 of 299 (`RUN-LOG.md`, entry "Heteronym model v2: records, runtime and what was dropped").
+Nothing of the model, the data or the recipe was chosen from these numbers, and the model was frozen before the record
+was produced.
 
 The numbers here are **informational**. They never gate a build, and no setting of the model was chosen from them (see
 "Discipline" below). The in-domain evidence and the quality gate are in `docs/evaluation/text-en/README.md`.
@@ -57,9 +58,9 @@ which the analyzer emits no reading counts as wrong.
   of the in-domain record. The majority baseline is computed from our training file, not from WHD.
 - **Intervals.** 95 percent intervals from the same bootstrap (10,000 resamples, seed 7): one for the accuracy itself
   and one for the improvement over the own-part-of-speech baseline.
-- **Seeds.** The model is retrained with each of the five evaluation seeds (same settings, same training and
-  development files; external rows are never read by the training) and every external set is evaluated with each.
-  Seed 1 is the shipped model, chosen before any holdout was read, not the best seed.
+- **Determinism.** The model is one deterministic fit of the training data (no seed, no sampling), so the record holds
+  one result per set and no seed study; the number of rows right is the number the shipped model gets. External rows
+  are never read by the training.
 
 ## Files
 
@@ -72,38 +73,38 @@ which the analyzer emits no reading counts as wrong.
   own-part-of-speech baseline with its interval, and the parity of the trainer's own decisions against the analyzer's
 - `by-source.tsv`, `per-reading.tsv`, `confidence.tsv`: accuracy by stratum, by reading (lowest first; our reading ids)
   and by the confidence the analyzer reports
-- `seeds.tsv`: per set and seed, the accuracy and the improvement with its interval, then the mean, minimum and maximum
 
 ## Headline Results
 
 | Set | Rows | Model (95% interval) | Own tag | Majority | Always default |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| `whd-eval` (headline) | 1,615 | 93.00% (91.70 to 94.18), 1,502 right | 90.59% | 69.23% | 66.75% |
-| `whd-train` | 14,487 | 91.65% (91.20 to 92.10), 13,278 right | 89.74% | 69.55% | 68.04% |
-| `bench` (299 items) | 299 | 93.31% (90.30 to 95.99), 279 right | 80.27% | 40.13% | 43.81% |
+| `whd-eval` (headline) | 1,615 | 92.51% (91.21 to 93.75), 1,494 right | 90.59% | 69.66% | 66.75% |
+| `whd-train` | 14,487 | 92.16% (91.72 to 92.59), 13,351 right | 89.74% | 70.00% | 68.04% |
+| `bench` (299 items) | 299 | 97.32% (95.32 to 99.00), 291 right | 80.27% | 36.12% | 43.81% |
 
-- **WHD eval.** The embedded model reads 93.00 percent of the 1,615 rows as the mapped reading, 2.41 points more than
-  the own-part-of-speech baseline (95 percent interval +1.05 to +3.84 points; the lower bound is above zero) and 23.8
-  points more than always choosing the majority reading. The model is lower than on our in-domain holdouts (96.23
-  percent natural, 95.44 percent independent): this is the cost of a change of domain and of label conventions (see
-  the limits), and it is the number to quote for text that does not look like our training data.
-- **Seeds.** Over the five seeds, `whd-eval` gives a mean of 92.72 percent (minimum 92.45, maximum 93.00), `whd-train` a
-  mean of 91.73 percent (91.51 to 91.97) and `bench` a mean of 95.12 percent (92.64 to 96.99). The shipped model is
-  seed 1, which is the top of the WHD range and in the lower half of the bench range. The bench range is about 4.4
-  points wide on 299 items, so treat the bench figure as indicative only. The per-seed intervals of the improvement are
-  in `seeds.tsv`; the lower bound is above zero for every seed on every set (+0.50 points for seed 4 on `whd-eval`).
+- **WHD eval.** The embedded model reads 92.51 percent of the 1,615 rows as the mapped reading, 1.92 points more than
+  the own-part-of-speech baseline (95 percent interval +0.56 to +3.34 points; the lower bound is above zero) and 22.85
+  points more than always choosing the majority reading. The model is lower than on our in-domain holdouts (97.60
+  percent natural, 97.21 percent independent): this is the cost of a change of domain and of label conventions (see
+  the limits), and it is the number to quote for text that does not look like our training data. It is 8 rows (0.49
+  points) lower than for the previous model (93.00 percent), inside the interval of either figure; `whd-train` is 73
+  rows (0.50 points) higher and `bench` 12 items higher, so the change of model generation is not a loss on this domain
+  as a whole, but `whd-eval`, the headline set, did not improve.
+- **Determinism.** The record holds one result per set; there is no seed and no spread. The width of the intervals is
+  the only measure of the sampling of the rows.
 - **Rows with no reading.** 25 of the 1,615 WHD eval rows (1.5 percent; 314 of 14,487 on `whd-train`) are not exactly
   one token of the analyzer's own tokenization, so no reading is emitted and they count as wrong. On the 1,590 aligned
-  rows the accuracy is 94.4 percent. The parity check has 0 mismatches and 0 suppressed rows on every set.
-- **Confidence.** On `whd-eval` the reading is right for 98.38 percent of the rows at a confidence of 0.90 or more
-  (1,274 of 1,295), for 80.93 percent between 0.60 and 0.90 (208 of 257) and for 50.00 percent below 0.60 (19 of 38).
-  The same picture holds on `whd-train` and `bench` (`confidence.tsv`); it is the evidence for the provisional
-  low-confidence threshold of 0.60, which this change does not alter.
+  rows the accuracy is 94.0 percent. The parity check has 0 mismatches and 0 suppressed rows on every set.
+- **Confidence.** On `whd-eval` the reading is right for 97.38 percent of the rows at a confidence of 0.90 or more
+  (1,377 of 1,414), for 68.87 percent between 0.60 and 0.90 (104 of 151) and for 52.00 percent below 0.60 (13 of 25);
+  the 25 rows with no reading are the stratum `none`. The same picture holds on `whd-train` and `bench`
+  (`confidence.tsv`); it is the evidence for the provisional low-confidence threshold of 0.60, which this change does
+  not alter.
 - **Weakest readings** on `whd-eval` (at least five rows): `minute.time` 2 of 9 (the tag baseline gets all 9),
-  `tear.rip` 3 of 9, `age.verb` 4 of 9, `rodeo.event` 5 of 10, `conjugate.adj-noun` 5 of 9, `pasty.noun` 4 of 7,
-  `read.past` 4 of 7 (the tag baseline gets all 7), `wind.coil` 3 of 5. The complete ordered list is `per-reading.tsv`.
-  Several of these (`minute.time`, `read.past`) are words where the own-part-of-speech baseline is better than the
-  model; the in-domain record shows the same for `read.past`.
+  `axe.tool` 2 of 6 (the tag baseline gets all 6), `tear.rip` 3 of 9, `upset.noun` 3 of 7, `read.present` 3 of 6,
+  `wind.coil` 3 of 5, `pasty.noun` 4 of 7, `rodeo.event` 5 of 10 and `conjugate.adj-noun` 5 of 9. The complete ordered
+  list is `per-reading.tsv`. Several of these (`minute.time`, `axe.tool`) are words where the own-part-of-speech
+  baseline is better than the model; the in-domain record shows the same for `read.past`.
 - **Skipped rows.** The committed mappings cover every row: 0 rows skipped for an unmapped label, an unknown form, a
   reading that is not a candidate of the form or bad offsets, in every set. The only skips are the 267 benchmark items
   that duplicate WHD. The skip machinery exists to catch drift of the upstream files or of the mappings, which a

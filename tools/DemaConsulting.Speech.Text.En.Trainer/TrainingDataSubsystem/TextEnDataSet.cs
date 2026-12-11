@@ -1,5 +1,3 @@
-using System.Globalization;
-
 namespace DemaConsulting.Speech.Text.En.Trainer.TrainingDataSubsystem;
 
 /// <summary>
@@ -643,10 +641,11 @@ internal sealed class TextEnDataSet
     }
 
     /// <summary>
-    ///     Parses an offset cell.
+    ///     Parses an offset cell in its one canonical text (see <see cref="TsvTable.TryParseCanonicalInt32"/>): a plus sign, a leading
+    ///     zero or white space is another text of the same value and is not accepted.
     /// </summary>
     /// <param name="text">The cell text.</param>
-    /// <returns>The integer, or <see langword="null"/> when the cell is not an integer.</returns>
+    /// <returns>The integer, or <see langword="null"/> when the cell is not an integer in its canonical text.</returns>
     private static int? ParseOffset(string text) =>
-        int.TryParse(text, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var value) ? value : null;
+        TsvTable.TryParseCanonicalInt32(text, allowNegative: true, out var value) ? value : null;
 }

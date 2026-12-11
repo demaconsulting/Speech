@@ -4,6 +4,7 @@ using System.IO.Compression;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using DemaConsulting.Speech.Text.En.Trainer.TrainingDataSubsystem;
 
 namespace DemaConsulting.Speech.Text.En.Trainer.ExternalEvaluationSubsystem;
 
@@ -136,6 +137,7 @@ internal sealed class ExternalSourcePins
         }
 
         var result = new Dictionary<string, List<PinnedFile>>(StringComparer.Ordinal);
+        var rendered = new StringBuilder(FilesHeader).Append('\n');
         string? previousSource = null;
         string? previousPath = null;
         for (var i = 1; i < lines.Length; i++)
@@ -156,9 +158,10 @@ internal sealed class ExternalSourcePins
                 throw new InvalidDataException($"{FilesFileName}:{i + 1}: the path is not a safe relative path");
             }
 
-            // NumberStyles.None accepts digits only, so a sign (a negative size) is malformed; the upper bound keeps an
-            // absurd size from reaching the buffer a fetch allocates for the file or overflowing the byte total.
-            if (!IsHex(cells[2], 64) || !long.TryParse(cells[3], NumberStyles.None, CultureInfo.InvariantCulture, out var bytes) || bytes < 0)
+            // Digits only in the canonical text (a sign, a leading zero or white space is another text of the same size, and a
+            // negative size is malformed); the upper bound keeps an absurd size from reaching the buffer a fetch allocates for the
+            // file or overflowing the byte total.
+            if (!IsHex(cells[2], 64) || !TsvTable.TryParseCanonicalInt64(cells[3], allowNegative: false, out var bytes) || bytes < 0)
             {
                 throw new InvalidDataException($"{FilesFileName}:{i + 1}: the SHA-256 or the byte count is malformed");
             }
@@ -183,6 +186,15 @@ internal sealed class ExternalSourcePins
             }
 
             list.Add(new PinnedFile(cells[1], cells[2], bytes));
+            rendered.Append(cells[0]).Append('\t').Append(cells[1]).Append('\t').Append(cells[2]).Append('\t')
+                .Append(bytes.ToString(CultureInfo.InvariantCulture)).Append('\n');
+        }
+
+        // One accepted text: the file is the rendering of the rows it holds (no byte order mark, no carriage return, no other
+        // white space, one final line feed), so an edit that keeps every value is still another file
+        if (!string.Equals(text, rendered.ToString(), StringComparison.Ordinal))
+        {
+            throw new InvalidDataException($"{FilesFileName}: the file is not in its canonical text form (it differs from the rendering of its own rows)");
         }
 
         return result;

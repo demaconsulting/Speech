@@ -1,9 +1,9 @@
 ---
 # Software Unit Requirements for TrainingRecord
 #
-# These requirements describe the design-level behavior of the TrainingRecord unit (and the TrainingSettings,
-# EvaluationSettings, TrainingInputs and TrainingResult members that are documented with it), the training
-# record (training.json) that accompanies a trained Text.En model, decomposing the parent SpeechTextEn
+# These requirements describe the design-level behavior of the TrainingRecord unit (and the FitSettings-based recipe,
+# EvaluationSettings, PriorRecord, TrainingInputs and TrainingResult members that are documented with it), the training
+# record (training.json, schema 5) that accompanies a trained Text.En model, decomposing the parent SpeechTextEn
 # TrainingSubsystem requirements. Each requirement states one observable behavior.
 #
 # Covered by test/DemaConsulting.Speech.Text.En.Trainer.Tests/TrainingSubsystem/TrainingRecordTests.cs.
@@ -18,10 +18,11 @@ sections:
               - id: SpeechTextEn-Training-TrainingRecord-RoundTrip
                 title: >-
                   The TrainingRecord class shall write a record as text and read that text back into an
-                  equal record, with every training setting, evaluation setting, input description and
-                  result, including the calibration temperature and the row visiting order by name, and
-                  shall write the same text for the same record every time, with line feeds only, a final
-                  newline, and no dependence on the current culture.
+                  equal record, with every recipe setting, evaluation setting including the margin refits
+                  and seed and the gate floors, the prior block, every input description and every result,
+                  including the calibration temperature, and shall write the same text for the same record
+                  every time, with line feeds only, a final newline, and no dependence on the current
+                  culture.
                 justification: |
                   The record is the only description of how a model was made, and it is committed to the
                   repository and compared by the check. A record that did not read back to what was
@@ -29,21 +30,92 @@ sections:
                   the machine or the culture would make a current record look stale, or hide a real change.
                 tests:
                   - TrainingRecord_ToJsonThenParse_RoundTripsEveryField
-                  - TrainingRecord_ToJsonThenParse_RowOrder_RoundTripsByName
                   - TrainingRecord_ToJson_IsDeterministicWithLineFeedsAndFinalNewline
                   - TrainingRecord_ToJson_UnderAnotherCulture_IsUnchanged
+
+              - id: SpeechTextEn-Training-TrainingRecord-Layout
+                title: >-
+                  The TrainingRecord class shall write schema 5 with the sections training (the fit recipe:
+                  scale, temperature step and divisor, prune threshold, natural weight, the five
+                  regularization strengths, iteration limit, tolerance and concept catalog version),
+                  evaluation (the bootstrap settings, then the margin refits and seed, then the gate floors),
+                  prior (a copy of what the prior file says about itself: the hash of the prior file, the
+                  weight count, the scale and temperature it is stored with, and its provenance, the concept
+                  catalog, tagger, feature-set and trainer versions, the prior strength, prune threshold and
+                  natural weight it was fitted with, the data hash of the rows it was fitted on and its
+                  held-out-lemma cross-validation), inputs (the data hash of the headword fit, the feature stream, tagger,
+                  feature set, model binary format, inventory, trainer, concept catalog and prior hashes or
+                  versions and the row counts) and result (the temperature, the development counts, the weight, group and prior
+                  weight counts, the groups that did not converge, the slowest group and its iterations, and
+                  the size and hash of the model image), under these names and in this order, and no other
+                  section or setting.
+                justification: |
+                  A reviewer and the check compare the record by name, so the layout is part of the
+                  contract. The recipe, the frozen prior and the concept catalog are everything besides the
+                  rows that determines the weights of a headword, so each is recorded with its identity, and
+                  the data of the prior and the data of the headwords are recorded apart, because the prior
+                  is frozen while rows are added. A record that carried settings of another trainer could not
+                  be trusted to describe this one.
+                tests:
+                  - TrainingRecord_ToJson_IsSchema5WithoutThePerceptronSettings
+                  - TrainingRecord_ToJson_EvaluationBlockHasTheMarginSettings
+                  - TrainingRecord_ToJson_NamesEveryFieldOfTheRecipePriorAndFit
+
+              - id: SpeechTextEn-Training-TrainingRecord-FixedFloors
+                title: >-
+                  The TrainingRecord class shall define the default evaluation settings with the fixed gate
+                  floors 6,902 basis points for the generalization set, 9,483 for the independent holdout,
+                  9,520 for the natural holdout and 9,601 for the regression set, and a margin study of 10
+                  refits with the seed 7.
+                justification: |
+                  The floors are the minimum the deterministic shipped model promises on each gate set. They
+                  are plain numbers in the code, where a change is reviewed, and the record only mirrors them,
+                  so they cannot be lowered by retraining or by editing the record; the margin settings make
+                  the study that shows how far above them the model sits reproducible.
+                tests:
+                  - EvaluationSettings_Default_KeepsTheFixedFloors
+                  - TrainingRecord_ToJson_EvaluationBlockHasTheMarginSettings
 
               - id: SpeechTextEn-Training-TrainingRecord-Validation
                 title: >-
                   The TrainingRecord class shall reject with an InvalidDataException text that is not a
-                  record, has an unsupported schema (schema 1, before the per-set gate thresholds, included),
-                  lacks a property (naming the property) or holds a setting outside its range, including a
-                  gate threshold outside 1 to 10,000 basis points, an unknown gate set, or gate sets that are
-                  repeated or not in ordinal order.
+                  record, has an unsupported schema, lacks a property (naming the property) or holds a
+                  setting outside its range, including a recipe setting that is out of range or a
+                  regularization of zero, a margin refit count outside 10 to 20, a gate threshold outside 1 to
+                  10,000 basis points, an unknown gate set or a gate set that is repeated, and a prior block
+                  that is not consistent with itself (a hash that is not a lower-case SHA-256, negative counts,
+                  more rows correct than scored, basis points that are not the accuracy of the counts, a scale
+                  or temperature that is not usable, or a provenance field out of range), and a record of the
+                  previous schema.
                 justification: |
                   The record drives retraining and the quality gate. A damaged or hand-edited record must be
                   refused and explained, not trusted.
                 tests:
-                  - TrainingRecord_Parse_MalformedText_ThrowsInvalidDataException
+                  - TrainingRecord_Parse_MalformedOrOtherSchema_ThrowsInvalidDataException
+                  - TrainingRecord_Parse_PreviousSchema_ThrowsUnsupportedSchema
                   - TrainingRecord_Parse_MissingProperty_ThrowsNamingTheProperty
                   - TrainingRecord_Parse_SettingOutOfRange_ThrowsInvalidDataException
+                  - TrainingRecord_Parse_InconsistentPriorBlock_ThrowsInvalidDataException
+                  - TrainingRecord_Parse_PriorBlockWithoutUsableScaleOrTemperature_ThrowsInvalidDataException
+                  - PriorRecord_Validate_EmptyAndExactCounts_AreConsistent
+
+              - id: SpeechTextEn-Training-TrainingRecord-CanonicalText
+                title: >-
+                  The TrainingRecord class shall accept a record text only when it is exactly the canonical
+                  text the class writes for the values the text holds, and shall reject with an
+                  InvalidDataException, naming the first line that differs, a text with an unknown, repeated or
+                  reordered property, other white space or indentation, other line ends, a missing or extra final
+                  line feed, other number formatting (a leading zero, a plus sign, a fraction or an exponent on a
+                  whole number as well) or string escapes, or a byte order mark, and shall read a
+                  record file from its bytes, without dropping a byte order mark, as strictly decoded UTF-8.
+                justification: |
+                  The record is a committed, hashed artifact that only the tool writes, and the check
+                  compares what it parses. A reader that ignored an added property or accepted another layout
+                  would let a hand-edited or augmented file pass as current, so there is exactly one accepted
+                  text for a record.
+                tests:
+                  - TrainingRecord_Parse_NotCanonicalText_ThrowsInvalidDataException
+                  - TrainingRecord_Parse_NonCanonicalWholeNumber_ThrowsInvalidDataException
+                  - TrainingRecord_Parse_CanonicalText_IsAcceptedAndRendersToTheSameText
+                  - TrainingRecord_Load_NotCanonicalFile_ThrowsInvalidDataException
+                  - TrainingRecord_Load_CanonicalFile_RoundTrips

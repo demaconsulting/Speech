@@ -14,9 +14,12 @@ namespace DemaConsulting.Speech.Text.En.Trainer.ExternalEvaluationSubsystem;
 ///     Without <c>--fetch</c> the command never touches the network: it verifies the cache against the pins and stops
 ///     (exit <c>2</c>) when the cache is missing or any file differs. Every pin, hash, format or mapping error also
 ///     exits <c>2</c> before any figure is printed. The cache folder must be <c>&lt;data&gt;/external</c> (git-ignored) or
-///     outside the repository. External rows are only evaluated: the seed study retrains from the training and
-///     development files alone, so external data can never influence a model. Console output and record files hold only
-///     counts, our own reading ids, set names and pins, never a sentence, a target word or an external label. Exit codes:
+///     outside the repository. External rows are only evaluated, never trained on and never used to choose anything: the
+///     result is one deterministic evaluation of the shipped model (the fit has no seed, so there is nothing to repeat, and a margin
+///     study there would add nothing). Console output and record files hold only
+///     counts, our own reading ids, set names and pins, never a sentence, a target word or an external label. The record goes into
+///     the committed folder only for the committed model and pins (<see cref="RunScope"/>); any other is an experiment and needs
+///     <c>--record-dir</c>. Exit codes:
 ///     <c>0</c> done or record current, <c>1</c> record stale, <c>2</c> usage, I/O, pin, hash or data error.
 ///     </para>
 /// </remarks>
@@ -47,8 +50,9 @@ internal static class EvaluateExternalCommand
           --data <dir>        The data folder (default: data/text-en, searched upward from the current directory).
           --model-dir <dir>   The folder of heteronyms.bin and training.json (default: the committed locations).
           --model <file>      Evaluate this model file instead of the one in the model folder.
-          --seeds             Also retrain with each evaluation seed and report the spread and the per-seed intervals.
-          --write             Write the external evaluation record (all sets and the seeds) to --record-dir.
+          --write             Write the external evaluation record (all sets) to --record-dir. Into the committed folder only
+                              for the committed model and pins; any other model, record or pins is an experiment and
+                              needs --record-dir <scratch folder> (exit 2 otherwise).
           --check             Verify the external evaluation record in --record-dir; exit 1 when it is stale.
           --record-dir <dir>  The record folder (default: docs/evaluation/text-en/external of the repository).
           --help              Shows this text.
@@ -73,7 +77,6 @@ internal static class EvaluateExternalCommand
     /// <param name="RecordDirectory">The record folder, or null for the committed location.</param>
     /// <param name="Sets">The requested set names (empty means all).</param>
     /// <param name="Fetch">Whether a missing or failing cache may be downloaded.</param>
-    /// <param name="Seeds">Whether to run the seed study.</param>
     /// <param name="Write">Whether to write the record.</param>
     /// <param name="Check">Whether to verify the record.</param>
     /// <param name="ShowHelp">Whether usage was requested.</param>
@@ -86,7 +89,6 @@ internal static class EvaluateExternalCommand
         string? RecordDirectory,
         IReadOnlyList<string> Sets,
         bool Fetch,
-        bool Seeds,
         bool Write,
         bool Check,
         bool ShowHelp);
@@ -159,7 +161,7 @@ internal static class EvaluateExternalCommand
         string? pins = null;
         string? recordDirectory = null;
         var sets = new List<string>();
-        bool fetch = false, seeds = false, write = false, check = false, help = false;
+        bool fetch = false, write = false, check = false, help = false;
 
         var position = 0;
         while (position < args.Count)
@@ -176,9 +178,6 @@ internal static class EvaluateExternalCommand
                     break;
                 case "--fetch":
                     fetch = true;
-                    break;
-                case "--seeds":
-                    seeds = true;
                     break;
                 case "--write":
                     write = true;
@@ -245,34 +244,7 @@ internal static class EvaluateExternalCommand
             return null;
         }
 
-        return new EvaluateExternalOptions(data, modelDirectory, model, cache, pins, recordDirectory, sets, fetch, seeds, write, check, help);
-    }
-
-    /// <summary>
-    ///     Refuses a cache folder that would put downloaded third-party files into the repository.
-    /// </summary>
-    /// <remarks>
-    ///     The comparison is made on real paths: a link below an outside cache folder can lead into the repository, a
-    ///     link in the data folder can move the repository, and a link in place of the ignored folder can lead into
-    ///     tracked files, so a lexical comparison would not be a boundary.
-    /// </remarks>
-    /// <param name="cachePath">The requested cache folder.</param>
-    /// <param name="root">The data folder.</param>
-    /// <param name="defaultCache">The git-ignored external folder of the data folder.</param>
-    /// <exception cref="InvalidDataException">Thrown when the real cache folder is inside the repository but not inside the ignored folder.</exception>
-    private static void RejectCacheInRepository(string cachePath, string root, string defaultCache)
-    {
-        // Real paths on every side; the repository is derived from the real data folder so ".." cannot pass through a link
-        var realRoot = LeakageChecker.ResolveRealPath(root);
-        var realRepository = Path.GetFullPath(Path.Combine(realRoot, "..", ".."));
-        var realCache = LeakageChecker.ResolveRealPath(cachePath);
-        var allowed = Path.Combine(realRoot, "external");
-
-        // The ignored folder is judged by its own path (not its target), so a link standing in for it cannot lead into tracked files
-        if (!LeakageChecker.IsLexicallyInside(realCache, allowed) && LeakageChecker.IsLexicallyInside(realCache, realRepository))
-        {
-            throw new InvalidDataException($"the cache folder must be {defaultCache} (git-ignored) or outside the repository {realRepository}; refusing {cachePath}");
-        }
+        return new EvaluateExternalOptions(data, modelDirectory, model, cache, pins, recordDirectory, sets, fetch, write, check, help);
     }
 
     /// <summary>
@@ -287,37 +259,50 @@ internal static class EvaluateExternalCommand
     private static int Evaluate(EvaluateExternalOptions options, string root, string currentDirectory, TextWriter output, Func<Uri, CancellationToken, Stream>? fetcher)
     {
         // Resolve the folders, the model and the settings.
-        var repository = Path.GetFullPath(Path.Combine(root, "..", ".."));
+        var committed = CommittedArtifacts.Of(root);
+        var repository = committed.Repository;
         var defaultCache = Path.Combine(root, "external");
         var cachePath = options.Cache is null ? defaultCache : Path.GetFullPath(options.Cache, currentDirectory);
-        RejectCacheInRepository(cachePath, root, defaultCache);
+        committed.RequireCacheFolder(cachePath);
         var pinsPath = options.Pins is null
-            ? Path.Combine(repository, "tools", "DemaConsulting.Speech.Text.En.Trainer", "external-sources.json")
+            ? committed.Pins[0]
             : Path.GetFullPath(options.Pins, currentDirectory);
         var modelDirectory = options.ModelDirectory is null ? null : Path.GetFullPath(options.ModelDirectory, currentDirectory);
-        var modelPath = EvaluateCommand.ResolveModelPath(
-            new EvaluateCommand.EvaluateOptions(null, modelDirectory, options.Model, [], false, false, false, false, null, false),
-            modelDirectory,
-            repository,
-            currentDirectory);
-        var recordPath = modelDirectory is not null
-            ? Path.Combine(modelDirectory, TrainCommand.RecordFileName)
-            : Path.Combine(repository, "tools", "DemaConsulting.Speech.Text.En.Trainer", TrainCommand.RecordFileName);
+        var modelOptions = new EvaluateCommand.EvaluateOptions(null, modelDirectory, options.Model, null, [], false, false, null, null, false, false, false, null, null, false);
+        var modelPath = EvaluateCommand.ResolveModelPath(modelOptions, modelDirectory, repository, currentDirectory);
+
+        // The record gives the evaluation settings only; a model of another origin without a record uses the code's.
+        var recordPath = EvaluateCommand.ResolveRecordPath(modelOptions, modelDirectory, modelPath, committed, currentDirectory);
         var recordDirectory = options.RecordDirectory is null
-            ? Path.Combine(repository, "docs", "evaluation", "text-en", "external")
+            ? committed.ExternalDirectory
             : Path.GetFullPath(options.RecordDirectory, currentDirectory);
         if (!File.Exists(modelPath))
         {
             throw new InvalidDataException($"the model file {modelPath} was not found");
         }
 
-        var trainingSettings = TrainingSettings.Default;
-        var evaluationSettings = EvaluationSettings.Default;
-        if (File.Exists(recordPath))
+        // One rule for every command (RunScope): every destination is exactly its committed destination or entirely outside the
+        // repository; the external evaluation record is written into the committed folder only by the committed run (the committed
+        // model, record and pins), and anything else is an experiment that writes to a scratch folder outside the repository.
+        if (options.Write)
         {
-            var record = TrainingRecord.Parse(File.ReadAllText(recordPath));
-            trainingSettings = record.Training;
-            evaluationSettings = record.Evaluation;
+            var scope = new RunScope(Name, committed).Writes(Destination.ExternalEvaluationRecord, recordDirectory);
+            scope
+                .Input($"the model {modelPath}", CommittedArtifacts.SamePath(modelPath, committed.Model))
+                .Input($"the training record {recordPath}", recordPath is null || !File.Exists(recordPath) || CommittedArtifacts.SamePath(recordPath, committed.Record))
+                .Input($"--pins {pinsPath}", CommittedArtifacts.SamePath(pinsPath, committed.Pins[0]));
+            if (options.RecordDirectory is null)
+            {
+                committed.RequireLayout(Name, "--record-dir <dir>");
+            }
+
+            scope.Authorize();
+        }
+
+        var evaluationSettings = EvaluationSettings.Default;
+        if (recordPath is not null && File.Exists(recordPath))
+        {
+            evaluationSettings = TrainingRecord.Load(recordPath).Evaluation;
         }
 
         var wantRecord = options.Write || options.Check;
@@ -337,7 +322,7 @@ internal static class EvaluateExternalCommand
         var converted = ConvertSets(sets, pins, cache, corpus, root);
 
         var image = File.ReadAllBytes(modelPath);
-        var imageSha = Convert.ToHexString(SHA256.HashData(SparsePerceptronModelWriter.ToUncompressedImage(image))).ToLowerInvariant();
+        var imageSha = Convert.ToHexString(SHA256.HashData(HeteronymModelWriter.ToUncompressedImage(image))).ToLowerInvariant();
         output.WriteLine($"evaluate-external: model {modelPath} (image sha256 {imageSha})");
         output.WriteLine($"evaluate-external: cache {cachePath}");
         foreach (var source in NeededSources(sets).Select(pins.Find))
@@ -345,6 +330,7 @@ internal static class EvaluateExternalCommand
             output.WriteLine($"evaluate-external: source {source.Id} at commit {source.Commit} ({source.Files.Count} files, {source.TotalBytes} bytes, listing sha256 {source.FilesSha256})");
         }
 
+        // The result is one deterministic evaluation of the shipped model; external rows are evaluated, never trained on or selected by.
         var evaluator = new HeteronymEvaluator(corpus, root, evaluationSettings);
         var results = new List<ExternalSetResult>();
         foreach (var set in converted)
@@ -354,31 +340,16 @@ internal static class EvaluateExternalCommand
             Print(evaluation, set.Counts, output);
         }
 
-        var seedResults = new List<ExternalSeedResult>();
-        if (options.Seeds || wantRecord)
-        {
-            foreach (var seed in evaluationSettings.Seeds)
-            {
-                // The retraining reads the training and development files only; external rows are evaluated, never trained on.
-                var trained = ModelSelection.Train(corpus, trainingSettings with { Seed = seed });
-                var perSet = converted.Select(set => evaluator.EvaluateRowsDirect(set.Name, set.Rows, trained.CompressedImage, set.ClusterOf)).ToList();
-                seedResults.Add(new ExternalSeedResult(seed, perSet));
-                output.WriteLine($"evaluate-external: seed {seed}: model image sha256 {trained.Result.ImageSha256}");
-                foreach (var set in perSet)
-                {
-                    output.WriteLine($"evaluate-external: seed {seed}: set {set.Set}: accuracy {EvaluationRecord.FormatPercent(HeteronymEvaluator.RoundBasisPoints(set.Correct, set.Rows))}, improvement over own-UPOS {EvaluationRecord.FormatPercent(set.Interval.DifferenceBasisPoints, signed: true)}, interval [{EvaluationRecord.FormatPercent(set.Interval.LowerBasisPoints, signed: true)}, {EvaluationRecord.FormatPercent(set.Interval.UpperBasisPoints, signed: true)}]");
-                }
-            }
-
-            PrintSeedSummary(converted, seedResults, output);
-        }
-
-        var report = new ExternalEvaluationReport(imageSha, evaluationSettings, pins, results, seedResults);
+        var report = new ExternalEvaluationReport(imageSha, evaluationSettings, pins, results);
         var exit = 0;
         if (options.Write)
         {
-            ExternalEvaluationRecord.Write(report, recordDirectory);
+            var removed = ExternalEvaluationRecord.Write(report, recordDirectory);
             output.WriteLine($"evaluate-external: wrote the external evaluation record to {recordDirectory}");
+            foreach (var file in removed)
+            {
+                output.WriteLine($"evaluate-external: removed {file}, a file of an earlier layout of the record");
+            }
         }
         else if (options.Check)
         {
@@ -388,8 +359,15 @@ internal static class EvaluateExternalCommand
                 output.WriteLine($"evaluate-external: --check: STALE: {file} is missing or differs");
             }
 
-            output.WriteLine(stale.Count == 0 ? "evaluate-external: --check: OK (the external evaluation record is current)" : $"evaluate-external: --check: FAILED ({stale.Count} files)");
-            exit = stale.Count == 0 ? 0 : 1;
+            var unexpected = ExternalEvaluationRecord.Unexpected(recordDirectory);
+            foreach (var file in unexpected)
+            {
+                output.WriteLine($"evaluate-external: --check: STALE: {file} is not part of the external evaluation record ({(ExternalEvaluationRecord.ObsoleteFiles.Contains(file, StringComparer.Ordinal) ? "a file of an earlier layout; evaluate-external --write deletes it" : "delete it, or move it out of the record folder")})");
+            }
+
+            var count = stale.Count + unexpected.Count;
+            output.WriteLine(count == 0 ? "evaluate-external: --check: OK (the external evaluation record is current)" : $"evaluate-external: --check: FAILED ({count} files)");
+            exit = count == 0 ? 0 : 1;
         }
 
         return exit;
@@ -482,27 +460,6 @@ internal static class EvaluateExternalCommand
         foreach (var bucket in set.ByConfidence)
         {
             output.WriteLine($"evaluate-external:   confidence {bucket.Name}: {bucket.Correct}/{bucket.Rows}");
-        }
-    }
-
-    /// <summary>
-    ///     Prints the mean, minimum and maximum accuracy of each set over the seeds.
-    /// </summary>
-    /// <param name="sets">The converted sets.</param>
-    /// <param name="seeds">The seed results.</param>
-    /// <param name="output">The output writer.</param>
-    private static void PrintSeedSummary(IReadOnlyList<ExternalRowSet> sets, IReadOnlyList<ExternalSeedResult> seeds, TextWriter output)
-    {
-        foreach (var name in sets.Select(static set => set.Name))
-        {
-            var accuracy = seeds
-                .Select(seed => seed.Sets.First(s => s.Set == name))
-                .Select(static s => HeteronymEvaluator.RoundBasisPoints(s.Correct, s.Rows))
-                .ToList();
-            if (accuracy.Count > 0)
-            {
-                output.WriteLine($"evaluate-external: seeds {name}: mean {EvaluationRecord.FormatPercent(EvaluationRecord.Mean(accuracy))}, min {EvaluationRecord.FormatPercent(accuracy.Min())}, max {EvaluationRecord.FormatPercent(accuracy.Max())}");
-            }
         }
     }
 

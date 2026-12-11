@@ -358,7 +358,7 @@ With these entries `Use Nginx today.` is spoken `Use engine ex today.`, `A GIF f
 A heteronym is a word whose pronunciation depends on its meaning, such as the noun and the verb of "record". The
 analyzer marks each such word of its inventory (208 words with 398 readings, US English) with two annotations on the
 same range: `en.reading`, a *reading id* such as `record.noun` or `record.verb`, and `en.reading-confidence`. A small
-trained model (about 250 KB) that ships inside the package chooses the reading from the words around the heteronym and
+trained model (about 350 KB) that ships inside the package chooses the reading from the words around the heteronym and
 from the part of speech, one sentence at a time; there is nothing to download or configure, and the readings are part of
 the default selection. `ReadingInventory.Default` lists the reading ids and the forms they can carry, so a host can
 validate its own. The compounds `reread`, `misread` and `proofread` carry the two readings of "read" (`read.past` and
@@ -379,16 +379,16 @@ model or to choose any setting. A word that gets no reading counts as wrong. The
 
 | Held-out set | Words | Model | Part of speech alone | Most common reading |
 | --- | ---: | ---: | ---: | ---: |
-| Natural sentences (266 documents) | 1,167 | 96.3% | 90.7% | 82.0% |
-| Sentences written blind by a different model family | 1,972 | 95.4% | 91.2% | 51.4% |
-| External: Wikipedia homographs (WHD `eval`) | 1,615 | 93.0% | 90.6% | 69.2% |
-| External: heteronym-bench (299 sentences) | 299 | 93.3% | 80.3% | 40.1% |
+| Natural sentences (266 documents) | 1,167 | 97.6% | 90.7% | 82.9% |
+| Sentences written blind by a different model family | 1,972 | 97.2% | 91.2% | 51.3% |
+| External: Wikipedia homographs (WHD `eval`) | 1,615 | 92.5% | 90.6% | 69.7% |
+| External: heteronym-bench (299 sentences) | 299 | 97.3% | 80.3% | 36.1% |
 
 "Part of speech alone" is the reading the tag of the word decides, and "most common reading" is the reading the form has
-most often in the training data. The 95 percent intervals of the external figures are 91.7 to 94.2 percent (WHD) and
-90.3 to 96.0 percent (benchmark). Five training runs that differ only in the random seed give 95.5 to 97.0 percent on
-the natural set, 95.4 to 97.1 percent on the independent one, 92.4 to 93.0 percent on WHD and 92.6 to 97.0 percent on
-the benchmark, which shows how little 299 sentences can tell.
+most often in the training data. The 95 percent intervals of the external figures are 91.2 to 93.8 percent (WHD) and
+95.3 to 99.0 percent (benchmark). Ten refits of the whole model on resampled training rows give 95.6 to 97.7 percent on
+the natural set and 96.2 to 97.3 percent on the independent one, which shows how much the figures depend on the
+training draw; 299 sentences can tell little.
 
 These numbers come with limits that you should know:
 

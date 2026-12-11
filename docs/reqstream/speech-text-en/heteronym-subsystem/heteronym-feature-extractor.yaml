@@ -4,9 +4,9 @@
 # These requirements describe the design-level behavior of the HeteronymFeatureExtractor unit (and
 # the internal HeteronymContext, ContextToken and FeatureHashing members that are documented with
 # it), decomposing the parent SpeechTextEn HeteronymSubsystem requirements. The unit turns the
-# tokens of one sentence around a target word into hashed feature buckets, deterministically, in
-# exactly the way the trainer must reproduce. Each requirement states one
-# observable behavior.
+# tokens of one sentence around a target word, and the concepts of the concept catalog that hold for
+# it, into the 32-bit feature keys that the heteronym model weighs (feature set 2), deterministically,
+# in exactly the way the trainer must reproduce. Each requirement states one observable behavior.
 #
 # Covered by
 # test/DemaConsulting.Speech.Text.En.Tests/HeteronymSubsystem/HeteronymFeatureExtractorTests.cs, with
@@ -22,37 +22,70 @@ sections:
               - id: SpeechTextEn-Heteronym-HeteronymFeatureExtractor-DeterministicFeatures
                 title: >-
                   The HeteronymFeatureExtractor unit shall compute, for the same sentence and
-                  target, the same conjoined and shared feature buckets in every process, on every
-                  operating system and under every current culture, reproducing the golden vectors
-                  of the repository, from the tokens of the target's own sentence only (with
-                  sentence-start and sentence-end marker words beyond the sentence and no
-                  dependence on where the sentence lies in the text), shall identify its feature
-                  set by a non-zero version that fits the model header, and shall never write more
-                  conjoined or shared features than the output bounds it advertises.
+                  target, the same feature keys in every process, on every operating system and
+                  under every current culture, reproducing the golden vectors of the repository,
+                  from the tokens of the target's own sentence only (with sentence-start and
+                  sentence-end marker words beyond the sentence and no dependence on where the
+                  sentence lies in the text).
                 justification: |
-                  The model weights are indexed by these buckets. The hash of a string in the
+                  The model weights are looked up by these keys. The hash of a string in the
                   runtime differs per process, and a culture-sensitive lowercase changes the letter
                   I in Turkish, so either would make a runtime decide differently from the trainer
                   without any visible error; a window that crossed into the neighboring sentence
                   would present context the model never saw. A specified encoding (recorded in the
                   heteronym feature extractor design), known-answer values and a golden file of
-                  vectors turn any drift into a failing test, the version makes a change of the
-                  features deliberate, and callers size their buffers from the advertised bounds.
+                  vectors turn any drift into a failing test.
                 tests:
                   - HeteronymFeatureExtractor_Extract_GoldenVectors_MatchFileUnderEveryCulture
                   - HeteronymFeatureExtractor_Extract_GoldenVectors_CoverTheDocumentedCases
                   - FeatureHashing_MixAndFeature_ReferenceValues
                   - HeteronymFeatureExtractor_Extract_SentenceOffsetsInText_DoNotChangeFeatures
                   - HeteronymFeatureExtractor_Extract_SentenceEdges_UseMarkerWords
-                  - HeteronymFeatureExtractor_Extract_MaximalContext_StaysWithinBuffers
+
+              - id: SpeechTextEn-Heteronym-HeteronymFeatureExtractor-ConceptFeatures
+                title: >-
+                  The HeteronymFeatureExtractor unit shall identify its feature set by a version
+                  number that a model records, shall append to the features of the sentence one
+                  feature for every concept of the concept catalog that holds for the target, in
+                  catalog order and under the key that the catalog assigns to the concept, shall
+                  report how many of the keys are features of the sentence, and shall never write more
+                  keys than the output bound it advertises.
+                justification: |
+                  A trained model is valid only for the features it was trained with, so the feature
+                  set carries a version that makes a model of another feature set recognizable as such
+                  and not silently wrong. The concepts are the named, reviewable part of the context, so
+                  the model must see exactly the concepts that hold, under keys that depend on the
+                  concept's name and not on its place in a table, and a caller that sizes its buffer
+                  from the advertised bound must never overrun it.
+                tests:
+                  - HeteronymFeatureExtractor_Extract_MaximalContext_StaysWithinBufferAndAppendsConcepts
+
+              - id: SpeechTextEn-Heteronym-HeteronymFeatureExtractor-FeatureIdentity
+                title: >-
+                  The HeteronymFeatureExtractor unit shall tell an observer, for every feature it writes
+                  and in the order it writes them, the key together with the template and the arguments
+                  that the key was derived from (for a concept, the concept template and the concept
+                  index), without changing the keys or allocating, and shall assign every template to
+                  one family of features (the bias, particular words, the shape of the context, the
+                  tagger's tags or a concept).
+                justification: |
+                  A key is a hash and says nothing to a reader. An explanation of a reading decision names
+                  the features that carried it, and the trainer must find any two features of one word
+                  that share a key before it trains, so both need the identity of each key from the very
+                  code that made it, not from a second implementation that could drift. The families let
+                  the trainer weigh evidence of each kind on its own and let an explanation group it.
+                tests:
+                  - HeteronymFeatureExtractor_Extract_Observer_SeesEveryFeatureIdentity
+                  - HeteronymFeatureExtractor_KindOf_Template_IsTheDocumentedFamily
+                  - HeteronymFeatureExtractor_Extract_IsAllocationFree
 
               - id: SpeechTextEn-Heteronym-HeteronymFeatureExtractor-TokenDescription
                 title: >-
-                  The HeteronymContext unit shall describe a token for the features independently
-                  of the culture and of how the text is spelled, so that the typographic apostrophes
-                  read as the plain one, a digit-only token reads as one number form and a Turkish
-                  dotted I is not folded to an ASCII letter, shall describe it by its closed word
-                  class, the code of its Universal Dependencies tag and the bucket of its tag
+                  The HeteronymFeatureExtractor unit shall describe a token for the features
+                  independently of the culture and of how the text is spelled, so that the typographic
+                  apostrophes read as the plain one, a digit-only token reads as one number form and a
+                  Turkish dotted I is not folded to an ASCII letter, shall describe it by its closed
+                  word class, the code of its Universal Dependencies tag and the bucket of its tag
                   confidence, shall decide whether it is a word and which shape it has per Unicode
                   scalar rather than per UTF-16 code unit (a lone surrogate is not a letter), and
                   shall give a word the same features whichever of the equivalent token splittings
@@ -79,18 +112,19 @@ sections:
               - id: SpeechTextEn-Heteronym-HeteronymFeatureExtractor-RangeSafety
                 title: >-
                   The HeteronymFeatureExtractor unit shall throw InvalidOperationException for an
-                  output buffer that is too small, shall throw ArgumentOutOfRangeException for a
-                  target outside the sentence and for a token start or length outside its text
-                  (including a start of the largest integer and negative values) without arithmetic
-                  that can overflow, shall accept a token that ends exactly at the end of the text,
-                  and shall throw ArgumentNullException for a null text.
+                  output buffer that is too small (for the features of the sentence or for the
+                  concepts that follow them), shall throw ArgumentOutOfRangeException for a target
+                  outside the sentence and for a token start or length outside its text (including a
+                  start of the largest integer and negative values) without arithmetic that can
+                  overflow, shall accept a token that ends exactly at the end of the text, and shall
+                  throw ArgumentNullException for a null text or a null concept catalog.
                 justification: |
                   The ranges come from the tokenizer of another package, and the analyzer gives the
                   extractor buffers on the stack; a sum that wraps around must not turn an invalid
                   token into a valid one that reads outside the text, and a defect must fail loudly
                   and not corrupt memory.
                 tests:
-                  - HeteronymFeatureExtractor_Extract_BufferTooSmall_ThrowsInvalidOperationException
+                  - HeteronymFeatureExtractor_Extract_BufferTooSmallOrNullCatalog_Throws
                   - HeteronymFeatureExtractor_Extract_TargetOutsideSentence_ThrowsArgumentOutOfRangeException
                   - HeteronymContext_Create_InvalidRange_ThrowsArgumentOutOfRangeException
                   - HeteronymContext_Create_NullTextAndExactEnd_AreHandled

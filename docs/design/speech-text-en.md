@@ -32,8 +32,10 @@ The library consists of three runtime subsystems:
   `PronunciationOverrides` dictionary (with `PronunciationOverrideEntry`, `OverrideAction` and `PronunciationScheme`),
   the internal `PartOfSpeechAdapter` that isolates the part-of-speech package, and the internal `AnalysisDiagnostics`
   reporter
-- **HeteronymSubsystem**: the public `ReadingInventory`, the internal feature extractor with its hash functions, the
-  internal sparse model with its strict file loader, and the internal classifier with its lazy model provider
+- **HeteronymSubsystem**: the public `ReadingInventory`, the internal catalog of named context concepts
+  (`ConceptCatalog`, defined by two embedded tables), the internal feature extractor with its hash functions, the
+  internal exact per-headword model with its strict file loader, and the internal classifier with its lazy model
+  provider and its explanation of a decision
 - **NormalizationSubsystem**: the alignment model (which also declares the public `NormalizationKind` and `CliticKind`),
   the `TextNormalizer` that decides which spans are spoken differently, the `AbbreviationResolver` and
   `AcronymRecognizer` with their embedded lexicons, the `NumericExpressionRecognizer` and the `NumberVerbalizer`, the
@@ -51,8 +53,9 @@ model trained from it, the pinned, evaluation-only measurement of that model, an
 corpus for later features):
 
 - **TrainingDataSubsystem**: the `check-data` command that verifies the data in `data/text-en/`
-- **TrainingSubsystem**: the `train` and `evaluate` commands that train the model, verify that a committed model is what
-  retraining produces, and decide the quality gate
+- **TrainingSubsystem**: the `train-prior`, `train` and `evaluate` commands that fit the frozen concept prior, train the
+  model, verify that a committed model is what retraining produces, decide the quality gate and show the effect of a
+  change per headword
 - **ExternalEvaluationSubsystem**: the `evaluate-external` command that measures the embedded model on external,
   evaluation-only datasets fetched from pinned revisions into a cache that is never committed
 - **CorpusSubsystem**: the `corpus` command that fetches a pinned public-domain corpus from an official mirror and
@@ -60,10 +63,11 @@ corpus for later features):
 
 None is packed or loaded by a host. TrainingDataSubsystem shares no code with the library. TrainingSubsystem references
 the library, and only the library: the Text.En assembly grants its internals to the trainer and its tests with
-`InternalsVisibleTo`, so the trainer reuses the analyzer's own adapter, token description, feature extractor, scoring
-and model format (see *Feature parity*). ExternalEvaluationSubsystem uses the evaluator, the corpus loader and the data
-folder discovery. CorpusSubsystem uses the deterministic logarithm, the strict file reader, the data loader and the
-sentence keys, and the library's tokenizer and lookup hash. The runtime subsystems do not know the tool exists.
+`InternalsVisibleTo`, so the trainer reuses the analyzer's own adapter, token description, feature extractor, concept
+catalog, scoring and model format (see *Feature parity*). ExternalEvaluationSubsystem uses the evaluator, the corpus
+loader and the data folder discovery. CorpusSubsystem uses the deterministic logarithm, the strict file reader, the data
+loader and the sentence keys, and the library's tokenizer and lookup hash. The runtime subsystems do not know the tool
+exists.
 
 ## External Interfaces
 
@@ -453,17 +457,22 @@ only when the family is effective; a token with a `Reading` override gets the ov
 5. A backend ignores kinds it does not recognize and may ignore the confidence; a backend that cannot use a reading id
    speaks the word as it would without the annotation
 
-**How the reading is chosen.** For a form with several candidates, the classifier extracts the hashed features of the
-word in its own sentence (the word and its neighbors, the part of speech and closed classes around it, the position; see
-*HeteronymFeatureExtractor Design*), binds them to each candidate through two salts (the full reading id and its role)
-and adds the model weights its features select. The highest integer score wins and an exact tie goes to the first
-candidate in the order of `forms.tsv`. The confidence is the softmax probability of the winner at the model's
-calibration temperature (*HeteronymClassifier Design*). Reading needs the tagger, so the analyzer tags when part of
-speech or an effective reading family is selected; `en.upos` stays conditioned on the part-of-speech selection alone.
+**How the reading is chosen.** For a form with several candidates, the classifier describes the word in its own sentence
+with deterministic features (the word and its neighbors, the part of speech and closed classes around it, the position,
+and one feature for each named concept of the concept catalog that holds, such as a determiner right before; see
+*HeteronymFeatureExtractor Design* and *ConceptCatalog Design*). The model keeps, for the headword group of the form
+(the lemmas that share a written form), an exact dictionary from feature keys to one integer weight per reading, and a
+shared prior that gives each reading role (the text after the first dot of a reading id) a weight for each concept. The
+score of a candidate is the sum of its weights over the features, plus the prior weights of the concepts that hold for
+its role, plus the bonuses of the hand-written cue priors; the highest integer score wins and an exact tie goes to the
+first candidate in the order of `forms.tsv`. The confidence is the softmax probability of the winner at the model's
+calibration temperature (*HeteronymClassifier Design*). Every decision can also be explained as an exact additive
+breakdown of the scores into named terms. Reading needs the tagger, so the analyzer tags when part of speech or an
+effective reading family is selected; `en.upos` stays conditioned on the part-of-speech selection alone.
 
 **Feature parity (decision).** A trained model is valid only while the runtime extracts exactly the features the trainer
-extracted. The feature extractor, the token description, the hash functions, the bucket of a feature and the integer
-score of a candidate are therefore **one implementation**, `internal` in this assembly and called by the trainer through
+extracted. The feature extractor, the token description, the concept catalog, the key derivation and the integer score
+of a candidate are therefore **one implementation**, `internal` in this assembly and called by the trainer through
 `InternalsVisibleTo`; the step that turns tagged tokens into context tokens (`PartOfSpeechAdapter.DescribeSentence`) is
 shared the same way. Rejected: a source-linked copy in the trainer (drift and a double review) and a public extractor
 (it would freeze the feature set under semantic versioning). Three guards keep the parity checkable: golden feature
@@ -471,19 +480,23 @@ vectors under several cultures, a tokenization-parity test, and the evaluation's
 readings with the trainer's direct classification of every row (the parity counts).
 
 **Inventory and model compatibility.** The inventory has an integer revision that a test pins with the counts of the
-embedded tables. A model records the revision it was trained for and binds weights to reading ids through salts, never
-to table positions; it is accepted when its revision is the same or lower than the inventory's, and a well-formed model
-with another feature-set version is rejected as incompatible, not as invalid.
+embedded tables. A model records the revision it was trained for and binds weights to reading ids, never to table
+positions; it is accepted when its revision is the same or lower than the inventory's. A well-formed model is rejected
+as incompatible, not as invalid, when it was trained for another feature-set version or against other concept tables
+(the model records the version and the SHA-256 of the two embedded concept tables, and the classifier compares both with
+the catalog it embeds).
 
-**Model format and delivery.** The model is a `HETW` file: a fixed little-endian header (format and feature-set
-versions, a compression flag, inventory version, hash bits, calibration temperature, weight scale, counts and a checksum
-of the stored bytes) and a payload of sparse buckets with one signed 16-bit weight each. The loader never trusts a file:
-it checks every field and length against fixed caps before allocating, verifies the checksum before inflating, inflates
-through a strict reader (a cut-off stream, trailing bytes, a size mismatch and an inflation bomb are detected) and
-decodes the payload strictly; every defect is an `InvalidDataException` with a fixed message that never carries the data
-(see *SparsePerceptronModel Design*). The model is an embedded resource, loaded **lazily and once** per process, only
-when an analyzer that selects readings meets a candidate word. An absent model is silent; one that is invalid or
-incompatible disables the family and is reported once.
+**Model format and delivery.** The model is a `HETW` file (format version 2): a fixed little-endian header (format,
+feature-set, inventory and concept catalog versions, a compression flag, calibration temperature, weight scale, counts,
+the concept tables' hash, an informational data manifest hash and a checksum of the stored bytes) and a payload with a
+table of reading ids, the shared prior and, for each headword group, its sorted feature keys with one signed 16-bit
+weight for each reading that has one; nothing is hashed into a table shared between words. The loader never trusts a
+file: it checks every field and length against fixed caps before allocating, verifies the checksum before inflating,
+inflates through a strict reader (a cut-off stream, trailing bytes, a size mismatch and an inflation bomb are detected)
+and decodes the payload strictly; every defect is an `InvalidDataException` with a fixed message that never carries the
+data (see *HeteronymModel Design*, the exchange-format specification). The model is an embedded resource, loaded
+**lazily and once** per process, only when an analyzer that selects readings meets a candidate word. An absent model is
+silent; one that is invalid or incompatible disables the family and is reported once.
 
 **Diagnostics.** Besides the unchanged `TextEn.Analysis` event, `TextEn.Heteronym` (Info, at most one per request, when
 a reading was assigned) reports
@@ -515,20 +528,29 @@ nothing else of `data/text-en/` is embedded, referenced or shipped. The subsyste
   in the build on every operating system and as a test over the real data. It does not prove a label is linguistically
   correct, that a harvested sentence really has its source's license, or freedom from overlap with an evaluation set
   nobody supplied
-- **Training.** The trainer is a candidate-restricted averaged perceptron over the hashed features in integer arithmetic
-  with its own seeded shuffle, exponential and logarithm (never `Math.Exp` or `Math.Log`), ordinal sorts and the
-  invariant culture, so the same data, settings and seed give the same model on every platform and a committed model is
-  verified by retraining (`train --check`) rather than trusted. Settings were fixed on the development set only, by a
-  grid written down before it was run, and `TrainingCorpus.Load` opens exactly `train.tsv`, `dev.tsv`, `readings.tsv`
-  and `forms.tsv`, so the holdout sets cannot influence a model by construction
+- **Training.** The trainer fits each headword (the lemmas that share a written form) separately: an exact,
+  L2-regularized multinomial logistic regression over that headword's own training rows, around the fixed scores of a
+  frozen concept prior, solved to its unique optimum in double-precision arithmetic with its own exponential and
+  logarithm (never `Math.Exp` or `Math.Log`), a fixed order of the rows (by content, not by position in the file, so the
+  fitted weights do not depend on the order of `train.tsv`, though the hash of the input that the model records is that
+  of its exact bytes), ordinal sorts and the invariant culture, and quantized to 16-bit integers. The same data bytes,
+  recipe and prior give the same model on every platform and a committed model is verified by retraining
+  (`train --check`) rather than trusted. Editing the rows of one word changes that word's weights only. What all words
+  share (the concept catalog, the prior and the tagger) is frozen and recorded: the prior is written only by
+  `train-prior`, pinned by hash and scored by a held-out-lemma cross-validation, and a change of it is a deliberate step
+  whose effect the per-headword flip report shows. The recipe (scale, calibration temperature, pruning, natural-row
+  weight, regularization strengths) was fixed on the development set only, by studies written down before they were run,
+  and `TrainingCorpus.Load` opens exactly `train.tsv`, `dev.tsv`, `readings.tsv` and `forms.tsv`, so the holdout sets
+  cannot influence a model by construction
 - **Evaluation and the quality gate.** A row is decided by the real `EnglishTextAnalyzer` over the model under test,
   reading the reading annotation on exactly the row's span (no reading counts as wrong). Baselines are the own
   part-of-speech baseline, the majority reading in `train.tsv` and the first candidate; the improvement over the
   part-of-speech baseline has a paired document-clustered bootstrap interval computed in integers. The statistical
   quality gate requires, on each of four scored sets (the regression overlay, both holdouts and the generalization set),
-  an end-to-end accuracy of at least a recorded threshold, the mean minus two sample standard deviations of the current
-  recipe over the seeds 1 to 5; the clustered interval of each accuracy and a flip report of the rows whose reading
-  changed are reported, not gated
+  an end-to-end accuracy of at least a fixed floor; the clustered interval of each accuracy and a flip report of the
+  rows whose reading changed are reported, not gated. On request the owner also gets the bootstrap margin of each set
+  next to its floor (refits of the whole model on within-headword resamples; information, not a gate), the per-headword
+  flip report against a previous model file and the runtime cost per target
 - **Evaluation overlays (owner decisions).** Two further sets are measured and are gate sets: a regression overlay that
   references owner-flagged sentences, golden targets and existing rows by identifier and marks each as seen or unseen in
   training (not a new split, so the separation checks keep holding), and a generalization set written blind before any
@@ -537,9 +559,11 @@ nothing else of `data/text-en/` is embedded, referenced or shipped. The subsyste
   results are appended to the evaluation record without changing its earlier lines. The word classes were tried against
   the criterion recorded before that training and not adopted (negative result in the evaluation README); a golden,
   analyzer-test or listening sentence may never be a training row (a `leakage` finding of `check-data`)
-- **Committed files.** The model, the training record and the evaluation record (`docs/evaluation/text-en/`) are
+- **Committed files.** The model, the training record, the concept prior and the evaluation record
+  (`docs/evaluation/text-en/`) are
   committed, and CI runs `train --check` and `evaluate --check` on every operating system, so a change of the data, the
-  tagger, the extractor or the trainer that makes them stale fails the build. Replacing the model is a deliberate act;
+  tagger, the concept catalog, the prior, the extractor or the trainer that makes them stale fails the build. Replacing
+  the model is a deliberate act;
   experiments use `--model-dir`, which a guard requires, so they never overwrite the committed files. The evaluation
   record states the figures and their limits (labels not human verified, tagger exposure to part of the natural holdout,
   small counts per reading), and the limits travel with every figure

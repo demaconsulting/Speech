@@ -60,12 +60,17 @@ sections:
                   The CorpusLeakageAudit unit shall write the removals as a tab-separated list with the header
                   source_id, paragraph, sentence, rule, eval_file, eval_id, text_sha256 and LF line endings, and parse
                   such a list back, throwing InvalidDataException for a wrong header, a malformed row, an unknown rule or
-                  evaluation file, or rows that are not unique and sorted.
+                  evaluation file, rows that are not unique and sorted, or any text that is not exactly the rendering of
+                  the rows it holds (a number with a leading zero or a sign, a byte order mark, a carriage return, a
+                  missing or an extra final line feed).
                 justification: |
                   The removals are reviewed and committed; they hold only ids and hashes, never corpus text, and the
-                  hash of each removed sentence lets a later user of the corpus prove the list still fits it.
+                  hash of each removed sentence lets a later user of the corpus prove the list still fits it. Only the
+                  tool writes the file, so there is one accepted text for the rows it holds.
                 tests:
                   - CorpusLeakageAudit_WriteAndParse_RoundTripAndValidation
+                  - CorpusLeakageAudit_Parse_NotCanonicalFile_Throws
+                  - CorpusLeakageAudit_Parse_CommittedFiles_AreCanonical
 
               - id: SpeechTextEn-Corpus-CorpusLeakageAudit-EvaluationSentences
                 title: >-

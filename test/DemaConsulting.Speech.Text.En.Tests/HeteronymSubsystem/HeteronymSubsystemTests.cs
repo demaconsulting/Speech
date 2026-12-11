@@ -4,7 +4,7 @@ using DemaConsulting.Speech.Text.En.Tests.Fakes;
 namespace DemaConsulting.Speech.Text.En.Tests.HeteronymSubsystem;
 
 /// <summary>
-///     Subsystem tests for the HeteronymSubsystem: the inventory, the feature extractor, the sparse model,
+///     Subsystem tests for the HeteronymSubsystem: the inventory, the feature extractor, the model,
 ///     the classifier and the model provider working together. The tagger that feeds the contexts is the
 ///     real one (reached through the test fixture, the same path the analyzer uses).
 /// </summary>
@@ -47,7 +47,7 @@ public sealed class HeteronymSubsystemTests
         const string readings = "reading_id\tlemma\tpos_hint\tdescription\tstatus\nrecord.verb\trecord\tVERB\td\tactive\nrecord.noun\trecord\tNOUN\td\tactive\n";
         const string forms = "form\treading_id\tkind\nrecord\trecord.verb\torigin\nrecord\trecord.noun\torigin\n";
         var reordered = ReadingInventory.Parse(new StringReader(readings), new StringReader(forms), ReadingInventory.CurrentVersion);
-        var model = SparsePerceptronModel.Load(HeteronymFixtureModel.Build(HeteronymFixtureModel.RecordExamples));
+        var model = HeteronymModel.Load(HeteronymFixtureModel.Build(HeteronymFixtureModel.RecordExamples));
         var original = new HeteronymClassifier(ReadingInventory.Default, model);
         var swapped = new HeteronymClassifier(reordered, model);
         var (context, _) = HeteronymFixtureModel.Describe("I want to record a record.");
@@ -69,7 +69,7 @@ public sealed class HeteronymSubsystemTests
     {
         // Arrange
         var inventory = ReadingInventory.Default;
-        var classifier = new HeteronymClassifier(inventory, SparsePerceptronModel.Load(SparsePerceptronModelWriter.Compile(18, inventory.Version, 1f, 64f, [])));
+        var classifier = new HeteronymClassifier(inventory, HeteronymModel.Load(HeteronymModelWriter.Compile(inventory.Version, 1f, 64f, [], [])));
 
         // Act / Assert
         for (var form = 0; form < inventory.FormCount; form++)
@@ -83,6 +83,28 @@ public sealed class HeteronymSubsystemTests
             Assert.Contains(prediction.ReadingIndex, inventory.GetCandidates(form).ToArray());
             Assert.InRange(prediction.Confidence, 0.0, 1.0);
         }
+    }
+
+    /// <summary>Proves the embedded concept catalog names the grammatical and topical concepts that hold for a really tagged sentence, so a reading decision can later be explained in the catalog's own words.</summary>
+    [Fact]
+    public void HeteronymSubsystem_ConceptCatalog_TaggedSentence_NamesTheConceptsThatHold()
+    {
+        // Arrange: the sentence tagged by the real tagger, described like the analyzer does
+        var catalog = ConceptCatalog.Embedded;
+        var (context, words) = HeteronymFixtureModel.Describe("Please wind the clock before the wind blows.");
+        var verb = Array.IndexOf(words, "wind");
+        var noun = Array.LastIndexOf(words, "wind");
+
+        // Act
+        var afterVerb = ConceptCatalogTests.ActiveNames(catalog, catalog.Evaluate(context, verb)).ToList();
+        var afterNoun = ConceptCatalogTests.ActiveNames(catalog, catalog.Evaluate(context, noun)).ToList();
+
+        // Assert: the determiner before the second wind and the clock word nearby are named; the first wind has no determiner before it
+        Assert.DoesNotContain("after determiner", afterVerb);
+        Assert.Contains("after determiner", afterNoun);
+        Assert.Contains("topic: time", afterVerb);
+        Assert.Contains("topic: time", afterNoun);
+        Assert.DoesNotContain("at sentence start", afterNoun);
     }
 
     /// <summary>Proves the embedded provider serves the shipped model: it is configured, loads, and its classifier decides clear contexts of one spelling differently.</summary>

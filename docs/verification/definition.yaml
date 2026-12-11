@@ -210,7 +210,8 @@ input-files:
   - docs/verification/speech-text-en/heteronym-subsystem.md
   - docs/verification/speech-text-en/heteronym-subsystem/reading-inventory.md
   - docs/verification/speech-text-en/heteronym-subsystem/heteronym-feature-extractor.md
-  - docs/verification/speech-text-en/heteronym-subsystem/sparse-perceptron-model.md
+  - docs/verification/speech-text-en/heteronym-subsystem/concept-catalog.md
+  - docs/verification/speech-text-en/heteronym-subsystem/heteronym-model.md
   - docs/verification/speech-text-en/heteronym-subsystem/heteronym-classifier.md
   - docs/verification/speech-text-en/normalization-subsystem.md
   - docs/verification/speech-text-en/normalization-subsystem/normalization-alignment.md
@@ -237,11 +238,18 @@ input-files:
   - docs/verification/speech-text-en/training-subsystem/training-corpus.md
   - docs/verification/speech-text-en/training-subsystem/deterministic-random.md
   - docs/verification/speech-text-en/training-subsystem/deterministic-math.md
-  - docs/verification/speech-text-en/training-subsystem/averaged-perceptron-trainer.md
+  - docs/verification/speech-text-en/training-subsystem/logistic-solver.md
+  - docs/verification/speech-text-en/training-subsystem/fit-settings.md
+  - docs/verification/speech-text-en/training-subsystem/heteronym-trainer.md
+  - docs/verification/speech-text-en/training-subsystem/feature-key-audit.md
+  - docs/verification/speech-text-en/training-subsystem/concept-prior-trainer.md
   - docs/verification/speech-text-en/training-subsystem/model-selection.md
   - docs/verification/speech-text-en/training-subsystem/training-record.md
   - docs/verification/speech-text-en/training-subsystem/train-command.md
+  - docs/verification/speech-text-en/training-subsystem/train-prior-command.md
   - docs/verification/speech-text-en/training-subsystem/heteronym-evaluator.md
+  - docs/verification/speech-text-en/training-subsystem/quality-study.md
+  - docs/verification/speech-text-en/training-subsystem/flip-report.md
   - docs/verification/speech-text-en/training-subsystem/evaluation-record.md
   - docs/verification/speech-text-en/training-subsystem/evaluation-overlay.md
   - docs/verification/speech-text-en/training-subsystem/evaluate-command.md

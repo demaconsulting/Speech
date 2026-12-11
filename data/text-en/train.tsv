@@ -20238,3 +20238,134 @@ syn4-477	id	id.contraction	Id gone ahead without them, to be honest.	0	2	synthet
 syn4-478	id	id.contraction	Between us, id rather skip the meeting.	12	14	synthetic-v4	CC0-1.0	train
 syn4-479	id	id.contraction	Id love a slice of that cake right now.	0	2	synthetic-v4	CC0-1.0	train
 syn4-480	id	id.contraction	If you asked me, id say it was a draw.	17	19	synthetic-v4	CC0-1.0	train
+syn4-481	lead	lead.guide	The police are following up a new lead in the burglary case.	34	38	synthetic-v4	CC0-1.0	train
+syn4-482	lead	lead.guide	Reporters chased a tip that might become a lead.	43	47	synthetic-v4	CC0-1.0	train
+syn4-483	lead	lead.guide	She took the lead in the second half of the race.	13	17	synthetic-v4	CC0-1.0	train
+syn4-484	lead	lead.guide	Our candidate has a narrow lead in the polls.	27	31	synthetic-v4	CC0-1.0	train
+syn4-485	lead	lead.guide	He gave the actor the lead in the school play.	22	26	synthetic-v4	CC0-1.0	train
+syn4-486	lead	lead.guide	The detective found a lead among the old files.	22	26	synthetic-v4	CC0-1.0	train
+syn4-487	lead	lead.guide	Walk the spaniel on a lead near the road.	22	26	synthetic-v4	CC0-1.0	train
+syn4-488	lead	lead.guide	She clipped the lead to the puppy's collar.	16	20	synthetic-v4	CC0-1.0	train
+syn4-489	lead	lead.guide	They lost their lead in the final minutes.	16	20	synthetic-v4	CC0-1.0	train
+syn4-490	lead	lead.guide	We will follow your lead on this project.	20	24	synthetic-v4	CC0-1.0	train
+syn4-491	lead	lead.guide	Her early lead gave the team confidence.	10	14	synthetic-v4	CC0-1.0	train
+syn4-492	lead	lead.guide	That letter was the only lead investigators had.	25	29	synthetic-v4	CC0-1.0	train
+syn4-493	lead	lead.guide	The new lead in the series is played by a young actress.	8	12	synthetic-v4	CC0-1.0	train
+syn4-494	lead	lead.guide	Without a lead, the case went cold.	10	14	synthetic-v4	CC0-1.0	train
+syn4-495	lead	lead.guide	A strong lead can decide the debate.	9	13	synthetic-v4	CC0-1.0	train
+syn4-496	lead	lead.guide	The company still holds a lead in electric cars.	26	30	synthetic-v4	CC0-1.0	train
+syn4-497	lead	lead.guide	The leash, or lead, hung by the door.	14	18	synthetic-v4	CC0-1.0	train
+syn4-498	lead	lead.guide	He pursued every lead until the trail ended.	17	21	synthetic-v4	CC0-1.0	train
+syn4-499	lead	lead.guide	The editor liked the lead of the story.	21	25	synthetic-v4	CC0-1.0	train
+syn4-500	lead	lead.guide	Every lead the sergeant checked turned out to be false.	6	10	synthetic-v4	CC0-1.0	train
+syn4-501	lead	lead.metal	Lead poisoning harmed the children.	0	4	synthetic-v4	CC0-1.0	train
+syn4-502	lead	lead.metal	Toxic lead leaked into the soil.	6	10	synthetic-v4	CC0-1.0	train
+syn4-503	lead	lead.metal	A heavy lead apron protects the patient during X-rays.	8	12	synthetic-v4	CC0-1.0	train
+syn4-504	lead	lead.metal	The sinker was a small lump of lead.	31	35	synthetic-v4	CC0-1.0	train
+syn4-505	lead	lead.metal	Lead paint was banned decades ago.	0	4	synthetic-v4	CC0-1.0	train
+syn4-506	lead	lead.metal	Workers at the smelter inhaled lead dust.	31	35	synthetic-v4	CC0-1.0	train
+syn4-507	lead	lead.metal	Miners dug lead and silver from the hills.	11	15	synthetic-v4	CC0-1.0	train
+syn4-508	lead	lead.metal	The lead in old pipes can reach the tap water.	4	8	synthetic-v4	CC0-1.0	train
+syn4-509	mobile	mobile.movable	The Mobile Command Center arrived at dawn.	4	10	synthetic-v4	CC0-1.0	train
+syn4-510	mobile	mobile.movable	She was assigned to the Mobile Infantry Division.	24	30	synthetic-v4	CC0-1.0	train
+syn4-511	mobile	mobile.movable	A Mobile Medical Unit set up tents near the river.	2	8	synthetic-v4	CC0-1.0	train
+syn4-512	mobile	mobile.movable	The Mobile Response Team reached the village by noon.	4	10	synthetic-v4	CC0-1.0	train
+syn4-513	mobile	mobile.movable	He joined the Mobile Rescue Squad last spring.	14	20	synthetic-v4	CC0-1.0	train
+syn4-514	mobile	mobile.movable	Mobile Units from three counties answered the call.	0	6	synthetic-v4	CC0-1.0	train
+syn4-515	mobile	mobile.movable	The company launched Mobile Banking in March.	21	27	synthetic-v4	CC0-1.0	train
+syn4-516	mobile	mobile.movable	Mobile Payments grew quickly in the region.	0	6	synthetic-v4	CC0-1.0	train
+syn4-517	mobile	mobile.movable	Our Mobile Library visits each village on Tuesdays.	4	10	synthetic-v4	CC0-1.0	train
+syn4-518	mobile	mobile.movable	The Mobile Operations Group moved overnight.	4	10	synthetic-v4	CC0-1.0	train
+syn4-519	mobile	mobile.movable	Visit the Mobile Health Clinic outside the market.	10	16	synthetic-v4	CC0-1.0	train
+syn4-520	mobile	mobile.movable	Mobile Tactical Units were dispatched to the border.	0	6	synthetic-v4	CC0-1.0	train
+syn4-521	mobile	mobile.city	Mobile hosts a large carnival every February.	0	6	synthetic-v4	CC0-1.0	train
+syn4-522	mobile	mobile.city	Buses run from Birmingham to Mobile every morning.	29	35	synthetic-v4	CC0-1.0	train
+syn4-523	mobile	mobile.city	The shipyard in Mobile employs thousands of workers.	16	22	synthetic-v4	CC0-1.0	train
+syn4-524	mobile	mobile.city	Pensacola lies east of Mobile along the coast.	23	29	synthetic-v4	CC0-1.0	train
+syn4-525	bow	bow.bend	Her teacher accepted the student's bow with a smile.	35	38	synthetic-v4	CC0-1.0	train
+syn4-526	bow	bow.bend	The ballet dancer finished with a graceful bow to the audience.	43	46	synthetic-v4	CC0-1.0	train
+syn4-527	bow	bow.bend	The young prince gave a formal bow before the king.	31	34	synthetic-v4	CC0-1.0	train
+syn4-528	bow	bow.bend	With a flourish and a deep bow, the juggler thanked the crowd.	27	30	synthetic-v4	CC0-1.0	train
+syn4-529	bow	bow.bend	The conductor turned and gave the audience a bow.	45	48	synthetic-v4	CC0-1.0	train
+syn4-530	bow	bow.bend	The actor returned for a second bow as the crowd cheered.	32	35	synthetic-v4	CC0-1.0	train
+syn4-531	bow	bow.bend	Each guest received a polite bow from the host at the door.	29	32	synthetic-v4	CC0-1.0	train
+syn4-532	bow	bow.bend	The chef came out of the kitchen and took a bow to loud applause.	44	47	synthetic-v4	CC0-1.0	train
+syn4-533	bow	bow.bend	The wrestlers exchanged a respectful bow before the match began.	37	40	synthetic-v4	CC0-1.0	train
+syn4-534	bow	bow.bend	A low bow is the customary greeting at the shrine.	6	9	synthetic-v4	CC0-1.0	train
+syn4-535	bow	bow.bend	He answered the compliment with a slight bow of his head.	41	44	synthetic-v4	CC0-1.0	train
+syn4-536	bow	bow.bend	The young soldier made a sweeping bow and kissed her hand.	34	37	synthetic-v4	CC0-1.0	train
+syn4-537	bow	bow.bend	The comedian ended his routine with a bow and a wink.	38	41	synthetic-v4	CC0-1.0	train
+syn4-538	bow	bow.bend	Instead of a handshake, they exchanged a bow.	41	44	synthetic-v4	CC0-1.0	train
+syn4-539	bow	bow.bend	The children were taught to greet visitors with a bow each morning.	50	53	synthetic-v4	CC0-1.0	train
+syn4-540	bow	bow.bend	The audience stood while the violinist rose to take her bow.	56	59	synthetic-v4	CC0-1.0	train
+syn4-541	bow	bow.bend	The apprentice will bow before he enters the dojo.	20	23	synthetic-v4	CC0-1.0	train
+syn4-542	bow	bow.bend	Please bow to your partner before you begin the exercise.	7	10	synthetic-v4	CC0-1.0	train
+syn4-543	bow	bow.bend	Before the match, each fencer bows to the judge.	30	34	synthetic-v4	CC0-1.0	train
+syn4-544	bow	bow.bend	The two judo students bow to each other at the start.	22	25	synthetic-v4	CC0-1.0	train
+syn4-545	bow	bow.bend	Servants bow low whenever the baron walks past.	9	12	synthetic-v4	CC0-1.0	train
+syn4-546	bow	bow.bend	The senator decided to bow out of the race.	23	26	synthetic-v4	CC0-1.0	train
+syn4-547	bow	bow.bend	The company had to bow to pressure from its investors.	19	22	synthetic-v4	CC0-1.0	train
+syn4-548	bow	bow.bend	It is customary to bow slightly when you meet someone new.	19	22	synthetic-v4	CC0-1.0	train
+syn4-549	bow	bow.weapon	The scout picked up a bow and a quiver of arrows.	22	25	synthetic-v4	CC0-1.0	train
+syn4-550	bow	bow.weapon	Take the bow and arrow from the rack, said the coach.	9	12	synthetic-v4	CC0-1.0	train
+syn4-551	bow	bow.weapon	The archery coach showed her how to string a bow.	45	48	synthetic-v4	CC0-1.0	train
+syn4-552	bow	bow.weapon	He held a bow in one hand and an arrow in the other.	10	13	synthetic-v4	CC0-1.0	train
+syn4-553	bow	bow.weapon	The outlaw carried a bow across his back.	21	24	synthetic-v4	CC0-1.0	train
+syn4-554	bow	bow.weapon	She took the old bow from its case and tightened the hairs.	17	20	synthetic-v4	CC0-1.0	train
+syn4-555	bow	bow.weapon	The girl tied a satin bow around the neck of the puppy.	22	25	synthetic-v4	CC0-1.0	train
+syn4-556	bow	bow.weapon	A bow made of osage orange has a strong draw.	2	5	synthetic-v4	CC0-1.0	train
+syn4-557	bow	bow.weapon	The little girl wore a yellow bow on her braid.	30	33	synthetic-v4	CC0-1.0	train
+syn4-558	bow	bow.weapon	She gave the gift a bow of red velvet.	20	23	synthetic-v4	CC0-1.0	train
+syn4-559	bow	bow.weapon	She shaped the ribbon into a bow for the hat.	29	32	synthetic-v4	CC0-1.0	train
+syn4-560	bow	bow.weapon	The hunter set an arrow against the string of his bow.	50	53	synthetic-v4	CC0-1.0	train
+syn4-561	lead	lead.guide	Our lead designer approved the final sketch on Friday.	4	8	synthetic-v4	CC0-1.0	train
+syn4-562	lead	lead.guide	The film's lead actor trained for six months.	11	15	synthetic-v4	CC0-1.0	train
+syn4-563	lead	lead.guide	She was named lead author of the study.	14	18	synthetic-v4	CC0-1.0	train
+syn4-564	lead	lead.guide	The lead counsel argued the case before the court.	4	8	synthetic-v4	CC0-1.0	train
+syn4-565	lead	lead.guide	A lead developer reviews every change before release.	2	6	synthetic-v4	CC0-1.0	train
+syn4-566	lead	lead.guide	He auditioned for the lead part in the musical.	22	26	synthetic-v4	CC0-1.0	train
+syn4-567	lead	lead.guide	The lead dancer twirled across the stage.	4	8	synthetic-v4	CC0-1.0	train
+syn4-568	lead	lead.guide	Most of the lead time on the order is spent waiting for parts.	12	16	synthetic-v4	CC0-1.0	train
+syn4-569	lead	lead.guide	The lead paragraph of the article sums up the news.	4	8	synthetic-v4	CC0-1.0	train
+syn4-570	lead	lead.guide	Who will be the lead teacher for the new program?	16	20	synthetic-v4	CC0-1.0	train
+syn4-571	lead	lead.guide	The band's lead guitarist wrote most of the songs.	11	15	synthetic-v4	CC0-1.0	train
+syn4-572	lead	lead.guide	The lead scientist presented the results to the board.	4	8	synthetic-v4	CC0-1.0	train
+syn4-573	lead	lead.guide	Auditions for the lead role open on Monday.	18	22	synthetic-v4	CC0-1.0	train
+syn4-574	lead	lead.guide	Our lead engineer found the fault in minutes.	4	8	synthetic-v4	CC0-1.0	train
+syn4-575	lead	lead.guide	The lead editor rewrote the opening line.	4	8	synthetic-v4	CC0-1.0	train
+syn4-576	lead	lead.guide	The paper put the lead story above the fold.	18	22	synthetic-v4	CC0-1.0	train
+syn4-577	bow	bow.bend	The soprano took a bow while the audience applauded.	19	22	synthetic-v4	CC0-1.0	train
+syn4-578	bow	bow.bend	The orchestra stood to take a bow after the symphony.	30	33	synthetic-v4	CC0-1.0	train
+syn4-579	bow	bow.bend	After the encore, the pianist took a bow and left the hall.	37	40	synthetic-v4	CC0-1.0	train
+syn4-580	bow	bow.bend	The band members took a bow as the lights came up.	24	27	synthetic-v4	CC0-1.0	train
+syn4-581	bow	bow.bend	The cast linked hands and took a bow before the final curtain.	33	36	synthetic-v4	CC0-1.0	train
+syn4-582	bow	bow.bend	The opera singer made a graceful bow toward the balcony.	33	36	synthetic-v4	CC0-1.0	train
+syn4-583	bow	bow.bend	When the music ended, the violinist gave a short bow to the crowd.	49	52	synthetic-v4	CC0-1.0	train
+syn4-584	bow	bow.bend	The quartet took a bow and thanked the crowd.	19	22	synthetic-v4	CC0-1.0	train
+syn4-585	bow	bow.bend	She refused to bow to the demands of the critics.	15	18	synthetic-v4	CC0-1.0	train
+syn4-586	bow	bow.bend	The mayor will not bow to public opinion on this issue.	19	22	synthetic-v4	CC0-1.0	train
+syn4-587	bow	bow.bend	The old champion chose to bow out of the sport at forty.	26	29	synthetic-v4	CC0-1.0	train
+syn4-588	bow	bow.bend	The young players bow to their coach before each practice.	18	21	synthetic-v4	CC0-1.0	train
+syn4-589	bow	bow.bend	Everyone had to bow before the emperor's throne.	16	19	synthetic-v4	CC0-1.0	train
+syn4-590	bow	bow.bend	Many visitors bow at the temple gate.	14	17	synthetic-v4	CC0-1.0	train
+syn4-591	bow	bow.bend	The actors bow when the show ends.	11	14	synthetic-v4	CC0-1.0	train
+syn4-592	bow	bow.bend	We bow our heads for a moment of silence.	3	6	synthetic-v4	CC0-1.0	train
+syn4-593	bow	bow.weapon	She clipped a velvet bow to her ponytail.	21	24	synthetic-v4	CC0-1.0	train
+syn4-594	bow	bow.weapon	The gift box was tied with a gold bow.	34	37	synthetic-v4	CC0-1.0	train
+syn4-595	bow	bow.weapon	He fixed a bow to the front of the wreath.	11	14	synthetic-v4	CC0-1.0	train
+syn4-596	bow	bow.weapon	The cellist rubbed rosin on the bow and began the sonata.	32	35	synthetic-v4	CC0-1.0	train
+syn4-597	bow	bow.weapon	The violinist lifted the bow and began the concerto.	25	28	synthetic-v4	CC0-1.0	train
+syn4-598	bow	bow.weapon	A bow with a heavy draw weight suits an experienced hunter.	2	5	synthetic-v4	CC0-1.0	train
+syn4-599	bow	bow.weapon	The archer pulled the string of the bow to her cheek.	36	39	synthetic-v4	CC0-1.0	train
+syn4-600	bow	bow.weapon	The singer wore a silk bow at her collar.	23	26	synthetic-v4	CC0-1.0	train
+syn4-601	bow	bow.weapon	She pinned a striped bow to the top of her ponytail.	21	24	synthetic-v4	CC0-1.0	train
+syn4-602	bow	bow.weapon	A big white bow decorated the front door at Christmas.	12	15	synthetic-v4	CC0-1.0	train
+syn4-603	bow	bow.weapon	The baby's headband had a tiny pink bow on it.	36	39	synthetic-v4	CC0-1.0	train
+syn4-604	bow	bow.weapon	He wore a red bow with his white shirt.	14	17	synthetic-v4	CC0-1.0	train
+syn4-605	bow	bow.weapon	The package was finished off with a silver bow and a card.	43	46	synthetic-v4	CC0-1.0	train
+syn4-606	bow	bow.weapon	The shop sold ribbons, hairclips and a bow for every outfit.	39	42	synthetic-v4	CC0-1.0	train
+syn4-607	bow	bow.bend	Heavy seas broke over the bow and soaked the crew.	26	29	synthetic-v4	CC0-1.0	train
+syn4-608	bow	bow.bend	The ferry's bow ramp lowered onto the pier.	12	15	synthetic-v4	CC0-1.0	train
+syn4-609	bow	bow.bend	A wave struck the starboard bow of the trawler.	28	31	synthetic-v4	CC0-1.0	train
+syn4-610	bow	bow.bend	He would rather resign than bow to blackmail.	28	31	synthetic-v4	CC0-1.0	train
+syn4-611	bow	bow.bend	Refusing to bow to the sheriff, the farmer stayed on his land.	12	15	synthetic-v4	CC0-1.0	train

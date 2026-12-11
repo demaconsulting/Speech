@@ -3,8 +3,8 @@ package SpeechTextEn_DeterministicRandom {
 
     part def DeterministicRandom {
         doc /* SplitMix64 pseudo-random generator with exactly uniform bounded draws and a Fisher-Yates shuffle, so
-             * training row order and bootstrap draws depend only on the seed and never on the runtime or the
-             * operating system. */
+             * the draws of the bootstrap studies (cluster resamples and within-headword row multiplicities) depend
+             * only on the seed and never on the runtime or the operating system. */
 
         metadata info : SoftwareInfo {
             sourceFiles = ("tools/DemaConsulting.Speech.Text.En.Trainer/TrainingSubsystem/DeterministicRandom.cs");

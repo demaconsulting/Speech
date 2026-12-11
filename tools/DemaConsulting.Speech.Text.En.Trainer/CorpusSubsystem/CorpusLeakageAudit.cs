@@ -194,6 +194,13 @@ internal static class CorpusLeakageAudit
             removals.Add(removal);
         }
 
+        // The file is written by this tool alone, so the one accepted text is the rendering of what it says (a byte order mark,
+        // another number format, a missing or extra line feed, or a damaged byte sequence would be another text of the same rows)
+        if (!Write(removals).AsSpan().SequenceEqual(bytes))
+        {
+            throw new InvalidDataException($"{FileName} is not in its canonical text form (it differs from the rendering of its own rows); only corpus --audit --write writes it");
+        }
+
         return removals;
     }
 
@@ -381,8 +388,8 @@ internal static class CorpusLeakageAudit
     {
         var cells = line.Split('\t');
         if (cells.Length != 7
-            || !int.TryParse(cells[1], NumberStyles.None, CultureInfo.InvariantCulture, out var paragraph)
-            || !int.TryParse(cells[2], NumberStyles.None, CultureInfo.InvariantCulture, out var sentence)
+            || !TsvTable.TryParseCanonicalInt32(cells[1], allowNegative: false, out var paragraph)
+            || !TsvTable.TryParseCanonicalInt32(cells[2], allowNegative: false, out var sentence)
             || !Rules.Contains(cells[3])
             || !EvaluationFiles.Contains(cells[4])
             || cells[0].Length == 0

@@ -50,6 +50,10 @@ With the same sentence in the generalization, development (ids d9 and d10) and r
 ##### Counts, file and evaluation sentences
 
 **Tests**: `CorpusLeakageAudit_Counts_PerFileAndRule`, `CorpusLeakageAudit_WriteAndParse_RoundTripAndValidation`,
+`CorpusLeakageAudit_Parse_NotCanonicalFile_Throws` (a theory over six texts that keep every row: a leading zero, a plus
+sign, a fraction, a byte order mark, a missing or extra final line feed and CRLF),
+`CorpusLeakageAudit_Parse_CommittedFiles_AreCanonical` (the committed removals render back to their bytes and the
+committed source list loads),
 `CorpusLeakageAudit_LoadEvaluationSentences_FixtureData_FiveFilesNoTraining`
 
 Four removals give 15 counts with (3 sentences, 2 evaluation sentences, 2 books) for `dev.tsv` exact. Written removals

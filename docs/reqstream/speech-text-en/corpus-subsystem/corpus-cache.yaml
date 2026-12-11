@@ -21,15 +21,18 @@ sections:
                   rules and has the exact header, every source id is gutenberg-N with N ascending and unique, every
                   group and status is a known one, every year is 1929 or earlier or a dash, every address is an HTTPS
                   address of a plain-text file of that book on an allowed mirror, and a body pin is present only on a
-                  used book and then has both a 64-digit lowercase SHA-256 and a positive size, throwing
-                  InvalidDataException that names the line otherwise, and shall list the used books in ordinal
-                  source-id order.
+                  used book and then has both a 64-digit lowercase SHA-256 and a positive size, the year and the size
+                  being read only in their canonical text (no leading zero, plus sign, fraction, exponent or white space),
+                  throwing InvalidDataException that names the line otherwise, and shall list the used books in ordinal
+                  source-id order and identify the list by the SHA-256 of its bytes as loaded.
                 justification: |
                   The list is the reviewed record of which books may be used and why; a malformed row, a book after
-                  1929 or an address off the official mirrors must be found before anything is fetched or counted.
+                  1929 or an address off the official mirrors must be found before anything is fetched or counted, and
+                  an edit that keeps every value must not pass as the list it was edited from.
                 tests:
                   - CorpusSourceList_Load_ValidList_ParsesRows
                   - CorpusSourceList_Load_InvalidRows_Throw
+                  - CorpusSourceList_Load_NumberInAnotherSpellingOfTheSameValue_IsRefused
 
               - id: SpeechTextEn-Corpus-CorpusCache-WritePins
                 title: >-

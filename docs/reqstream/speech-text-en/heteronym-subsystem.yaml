@@ -3,10 +3,12 @@
 #
 # These requirements describe the subsystem-level behavior of the SpeechTextEn HeteronymSubsystem,
 # decomposing the system-level requirements in docs/reqstream/speech-text-en.yaml. This subsystem
-# supplies the reading inventory (ReadingInventory: the ids, forms and candidate readings of the
+# supplies the reading inventory (ReadingInventory: the ids, forms, candidate readings and headword groups of the
 # heteronyms the package knows), the deterministic feature extractor (HeteronymFeatureExtractor),
-# the strict loader and writer of the sparse model format (SparsePerceptronModel) and the
-# candidate-restricted classifier with its model provider (HeteronymClassifier). It
+# the catalog of named, data-defined context concepts (ConceptCatalog),
+# the strict loader and writer of the model format (HeteronymModel: exact per-headword weights, a shared
+# prior for the readings' roles, and the identity of the feature set, inventory and concept catalog a model
+# was trained with) and the candidate-restricted classifier with its model provider (HeteronymClassifier). It
 # knows nothing of the analyzer, the tagging package or the diagnostics sink: the AnalysisSubsystem
 # drives it. Each requirement states one observable behavior.
 #
@@ -47,8 +49,11 @@ sections:
             title: >-
               The HeteronymSubsystem shall choose, for a word of the inventory in the context of
               its sentence, one of the candidate readings of that word and never any other, from
-              features of the sentence alone that are the same on every culture, platform and
-              runtime, shall prefer the first candidate of the inventory on a tie, shall give a
+              the features of the sentence and the concepts that hold for it, which are the same on
+              every culture, platform and runtime, using only the weights that the model holds for
+              the word's own headword group and the weights it shares across the words that have a
+              reading of the same role (so that nothing the model holds for another word changes the
+              decision), shall prefer the first candidate of the inventory on a tie, shall give a
               word with a single candidate that reading, shall report a confidence from 0 to 1
               that is the temperature-calibrated probability of the chosen reading (1 when there
               is no alternative), and shall serve any number of concurrent callers with the same
@@ -59,13 +64,17 @@ sections:
               computed here and applied to the same features at runtime, so any difference (a
               culture-sensitive case change, a hash that varies per process, a window that crosses
               a sentence boundary) would silently degrade the decisions; golden vectors make such a
-              change a visible test failure. A deterministic decision and tie rule make the choice
+              change a visible test failure. A word is decided by the evidence the model has for that
+              word, and only the grammar that is true of every word with a reading of the same role is
+              shared, so one word can be retrained or reviewed without changing the decision for any
+              other. A deterministic decision and tie rule make the choice
               reproducible between the machine that trained the model and every machine that runs
               it, and the confidence lets a host decide what to do with a doubtful reading. How the
               decision is computed and how the features are encoded is recorded in the heteronym
               classifier and heteronym feature extractor designs.
             children:
               - SpeechTextEn-Heteronym-HeteronymClassifier-Decision
+              - SpeechTextEn-Heteronym-HeteronymClassifier-ModelScoring
               - SpeechTextEn-Heteronym-HeteronymClassifier-AdjectiveCue
               - SpeechTextEn-Heteronym-HeteronymClassifier-AuxiliaryCue
               - SpeechTextEn-Heteronym-HeteronymClassifier-PostnominalCue
@@ -73,43 +82,92 @@ sections:
               - SpeechTextEn-Heteronym-HeteronymClassifier-FormTenseAndContextCues
               - SpeechTextEn-Heteronym-HeteronymClassifier-ReadTenseCues
               - SpeechTextEn-Heteronym-HeteronymClassifier-ThreadSafetyAndCancellation
+              - SpeechTextEn-Heteronym-ReadingInventory-Groups
               - SpeechTextEn-Heteronym-HeteronymFeatureExtractor-DeterministicFeatures
+              - SpeechTextEn-Heteronym-HeteronymFeatureExtractor-ConceptFeatures
+              - SpeechTextEn-Heteronym-HeteronymFeatureExtractor-FeatureIdentity
               - SpeechTextEn-Heteronym-HeteronymFeatureExtractor-TokenDescription
               - SpeechTextEn-Heteronym-HeteronymFeatureExtractor-RangeSafety
             tests:
               - HeteronymSubsystem_ProviderToClassifier_FixtureModel_ChoosesReadingByContext
               - HeteronymSubsystem_EveryInventoryForm_ClassifiesWithinItsCandidates
               - HeteronymFeatureExtractor_Extract_GoldenVectors_MatchFileUnderEveryCulture
+              - HeteronymClassifier_Classify_ReadingsTheModelDoesNotName_ScoreZeroAndOtherHeadwordsAreIsolated
 
-          - id: SpeechTextEn-Heteronym-SparseFormat
+          - id: SpeechTextEn-Heteronym-ConceptLayer
             title: >-
-              The HeteronymSubsystem shall read and write the supported versions of the model
-              exchange format between the trainer and the runtime so that a model round-trips
-              without any change to its prediction data, shall reject every damaged, unsupported or
-              oversized file with an InvalidDataException that names the defect but never holds the
-              file's data, shall bind a model to reading ids rather than to table positions, shall
-              accept a model trained for the same or an older inventory version, and shall reject
-              one trained for a newer version or for another feature set.
+              The HeteronymSubsystem shall describe the context of a target word by a versioned catalog
+              of named, human-readable concepts (each with a family, a plain-English description and a
+              rule) that is defined in two embedded data tables, shall decide for a tagged sentence and
+              a target word which concepts hold identically on every culture, platform and runtime and
+              under concurrent use, shall treat a malformed table as a defective build, and shall
+              identify the catalog by a version and a fingerprint of its tables that changes with any
+              edit of them, and shall identify each concept to a model by a key that depends on the
+              concept's name only.
+            justification: |
+              A reading decision that can only be justified by hashed numbers cannot be reviewed. Named
+              concepts (a determiner right before, a sure noun tag, water words nearby) let a person read
+              what the model was given and let a change of that vocabulary be a visible, reviewed edit of
+              a table instead of a code change. The concepts become features a model is trained on and
+              applied to, so they must be derived the same way everywhere and a model must be able to
+              tell which catalog it was trained against. The rule language, the compiled evaluation and
+              the table formats are recorded in the concept catalog design.
+            children:
+              - SpeechTextEn-Heteronym-ConceptCatalog-StrictTables
+              - SpeechTextEn-Heteronym-ConceptCatalog-Detectors
+              - SpeechTextEn-Heteronym-ConceptCatalog-NamedExamples
+              - SpeechTextEn-Heteronym-ConceptCatalog-Deterministic
+              - SpeechTextEn-Heteronym-ConceptCatalog-VersionAndHash
+              - SpeechTextEn-Heteronym-ConceptCatalog-FeatureKeys
+            tests:
+              - HeteronymSubsystem_ConceptCatalog_TaggedSentence_NamesTheConceptsThatHold
+
+          - id: SpeechTextEn-Heteronym-ModelFormat
+            title: >-
+              The HeteronymSubsystem shall read and write the model exchange format between the
+              trainer and the runtime so that a model round-trips without any change to its
+              prediction data (exact weights for every headword group, the shared weights of the
+              reading roles and the identity of the feature set, the inventory and the concept
+              catalog it was trained with) and the same model always gives the same bytes, shall
+              reject every damaged, oversized or unsupported file (a file of another format
+              version included) with an InvalidDataException that names the defect but never holds
+              the file's data, shall bind a model to reading ids rather than to table positions,
+              shall accept a model trained for the same or an older inventory version with the
+              feature set and the concept catalog of the build, and shall reject one trained for a
+              newer inventory, for another feature set or for another concept catalog.
             justification: |
               The file is the interface between the trainer and the runtime and an input from
               outside the process. A format with a version, flags, an integrity check and exact
               length rules lets the loader refuse anything it does not fully understand, and a
               loader that refuses a hostile length claim cannot be turned into an out-of-memory
-              failure. The inventory grows between releases: a model that only knows ids keeps
+              failure. Exact weights per headword make a word's decision depend on that word's
+              evidence only. The inventory grows between releases: a model that only knows ids keeps
               working when readings are added or reordered, an older model keeps working because
               new readings simply have no weights, and a model for a newer inventory would name
-              readings the runtime does not know. The byte layout is specified in the sparse
-              perceptron model design, which is the exchange-format specification.
+              readings the runtime does not know. The features and the concept prior of a model only
+              mean something for the feature set and the concept catalog they were trained with, so
+              a model records both and a mismatch is an incompatible model, never a silent wrong
+              one. The byte layout is specified in the heteronym model design, which is the
+              exchange-format specification.
             children:
-              - SpeechTextEn-Heteronym-SparsePerceptronModel-RoundTrip
-              - SpeechTextEn-Heteronym-SparsePerceptronModel-StrictFormat
-              - SpeechTextEn-Heteronym-SparsePerceptronModel-OnlyInvalidDataException
+              - SpeechTextEn-Heteronym-HeteronymModel-RoundTrip
+              - SpeechTextEn-Heteronym-HeteronymModel-GroupLookup
+              - SpeechTextEn-Heteronym-HeteronymModel-SharedPrior
+              - SpeechTextEn-Heteronym-HeteronymModel-ModelIdentity
+              - SpeechTextEn-Heteronym-HeteronymModel-StrictHeader
+              - SpeechTextEn-Heteronym-HeteronymModel-StoredIntegrity
+              - SpeechTextEn-Heteronym-HeteronymModel-StrictPayload
+              - SpeechTextEn-Heteronym-HeteronymModel-AllocationBounds
+              - SpeechTextEn-Heteronym-HeteronymModel-OnlyInvalidDataException
+              - SpeechTextEn-Heteronym-HeteronymModel-CanonicalWriter
+              - SpeechTextEn-Heteronym-HeteronymModel-WriterRefusal
               - SpeechTextEn-Heteronym-HeteronymClassifier-ModelCompatibility
             tests:
-              - SparsePerceptronModel_Load_RoundTrip_PreservesHeaderAndWeights
-              - SparsePerceptronModel_Load_SeededFuzz_OnlyLoadsOrThrowsInvalidDataException
+              - HeteronymModel_Load_RoundTrip_PreservesHeaderWeightsAndPrior
+              - HeteronymModel_Load_SeededFuzz_OnlyLoadsOrThrowsInvalidDataException
               - HeteronymSubsystem_ModelBindsToReadingIds_NotTablePositions
               - HeteronymClassifier_Constructor_InventoryVersionCompatibility_IsChecked
+              - HeteronymClassifier_Constructor_FeatureSetAndConceptCatalogCompatibility_IsChecked
 
           - id: SpeechTextEn-Heteronym-ModelSupply
             title: >-
@@ -133,3 +191,24 @@ sections:
               - HeteronymSubsystem_ProviderToClassifier_FixtureModel_ChoosesReadingByContext
               - HeteronymModelProvider_GetClassifier_ConcurrentFirstCalls_GetClassifiersWithSequentialPredictions
               - HeteronymSubsystem_EmbeddedProvider_ShippedModel_ChoosesReadingByContext
+
+          - id: SpeechTextEn-Heteronym-Explanation
+            title: >-
+              The HeteronymSubsystem shall explain any reading decision as an exact, additive
+              breakdown of each candidate's score into named concepts, part-of-speech, lexical and
+              structure features, the per-word bias, the shared concept prior and the curated cues,
+              with the margin between the chosen reading and the runner-up, without changing the
+              decision or the cost of classifying.
+            justification: |
+              A reviewer who hears a wrong reading needs to know why the classifier chose it and
+              which evidence to change: a breakdown that adds up to the very scores the decision
+              compares is evidence that cannot be wrong about the decision, and the named concepts
+              make it readable without the training data. It is an internal diagnostic that a later
+              analysis command can show; it adds no behavior to the speech path. How the terms are
+              recorded and named is recorded in the heteronym classifier design.
+            children:
+              - SpeechTextEn-Heteronym-HeteronymClassifier-Explanation
+              - SpeechTextEn-Heteronym-HeteronymClassifier-AllocationFreeClassification
+            tests:
+              - HeteronymClassifier_Explain_EveryAmbiguousForm_TermsSumToTheScoreAndMatchClassify
+              - HeteronymClassifier_Classify_AmbiguousForm_AllocatesNothing

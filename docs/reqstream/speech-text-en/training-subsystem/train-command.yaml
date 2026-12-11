@@ -2,9 +2,9 @@
 # Software Unit Requirements for TrainCommand
 #
 # These requirements describe the design-level behavior of the TrainCommand unit, the train command of the
-# Text.En trainer that trains the heteronym model and, with the check option, verifies that the committed model
-# and its record are current, decomposing the parent SpeechTextEn TrainingSubsystem requirements. Each
-# requirement states one observable behavior.
+# Text.En trainer that trains the heteronym model from the training data and the frozen concept prior and, with
+# the check option, verifies that the committed model, record and prior file are current, decomposing the parent
+# SpeechTextEn TrainingSubsystem requirements. Each requirement states one observable behavior.
 #
 # Covered by test/DemaConsulting.Speech.Text.En.Trainer.Tests/TrainingSubsystem/TrainCommandTests.cs. The
 # program entry point (Program.cs) is glue that dispatches to this unit.
@@ -21,12 +21,9 @@ sections:
                   The TrainCommand class shall print its usage and give the exit code 0 for the help
                   option, and shall give the exit code 2 with a message on the error stream that names the
                   problem, writing no file, for an unknown option, an option without a value, a value that
-                  is not a number or is out of range, a row visiting order other than positional, keyed or
-                  positional-then-keyed,
-                  a data folder that cannot be found, an experiment option (seed, hash bits, prune
-                  threshold, natural-row weight, epoch count, row visiting order) given without a model
-                  folder or together with the check option, and a row whose label is not a candidate
-                  reading of its word, whether training or checking.
+                  is not a number or is out of range, a data folder that cannot be found, a recipe override
+                  given without a model folder or together with the check option, and a row whose label is
+                  not a candidate reading of its word, whether training or checking.
                 justification: |
                   The build and the owner act on the exit code. A mistake in the command or a fault of the
                   data must not look like a stale model, must not leave a half-written model behind, and
@@ -40,40 +37,152 @@ sections:
                   - TrainCommand_Run_MissingDataFolder_ExitsTwo
                   - TrainCommand_Run_CheckWithDataError_ExitsTwo
 
+              - id: SpeechTextEn-Training-TrainCommand-PriorFileInput
+                title: >-
+                  The TrainCommand class shall train only with a concept prior file that is valid and was
+                  fitted with the embedded concept catalog, read from the folder of the record or from the
+                  file named by the prior option, and shall give the exit code 2 with a message that says to
+                  run the prior command, writing no model, when the file is missing, and with a message that
+                  names the problem when the file is not valid or was fitted with another catalog.
+                justification: |
+                  The prior is the frozen layer that every headword's fit starts from. Fitting without it, or
+                  with a file that does not belong to the catalog, would silently produce a different model
+                  from the one the record describes. Training never fits the prior itself: it is the input
+                  that the owner changes deliberately, so a missing file is a mistake to report and not
+                  something to repair.
+                tests:
+                  - TrainCommand_Run_NoPriorFile_ExitsTwoSayingToRunTrainPrior
+                  - TrainCommand_Run_UnusablePriorFile_ExitsTwoNamingTheProblem
+                  - TrainCommand_Run_ExplicitPriorFile_IsTheInput
+
+              - id: SpeechTextEn-Training-TrainCommand-RecipeOverrides
+                title: >-
+                  The TrainCommand class shall accept experiment overrides of the fit recipe written as
+                  the option and its value in separate arguments, joined by an equals sign, or as a bare
+                  name and value, shall read their numbers with the invariant culture whatever the culture
+                  of the machine, shall train and record with the recipe the overrides produce, leaving the
+                  settings that are not overridden at the code's values, and shall then find the
+                  recorded recipe different from the code's when the record is checked.
+                justification: |
+                  Experiments with the recipe are how a better recipe is found, and a number written with a
+                  decimal point must mean the same on every machine. The record must name the recipe the
+                  model was really fitted with, so an experiment can be reproduced, and the check must not
+                  accept a recipe other than the one the code pins.
+                tests:
+                  - TrainCommand_Run_Overrides_AreRecordedWithTheInvariantCultureAndCheckNamesTheRecipe
+
+              - id: SpeechTextEn-Training-TrainCommand-PriorFittedWithTheRecipe
+                title: >-
+                  The TrainCommand class shall refuse to train, with the exit code 2, naming each difference
+                  and asking for the prior command with the same settings, writing no file, when the
+                  provenance carried by the prior file records a prune threshold, a natural-row weight, a
+                  prior regularization or a concept catalog version other than the recipe's, or when the prior
+                  was stored with another scale or temperature than the recipe's, whether or not a record exists
+                  (also in a model folder that has none), and shall still train over a prior that was fitted
+                  with the same settings, including the same experiment overrides.
+                justification: |
+                  Training never refits the prior, so a recipe that differs from the one the prior was fitted
+                  with would give headwords that were fitted with other settings than the prior they sit on,
+                  and a record that claimed otherwise. The prior says what it was fitted with in its own file,
+                  so the mismatch is found without any record: a fresh model folder and a folder whose record
+                  was deleted are refused too, before the model and the record are written, and the owner
+                  reruns the prior command with the recipe that is meant.
+                tests:
+                  - TrainCommand_Run_PriorFittedWithOtherSettings_ExitsTwoAndWritesNothing
+                  - TrainCommand_Run_FreshModelFolderWithOtherRecipeThanThePrior_ExitsTwoAndWritesNothing
+                  - TrainCommand_Run_PriorFittedWithTheSameOverrides_Trains
+
+              - id: SpeechTextEn-Training-TrainCommand-ExperimentGuard
+                title: >-
+                  The TrainCommand class shall write the committed model and record only for the committed run
+                  and shall give the exit code 2, writing nothing and leaving the committed model, record and
+                  prior byte for byte as they were, for any experiment that would write them: a prior file other
+                  than the committed one named with the prior option and no model folder (also one that is another
+                  file with the same bytes), a model folder that is the folder of a committed file, however it is
+                  spelled, so that only some of the committed files would be written, and a data folder that is not
+                  a data/text-en folder, whose committed locations cannot be told; and shall write the committed
+                  files when the run has none of these (also when the committed prior is named by a path that only
+                  spells it differently).
+                justification: |
+                  An experiment that overwrites the committed model or its record turns a trial into a change of
+                  the product without a review. The prior is an input of the model as much as the recipe is, so
+                  naming another prior is an experiment like an override; a model folder that is a committed
+                  folder would leave the committed files half replaced; and a data folder that is not the one of a
+                  repository would put the model into the folders around it. The decision is the one rule
+                  of the ArtifactGuard unit, shared by every command, and paths are compared as full paths so
+                  no spelling of a committed path escapes it.
+                tests:
+                  - TrainCommand_Run_CommittedRun_WritesTheCommittedFilesAndCheckIsCurrent
+                  - TrainCommand_Run_OtherPriorWithoutModelDirectory_ExitsTwoAndLeavesTheCommittedFilesAlone
+                  - TrainCommand_Run_PriorNamedByAnotherPathWithTheSameBytes_IsAnExperimentInput
+                  - TrainCommand_Run_ModelDirectoryIsACommittedFolder_ExitsTwoAndWritesNothing
+                  - TrainCommand_Run_DataFolderThatIsNotDataTextEn_ExitsTwoSayingToUseModelDir
+
               - id: SpeechTextEn-Training-TrainCommand-WritesModelAndRecord
                 title: >-
-                  The TrainCommand class shall train from the data folder, write a model file that the
-                  runtime can load and a record that can be read back, in the given model folder or, when
-                  none is given, at the committed locations of the repository, report the kept epoch count,
-                  the row visiting order and the hash of the model image, train with the keyed row visiting
-                  order when the experiment option asks for it and with the positional-then-keyed order
-                  otherwise,
-                  recording the order so that the check retrains with it, and write the evaluation and gate
-                  settings of the code into the record, whatever an existing record holds.
+                  The TrainCommand class shall train from the data folder and the prior file, write a model
+                  file that the runtime can load and a record that can be read back, in the given model
+                  folder or, when none is given, at the committed locations of the repository, and write the
+                  evaluation and gate settings of the code into the record, whatever an existing record
+                  holds.
                 justification: |
                   Training is only useful if its outputs are the files the runtime and the check consume,
                   written where the repository keeps them. The thresholds of the quality gate live in the
                   code, where a change is reviewed, and the record mirrors them; a retraining cannot move the
-                  gate, and an edited record is reported by the check. The visiting order changes the
-                  weights, so a model trained with either order must be reproducible from its record.
+                  gate, and an edited record is reported by the check.
                 tests:
                   - TrainCommand_Run_Fixture_WritesLoadableModelAndRecord
                   - TrainCommand_Run_ExistingRecord_WritesTheCodeEvaluationSettingsAndCheckReportsDrift
-                  - TrainCommand_Run_RowOrderKeyed_RecordsTheOrderAndChecksWithIt
+
+              - id: SpeechTextEn-Training-TrainCommand-Report
+                title: >-
+                  The TrainCommand class shall report on the output stream the number of training and
+                  development rows, the hash and weight count of the prior, the recipe, the development
+                  accuracy, the number of headword groups fitted and how many of them did not converge, the
+                  weight count and the sizes of the model, and the hash of the model image.
+                justification: |
+                  The owner judges a training from these lines: which prior and recipe produced the model,
+                  whether every group converged, and which model image it is, so that it can be compared
+                  with the record and with the check.
+                tests:
+                  - TrainCommand_Run_Fixture_WritesLoadableModelAndRecord
+
+              - id: SpeechTextEn-Training-TrainCommand-ModelSizeBudget
+                title: >-
+                  The TrainCommand class shall hold the size budget of the compressed model in one constant of
+                  1,000,000 bytes, shall give the exit code 2 with a message that names the size and the budget,
+                  writing no model and no record, when a trained model is larger than the budget, and shall
+                  accept a model of exactly the budget.
+                justification: |
+                  The model is embedded in the package and inflated and parsed at the first use, so its size
+                  is a cost to every user. The budget is an owner decision, not a property of the algorithm: it
+                  was 350,000 bytes while the model had to be small enough for the first study and it is
+                  1,000,000 bytes now, because accuracy and completeness matter more than bytes. One million
+                  bytes leaves room for months of added rows (about 15 to 30 bytes a row) over the model of
+                  about 350 KB and for the model without the shared concept prior (about 490 KB), and costs a
+                  few milliseconds to inflate and parse. A number kept in one constant and enforced by the
+                  command that writes the model cannot be forgotten by a later change.
+                tests:
+                  - TrainCommand_CheckSizeBudget_BoundaryOfTheBudget_AcceptsTheBudgetAndRefusesOneByteMore
+                  - TrainingSubsystem_CommittedModel_IsWithinTheSizeBudget
 
               - id: SpeechTextEn-Training-TrainCommand-Check
                 title: >-
-                  The TrainCommand class shall, with the check option, retrain with the settings of the
-                  record and give the exit code 0 when the model file and the record are what the
-                  retraining produces, including a model file that holds the same weights in a different
-                  compressed form, and shall give the exit code 1 and name what is stale when the training
-                  or development data changed, when a recorded setting or the tagger version changed so
-                  that the weights differ, when the model file holds other weights, is not a valid model or
-                  is missing, when the record is missing or not valid, and when the evaluation and gate
-                  settings of the record differ from the code's.
+                  The TrainCommand class shall, with the check option, retrain with the recipe of the
+                  record and the prior file and give the exit code 0 when the model file and the record are
+                  what the retraining produces, including a model file that holds the same weights in a
+                  different compressed form, and shall give the exit code 1 and name each way in which they
+                  differ: the training or development data, the part-of-speech tagger version, the concept
+                  catalog, the feature stream, the feature set, model binary format, inventory or trainer
+                  version, a recipe in
+                  the record that is not the code's or that no longer fits, a record whose prior block was
+                  made with other settings than the recipe's, a model file that holds other weights, is not
+                  a valid model or is missing, a record that is missing, not valid, of another schema or not
+                  in its canonical text form (an added or repeated property, other layout, line ends or a byte
+                  order mark), and evaluation and gate settings of the record that differ from the code's.
                 justification: |
-                  The check lets the build prove that the committed model is what the committed data and
-                  settings produce, and a model that no longer matches its inputs would ship weights nobody
+                  The check lets the build prove that the committed model is what the committed data, recipe
+                  and prior produce, and a model that no longer matches its inputs would ship weights nobody
                   can reproduce. The compressed bytes depend on the compression library, so only the content
                   may be compared, or the check would fail on another platform. Naming the cause tells the
                   owner whether to retrain, to revert or to restore a file.
@@ -82,4 +191,44 @@ sections:
                   - TrainCommand_Run_CheckAfterInputOrRecordChanged_ExitsOneNamingTheCause
                   - TrainCommand_Run_CheckAfterModelFileReplaced_ExitsOneNamingTheModelFile
                   - TrainCommand_Run_CheckMissingOrInvalidRecord_ExitsOne
+                  - TrainCommand_Run_CheckWithNotCanonicalRecord_ExitsOne
+                  - TrainCommand_Run_CheckAfterModelHeaderFormatVersionChanged_ExitsOneNamingTheFormat
                   - TrainCommand_Run_ExistingRecord_WritesTheCodeEvaluationSettingsAndCheckReportsDrift
+                  - TrainCommand_Run_Overrides_AreRecordedWithTheInvariantCultureAndCheckNamesTheRecipe
+
+              - id: SpeechTextEn-Training-TrainCommand-CheckPriorFile
+                title: >-
+                  The TrainCommand class shall, with the check option, verify the concept prior file by its
+                  hash against the prior block of the record without ever refitting it, shall require every
+                  field of the prior block (the hash, the weight count, the scale, the temperature and each
+                  field of the provenance) to equal what the prior file says about itself, naming the field,
+                  shall recompute the prior's held-out-lemma cross-validation only when the data and versions
+                  it reads are those the prior was fitted from, saying otherwise that the frozen prior was fitted
+                  on other data and its evidence is not recomputed, and shall give the exit code 1, naming the
+                  prior or the field, when the file differs from the one the record describes, is missing, is
+                  not valid, is of the previous file version or was fitted with another concept catalog, or any
+                  field of the block was edited; shall keep a current record current when the prior command is
+                  run again on unchanged inputs; and, when rows were added to the training data while the prior
+                  stays frozen, shall name the headwords' data as changed and not the prior, the training command
+                  then succeeding, leaving the prior file and the prior block unchanged, recording the new data hash
+                  of the headwords separately in the inputs, and making the check current again.
+                justification: |
+                  The prior is frozen and shared by every headword, so a change of it moves every word's
+                  weights and must be a deliberate step. Verifying the file by its hash, and never refitting
+                  it, is what makes a change of the shared layer visible. The block is a copy of the
+                  evidence the file carries, so it is compared with the file field by field and is never
+                  recomputed or relabeled from the data at hand: the normal maintenance case, new rows every
+                  batch with the prior frozen, must give a record that says the prior was fitted on data X
+                  and the headwords on data Y, and must pass its own check. The evidence is recomputed
+                  where it can be, on the data it was fitted from. A missing or damaged file is a stale
+                  input to report, not a crash.
+                tests:
+                  - TrainCommand_Run_CheckAfterPriorFileChanged_ExitsOneNamingThePrior
+                  - TrainCommand_Run_CheckWithMissingOrUnusablePrior_ExitsOneNamingThePrior
+                  - TrainCommand_Run_CheckAfterTrainPriorWithSameInputs_StaysCurrent
+                  - TrainCommand_Run_PriorFileOfTheOldFormat_IsRefusedAskingForTrainPrior
+                  - TrainCommand_Run_RowsAddedWhileThePriorIsFrozen_TrainSucceedsAndTheRecordStatesBothDataHashes
+                  - TrainCommand_Run_CheckRecordRelabelingThePriorAsFittedOnTheNewData_ExitsOne
+                  - TrainPriorCommand_Check_PriorBlockFieldEdited_ExitsOneNamingTheField
+                  - TrainPriorCommand_Check_PriorFileEvidenceEditedOnTheSameData_ExitsOneNamingTheCrossValidation
+                  - TrainPriorCommand_Train_AfterRowsAdded_KeepsThePriorAndItsProvenanceAndRecordsBothDataHashes

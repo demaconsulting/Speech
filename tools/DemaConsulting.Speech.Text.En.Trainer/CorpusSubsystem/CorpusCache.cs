@@ -212,7 +212,7 @@ internal sealed class CorpusSourceList
         problems.AddRange(new[] { 2, 3, 6, 7 }.Where(column => string.IsNullOrWhiteSpace(row[column])).Select(column => $"{location}: {Header[column]} is empty"));
 
         var year = row[4];
-        if (year != None && (!int.TryParse(year, NumberStyles.None, CultureInfo.InvariantCulture, out var value) || value > LatestYear))
+        if (year != None && (!TsvTable.TryParseCanonicalInt32(year, allowNegative: false, out var value) || value > LatestYear))
         {
             problems.Add($"{location}: year '{year}' is not a year of {LatestYear} or earlier, or '-'");
         }
@@ -283,7 +283,7 @@ internal sealed class CorpusSourceList
         }
 
         var shaValid = sha.Length == 64 && sha.All(static c => c is (>= '0' and <= '9') or (>= 'a' and <= 'f'));
-        var bytesValid = long.TryParse(bytes, NumberStyles.None, CultureInfo.InvariantCulture, out var size) && size > 0;
+        var bytesValid = TsvTable.TryParseCanonicalInt64(bytes, allowNegative: false, out var size) && size > 0;
         if (!shaValid || !bytesValid)
         {
             problems.Add($"{location}: the body pin must be a lowercase 64-digit SHA-256 and a positive byte count, or '-' in both");

@@ -15,8 +15,9 @@ package SpeechTextEn_ExternalEvaluationSubsystem {
              * maps byte offsets and dataset labels to readings and accounts for skipped rows (ExternalRowConversion),
              * the two adapters read the datasets (WikipediaHomographAdapter, HeteronymBenchAdapter), the record holds
              * only numbers, pins and our own reading identifiers (ExternalEvaluationRecord), and the command
-             * orchestrates them (EvaluateExternalCommand). External rows are evaluated through the
-             * TrainingSubsystem's evaluator and are never trained on or used to choose a setting. */
+             * orchestrates them (EvaluateExternalCommand). External rows are evaluated once with the model under test
+             * through the TrainingSubsystem's evaluator (one deterministic result per set, nothing retrained) and are
+             * never trained on or used to choose a setting. */
 
         metadata info : SoftwareInfo {
             testFiles = ("test/DemaConsulting.Speech.Text.En.Trainer.Tests/ExternalEvaluationSubsystemTests.cs");

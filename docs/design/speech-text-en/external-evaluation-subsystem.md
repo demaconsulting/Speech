@@ -20,7 +20,7 @@ only numbers. It contains the following units:
   adapter records to evaluator rows with the account of every skipped row
 - **WikipediaHomographAdapter**: the reader of the pinned WikipediaHomographData files
 - **HeteronymBenchAdapter**: the reader of the pinned English read set of heteronym-bench
-- **ExternalEvaluationRecord**: the seven deterministic tab-separated files of the external evaluation record
+- **ExternalEvaluationRecord**: the six deterministic tab-separated files of the external evaluation record
 - **EvaluateExternalCommand**: the command line entry of `evaluate-external`
 
 The datasets are third-party data and the committed pins and mapping are the only things the repository holds about them
@@ -37,8 +37,8 @@ standard output, and usage and input errors go to the standard error.
 
 The subsystem consumes the .NET base class library (the network is reached only by the default archive download, and
 only on request), the TrainingDataSubsystem (data folder discovery, sentence keys and the path test), the
-TrainingSubsystem (the corpus loader, `HeteronymEvaluator` for caller-supplied rows, `ModelSelection` for the seed
-study, `TrainingRecord`, `EvaluationRecord` and `EvaluateCommand` for the model file resolution) and the internals of
+TrainingSubsystem (the corpus loader, `HeteronymEvaluator` for caller-supplied rows,
+`TrainingRecord`, `EvaluationRecord` and `EvaluateCommand` for the model file resolution) and the internals of
 the Text.En library through `InternalsVisibleTo`. The classes live in the
 `DemaConsulting.Speech.Text.En.Trainer.ExternalEvaluationSubsystem` namespace. The committed inputs are
 `tools/DemaConsulting.Speech.Text.En.Trainer/external-sources.json` and `external-files.tsv` (the pins),
@@ -51,8 +51,7 @@ the record in `docs/evaluation/text-en/external/`. The cache is `data/text-en/ex
 folder, loads the pins, and has `ExternalSourceCache` make each needed source present and verified (fetching only when
 asked). Per requested set, an adapter reads the rows from the verified cache and `ExternalRowConverter` maps and filters
 them. Only after every pin, hash, mapping and row has been settled does it print anything: it evaluates each set through
-`HeteronymEvaluator.EvaluateRows`, prints the result, runs the seed study when asked (or when it writes or checks the
-record), and has `ExternalEvaluationRecord` write or compare the record.
+`HeteronymEvaluator.EvaluateRows`, prints the result, and has `ExternalEvaluationRecord` write or compare the record.
 
 **Fail closed (decision).** Everything that can make a figure meaningless is settled before the first figure is printed:
 the pins are consistent, every needed source is cached and every pinned file has its size and hash, both mapping files
@@ -67,13 +66,15 @@ sibling partial folder, verified in full and only then published, so a failed do
 the paths that the pins name are written, each limited to its pinned size.
 
 **Cache location (decision).** The cache must be the git-ignored `external` folder of the data folder, which is the
-default, or a folder outside the repository; any other folder inside the repository is refused before anything is
+default, or a folder entirely outside the repository (`CommittedArtifacts.RequireCacheFolder`, shared with the `corpus`
+command); any other folder inside the repository is refused before anything is
 written, so a dataset cannot be committed by accident.
 
-**External rows never reach training or selection (decision).** The seed study retrains the model with each evaluation
-seed through `ModelSelection` over the `TrainingCorpus`, which opens only the training, development and inventory
-files; the external rows are evaluated and are never part of a corpus. No setting is chosen from an external figure: the
-figures are informational and never gate a build.
+**External rows never reach training or selection (decision).** The command evaluates the model under test once for each
+set and retrains nothing: the fit is exact and deterministic, so one evaluation is the result and there is no study of
+repeated trainings. The `TrainingCorpus` that the command loads for the inventory opens only the training, development
+and inventory files; the external rows are evaluated and are never part of a corpus. No setting is chosen from an
+external figure: the figures are informational and never gate a build.
 
 **Output without dataset text (decision).** The console output and the record files hold counts, set and stratum names,
 the repository's own reading identifiers and the pins. A sentence, a target word, an item identifier or a label of a

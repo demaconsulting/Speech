@@ -1,10 +1,11 @@
 ---
 # Software Unit Requirements for ModelSelection
 #
-# These requirements describe the design-level behavior of the ModelSelection unit, the part of the Text.En
-# trainer that chooses the epoch count and the calibration temperature on the development set and builds the
-# model image, decomposing the parent SpeechTextEn TrainingSubsystem requirements. Each requirement states one
-# observable behavior.
+# These requirements describe the design-level behavior of the ModelSelection unit (and the TrainedModel and FitReport
+# values that are documented with it), the part of the Text.En trainer that builds the model from the per-headword fit
+# and the frozen concept prior with the pinned recipe and reports how the model does on the development rows,
+# decomposing the parent SpeechTextEn TrainingSubsystem requirements. Nothing is chosen from the data. Each requirement
+# states one observable behavior.
 #
 # Covered by test/DemaConsulting.Speech.Text.En.Trainer.Tests/TrainingSubsystem/ModelSelectionTests.cs.
 
@@ -15,46 +16,106 @@ sections:
         sections:
           - title: ModelSelection Requirements
             requirements:
-              - id: SpeechTextEn-Training-ModelSelection-Selection
+              - id: SpeechTextEn-Training-ModelSelection-PinnedTemperature
                 title: >-
-                  The ModelSelection class shall, from the development rows only, keep the earliest epoch
-                  at which the most natural development rows are decided correctly (all development rows
-                  when there are no natural ones, the first epoch when there are none), and shall choose as
-                  the calibration temperature the value of a fixed grid that gives the smallest loss on those
-                  rows (one when there are none) and store it in the model.
+                  The ModelSelection class shall store in the model the calibration temperature and the scale
+                  of the fit settings, whatever the data say.
                 justification: |
-                  More epochs fit the training data better but can fit the examples' quirks instead of
-                  the language. The development set, which the model never learns from, is where the
-                  choice can be made honestly, and preferring the earliest of equal epochs keeps the
-                  choice stable. The confidence the runtime reports is only a probability a host can
-                  compare with a threshold if the temperature is fitted on examples that were not trained
-                  on.
+                  The confidence the runtime reports and the curated cue bonuses of the classifier depend on
+                  the temperature, so it is a pinned part of the recipe and not a number fitted to the data. A
+                  temperature that moved with the data would change what every cue is worth without any review.
                 tests:
-                  - ModelSelection_Train_Fixture_KeepsTheEarliestEpochWithTheMostNaturalDevRowsCorrect
-                  - ModelSelection_Train_NoNaturalDevRows_SelectsOnAllDevRows
-                  - ModelSelection_Train_NoDevRows_KeepsFirstEpochAtTemperatureOne
-                  - ModelSelection_Train_Fixture_TemperatureMinimizesTheLossOnTheSelectionRows
+                  - ModelSelection_Train_Fixture_StoresThePinnedTemperatureAndScale
+
+              - id: SpeechTextEn-Training-ModelSelection-DevelopmentAccuracy
+                title: >-
+                  The ModelSelection class shall report how many of the aligned, ambiguous development rows,
+                  and how many of the natural ones among them, the trained model decides correctly, with the
+                  number of rows scored, and shall report zero counts when there are no development rows.
+                justification: |
+                  The development rows are the honest measure of the model while it is being tuned, because
+                  the model never learns from them. The owner must see the accuracy with every training, and
+                  an empty development set is a valid state that must not fail.
+                tests:
+                  - ModelSelection_Train_Fixture_ReportsTheDevelopmentAccuracy
+                  - ModelSelection_Train_NoDevRows_ReportsZeroCounts
+
+              - id: SpeechTextEn-Training-ModelSelection-CalibrationLoss
+                title: >-
+                  The ModelSelection class shall report the negative log-likelihood of the labeled reading at
+                  the stored temperature, in millionths, over the natural development rows, or over all
+                  development rows when there is no natural one, and zero when there is no development row.
+                justification: |
+                  The loss shows whether the stored temperature gives probabilities that fit examples that
+                  were not trained on, which the confidence a host compares with a threshold relies on. The
+                  natural rows are the examples closest to the text the analyzer meets.
+                tests:
+                  - ModelSelection_Train_Fixture_ReportsTheDevelopmentAccuracy
+                  - ModelSelection_Train_NoNaturalDevRows_CalibratesOnAllDevRows
+                  - ModelSelection_Train_NoDevRows_ReportsZeroCounts
 
               - id: SpeechTextEn-Training-ModelSelection-Images
                 title: >-
                   The ModelSelection class shall build the model both as a compressed file and as an
-                  uncompressed image that hold the same weights, shall report the hash and size of the
-                  uncompressed image and the counts of the rows used and skipped, and shall give
-                  byte-identical uncompressed images and identical results for the same corpus and settings.
+                  uncompressed image that hold the same weights, shall report the hash and the size of the
+                  uncompressed image, and shall give byte-identical uncompressed images and identical
+                  results for the same corpus, prior and settings.
                 justification: |
-                  The runtime refuses a model whose inventory or feature set does not fit, and the owner
-                  must be able to tell which data produced a model. The uncompressed image is what is
-                  compared and hashed, because the bytes of a compressed file depend on the compression
-                  library, and the model is checked for staleness by retraining it, so the same inputs must
-                  give the same model.
+                  The uncompressed image is what is compared and hashed, because the bytes of a compressed
+                  file depend on the compression library, and the model is checked for staleness by
+                  retraining it, so the same inputs must give the same model.
                 tests:
                   - ModelSelection_Train_SameInputsTwice_GivesIdenticalImages
+
+              - id: SpeechTextEn-Training-ModelSelection-FitReport
+                title: >-
+                  The ModelSelection class shall report the number of fitted headword groups, the number of
+                  stored weights, the number of groups whose solver did not converge, the most solver
+                  iterations of any group and the name of the slowest group.
+                justification: |
+                  A model whose slowest group is close to the iteration limit is one data edit away from a
+                  failed training. The owner must see how much room the recipe has before it runs out.
+                tests:
+                  - ModelSelection_Train_SameInputsTwice_GivesIdenticalImages
+
+              - id: SpeechTextEn-Training-ModelSelection-ModelIdentity
+                title: >-
+                  The ModelSelection class shall record trainer version 3 in the model header and in the
+                  training inputs, and in the inputs the version and the hash of the embedded concept
+                  catalog and the hash of the concept prior file.
+                justification: |
+                  A model is only valid for the algorithm, the concept catalog and the frozen prior it was
+                  trained with. Recording them lets the check tell a stale model from a current one, and the
+                  version tells a reader what kind of training produced the weights.
+                tests:
+                  - ModelSelection_Train_Fixture_RecordsTrainerVersion3AndTheConceptIdentity
+
+              - id: SpeechTextEn-Training-ModelSelection-PriorStored
+                title: >-
+                  The ModelSelection class shall store the weights of the concept prior in the model image,
+                  and shall refuse a prior that was stored with another scale or temperature than the
+                  settings.
+                justification: |
+                  The runtime adds the prior's weights to every score, and each headword was fitted around
+                  them, so the model is only correct with the same prior stored in it.
+                tests:
+                  - ModelSelection_Train_WithPrior_StoresThePriorInTheImage
+
+              - id: SpeechTextEn-Training-ModelSelection-InputsRecord
+                title: >-
+                  The ModelSelection class shall summarize what a corpus and a prior hold as the training
+                  inputs: the data hash, the feature-set version and the numbers of rows read and used.
+                justification: |
+                  The training record has to show which data produced a model and how many rows could not
+                  teach it anything, so that a row lost to alignment is noticed.
+                tests:
+                  - ModelSelection_BuildInputs_Fixture_CountsTheRows
 
               - id: SpeechTextEn-Training-ModelSelection-SettingsValidation
                 title: >-
                   The ModelSelection class shall throw InvalidDataException for invalid settings and
-                  ArgumentNullException for a null corpus.
+                  ArgumentNullException for a missing corpus, settings or prior.
                 justification: |
                   Invalid settings have to fail at once with a clear exception.
                 tests:
-                  - ModelSelection_Train_InvalidSettings_ThrowsInvalidDataException
+                  - ModelSelection_Train_InvalidArguments_Throws

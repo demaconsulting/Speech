@@ -45,8 +45,9 @@ whose sentence is a training sentence with other case and punctuation is kept, a
 
 ##### Mapping
 
-**Tests**: `ReadingIdMap_Load_ValidFile_MapsLabels`, `ReadingIdMap_Load_InvalidFile_Throws` (a theory over seven
-cases), `ReadingIdMap_Load_InvalidUtf8_Throws`, `ExternalRowConverter_Convert_MappedRows_CarryReadingIdAndStratum`
+**Tests**: `ReadingIdMap_Load_ValidFile_MapsLabels`, `ReadingIdMap_Load_InvalidFile_Throws` (a theory over thirteen
+cases, among them a missing final line feed, an extra one, a byte order mark and carriage returns),
+`ReadingIdMap_Load_InvalidUtf8_Throws`, `ExternalRowConverter_Convert_MappedRows_CarryReadingIdAndStratum`
 
 The mapped rows carry the reading identifier and the stratum, keep the offsets and are clustered by sentence or one row
 per cluster as the set was asked.

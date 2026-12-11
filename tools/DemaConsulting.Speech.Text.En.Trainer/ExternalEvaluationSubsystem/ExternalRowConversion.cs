@@ -224,6 +224,7 @@ internal sealed class ReadingIdMap
         }
 
         var readings = new Dictionary<string, string>(StringComparer.Ordinal);
+        var rendered = new StringBuilder(expectedHeader).Append('\n');
         for (var i = 1; i < lines.Length; i++)
         {
             if (i == lines.Length - 1 && lines[i].Length == 0)
@@ -246,6 +247,14 @@ internal sealed class ReadingIdMap
             {
                 throw new InvalidDataException($"{name}:{i + 1}: the label '{cells[0]}' is mapped more than once");
             }
+
+            rendered.Append(cells[0]).Append('\t').Append(cells[1]).Append('\n');
+        }
+
+        // One accepted text: the file is the rendering of the rows it holds (no byte order mark, no carriage return, one final line feed)
+        if (!string.Equals(text, rendered.ToString(), StringComparison.Ordinal))
+        {
+            throw new InvalidDataException($"{name}: the file is not in its canonical text form (it differs from the rendering of its own rows)");
         }
 
         return new ReadingIdMap(readings);

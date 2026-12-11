@@ -33,7 +33,9 @@ or ends outside the sentence, or whose start or end falls inside a multi-byte ch
 character is above U+007F.
 
 **The mapping.** `ReadingIdMap.Load(path, header, inventory)` reads the file as strict UTF-8, requires the exact header,
-two non-empty cells in every row, no label twice and a reading identifier that is in the inventory. The mapping contains
+two non-empty cells in every row, no label twice and a reading identifier that is in the inventory, and then that the
+whole text equals the rendering of the rows it read (the header, each row as `label TAB reading`, one final line feed),
+so a byte order mark, a carriage return or a missing or extra final line feed is refused. The mapping contains
 identifiers only: the dataset's label and our reading identifier.
 
 **Conversion.** `Convert(setName, read, map, inventory, trainDevKeys, clusterBySentence)` starts the skip counts from

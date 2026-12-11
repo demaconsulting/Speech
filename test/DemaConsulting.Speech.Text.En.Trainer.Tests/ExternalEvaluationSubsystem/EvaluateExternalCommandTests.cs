@@ -6,15 +6,15 @@ namespace DemaConsulting.Speech.Text.En.Trainer.Tests.ExternalEvaluationSubsyste
 
 /// <summary>
 ///     Unit tests for <see cref="EvaluateExternalCommand"/>: the command line, the cache guard, the fetch option, the
-///     fail-closed behavior, the printed report, the seed study and the write and check of the external record, run in
+///     fail-closed behavior, the printed report and the write and check of the external record, run in
 ///     memory on a trained fixture model and fake archives.
 /// </summary>
 public sealed class EvaluateExternalCommandTests
 {
-    /// <summary>The names of the seven record files in ordinal order.</summary>
+    /// <summary>The names of the six record files in ordinal order.</summary>
     private static readonly string[] RecordFiles =
     [
-        "by-source.tsv", "confidence.tsv", "conversion.tsv", "per-reading.tsv", "seeds.tsv", "sources.tsv", "summary.tsv",
+        "by-source.tsv", "confidence.tsv", "conversion.tsv", "per-reading.tsv", "sources.tsv", "summary.tsv",
     ];
 
     /// <summary>Proves help prints the usage and exits with zero.</summary>
@@ -277,33 +277,28 @@ public sealed class EvaluateExternalCommandTests
         AssertNoDatasetText(rig.External.Content, output + error);
     }
 
-    /// <summary>Proves the seed study prints the model of each evaluation seed with its figures and the mean, minimum and maximum of each set, consistent with the per-seed lines.</summary>
+    /// <summary>Proves the removed seed study is gone: --seeds is an unknown option, and a run prints no seed line and retrains nothing.</summary>
     [Fact]
-    public void EvaluateExternalCommand_Run_Seeds_PrintsEachSeedAndSpread()
+    public void EvaluateExternalCommand_Run_SeedsOption_IsRemovedAndNoSeedLinesArePrinted()
     {
         // Arrange
         using var rig = new ExternalEvaluationRig();
 
         // Act
-        var (exitCode, output, _) = rig.Run("--fetch", "--seeds");
+        var removed = rig.Run("--fetch", "--seeds");
+        var run = rig.Run("--fetch");
 
-        // Assert: seeds 1 to 5, each with a model hash and a line per set that carries an interval
-        Assert.Equal(0, exitCode);
-        var hashes = Regex.Matches(output, @"seed (\d+): model image sha256 ([0-9a-f]{64})");
-        Assert.Equal(["1", "2", "3", "4", "5"], hashes.Select(static match => match.Groups[1].Value));
-        foreach (var set in new[] { "whd-eval", "whd-train", "bench" })
-        {
-            var perSeed = Regex.Matches(output, $@"seed (\d+): set {set}: accuracy (\d+)\.(\d\d)%, improvement over own-UPOS [+-]?\d+\.\d\d%, interval \[[+-]?\d+\.\d\d%, [+-]?\d+\.\d\d%\]");
-            Assert.Equal(["1", "2", "3", "4", "5"], perSeed.Select(static match => match.Groups[1].Value));
-            var basisPoints = perSeed.Select(static match => (int.Parse(match.Groups[2].Value) * 100) + int.Parse(match.Groups[3].Value)).ToList();
-            var mean = (int)(((2L * basisPoints.Sum()) + basisPoints.Count) / (2 * basisPoints.Count));
-            Assert.Contains($"seeds {set}: mean {Percent(mean)}, min {Percent(basisPoints.Min())}, max {Percent(basisPoints.Max())}", output, StringComparison.Ordinal);
-        }
+        // Assert
+        Assert.Equal(2, removed.ExitCode);
+        Assert.Contains("unknown option '--seeds'", removed.Error, StringComparison.Ordinal);
+        Assert.Equal(0, run.ExitCode);
+        Assert.DoesNotContain("seed", run.Output, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("--seeds", EvaluateExternalCommand.Usage, StringComparison.Ordinal);
     }
 
-    /// <summary>Proves the models the seed study trains are the same whatever the external content is, so external data cannot influence training.</summary>
+    /// <summary>Proves the external content cannot influence the model: the model under test is the same whatever the external content is, and only the figures on the external rows differ.</summary>
     [Fact]
-    public void EvaluateExternalCommand_Run_Seeds_AreIndependentOfExternalContent()
+    public void EvaluateExternalCommand_Run_ExternalContent_ChangesOnlyTheFigures()
     {
         // Arrange: a second external source with other sentences and the opposite labels
         var other = ExternalContent.Standard();
@@ -315,20 +310,17 @@ public sealed class EvaluateExternalCommandTests
         using var second = new ExternalEvaluationRig(other);
 
         // Act
-        var firstRun = first.Run("--fetch", "--seeds");
-        var secondRun = second.Run("--fetch", "--seeds");
+        var firstRun = first.Run("--fetch");
+        var secondRun = second.Run("--fetch");
 
-        // Assert: every seed trains the same model, equal to the model under test for the first seed, while the figures on the external rows differ
+        // Assert
         Assert.Equal(0, firstRun.ExitCode);
         Assert.Equal(0, secondRun.ExitCode);
-        var firstHashes = SeedHashes(firstRun.Output);
-        Assert.Equal(5, firstHashes.Count);
-        Assert.Equal(firstHashes, SeedHashes(secondRun.Output));
-        Assert.Equal(ModelHash(firstRun.Output), firstHashes[0]);
+        Assert.Equal(ModelHash(firstRun.Output), ModelHash(secondRun.Output));
         Assert.NotEqual(AccuracyLines(firstRun.Output), AccuracyLines(secondRun.Output));
     }
 
-    /// <summary>Proves writing the record twice gives byte-identical files, and the files are the seven expected ones.</summary>
+    /// <summary>Proves writing the record twice gives byte-identical files, and the files are the six expected ones.</summary>
     [Fact]
     public void EvaluateExternalCommand_Run_WriteTwice_ProducesIdenticalFiles()
     {
@@ -349,6 +341,37 @@ public sealed class EvaluateExternalCommandTests
         Assert.All(RecordFiles, name => Assert.Equal(File.ReadAllBytes(Path.Combine(first, name)), File.ReadAllBytes(Path.Combine(second, name))));
     }
 
+    /// <summary>Proves the external record folder holds exactly the record: an obsolete seeds.tsv or another unexpected file makes --check exit one and name it while the record files alone are current, a README is allowed, and --write deletes the obsolete file and says so.</summary>
+    [Fact]
+    public void EvaluateExternalCommand_Run_UnexpectedFilesInTheRecordFolder_CheckNamesThemAndWriteDeletesTheObsoleteOnes()
+    {
+        // Arrange
+        using var rig = new ExternalEvaluationRig();
+        rig.Run("--fetch", "--write", "--record-dir", rig.RecordDirectory);
+        File.WriteAllText(Path.Combine(rig.RecordDirectory, "README.md"), "# External\n");
+        var clean = rig.Run("--check", "--record-dir", rig.RecordDirectory);
+        File.WriteAllText(Path.Combine(rig.RecordDirectory, "seeds.tsv"), "old\n");
+        File.WriteAllText(Path.Combine(rig.RecordDirectory, "cache-pointer.txt"), "somewhere\n");
+
+        // Act
+        var stale = rig.Run("--check", "--record-dir", rig.RecordDirectory);
+        var write = rig.Run("--write", "--record-dir", rig.RecordDirectory);
+        var after = rig.Run("--check", "--record-dir", rig.RecordDirectory);
+
+        // Assert
+        Assert.Equal(0, clean.ExitCode);
+        Assert.Equal(1, stale.ExitCode);
+        Assert.Contains("STALE: seeds.tsv is not part of the external evaluation record (a file of an earlier layout", stale.Output, StringComparison.Ordinal);
+        Assert.Contains("STALE: cache-pointer.txt is not part of the external evaluation record", stale.Output, StringComparison.Ordinal);
+        Assert.Contains("FAILED (2 files)", stale.Output, StringComparison.Ordinal);
+        Assert.Equal(0, write.ExitCode);
+        Assert.Contains("removed seeds.tsv", write.Output, StringComparison.Ordinal);
+        Assert.False(File.Exists(Path.Combine(rig.RecordDirectory, "seeds.tsv")));
+        Assert.True(File.Exists(Path.Combine(rig.RecordDirectory, "cache-pointer.txt")));
+        Assert.Equal(1, after.ExitCode);
+        Assert.Contains("FAILED (1 files)", after.Output, StringComparison.Ordinal);
+    }
+
     /// <summary>Proves checking a current record exits zero, and checking an edited record, a record with a missing file and a missing record exits one and names the files.</summary>
     [Fact]
     public void EvaluateExternalCommand_Run_CheckStaleOrMissingRecord_ExitsOneNamingFile()
@@ -358,7 +381,7 @@ public sealed class EvaluateExternalCommandTests
         rig.Run("--fetch", "--write", "--record-dir", rig.RecordDirectory);
         var current = rig.Run("--check", "--record-dir", rig.RecordDirectory);
         File.AppendAllText(Path.Combine(rig.RecordDirectory, "summary.tsv"), "tampered\n");
-        File.Delete(Path.Combine(rig.RecordDirectory, "seeds.tsv"));
+        File.Delete(Path.Combine(rig.RecordDirectory, "conversion.tsv"));
 
         // Act
         var stale = rig.Run("--check", "--record-dir", rig.RecordDirectory);
@@ -369,10 +392,90 @@ public sealed class EvaluateExternalCommandTests
         Assert.Contains("--check: OK", current.Output, StringComparison.Ordinal);
         Assert.Equal(1, stale.ExitCode);
         Assert.Contains("STALE: summary.tsv", stale.Output, StringComparison.Ordinal);
-        Assert.Contains("STALE: seeds.tsv", stale.Output, StringComparison.Ordinal);
+        Assert.Contains("STALE: conversion.tsv", stale.Output, StringComparison.Ordinal);
         Assert.Contains("FAILED (2 files)", stale.Output, StringComparison.Ordinal);
         Assert.Equal(1, missing.ExitCode);
         Assert.All(RecordFiles, name => Assert.Contains($"STALE: {name}", missing.Output, StringComparison.Ordinal));
+    }
+
+    /// <summary>
+    ///     Proves the external evaluation record is written into the committed folder only by the committed run: another model folder or other
+    ///     pins is an experiment (exit 2 with nothing fetched or written), and so is a record folder spelled through a path that leads to the
+    ///     committed folder; a scratch record folder works.
+    /// </summary>
+    [Fact]
+    public void EvaluateExternalCommand_Run_WriteOfAnExperiment_ExitsTwoAndLeavesTheCommittedFolderAlone()
+    {
+        // Arrange: the rig's model folder and fake pins are not the committed model and pins
+        using var rig = new ExternalEvaluationRig();
+
+        // Act
+        var plain = rig.Run("--fetch", "--write");
+        var alias = rig.Run("--fetch", "--write", "--record-dir", "docs/evaluation/other/../text-en/external");
+        var scratch = rig.Run("--fetch", "--write", "--record-dir", rig.RecordDirectory);
+
+        // Assert
+        Assert.Equal(2, plain.ExitCode);
+        Assert.Equal(2, alias.ExitCode);
+        Assert.All(new[] { plain, alias }, result =>
+        {
+            Assert.Contains("make this run an experiment", result.Error, StringComparison.Ordinal);
+            Assert.Contains("the model", result.Error, StringComparison.Ordinal);
+            Assert.Contains("--pins", result.Error, StringComparison.Ordinal);
+            Assert.Equal(string.Empty, result.Output);
+        });
+        Assert.False(Directory.Exists(rig.Training.CommittedEvaluationDirectory));
+        Assert.Equal(0, scratch.ExitCode);
+        Assert.Equal(RecordFiles, ExternalSourceFixture.FilesBelow(rig.RecordDirectory));
+        Assert.False(Directory.Exists(rig.Training.CommittedEvaluationDirectory));
+    }
+
+    /// <summary>
+    ///     Proves the committed run (the committed model, record and pins; no --model-dir) writes the committed external folder and checks as
+    ///     current, and that a record folder that is the evaluation record's folder rather than the external one's own is refused.
+    /// </summary>
+    [Fact]
+    public void EvaluateExternalCommand_Run_CommittedRun_WritesTheCommittedExternalFolder()
+    {
+        // Arrange: the committed model, record and prior, and the fake pins at the committed place of the pins
+        using var training = new TrainingFixture();
+        CommandHarness.TrainCommitted(training);
+        using var external = new ExternalSourceFixture(training, null);
+        File.Copy(external.PinsPath, Path.Combine(training.TrainerDirectory, "external-sources.json"));
+        File.Copy(Path.Combine(Path.GetDirectoryName(external.PinsPath)!, "external-files.tsv"), Path.Combine(training.TrainerDirectory, "external-files.tsv"));
+        var cache = external.NewFolder("cache");
+
+        // Act
+        var parent = CommandHarness.EvaluateExternal(training, external.Fetcher(), "--cache", cache, "--fetch", "--write", "--record-dir", "docs/evaluation/text-en");
+        var write = CommandHarness.EvaluateExternal(training, external.Fetcher(), "--cache", cache, "--fetch", "--write");
+        var check = CommandHarness.EvaluateExternal(training, external.Fetcher(), "--cache", cache, "--check");
+
+        // Assert
+        Assert.Equal(2, parent.ExitCode);
+        Assert.Contains("is inside the repository", parent.Error, StringComparison.Ordinal);
+        Assert.Equal(0, write.ExitCode);
+        Assert.Equal(RecordFiles, ExternalSourceFixture.FilesBelow(training.CommittedExternalDirectory));
+        Assert.Equal(0, check.ExitCode);
+        Assert.Contains("--check: OK", check.Output, StringComparison.Ordinal);
+    }
+
+    /// <summary>Proves the model file named with --model has no committed record taken for it: without a record beside it the evaluation settings are the code's, and its run still evaluates.</summary>
+    [Fact]
+    public void EvaluateExternalCommand_Run_ModelFileOfAnotherOrigin_EvaluatesWithTheCodeSettings()
+    {
+        // Arrange
+        using var rig = new ExternalEvaluationRig();
+        var lonely = rig.External.NewFolder("lonely");
+        Directory.CreateDirectory(lonely);
+        var model = Path.Combine(lonely, "heteronyms.bin");
+        File.Copy(Path.Combine(rig.ModelDirectory, "heteronyms.bin"), model);
+
+        // Act
+        var (exitCode, output, _) = CommandHarness.EvaluateExternal(rig.Training, rig.External.Fetcher(), "--model", model, "--pins", rig.External.PinsPath, "--cache", rig.CacheDirectory, "--fetch");
+
+        // Assert
+        Assert.Equal(0, exitCode);
+        Assert.Contains($"model {model}", output, StringComparison.Ordinal);
     }
 
     /// <summary>
@@ -386,21 +489,6 @@ public sealed class EvaluateExternalCommandTests
         Assert.All(content.Sentences, sentence => Assert.DoesNotContain(sentence, text, StringComparison.Ordinal));
         Assert.All(content.Labels, label => Assert.DoesNotContain(label, text, StringComparison.Ordinal));
     }
-
-    /// <summary>
-    ///     Formats basis points as a percentage with two decimals.
-    /// </summary>
-    /// <param name="basisPoints">The value in basis points.</param>
-    /// <returns>The text, for example <c>96.17%</c>.</returns>
-    private static string Percent(int basisPoints) => $"{basisPoints / 100}.{basisPoints % 100:00}%";
-
-    /// <summary>
-    ///     Gets the model hash of each seed line of the output in seed order.
-    /// </summary>
-    /// <param name="output">The output.</param>
-    /// <returns>The hashes.</returns>
-    private static List<string> SeedHashes(string output) =>
-        [.. Regex.Matches(output, @"seed \d+: model image sha256 ([0-9a-f]{64})").Select(static match => match.Groups[1].Value)];
 
     /// <summary>
     ///     Gets the hash of the model under test from the first line of the output.

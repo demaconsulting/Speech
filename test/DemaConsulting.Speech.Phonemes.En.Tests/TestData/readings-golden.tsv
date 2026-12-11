@@ -32,7 +32,7 @@ approximate.verb	e2e	The machine can approximate the value quickly.	approximate	
 articulate.adj	e2e	She is an articulate and confident speaker.	articulate	AA0 R T IH1 K Y AH0 L AH0 T
 articulate.verb	e2e	He struggled to articulate his feelings.	articulate	AA0 R T IH1 K Y AH0 L EY2 T
 associate.adj-noun	e2e	He is an associate of the firm.	associate	AH0 S OW1 S IY0 AH0 T
-associate.verb	forced	People often associate red with danger.	associate	AH0 S OW1 S IY0 EY2 T
+associate.verb	e2e	People often associate red with danger.	associate	AH0 S OW1 S IY0 EY2 T
 attribute.noun	e2e	Patience is an important attribute in a teacher.	attribute	AE1 T R AH0 B Y UW2 T
 attribute.verb	e2e	Historians attribute the poem to a monk.	attribute	AH0 T R IH1 B Y UW2 T
 augment.noun	e2e	In Greek grammar, the augment marks the past tense.	augment	AO1 G M AH0 N T
@@ -254,7 +254,7 @@ misuse.verb	e2e	Do not misuse the equipment.	misuse	M IH0 S Y UW1 Z
 mobile.city	e2e	We took the bus to Mobile, Alabama.	Mobile	M OW0 B IY1 L
 mobile.movable	e2e	She answered her mobile phone.	mobile	M OW1 B AH0 L
 mobile.sculpture	e2e	A colorful mobile hung above the crib.	mobile	M OW1 B IY2 L
-moderate.adj-noun	forced	The weather was moderate all week.	moderate	M AA1 D ER0 AH0 T
+moderate.adj-noun	e2e	The weather was moderate all week.	moderate	M AA1 D ER0 AH0 T
 moderate.verb	e2e	A teacher will moderate the debate.	moderate	M AA1 D ER0 EY2 T
 mope.verb	e2e	She moped around the house all day.	moped	M OW1 P T
 moped.noun	e2e	He rode his moped to work.	moped	M OW1 P EH0 D
@@ -317,7 +317,7 @@ ravel.tangle	e2e	The cat began to ravel the wool.	ravel	R AE1 V AH0 L
 read.past	e2e	Yesterday I read the whole book.	read	R EH1 D
 read.present	e2e	Please read the next page aloud.	read	R IY1 D
 reading.act	e2e	She enjoys reading before bed.	reading	R IY1 D IH0 NG
-reading.town	forced	We took the train to Reading, England.	Reading	R EH1 D IH0 NG
+reading.town	e2e	We took the train to Reading, England.	Reading	R EH1 D IH0 NG
 rebel.noun	e2e	The rebel fled into the hills.	rebel	R EH1 B AH0 L
 rebel.verb	e2e	Teenagers often rebel against their parents.	rebel	R IH0 B EH1 L
 recall.noun	e2e	The company announced a recall of the toys.	recall	R IY1 K AO2 L
@@ -327,7 +327,7 @@ recharge.verb	e2e	Please recharge the battery.	recharge	R IY0 CH AA1 R JH
 record.noun	e2e	She broke the world record.	record	R EH1 K ER0 D
 record.verb	e2e	They record the songs in a studio.	record	R AH0 K AO1 R D
 recount.again	e2e	Officials will recount the votes by hand.	recount	R IY2 K AW1 N T
-recount.narrate	forced	He will recount the story of his trip.	recount	R IH0 K AW1 N T
+recount.narrate	e2e	He will recount the story of his trip.	recount	R IH0 K AW1 N T
 refund.noun	e2e	I asked for a refund.	refund	R IY1 F AH2 N D
 refund.verb	e2e	The store will refund your money.	refund	R IH0 F AH1 N D
 refuse.noun	e2e	The truck collects refuse every Friday.	refuse	R EH1 F Y UW2 S

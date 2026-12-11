@@ -3,7 +3,7 @@
 #
 # These requirements describe the design-level behavior of the EvaluateExternalCommand unit, the command line entry
 # of the trainer's evaluate-external command: it checks the options, guards the cache location, fetches on request,
-# converts and evaluates the external sets, runs the seed study and writes or verifies the external evaluation
+# converts and evaluates the external sets once with the shipped model and writes or verifies the external evaluation
 # record, decomposing the parent SpeechTextEn ExternalEvaluationSubsystem requirements. Each requirement states one
 # observable behavior.
 #
@@ -34,6 +34,7 @@ sections:
                   - EvaluateExternalCommand_Run_UnknownSetOrWriteWithCheck_ExitsTwo
                   - EvaluateExternalCommand_Run_MissingPinsOrModel_ExitsTwo
                   - EvaluateExternalCommand_Run_CacheInRepositoryOutsideIgnoredFolder_ExitsTwo
+                  - EvaluateExternalCommand_Run_CacheLinkedIntoRepository_ExitsTwo
                   - EvaluateExternalCommand_Run_DefaultAndOutsideCache_AreAccepted
 
               - id: SpeechTextEn-ExternalEvaluation-EvaluateExternalCommand-FetchOption
@@ -49,6 +50,7 @@ sections:
                 tests:
                   - EvaluateExternalCommand_Run_SetSelection_FetchesAndEvaluatesOnlyNeededSources
                   - EvaluateExternalCommand_Run_MalformedData_ExitsTwoWithNoFigures
+                  - EvaluateExternalCommand_Run_MalformedBenchPosition_ExitsTwoWithNoFigures
 
               - id: SpeechTextEn-ExternalEvaluation-EvaluateExternalCommand-Report
                 title: >-
@@ -56,24 +58,32 @@ sections:
                   and skipped by reason, the accuracy of the model with its interval, the three
                   baselines, the improvement over the own-part-of-speech baseline with its interval and
                   the parity of the trainer and the analyzer, and no sentence, target word or label of an
-                  external dataset, and shall, on request, retrain the model with each evaluation seed
-                  from the training data alone and print the accuracy of every seed with the mean,
-                  minimum and maximum.
+                  external dataset.
                 justification: |
                   The owner reads this output as the result. It has to show what the model adds and how
-                  much of the dataset it covers, it must not carry any text of the licensed datasets, and
-                  the seed study shows how much of a figure is the model and how much is the seed while
-                  the retrained models, which do not depend on the external content, show that the
-                  external sets are measured and never trained on.
+                  much of the dataset it covers, and it must not carry any text of the licensed datasets.
                 tests:
                   - EvaluateExternalCommand_Run_Report_PrintsCountsBaselinesAndIntervalsWithoutDatasetText
-                  - EvaluateExternalCommand_Run_Seeds_PrintsEachSeedAndSpread
-                  - EvaluateExternalCommand_Run_Seeds_AreIndependentOfExternalContent
+
+              - id: SpeechTextEn-ExternalEvaluation-EvaluateExternalCommand-SingleResult
+                title: >-
+                  The EvaluateExternalCommand unit shall evaluate the model under test once for each set,
+                  print and record one deterministic result for the set, retrain nothing, accept no option
+                  to run a study of repeated trainings, and give the same model hash whatever the content
+                  of the external datasets, so that only the figures on the external rows differ.
+                justification: |
+                  The fit is exact and deterministic, so one evaluation of the shipped model is the result,
+                  and the external rows are measured and never trained on or used to choose anything.
+                  Showing that another content changes the figures and nothing else keeps the external sets
+                  honest.
+                tests:
+                  - EvaluateExternalCommand_Run_SeedsOption_IsRemovedAndNoSeedLinesArePrinted
+                  - EvaluateExternalCommand_Run_ExternalContent_ChangesOnlyTheFigures
 
               - id: SpeechTextEn-ExternalEvaluation-EvaluateExternalCommand-WriteAndCheck
                 title: >-
                   The EvaluateExternalCommand unit shall, when asked to write, write the record of all
-                  sets and the seed study into the record folder, with the same files on every run, and
+                  sets into the record folder, with the same files on every run, and
                   shall, when asked to check, exit with 0 when the record is current and with 1 when it is
                   stale or missing, naming the file.
                 justification: |
@@ -82,3 +92,22 @@ sections:
                 tests:
                   - EvaluateExternalCommand_Run_WriteTwice_ProducesIdenticalFiles
                   - EvaluateExternalCommand_Run_CheckStaleOrMissingRecord_ExitsOneNamingFile
+
+              - id: SpeechTextEn-ExternalEvaluation-EvaluateExternalCommand-ExperimentGuard
+                title: >-
+                  The EvaluateExternalCommand unit shall write the external evaluation record into the
+                  committed folder only for the committed run (the committed model and training record and the
+                  committed pins), shall exit with 2, writing nothing and fetching nothing, for an experiment that
+                  would write it (another model folder or model file, another training record or pins, or a record
+                  folder that is inside the committed evaluation records but is not the external record's own folder,
+                  however the paths are spelled), shall write a scratch record folder for an experiment, and shall
+                  take the evaluation settings of a model file of another origin from the record beside it, or the
+                  code's, and never from the committed record.
+                justification: |
+                  The external record is the evidence of the committed model's figures. Writing the figures of an
+                  experimental model or of other pins over it would replace that evidence with something that is not
+                  committed. The decision is the one rule of the ArtifactGuard unit, shared by every command.
+                tests:
+                  - EvaluateExternalCommand_Run_WriteOfAnExperiment_ExitsTwoAndLeavesTheCommittedFolderAlone
+                  - EvaluateExternalCommand_Run_CommittedRun_WritesTheCommittedExternalFolder
+                  - EvaluateExternalCommand_Run_ModelFileOfAnotherOrigin_EvaluatesWithTheCodeSettings

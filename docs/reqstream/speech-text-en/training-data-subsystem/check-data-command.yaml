@@ -52,12 +52,17 @@ sections:
                   shall take the evaluation folder from the evaluation-sets option or else the
                   evaluation-sets environment variable, the option winning; shall accept an option
                   value after an equals sign; and shall accept options to write the leakage report file
-                  (only with evaluation sets and outside the data folder), to limit the findings
+                  (only with evaluation sets, outside the data folder and never over a committed artifact of
+                  the repository: the model, the training record, the concept prior, the pins or a file of an
+                  evaluation record, however its path is spelled, which is a usage error that leaves the
+                  artifact as it was), to limit the findings
                   printed per check, to print the per-reading counts and to print the usage.
                 justification: |
                   The same command must run from the repository root, from a build output folder and
                   from a script that supplies the evaluation sets, without the operator editing
-                  anything.
+                  anything. The report is a scratch output, so a path that names a committed artifact is a
+                  mistake that would otherwise replace reviewed evidence (the rule of the ArtifactGuard
+                  unit).
                 tests:
                   - Program_Run_CheckDataHelp_PrintsCommandUsage
                   - CheckDataCommand_Run_DataOptionWithEquals_IsAccepted
@@ -66,6 +71,7 @@ sections:
                   - CheckDataCommand_Run_EvalSetsOptionAndEnvironment_OptionTakesPrecedence
                   - CheckDataCommand_Run_LeakageReportOption_WritesReportFile
                   - CheckDataCommand_Run_LeakageReportWithoutSetsOrInsideData_ExitsTwo
+                  - CheckDataCommand_Run_LeakageReportOverACommittedArtifact_ExitsTwoAndLeavesItAlone
                   - CheckDataCommand_Run_MaxFindings_CapsPrintedFindings
                   - CheckDataCommand_Run_CountsOption_PrintsPerReadingTable
 

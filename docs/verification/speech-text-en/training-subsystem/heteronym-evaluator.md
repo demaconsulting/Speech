@@ -37,12 +37,13 @@ analyzer scores every row, so the parity tests compare two real code paths. Noth
   is positive; one cluster gives an interval equal to its own difference; the same improvement as ten documents gives a
   wider interval than as two hundred independent rows with the same estimate; two natural rows moved to the same source
   document give 39 clusters instead of 40; the same seed gives the same interval and no clusters give the empty one.
-- **Gate decision**: with thresholds of 6,902 basis points (generalization) and 9,520 (natural holdout), 168 of 242 and
-  1,111 of 1,167 pass (the threshold itself being enough), 1,110 of 1,167 fails and the verdict names
+- **Gate decision**: with fixed floors of 6,902 basis points (generalization) and 9,520 (natural holdout), 168 of 242
+  and 1,111 of 1,167 pass (the smallest counts above the exact floors), 1,110 of 1,167 fails and the verdict names
   `holdout-natural` as the failing set, a set without rows fails, and a gate set that was not evaluated throws
-  `InvalidDataException` naming it; for every set, the training rows included, the
-  number of rows compared equals the number aligned with none mismatched and none suppressed, and the direct evaluation
-  equals the end-to-end one.
+  `InvalidDataException` naming it; for every set, the training rows included, the number of rows compared equals the
+  number aligned with none mismatched and none suppressed, and the direct evaluation equals the end-to-end one.
+- **Correct count**: counting the natural holdout of the fixture through the analyzer gives the number of correct rows
+  that the full evaluation reports for the same model.
 - **Input validation**: a natural holdout evaluated with the provenance file deleted, or with the line of one row
   removed, throws `InvalidDataException` whose message names `harvest-provenance.tsv` or the set file and the row; the
   independent holdout (21 clusters) and the training rows (one cluster per row) evaluate without any provenance file;
@@ -127,22 +128,18 @@ possible answer. One line of the provenance table of the fixture is edited to mo
 `HeteronymEvaluator_Evaluate_AllSets_TrainerAndAnalyzerAgreeOnEveryRow`,
 `HeteronymEvaluator_EvaluateDirect_AgreesWithEndToEndOnTheFixture`
 
-Hand-built evaluations of named gate sets, each with an accuracy interval, are decided with thresholds given per set.
+Hand-built evaluations of named gate sets, each with an accuracy interval, are decided with floors given per set.
 The training rows (the set named `train`, used only for the parity check, with one unaligned row appended), the
 development set and both holdout sets are evaluated and the parity counts are compared; the direct evaluation is
 compared with the end-to-end one.
 
-##### Threshold derivation and flips
+##### Correct count and flips
 
-**Tests**: `HeteronymEvaluator_DeriveGateThreshold_FiveSeeds_FloorOfMeanMinusTwoSd`,
-`HeteronymEvaluator_DeriveGateThreshold_EverySeedPasses` (a theory over four cases),
+**Tests**: `HeteronymEvaluator_CountCorrect_EqualsTheEndToEndEvaluation` (in `QualityStudyTests.cs`),
 `HeteronymEvaluator_ClassifyFlip_ClassifiesTheChange` (a theory over five cases)
 
-The seed counts of the natural holdout (1,123, 1,114, 1,129, 1,132 and 1,129 of 1,167) give 9,520 basis points and those
-of the independent holdout (1,882, 1,912, 1,914, 1,905 and 1,886 of 1,972) give 9,483, the values recorded by the seed
-study; five equal counts give their own accuracy; counts so spread that the mean minus two standard deviations is below
-zero give 0; and a single count is refused. For the regression and generalization seed counts and two widely spread
-sets, every one of the five counts passes the threshold derived from them. A row that becomes right is `fixed`, one that
+The natural holdout of the fixture is counted with `CountCorrect` and evaluated with `Evaluate` for the same model, and
+the two numbers are equal and within 30 to 40 of the 40 rows. A row that becomes right is `fixed`, one that
 becomes wrong is `broken`, a change between two wrong readings is `changed`, and an unchanged or new row is no flip.
 
 ##### Input validation

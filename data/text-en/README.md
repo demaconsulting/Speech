@@ -18,12 +18,12 @@ recorded per file and per row. Nothing here is legal advice.
 | [forms.tsv](forms.tsv) | 863 | candidate readings per surface form (`form reading_id kind`): 506 forms | CC0-1.0 |
 | [whd-mapping.tsv](whd-mapping.tsv) | 326 | id-to-id mapping `whd_wordid reading_id` for the external evaluation (ids only, no text, no IPA, no gloss) | CC0-1.0 |
 | [bench-mapping.tsv](bench-mapping.tsv) | 60 | id-to-id mapping `bench_key reading_id` for the external evaluation: the benchmark's own reading key of a word to our reading id (ids only, no text, no IPA, no gloss) | CC0-1.0 |
-| [train.tsv](train.tsv) | 20,239 | training rows: 13,438 synthetic (9,242 first round, 3,172 second round, 650 third round, 374 fourth round), 1,621 LLM-labeled natural, 5,180 UPOS-derived natural | per row (`license` column) |
+| [train.tsv](train.tsv) | 20,370 | training rows: 13,569 synthetic (9,242 first round, 3,172 second round, 650 third round, 521 fourth round, fifth and sixth batch), 1,621 LLM-labeled natural, 5,180 UPOS-derived natural | per row (`license` column) |
 | [dev.tsv](dev.tsv) | 3,341 | development rows (model selection): 2,040 synthetic, 317 LLM-labeled natural, 984 UPOS-derived natural | per row |
 | [holdout-natural.tsv](holdout-natural.tsv) | 1,167 | natural rows reserved for the final accuracy gate, document-separated; never used for training or model selection (283 LLM-labeled, 884 UPOS-derived) | per row |
 | [holdout-independent.tsv](holdout-independent.tsv) | 1,972 | test-only rows, 5 per reading (2 for `jesus.spanish`), written blind by a different model family than the training data | CC0-1.0 |
 | [harvest-provenance.tsv](harvest-provenance.tsv) | 9,269 | per natural row: source document, PartOfSpeech corpus, sentence id, label method (`upos` or `llm`) | CC0-1.0 |
-| [synthetic-provenance.tsv](synthetic-provenance.tsv) | 15,478 | per synthetic row: generation batch, template (split unit), id in the first-round spike | CC0-1.0 |
+| [synthetic-provenance.tsv](synthetic-provenance.tsv) | 15,609 | per synthetic row: generation batch, template (split unit), id in the first-round spike | CC0-1.0 |
 | [exclusions.tsv](exclusions.tsv) | 70 | rows and candidates removed (evaluation-set overlap, audit and holdout-review drops, template conflicts, one skipped by the labeler) with reason | CC0-1.0 |
 | [gaps-v4.tsv](gaps-v4.tsv) | 398 | per reading: train natural/synthetic, dev, holdouts, synthetic and natural rows still needed | CC0-1.0 |
 | [extension-candidates.tsv](extension-candidates.tsv) | 61 | the ranked proposal of heteronyms that inventory v1 did not cover (natural frequency, class Y/R/S); rank 61 is `id`, proposed by a listening finding and not by a corpus count | CC0-1.0 |
@@ -107,7 +107,7 @@ are not claimed by DEMA Consulting. Labels are two kinds:
   rows for the extension forms (`claude-sonnet-5.5`, 2026-11-16, [prompt](prompts/labeling-natural-v2.md); 1 candidate skipped as garbled). The 2 `recount`
   rows that the rule had produced were checked by hand and re-marked as labeled (owner decision).
 
-### Synthetic sentences: 15,478 rows
+### Synthetic sentences: 15,609 rows
 
 - **First round**: 10,528 rows, generated on 2026-11-15 by four GitHub Copilot CLI sub-agents (`general-purpose`) running Anthropic
   `claude-sonnet-5.5`, each writing from scratch for the (homograph, reading) pairs of its share, with no access to any test set, the web or
@@ -129,8 +129,37 @@ are not claimed by DEMA Consulting. Labels are two kinds:
   audit below** (no second model judged them, and the same model family wrote them as wrote the first three rounds); the evidence for them is the
   development rows, the fresh held-out set of the regression overlay and the gate (see the trainer's `RUN-LOG.md`, entry "New heteronym `id`"). The
   external leakage check was not run for them (no evaluation set is available here); the overlay check proves that no overlay sentence is a training row.
-  The rows are the tail of `train.tsv`, which the training order `positional-then-keyed` requires: rows after the 19,865th are visited after the earlier
-  ones, so that adding them does not move any weight of the earlier readings (see the trainer's README).
+- **Fifth batch**: 44 rows, all `train` (2026-12-10): 20 `lead.guide`, 8 `lead.metal`, 12 `mobile.movable` (capitalized unit, product and service names such as
+  "Mobile Medical Unit" and "Mobile Banking") and 4 `mobile.city`, numbered `syn4-481` to `syn4-524` with `source` `synthetic-v4` (they were first written as a
+  spike batch under other ids and relabeled; no row text changed). They were written by the maintainer's coding agent after two archived listening examples
+  (`L103-08`, `Mobile Task Force`, and `L122-06`, `a new lead`) had failed with the trained model, to close two gaps of the data (the capitalized unit-name sense of
+  `mobile` and the noun uses of the guide sense of `lead`). **They were written knowing the failing sentences, so they are not independent evidence**; they were
+  not part of the blind audit, and the external leakage check was not run for them. A one-off check on 2026-12-10 found no sentence of these 44 rows (compared as
+  lower-case alphanumerics) in the listening findings, `dev.tsv`, `regression.tsv`, `generalization.tsv`, either holdout, the renderer corpora or the
+  evaluation records; `check-data` proves the separation of every (reading, template) pair. The batches are `syn4-<reading>-bw<n>` in
+  `synthetic-provenance.tsv` (at most 8 sentences per batch, `spike_id` `-`). Retraining with them changes the stored weights of the two words `lead` and `mobile` only
+  (the trainer fits every headword on its own rows; see the trainer's README). The four affected rows of `gaps-v4.tsv` were recounted.
+- **Sixth batch**: 87 rows, all `train` (2026-12-10), numbered `syn4-525` to `syn4-611` with `source` `synthetic-v4`: 45 `bow.bend` (24 for the gesture noun, such as
+  "took a bow", "a low bow" and "her graceful bow"; 18 for the verb, such as "bow to the queen", "bow to pressure" and "bow out"; 3 for the front of a ship),
+  26 `bow.weapon` (the hunting bow, the bow of a string instrument and the ribbon bow, in the same frames of "took", "made" and "gave" a bow, so that the gesture
+  rows do not take over the ambiguous frames) and 16 `lead.guide` (the modifier uses: the lead role, actor, singer, author, counsel, time). They were written by the
+  maintainer's coding agent from general usage (idioms and constructions, one frame per template) after the retrained model v2 read "took a bow" as the weapon and
+  "the lead role" as the metal (see the trainer's `RUN-LOG.md`, entry "Heteronym model v2: repair of `bow` and `lead`"). **They were written knowing the failing
+  sentences, so they are not independent evidence**; they were not part of the blind audit, and the external leakage check was not run for them. A one-off check on
+  2026-12-10 found no sentence of these rows (compared as lower-case alphanumerics) in the listening findings, `dev.tsv`, `regression.tsv`, `generalization.tsv`, either
+  holdout, the renderer corpora, the golden files or the evaluation records, and no template (two words on each side) of the same lemma in any of the splits or
+  overlays; `check-data` proves the separation of every (reading, template) pair. The batches are `syn4-<reading>-bw<n>` in `synthetic-provenance.tsv` (at most 8
+  sentences per batch, `spike_id` `-`; the batches continue the numbering of the fifth batch for `lead.guide`). Retraining with them changes the stored weights of
+  the two words `bow` and `lead` only. The affected rows of `gaps-v4.tsv` were recounted. **Sixteen rows were removed again on 2026-12-10 (gate integrity):** the
+  rows `syn4-612` to `syn4-627` (6 `bow.bend` in the batch `bw8`, 2 `bow.weapon` in the batch `bw5` and 8 `lead.metal` with the bare noun) had been written after a read
+  of the four gate sets had shown that the sentences `gen-0118`, `gen-0122`, `gen-0145` and `hind-1175` were still read wrongly. The numbers `syn4-612` to `syn4-627`
+  are not reused, and the 87 rows that stay were written before that read (see the RUN-LOG for the timeline and its caveat).
+
+  Rows of the training file may be added at any position and in any order: the fit sorts the rows by id and fits every headword from its own rows, so the order of
+  `train.tsv` is not part of the model and the file is an ordinary editable file. **Isolation:** the stored weights of a
+  word depend only on that word's rows (and the concept catalog, the frozen concept prior and the recipe), so adding or editing the
+  rows of one word changes that word and no other; `evaluate --flips-against <previous model>` shows it, and the trainer's README
+  ("Maintainer workflows") gives the steps.
 
 Every row was validated (offset slices to the target form, reading exists, no duplicate sentence, one target per sentence).
 
@@ -218,7 +247,7 @@ model has to keep getting right. Every row refers to where it comes from (`origi
 | Origin | Rows | Seen in training | Reference |
 | --- | ---: | ---: | --- |
 | `listening` | 22 | 0 | the owner's listening flags and their controls: *grey and very minute and clear*, *The difference was extremely minute*, *a knife wound or a deep muscle tear* (two targets), *Yesterday I read the whole book*, *The tape wound onto the spool*, *A tear ran down her cheek*, *despite this, SCP-049 does have a humanoid skeletal structure* (`do.verb`, `reg-0537`), *in order to kill everyone present* (`present.adj-noun`, `reg-0540`), *a member of Mobile Task Force Omega-2* (`mobile.movable`, `reg-0544`), *The area SCP-610 affects is close to ...* (`affect.verb`, a known miss of the model, `reg-0548`), *the words which I read* (`read.past`, `reg-0549`), *Yet read as I might* (`read.present`, `reg-0550`), the `reread` of a long sentence (`read.past`, `reg-0551`), *The lead pipe leaked.* (`lead.metal`, `reg-0558`), *Each row of the table has a column.* (`row.line`, `reg-0567`) and the three frames of the guide `lead` (`reg-0584` to `reg-0586`) and the three self-authored frames of the lowercase `id` (`reg-0596` to `reg-0598`) (`RUN-LOG.md:<line>` or `<Name>Tests.cs:<line>`) |
-| `analyzer-test` | 105 | 0 | the analyzer tests that assert a reading with the embedded model, 47 of them the fresh held-out set of `id` (41 right and 6 pinned known misses, `reg-0599` to `reg-0645`) (`<Name>Tests.cs:<line>`) |
+| `analyzer-test` | 105 | 0 | the analyzer tests that assert a reading with the embedded model, 47 of them the fresh held-out set of `id` (44 right and 3 pinned known misses, `reg-0599` to `reg-0645`; three misses of the first model were read right by the model v2 and promoted) (`<Name>Tests.cs:<line>`) |
 | `golden-pipeline` | 38 | 0 | the heteronym targets of the Piper pipeline golden sentences (the Kokoro golden has the same sentences), labeled from the reviewed expected phonemes (`piper-pipeline-golden.tsv:<id>`) |
 | `golden-sentences` | 61 | 0 | the heteronym targets of the sentence golden whose expected phonemes match the reviewed readings golden of exactly one candidate, plus six inflected forms labeled from their phonemes and sentence (`sentences-golden.tsv:<id>`) |
 | `golden-readings` | 394 | 6 | the end-to-end rows of the readings golden, one per reading (the three of `id` are `reg-0646` to `reg-0648`), and the 9 rows that were `forced` (the shipped model's misses, so the suite is not selected only for its correct answers; the ungrammatical one, `nominate.adj`, got a new sentence that the model reads right; `readings-golden.tsv:<line>`); 3 rows are already in the overlay as listening or analyzer rows |

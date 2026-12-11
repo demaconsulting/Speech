@@ -68,17 +68,6 @@ internal sealed record SetEvaluation(
 /// <param name="BaselineCorrect">The rows the baseline decides correctly.</param>
 internal sealed record ClusterStats(string Id, int Rows, int ModelCorrect, int BaselineCorrect);
 
-/// <summary>The count of one gate set for one model of the multi-seed study.</summary>
-/// <param name="Set">The gate set.</param>
-/// <param name="Rows">The rows of the set.</param>
-/// <param name="Correct">The rows decided correctly end to end.</param>
-internal sealed record SeedSetCount(string Set, int Rows, int Correct);
-
-/// <summary>The accuracy of one model of the multi-seed study on every gate set.</summary>
-/// <param name="Seed">The training seed.</param>
-/// <param name="Sets">The counts per gate set, in the ordinal order of the set names.</param>
-internal sealed record SeedResult(ulong Seed, IReadOnlyList<SeedSetCount> Sets);
-
 /// <summary>One row's reading end to end, as the gate's per-row record holds it.</summary>
 /// <param name="Id">The row id.</param>
 /// <param name="Gold">The labeled reading id.</param>
@@ -280,57 +269,6 @@ internal sealed class HeteronymEvaluator
     }
 
     /// <summary>
-    ///     Derives the threshold of a gate set from the correct counts of the current recipe at several seeds: the floor
-    ///     of the mean minus two sample standard deviations, as a share of the rows, in basis points.
-    /// </summary>
-    /// <param name="counts">The correct counts, one per seed; at least two.</param>
-    /// <param name="rows">The rows of the set; positive.</param>
-    /// <returns>
-    ///     The largest integer <c>t ≥ 0</c> with <c>t ≤ 10,000 × (m − 2s) / rows</c>, where <c>m</c> is the mean and
-    ///     <c>s</c> the sample standard deviation (divisor <c>n − 1</c>) of the counts; 0 when even 0 is above that.
-    /// </returns>
-    /// <remarks>
-    ///     Exact integer arithmetic: with <c>S₁ = Σc</c>, <c>S₂ = Σc²</c> and <c>D = 10,000·S₁ − n·t·rows</c>, the
-    ///     condition is <c>D ≥ 0</c> and <c>(n − 1)·D² ≥ 4·10⁸·n·(n·S₂ − S₁²)</c>. For <c>n</c> values every one lies
-    ///     within <c>s·(n − 1)/√n</c> of the mean (Samuelson's inequality), which is less than <c>2s</c> for
-    ///     <c>n ≤ 5</c>, so every seed's own count passes the threshold derived from it.
-    /// </remarks>
-    /// <exception cref="ArgumentException">Fewer than two counts, a negative count, or rows not positive.</exception>
-    public static int DeriveGateThreshold(IReadOnlyList<int> counts, int rows)
-    {
-        ArgumentNullException.ThrowIfNull(counts);
-        if (counts.Count < 2 || rows <= 0 || counts.Any(static count => count < 0))
-        {
-            throw new ArgumentException("a threshold needs at least two non-negative counts and a positive row count");
-        }
-
-        Int128 n = counts.Count;
-        Int128 s1 = 0;
-        Int128 s2 = 0;
-        foreach (var count in counts)
-        {
-            s1 += count;
-            s2 += (Int128)count * count;
-        }
-
-        var spread = 400_000_000 * n * ((n * s2) - (s1 * s1));
-        bool Holds(Int128 t)
-        {
-            var d = (10_000 * s1) - (n * t * rows);
-            return d >= 0 && (n - 1) * d * d >= spread;
-        }
-
-        // Start at the floor of the mean and walk down to the largest t that holds
-        var t = (10_000 * s1) / (n * rows);
-        while (t > 0 && !Holds(t))
-        {
-            t--;
-        }
-
-        return Holds(t) ? (int)t : 0;
-    }
-
-    /// <summary>
     ///     Classifies the change of one gate row between two models.
     /// </summary>
     /// <param name="gold">The labeled reading.</param>
@@ -389,7 +327,7 @@ internal sealed class HeteronymEvaluator
     }
 
     /// <summary>
-    ///     Evaluates a model on caller-supplied rows with the direct path only, as the multi-seed study does.
+    ///     Evaluates a model on caller-supplied rows with the direct path only (no analyzer).
     /// </summary>
     /// <param name="set">The set name (see <see cref="EvaluateRows"/>).</param>
     /// <param name="rows">The labeled rows.</param>
@@ -404,6 +342,51 @@ internal sealed class HeteronymEvaluator
         ArgumentNullException.ThrowIfNull(image);
         ArgumentNullException.ThrowIfNull(clusterOf);
         return EvaluateDirectRows(set, PrepareRows(set, rows), image, clusterOf);
+    }
+
+    /// <summary>
+    ///     Prepares a gate set's rows (and caches them under its name) so that later scoring only reads the cache.
+    /// </summary>
+    /// <param name="set">The set name.</param>
+    /// <param name="rows">The labeled rows of an overlay set, or null for a set that is a data file.</param>
+    /// <returns>The number of rows.</returns>
+    /// <exception cref="InvalidDataException">The set is unknown or its file is malformed, or a row is not a form of the inventory.</exception>
+    public int PrepareGateSet(string set, IReadOnlyList<LabeledRow>? rows) => PreparedRows(set, rows).Count;
+
+    /// <summary>
+    ///     Gets the prepared rows of a set: the rows with their features, candidates and labels as the trainer sees them.
+    /// </summary>
+    /// <param name="set">The set name.</param>
+    /// <param name="rows">The labeled rows of an overlay set, or null for a set that is a data file.</param>
+    /// <returns>The prepared rows in file order.</returns>
+    /// <exception cref="InvalidDataException">The set is unknown or its file is malformed, or a row is not a form of the inventory.</exception>
+    public IReadOnlyList<PreparedRow> PreparedRows(string set, IReadOnlyList<LabeledRow>? rows) =>
+        rows is null ? Prepare(set) : PrepareRows(set, rows);
+
+    /// <summary>
+    ///     Counts the rows of a set a model decides correctly end to end through the analyzer, nothing else: no baselines, intervals or parity.
+    /// </summary>
+    /// <param name="set">The set name.</param>
+    /// <param name="rows">The labeled rows of an overlay set, or null for a set that is a data file.</param>
+    /// <param name="image">The model file bytes (compressed or not).</param>
+    /// <returns>The rows whose emitted reading is the labeled one (a row with no reading counts wrong).</returns>
+    /// <remarks>
+    ///     The same decision as <see cref="Evaluate"/> and <see cref="EvaluateRows"/> make, so the count equals their
+    ///     <see cref="SetEvaluation.Correct"/>. Safe to call from several threads once <see cref="PrepareGateSet"/> has prepared the set.
+    /// </remarks>
+    /// <exception cref="InvalidDataException">The set is unknown or its file is malformed, or the model does not load.</exception>
+    public int CountCorrect(string set, IReadOnlyList<LabeledRow>? rows, byte[] image)
+    {
+        ArgumentNullException.ThrowIfNull(image);
+        var prepared = PreparedRows(set, rows);
+        var analyzer = CreateAnalyzer(image);
+        var correct = 0;
+        foreach (var row in prepared)
+        {
+            correct += Emitted(analyzer, row).Reading == row.LabelIndex ? 1 : 0;
+        }
+
+        return correct;
     }
 
     /// <summary>
@@ -426,7 +409,7 @@ internal sealed class HeteronymEvaluator
     ///     </para>
     ///     <para>
     ///     <b>Model only.</b> The same decision without the curated cue priors: the candidate with the highest integer
-    ///     score over the row's own features and the loaded weights (<see cref="AveragedPerceptronTrainer.Decide"/>, the
+    ///     score over the row's own features and the loaded weights (<see cref="HeteronymClassifier.ScoreModel(ReadOnlySpan{int}, ReadOnlySpan{uint}, int, Span{int})"/>, the
     ///     scoring the classifier itself uses), on the same path, so a row the analyzer leaves without a reading stays
     ///     without one and a row whose target is not one runtime token keeps the analyzer's reading (its context is not
     ///     available). It is an evaluation-only computation: the classifier, the model and the analyzer are not changed.
@@ -463,9 +446,8 @@ internal sealed class HeteronymEvaluator
         var (outcomes, parity) = RunEndToEnd(prepared, image);
         var shipped = Summarize(outcomes, parity, set, ClusterOfRow, withAccuracyInterval: true);
 
-        var model = SparsePerceptronModel.Load(image);
+        var model = HeteronymModel.Load(image);
         var classifier = new HeteronymClassifier(_corpus.Inventory, model);
-        var weights = new LoadedModelWeights(model);
         var results = new List<OverlayRowOutcome>(rows.Count);
         var violations = new List<string>();
         for (var i = 0; i < rows.Count; i++)
@@ -476,8 +458,16 @@ internal sealed class HeteronymEvaluator
             var modelOnly = emitted;
             if (row.IsAligned)
             {
+                // The model alone: the integer scores of the candidates without any cue; a tie keeps the earlier candidate.
                 var scores = new int[row.Candidates.Count];
-                var alone = row.Candidates[AveragedPerceptronTrainer.Decide(_corpus.Inventory, row, weights, model.Mask, scores)];
+                classifier.ScoreModel([.. row.Candidates], row.Features, row.LegacyCount, scores);
+                var best = 0;
+                for (var c = 1; c < scores.Length; c++)
+                {
+                    best = scores[c] > scores[best] ? c : best;
+                }
+
+                var alone = row.Candidates[best];
                 var withCues = classifier.Classify(row.Context!, row.Target, row.FormIndex).ReadingIndex;
                 cueFired = AnyCueFires(row);
                 if (!cueFired && withCues != alone)
@@ -780,10 +770,7 @@ internal sealed class HeteronymEvaluator
     /// <returns>The per-row outcomes in order and the parity counts.</returns>
     private (List<Outcome> Outcomes, ParityCounts Parity) RunEndToEnd(IReadOnlyList<PreparedRow> rows, byte[] image)
     {
-        var provider = new HeteronymModelProvider(() => new MemoryStream(image, writable: false), _corpus.Inventory);
-        // Pin the invariant culture: the evaluation output is byte-reproducible and must not depend on the machine's
-        // culture (the date order of an ambiguous numeric date is the only culture-dependent analysis decision).
-        var analyzer = new EnglishTextAnalyzer(new EnglishTextAnalyzerOptions { Culture = CultureInfo.InvariantCulture }, PartOfSpeechAdapter.Shared, null, provider);
+        var analyzer = CreateAnalyzer(image);
         var classifier = CreateClassifier(image);
 
         var outcomes = new List<Outcome>(rows.Count);
@@ -813,7 +800,7 @@ internal sealed class HeteronymEvaluator
     }
 
     /// <summary>
-    ///     Evaluates a model on a set with the direct path only (no analyzer), as the multi-seed study does.
+    ///     Evaluates a model on a set with the direct path only (no analyzer).
     /// </summary>
     /// <param name="set">The set name.</param>
     /// <param name="image">The model file bytes.</param>
@@ -847,12 +834,33 @@ internal sealed class HeteronymEvaluator
     }
 
     /// <summary>
+    ///     Builds the product's analyzer over a model under test.
+    /// </summary>
+    /// <param name="image">The model file bytes.</param>
+    /// <returns>The analyzer.</returns>
+    private EnglishTextAnalyzer CreateAnalyzer(byte[] image)
+    {
+        var provider = new HeteronymModelProvider(() => new MemoryStream(image, writable: false), _corpus.Inventory);
+
+        // Pin the invariant culture: the evaluation output is byte-reproducible and must not depend on the machine's
+        // culture (the date order of an ambiguous numeric date is the only culture-dependent analysis decision).
+        return new EnglishTextAnalyzer(new EnglishTextAnalyzerOptions { Culture = CultureInfo.InvariantCulture }, PartOfSpeechAdapter.Shared, null, provider);
+    }
+
+    /// <summary>
+    ///     Builds the product's analyzer over a model under test, for timing.
+    /// </summary>
+    /// <param name="image">The model file bytes.</param>
+    /// <returns>The analyzer.</returns>
+    public EnglishTextAnalyzer CreateAnalyzerFor(byte[] image) => CreateAnalyzer(image);
+
+    /// <summary>
     ///     Loads a model and builds the runtime classifier over the corpus inventory.
     /// </summary>
     /// <param name="image">The model file bytes.</param>
     /// <returns>The classifier.</returns>
     /// <exception cref="InvalidDataException">The model does not load or does not fit this build.</exception>
-    private HeteronymClassifier CreateClassifier(byte[] image) => new(_corpus.Inventory, SparsePerceptronModel.Load(image));
+    private HeteronymClassifier CreateClassifier(byte[] image) => new(_corpus.Inventory, HeteronymModel.Load(image));
 
     /// <summary>
     ///     Decides an aligned row with the runtime classifier over its precomputed context.
@@ -1232,14 +1240,6 @@ internal sealed class HeteronymEvaluator
 
         var magnitude = ((2 * Math.Abs(numerator) * 10_000) + denominator) / (2 * denominator);
         return (int)(numerator < 0 ? -magnitude : magnitude);
-    }
-
-    /// <summary>The weights of a loaded model as a weight source, for the model-only decision.</summary>
-    /// <param name="Model">The model.</param>
-    private readonly record struct LoadedModelWeights(SparsePerceptronModel Model) : HeteronymClassifier.IWeightSource
-    {
-        /// <inheritdoc/>
-        public int GetWeight(uint bucket) => Model.GetWeight(bucket);
     }
 
     /// <summary>One row's end-to-end result.</summary>

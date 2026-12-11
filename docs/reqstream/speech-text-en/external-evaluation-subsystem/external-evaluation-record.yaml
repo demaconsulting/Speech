@@ -20,20 +20,34 @@ sections:
                   The ExternalEvaluationRecord unit shall produce the same files for the same evaluation
                   every time, in ordinal file-name order, with integers and basis points only, a fixed
                   column order, line feeds only and a final line feed, shall write the hash of the
-                  evaluated model, the settings, the pins of each source, the counts of each set and, for
-                  each set and seed, the figures followed by their mean, minimum and maximum, and shall
-                  compare a folder with an evaluation, naming every file that is edited, missing or
-                  different.
+                  evaluated model, the settings, the pins of each source, the counts of each set and the
+                  figures of each set, and shall compare a folder with an evaluation, naming every file
+                  that is edited, missing or different.
                 justification: |
                   The record is committed and compared, so any variation that does not come from the
                   evaluation would make a current record look stale. A figure is only meaningful together
-                  with the data it was measured on, and the spread over seeds shows how much of it is the
-                  data and how much is the seed.
+                  with the data it was measured on.
                 tests:
                   - ExternalEvaluationRecord_Render_IsDeterministicWithFixedFilesAndLineFeeds
                   - ExternalEvaluationRecord_Render_SourcesAndConversion_ListPinsAndCounts
-                  - ExternalEvaluationRecord_Render_Seeds_HasPerSeedRowsAndSpread
                   - ExternalEvaluationRecord_WriteThenCompare_DetectsEditedAndMissingFiles
+
+              - id: SpeechTextEn-ExternalEvaluation-ExternalEvaluationRecord-SingleResult
+                title: >-
+                  The ExternalEvaluationRecord unit shall write exactly six files, sources, conversion,
+                  summary, by-source, per-reading and confidence, with one result for each evaluated set and
+                  no file for repeated trainings or refits, shall allow a README beside them and no other file or
+                  folder, shall report as unexpected every other entry (the seeds file of the earlier layout
+                  included), and shall delete the files of the earlier layout when it writes the record.
+                justification: |
+                  The fit is exact and deterministic and the external rows are only measured, so each set has
+                  one result. A file for a study that does not exist would be a claim without evidence.
+                tests:
+                  - ExternalEvaluationRecord_Render_HasNoSeedStudy
+                  - ExternalEvaluationRecord_Render_SourcesAndConversion_ListPinsAndCounts
+                  - ExternalEvaluationRecord_RecordFiles_AreExactlyTheRenderedFiles
+                  - ExternalEvaluationRecord_UnexpectedAndWrite_SeedsFileIsDeletedOthersAreReported
+                  - EvaluateExternalCommand_Run_UnexpectedFilesInTheRecordFolder_CheckNamesThemAndWriteDeletesTheObsoleteOnes
 
               - id: SpeechTextEn-ExternalEvaluation-ExternalEvaluationRecord-NoDatasetText
                 title: >-

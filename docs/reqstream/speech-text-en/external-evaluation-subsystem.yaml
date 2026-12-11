@@ -70,27 +70,29 @@ sections:
               - ExternalEvaluationSubsystem_Evaluate_NonAsciiSentence_IsEvaluatedAtTheTarget
               - ExternalEvaluationSubsystem_CommittedBenchMapping_ResolvesToInventoryReadings
 
-          - id: SpeechTextEn-ExternalEvaluation-SeedVariance
+          - id: SpeechTextEn-ExternalEvaluation-SingleEvaluation
             title: >-
-              The ExternalEvaluationSubsystem shall, on request and whenever it writes or checks the
-              record, retrain the model with each evaluation seed from the training and development data
-              alone and report for each set the accuracy of every seed with its confidence interval and
-              the mean, minimum and maximum, so that the external rows have no influence on any model, and
-              shall print and record only counts, set and stratum names, the repository's own reading
+              The ExternalEvaluationSubsystem shall evaluate the model under test once for each set, with
+              no retraining, and report and record one deterministic result for each set with its
+              confidence interval, so that the external rows have no influence on any model, and shall
+              print and record only counts, set and stratum names, the repository's own reading
               identifiers and the pins, never a sentence, a target word or a label of an external dataset.
             justification: |
-              One trained model can be lucky or unlucky on a dataset. The spread over seeds shows how much
-              of the figure is the model, and retraining from the committed data only keeps the external
-              sets honest. The datasets carry share-alike licenses and the repository commits nothing of
-              them, so limiting every output to numbers and our own identifiers means that neither the
-              console output nor a committed record can carry any of their text.
+              The fit is exact and deterministic, so one evaluation of the shipped model is the result, and
+              retraining or resampling would add nothing about the external data: the external sets are
+              measured and never trained on or used to choose a setting. The datasets carry share-alike
+              licenses and the repository commits nothing of them, so limiting every output to numbers and
+              our own identifiers means that neither the console output nor a committed record can carry
+              any of their text.
             children:
               - SpeechTextEn-ExternalEvaluation-ExternalEvaluationRecord-Record
+              - SpeechTextEn-ExternalEvaluation-ExternalEvaluationRecord-SingleResult
               - SpeechTextEn-ExternalEvaluation-ExternalEvaluationRecord-NoDatasetText
               - SpeechTextEn-ExternalEvaluation-EvaluateExternalCommand-Report
+              - SpeechTextEn-ExternalEvaluation-EvaluateExternalCommand-SingleResult
               - SpeechTextEn-Training-HeteronymEvaluator-InputValidation
             tests:
-              - ExternalEvaluationSubsystem_Seeds_ReportSpreadAndIntervals
+              - ExternalEvaluationSubsystem_NoSeedStudy_OneDeterministicResultPerSet
               - ExternalEvaluationSubsystem_Output_HoldsNoDatasetText
 
           - id: SpeechTextEn-ExternalEvaluation-CommandContract
@@ -110,6 +112,7 @@ sections:
               - SpeechTextEn-ExternalEvaluation-EvaluateExternalCommand-UsageErrors
               - SpeechTextEn-ExternalEvaluation-EvaluateExternalCommand-Report
               - SpeechTextEn-ExternalEvaluation-EvaluateExternalCommand-WriteAndCheck
+              - SpeechTextEn-ExternalEvaluation-EvaluateExternalCommand-ExperimentGuard
               - SpeechTextEn-ExternalEvaluation-WikipediaHomographAdapter-StrictFormat
               - SpeechTextEn-ExternalEvaluation-HeteronymBenchAdapter-StrictFormat
               - SpeechTextEn-ExternalEvaluation-ExternalEvaluationRecord-Record

@@ -1,9 +1,8 @@
 key	value
-image_sha256	73de5a3f74e34b9373d165e4bedd603988e5d1d81bab36fb6c3ab6444f603df0
+image_sha256	f89d85c55ffc2c205c7b793eb2b0d655e09903d38f7091ccc05d0b22c98ea3be
 resamples	10000
 confidence_percent	95
 bootstrap_seed	7
-seeds	1,2,3,4,5
 bench.repository	https://github.com/adventists-ai/heteronym-bench
 bench.commit	064163ef097ece80d9b8319abf5612b2b8a3968b
 bench.files	3

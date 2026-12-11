@@ -1,0 +1,190 @@
+concept	expect	sentence
+tagger: verb	positive	They/PRON will/AUX [lead/VERB] the/DET team/NOUN ./PUNCT
+tagger: verb	negative	The/DET [lead/NOUN] pipe/NOUN broke/VERB ./PUNCT
+tagger: verb (sure)	positive	They/PRON will/AUX [lead/VERB?c3] the/DET team/NOUN ./PUNCT
+tagger: verb (sure)	negative	They/PRON will/AUX [lead/VERB?c2] the/DET team/NOUN ./PUNCT
+tagger: verb (sure)	negative	The/DET [lead/NOUN?c3] pipe/NOUN broke/VERB ./PUNCT
+tagger: noun	positive	The/DET [lead/NOUN] pipe/NOUN broke/VERB ./PUNCT
+tagger: noun	negative	They/PRON will/AUX [lead/VERB] the/DET team/NOUN ./PUNCT
+tagger: noun (sure)	positive	The/DET [lead/NOUN?c3] pipe/NOUN broke/VERB ./PUNCT
+tagger: noun (sure)	negative	The/DET [lead/NOUN?c2] pipe/NOUN broke/VERB ./PUNCT
+tagger: noun (sure)	negative	They/PRON will/AUX [lead/VERB?c3] the/DET team/NOUN ./PUNCT
+tagger: adjective	positive	A/DET [live/ADJ] wire/NOUN hung/VERB there/ADV ./PUNCT
+tagger: adjective	negative	They/PRON [live/VERB] here/ADV ./PUNCT
+tagger: proper noun	positive	Mr./PROPN [Wind/PROPN] spoke/VERB ./PUNCT
+tagger: proper noun	negative	The/DET [wind/NOUN] blew/VERB ./PUNCT
+tagger: other	positive	They/PRON ran/VERB [up/ADV] there/ADV ./PUNCT
+tagger: other	positive	They/PRON ran/VERB [over/ADP] it/PRON ./PUNCT
+tagger: other	negative	They/PRON [lead/VERB] ./PUNCT
+tagger: other	negative	The/DET [lead/NOUN] ./PUNCT
+tagger: unsure	positive	They/PRON will/AUX [lead/VERB?c1] ./PUNCT
+tagger: unsure	positive	They/PRON will/AUX [lead/VERB?c0] ./PUNCT
+tagger: unsure	negative	They/PRON will/AUX [lead/VERB?c2] ./PUNCT
+tagger: unsure	negative	They/PRON will/AUX [lead/VERB?c3] ./PUNCT
+after to	positive	They/PRON want/VERB to/PART [lead/VERB] ./PUNCT
+after to	negative	They/PRON want/VERB the/DET [lead/NOUN] ./PUNCT
+after modal	positive	They/PRON will/AUX [lead/VERB] ./PUNCT
+after modal	positive	They/PRON will/AUX soon/ADV [lead/VERB] ./PUNCT
+after modal	negative	They/PRON will/AUX not/PART [lead/VERB] ./PUNCT
+after modal	negative	They/PRON have/AUX [led/VERB] ./PUNCT
+after auxiliary	positive	They/PRON have/AUX [led/VERB] ./PUNCT
+after auxiliary	positive	They/PRON have/AUX often/ADV [led/VERB] ./PUNCT
+after auxiliary	negative	They/PRON often/ADV [led/VERB] ./PUNCT
+after negation	positive	They/PRON did/AUX not/PART [lead/VERB] ./PUNCT
+after negation	negative	They/PRON did/AUX [lead/VERB] ./PUNCT
+after determiner	positive	The/DET [lead/NOUN] broke/VERB ./PUNCT
+after determiner	negative	Old/ADJ [lead/NOUN] broke/VERB ./PUNCT
+after determiner and modifier	positive	The/DET old/ADJ [lead/NOUN] broke/VERB ./PUNCT
+after determiner and modifier	positive	The/DET water/NOUN [pipe/NOUN] broke/VERB ./PUNCT
+after determiner and modifier	negative	The/DET [lead/NOUN] broke/VERB ./PUNCT
+after determiner and modifier	negative	The/DET often/ADV [lead/VERB] ./PUNCT
+after preposition	positive	A/DET piece/NOUN of/ADP [lead/NOUN] ./PUNCT
+after preposition	negative	A/DET piece/NOUN [lead/NOUN] ./PUNCT
+after pronoun	positive	They/PRON [lead/VERB] daily/ADV ./PUNCT
+after pronoun	negative	Dogs/NOUN [lead/VERB] daily/ADV ./PUNCT
+after noun	positive	Dogs/NOUN [lead/VERB] daily/ADV ./PUNCT
+after noun	positive	Tom/PROPN [lead/VERB] daily/ADV ./PUNCT
+after noun	negative	They/PRON [lead/VERB] daily/ADV ./PUNCT
+after adjective	positive	Old/ADJ [lead/NOUN] broke/VERB ./PUNCT
+after adjective	negative	The/DET [lead/NOUN] broke/VERB ./PUNCT
+after adverb	positive	They/PRON often/ADV [lead/VERB] ./PUNCT
+after adverb	negative	They/PRON [lead/VERB] ./PUNCT
+after conjunction	positive	They/PRON read/VERB and/CCONJ [lead/VERB] ./PUNCT
+after conjunction	negative	They/PRON [lead/VERB] ./PUNCT
+after possessive clitic	positive	Tom/PROPN 's/PART [lead/NOUN] broke/VERB ./PUNCT
+after possessive clitic	negative	Tom/PROPN [lead/NOUN] broke/VERB ./PUNCT
+after number	positive	We/PRON saw/VERB 3/NUM [leads/NOUN] ./PUNCT
+after number	negative	We/PRON saw/VERB three/NUM [leads/NOUN] ./PUNCT
+after clause mark	positive	Yes/INTJ ,/PUNCT [lead/VERB] on/ADV ./PUNCT
+after clause mark	positive	He/PRON said/VERB (/PUNCT [lead/VERB] ./PUNCT
+after clause mark	negative	Yes/INTJ [lead/VERB] on/ADV ./PUNCT
+after clause mark	negative	He/PRON said/VERB "/PUNCT [lead/VERB] ./PUNCT
+at sentence start	positive	[Lead/VERB] the/DET way/NOUN ./PUNCT
+at sentence start	positive	"/PUNCT [Lead/VERB] me/PRON ./PUNCT
+at sentence start	negative	They/PRON [lead/VERB] ./PUNCT
+after relative or question word	positive	I/PRON know/VERB that/SCONJ [lead/NOUN] is/AUX toxic/ADJ ./PUNCT
+after relative or question word	positive	Ask/VERB how/ADV [lead/NOUN] forms/VERB ./PUNCT
+after relative or question word	negative	I/PRON know/VERB the/DET [lead/NOUN] ./PUNCT
+to, modal or auxiliary near	positive	They/PRON want/VERB to/PART quickly/ADV really/ADV [lead/VERB] ./PUNCT
+to, modal or auxiliary near	positive	They/PRON have/AUX quickly/ADV really/ADV [led/VERB] ./PUNCT
+to, modal or auxiliary near	negative	They/PRON want/VERB to/PART very/ADV quickly/ADV really/ADV [lead/VERB] ./PUNCT
+determiner near	positive	The/DET very/ADV old/ADJ [lead/NOUN] broke/VERB ./PUNCT
+determiner near	negative	The/DET very/ADV old/ADJ rusty/ADJ [lead/NOUN] broke/VERB ./PUNCT
+negation near	positive	They/PRON never/ADV really/ADV [lead/VERB] ./PUNCT
+negation near	negative	They/PRON really/ADV [lead/VERB] ./PUNCT
+before determiner	positive	They/PRON [lead/VERB] the/DET team/NOUN ./PUNCT
+before determiner	negative	They/PRON [lead/VERB] teams/NOUN ./PUNCT
+before noun	positive	The/DET [lead/NOUN] pipe/NOUN broke/VERB ./PUNCT
+before noun	negative	They/PRON [lead/VERB] quickly/ADV ./PUNCT
+before adjective	positive	They/PRON [lead/VERB] young/ADJ men/NOUN ./PUNCT
+before adjective	negative	They/PRON [lead/VERB] men/NOUN ./PUNCT
+before preposition	positive	They/PRON [lead/VERB] with/ADP care/NOUN ./PUNCT
+before preposition	negative	They/PRON [lead/VERB] care/NOUN ./PUNCT
+before pronoun	positive	They/PRON [lead/VERB] him/PRON home/ADV ./PUNCT
+before pronoun	negative	They/PRON [lead/VERB] Tom/PROPN home/ADV ./PUNCT
+before adverb	positive	They/PRON [lead/VERB] well/ADV ./PUNCT
+before adverb	negative	They/PRON [lead/VERB] Tom/PROPN ./PUNCT
+before conjunction	positive	They/PRON [lead/VERB] and/CCONJ follow/VERB ./PUNCT
+before conjunction	negative	They/PRON [lead/VERB] follow/VERB ./PUNCT
+before to	positive	They/PRON [lead/VERB] to/ADP the/DET end/NOUN ./PUNCT
+before to	negative	They/PRON [lead/VERB] the/DET end/NOUN ./PUNCT
+before verb	positive	The/DET [lead/NOUN] broke/VERB ./PUNCT
+before verb	positive	The/DET [lead/NOUN] will/AUX break/VERB ./PUNCT
+before verb	negative	The/DET [lead/NOUN] pipe/NOUN broke/VERB ./PUNCT
+before number	positive	The/DET [lead/NOUN] 3/NUM broke/VERB ./PUNCT
+before number	negative	The/DET [lead/NOUN] three/NUM broke/VERB ./PUNCT
+before clause mark	positive	The/DET pipe/NOUN is/AUX [lead/NOUN] ./PUNCT
+before clause mark	positive	The/DET pipe/NOUN is/AUX [lead/NOUN] ,/PUNCT not/PART tin/NOUN ./PUNCT
+before clause mark	negative	The/DET [lead/NOUN] pipe/NOUN ./PUNCT
+before clause mark	negative	He/PRON said/VERB [lead/NOUN] "/PUNCT ./PUNCT
+at sentence end	positive	The/DET pipe/NOUN is/AUX [lead/NOUN] ./PUNCT
+at sentence end	negative	The/DET [lead/NOUN] pipe/NOUN ./PUNCT
+capitalized	positive	The/DET old/ADJ [Lead/PROPN] works/VERB ./PUNCT
+capitalized	negative	[Lead/PROPN] works/VERB ./PUNCT
+capitalized	negative	The/DET [lead/NOUN] works/VERB ./PUNCT
+all capitals	positive	The/DET [LEAD/NOUN] works/VERB ./PUNCT
+all capitals	negative	The/DET [Lead/NOUN] works/VERB ./PUNCT
+ends in -s	positive	The/DET [leads/NOUN] broke/VERB ./PUNCT
+ends in -s	negative	The/DET [lead/NOUN] broke/VERB ./PUNCT
+ends in -ed	positive	They/PRON [lived/VERB] there/ADV ./PUNCT
+ends in -ed	negative	They/PRON [live/VERB] there/ADV ./PUNCT
+ends in -ing	positive	They/PRON are/AUX [leading/VERB] us/PRON ./PUNCT
+ends in -ing	negative	They/PRON [lead/VERB] us/PRON ./PUNCT
+topic: computing	positive	The/DET [lead/NOUN] user/NOUN typed/VERB a/DET password/NOUN ./PUNCT
+topic: computing	positive	user/NOUN is/AUX at/ADP the/DET end/NOUN of/ADP a/DET long/ADJ [lead/NOUN]
+topic: computing	negative	The/DET cat/NOUN sat/VERB on/ADP the/DET [mat/NOUN] ./PUNCT
+topic: computing	negative	user/NOUN is/AUX at/ADP the/DET end/NOUN of/ADP a/DET very/ADV long/ADJ [lead/NOUN]
+topic: music	positive	The/DET band/NOUN played/VERB a/DET [lead/NOUN] guitar/NOUN ./PUNCT
+topic: music	negative	The/DET cat/NOUN sat/VERB on/ADP the/DET [mat/NOUN] ./PUNCT
+topic: fish and water	positive	He/PRON caught/VERB a/DET trout/NOUN with/ADP [lead/NOUN] weights/NOUN ./PUNCT
+topic: fish and water	negative	The/DET cat/NOUN sat/VERB on/ADP the/DET [mat/NOUN] ./PUNCT
+topic: fish and water	negative	The/DET cat/NOUN sat/VERB on/ADP the/DET [water/NOUN] ./PUNCT
+topic: metal and materials	positive	The/DET [lead/NOUN] pipe/NOUN was/AUX heavy/ADJ ./PUNCT
+topic: metal and materials	negative	The/DET cat/NOUN sat/VERB on/ADP the/DET [mat/NOUN] ./PUNCT
+topic: psychology	positive	Freud/PROPN described/VERB the/DET [id/NOUN] ./PUNCT
+topic: psychology	negative	The/DET cat/NOUN sat/VERB on/ADP the/DET [mat/NOUN] ./PUNCT
+topic: sport and competition	positive	The/DET team/NOUN won/VERB the/DET race/NOUN and/CCONJ took/VERB the/DET [lead/NOUN] ./PUNCT
+topic: sport and competition	negative	The/DET cat/NOUN sat/VERB on/ADP the/DET [mat/NOUN] ./PUNCT
+topic: military and police	positive	The/DET army/NOUN will/AUX [lead/VERB] the/DET attack/NOUN ./PUNCT
+topic: military and police	negative	The/DET cat/NOUN sat/VERB on/ADP the/DET [mat/NOUN] ./PUNCT
+topic: body and emotion	positive	She/PRON felt/VERB pain/NOUN and/CCONJ began/VERB to/PART [tear/VERB] ./PUNCT
+topic: body and emotion	negative	The/DET cat/NOUN sat/VERB on/ADP the/DET [mat/NOUN] ./PUNCT
+topic: time	positive	Wait/VERB a/DET [second/NOUN] ./PUNCT
+topic: time	negative	The/DET cat/NOUN sat/VERB on/ADP the/DET [mat/NOUN] ./PUNCT
+topic: weather and air	positive	The/DET storm/NOUN began/VERB to/PART [blow/VERB] ./PUNCT
+topic: weather and air	negative	The/DET cat/NOUN sat/VERB on/ADP the/DET [mat/NOUN] ./PUNCT
+topic: money and business	positive	The/DET company/NOUN will/AUX [lead/VERB] the/DET market/NOUN ./PUNCT
+topic: money and business	negative	The/DET cat/NOUN sat/VERB on/ADP the/DET [mat/NOUN] ./PUNCT
+topic: stage and performance	positive	The/DET actor/NOUN took/VERB a/DET [bow/NOUN] ./PUNCT
+topic: stage and performance	negative	The/DET cat/NOUN sat/VERB on/ADP the/DET [mat/NOUN] ./PUNCT
+topic: farm and animals	positive	The/DET farmer/NOUN fed/VERB the/DET [sow/NOUN] ./PUNCT
+topic: farm and animals	negative	The/DET cat/NOUN sat/VERB on/ADP the/DET [mat/NOUN] ./PUNCT
+topic: reading and writing	positive	She/PRON wrote/VERB a/DET long/ADJ [letter/NOUN] ./PUNCT
+topic: reading and writing	negative	The/DET cat/NOUN sat/VERB on/ADP the/DET [mat/NOUN] ./PUNCT
+topic: motion and leading	positive	They/PRON follow/VERB the/DET guide/NOUN and/CCONJ [lead/VERB] ./PUNCT
+topic: motion and leading	negative	The/DET cat/NOUN sat/VERB on/ADP the/DET [mat/NOUN] ./PUNCT
+after copula	positive	The/DET pipe/NOUN is/AUX [lead/NOUN] ./PUNCT
+after copula	positive	It/PRON 's/AUX really/ADV [lead/NOUN] ./PUNCT
+after copula	negative	He/PRON was/AUX not/PART [lead/NOUN] ./PUNCT
+after copula	negative	They/PRON [lead/VERB] ./PUNCT
+after linking verb	positive	It/PRON became/VERB [lead/NOUN] ./PUNCT
+after linking verb	positive	It/PRON turned/VERB quite/ADV [lead/ADJ] ./PUNCT
+after linking verb	negative	It/PRON saw/VERB [lead/NOUN] ./PUNCT
+before subordinator	positive	The/DET [lead/NOUN] that/SCONJ broke/VERB ./PUNCT
+before subordinator	negative	The/DET [lead/NOUN] pipe/NOUN broke/VERB ./PUNCT
+tagger: adverb	positive	They/PRON ran/VERB [fast/ADV] ./PUNCT
+tagger: adverb	negative	They/PRON [lead/VERB] ./PUNCT
+tagger: adposition	positive	They/PRON ran/VERB [over/ADP] it/PRON ./PUNCT
+tagger: adposition	negative	They/PRON [lead/VERB] ./PUNCT
+ends in -ate	positive	They/PRON [separate/VERB] it/PRON ./PUNCT
+ends in -ate	negative	They/PRON [lead/VERB] it/PRON ./PUNCT
+ends in -e	positive	They/PRON [live/VERB] here/ADV ./PUNCT
+ends in -e	negative	They/PRON [lead/VERB] here/ADV ./PUNCT
+ends in -t	positive	They/PRON [present/VERB] it/PRON ./PUNCT
+ends in -t	negative	They/PRON [lead/VERB] it/PRON ./PUNCT
+ends in -se	positive	They/PRON [close/VERB] it/PRON ./PUNCT
+ends in -se	negative	They/PRON [live/VERB] it/PRON ./PUNCT
+two before is a verb	positive	They/PRON want/VERB the/DET [lead/NOUN] ./PUNCT
+two before is a verb	negative	The/DET old/ADJ [lead/NOUN] ./PUNCT
+two before is a determiner	positive	The/DET old/ADJ [lead/NOUN] ./PUNCT
+two before is a determiner	negative	They/PRON want/VERB [lead/NOUN] ./PUNCT
+two before is a noun	positive	Dogs/NOUN often/ADV [lead/VERB] ./PUNCT
+two before is a noun	negative	The/DET old/ADJ [lead/NOUN] ./PUNCT
+after verb	positive	They/PRON want/VERB [lead/NOUN] ./PUNCT
+after verb	negative	The/DET [lead/NOUN] ./PUNCT
+after particle	positive	They/PRON want/VERB to/PART [lead/VERB] ./PUNCT
+after particle	positive	They/PRON did/AUX not/PART [lead/VERB] ./PUNCT
+after particle	negative	They/PRON ran/VERB to/ADP [Leeds/PROPN] ./PUNCT
+after particle	negative	They/PRON [lead/VERB] ./PUNCT
+two after is a noun	positive	They/PRON [lead/VERB] the/DET team/NOUN ./PUNCT
+two after is a noun	negative	They/PRON [lead/VERB] the/DET old/ADJ ./PUNCT
+two after is a verb	positive	The/DET [lead/NOUN] pipe/NOUN broke/VERB ./PUNCT
+two after is a verb	negative	The/DET [lead/NOUN] pipe/NOUN ./PUNCT
+two after is a determiner	positive	They/PRON [lead/VERB] us/PRON the/DET way/NOUN ./PUNCT
+two after is a determiner	negative	They/PRON [lead/VERB] us/PRON home/ADV ./PUNCT
+three after is a preposition	positive	They/PRON [lead/VERB] us/PRON all/DET into/ADP town/NOUN ./PUNCT
+three after is a preposition	negative	They/PRON [lead/VERB] us/PRON all/DET town/NOUN ./PUNCT
+of right after	positive	A/DET [lot/NOUN] of/ADP lead/NOUN ./PUNCT
+of right after	negative	A/DET [lot/NOUN] in/ADP lead/NOUN ./PUNCT
+the two after	positive	They/PRON [lead/VERB] us/PRON the/DET way/NOUN ./PUNCT
+the two after	negative	They/PRON [lead/VERB] us/PRON a/DET way/NOUN ./PUNCT

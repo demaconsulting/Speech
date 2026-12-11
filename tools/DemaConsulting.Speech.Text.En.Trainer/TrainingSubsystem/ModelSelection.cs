@@ -4,163 +4,165 @@ using DemaConsulting.Speech.Text.En.HeteronymSubsystem;
 namespace DemaConsulting.Speech.Text.En.Trainer.TrainingSubsystem;
 
 /// <summary>
-///     One trained model: its identity, the choices made on the development set, and its images.
+///     What the per-headword fit did, for the record and for checks: the groups and their solver outcomes.
+/// </summary>
+/// <param name="Groups">The fit of every trained headword group, in group order.</param>
+/// <param name="PriorWeightCount">The number of weights of the shared prior stored in the model.</param>
+internal sealed record FitReport(IReadOnlyList<GroupFit> Groups, int PriorWeightCount)
+{
+    /// <summary>Gets the number of trained headword groups.</summary>
+    public int GroupCount => Groups.Count;
+
+    /// <summary>Gets the number of groups whose solver did not reach the tolerance; a successful training has none.</summary>
+    public int FailedGroups => Groups.Count(static group => !group.Converged);
+
+    /// <summary>Gets the most iterations any group's solver took.</summary>
+    public int MaxIterations => Groups.Count == 0 ? 0 : Groups.Max(static group => group.Iterations);
+}
+
+/// <summary>
+///     One trained model: its identity, how it scores the development rows, and its images.
 /// </summary>
 /// <param name="Inputs">What the training read.</param>
 /// <param name="Result">What the training produced.</param>
 /// <param name="UncompressedImage">The model file with an uncompressed payload, the representation that is hashed and compared.</param>
 /// <param name="CompressedImage">The model file with a Deflate payload, the representation that is committed.</param>
-/// <param name="Epochs">The development accuracy after each trained epoch.</param>
+/// <param name="Fit">The per-group outcome of the fit.</param>
 internal sealed record TrainedModel(
     TrainingInputs Inputs,
     TrainingResult Result,
     byte[] UncompressedImage,
     byte[] CompressedImage,
-    IReadOnlyList<EpochScore> Epochs);
+    FitReport Fit);
 
 /// <summary>
-///     The development accuracy of the deployable weights after one epoch.
-/// </summary>
-/// <param name="Epoch">The epoch number, from 1.</param>
-/// <param name="NaturalCorrect">The natural development rows decided correctly.</param>
-/// <param name="AllCorrect">All development rows decided correctly.</param>
-internal readonly record struct EpochScore(int Epoch, int NaturalCorrect, int AllCorrect);
-
-/// <summary>
-///     Chooses, on the development set only, how many epochs to keep and which calibration temperature to store,
-///     and builds the model image from the choice.
+///     Trains a model from a corpus and a frozen prior with the pinned recipe, builds its images and reports how it does on the
+///     development rows.
 /// </summary>
 /// <remarks>
 ///     <para>
-///     <b>Epochs.</b> After every epoch the final deployable weights (averaged, quantized, pruned) are scored on the
-///     development rows with the runtime's scoring; the kept epoch is the one that decides the most natural
-///     (harvested) development rows correctly, and an exact tie keeps the earlier epoch. When the development set
-///     has no natural row, all development rows are used instead. Rows that are not aligned to the runtime
-///     tokenization, and rows of a one-candidate form, carry no signal and are left out.
+///     <b>Nothing is selected from the data.</b> The calibration temperature is the pinned value of the recipe
+///     (<see cref="FitSettings.Temperature"/>), the regularization and the pruning are settings, and the fit is exact and
+///     deterministic, so there is no epoch count to choose and no temperature grid to search. The development rows are
+///     only scored (the accuracy and the calibration loss at the pinned temperature are recorded); they are never an input of
+///     the weights, so reading them cannot make a gate set or a holdout leak into the model. No holdout set is read here.
 ///     </para>
 ///     <para>
-///     <b>Temperature.</b> The calibration temperature is the grid value <c>k / divisor</c> that minimizes the
-///     negative log-likelihood of the same rows, with a tie going to the smaller <c>k</c>. The loss is computed from
-///     the integer scores with the trainer's own <see cref="DeterministicMath"/>, so the choice does not depend on a
-///     platform's math library, and only the chosen <see cref="float"/> reaches the image.
-///     </para>
-///     <para>
-///     No holdout set is read here; the corpus does not contain one. Stateless and thread-safe.
+///     Stateless and thread-safe.
 ///     </para>
 /// </remarks>
 internal static class ModelSelection
 {
     /// <summary>The version of the trainer, recorded in the model header.</summary>
-    public const uint TrainerVersion = 2;
+    public const uint TrainerVersion = 3;
 
     /// <summary>
-    ///     Trains a model and makes every development-set choice.
+    ///     Trains a model and scores it on the development rows.
     /// </summary>
     /// <param name="corpus">The corpus. Must not be null.</param>
     /// <param name="settings">The settings. Must not be null and valid.</param>
+    /// <param name="prior">The frozen shared prior, stored in the model and used as the offset of every fit. Must not be null.</param>
     /// <returns>The trained model.</returns>
     /// <exception cref="ArgumentNullException">An argument is null.</exception>
-    /// <exception cref="InvalidDataException">The settings are out of range.</exception>
-    public static TrainedModel Train(TrainingCorpus corpus, TrainingSettings settings)
+    /// <exception cref="InvalidDataException">The settings are out of range or do not match the prior, two features of a group share a key, or a group did not converge.</exception>
+    public static TrainedModel Train(TrainingCorpus corpus, FitSettings settings, ConceptPrior prior)
     {
         ArgumentNullException.ThrowIfNull(corpus);
         ArgumentNullException.ThrowIfNull(settings);
-        settings.Validate();
+        ArgumentNullException.ThrowIfNull(prior);
 
-        var inventory = corpus.Inventory;
-        var mask = (uint)((1L << settings.HashBits) - 1);
+        // Fit every headword group, then lay the stored weights out as the model writer takes them.
+        var fits = new HeteronymTrainer(corpus, settings, prior).Train();
+        var groups = fits.Where(static fit => fit.Model is not null).Select(static fit => fit.Model!).ToList();
+        var weightCount = fits.Sum(static fit => fit.StoredWeights);
+        var priorInput = prior.ToModelInput();
+        var temperature = settings.Temperature;
+
+        // The header carries the SHA-256 of the exact bytes of train.tsv (corpus.DataSha256Bytes): honest provenance of the input. The
+        // weights below do not depend on the row order, but the header does, so a reordered file gives the same weights under another
+        // image (the 32 header bytes differ) and another recorded data hash.
+        var uncompressed = HeteronymModelWriter.Compile(ReadingInventory.CurrentVersion, temperature, settings.Scale, groups, priorInput, compress: false, TrainerVersion, corpus.DataSha256Bytes);
+        var compressed = HeteronymModelWriter.Compile(ReadingInventory.CurrentVersion, temperature, settings.Scale, groups, priorInput, compress: true, TrainerVersion, corpus.DataSha256Bytes);
+
+        // Score the development rows with the runtime's own scoring: accuracy, and the calibration loss at the pinned temperature.
         var dev = corpus.Dev.Where(static row => row.IsAligned && row.IsAmbiguous).ToList();
         var hasNatural = dev.Any(static row => row.Row.IsNatural);
-
-        // Train, scoring the deployable weights of every epoch on the development rows.
-        var epochs = new List<EpochScore>();
-        short[]? best = null;
-        var bestEpoch = 0;
-        var bestSelection = -1;
-        var trainer = new AveragedPerceptronTrainer(corpus, settings);
-        trainer.Train(epoch =>
+        var classifier = new HeteronymClassifier(corpus.Inventory, HeteronymModel.Load(uncompressed));
+        var natural = 0;
+        var all = 0;
+        var loss = 0.0;
+        var divisor = settings.Unit;
+        Span<int> scores = stackalloc int[ReadingInventory.MaxCandidates];
+        foreach (var row in dev)
         {
-            var natural = 0;
-            var all = 0;
-            Span<int> scores = stackalloc int[ReadingInventory.MaxCandidates];
-            foreach (var row in dev)
+            var candidates = row.Candidates.ToArray();
+            var rowScores = scores[..candidates.Length];
+            classifier.ScoreModel(candidates, row.Features, row.LegacyCount, rowScores);
+            var decided = Array.IndexOf(candidates, row.LabelIndex);
+            var best = 0;
+            for (var c = 1; c < rowScores.Length; c++)
             {
-                var decided = AveragedPerceptronTrainer.Decide(inventory, row, new ShortWeights(epoch.Weights), mask, scores);
-                if (row.Candidates[decided] != row.LabelIndex)
+                if (rowScores[c] > rowScores[best])
                 {
-                    continue;
+                    best = c;
                 }
+            }
 
+            if (best == decided)
+            {
                 all++;
-                if (row.Row.IsNatural)
-                {
-                    natural++;
-                }
+                natural += row.Row.IsNatural ? 1 : 0;
             }
 
-            epochs.Add(new EpochScore(epoch.Epoch, natural, all));
-            var selection = hasNatural ? natural : all;
-            if (selection > bestSelection)
+            if (!hasNatural || row.Row.IsNatural)
             {
-                bestSelection = selection;
-                bestEpoch = epoch.Epoch;
-                best = (short[])epoch.Weights.Clone();
-            }
-        });
-
-        var weights = best ?? throw new InvalidOperationException("No epoch was trained.");
-
-        // Calibrate on the rows the epoch was selected on.
-        var calibration = hasNatural ? dev.Where(static row => row.Row.IsNatural).ToList() : dev;
-        var (step, nllMicro) = ChooseTemperature(inventory, calibration, weights, mask, settings);
-        var temperature = (float)step / settings.TemperatureDivisor;
-
-        // Build both images from the kept weights.
-        var pairs = new List<(uint Bucket, short Weight)>();
-        for (var bucket = 0; bucket < weights.Length; bucket++)
-        {
-            if (weights[bucket] != 0)
-            {
-                pairs.Add(((uint)bucket, weights[bucket]));
+                loss += RowLoss(rowScores, decided, divisor);
             }
         }
 
-        var uncompressed = SparsePerceptronModelWriter.Compile(settings.HashBits, ReadingInventory.CurrentVersion, temperature, settings.Scale, pairs, compress: false, TrainerVersion, corpus.DataSha256Bytes);
-        var compressed = SparsePerceptronModelWriter.Compile(settings.HashBits, ReadingInventory.CurrentVersion, temperature, settings.Scale, pairs, compress: true, TrainerVersion, corpus.DataSha256Bytes);
-
         var devNatural = dev.Count(static row => row.Row.IsNatural);
-        var final = epochs[bestEpoch - 1];
-        var inputs = BuildInputs(corpus);
+        var report = new FitReport(fits, prior.Count);
+        var slowest = fits.OrderByDescending(static fit => fit.Iterations).FirstOrDefault();
         var result = new TrainingResult(
-            bestEpoch,
-            step,
             temperature,
-            final.NaturalCorrect,
+            natural,
             devNatural,
-            final.AllCorrect,
+            all,
             dev.Count,
-            nllMicro,
-            pairs.Count,
+            (long)Math.Round(loss * 1_000_000.0, MidpointRounding.AwayFromZero),
+            weightCount,
+            report.GroupCount,
+            report.PriorWeightCount,
+            report.FailedGroups,
+            report.MaxIterations,
+            slowest?.Name ?? "-",
             uncompressed.Length,
             Convert.ToHexString(SHA256.HashData(uncompressed)).ToLowerInvariant());
-        return new TrainedModel(inputs, result, uncompressed, compressed, epochs);
+        return new TrainedModel(BuildInputs(corpus, prior), result, uncompressed, compressed, report);
     }
 
     /// <summary>
-    ///     Summarizes what a corpus holds.
+    ///     Summarizes what a corpus and a prior hold.
     /// </summary>
-    /// <param name="corpus">The corpus.</param>
-    /// <returns>The inputs record.</returns>
-    public static TrainingInputs BuildInputs(TrainingCorpus corpus)
+    /// <param name="corpus">The corpus. Must not be null.</param>
+    /// <param name="prior">The frozen prior the fit uses. Must not be null.</param>
+    /// <returns>The inputs record: the data and feature hashes, the versions, the embedded concept catalog's identity and the prior's hash.</returns>
+    /// <exception cref="ArgumentNullException">An argument is null.</exception>
+    public static TrainingInputs BuildInputs(TrainingCorpus corpus, ConceptPrior prior)
     {
         ArgumentNullException.ThrowIfNull(corpus);
+        ArgumentNullException.ThrowIfNull(prior);
         return new TrainingInputs(
             corpus.DataSha256,
             corpus.FeaturesSha256,
             TrainingCorpus.TaggerVersion,
             HeteronymFeatureExtractor.FeatureSetVersion,
+            ModelBinaryFormat.FormatVersion,
             ReadingInventory.CurrentVersion,
             TrainerVersion,
+            ConceptCatalog.Version,
+            ConceptCatalog.Embedded.Sha256Hex,
+            prior.Sha256,
             corpus.Train.Count,
             corpus.Train.Count(static row => row.IsAligned && row.IsAmbiguous),
             corpus.Train.Count(static row => !row.IsAligned),
@@ -172,65 +174,13 @@ internal static class ModelSelection
     }
 
     /// <summary>
-    ///     Finds the grid temperature that minimizes the negative log-likelihood of the rows.
-    /// </summary>
-    /// <param name="inventory">The inventory.</param>
-    /// <param name="rows">The calibration rows.</param>
-    /// <param name="weights">The kept weights.</param>
-    /// <param name="mask">The bucket mask.</param>
-    /// <param name="settings">The settings that define the grid.</param>
-    /// <returns>The chosen step <c>k</c> and the loss at it in millionths.</returns>
-    private static (int Step, long NllMicro) ChooseTemperature(ReadingInventory inventory, List<PreparedRow> rows, short[] weights, uint mask, TrainingSettings settings)
-    {
-        // Without rows there is nothing to calibrate on: keep a temperature of one.
-        if (rows.Count == 0)
-        {
-            return (settings.TemperatureDivisor, 0);
-        }
-
-        // The integer scores of every row, once.
-        var scoreRows = new int[rows.Count][];
-        var gold = new int[rows.Count];
-        var weightSource = new ShortWeights(weights);
-        Span<int> scores = stackalloc int[ReadingInventory.MaxCandidates];
-        for (var i = 0; i < rows.Count; i++)
-        {
-            var row = rows[i];
-            AveragedPerceptronTrainer.Decide(inventory, row, weightSource, mask, scores);
-            scoreRows[i] = scores[..row.Candidates.Count].ToArray();
-            gold[i] = row.Candidates.ToList().IndexOf(row.LabelIndex);
-        }
-
-        var bestStep = 1;
-        var bestLoss = double.PositiveInfinity;
-        for (var step = 1; step <= settings.TemperatureSteps; step++)
-        {
-            var temperature = (float)step / settings.TemperatureDivisor;
-            var divisor = (double)settings.Scale * temperature;
-            var loss = 0.0;
-            for (var i = 0; i < scoreRows.Length; i++)
-            {
-                loss += RowLoss(scoreRows[i], gold[i], divisor);
-            }
-
-            if (loss < bestLoss)
-            {
-                bestLoss = loss;
-                bestStep = step;
-            }
-        }
-
-        return (bestStep, (long)Math.Round(bestLoss * 1_000_000.0, MidpointRounding.AwayFromZero));
-    }
-
-    /// <summary>
     ///     Computes the negative log-likelihood of the labeled candidate of one row at a temperature divisor.
     /// </summary>
     /// <param name="scores">The integer scores of the candidates.</param>
     /// <param name="gold">The position of the labeled candidate.</param>
     /// <param name="divisor">The scale times the temperature.</param>
-    /// <returns>The loss.</returns>
-    private static double RowLoss(int[] scores, int gold, double divisor)
+    /// <returns>The loss, with the trainer's own <see cref="DeterministicMath"/>.</returns>
+    private static double RowLoss(ReadOnlySpan<int> scores, int gold, double divisor)
     {
         var top = scores[0];
         foreach (var score in scores)

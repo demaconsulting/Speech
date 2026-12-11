@@ -1,0 +1,274 @@
+---
+# Software Unit Requirements for ConceptPriorTrainer
+#
+# These requirements describe the design-level behavior of the ConceptPriorTrainer unit (and the ConceptPrior,
+# PriorProvenance, PriorWeight and PriorCrossValidation values that are documented with it), the frozen shared layer of the Text.En
+# heteronym model: the weight that each shared-scope concept adds to the readings of each role that several lemmas
+# share, fitted once from all headwords, stored in a canonical file with its own provenance that the trainer reads as a fixed input, and
+# measured by held-out-lemma cross-validation. The requirements decompose the parent SpeechTextEn TrainingSubsystem
+# requirements. Each requirement states one observable behavior.
+#
+# Covered by test/DemaConsulting.Speech.Text.En.Trainer.Tests/TrainingSubsystem/ConceptPriorTrainerTests.cs,
+# ConceptPriorTests.cs and PriorProvenanceTests.cs.
+
+sections:
+  - title: SpeechTextEn Requirements
+    sections:
+      - title: TrainingSubsystem Requirements
+        sections:
+          - title: ConceptPriorTrainer Requirements
+            requirements:
+              - id: SpeechTextEn-Training-ConceptPriorTrainer-SharedRoles
+                title: >-
+                  The ConceptPriorTrainer unit shall treat a reading role as shared exactly when the readings
+                  of at least two lemmas have it, taking the lemma of a reading as the text of its id before
+                  the first dot.
+                justification: |
+                  The shared layer says what a concept means for a role across words, so it may only carry
+                  weights for roles that more than one word has. A role that belongs to a single word is
+                  that word's own business and is fitted with its own rows.
+                tests:
+                  - ConceptPriorTrainer_SharedRoles_Fixture_AreTheRolesOfSeveralLemmas
+                  - ConceptPriorTrainer_LemmaOf_ReadingId_IsTheTextBeforeTheFirstDot
+
+              - id: SpeechTextEn-Training-ConceptPriorTrainer-SharedFit
+                title: >-
+                  The ConceptPriorTrainer unit shall fit, from the training rows of all words together,
+                  one stored integer weight for each pair of a shared role and a shared-scope concept, on
+                  the scale and temperature of the fit settings, and no weight for any other role or for a
+                  concept of word scope.
+                justification: |
+                  The prior is what every word's fit takes as a fixed offset and what the runtime adds to
+                  the score of every word, including words with no example of their own. It must be fitted
+                  from evidence across all words, and it must be on the same integer scale as the weights
+                  that are added to it.
+                tests:
+                  - ConceptPriorTrainer_Fit_Fixture_FitsSharedRolesAndSharedConceptsOnly
+
+              - id: SpeechTextEn-Training-ConceptPriorTrainer-TrainingRowsOnly
+                title: >-
+                  The ConceptPriorTrainer unit shall give the same prior weights, byte for byte, for the same set of
+                  training rows whatever their order in the training file and whatever the development rows
+                  are, and other weights when a training row changes; the provenance that a prior file carries names the
+                  exact bytes of the files it was fitted on, so it is the weights that are independent of the order, not the hash of the input.
+                justification: |
+                  The prior is a deliberate, reviewed step, and its hash is recorded. A prior whose weights moved
+                  with the order of the file or with the development set would change every word's fit
+                  without any data change, and the development set would stop being independent.
+                tests:
+                  - ConceptPriorTrainer_Fit_Fixture_DependsOnTheTrainingRowsOnly
+
+              - id: SpeechTextEn-Training-ConceptPriorTrainer-EmptyPrior
+                title: >-
+                  The ConceptPriorTrainer unit shall give a prior without any weight, stored with the fit
+                  settings, when no training row can take part in the fit, and an empty prior shall have no
+                  weight, add nothing to any score and write a valid file that reads back.
+                justification: |
+                  A data set with no word that shares a role has nothing to say about shared roles. That is
+                  a valid state of the model and not an error, and the fit of the words must work without a
+                  shared layer.
+                tests:
+                  - ConceptPriorTrainer_Fit_NoRowTakesPart_GivesAnEmptyPrior
+                  - ConceptPrior_None_HasNoWeights
+                  - ConceptPrior_Parse_ExplicitEmptyPrior_ReadsBackAndIsAcceptedByItsRecipe
+
+              - id: SpeechTextEn-Training-ConceptPriorTrainer-ExplicitEmptyPrior
+                title: >-
+                  The ConceptPriorTrainer unit shall make, for given fit settings, an explicit empty prior that
+                  has no weight and is stored with the settings' scale and temperature and the embedded
+                  concept catalog, without fitting anything, and shall measure its held-out-lemma
+                  cross-validation over the same rows as a fitted prior, scoring every row by the tie rule of
+                  the runtime (the earlier candidate).
+                justification: |
+                  Whether the shared layer earns its bytes is a question the owner decides on numbers: the
+                  development accuracy with and without it, and what it is worth for words that were never
+                  fitted. A switched-off layer must be a real, recorded state of the model and not an absent
+                  file, and its cross-validation is the baseline that the fitted prior's must be read
+                  against.
+                tests:
+                  - ConceptPriorTrainer_Empty_Settings_GivesAPriorWithoutWeights
+                  - ConceptPriorTrainer_CrossValidate_EmptyPrior_ScoresTheSameRowsByTheTieRule
+
+              - id: SpeechTextEn-Training-ConceptPriorTrainer-FitFailure
+                title: >-
+                  The ConceptPriorTrainer unit shall throw InvalidDataException for fit settings out of their
+                  range and when the solver does not reach its gradient tolerance within the iteration limit.
+                justification: |
+                  A prior that stopped short of its optimum would be a function of where the solver stopped
+                  and would change every word's fit. It must be a visible failure and never a quietly
+                  unfinished layer.
+                tests:
+                  - ConceptPriorTrainer_Fit_InvalidSettings_ThrowsInvalidDataException
+                  - ConceptPriorTrainer_Fit_TooFewIterations_ThrowsInvalidDataException
+
+              - id: SpeechTextEn-Training-ConceptPriorTrainer-CanonicalFile
+                title: >-
+                  The ConceptPrior class shall write one canonical text for a prior whatever the order its
+                  weights were given in (UTF-8 without a byte order mark and with line feeds, fifteen metadata
+                  lines for the file version 2, the scale, the temperature, the SHA-256 of the concept catalog
+                  and the provenance, the table header, and one line for each weight ordered by role and then
+                  concept name), shall read that text back to the same prior, the same provenance and the same
+                  SHA-256, and shall give as the identity of the prior the SHA-256 of the file bytes, which
+                  changes with any weight and with the provenance.
+                justification: |
+                  The model records the hash of the prior it was trained with and the check compares it, so
+                  the file has to be exactly one text per prior. Concepts are named and never numbered, so a
+                  reordering of the catalog does not change the file, and the catalog's own hash is stored
+                  so that a prior is never applied to a catalog it was not fitted with. The provenance is
+                  part of the file, so a prior and the statement of what it was fitted from cannot be
+                  separated or edited apart.
+                tests:
+                  - ConceptPrior_Serialize_AnyOrder_IsCanonicalAndRoundTrips
+                  - ConceptPrior_Sha256_ChangesWithAnyWeightAndTheProvenance
+                  - ConceptPrior_SaveAndLoad_RoundTrips
+
+              - id: SpeechTextEn-Training-ConceptPriorTrainer-StrictParse
+                title: >-
+                  The ConceptPrior class shall accept a prior file only when it is exactly the canonical text
+                  of a valid prior (valid UTF-8, no byte order mark, no carriage return, a final line feed,
+                  the metadata lines and the table header in their places, a scale and temperature in
+                  their canonical form, the hash of the embedded concept catalog, weight lines of three cells
+                  with a canonical integer, and the weights in order without repeats), so that no spelling of
+                  a number that parses to the same value (a leading zero, a plus sign, a fraction, an exponent,
+                  white space) and no other edit that keeps every value is accepted and the accepted text
+                  renders back to the bytes that were read, shall identify a prior read from a file by the
+                  SHA-256 of the bytes as loaded, and shall report every
+                  defect as an InvalidDataException, a missing file included, and a missing argument as an
+                  ArgumentNullException.
+                justification: |
+                  The file is committed, reviewed and hashed. A file that is accepted in a variant form
+                  would give a prior whose hash differs from the one in the training record for no visible
+                  reason, and a prior fitted with another catalog would silently mean something else. The
+                  identity of an artifact is its file bytes, so an edit that parses to the same values must
+                  be refused, not treated as the same artifact.
+                tests:
+                  - ConceptPrior_Parse_NonCanonicalFile_ThrowsInvalidDataException
+                  - ConceptPrior_Parse_NumberInAnotherSpellingOfTheSameValue_IsRefused
+                  - ConceptPrior_Parse_EveryLineEditedToTheSameValues_IsRefusedAndTheAcceptedTextRendersBackToItself
+                  - ConceptPrior_Sha256_LoadedFile_IsTheHashOfTheFileBytes
+                  - ConceptPrior_Load_MissingFile_ThrowsInvalidDataException
+                  - ConceptPrior_Parse_NullArguments_Throws
+
+              - id: SpeechTextEn-Training-ConceptPriorTrainer-Provenance
+                title: >-
+                  The ConceptPrior class shall carry in its own file the provenance of the fit that made it (the
+                  concept catalog version, the tagger, feature-set and trainer versions, the prior strength, the
+                  prune threshold and natural-row weight, the data hash of the rows it was fitted on and the
+                  held-out-lemma cross-validation of those rows), written by the prior command together with the
+                  weights, shall read it as strictly as the other metadata (each line in its place, once, in its
+                  canonical text and in range, the accuracy consistent with its counts, an unknown, missing,
+                  repeated or reordered line refused) and shall refuse a file of the previous version, which has
+                  no provenance, naming the version and asking for the prior command; shall refuse to save or
+                  describe a prior that has none; and shall describe a prior for the training record as a copy of
+                  the file's hash, size, scale, temperature and provenance, and the PriorProvenance value shall be
+                  valid only in range, be built from a fit's corpus, recipe and cross-validation with the versions
+                  of the build, tell whether the fit can be recomputed from the data at hand (the same data hash
+                  and versions) and refuse a recipe that differs from the prior strength, prune threshold,
+                  natural weight or concept catalog version it records, naming each difference.
+                justification: |
+                  The prior is frozen: rows added to the training data afterwards must not change what is said about
+                  the data it was fitted on. Keeping that statement inside the hashed file, written only with the
+                  weights, makes it impossible to relabel a prior as fitted from new rows, lets the training
+                  command refuse a recipe the prior was not fitted with without any record, and lets the record
+                  say truthfully that the prior and the headwords were fitted on different data.
+                tests:
+                  - ConceptPrior_Parse_DamagedProvenance_ThrowsInvalidDataException
+                  - ConceptPrior_Parse_VersionOneFile_IsRefusedAsAnOldFormat
+                  - ConceptPrior_WithoutProvenance_HasNoFileForm
+                  - ConceptPrior_ToRecord_CopiesTheFileAndItsProvenance
+                  - ConceptPrior_WithProvenance_InvalidOrOnNone_Throws
+                  - PriorProvenance_Validate_ValidProvenance_Passes
+                  - PriorProvenance_Validate_FieldOutOfRange_Throws
+                  - PriorProvenance_IsSha256_AcceptsOnlyLowerCaseHexOfTheRightLength
+                  - PriorProvenance_Of_AFit_TakesTheRecipeTheDataAndTheVersions
+                  - PriorProvenance_IsReproducibleFrom_OnlyTheSameDataAndVersions
+                  - PriorProvenance_RequireFittedWith_Recipe_AcceptsEqualAndNamesEveryDifference
+
+              - id: SpeechTextEn-Training-ConceptPriorTrainer-WeightValidation
+                title: >-
+                  The ConceptPrior class shall throw InvalidDataException for a weight that names a concept
+                  the catalog does not have or a concept of word scope, has an empty role or a role that the
+                  reading-id grammar of the model writer and loader (ReadingIdSyntax, applied to a reading id
+                  made of one lemma segment and the role) does not accept, is zero or -32768, or repeats a pair
+                  of role and concept, for a scale below 1 or a temperature that is not finite and greater
+                  than zero (with or without a weight, so that an empty prior file with a zero scale or a
+                  not-a-number temperature is refused as a fitted one is), and ArgumentNullException for a
+                  missing catalog or weights, and shall apply the same role grammar and the same scale and
+                  temperature check when it reads a prior file, which also checks the file version and the
+                  catalog hash of an empty prior.
+                justification: |
+                  A weight the model file cannot store, or one that names a concept that has no shared
+                  meaning, would fail late and obscurely when the model is built. A role the model writer
+                  would refuse must be refused when the prior is read, not after a long fit. An empty prior
+                  file states the recipe it was made for just as a fitted one does, so a scale or a
+                  temperature that cannot be a recipe must never read as valid training input.
+                tests:
+                  - ConceptPrior_Constructor_InvalidWeights_ThrowsInvalidDataException
+                  - ConceptPrior_Constructor_MalformedRole_ThrowsInvalidDataException
+                  - ConceptPrior_Constructor_RoleLength_RefusesOnlyWhatTheGrammarRefuses
+                  - ConceptPrior_Constructor_WellFormedRole_IsAcceptedAndWritable
+                  - ConceptPrior_Constructor_EmptyPriorWithUnusableSettings_ThrowsInvalidDataException
+                  - ConceptPrior_Parse_MalformedRole_ThrowsInvalidDataException
+                  - ConceptPrior_Parse_EmptyPriorWithUnusableSettings_ThrowsInvalidDataException
+                  - ConceptPrior_Parse_EmptyPriorMetadata_ChecksVersionAndCatalogHash
+
+              - id: SpeechTextEn-Training-ConceptPriorTrainer-Sum
+                title: >-
+                  The ConceptPrior class shall give, for a role and a set of active concepts, the sum of the
+                  stored weights of that role for the active concepts, in the integer units the classifier
+                  adds, and 0 for a role without weights.
+                justification: |
+                  The fit of every headword takes this sum as its fixed offset, and the runtime adds the
+                  same sum to every score, so the two must agree exactly.
+                tests:
+                  - ConceptPrior_Sum_ActiveConcepts_AddsTheRoleWeightsOnly
+
+              - id: SpeechTextEn-Training-ConceptPriorTrainer-ModelInput
+                title: >-
+                  The ConceptPrior class shall give its weights to the model writer as one entry per weight,
+                  naming the role, the 32-bit feature key of the concept and the weight, in file order.
+                justification: |
+                  The model file holds the prior by the keys the extractor uses for concepts, so that the
+                  classifier finds a concept's weight with the feature it already computes.
+                tests:
+                  - ConceptPrior_ToModelInput_UsesTheCatalogFeatureKeys
+
+              - id: SpeechTextEn-Training-ConceptPriorTrainer-StoredWith
+                title: >-
+                  The ConceptPrior class shall refuse, with an InvalidDataException, a use of its weights
+                  with fit settings whose scale or temperature differ from those it was stored with, with or
+                  without weights, and shall accept any settings only for the in-memory prior without a
+                  recipe (None), which is never stored.
+                justification: |
+                  The weights are stored integers. On another scale or temperature they would be a
+                  different number of log-odds, and every word's fit would be around the wrong offsets
+                  without any sign of it. An empty prior is a recorded statement of the recipe too, so it
+                  is held to the recipe it was made for.
+                tests:
+                  - ConceptPrior_RequireStoredWith_OtherScaleOrTemperature_Throws
+                  - ConceptPrior_RequireStoredWith_EmptyPriorOfAnotherRecipe_Throws
+
+              - id: SpeechTextEn-Training-ConceptPriorTrainer-HeldOutLemmaCrossValidation
+                title: >-
+                  The ConceptPriorTrainer unit shall measure how well the shared layer alone decides the
+                  readings of words it was not fitted on, by assigning the lemmas alphabetically to five folds,
+                  fitting a prior without the lemmas of a fold and scoring the training and development rows
+                  of those held-out lemmas, once each, for the lemmas all of whose readings have a shared
+                  role, and shall report the same counts every time.
+                justification: |
+                  New words rely on the shared layer alone. Whether a change of the concept catalog, of the
+                  prior's strength or of the tagger helps those words can only be seen on words that were
+                  not in the fit, and the number has to be a fixed, repeatable measurement to be compared
+                  from one deliberate change to the next.
+                tests:
+                  - ConceptPriorTrainer_CrossValidate_Fixture_ScoresTheRowsOfEligibleLemmasOnce
+
+              - id: SpeechTextEn-Training-ConceptPriorTrainer-AccuracyBasisPoints
+                title: >-
+                  The ConceptPriorTrainer unit shall report the cross-validation accuracy in basis points,
+                  rounded half up, and 0 when no row was scored.
+                justification: |
+                  The accuracy is recorded in the training record and compared as an integer, so the rounding
+                  must be exact and the same on every machine.
+                tests:
+                  - PriorCrossValidation_BasisPoints_RoundsHalfUp

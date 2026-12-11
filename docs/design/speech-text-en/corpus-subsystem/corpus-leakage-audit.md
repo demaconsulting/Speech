@@ -34,7 +34,10 @@ rules (8 words, 80 percent, computed in integers as `hits * 5 >= total * 4`).
   sentence; the result does not depend on the thread count
 - **Counts(removals)**: one `AuditCount` per evaluation file and rule, in file then rule order
 - **Write(removals)** and **Parse(bytes)**: the header `source_id`, `paragraph`, `sentence`, `rule`, `eval_file`,
-  `eval_id`, `text_sha256`, LF endings; `Parse` validates every cell and the order
+  `eval_id`, `text_sha256`, LF endings; `Parse` validates every cell (the numbers in their canonical text through
+  `TsvTable.TryParseCanonicalInt32`) and the order, and finally requires `Write` of the rows it read to equal the bytes
+  it was given, so no text that parses to the same rows (a byte order mark, a missing or extra final line feed, another
+  number format) is accepted
 
 **Error Handling**: null arguments throw `ArgumentNullException`, a thread count below 1 throws
 `ArgumentOutOfRangeException`; a data folder that does not load cleanly and a malformed removals file throw
