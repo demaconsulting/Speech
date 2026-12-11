@@ -293,6 +293,23 @@ public sealed class HeteronymTrainerTests
     public void HeteronymTrainer_Quantize_Cases_GiveTheStoredInteger(double weight, double unit, int prune, int expected) =>
         Assert.Equal(expected, HeteronymTrainer.Quantize(weight, unit, prune));
 
+    /// <summary>Proves a NaN or an infinite weight (or unit) is rejected with a clear exception instead of being clamped or stored.</summary>
+    [Theory]
+    [InlineData(double.NaN, 1000.0, "weight")]
+    [InlineData(double.PositiveInfinity, 1000.0, "weight")]
+    [InlineData(double.NegativeInfinity, 1000.0, "weight")]
+    [InlineData(1.0, double.NaN, "unit")]
+    [InlineData(1.0, double.PositiveInfinity, "unit")]
+    public void HeteronymTrainer_Quantize_NonFiniteInput_Throws(double weight, double unit, string parameter)
+    {
+        // Act
+        var error = Assert.Throws<ArgumentOutOfRangeException>(() => HeteronymTrainer.Quantize(weight, unit, 30));
+
+        // Assert
+        Assert.Equal(parameter, error.ParamName);
+        Assert.Contains("must be finite", error.Message, StringComparison.Ordinal);
+    }
+
     /// <summary>Proves the canonical row order is by content: id first, then reading, sentence, span and source; and it does not depend on where a row stood.</summary>
     [Fact]
     public void HeteronymTrainer_CompareRows_ByContent_IgnoresFilePosition()

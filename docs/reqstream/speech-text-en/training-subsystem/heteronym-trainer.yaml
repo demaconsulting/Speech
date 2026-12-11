@@ -134,13 +134,17 @@ sections:
                   The HeteronymTrainer class shall store each fitted weight as the integer nearest to the
                   weight times the scale times the temperature (halves away from zero), limited to the range
                   -32767 to 32767, and drop every weight whose magnitude does not exceed the prune threshold.
+                  It shall reject a weight or a scale that is NaN or an infinity with an
+                  ArgumentOutOfRangeException instead of storing it.
                 justification: |
                   The model file holds 16-bit integers, and the classifier adds them to its integer scores
                   exactly as the fit's log-odds, so the conversion has to be the one the runtime assumes.
                   Small weights add size to the model file without changing many decisions, and the
-                  threshold lets the owner trade size against accuracy.
+                  threshold lets the owner trade size against accuracy. A diverged fit must be a visible
+                  failure: NaN would otherwise be stored as 0 or an infinity as a clamped weight.
                 tests:
                   - HeteronymTrainer_Quantize_Cases_GiveTheStoredInteger
+                  - HeteronymTrainer_Quantize_NonFiniteInput_Throws
 
               - id: SpeechTextEn-Training-HeteronymTrainer-InputValidation
                 title: >-

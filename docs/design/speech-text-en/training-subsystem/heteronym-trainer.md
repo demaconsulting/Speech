@@ -45,7 +45,7 @@ that minimizes it are those of *LogisticSolver Design*; it is strictly convex, s
 
 *Quantization.* A fitted weight `w` is stored as `round(w * unit)` with halves away from zero, clamped to
 -32767..32767 (the format cannot store -32768), and set to zero, and so not stored, when its magnitude is at most the
-prune threshold.
+prune threshold. A weight that is NaN or an infinity is never quantized (see *Error Handling*).
 
 **Key Methods**:
 
@@ -56,7 +56,8 @@ prune threshold.
 - **TrainedGroups**: the groups with at least one row that carries signal, in group order
 - **CompareRows(a, b)** (static): the canonical row order above; null rows throw `ArgumentNullException`. The prior
   trainer sorts its rows with it too
-- **Quantize(weight, unit, pruneThreshold)** (static): the stored integer of a fitted weight as described above; the
+- **Quantize(weight, unit, pruneThreshold)** (static): the stored integer of a fitted weight as described above; a
+  weight or unit that is NaN or an infinity throws `ArgumentOutOfRangeException`; the
   prior trainer quantizes its weights with it too
 - **FitGroup(group, multiplicity)**: fits one group from its own rows. A group without rows gives an empty fit that has
   converged, with no weight. For a bootstrap refit `multiplicity(name, rowCount)` returns for each row, in canonical
@@ -74,7 +75,8 @@ prune threshold.
   groups and names up to five with their stop reason and gradient, the tolerance and the iteration limit
 
 **Error Handling**: null arguments throw `ArgumentNullException`; settings out of range, a prior stored with another
-scale or temperature, a key collision and an unconverged group throw `InvalidDataException`; a row without a classifier
+scale or temperature, a key collision and an unconverged group throw `InvalidDataException`; a non-finite weight or unit
+given to `Quantize` throws `ArgumentOutOfRangeException`; a row without a classifier
 context, features that differ from the prepared row's, or a label that is not a candidate throw
 `InvalidOperationException` (a defect or a stale corpus, never a data condition); invalid multiplicities throw
 `ArgumentException`. Nothing is swallowed and the unit does no I/O.

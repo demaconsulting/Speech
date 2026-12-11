@@ -131,6 +131,11 @@ reason without throwing.
 
 Rounding of halves away from zero, the clamp that excludes -32768 and the prune threshold, with both signs.
 
+**Test**: `HeteronymTrainer_Quantize_NonFiniteInput_Throws` (a theory with five cases)
+
+A NaN, a positive or a negative infinity as the weight, and a NaN or an infinity as the unit, throw
+`ArgumentOutOfRangeException` that names the parameter and says it must be finite.
+
 ##### Input validation
 
 **Test**: `HeteronymTrainer_Constructor_InvalidArguments_Throws`

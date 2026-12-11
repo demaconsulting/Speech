@@ -218,8 +218,22 @@ internal sealed class HeteronymTrainer
     ///     <c>round(weight * unit)</c> with halves away from zero, clamped to -32767..32767, or 0 when its magnitude is at most
     ///     <paramref name="pruneThreshold"/>.
     /// </returns>
+    /// <exception cref="ArgumentOutOfRangeException">
+    ///     <paramref name="weight"/> or <paramref name="unit"/> is NaN or an infinity (a diverged fit must never be stored as a
+    ///     clamped weight).
+    /// </exception>
     public static short Quantize(double weight, double unit, int pruneThreshold)
     {
+        if (!double.IsFinite(weight))
+        {
+            throw new ArgumentOutOfRangeException(nameof(weight), weight, "The weight to quantize must be finite (not NaN or an infinity).");
+        }
+
+        if (!double.IsFinite(unit))
+        {
+            throw new ArgumentOutOfRangeException(nameof(unit), unit, "The stored units per unit of log-odds must be finite (not NaN or an infinity).");
+        }
+
         var rounded = Math.Round(weight * unit, MidpointRounding.AwayFromZero);
         var clamped = Math.Clamp(rounded, -MaxStoredWeight, MaxStoredWeight);
         return (short)(Math.Abs(clamped) <= pruneThreshold ? 0 : clamped);
