@@ -82,7 +82,8 @@ choices recorded in the normalization subsystem design).
 - **Project**: `test/DemaConsulting.Speech.Text.En.Tests`
 - **Files**: the golden files `TestData/normalization-cases.tsv` and `TestData/number-cases.tsv`, the override
   sample dictionary `TestData/overrides-dictionary.tsv` and override golden file `TestData/overrides-cases.tsv`,
-  copied to the output folder, and the two embedded lexicons of the library
+  copied to the output folder, the two embedded lexicons of the library, and the normalization examples file
+  `data/normalization-examples/examples.tsv` (read from the repository, not copied)
 - **Dependencies**: the real tokenizer of `DemaConsulting.PartOfSpeech` through `Fakes/NormalizationHarness.cs`; no
   network, no tagger, no audio hardware
 - **Isolation**: every test builds its own inputs and results; the shared default lexicons are immutable; the
@@ -147,6 +148,18 @@ count, so one run reports them all. The third reads the embedded abbreviation le
 appears in some golden input (of either file, since the month and weekday forms are exercised by the numeric file),
 except a fixed list of forms (for example `Mrs`, `Rev.`, `Ste.`, `viz.`, `w/`) that the abbreviation-resolver unit tests
 cover.
+
+#### Normalization examples
+
+**Tests**: `NormalizationExamples_Normalize_EveryRow_MatchesTheCurrentColumn`
+
+`data/normalization-examples/examples.tsv` is a corpus of example sentences with the ideal spoken text (the labeling
+standard) and, in its `current` column, what the current normalizer speaks. The test reads every row, normalizes the
+unescaped input at the golden-file boundary (the real tokenizer, then `ApplySpokenForms`) and asserts that the output
+equals the `current` column, naming every row that changed; it also checks the file format (header, unique ids, a
+non-empty input and ideal, a known status). The `ideal` column is evidence for a future rewrite and is never compared.
+With the environment variable `SPEECH_UPDATE_EXAMPLES=1` the test rewrites the `current` column instead. The test
+pins the current readings, so it extends no requirement: it is listed with the span contract tests.
 
 #### Web addresses and identifiers
 

@@ -69,6 +69,7 @@ sections:
               - NormalizationSubsystem_Normalize_SurrogatePairsNextToRules_AreNeverCut
               - NormalizationSubsystem_Normalize_CombiningMarksAroundAbbreviations_KeepSpansOnTokenEdges
               - NormalizationSubsystem_Normalize_NumericSurrogatesAndCombiningMarks_AreNeverCutOrRecognized
+              - NormalizationExamples_Normalize_EveryRow_MatchesTheCurrentColumn
 
           - id: SpeechTextEn-Normalization-AbbreviationResolution
             title: >-

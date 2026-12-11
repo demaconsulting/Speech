@@ -49,6 +49,8 @@ needs-review:
   - "data/phonemes-en/*.tsv"                                        # Phonemes.En data manifest, reading tables, gap list and renderer corpora
   - "data/listening/**/*.md"                                        # Listening findings archive README (provenance policy, formats, known-miss convention)
   - "data/listening/*.tsv"                                          # Listening findings archive: generalized classes and raw finding records
+  - "data/normalization-examples/*.md"                              # Normalization examples README (columns, sources, status values)
+  - "data/normalization-examples/*.tsv"                             # Normalization examples: evidence for a rewrite of the normalizer
   - "tools/DemaConsulting.Speech.Phonemes.En.Tools/README.md"       # Phonemes.En tools commands, gates and the local-only oracle rule
   - "src/DemaConsulting.Speech.Onnx.Piper/PACKAGE-LICENSE.md"       # Piper package license file
   - "src/DemaConsulting.Speech.Onnx.Piper/THIRD-PARTY-NOTICES.md"   # Piper third-party notices (voice attribution)
@@ -3623,6 +3625,9 @@ reviews:
       - "docs/verification/speech-text-en/normalization-subsystem.md"      # subsystem verification
       - "src/DemaConsulting.Speech.Text.En/NormalizationSubsystem/NamespaceDoc.cs"  # subsystem namespace summary
       - "test/DemaConsulting.Speech.Text.En.Tests/NormalizationSubsystem/NormalizationSubsystemTests.cs"
+      - "test/DemaConsulting.Speech.Text.En.Tests/NormalizationSubsystem/NormalizationExamplesTests.cs"  # snapshot of the examples file
+      - "data/normalization-examples/README.md"                            # examples file format and workflow
+      - "data/normalization-examples/examples.tsv"                         # normalization examples (ideal and current readings)
       - "test/DemaConsulting.Speech.Text.En.Tests/TestData/normalization-cases.tsv"  # golden test data
       - "test/DemaConsulting.Speech.Text.En.Tests/TestData/number-cases.tsv"  # numeric golden test data
       - "test/DemaConsulting.Speech.Text.En.Tests/Fakes/NormalizationHarness.cs"

@@ -1,0 +1,86 @@
+# Normalization examples
+
+`examples.tsv` is a corpus of English text-normalization examples for DemaConsulting.Speech. It is **evidence for a
+future rewrite** of the normalizer (`src/DemaConsulting.Speech.Text.En`): the examples are the truth, the current code
+is not. Later steps add real-text and generated examples, derive simple ideas and patterns from them, and rewrite the
+normalizer from those ideas.
+
+## Labeling standard
+
+Normalization turns written English into the words a careful **American** reader would say aloud, so the voice never
+has to guess. Read as a person would (context decides: `1990` the year versus "1990 people"; `Dr.` Doctor versus
+Drive); when context cannot decide, take the most common reading; never lose meaning (digits, signs, units and
+identifiers survive). Normalization owns numbers and numeric expressions, symbols, abbreviations,
+acronyms/initialisms and special tokens (URLs, e-mail addresses, IP addresses, versions, identifiers). Word
+pronunciation and heteronyms are not its job, so they are not labeled here.
+
+## File format
+
+`examples.tsv` is UTF-8, LF line ends, tab separated, with a header line and one example per row. A tab, line break or
+backslash inside a cell is written `\t`, `\n`, `\\`; a character that is invisible, a control, a space other than
+U+0020, a combining mark or a lone surrogate is written `\uXXXX` (as in the golden files under
+`test/DemaConsulting.Speech.Text.En.Tests/TestData`).
+
+| Column | Meaning |
+| ------ | ------- |
+| `id` | Stable id, `ex-000001` and up; never reused. |
+| `input` | A natural sentence (not a bare token). |
+| `ideal` | The ideal spoken text of the whole sentence per the labeling standard. |
+| `tags` | One or more category tags, comma separated. |
+| `source` | Test method, golden row, finding id (`L122-17`), `class:<id>` or table entry. |
+| `status` | `test-labeled`, `finding` or `needs-label` (below). |
+| `current` | What the current normalizer speaks for `input`, written by the snapshot test. |
+| `note` | Optional: why the example exists or the lesson. |
+
+### Status values
+
+- `test-labeled`: the expected value was taken from a test or golden file (the test's expectation of the token,
+  placed in the whole sentence). The test may encode today's behavior, so `ideal` can still differ from the
+  labeling standard: the note then says so.
+- `finding`: from the listening archive (`data/listening`), using the replay sentence and the accepted reading.
+- `needs-label`: the sources give no usable expectation (for example a test only says a token is left alone); the
+  `ideal` is a best guess.
+
+### Notes
+
+A note starts with `disagree:` when `ideal` and `current` differ (ignoring white space): it says which one is right by
+the labeling standard and why. A note starting with `question:` flags something the owner should judge. `ideal revised
+after review` marks a row whose ideal was corrected after comparing it with `current`.
+
+### Tags
+
+Open vocabulary, separated by commas: `cardinal`, `ordinal`, `decimal`, `fraction`, `negative`, `date`, `time`, `year`,
+`decade`, `century`, `currency`, `percent`, `measure`, `dimension`, `range`, `score`, `phone`, `ip`, `version`,
+`identifier`, `roman`, `acronym`, `initialism`, `abbreviation`, `title`, `address`, `letter-label`, `url`, `email`,
+`hashtag`, `symbol`, `math`, `shouted`, `plain` (nothing to normalize: the text must stay as it is), `punctuation`, and
+`invisible` (invisible and zero-width characters). Add a tag when a new category is needed and list it here.
+
+## Sources
+
+- The golden files `normalization-cases.tsv` and `number-cases.tsv` (rows whose input is a bare token or fragment are
+  placed in a short neutral carrier sentence such as `She wrote <token> on the sign.`; rows whose point is the end of
+  the text keep the token last; the tag placeholder and empty-text rows are skipped).
+- Every test in `NormalizationSubsystem/*.cs` (recognizer tests became sentences, predicate tests became sentences
+  where the predicate matters) and the normalization-relevant cases of `AnalysisSubsystem/*.cs`,
+  `SpeechTextEnTests.cs` and `overrides-cases.tsv`.
+- `data/listening/findings.tsv` and `classes.tsv`, and the sentences of the Phonemes.En golden file with
+  normalizable content.
+- A representative sample of `abbreviations.tsv` and `acronyms.tsv` of the library's resources.
+
+Identical inputs appear once. Test-derived rows whose test fixes only a number reading may carry an `ideal` that adds
+the author's reading of the rest of the sentence; their note says so.
+
+## Snapshot test
+
+`NormalizationSubsystem/NormalizationExamplesTests.cs` normalizes every `input` (the real tokenizer, then the spans
+applied, as in the golden-file test) and asserts that the result equals the `current` column, so any change of the
+normalizer shows up as a list of the examples whose reading changed. It never compares `ideal`. After an intended
+change, refresh the column and review the diff:
+
+```powershell
+$env:SPEECH_UPDATE_EXAMPLES = '1'
+dotnet test test/DemaConsulting.Speech.Text.En.Tests -f net10.0 --filter-method "*NormalizationExamples*"
+Remove-Item Env:SPEECH_UPDATE_EXAMPLES
+```
+
+Only the `current` column is rewritten. When a new example is added, leave `current` empty and run the refresh.
