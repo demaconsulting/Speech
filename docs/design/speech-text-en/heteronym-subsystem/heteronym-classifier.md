@@ -45,8 +45,10 @@ with integers only:
   headword group stores for `k` and the candidate's reading (found with one dictionary search per feature and group,
   which serves every candidate of the group), plus, for every concept feature, the shared prior weight of the
   candidate's role for that concept. A key with no stored weight adds 0, and so does a reading the model does not name
-  (an older model with a newer inventory). The sum is an `int`; the most it can reach, about 160 features times 32,767,
-  fits with room to spare. A feature key that occurs twice counts twice
+  (an older model with a newer inventory): it has no group, so it gets neither a per-word weight nor the shared prior
+  (the prior is the offset of the model's own fit of a group, which such a reading never took part in), scores exactly 0
+  and cannot beat a reading the model names by a prior the model never gave it. The sum is an `int`; the most it can
+  reach, about 160 features times 32,767, fits with room to spare. A feature key that occurs twice counts twice
 - the highest score wins and a candidate replaces the current best only when its score is **strictly greater**, so an
   exact tie goes to the candidate that comes **first in the order of the rows of `forms.tsv`** (decision: the inventory
   has no default reading, and a trained model's bias feature normally breaks real ties, so exact ties are rare)
@@ -317,13 +319,13 @@ a classification for the observer. Thread-safe.
 - **HeteronymClassifier(inventory, model, classified)**: checks that the model fits this build and the inventory, and
   throws `InvalidDataException` otherwise: the model's feature-set version must equal the version this build extracts,
   the model's inventory version must not exceed the inventory's (**inventory-version policy**: an older model works with
-  a newer inventory because its weights bind to reading ids, and a reading it does not name scores 0, but a model of a
-  newer inventory may score readings this build does not know) and the model's concept catalog (its version and the
-  SHA-256 of the tables) must equal the embedded `ConceptCatalog` (the concept features and the shared prior are only
-  meaningful against the catalog the weights were trained with). A null inventory or model throws
-  `ArgumentNullException`. The optional observer receives the running count right after each model-scored
-  classification, so a test can act at an exact classification (for example, cancel the analysis at an exact word);
-  production passes null
+  a newer inventory because its weights bind to reading ids, and a reading it does not name scores 0 (no per-word weight
+  and no shared prior), but a model of a newer inventory may score readings this build does not know) and the model's
+  concept catalog (its version and the SHA-256 of the tables) must equal the embedded `ConceptCatalog` (the concept
+  features and the shared prior are only meaningful against the catalog the weights were trained with). A null inventory
+  or model throws `ArgumentNullException`. The optional observer receives the running count right after each
+  model-scored classification, so a test can act at an exact classification (for example, cancel the analysis at an
+  exact word); production passes null
 - **Classify(sentence, target, formIndex)**: as above, extracting the features into a stack buffer of
   `HeteronymFeatureExtractor.MaxFeatures` keys, scoring with `ScoreModel` and `ApplyCues` with `NoContributionSink`, and
   choosing; the feature buffer and the candidate scores are on the stack, so a classification allocates nothing. A

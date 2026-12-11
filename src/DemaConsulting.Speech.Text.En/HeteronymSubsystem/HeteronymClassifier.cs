@@ -493,7 +493,7 @@ internal sealed class HeteronymClassifier
     /// <summary>The position within its model group of each inventory reading; meaningful only where the group is not -1.</summary>
     private readonly int[] _readingOrdinal;
 
-    /// <summary>The model prior role of each inventory reading, or -1 when the prior has none for its role.</summary>
+    /// <summary>The model prior role of each inventory reading, or -1 when the model does not name the reading or the prior has none for its role.</summary>
     private readonly int[] _readingRole;
 
     /// <summary>The integer score the adjective cue adds to an adjective reading: <see cref="AdjectiveCueLogOdds"/> on the model's scale.</summary>
@@ -580,7 +580,10 @@ internal sealed class HeteronymClassifier
         {
             _readingGroup[reading] = model.TryFindReading(inventory.ReadingIdAt(reading), out var group, out var ordinal) ? group : -1;
             _readingOrdinal[reading] = ordinal;
-            _readingRole[reading] = model.FindRole(inventory.RoleOf(reading));
+
+            // A reading the model does not name gets no prior either: the prior is the offset of the model's own fit of a group, which
+            // a reading outside every group never took part in, so such a reading scores zero and cannot beat the readings the model names.
+            _readingRole[reading] = _readingGroup[reading] >= 0 ? model.FindRole(inventory.RoleOf(reading)) : -1;
         }
 
         _adjectiveCueBonus = (int)Math.Round((double)model.Scale * model.Temperature * AdjectiveCueLogOdds, MidpointRounding.AwayFromZero);
@@ -1623,14 +1626,14 @@ internal sealed class HeteronymClassifier
 
     /// <summary>
     ///     Scores every candidate from the model: the per-word weights of the candidate's group for each feature, plus the
-    ///     shared prior weight of the candidate's role for each concept.
+    ///     shared prior weight of the candidate's role for each concept (for a reading the model names).
     /// </summary>
     /// <param name="candidates">The candidate reading indexes.</param>
     /// <param name="features">The feature keys of the target: the features of the sentence, then the concepts.</param>
     /// <param name="legacyCount">The number of leading keys that are features of the sentence.</param>
     /// <param name="scores">Receives the integer model score of each candidate; as long as <paramref name="candidates"/>.</param>
     /// <remarks>
-    ///     A reading the model does not name has no group and scores zero, and so does a feature the group has no weight for.
+    ///     A reading the model does not name has no group and scores zero (no per-word weight and no shared prior), and so does a feature the group has no weight for.
     ///     One binary search per feature and group serves every candidate of that group; a duplicated key counts once per occurrence.
     /// </remarks>
     internal void ScoreModel(ReadOnlySpan<int> candidates, ReadOnlySpan<uint> features, int legacyCount, Span<int> scores) =>

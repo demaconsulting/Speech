@@ -61,20 +61,25 @@ sections:
                   and for the features of the occurrence (the features of the sentence and the
                   concepts that hold), plus the shared weight that the model holds for the
                   candidate's role for each concept that holds, shall score a reading that the model
-                  does not name, and a feature for which the model has no weight, as zero, and shall
+                  does not name (with no weight of its own and no shared weight of its role), and a
+                  feature for which the model has no weight, as zero, and shall
                   never let the weights of one headword reach the candidates of another.
                 justification: |
                   The model is exact per headword: a word is decided by the evidence the model has
                   for that word, and what the grammar shares across words comes only through the
                   role of the reading. That is what lets one word be retrained or reviewed without
                   changing any other, and what lets an older model serve a newer inventory, whose
-                  added readings simply have no weights. A reading or a feature that the model has no
-                  evidence for must add nothing, not fail. How the weights are found (binding the
-                  readings to the model once, one search per feature and group) is recorded in the
-                  heteronym classifier design.
+                  added readings simply have no weights and no prior, so they can never beat a reading
+                  the model names by evidence the model never gave them. A reading or a feature that
+                  the model has no evidence for must add nothing, not fail. How the weights are found
+                  (binding the readings to the model once, one search per feature and group) is
+                  recorded in the heteronym classifier design.
                 tests:
                   - HeteronymClassifier_Classify_ReadingsTheModelDoesNotName_ScoreZeroAndOtherHeadwordsAreIsolated
                   - HeteronymClassifier_Classify_SharedPrior_AddsToTheRoleOfEveryCandidate
+                  - HeteronymClassifier_ScoreModel_ReadingTheModelDoesNotName_GetsNoSharedPrior
+                  - HeteronymClassifier_ScoreModel_ReadingTheModelNames_GetsItsSharedPrior
+                  - HeteronymModel_Embedded_NamesEveryReadingOfTheInventory
                   - HeteronymClassifier_Classify_TwoCandidates64Apart_ConfidenceIsCalibratedSoftmax
 
               - id: SpeechTextEn-Heteronym-HeteronymClassifier-AdjectiveCue

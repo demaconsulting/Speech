@@ -26,7 +26,7 @@ calibrates the confidence (see *HeteronymClassifier Design*). Both are positive 
 
 *Binding.* A model names readings by id and never by position, and is independent of any inventory: a classifier
 resolves the ids it knows, a reading without a weight scores zero, and a reading the model does not name has no group
-(`TryFindReading` is false). The identity of what the model was trained with is in
+(`TryFindReading` is false) and gets no shared prior either. The identity of what the model was trained with is in
 the header: the feature-set version, the inventory version, the concepts version and the SHA-256 of the concept tables.
 The loader returns these values whatever they are; whether they fit the running build is decided by the classifier (see
 *HeteronymClassifier Design*), so a well-formed model of another version is an incompatible model, not a damaged one.

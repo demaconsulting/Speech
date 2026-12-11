@@ -216,7 +216,7 @@ public sealed class HeteronymClassifierTests
         HeteronymFeatureExtractor.Extract(context, target, catalog, features, out var legacy, out var count);
         Assert.True(count > legacy);
         var prior = features[legacy..count].ToArray().Select(key => new ModelPriorInput("verb", key, 64)).ToList();
-        var model = HeteronymModel.Load(HeteronymModelWriter.Compile(inventory.Version, 1f, Scale, [], prior));
+        var model = HeteronymModel.Load(HeteronymModelWriter.Compile(inventory.Version, 1f, Scale, [NamedGroup(inventory, "record.verb")], prior));
         var classifier = new HeteronymClassifier(inventory, model);
 
         // Act
@@ -226,6 +226,82 @@ public sealed class HeteronymClassifierTests
         Assert.Equal("record.verb", inventory.ReadingIdAt(prediction.ReadingIndex));
         var expected = 1 / (1 + Math.Exp(-(count - legacy) * 64.0 / (Scale * 1.0)));
         Assert.Equal(expected, prediction.Confidence, 9);
+    }
+
+    /// <summary>
+    ///     Proves a reading the model does not name gets no shared prior either, in the classification and in the explanation: a model of an
+    ///     older inventory names some readings of a headword and gives its role a prior, the reading added since scores exactly zero and
+    ///     cannot beat the readings the model names, the terms of the explanation add up to every score, and a named reading still gets its prior.
+    /// </summary>
+    [Fact]
+    public void HeteronymClassifier_ScoreModel_ReadingTheModelDoesNotName_GetsNoSharedPrior()
+    {
+        // Arrange: the model names record.noun only (record.verb is "added since") and has prior weights for both roles, larger for the absent one
+        var inventory = ReadingInventory.Default;
+        var catalog = ConceptCatalog.Embedded;
+        const string sentence = "I want to record it .";
+        var (context, target, form) = Prepare(inventory, sentence, "record");
+        var features = new uint[HeteronymFeatureExtractor.MaxFeatures];
+        HeteronymFeatureExtractor.Extract(context, target, catalog, features, out var legacy, out var count);
+        Assert.True(count > legacy);
+        var concepts = features[legacy..count];
+        var prior = concepts.Select(key => new ModelPriorInput("verb", key, 64)).Concat(concepts.Select(key => new ModelPriorInput("noun", key, 32))).ToList();
+        var named = new ModelGroupInput(["record.noun"], []);
+        var model = HeteronymModel.Load(HeteronymModelWriter.Compile(inventory.Version, 1f, Scale, [named], prior));
+        var classifier = new HeteronymClassifier(inventory, model);
+        Assert.True(model.FindRole("verb") >= 0);
+        Assert.True(inventory.TryGetReadingIndex("record.noun", out var noun));
+        Assert.True(inventory.TryGetReadingIndex("record.verb", out var verb));
+        Span<int> scores = stackalloc int[2];
+        ReadOnlySpan<int> candidates = [noun, verb];
+
+        // Act
+        classifier.ScoreModel(candidates, features.AsSpan(0, count), legacy, scores);
+        var prediction = classifier.Classify(context, target, form);
+        var explanation = classifier.Explain(context, target, form, sentence);
+
+        // Assert: the named reading has its prior, the absent one nothing, and the named reading wins (with the prior it would have lost)
+        var namedScore = (count - legacy) * 32;
+        Assert.Equal(namedScore, scores[0]);
+        Assert.Equal(0, scores[1]);
+        Assert.Equal(noun, prediction.ReadingIndex);
+        Assert.Equal(noun, explanation.ReadingIndex);
+        Assert.Equal(namedScore, explanation.Margin);
+        var namedExplained = explanation.Candidates.Single(candidate => candidate.ReadingIndex == noun);
+        var absent = explanation.Candidates.Single(candidate => candidate.ReadingIndex == verb);
+        Assert.Equal(namedScore, namedExplained.Score);
+        Assert.Equal(count - legacy, namedExplained.Contributions.Count);
+        Assert.All(namedExplained.Contributions, term => Assert.Equal(ContributionKind.SharedConcept, term.Kind));
+        Assert.Equal(namedScore, namedExplained.Contributions.Sum(term => term.Score));
+        Assert.Equal(0, absent.Score);
+        Assert.Empty(absent.Contributions);
+    }
+
+    /// <summary>Proves the same model with the reading named scores the prior of its role, so only the model's naming decides whether the prior applies: the verb reading wins by its larger prior.</summary>
+    [Fact]
+    public void HeteronymClassifier_ScoreModel_ReadingTheModelNames_GetsItsSharedPrior()
+    {
+        // Arrange: the same prior as above, with both readings named
+        var inventory = ReadingInventory.Default;
+        var catalog = ConceptCatalog.Embedded;
+        const string sentence = "I want to record it .";
+        var (context, target, form) = Prepare(inventory, sentence, "record");
+        var features = new uint[HeteronymFeatureExtractor.MaxFeatures];
+        HeteronymFeatureExtractor.Extract(context, target, catalog, features, out var legacy, out var count);
+        var concepts = features[legacy..count];
+        var prior = concepts.Select(key => new ModelPriorInput("verb", key, 64)).Concat(concepts.Select(key => new ModelPriorInput("noun", key, 32))).ToList();
+        var model = HeteronymModel.Load(HeteronymModelWriter.Compile(inventory.Version, 1f, Scale, [NamedGroup(inventory, "record.verb")], prior));
+        var classifier = new HeteronymClassifier(inventory, model);
+
+        // Act
+        var explanation = classifier.Explain(context, target, form, sentence);
+
+        // Assert
+        Assert.Equal("record.verb", explanation.ReadingId);
+        Assert.Equal((count - legacy) * 64, explanation.Winner.Score);
+        Assert.Equal((count - legacy) * 64, explanation.Winner.Contributions.Sum(term => term.Score));
+        Assert.Equal((count - legacy) * 32, explanation.RunnerUp!.Score);
+        Assert.Equal((count - legacy) * 32, explanation.RunnerUp.Contributions.Sum(term => term.Score));
     }
 
     /// <summary>Proves null arguments are rejected by the constructor.</summary>
@@ -330,6 +406,28 @@ public sealed class HeteronymClassifierTests
         Assert.False(HeteronymModelProvider.None.IsConfigured);
         Assert.Null(none);
         Assert.Equal(ModelLoadStatus.NotShipped, noneStatus);
+    }
+
+    /// <summary>Proves the shipped model names every reading of the inventory, so the rule that a reading the model does not name gets no shared prior changes no decision of the shipped model.</summary>
+    [Fact]
+    public void HeteronymModel_Embedded_NamesEveryReadingOfTheInventory()
+    {
+        // Arrange
+        var inventory = ReadingInventory.Default;
+        using var stream = typeof(HeteronymModelProvider).Assembly.GetManifestResourceStream(HeteronymModelProvider.EmbeddedResourceName);
+        Assert.NotNull(stream);
+        using var buffer = new MemoryStream();
+        stream.CopyTo(buffer);
+        var model = HeteronymModel.Load(buffer.ToArray());
+
+        // Act
+        var unnamed = Enumerable.Range(0, inventory.ReadingCount)
+            .Select(inventory.ReadingIdAt)
+            .Where(id => !model.TryFindReading(id, out _, out _))
+            .ToArray();
+
+        // Assert
+        Assert.Empty(unnamed);
     }
 
     /// <summary>Proves 32 concurrent first requests all get a working classifier that gives the predictions of a sequential request.</summary>
@@ -1641,7 +1739,7 @@ public sealed class HeteronymClassifierTests
         var features = new uint[HeteronymFeatureExtractor.MaxFeatures];
         HeteronymFeatureExtractor.Extract(context, target, catalog, features, out var legacy, out var count);
         var prior = features[legacy..count].Select(key => new ModelPriorInput("verb", key, 64)).ToList();
-        var model = HeteronymModel.Load(HeteronymModelWriter.Compile(inventory.Version, 1f, Scale, [], prior));
+        var model = HeteronymModel.Load(HeteronymModelWriter.Compile(inventory.Version, 1f, Scale, [NamedGroup(inventory, "record.verb")], prior));
         var classifier = new HeteronymClassifier(inventory, model);
         var activeBits = catalog.Evaluate(context, target);
         var active = Enumerable.Range(0, catalog.Count).Where(index => ((activeBits >> index) & UInt128.One) == UInt128.One).Select(index => catalog.Concepts[index].Name).Order(StringComparer.Ordinal).ToArray();
@@ -1929,6 +2027,19 @@ public sealed class HeteronymClassifierTests
             .ToList();
         var model = HeteronymModel.Load(HeteronymModelWriter.Compile(inventory.Version, temperature, Scale, groups, []));
         return (inventory, new HeteronymClassifier(inventory, model, observer));
+    }
+
+    /// <summary>
+    ///     Names every reading of the headword group of a reading in a model, without a weight for any of them.
+    /// </summary>
+    /// <param name="inventory">The inventory.</param>
+    /// <param name="readingId">A reading of the group.</param>
+    /// <returns>The group input: all readings of the group, no weights.</returns>
+    private static ModelGroupInput NamedGroup(ReadingInventory inventory, string readingId)
+    {
+        Assert.True(inventory.TryGetReadingIndex(readingId, out var index));
+        var group = inventory.GroupOf(index);
+        return new ModelGroupInput([.. Enumerable.Range(0, inventory.ReadingCount).Where(reading => inventory.GroupOf(reading) == group).Select(inventory.ReadingIdAt)], []);
     }
 
     /// <summary>

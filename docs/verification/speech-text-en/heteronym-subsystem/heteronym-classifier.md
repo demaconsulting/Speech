@@ -28,10 +28,12 @@ stream, and the real fixture model for the success path. No fake of the classifi
   weights; the confidence equals the temperature-calibrated softmax of the top candidate for two and three candidates
   (to twelve decimals); a form with one candidate returns that reading with confidence 1; a target outside the
   sentence is rejected for both kinds of form
-- **Model scoring**: a model that names only the readings of one word and gives a large bias to one of them decides
-  that word by it, leaves the candidates of another word a tie, and gives a reading it does not name the score 0; a
-  shared prior of a role for every concept that holds adds to the readings of that role and makes the role win with the
-  confidence the closed-form softmax gives
+- **Model scoring**: a model that names only the readings of one word and gives a large bias to one of them decides that
+  word by it, leaves the candidates of another word a tie, and gives a reading it does not name the score 0 (no per-word
+  weight and no shared prior, so it cannot beat a named reading by a prior; the shipped model names every reading of the
+  inventory, so none of its decisions depends on this); a shared prior of a role for every concept that holds adds to
+  the readings of that role (that the model names) and makes the role win with the confidence the closed-form softmax
+  gives
 - **Adjective cue**: with a model that prefers the time reading of `minute` by a quarter of the cue's odds, a word
   tagged `ADJ` after a degree adverb or coordinated with an adjective gets `minute.tiny`, while the same model keeps
   `minute.time` when the word is tagged `NOUN`, when the word before it is a degree word tagged `ADJ` or when the
@@ -153,15 +155,24 @@ length does so for a single-candidate form.
 
 **Tests**: `HeteronymClassifier_Classify_ReadingsTheModelDoesNotName_ScoreZeroAndOtherHeadwordsAreIsolated`,
 `HeteronymClassifier_Classify_SharedPrior_AddsToTheRoleOfEveryCandidate`,
+`HeteronymClassifier_ScoreModel_ReadingTheModelDoesNotName_GetsNoSharedPrior`,
+`HeteronymClassifier_ScoreModel_ReadingTheModelNames_GetsItsSharedPrior`,
+`HeteronymModel_Embedded_NamesEveryReadingOfTheInventory`,
 `HeteronymClassifier_Classify_TwoCandidates64Apart_ConfidenceIsCalibratedSoftmax`
 
-A model that holds a bias of 200 for `lead.metal` alone (it names no other reading) makes `lead` in `We saw the lead
-there .` the metal, while `record` in `I want to record it .` is the tie of an empty model (`record.noun`, confidence
-exactly 0.5): the weight of the lead group does not reach the record candidates, and the readings the model does not
-name score 0. A model with no groups and a prior of 64 for the role `verb` for every concept that holds for `record` in
-`I want to record it .` makes `record.verb` win with the confidence 1/(1+e^-(n*64/64)), n being the number of concepts
-that hold (to nine decimals); the weight of a candidate's own group and the prior of its role are the only evidence.
-The scenario of the confidence formula (the bias of `record.verb` at 64) is also described under *Decision*.
+A model that holds a bias of 200 for `lead.metal` alone (it names no other reading) makes `lead` in
+`We saw the lead there .` the metal, while `record` in `I want to record it .` is the tie of an empty model
+(`record.noun`, confidence exactly 0.5): the weight of the lead group does not reach the record candidates, and the
+readings the model does not name score 0. A model that names the readings of `record` and holds a prior of 64 for the
+role `verb` for every concept that holds for `record` in `I want to record it .` makes `record.verb` win with the
+confidence 1/(1+e^-(n*64/64)), n being the number of concepts that hold (to nine decimals); the weight of a candidate's
+own group and the prior of its role are the only evidence. A model that names `record.noun` only, with a prior of 32 for
+the role `noun` and of 64 for the role `verb`, scores `record.noun` n*32 and the reading it does not name exactly 0 (the
+64 of its role is not given to it), so the named reading wins in the classification and in the explanation: the
+explanation lists the n prior terms of the named reading, none for the other, and the terms add up to each score; with
+both readings named the verb reading wins by its larger prior and both scores equal the sum of their terms. The shipped
+model names every reading of the inventory (checked by a test), so the rule changes none of its decisions. The scenario
+of the confidence formula (the bias of `record.verb` at 64) is also described under *Decision*.
 
 ##### Adjective cue
 
