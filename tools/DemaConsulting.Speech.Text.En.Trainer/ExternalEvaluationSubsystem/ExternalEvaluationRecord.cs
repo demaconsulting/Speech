@@ -56,6 +56,17 @@ internal static class ExternalEvaluationRecord
     public const string ConfidenceFile = "confidence.tsv";
 
     /// <summary>
+    ///     The files of the external evaluation record folder, exactly: what <see cref="Render"/> returns.
+    /// </summary>
+    public static readonly IReadOnlyList<string> RecordFiles = [SourcesFile, ConversionFile, SummaryFile, BySourceFile, ByReadingFile, ConfidenceFile];
+
+    /// <summary>
+    ///     The files an earlier layout of the external record wrote and the current one does not (the seed study, <c>seeds.tsv</c>):
+    ///     <see cref="Write"/> deletes them and <see cref="Unexpected"/> reports them.
+    /// </summary>
+    public static readonly IReadOnlyList<string> ObsoleteFiles = ["seeds.tsv"];
+
+    /// <summary>
     ///     Renders the record files.
     /// </summary>
     /// <param name="report">The evaluation. Must not be null.</param>
@@ -76,11 +87,13 @@ internal static class ExternalEvaluationRecord
     }
 
     /// <summary>
-    ///     Writes the record files into a folder, creating it when needed.
+    ///     Writes the record files into a folder, creating it when needed, and deletes the files of an earlier layout
+    ///     (<see cref="ObsoleteFiles"/>) that the folder still holds.
     /// </summary>
     /// <param name="report">The evaluation.</param>
     /// <param name="directory">The folder.</param>
-    public static void Write(ExternalEvaluationReport report, string directory)
+    /// <returns>The names of the obsolete files that were deleted, in ordinal order.</returns>
+    public static IReadOnlyList<string> Write(ExternalEvaluationReport report, string directory)
     {
         ArgumentNullException.ThrowIfNull(directory);
         Directory.CreateDirectory(directory);
@@ -88,7 +101,19 @@ internal static class ExternalEvaluationRecord
         {
             File.WriteAllBytes(Path.Combine(directory, name), new UTF8Encoding(false).GetBytes(content));
         }
+
+        return EvaluationRecord.DeleteObsolete(directory, ObsoleteFiles);
     }
+
+    /// <summary>
+    ///     Lists what the external record folder holds that is not part of the record: a file of an earlier layout, or any other
+    ///     file or folder besides the record files and <see cref="EvaluationRecord.ReadmeFile"/>. The external evaluation cache lives
+    ///     outside the repository (or in an ignored folder), so no cache pointer is expected here.
+    /// </summary>
+    /// <param name="directory">The record folder; a folder that does not exist holds nothing.</param>
+    /// <returns>The names of the unexpected files and folders, in ordinal order.</returns>
+    public static IReadOnlyList<string> Unexpected(string directory) =>
+        EvaluationRecord.UnexpectedEntries(directory, RecordFiles, [EvaluationRecord.ReadmeFile], []);
 
     /// <summary>
     ///     Compares the record files of a folder with a fresh evaluation.

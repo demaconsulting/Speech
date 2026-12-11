@@ -23,7 +23,10 @@ of each source (and no line about seeds), the conversion and summary files hold 
 row per set; a written folder compares as current, and an edited file and a deleted file are named in file name order.
 
 **Single result.** The file names are exactly by-source, confidence, conversion, per-reading, sources and summary; there
-is neither a seeds file nor a margin file.
+is neither a seeds file nor a margin file. The declared file set equals the rendered one. A folder with the six files
+and a `README.md` has nothing unexpected; a `seeds.tsv` that the six files do not make stale is reported, `Write`
+deletes it and returns its name, and any other file or any folder (a cache pointer, a subfolder) is reported and never
+deleted.
 
 **No dataset text.** No file contains any sentence, target word or label of the fake sources.
 
@@ -42,10 +45,16 @@ are named in file name order, and a missing folder names all six files.
 ##### Single result
 
 **Tests**: `ExternalEvaluationRecord_Render_HasNoSeedStudy`,
-`ExternalEvaluationRecord_Render_SourcesAndConversion_ListPinsAndCounts`
+`ExternalEvaluationRecord_Render_SourcesAndConversion_ListPinsAndCounts`,
+`ExternalEvaluationRecord_RecordFiles_AreExactlyTheRenderedFiles`,
+`ExternalEvaluationRecord_UnexpectedAndWrite_SeedsFileIsDeletedOthersAreReported`; the command is verified with
+`EvaluateExternalCommand_Run_UnexpectedFilesInTheRecordFolder_CheckNamesThemAndWriteDeletesTheObsoleteOnes` (exit 1 and
+`STALE:` naming the seeds file and the other file, `--write` removes the seeds file and says so)
 
 The set of file names is compared with the six expected names, and the absence of the two files is checked by name; the
-conversion and summary files have one row for each of the three sets.
+conversion and summary files have one row for each of the three sets. A written folder with a README is clean; after a
+`seeds.tsv`, a cache pointer file and a subfolder are added, the three are reported in name order and `Write` deletes
+the first only.
 
 ##### No dataset text
 

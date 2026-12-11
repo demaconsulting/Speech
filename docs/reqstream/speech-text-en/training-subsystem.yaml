@@ -338,7 +338,8 @@ sections:
               with the clustered interval of each accuracy reported, shall report every gate row whose
               reading changed from the previous model, and shall write the evaluation as deterministic
               record files and verify them on request, naming each file that is edited, missing or different
-              from what the evaluation produces.
+              from what the evaluation produces, and each file of the folder that is not part of the record,
+              deleting the files of an earlier layout when it writes the record.
             justification: |
               Whether a model is worth shipping depends on what it adds beyond what is free, how sure that
               is, and where it fails. A figure for the model alone shows none of that. Counting a row the
@@ -362,6 +363,7 @@ sections:
               - SpeechTextEn-Training-EvaluateCommand-RecordWriteAndCheck
               - SpeechTextEn-Training-EvaluationRecord-Files
               - SpeechTextEn-Training-EvaluationRecord-Deterministic
+              - SpeechTextEn-Training-EvaluationRecord-FileSet
               - SpeechTextEn-Training-EvaluationRecord-GateRowsAndFlips
               - SpeechTextEn-Training-TrainingRecord-FixedFloors
               - SpeechTextEn-Training-TrainingRecord-RoundTrip

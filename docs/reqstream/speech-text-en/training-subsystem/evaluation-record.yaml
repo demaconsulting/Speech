@@ -69,6 +69,23 @@ sections:
                   - EvaluationRecord_Render_IsDeterministicWithLineFeedsOnly
                   - EvaluationRecord_WriteThenCompare_DetectsEditedAndMissingFiles
 
+              - id: SpeechTextEn-Training-EvaluationRecord-FileSet
+                title: >-
+                  The EvaluationRecord class shall define the exact file set of the evaluation record folder (the
+                  ten rendered files, the README and the external record folder), shall report as unexpected every
+                  other file or folder, the seeds file of the earlier layout included, and shall delete the files of
+                  the earlier layout when it writes the record, deleting no other file.
+                justification: |
+                  A record is its folder. A file of an earlier layout left behind (the seed study that no longer
+                  exists) would sit next to the new record as a claim nobody regenerates, and a check that looks at
+                  the rendered files only would still call the folder current.
+                tests:
+                  - EvaluationRecord_RecordFiles_AreExactlyTheRenderedFiles
+                  - EvaluationRecord_Unexpected_RecordReadmeAndExternalFolder_AreAllowed
+                  - EvaluationRecord_WriteAfterSeedsFile_DeletesTheObsoleteFileOnly
+                  - EvaluationRecord_Unexpected_OtherFilesAndFolders_AreReportedAndNeverDeleted
+                  - EvaluateCommand_Run_UnexpectedFilesInTheRecordFolder_CheckNamesThemAndWriteDeletesTheObsoleteOnes
+
               - id: SpeechTextEn-Training-EvaluationRecord-OverlayFiles
                 title: >-
                   The EvaluationRecord class shall append the shipped evaluations of the overlays to the

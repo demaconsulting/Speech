@@ -225,7 +225,9 @@ Options:
   (`margin.tsv`). `--write` puts the record into the committed folder only for the committed model, record and prior;
   any other model, record or prior is an experiment and needs a scratch `--record-dir` (exit `2` otherwise), and a
   `--record-dir` that is inside the committed evaluation records but is not this folder (for example the external
-  record's) is refused
+  record's) is refused. The record folder holds exactly the ten record files, its `README.md` and the `external` folder:
+  `--check` names every other file or folder as stale (so a `seeds.tsv` left by the earlier layout no longer passes as a
+  current record), and `--write` deletes the files of the earlier layout (`seeds.tsv`) and no other file
 
 Exit codes: `0` done or gate passed, `1` gate failed or record stale, `2` usage, I/O or data error.
 
@@ -320,7 +322,9 @@ Options:
   folder `docs/evaluation/text-en/external`). `--write` puts the record into the committed folder only for the committed
   model and pins; another model, training record or pins is an experiment and needs a scratch `--record-dir` (exit `2`
   otherwise). A `--model <file>` elsewhere takes its evaluation settings from the record beside it, or the code's, never
-  from the committed record
+  from the committed record. The external record folder holds exactly its six files and a `README.md` (no cache pointer,
+  no folder): `--check` names every other entry as stale, and `--write` deletes the files of the earlier layout
+  (`seeds.tsv`)
 
 Exit codes: `0` done or record current, `1` record stale, `2` usage, I/O, pin, hash or data error (no figures are
 printed).
@@ -423,11 +427,11 @@ record:
 | `evaluate --margin`, `--refits` | none | nothing | record of the model under test, its image hash, the prior it names, the prior's settings | no record, another model's record, another prior: 2 |
 | `evaluate --flips-against F` | none | nothing | `F` is read as a model (any model; the report says what changed) | `F` missing or not a model: 2 |
 | `evaluate --write` | committed if model, record and prior are the committed ones | evaluation record folder | as `--margin` | any other input without a scratch `--record-dir`, or a `--record-dir` that is another committed folder: 2 |
-| `evaluate --check` | none | nothing | as `--margin`; refits equal the record's | stale: 1; as `--margin`: 2 |
+| `evaluate --check` | none | nothing | as `--margin`; refits equal the record's; the record folder holds only the record, its README and `external` | stale or an unexpected file: 1; as `--margin`: 2 |
 | `evaluate --model F`, `--record R`, `--prior P`, `--model-dir D` | experiment inputs | nothing by themselves | the record is `R`, else beside `F` or in `D`, else the committed one only for the committed model | recipe needed and not found: 2 |
 | `evaluate-external` | none | nothing | model file, pins and cache (outside the repository or in the ignored folder) | missing model or pins, hash mismatch, cache in the repository: 2 |
 | `evaluate-external --write` | committed if model, record and pins are the committed ones | external evaluation record folder | as above | any other input without a scratch `--record-dir`, or another committed `--record-dir`: 2 |
-| `evaluate-external --check` | none | nothing | as above | stale: 1 |
+| `evaluate-external --check` | none | nothing | as above; the record folder holds only the record and its README | stale or an unexpected file: 1 |
 | `evaluate-external --model F` | experiment input | nothing by itself | evaluation settings come from the record beside `F`, else the code's | none |
 | `check-data` | none | nothing | the data files, manifest, licenses, leakage | findings: 1; usage: 2 |
 | `check-data --leakage-report F` | scratch | `F` | `F` is outside the data folder and is not a committed artifact | `F` inside the data folder or a committed artifact: 2 |

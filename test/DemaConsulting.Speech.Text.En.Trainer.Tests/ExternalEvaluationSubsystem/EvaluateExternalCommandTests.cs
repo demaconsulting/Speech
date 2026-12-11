@@ -341,6 +341,37 @@ public sealed class EvaluateExternalCommandTests
         Assert.All(RecordFiles, name => Assert.Equal(File.ReadAllBytes(Path.Combine(first, name)), File.ReadAllBytes(Path.Combine(second, name))));
     }
 
+    /// <summary>Proves the external record folder holds exactly the record: an obsolete seeds.tsv or another unexpected file makes --check exit one and name it while the record files alone are current, a README is allowed, and --write deletes the obsolete file and says so.</summary>
+    [Fact]
+    public void EvaluateExternalCommand_Run_UnexpectedFilesInTheRecordFolder_CheckNamesThemAndWriteDeletesTheObsoleteOnes()
+    {
+        // Arrange
+        using var rig = new ExternalEvaluationRig();
+        rig.Run("--fetch", "--write", "--record-dir", rig.RecordDirectory);
+        File.WriteAllText(Path.Combine(rig.RecordDirectory, "README.md"), "# External\n");
+        var clean = rig.Run("--check", "--record-dir", rig.RecordDirectory);
+        File.WriteAllText(Path.Combine(rig.RecordDirectory, "seeds.tsv"), "old\n");
+        File.WriteAllText(Path.Combine(rig.RecordDirectory, "cache-pointer.txt"), "somewhere\n");
+
+        // Act
+        var stale = rig.Run("--check", "--record-dir", rig.RecordDirectory);
+        var write = rig.Run("--write", "--record-dir", rig.RecordDirectory);
+        var after = rig.Run("--check", "--record-dir", rig.RecordDirectory);
+
+        // Assert
+        Assert.Equal(0, clean.ExitCode);
+        Assert.Equal(1, stale.ExitCode);
+        Assert.Contains("STALE: seeds.tsv is not part of the external evaluation record (a file of an earlier layout", stale.Output, StringComparison.Ordinal);
+        Assert.Contains("STALE: cache-pointer.txt is not part of the external evaluation record", stale.Output, StringComparison.Ordinal);
+        Assert.Contains("FAILED (2 files)", stale.Output, StringComparison.Ordinal);
+        Assert.Equal(0, write.ExitCode);
+        Assert.Contains("removed seeds.tsv", write.Output, StringComparison.Ordinal);
+        Assert.False(File.Exists(Path.Combine(rig.RecordDirectory, "seeds.tsv")));
+        Assert.True(File.Exists(Path.Combine(rig.RecordDirectory, "cache-pointer.txt")));
+        Assert.Equal(1, after.ExitCode);
+        Assert.Contains("FAILED (1 files)", after.Output, StringComparison.Ordinal);
+    }
+
     /// <summary>Proves checking a current record exits zero, and checking an edited record, a record with a missing file and a missing record exits one and names the files.</summary>
     [Fact]
     public void EvaluateExternalCommand_Run_CheckStaleOrMissingRecord_ExitsOneNamingFile()

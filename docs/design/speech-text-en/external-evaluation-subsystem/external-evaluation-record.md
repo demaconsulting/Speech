@@ -40,9 +40,18 @@ a bootstrap margin.
 **Key Methods**:
 
 - **Render(report)**: the content of the six files by name, in ordinal name order
-- **Write(report, directory)**: creates the folder when needed and writes the files as UTF-8 without a byte order mark
+- **Write(report, directory)**: creates the folder when needed, writes the files as UTF-8 without a byte order mark,
+  deletes the files of an earlier layout (`ObsoleteFiles`, today `seeds.tsv`) that the folder still holds and returns
+  their names; no other file is ever deleted
 - **Compare(report, directory)**: renders and compares each file with the one in the folder byte for byte, and returns
-  the names of the files that are missing or differ, in ordinal order; an empty list means the record is current
+  the names of the files that are missing or differ, in ordinal order; an empty list means the record files are current
+- **Unexpected(directory)**: the names, in ordinal order, of the files and folders that are not part of the record
+
+**The file set of the folder (decision).** The external record folder holds exactly the six files (`RecordFiles`) and
+`README.md`, and no folder: the cache of the external sources lives outside the repository or in a git-ignored folder,
+so no cache pointer is expected here. `Unexpected` reports everything else, a `seeds.tsv` left by the earlier layout
+included, and `evaluate-external --check` names each as stale and fails, so a folder with the current files and a
+leftover is no longer called current. `--write` deletes the known obsolete files only.
 
 **Error Handling**: a null report or directory throws `ArgumentNullException`. File-system errors (an unwritable folder,
 for instance) propagate as `IOException` or `UnauthorizedAccessException` and are reported by the command as an I/O

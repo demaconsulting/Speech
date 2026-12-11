@@ -87,6 +87,35 @@ internal static class EvaluationRecord
     /// <summary>The cell of a row the previous record does not have.</summary>
     private const string NewRow = "-";
 
+    /// <summary>The README of a record folder, which describes the record and is not a record file.</summary>
+    public const string ReadmeFile = "README.md";
+
+    /// <summary>The name of the external evaluation record folder inside the evaluation record folder.</summary>
+    public const string ExternalFolder = "external";
+
+    /// <summary>
+    ///     The files of the evaluation record folder, exactly: what <see cref="Render(EvaluationReport)"/> returns.
+    /// </summary>
+    public static readonly IReadOnlyList<string> RecordFiles =
+    [
+        BySourceFile,
+        ConfidenceFile,
+        CuratedAblationFile,
+        FlipsFile,
+        GateFile,
+        GateRowsFile,
+        MarginFile,
+        OverlayRowsFile,
+        ByReadingFile,
+        SummaryFile,
+    ];
+
+    /// <summary>
+    ///     The files an earlier layout of the record wrote and the current one does not (the seed study, <c>seeds.tsv</c>, was
+    ///     removed when the gate moved to bootstrap intervals): <see cref="Write"/> deletes them and <see cref="Unexpected"/> reports them.
+    /// </summary>
+    public static readonly IReadOnlyList<string> ObsoleteFiles = ["seeds.tsv"];
+
     /// <summary>The header of the gate-rows file.</summary>
     private const string GateRowsHeader = "set\tid\tgold\tprevious\tcurrent";
 
@@ -178,11 +207,13 @@ internal static class EvaluationRecord
     }
 
     /// <summary>
-    ///     Writes the record files into a folder, creating it when needed.
+    ///     Writes the record files into a folder, creating it when needed, and deletes the files of an earlier layout
+    ///     (<see cref="ObsoleteFiles"/>) that the folder still holds, so that a record has exactly the files of the current layout.
     /// </summary>
     /// <param name="report">The evaluation.</param>
     /// <param name="directory">The folder.</param>
-    public static void Write(EvaluationReport report, string directory)
+    /// <returns>The names of the obsolete files that were deleted, in ordinal order.</returns>
+    public static IReadOnlyList<string> Write(EvaluationReport report, string directory)
     {
         ArgumentNullException.ThrowIfNull(directory);
         var files = Render(report, ReadCommitted(directory));
@@ -191,6 +222,88 @@ internal static class EvaluationRecord
         {
             File.WriteAllBytes(Path.Combine(directory, name), new UTF8Encoding(false).GetBytes(content));
         }
+
+        return DeleteObsolete(directory, ObsoleteFiles);
+    }
+
+    /// <summary>
+    ///     Deletes the files of an earlier layout that a record folder still holds.
+    /// </summary>
+    /// <param name="directory">The record folder.</param>
+    /// <param name="obsolete">The names of the files an earlier layout wrote.</param>
+    /// <returns>The names that were deleted, in ordinal order.</returns>
+    internal static IReadOnlyList<string> DeleteObsolete(string directory, IEnumerable<string> obsolete)
+    {
+        var deleted = new List<string>();
+        foreach (var name in obsolete.Order(StringComparer.Ordinal))
+        {
+            var path = Path.Combine(directory, name);
+            if (File.Exists(path))
+            {
+                File.Delete(path);
+                deleted.Add(name);
+            }
+        }
+
+        return deleted;
+    }
+
+    /// <summary>
+    ///     Lists what a record folder holds that is not part of the record: a file of an earlier layout, or any other file or folder
+    ///     that is neither a record file nor one of the few names a record folder may hold besides them.
+    /// </summary>
+    /// <param name="directory">The record folder; a folder that does not exist holds nothing.</param>
+    /// <returns>The names of the unexpected files and folders, in ordinal order; empty when the folder holds exactly the record and the allowed names.</returns>
+    /// <remarks>
+    ///     The folder may hold the record files, <see cref="ReadmeFile"/> and the folder <see cref="ExternalFolder"/> (the
+    ///     external evaluation record, which has its own check), and nothing else.
+    /// </remarks>
+    public static IReadOnlyList<string> Unexpected(string directory) =>
+        UnexpectedEntries(directory, RecordFiles, [ReadmeFile], [ExternalFolder]);
+
+    /// <summary>
+    ///     Lists the entries of a record folder that are neither a record file nor an allowed name.
+    /// </summary>
+    /// <param name="directory">The record folder; a folder that does not exist holds nothing.</param>
+    /// <param name="recordFiles">The files of the record.</param>
+    /// <param name="allowedFiles">The files that may be there besides the record files.</param>
+    /// <param name="allowedFolders">The folders that may be there.</param>
+    /// <returns>The names of the unexpected files and folders, in ordinal order.</returns>
+    /// <remarks>
+    ///     A name is matched exactly, and otherwise as the file system of the folder compares letter case
+    ///     (<see cref="CommittedArtifacts.SamePath"/>), so another case of a record file name on a case-insensitive file system is that file.
+    /// </remarks>
+    internal static IReadOnlyList<string> UnexpectedEntries(
+        string directory,
+        IReadOnlyCollection<string> recordFiles,
+        IReadOnlyCollection<string> allowedFiles,
+        IReadOnlyCollection<string> allowedFolders)
+    {
+        ArgumentNullException.ThrowIfNull(directory);
+        if (!Directory.Exists(directory))
+        {
+            return [];
+        }
+
+        bool Matches(string entry, IEnumerable<string> names) =>
+            names.Any(name => string.Equals(name, entry, StringComparison.Ordinal)
+                || CommittedArtifacts.SamePath(Path.Combine(directory, name), Path.Combine(directory, entry)));
+
+        var unexpected = new List<string>();
+        foreach (var path in Directory.EnumerateFileSystemEntries(directory))
+        {
+            var name = Path.GetFileName(path);
+            var allowed = Directory.Exists(path)
+                ? Matches(name, allowedFolders)
+                : Matches(name, recordFiles) || Matches(name, allowedFiles);
+            if (!allowed)
+            {
+                unexpected.Add(name);
+            }
+        }
+
+        unexpected.Sort(StringComparer.Ordinal);
+        return unexpected;
     }
 
     /// <summary>

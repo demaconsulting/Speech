@@ -373,8 +373,12 @@ internal static class EvaluateExternalCommand
         var exit = 0;
         if (options.Write)
         {
-            ExternalEvaluationRecord.Write(report, recordDirectory);
+            var removed = ExternalEvaluationRecord.Write(report, recordDirectory);
             output.WriteLine($"evaluate-external: wrote the external evaluation record to {recordDirectory}");
+            foreach (var file in removed)
+            {
+                output.WriteLine($"evaluate-external: removed {file}, a file of an earlier layout of the record");
+            }
         }
         else if (options.Check)
         {
@@ -384,8 +388,15 @@ internal static class EvaluateExternalCommand
                 output.WriteLine($"evaluate-external: --check: STALE: {file} is missing or differs");
             }
 
-            output.WriteLine(stale.Count == 0 ? "evaluate-external: --check: OK (the external evaluation record is current)" : $"evaluate-external: --check: FAILED ({stale.Count} files)");
-            exit = stale.Count == 0 ? 0 : 1;
+            var unexpected = ExternalEvaluationRecord.Unexpected(recordDirectory);
+            foreach (var file in unexpected)
+            {
+                output.WriteLine($"evaluate-external: --check: STALE: {file} is not part of the external evaluation record ({(ExternalEvaluationRecord.ObsoleteFiles.Contains(file, StringComparer.Ordinal) ? "a file of an earlier layout; evaluate-external --write deletes it" : "delete it, or move it out of the record folder")})");
+            }
+
+            var count = stale.Count + unexpected.Count;
+            output.WriteLine(count == 0 ? "evaluate-external: --check: OK (the external evaluation record is current)" : $"evaluate-external: --check: FAILED ({count} files)");
+            exit = count == 0 ? 0 : 1;
         }
 
         return exit;

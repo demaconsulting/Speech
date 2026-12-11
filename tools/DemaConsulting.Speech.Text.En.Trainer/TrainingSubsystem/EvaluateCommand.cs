@@ -473,8 +473,12 @@ internal static class EvaluateCommand
 
         if (options.Write)
         {
-            EvaluationRecord.Write(report, recordDirectory);
+            var removed = EvaluationRecord.Write(report, recordDirectory);
             output.WriteLine($"evaluate: wrote the evaluation record to {recordDirectory}");
+            foreach (var file in removed)
+            {
+                output.WriteLine($"evaluate: removed {file}, a file of an earlier layout of the record");
+            }
         }
         else if (options.Check)
         {
@@ -484,8 +488,15 @@ internal static class EvaluateCommand
                 output.WriteLine($"evaluate: --check: STALE: {file} is missing or differs");
             }
 
-            output.WriteLine(stale.Count == 0 ? "evaluate: --check: OK (the evaluation record is current)" : $"evaluate: --check: FAILED ({stale.Count} files)");
-            exit = Math.Max(exit, stale.Count == 0 ? 0 : 1);
+            var unexpected = EvaluationRecord.Unexpected(recordDirectory);
+            foreach (var file in unexpected)
+            {
+                output.WriteLine($"evaluate: --check: STALE: {file} is not part of the evaluation record ({(EvaluationRecord.ObsoleteFiles.Contains(file, StringComparer.Ordinal) ? "a file of an earlier layout; evaluate --write deletes it" : "delete it, or move it out of the record folder")})");
+            }
+
+            var count = stale.Count + unexpected.Count;
+            output.WriteLine(count == 0 ? "evaluate: --check: OK (the evaluation record is current)" : $"evaluate: --check: FAILED ({count} files)");
+            exit = Math.Max(exit, count == 0 ? 0 : 1);
         }
 
         return exit;

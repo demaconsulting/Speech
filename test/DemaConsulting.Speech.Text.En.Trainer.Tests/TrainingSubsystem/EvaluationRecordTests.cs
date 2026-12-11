@@ -302,6 +302,93 @@ public sealed class EvaluationRecordTests : IDisposable
         Assert.Equal([EvaluationRecord.MarginFile, EvaluationRecord.SummaryFile], stale);
     }
 
+    /// <summary>Proves the declared file set of the record is exactly what is rendered, and the files of the earlier layout are not part of it.</summary>
+    [Fact]
+    public void EvaluationRecord_RecordFiles_AreExactlyTheRenderedFiles()
+    {
+        // Act
+        var rendered = EvaluationRecord.Render(Sample).Keys.Order(StringComparer.Ordinal).ToArray();
+
+        // Assert
+        Assert.Equal(rendered, EvaluationRecord.RecordFiles.Order(StringComparer.Ordinal).ToArray());
+        Assert.Equal(["seeds.tsv"], EvaluationRecord.ObsoleteFiles);
+        Assert.Empty(EvaluationRecord.RecordFiles.Intersect(EvaluationRecord.ObsoleteFiles));
+    }
+
+    /// <summary>Proves a folder with exactly the record files is current, also with its README and the external record folder, and a folder that is not there holds nothing unexpected.</summary>
+    [Fact]
+    public void EvaluationRecord_Unexpected_RecordReadmeAndExternalFolder_AreAllowed()
+    {
+        // Arrange
+        EvaluationRecord.Write(Sample, _directory);
+        File.WriteAllText(Path.Combine(_directory, "README.md"), "# Record\n");
+        Directory.CreateDirectory(Path.Combine(_directory, "external"));
+        File.WriteAllText(Path.Combine(_directory, "external", "summary.tsv"), "not looked at\n");
+
+        // Act / Assert
+        Assert.Empty(EvaluationRecord.Compare(Sample, _directory));
+        Assert.Empty(EvaluationRecord.Unexpected(_directory));
+        Assert.Empty(EvaluationRecord.Unexpected(Path.Combine(_directory, "nothing-here")));
+    }
+
+    /// <summary>
+    ///     Proves a seeds.tsv left behind by the earlier layout is reported (the record files alone are current, which is the defect), and
+    ///     <c>Write</c> deletes it and says so, leaves the record files, the README and the external folder alone, and a second write has nothing to delete.
+    /// </summary>
+    [Fact]
+    public void EvaluationRecord_WriteAfterSeedsFile_DeletesTheObsoleteFileOnly()
+    {
+        // Arrange
+        EvaluationRecord.Write(Sample, _directory);
+        File.WriteAllText(Path.Combine(_directory, "seeds.tsv"), "old\n");
+        File.WriteAllText(Path.Combine(_directory, "README.md"), "# Record\n");
+        Directory.CreateDirectory(Path.Combine(_directory, "external"));
+        var stale = EvaluationRecord.Compare(Sample, _directory);
+        var before = EvaluationRecord.Unexpected(_directory);
+
+        // Act
+        var removed = EvaluationRecord.Write(Sample, _directory);
+        var again = EvaluationRecord.Write(Sample, _directory);
+
+        // Assert
+        Assert.Empty(stale);
+        Assert.Equal(["seeds.tsv"], before);
+        Assert.Equal(["seeds.tsv"], removed);
+        Assert.Empty(again);
+        Assert.False(File.Exists(Path.Combine(_directory, "seeds.tsv")));
+        Assert.True(File.Exists(Path.Combine(_directory, "README.md")));
+        Assert.True(Directory.Exists(Path.Combine(_directory, "external")));
+        Assert.Empty(EvaluationRecord.Unexpected(_directory));
+        Assert.Empty(EvaluationRecord.Compare(Sample, _directory));
+    }
+
+    /// <summary>Proves any other file or folder is reported in name order, only <c>Write</c>'s own obsolete names are ever deleted, and another letter case of a record file name is that file exactly when the file system says so.</summary>
+    [Fact]
+    public void EvaluationRecord_Unexpected_OtherFilesAndFolders_AreReportedAndNeverDeleted()
+    {
+        // Arrange
+        EvaluationRecord.Write(Sample, _directory);
+        File.WriteAllText(Path.Combine(_directory, "notes.txt"), "mine\n");
+        File.WriteAllText(Path.Combine(_directory, "README.txt"), "not the README\n");
+        Directory.CreateDirectory(Path.Combine(_directory, "old-run"));
+        Directory.CreateDirectory(Path.Combine(_directory, "README.md.d"));
+
+        // Act
+        var reported = EvaluationRecord.Unexpected(_directory);
+        var removed = EvaluationRecord.Write(Sample, _directory);
+
+        // Assert
+        Assert.Equal(["README.md.d", "README.txt", "notes.txt", "old-run"], reported);
+        Assert.Empty(removed);
+        Assert.Equal(reported, EvaluationRecord.Unexpected(_directory));
+
+        // Another case of a record file name is that file when the file system ignores case
+        File.Delete(Path.Combine(_directory, EvaluationRecord.MarginFile));
+        File.WriteAllText(Path.Combine(_directory, "MARGIN.TSV"), "x\n");
+        var upperIsTheFile = File.Exists(Path.Combine(_directory, EvaluationRecord.MarginFile));
+        Assert.Equal(!upperIsTheFile, EvaluationRecord.Unexpected(_directory).Contains("MARGIN.TSV"));
+    }
+
     /// <summary>
     ///     Returns a report whose holdout-natural set has the given current readings, labeled as in <see cref="Sample"/>
     ///     (a new id is labeled <c>read.past</c>).

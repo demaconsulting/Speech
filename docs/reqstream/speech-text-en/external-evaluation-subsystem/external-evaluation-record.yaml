@@ -36,13 +36,18 @@ sections:
                 title: >-
                   The ExternalEvaluationRecord unit shall write exactly six files, sources, conversion,
                   summary, by-source, per-reading and confidence, with one result for each evaluated set and
-                  no file for repeated trainings or refits.
+                  no file for repeated trainings or refits, shall allow a README beside them and no other file or
+                  folder, shall report as unexpected every other entry (the seeds file of the earlier layout
+                  included), and shall delete the files of the earlier layout when it writes the record.
                 justification: |
                   The fit is exact and deterministic and the external rows are only measured, so each set has
                   one result. A file for a study that does not exist would be a claim without evidence.
                 tests:
                   - ExternalEvaluationRecord_Render_HasNoSeedStudy
                   - ExternalEvaluationRecord_Render_SourcesAndConversion_ListPinsAndCounts
+                  - ExternalEvaluationRecord_RecordFiles_AreExactlyTheRenderedFiles
+                  - ExternalEvaluationRecord_UnexpectedAndWrite_SeedsFileIsDeletedOthersAreReported
+                  - EvaluateExternalCommand_Run_UnexpectedFilesInTheRecordFolder_CheckNamesThemAndWriteDeletesTheObsoleteOnes
 
               - id: SpeechTextEn-ExternalEvaluation-ExternalEvaluationRecord-NoDatasetText
                 title: >-

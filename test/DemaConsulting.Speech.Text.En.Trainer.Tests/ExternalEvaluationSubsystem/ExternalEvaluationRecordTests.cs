@@ -152,6 +152,59 @@ public sealed class ExternalEvaluationRecordTests
         Assert.Equal(FileNames, absent);
     }
 
+    /// <summary>Proves the declared file set of the external record is exactly what is rendered, and the earlier layout's seeds.tsv is not part of it.</summary>
+    [Fact]
+    public void ExternalEvaluationRecord_RecordFiles_AreExactlyTheRenderedFiles()
+    {
+        // Arrange
+        using var training = new TrainingFixture();
+        using var external = new ExternalSourceFixture(training);
+
+        // Act
+        var rendered = ExternalEvaluationRecord.Render(Report(external.Pins)).Keys.ToArray();
+
+        // Assert
+        Assert.Equal(rendered, ExternalEvaluationRecord.RecordFiles.Order(StringComparer.Ordinal).ToArray());
+        Assert.Equal(["seeds.tsv"], ExternalEvaluationRecord.ObsoleteFiles);
+    }
+
+    /// <summary>
+    ///     Proves the external record folder holds exactly the record files and a README: a seeds.tsv left behind by the earlier layout is
+    ///     reported while the record files alone compare as current (the defect), <c>Write</c> deletes it and says so, any other file or any
+    ///     folder is reported and never deleted, and a clean folder with its README is current.
+    /// </summary>
+    [Fact]
+    public void ExternalEvaluationRecord_UnexpectedAndWrite_SeedsFileIsDeletedOthersAreReported()
+    {
+        // Arrange
+        using var training = new TrainingFixture();
+        using var external = new ExternalSourceFixture(training);
+        var directory = external.NewFolder("record");
+        var report = Report(external.Pins);
+        ExternalEvaluationRecord.Write(report, directory);
+        File.WriteAllText(Path.Combine(directory, "README.md"), "# External\n");
+        var clean = ExternalEvaluationRecord.Unexpected(directory);
+        File.WriteAllText(Path.Combine(directory, "seeds.tsv"), "old\n");
+        File.WriteAllText(Path.Combine(directory, "cache-pointer.txt"), "somewhere\n");
+        Directory.CreateDirectory(Path.Combine(directory, "external"));
+
+        // Act
+        var staleRecord = ExternalEvaluationRecord.Compare(report, directory);
+        var reported = ExternalEvaluationRecord.Unexpected(directory);
+        var removed = ExternalEvaluationRecord.Write(report, directory);
+        var after = ExternalEvaluationRecord.Unexpected(directory);
+
+        // Assert
+        Assert.Empty(clean);
+        Assert.Empty(staleRecord);
+        Assert.Equal(["cache-pointer.txt", "external", "seeds.tsv"], reported);
+        Assert.Equal(["seeds.tsv"], removed);
+        Assert.Equal(["cache-pointer.txt", "external"], after);
+        Assert.False(File.Exists(Path.Combine(directory, "seeds.tsv")));
+        Assert.True(File.Exists(Path.Combine(directory, "README.md")));
+        Assert.Empty(ExternalEvaluationRecord.Unexpected(external.NewFolder("nothing-here")));
+    }
+
     /// <summary>
     ///     Builds a report of three sets with fixed figures.
     /// </summary>

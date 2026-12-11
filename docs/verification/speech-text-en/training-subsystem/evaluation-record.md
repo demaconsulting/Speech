@@ -46,6 +46,12 @@ Nothing is mocked.
 - **Deterministic**: the files of the same evaluation are equal on every rendering, in ordinal file-name order, with
   line feeds only and a final line feed; a written folder compares as current, and an appended and a deleted file are
   named.
+- **File set**: the declared record files equal the rendered ones and do not include `seeds.tsv`; a written folder with
+  its `README.md` and an `external` subfolder has nothing unexpected, and a folder that does not exist holds nothing; a
+  `seeds.tsv` left behind leaves `Compare` empty (the defect) but is reported by `Unexpected`, `Write` deletes it,
+  returns its name, leaves the README and the subfolder alone and has nothing to delete the second time; any other file
+  or folder is reported in ordinal name order, never deleted, and another case of a record file name is that file
+  exactly when the file system says so.
 
 #### Test Scenarios
 
@@ -89,3 +95,13 @@ report, and the files are compared with the sample's files and with the expected
 
 Two renderings have the same names in ordinal order and the same content, with no carriage return and a final line feed.
 A written folder compares as current; after a file is appended to and another deleted, the two are named.
+
+##### File set of the folder
+
+**Tests**: `EvaluationRecord_RecordFiles_AreExactlyTheRenderedFiles`,
+`EvaluationRecord_Unexpected_RecordReadmeAndExternalFolder_AreAllowed`,
+`EvaluationRecord_WriteAfterSeedsFile_DeletesTheObsoleteFileOnly`,
+`EvaluationRecord_Unexpected_OtherFilesAndFolders_AreReportedAndNeverDeleted`; the command is verified with
+`EvaluateCommand_Run_UnexpectedFilesInTheRecordFolder_CheckNamesThemAndWriteDeletesTheObsoleteOnes` (a clean folder with
+a README and an `external` folder checks current; with a `seeds.tsv` and a `notes.txt` added, `--check` exits 1 naming
+both and `FAILED (2 files)`, `--write` removes the seeds file and says so, and the next check names the notes file only)

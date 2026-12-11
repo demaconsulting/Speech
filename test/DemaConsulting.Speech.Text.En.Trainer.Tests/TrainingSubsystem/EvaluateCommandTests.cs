@@ -510,6 +510,46 @@ public sealed class EvaluateCommandTests
         Assert.StartsWith("holdout-natural\t40\t9000\t39\t9750\t10\t7\t", lines[1], StringComparison.Ordinal);
     }
 
+    /// <summary>
+    ///     Proves the record folder holds exactly the record: an obsolete seeds.tsv or any other unexpected file makes --check exit one and
+    ///     name it (the record files alone are current), the README and the external folder are allowed, and --write deletes the obsolete
+    ///     file, says so, and leaves the other file alone (which --check then still names).
+    /// </summary>
+    [Fact]
+    public void EvaluateCommand_Run_UnexpectedFilesInTheRecordFolder_CheckNamesThemAndWriteDeletesTheObsoleteOnes()
+    {
+        // Arrange
+        using var fixture = new TrainingFixture("ADV", "ADV");
+        var modelDirectory = CommandHarness.TrainFixtureModel(fixture);
+        CommandHarness.SetGateThresholds(modelDirectory, ("holdout-natural", 9000));
+        var recordDirectory = Path.Combine(fixture.BaseDirectory, "record");
+        Assert.Equal(0, CommandHarness.Evaluate(fixture, "--model-dir", modelDirectory, "--write", "--record-dir", recordDirectory).ExitCode);
+        File.WriteAllText(Path.Combine(recordDirectory, "README.md"), "# Record\n");
+        Directory.CreateDirectory(Path.Combine(recordDirectory, "external"));
+        var clean = CommandHarness.Evaluate(fixture, "--model-dir", modelDirectory, "--check", "--record-dir", recordDirectory);
+        File.WriteAllText(Path.Combine(recordDirectory, "seeds.tsv"), "old\n");
+        File.WriteAllText(Path.Combine(recordDirectory, "notes.txt"), "mine\n");
+
+        // Act
+        var stale = CommandHarness.Evaluate(fixture, "--model-dir", modelDirectory, "--check", "--record-dir", recordDirectory);
+        var write = CommandHarness.Evaluate(fixture, "--model-dir", modelDirectory, "--write", "--record-dir", recordDirectory);
+        var after = CommandHarness.Evaluate(fixture, "--model-dir", modelDirectory, "--check", "--record-dir", recordDirectory);
+
+        // Assert
+        Assert.Equal(0, clean.ExitCode);
+        Assert.Equal(1, stale.ExitCode);
+        Assert.Contains("STALE: seeds.tsv is not part of the evaluation record (a file of an earlier layout", stale.Output, StringComparison.Ordinal);
+        Assert.Contains("STALE: notes.txt is not part of the evaluation record", stale.Output, StringComparison.Ordinal);
+        Assert.Contains("FAILED (2 files)", stale.Output, StringComparison.Ordinal);
+        Assert.Equal(0, write.ExitCode);
+        Assert.Contains("removed seeds.tsv", write.Output, StringComparison.Ordinal);
+        Assert.False(File.Exists(Path.Combine(recordDirectory, "seeds.tsv")));
+        Assert.True(File.Exists(Path.Combine(recordDirectory, "notes.txt")));
+        Assert.Equal(1, after.ExitCode);
+        Assert.Contains("FAILED (1 files)", after.Output, StringComparison.Ordinal);
+        Assert.DoesNotContain("seeds.tsv", after.Output, StringComparison.Ordinal);
+    }
+
     /// <summary>Proves the flip report against a previous model lists the headwords whose decisions changed, per set, and no headword for the same model.</summary>
     [Fact]
     public void EvaluateCommand_Run_FlipsAgainst_ListsTheChangedHeadwords()

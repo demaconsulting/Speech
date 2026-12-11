@@ -127,8 +127,10 @@ not given the data folder must be a repository's `data/text-en`. `--check` write
    model on every training, development and gate row, per headword. It is information and returns nothing but 0.
 8. With `--bench`, runs `RuntimeBench.Run` (see below).
 9. With `--write`, writes the evaluation record (`EvaluationRecord.Write`), the overlays appended after the data sets
-   and `margin.tsv` from the margin of step 5; with `--check`, compares it (`EvaluationRecord.Compare`), names every
-   file that is missing or differs and returns 1 when any is. The check never lowers a result: the exit code is the
+   and `margin.tsv` from the margin of step 5, and deletes the files of an earlier layout that the folder still holds
+   (`seeds.tsv`), saying so; with `--check`, compares it (`EvaluationRecord.Compare`), names every file that is missing
+   or differs and every file or folder that is not part of the record (`EvaluationRecord.Unexpected`; `README.md` and
+   the `external` folder are allowed) and returns 1 when any is. The check never lowers a result: the exit code is the
    larger of the gate result of step 6 and the check result, so a failed gate stays 1 when the record is current, and a
    stale record gives 1 when the gate passed.
 

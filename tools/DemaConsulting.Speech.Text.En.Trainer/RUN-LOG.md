@@ -4024,3 +4024,11 @@ Three review threads on PR 124. No model, prior or training-record byte changed 
    the model or record the run writes. Tests cover every artifact kind in both runs and the relative, `..` and
    other-case spellings. A scratch run that names the committed trainer folder without `--prior` is still the committed
    run, as before.
+
+2. **The evaluation record folder has an exact file set.** The layout had dropped `seeds.tsv`, but `Write` and `Compare`
+   looked only at the files they render, so a `seeds.tsv` left in a folder (the history shows it in
+   `docs/evaluation/text-en` until `b89be0de` and in `.../external` until `a1c54f28`) stayed and `--check` called the
+   record current. The set is now defined for both records: the rendered files, `README.md` and, for the evaluation
+   record only, the `external` folder. `--check` names every other entry as stale; `--write` deletes `seeds.tsv` (the
+   only file an earlier layout wrote and the current one does not) and no other file. Tests: leftover `seeds.tsv`, an
+   unexpected file and folder, README and subfolder allowed, clean folder, and the two commands end to end.

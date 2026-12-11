@@ -70,13 +70,25 @@ bytes of a committed record and break the byte comparison; plain tab-separated f
   a first write or rotated from a committed gate state
 - **ReadCommitted(directory)**: the committed gate state of a folder, or null when `gate.tsv` or `gate-rows.tsv` is
   missing or not of the expected form
-- **Write(report, directory)**: renders against the folder's committed state, creates the folder when needed and writes
-  the ten files as UTF-8 without a byte order mark
+- **Write(report, directory)**: renders against the folder's committed state, creates the folder when needed, writes
+  the ten files as UTF-8 without a byte order mark, deletes the files of an earlier layout that the folder still holds
+  (`ObsoleteFiles`, today `seeds.tsv` of the removed seed study) and returns their names; no other file is ever deleted
 - **Compare(report, directory)**: renders against the folder's committed state and compares each file with the one in
   the folder byte for byte, and returns
-  the names of the files that are missing or differ, in ordinal order; an empty list means the record is current
+  the names of the files that are missing or differ, in ordinal order; an empty list means the record files are current
+- **Unexpected(directory)**: the names, in ordinal order, of the files and folders of the record folder that are not
+  part of the record
 - **FormatPercent(basisPoints, signed)**: formats basis points for the console as a percentage with two decimals and an
   optional plus sign, with the invariant culture (a console format, not used in the files)
+
+**The file set of the folder (decision).** A record is its folder, so the exact set is defined (`RecordFiles`): the ten
+files that `Render` returns, `README.md` (which describes the record and is not a record file) and the folder `external`
+(the external evaluation record, which has its own check); nothing else. `Unexpected` reports every other file or
+folder, a `seeds.tsv` left by the earlier layout included, and `evaluate --check` names each as stale and fails, so a
+folder that holds the current files and a leftover is no longer called current. `evaluate --write` deletes the known
+obsolete files and nothing else: an unknown file may be someone's, so it is reported on every check until it is moved or
+deleted. Names are compared exactly and then as the file system of the folder compares letter case. `Compare` itself
+reports the record files only; the command combines the two answers.
 
 **Error Handling**: a null report or directory throws `ArgumentNullException`. File-system errors (an unwritable folder,
 for instance) propagate as `IOException` or `UnauthorizedAccessException` and are reported by the command as an I/O
