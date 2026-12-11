@@ -14,7 +14,7 @@ the tagger for free (source: the Text.En evaluation record, [REF-3]).
 | Set | Words | Model | Tag alone | Majority reading |
 | --- | ---: | ---: | ---: | ---: |
 | Natural holdout (a gate set) | 1,167 | 97.60% | 90.66% | 82.95% |
-| Independent holdout, written blind by another model family (a gate set) | 1,972 | 97.31% | 91.23% | 51.32% |
+| Independent holdout, written blind by another model family (a gate set) | 1,972 | 97.21% | 91.23% | 51.32% |
 | Development set (used to choose settings; optimistic) | 3,341 | 96.35% | 87.04% | 65.34% |
 
 - **The statistical gate passed.** Each of four scored sets must reach a fixed floor, a promised minimum that is never
@@ -25,10 +25,10 @@ the tagger for free (source: the Text.En evaluation record, [REF-3]).
 
   | Gate set | Rows | Model | 95 percent interval | Floor | Margin: mean minus 2 SD of the refits |
   | --- | ---: | ---: | --- | ---: | ---: |
-  | Regression overlay (goldens, analyzer tests, listening flags) | 641 | 98.44% | 97.35% to 99.38% | 96.01% | 96.23% |
-  | Natural holdout | 1,167 | 97.60% | 96.04% to 98.99% | 95.20% | 95.50% |
-  | Independent holdout | 1,972 | 97.31% | 96.55% to 98.02% | 94.83% | 96.33% |
-  | Generalization set | 242 | 78.10% | 72.15% to 83.93% | 69.02% | 72.77% |
+  | Regression overlay (goldens, analyzer tests, listening flags) | 641 | 98.44% | 97.35% to 99.38% | 96.01% | 96.27% |
+  | Natural holdout | 1,167 | 97.60% | 96.04% to 98.99% | 95.20% | 95.42% |
+  | Independent holdout | 1,972 | 97.21% | 96.45% to 97.92% | 94.83% | 96.23% |
+  | Generalization set | 242 | 77.27% | 71.31% to 82.95% | 69.02% | 73.80% |
 
   A flip report lists every scored row whose reading a model change fixes or breaks, per word. On the natural holdout
   the improvement over the tag alone is +6.94 points with a 95 percent interval of +4.77 to +9.23 points (266 document
@@ -50,7 +50,7 @@ cover only part of the inventory and follow their own labeling, so they are info
 | Set | Words | Model | Tag alone |
 | --- | ---: | ---: | ---: |
 | WikipediaHomographData, evaluation split (headline) | 1,615 | 92.51% | 90.59% |
-| WikipediaHomographData, training split | 14,487 | 92.14% | 89.74% |
+| WikipediaHomographData, training split | 14,487 | 92.16% | 89.74% |
 | heteronym-bench | 299 | 97.32% | 80.27% |
 
 ### Evaluation Overlays
@@ -63,7 +63,7 @@ and nothing is trained on either:
   cue priors. Its golden *I read every night before bed.* allowed both readings, so it was split into a present and a
   past sentence; the model reads the present one, *Nowadays I read every night before bed.*, as past.
 - **The generalization set** (242 sentences written blind by another model family around cue words and constructions
-  that the training data does not contain) is read correctly in 189 cases, 78.10 percent, against 64.88 percent for the
+  that the training data does not contain) is read correctly in 187 cases, 77.27 percent, against 64.88 percent for the
   tag alone. New cue words and constructions are where the model is weakest, far below its 97.60 percent on the natural
   holdout.
 - **Word classes were tried and not adopted.** Context features from word classes of a public-domain corpus gave no
@@ -82,7 +82,8 @@ and nothing is trained on either:
   common readings most.
 - **Coverage.** The model decides 398 readings of 208 words of US English, one sentence at a time.
 - **Repeated use.** The gate sets are read on every check, so they guard against regressions; only a fresh set gives an
-  unbiased estimate for comparing methods.
+  unbiased estimate for comparing methods. The rows added to repair two words (`bow`, `lead`) were written after failing
+  sentences were known, so the gate counts are not independent of that repair.
 
 ## Pronunciation and Rendering
 

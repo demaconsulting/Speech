@@ -380,14 +380,14 @@ model or to choose any setting. A word that gets no reading counts as wrong. The
 | Held-out set | Words | Model | Part of speech alone | Most common reading |
 | --- | ---: | ---: | ---: | ---: |
 | Natural sentences (266 documents) | 1,167 | 97.6% | 90.7% | 82.9% |
-| Sentences written blind by a different model family | 1,972 | 97.3% | 91.2% | 51.3% |
+| Sentences written blind by a different model family | 1,972 | 97.2% | 91.2% | 51.3% |
 | External: Wikipedia homographs (WHD `eval`) | 1,615 | 92.5% | 90.6% | 69.7% |
 | External: heteronym-bench (299 sentences) | 299 | 97.3% | 80.3% | 36.1% |
 
 "Part of speech alone" is the reading the tag of the word decides, and "most common reading" is the reading the form has
 most often in the training data. The 95 percent intervals of the external figures are 91.2 to 93.8 percent (WHD) and
-95.3 to 99.0 percent (benchmark). Ten refits of the whole model on resampled training rows give 95.7 to 97.7 percent on
-the natural set and 96.3 to 97.2 percent on the independent one, which shows how much the figures depend on the
+95.3 to 99.0 percent (benchmark). Ten refits of the whole model on resampled training rows give 95.6 to 97.7 percent on
+the natural set and 96.2 to 97.3 percent on the independent one, which shows how much the figures depend on the
 training draw; 299 sentences can tell little.
 
 These numbers come with limits that you should know:

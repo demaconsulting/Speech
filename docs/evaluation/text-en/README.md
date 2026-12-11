@@ -10,12 +10,15 @@ of the gate are in `tools/DemaConsulting.Speech.Text.En.Trainer/RUN-LOG.md`; the
 `tools/DemaConsulting.Speech.Text.En.Trainer/training.json`.
 
 The numbers below are for the model with the uncompressed image SHA-256
-`5bdd3ba8bcd85efb6600254214840c8c7b26bfbedde3528c891dd6ba3bad3d59` (also `gate.tsv`): the four-layer model (the
+`f89d85c55ffc2c205c7b793eb2b0d655e09903d38f7091ccc05d0b22c98ea3be` (also `gate.tsv`): the four-layer model (the
 tagger, the named concept catalog, the frozen shared concept prior and an exact per-headword fit; model format 2,
 feature set 2, trainer version 3). If the model changes, the record is regenerated and these headline numbers must be
-updated with it. The record was regenerated on 2026-12-10 for the model that repairs `bow` and `lead`; the model of the
-record before it (a candidate-restricted averaged perceptron on hashed features) is the "previous" model of
-`gate-rows.tsv` and `flips.tsv`, so the flips below are the change of the whole model generation.
+updated with it. The record was regenerated on 2026-12-10 for the model of the repair of `bow` and `lead` after the 16
+rows that had been written after a gate read were removed from its training data (RUN-LOG entry "Heteronym model v2:
+gate integrity"); the "previous" model of `gate-rows.tsv` and `flips.tsv` is the model of the record before this
+regeneration (the repair model with those 16 rows, image `5bdd3ba8...`), so the flips below are the effect of removing
+them. The flips of the whole change of model generation (the averaged perceptron before) are in the earlier version of
+this record in the version history (commit `b89be0de`).
 
 ## What Is Measured
 
@@ -79,17 +82,17 @@ seed 7) is reported and does not decide.
 | --- | ---: | ---: | ---: | ---: | --- | ---: | --- |
 | `regression` | 641 | 641 | 631 | 98.44% | 97.35% to 99.38% | 96.01% | yes |
 | `holdout-natural` | 1,167 | 266 | 1,139 | 97.60% | 96.04% to 98.99% | 95.20% | yes |
-| `holdout-independent` | 1,972 | 1,972 | 1,919 | 97.31% | 96.55% to 98.02% | 94.83% | yes |
-| `generalization` | 242 | 64 | 189 | 78.10% | 72.15% to 83.93% | 69.02% | yes |
+| `holdout-independent` | 1,972 | 1,972 | 1,917 | 97.21% | 96.45% to 97.92% | 94.83% | yes |
+| `generalization` | 242 | 64 | 187 | 77.27% | 71.31% to 82.95% | 69.02% | yes |
 
 The `regression` set is the regression overlay: goldens, analyzer tests, listening flags and selected data rows.
 **Verdict: pass.** The flip report against the previous model (the record before this one; `flips.tsv`) has, per set
-(fixed / broken): `generalization` 19 / 10, `holdout-independent` 49 / 14, `holdout-natural` 21 / 7 and `regression`
-7 / 1, for a change of the whole model generation, not of one word. The earlier repair of `bow` and `lead` (RUN-LOG
-entry "Heteronym model v2: repair of `bow` and `lead`") changed only those two words, and moved the gate sets by 3, 1, 0
-and 3 rows (`generalization` 186 to 189, `holdout-independent` 1,918 to 1,919, `holdout-natural` 1,139 to 1,139,
-`regression` 628 to 631); that flip report is in the RUN-LOG, because the record compares with the model before this
-generation.
+(fixed / broken): `generalization` 0 / 2, `holdout-independent` 0 / 2, `holdout-natural` 0 / 0 and `regression` 0 / 0:
+the four rows `gen-0145`, `gen-0150`, `hind-1175` (all `lead.metal` read as `lead.guide`) and `hind-251` (`bow.weapon`
+read as `bow.bend`), which the 16 removed rows had made right. Against the committed model of the base of the branch
+(the averaged perceptron) the shipped model has `generalization` 180 to 187, `holdout-independent` 1,884 to 1,917,
+`holdout-natural` 1,125 to 1,139 and `regression` 625 to 631 right rows; the per-row flips of that change of generation
+are in the RUN-LOG and in the earlier version of this record (commit `b89be0de`).
 
 ### How the Floors Work
 
@@ -114,13 +117,13 @@ pessimistic about the shipped model. The margin is information, not a gate; a re
 
 | Gate set | Floor | Shipped | Refit mean | SD | Mean minus 2 SD | Fewest and most correct of 10 |
 | --- | ---: | ---: | ---: | ---: | ---: | --- |
-| `regression` | 9,601 bp | 9,844 bp | 9,716 bp | 46 bp | 9,623 bp | 619 and 628 of 641 |
-| `holdout-natural` | 9,520 bp | 9,760 bp | 9,668 bp | 59 bp | 9,550 bp | 1,117 and 1,140 of 1,167 |
-| `holdout-independent` | 9,483 bp | 9,731 bp | 9,686 bp | 26 bp | 9,633 bp | 1,898 and 1,917 of 1,972 |
-| `generalization` | 6,902 bp | 7,810 bp | 7,686 bp | 204 bp | 7,277 bp | 180 and 195 of 242 |
+| `regression` | 9,601 bp | 9,844 bp | 9,702 bp | 37 bp | 9,627 bp | 617 and 625 of 641 |
+| `holdout-natural` | 9,520 bp | 9,760 bp | 9,666 bp | 62 bp | 9,542 bp | 1,116 and 1,140 of 1,167 |
+| `holdout-independent` | 9,483 bp | 9,721 bp | 9,685 bp | 31 bp | 9,623 bp | 1,897 and 1,918 of 1,972 |
+| `generalization` | 6,902 bp | 7,727 bp | 7,640 bp | 130 bp | 7,380 bp | 181 and 191 of 242 |
 
-On every set the mean minus two deviations is above the floor, by 22 basis points on `regression` and 30 on
-`holdout-natural` (the thin margins), by 150 on `holdout-independent` and 375 on `generalization`. The mean of the
+On every set the mean minus two deviations is above the floor, by 22 basis points on `holdout-natural` and 26 on
+`regression` (the thin margins), by 140 on `holdout-independent` and 478 on `generalization`. The mean of the
 refits is below the shipped model on every set, as expected for models that see fewer distinct rows.
 
 Three more checks belong to the rule and are run when a change is made, not recorded here: the **per-headword flip
@@ -143,7 +146,7 @@ is committed. A pull request that changes the model justifies every `broken` row
 | Set | Words | Model | Own tag | Majority |
 | --- | ---: | ---: | ---: | ---: |
 | `holdout-natural` (266 documents; a gate set) | 1,167 | 97.60% (1,139) | 90.66% (1,058) | 82.95% (968) |
-| `holdout-independent` (a gate set) | 1,972 | 97.31% (1,919) | 91.23% (1,799) | 51.32% (1,012) |
+| `holdout-independent` (a gate set) | 1,972 | 97.21% (1,917) | 91.23% (1,799) | 51.32% (1,012) |
 | `dev` (used to choose settings; optimistic) | 3,341 | 96.35% (3,219) | 87.04% (2,908) | 65.34% (2,183) |
 
 The columns "Own tag" and "Majority" are the own-part-of-speech and majority-reading baselines, and the percent signs
@@ -168,7 +171,7 @@ exactly one token, which the 3,140 aligned ambiguous rows of the training record
   20).
 - **Weakest readings** (at least five words), natural holdout: `live.adj` 3 of 5, `august.month` 4 of 6,
   `mobile.movable` 4 of 6, `read.past` 14 of 17, `analysis.plural` 5 of 6, `reading.act` 25 of 29. Independent holdout:
-  `august.name`, `bass.fish`, `bow.weapon`, `number.noun`, `put.verb` and `sewer.seamstress` 2 of 5 each,
+  `august.name`, `bass.fish`, `number.noun`, `put.verb` and `sewer.seamstress` 2 of 5 each, `bow.weapon` 1 of 5,
   `concert.verb` and `read.present` 3 of 5. The complete ordered list is `per-reading.tsv`.
 
 ## Limits of This Evidence
@@ -200,11 +203,15 @@ State these with every figure from this record:
    read on every check, and their per-row readings are committed (`gate-rows.tsv`, ids only). They no longer give an
    unbiased estimate for a comparison of methods; a later comparison (learned cue features, word vectors) uses a fresh
    set under a new pre-registration.
-8. **The repair rows were written knowing failures.** The 44 rows of the fifth batch (`lead`, `mobile`) and the 103 rows
-   of the sixth (`bow`, `lead`) were written after failing sentences were known, and the gate sets were read while the
-   repair of `bow` and `lead` was chosen (three reads; the choice itself was made by development accuracy and the size
-   budget, see `RUN-LOG.md`). The gate counts of the shipped model are therefore not independent of that repair, which
-   is one more reason why the gate sets cannot give an unbiased estimate for a later comparison.
+8. **The repair rows were written knowing failures.** The 44 rows of the fifth batch (`lead`, `mobile`) and the 87 rows
+   of the sixth (`bow`, `lead`) were written after failing sentences were known: the 87 after the first read of the
+   model v2 had shown rows of the same classes broken (`reg-0111`, `reg-0162`, `reg-0564`, `gen-0118`, `gen-0119`,
+   `gen-0122`), and the gate sets were read three more times while the repair of `bow` and `lead` was chosen (the choice
+   itself was made by development accuracy and the size budget, see `RUN-LOG.md`). Sixteen further rows, written after
+   one of those reads had shown `gen-0118`, `gen-0122`, `gen-0145` and `hind-1175` still wrong, were removed again, and
+   the model was retrained and read once more; the numbers above are for that model. The gate counts of the shipped
+   model are still not independent of the repair, which is one more reason why the gate sets cannot give an unbiased
+   estimate for a later comparison.
 
 ## Evaluation Overlays
 

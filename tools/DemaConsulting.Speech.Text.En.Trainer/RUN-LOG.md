@@ -3434,3 +3434,191 @@ derived by the seed rule; the floors stay as plain numbers); the role-shared cop
 later deliberate catalog change (it needs the full flip report and the cross-validation); whether the lemma
 cross-validation of the prior should also run in CI (it takes about 8 seconds); and the fresh natural audit set that the
 evaluation record announces, which is still not built.
+
+(Superseded in part by the entry "Heteronym model v2: gate integrity" below: 16 of the 103 rows were removed, the model
+is 349,283 bytes and the gate counts are those of that entry, so the figures of this and of the repair entry are the
+history of the model before the removal.)
+
+## Heteronym model v2: gate integrity, removal of 16 rows and the final gate read (2026-12-10)
+
+Written on 2026-12-10 in the evening, after the owner's instruction on gate integrity. The recipe, the frozen prior
+(`965dfedf...`), the 80-concept catalog and the floors are unchanged; no threshold was lowered, no hyperparameter or
+row was added.
+
+### The 16 rows that were removed, and why
+
+The repair of `bow` and `lead` (entry "repair of `bow` and `lead`") added 103 rows after a first read of a candidate had
+shown the gate rows `gen-0118`, `gen-0122`, `gen-0145` and `hind-1175` still wrong (and after an explanation of two of
+them). Sixteen of the 103 rows were written after that read, to fix those failures. A row written after a gate row
+was seen to fail makes the gate row a training target, so the 16 rows are removed. The ids are exact (the final
+batches of `synthetic-provenance.tsv`; the batch names of the draft in the repair entry were `bw3` and `bw2`, the final
+ones are these):
+
+- `syn4-612` to `syn4-617`: 6 rows of `bow.bend`, the batch `syn4-bow.bend-bw8`, the gesture noun (*His courtly bow
+  delighted the queen and her ladies.*).
+- `syn4-618` and `syn4-619`: 2 rows of `bow.weapon`, the batch `syn4-bow.weapon-bw5` (*Her carved bow impressed the
+  hunters at the archery meet.*).
+- `syn4-620` to `syn4-627`: 8 rows of `lead.metal`, the batch `syn4-lead.metal-bw2`, the bare noun as a subject or an
+  object (*Traces of lead were found in the well water.*).
+
+The removal changes `train.tsv` (20,386 to 20,370 rows; 13,585 to 13,569 synthetic), `synthetic-provenance.tsv` (15,625
+to 15,609), `gaps-v4.tsv` (three rows recounted from the `check-data` message: `bow.bend` 89 to 83, `bow.weapon` 63 to
+61 and `lead.metal` 51 to 43 synthetic training rows), `MANIFEST.tsv` (the entries of the changed files, written by a
+throwaway script and checked on the unchanged entries), the data README (the sixth batch now has 87 rows, `syn4-525` to
+`syn4-611`: 45 `bow.bend`, 26 `bow.weapon`, 16 `lead.guide`, 0 `lead.metal`; the ids 612 to 627 are not reused) and the
+row counts of `THIRD-PARTY-NOTICES.md` and `PACKAGE-LICENSE.md` (20,370 rows, 19,440 distinct sentences, 14,182 CC0
+rows). `check-data` exits 0.
+
+### Timeline of every read of a gate set (all times 2026-12-10, local)
+
+The gate sets are `generalization`, `holdout-independent`, `holdout-natural` and `regression`; the listening replay
+(125 archived examples) is listed because the 44 rows were decided on it. The times are those of the commits and of the
+files (the reads themselves are not time-stamped in the reports); the order is certain, the minutes are not.
+
+Each read below is numbered; the result is generalization / holdout-independent / holdout-natural / regression.
+
+- **Read 0**, before 09:57: the spike (variant F, 95 concepts, hashed table) read the four sets and the replays once, as
+  a feasibility check (RUN-LOG pre-registration, "What was already seen"). Result 185 / 1,923 / 1,138 / 624 (629 with
+  the 44 spike rows); replays 123 of 125 (125 with them). Decision-relevant (feasibility).
+- **Read 1**, 13:03 to 13:36: WP5 (recipe), the one pre-registered read, `evaluate --gate`, run twice with identical
+  output, on the model v2 with the 44 rows. Result 186 / 1,918 / 1,139 / 628. Broken in `bow` and `lead` (named by the
+  report, the unit tests and the flip report): `reg-0111`, `reg-0162`, `reg-0564`, `gen-0118`, `gen-0119`, `gen-0122`.
+  Decision-relevant: the broken rows motivated the repair.
+- **Read 2**, the same time: the WP5 counterfactual without the 44 rows (the RUN-LOG calls it "counted as a second gate
+  read"). Result 186 / 1,919 / 1,139 / 622. Counted, used for no choice.
+- **Read 3**, 13:36 to 14:08: WP5b, the first read of a candidate with 95 rows (the 87 rows that stay and 8 modifier
+  rows of `lead.metal`). Result 189 / 1,918 / 1,139 / 631; still wrong: `gen-0118`, `gen-0122`, `gen-0145`, `hind-1175`.
+  Decision-relevant: the 16 rows were written after it.
+- **Read 4**, the same time: WP5b, the candidate with 103 rows before the 9 rewrites. Result 189 / 1,920 / 1,139 / 631.
+  Decision-relevant (nothing was chosen by it).
+- **Read 5**, 14:15: WP5b, the committed model with 103 rows (after the 9 rewrites). Result 189 / 1,919 / 1,139 / 631.
+  Decision-relevant (reported).
+- **Read 6**, about 19:25: this work, the one final read, `evaluate --gate` (exit 0), after the removal and the
+  retraining. Result 187 / 1,917 / 1,139 / 631. Decision-relevant (the shipped numbers).
+
+Mechanical reads that repeat a model already read and are not counted as reads: every run of the Trainer tests
+(`evaluate --gate --check` on the committed model, and the margin tests) and of the Text.En tests (the regression
+overlay rows are test cases) in each work package; `evaluate --write` and `--check --gate` for the model of row 5
+(commit `b89be0de`, 15:29), `evaluate-external --write` and `--check` (`a1c54f28`), and the WP6 runs of
+`evaluate --margin`, `--flips-against` and `--bench`; and, for the model of row 6, `evaluate --write` (it re-evaluates
+the same model and reads the same sets, so it is the same read for the accounting), its 10 bootstrap refits
+(information: they are resampled models, not the shipped one), `evaluate --check --gate`, `evaluate-external --write`
+and `--check`. Reads inside the development of the trainer (the study of 23 `train` runs and 8 `train-prior` runs) used
+`dev.tsv` only.
+
+**Total.** In the work of the concept model: 7 decision-relevant reads of a model (rows 0 to 6; 5 if the spike and the
+counterfactual are left out) and the mechanical regenerations above. Before the concept model, the RUN-LOG above records
+16 entries in which a gate set was evaluated for the committed model (gate run 1, the adjective cue, the noun-form cues,
+the first overlay evaluation and the baseline of the overlays, PR B read 1, the first statistical gate run, the cue
+priors `does`, `everyone present`, `Mobile Task Force`, the read cues, `lead` (metal), `row`, `lead` (guide) and `id`,
+and the review fix of inventory 3); not every command line of those entries is counted there. The gate sets were
+therefore never untouched during the project: the holdouts and the generalization set are repeated-use gate sets, as the
+evaluation README states.
+
+**Which rows were written before or after which read.**
+
+- The 44 rows of the fifth batch (`syn4-481` to `syn4-524`) were written after the two listening replays `L103-08` and
+  `L122-06` failed with the spike model, so for a sentence of the listening findings, not of a gate set (the
+  regression overlay has 22 `listening` rows; `check-data` proves that none of the 44 sentences equals an overlay or
+  gate sentence). They were in the spike, so they were written before read 0 or at the same time: the reports do not
+  say which. Instruction of the owner: acceptable, because findings exist for that purpose; they stay.
+- The 87 rows that stay (`syn4-525` to `syn4-611`) were written **after read 1** (so after the report that named
+  `reg-0111`, `reg-0162`, `reg-0564`, `gen-0118`, `gen-0119` and `gen-0122` as broken by the model v2: three regression
+  rows (the gesture *bow* twice, the lead role once) and three generalization rows) and before read 3, which is the
+  first read of the repair itself. They were motivated by golden and test failures (the golden `s098`, a readings-golden
+  row, two renderer goldens and the Piper `s098`, the unit probe sentences of the repair, and 39 probe sentences of the
+  author) but the failing gate rows of the same classes were also known to the author. **This is the point to flag for
+  the owner:** the 87 rows were authored after a gate read had listed failing rows of the very classes (*took a bow*,
+  the lead role), though not after a read of the repair itself. By the owner's rule (remove only rows written after a
+  specific gate-row failure of that sentence class from a gate read of the repair) they are kept. Of the 9 rewrites that
+  followed read 4 (novelty rules N1 to N3 of the generalization set, run by `check-data`), the reports do not say how
+  many were rows of the 87; a rewrite moves a sentence away from the forms of the generalization sentences, so it cannot
+  copy them. A counterfactual without the 87 rows was not run (it would be another read).
+- The 16 rows (`syn4-612` to `syn4-627`) were written **after read 3** to fix the rows that it showed still wrong
+  (`gen-0118`, `gen-0122`, `gen-0145` and `hind-1175`, and after an explanation of two of them): the 8 bare-noun
+  `lead.metal` rows, 6 `bow.bend` rows and 2 `bow.weapon` rows. The reports do not map each row to one gate row. They
+  were removed.
+
+What the removal showed: the model without them is 2 rows lower on the generalization set (189 to 187) and 2 lower on
+the independent holdout (1,919 to 1,917), and the four rows are exactly `gen-0145` and `gen-0150` (geology and plumbing
+`lead`, read as the guide), `hind-1175` (`lead.metal`) and `hind-251` (`bow.weapon` read as `bow.bend`) of the flip
+report. Two of those four are the rows the 16 were written after, so the gains that the removal takes away were gains on
+rows that had been seen to fail. The natural holdout (1,139), the regression overlay (631), the development set (3,219
+with cues; 3,018 of 3,140 for the model alone, natural 1,274 of 1,301) and `whd-eval` (1,494) do not change.
+
+### Retraining and isolation
+
+`train` (the recipe unchanged, the prior file unchanged): 20,370 training rows, dev natural 1,274 of 1,301, dev all
+3,018 of 3,140, 196 groups, 0 not converged, slowest `id` 361 iterations, 137,460 weights, **349,283 bytes compressed**
+(608,409 uncompressed), image SHA-256 `f89d85c55ffc2c205c7b793eb2b0d655e09903d38f7091ccc05d0b22c98ea3be`.
+`train --check` exits 0 and `check-data` exits 0.
+
+Isolation (a one-off check with a throwaway parser of `heteronyms.bin` outside the repository: the string table, the
+prior and every group's (key, reading, weight) entries of the committed model of `d9ef67d0` against the new one): the
+string table and the prior are identical, **194 of 196 groups are bit-identical**, and only `bow` (3,550 to 3,466
+weights) and `lead` (2,228 to 2,166) differ (137,606 to 137,460 weights in all).
+
+### The final read and the records
+
+`evaluate --gate` (the one read, row 6): exit 0, PASS. `evaluate --write`, `evaluate --check --gate` (exit 0),
+`evaluate-external --cache %TEMP%\whd-cache --write` and `--check` (exit 0) followed. The previous model of the records
+is now the model of the commit `b89be0de` (image `5bdd3ba8...`), so `flips.tsv` and the `previous` column of
+`gate-rows.tsv` show the effect of the removal alone (four `broken` rows, no `fixed`); the flips of the change from the
+perceptron are in the earlier version of the record. The previous (committed) record against the new numbers (basis
+points; the floors in brackets):
+
+| Set | After the repair (`d9ef67d0`) | Final | Floor | Margin: mean minus 2 SD of 10 refits |
+| --- | ---: | ---: | ---: | ---: |
+| generalization (242) | 189 (7,810) | 187 (7,727) | 6,902 | 7,380 (mean 7,640, SD 130) |
+| holdout-independent (1,972) | 1,919 (9,731) | 1,917 (9,721) | 9,483 | 9,623 (mean 9,685, SD 31) |
+| holdout-natural (1,167) | 1,139 (9,760) | 1,139 (9,760) | 9,520 | 9,542 (mean 9,666, SD 62) |
+| regression (641) | 631 (9,844) | 631 (9,844) | 9,601 | 9,627 (mean 9,702, SD 37) |
+
+All four gates pass at the unchanged floors. The margin is thinnest on the natural holdout (22 basis points) and the
+regression overlay (26). Against the model before the concept model (the perceptron; 180, 1,884, 1,125 and 625) the
+final model is right on 7, 33, 14 and 6 more rows. Dev (all 3,341 rows, with cues) 3,219 (96.35 percent, unchanged).
+External (evaluation only): `whd-eval` 1,494 of 1,615 (92.51 percent, unchanged), `whd-train` 13,351 of 14,487 (92.16
+percent; 13,349 before), `bench` 291 of 299 (97.32 percent, unchanged). The listening replay is 125 of 125.
+
+Tests (net10.0): Trainer.Tests 790 of 790, Text.En.Tests 2,427 total, 2,425 passed, 2 skipped, 0 failed;
+Phonemes.En.Tests 824 of 824 (the replay of 125 archived examples 125 of 125); Piper.Tests 434 of 434; Kokoro.Tests 279
+of 279. No reading of a golden changed, so no golden, readings file or test expectation was edited; `regenerate-goldens`
+was not needed.
+
+### The guard of `Quantize`
+
+`HeteronymTrainer.Quantize` now throws `ArgumentOutOfRangeException` for a weight or a unit that is NaN or an infinity
+(it used to turn NaN into 0 and an infinity into the clamp). A theory with five cases tests it; the requirement
+(`SpeechTextEn-Training-HeteronymTrainer-Quantization`), the design and the verification text name it (commit
+`830e6575`).
+
+### Model size and the budget (open question; nothing was changed)
+
+The model is 349,283 bytes of the 350,000-byte budget of the plan: 717 bytes of headroom (476 before the removal). The
+budget is not changed. Options for the owner, with what the study already measured:
+
+1. **A larger budget, for example 400,000 bytes.** The simplest option; it costs about 50 KB of package size. The
+   removal of the 16 rows saved 241 bytes, about 15 bytes a row, so the extra 50 KB would hold of the order of
+   3,000 rows of the same kind. S3 (concept regularization 1, 378,056 bytes with the same dev count as the chosen
+   point) would also become eligible.
+2. **Pruning of keys.** A higher prune threshold (S6: 40 gave 248,643 bytes and cost 5 development rows, 3010 against
+   3015); a per-group or per-family threshold would spend the budget where it earns development rows.
+3. **Shorter keys.** A group has a few thousand keys; a key space of 20 to 24 bits per group (with the key audit that
+   already rejects collisions) would save bytes before Deflate; it changes the model format (version 3) and needs the
+   model golden tests regenerated.
+4. **Regularization.** A larger lexical strength (S1: 2 gave 216,856 bytes and cost 14 development rows) or structure
+   strength (S2: 2 gave 320,681 bytes and cost 9) shrinks the model; this re-opens the recipe, which is pinned, so
+   it is a new pre-registered study, not a tweak. The prior strength changes the size very little.
+5. **Dropping a low-value feature family.** A whole-family ablation on the development set (as the study did for the
+   topic and right-context concepts, S9, where dropping either lost development rows without saving bytes) for the
+   lexical windows of the largest groups (`id`, `use`).
+
+My recommendation, as an observation and not a decision: option 1 if more rows are wanted soon; options 2 and 3 as the
+engineering answer if the package size matters.
+
+### Concerns, updated
+
+The list of the entry "records, runtime and what was dropped" stands with these changes: item 1 now counts 87 rows for
+the sixth batch (16 removed; see above); item 3 is 349,283 of 350,000 bytes; item 8 says `bow.weapon` is 1 of 5 on the
+independent holdout (it was 2 of 5 with the removed rows). The 87 rows remain flagged: they were written after read 1
+and before read 3, which the owner may judge differently from the rule applied here.

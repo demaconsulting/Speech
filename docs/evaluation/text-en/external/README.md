@@ -8,11 +8,11 @@ WikipediaHomographData (WHD) and the English read set of heteronym-bench. It is 
 points are 100 percent), so the record is identical on every operating system. It holds **only numbers, the pinned
 revisions, set and stratum names and our own reading ids**. No sentence, target word, label or other text of either
 dataset is in this folder, in the repository or in the model. The model under test is the embedded model with the
-uncompressed image SHA-256 `5bdd3ba8bcd85efb6600254214840c8c7b26bfbedde3528c891dd6ba3bad3d59` (`sources.tsv`); if the
+uncompressed image SHA-256 `f89d85c55ffc2c205c7b793eb2b0d655e09903d38f7091ccc05d0b22c98ea3be` (`sources.tsv`); if the
 model changes, the record is regenerated and the numbers below must be updated with it. The record was regenerated on
 2026-12-10 for the four-layer model (named concept catalog, frozen shared concept prior, exact per-headword fit; model
 format 2, feature set 2, trainer version 3). Against the record of the previous model (a candidate-restricted averaged
-perceptron), `whd-eval` fell from 1,502 to 1,494 right rows of 1,615, `whd-train` rose from 13,278 to 13,349 of 14,487
+perceptron), `whd-eval` fell from 1,502 to 1,494 right rows of 1,615, `whd-train` rose from 13,278 to 13,351 of 14,487
 and `bench` from 279 to 291 of 299 (`RUN-LOG.md`, entry "Heteronym model v2: records, runtime and what was dropped").
 Nothing of the model, the data or the recipe was chosen from these numbers, and the model was frozen before the record
 was produced.
@@ -79,16 +79,16 @@ which the analyzer emits no reading counts as wrong.
 | Set | Rows | Model (95% interval) | Own tag | Majority | Always default |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | `whd-eval` (headline) | 1,615 | 92.51% (91.21 to 93.75), 1,494 right | 90.59% | 69.66% | 66.75% |
-| `whd-train` | 14,487 | 92.14% (91.70 to 92.58), 13,349 right | 89.74% | 70.00% | 68.04% |
+| `whd-train` | 14,487 | 92.16% (91.72 to 92.59), 13,351 right | 89.74% | 70.00% | 68.04% |
 | `bench` (299 items) | 299 | 97.32% (95.32 to 99.00), 291 right | 80.27% | 36.12% | 43.81% |
 
 - **WHD eval.** The embedded model reads 92.51 percent of the 1,615 rows as the mapped reading, 1.92 points more than
   the own-part-of-speech baseline (95 percent interval +0.56 to +3.34 points; the lower bound is above zero) and 22.85
   points more than always choosing the majority reading. The model is lower than on our in-domain holdouts (97.60
-  percent natural, 97.31 percent independent): this is the cost of a change of domain and of label conventions (see
+  percent natural, 97.21 percent independent): this is the cost of a change of domain and of label conventions (see
   the limits), and it is the number to quote for text that does not look like our training data. It is 8 rows (0.49
-  points) lower than for the previous model (93.00 percent), inside the interval of either figure; `whd-train` is 71
-  rows (0.49 points) higher and `bench` 12 items higher, so the change of model generation is not a loss on this domain
+  points) lower than for the previous model (93.00 percent), inside the interval of either figure; `whd-train` is 73
+  rows (0.50 points) higher and `bench` 12 items higher, so the change of model generation is not a loss on this domain
   as a whole, but `whd-eval`, the headline set, did not improve.
 - **Determinism.** The record holds one result per set; there is no seed and no spread. The width of the intervals is
   the only measure of the sampling of the rows.

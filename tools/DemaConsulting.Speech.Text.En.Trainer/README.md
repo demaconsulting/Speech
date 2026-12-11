@@ -207,8 +207,8 @@ The learned classifier is judged on four scored sets, not per golden sentence. A
 
 | Gate set | Rows | Floor | Shipped model |
 | --- | ---: | ---: | ---: |
-| `generalization` | 242 | 69.02% | 78.10% |
-| `holdout-independent` | 1,972 | 94.83% | 97.31% |
+| `generalization` | 242 | 69.02% | 77.27% |
+| `holdout-independent` | 1,972 | 94.83% | 97.21% |
 | `holdout-natural` | 1,167 | 95.20% | 97.60% |
 | `regression` | 641 | 96.01% | 98.44% |
 
@@ -357,10 +357,10 @@ rows by content and fits every headword from its own rows only. To add rows for 
    together. When the rows were written knowing failing sentences, say so in the data README and the RUN-LOG: such rows
    are not independent evidence.
 
-The compressed model is 349,524 bytes and the size budget of the study is 350,000, so the rows of the next word may need
-shorter sentences or a decision about the budget. A new lemma also needs its readings and forms in the inventory
-(`readings.tsv`, `forms.tsv` and the embedded copy), and a reading that is added or removed raises the inventory
-version.
+The compressed model is 349,283 bytes and the size budget of the study is 350,000 (717 bytes of headroom), so the rows
+of the next word may need shorter sentences or a decision about the budget. A new lemma also needs its readings and
+forms in the inventory (`readings.tsv`, `forms.tsv` and the embedded copy), and a reading that is added or removed
+raises the inventory version.
 
 ### Changing the shared layer (a deliberate step)
 
