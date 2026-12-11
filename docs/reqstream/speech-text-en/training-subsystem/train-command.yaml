@@ -71,6 +71,26 @@ sections:
                 tests:
                   - TrainCommand_Run_Overrides_AreRecordedWithTheInvariantCultureAndCheckNamesTheRecipe
 
+              - id: SpeechTextEn-Training-TrainCommand-PriorFittedWithTheRecipe
+                title: >-
+                  The TrainCommand class shall refuse to train, with the exit code 2, naming each difference
+                  and asking for the prior command with the same settings, writing no file, when the prior
+                  block of the existing record that describes the very prior file records a prune threshold,
+                  a natural-row weight or a prior regularization other than the recipe's, or when the prior
+                  was stored with another scale or temperature than the recipe's, and shall still train over
+                  a prior that was fitted with the same settings, including the same experiment overrides.
+                justification: |
+                  Training never refits the prior, so a recipe that differs from the one the prior was fitted
+                  with would write a record whose headword settings and prior block disagree, and the check
+                  would then report the prior as fitted with other settings than the record's. The block must
+                  keep saying what the prior was really fitted with, so the mismatch has to stop the run
+                  before the model and the record are written, and the owner reruns the prior command with
+                  the recipe that is meant.
+                tests:
+                  - TrainCommand_Run_PriorFittedWithOtherSettings_ExitsTwoAndWritesNothing
+                  - TrainCommand_Run_PriorFittedWithTheSameOverrides_Trains
+                  - TrainCommand_RequirePriorFittedWith_RecipeAndBlock_AcceptsEqualAndNamesEveryDifference
+
               - id: SpeechTextEn-Training-TrainCommand-WritesModelAndRecord
                 title: >-
                   The TrainCommand class shall train from the data folder and the prior file, write a model

@@ -95,6 +95,7 @@ sections:
             children:
               - SpeechTextEn-Training-TrainCommand-UsageAndDataErrors
               - SpeechTextEn-Training-TrainCommand-PriorFileInput
+              - SpeechTextEn-Training-TrainCommand-PriorFittedWithTheRecipe
               - SpeechTextEn-Training-TrainCommand-RecipeOverrides
               - SpeechTextEn-Training-TrainCommand-WritesModelAndRecord
               - SpeechTextEn-Training-TrainCommand-ModelSizeBudget

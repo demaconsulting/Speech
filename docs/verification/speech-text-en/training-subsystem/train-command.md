@@ -36,6 +36,16 @@ is mocked. The check of the real committed model, record and prior is not a unit
   `--max-iterations 1500` and `tolerance=1e-5` exit 0, print `lexical 0.75`, are all recorded as the recipe (the
   settings not overridden keep the code's values), and the check of that folder exits 1 with `training settings differ
   from the recipe in the code`.
+- **Prior fitted with the recipe**: in a trained folder whose prior was fitted again with `train-prior`, a training with
+  `--prune 0` (the exact case: the block says 30), `--natural-weight 3`, `--prune 0 --natural-weight 3` or `--scale 32`,
+  and a plain training after `train-prior --lambda-prior 5` or `train-prior --prune 0`, each exit 2 with an error that
+  contains the difference (`--prune 30 (the recipe has 0)`, `--natural-weight 2 (the recipe has 3)`, `run train-prior
+  again`, `prior regularization 5 (the recipe has 10`, `--prune 0 (the recipe has 30)`) and `train-prior`, print no
+  `train: wrote` line, and leave the model, the record and the prior file byte for byte as they were; after
+  `train-prior` with `--prune 0`, `--natural-weight 3`, `--scale 32` or all three, the training with the same
+  overrides exits 0 with no error, and the written record's prior block has the same prune threshold, natural weight and
+  prior strength as its recipe; the helper accepts a block equal to the recipe, names the three differences of a block
+  that differs in all of them, and throws `ArgumentNullException` for a null block or recipe.
 - **Writes model and record**: training the fixture exits 0 and writes a model the runtime loads and a record that
   parses to the code's recipe, with the same weight count as the model, trainer version 3, one group and no group not
   converged, the concept version and hash of the embedded catalog and the hash of the prior file; with a record whose
@@ -103,6 +113,17 @@ another folder and trains with `--prior` naming it.
 
 The current culture is set to `de-DE` (and restored in a `finally` block) while the five overrides are given in three
 spellings; the record is parsed and compared field by field, and the check of the folder is run.
+
+##### Prior fitted with the recipe
+
+**Tests**: `TrainCommand_Run_PriorFittedWithOtherSettings_ExitsTwoAndWritesNothing` (a theory over six cases),
+`TrainCommand_Run_PriorFittedWithTheSameOverrides_Trains` (a theory over four cases),
+`TrainCommand_RequirePriorFittedWith_RecipeAndBlock_AcceptsEqualAndNamesEveryDifference`
+
+The fixture is trained (so a record exists), then `train-prior` runs again with the arguments of the case, which updates
+the block of the record, and the training under test runs; for the refusals the three files are read before and after
+and compared. The fixture is the one the other train tests use, whose prior has no weight, so the cases prove that the
+recipe fields of the block are compared (a prior without weights is held to the scale like any other).
 
 ##### Writing the model and the record
 

@@ -43,6 +43,19 @@ overwrite the committed files, and the committed recipe is always `FitSettings.D
 valid prior, or was fitted with another catalog, is an `InvalidDataException` that names the problem. Nothing is written
 in either case. `train` never fits or rewrites the prior: it is frozen and only `train-prior` writes it.
 
+**The prior's own recipe.** The prior block of an existing record that describes this very prior file (the same SHA-256)
+says what the prior was fitted with: the prior strength, the prune threshold and the natural-row weight. Because `train`
+never refits the prior, it requires (`RequirePriorFittedWith`) that those three equal the recipe it trains with
+(`FitSettings.Default` plus the overrides), whatever the data hash of the block is; otherwise it is an
+`InvalidDataException` that names each difference (`--prune 30 (the recipe has 0)`, and for the prior strength a note
+that `train` has no `--lambda-prior`) and asks for `train-prior` with the same settings, raised before the corpus is
+loaded and so before anything is fitted or written. The scale and the temperature are checked against the prior file
+itself by `ConceptPrior.RequireStoredWith` (with or without weights) when the headwords are fitted, so a `--scale`
+override over a prior fitted with another scale is refused with the same request. This is the rule `train --check`
+applies to a record (the block's settings must equal the recipe's), enforced before the record is written instead of
+after. When no record holds a block for the file (a first training, or a prior copied in), nothing attests how the prior
+was fitted, so the block is derived from the recipe, as before.
+
 **Size budget.** `ModelSizeBudgetBytes` (1,000,000) is the one place that states the size budget of the compressed
 model, and `CheckSizeBudget(compressedBytes)` (internal) throws an `InvalidDataException` that names the size and the
 budget when a model is larger (exactly the budget is accepted). `train` calls it after the fit and before anything is
@@ -66,15 +79,19 @@ the 490 KB model in about 2.3 ms on a loaded machine), and the image in memory i
 - **Locations(options, dataRoot, currentDirectory)** (internal): the model, record and prior paths
 - **LoadPrior(path)** and **TryReadRecord(path)** (internal): the prior as above; the record when the file holds a valid
   record of this schema, else null
+- **RequirePriorFittedWith(block, settings)** (internal): the prior's own recipe as above; null arguments throw
+  `ArgumentNullException`
 - **Describe(settings)** (internal): the one-line description of a recipe (scale, temperature, prune threshold, natural
   weight, the five regularization strengths, the iteration limit and the tolerance) that the commands print
 - **Train and write** (private): applies the overrides to `FitSettings.Default`, takes the evaluation and gate settings
-  of the code (`EvaluationSettings.Default`, whatever an existing record holds), loads the prior and the corpus
+  of the code (`EvaluationSettings.Default`, whatever an existing record holds), loads the prior, requires that the
+  record's prior block for this prior file agrees with the recipe (see *The prior's own recipe*) and loads the corpus
   (`TrainingCorpus.Load`), trains (`ModelSelection.Train`), checks the compressed model against the size budget
   (`CheckSizeBudget`) and writes the compressed model and the record (`TrainingRecord.ToJson`, UTF-8 without a byte
   order mark), creating the folders. The prior block of the record is the existing record's block when its hash is the
   hash of this prior file and its data hash is the hash of the current data (what `train-prior` recorded for these
-  data), else it is derived now from the data (`ConceptPriorTrainer.Describe` with the cross-validation), so a data
+  data), else it is derived now from the data (`ConceptPriorTrainer.Describe` with the cross-validation; for a block
+  of this file that only the data hash differs from, the settings already agree), so a data
   change refreshes the block while the prior file stays as it is. It prints the data folder, the number of training and
   development rows, the prior's weight count and hash, the recipe, the development accuracy (natural and all rows), the
   number of groups fitted and not converged with the slowest group and its iteration count, the temperature, the weight

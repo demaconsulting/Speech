@@ -84,7 +84,12 @@ Options:
 - `--scale`, `--prune`, `--natural-weight`, `--max-iterations`, `--tolerance`, `--lambda-lexical`,
   `--lambda-structure`, `--lambda-concept`, `--lambda-bias`: experiment overrides of the pinned recipe (below); they
   require `--model-dir` and cannot be combined with `--check`, so an experiment never overwrites the committed files.
-  The temperature is pinned and has no override
+  The temperature is pinned and has no override. The prior is fitted by `train-prior`, never by `train`, so the
+  overrides that also shape the prior (`--scale`, `--prune`, `--natural-weight`) must be the ones the prior was fitted
+  with: run `train-prior` with the same overrides first. When the record's `prior` block for the prior file says it was
+  fitted with another prune threshold, natural-row weight or prior strength than the recipe, or the file is stored with
+  another scale, `train` stops with exit `2`, names the difference and writes nothing (for example `train-prior`, then
+  `train --prune 0` is refused; `train-prior --prune 0`, then `train --prune 0` works)
 
 Exit codes: `0` trained or current, `1` stale, `2` usage, I/O or data error (including a group that does not converge,
 a missing or unusable prior file when training, and a label that is not a candidate).

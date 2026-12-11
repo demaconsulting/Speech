@@ -245,6 +245,96 @@ public sealed class TrainCommandTests
             TrainingRecord.Parse(File.ReadAllText(Path.Combine(fixture.ModelDirectory, Record))).Inputs.ConceptPriorSha256);
     }
 
+    /// <summary>
+    ///     Proves a recipe that differs from the settings the frozen prior was fitted with (as the record's prior block says) is refused before
+    ///     anything is fitted or written, naming the difference and asking for train-prior: the prune threshold (the exact case of a prior
+    ///     fitted with the default recipe and then a training with --prune 0), the natural-row weight, the scale and the prior strength.
+    /// </summary>
+    /// <param name="priorArguments">The arguments of the train-prior run that follows the first training.</param>
+    /// <param name="trainArguments">The arguments of the training that must be refused.</param>
+    /// <param name="message">A text the error must contain.</param>
+    [Theory]
+    [InlineData("", "--prune 0", "--prune 30 (the recipe has 0)")]
+    [InlineData("", "--natural-weight 3", "--natural-weight 2 (the recipe has 3)")]
+    [InlineData("", "--prune 0 --natural-weight 3", "--natural-weight 2 (the recipe has 3)")]
+    [InlineData("", "--scale 32", "run train-prior again")]
+    [InlineData("--lambda-prior 5", "", "prior regularization 5 (the recipe has 10")]
+    [InlineData("--prune 0", "", "--prune 0 (the recipe has 30)")]
+    public void TrainCommand_Run_PriorFittedWithOtherSettings_ExitsTwoAndWritesNothing(string priorArguments, string trainArguments, string message)
+    {
+        // Arrange: a trained folder with a record, then the prior fitted again (train-prior updates the block of the record)
+        using var fixture = new TrainingFixture();
+        CommandHarness.TrainFixtureModel(fixture);
+        var prior = CommandHarness.TrainPrior(fixture, ["--model-dir", fixture.ModelDirectory, .. priorArguments.Split(' ', StringSplitOptions.RemoveEmptyEntries)]);
+        var before = new[] { Model, Record, Prior }.Select(name => File.ReadAllBytes(Path.Combine(fixture.ModelDirectory, name))).ToArray();
+
+        // Act
+        var (exitCode, output, error) = CommandHarness.Train(fixture, ["--model-dir", fixture.ModelDirectory, .. trainArguments.Split(' ', StringSplitOptions.RemoveEmptyEntries)]);
+
+        // Assert
+        Assert.Equal(0, prior.ExitCode);
+        Assert.Equal(2, exitCode);
+        Assert.Contains(message, error, StringComparison.Ordinal);
+        Assert.Contains("train-prior", error, StringComparison.Ordinal);
+        Assert.DoesNotContain("train: wrote", output, StringComparison.Ordinal);
+        var after = new[] { Model, Record, Prior }.Select(name => File.ReadAllBytes(Path.Combine(fixture.ModelDirectory, name))).ToArray();
+        for (var i = 0; i < before.Length; i++)
+        {
+            Assert.Equal(before[i], after[i]);
+        }
+    }
+
+    /// <summary>Proves a training with experiment overrides works when the prior was fitted with the same overrides by train-prior, and then the record's prior block and recipe agree.</summary>
+    /// <param name="arguments">The overrides given to both train-prior and train.</param>
+    [Theory]
+    [InlineData("--prune 0")]
+    [InlineData("--natural-weight 3")]
+    [InlineData("--scale 32")]
+    [InlineData("--prune 0 --natural-weight 3 --scale 32")]
+    public void TrainCommand_Run_PriorFittedWithTheSameOverrides_Trains(string arguments)
+    {
+        // Arrange: a record exists first, so the block is the one train-prior writes and not one derived by train
+        using var fixture = new TrainingFixture();
+        CommandHarness.TrainFixtureModel(fixture);
+        string[] overrides = [.. arguments.Split(' ', StringSplitOptions.RemoveEmptyEntries)];
+        var prior = CommandHarness.TrainPrior(fixture, ["--model-dir", fixture.ModelDirectory, .. overrides]);
+
+        // Act
+        var (exitCode, _, error) = CommandHarness.Train(fixture, ["--model-dir", fixture.ModelDirectory, .. overrides]);
+
+        // Assert
+        Assert.Equal(0, prior.ExitCode);
+        Assert.Equal(0, exitCode);
+        Assert.Equal(string.Empty, error);
+        var record = TrainingRecord.Parse(File.ReadAllText(Path.Combine(fixture.ModelDirectory, Record)));
+        Assert.Equal(record.Training.PruneThreshold, record.Prior.PruneThreshold);
+        Assert.Equal(record.Training.NaturalWeight, record.Prior.NaturalWeight);
+        Assert.Equal(record.Training.Lambdas.Prior, record.Prior.Lambda);
+    }
+
+    /// <summary>Proves the helper accepts a recipe equal to the one in a prior block and names every difference.</summary>
+    [Fact]
+    public void TrainCommand_RequirePriorFittedWith_RecipeAndBlock_AcceptsEqualAndNamesEveryDifference()
+    {
+        // Arrange
+        var settings = FitSettings.Default;
+        var block = new PriorRecord("a", "b", 1, settings.Lambdas.Prior, settings.PruneThreshold, settings.NaturalWeight, 1, 2, 5000);
+
+        // Act
+        TrainCommand.RequirePriorFittedWith(block, settings);
+        var all = Assert.Throws<InvalidDataException>(() => TrainCommand.RequirePriorFittedWith(
+            block with { Lambda = 5, PruneThreshold = 0, NaturalWeight = 7 },
+            settings));
+
+        // Assert
+        Assert.Contains("prior regularization 5", all.Message, StringComparison.Ordinal);
+        Assert.Contains("--prune 0", all.Message, StringComparison.Ordinal);
+        Assert.Contains("--natural-weight 7", all.Message, StringComparison.Ordinal);
+        Assert.Contains("train-prior", all.Message, StringComparison.Ordinal);
+        Assert.Throws<ArgumentNullException>(() => TrainCommand.RequirePriorFittedWith(null!, settings));
+        Assert.Throws<ArgumentNullException>(() => TrainCommand.RequirePriorFittedWith(block, null!));
+    }
+
     /// <summary>Proves retraining writes the code's evaluation and gate settings, so a threshold changes only by a reviewed code change, and the check reports a record whose settings differ from the code's.</summary>
     [Fact]
     public void TrainCommand_Run_ExistingRecord_WritesTheCodeEvaluationSettingsAndCheckReportsDrift()

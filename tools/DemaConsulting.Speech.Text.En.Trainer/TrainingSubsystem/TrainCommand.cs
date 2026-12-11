@@ -86,7 +86,8 @@ internal static class TrainCommand
           --lambda-bias <x>       The regularization of the per-word bias.
 
         Experiment overrides require --model-dir and cannot be combined with --check. The prior is fitted by
-        'train-prior' (see 'train-prior --help'); the temperature is pinned and has no override.
+        'train-prior' (see 'train-prior --help'); --scale, --prune and --natural-weight must be the ones it was fitted
+        with, so run 'train-prior' with them first; the temperature is pinned and has no override.
         Exit codes: 0 = trained or current, 1 = stale, 2 = usage, I/O or data error.
         """;
 
@@ -328,6 +329,46 @@ internal static class TrainCommand
     }
 
     /// <summary>
+    ///     Checks that the recipe of a training is the one its frozen prior was fitted with, as the record's prior block says.
+    /// </summary>
+    /// <param name="recorded">The prior block of the record, recorded for the prior file the training uses.</param>
+    /// <param name="settings">The recipe of the training.</param>
+    /// <exception cref="InvalidDataException">
+    ///     The prior strength, the prune threshold or the natural-row weight of the block differs from the recipe's; the message names
+    ///     each difference and asks for <c>train-prior</c> with the same settings (the scale is checked against the prior file itself
+    ///     by <see cref="ConceptPrior.RequireStoredWith"/>).
+    /// </exception>
+    internal static void RequirePriorFittedWith(PriorRecord recorded, FitSettings settings)
+    {
+        ArgumentNullException.ThrowIfNull(recorded);
+        ArgumentNullException.ThrowIfNull(settings);
+        var differences = new List<string>();
+        if (BitConverter.DoubleToInt64Bits(recorded.Lambda) != BitConverter.DoubleToInt64Bits(settings.Lambdas.Prior))
+        {
+            differences.Add(
+                $"prior regularization {recorded.Lambda.ToString("R", CultureInfo.InvariantCulture)} (the recipe has {settings.Lambdas.Prior.ToString("R", CultureInfo.InvariantCulture)}; "
+                + "train has no --lambda-prior, so fit the prior without it)");
+        }
+
+        if (recorded.PruneThreshold != settings.PruneThreshold)
+        {
+            differences.Add($"--prune {recorded.PruneThreshold} (the recipe has {settings.PruneThreshold})");
+        }
+
+        if (recorded.NaturalWeight != settings.NaturalWeight)
+        {
+            differences.Add($"--natural-weight {recorded.NaturalWeight} (the recipe has {settings.NaturalWeight})");
+        }
+
+        if (differences.Count > 0)
+        {
+            throw new InvalidDataException(
+                $"the concept prior was fitted with other settings than this recipe: {string.Join("; ", differences)}; "
+                + "train never refits the prior, so run train-prior with the same settings first (or train without the override)");
+        }
+    }
+
+    /// <summary>
     ///     Checks that a compressed model is within <see cref="ModelSizeBudgetBytes"/>.
     /// </summary>
     /// <param name="compressedBytes">The size of the compressed model in bytes.</param>
@@ -379,6 +420,17 @@ internal static class TrainCommand
         var evaluation = EvaluationSettings.Default;
         var prior = LoadPrior(locations.Prior);
 
+        // The block of the record that describes this very prior file says what the prior was fitted with. Train never refits the
+        // prior, so a recipe that differs from it would write a record whose headwords and prior block disagree (and that
+        // train --check reports as stale): refuse before anything is fitted or written.
+        var recordedBlock = TryReadRecord(locations.Record) is { } existing && string.Equals(existing.Prior.Sha256, prior.Sha256, StringComparison.Ordinal)
+            ? existing.Prior
+            : null;
+        if (recordedBlock is not null)
+        {
+            RequirePriorFittedWith(recordedBlock, settings);
+        }
+
         var stopwatch = Stopwatch.StartNew();
         var corpus = TrainingCorpus.Load(root);
         var loaded = stopwatch.Elapsed;
@@ -395,11 +447,10 @@ internal static class TrainCommand
         CheckSizeBudget(trained.CompressedImage.Length);
 
         // The prior block is what train-prior recorded for this exact file and these exact data; for another file or after a change of
-        // the data it is derived now from the data (the file itself is frozen and never changes here).
-        var priorBlock = TryReadRecord(locations.Record) is { } existing
-            && string.Equals(existing.Prior.Sha256, prior.Sha256, StringComparison.Ordinal)
-            && string.Equals(existing.Prior.DataSha256, corpus.DataSha256, StringComparison.Ordinal)
-            ? existing.Prior
+        // the data it is derived now from the data (the file itself is frozen and never changes here). A block recorded for this
+        // file already agrees with the recipe (checked above), so deriving it from the recipe states the same fit.
+        var priorBlock = recordedBlock is not null && string.Equals(recordedBlock.DataSha256, corpus.DataSha256, StringComparison.Ordinal)
+            ? recordedBlock
             : ConceptPriorTrainer.Describe(prior, corpus, settings, ConceptPriorTrainer.CrossValidate(corpus, settings, empty: prior.Count == 0));
 
         var record = new TrainingRecord(settings, evaluation, priorBlock, trained.Inputs, trained.Result);
