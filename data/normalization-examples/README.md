@@ -43,8 +43,8 @@ decided the convention questions (`CONVENTIONS.md`), and the final `ideal` was s
 
 - `agreed`: both labelers agreed and no convention changed the reading.
 - `convention:Qn` or `convention:Rn`: a decision of `CONVENTIONS.md` (round 1 `Q1` to `Q35`, round 2 `R1` to `R30`,
-  technical decisions `R31` to `R43`) decided or changed the label; several decisions are joined with `+`
-  (`convention:Q5+Q8b`, `convention:Q26+R16`).
+  technical decisions `R31` to `R43`, owner decisions `R44` to `R51`) decided or changed the label; several decisions
+  are joined with `+` (`convention:Q5+Q8b`, `convention:Q26+R16`).
 - `resolved`: the labelers disagreed because one of them erred; the correct reading was taken.
 - `judged`: an unclear row, decided by the principles with no specific decision applying.
 

@@ -27,7 +27,7 @@ public sealed class NormalizationExamplesTests
     private static readonly Regex IdeasPattern = new(@"^(none|gap|I-\d\d(\+I-\d\d)*)$", RegexOptions.CultureInvariant);
 
     /// <summary>The pattern of a basis: agreed, resolved, judged or the numbers of the decisions of CONVENTIONS.md (Q1 to Q35, R1 to R43) that set the label.</summary>
-    private static readonly Regex BasisPattern = new(@"^(agreed|resolved|judged|convention:(Q([1-9]|[12][0-9]|3[0-5])b?|R([1-9]|[1-3][0-9]|4[0-3]))(\+(Q([1-9]|[12][0-9]|3[0-5])b?|R([1-9]|[1-3][0-9]|4[0-3])))*)$", RegexOptions.CultureInvariant);
+    private static readonly Regex BasisPattern = new(@"^(agreed|resolved|judged|convention:(Q([1-9]|[12][0-9]|3[0-5])b?|R([1-9]|[1-4][0-9]|5[01]))(\+(Q([1-9]|[12][0-9]|3[0-5])b?|R([1-9]|[1-4][0-9]|5[01])))*)$", RegexOptions.CultureInvariant);
 
     /// <summary>The status values of the examples file.</summary>
     private static readonly string[] Statuses = ["test-labeled", "finding", "needs-label", "real-labeled", "model-authored", "generated"];

@@ -8,7 +8,8 @@ column follows them, and the `basis` column names the decision that set or chang
 
 A second round of decisions (2026-12-12, `R1` to `R30`, at the end of this file) followed an independent review of
 `IDEAS.md`; a third group (`R31` to `R43`) records technical decisions of the final review that the owner should
-verify. They refine the first round and **win where the two conflict**; the section "Where round 2 overrides
+verify, and a last group (`R44` to `R51`, owner decisions of the third review) closes the remaining questions. They
+refine the first round and **win where the two conflict**; the section "Where round 2 overrides
 round 1" lists the places. A `basis` such as `convention:Q26+R16` names both.
 
 ## Recurring principles
@@ -625,7 +626,7 @@ where the two conflict. Their number (`R1` to `R25`) is stable and never reused.
 ## Technical decisions of the review round (2026-12-12)
 
 These decisions settle the groups of rows that were still open after round 2. They were taken by the reviewing
-engineer under the five principles, are numbered `R31` to `R41` so the `basis` column can name them, and should be
+engineer under the five principles, are numbered `R31` to `R43` so the `basis` column can name them, and should be
 verified by the owner.
 
 ### R31: Plural initialisms
@@ -712,3 +713,66 @@ verified by the owner.
 - **Decision**: A numeric range inside a placeholder reads "to"; the brackets are silent (R23).
 - **Examples**:
   - `<0-903>` → zero to nine hundred three
+
+## Owner decisions of the third review (2026-12-12)
+
+The owner closed the last open groups of the catalog review. The numbers `R44` to `R51` are stable.
+
+### R44: Number words and sentence-initial digits
+
+- **Decision**: A number already written as words stays as written; a sentence-initial digit reads as the number
+  normally. This refines Q26 and the sentence-start capitalization question.
+- **Examples**:
+  - Twenty-five people came. → Twenty five people came.
+  - 25 people came. → Twenty five people came.
+
+### R45: `No.`
+
+- **Decision**: `No.` before a number is "number"; `No.` after `the` is the noun "number"; a sentence-initial `No.`
+  with no number after it is the word "no".
+- **Examples**:
+  - No. 5 → number five
+  - the No. of rows → the number of rows
+  - No. I disagree. → No I disagree.
+
+### R46: `US`
+
+- **Decision**: All-capital `US` is always the initialism "U S", also at the start of a sentence. The lower-case
+  word is "us".
+- **Examples**:
+  - US troops arrived. → U S troops arrived.
+
+### R47: Converted unit in parentheses
+
+- **Decision**: When a value is followed by a converted value in parentheses, both are spoken (Q18, they differ); the
+  parentheses become pauses and no word is inserted.
+- **Examples**:
+  - 2 m (6.6 ft) → two meters, six point six feet
+  - 5 miles (8 km) → five miles, eight kilometers
+
+### R48: Possessive year
+
+- **Decision**: A possessive 4-digit number is a year (R16), also with no noun after it.
+- **Examples**:
+  - 1989's harvest → nineteen eighty nine's harvest
+  - It was 1989's. → It was nineteen eighty nine's.
+
+### R49: Markdown heading marker
+
+- **Decision**: A leading `#` followed by a space at the start of a line is a markdown heading marker and is silent,
+  also before a number.
+- **Examples**:
+  - # 5 Results → Five Results
+
+### R50: Leading-zero ordinal
+
+- **Decision**: An ordinal with a leading zero reads by its value.
+- **Examples**:
+  - 01st → first
+
+### R51: `WW1` and `WW2`
+
+- **Decision**: `WW1` and `WW2` read like `WWI` and `WWII` (R7).
+- **Examples**:
+  - WW1 → World War One
+  - WW2 → World War Two
