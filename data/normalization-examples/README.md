@@ -42,8 +42,8 @@ Two labelers (the author and a second, blind model) labeled every input; the dis
 decided the convention questions (`CONVENTIONS.md`), and the final `ideal` was set for every row under them.
 
 - `agreed`: both labelers agreed and no convention changed the reading.
-- `convention:Qn`: a decision of `CONVENTIONS.md` decided or changed the label; several decisions are joined with `+`
-  (`convention:Q5+Q8b`).
+- `convention:Qn` or `convention:Rn`: a decision of `CONVENTIONS.md` (round 1 `Q1` to `Q35`, round 2 `R1` to `R25`)
+  decided or changed the label; several decisions are joined with `+` (`convention:Q5+Q8b`, `convention:Q26+R16`).
 - `resolved`: the labelers disagreed because one of them erred; the correct reading was taken.
 - `judged`: an unclear row, decided by the principles with no specific decision applying.
 
@@ -66,7 +66,8 @@ decided the convention questions (`CONVENTIONS.md`), and the final `ideal` was s
 ### Notes
 
 A note says why the example exists or what it teaches (for example `pair[Y01]: year after "in"`). A note starting with
-`question:` flags a case no decision answers, for the owner to judge. The `disagree:` notes of the earlier steps are
+`question:` flags a case no decision answers, for the owner to judge; a note starting with `decided Rn:` was such a
+question until the round-2 decision `Rn` answered it. The `disagree:` notes of the earlier steps are
 gone: the final `ideal` is settled, so a difference from `current` is simply the gap the rewrite has to close.
 
 ### Tags

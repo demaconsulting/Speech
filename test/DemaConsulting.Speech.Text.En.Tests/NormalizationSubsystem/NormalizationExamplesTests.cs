@@ -26,8 +26,8 @@ public sealed class NormalizationExamplesTests
     /// <summary>The pattern of the ideas column: none, gap or the ids of the ideas of IDEAS.md joined with <c>+</c>.</summary>
     private static readonly Regex IdeasPattern = new(@"^(none|gap|I-\d\d(\+I-\d\d)*)$", RegexOptions.CultureInvariant);
 
-    /// <summary>The pattern of a basis: agreed, resolved, judged or the numbers of the decisions of CONVENTIONS.md that set the label.</summary>
-    private static readonly Regex BasisPattern = new(@"^(agreed|resolved|judged|convention:Q([1-9]|[12][0-9]|3[0-5])b?(\+Q([1-9]|[12][0-9]|3[0-5])b?)*)$", RegexOptions.CultureInvariant);
+    /// <summary>The pattern of a basis: agreed, resolved, judged or the numbers of the decisions of CONVENTIONS.md (Q1 to Q35, R1 to R25) that set the label.</summary>
+    private static readonly Regex BasisPattern = new(@"^(agreed|resolved|judged|convention:(Q([1-9]|[12][0-9]|3[0-5])b?|R([1-9]|1[0-9]|2[0-5]))(\+(Q([1-9]|[12][0-9]|3[0-5])b?|R([1-9]|1[0-9]|2[0-5])))*)$", RegexOptions.CultureInvariant);
 
     /// <summary>The status values of the examples file.</summary>
     private static readonly string[] Statuses = ["test-labeled", "finding", "needs-label", "real-labeled", "model-authored", "generated"];
