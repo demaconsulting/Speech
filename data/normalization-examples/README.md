@@ -113,15 +113,17 @@ boundary values) and `probe` (other informative neighbors). The families are `nu
 
 ## Ideas
 
-[IDEAS.md](IDEAS.md) is the catalog of the simple ideas (58, in pipeline order) that explain the `ideal` labels,
-with the data lists they need, the gaps, the conflicts between ideas and the open questions for the owner. The
+[IDEAS.md](IDEAS.md) is the catalog of the simple ideas (67, in pipeline order) that explain the `ideal` labels,
+with the Decision table that settles every competition between ideas, the data lists they need, the gaps and the
+open questions for the owner. The
 `ideas` column of `examples.tsv` lists the ideas that produce each `ideal`, joined with `+` in the order they apply (for
 example `I-22+I-53`); `none` means the input needs no change and `gap` means no idea explains the row. It was
 assigned by judgment, example by example, and is a review result, not a test expectation: the
 snapshot test only checks its format. `ideas-review.tsv` lists the rows the review flagged (`id`, `flag`, `comment`):
 
-- `conflict`: two ideas could claim the same text and the label shows which one wins.
-- `misfit`: the label deviates from the rule of the idea or from the majority labeling of the same pattern.
+- `conflict`: two ideas could claim the same text; a rule of the Decision table decides and the label follows it.
+- `misfit`: the label deviates from the rule of the idea or from the majority labeling of the same pattern; the
+  comment names the group of the open question.
 - `partial`: the ideas explain most of the sentence, a small part needs a rule or list entry that does not exist yet.
 - `gap`: no idea explains the change (the `ideas` value is `gap`).
 

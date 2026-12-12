@@ -1,761 +1,335 @@
 id	flag	comment
-ex-000017	conflict	I-44>I-41: house number plus street name makes Dr. a street type
-ex-000047	misfit	bare km/h before noun "speed" is plural; I-09 says singular before a noun
-ex-000095	misfit	Super Bowl C read "one hundred"; catalog keeps a single C a letter
-ex-000097	misfit	non-canonical IIII and XXXX read as numbers while VX and IXX stay letters
-ex-000100	misfit	precedence: I-36>I-21; numeral after SCP-045 id read as cardinal, catalog says stays letters
-ex-000101	misfit	precedence: I-36>I-21; -XL, -I, -IIII after SCP id read as cardinals
-ex-000139	misfit	apostrophe between folded lone letters spoken "apostrophe"; I-45 has no apostrophe entry
-ex-000151	partial	lowercase "cc" spelled "c c"; I-42 trigger covers capitals only
-ex-000166	partial	WWIII read "W W three": Roman III converted though not listed or after a head word
-ex-000204	misfit	"pre-SCP-049-2" keeps the pre- hyphen as written but ex-000163 "pre-SCP-035" drops it
-ex-000219	misfit	lowercase chat forms fwiw, imo, afaik spelled in a bare list; I-41 says they expand
-ex-000220	misfit	capitalized chat forms spelled; I-41 says fwiw, imo, afaik expand in any case
-ex-000263	misfit	bare 1066 with no cue read as year; I-08 says 1000-1099 are cardinals
-ex-000288	misfit	possessive 's keeps year reading before a counted noun; I-08 cancels the cue
-ex-000289	misfit	3's read three's not threes; 2134's read as year though above 2099
-ex-000318	misfit	".5" read "point five"; I-55 says a missing integer part is "zero"
-ex-000324	misfit	"-.5" read "minus point five"; I-55 says a missing integer part is "zero"
-ex-000329	misfit	"(?)" spoken "question mark" without parentheses; I-03 says "(question mark)"
-ex-000355	misfit	01st read "zero first"; I-35 says the value decides ("first")
-ex-000569	misfit	impossible 13:30pm read as a time without "colon"; Q13 says spoken separators
-ex-000604	misfit	four dotted groups with 2026 (not an address) read with "dot", not "point"
-ex-000656	misfit	"Dec. 25 people" read as sentence end here; ex-001459 reads it as a date
-ex-000684	partial	single-letter endpoints a–b read "a to b"; I-31 trigger lists numbers and names
-ex-000686	conflict	I-21>I-39: x glued after a range endpoint stays letter X
-ex-000709	conflict	I-19>I-03: lone (555) is an area code, spoken digit by digit
-ex-000760	misfit	second 1.10.2.3 has no version cue yet reads "point"; ex-000754 says "dot"
-ex-000763	partial	"#2024-goals": silent hyphen and 2024 as year pair not covered by I-46
-ex-000806	misfit	fraction zero spoken "oh" here but "zero" in ex-000807
-ex-000807	misfit	fraction zero spoken "zero" here but "oh" in ex-000806
-ex-000824	conflict	I-21>I-38: 1e5 without a sign is letter-digit, not exponent
-ex-000825	misfit	0x1F read "zero x one F"; I-16 says 0x is "hex"
-ex-000899	conflict	I-13>I-28: L before a noun like train is a line name
-ex-000923	misfit	".5" read "point five"; I-55 says a missing integer part is "zero"
-ex-000930	misfit	comma decimal 1,23 read "twenty three"; Q19 reads 3,14 digit by digit
-ex-000931	misfit	comma groups read as cardinals; ex-000937 reads such groups digit by digit
-ex-000958	misfit	01st read "zero first"; I-35 says the value decides ("first")
-ex-000960	partial	decimal ordinal 1.5th: only the last word ordinal; I-35 does not cover
-ex-000976	misfit	"195s" spells the s; ex-000975 and ex-000978 pluralize the number
-ex-001019	misfit	bare 1066 read as year; I-08 says 1000-1099 are cardinals
-ex-001034	misfit	possessive 's keeps year reading despite "over"; I-07 says quantifier means value
-ex-001035	misfit	bare 1066's read as year; I-08 says 1000-1099 are cardinals
-ex-001056	misfit	2134 above 2099 with no cue read as year pairs; I-08 says cardinal
-ex-001057	misfit	2134 above 2099 with no cue read as year pairs; I-08 says cardinal
-ex-001071	misfit	bare 1066 read as year; I-08 says 1000-1099 are cardinals
-ex-001186	conflict	I-29>I-28: capital M after a number defaults to million without a cue
-ex-001192	misfit	bare "5 K" stays letter K; Q28 makes K thousand and "5 M" is million
-ex-001226	conflict	I-13>I-29: "after" before glued m implies a duration, minutes
-ex-001239	conflict	I-28>I-29: repeated unit word after m keeps meters
-ex-001247	misfit	glued "5M from the goal" is meters; spaced "5 M from closing" is million
-ex-001263	partial	lowercase rpm spelled "R P M"; I-42 trigger covers capitals only
-ex-001296	misfit	"10 m long ... room" plural before a noun; "6 ft tall man" is singular
-ex-001308	conflict	I-13>I-28: L before a noun like train is a line name
-ex-001309	conflict	I-13>I-37: "in" after a/an plus number before a noun is inches
-ex-001315	conflict	I-29>I-28: capital M after a number defaults to million without a cue
-ex-001323	misfit	comma number 1,500 read "fifteen hundred"; I-08 reserves "N hundred" for uncommaed
-ex-001343	conflict	I-24>I-23: "finished in" before h:mm:ss is a duration cue
-ex-001348	conflict	I-26>I-23: currency sign before h:mm shape makes money plus "colon"
-ex-001382	misfit	1/1/00 read as numbers; 1/1/05 and 1/2/24 are read as dates
-ex-001431	partial	which day binds in "Jan 5 Feb 3" not stated; label is month first
-ex-001447	conflict	I-35>I-22: sentence end after the month ends the date
-ex-001452	conflict	I-37>I-22: sentence end after the month ends the date
-ex-001453	conflict	I-37>I-22: sentence end after the month ends the date
-ex-001454	conflict	I-37>I-08: sentence end after the month cancels the year cue
-ex-001455	conflict	I-37>I-22: sentence end after the month ends the date
-ex-001456	misfit	stray period after May dropped and date read; ex-001452 treats it as sentence end
-ex-001461	conflict	I-37>I-22: blank line after the month ends the date
-ex-001462	conflict	I-37>I-08: blank line after the month cancels the year cue
-ex-001463	conflict	I-37>I-22: blank line after the day ends the date
-ex-001464	conflict	I-37>I-22: blank line after the day ends the date
-ex-001483	misfit	".5" read "point five"; I-55 says a missing integer part is "zero"
-ex-001486	partial	open-ended "5–" says "dash"; not covered by I-31 or I-48
-ex-001490	misfit	chain 1–2–3 after "steps" read as list "one, two, three", not "to"
-ex-001497	misfit	2024 read as pairs (5 syllables); I-52 syllable rule gives digits
-ex-001509	conflict	I-13>I-21: lowercase -d after a number is day, capital -D a letter
-ex-001511	conflict	I-19>I-03: lone (555) is an area code, spoken digit by digit
-ex-001518	misfit	2024 read as pairs (5 syllables); I-52 syllable rule gives digits
-ex-001533	partial	2-4 digit group after Dial read as phone; I-19 shapes are 3-4 and 3-3-4
-ex-001568	conflict	I-21>I-19: leading letter makes one identifier, not a phone
-ex-001573	conflict	I-46>I-19: hash before the group makes an identifier
-ex-001575	conflict	I-46>I-22: hash before the group blocks the date reading
-ex-001577	conflict,misfit	I-46>I-31: hash blocks the year range; misfit: 1995 digit by digit, 1990 as pair
-ex-001578	misfit	descending 217-6 read as range "to"; I-10 expects identifier or "and"
-ex-001593	conflict	I-22>I-20: valid month-first dashed date
-ex-001599	conflict	I-31>I-38: plural noun before makes spaced hyphen a range
-ex-001615	misfit	300 is no valid octet yet read as address with "dot"; version expected
-ex-001618	misfit	cue "path" makes 10.20.30 read "dot"; catalog expects version "point"
-ex-001619	conflict	I-17>I-18: version cue before four 0-255 groups
-ex-001620	conflict	I-17>I-18: version cue before four 0-255 groups
-ex-001621	conflict	I-17>I-18: version cue before four 0-255 groups
-ex-001622	conflict	I-17>I-18: version cue before four 0-255 groups
-ex-001623	conflict	I-17>I-18: version cue before four 0-255 groups
-ex-001624	conflict	I-17>I-18: version cue before four 0-255 groups
-ex-001626	conflict	I-17>I-18: version cue before four 0-255 groups
-ex-001637	conflict	I-19>I-17: Fax cue with 3-3-4 groups
-ex-001638	conflict	I-19>I-17: leading plus with 1-3-3-4 groups
-ex-001642	conflict	I-17>I-18: v marker before four 0-255 groups
-ex-001644	conflict	I-17>I-22: v marker beats a valid date
-ex-001645	partial	bare "v2" without a dot read "version two"; not in I-17 trigger
-ex-001692	misfit	"constant" is no version cue; four 0-255 groups read "point", address expected
-ex-001696	conflict	I-22>I-20: both ends dotted dates, dash is a range
-ex-001698	conflict	I-17>I-22: tag cue beats a valid d.m.yyyy date
-ex-001713	conflict	I-32>I-30: rating noun gives "out of"
-ex-001714	conflict	I-32>I-30: ratio noun gives "to"
-ex-001715	conflict	I-32>I-30: counted success noun gives "out of"
-ex-001727	misfit	0x read "zero x" plus digits; I-16 says "hex"
-ex-001746	conflict	I-21>I-38: 1e5 is a literal letter-digit token, not an exponent
-ex-001747	misfit	0x read "zero x" plus digits; I-16 says "hex"
-ex-001748	partial	underscore digit separator in 1_000 ignored; I-37 lists only commas
-ex-001772	misfit	three-D's keeps hyphen and D unspelled; I-21 drops hyphen
-ex-001783	conflict	I-28>I-21: W is a listed unit, so 100-W is hundred-watt
-ex-001792	conflict	I-21>I-29: 401K is a name (L-17)
-ex-001809	misfit	spaced "# Title" after Item read "number", not "hashtag"
-ex-001815	partial	"(?!)" combination spoken in full; I-03 lists only (?) and (!)
-ex-001822	misfit	033-a keeps hyphen and unspelled a; I-21 drops hyphen
-ex-001827	misfit	phone tail 8901 read "zero", but ex-001637 reads single zero "oh"
-ex-001833	conflict	I-22>I-20: date and year range beat dashed digit groups
-ex-001839	conflict	I-10>I-20: cue Range and counted noun units
-ex-001908	misfit	0x1F read "zero x one F"; I-16 says "hex"
-ex-001909	partial	"x 5" with no number before x read "times"; 5K x 3 read "by"
-ex-001910	partial	prefix "x2" read "times two"; I-39 covers only x after a number
-ex-001941	misfit	World War III read lower-case "three"; I and II read One, Two
-ex-001949	misfit	Roman suffix IV after id read "dash four"; majority spells I V (ex-002839)
-ex-001950	misfit	Roman suffixes IX, XXXIX after id read as numbers; majority spells letters
-ex-001951	misfit	Roman suffix IV, IX after id read as numbers; majority spells letters
-ex-001956	misfit	Class XL spelled but Class XC read; XL exempt only after Size
-ex-001957	misfit	Class XL spelled but Level LVII and Chapter CDXL read
-ex-001959	misfit	Super Bowl C read "one hundred"; I-36 keeps a single C a letter
-ex-001960	misfit	"VII sins" with no head word read seven; IV spelled; I-36 says letters
-ex-001964	misfit	hyphen dropped in "C D two" but kept in "C D-ROM", "A C-D C"
-ex-001965	misfit	AR-XL spelled while AR-LVII and AR-CDXL read; XL exempt only after Size
-ex-001966	misfit	"-II" with no head word read "two"; I-36 says letters stay
-ex-001968	misfit	IX and XLII with no head word read as numbers; I-36 says letters
-ex-001970	misfit	Class XL spelled but Level LI, Grade XC, Mark XLII read
-ex-001973	misfit	-iv read "dash four" vs ex-002878 "I V"; pre- hyphen kept vs ex-002187
-ex-001988	misfit	"Henry I went" regnal but "Mary I think" pronoun; same position
-ex-001989	misfit	precedence: Victoria II read cardinal; I-36 loses to I-40 after ruler name
-ex-001991	conflict	I-06>I-40: numeral before capitalized word is initial or name
-ex-001994	misfit	precedence: King Kong I read cardinal; I-36 loses to I-40 after a title
-ex-001996	conflict	I-06>I-40: V. before capitalized Smith is an initial
-ex-001997	misfit	"Henry, VIII" and "Henry. VIII" read cardinal eight with no head word
-ex-002081	misfit	Super Bowl C read "one hundred"; I-36 keeps a single C a letter
-ex-002099	misfit	MCM read year-style "nineteen hundred", not as a cardinal
-ex-002103	gap	"the XIV" read ordinal; suggest idea: the + Roman numeral is ordinal
-ex-002109	misfit	ZWJ between letters kept; most labels turn it into a space
-ex-002128	partial	"Rep. of" as Republic and Hon. as Honorable; cue and entry missing
-ex-002129	conflict	I-28>I-41: Sec. after a number is seconds
-ex-002190	misfit	prefix hyphen kept in post-S C P; ex-002187 drops it
-ex-002193	misfit	prefix hyphen kept in PRE-S C P; ex-002187 drops it
-ex-002196	misfit	WWIII "W W three" vs ex-002589 "W W I I I"; WW3 spelled vs ex-002592 expanded
-ex-002209	misfit	tbhs read "T B Hs" with no apostrophe; I-47 majority gives 's
-ex-002224	misfit	#2024-goals read "hashtag", not "number"; I-46 says number before digits
-ex-002225	conflict,misfit	I-41>I-43: w/o is a listed abbreviation; misfit: curly apostrophe straightened, I-06 keeps it
-ex-002232	conflict	I-11>I-41: No. before a capitalized sentence stays the word
-ex-002347	misfit	.5 read "point five"; I-55 says missing integer part is "zero"
-ex-002380	misfit	"won 0/2 of the games" named "zero halves"; ex-001715 reads "out of"
-ex-002381	misfit	"won 2/2 of the games" named "two halves"; ex-001715 reads "out of"
-ex-002439	misfit	math digit 𝟙 left unfolded; I-01 folds look-alike digits
-ex-002442	misfit	$𝟙 left unfolded; I-01 folds look-alike digits; 5𐐀 spoken in ex-002443
-ex-002463	conflict	I-50>I-08: counted noun people cancels the month cue
-ex-002464	conflict	I-37>I-22: counted noun people after May blocks the date
-ex-002480	conflict	I-28>I-41: Ft. after a number is feet despite a following name
-ex-002488	conflict	I-11>I-41: Mar. after "not" stays a word
-ex-002489	conflict	I-11>I-41: Sun. after "The" stays a word
-ex-002547	conflict	I-11>I-41: Mar. after a pronoun stays a word
-ex-002548	conflict	I-11>I-41: Sun. after "The" stays a word
-ex-002552	conflict	I-11>I-41: period-less Jan with no day or year stays a name
-ex-002579	misfit	precedence: all-capital QTY expands; I-41 says all-capital loses to I-42
-ex-002586	conflict,misfit	I-28>I-41: Sec. after a number is seconds; misfit: sentence period dropped, kept in ex-002129
-ex-002592	misfit	WW3 expands to "World War three"; I-42 lists only WW1, WW2
-ex-002595	misfit	WW4 expands to "World War four"; WWIV spelled in ex-002594
-ex-002677	misfit	BY lower-cased to "by"; ex-002676 keeps BY
-ex-002726	misfit	plural spelled "J s" with a space; I-47 gives 's
-ex-002759	conflict	I-47>I-49: lower-case plural s makes an initialism plural, spelled
-ex-002769	conflict	I-13>I-49: US after non- prefix is an initialism in a shouted run
-ex-002839	conflict	I-21>I-36: Roman suffix after letter-digit id stays letters
-ex-002840	conflict	I-21>I-36: Roman suffix after letter-digit id stays letters
-ex-002841	conflict	I-21>I-36: Roman suffix after letter-digit id stays letters
-ex-002842	conflict	I-21>I-36: Roman suffix after letter-digit id stays letters
-ex-002843	conflict	I-21>I-36: Roman suffix after letter-digit id stays letters
-ex-002844	conflict	I-21>I-36: Roman suffix after letter-digit id stays letters
-ex-002848	misfit	COVID-1234 read digit by digit; SCP-1234 gives "twelve thirty four"
-ex-002861	partial	doubled hyphen in 093--7 read as one dash; no doubled-hyphen rule
-ex-002873	misfit	hyphens of 12-year-old dropped; ex-003066 keeps them
-ex-002874	misfit	lower-case o spoken as capital O; a4 and co2-19 keep lower case
-ex-002875	misfit	lower-case a spoken as capital A; A4b keeps lower-case b
-ex-002877	misfit	SCP-IV spelled but MK-IV and AR-II read as numbers; I-36 says cardinal
-ex-002878	conflict	I-21>I-36: lower-case iv after id stays letters
-ex-002879	conflict	I-21>I-36: Roman suffix after id stays letters; trailing hyphen silent
-ex-002882	misfit	prefix hyphen kept in anti-S C P; ex-002880 drops it
-ex-002883	misfit	prefix hyphen kept in post-S C P; ex-002880 drops it
-ex-002898	partial	doubled hyphen after prefix silent; no doubled-hyphen rule
-ex-002901	misfit	pre-hyphen kept in pre-S C P; dangling hyphen after SCP silent
-ex-002920	conflict	I-42>I-36: garment size XL stays letters
-ex-002932	conflict	I-06>I-40: X is part of the name Malcolm X
-ex-002960	misfit	Grade XL spelled; XL exempt only after Size, Grade XC is read
-ex-002961	conflict	I-42>I-36: garment size XL stays letters
-ex-002980	misfit	Ar-II spelled "I I"; AR-II and Ar-II in ex-001973 read "two"
-ex-002985	misfit	Roman II after letter-digit id A1 read "two"; I-21 keeps letters
-ex-002987	misfit	"-II" with no head word read "two"; I-36 says letters stay
-ex-002988	partial	doubled hyphen in AR--II silent; no doubled-hyphen rule
-ex-003017	conflict	I-14>I-46: # in a URL is hash
-ex-003018	conflict	I-14>I-46: # in a URL is hash
-ex-003023	conflict	I-17>I-18: Version cue before four 0-255 groups
-ex-003046	misfit	sentence-start US spelled; I-13 says an ambiguous capital there is the word
-ex-003060	conflict,misfit	I-19>I-17: 3-3-4 dotted shape is a phone without a cue; misfit: tail 8901 read "zero", not "oh"
-ex-003101	conflict	I-13>I-29: spaced m before a preposition is meters
-ex-003117	conflict	I-13>I-29: glued m with no counted noun is meters
-ex-003122	misfit	lower-case fwiw spelled; I-41 expands fwiw
-ex-003123	conflict	I-13>I-29: glued m before a modifier noun is meter
-ex-003136	conflict	I-06>I-40: V before a capitalized surname is an initial
-ex-003139	misfit	1.2.3-beta read "dot"; I-17 and ex-003126 read "point"
-ex-003140	conflict	I-13>I-28: M before a counted noun is million
-ex-003141	conflict	I-13>I-28: m before a counted noun is million
-ex-003142	conflict	I-13>I-29: spaced m before "of" is meters
-ex-003143	conflict	I-13>I-29: spaced m with by and a number is meters
-ex-003152	misfit	plural "C E Os" has a plain s; majority gives C E O's
-ex-003166	conflict	I-13>I-29: m before x and a noun is meter
-ex-003377	misfit	plural initialism plain s, no apostrophe; I-47 majority is 's
-ex-003378	misfit	plural initialism plain s, no apostrophe; I-47 majority is 's
-ex-003435	misfit	NGC 1317 read in pairs though 5 syllables exceed 4 digits; I-52 says digits
-ex-003436	partial	Ia read one A: Roman I plus lowercase letter subtype not covered
-ex-003455	misfit	commaed 1,500 read fifteen hundred; catalog limits N hundred to uncommaed numbers
-ex-003458	misfit	proper-name pair Caltech/IPAC said slash; I-43 says or (cf. Pinal/Superstition or)
-ex-003463	misfit	proper-name pair Caltech/IPAC said slash; I-43 says or (cf. Pinal/Superstition or)
-ex-003482	partial	single middle initial R. loses its period; I-42 needs 2+ letters
-ex-003495	partial	single middle initial A. loses its period; I-42 needs 2+ letters
-ex-003509	partial	single middle initial A. loses its period; I-42 needs 2+ letters
-ex-003516	misfit	hyphen kept in D N A-Inspired; I-48 says silent (STS-111 drops it)
-ex-003517	misfit	hyphen kept in D N A-inspired; I-48 says silent (STS-111 drops it)
-ex-003519	misfit	hyphen kept in Encapsulate-one; I-48 says silent (RL10C-3 drops it)
-ex-003561	misfit	proper-name pair Caltech/IPAC said slash; I-43 says or (cf. Pinal/Superstition or)
-ex-003615	misfit	proper-name pair MD/Washington DC said slash; I-43 says or
-ex-003617	misfit	list label 1) said one with no period; I-05 says One.
-ex-003625	partial	state code OH before region noun Valley expands; I-44 needs a city cue
-ex-003627	misfit	plural initialism plain s, no apostrophe; I-47 majority is 's
-ex-003633	partial	hour-only Zulu 19Z read nineteen Zulu; I-23 covers h:mm Z only
-ex-003636	misfit	between 5-10 read between five to ten; I-31 says between A and B
-ex-003638	misfit	plural initialism plain s, no apostrophe; I-47 majority is 's
-ex-003643	partial	> between zone numbers read through; trailing zone hyphen kept
-ex-003646	misfit	bulletin code FXUS61 digits read six one; I-21 says 1-2 digits cardinal
-ex-003660	partial	zone-list hyphens become commas, trailing one dropped; add NWS zone-list idea
-ex-003664	misfit	hhmm plus meridiem read five P M without o'clock; I-23 says o'clock
-ex-003666	misfit	hhmm plus meridiem read five P M without o'clock; I-23 says o'clock
-ex-003673	misfit	hhmm plus meridiem read five P M without o'clock; I-23 says o'clock
-ex-003679	misfit	WTNT41 digits read four one; inner single zero in 292034 said zero not oh
-ex-003685	misfit	0600Z read digit by digit; 2100 UTC gets twenty one hundred
-ex-003690	misfit	hhmm plus meridiem read four P M without o'clock; I-23 says o'clock
-ex-003705	misfit	precedence: lone - read minus; I-45 loses to I-05 bullet at line start
-ex-003709	partial	bare 38 50 N gets degrees and minutes words; I-33 needs marks
-ex-003710	partial	bare 77 2 W gets degrees and minutes words; I-33 needs marks
-ex-003716	misfit	commaed 3,500 read thirty five hundred; catalog limits N hundred to uncommaed numbers
-ex-003719	misfit	trailing zone-list hyphen kept; 3659-3661 turn zone hyphens into commas
-ex-003720	misfit	zone-list hyphens kept; 3660 turns them into commas
-ex-003722	partial,misfit	table code T read trace uncovered; hhmm AM read without o'clock
-ex-003725	misfit	hhmm plus meridiem read ten A M without o'clock; I-23 says o'clock
-ex-003736	partial	state code MD before region noun PORTION expands; I-44 needs a city cue
-ex-003761	misfit	leading * bullet kept; I-05 says silent (3760, 3764 drop it)
-ex-003762	misfit	leading * bullet kept; I-05 says silent (3760, 3764 drop it)
-ex-003769	misfit	leading * bullet kept; I-05 says silent (3760, 3764 drop it)
-ex-003779	misfit	leading - bullet kept; I-05 says silent (3777, 3778 drop it)
-ex-003781	misfit	hhmm plus meridiem read eleven P M without o'clock; I-23 says o'clock
-ex-003783	misfit	leading * bullet kept; I-05 says silent (3784 drops it)
-ex-003786	misfit	leading * bullet kept; I-05 says silent (3784 drops it)
-ex-003817	misfit	hyphen dropped in Twenty-one; I-48 keeps hyphen between words (eighth-warmest kept)
-ex-003872	partial	single middle initial E. loses its period; I-42 needs 2+ letters
-ex-003880	misfit	superscript exponent read to the thirtieth power; I-38 gives ten to the eighth
-ex-003899	partial,misfit	table-column commas uncovered; 5-digit day count 61044 read as cardinal
-ex-003900	partial,misfit	table-column commas uncovered; 0000 UTC read digit by digit, not midnight or hundred
-ex-003921	misfit	plural initialism plain s, no apostrophe; I-47 majority is 's
-ex-003935	misfit	citation-key brackets kept; 3938, 3939, 3946 drop them
-ex-003938	partial	citation-key brackets dropped, key spoken; no idea covers it
-ex-003939	partial	citation-key brackets dropped, key spoken; no idea covers it
-ex-003942	misfit	citation-key brackets kept; 3938, 3939, 3946 drop them
-ex-003946	partial	citation-key brackets dropped, key spoken; no idea covers it
-ex-003948	misfit	citation-key brackets kept; 3938, 3939, 3946 drop them
-ex-003952	partial	citation-key brackets dropped, key spoken; no idea covers it
-ex-003955	partial	citation-key brackets dropped, key spoken; no idea covers it
-ex-003962	partial	citation-key brackets dropped, key spoken; no idea covers it
-ex-003963	misfit	citation-key brackets kept; 3938, 3939, 3946 drop them
-ex-003965	partial	citation-key brackets dropped, key spoken; no idea covers it
-ex-003968	partial	commas between date, time and zone; h:mm:ss read with and seconds uncovered
-ex-003993	misfit	bare VI, X read six, ten after Roman numerals; I-36 needs a head word
-ex-004002	misfit	14,000km before noun fault length read plural; I-09 says singular before a noun
-ex-004009	partial	lowercase cfs spelled C F S; I-42 needs capitals; add list entry
-ex-004016	partial	typo 6, 000 (comma space) read six thousand; I-37 says comma is comma
-ex-004027	partial	lowercase mms spelled M M S; I-42 needs capitals; add list entry
-ex-004034	partial	space-grouped digits 76 483 522 read as one cardinal; add to I-37
-ex-004035	partial	space-grouped fraction digits read plainly after point; add to I-55
-ex-004036	partial	space groups in integer and fraction ignored; add to I-37 and I-55
-ex-004041	misfit	parenthesized restated measure spoken twice; I-04 says speak once
-ex-004042	misfit	superscript exponent read to the third power; I-38 gives ten to the eighth
-ex-004043	misfit	parenthesized restated measure spoken twice; I-04 says speak once
-ex-004045	misfit	number plus in before a verb read inches; I-13 allows only dimension word or clause end
-ex-004046	misfit	number plus in before a verb read inches; I-13 allows only dimension word or clause end
-ex-004048	misfit	repeated unit (km/h) spoken plural; I-04 drops a unit repeated in parentheses
-ex-004068	misfit	inner single zero in 1305 said zero; I-51 says oh (5905 oh)
-ex-004069	misfit	RFC 4330 read in pairs though 5 syllables exceed 4 digits; I-52 says digits
-ex-004070	partial	binary literal 0b11 read zero b one one; extend I-16 beyond 0x
-ex-004073	partial	lowercase ppm spelled P P M; I-42 needs capitals; add list entry
-ex-004076	misfit	dangling hyphen kept in human- and; I-48 and Q27 drop it
-ex-004081	misfit	MJD 60676 day count read as cardinal; I-37 says 5-digit ids digit by digit
-ex-004095	misfit	msADV spelled M S A D V here but m s A D V in 4078, 4096
-ex-004102	partial	lowercase w32tm and sntp spelled as letters; I-42 needs capitals; add list entries
-ex-004109	partial	asterisk separator becomes semicolon; cesinfo split as C E S info
-ex-004110	partial	asterisk separator between contact items becomes semicolon
-ex-004139	partial	asterisk separator between contact items becomes semicolon
-ex-004186	partial	doubled Sec. Sec. read Sections; no plural-abbreviation rule in I-41
-ex-004192	misfit	inner single zero in 07142026 said zero; I-51 says oh
-ex-004195	misfit	inner single zero in 3501 said zero; I-51 says oh (4300 oh)
-ex-004209	misfit	BILLING CODE 4120 read in pairs though 5 syllables exceed 4 digits
-ex-004210	misfit	8093 read in pairs though 5 syllables exceed 4 digits; I-52 says digits
-ex-004220	misfit	inline enumerators (1), (2) spoken; I-03 drops a bare number in parentheses
-ex-004239	misfit	inner single zero in 1301 said zero; I-51 says oh (ZIP 20460 oh)
-ex-004241	misfit	inner single zero in 6205A said zero; I-51 says oh (ZIP 20460 oh)
-ex-004242	misfit	plural initialism plain s, no apostrophe; I-47 majority is 's
-ex-004244	misfit	plural initialism plain s, no apostrophe; I-47 majority is 's
-ex-004247	misfit	plural initialism plain s, no apostrophe; I-47 majority is 's
-ex-004248	misfit	plural initialism plain s, no apostrophe; I-47 majority is 's
-ex-004254	misfit	plural initialism plain s, no apostrophe; I-47 majority is 's
-ex-004255	partial	rate slash in $58/hour read per; no idea covers it
-ex-004271	misfit	inline enumerator (1) spoken; I-03 drops a bare number in parentheses
-ex-004293	misfit	inner single zero in 10102 said zero; I-51 says oh (30107 oh)
-ex-004298	partial	glued lowercase Actof1995 split into words; needs word segmentation
-ex-004299	misfit	middle initial N. keeps its period; other initials drop it (3482, 4025)
-ex-004300	misfit	citation range 3501-3520 said to; I-31 says through
-ex-004302	misfit	inner single zero in 10102 said zero; I-51 says oh (30107 oh)
-ex-004307	misfit	spaced slash said slash, I-43 says or; page range said to, I-31 says through
-ex-004315	misfit	reference marker (1-3) spoken one through three; I-03 drops a bare range
-ex-004337	misfit	spaced slash said slash, I-43 says or; page range said to, I-31 says through
-ex-004351	misfit	day range across months said through; I-31 says to
-ex-004366	misfit	reference marker (3-6) spoken three through six; I-03 drops a bare range
-ex-004431	partial	ditto mark after a table value read as repeated unit days; add ditto-mark rule
-ex-004488	partial	249 after "Road—" read grouped; I-07 has no cue for it
-ex-004505	misfit	lone 8d. "eight pence" but 6d. after shillings fused "sixpence"
-ex-004514	misfit	Roman list label "three." lower case before a mixed-case title; I-58 capitalizes
-ex-004582	conflict	I-23>I-55: h.mm before a.m. is a time
-ex-004583	conflict	I-23>I-55: h.mm before a.m. is a time
-ex-004590	partial,misfit	ditto mark ” read as unit "days"; dot leaders kept here, dropped in ex-005013
-ex-004615	misfit	one-digit year end read "seven"; ex-005002 and ex-005004 complete it to "forty seven"
-ex-004635	conflict	I-30>I-31: recipe 1-2 before weight unit is half (OCR of ½)
-ex-004636	conflict	I-30>I-31: recipe 1-2 before weight unit is half (OCR of ½)
-ex-004714	partial	"$12 or $13" says the unit once at the end; I-26 states this only for ranges
-ex-004783	conflict	I-44>I-42: dotted code after "City," is a state
-ex-004795	misfit	run-in label "two." lower case after "and,"; "One." capitalized after colon
-ex-004858	conflict	I-41>I-45: &c. is a listed Latin abbreviation
-ex-004950	misfit	title numeral "Two" capitalized; "Rocky two" and "Super Bowl fifty eight" lower case
-ex-004955	misfit	inline (1) read "one," without parentheses; ex-006140 keeps "(one)"
-ex-004960	misfit	"per cent" kept as two words; I-27 says "percent"
-ex-004961	misfit	"per cent" kept as two words; I-27 says "percent"
-ex-004963	misfit	leading-dot decimal "point seven"; I-55 says "zero point seven"
-ex-004972	misfit	sentence period after "P. M." dropped; I-41 keeps it, ex-004582 keeps it
-ex-004973	misfit	sentence period after "P. M." dropped; I-41 keeps it, ex-004582 keeps it
-ex-004974	misfit	sentence period after "P. M." dropped; I-41 keeps it, ex-004582 keeps it
-ex-004975	misfit	sentence period after "P. M." dropped; I-41 keeps it, ex-004582 keeps it
-ex-004977	misfit	sentence period after "P. M." dropped; I-41 keeps it, ex-004582 keeps it
-ex-004979	partial	bare "3.00" read as dollars; I-26 has no bare-price cue (seat, ticket)
-ex-005002	misfit	one-digit year end completed to "forty seven"; ex-004615 reads "seven"
-ex-005003	misfit	one-digit year end completed to "forty seven"; ex-004615 reads "seven"
-ex-005004	misfit	0—2—3 read with pauses, ex-005005 says "dash"; year end 3 completed
-ex-005012	conflict	I-41>I-45: &c. is a listed Latin abbreviation
-ex-005013	partial	dot leaders before price become a comma; no leader idea
-ex-005014	partial	dot leaders before price dropped, comma stays; no leader idea
-ex-005015	partial	",." leader before price becomes ","; no leader idea
-ex-005016	partial	dot leaders dropped; bare "3.12½" read as dollars; no leader or bare-price idea
-ex-005017	partial	dot leaders dropped; bare "0.14" read as cents; no leader or bare-price idea
-ex-005018	partial	dot leaders dropped before "$ 1.73½"; no leader idea
-ex-005041	conflict	I-44>I-42: dotted compass bearing letters expand
-ex-005075	partial	trailing slash of "api/" dropped; no directory-marker rule
-ex-005099	misfit	URLs read "U R Ls" without apostrophe; I-47 majority "P D F's"
-ex-005102	conflict	I-15>I-43: git ref origin/main is a code token
-ex-005125	conflict	I-06>I-40: Malcolm X is a name, X stays
-ex-005141	partial	"(c)" copyright mark not spoken; I-03 does not list it
-ex-005145	misfit	CC-BY hyphen spoken "dash"; BY-3.0 and -US hyphens silent
-ex-005149	misfit	hash letters spoken upper-case (E, D); ex-005148 lower-case
-ex-005154	conflict	I-15>I-21: platform id in a list is a kebab code token
-ex-005157	conflict	I-15>I-22: date inside a kebab model id
-ex-005165	partial	angle brackets around placeholder "<0-903>" silent; no placeholder idea
-ex-005178	misfit	1.10.2.3 read as version without a version word directly before; I-12 says address
-ex-005182	misfit	fwiw, imo, afaik spelled as letters; I-41 expands them
-ex-005194	conflict	I-15>I-22: compact date inside an archive name
-ex-005219	misfit	"from X% to Y%" says percent twice; "X% to Y%" says it once
-ex-005250	partial	"<n>" brackets silent and n spoken as letter N; no placeholder idea
-ex-005259	misfit	00:00:00 read "midnight"; I-23 midnight only for 00:00
-ex-005261	misfit	"b two" lower case; same -b2 suffix is "B two" in ex-005193
-ex-005263	partial	usage-line brackets silent, optional groups become comma pauses; no idea
-ex-005264	misfit	label adds "power"; I-38 says "ten to the eighth"
-ex-005297	misfit	"from X% to Y%" says percent twice; "X% to Y%" says it once
-ex-005298	conflict	I-32>I-30: counted success noun means "out of"
-ex-005299	conflict	I-32>I-30: counted success noun means "out of"
-ex-005300	conflict	I-30>I-32: "of the" after the pair means fraction
-ex-005302	conflict,partial	I-24>I-23: "Duration:" cue; leading zero units dropped, unexplained
-ex-005318	conflict	I-15>I-37: "head -5" is a flag, not a minus
-ex-005348	partial	ISO "T" spoken "at"; ":00" seconds read "and zero seconds"
-ex-005351	conflict,partial	I-24>I-23: "Elapsed" cue; leading zero units dropped, unexplained
-ex-005360	misfit	"macOS" left whole; ex-005138 says "mac O S"
-ex-005363	misfit	APIs read "A P Is" without apostrophe; I-47 majority "A P I's"
-ex-005377	partial	big-O parentheses spoken "of"; no big-O idea
-ex-005378	misfit	"MaxValue" left whole; I-15 splits Pascal case in prose
-ex-005414	misfit	"JSON" left written; Q3 and ex-005245 say "jay-son"
-ex-005443	misfit	"epoch 12/50" read "out of"; counter noun cue says "of"
-ex-005453	misfit	bare number before × read "by" per Q24; I-39 cue says "times"
-ex-005498	misfit	hash letters lower case; ex-005307 and ex-005308 upper case
-ex-005507	conflict	I-32>I-30: decimal numerator, usage against a total
-ex-005510	partial	"kubectl" read "kube control"; needs a code-word pronunciation list
-ex-005520	conflict	I-32>I-30: decimal numerator, rating on a scale
-ex-005551	partial	"The" and "is" inserted around √ and ≈; no sentence-frame rule
-ex-005557	conflict	I-40>I-36: ruler's name makes "the eighth"
-ex-005558	conflict	I-32>I-31: score after "ended" reads "to"
-ex-005559	conflict	I-32>I-31: score noun "comeback" reads "to"
-ex-005560	conflict	I-32>I-31: score after won/lost reads "to"
-ex-005563	conflict	I-24>I-23: h:mm:ss after "time was" is a duration
-ex-005566	partial	slash of HTTP/2 dropped; I-43 list covers no protocol versions
-ex-005571	conflict	I-32>I-23: "mix" ratio noun beats h:mm:ss
-ex-005578	misfit	precedence: two-group 3.12 read as version; I-17 beats I-55 only for 3+ groups
-ex-005629	misfit	"population of 1812" read as value; I-08 cue "of" says year
-ex-005726	partial	slash between years read "to"; I-31 lists dashes only
-ex-005732	misfit	precedence: "2000's winner" possessive kept; I-47 reads number plus 's as plural
-ex-005734	misfit	GPUs read "G P Us" without apostrophe; I-47 majority "K P I's"
-ex-005753	misfit	5-digit chip name 68000 read cardinal; I-51 says digits; needs L-17 entry
-ex-005794	misfit	precedence: leading zero beats "year" cue; I-08 beats I-37
-ex-005822	conflict	I-08>I-03: parenthesized year-shaped number is a year
-ex-005823	conflict	I-08>I-03: parenthesized year-shaped number is a year
-ex-005824	conflict	I-08>I-03: bracketed year-shaped number is a year
-ex-005846	misfit	"paid 1999.99" read plain decimal; bare prices in ledgers read as dollars
-ex-005914	partial	dots as European thousands separators; I-37 ignores commas only
-ex-005929	conflict	I-37>I-03: comma number in parentheses is a value
-ex-005944	misfit	leading-dot decimal "point five"; I-55 says "zero point five"
-ex-005946	misfit	leading-dot decimal "point seven five"; I-55 says "zero point"
-ex-005953	misfit	single zeros read "zero" in long digit string; I-51 says "oh"
-ex-005954	partial	card-number groups spoken with comma pauses; no card-number idea
-ex-005956	misfit	single zero read "zero" in long digit string; I-51 says "oh"
-ex-005957	misfit	single zeros read "zero" in long digit string; I-51 says "oh"
-ex-005979	partial	"MM" finance million not in I-29 suffix list
-ex-005996	partial	trailing minus on grade "5-" read "five minus"; no idea
-ex-006011	misfit	single zeros read "zero" in binary string; I-51 says "oh"
-ex-006091	misfit	.300 measurement "point three zero zero"; I-55 says "point three hundred"
-ex-006092	partial	"e" spoken as letter between mantissa and exponent; I-38 silent
-ex-006093	partial	"E" spoken as letter between mantissa and exponent; I-38 silent
-ex-006094	partial	"e" spoken as letter between mantissa and exponent; I-38 silent
-ex-006095	partial	"e" spoken as letter between mantissa and exponent; I-38 silent
-ex-006096	partial	"e" spoken as letter between mantissa and exponent; I-38 silent
-ex-006097	partial	"e" spoken as letter between mantissa and exponent; I-38 silent
-ex-006103	misfit	label adds "power"; I-38 says "ten to the eighth"
-ex-006104	misfit	label adds "power"; I-38 says "ten to the eighth"
-ex-006111	misfit	label adds "power"; I-38 says "ten to the eighth"
-ex-006114	conflict	I-32>I-39: 24x7 idiom drops the connector
-ex-006118	misfit	10x engineer read "ten x"; I-39 says "ten times"; idiom list needed
-ex-006140	conflict	I-37>I-03: list marker before an item keeps its parentheses
-ex-006143	partial	plural "Nos." expands to "Numbers"; not in I-41 trigger; add to L-04
-ex-006149	partial	"# of" idiom reads "number"; I-46 gives only hashtag, number before digit, pound
-ex-006185	misfit	1/100 named "hundredth"; catalog says denominators of 100 and up read "over"; labels split
-ex-006186	misfit	3/100 named "hundredths"; catalog says denominators of 100 and up read "over"; labels split
-ex-006187	misfit	1/1000 named "thousandth"; catalog says denominators of 100 and up read "over"; labels split
-ex-006218	misfit	no "of a" before cup ("one half cup"); catalog and 006206 say "one half of a cup"
-ex-006219	misfit	no "of a" before teaspoon; catalog and 006250 say "of a teaspoon"
-ex-006245	misfit	"in" after fraction read inches before "pipe"; I-13 allows only dimension word or clause end
-ex-006261	partial	plural "s" in 3/4s is absorbed; no idea says so
-ex-006262	partial	"ths" suffix in 3/4ths selects "fourths" instead of "quarters"; no idea says so
-ex-006268	conflict	I-22>I-30: after "on" a slash pair is a date
-ex-006273	conflict	I-22>I-30: after "on" a slash pair is a date
-ex-006275	conflict	I-32>I-30: betting-odds cue "to win" makes a ratio
-ex-006277	conflict	I-22>I-30: "due" date cue makes slash pair a date
-ex-006280	misfit	precedence: I-30>I-22 on size noun "wrench"; I-30 says it loses to I-22
-ex-006281	conflict	I-22>I-30: "due" date cue makes slash pair a date
-ex-006283	conflict	I-22>I-30: "set for" date cue makes slash pair a date
-ex-006288	conflict	I-22>I-32: "starts" date cue, not a rating noun
-ex-006291	conflict	I-32>I-22: 9/11 after "the" is the event idiom
-ex-006294	conflict	I-32>I-22: 9/11 after "after" is the event idiom
-ex-006295	conflict	I-32>I-43: 24/7 idiom drops the connector
-ex-006297	partial	24/7/365 is three numbers; I-32 covers two; 365 digit plus pair
-ex-006300	misfit	1/1 read "one over one"; other improper fractions (2/2, 5/2) are named
-ex-006307	misfit	22/7 reads "over" though 7 is nameable and 10/3 is "ten thirds"
-ex-006312	conflict	I-32>I-30: betting-odds cue "to win" makes a ratio
-ex-006317	conflict	I-32>I-22: odds cue "against us" beats date shape
-ex-006320	conflict	I-32>I-23: ratio noun "scale" beats clock time
-ex-006322	conflict	I-32>I-23: ratio noun "ratio" beats clock time
-ex-006324	conflict	I-34>I-23: book name before chapter:verse beats time
-ex-006342	conflict	I-22>I-30: "on" before the list makes dates
-ex-006343	misfit	no "of a" before "cup scoops"; 3/4 cup elsewhere is "of a cup"
-ex-006348	conflict	I-32>I-22: counter noun "Slide" means "of"
-ex-006351	conflict	I-32>I-22: counter noun "files" means "of"
-ex-006354	conflict	I-32>I-30: counter noun "Item" means "of"
-ex-006380	partial	three-term ratio 1:1:2 is not covered by two-number I-32
-ex-006393	conflict	I-31>I-32: plural noun "pages" makes a range
-ex-006396	misfit	set scores after "won" read bare pairs; catalog says "to"
-ex-006401	misfit	record 5-0 reads "five and oh"; scores 2-0 read "two to zero"
-ex-006403	conflict	I-20>I-31: singular noun "Room" makes identifier
-ex-006443	partial	slash between HTTP and version is silent; not in I-43 list
-ex-006455	conflict	I-43>I-38: letter pair x/y says "slash", not division
-ex-006513	partial	flat sign in B♭ is not in I-45 trigger; add ♭ "flat" to L-07
-ex-006525	partial	3-character hex colors read singly; I-16 needs 6 or more
-ex-006537	partial	"#!" read "hash bang"; no output given; add to L-11
-ex-006538	misfit	#include says "pound include"; catalog says "hash include"; angle brackets silent
-ex-006590	partial	hyphen after zone name UTC is "minus"; add zone-offset rule
-ex-006610	partial	"√" read "square root of"; not in I-38 or I-45 trigger
-ex-006630	partial	"=>" read "implies"; not in I-45 trigger; "goes to" in lambdas
-ex-006632	conflict	I-15>I-45: glued -> in code member access is "arrow"
-ex-006636	conflict	I-45>I-02: tag mentioned in prose is not real markup
-ex-006639	partial	angle brackets around a type argument say "of"; not in I-45
-ex-006640	partial	angle brackets around the address are silent; no idea says so
-ex-006641	misfit	"<3" left as written; I-45 lists it with no output; Q33 silent
-ex-006647	partial	"≈" after a subject adds "is": "Pi is approximately"
-ex-006664	conflict	I-45>I-03: mark being defined is spoken
-ex-006673	conflict	I-45>I-03: "marked with *" names the mark
-ex-006676	conflict	I-45>I-03: "*" glued to a rating is "star"
-ex-006677	conflict	I-03>I-45: "*" glued after an amount is a footnote mark
-ex-006689	conflict	I-38>I-27: spaced % between numbers is modulo
-ex-006714	conflict	I-24>I-28: 5'30" before "per mile" is a pace
-ex-006721	misfit	"by" before unit "inches" beats times for bare numbers; I-39 does not rank cues
-ex-006723	misfit	"by" before unit "inches" beats times for bare numbers; I-39 does not rank cues
-ex-006728	partial	leading x before a quantity (x2) reads "times"; I-39 trigger covers only x after a number
-ex-006733	conflict	I-31>I-38: plural noun "pages" makes spaced hyphen a range
-ex-006734	conflict	I-38>I-31: calculation verb "Evaluate" makes minus
-ex-006736	conflict	I-32>I-31: score verb "won" makes "to"
-ex-006738	partial	en dash used as minus sign; not in I-37 trigger
-ex-006745	conflict	I-38>I-31: spaced hyphen between amounts is minus
-ex-006772	partial	function call f(x) read "f of x"; not covered
-ex-006777	partial	5! read "factorial"; not in I-38 or L-07
-ex-006780	partial	negative exponent 10^-3 read "to the minus three"; not in I-38 output
-ex-006781	partial	superscripts read "cubed" and "to the sixth"; superscript digits not covered
-ex-006787	misfit	"copyright" lower case at line start; 006788 has "Copyright"
-ex-006788	partial	© silently dropped after the word Copyright; redundancy rule missing
-ex-006792	partial	§ read "section", §§ "sections"; not in L-07
-ex-006795	conflict	I-45>I-03: dagger glued to a word is spoken
-ex-006797	partial	inline bullet separator becomes a comma; I-05 covers only line-start bullets
-ex-006800	partial	ellipsis between numbers read as range "to"; not in I-31 trigger
-ex-006814	partial	^C read "control C"; I-45 has no control-key entry
-ex-006817	conflict	I-45>I-26: "argument" cue makes $1 a shell variable
-ex-006821	partial	currency code USD after $ is dropped; say currency once
-ex-006823	conflict	I-22>I-30: after "on" a slash pair is a date
-ex-006825	conflict	I-22>I-30: "Due" date cue makes slash pair a date
-ex-006826	conflict	I-32>I-30: counted noun "stars" means "out of"
-ex-006827	partial	slash after an amount is "per"; hr expands; not stated in I-26 or I-28
-ex-006828	conflict	I-41>I-43: w/ is a listed abbreviation
-ex-006829	conflict	I-41>I-43: c/o is a listed abbreviation
-ex-006840	misfit	star emoji kept in label; I-03 and Q33 say emoji silent
-ex-006841	misfit	thumbs-up emoji and :D kept in label; I-03 and Q33 say silent
-ex-006861	conflict	I-41>I-42: dotted Latin e.g. expands
-ex-006863	conflict	I-41>I-42: dotted Latin i.e. expands
-ex-006873	conflict	I-44>I-41: after street name Dr. is Drive before capital
-ex-006906	conflict	I-34>I-41: Gen. before chapter:verse is a book
-ex-006907	conflict	I-34>I-41: Rev. before chapter:verse is a book
-ex-006908	conflict	I-34>I-41: Rev. before a number is a book
-ex-006916	conflict	I-44>I-41: after street name St. is Street before capital
-ex-006919	conflict	I-44>I-41: after street name ST. is Street before capital
-ex-006921	conflict	I-44>I-41: after street name St. is Street before capital
-ex-006922	conflict	I-44>I-41: after street name St. is Street before capital
-ex-006929	conflict	I-44>I-41: Co. between place and state is County
-ex-006931	conflict	I-44>I-41: Co. after place name is County
-ex-006963	conflict	I-11>I-41: quoted answer after "said," stays word
-ex-006966	misfit	12 pt. before "for" read singular "point"; I-09 says plural
-ex-007040	misfit	"in." before "of" read inches; I-13 allows only dimension word or clause end
-ex-007047	misfit	"tbsp." plural before mass noun with no "of"; I-09 says singular
-ex-007065	conflict	I-06>I-40: V. before capitalized surname is an initial
-ex-007066	conflict	I-40>I-42: sentence-end V. after Henry is regnal
-ex-007078	misfit	fwiw spelled here; catalog and 007077 say it expands
-ex-007097	conflict	I-41>I-21: gr8 is a text-speak entry
-ex-007098	conflict	I-41>I-21: 4u and u are text-speak entries
-ex-007099	conflict	I-41>I-21: 2day and b4 are text-speak entries
-ex-007100	conflict	I-21>I-41: identifier head "Section" before 4U
-ex-007101	conflict	I-21>I-41: identifier head "Room" before 4U
-ex-007102	conflict	I-41>I-45: &c. is a listed Latin abbreviation
-ex-007103	conflict	I-41>I-45: &c. is a listed Latin abbreviation
-ex-007104	conflict	I-41>I-45: &c. is a listed Latin abbreviation
-ex-007132	misfit	dotted e.g./i.e. spelled; catalog and 006861 say Latin abbreviations expand
-ex-007138	conflict	I-41>I-21: l8r is a text-speak entry
-ex-007139	conflict	I-41>I-21: gr8 is a text-speak entry
-ex-007174	misfit	ZIP+4 reads "zero" (seven zero four); plain ZIP reads "oh" (007173)
-ex-007182	conflict	I-41>I-43: c/o is a listed abbreviation
-ex-007183	conflict	I-41>I-43: C/O is a listed abbreviation
-ex-007193	conflict	I-07>I-08: street type after number makes house number
-ex-007226	misfit	"floor" lower case here; "Floor" capitalized before a number (007224)
-ex-007235	misfit	Ste. before a place name reads Saint; I-11 lists Ste only as Suite
-ex-007245	misfit	ZIP+4 reads "zero" where plain ZIP reads "oh" (007173, 007243)
-ex-007249	conflict	I-07>I-44: thousands comma makes a count, not a ZIP
-ex-007258	conflict	I-13>I-49: IN after "City," is a state
-ex-007260	conflict	I-13>I-42: OK after no city is the word
-ex-007268	misfit	precedence: I-44>I-13: OH before "Valley" is Ohio; I-13 says initialism after "the"
-ex-007275	conflict	I-13>I-44: ID without a city is the initialism
-ex-007278	conflict	I-13>I-44: AL before East is letters
-ex-007282	conflict	I-13>I-44: CA before a noun is letters
-ex-007286	conflict	I-44>I-42: NY before a name is New York
-ex-007289	conflict	I-13>I-44: LA after "to" with no city is letters
-ex-007299	conflict	I-13>I-44: MD after a person name is the degree
-ex-007304	conflict	I-13>I-44: SD before a noun is letters
-ex-007364	conflict	I-44>I-42: N.W. before a common noun outside an address is compass
-ex-007365	conflict	I-42>I-44: N.W. before a surname is initials
-ex-007414	misfit	Hyphen after spelled U S kept as "-"; I-48 says silent
-ex-007538	misfit	Shouted plural CEOS spoken "C E OS" with plain s, not 's
-ex-007636	conflict	I-06>I-40: Malcolm X is a name entry, not regnal
-ex-007653	partial	Hyphens between spelled letters R-E-S-P-E-C-T silent; I-48 names no letter-letter case
-ex-007709	misfit	Shouted ID after a verb spelled "I D"; I-13/I-49 keep ambiguous words as words
-ex-007747	partial	Slash between protocol and version silent; not a curated I-43 compound
-ex-007786	conflict	I-06>I-40: Malcolm X is a name entry, not regnal
-ex-007801	misfit	World War III spoken lowercase "three"; WWII expands to capitalized "Two"
-ex-007803	misfit	Elided II lowercase "two" while I is capitalized "One"
-ex-007854	misfit	precedence: I-42 beats I-36 here; Type is a verb, vi an editor command
-ex-007870	partial	Hyphen in written number "sixty-six" dropped; no idea covers it
-ex-007879	partial	Roman numeral MMXXVI read as a year; no Roman-numeral value idea
-ex-007880	partial	Roman year unexplained; © "copyright" missing from symbol table L-07
-ex-007881	partial	Roman numeral MDCCCLXXVI read as a year; no Roman-numeral value idea
-ex-007882	partial	Roman year MCMXC after Established; no Roman-numeral value idea
-ex-007883	partial	Roman MCMXC before counted noun read as cardinal; no Roman-numeral value idea
-ex-007884	partial	Roman MM after dated read as year; no Roman-numeral value idea
-ex-007885	partial	Roman year after "class of"; no Roman-numeral value idea
-ex-007886	misfit	Roman numeral spelled after "in Roman numerals"; elsewhere read as a value
-ex-007890	misfit	Clock-face Roman numerals with no head word read as cardinals; I-36 says letters
-ex-007891	misfit	Clock-face Roman numerals with no head word read as cardinals; I-36 says letters
-ex-007892	misfit	Clock-face Roman numerals with no head word read as cardinals; I-36 says letters
-ex-007893	misfit	Mid-sentence outline labels I. II. read as numbers; I-05 is line-start only
-ex-007894	misfit	Mid-sentence outline labels III. iv. read as numbers; I-05 is line-start only
-ex-007895	partial	Dot in III.B silent; Section is not a listed I-36 head word
-ex-007896	partial	Dots in outline path II.A.1 silent; no dotted outline-path idea
-ex-007897	misfit	Mid-sentence list labels i. ii. iii. read as numbers; I-05 is line-start only
-ex-007900	partial	Roman numeral before a noun read as ordinal; I-36 gives cardinal
-ex-007901	partial	Roman numeral before a noun read as ordinal; I-36 gives cardinal
-ex-007902	partial	Roman numeral before a noun read as ordinal; I-36 gives cardinal
-ex-007903	partial	Roman numeral before a noun read as ordinal; I-36 gives cardinal
-ex-007947	misfit	5K race read "five thousand" here but "five K" in sibling rows
-ex-007972	partial	Standard code NNNN:YYYY edition: colon spoken, year read as year; no idea
-ex-007974	partial	Dotted standard 802.11ac: "point eleven" cardinal, ac spelled; no idea
-ex-008001	partial	Year group of CVE id read as a year inside identifier
-ex-008003	partial	Year group of CVE id read as a year inside identifier
-ex-008014	partial	UUID hyphens silent; lowercase id spelled "I D"
-ex-008017	misfit	"twenty four ninety" is 5 syllables vs 4 digits; Q5 gives digits
-ex-008021	misfit	"twenty one fifty" is 5 syllables vs 4 digits; Q5 gives digits
-ex-008032	misfit	ZIP+4 first group "zero" not "oh"; I-51 and Q8b say "oh"
-ex-008041	misfit	"fifty nine fifty" is 5 syllables vs 4 digits; Q5 gives digits
-ex-008078	partial	Bare 747 read as grouped identifier with no cue; needs aircraft-type list
-ex-008096	misfit	0000 UTC read digit by digit; 0700 Zulu reads "zero seven hundred"
-ex-008117	partial	ISO T designator spoken as letter T here, "at" after a date; not named
-ex-008118	partial	ISO T designator spoken "at" after a date, letter T alone; not named
-ex-008185	misfit	1100 PM read "eleven P M", hundred dropped; 0700 Zulu keeps "hundred"
-ex-008209	misfit	DEC expands to title-case "December" in a shouted run; I-49 silent on case
-ex-008216	partial	Compact 8-digit YYYYMMDD read as a date; not in I-22 triggers
-ex-008247	misfit	Lowercase may 5 read as a date; I-22 says it is not a date
-ex-008251	misfit	Lowercase march 5 read as a date; I-22 says it is not a date
-ex-008282	conflict	I-07>I-08: comma after month plus counted noun makes a count
-ex-008311	conflict	I-30>I-22: adjective "full" after 9/11 makes a fraction
-ex-008313	conflict	I-30>I-22: "of the planned time" after 12/11 makes a fraction
-ex-008331	misfit	12:00:00 reads "twelve o'clock", zero seconds dropped; I-23 says h mm ss
-ex-008353	conflict	I-22>I-30: event verb "ends" before 3/4 makes a date
-ex-008354	conflict	I-30>I-22: adjective "empty" after 3/4 makes a fraction
-ex-008356	misfit	24/7/2026 read day first; I-12 says out-of-range month slot is not re-read
-ex-008367	conflict	I-15>I-23: digits and colon inside x[...] are a slice
-ex-008389	partial	Fractional seconds ",123" read "comma one two three seconds"; no idea
-ex-008454	misfit	psi spelled "P S I" here; expanded to pounds per square inch in ex-008595
-ex-008491	partial	ASCII "+/-" read "plus or minus"; not in I-38 triggers
-ex-008509	misfit	"3 in nail" is inch before a noun; I-13 allows only dimension word or clause end
-ex-008512	misfit	"2 in 3 hours" inches; same shape as ex-008513 keeps word
-ex-008513	misfit	"2 in 3 chances" keeps word; same shape as ex-008512 reads inches
-ex-008570	misfit	4K display read "four K"; I-29 lists 4K display as "four thousand"
-ex-008595	misfit	psi expanded to pounds per square inch; ex-008454 spells P S I
-ex-008623	misfit	Comma-grouped 1,200 read "twelve hundred"; I-08 limits "N hundred" to uncommaed
-ex-008651	misfit	Comma-grouped 5,500 read "fifty five hundred"; I-08 limits "N hundred" to uncommaed
-ex-008692	misfit	precedence: I-37 beats I-28 here; quotes around 12 block the inch mark
-ex-008711	misfit	INCHES lowercased outside a shouted run; I-09 says a written unit is unchanged
-ex-008724	misfit	5K race read "five K"; I-29 says thousand (race/display open question)
-ex-008725	misfit	5K run read "five K" while 5K money is "five thousand"
-ex-008726	misfit	10K race read "ten K"; I-29 says thousand (race/display open question)
-ex-008732	conflict	I-13>I-47: iPhone head keeps s a letter, not plural
-ex-008762	misfit	5k race said "five K"; I-29 says race reads "ten thousand" (open question)
-ex-008766	conflict	I-26>I-37: currency sign makes the comma a decimal mark
-ex-008776	misfit	.50 said "point five zero"; I-55 says .5 is "zero point five"
-ex-008821	conflict	I-26>I-37: currency sign makes the comma a decimal mark
-ex-008896	misfit	"5% to 10%" says percent twice; Q34 says the unit once at the end
-ex-008946	partial	0800 said "oh eight hundred"; I-19 states only 1-800 toll-free
-ex-008947	partial	vanity letters said as lowercase word; add vanity-number rule to I-19
-ex-008948	partial	vanity letters said as lowercase word; add vanity-number rule to I-19
-ex-008949	partial	vanity letters said as words, hyphen silent; add vanity-number rule to I-19
-ex-008963	misfit	x123 extension read digit by digit; 3-digit ids elsewhere are grouped
-ex-008977	misfit	SSN-shaped id after Ticket says "dash"; I-20 says familiar patterns use pauses
-ex-008980	misfit	counting chant 1-2-3 has silent hyphens; I-20 says "dash"
-ex-009009	partial	brackets spoken "open bracket"/"close bracket"; add brackets to I-57
-ex-009015	misfit	256 is not a valid octet, yet read as an address
-ex-009034	conflict	I-17>I-55: "or later" implies version; not an I-12 cue
-ex-009035	conflict	I-55>I-17: unit word "seconds" after it makes a decimal
-ex-009041	partial	"+build.5" metadata: plus, word, point; not stated in I-17
-ex-009044	partial	".NET" said "dot net"; needs product-name list entry
-ex-009053	partial	"~" before a version said "tilde"; I-45 gives "about"
-ex-009055	conflict	I-17>I-39: ".x" version wildcard stays letter X
-ex-009066	partial	slash between acronym and version dropped; I-43 covers letter compounds only
-ex-009073	conflict	I-17>I-39: ".x" version wildcard stays letter X
-ex-009082	misfit	€1.200 read as 1200 (dot thousands); I-26 says three decimals are a decimal
-ex-009093	misfit	x123 read digit by digit; 3-digit ids elsewhere are grouped
-ex-009125	misfit	query "&" said "ampersand"; I-14 says "and" (ex-009192 says "and")
-ex-009126	misfit	query "&" said "ampersand"; I-14 says "and" (ex-009192 says "and")
-ex-009128	misfit	hyphen in URL fragment section-2.1 silent; I-48 says "dash" inside URLs
-ex-009134	partial	brackets spoken "open bracket"/"close bracket"; add brackets to I-57
-ex-009140	partial	parentheses in URL said "open/close parenthesis"; add to I-57
-ex-009171	misfit	e.g. spelled "E G"; I-41 says Latin abbreviations expand
-ex-009172	misfit	i.e. spelled "I E"; I-41 says Latin abbreviations expand
-ex-009177	gap	space inserted after run-together period; sentence-boundary repair idea
-ex-009178	partial	"ok" to "okay" is a list entry; space inserted after run-together period unexplained
-ex-009192	misfit	query "&" said "and" per I-14, but "ampersand" in ex-009125 and ex-009126
-ex-009194	partial	percent-escapes %7E, %20 said "percent" plus characters; add escape rule to I-14
-ex-009201	misfit	3.14.15 components read digit by digit; I-17 says 1-2 digit components are cardinals
-ex-009256	partial	F# said "F sharp" like C#; add language-name entry beside C#
-ex-009257	partial	angle brackets around header name stdio.h silent; not explained
-ex-009293	partial	.csproj said "C S proj"; needs extension list (L-09) entry
-ex-009301	partial	"Id" in camel case said "I D"; needs spelled-word list entry
-ex-009309	partial	empty call parentheses "()" dropped silently; not stated in I-15
-ex-009310	partial	empty call parentheses "()" dropped silently; not stated in I-15
-ex-009319	partial	empty call parentheses "()" dropped silently; not stated in I-15
-ex-009321	misfit	"->" said "to" here but "arrow" in ex-009320
-ex-009322	partial	generic angle brackets said "of"; add generic-type entry to symbol table
-ex-009323	partial	generic angle brackets said "of"; add generic-type entry to symbol table
-ex-009334	partial	"0b" prefix said "binary"; I-16 covers only 0x
-ex-009335	partial	"0o" prefix said "octal"; I-16 covers only 0x
-ex-009336	partial	underscore digit separators ignored; I-37 covers commas only
-ex-009337	partial	underscore digit separators ignored; I-37 covers commas only
-ex-009340	partial	quotes of a character literal said "single quote"; add to I-15 or I-45
-ex-009348	partial	JSON quotes said "quote"; braces said "open/close brace"; not in I-15
-ex-009349	partial	JSON quotes said "quote"; braces said "open/close brace"; not in I-15
-ex-009351	partial	parentheses of COUNT(*) silent, star spoken; not stated
-ex-009355	partial	"-rf" said "dash r f", "tmp" said "temp"; flag-letter rule and list entry
-ex-009356	partial	"dotnet" said "dot net"; needs command-name list entry
-ex-009358	partial	flag "-la" letters said separately "l a"; flag-letter rule not stated
-ex-009360	misfit	file mode 755 read digit by digit; 3-digit ids elsewhere are grouped
-ex-009364	conflict	I-15>I-32: colon in a command-line port mapping stays "colon"
-ex-009369	gap	spaced "--" becomes parenthetical commas; spaced-dash-to-commas idea
-ex-009372	misfit	"&&" said "and"; Q9 says "and and"
-ex-009381	misfit	inner single zero in E0308 said "zero"; I-51 says "oh"
-ex-009382	misfit	"NO" spelled in snake-case constant while others keep words
-ex-009388	misfit	0x said "zero x"; I-16 says "hex" (ex-009330 to ex-009333 say hex)
-ex-009389	misfit	0x said "zero x"; I-16 says "hex" (ex-009330 to ex-009333 say hex)
-ex-009402	conflict	I-15>I-43: code-like media type; slash said "slash", not "or"
-ex-009403	conflict	I-15>I-43: code-like media type; slash said "slash", not "or"
-ex-009426	misfit	precedence: I-02 runs first, yet a named entity is spelled, not decoded
-ex-009427	misfit	precedence: I-02 runs first, yet a named entity is spelled, not decoded
-ex-009428	misfit	precedence: I-02 runs first, yet named escaped brackets are spelled, not decoded
-ex-009430	misfit	<b> said "b"; I-02 says non-markup <b> is "less than b greater than"
-ex-009431	partial	"</b>" said "slash b"; angle brackets silent; mentioned-tag rule missing
-ex-009433	partial	angle brackets of a mentioned tag dropped; mentioned-tag rule missing
-ex-009439	gap	":)" said "smiley face"; add emoticon table
-ex-009440	misfit	":(" silent while ":)" and ";)" are spoken; inconsistent emoticon labeling
-ex-009441	gap	";)" said "winking face"; add emoticon table
-ex-009442	gap	"<3" said "heart"; add emoticon table entry
-ex-009478	conflict	I-15>I-43: code-like branch name; slash said "slash", not "or"
-ex-009490	conflict	I-22>I-26: "moved to" date cue, no price cue
-ex-009493	conflict	I-21>I-26: "3d" without period before a noun is a name
-ex-009494	conflict	I-26>I-28: "l." beside shillings is pounds, not liters
-ex-009495	conflict	I-28>I-26: lone "5l." before a noun is liters
-ex-009499	partial	"0d." silently dropped; zero pence omission not stated in I-26
-ex-009513	partial	1/2d. said "a halfpenny"; add to I-26 old money
-ex-009523	conflict	I-37>I-25: quote mark plus counted noun "seconds" is a quantity
-ex-009622	misfit	counting chain 1-2-3-4 has silent hyphens; I-20 says "dash"
-ex-009624	misfit	0-0 said "zero zero" without "to"; 1-0 is "one to zero"
-ex-009630	misfit	grade range K-5 said "through"; I-31 lists only weekdays, pages, citations
-ex-009643	misfit	"2nd-hand" loses its hyphen; "second-hand" keeps it (ex-009642)
-ex-009690	misfit	heading number 1.1 starts lowercase; I-58 capitalizes at text start (cf. ex-009691)
-ex-009700	partial	"Rev." before a count kept as "Rev"; no expansion in L-04 entry
-ex-009707	misfit	numeral before a book name is ordinal "Second"; I-36 gives a cardinal
-ex-009728	partial	"76ers" said "seventy sixers"; team-name list entry
-ex-009729	partial	"49ers" said "forty niners"; team-name list entry
-ex-009752	conflict	I-13>I-41: head word "cell" keeps B4 letter plus digit
-ex-009758	partial	"Rs" before a number said "rupees"; add to currency list L-06
-ex-009790	conflict	I-37>I-25: quote mark plus counted noun "stars" is a quantity
-ex-009803	misfit	737-800 aircraft model read "dash" though endpoint rule says range
-ex-009808	misfit	plural letter said "Rs" plain; ex-009757 and ex-009759 use apostrophe
+ex-000016	conflict	T-10.6: I-52 over I-46
+ex-000017	conflict	T-10.6: I-52 over I-46
+ex-000021	conflict	T-10.6: I-52 over I-46
+ex-000022	misfit	group:st-between-names
+ex-000023	misfit	group:st-between-names
+ex-000047	misfit	group:bare-unit-before-noun
+ex-000053	conflict	T-08.9: I-49 over I-58
+ex-000083	misfit	group:capital-word-or-spelled
+ex-000093	conflict	T-09.2: I-42 over I-41
+ex-000095	misfit	group:super-bowl-lone-roman
+ex-000102	misfit	group:capital-word-or-spelled
+ex-000139	misfit	group:apostrophe-between-folded-letters
+ex-000216	conflict	T-10.5: I-31 over I-46
+ex-000281	misfit	group:approximator-bare-year-number
+ex-000289	misfit	group:bare-three-digit-no-cue
+ex-000318	misfit	group:leading-point-zero
+ex-000324	misfit	group:leading-point-zero
+ex-000330	misfit	group:bare-three-digit-no-cue
+ex-000355	misfit	group:leading-zero-ordinal
+ex-000378	misfit	group:number-s-suffix
+ex-000495	misfit	group:number-before-place-abbrev
+ex-000595	misfit	group:year-pair-in-nondate-id
+ex-000640	misfit	group:month-abbrev-edge
+ex-000641	misfit	group:month-abbrev-edge
+ex-000670	misfit	group:year-pair-in-nondate-id
+ex-000686	misfit	group:glued-x-after-number
+ex-000709	conflict	T-04.3: I-21 over I-04
+ex-000825	misfit	group:hex-prefix-0x
+ex-000826	misfit	group:odd-number-separators
+ex-000847	misfit	group:bracketed-number-object
+ex-000923	misfit	group:leading-point-zero
+ex-000931	misfit	group:odd-number-separators
+ex-000958	misfit	group:leading-zero-ordinal
+ex-000960	partial	Decimal ordinal 1.5th one point fifth; add to I-40
+ex-000972	misfit	group:number-s-suffix
+ex-000975	misfit	group:number-s-suffix
+ex-000976	misfit	group:number-s-suffix
+ex-000978	misfit	group:number-s-suffix
+ex-000980	misfit	group:number-s-suffix
+ex-001017	misfit	group:round-hundred-no-cue
+ex-001039	misfit	group:bare-three-digit-no-cue
+ex-001066	misfit	group:round-hundred-no-cue
+ex-001068	misfit	group:round-hundred-no-cue
+ex-001077	misfit	group:round-hundred-no-cue
+ex-001296	misfit	group:unit-before-adjective
+ex-001323	misfit	group:round-hundred-with-comma
+ex-001343	conflict	T-06.1: I-27 over I-26
+ex-001348	conflict	T-15.2: I-29 over I-26
+ex-001446	conflict	T-13.3: I-25 over I-13
+ex-001456	misfit	group:month-abbrev-edge
+ex-001483	misfit	group:leading-point-zero
+ex-001485	conflict	T-11.5: I-57 over I-34
+ex-001486	partial	Open-ended 5– says dash; add dangling number dash to T-11
+ex-001511	conflict	T-04.3: I-21 over I-04
+ex-001533	misfit	group:short-dial-code-dash
+ex-001573	conflict	T-04.2: I-22 over I-21
+ex-001575	misfit	group:hash-before-iso-date
+ex-001599	conflict	T-04.7: I-34 over I-44
+ex-001618	misfit	group:three-dotted-groups-path
+ex-001622	conflict	T-03.1: I-19 over I-20
+ex-001623	conflict	T-03.1: I-19 over I-20
+ex-001624	conflict	T-03.1: I-19 over I-20
+ex-001644	conflict	T-03.1: I-19 over I-25
+ex-001698	conflict	T-03.1: I-19 over I-25
+ex-001715	conflict	T-05.6: I-37 over I-33
+ex-001727	misfit	group:hex-prefix-0x
+ex-001747	misfit	group:hex-prefix-0x
+ex-001808	misfit	group:line-start-hash-space
+ex-001810	misfit	group:line-start-hash-space
+ex-001822	misfit	group:lowercase-letter-after-digit
+ex-001905	conflict	T-07.1: "times" (I-45) over "by" (I-35)
+ex-001908	misfit	group:hex-prefix-0x
+ex-001941	misfit	group:world-war-number-case
+ex-001948	misfit	group:super-bowl-lone-roman
+ex-001955	misfit	group:roman-numeral-edge-cases
+ex-001959	misfit	group:super-bowl-lone-roman
+ex-001988	partial	pronoun "I" after regnal-list name before a verb stays; no cue rule
+ex-001994	partial	pronoun "I" after a title before a verb stays; no cue rule
+ex-001996	partial	"Henry V. It": sentence start versus surname after "V." has no rule
+ex-001997	misfit	group:regnal-numeral-separated
+ex-002081	misfit	group:super-bowl-lone-roman
+ex-002099	misfit	group:roman-numeral-edge-cases
+ex-002151	misfit	group:ambiguous-us-sentence-start
+ex-002191	misfit	group:ww1-ww2-digit-forms
+ex-002196	misfit	group:ww1-ww2-digit-forms
+ex-002209	partial	lower-case "fwiwx" spelled; not on chat list, no rule
+ex-002347	misfit	group:leading-point-zero
+ex-002380	misfit	group:won-fraction-of-the
+ex-002381	misfit	group:won-fraction-of-the
+ex-002439	misfit	group:math-digit-fold
+ex-002442	misfit	group:math-digit-fold
+ex-002469	misfit	group:viz-abbreviation
+ex-002590	misfit	group:ww1-ww2-digit-forms
+ex-002591	misfit	group:ww1-ww2-digit-forms
+ex-002677	misfit	group:capital-word-or-spelled
+ex-002726	misfit	group:plural-initialism-form
+ex-002874	misfit	group:lowercase-letter-after-digit
+ex-002875	misfit	group:lowercase-letter-after-digit
+ex-002877	misfit	group:roman-after-code-edge
+ex-002878	misfit	group:roman-after-code-edge
+ex-002980	misfit	group:roman-after-code-edge
+ex-003046	misfit	group:ambiguous-us-sentence-start
+ex-003150	misfit	group:ambiguous-us-sentence-start
+ex-003301	misfit	group:viz-abbreviation
+ex-003377	misfit	group:plural-initialism-form
+ex-003378	misfit	group:plural-initialism-form
+ex-003455	misfit	group:round-hundred-with-comma
+ex-003458	misfit	group:slash-in-institution-name
+ex-003463	misfit	group:slash-in-institution-name
+ex-003482	misfit	group:letter-code-three-digit
+ex-003495	misfit	group:letter-code-three-digit
+ex-003561	misfit	group:slash-in-institution-name
+ex-003615	misfit	group:slash-in-institution-name
+ex-003627	misfit	group:plural-initialism-form
+ex-003638	misfit	group:plural-initialism-form
+ex-003643	misfit	group:zone-trailing-hyphen
+ex-003660	partial	zone-list hyphens spoken as commas, trailing one dropped; add list rule to I-57
+ex-003685	misfit,partial	group:zulu-military-time
+ex-003686	misfit,partial	group:zulu-military-time
+ex-003698	conflict	T-12.5: I-43 over I-04
+ex-003703	misfit	group:bare-year-implicit-context
+ex-003705	misfit	group:legend-hyphen-vs-bullet
+ex-003709	partial	bare 38 50 N read degrees and minutes; I-38 needs marks
+ex-003710	partial	bare 77 2 W read degrees and minutes; I-38 needs marks
+ex-003713	partial	PCPN and PK WND need L-04 entries
+ex-003719	misfit	group:zone-trailing-hyphen
+ex-003720	misfit	group:zone-trailing-hyphen
+ex-003761	misfit	group:leading-bullet-kept
+ex-003762	misfit	group:leading-bullet-kept
+ex-003769	misfit	group:leading-bullet-kept
+ex-003779	misfit	group:leading-bullet-kept
+ex-003783	misfit	group:leading-bullet-kept
+ex-003786	misfit	group:leading-bullet-kept
+ex-003817	misfit	group:spelled-number-hyphen
+ex-003880	misfit	group:exponent-power-word
+ex-003899	misfit	group:column-pause-commas
+ex-003900	misfit	group:column-pause-commas
+ex-003919	conflict	T-11.1: I-22 over I-23
+ex-003920	conflict,misfit	group:bracketed-key-brackets-kept
+ex-003921	conflict,misfit	group:plural-initialism-form
+ex-003935	misfit	group:bracketed-key-brackets-kept
+ex-003942	conflict,misfit	group:bracketed-key-brackets-kept
+ex-003948	misfit	group:bracketed-key-brackets-kept
+ex-003963	misfit	group:bracketed-key-brackets-kept
+ex-003968	misfit	group:clock-seconds-wording
+ex-003993	misfit	group:roman-numeral-mention
+ex-004007	misfit	group:unit-abbrev-repeat-parens
+ex-004014	misfit	group:unit-abbrev-repeat-parens
+ex-004016	partial	typo 6, 000 (comma space) read as thousands; add to I-43
+ex-004042	misfit	group:exponent-power-word
+ex-004048	misfit	group:unit-abbrev-repeat-parens
+ex-004095	misfit	group:camelcase-split
+ex-004096	misfit	group:clock-seconds-wording
+ex-004143	misfit	group:number-unit-hyphen-dropped
+ex-004166	misfit	group:number-unit-hyphen-dropped
+ex-004167	misfit	group:number-unit-hyphen-dropped
+ex-004188	misfit	group:number-unit-hyphen-dropped
+ex-004195	partial	et seq. left unexpanded; add to Latin list L-20 or decide
+ex-004196	misfit	group:letter-code-3digit-grouping
+ex-004217	misfit	group:number-unit-hyphen-dropped
+ex-004228	misfit	group:number-unit-hyphen-dropped
+ex-004235	misfit	group:bracketed-key-brackets-kept
+ex-004242	misfit	group:plural-initialism-form
+ex-004244	misfit	group:plural-initialism-form
+ex-004247	misfit,partial	group:plural-initialism-form
+ex-004248	misfit	group:plural-initialism-form
+ex-004254	misfit	group:plural-initialism-form
+ex-004260	misfit	group:bracketed-key-brackets-kept
+ex-004263	misfit	group:number-unit-hyphen-dropped
+ex-004272	partial	et seq. left unexpanded; add to Latin list L-20 or decide
+ex-004278	misfit,partial	group:number-unit-hyphen-dropped
+ex-004299	misfit	group:middle-initial-period
+ex-004300	misfit	group:citation-range-wording
+ex-004337	misfit	group:spaced-slash-separator
+ex-004351	misfit	group:date-range-through-vs-to
+ex-004487	conflict	T-08.6: I-23 over I-32 (B as billion)
+ex-004488	misfit	group:bare-3digit-number
+ex-004490	conflict	T-08.5: I-29 over I-31 (s as seconds)
+ex-004497	conflict	T-08.6: I-23 over I-31 (A as ampere)
+ex-004521	misfit	group:bare-year-implicit-context
+ex-004522	misfit	group:bare-year-implicit-context
+ex-004611	misfit	group:bare-year-implicit-context
+ex-004615	misfit	group:one-digit-year-end
+ex-004635	misfit	group:hyphen-as-fraction
+ex-004636	misfit	group:hyphen-as-fraction
+ex-004683	misfit	group:bare-3digit-number
+ex-004684	misfit	group:bare-3digit-number
+ex-004783	conflict	T-08.8: I-51 over I-49 (dotted capitals M.T.)
+ex-004795	misfit	group:latin-abbrev-list
+ex-004950	misfit	group:roman-numeral-recipe-variant
+ex-004954	misfit	group:roman-numeral-recipe-variant
+ex-004955	misfit	group:inline-enumerator-comma
+ex-004972	misfit	group:abbrev-period-sentence-end
+ex-004973	misfit	group:abbrev-period-sentence-end
+ex-004974	misfit	group:abbrev-period-sentence-end
+ex-004975	misfit	group:abbrev-period-sentence-end
+ex-004977	misfit	group:abbrev-period-sentence-end
+ex-004979	misfit	group:bare-money-context
+ex-005002	misfit	group:one-digit-year-end
+ex-005003	misfit	group:one-digit-year-end
+ex-005004	misfit	group:one-digit-year-end
+ex-005016	misfit	group:bare-money-context
+ex-005017	misfit	group:bare-money-context
+ex-005041	conflict	T-08.8: I-51 over I-49 (dotted capitals S., W., E. S. E.)
+ex-005078	conflict	T-11.5: I-57 over I-17 (kebab name "global-packages" silent)
+ex-005099	misfit	group:plural-initialism-form
+ex-005102	conflict	T-14.2: I-17 over I-50 (branch name origin/main)
+ex-005106	conflict	T-14.4: I-50 over I-17 (tag/branch/commit in prose)
+ex-005143	misfit	group:latin-abbrev-list
+ex-005150	misfit	group:hyphen-in-path-or-repo-id
+ex-005151	conflict	T-11.5: I-57 over I-17 (kebab id silent)
+ex-005157	conflict	T-04.1: I-25 over I-17 (date inside kebab id)
+ex-005158	misfit	group:camelcase-split
+ex-005161	conflict	T-11.5: I-57 over I-17 (command name speech-cli silent)
+ex-005162	conflict	T-11.5: I-57 over I-17 (kebab id voice-zero-1.0 silent)
+ex-005165	misfit	group:range-wide-endpoint-test
+ex-005178	conflict	T-03.7: I-20 over I-19 (four small groups, no version cue)
+ex-005199	conflict	T-11.5: I-57 over I-17 (bare kebab id silent)
+ex-005200	conflict	T-11.5: I-57 over I-17 (kebab ids silent; --force flag dash)
+ex-005233	conflict	T-11.5: I-57 over I-17 (kebab names whd-eval silent)
+ex-005249	conflict	T-11.5: I-57 over I-17 (kebab id silent; --check flag dash)
+ex-005250	misfit	group:placeholder-letter-case
+ex-005259	misfit	group:clock-seconds-wording
+ex-005264	misfit	group:exponent-power-word
+ex-005268	misfit	group:camelcase-split
+ex-005271	misfit	group:camelcase-split
+ex-005278	misfit	group:camelcase-split
+ex-005292	conflict	T-01.5: I-59 over I-09 (counted noun after "lines 120")
+ex-005300	conflict	T-05.7: I-33 over I-37 ("of the files" beats counter noun)
+ex-005318	conflict	T-14.2: I-17 over I-43 (-5 is a flag, not a minus)
+ex-005324	misfit	group:camelcase-split
+ex-005326	misfit	group:camelcase-split
+ex-005327	misfit	group:camelcase-split
+ex-005349	misfit	group:clock-seconds-wording
+ex-005355	misfit	group:semver-prerelease-hyphen
+ex-005361	conflict	T-03.1: I-19 over I-64 (Python on L-18, "twelve" not "one two")
+ex-005363	misfit	group:plural-initialism-form
+ex-005409	conflict	T-10.2: I-48 over I-50 (TL;DR listed in both)
+ex-005420	misfit	group:handle-hyphen
+ex-005453	misfit	group:x-between-numbers-by-vs-times
+ex-005473	misfit	group:dotted-id-vs-decimal
+ex-005491	conflict	T-11.5: I-57 over I-17 (region id us-east-1 silent)
+ex-005507	misfit	group:slash-usage-of-capacity
+ex-005536	conflict	T-05.6: I-37 over I-33
+ex-005575	misfit	group:comma-round-hundred
+ex-005579	misfit	group:no-abbrev-after-the
+ex-005623	misfit	group:round-hundred-no-noun
+ex-005629	misfit	group:year-cue-of
+ex-005734	misfit	group:plural-initialism-form
+ex-005790	conflict	T-01.2: I-43 over I-10
+ex-005794	misfit	group:leading-zero-year
+ex-005837	misfit	group:round-hundred-no-noun
+ex-006053	misfit	group:day-of-month-range-through
+ex-006091	misfit	group:leading-point-300
+ex-006103	misfit	group:exponent-power-suffix
+ex-006104	misfit	group:exponent-power-suffix
+ex-006111	misfit	group:exponent-power-suffix
+ex-006115	misfit	group:idiom-24x7-vs-dimension
+ex-006118	misfit	group:10x-adjective
+ex-006148	misfit	group:no-abbrev-after-the
+ex-006246	misfit	group:fraction-of-a-unit
+ex-006247	misfit	group:fraction-of-a-unit
+ex-006251	misfit	group:fraction-of-a-unit
+ex-006300	misfit	group:fraction-denominator-one
+ex-006343	misfit	group:fraction-list-attributive-cup
+ex-006390	misfit	group:blood-pressure-no-noun
+ex-006396	misfit	group:tennis-set-scores
+ex-006510	conflict	T-12.7: I-53 over I-54
+ex-006511	conflict	T-12.7: I-53 over I-54
+ex-006512	conflict	T-12.7: I-53 over I-54
+ex-006514	conflict	T-12.7: I-53 over I-54
+ex-006676	conflict	T-12.6: I-53 over I-04
+ex-006733	conflict	T-04.7: I-34 over I-44
+ex-006841	misfit	group:emoticon-D-word
+ex-006873	conflict	T-10.6: I-52 over I-46
+ex-006916	conflict	T-10.6: I-52 over I-46
+ex-006921	conflict	T-10.6: I-52 over I-46
+ex-006922	conflict	T-10.6: I-52 over I-46
+ex-006963	conflict	T-10.6: I-13 over I-46
+ex-007047	misfit	group:unit-before-mass-noun
+ex-007100	conflict	T-10.3: I-23 over I-48
+ex-007101	conflict	T-10.3: I-23 over I-48
+ex-007182	conflict	T-10.4: I-47 over I-50
+ex-007183	conflict	T-10.4: I-47 over I-50
+ex-007212	misfit	group:fraction-of-a-unit
+ex-007258	conflict	T-08.8: I-51 over I-58
+ex-007268	conflict	T-08.8: I-51 over I-15
+ex-007538	misfit	group:plural-initialism-form
+ex-007709	misfit	group:shouted-ambiguous-id
+ex-007801	misfit	group:world-war-numeral-case
+ex-007803	misfit	group:world-war-numeral-case
+ex-007854	misfit	group:roman-lowercase-command
+ex-007870	misfit	group:hyphen-compound-kept
+ex-008021	misfit	group:unlisted-head-four-digit
+ex-008100	misfit	group:hms-time-of-day-form
+ex-008101	misfit	group:hms-time-of-day-form
+ex-008102	misfit	group:hms-time-of-day-form
+ex-008117	misfit	group:hms-time-of-day-form
+ex-008185	misfit	group:four-digit-hour-with-pm
+ex-008249	misfit	group:month-word-verb-cue
+ex-008268	misfit	group:year-apostrophe-s-before-noun
+ex-008282	conflict	T-01.4: I-09 over I-10
+ex-008320	misfit	group:hms-time-of-day-form
+ex-008331	misfit	group:hms-time-of-day-form
+ex-008337	misfit	group:bare-four-digit-time-no-cue
+ex-008388	misfit	group:hms-time-of-day-form
+ex-008389	misfit	group:hms-time-of-day-form
+ex-008452	misfit	group:fraction-of-a-unit
+ex-008454	misfit	group:psi-unit-vs-spelled
+ex-008512	misfit	group:in-unit-before-in
+ex-008623	misfit	group:comma-round-hundred
+ex-008647	conflict	T-08.7: I-31 over I-32 (K as kelvin, not thousand)
+ex-008651	misfit	group:comma-round-hundred
+ex-008789	conflict	T-14.4: I-53 over I-50 (slash is per after a price)
+ex-008790	conflict	T-14.4: I-53 over I-50 (slash is per after a price)
+ex-008792	conflict	T-14.4: I-53 over I-50 (slash is per after a price)
+ex-008794	conflict	T-14.4: I-53 over I-50 (slash is per after a price)
+ex-008799	conflict	T-14.4: I-53 over I-50 (slash is per after a price)
+ex-008865	conflict	T-15.1: I-17 over I-29 (shell-style argument, not a price)
+ex-008866	conflict	T-15.1: I-17 over I-29 (replacement token, not a price)
+ex-008916	conflict	T-05.4: I-37 over I-35 (idiom beats the ratio noun)
+ex-008958	conflict	T-05.4: I-37 over I-25 (idiom after since beats date)
+ex-009034	conflict	T-03.9: I-19 over I-64 (or later after a two-group number)
+ex-009191	misfit	group:iso-date-in-url-path
+ex-009321	misfit	group:arrow-symbol-word
+ex-009382	misfit	group:code-constant-segments-spelled
+ex-009638	conflict	T-05.4: I-37 over I-25 (post-9/11 idiom beats date)
+ex-009643	misfit	group:hyphen-compound-kept
+ex-009728	partial	76ers said seventy sixers; no rule or list for team names
+ex-009729	partial	49ers said forty niners; no rule or list for team names
+ex-009771	misfit	group:no-abbrev-after-the
+ex-009772	misfit	group:no-abbrev-after-the
+ex-009803	misfit	group:aircraft-model-dash
+ex-009808	misfit	group:plural-initialism-form
