@@ -6,8 +6,9 @@ reader would say aloud, so the voice never has to guess. They settle the questio
 column follows them, and the `basis` column names the decision that set or changed a label (for example
 `convention:Q5`). The number of a decision (`Q1` to `Q35`) is stable and never reused.
 
-A second round of decisions (2026-12-12, `R1` to `R25`, at the end of this file) followed an independent review of
-`IDEAS.md`. They refine the first round and **win where the two conflict**; the section "Where round 2 overrides
+A second round of decisions (2026-12-12, `R1` to `R30`, at the end of this file) followed an independent review of
+`IDEAS.md`; a third group (`R31` to `R43`) records technical decisions of the final review that the owner should
+verify. They refine the first round and **win where the two conflict**; the section "Where round 2 overrides
 round 1" lists the places. A `basis` such as `convention:Q26+R16` names both.
 
 ## Recurring principles
@@ -382,10 +383,14 @@ where the two conflict. Their number (`R1` to `R25`) is stable and never reused.
 
 ### R3: Calendar-impossible dates
 
-- **Decision**: A valid month/day order is read as a date even when the day does not exist. Only shapes with no
-  valid order are read literally. This refines Q13.
+- **Decision**: One rule for dotted, slashed and dashed numeric dates: a structurally valid month and day order is
+  read as a date even when the day does not exist (2/30/2026). The order tried first is day-first for dotted dates
+  and month-first for slashed and dashed dates (Q32), then the other order; ISO year-first dates are year, month,
+  day. Only a shape with no valid order is read literally with the separators. This refines Q13.
 - **Examples**:
   - 2/30/2026 → February thirtieth twenty twenty six
+  - 12.25.2024 → December twenty fifth twenty twenty four (day-first is invalid, month-first is valid)
+  - 25/12/2024 → the twenty fifth of December twenty twenty four
   - 13/13/2024 → thirteen slash thirteen slash twenty twenty four
 
 ### R4: ISO and compact dates
@@ -574,3 +579,136 @@ where the two conflict. Their number (`R1` to `R25`) is stable and never reused.
 - **Examples**:
   - 90210 → nine oh two one oh
   - 62704-1234 → six two seven oh four dash one two three four
+
+### R26: Hours, minutes and seconds
+
+- **Decision**: With a duration context (took, elapsed, runtime, lasted, long) `h:mm:ss` reads as counted units; a
+  time of day reads "h mm" and "and ss seconds" (zero seconds are dropped).
+- **Examples**:
+  - took 01:02:03 → took one hour, two minutes and three seconds
+  - at 17:45:03 → at seventeen forty five and three seconds
+
+### R27: Mixed-case names
+
+- **Decision**: Established names come from the list (iPhone, macOS → mac O S). A camel or Pascal case identifier
+  splits into known word parts; the remaining unknown parts are spelled.
+- **Examples**:
+  - getUserId → get user I D
+  - macOS → mac O S
+  - msADV → M S A D V
+
+### R28: Citation keys
+
+- **Decision**: The brackets of a citation key are silent and the key is spoken by the normal rules. FIPS is on the
+  list of acronyms said as words.
+- **Examples**:
+  - [FIPS140] → Fips one forty
+  - [RFC8446] → R F C eight four four six
+
+### R29: A number followed by s
+
+- **Decision**: A time cue (wait, after, timeout, every) gives seconds; a decade is the plural of the year; otherwise
+  the plural of the digit.
+- **Examples**:
+  - Wait 5s → Wait five seconds
+  - the 1990s → the nineteen nineties
+  - two 6s → two sixes
+
+### R30: Caret exponents
+
+- **Decision**: `^2` is "squared", `^3` is "cubed", any other exponent is "to the" and an ordinal, with no "power".
+- **Examples**:
+  - x^2 → x squared
+  - 10^100 → ten to the one hundredth
+  - 2^10 → two to the tenth
+
+## Technical decisions of the review round (2026-12-12)
+
+These decisions settle the groups of rows that were still open after round 2. They were taken by the reviewing
+engineer under the five principles, are numbered `R31` to `R41` so the `basis` column can name them, and should be
+verified by the owner.
+
+### R31: Plural initialisms
+
+- **Decision**: The plural of a spelled initialism is its letters followed by a plain `s`, the form to verify with the
+  phonemizer; a possessive keeps `'s`.
+- **Examples**:
+  - CEOs → C E Os
+  - CEO's office → C E O's office
+
+### R32: Bare numbers with no cue
+
+- **Decision**: With no cue (R16), a round hundred from 1100 to 9900 is "N hundred", any other number is a full
+  cardinal (Q26).
+- **Examples**:
+  - 1500 → fifteen hundred
+  - 1501 → one thousand five hundred one
+
+### R33: Super Bowl numerals
+
+- **Decision**: Super Bowl is a clear Roman context: every valid numeral reads as a number, a lone L or C too.
+- **Examples**:
+  - Super Bowl L → Super Bowl fifty
+
+### R34: Slash between institution names
+
+- **Decision**: Q16 applies: letter or name pairs that are not on the compound list say "slash".
+- **Examples**:
+  - ACME/DOE → ACME slash D O E
+
+### R35: One-digit year-range ending
+
+- **Decision**: A year range is read as written (Q20); no century or digit is added.
+- **Examples**:
+  - 1726-7 → seventeen twenty six to seven
+
+### R36: Leading decimal point
+
+- **Decision**: `.5` is "zero point five", except in a batting average (Q19).
+- **Examples**:
+  - .5 → zero point five
+  - .300 batting average → point three hundred
+
+### R37: Abbreviation period at a sentence end
+
+- **Decision**: The abbreviation period is absorbed and the sentence period is kept.
+- **Examples**:
+  - It starts at 5 P. M. → It starts at five P M.
+
+### R38: Hyphens in number-unit compounds
+
+- **Decision**: The hyphen is silent in the spoken form.
+- **Examples**:
+  - 12-month → twelve month
+
+### R39: Leading bullets
+
+- **Decision**: A leading `*`, `-` or bullet is silent.
+- **Examples**:
+  - - Buy 3 eggs → Buy three eggs
+
+### R40: `0x` prefix
+
+- **Decision**: `0x` is "hex", then the digits one by one.
+- **Examples**:
+  - 0xFF → hex F F
+
+### R41: Written "of a"
+
+- **Decision**: A fraction keeps what is written: "of a" is not added and not removed.
+- **Examples**:
+  - 1/2 mile → one half mile
+  - 1/2 of a cup → one half of a cup
+
+### R42: Scores and records
+
+- **Decision**: A score or record reads "to" (Q24), with "zero" for 0.
+- **Examples**:
+  - went 5-0 → went five to zero
+  - won 4-2 → won four to two
+
+### R43: Placeholder ranges
+
+- **Decision**: A numeric range inside a placeholder reads "to"; the brackets are silent (R23).
+- **Examples**:
+  - `<0-903>` → zero to nine hundred three
