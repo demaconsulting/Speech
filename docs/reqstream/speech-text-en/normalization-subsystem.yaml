@@ -433,7 +433,6 @@ sections:
               finds any recorded reading changed, and shall let that record be rewritten only by an
               explicit update request, so that a change of the normalizer is reviewed against the
               corpus's ideal spoken text before the record is renewed.
-            tags: [quality]
             justification: |
               The examples corpus (data/normalization-examples/examples.tsv) is the evidence for a
               rewrite of the normalizer and holds the ideal spoken text of each input next to what

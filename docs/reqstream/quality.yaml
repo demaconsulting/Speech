@@ -206,3 +206,15 @@ sections:
           evidence is carried by their tests.
         children:
           - Speech-OTS-TextLint-SpellCheck
+
+      - id: Speech-Quality-NormalizationExamples
+        title: >-
+          The repository shall keep a labeled corpus of normalization examples and fail its tests
+          when the recorded readings of the text normalizer change.
+        tags: [quality]
+        justification: |
+          The labeled corpus is the evidence for the rewrite of the text normalizer, and a silent
+          change of a recorded reading would make the measured gap to the labels wrong. Satisfied
+          by its children: verification evidence is carried by their tests.
+        children:
+          - SpeechTextEn-Normalization-ExamplesSnapshot
