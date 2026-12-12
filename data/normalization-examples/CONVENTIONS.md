@@ -726,7 +726,7 @@ The owner closed the last open groups of the catalog review. The numbers `R44` t
   - Twenty-five people came. → Twenty five people came.
   - 25 people came. → Twenty five people came.
 
-### R45: `No.`
+### R45: The `No.` abbreviation
 
 - **Decision**: `No.` before a number is "number"; `No.` after `the` is the noun "number"; a sentence-initial `No.`
   with no number after it is the word "no".
@@ -762,7 +762,7 @@ The owner closed the last open groups of the catalog review. The numbers `R44` t
 - **Decision**: A leading `#` followed by a space at the start of a line is a markdown heading marker and is silent,
   also before a number.
 - **Examples**:
-  - # 5 Results → Five Results
+  - `# 5 Results` → Five Results
 
 ### R50: Leading-zero ordinal
 
