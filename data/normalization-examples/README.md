@@ -2,8 +2,9 @@
 
 `examples.tsv` is a corpus of English text-normalization examples for DemaConsulting.Speech. It is **evidence for a
 future rewrite** of the normalizer (`src/DemaConsulting.Speech.Text.En`): the examples are the truth, the current code
-is not. Later steps add real-text and generated examples, derive simple ideas and patterns from them, and rewrite the
-normalizer from those ideas.
+is not. Real-text and generated examples were added to the tests' examples; ideas and patterns are derived from them,
+and the normalizer is rewritten from those ideas. The labels follow the owner's decisions in
+[CONVENTIONS.md](CONVENTIONS.md), which is the specification seed for that rewrite.
 
 ## Labeling standard
 
@@ -25,12 +26,24 @@ U+0020, a combining mark or a lone surrogate is written `\uXXXX` (as in the gold
 | ------ | ------- |
 | `id` | Stable id, `ex-000001` and up; never reused. |
 | `input` | A natural sentence (not a bare token). |
-| `ideal` | The ideal spoken text of the whole sentence per the labeling standard. |
+| `ideal` | The FINAL ideal spoken text of the whole sentence per the labeling standard and the conventions. |
 | `tags` | One or more category tags, comma separated. |
 | `source` | Test method, golden row, finding id (`L122-17`), `class:<id>` or table entry. |
-| `status` | `test-labeled`, `finding` or `needs-label` (below). |
+| `status` | Where the example came from (below). |
 | `current` | What the current normalizer speaks for `input`, written by the snapshot test. |
-| `note` | Optional: why the example exists or the lesson. |
+| `note` | Optional: why the example exists or the lesson; `question:` marks an open question. |
+| `basis` | Why `ideal` is what it is (below). |
+
+### Basis values
+
+Two labelers (the author and a second, blind model) labeled every input; the disagreements were classified, the owner
+decided the convention questions (`CONVENTIONS.md`), and the final `ideal` was set for every row under them.
+
+- `agreed`: both labelers agreed and no convention changed the reading.
+- `convention:Qn`: a decision of `CONVENTIONS.md` decided or changed the label; several decisions are joined with `+`
+  (`convention:Q5+Q8b`).
+- `resolved`: the labelers disagreed because one of them erred; the correct reading was taken.
+- `judged`: an unclear row, decided by the principles with no specific decision applying.
 
 ### Status values
 
@@ -50,9 +63,9 @@ U+0020, a combining mark or a lone surrogate is written `\uXXXX` (as in the gold
 
 ### Notes
 
-A note starts with `disagree:` when `ideal` and `current` differ (ignoring white space): it says which one is right by
-the labeling standard and why. A note starting with `question:` flags something the owner should judge. `ideal revised
-after review` marks a row whose ideal was corrected after comparing it with `current`.
+A note says why the example exists or what it teaches (for example `pair[Y01]: year after "in"`). A note starting with
+`question:` flags a case no decision answers, for the owner to judge. The `disagree:` notes of the earlier steps are
+gone: the final `ideal` is settled, so a difference from `current` is simply the gap the rewrite has to close.
 
 ### Tags
 
