@@ -23,7 +23,7 @@ public sealed class NormalizationExamplesTests
     private static readonly string[] Header = ["id", "input", "ideal", "tags", "source", "status", "current", "note"];
 
     /// <summary>The status values of the examples file.</summary>
-    private static readonly string[] Statuses = ["test-labeled", "finding", "needs-label"];
+    private static readonly string[] Statuses = ["test-labeled", "finding", "needs-label", "real-labeled", "model-authored"];
 
     /// <summary>Proves the normalizer speaks every example input as the file's <c>current</c> column records (or rewrites that column when <c>SPEECH_UPDATE_EXAMPLES=1</c>).</summary>
     [Fact]
@@ -67,7 +67,7 @@ public sealed class NormalizationExamplesTests
 
             rows++;
             CheckRow(columns, i + 1, ids, failures);
-            var actual = Escape(NormalizationHarness.Normalize(Unescape(columns[1])).ApplySpokenForms());
+            var actual = Escape(Speak(Unescape(columns[1])));
             if (!update && columns[6] != actual)
             {
                 failures.Add($"{columns[0]}: input '{columns[1]}' now gives '{actual}' but the file records '{columns[6]}'");
@@ -85,6 +85,25 @@ public sealed class NormalizationExamplesTests
         // Assert
         Assert.True(rows > 0, "the examples file has no rows");
         Assert.True(failures.Count == 0, $"{failures.Count} problem(s); set {UpdateVariable}=1 to refresh the current column:{Environment.NewLine}{string.Join(Environment.NewLine, failures.Take(25))}");
+    }
+
+    /// <summary>
+    ///     Speaks a text through the current normalizer, as the golden-file test does. A text the normalizer throws on
+    ///     is recorded as <c>!EXCEPTION TypeName</c>, so a defect found by an example is evidence, not a failure of the file.
+    /// </summary>
+    /// <param name="text">The unescaped input.</param>
+    /// <returns>The spoken text, or the exception marker.</returns>
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "Any failure of the normalizer on an example is recorded in the file as evidence.")]
+    private static string Speak(string text)
+    {
+        try
+        {
+            return NormalizationHarness.Normalize(text).ApplySpokenForms();
+        }
+        catch (Exception ex)
+        {
+            return "!EXCEPTION " + ex.GetType().Name;
+        }
     }
 
     /// <summary>
