@@ -159,6 +159,18 @@ internal readonly record struct NormalizationToken(int Start, int Length, bool S
 internal readonly record struct NormalizedSpan(int Start, int Length, string Spoken, NormalizationKind Kind, bool Spelled = false)
 {
     /// <summary>
+    ///     Gets the idea of <c>data/normalization-examples/IDEAS.md</c> that produced the words (<c>I-31</c>); empty for a span
+    ///     of the old recognizers, which do not record it.
+    /// </summary>
+    internal string IdeaId { get; init; } = string.Empty;
+
+    /// <summary>
+    ///     Gets the rule that decided the reading: a rule of the decision table (<c>T-08.7</c>, a default is <c>T-10.default</c>),
+    ///     a prepare-stage character rule (<c>P-01</c>) or a user directive (<c>D-0</c>); empty for a span of the old recognizers.
+    /// </summary>
+    internal string RuleId { get; init; } = string.Empty;
+
+    /// <summary>
     ///     Gets the exclusive end offset of the span.
     /// </summary>
     internal int End => Start + Length;

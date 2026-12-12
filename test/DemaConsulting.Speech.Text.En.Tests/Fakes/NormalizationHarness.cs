@@ -109,6 +109,22 @@ internal static class NormalizationHarness
     }
 
     /// <summary>
+    ///     Normalizes a text with a given engine of the new normalizer, over the real tokenizer's tokens exactly as the analyzer
+    ///     feeds the normalizer.
+    /// </summary>
+    /// <param name="engine">The engine.</param>
+    /// <param name="text">The text; placeholders are neutralized first.</param>
+    /// <param name="classifyClitics">Whether to classify clitics.</param>
+    /// <param name="directives">User override directives resolved to token indices; none when null.</param>
+    /// <param name="dateOrder">The day/month order of an ambiguous numeric date; month first by default.</param>
+    /// <returns>The aligned result over the neutralized text.</returns>
+    public static AlignedText NormalizeWith(NormalizationEngine engine, string text, bool classifyClitics = false, TokenDirective[]? directives = null, DateFieldOrder dateOrder = DateFieldOrder.MonthFirst)
+    {
+        var neutralized = Neutralize(text);
+        return engine.Normalize(neutralized, Tokenize(neutralized), classifyClitics, CancellationToken.None, directives, dateOrder);
+    }
+
+    /// <summary>
     ///     Resolves a dictionary against a text with the real tokenizer and normalizes the text
     ///     with the resulting directives, exactly as the analyzer does.
     /// </summary>
