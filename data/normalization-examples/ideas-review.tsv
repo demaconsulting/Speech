@@ -7,25 +7,17 @@ ex-000023	conflict	T-10.6: I-46 over I-52
 ex-000053	conflict	T-08.9: I-49 over I-58
 ex-000093	conflict	T-09.2: I-42 over I-41
 ex-000216	conflict	T-10.5: I-31 over I-46
-ex-000289	misfit	no noun after 1,989's and 2134's: T-16.3 plural, label possessive
-ex-000295	misfit	sentence-initial number not capitalized, I-67
-ex-000355	misfit	I-40: value decides, so 01st is first; label says zero first
 ex-000495	conflict	T-10.5: I-31 over I-46
 ex-000601	conflict	T-03.6: I-19 over I-25
 ex-000672	misfit	T-04.9 would read a range; label is dash identifier
 ex-000709	conflict	T-04.3: I-21 over I-04
 ex-000826	misfit	I-43 lists 1_000 as a plain number; label speaks underscore
 ex-000931	partial	non-3 comma grouping has no rule; add to I-43
-ex-000958	misfit	I-40: value decides, so 01st is first; label says zero first
 ex-000960	partial	decimal ordinal 1.5th has no rule; add to I-40
 ex-000980	partial	R29 lacks signed number plus s (no time cue): add seconds
-ex-001006	misfit	sentence-initial number not capitalized, I-67
-ex-001033	misfit	no noun after 1989's: T-16.3 plural, label possessive
-ex-001054	misfit	sentence-initial number not capitalized, I-67
 ex-001343	conflict	T-06.1: I-27 over I-26
 ex-001348	conflict	T-15.2: I-29 over I-26
 ex-001446	conflict	T-13.3: I-25 over I-13
-ex-001454	misfit	number starts a sentence but is not capitalized (I-67)
 ex-001456	misfit	stray period after May: date or sentence end undecided
 ex-001485	conflict	T-11.5: I-57 over I-34
 ex-001486	partial	add open-ended number dash (5–) to T-11; undecided
@@ -42,14 +34,11 @@ ex-001693	conflict	T-03.6: I-19 over I-25
 ex-001695	conflict	T-03.6: I-19 over I-25
 ex-001698	conflict	T-03.1: I-19 over I-25
 ex-001715	conflict	T-05.6: I-37 over I-33
-ex-001808	misfit	T-12.1 drops a line-start hash as markdown; label says number
-ex-001810	misfit	T-12.1 drops a line-start hash as markdown; label says number
 ex-001905	conflict	T-07.3: I-45 over I-35
 ex-001955	misfit	valid numerals MIX, MI, DC, MD after Class are spelled; T-09.3 says cardinal
 ex-001988	partial	pronoun I after a regnal name before a verb stays; add cue rule to T-09.2
 ex-001994	partial	pronoun I after a title before a verb stays; add cue rule to T-09.2
 ex-001996	partial	Henry V. It: sentence start versus surname after V. has no rule in T-09.2
-ex-002151	misfit	US at a sentence start: T-08.9 says word, label spells U S
 ex-002209	partial	near-miss chat forms (fwiwx, btwn) are not on the chat list; add rule to T-10.2
 ex-002376	misfit	T-05.8 says numerator 20 or more reads over; label names it
 ex-002380	conflict	T-05.7: I-33 over I-36 (won cue); table order puts score first
@@ -57,13 +46,8 @@ ex-002381	conflict	T-05.7: I-33 over I-36 (won cue); table order puts score firs
 ex-002412	conflict	T-10.4: I-47 over I-50 (w/o)
 ex-002439	misfit	math digit left unfolded; I-01 folds look-alike digits
 ex-002442	misfit	math digit left unfolded; I-01 folds look-alike digits
-ex-002463	misfit	sentence-initial number not capitalized (I-67)
-ex-002590	misfit	WW1 is not on the expansion list (Q6 names only WWI, WWII)
-ex-002591	misfit	WW2 is not on the expansion list (Q6 names only WWI, WWII)
 ex-002677	partial	add rule: vowel-less L-15 word BY stays a word outside shouted text
 ex-002877	misfit	T-09.3: letter code before a numeral reads cardinal; label spells I V
-ex-003046	misfit	T-08.9 reads sentence-start US as the word; label spells U S
-ex-003150	misfit	T-08.9 reads sentence-start US as the word; label spells U S
 ex-003660	partial	zone-list hyphens spoken as commas; add a list rule to I-57
 ex-003698	conflict	T-12.5: I-43 over I-04
 ex-003703	misfit	bare 1873 has no year cue (R16, R32); label reads a year
@@ -73,7 +57,6 @@ ex-003710	partial	bare 77 2 W read degrees and minutes; I-38 needs a no-mark sha
 ex-003713	partial	PCPN and PK WND need L-04 entries
 ex-003719	partial	trailing zone-list hyphen: add an I-57 rule
 ex-003720	partial	zone-list hyphen separators: add an I-57 rule (3660 uses commas)
-ex-003817	misfit	I-57 leaves a hyphen between words unchanged; label drops it
 ex-003896	partial	spaced dash between clock readings has no rule; minus (I-44) or a pause
 ex-003899	partial	column pause commas have no rule; add a table-row rule to I-02
 ex-003900	partial	column pause commas have no rule; add a table-row rule to I-02
@@ -82,10 +65,7 @@ ex-003920	conflict	T-11.1: I-22 over I-23
 ex-003921	conflict	T-11.1: I-22 over I-23
 ex-003942	conflict	T-11.1: I-22 over I-23
 ex-003965	conflict	T-11.1: I-22 over I-23
-ex-004007	misfit	I-06 drops a unit repeated in parentheses; label spells cfs
-ex-004014	misfit	I-06 drops a unit repeated in parentheses; label repeats it
 ex-004016	partial	typo 6, 000 (comma space) read as thousands; add to I-43
-ex-004048	misfit	I-06 drops a unit repeated in parentheses; label repeats it
 ex-004196	misfit	T-02.1 says digits after letter code; label groups 855 (R24)
 ex-004208	misfit	T-00.2 excludes unpadded 2-digit-year dash date; label reads date
 ex-004248	misfit	T-02.1 says digits after letter code; label groups 452 (R24)
@@ -114,11 +94,7 @@ ex-005300	conflict	T-05.7: I-33 over I-37 ("of the files" beats counter noun)
 ex-005361	conflict	T-03.1: I-19 over I-64 (Python on L-18, twelve not one two)
 ex-005409	conflict	T-10.2: I-48 over I-50 (TL;DR on both lists)
 ex-005491	conflict	T-11.5: I-57 over I-17 (region id us-east-1, silent hyphens)
-ex-005579	misfit	No. before a digit is "number" even after "the"; I-13 says word
 ex-005790	conflict	T-01.2: I-43 over I-10
-ex-006115	misfit	dimension "by" label, but T-07.4 idiom 24x7 would win over T-07.5
-ex-006118	misfit	10x as adjective: no rule; T-07.6 would say "times"
-ex-006148	misfit	No. before "of" expands to number although I-13 keeps it after "the"
 ex-006261	partial	add plural s suffix after a fraction (3/4s) to I-33, dropped
 ex-006262	partial	add ths suffix after a fraction (3/4ths) to I-33, names the denominator
 ex-006297	conflict	T-05.4: I-37 over I-25 (idiom must precede T-05.1)
@@ -158,6 +134,4 @@ ex-009034	conflict	T-03.9: I-19 over I-64 (or later after a two-group number)
 ex-009191	misfit	R4 reads ISO date naturally; I-17 and T-14.2 keep digits in paths
 ex-009382	misfit	Q3 fallback reads ERR and ENT as words; label spells all
 ex-009638	conflict	T-05.4: I-37 over I-25 (post-9/11 idiom beats date)
-ex-009771	misfit	I-13 keeps No. a word after the; label says Number
-ex-009772	misfit	I-13 keeps No. a word after the; label says Number
 ex-009803	partial	add aircraft model dash ids (737-800) to L-17 and T-04
