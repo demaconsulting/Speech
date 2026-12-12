@@ -1,10 +1,10 @@
 # Normalization ideas
 
 This catalog is the **specification step before the rewrite** of the English text normalizer
-(`src/DemaConsulting.Speech.Text.En`). It is derived from the labeled corpus in
-[examples.tsv](examples.tsv) and the owner's decisions in [CONVENTIONS.md](CONVENTIONS.md) (round 1 `Q1` to `Q35`,
-round 2 `R1` to `R25`, round 2 wins); the existing normalizer code was deliberately not consulted. The `ideas` column
-of `examples.tsv` records, for every row, the ideas below that produce its `ideal`.
+(`src/DemaConsulting.Speech.Text.En`). It is derived from the labeled corpus in [examples.tsv](examples.tsv) and the
+owner's decisions in [CONVENTIONS.md](CONVENTIONS.md) (round 1 `Q1` to `Q35`, round 2 `R1` to `R30`, technical decisions
+`R31` to `R43`, owner decisions `R44` to `R51`; the later decision wins); the existing normalizer code was deliberately
+not consulted. The `ideas` column of `examples.tsv` records, for every row, the ideas below that produce its `ideal`.
 
 > Status: derived in three passes over all 9,812 rows, then revised after an independent review and the owner's
 > round-2 decisions: one explicit [Decision table](#decision-table) replaces the prose precedence, the zero rule is

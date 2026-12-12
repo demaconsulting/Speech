@@ -134,6 +134,11 @@ normalizes, away from its two ends, exactly as the same repetitions do in a shor
 concurrent and repeated normalization of one text gives identical results; and a cancellation during normalization
 ends the analysis with `OperationCanceledException` and no diagnostics.
 
+**Examples snapshot** (`ExamplesSnapshot`). Every row of `data/normalization-examples/examples.tsv` has a
+well-formed record (header, unique id, non-empty input and ideal, known status, valid basis and ideas) and the
+normalizer speaks its input as the `current` column records; a changed reading fails the test and names the row, and
+only `SPEECH_UPDATE_EXAMPLES=1` rewrites the column. The `ideal` column is never compared.
+
 ### Test Scenarios
 
 #### Golden files
@@ -159,7 +164,8 @@ unescaped input at the golden-file boundary (the real tokenizer, then `ApplySpok
 equals the `current` column, naming every row that changed; it also checks the file format (header, unique ids, a
 non-empty input and ideal, a known status and a valid basis). The `ideal` column is evidence for a future rewrite and is
 never compared. With the environment variable `SPEECH_UPDATE_EXAMPLES=1` the test rewrites the `current` column instead.
-The test pins the current readings, so it extends no requirement: it is listed with the span contract tests.
+The test pins the current readings and verifies `ExamplesSnapshot`; it does not verify the span contract, because it
+compares only the rendered text.
 
 #### Web addresses and identifiers
 

@@ -26,7 +26,7 @@ public sealed class NormalizationExamplesTests
     /// <summary>The pattern of the ideas column: none, gap or the ids of the ideas of IDEAS.md joined with <c>+</c>.</summary>
     private static readonly Regex IdeasPattern = new(@"^(none|gap|I-\d\d(\+I-\d\d)*)$", RegexOptions.CultureInvariant);
 
-    /// <summary>The pattern of a basis: agreed, resolved, judged or the numbers of the decisions of CONVENTIONS.md (Q1 to Q35, R1 to R43) that set the label.</summary>
+    /// <summary>The pattern of a basis: agreed, resolved, judged or the numbers of the decisions of CONVENTIONS.md (Q1 to Q35, R1 to R51) that set the label.</summary>
     private static readonly Regex BasisPattern = new(@"^(agreed|resolved|judged|convention:(Q([1-9]|[12][0-9]|3[0-5])b?|R([1-9]|[1-4][0-9]|5[01]))(\+(Q([1-9]|[12][0-9]|3[0-5])b?|R([1-9]|[1-4][0-9]|5[01])))*)$", RegexOptions.CultureInvariant);
 
     /// <summary>The status values of the examples file.</summary>
@@ -195,7 +195,7 @@ public sealed class NormalizationExamplesTests
             }
             else if (rune.Value == ' ' || IsPlain(rune))
             {
-                builder.Append(rune.ToString());
+                builder.Append(rune);
             }
             else if (rune.Value == '\t')
             {
@@ -270,9 +270,16 @@ public sealed class NormalizationExamplesTests
                     builder.Append('\\');
                     break;
                 case 'u' when i + 4 <= cell.Length:
-                    builder.Append((char)int.Parse(cell.AsSpan(i, 4), NumberStyles.HexNumber, CultureInfo.InvariantCulture));
+                    if (!int.TryParse(cell.AsSpan(i, 4), NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out var unit))
+                    {
+                        throw new InvalidDataException($"Malformed \\u escape '\\u{cell.Substring(i, 4)}' in '{cell}'.");
+                    }
+
+                    builder.Append((char)unit);
                     i += 4;
                     break;
+                case 'u':
+                    throw new InvalidDataException($"Truncated \\u escape in '{cell}'.");
                 default:
                     throw new InvalidDataException($"Unknown escape '\\{escape}' in '{cell}'.");
             }

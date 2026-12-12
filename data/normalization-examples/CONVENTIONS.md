@@ -346,8 +346,10 @@ round 1" lists the places. A `basis` such as `convention:Q26+R16` names both.
 
 ## Round 2 decisions (2026-12-12)
 
-These decisions follow the independent review of `IDEAS.md`. They extend and refine the decisions above and win
-where the two conflict. Their number (`R1` to `R25`) is stable and never reused.
+These decisions follow the independent review of `IDEAS.md`. They extend and refine the decisions above and win where
+the two conflict. Their number (`R1` to `R30`) is stable and never reused. The decisions `R31` to `R43` (technical
+decisions) and `R44` to `R51` (owner decisions of the third review) follow in their own sections and refine these
+rounds.
 
 ### Where round 2 overrides round 1
 

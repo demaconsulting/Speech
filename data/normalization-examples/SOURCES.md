@@ -327,9 +327,10 @@ Part files: `cdcblsfr-1.tsv` (BLS), `cdcblsfr-2.tsv` (Federal Register), `cdcbls
 
 ## Project Gutenberg books: Doyle and Verne
 
-text was used; no Project Gutenberg header, footer, license or catalog text appears in any row. Rows keep the real
-typography (curly quotes, em dashes, £); the italics markup `_x_` in the Gutenberg text was removed from inputs, and
-a bracketed footnote marker (`[1]`) is kept in one input and dropped in its ideal.
+Only the body text of the books (the story text between the Project Gutenberg start and end markers) was used; no
+Project Gutenberg header, footer, license or catalog text appears in any row. Rows keep the real typography (curly
+quotes, em dashes, £); the italics markup `_x_` in the Gutenberg text was removed from inputs, and a bracketed footnote
+marker (`[1]`) is kept in one input and dropped in its ideal.
 
 ### PG103-verne-80days
 
@@ -409,9 +410,9 @@ Total rows: 268, all `real-labeled`.
 ## Project Gutenberg books: cookbook, Thoreau and Dana
 
 All three texts were downloaded with `Invoke-WebRequest` from `https://www.gutenberg.org/cache/epub/<id>/pg<id>.txt`
-into boilerplate were excluded. Sentences were trimmed to short clauses where noted in the part files; markup residue
-(`_italics_`, `=bold=`, `C_{6}H_{12}O_{6}` subscripts) was flattened. Curly quotes and apostrophes in the source were
-kept.
+into a local working folder; the Project Gutenberg header, footer, license and catalog boilerplate of each file was
+excluded. Sentences were trimmed to short clauses where noted in the part files; markup residue (`_italics_`, `=bold=`,
+`C_{6}H_{12}O_{6}` subscripts) was flattened. Curly quotes and apostrophes in the source were kept.
 
 ### PG65061-boston-cookbook
 

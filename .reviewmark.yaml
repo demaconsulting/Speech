@@ -3630,6 +3630,8 @@ reviews:
       - "data/normalization-examples/SOURCES.md"                           # sources and licenses of the real-text examples
       - "data/normalization-examples/CONVENTIONS.md"                       # the owner's decisions on how text is read aloud
       - "data/normalization-examples/examples.tsv"                         # normalization examples (ideal and current readings)
+      - "data/normalization-examples/IDEAS.md"                             # catalog of the ideas that explain the ideal readings
+      - "data/normalization-examples/ideas-review.tsv"                     # rows flagged by the ideas review
       - "test/DemaConsulting.Speech.Text.En.Tests/TestData/normalization-cases.tsv"  # golden test data
       - "test/DemaConsulting.Speech.Text.En.Tests/TestData/number-cases.tsv"  # numeric golden test data
       - "test/DemaConsulting.Speech.Text.En.Tests/Fakes/NormalizationHarness.cs"

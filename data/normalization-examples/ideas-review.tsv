@@ -79,7 +79,7 @@ ex-004950	misfit	Roman II after a recipe name has no head-word cue (T-09.3)
 ex-005078	conflict	T-11.5: I-57 over I-17 (argument global-packages, silent hyphen)
 ex-005150	misfit	repo id has a slash: T-11.2 says dash; label silent (R14)
 ex-005151	conflict	T-11.5: I-57 over I-17 (kebab id silent hyphens)
-ex-005156	conflict	
+ex-005156	conflict	T-11.5: I-57 over I-17 (hyphens inside the model id are silent, R14); T-03.1: I-19 over I-64 (v0.19 is a version, not a decimal)
 ex-005157	conflict	T-04.1: I-25 over I-22 (date inside kebab id)
 ex-005161	conflict	T-11.5: I-57 over I-17 (command name speech-cli, silent hyphen)
 ex-005162	conflict	T-11.5: I-57 over I-17 (kebab id voice-zero-1.0, silent hyphens)
