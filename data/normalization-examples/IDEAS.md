@@ -67,11 +67,11 @@ matches decides, and the last rule of every group is the default.
 - **Also**: Dot leaders before a figure are dropped; a ditto mark repeats the word above it (`” ` after `10 days`
   "days").
 - **Decided by**: T-12.
-- **Coverage**: 32 rows (0.3%); flagged: 0 conflict, 0 misfit, 0 partial.
+- **Coverage**: 34 rows (0.3%); flagged: 0 conflict, 0 misfit, 0 partial.
 - **Examples**:
   - ex-006539: `### Known issues in 1.2` -> `Known issues in one point two`
-  - ex-009416: `## Version 2.0 notes` -> `Version two point zero notes`
-  - ex-005017: `Hinges and screws,...............  0.14` -> `Hinges and screws, zero point one four`
+  - ex-005423: `## Changes in v2.3.1` -> `Changes in version two point three point one`
+  - ex-009415: `# Getting started with the CLI` -> `Getting started with the C L I`
 - **Known exceptions**: none flagged.
 
 ### I-03 HTML entities, tags and placeholders
@@ -127,15 +127,15 @@ matches decides, and the last rule of every group is the default.
 
 - **Statement**: A number written as words and again as figures in parentheses, in either order, is spoken once when
   the values agree and both when they differ (Q18).
-- **Trigger**: `one (1) light`, `3 (three)`, `twenty-five (25)`, `eight point five (8.50)`, `half (1/2)`, `(lbs.)`
-  after the unit it repeats.
-- **Output**: The first form only; a unit repeated in parentheses is dropped; unequal values keep both.
+- **Trigger**: `one (1) light`, `3 (three)`, `twenty-five (25)`, `eight point five (8.50)`, `half (1/2)`.
+- **Output**: The first form only; unequal values keep both. A converted value or a repeated unit in parentheses is
+  not a restated number: I-31 speaks it (R47).
 - **Decided by**: none (no competing idea).
 - **Coverage**: 51 rows (0.5%); flagged: 0 conflict, 0 misfit, 0 partial.
 - **Examples**:
   - ex-000533: `one half (1/2) here` -> `one half here`
-  - ex-001859: `They waited with three (3) hours to spare.` -> `They waited with three hours to spare.`
-  - ex-001864: `Read page one (2) here.` -> `Read page one (two) here.`
+  - ex-006134: `We need seven (7) copies and four (4) binders.` -> `We need seven copies and four binders.`
+  - ex-001876: `Take 1/2 (one half) here.` -> `Take one half here.`
 - **Known exceptions**: none flagged.
 
 ### I-07 List and heading labels
@@ -174,24 +174,22 @@ matches decides, and the last rule of every group is the default.
 - **Statement**: A bare digit group of 3 or more digits is an identifier after an identifier cue and a value
   everywhere else (Q5, Q8, Q26, R16).
 - **Trigger**: 3 or more digits with no separator or sign.
-- **Cues**: Identifier words before it (L-10: Flight, Room, Form, Model, RFC, Route, Section, Chapter, Item, Order,
-  Account, `#`, `No.`); a street number before a street type; service codes (L-17) are digit by digit; a quantity
+- **Cues**: Identifier words before it (L-10: Flight, Room, Form, Model, RFC, Route, Bay, badge, Section, Chapter, Item,
+  Order, Account, `#`, `No.`); a street number before a street type; service codes (L-17) are digit by digit; a quantity
   word before (`over`, `nearly`, `only`), a counter word (`Vol.`, `p.`), a counted noun, unit, `%` or magnitude word
   after, a comma or a currency sign mean a value.
 - **Output**: Value: cardinal (I-59) or, for a round hundred before a counted noun, "N hundred" (I-61). Identifier:
   grouped reading (I-61) or digits (I-60); line and page numbers are grouped like identifiers (R12).
 - **Decided by**: T-01.
-- **Coverage**: 460 rows (4.7%); flagged: 4 conflict, 5 misfit, 0 partial.
+- **Coverage**: 460 rows (4.7%); flagged: 4 conflict, 1 misfit, 0 partial.
 - **Examples**:
   - ex-000285: `by 2000 votes` -> `by two thousand votes`
   - ex-001052: `Sales were reported in 2134 % terms.` ->
     `Sales were reported in two thousand one hundred thirty four percent terms.`
-  - ex-005748: `The Xbox 360 and the Nintendo 64 are still popular.` ->
-    `The Xbox three sixty and the Nintendo sixty four are still popular.`
-- **Known exceptions** (5 rows labeled against the rule or an open decision):
-  - ex-000289: no noun after 1,989's and 2134's: T-16.3 plural, label possessive
-  - ex-000295: sentence-initial number not capitalized, I-67
-  - ex-001006: sentence-initial number not capitalized, I-67
+  - ex-007203: `The diner is at 110 Broad St. across from the park.` ->
+    `The diner is at one ten Broad Street across from the park.`
+- **Known exceptions** (1 row labeled against the rule or an open decision):
+  - ex-004950: Roman II after a recipe name has no head-word cue (T-09.3)
 
 ### I-10 Year cue
 
@@ -210,16 +208,13 @@ matches decides, and the last rule of every group is the default.
 - **Also**: A dateline year after a place (`Boston, ..., 1771`) is a year; `population`, `total` and similar nouns
   before `of` make a value (`population of 1812`).
 - **Decided by**: T-01, T-12.
-- **Coverage**: 536 rows (5.5%); flagged: 1 conflict, 5 misfit, 1 partial.
+- **Coverage**: 536 rows (5.5%); flagged: 1 conflict, 1 misfit, 1 partial.
 - **Examples**:
   - ex-005884: `In 1999.` -> `In nineteen ninety nine.`
-  - ex-009581: `Prior work agrees (Smith et al., 2020).` -> `Prior work agrees (Smith et al., twenty twenty).`
-  - ex-007375: `The ship sank at 41° 46' N, 50° 14' W in 1912.` ->
-    `The ship sank at forty one degrees forty six minutes north, fifty degrees fourteen minutes west in nineteen twelve.`
-- **Known exceptions** (3 rows labeled against the rule or an open decision):
-  - ex-001033: no noun after 1989's: T-16.3 plural, label possessive
-  - ex-001454: number starts a sentence but is not capitalized (I-67)
-  - ex-002463: sentence-initial number not capitalized (I-67)
+  - ex-005625: `The vase is dated c. 1250 by the museum.` -> `The vase is dated circa twelve fifty by the museum.`
+  - ex-005638: `The fort fell in 1066 AD according to one account.` ->
+    `The fort fell in ten sixty six A D according to one account.`
+- **Known exceptions**: none flagged.
 
 ### I-11 Attributive or predicate unit
 
@@ -264,19 +259,18 @@ matches decides, and the last rule of every group is the default.
 
 - **Statement**: Position decides an ambiguous abbreviation and an ordinary word keeps its meaning (Q31).
 - **Trigger**: A listed abbreviation (L-04) with or without a period.
-- **Cues**: Before a capitalized name: title or Saint; after a street or business name: street type or company; after
-  a name: suffix; after a number: unit; before chapter:verse: a book; `Mar.`, `Sun.`, `No.` stay words after `the`,
-  `not` or a pronoun; a bare listed abbreviation expands whatever follows; `Jan` without a period stays a name.
+- **Cues**: Before a capitalized name: title or Saint; after a street or business name: street type or company; after a
+  name: suffix; after a number: unit; before chapter:verse: a book; `Mar.` and `Sun.` stay words after `the`, `not` or a
+  pronoun; `No.` is "number" before a number and after `the`, the word "no" otherwise (R45); a bare listed abbreviation
+  expands whatever follows; `Jan` without a period stays a name.
 - **Output**: The expansion the position selects (L-04).
-- **Decided by**: T-13.
-- **Coverage**: 415 rows (4.2%); flagged: 15 conflict, 4 misfit, 1 partial.
+- **Decided by**: T-10, T-13.
+- **Coverage**: 415 rows (4.2%); flagged: 15 conflict, 1 misfit, 1 partial.
 - **Examples**:
   - ex-003092: `Dr. Smith` -> `Doctor Smith`
   - ex-009585: `The sec. hand moved 5 notches.` -> `The second hand moved five notches.`
-- **Known exceptions** (4 rows labeled against the rule or an open decision):
-  - ex-006148: No. before "of" expands to number although I-13 keeps it after "the"
+- **Known exceptions** (1 row labeled against the rule or an open decision):
   - ex-008249: T-13.1 would give March, five miles; label keeps the verb
-  - ex-009771: I-13 keeps No. a word after the; label says Number
 
 ### I-14 Dotted, slashed and dashed digit groups: which class
 
@@ -315,16 +309,14 @@ matches decides, and the last rule of every group is the default.
   noun makes `0.1 M` molar, `8 B` is bytes, a temperature verb (`boils`, `cools`) makes `373 K` kelvins, `g` after
   `pulled` or a turn noun is G force.
 - **Decided by**: none (no competing idea).
-- **Coverage**: 590 rows (6.0%); flagged: 5 conflict, 5 misfit, 5 partial.
+- **Coverage**: 590 rows (6.0%); flagged: 5 conflict, 2 misfit, 5 partial.
 - **Examples**:
   - ex-003215: `OK, let's go.` -> `Okay, let's go.`
-  - ex-000077: `IT support helps. It works.` -> `I T support helps. It works.`
-  - ex-005529: `The trail is 5 km long, or about 3 mi, with 300 m of climbing.` ->
-    `The trail is five kilometers long, or about three miles, with three hundred meters of climbing.`
-- **Known exceptions** (4 rows labeled against the rule or an open decision):
-  - ex-002151: US at a sentence start: T-08.9 says word, label spells U S
-  - ex-003046: T-08.9 reads sentence-start US as the word; label spells U S
-  - ex-003150: T-08.9 reads sentence-start US as the word; label spells U S
+  - ex-008534: `He rolled two 5s in a row.` -> `He rolled two fives in a row.`
+  - ex-002669: `Tune the AM radio and read the HTTP, FBI and CLI docs.` ->
+    `Tune the A M radio and read the H T T P, F B I and C L I docs.`
+- **Known exceptions** (1 row labeled against the rule or an open decision):
+  - ex-008512: T-08.3 reads in as the word; label says inches
 
 ## 3. Technical tokens
 
@@ -468,14 +460,13 @@ matches decides, and the last rule of every group is the default.
   I-60; `win-x64` "win X sixty four"; a Roman numeral after the code is a number with a spoken dash (`SCP-045-IV`
   "S C P zero four five dash four", R7).
 - **Decided by**: T-08, T-09, T-17.
-- **Coverage**: 647 rows (6.6%); flagged: 16 conflict, 4 misfit, 0 partial.
+- **Coverage**: 647 rows (6.6%); flagged: 16 conflict, 3 misfit, 0 partial.
 - **Examples**:
   - ex-001760: `Use version5 now.` -> `Use version five now.`
   - ex-009655: `Our 4-H club meets on Mondays.` -> `Our four H club meets on Mondays.`
-  - ex-000206: `Catch-22 and COVID-19 and F-16.` -> `Catch twenty two and COVID nineteen and F sixteen.`
-- **Known exceptions** (2 rows labeled against the rule or an open decision):
+  - ex-009656: `Add non-3D models to the list.` -> `Add non three D models to the list.`
+- **Known exceptions** (1 row labeled against the rule or an open decision):
   - ex-004248: T-02.1 says digits after letter code; label groups 452 (R24)
-  - ex-006118: 10x as adjective: no rule; T-07.6 would say "times"
 
 ### I-24 Chemical formula
 
@@ -505,12 +496,12 @@ matches decides, and the last rule of every group is the default.
   natural dates, comma-less; the year by I-62, a two-digit year as written (`oh five`); a shape with no valid
   month/day order (`13/13/2024`) is read as numbers with the separators.
 - **Decided by**: T-04, T-05, T-13.
-- **Coverage**: 706 rows (7.2%); flagged: 3 conflict, 5 misfit, 2 partial.
+- **Coverage**: 706 rows (7.2%); flagged: 3 conflict, 4 misfit, 2 partial.
 - **Examples**:
   - ex-000639: `5 Mar.` -> `the fifth of March.`
-  - ex-002497: `Mon. 5 Jan is near.` -> `Monday the fifth of January is near.`
-  - ex-005061: `Friday, May 8th, 1835. Arrived at San Diego.` ->
-    `Friday, May eighth, eighteen thirty five. Arrived at San Diego.`
+  - ex-002487: `Sun. Mar. 5 is late.` -> `Sunday March fifth is late.`
+  - ex-006283: `The hearing is set for 11/16 in the morning.` ->
+    `The hearing is set for November sixteenth in the morning.`
 - **Known exceptions** (1 row labeled against the rule or an open decision):
   - ex-001456: stray period after May: date or sentence end undecided
 
@@ -561,13 +552,12 @@ matches decides, and the last rule of every group is the default.
 - **Trigger**: 4 digits with a year cue (I-10); `20th century`; `'05`; `1995-97`; `mid-1990s`.
 - **Output**: I-62; `'05` "oh five"; `'00` "zero zero".
 - **Decided by**: none (no competing idea).
-- **Coverage**: 529 rows (5.4%); flagged: 2 conflict, 1 misfit, 1 partial.
+- **Coverage**: 529 rows (5.4%); flagged: 2 conflict, 0 misfit, 1 partial.
 - **Examples**:
   - ex-005808: `In '05 she graduated and moved to Boston.` -> `In oh five she graduated and moved to Boston.`
-  - ex-005716: `The war years (1914–1918) left deep scars.` ->
-    `The war years (nineteen fourteen to nineteen eighteen) left deep scars.`
-  - ex-004649: `At this time (1771) there are not less than five-and-twenty.` ->
-    `At this time (seventeen seventy one) there are not less than five-and-twenty.`
+  - ex-004464: `“It was in the early ’60’s at the diggings.` -> `“It was in the early sixties at the diggings.`
+  - ex-004698: `In the same way it shortened itself twenty-five miles at Black Hawk Point in 1699.` ->
+    `In the same way it shortened itself twenty five miles at Black Hawk Point in sixteen ninety nine.`
 - **Known exceptions**: none flagged.
 
 ### I-29 Currency
@@ -602,8 +592,8 @@ matches decides, and the last rule of every group is the default.
   - ex-000446: `She wrote % on the sign.` -> `She wrote percent on the sign.`
   - ex-006681: `It was a 100% increase, then 1,000% more.` ->
     `It was a one hundred percent increase, then one thousand percent more.`
-  - ex-003648: `.REST OF THIS AFTERNOON...Partly sunny with a 20 percent chance of rain.` ->
-    `.REST OF THIS AFTERNOON...Partly sunny with a twenty percent chance of rain.`
+  - ex-005214: `the combined change cost one word on the LibriSpeech subset (4.64% to 4.82%)` ->
+    `the combined change cost one word on the LibriSpeech subset (four point six four to four point eight two percent)`
 - **Known exceptions**: none flagged.
 
 ### I-31 Measure
@@ -611,18 +601,20 @@ matches decides, and the last rule of every group is the default.
 - **Statement**: A number followed by a unit is spoken with the unit's name, singular or plural by I-11 (Q21).
 - **Trigger**: Number and a symbol or abbreviation of L-05 (`km`, `ft.`, `kg`, `mph`, `°C`, `5'10"`, `m²`, `µg/m³`,
   `KB`, `GiB`, `kt`); a bare unit with no number.
-- **Output**: Number per I-43, unit per L-05 (compound units "per", "squared", "cubic"); a temperature says
+- **Output**: Number per I-43, unit per L-05 (compound units "per", "squared", "cubic"); a converted value in
+  parentheses is spoken in full after the first, the parentheses are pauses and no word is inserted (`2 m (6.6 ft)`
+  "two meters, six point six feet"); a unit symbol alone in parentheses after the unit it repeats is spoken as its
+  unit name (`(ft³/s)`, R47); a temperature says
   "degrees"; feet and inches "five foot ten"; a range says the unit once at the end (`65° to 68° F`); `per kg` is
   singular; a bare unit is expanded too.
 - **Decided by**: T-08, T-10, T-15.
-- **Coverage**: 1001 rows (10.2%); flagged: 9 conflict, 6 misfit, 6 partial.
+- **Coverage**: 1001 rows (10.2%); flagged: 9 conflict, 4 misfit, 6 partial.
 - **Examples**:
   - ex-001214: `The limit is five kg.` -> `The limit is five kilograms.`
   - ex-000453: `He pointed at 1.0 kg again.` -> `He pointed at one point zero kilograms again.`
   - ex-008624: `Gravity pulls at 9.8 m/s² near the ground.` ->
     `Gravity pulls at nine point eight meters per second squared near the ground.`
-- **Known exceptions** (1 row labeled against the rule or an open decision):
-  - ex-004048: I-06 drops a unit repeated in parentheses; label repeats it
+- **Known exceptions**: none flagged.
 
 ### I-32 Magnitude suffix
 
@@ -687,14 +679,13 @@ matches decides, and the last rule of every group is the default.
 - **Output**: "to" for a ratio, odds, scale or mix; "by" for a size or resolution, each side a cardinal or a pair
   reading (I-61); a three-term ratio reads "to ... to".
 - **Decided by**: T-05, T-06, T-07.
-- **Coverage**: 63 rows (0.6%); flagged: 0 conflict, 1 misfit, 0 partial.
+- **Coverage**: 63 rows (0.6%); flagged: 0 conflict, 0 misfit, 0 partial.
 - **Examples**:
   - ex-001724: `Draw a 5x5 grid.` -> `Draw a five by five grid.`
   - ex-008683: `Buy 2x4 lumber for the frame.` -> `Buy two by four lumber for the frame.`
   - ex-005571: `The mix is 3:2:1 sand, gravel, and cement.` ->
     `The mix is three to two to one sand, gravel, and cement.`
-- **Known exceptions** (1 row labeled against the rule or an open decision):
-  - ex-006115: dimension "by" label, but T-07.4 idiom 24x7 would win over T-07.5
+- **Known exceptions**: none flagged.
 
 ### I-36 Score and record
 
@@ -760,18 +751,16 @@ matches decides, and the last rule of every group is the default.
 
 - **Statement**: A numeric ordinal (`2nd`) is spoken as its ordinal word, whatever suffix is written.
 - **Trigger**: `1st`, `22d`, `the 3rd of`, `0th`, `11st`, `01st`.
-- **Output**: I-63; the value decides, not the suffix.
+- **Output**: I-63; the value decides, not the suffix (`01st` "first", R50).
 - **Decided by**: none (no competing idea).
-- **Coverage**: 291 rows (3.0%); flagged: 2 conflict, 2 misfit, 1 partial.
+- **Coverage**: 291 rows (3.0%); flagged: 2 conflict, 0 misfit, 1 partial.
 - **Examples**:
   - ex-006056: `Was she 2nd?` -> `Was she second?`
-  - ex-008242: `Payments land on the 1st, 11th, 21st, and 31st.` ->
-    `Payments land on the first, eleventh, twenty first, and thirty first.`
+  - ex-004638: `down to his 79th year, in which this is written.` ->
+    `down to his seventy ninth year, in which this is written.`
   - ex-004406: `The next day, 7th December, they stopped for a quarter of an hour at Green River station.` ->
     `The next day, the seventh of December, they stopped for a quarter of an hour at Green River station.`
-- **Known exceptions** (2 rows labeled against the rule or an open decision):
-  - ex-000355: I-40: value decides, so 01st is first; label says zero first
-  - ex-000958: I-40: value decides, so 01st is first; label says zero first
+- **Known exceptions**: none flagged.
 
 ### I-41 Roman numeral
 
@@ -823,15 +812,13 @@ matches decides, and the last rule of every group is the default.
   between groups.
 - **Also**: Space-grouped digits (`76 483 522`) are one number; a typo `6, 000` keeps the comma and space.
 - **Decided by**: T-03, T-15.
-- **Coverage**: 1225 rows (12.5%); flagged: 6 conflict, 5 misfit, 7 partial.
+- **Coverage**: 1225 rows (12.5%); flagged: 6 conflict, 2 misfit, 7 partial.
 - **Examples**:
   - ex-000851: `Item 5.` -> `Item five.`
-  - ex-006715: `She said "5 minutes" twice.` -> `She said "five minutes" twice.`
-  - ex-009712: `In act 2, scene 3 the ghost appears.` -> `In act two, scene three the ghost appears.`
-- **Known exceptions** (3 rows labeled against the rule or an open decision):
+  - ex-006716: `She said “5 minutes” twice.` -> `She said “five minutes” twice.`
+  - ex-001073: `The box was labeled 1000 on the side.` -> `The box was labeled one thousand on the side.`
+- **Known exceptions** (1 row labeled against the rule or an open decision):
   - ex-002439: math digit left unfolded; I-01 folds look-alike digits
-  - ex-004007: I-06 drops a unit repeated in parentheses; label spells cfs
-  - ex-004014: I-06 drops a unit repeated in parentheses; label repeats it
 
 ### I-44 Math, exponents and operators
 
@@ -848,7 +835,7 @@ matches decides, and the last rule of every group is the default.
 - **Coverage**: 211 rows (2.2%); flagged: 1 conflict, 0 misfit, 0 partial.
 - **Examples**:
   - ex-006598: `Pair A+B with C+D.` -> `Pair A plus B with C plus D.`
-  - ex-005993: `The total was 12 + 3 = 15.` -> `The total was twelve plus three equals fifteen.`
+  - ex-006627: `If x = 3, the check passes.` -> `If x equals three, the check passes.`
   - ex-000526: `She wrote 3 x 4 = 12 on the sign.` -> `She wrote three times four equals twelve on the sign.`
 - **Known exceptions**: none flagged.
 
@@ -864,7 +851,7 @@ matches decides, and the last rule of every group is the default.
 - **Examples**:
   - ex-006727: `Repeat it 3x.` -> `Repeat it three times.`
   - ex-001480: `The span was 5–10x in total.` -> `The span was five to ten times in total.`
-  - ex-000525: `5x5 and 1920x1080 and 10 × 20.` -> `five by five and nineteen twenty by ten eighty and ten by twenty.`
+  - ex-001904: `Order 3ft × 4ft and 1,000m x 2.` -> `Order three feet by four feet and one thousand meters by two.`
 - **Known exceptions**: none flagged.
 
 ## 5. Words
@@ -881,14 +868,13 @@ matches decides, and the last rule of every group is the default.
 - **Also**: `Cir.`, `Rep.`, `Hon.`, `Nos.` are on L-04; a doubled abbreviation (`Sec. Sec.`) is plural; `Rev.` before a
   bare count stays.
 - **Decided by**: T-10.
-- **Coverage**: 814 rows (8.3%); flagged: 11 conflict, 8 misfit, 2 partial.
+- **Coverage**: 814 rows (8.3%); flagged: 11 conflict, 3 misfit, 2 partial.
 - **Examples**:
   - ex-003073: `Mr Smith` -> `Mister Smith`
-  - ex-007169: `Msgr. Kelly asked Mr. Fox, Mrs. Fox, and Ms. Fox to wait.` ->
-    `Monsignor Kelly asked Mister Fox, Missus Fox, and Miz Fox to wait.`
-  - ex-006903: `Sr. engineers earn more than jr. engineers.` -> `Senior engineers earn more than junior engineers.`
-- **Known exceptions** (1 row labeled against the rule or an open decision):
-  - ex-005579: No. before a digit is "number" even after "the"; I-13 says word
+  - ex-002132: `Avg price and Govt policy and Univ students and Incl tax.` ->
+    `Average price and Government policy and University students and Including tax.`
+  - ex-007306: `Ms. Rivera spoke at the Jackson, MS event.` -> `Miz Rivera spoke at the Jackson, Mississippi event.`
+- **Known exceptions**: none flagged.
 
 ### I-47 Latin and reference abbreviations
 
@@ -926,16 +912,16 @@ matches decides, and the last rule of every group is the default.
   I"); `WWI`, `WWII` expand. Fallback for an unknown all-capital token of 3 to 5 letters: a word if it has a vowel
   (A, E, I, O, U) and no run of three consonants, otherwise spelled; 2 letters are spelled.
 - **Decided by**: T-08, T-09, T-10.
-- **Coverage**: 1344 rows (13.7%); flagged: 10 conflict, 16 misfit, 2 partial.
+- **Coverage**: 1344 rows (13.7%); flagged: 10 conflict, 10 misfit, 2 partial.
 - **Examples**:
   - ex-007510: `She sells a SaaS product.` -> `She sells a sass product.`
   - ex-008198: `The a.m. shift starts early.` -> `The A M shift starts early.`
   - ex-002216: `A MIX tape, a CIVIL case, a DID patient and a MILD cold.` ->
     `A MIX tape, a CIVIL case, a D I D patient and a MILD cold.`
-- **Known exceptions** (5 rows labeled against the rule or an open decision):
+- **Known exceptions** (3 rows labeled against the rule or an open decision):
   - ex-001955: valid numerals MIX, MI, DC, MD after Class are spelled; T-09.3 says cardinal
-  - ex-002590: WW1 is not on the expansion list (Q6 names only WWI, WWII)
-  - ex-002591: WW2 is not on the expansion list (Q6 names only WWI, WWII)
+  - ex-002877: T-09.3: letter code before a numeral reads cardinal; label spells I V
+  - ex-008454: L-05 lists psi as pounds per square inch; label spells letters
 
 ### I-50 Letter compound and slash
 
@@ -1005,14 +991,12 @@ matches decides, and the last rule of every group is the default.
 - **Output**: As stated; `#2026 challenge` "hashtag twenty twenty six challenge"; `#include` "pound include";
   `#ff8800` "pound F F eight eight zero zero"; `Item #: 5` "Item number: five"; `C#` is "C sharp".
 - **Decided by**: T-12.
-- **Coverage**: 96 rows (1.0%); flagged: 1 conflict, 4 misfit, 0 partial.
+- **Coverage**: 94 rows (1.0%); flagged: 1 conflict, 1 misfit, 0 partial.
 - **Examples**:
   - ex-001809: `Item # Title` -> `Item number Title`
   - ex-006146: `Item # 5 is out of stock.` -> `Item number five is out of stock.`
   - ex-001572: `Open item #1-3 first.` -> `Open item number one dash three first.`
-- **Known exceptions** (2 rows labeled against the rule or an open decision):
-  - ex-001808: T-12.1 drops a line-start hash as markdown; label says number
-  - ex-001810: T-12.1 drops a line-start hash as markdown; label says number
+- **Known exceptions**: none flagged.
 
 ### I-55 Plural of letters and numbers
 
@@ -1022,25 +1006,25 @@ matches decides, and the last rule of every group is the default.
 - **Output**: "C S Ps", "P H Ds", "C E Os" (a plain `s`, R31, to verify with the phonemizer); "fives",
   "nineties", "nineteen nineties", "two thousands"; word acronyms keep the plain suffix (`NASAs`).
 - **Decided by**: T-08, T-16.
-- **Coverage**: 235 rows (2.4%); flagged: 2 conflict, 2 misfit, 1 partial.
+- **Coverage**: 235 rows (2.4%); flagged: 2 conflict, 1 misfit, 1 partial.
 - **Examples**:
   - ex-009524: `The ’60’s were loud.` -> `The sixties were loud.`
-  - ex-000365: `He pointed at 2000s again.` -> `He pointed at two thousands again.`
-  - ex-005681: `Music of the early 1990s was louder than before.` ->
-    `Music of the early nineteen nineties was louder than before.`
+  - ex-000968: `Pop was big in the 1990's.` -> `Pop was big in the nineteen nineties.`
+  - ex-005679: `Flappers defined the roaring '20s for a generation.` ->
+    `Flappers defined the roaring twenties for a generation.`
 - **Known exceptions**: none flagged.
 
 ### I-56 Possessive of letters and numbers
 
 - **Statement**: A possessive of an initialism is its letters plus `'s`; a possessive of a word acronym is the word
-  plus `'s`.
+  plus `'s`; a possessive 4-digit year is the year plus `'s` (R48).
 - **Trigger**: `FBI's`, `CEOs'`, `NASA's`, `3's`.
 - **Output**: "F B I's", "C E O's", "NASA's".
 - **Decided by**: T-16.
-- **Coverage**: 57 rows (0.6%); flagged: 0 conflict, 2 misfit, 0 partial.
+- **Coverage**: 57 rows (0.6%); flagged: 0 conflict, 0 misfit, 0 partial.
 - **Examples**:
   - ex-001729: `The 747's wings are long.` -> `The seven forty seven's wings are long.`
-  - ex-007542: `The UN's mission lasted ten years.` -> `The U N's mission lasted ten years.`
+  - ex-007543: `The EU's rules take effect in May.` -> `The E U's rules take effect in May.`
   - ex-002836: `Agent O5-2's desk is empty.` -> `Agent O five dash two's desk is empty.`
 - **Known exceptions**: none flagged.
 
@@ -1052,19 +1036,19 @@ matches decides, and the last rule of every group is the default.
   `my-site.dev`, `--`, `093--7`.
 - **Cues**: Inside I-16, I-17 or between two digit groups: "dash"; a prefix, a compound, letter-digit or
   letter-letter: silent; a dangling hyphen (`pre- and post-`) is silent; a doubled hyphen inside a code is one
-  hyphen; a number-unit compound has a silent hyphen (R38: `12-month` "twelve month").
+  hyphen; a number-unit compound has a silent hyphen (R38: `12-month` "twelve month"); the hyphen of a written compound
+  number is silent (R44: `twenty-five` "twenty five").
 - **Output**: "dash", "dash dash" or nothing; `---` is "dash dash dash"; a hyphen between ordinary words is
   unchanged.
 - **Decided by**: T-11.
-- **Coverage**: 440 rows (4.5%); flagged: 13 conflict, 3 misfit, 4 partial.
+- **Coverage**: 466 rows (4.7%); flagged: 13 conflict, 2 misfit, 4 partial.
 - **Examples**:
   - ex-002897: `The prefix pre- is short.` -> `The prefix pre is short.`
-  - ex-000164: `The anti-NATO and post-NASA, non-ASCII and T-SQL stay.` ->
-    `The anti-NATO and post-NASA, non-ASCII and T S Q L stay.`
+  - ex-005636: `The rollout is planned for mid-2027 in most regions.` ->
+    `The rollout is planned for mid twenty twenty seven in most regions.`
   - ex-005136: `A heteronym sentence becomes a row of the regression overlay, data/text-en/regression.tsv.` ->
     `A heteronym sentence becomes a row of the regression overlay, data slash text dash en slash regression dot T S V.`
-- **Known exceptions** (1 row labeled against the rule or an open decision):
-  - ex-003817: I-57 leaves a hyphen between words unchanged; label drops it
+- **Known exceptions**: none flagged.
 
 ### I-58 Shouted text
 
@@ -1093,11 +1077,11 @@ matches decides, and the last rule of every group is the default.
 
 - **Statement**: A whole number is its cardinal words in American style, with no "and".
 - **Output**: `1234` "one thousand two hundred thirty four"; `0` "zero"; `1000` "one thousand".
-- **Decided by**: T-01.
-- **Coverage**: 5033 rows (51.3%); flagged: 63 conflict, 30 misfit, 12 partial.
+- **Decided by**: T-01, T-16.
+- **Coverage**: 5026 rows (51.2%); flagged: 63 conflict, 13 misfit, 12 partial.
 - **Examples**:
   - ex-004688: `And he ranked A 1, too.` -> `And he ranked A one, too.`
-  - ex-006734: `Evaluate 9-5 now.` -> `Evaluate nine minus five now.`
+  - ex-006725: `She drives a 4x4.` -> `She drives a four by four.`
   - ex-009458: `The disk is 50% full.` -> `The disk is fifty percent full.`
 - **Known exceptions**: none flagged.
 
@@ -1111,7 +1095,7 @@ matches decides, and the last rule of every group is the default.
 - **Output**: `90210` "nine oh two one oh"; `62704-1234` "six two seven oh four dash one two three four"; `3007`
   "three zero zero seven"; `04` "zero four"; `0199` in a phone number "oh one nine nine".
 - **Decided by**: T-01, T-02, T-04.
-- **Coverage**: 713 rows (7.3%); flagged: 5 conflict, 7 misfit, 1 partial.
+- **Coverage**: 711 rows (7.2%); flagged: 5 conflict, 5 misfit, 1 partial.
 - **Examples**:
   - ex-001823: `Read 033-Safe now` -> `Read zero three three Safe now.`
   - ex-000726: `She wrote +33 1 23 45 67 89 on the sign.` ->
@@ -1127,25 +1111,25 @@ matches decides, and the last rule of every group is the default.
 - **Output**: `128` "one twenty eight"; `1234` "twelve thirty four"; `3007` and `2048` digits; `1500` "fifteen
   hundred"; `1000` "one thousand", `3000` "three thousand"; line and page numbers `120` "one twenty".
 - **Decided by**: T-01, T-02.
-- **Coverage**: 457 rows (4.7%); flagged: 13 conflict, 7 misfit, 2 partial.
+- **Coverage**: 457 rows (4.7%); flagged: 13 conflict, 6 misfit, 2 partial.
 - **Examples**:
   - ex-000273: `about 1500 people` -> `about fifteen hundred people`
   - ex-009768: `He loved Fahrenheit 451 and Windows 95.` ->
     `He loved Fahrenheit four fifty one and Windows ninety five.`
-  - ex-009552: `Sec. 424.514(d)(2) applies here.` -> `Section four twenty four point five fourteen D two applies here.`
+  - ex-000199: `Item SCP-184 and A-1 and SCP-049.` -> `Item S C P one eighty four and A one and S C P zero four nine.`
 - **Known exceptions**: none flagged.
 
 ### I-62 Year reading
 
 - **Statement**: A year is two pairs; 2000 to 2009 are "two thousand ..."; round centuries are "X hundred" (Q11).
 - **Output**: `1905` "nineteen oh five"; `2010` "twenty ten"; `2005` "two thousand five"; `1900` "nineteen hundred".
-- **Decided by**: T-01.
-- **Coverage**: 1038 rows (10.6%); flagged: 2 conflict, 6 misfit, 3 partial.
+- **Decided by**: T-01, T-16.
+- **Coverage**: 1045 rows (10.7%); flagged: 2 conflict, 4 misfit, 3 partial.
 - **Examples**:
   - ex-005884: `In 1999.` -> `In nineteen ninety nine.`
   - ex-004622: `"Paris, January 31, 1783."` -> `"Paris, January thirty first, seventeen eighty three."`
-  - ex-005061: `Friday, May 8th, 1835. Arrived at San Diego.` ->
-    `Friday, May eighth, eighteen thirty five. Arrived at San Diego.`
+  - ex-000611: `The label says 15 March 2027 near the door.` ->
+    `The label says the fifteenth of March twenty twenty seven near the door.`
 - **Known exceptions**: none flagged.
 
 ### I-63 Ordinal words
@@ -1153,12 +1137,12 @@ matches decides, and the last rule of every group is the default.
 - **Statement**: An ordinal is the cardinal with its last word turned into an ordinal word.
 - **Output**: `first`, `second`, `twenty third`, `one hundredth`, `zeroth`.
 - **Decided by**: none (no competing idea).
-- **Coverage**: 1066 rows (10.9%); flagged: 6 conflict, 7 misfit, 5 partial.
+- **Coverage**: 1066 rows (10.9%); flagged: 6 conflict, 4 misfit, 5 partial.
 - **Examples**:
   - ex-000639: `5 Mar.` -> `the fifth of March.`
-  - ex-003185: `He was 1st in line and she was 2nd.` -> `He was first in line and she was second.`
-  - ex-001990: `Henry Ford II and Louis Armstrong II and George Foreman III.` ->
-    `Henry Ford the second and Louis Armstrong the second and George Foreman the third.`
+  - ex-003322: `The party starts on Jan. 5 at noon.` -> `The party starts on January fifth at noon.`
+  - ex-004419: `had been arrested, on the 17th day of December, at Edinburgh.` ->
+    `had been arrested, on the seventeenth day of December, at Edinburgh.`
 - **Known exceptions**: none flagged.
 
 ### I-64 Decimal
@@ -1170,12 +1154,12 @@ matches decides, and the last rule of every group is the default.
 - **Also**: Space-grouped fraction digits are read as plain digits.
 - **Also**: In a batting average `.300` reads "point three hundred"; every other leading point is "zero point" (R36).
 - **Decided by**: T-03.
-- **Coverage**: 515 rows (5.2%); flagged: 3 conflict, 2 misfit, 3 partial.
+- **Coverage**: 515 rows (5.2%); flagged: 3 conflict, 1 misfit, 3 partial.
 - **Examples**:
   - ex-009690: `1.1 Scope of the Agreement` -> `One point one Scope of the Agreement`
   - ex-001750: `We raised 1.5M in seed funding.` -> `We raised one point five million in seed funding.`
-  - ex-005305: `The nightly run took 1.5 h, up from 52m.` ->
-    `The nightly run took one point five hours, up from fifty two minutes.`
+  - ex-005373: `0.1 + 0.2 != 0.3 in binary floating point.` ->
+    `Zero point one plus zero point two is not equal to zero point three in binary floating point.`
 - **Known exceptions**: none flagged.
 
 ### I-65 Letter spelling
@@ -1183,7 +1167,7 @@ matches decides, and the last rule of every group is the default.
 - **Statement**: A letter is spoken by its name with spaces between letters (Q3, Q6).
 - **Output**: `FBI` "F B I".
 - **Decided by**: T-09.
-- **Coverage**: 2305 rows (23.5%); flagged: 21 conflict, 15 misfit, 4 partial.
+- **Coverage**: 2305 rows (23.5%); flagged: 21 conflict, 10 misfit, 4 partial.
 - **Examples**:
   - ex-007911: `Chapter VX is a misprint.` -> `Chapter V X is a misprint.`
   - ex-008198: `The a.m. shift starts early.` -> `The A M shift starts early.`
@@ -1205,14 +1189,17 @@ matches decides, and the last rule of every group is the default.
 ### I-67 Case of spoken words
 
 - **Statement**: A spoken number or expansion is lower case, except at the start of a sentence or list item and in a
-  few proper names (`World War Two`); inside a shouted run it stays lower case.
+  few proper names (`World War Two`); inside a shouted run it stays lower case. A number already written as words
+  stays as written and a sentence-initial digit reads normally and is capitalized (`Twenty-five people` and
+  `25 people` both give "Twenty five people", R44).
 - **Output**: "Five. Preheat ..."; "WORLD WAR two"; "NOVEMBER twenty twenty six".
 - **Decided by**: none (no competing idea).
-- **Coverage**: 135 rows (1.4%); flagged: 1 conflict, 3 misfit, 0 partial.
+- **Coverage**: 167 rows (1.7%); flagged: 1 conflict, 3 misfit, 0 partial.
 - **Examples**:
   - ex-002194: `He fought in WWII.` -> `He fought in World War Two.`
-  - ex-006170: `0 errors and 0 warnings were reported.` -> `Zero errors and zero warnings were reported.`
-  - ex-004515: `XII. THE ADVENTURE OF THE COPPER BEECHES` -> `twelve. THE ADVENTURE OF THE COPPER BEECHES`
+  - ex-000646: `We finished in May. 5 people stayed.` -> `We finished in May. Five people stayed.`
+  - ex-005298: `1,200/1,248 tests passed; 48 were skipped.` ->
+    `One thousand two hundred out of one thousand two hundred forty eight tests passed; forty eight were skipped.`
 - **Known exceptions**: none flagged.
 
 ## Decision table
@@ -1224,17 +1211,20 @@ noun" is a plural noun that the number counts (`people`, `rooms`, `files`); a "h
 
 ### T-00 Numeric date test (R3)
 
-Used by T-03.6, T-04.1 and T-05.1 so that dotted, slashed and dashed dates follow one rule.
+Used by T-03.6, T-04.1 and T-05.2 so that dotted, slashed and dashed dates follow one rule. A dotted group whose
+first number has 4 digits (`2026.12.07`) never reaches this test: it is a version by T-03.6 (Q7).
 
-1. A year-first shape `yyyy-mm-dd` (or `yyyy/mm/dd`) with month 1 to 12 and day 1 to 31 -> date, spoken month day year.
+1. A year-first shape `yyyy-mm-dd` or `yyyy/mm/dd` (not `yyyy.mm.dd`, no leading minus) with month 1 to 12 and day
+   1 to 31 -> date, spoken month day year.
 2. Three groups with the year last (4 digits, or 2 digits when every group is zero-padded or the separator is `/`):
    try the primary order first, day first for `.` and month first for `/` and `-` (Q32); if its month is 1 to 12 and
    its day 1 to 31 -> date (also 2/30 and 31 June: the day need not exist).
 3. Otherwise try the other order; if it is valid -> date, spoken in that order (`12.25.2024` "December twenty
    fifth twenty twenty four", `25/12/2024` "the twenty fifth of December twenty twenty four").
-4. A leading minus before the groups (`-12/25/2024`) or a year group that starts with 0 only when it has 4 digits
-   (`0999`, read as written); default (no valid order, `13/13/2024`, `2024-13-01`) -> literal: the numbers with the
-   separator spoken ("slash", "dash", "dot"), by T-01 to T-02 for the digits.
+4. A leading minus before the groups (`-12/25/2024`) or a 4-digit year group that starts with 0 (`0999`) -> not a
+   date: the numbers read as written (rules 1 to 3 do not apply to these shapes).
+5. Default (no valid order: `13/13/2024`, `2024-13-01`) -> literal: the numbers with the separator spoken ("slash",
+   "dash", "dot"), by T-01 to T-02 for the digits.
 
 ### T-01 Bare digit group of 3 or more digits
 
@@ -1273,9 +1263,10 @@ Used by T-03.6, T-04.1 and T-05.1 so that dotted, slashed and dashed dates follo
 3. A `#` before -> identifier (I-22).
 4. A phone shape (T-04.3) -> phone number (I-21).
 5. `h.mm` before `a.m.`/`p.m.` or after `at` -> clock time (I-26).
-6. Three groups with a 4-digit year group, or three zero-padded 2-digit groups (`07.12.26`) -> the date test T-00
-   (day first, then month first); no valid order -> literal "dot" numbers. A year-first dotted group
-   (`2026.12.07`) and three short groups (`1.2.30`, `3.2.1`) -> version (I-19).
+6. Three groups whose first number has 4 digits (`2026.12.07`, `2024.1.15`) -> version (I-19), never a date (Q7).
+   Three groups with a 4-digit year last, or three zero-padded 2-digit groups (`07.12.26`) -> the date test T-00 (day
+   first, then month first); no valid order -> literal "dot" numbers. Three short groups (`1.2.30`, `3.2.1`) ->
+   version (I-19).
 7. Four groups, each 0 to 255, and no cue -> IP address (I-20); four groups with an octet above 255 and no cue ->
    the same reading with literal dots.
 8. A euro sign and groups of exactly three digits after the first -> a number with thousands separators (I-43).
@@ -1287,7 +1278,8 @@ Used by T-03.6, T-04.1 and T-05.1 so that dotted, slashed and dashed dates follo
 1. Three groups that pass the date test T-00 (`yyyy-mm-dd`, `mm-dd-yyyy`, `dd-mm-yyyy`) -> date (I-25); no valid
    order -> "dash" between the groups (I-22). Eight digits `yyyymmdd` with a date cue (`stamped`, `dated`, `on`) ->
    date, without one -> digit by digit (I-60).
-2. A `#` or a singular identifier head before (`Room`, `Part`, `File`, `Ticket`) -> identifier with "dash" (I-22).
+2. A `#` or a singular identifier head before (`Room`, `Part`, `File`, `Ticket`, `Bay`) -> identifier with "dash"
+   (I-22).
 3. A phone shape -> phone number (I-21): 3-4, 3-3-4, `(555)` alone, `+cc` or `1-800`; a group longer than 4 digits
    or a group count other than the shapes above is not a phone shape.
 4. SSN 3-2-4, ISBN or card groups -> pauses and no dash (I-22). A ZIP+4 (5 digits, dash, 4 digits) -> the zero rule
@@ -1340,9 +1332,10 @@ Used by T-03.6, T-04.1 and T-05.1 so that dotted, slashed and dashed dates follo
    `y = 2x`) -> a variable: "two x" (I-44).
 3. `x` between two numbers of a spaced calculation that has a `=` after it (`3 x 4 = 12`, `1/2 x 1/2 = 1/4`) -> "times"
    (I-45).
-4. A size noun after a pair (`24x7 cells`, pixels, squares) -> "by" (I-35); `Nx` before a role noun (`10x engineer`) ->
-   "ten x"; otherwise a fixed idiom on L-17 (`24x7`, `4x4`, `2x4`) -> the idiom's listed spoken form (I-37).
-5. A unit, size noun or dimension after the pair (`6 x 7 inches`) -> "by" (I-35).
+4. A unit, size noun or dimension after the pair (`6 x 7 inches`, `24x7 cells`, pixels, squares) -> "by" (I-35); this
+   beats the idiom list of rule 5.
+5. `Nx` before a role noun (`10x engineer`) -> "ten x"; otherwise a fixed idiom on L-17 (`24x7`, `4x4`, `2x4`) -> the
+   idiom's listed spoken form (I-37).
 6. `Nx` with a counted noun, a bare number before `x`, or `x` before a quantity (`x 5`, `x2`) -> "times" (I-45).
 7. `^` or `**` -> exponent (I-44, R30): `^2` "squared", `^3` "cubed", any other exponent "to the" and an ordinal
    without "power" (`10^100` "ten to the one hundredth"); a digit, `e` and a digit (`3e-4`) -> "times ten to the" (R18).
@@ -1350,8 +1343,8 @@ Used by T-03.6, T-04.1 and T-05.1 so that dotted, slashed and dashed dates follo
 
 ### T-08 A letter or short word after a number, or in an address
 
-1. An identifier head before (L-10: `Runway`, `Room`, `Type`, `Model`, `Block`, `Pad`, `Complex`, `cell`, `wing`) -> the
-   letter stays a letter (I-23).
+1. An identifier head before (L-10: `Runway`, `Room`, `Type`, `Model`, `Block`, `Pad`, `Bay`, `Complex`, `cell`, `wing`)
+   -> the letter stays a letter (I-23).
 2. The token is on the K name list (L-18: race, resolution, memory size) -> a name with the letter spelled (I-32).
 3. `in`: before a dimension word, after `a` plus a number before a noun, or at a clause end -> inches (I-31);
    otherwise the word.
@@ -1366,7 +1359,8 @@ Used by T-03.6, T-04.1 and T-05.1 so that dotted, slashed and dashed dates follo
 8. After a capitalized place name (comma optional) or before a place noun, a two-letter code on L-08 -> state
    (I-51); a compass letter before a wind noun, after a distance or a street type, or at an address end ->
    direction (I-51).
-9. After `the`, a preposition or a digit, an ambiguous capital word (L-15) -> initialism (I-49); after a verb or at
+9. All-capital `US` outside a shouted run (T-10.1) -> "U S", also at a sentence start (I-49, R46). After `the`, a
+   preposition or a digit, an ambiguous capital word (L-15) -> initialism (I-49); after a verb or at
    a sentence start -> the word; inside a shouted run -> the word (I-58).
 10. Default -> the token as written, spelled if it is a capital run (I-49).
 
@@ -1384,7 +1378,7 @@ Used by T-03.6, T-04.1 and T-05.1 so that dotted, slashed and dashed dates follo
    ordinal (I-41); a mark or a line break between the head word and the numeral breaks the pair, and a head word used as
    a verb (`Type vi`) is no head.
 6. After a year cue or inside `from ... to` -> a number (I-41); `in Roman numerals` -> letters.
-7. `WWI`, `WWII` -> World War One, Two (I-49).
+7. `WWI`, `WWII`, `WW1`, `WW2` -> World War One, Two (I-49, R7, R51); `WWIII` and `WW3` stay letters.
 8. Default -> letters (I-65), or left alone.
 
 ### T-10 Abbreviation, initialism or word
@@ -1398,8 +1392,8 @@ Used by T-03.6, T-04.1 and T-05.1 so that dotted, slashed and dashed dates follo
 5. A number before a unit abbreviation (`5 Ft.`, `5 Sec.`) -> unit (I-31).
 6. A place name on L-04 (`St. Louis`, `St. Paul`, `Ft. Worth`, `Mt. Rainier`) -> Saint, Fort or Mount (I-46). After a
    street name and before a capital, `St.` and `Dr.` -> street type (I-52); before a capitalized name otherwise ->
-   title or Saint (I-46); `Co.` between a place and a state -> County; `No.` as an answer word (after `said,`, `was`,
-   before a sentence break) -> the word.
+   title or Saint (I-46); `Co.` between a place and a state -> County; `No.` before a number, a Roman numeral or
+   after `the` -> "number" (I-13, R45); a sentence-initial `No.` with no number -> the word "no".
 7. On the established-form or acronym-word list (L-01) -> that form (I-49); the dotted form of an established word
    (`O.K.`) -> letters.
 8. On the initialism list (L-02) or dotted capitals -> letters (I-49); a single middle initial loses its period.
@@ -1417,8 +1411,9 @@ Used by T-03.6, T-04.1 and T-05.1 so that dotted, slashed and dashed dates follo
 
 ### T-12 Marks, brackets and symbols
 
-1. A line-start list label (`1.`, `(a)`, `II.`, a bullet) -> label (I-07); a `# ` before a word at the start of a line
-   is dropped as markdown (I-02); before a number, and inside a sentence, `#` follows I-54 ("number five").
+1. A line-start list label (`1.`, `(a)`, `II.`, a bullet) -> label (I-07); a `#` and a space at the start of a line
+   is a heading marker and silent, also before a number (I-02, R49); `#5` glued to a number, and `#` inside a
+   sentence, follow I-54 ("number five").
 2. A mark that is itself named in the sentence (a legend) -> spoken (I-04).
 3. An emoticon on L-21 -> its word, an emoji -> silent (I-05).
 4. `(?)` and `(!)` -> spoken (I-04).
@@ -1426,7 +1421,8 @@ Used by T-03.6, T-04.1 and T-05.1 so that dotted, slashed and dashed dates follo
    (`NW (300)`) -> spoken as a number; year-shaped -> year (I-10) (I-04).
 6. A footnote star or dagger glued to a word or an amount -> silent; `5*` -> "star".
 7. Operators between operands (`=`, `<`, `>`, `≤`, `≥`, `≠`, `±`, `+/-`, `%` as modulo) -> I-44; `&` inside a letter
-   compound on L-03 (`AT&T`, `R&D`, `Q&A`) -> I-50; default: every other symbol -> I-53, including `C#`.
+   compound on L-03 (`AT&T`, `R&D`, `Q&A`) -> I-50.
+8. Default -> every other symbol by the symbol table (I-53), including `C#`.
 
 ### T-13 A month word that may be a plain word
 
@@ -1463,10 +1459,12 @@ Used by T-03.6, T-04.1 and T-05.1 so that dotted, slashed and dashed dates follo
 
 ### T-16 Apostrophe s after a letter or number
 
-1. A decade year ending in 0 (`1990's thing`, `the 90's`) -> decade plural (I-55); otherwise a noun follows
-   (`1989's hit`, `CEO's office`, `NASA's`) -> possessive (I-56).
-2. A contraction (`CEO's arrived`) -> possessive form (I-56).
-3. Default (`1990's`, `'60's`, `3's`, `CD's`) -> plural (I-55).
+1. A decade year ending in 0 (`1990's thing`, `the 90's`) -> decade plural (I-55).
+2. A 4-digit number from 1000 to 2099 (`1989's hit`, `1989's`) -> a year (I-62) with the possessive (I-56), also with
+   no noun after it (R48).
+3. Another number of 4 or more digits (`1,989's`, `2134's`) -> the cardinal (I-59) with the possessive (I-56).
+4. A noun follows (`CEO's office`, `NASA's`) or a contraction (`CEO's arrived`) -> possessive form (I-56).
+5. Default (`'60's`, `3's`, `CD's`) -> plural (I-55).
 
 ### T-17 Letter-digit token: identifier or formula
 
@@ -1483,8 +1481,9 @@ Applies to every word with a lowercase letter or digit followed by a capital, in
    capital run that is followed by a lowercase letter (`getUserId` -> `get`, `User`, `Id`).
 3. A piece that is a known word (L-24) -> that word; a piece on L-01 or L-02 -> its listed form (`Id` -> "I D").
 4. A piece with a capital followed by lowercase letters that is not a known word is a proper-name piece and is read as a
-   word (`Dema`, `Onnx`, `Libri`); any other piece (a lowercase run, an all-capital run) is spelled letter by letter
-   (`msADV` -> "M S A D V").
+   word (`Dema`, `Onnx`, `Libri`).
+5. Default -> any other piece (a lowercase run, an all-capital run) is spelled letter by letter (`msADV` -> "M S A D
+   V").
 
 ## Data lists
 
@@ -1531,10 +1530,10 @@ that is not on it. Entries are samples, not the full list; `->` separates the wr
   - Not on the list: an unknown extension of up to four unpronounceable letters is spelled.
 - **L-10 Cue words**: the context words that select a reading (I-09, I-10, I-12, I-41).
   - Entries: year: in, since, until, by, circa, Copyright, FY, Between; value: over, nearly, only, people, rooms;
-    identifier: Flight, Room, Form, Model, Route, Block, Pad, cell, wing, #, No., HTTP, status, error, exit code, a
-    number after a street name or an address dash; range: pages, ages, Grades; score: won, lost, beat, led, went,
-    scored, record, start, tie, vote, split; version: version, release, build, tag, Install; phone: Call, Dial, Fax;
-    head words: Chapter, Class, Type, Level, Super Bowl, World War, Mark, Part.
+    identifier: Flight, Room, Form, Model, Route, Block, Pad, Bay, badge, cell, wing, #, No., HTTP, status, error, exit
+    code, a number after a street name or an address dash; range: pages, ages, Grades; score: won, lost, beat, led,
+    went, scored, record, start, tie, vote, split; version: version, release, build, tag, Install; phone: Call, Dial,
+    Fax; head words: Chapter, Class, Type, Level, Super Bowl, World War, Mark, Part.
   - Not on the list: no cue, the default of the group.
 - **L-11 Spoken separators**: names of punctuation inside tokens (I-66, I-16, I-17).
   - Entries: dot, slash, backslash, dash, underscore, colon, at, tilde, question mark, equals, ampersand, hash, star,
@@ -1569,7 +1568,7 @@ that is not on it. Entries are samples, not the full list; `->` separates the wr
   - Entries: 3D, 5G, B12, A4, MP3, IPv6, SHA-256; K names race, runner, display, video, cache, RAM; products iOS,
     Python, Ubuntu, TLS; pre-release alpha, beta, rc -> R C.
   - Not on the list: letters spelled, digits by the identifier rules.
-- **L-19 Mixed-case names**: internal capitals decide the spelled part, brand names stay whole (I-49, T-14.6).
+- **L-19 Mixed-case names**: internal capitals decide the spelled part, brand names stay whole (I-49, T-18).
   - Entries: iOS -> i O S, macOS -> mac O S, WaSP, OSIRIS-REx, eXploration, CoCoRaHS, WebAuthn, WiFi,
     NeMo, ARPAbet, arXiv, iPhone 5s, McDonald's, LaTeX, TikTok, DemaConsulting, OnnxRuntime,
     LibriSpeech, OpenAI -> Open A I, ChatGPT -> Chat G P T, iPhone, eBay, GitHub.
@@ -1598,22 +1597,24 @@ that is not on it. Entries are samples, not the full list; `->` separates the wr
 
 Every one of the 9,812 rows of `examples.tsv` carries an `ideas` value. The review left each row in exactly one of
 these states (a row with several flags counts once, in the first state of this order: gap, partial, misfit,
-conflict, clean). The figures before the final round are in parentheses.
+conflict, clean). The figures of the previous pass are in parentheses.
 
 | State | Rows | Share | Meaning |
 | ----- | ---: | ----: | ------- |
-| Clean | 9,650 (9,478) | 98.4% | The ideas produce the `ideal`; includes 383 `none` rows. |
+| Clean | 9,676 (9,650) | 98.6% | The ideas produce the `ideal`; includes 379 `none` rows. |
 | Conflict | 85 (78) | 0.9% | Two ideas claim the same text; the table names the rule. |
-| Misfit | 51 (237) | 0.5% | The label deviates from the rule or one decision is open. |
+| Misfit | 25 (51) | 0.3% | The label deviates from the rule or one decision is open. |
 | Partial | 26 (19) | 0.3% | A small part needs a rule or list entry. |
 | Gap | 0 (0) | 0.0% | No idea explains the change. |
 
-So 9,735 rows (99.2%) are explained outright and 9,786 (99.7%) when the label deviations are counted as
-explained. The final round changed 287 labels under R3 and R26 to R43 (R38 54, R31 57, R27 26, R14 23, R3 20, R41 19)
-and added the technical decisions to CONVENTIONS.md. The ten ideas with the most rows are the verbalizers and the
-broad classifiers: I-59 cardinal (5,033), I-65 letter spelling (2,305), I-49 acronym or initialism (1,344), I-43
-plain numbers (1,225), I-63 ordinal words (1,066), I-62 year reading (1,038), I-31 measure (1,001), I-46 titles
-and position abbreviations (814), I-60 digit by digit (713) and I-25 date (706). The 67 ideas are spread over the
+So 9,761 rows (99.5%) are explained outright and 9,786 (99.7%) when the label deviations are counted as
+explained. Before round 3 the figures were 9,478 clean, 78 conflict, 237 misfit and 19 partial. Round 3 changed 287
+labels under R3 and R26 to R43 (R31 57, R38 54, R27 26, R14 23, R3 20, R41 19); the owner decisions R44 to R51
+changed 115 more (R44 56, R45 33, R48 8, R49 6, R51 4, R46, R47 and R50 at most 3 each) and cleared the last 26
+flagged rows of eight small groups. The ten ideas with the most rows are the verbalizers and the
+broad classifiers: I-59 cardinal (5,026), I-65 letter spelling (2,305), I-49 acronym or initialism (1,344), I-43
+plain numbers (1,225), I-63 ordinal words (1,066), I-62 year reading (1,045), I-31 measure (1,001), I-46 titles
+and position abbreviations (814), I-60 digit by digit (711) and I-25 date (706). The 67 ideas are spread over the
 pipeline as 8 (prepare), 7 (cues), 9 (technical tokens), 21 (structured values), 13 (words) and 9 (verbalizers).
 
 ## Gaps
@@ -1636,7 +1637,7 @@ missing (see `ideas-review.tsv`):
 ## Conflicts
 
 A conflict is a row in which two ideas could claim the same text. The [Decision table](#decision-table) decides every
-such pair; its 19 groups hold 125 ordered rules (the first matching rule wins and the last is the default). Both
+such pair; its 19 groups hold 130 ordered rules (the first matching rule wins and the last is the default). Both
 reviews' findings are encoded: one date test (T-00) serves dotted, slashed and dashed dates; camel case is a nested rule
 (T-18) that every dialect reaches; the `x` group tests variables before calculations; scores have a cue list and a
 default; and the last rule of every group is marked as the default. The final assignment left 85 rows flagged, where the
@@ -1656,23 +1657,16 @@ them:
 - A year against a value: T-01.4 and T-01.5 (a counted noun cancels the cue unless it starts a new clause).
 - A title against a street type: T-10.6 (place-name list first, then street, then title).
 - A Roman numeral against a name, a head word or letters: T-09.
-- A symbol against an operator or a compound: T-12.7.
+- A symbol against an operator or a compound: T-12.7 (the symbol table is the default, T-12.8).
 - A hyphen against a letter-digit token: T-11.
 
 ## Open questions for the owner
 
-The five decisions of this round (R26 to R30) and the technical decisions R31 to R43 closed the groups that were
-open. The corpus still shows 51 rows whose label differs from the catalog, almost all single rows listed in
-`ideas-review.tsv`. The only groups with two or more rows are:
+No question group is open. The owner's decisions R44 to R51 closed the last eight groups: sentence-initial numbers
+(R44), `No.` (R45), `US` (R46), converted units in parentheses (R47), possessive years (R48), the heading `#`
+(R49), `01st` (R50) and `WW1`/`WW2` (R51).
 
-1. **Number words at the start of a sentence** (5 rows): capitalized or lower case (I-67)?
-2. **`No.` after `the`** (4 rows): "number" or the word?
-3. **Sentence-initial `US`** (3 rows): "U S" or the word "us"?
-4. **A unit repeated in parentheses** (3 rows, `cfs`): dropped (I-06) or spoken?
-5. **`1989's` with no noun after it** (2 rows): plural or possessive?
-6. **A leading-zero ordinal** (2 rows, `01st`): "first" or "zero first"?
-7. **A line-start `# 5`** (2 rows): "number five" or a dropped marker?
-8. **`WW1` and `WW2`** (2 rows): R7 expands only WWI and WWII; the labels still expand the digit forms.
-
-The technical decisions R31 to R43 are the orchestrator's; the owner should verify the plural-initialism form
-(`C E Os`) with the phonemizer.
+The 25 misfit and 26 partial rows are single rows, each listed with a one-line comment in `ideas-review.tsv`; none
+repeats in a group of two or more. One item still needs verification rather than a decision: the technical
+decisions R31 to R43 are the orchestrator's, and the plural-initialism form (`C E Os`, R31) should be checked with
+the phonemizer.
