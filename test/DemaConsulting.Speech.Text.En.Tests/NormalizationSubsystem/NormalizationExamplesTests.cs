@@ -23,7 +23,7 @@ public sealed class NormalizationExamplesTests
     private static readonly string[] Header = ["id", "input", "ideal", "tags", "source", "status", "current", "note"];
 
     /// <summary>The status values of the examples file.</summary>
-    private static readonly string[] Statuses = ["test-labeled", "finding", "needs-label", "real-labeled", "model-authored"];
+    private static readonly string[] Statuses = ["test-labeled", "finding", "needs-label", "real-labeled", "model-authored", "generated"];
 
     /// <summary>Proves the normalizer speaks every example input as the file's <c>current</c> column records (or rewrites that column when <c>SPEECH_UPDATE_EXAMPLES=1</c>).</summary>
     [Fact]

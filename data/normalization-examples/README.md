@@ -45,6 +45,8 @@ U+0020, a combining mark or a lone surrogate is written `\uXXXX` (as in the gold
   source id of `SOURCES.md`.
 - `model-authored`: a sentence written for this file in the style of AI-assistant technical prose (status reports,
   pull request descriptions, explanations), labeled by its author.
+- `generated`: a systematic variation written to probe where the reading of a pattern changes (see below); the
+  `source` is `GEN:<family>`.
 
 ### Notes
 
@@ -59,8 +61,8 @@ Open vocabulary, separated by commas: `cardinal`, `ordinal`, `decimal`, `fractio
 `identifier`, `roman`, `acronym`, `initialism`, `abbreviation`, `title`, `address`, `letter-label`, `url`, `email`,
 `hashtag`, `symbol`, `math`, `shouted`, `plain` (nothing to normalize: the text must stay as it is), `punctuation`, and
 `invisible` (invisible and zero-width characters). Real text added `temperature`, `coordinate`, `duration`, `filesize`,
-`path`, `command`, `code`, `hash`, `markup`, `table`, `formula` and `list-marker`. Add a tag when a new category is
-needed and list it here.
+`path`, `command`, `code`, `hash`, `markup`, `table`, `formula` and `list-marker`; the generated variations added
+`ratio` (a colon or slash ratio such as 16:9). Add a tag when a new category is needed and list it here.
 
 ## Sources
 
@@ -82,6 +84,16 @@ needed and list it here.
 
 Identical inputs appear once. Test-derived rows whose test fixes only a number reading may carry an `ideal` that adds
 the author's reading of the rest of the sentence; their note says so.
+
+## Generated variations
+
+Rows with the status `generated` (source `GEN:<family>`) probe where the reading of a pattern changes. Every note names
+the kind of probe and a group id shared by the rows of one set: `pair[Y01]` (a minimal pair or set: the same token in
+different contexts with different readings; the members are consecutive rows), `counter` (looks like the pattern but
+is not), `format` (spacing, case, separators, punctuation and position around one reading), `limit` (sizes and
+boundary values) and `probe` (other informative neighbors). The families are `num-year`, `num-cardinal`,
+`ratio-fraction`, `symbols`, `abbreviation`, `address-state`, `acronym`, `roman-identifier`, `time-date`, `measure`,
+`money-phone-net`, `url-code` and `misc-real`.
 
 ## Snapshot test
 
