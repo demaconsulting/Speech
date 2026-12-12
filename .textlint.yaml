@@ -693,3 +693,7 @@ overrides:
   # style) is a table of letter patterns written in capitals and of word-ending fragments, not prose
   - filename: tools/DemaConsulting.Speech.Phonemes.En.Tools/LetterToSoundSubsystem/NrlRules.cs
     enabled: false
+  # Skipped: the sources list of the normalization examples names third-party documents (titles, publication series,
+  # translators and source ids of government, book and repository documents), not prose of this repository
+  - filename: data/normalization-examples/SOURCES.md
+    enabled: false

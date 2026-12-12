@@ -3627,6 +3627,7 @@ reviews:
       - "test/DemaConsulting.Speech.Text.En.Tests/NormalizationSubsystem/NormalizationSubsystemTests.cs"
       - "test/DemaConsulting.Speech.Text.En.Tests/NormalizationSubsystem/NormalizationExamplesTests.cs"  # snapshot of the examples file
       - "data/normalization-examples/README.md"                            # examples file format and workflow
+      - "data/normalization-examples/SOURCES.md"                           # sources and licenses of the real-text examples
       - "data/normalization-examples/examples.tsv"                         # normalization examples (ideal and current readings)
       - "test/DemaConsulting.Speech.Text.En.Tests/TestData/normalization-cases.tsv"  # golden test data
       - "test/DemaConsulting.Speech.Text.En.Tests/TestData/number-cases.tsv"  # numeric golden test data

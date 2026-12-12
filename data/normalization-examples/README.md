@@ -40,6 +40,11 @@ U+0020, a combining mark or a lone surrogate is written `\uXXXX` (as in the gold
 - `finding`: from the listening archive (`data/listening`), using the replay sentence and the accepted reading.
 - `needs-label`: the sources give no usable expectation (for example a test only says a token is left alone); the
   `ideal` is a best guess.
+- `real-labeled`: a sentence taken (shortened where needed) from a real, license-clean text recorded in
+  `SOURCES.md`, labeled by the author of this file per the labeling standard; the `source` column starts with the
+  source id of `SOURCES.md`.
+- `model-authored`: a sentence written for this file in the style of AI-assistant technical prose (status reports,
+  pull request descriptions, explanations), labeled by its author.
 
 ### Notes
 
@@ -53,7 +58,9 @@ Open vocabulary, separated by commas: `cardinal`, `ordinal`, `decimal`, `fractio
 `decade`, `century`, `currency`, `percent`, `measure`, `dimension`, `range`, `score`, `phone`, `ip`, `version`,
 `identifier`, `roman`, `acronym`, `initialism`, `abbreviation`, `title`, `address`, `letter-label`, `url`, `email`,
 `hashtag`, `symbol`, `math`, `shouted`, `plain` (nothing to normalize: the text must stay as it is), `punctuation`, and
-`invisible` (invisible and zero-width characters). Add a tag when a new category is needed and list it here.
+`invisible` (invisible and zero-width characters). Real text added `temperature`, `coordinate`, `duration`, `filesize`,
+`path`, `command`, `code`, `hash`, `markup`, `table`, `formula` and `list-marker`. Add a tag when a new category is
+needed and list it here.
 
 ## Sources
 
@@ -66,6 +73,12 @@ Open vocabulary, separated by commas: `cardinal`, `ordinal`, `decimal`, `fractio
 - `data/listening/findings.tsv` and `classes.tsv`, and the sentences of the Phonemes.En golden file with
   normalizable content.
 - A representative sample of `abbreviations.tsv` and `acronyms.tsv` of the library's resources.
+- Real text (rows from `real-labeled` sources, listed with URL or path and license basis in `SOURCES.md`): US federal
+  government works (NASA, the National Weather Service, NIST, USGS, BLS, the Federal Register, CDC), Project
+  Gutenberg books (US public domain), and this repository's own documentation. Sentences are extracted for variety, not
+  volume, and may be shortened; no source text is reproduced at length.
+- Model-authored sentences: AI-assistant style technical prose (status reports, pull request descriptions,
+  explanations) written for this file.
 
 Identical inputs appear once. Test-derived rows whose test fixes only a number reading may carry an `ideal` that adds
 the author's reading of the rest of the sentence; their note says so.
@@ -83,4 +96,5 @@ dotnet test test/DemaConsulting.Speech.Text.En.Tests -f net10.0 --filter-method 
 Remove-Item Env:SPEECH_UPDATE_EXAMPLES
 ```
 
-Only the `current` column is rewritten. When a new example is added, leave `current` empty and run the refresh.
+Only the `current` column is rewritten. When a new example is added, leave `current` empty and run the refresh. An input
+the normalizer throws on is recorded as `!EXCEPTION <TypeName>` (evidence of a defect, not a test failure).
