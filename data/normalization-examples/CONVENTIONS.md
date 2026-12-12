@@ -1,0 +1,780 @@
+# Normalization conventions
+
+These are the owner's decisions (2026-12-11) on how written English is turned into the words a careful American
+reader would say aloud, so the voice never has to guess. They settle the questions the labeling of
+`examples.tsv` raised and are the specification seed for the rewrite of the normalizer: a label in the `ideal`
+column follows them, and the `basis` column names the decision that set or changed a label (for example
+`convention:Q5`). The number of a decision (`Q1` to `Q35`) is stable and never reused.
+
+A second round of decisions (2026-12-12, `R1` to `R30`, at the end of this file) followed an independent review of
+`IDEAS.md`; a third group (`R31` to `R43`) records technical decisions of the final review that the owner should
+verify, and a last group (`R44` to `R51`, owner decisions of the third review) closes the remaining questions. They
+refine the first round and **win where the two conflict**; the section "Where round 2 overrides
+round 1" lists the places. A `basis` such as `convention:Q26+R16` names both.
+
+## Recurring principles
+
+1. **Classify the token first.**
+   - Decide whether it is an identifier or a value, and whether it is a familiar pattern such as a phone number, SSN,
+     ZIP+4, date or IP address.
+   - Each class has its own speaking convention.
+   - An unknown digit group falls back to saying "dash" between groups.
+2. **Among correct readings, prefer the shortest to say.** This applies to identifier pairs versus digits, IP octets
+   and magnitude suffixes. Shorter is not always better; established usage wins.
+3. **Read what is written.**
+   - Don't invent a century, convert a 24-hour time to P.M., or reorder a date.
+   - Don't interpret impossible values; read their digits with the separators spoken.
+4. **Curated lists decide established usage.** Lists cover acronyms said as words or as letters, letter compounds
+   (TCP/IP), and expansions (WWII). Fallback rules cover unknown cases.
+5. **Use American English.** Cardinals have no "and"; years are said the American way.
+
+## Decisions
+
+### Q1: Hyphens in identifiers
+
+- **Decision**: "dash" only between digit groups that aren't a familiar pattern; none between letters and digits;
+  familiar patterns use pauses.
+- **Examples**:
+  - SCP-049-2 → S C P zero four nine dash two
+  - SCP-0492 → S C P zero four nine two
+  - 555-123-4567 → five five five, one two three, four five six seven
+  - 123-45-6789 → pauses
+  - 90210-1234 → nine oh two one oh dash one two three four (the ZIP follows the zero rule Q8b, see R25)
+
+### Q2: Code-like tokens
+
+- **Decision**: Speak literally: "slash", src → "source", short extensions spelled, every hyphen in a flag spoken,
+  pronounceable extensions as developers say them, "underscore".
+- **Examples**:
+  - src/Foo/Bar.cs → source slash Foo slash Bar dot C S
+  - --no-restore → dash dash no dash restore
+  - settings.json → settings dot jay-son
+  - config.yaml → config dot yammel
+  - parse_input → parse underscore input
+
+### Q3: Acronym as a word or letters
+
+- **Decision**: Curated list in both directions; for unknown acronyms, say a pronounceable one as a word and spell it
+  otherwise.
+- **Examples**:
+  - NASA (word), NIST → N I S T, JSON → jay-son, PIN → pin, CEO/EPA/UFO/USA as letters
+  - GLORP → glorp
+  - KYBXQ → K Y B X Q
+
+### Q4: Day-first dates with a month name
+
+- **Decision**: Keep the written order.
+- **Examples**:
+  - 15 Mar 2027 → the fifteenth of March twenty twenty seven
+
+### Q5: Identifiers of 4 or more digits
+
+- **Decision**: Identifier or value first; for a 4-digit identifier, pairs if neither pair starts with 0 and pairs are
+  no longer than digits (ties go to pairs), else digit by digit with "zero"; 5 or more digits digit by digit; values as
+  cardinals with no "and".
+- **Examples**:
+  - 4090 forty ninety
+  - 8080 eighty eighty
+  - Flight 1234 twelve thirty four
+  - Form 1040 ten forty
+  - RFC 8446 eight four four six
+  - Model 3007 three zero zero seven
+  - 1234 people one thousand two hundred thirty four
+
+### Q6: Expandable initialisms
+
+- **Decision**: Spell them; expand only WWI and WWII.
+- **Examples**:
+  - FYI → F Y I
+  - Ph.D. → P H D
+  - WWII → World War Two
+
+### Q7: Versions and IP addresses
+
+- **Decision**: Versions use "point"; IP addresses use "dot"; each octet gets its shortest reading (1–2 digits and round
+  hundreds as numbers, other 3-digit octets digit by digit).
+- **Examples**:
+  - v1.2.3 → version one point two point three
+  - 192.168.1.1 → one nine two dot one six eight dot one dot one
+  - 10.100.108.4 → ten dot one hundred dot one zero eight dot four
+  - 255.255.255.0 → two five five dot … dot zero
+
+### Q8: 3-digit identifiers
+
+- **Decision**: A digit plus a pair.
+- **Examples**:
+  - Route 128 → one twenty eight
+  - room 305 → three oh five
+  - 404 → four oh four
+
+### Q8b: Zero or "oh"
+
+- **Decision**: "oh" for a single zero among other digits; "zero" for repeated zeros and for a zero that is a whole
+  group or value.
+- **Examples**:
+  - 307 three oh seven
+  - 90210 nine oh two one oh
+  - 7:05 seven oh five
+  - 3007 three zero zero seven
+  - 192.168.0.0 … dot zero dot zero
+  - 1.0 one point zero
+
+### Q9: Symbols
+
+- **Decision**: A symbol table that depends on context.
+- **Examples**:
+  - ≈ approximately
+  - ~10 about ten
+  - != is not equal to
+  - A & B → A and B
+  - ~/.bashrc → tilde slash dot bash R C
+  - && → and and
+  - || → or or
+
+### Q10: Fractions
+
+- **Decision**: Named when the denominator is up to about 16 or a power of two up to 64; otherwise "over"; mixed numbers
+  with "and".
+- **Examples**:
+  - 3/4 cup → three quarters of a cup
+  - 1 1/2 → one and a half
+  - 5/16 inch → five sixteenths inch
+  - 22/7 → twenty two over seven
+
+### Q11: Years
+
+- **Decision**: 2000–2009 "two thousand …"; 2010 onward "twenty …".
+- **Examples**:
+  - 2005 two thousand five
+  - 2010 twenty ten
+  - 2026 twenty twenty six
+  - 1905 nineteen oh five
+  - 1900 nineteen hundred
+
+### Q12: Range dashes
+
+- **Decision**: "through" for days and pages, "to" otherwise; a plural noun means a range, a singular noun an
+  identifier.
+- **Examples**:
+  - Monday–Friday → Monday through Friday
+  - 9–5 → nine to five
+  - sections 3-4 → three through four
+  - Section 3-4 → three dash four
+
+### Q13: Impossible times and dates
+
+- **Decision**: Not interpreted; digits with spoken separators.
+- **Examples**:
+  - 25:99 → twenty five colon ninety nine
+  - 13/13/2024 → thirteen slash thirteen slash twenty twenty four
+
+### Q14: Leading minus
+
+- **Decision**: "minus".
+- **Examples**:
+  - -5°C → minus five degrees Celsius
+
+### Q15: Citations
+
+- **Decision**: As written, in order.
+- **Examples**:
+  - John 3:16 → John three sixteen
+  - 5 U.S.C. 804(2) → five U S C eight oh four two
+
+### Q16: Slashes
+
+- **Decision**: "or" between words; curated letter compounds drop the slash; other letter pairs say "slash".
+- **Examples**:
+  - he/she → he or she
+  - TCP/IP → T C P I P
+  - A/B → A B
+  - I/O → I O
+  - N/A → not applicable
+  - US/UK → U S slash U K
+
+### Q17: Clock times
+
+- **Decision**: "oh" for a single zero; ":00" is "o'clock" for hours up to 12 and "hundred" for hours 13–23; a
+  standalone 00:00 is midnight; no P.M. conversion.
+- **Examples**:
+  - 07:05 seven oh five
+  - 11:00 eleven o'clock
+  - 17:00 seventeen hundred
+  - 17:45 seventeen forty five
+
+### Q18: A number restated in parentheses
+
+- **Decision**: Spoken once; both when the values differ.
+- **Examples**:
+  - one (1) light → one light
+
+### Q19: Unusual decimals and long strings
+
+- **Decision**: A comma decimal is read as written; a batting average reads "point three hundred"; hex is read character
+  by character.
+- **Examples**:
+  - 3,14 → three comma one four
+  - .300 → point three hundred
+
+### Q20: Abbreviated years
+
+- **Decision**: Read as written; no century added.
+- **Examples**:
+  - 1995-97 → nineteen ninety five to ninety seven
+  - '26 → twenty six
+  - '05 → oh five
+
+### Q21: Units
+
+- **Decision**: Singular before a noun, plural otherwise.
+- **Examples**:
+  - 10 km walk → ten kilometer walk
+  - 5 m² → five square meters
+  - 6'2" → six foot two
+
+### Q22: Places
+
+- **Decision**: A state code after "City," expands; NYC and DC are spelled; quadrants expand; ZIP codes digit by digit.
+- **Examples**:
+  - Portland, OR → Portland, Oregon
+  - Main St NW → Main Street Northwest
+
+### Q23: Phone numbers
+
+- **Decision**: Toll-free uses "eight hundred"; other groups digit by digit with pauses; "plus" before a country code;
+  "extension".
+- **Examples**:
+  - 1-800-555-0199 → one eight hundred, five five five, oh one nine nine
+  - ext. 42 → extension forty two
+
+### Q24: Numbers joined by `/`, `:`, `x` or `-`
+
+- **Decision**: By context: "out of", "by" or "to"; quantities as cardinals; screen resolutions as pairs.
+- **Examples**:
+  - 3/4 jobs passed → three out of four
+  - 16:9 → sixteen by nine
+  - 3-1 → three to one
+  - 768 x 12 → seven hundred sixty eight by twelve
+  - 1920x1080 → nineteen twenty by ten eighty
+
+### Q25: Currency
+
+- **Decision**: A code is read as the currency name; dollars with "and … cents"; pounds and euros in the short form; old
+  British money traditionally.
+- **Examples**:
+  - 5 USD → five dollars
+  - $5.50 → five dollars and fifty cents
+  - £5.50 → five pounds fifty
+  - 7s. 6d. → seven shillings and sixpence
+
+### Q26: A bare 4-digit number
+
+- **Decision**: A year cue gives a year; a quantity is a cardinal; round hundreds as "X hundred"; round thousands as
+  "thousand".
+- **Examples**:
+  - in 1066 → ten sixty six
+  - 1500 rooms → fifteen hundred rooms
+  - 2000 → two thousand
+  - 1050 → one thousand fifty
+
+### Q27: Spoken hyphen word
+
+- **Decision**: "dash"; a dangling prefix hyphen is silent.
+- **Examples**:
+  - my-site.dev → my dash site dot dev
+  - pre- and post- → pre and post
+
+### Q28: Letter suffixes
+
+- **Decision**: K means thousand, at the shortest reading; M and B take "point"; 401k is a name.
+- **Examples**:
+  - 10K → ten thousand
+  - 1.5k → fifteen hundred
+  - 1.25k → twelve hundred fifty
+  - 2.7M → two point seven million
+  - 401k → four oh one K
+
+### Q29: Invisible characters
+
+- **Decision**: Whitespace; never spoken.
+- **Examples**:
+  - NBSP, ZWSP, newline
+
+### Q30: `#`
+
+- **Decision**: "number" before a number, "hashtag" before a word, "pound" after a number or alone.
+- **Examples**:
+  - #5 → number five
+  - #sunset → hashtag sunset
+  - 20# → twenty pound
+  - press # → press pound
+
+### Q31: Abbreviations Ms, St and Sr
+
+- **Decision**: Position decides.
+- **Examples**:
+  - Ms. → Miz
+  - St. Mary St. → Saint Mary Street
+  - Sr. Agnes → Sister Agnes
+  - Smith Sr. → Smith Senior
+
+### Q32: Numeric date order
+
+- **Decision**: Dotted is day first; slash follows the culture setting (US month first).
+- **Examples**:
+  - 07.12.2026 → the seventh of December …
+  - 07/12/2026 → July twelfth …
+
+### Q33: Markup
+
+- **Decision**: Emoji, footnote markers and link URLs are not spoken; "(?)" is spoken.
+- **Examples**:
+  - [docs](url) → docs
+
+### Q34: Units in a range
+
+- **Decision**: The unit is said once at the end.
+- **Examples**:
+  - $5–$10 → five to ten dollars
+
+### Q35: Durations and Zulu time
+
+- **Decision**: Units expand; Z reads "Zulu".
+- **Examples**:
+  - 5h 30m 15s → five hours, thirty minutes and fifteen seconds
+  - 18:03Z → eighteen oh three Zulu
+
+## Round 2 decisions (2026-12-12)
+
+These decisions follow the independent review of `IDEAS.md`. They extend and refine the decisions above and win where
+the two conflict. Their number (`R1` to `R30`) is stable and never reused. The decisions `R31` to `R43` (technical
+decisions) and `R44` to `R51` (owner decisions of the third review) follow in their own sections and refine these
+rounds.
+
+### Where round 2 overrides round 1
+
+- **Q1** ZIP+4 example: the ZIP follows the zero rule (R25); an identifier dash group between letters or prefix and
+  code is silent, a standalone `--` is spoken (R14); a familiar ISBN or card pattern has pauses and no spoken dash
+  (R15).
+- **Q4, Q32** ISO and compact dates (R4); **Q13** impossible dates (R3): a structurally valid order is a date.
+- **Q5, Q26** a bare 4 or 5 digit number is a cardinal unless a year cue (R16); line and page numbers are grouped
+  like identifiers (R12).
+- **Q6, Q3** chat abbreviations are always letters (R9); established acronym forms come from a list (R10); Latin
+  and reference abbreviations expand from a list (R8).
+- **Q7** version or IP address (R22); **Q10** named denominators include 100 and 1000 (R18); **Q12** range wording
+  (R13); **Q9, Q16** math slash, key chords, protocol slash, emoticons (R19, R20); **Q17, Q35** special times
+  (R6); **Q25** prices with no symbol (R17); **Q28** K and M suffixes (R1, R2); **Q30** `#` (R21); **Q33**
+  citation markers, markup and placeholders (R11, R23).
+
+### R1: K suffix
+
+- **Decision**: K means thousand for quantities. A list keeps K in established names: races, resolutions and memory
+  sizes.
+- **Examples**:
+  - 10K users → ten thousand users
+  - 5K race → five K
+  - 4K display → four K
+  - 64K cache → sixty four K
+
+### R2: M after a number
+
+- **Decision**: With distance context (gap, from, long, tall, wide) M means meters; otherwise million. B means
+  billion.
+- **Examples**:
+  - gap is 5M → gap is five meters
+  - raised 5M → raised five million
+
+### R3: Calendar-impossible dates
+
+- **Decision**: One rule for dotted, slashed and dashed numeric dates: a structurally valid month and day order is
+  read as a date even when the day does not exist (2/30/2026). The order tried first is day-first for dotted dates
+  and month-first for slashed and dashed dates (Q32), then the other order; ISO year-first dates are year, month,
+  day. Only a shape with no valid order is read literally with the separators. This refines Q13.
+- **Examples**:
+  - 2/30/2026 → February thirtieth twenty twenty six
+  - 12.25.2024 → December twenty fifth twenty twenty four (day-first is invalid, month-first is valid)
+  - 25/12/2024 → the twenty fifth of December twenty twenty four
+  - 13/13/2024 → thirteen slash thirteen slash twenty twenty four
+
+### R4: ISO and compact dates
+
+- **Decision**: ISO dates read as natural dates. An eight-digit YYYYMMDD is a date only with a date cue; otherwise
+  it is an identifier read digit by digit.
+- **Examples**:
+  - 2026-12-11 → December eleventh twenty twenty six
+  - stamped 20261211 → stamped December eleventh twenty twenty six
+
+### R5: Month names
+
+- **Decision**: Months are recognized in any case. A counted noun right after the number cancels the date reading.
+- **Examples**:
+  - may 5 → May fifth
+  - May 5 people → May, five people
+  - Dec. 25 people → December, twenty five people
+
+### R6: Special times
+
+- **Decision**: 0000 with UTC is midnight. A four-digit time with a time cue is military time. The ISO T is
+  silent. Offsets are signed hours.
+- **Examples**:
+  - 0000 UTC → midnight U T C
+  - 1530 hours → fifteen thirty hours
+  - UTC-08:00 → U T C minus eight hours
+  - …T18:03Z → eighteen oh three Zulu
+
+### R7: Roman numerals
+
+- **Decision**: Read only in clear contexts. An identifier dash group gets a spoken dash (Q1). Regnal numbers are
+  ordinals. Sizes are not numerals. "the" plus a time noun takes an ordinal. Only WWI and WWII expand.
+- **Examples**:
+  - SCP-045-IV → S C P zero four five dash four
+  - Chapter XIV → Chapter fourteen
+  - Henry VIII → Henry the eighth
+  - size XL → size X L
+  - the XIV century → the fourteenth century
+
+### R8: Latin and reference abbreviations
+
+- **Decision**: Expanded from a list.
+- **Examples**:
+  - e.g. → for example
+  - i.e. → that is
+  - cf. → compare
+  - a.k.a. → also known as
+
+### R9: Chat abbreviations
+
+- **Decision**: Letters (Q6), with no exceptions. The spelling of plural initialisms is chosen by testing what the
+  phonemizer reads correctly.
+- **Examples**:
+  - imo → I M O
+  - brb → B R B
+  - lol → L O L
+
+### R10: Established acronym forms
+
+- **Decision**: From the curated list.
+- **Examples**:
+  - IEEE → I triple E
+  - JPEG → jay-peg
+  - SaaS → sass
+  - YAML → yammel
+  - kubectl → cube control
+  - OK → okay
+
+### R11: Citation markers
+
+- **Decision**: A footnote marker after prose is silent. A bracketed number that is the object of the sentence is
+  spoken. An editorial (!) is spoken.
+- **Examples**:
+  - toxic [12]. → toxic.
+  - See [12] → See reference twelve
+  - (!) → exclamation mark
+
+### R12: Line and page numbers
+
+- **Decision**: Grouped, like identifiers.
+- **Examples**:
+  - lines 120–135 → lines one twenty through one thirty five
+
+### R13: Range wording
+
+- **Decision**: "through" for contiguous sets (pages, lines, grades, weekdays); "to" for months and quantities;
+  "between" takes "and"; a dash chain becomes a list.
+- **Examples**:
+  - grades 3–5 → grades three through five
+  - May–June → May to June
+  - between 5–10 → between five and ten
+  - steps 1–2–3 → steps one, two, three
+
+### R14: Hyphens in letter codes
+
+- **Decision**: Prefix, letter–digit and letter–letter hyphens are silent. A standalone `--` is spoken.
+- **Examples**:
+  - pre-SCP-035 → pre S C P zero three five
+  - CC-BY → C C BY
+  - win-x64 → win X sixty four
+  - -- → dash dash
+
+### R15: ISBNs and card numbers
+
+- **Decision**: Familiar patterns: digit groups with pauses and no spoken dash.
+- **Examples**:
+  - ISBN 978-3-16-148410-0 → I S B N nine seven eight, three, one six, one four eight four one oh, zero
+
+### R16: Bare 4 and 5 digit numbers
+
+- **Decision**: Read as a cardinal unless there is a year cue (in, since, by, around plus an event, "the year", a
+  date context). This replaces the earlier default of reading 1100 to 2099 as a year.
+- **Examples**:
+  - ledger lists 1000 and 1001 → ledger lists one thousand and one thousand one
+  - around 2134 → around twenty one thirty four
+
+### R17: Prices with no symbol
+
+- **Decision**: A price verb gives the short price form, with no invented currency; otherwise read as a decimal.
+  With a euro sign, European separators are understood.
+- **Examples**:
+  - paid 8.45 → paid eight forty five
+  - reading 8.45 → reading eight point four five
+  - €1.200,50 → one thousand two hundred euros fifty
+
+### R18: Fractions and scientific notation
+
+- **Decision**: Named denominators include 100 and 1000. Scientific notation reads "times ten to the".
+- **Examples**:
+  - 1/100 → one hundredth
+  - 3e-4 → three times ten to the minus fourth
+  - 1e5 → one times ten to the fifth
+
+### R19: Math slash and key chords
+
+- **Decision**: A math slash is "over". The plus in a key chord is silent. A protocol version slash is silent.
+- **Examples**:
+  - x/y → x over y
+  - Ctrl+Shift+P → control shift P
+  - HTTP/2 → H T T P two
+
+### R20: Emoticons
+
+- **Decision**: Text emoticons are spoken from a list. Emoji are silent.
+- **Examples**:
+  - `<3` → heart
+  - :) → smiley
+  - :( → frowny
+
+### R21: `#` refinements
+
+- **Decision**: Hashtag on a tag; "number" only for identifier numbers; "pound" for preprocessor directives and hex
+  colors; "hash" for URL fragments.
+- **Examples**:
+  - #2026 challenge → hashtag twenty twenty six challenge
+  - #include → pound include
+  - #ff8800 → pound F F eight eight zero zero
+  - page.html#intro → page dot H T M L hash intro
+
+### R22: Version or IP address
+
+- **Decision**: Four groups of 0–255 with no cue are an IP address. A version cue wins. An impossible IP address
+  with no cue is read with literal dots.
+- **Examples**:
+  - 1.2.3.4 → one dot two dot three dot four
+  - version 1.2.3.4 → version one point two point three point four
+
+### R23: Placeholders and markup
+
+- **Decision**: Placeholder brackets are silent. Tag names are read without brackets. HTML entities are decoded
+  first.
+- **Examples**:
+  - `<package-id>` → package I D
+  - `<b>` tags → B tags
+  - `&amp;` → ampersand
+
+### R24: Weather codes
+
+- **Decision**: No special handling; read literally.
+- **Examples**:
+  - MDZ509-510-VAZ503 → M D Z five oh nine, five ten, V A Z five oh three
+
+### R25: Zero rule for ZIP codes
+
+- **Decision**: One zero rule everywhere (Q8b). The Q1 ZIP+4 example changes accordingly.
+- **Examples**:
+  - 90210 → nine oh two one oh
+  - 62704-1234 → six two seven oh four dash one two three four
+
+### R26: Hours, minutes and seconds
+
+- **Decision**: With a duration context (took, elapsed, runtime, lasted, long) `h:mm:ss` reads as counted units; a
+  time of day reads "h mm" and "and ss seconds" (zero seconds are dropped).
+- **Examples**:
+  - took 01:02:03 → took one hour, two minutes and three seconds
+  - at 17:45:03 → at seventeen forty five and three seconds
+
+### R27: Mixed-case names
+
+- **Decision**: Established names come from the list (iPhone, macOS → mac O S). A camel or Pascal case identifier
+  splits into known word parts; the remaining unknown parts are spelled.
+- **Examples**:
+  - getUserId → get user I D
+  - macOS → mac O S
+  - msADV → M S A D V
+
+### R28: Citation keys
+
+- **Decision**: The brackets of a citation key are silent and the key is spoken by the normal rules. FIPS is on the
+  list of acronyms said as words.
+- **Examples**:
+  - [FIPS140] → Fips one forty
+  - [RFC8446] → R F C eight four four six
+
+### R29: A number followed by s
+
+- **Decision**: A time cue (wait, after, timeout, every) gives seconds; a decade is the plural of the year; otherwise
+  the plural of the digit.
+- **Examples**:
+  - Wait 5s → Wait five seconds
+  - the 1990s → the nineteen nineties
+  - two 6s → two sixes
+
+### R30: Caret exponents
+
+- **Decision**: `^2` is "squared", `^3` is "cubed", any other exponent is "to the" and an ordinal, with no "power".
+- **Examples**:
+  - x^2 → x squared
+  - 10^100 → ten to the one hundredth
+  - 2^10 → two to the tenth
+
+## Technical decisions of the review round (2026-12-12)
+
+These decisions settle the groups of rows that were still open after round 2. They were taken by the reviewing
+engineer under the five principles, are numbered `R31` to `R43` so the `basis` column can name them, and should be
+verified by the owner.
+
+### R31: Plural initialisms
+
+- **Decision**: The plural of a spelled initialism is its letters followed by a plain `s`, the form to verify with the
+  phonemizer; a possessive keeps `'s`.
+- **Examples**:
+  - CEOs → C E Os
+  - CEO's office → C E O's office
+
+### R32: Bare numbers with no cue
+
+- **Decision**: With no cue (R16), a round hundred from 1100 to 9900 is "N hundred", any other number is a full
+  cardinal (Q26).
+- **Examples**:
+  - 1500 → fifteen hundred
+  - 1501 → one thousand five hundred one
+
+### R33: Super Bowl numerals
+
+- **Decision**: Super Bowl is a clear Roman context: every valid numeral reads as a number, a lone L or C too.
+- **Examples**:
+  - Super Bowl L → Super Bowl fifty
+
+### R34: Slash between institution names
+
+- **Decision**: Q16 applies: letter or name pairs that are not on the compound list say "slash".
+- **Examples**:
+  - ACME/DOE → ACME slash D O E
+
+### R35: One-digit year-range ending
+
+- **Decision**: A year range is read as written (Q20); no century or digit is added.
+- **Examples**:
+  - 1726-7 → seventeen twenty six to seven
+
+### R36: Leading decimal point
+
+- **Decision**: `.5` is "zero point five", except in a batting average (Q19).
+- **Examples**:
+  - .5 → zero point five
+  - .300 batting average → point three hundred
+
+### R37: Abbreviation period at a sentence end
+
+- **Decision**: The abbreviation period is absorbed and the sentence period is kept.
+- **Examples**:
+  - It starts at 5 P. M. → It starts at five P M.
+
+### R38: Hyphens in number-unit compounds
+
+- **Decision**: The hyphen is silent in the spoken form.
+- **Examples**:
+  - 12-month → twelve month
+
+### R39: Leading bullets
+
+- **Decision**: A leading `*`, `-` or bullet is silent.
+- **Examples**:
+  - - Buy 3 eggs → Buy three eggs
+
+### R40: `0x` prefix
+
+- **Decision**: `0x` is "hex", then the digits one by one.
+- **Examples**:
+  - 0xFF → hex F F
+
+### R41: Written "of a"
+
+- **Decision**: A fraction keeps what is written: "of a" is not added and not removed.
+- **Examples**:
+  - 1/2 mile → one half mile
+  - 1/2 of a cup → one half of a cup
+
+### R42: Scores and records
+
+- **Decision**: A score or record reads "to" (Q24), with "zero" for 0.
+- **Examples**:
+  - went 5-0 → went five to zero
+  - won 4-2 → won four to two
+
+### R43: Placeholder ranges
+
+- **Decision**: A numeric range inside a placeholder reads "to"; the brackets are silent (R23).
+- **Examples**:
+  - `<0-903>` → zero to nine hundred three
+
+## Owner decisions of the third review (2026-12-12)
+
+The owner closed the last open groups of the catalog review. The numbers `R44` to `R51` are stable.
+
+### R44: Number words and sentence-initial digits
+
+- **Decision**: A number already written as words stays as written; a sentence-initial digit reads as the number
+  normally. This refines Q26 and the sentence-start capitalization question.
+- **Examples**:
+  - Twenty-five people came. → Twenty five people came.
+  - 25 people came. → Twenty five people came.
+
+### R45: The `No.` abbreviation
+
+- **Decision**: `No.` before a number is "number"; `No.` after `the` is the noun "number"; a sentence-initial `No.`
+  with no number after it is the word "no".
+- **Examples**:
+  - No. 5 → number five
+  - the No. of rows → the number of rows
+  - No. I disagree. → No I disagree.
+
+### R46: `US`
+
+- **Decision**: All-capital `US` is always the initialism "U S", also at the start of a sentence. The lower-case
+  word is "us".
+- **Examples**:
+  - US troops arrived. → U S troops arrived.
+
+### R47: Converted unit in parentheses
+
+- **Decision**: When a value is followed by a converted value in parentheses, both are spoken (Q18, they differ); the
+  parentheses become pauses and no word is inserted.
+- **Examples**:
+  - 2 m (6.6 ft) → two meters, six point six feet
+  - 5 miles (8 km) → five miles, eight kilometers
+
+### R48: Possessive year
+
+- **Decision**: A possessive 4-digit number is a year (R16), also with no noun after it.
+- **Examples**:
+  - 1989's harvest → nineteen eighty nine's harvest
+  - It was 1989's. → It was nineteen eighty nine's.
+
+### R49: Markdown heading marker
+
+- **Decision**: A leading `#` followed by a space at the start of a line is a markdown heading marker and is silent,
+  also before a number.
+- **Examples**:
+  - `# 5 Results` → Five Results
+
+### R50: Leading-zero ordinal
+
+- **Decision**: An ordinal with a leading zero reads by its value.
+- **Examples**:
+  - 01st → first
+
+### R51: `WW1` and `WW2`
+
+- **Decision**: `WW1` and `WW2` read like `WWI` and `WWII` (R7).
+- **Examples**:
+  - WW1 → World War One
+  - WW2 → World War Two

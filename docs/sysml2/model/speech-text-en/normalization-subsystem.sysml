@@ -22,7 +22,7 @@ package SpeechTextEn_NormalizationSubsystem {
              * subsystem depends on it, never the reverse. */
 
         metadata info : SoftwareInfo {
-            testFiles = ("test/DemaConsulting.Speech.Text.En.Tests/NormalizationSubsystem/NormalizationSubsystemTests.cs");
+            testFiles = ("test/DemaConsulting.Speech.Text.En.Tests/NormalizationSubsystem/NormalizationSubsystemTests.cs", "test/DemaConsulting.Speech.Text.En.Tests/NormalizationSubsystem/NormalizationExamplesTests.cs");
             designFiles = ("docs/design/speech-text-en/normalization-subsystem.md");
             verificationFiles = ("docs/verification/speech-text-en/normalization-subsystem.md");
             requirementFiles = ("docs/reqstream/speech-text-en/normalization-subsystem.yaml");

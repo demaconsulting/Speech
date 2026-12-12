@@ -425,3 +425,19 @@ sections:
               - NormalizationSubsystem_Normalize_OneHugeToken_NormalizesEverySeparatorAsInAShortToken
               - NormalizationSubsystem_Normalize_ConcurrentRequests_ReturnIdenticalResults
               - EnglishTextAnalyzer_Analyze_CanceledDuringNormalization_ThrowsAndReportsNothing
+
+          - id: SpeechTextEn-Normalization-ExamplesSnapshot
+            title: >-
+              The NormalizationSubsystem shall have its spoken text for every input of the
+              normalization examples corpus recorded in the corpus file, shall fail a test run that
+              finds any recorded reading changed, and shall let that record be rewritten only by an
+              explicit update request, so that a change of the normalizer is reviewed against the
+              corpus's ideal spoken text before the record is renewed.
+            justification: |
+              The examples corpus (data/normalization-examples/examples.tsv) is the evidence for a
+              rewrite of the normalizer and holds the ideal spoken text of each input next to what
+              the current normalizer speaks. A silent change of a reading would make the recorded
+              gap to the ideal wrong. The snapshot compares only the rendered text; the span
+              contract is verified by SpeechTextEn-Normalization-SpanContract, not by this record.
+            tests:
+              - NormalizationExamples_Normalize_EveryRow_MatchesTheCurrentColumn
