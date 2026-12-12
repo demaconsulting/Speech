@@ -1,0 +1,17 @@
+# Text emoticons for the English normalizer (embedded resource, list L-21).
+#
+# Written from scratch by DEMA Consulting and released under the MIT license of this package.
+#
+# Format: UTF-8, LF, tab-separated. A line that is empty or starts with '# ' is ignored; the first other line is the header.
+# Columns:
+#   form    the emoticon as written, case-sensitive, unique
+#   spoken  the word that is said (decision R20); an empty cell makes the emoticon silent
+# An emoticon that is not listed is dropped by the rules for marks; emoji are always silent.
+form	spoken
+<3	heart
+:)	smiley
+:-)	smiley
+:(	frowny
+:-(	frowny
+;)	winking face
+;-)	winking face

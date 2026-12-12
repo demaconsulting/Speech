@@ -1,0 +1,66 @@
+# Letter compounds and text-speak words for the English normalizer (embedded resource, list L-03).
+#
+# Written from scratch by DEMA Consulting and released under the MIT license of this package.
+#
+# Format: UTF-8, LF, tab-separated. A line that is empty or starts with '# ' is ignored; the first other line is the header.
+# Columns:
+#   form    the token as written, case-sensitive, unique
+#   spoken  what is said (the slash of a compound is dropped or says "and", decision Q16)
+#   kind    compound  a slash, ampersand or semicolon compound of letters (TCP/IP is T C P I P, Q&A is Q and A, TL;DR is T L D R)
+#           textspeak a word written with a digit (gr8 is great, 4u is for you); not read after an identifier head (Room 4U)
+# Chat abbreviations (imo, brb) are rows of acronyms.tsv, and w/o, c/o of latin-abbreviations.tsv. A slash between letters or
+# names that is not listed says "slash" (ACME/DOE is ACME slash D O E, decision R34); between words it says "or".
+form	spoken	kind
+TCP/IP	T C P I P	compound
+TCP/UDP	T C P U D P	compound
+A/B	A B	compound
+A/C	A C	compound
+AC/DC	A C D C	compound
+I/O	I O	compound
+N/A	not applicable	compound
+n/a	not applicable	compound
+S/N	serial number	compound
+P/E	P E	compound
+Y/N	Y N	compound
+M/F	M F	compound
+W/L	W L	compound
+R/W	R W	compound
+CI/CD	C I C D	compound
+UI/UX	U I U X	compound
+Q&A	Q and A	compound
+M&A	M and A	compound
+AT&T	A T and T	compound
+R&D	R and D	compound
+D&D	D and D	compound
+B&B	B and B	compound
+P&L	P and L	compound
+R&B	R and B	compound
+M&M	M and M	compound
+H&M	H and M	compound
+H&R	H and R	compound
+S&P	S and P	compound
+T&C	T and C	compound
+TL;DR	T L D R	compound
+tl;dr	T L D R	compound
+gr8	great	textspeak
+4u	for you	textspeak
+4U	for you	textspeak
+l8r	later	textspeak
+L8R	later	textspeak
+B4	before	textspeak
+b4	before	textspeak
+4ever	forever	textspeak
+2day	today	textspeak
+2nite	tonight	textspeak
+2morrow	tomorrow	textspeak
+w8	wait	textspeak
+m8	mate	textspeak
+h8	hate	textspeak
+str8	straight	textspeak
+thx	thanks	textspeak
+Thx	Thanks	textspeak
+pls	please	textspeak
+Pls	Please	textspeak
+plz	please	textspeak
+btwn	between	textspeak
+b/c	because	textspeak

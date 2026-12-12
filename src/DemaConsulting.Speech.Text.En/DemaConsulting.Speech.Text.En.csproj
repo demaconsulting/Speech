@@ -115,6 +115,14 @@
     <EmbeddedResource Include="Resources\*.tsv" />
   </ItemGroup>
 
+  <!-- The normalization word lists (abbreviations, acronyms, units, currencies, cue words and the other tables
+       validated by NormalizationData) written by DEMA Consulting. The folder is not matched by the pattern above;
+       the logical names are fixed so they cannot clash with the Resources\*.tsv names:
+       DemaConsulting.Speech.Text.En.Resources.normalization.<file>.tsv -->
+  <ItemGroup>
+    <EmbeddedResource Include="Resources\normalization\*.tsv" LogicalName="DemaConsulting.Speech.Text.En.Resources.normalization.%(Filename)%(Extension)" />
+  </ItemGroup>
+
   <!-- The heteronym reading inventory (CC0-1.0 tables written by DEMA Consulting), embedded by link from
        data/text-en so the data folder stays the single source of truth (MANIFEST.tsv pins both files).
        The logical names are fixed and do not clash with the Resources\*.tsv names above. -->

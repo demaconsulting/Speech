@@ -1,0 +1,79 @@
+# Months and weekdays for the English normalizer (embedded resource, list L-13).
+#
+# Written from scratch by DEMA Consulting and released under the MIT license of this package.
+#
+# Format: UTF-8, LF, tab-separated. A line that is empty or starts with '# ' is ignored; the first other line is the header.
+# Columns:
+#   form       one written spelling, matched in every case; a period is part of the form (Jan. and Jan are two rows)
+#   canonical  the full name that is spoken
+#   kind       month | weekday
+#   number     month 1 (January) to 12, weekday 1 (Monday) to 7; every spelling of one month or weekday has the same
+#              canonical name, and every number must have a spelling
+# Whether a spelling is a date or an ordinary word (May, Mar., Sun.) is decided by the rules of the decision table
+# (T-13), not by this table.
+form	canonical	kind	number
+January	January	month	1
+Jan	January	month	1
+Jan.	January	month	1
+February	February	month	2
+Feb	February	month	2
+Feb.	February	month	2
+March	March	month	3
+Mar	March	month	3
+Mar.	March	month	3
+April	April	month	4
+Apr	April	month	4
+Apr.	April	month	4
+May	May	month	5
+June	June	month	6
+Jun	June	month	6
+Jun.	June	month	6
+July	July	month	7
+Jul	July	month	7
+Jul.	July	month	7
+August	August	month	8
+Aug	August	month	8
+Aug.	August	month	8
+September	September	month	9
+Sep	September	month	9
+Sep.	September	month	9
+Sept	September	month	9
+Sept.	September	month	9
+October	October	month	10
+Oct	October	month	10
+Oct.	October	month	10
+November	November	month	11
+Nov	November	month	11
+Nov.	November	month	11
+December	December	month	12
+Dec	December	month	12
+Dec.	December	month	12
+Monday	Monday	weekday	1
+Mon	Monday	weekday	1
+Mon.	Monday	weekday	1
+Tuesday	Tuesday	weekday	2
+Tue	Tuesday	weekday	2
+Tue.	Tuesday	weekday	2
+Tues	Tuesday	weekday	2
+Tues.	Tuesday	weekday	2
+Wednesday	Wednesday	weekday	3
+Wed	Wednesday	weekday	3
+Wed.	Wednesday	weekday	3
+Weds	Wednesday	weekday	3
+Weds.	Wednesday	weekday	3
+Thursday	Thursday	weekday	4
+Thu	Thursday	weekday	4
+Thu.	Thursday	weekday	4
+Thur	Thursday	weekday	4
+Thur.	Thursday	weekday	4
+Thurs	Thursday	weekday	4
+Thurs.	Thursday	weekday	4
+Friday	Friday	weekday	5
+Fri	Friday	weekday	5
+Fri.	Friday	weekday	5
+Saturday	Saturday	weekday	6
+Sat	Saturday	weekday	6
+Sat.	Saturday	weekday	6
+Sunday	Sunday	weekday	7
+Sun	Sunday	weekday	7
+Sun.	Sunday	weekday	7

@@ -1,0 +1,64 @@
+# Time zones, meridiems and special time words for the English normalizer (embedded resource, list L-12).
+#
+# Written from scratch by DEMA Consulting and released under the MIT license of this package.
+#
+# Format: UTF-8, LF, tab-separated. A line that is empty or starts with '# ' is ignored; the first other line is the header.
+# Columns:
+#   form    the word as written, matched in every case, unique ignoring case; a period is part of the form
+#   spoken  what is said
+#   kind    zone      a time zone code, spelled (EST is E S T); used only right after a clock time
+#           meridiem  a.m. and p.m. spelled (A M, P M), with or without periods
+#           special   Z is Zulu, noon, midnight, o'clock
+# A capital group of three or four letters after a clock time that is not listed here is spelled by the fallback of the
+# acronym rule.
+form	spoken	kind
+UTC	U T C	zone
+GMT	G M T	zone
+EST	E S T	zone
+EDT	E D T	zone
+CST	C S T	zone
+CDT	C D T	zone
+MST	M S T	zone
+MDT	M D T	zone
+PST	P S T	zone
+PDT	P D T	zone
+AKST	A K S T	zone
+AKDT	A K D T	zone
+HST	H S T	zone
+HDT	H D T	zone
+AST	A S T	zone
+ADT	A D T	zone
+NST	N S T	zone
+NDT	N D T	zone
+CET	C E T	zone
+CEST	C E S T	zone
+EET	E E T	zone
+EEST	E E S T	zone
+WET	W E T	zone
+BST	B S T	zone
+IST	I S T	zone
+JST	J S T	zone
+KST	K S T	zone
+HKT	H K T	zone
+SGT	S G T	zone
+PKT	P K T	zone
+MSK	M S K	zone
+SAST	S A S T	zone
+AEST	A E S T	zone
+AEDT	A E D T	zone
+ACST	A C S T	zone
+ACDT	A C D T	zone
+AWST	A W S T	zone
+NZST	N Z S T	zone
+NZDT	N Z D T	zone
+am	A M	meridiem
+a.m.	A M	meridiem
+a.m	A M	meridiem
+pm	P M	meridiem
+p.m.	P M	meridiem
+p.m	P M	meridiem
+Z	Zulu	special
+Zulu	Zulu	special
+noon	noon	special
+midnight	midnight	special
+o'clock	o'clock	special

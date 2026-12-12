@@ -1,0 +1,132 @@
+# File extensions and code words for the English normalizer (embedded resource, list L-09).
+#
+# Written from scratch by DEMA Consulting and released under the MIT license of this package.
+#
+# Format: UTF-8, LF, tab-separated. A line that is empty or starts with '# ' is ignored; the first other line is the header.
+# Columns:
+#   form    the extension written without its dot (pdf, not .pdf), or a code word; one token, matched in every case, unique
+#           ignoring case; the dot is spoken by separators.tsv
+#   spoken  what is said
+#   kind    ext-letters  an extension that is spelled; spoken is single capitals separated by single spaces (pdf is P D F)
+#           ext-word     an extension or domain label that is said as a word or a mixed form (json is jay-son, mp3 is M P three)
+#           word         a code word or key name (src is source, Ctrl is Control)
+# An extension that is not listed is spelled when it has up to four unpronounceable letters (decision Q2, rule I-17) and
+# otherwise said as a word.
+form	spoken	kind
+pdf	P D F	ext-letters
+js	J S	ext-letters
+jsx	J S X	ext-letters
+ts	T S	ext-letters
+tsx	T S X	ext-letters
+cs	C S	ext-letters
+md	M D	ext-letters
+txt	T X T	ext-letters
+tsv	T S V	ext-letters
+csv	C S V	ext-letters
+sh	S H	ext-letters
+ps	P S	ext-letters
+py	P Y	ext-letters
+rb	R B	ext-letters
+php	P H P	ext-letters
+gz	G Z	ext-letters
+exe	E X E	ext-letters
+dll	D L L	ext-letters
+sln	S L N	ext-letters
+xml	X M L	ext-letters
+html	H T M L	ext-letters
+htm	H T M	ext-letters
+css	C S S	ext-letters
+scss	S C S S	ext-letters
+png	P N G	ext-letters
+jpg	J P G	ext-letters
+gif	G I F	ext-letters
+svg	S V G	ext-letters
+sql	S Q L	ext-letters
+ini	I N I	ext-letters
+cfg	C F G	ext-letters
+log	L O G	ext-letters
+toml	T O M L	ext-letters
+rtf	R T F	ext-letters
+doc	D O C	ext-letters
+docx	D O C X	ext-letters
+xls	X L S	ext-letters
+xlsx	X L S X	ext-letters
+ppt	P P T	ext-letters
+pptx	P P T X	ext-letters
+ico	I C O	ext-letters
+bmp	B M P	ext-letters
+tif	T I F	ext-letters
+iso	I S O	ext-letters
+msi	M S I	ext-letters
+apk	A P K	ext-letters
+jar	J A R	ext-letters
+war	W A R	ext-letters
+cpp	C P P	ext-letters
+hpp	H P P	ext-letters
+kt	K T	ext-letters
+go	G O	ext-letters
+rs	R S	ext-letters
+bat	B A T	ext-letters
+mov	M O V	ext-letters
+avi	A V I	ext-letters
+mkv	M K V	ext-letters
+io	I O	ext-letters
+ai	A I	ext-letters
+uk	U K	ext-letters
+de	D E	ext-letters
+au	A U	ext-letters
+eu	E U	ext-letters
+us	U S	ext-letters
+ca	C A	ext-letters
+fr	F R	ext-letters
+jp	J P	ext-letters
+cn	C N	ext-letters
+tv	T V	ext-letters
+me	M E	ext-letters
+edu	E D U	ext-letters
+xyz	X Y Z	ext-letters
+json	jay-son	ext-word
+yaml	yammel	ext-word
+yml	yammel	ext-word
+csproj	C S proj	ext-word
+ps1	P S one	ext-word
+mp3	M P three	ext-word
+mp4	M P four	ext-word
+h264	H two sixty four	ext-word
+bz2	B Z two	ext-word
+zip	zip	ext-word
+tar	tar	ext-word
+wav	wav	ext-word
+flac	flac	ext-word
+bin	bin	ext-word
+env	env	ext-word
+pub	pub	ext-word
+gitignore	gitignore	ext-word
+net	net	ext-word
+com	com	ext-word
+org	org	ext-word
+gov	gov	ext-word
+mil	mil	ext-word
+int	int	ext-word
+info	info	ext-word
+biz	biz	ext-word
+co	co	ext-word
+dev	dev	ext-word
+app	app	ext-word
+src	source	word
+dotnet	dot net	word
+bashrc	bash R C	word
+Ctrl	Control	word
+Cmd	Command	word
+Alt	Alt	word
+Shift	Shift	word
+Esc	Escape	word
+Del	Delete	word
+Ins	Insert	word
+PgUp	Page Up	word
+PgDn	Page Down	word
+Enter	Enter	word
+Backspace	Backspace	word
+Tab	Tab	word
+www	W W W	word
+npm	N P M	word

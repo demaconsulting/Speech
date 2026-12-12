@@ -1,0 +1,110 @@
+# Letter-digit names, K names, products and pre-release tags for the English normalizer (embedded resource, list L-18).
+#
+# Written from scratch by DEMA Consulting and released under the MIT license of this package.
+#
+# Format: UTF-8, LF, tab-separated. A line that is empty or starts with '# ' is ignored; the first other line is the header.
+# Columns:
+#   form    the token as written, case-sensitive, unique
+#   spoken  what is said
+#   kind    letter-digit  letters glued to digits that are a name, tag or unit and not an identifier (3D, 5G, B12, MP3, 1080p)
+#           k-name        a noun after a K number that keeps the letter K (5K race, 4K display, 64K cache); spoken is K
+#           product       a product, protocol or license name that is a version cue (iOS 17.4, Python 3.12, TLS 1.3)
+#           prerelease    a pre-release tag after a version (1.2.3-beta, 1.2.3-rc1)
+# Any other token of letters and digits is an identifier (T-17.2). 401k is a name and lives in idioms.tsv.
+form	spoken	kind
+2D	two D	letter-digit
+3D	three D	letter-digit
+4D	four D	letter-digit
+2G	two G	letter-digit
+3G	three G	letter-digit
+4G	four G	letter-digit
+5G	five G	letter-digit
+6G	six G	letter-digit
+4K	four K	letter-digit
+5K	five K	letter-digit
+8K	eight K	letter-digit
+A1	A one	letter-digit
+A2	A two	letter-digit
+A3	A three	letter-digit
+A4	A four	letter-digit
+A5	A five	letter-digit
+B1	B one	letter-digit
+B2	B two	letter-digit
+B6	B six	letter-digit
+B12	B twelve	letter-digit
+Q1	Q one	letter-digit
+Q2	Q two	letter-digit
+Q3	Q three	letter-digit
+Q4	Q four	letter-digit
+MP3	M P three	letter-digit
+MP4	M P four	letter-digit
+IPv4	I P v four	letter-digit
+IPv6	I P v six	letter-digit
+MD5	M D five	letter-digit
+SHA-1	S H A one	letter-digit
+SHA-256	S H A two fifty six	letter-digit
+SHA-512	S H A five twelve	letter-digit
+UTF-8	U T F eight	letter-digit
+UTF-16	U T F sixteen	letter-digit
+x64	x sixty four	letter-digit
+x86	x eighty six	letter-digit
+Win32	win thirty two	letter-digit
+Win64	win sixty four	letter-digit
+480p	four eighty p	letter-digit
+576p	five seventy six p	letter-digit
+720p	seven twenty p	letter-digit
+1080p	ten eighty p	letter-digit
+1440p	fourteen forty p	letter-digit
+2160p	twenty one sixty p	letter-digit
+race	K	k-name
+runner	K	k-name
+display	K	k-name
+video	K	k-name
+cache	K	k-name
+RAM	K	k-name
+monitor	K	k-name
+screen	K	k-name
+TV	K	k-name
+footage	K	k-name
+resolution	K	k-name
+detectors	K	k-name
+camera	K	k-name
+iOS	i O S	product
+macOS	mac O S	product
+Windows	Windows	product
+Android	Android	product
+Linux	Linux	product
+Ubuntu	Ubuntu	product
+Debian	Debian	product
+Fedora	Fedora	product
+Python	Python	product
+Java	Java	product
+Node	Node	product
+Ruby	Ruby	product
+Rails	Rails	product
+Rust	Rust	product
+PHP	P H P	product
+Django	Django	product
+Chrome	Chrome	product
+Firefox	Firefox	product
+Safari	Safari	product
+Office	Office	product
+Excel	Excel	product
+Xcode	X code	product
+Kubernetes	Kubernetes	product
+Docker	Docker	product
+TLS	T L S	product
+SSL	S S L	product
+SSH	S S H	product
+OpenSSL	Open S S L	product
+alpha	alpha	prerelease
+beta	beta	prerelease
+rc	R C	prerelease
+RC	R C	prerelease
+dev	dev	prerelease
+preview	preview	prerelease
+snapshot	snapshot	prerelease
+nightly	nightly	prerelease
+canary	canary	prerelease
+final	final	prerelease
+stable	stable	prerelease

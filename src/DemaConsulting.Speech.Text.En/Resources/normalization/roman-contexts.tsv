@@ -1,0 +1,141 @@
+# Words and names that decide how a Roman numeral is read, for the English normalizer (embedded resource, list L-16).
+#
+# Written from scratch by DEMA Consulting and released under the MIT license of this package.
+#
+# Format: UTF-8, LF, tab-separated. A line that is empty or starts with '# ' is ignored; the first other line is the header.
+# Columns:
+#   name  one or more words as written (single spaces between words), matched in every case, unique ignoring case
+#   kind  regnal         a ruler's or pope's name: the numeral after it is an ordinal with "the" (Henry VIII is Henry the eighth)
+#         regnal-title   a ruler's title: a numeral after the name that follows it is regnal (King Zog II)
+#         series         a series, mission or product name: the numeral is a cardinal (Rocky II is Rocky two)
+#         head           a head word that numbers a division: the numeral is a cardinal (Chapter IV is Chapter four);
+#                        Super Bowl and World War take every valid numeral, a lone L or C too
+#         stays-letters  a name or head whose letter stays a letter (Malcolm X, Plan B, Vitamin C, size XL)
+# A numeral with no listed context is left as letters (decision R7). The decision table T-09 gives the exceptions (a name
+# before a capitalized word is an initial, a lone C, D, L or M is a letter after a head word).
+name	kind
+Henry	regnal
+Edward	regnal
+Richard	regnal
+John	regnal
+William	regnal
+George	regnal
+Charles	regnal
+James	regnal
+Elizabeth	regnal
+Mary	regnal
+Stephen	regnal
+Louis	regnal
+Philip	regnal
+Francis	regnal
+Frederick	regnal
+Napoleon	regnal
+Peter	regnal
+Catherine	regnal
+Alexander	regnal
+Nicholas	regnal
+Paul	regnal
+Pius	regnal
+Benedict	regnal
+Gregory	regnal
+Leo	regnal
+Clement	regnal
+Innocent	regnal
+Urban	regnal
+Boniface	regnal
+Julius	regnal
+Sixtus	regnal
+Adrian	regnal
+Leopold	regnal
+Wilhelm	regnal
+Ferdinand	regnal
+Ivan	regnal
+Mehmed	regnal
+Suleiman	regnal
+Ramesses	regnal
+Ramses	regnal
+Thutmose	regnal
+Amenhotep	regnal
+Ptolemy	regnal
+Darius	regnal
+Xerxes	regnal
+Nebuchadnezzar	regnal
+Kamehameha	regnal
+Haakon	regnal
+Olav	regnal
+Harald	regnal
+Christian	regnal
+Gustav	regnal
+Constantine	regnal
+Otto	regnal
+Maximilian	regnal
+Joseph	regnal
+Albert	regnal
+King	regnal-title
+Queen	regnal-title
+Pope	regnal-title
+Emperor	regnal-title
+Empress	regnal-title
+Tsar	regnal-title
+Czar	regnal-title
+Sultan	regnal-title
+Shah	regnal-title
+Pharaoh	regnal-title
+Kaiser	regnal-title
+Rocky	series
+Apollo	series
+Saturn	series
+Artemis	series
+Gemini	series
+Voyager	series
+Pioneer	series
+Mariner	series
+Viking	series
+Sputnik	series
+Soyuz	series
+Apple	series
+Final Fantasy	series
+Chapter	head
+Class	head
+Type	head
+Level	head
+Mark	head
+Part	head
+Volume	head
+Act	head
+Scene	head
+Book	head
+Section	head
+Appendix	head
+Article	head
+Title	head
+Phase	head
+Stage	head
+Tier	head
+Grade	head
+Category	head
+Episode	head
+Season	head
+Unit	head
+Group	head
+Division	head
+Series	head
+Round	head
+Rule	head
+Table	head
+Figure	head
+Annex	head
+Schedule	head
+Amendment	head
+Canto	head
+Building	head
+Super Bowl	head
+World War	head
+Malcolm	stays-letters
+Plan	stays-letters
+Vitamin	stays-letters
+Hepatitis	stays-letters
+Generation	stays-letters
+Cygnus	stays-letters
+size	stays-letters
+sizes	stays-letters

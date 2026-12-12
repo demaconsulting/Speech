@@ -1,0 +1,70 @@
+# Currencies for the English normalizer (embedded resource, list L-06).
+#
+# Written from scratch by DEMA Consulting and released under the MIT license of this package.
+#
+# Format: UTF-8, LF, tab-separated. A line that is empty or starts with '# ' is ignored; the first other line is the header.
+# Columns:
+#   sign            the written sign (a period or letters may be part of it: Rs, s.), or empty when the currency has none;
+#                   case-sensitive, unique
+#   code            the three-letter code, or empty for a sign-only row; case-sensitive, unique
+#   major-singular  the name of one major unit (dollar)
+#   major-plural    the name of several (dollars)
+#   minor-singular  the name of one minor unit (cent), or empty
+#   minor-plural    the name of several (cents), or empty
+#   form            and-cents  the major and minor amount joined by "and" ($5.50 is five dollars and fifty cents)
+#                   short      the minor amount follows the major one (5.50 pounds is five pounds fifty, decision Q25)
+#                   none       no minor unit is spoken (yen, bitcoin)
+#                   old        old British money (7s. 6d. is seven shillings and sixpence); the rules build the fused names
+# A row needs a sign or a code, and a minor unit for the forms and-cents and short. An unknown code is spelled (rule I-29).
+sign	code	major-singular	major-plural	minor-singular	minor-plural	form
+$	USD	dollar	dollars	cent	cents	and-cents
+€	EUR	euro	euros	cent	cents	short
+£	GBP	pound	pounds	penny	pence	short
+¥	JPY	yen	yen			none
+₹	INR	rupee	rupees	paisa	paise	short
+₩	KRW	won	won			none
+₽	RUB	ruble	rubles	kopeck	kopecks	short
+₺	TRY	lira	lira	kurus	kurus	short
+₫	VND	dong	dong			none
+₪	ILS	shekel	shekels	agora	agorot	short
+₱	PHP	peso	pesos	centavo	centavos	short
+฿	THB	baht	baht	satang	satang	short
+₦	NGN	naira	naira	kobo	kobo	short
+₴	UAH	hryvnia	hryvnias	kopiyka	kopiyky	short
+₿	BTC	bitcoin	bitcoin			none
+	ETH	ether	ether			none
+C$	CAD	Canadian dollar	Canadian dollars	cent	cents	and-cents
+A$	AUD	Australian dollar	Australian dollars	cent	cents	and-cents
+NZ$	NZD	New Zealand dollar	New Zealand dollars	cent	cents	and-cents
+HK$	HKD	Hong Kong dollar	Hong Kong dollars	cent	cents	and-cents
+S$	SGD	Singapore dollar	Singapore dollars	cent	cents	and-cents
+	CHF	Swiss franc	Swiss francs	centime	centimes	short
+	CNY	yuan	yuan			none
+	MXN	Mexican peso	Mexican pesos	centavo	centavos	short
+	BRL	Brazilian real	Brazilian reais	centavo	centavos	short
+	ZAR	rand	rand	cent	cents	short
+	SEK	Swedish krona	Swedish kronor			none
+	NOK	Norwegian krone	Norwegian kroner			none
+	DKK	Danish krone	Danish kroner			none
+	PLN	zloty	zlotys	grosz	groszy	short
+	CZK	Czech koruna	Czech korunas			none
+	HUF	forint	forints			none
+	RON	leu	lei	ban	bani	short
+	AED	dirham	dirhams	fils	fils	short
+	SAR	riyal	riyals	halala	halalas	short
+	IDR	rupiah	rupiah			none
+	MYR	ringgit	ringgit	sen	sen	short
+	EGP	Egyptian pound	Egyptian pounds	piastre	piastres	short
+	ARS	Argentine peso	Argentine pesos	centavo	centavos	short
+	CLP	Chilean peso	Chilean pesos			none
+	COP	Colombian peso	Colombian pesos	centavo	centavos	short
+	KES	Kenyan shilling	Kenyan shillings	cent	cents	short
+	PKR	Pakistani rupee	Pakistani rupees	paisa	paisas	short
+	BDT	taka	taka	poisha	poisha	short
+	LKR	Sri Lankan rupee	Sri Lankan rupees	cent	cents	short
+Rs		rupee	rupees	paisa	paise	short
+Rs.		rupee	rupees	paisa	paise	short
+¢		cent	cents			none
+p		penny	pence			none
+s.		shilling	shillings			old
+d.		penny	pence			old

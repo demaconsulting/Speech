@@ -1,0 +1,240 @@
+# Units for the English normalizer (embedded resource, list L-05).
+#
+# Written from scratch by DEMA Consulting and released under the MIT license of this package.
+#
+# Format: UTF-8, LF, tab-separated. A line that is empty or starts with '# ' is ignored; the first other line is the header.
+# Columns:
+#   symbol      the unit symbol as written after a number, case-sensitive, one token without a trailing period (the engine
+#               strips the period of ft. or lbs.); a superscript (m²) and the plain form (m2) are separate rows
+#   singular    the name for exactly one
+#   plural      the name for any other amount (a unit before a noun and a hyphenated compound use the singular: ten kilometer walk)
+#   family      length | area | volume | mass | time | speed | temperature | pressure | energy | power | force | electric |
+#               frequency | data | data-rate | angle | ratio | amount | radiation | other
+#   letter-cue  '-' when the symbol is a unit wherever it follows a number, or the cue group of cues.tsv that selects this
+#               reading of a symbol that is also a letter or a word (m after a time word is minutes, M after a distance word is
+#               meters, K near a temperature word is kelvins); a symbol with several readings has one row per reading
+# The units rpm, ppm, cfs, mms and cc are spelled and are rows of acronyms.tsv. A symbol that is not listed is left as written.
+symbol	singular	plural	family	letter-cue
+nm	nanometer	nanometers	length	-
+nm	nautical mile	nautical miles	length	distance
+nmi	nautical mile	nautical miles	length	-
+µm	micrometer	micrometers	length	-
+μm	micrometer	micrometers	length	-
+mm	millimeter	millimeters	length	-
+cm	centimeter	centimeters	length	-
+dm	decimeter	decimeters	length	-
+m	meter	meters	length	-
+M	meter	meters	length	distance
+km	kilometer	kilometers	length	-
+Km	kilometer	kilometers	length	-
+KM	kilometer	kilometers	length	-
+in	inch	inches	length	dimension
+ft	foot	feet	length	-
+Ft	foot	feet	length	-
+FT	foot	feet	length	-
+yd	yard	yards	length	-
+mi	mile	miles	length	-
+pt	point	points	length	-
+µm²	square micrometer	square micrometers	area	-
+mm²	square millimeter	square millimeters	area	-
+cm²	square centimeter	square centimeters	area	-
+m²	square meter	square meters	area	-
+km²	square kilometer	square kilometers	area	-
+in²	square inch	square inches	area	-
+ft²	square foot	square feet	area	-
+yd²	square yard	square yards	area	-
+mi²	square mile	square miles	area	-
+mm2	square millimeter	square millimeters	area	-
+cm2	square centimeter	square centimeters	area	-
+m2	square meter	square meters	area	-
+km2	square kilometer	square kilometers	area	-
+ft2	square foot	square feet	area	-
+ha	hectare	hectares	area	-
+mm³	cubic millimeter	cubic millimeters	volume	-
+cm³	cubic centimeter	cubic centimeters	volume	-
+m³	cubic meter	cubic meters	volume	-
+km³	cubic kilometer	cubic kilometers	volume	-
+in³	cubic inch	cubic inches	volume	-
+ft³	cubic foot	cubic feet	volume	-
+yd³	cubic yard	cubic yards	volume	-
+cm3	cubic centimeter	cubic centimeters	volume	-
+m3	cubic meter	cubic meters	volume	-
+ft3	cubic foot	cubic feet	volume	-
+ml	milliliter	milliliters	volume	-
+mL	milliliter	milliliters	volume	-
+cL	centiliter	centiliters	volume	-
+dL	deciliter	deciliters	volume	-
+l	liter	liters	volume	-
+L	liter	liters	volume	-
+gal	gallon	gallons	volume	-
+qt	quart	quarts	volume	-
+tsp	teaspoon	teaspoons	volume	-
+tbsp	tablespoon	tablespoons	volume	-
+µg	microgram	micrograms	mass	-
+μg	microgram	micrograms	mass	-
+mg	milligram	milligrams	mass	-
+g	gram	grams	mass	-
+kg	kilogram	kilograms	mass	-
+Kg	kilogram	kilograms	mass	-
+KG	kilogram	kilograms	mass	-
+t	metric ton	metric tons	mass	-
+lb	pound	pounds	mass	-
+lbs	pound	pounds	mass	-
+LBS	pound	pounds	mass	-
+oz	ounce	ounces	mass	-
+ns	nanosecond	nanoseconds	time	-
+µs	microsecond	microseconds	time	-
+μs	microsecond	microseconds	time	-
+ms	millisecond	milliseconds	time	-
+s	second	seconds	time	elapsed
+sec	second	seconds	time	-
+secs	second	seconds	time	-
+Sec	second	seconds	time	-
+min	minute	minutes	time	-
+mins	minute	minutes	time	-
+m	minute	minutes	time	elapsed
+h	hour	hours	time	-
+hr	hour	hours	time	-
+hrs	hour	hours	time	-
+d	day	days	time	duration
+wk	week	weeks	time	-
+wks	week	weeks	time	-
+mo	month	months	time	-
+mos	month	months	time	-
+yr	year	years	time	-
+yrs	year	years	time	-
+mph	mile per hour	miles per hour	speed	-
+MPH	mile per hour	miles per hour	speed	-
+mi/h	mile per hour	miles per hour	speed	-
+kph	kilometer per hour	kilometers per hour	speed	-
+km/h	kilometer per hour	kilometers per hour	speed	-
+KM/H	kilometer per hour	kilometers per hour	speed	-
+km/hr	kilometer per hour	kilometers per hour	speed	-
+m/s	meter per second	meters per second	speed	-
+km/s	kilometer per second	kilometers per second	speed	-
+ft/s	foot per second	feet per second	speed	-
+kn	knot	knots	speed	-
+kt	knot	knots	speed	-
+kts	knot	knots	speed	-
+KT	knot	knots	speed	-
+m/s²	meter per second squared	meters per second squared	speed	-
+fps	frame per second	frames per second	speed	-
+°	degree	degrees	angle	-
+rad	radian	radians	angle	-
+°C	degree Celsius	degrees Celsius	temperature	-
+°F	degree Fahrenheit	degrees Fahrenheit	temperature	-
+℃	degree Celsius	degrees Celsius	temperature	-
+℉	degree Fahrenheit	degrees Fahrenheit	temperature	-
+C	degree Celsius	degrees Celsius	temperature	temperature
+F	degree Fahrenheit	degrees Fahrenheit	temperature	temperature
+K	kelvin	kelvins	temperature	temperature
+Pa	pascal	pascals	pressure	-
+hPa	hectopascal	hectopascals	pressure	-
+kPa	kilopascal	kilopascals	pressure	-
+MPa	megapascal	megapascals	pressure	-
+GPa	gigapascal	gigapascals	pressure	-
+bar	bar	bars	pressure	-
+mbar	millibar	millibars	pressure	-
+mb	millibar	millibars	pressure	-
+MB	millibar	millibars	pressure	pressure
+psi	pound per square inch	pounds per square inch	pressure	-
+mmHg	millimeter of mercury	millimeters of mercury	pressure	-
+inHg	inch of mercury	inches of mercury	pressure	-
+J	joule	joules	energy	-
+kJ	kilojoule	kilojoules	energy	-
+MJ	megajoule	megajoules	energy	-
+cal	calorie	calories	energy	-
+kcal	kilocalorie	kilocalories	energy	-
+Wh	watt hour	watt hours	energy	-
+kWh	kilowatt hour	kilowatt hours	energy	-
+MWh	megawatt hour	megawatt hours	energy	-
+GWh	gigawatt hour	gigawatt hours	energy	-
+mW	milliwatt	milliwatts	power	-
+W	watt	watts	power	-
+kW	kilowatt	kilowatts	power	-
+MW	megawatt	megawatts	power	-
+GW	gigawatt	gigawatts	power	-
+hp	horsepower	horsepower	power	-
+N	newton	newtons	force	-
+kN	kilonewton	kilonewtons	force	-
+lbf	pound force	pounds force	force	-
+mA	milliampere	milliamperes	electric	-
+A	ampere	amperes	electric	rating
+kA	kiloampere	kiloamperes	electric	-
+mAh	milliampere hour	milliampere hours	electric	-
+Ah	ampere hour	ampere hours	electric	-
+mV	millivolt	millivolts	electric	-
+V	volt	volts	electric	-
+kV	kilovolt	kilovolts	electric	-
+Ω	ohm	ohms	electric	-
+kΩ	kilohm	kilohms	electric	-
+MΩ	megohm	megohms	electric	-
+pF	picofarad	picofarads	electric	-
+nF	nanofarad	nanofarads	electric	-
+µF	microfarad	microfarads	electric	-
+μF	microfarad	microfarads	electric	-
+Hz	hertz	hertz	frequency	-
+kHz	kilohertz	kilohertz	frequency	-
+MHz	megahertz	megahertz	frequency	-
+GHz	gigahertz	gigahertz	frequency	-
+THz	terahertz	terahertz	frequency	-
+KHZ	kilohertz	kilohertz	frequency	-
+MHZ	megahertz	megahertz	frequency	-
+GHZ	gigahertz	gigahertz	frequency	-
+B	byte	bytes	data	data-noun
+M	megabyte	megabytes	data	data-noun
+KB	kilobyte	kilobytes	data	-
+kB	kilobyte	kilobytes	data	-
+MB	megabyte	megabytes	data	-
+GB	gigabyte	gigabytes	data	-
+TB	terabyte	terabytes	data	-
+PB	petabyte	petabytes	data	-
+KiB	kibibyte	kibibytes	data	-
+MiB	mebibyte	mebibytes	data	-
+GiB	gibibyte	gibibytes	data	-
+TiB	tebibyte	tebibytes	data	-
+Kb	kilobit	kilobits	data	-
+Mb	megabit	megabits	data	-
+Gb	gigabit	gigabits	data	-
+kbps	kilobit per second	kilobits per second	data-rate	-
+Mbps	megabit per second	megabits per second	data-rate	-
+Gbps	gigabit per second	gigabits per second	data-rate	-
+kb/s	kilobit per second	kilobits per second	data-rate	-
+Mb/s	megabit per second	megabits per second	data-rate	-
+KB/s	kilobyte per second	kilobytes per second	data-rate	-
+MB/s	megabyte per second	megabytes per second	data-rate	-
+GB/s	gigabyte per second	gigabytes per second	data-rate	-
+GbE	gigabit Ethernet	gigabit Ethernet	data-rate	-
+%	percent	percent	ratio	-
+‰	per mille	per mille	ratio	-
+bp	basis point	basis points	ratio	-
+bps	basis point	basis points	ratio	-
+pp	percentage point	percentage points	ratio	-
+ppb	part per billion	parts per billion	ratio	-
+dB	decibel	decibels	radiation	-
+lm	lumen	lumens	radiation	-
+lx	lux	lux	radiation	-
+cd	candela	candelas	radiation	-
+Bq	becquerel	becquerels	radiation	-
+Gy	gray	grays	radiation	-
+Sv	sievert	sieverts	radiation	-
+mSv	millisievert	millisieverts	radiation	-
+mol	mole	moles	amount	-
+M	molar	molar	amount	molar
+doz	dozen	dozen	amount	-
+dpi	dot per inch	dots per inch	other	-
+ppi	pixel per inch	pixels per inch	other	-
+px	pixel	pixels	other	-
+bpm	beat per minute	beats per minute	other	-
+wpm	word per minute	words per minute	other	-
+mpg	mile per gallon	miles per gallon	other	-
+tokens/s	token per second	tokens per second	other	-
+req/s	request per second	requests per second	other	-
+L/min	liter per minute	liters per minute	other	-
+mg/dL	milligram per deciliter	milligrams per deciliter	other	-
+mg/L	milligram per liter	milligrams per liter	other	-
+g/cm³	gram per cubic centimeter	grams per cubic centimeter	other	-
+kg/m³	kilogram per cubic meter	kilograms per cubic meter	other	-
+µg/m³	microgram per cubic meter	micrograms per cubic meter	other	-
+μg/m³	microgram per cubic meter	micrograms per cubic meter	other	-
+W/m²	watt per square meter	watts per square meter	other	-

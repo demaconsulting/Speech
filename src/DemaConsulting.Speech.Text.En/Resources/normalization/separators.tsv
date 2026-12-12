@@ -1,0 +1,46 @@
+# Spoken names of separators for the English normalizer (embedded resource, list L-11).
+#
+# Written from scratch by DEMA Consulting and released under the MIT license of this package.
+#
+# Format: UTF-8, LF, tab-separated. A line that is empty or starts with '# ' is ignored; the first other line is the header.
+# Columns:
+#   char     exactly one character
+#   spoken   its name inside a technical token (web address, e-mail address, path, code, digit group)
+#   dialect  any   every dialect (the fallback)
+#            url   a web address or e-mail address
+#            code  code, a path, a command line or a flag
+# A row of the dialect wins over the 'any' row for the same character. One row per character and dialect. A hyphen between
+# ordinary words is silent and is not a row of this table.
+char	spoken	dialect
+.	dot	any
+/	slash	any
+\	backslash	any
+-	dash	any
+_	underscore	any
+:	colon	any
+;	semicolon	any
+,	comma	any
+@	at	any
+~	tilde	any
+?	question mark	any
+!	exclamation mark	any
+=	equals	any
+&	ampersand	any
+&	and	url
+#	hash	any
+#	pound	code
+*	star	any
+|	pipe	any
++	plus	any
+%	percent	any
+$	dollar	any
+^	caret	any
+(	open parenthesis	any
+)	close parenthesis	any
+[	open bracket	any
+]	close bracket	any
+{	open brace	code
+}	close brace	code
+"	quote	any
+'	apostrophe	any
+`	backtick	code
