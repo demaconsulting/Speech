@@ -157,9 +157,9 @@ cover.
 standard) and, in its `current` column, what the current normalizer speaks. The test reads every row, normalizes the
 unescaped input at the golden-file boundary (the real tokenizer, then `ApplySpokenForms`) and asserts that the output
 equals the `current` column, naming every row that changed; it also checks the file format (header, unique ids, a
-non-empty input and ideal, a known status). The `ideal` column is evidence for a future rewrite and is never compared.
-With the environment variable `SPEECH_UPDATE_EXAMPLES=1` the test rewrites the `current` column instead. The test
-pins the current readings, so it extends no requirement: it is listed with the span contract tests.
+non-empty input and ideal, a known status and a valid basis). The `ideal` column is evidence for a future rewrite and is
+never compared. With the environment variable `SPEECH_UPDATE_EXAMPLES=1` the test rewrites the `current` column instead.
+The test pins the current readings, so it extends no requirement: it is listed with the span contract tests.
 
 #### Web addresses and identifiers
 

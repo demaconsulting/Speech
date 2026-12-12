@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using System.Text.RegularExpressions;
 using DemaConsulting.Speech.Text.En.Tests.Fakes;
 
 namespace DemaConsulting.Speech.Text.En.Tests.NormalizationSubsystem;
@@ -20,7 +21,10 @@ public sealed class NormalizationExamplesTests
     private static readonly string[] ExamplesPath = ["data", "normalization-examples", "examples.tsv"];
 
     /// <summary>The header of the examples file.</summary>
-    private static readonly string[] Header = ["id", "input", "ideal", "tags", "source", "status", "current", "note"];
+    private static readonly string[] Header = ["id", "input", "ideal", "tags", "source", "status", "current", "note", "basis"];
+
+    /// <summary>The pattern of a basis: agreed, resolved, judged or the numbers of the decisions of CONVENTIONS.md that set the label.</summary>
+    private static readonly Regex BasisPattern = new(@"^(agreed|resolved|judged|convention:Q([1-9]|[12][0-9]|3[0-5])b?(\+Q([1-9]|[12][0-9]|3[0-5])b?)*)$", RegexOptions.CultureInvariant);
 
     /// <summary>The status values of the examples file.</summary>
     private static readonly string[] Statuses = ["test-labeled", "finding", "needs-label", "real-labeled", "model-authored", "generated"];
@@ -128,6 +132,11 @@ public sealed class NormalizationExamplesTests
         if (!Statuses.Contains(columns[5]))
         {
             failures.Add($"line {lineNumber}: '{columns[0]}' has the unknown status '{columns[5]}'");
+        }
+
+        if (!BasisPattern.IsMatch(columns[8]))
+        {
+            failures.Add($"line {lineNumber}: '{columns[0]}' has the invalid basis '{columns[8]}'");
         }
     }
 
