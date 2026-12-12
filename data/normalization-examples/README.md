@@ -4,7 +4,8 @@
 future rewrite** of the normalizer (`src/DemaConsulting.Speech.Text.En`): the examples are the truth, the current code
 is not. Real-text and generated examples were added to the tests' examples; ideas and patterns are derived from them,
 and the normalizer is rewritten from those ideas. The labels follow the owner's decisions in
-[CONVENTIONS.md](CONVENTIONS.md), which is the specification seed for that rewrite.
+[CONVENTIONS.md](CONVENTIONS.md), which is the specification seed for that rewrite. The ideas themselves are in
+[IDEAS.md](IDEAS.md); the `ideas` column of `examples.tsv` and `ideas-review.tsv` tie every example to them.
 
 ## Labeling standard
 
@@ -33,6 +34,7 @@ U+0020, a combining mark or a lone surrogate is written `\uXXXX` (as in the gold
 | `current` | What the current normalizer speaks for `input`, written by the snapshot test. |
 | `note` | Optional: why the example exists or the lesson; `question:` marks an open question. |
 | `basis` | Why `ideal` is what it is (below). |
+| `ideas` | The ideas of [IDEAS.md](IDEAS.md) that produce `ideal` (below). |
 
 ### Basis values
 
@@ -107,6 +109,20 @@ is not), `format` (spacing, case, separators, punctuation and position around on
 boundary values) and `probe` (other informative neighbors). The families are `num-year`, `num-cardinal`,
 `ratio-fraction`, `symbols`, `abbreviation`, `address-state`, `acronym`, `roman-identifier`, `time-date`, `measure`,
 `money-phone-net`, `url-code` and `misc-real`.
+
+## Ideas
+
+[IDEAS.md](IDEAS.md) is the catalog of the simple ideas (58, in pipeline order) that explain the `ideal` labels,
+with the data lists they need, the gaps, the conflicts between ideas and the open questions for the owner. The
+`ideas` column of `examples.tsv` lists the ideas that produce each `ideal`, joined with `+` in the order they apply (for
+example `I-22+I-53`); `none` means the input needs no change and `gap` means no idea explains the row. It was
+assigned by judgment, example by example, and is a review result, not a test expectation: the
+snapshot test only checks its format. `ideas-review.tsv` lists the rows the review flagged (`id`, `flag`, `comment`):
+
+- `conflict`: two ideas could claim the same text and the label shows which one wins.
+- `misfit`: the label deviates from the rule of the idea or from the majority labeling of the same pattern.
+- `partial`: the ideas explain most of the sentence, a small part needs a rule or list entry that does not exist yet.
+- `gap`: no idea explains the change (the `ideas` value is `gap`).
 
 ## Snapshot test
 

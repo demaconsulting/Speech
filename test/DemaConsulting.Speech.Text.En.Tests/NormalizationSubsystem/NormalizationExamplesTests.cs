@@ -21,7 +21,10 @@ public sealed class NormalizationExamplesTests
     private static readonly string[] ExamplesPath = ["data", "normalization-examples", "examples.tsv"];
 
     /// <summary>The header of the examples file.</summary>
-    private static readonly string[] Header = ["id", "input", "ideal", "tags", "source", "status", "current", "note", "basis"];
+    private static readonly string[] Header = ["id", "input", "ideal", "tags", "source", "status", "current", "note", "basis", "ideas"];
+
+    /// <summary>The pattern of the ideas column: none, gap or the ids of the ideas of IDEAS.md joined with <c>+</c>.</summary>
+    private static readonly Regex IdeasPattern = new(@"^(none|gap|I-\d\d(\+I-\d\d)*)$", RegexOptions.CultureInvariant);
 
     /// <summary>The pattern of a basis: agreed, resolved, judged or the numbers of the decisions of CONVENTIONS.md that set the label.</summary>
     private static readonly Regex BasisPattern = new(@"^(agreed|resolved|judged|convention:Q([1-9]|[12][0-9]|3[0-5])b?(\+Q([1-9]|[12][0-9]|3[0-5])b?)*)$", RegexOptions.CultureInvariant);
@@ -137,6 +140,11 @@ public sealed class NormalizationExamplesTests
         if (!BasisPattern.IsMatch(columns[8]))
         {
             failures.Add($"line {lineNumber}: '{columns[0]}' has the invalid basis '{columns[8]}'");
+        }
+
+        if (!IdeasPattern.IsMatch(columns[9]))
+        {
+            failures.Add($"line {lineNumber}: '{columns[0]}' has the invalid ideas '{columns[9]}'");
         }
     }
 
