@@ -1072,7 +1072,7 @@ public sealed class NumericExpressionRecognizerTests
         var culture = NormalizationHarness.CultureWithShortDatePattern(pattern);
 
         // Act
-        var order = NumericExpressionRecognizer.DateFieldOrderOf(culture);
+        var order = DateFieldOrders.Of(culture);
 
         // Assert
         Assert.Equal(expectedDayFirst ? DateFieldOrder.DayFirst : DateFieldOrder.MonthFirst, order);
@@ -1083,8 +1083,8 @@ public sealed class NumericExpressionRecognizerTests
     public void NumericExpressionRecognizer_DateFieldOrderOf_InvariantCulture_IsMonthFirstAndNullThrows()
     {
         // Act / Assert
-        Assert.Equal(DateFieldOrder.MonthFirst, NumericExpressionRecognizer.DateFieldOrderOf(CultureInfo.InvariantCulture));
-        Assert.Throws<ArgumentNullException>(() => NumericExpressionRecognizer.DateFieldOrderOf(null!));
+        Assert.Equal(DateFieldOrder.MonthFirst, DateFieldOrders.Of(CultureInfo.InvariantCulture));
+        Assert.Throws<ArgumentNullException>(() => DateFieldOrders.Of(null!));
     }
 
     /// <summary>Proves a date written with a month name is read one token at a time: the day as an ordinal, the year by the year policy, the month and comma untouched.</summary>

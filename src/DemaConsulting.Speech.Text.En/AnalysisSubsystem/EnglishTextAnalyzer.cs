@@ -210,7 +210,7 @@ public sealed class EnglishTextAnalyzer : ITextAnalyzer
 
         // An explicit culture is reduced to its date order now (a later change to a custom culture cannot move this
         // analyzer); null is resolved per call, because a shared analyzer serves callers of different cultures.
-        _dateOrder = options.Culture is { } culture ? NumericExpressionRecognizer.DateFieldOrderOf(culture) : null;
+        _dateOrder = options.Culture is { } culture ? DateFieldOrders.Of(culture) : null;
         // Whether a model source exists is a cheap question; the model itself is not loaded here.
         _readingsEnabled = _selectReading && modelProvider.IsConfigured;
 
@@ -347,7 +347,7 @@ public sealed class EnglishTextAnalyzer : ITextAnalyzer
                 directives = _overrides.Resolve(analysisText, normalizationTokens, cancellationToken);
             }
 
-            aligned = (_normalizer ?? TextNormalizer.Default).Normalize(analysisText, normalizationTokens, classifyClitics: detailedTokens is not null, cancellationToken, directives, _dateOrder ?? NumericExpressionRecognizer.DateFieldOrderOf(CultureInfo.CurrentCulture));
+            aligned = (_normalizer ?? TextNormalizer.Default).Normalize(analysisText, normalizationTokens, classifyClitics: detailedTokens is not null, cancellationToken, directives, _dateOrder ?? DateFieldOrders.Of(CultureInfo.CurrentCulture));
         }
 
         var spans = aligned?.Spans;
