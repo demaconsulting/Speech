@@ -62,13 +62,19 @@ Amb.	Ambassador	prefix	yes	-	title
 Drs.	Doctors	prefix	yes	next-cap	title (plural)
 Fr.	Father	prefix	yes	-	title; also stands for Friday or France
 Del.	Delegate	prefix	yes	next-cap	title; also the state, so a name must follow
+Del.	Delaware	suffix	no	-	the state, when no name follows
+fr.	father	prefix	yes	-	title in lower case
+det.	detective	prefix	yes	-	rank in lower case
+hon.	honorable	prefix	yes	-	title in lower case
+sec	second	free	yes	-	time unit word, periodless
+min.	minimum	prefix	yes	prev-not-number	general (min. wage); a number before it is minutes
 Sec.	Secretary	prefix	no	prev-not-number	title; '5 sec.' is a unit
 Sec.	Section	prefix	yes	next-digit	section reference (Sec. 5)
 sec.	second	free	yes	-	time unit word
 Mt.	Mount	prefix	yes	-	place
 Mt	Mount	prefix	yes	next-cap	periodless place
 Mtn.	Mountain	free	yes	-	place
-Pt.	Point	prefix	yes	next-cap	place; Pt. Reyes
+Pt.	Point	prefix	no	next-cap	place; Pt. Reyes
 Ft.	Fort	prefix	yes	next-cap+prev-not-number	'5 ft.' is a unit
 Mr	Mister	prefix	yes	-	periodless title
 Mrs	Missus	prefix	yes	-	periodless title
@@ -124,7 +130,7 @@ Dept.	Department	suffix	yes	-	organization
 Assn.	Association	suffix	yes	-	organization
 Natl.	National	prefix	yes	-	organization
 Intl.	International	prefix	yes	-	organization
-Exec.	Executive	free	yes	-	organization
+Exec.	Executive	prefix	yes	-	organization; modifies the word after it (Exec. Order)
 Govt.	Government	free	yes	-	organization
 govt.	government	free	yes	-	organization
 Govt	Government	free	yes	-	organization, periodless
@@ -175,9 +181,9 @@ St.	Saint	prefix	no	-	St. Mary
 St.	Street	suffix	yes	-	Main St.
 Dr.	Doctor	prefix	yes	-	Dr. Smith
 Dr.	Drive	suffix	no	-	Maple Dr.
-Sr.	Sister	prefix	no	-	Sr. Maria
+Sr.	Sister	prefix	no	next-cap	Sr. Maria; a lower-case word after it (Sr. engineers) is no name
 Sr.	Senior	suffix	yes	-	John Smith Sr.
-No.	number	prefix	no	next-digit	No. 5 (lower case: Chanel number five; a sentence start is capitalized by the engine)
+No.	number	prefix	no	next-number	No. 5 (lower case: Chanel number five; a sentence start is capitalized by the engine); No. I is the pronoun
 No.	No	word	yes	-	the word followed by a real period
 Nos.	Numbers	prefix	yes	next-digit	Nos. 5 and 6
 Exod.	Exodus	prefix	yes	next-digit	Bible book before chapter and verse
@@ -229,11 +235,11 @@ Rte.	Route	prefix	yes	next-digit	address
 Art.	Article	prefix	yes	next-digit	legal reference
 Arts.	Articles	prefix	yes	next-digit	legal reference
 Chs.	Chapters	prefix	yes	next-digit	chapter reference
-Pt.	Part	prefix	no	next-digit	part reference
+Pt.	Part	prefix	yes	next-digit	part reference
 Pts.	Parts	prefix	yes	next-digit	part reference
 Sc.	Scene	prefix	yes	next-digit	scene reference
 Fl.	Floor	prefix	no	next-digit	address
-no.	number	prefix	yes	next-digit	no. 5
+no.	number	prefix	yes	next-number	no. 5
 Fed.	Federal	prefix	yes	next-cap	Fed. Reg.
 Reg.	Register	prefix	yes	next-digit	Fed. Reg. 1234
 Thos.	Thomas	prefix	yes	-	title
@@ -244,8 +250,12 @@ ver	version	prefix	yes	next-digit	version number
 ver.	version	prefix	yes	next-digit	version number
 Ver.	version	prefix	yes	next-digit	version number
 fig.	figure	prefix	yes	next-digit	figure reference
+lat.	latitude	prefix	yes	next-digit	latitude before a degree value (lat. 24° 24' S.)
+Lat.	Latitude	prefix	yes	next-digit	latitude at the start of a sentence
+long.	longitude	prefix	yes	next-digit	longitude before a degree value
+Long.	Longitude	prefix	yes	next-digit	longitude at the start of a sentence
 est.	established	prefix	no	next-digit	est. 1887
-Ave	Avenue	suffix	yes	-	address, periodless
+Ave	Avenue	suffix	yes	prev-word	address, periodless; at the start of a text it is the Latin word (Ave Maria)
 Blvd	Boulevard	suffix	yes	-	address, periodless
 Rd	Road	suffix	yes	-	address, periodless
 Hwy	Highway	suffix	yes	-	address, periodless

@@ -111,9 +111,11 @@ public sealed class NormalizationEngineTests
 
         // Assert
         AssertContract(aligned);
-        var span = Assert.Single(aligned.Spans);
-        Assert.Equal("I-25", span.IdeaId);
-        Assert.Equal("T-00.2", span.RuleId);
+        Assert.Equal(3, aligned.Spans.Count);
+        Assert.Equal("about fourteen hundred kilometers", aligned.Spans[0].Spoken);
+        Assert.Equal("about ten meters", aligned.Spans[1].Spoken);
+        Assert.Equal("I-25", aligned.Spans[2].IdeaId);
+        Assert.Equal("T-00.2", aligned.Spans[2].RuleId);
     }
 
     /// <summary>Proves look-alike characters are folded one unit for one unit: a full-width date is read and its span indexes the original characters.</summary>

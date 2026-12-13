@@ -71,6 +71,8 @@ Otto	regnal
 Maximilian	regnal
 Joseph	regnal
 Albert	regnal
+Theresa	regnal
+Luther	regnal
 Jr	regnal
 Sr	regnal
 King	regnal-title
@@ -155,6 +157,12 @@ Art	head
 Bk	head
 Pt	head
 Pts	head
+Item	head
+Items	head
+page	head
+pages	head
+p	head
+pp	head
 Sc	head
 Chs	head
 Arts	head

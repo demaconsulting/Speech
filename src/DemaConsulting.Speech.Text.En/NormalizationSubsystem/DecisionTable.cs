@@ -154,7 +154,9 @@ internal static class DecisionTable
     }
 
     /// <summary>
-    ///     Pre-routing rules T-07.7, T-15.4, T-17.default and T-08.8 for a number with a suffix glued to it that the group of its piece does not know: a power (<c>x²</c>, <c>10^-3</c>), per mille, an inch or foot mark, old money (<c>7s. 6d.</c>), an abbreviated year (<c>'77</c>) or a range with a unit (<c>10-20kg</c>).
+    ///     Pre-routing rules T-07.7, T-15.4, T-17.default and T-08.8 for a number with a suffix glued to it that the group of its piece does not know: a power (<c>x²</c>, <c>10^-3</c>), per mille, degree, minute and second marks, a foot and inch height, counted units (<c>1h30m</c>),
+    ///     a range or a times sign with no number shape (<c>5–.5</c>, <c>1.2×10^6</c>), underscore groups, an ordinal range, an inch or foot mark, old money (<c>7s. 6d.</c>), an abbreviated year (<c>'77</c>), a range with a unit (<c>10-20kg</c>, <c>5kg-10kg</c>),
+    ///     a fraction with a plural suffix (<c>3/4s</c>), a sign and a unit (<c>~14,000km</c>) or a vanity number (<c>800-FLOWERS</c>).
     /// </summary>
     private static bool TryGluedNumber(CueContext cue, int index, out Reading reading)
     {
@@ -180,11 +182,15 @@ internal static class DecisionTable
         }
         else if (piece.Shape == PieceShape.Mixed)
         {
-            return NumericReadings.TryOldMoney(cue, index, out reading) || NumericReadings.TryLengthMark(cue, index, out reading) || NumericReadings.TryPercentRange(cue, index, out reading);
+            return NumericReadings.TryMixed(cue, index, out reading) || TechnicalReadings.TryVanity(cue, index, out reading);
         }
         else if (piece.Shape == PieceShape.DigitsLetters && piece.PrefixLength == 0)
         {
-            return NumericReadings.TryOldMoney(cue, index, out reading) || NumericReadings.TryRangeUnit(cue, index, out reading);
+            return NumericReadings.TryOldMoney(cue, index, out reading) || NumericReadings.TryRangeUnit(cue, index, out reading) || NumericReadings.TryFractionSuffix(cue, index, out reading);
+        }
+        else if (piece.Shape == PieceShape.DigitsLetters)
+        {
+            return NumericReadings.TryPrefixedUnit(cue, index, out reading);
         }
 
         return reading.Changes;
@@ -213,15 +219,15 @@ internal static class DecisionTable
         ArgumentNullException.ThrowIfNull(cue);
         var piece = cue[index];
 
-        // T-00.4 A leading minus before the groups, a 4-digit year group that starts with 0 (0999), a dotted year-first shape
-        // (a version) or a shape that is not three groups is no date: the numbers are read as written
+        // T-00.4 A leading minus before the groups, a dotted year-first shape (a version), a 4-digit year that starts with 0 (0999) unless the groups are slashed
+        // (a version or identifier otherwise; slashed, a date whose year is read digit by digit) or a shape that is not three groups is no date: the numbers are read as written
         if (piece.PrefixLength > 0 || !TrySplitGroups(cue.SpanOf(index), out var first, out var second, out var third, out var separator))
         {
             return Leave("I-25", "T-00.4");
         }
 
         var yearGroup = first.Length == 4 ? first : third;
-        if ((yearGroup.Length == 4 && yearGroup[0] == '0') || (first.Length == 4 && separator == '.'))
+        if ((yearGroup.Length == 4 && yearGroup[0] == '0' && separator != '/') || (first.Length == 4 && separator == '.'))
         {
             return Leave("I-25", "T-00.4");
         }
@@ -401,6 +407,12 @@ internal static class DecisionTable
             return Spoken(piece, "I-64", "T-03.9", Verbalizers.BattingAverage(groups[1]));
         }
 
+        // T-03.9 (price) A price word before an amount of two groups with two cents digits and no unit after it: dollars and cents as a pair (I-29)
+        if (IsBarePrice(cue, index, groups, prefix))
+        {
+            return Spoken(piece, "I-29", "T-03.9", NumericReadings.BarePrice(groups[0], groups[1]));
+        }
+
         if (groups.Length == 2)
         {
             return Spoken(piece, "I-64", "T-03.9", sign + NumericReadings.Decimal(groups[0], groups[1]));
@@ -546,7 +558,7 @@ internal static class DecisionTable
         }
 
         // T-04.8 A calculation verb before: "minus" (I-44)
-        if (cue.PreviousIs(CueGroup.Calculation, index))
+        if (CueBefore(cue, index, CueGroup.Calculation))
         {
             return Spoken(piece, "I-44", "T-04.8", NumericReadings.NumberPair(left, right, "minus", contiguous: false));
         }
@@ -921,7 +933,7 @@ internal static class DecisionTable
             }
 
             var name = unit.Family == UnitFamily.Angle && IsRangeStart(cue, index) ? string.Empty : " " + Verbalizers.Unit(unit, number, NounFollows(cue, index, index));
-            return Say("I-31", "T-08.8", NormalizationKind.Unit, piece.Start, piece.Length, amount + name);
+            return NumericReadings.TakePeriod(cue, index, Say("I-31", "T-08.8", NormalizationKind.Unit, piece.Start, piece.Length, amount + name));
         }
 
         if (whole && suffix == "d")
@@ -1059,7 +1071,7 @@ internal static class DecisionTable
         // T-10.5 A number before a unit abbreviation (5 Ft.) is a unit: the number's own reading (T-15) consumes the unit word
 
         // T-10.6 A listed title, street type or place word, a month or weekday with a period, a state code or a compass letter
-        if (WordReadings.TryAbbreviation(cue, index, shouted, out reading) || WordReadings.TryCalendar(cue, index, out reading) || WordReadings.TryPlace(cue, index, out reading))
+        if (WordReadings.TryAbbreviation(cue, index, shouted, out reading) || WordReadings.TryCalendar(cue, index, out reading) || WordReadings.TryPlace(cue, index, out reading) || WordReadings.TryMagnitude(cue, index, out reading))
         {
             return reading;
         }
@@ -1153,6 +1165,12 @@ internal static class DecisionTable
 
         var before = cue.Previous(index);
         var after = cue.Next(index);
+        // T-11.6 A spaced dash after a magnitude (M 7.4 - 295 km) is a dash that stays, no minus
+        if (IsMagnitudeBefore(cue, before))
+        {
+            return Default(cue, index, "T-11.default");
+        }
+
         if (IsBetweenDigits(cue, before, after))
         {
             return Say("I-44", "T-12.7", NormalizationKind.Symbol, piece.Start, 1, NumericReadings.SpacedDashWord(cue, index, before, after));
@@ -1315,7 +1333,7 @@ internal static class DecisionTable
 
         // The month word only reads as a date with a day number after it (and a touching period of an abbreviation between them)
         var day = DayAfterMonth(cue, index);
-        if (day < 0 || !IsDayNumber(cue, day))
+        if (day < 0 || !(IsDayNumber(cue, day) || IsMonthBeforeNumber(cue, index, day)))
         {
             return Default(cue, index, "T-13.default");
         }
@@ -1333,6 +1351,12 @@ internal static class DecisionTable
         var role = period ? AbbreviationRole.Prefix : (AbbreviationRole?)null;
         var periodEnd = period ? cue[index + 1].End : -1;
         var dayValue = DayOf(cue, day);
+
+        // T-13.3 (named) A month abbreviation before a number that is no day of the month (Dec 2026, Dec '26, Dec 11-12, Dec 32): the month is named and the number reads by its own rule (I-25)
+        if (IsMonthBeforeNumber(cue, index, day))
+        {
+            return new Reading("I-25", "T-13.3", day - index, [new ReadSpan(piece.Start, length, name, NormalizationKind.DateTime)], role, periodEnd);
+        }
 
         // T-13.1 A counted noun right after the day number: no date, the month word expands and the number is a cardinal (R5)
         if (cue[day].Shape == PieceShape.Digits && IsCountedAfter(cue, day))
@@ -1385,6 +1409,13 @@ internal static class DecisionTable
 
         var (lead, trail) = DialectReadings.Marks(text);
         var inner = text[lead..^trail];
+
+        // T-14.6 A leading period and a weekday abbreviation in capitals (.SAT...SW) is the weekday name in capitals; T-14.5 letters glued to a decimal (PM2.5, M6.0, net10.0, X3.4)
+        // are the letters as a word or a listed acronym, then the decimal with "point" (I-64)
+        if (DialectReadings.NamedToken(data, inner) is { } named)
+        {
+            return DialectReadings.MarkSpans(piece, lead, trail, named.Words, named.Idea, named.Rule);
+        }
 
         // T-14.6 A dot run or a leading dot before capitals (...said, .TONIGHT...Clear) is punctuation, not "dot": left as written
         if (IsDottedProse(piece.Shape, data, inner))
@@ -1462,7 +1493,7 @@ internal static class DecisionTable
             var afterWhole = index > 0 && cue[index - 1].Shape == PieceShape.Digits && cue[index - 1].PrefixLength == 0 && cue[index - 1].Length <= 3;
             if (NumericReadings.Vulgar(text, cue.Data, afterWhole) is { } vulgar)
             {
-                var spoon = !afterWhole && !char.IsAsciiDigit(text[0]) && cue.IsExact(CueGroup.KitchenMeasure, index + 1);
+                var spoon = !afterWhole && (!char.IsAsciiDigit(text[0]) || text.Contains('\u2044', StringComparison.Ordinal)) && cue.IsExact(CueGroup.KitchenMeasure, index + 1);
                 return Spoken(piece, "I-33", "T-15.default", spoon ? vulgar + " of a" : vulgar);
             }
         }
@@ -1475,6 +1506,11 @@ internal static class DecisionTable
 
         if (piece.Shape == PieceShape.Mixed)
         {
+            if (NumericReadings.CurrencyRange(cue, index, text) is { } range)
+            {
+                return range;
+            }
+
             var dollar = text.IndexOf('$') + 1;
             return IsCodedDollar(cue, index)
                 ? NumericReadings.CurrencyAmount(cue, index, text[..dollar], string.Empty, text[dollar..])
@@ -1527,9 +1563,9 @@ internal static class DecisionTable
         {
             var ordinal = body.Replace(",", string.Empty, StringComparison.Ordinal);
             var digits = ordinal[..^2];
-            return digits.TrimStart('0').Length > Verbalizers.MaxCardinalDigits
+            return digits.TrimStart('0').Length > Verbalizers.MaxWrittenDigits
                 ? Leave("I-40", "T-15.default") with { Fallback = true }
-                : Spoken(piece, "I-40", "T-15.default", sign + Verbalizers.Ordinal(digits));
+                : Spoken(piece, "I-40", "T-15.default", sign + Verbalizers.Ordinal(digits, Verbalizers.MaxWrittenDigits));
         }
 
         return Spoken(piece, "I-43", "T-15.default", sign + (version ? "version " : string.Empty) + NumericReadings.Amount(body));
@@ -1593,6 +1629,12 @@ internal static class DecisionTable
                 var connector = cue.Is(CueGroup.Between, before) ? " and " : " to ";
                 return Spoken(piece, "I-34", "T-15.default", sign + NumericReadings.RangeEndWords(left) + connector + NumericReadings.RangeEndWords(right));
             }
+        }
+
+        // A comma after a decimal point (1.234,5, 1,234.5,6): the number before the comma as written, the digits after it one by one (I-64)
+        if (IsDecimalThenComma(body))
+        {
+            return Spoken(piece, "I-64", "T-15.default", sign + NumericReadings.DecimalThenComma(body));
         }
 
         return body.Count(c => c == ',') == 1 && body.All(c => char.IsAsciiDigit(c) || c == ',') && body[0] != ',' && body[^1] != ','
@@ -1666,8 +1708,8 @@ internal static class DecisionTable
             return Default(cue, index, "T-16.default");
         }
 
-        // T-16.5 Default: a plural (CD's, R31)
-        var plural = !nounFollows;
+        // T-16.5 Default: a plural (CD's, R31); a word, a name or a number that follows makes it the possessive (NIST's Internet Time Service)
+        var plural = !nounFollows && !IsPossessedNoun(cue, next);
         return Say(plural ? "I-55" : "I-56", plural ? "T-16.default" : "T-16.4", NormalizationKind.Initialism, piece.Start, piece.Length, plural ? Verbalizers.Letters(stem) + "s" : spelled + suffix);
     }
 

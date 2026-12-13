@@ -186,3 +186,8 @@ Fl	Floor	unit-word
 Flr	Floor	unit-word
 Rm	Room	unit-word
 Ofc	Office	unit-word
+Square	Square	street
+Street	Street	street
+Avenue	Avenue	street
+Road	Road	street
+Boulevard	Boulevard	street

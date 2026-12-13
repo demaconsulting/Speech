@@ -18,8 +18,11 @@ namespace DemaConsulting.Speech.Text.En.NormalizationSubsystem;
 /// </remarks>
 internal static class Verbalizers
 {
-    /// <summary>The largest number of significant digits a cardinal, ordinal or year-like reading accepts (999 trillion).</summary>
+    /// <summary>The largest number of significant digits a cardinal, ordinal or year-like reading accepts when the number is not written with separators (999 trillion).</summary>
     internal const int MaxCardinalDigits = 15;
+
+    /// <summary>The largest number of significant digits <see cref="Cardinal(ReadOnlySpan{char}, int)"/> reads (999 quintillion): a number written with thousands separators or as an ordinal is read up to it.</summary>
+    internal const int MaxWrittenDigits = 21;
 
     /// <summary>The largest number of digits that is read digit by digit.</summary>
     internal const int MaxSpelledDigits = 64;
@@ -42,7 +45,7 @@ internal static class Verbalizers
         [string.Empty, string.Empty, "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"];
 
     /// <summary>The scale words, indexed by the number of groups of three digits below them.</summary>
-    private static readonly string[] Scales = [string.Empty, "thousand", "million", "billion", "trillion"];
+    private static readonly string[] Scales = [string.Empty, "thousand", "million", "billion", "trillion", "quadrillion", "quintillion"];
 
     /// <summary>The plural decade words, indexed by the tens digit (the first entry is unused).</summary>
     private static readonly string[] Decades =
@@ -51,16 +54,17 @@ internal static class Verbalizers
     /// <summary>
     ///     Gets the cardinal words of a number written in ASCII digits (I-59).
     /// </summary>
-    /// <param name="digits">The digits; leading zeros are ignored; at most 15 significant digits.</param>
+    /// <param name="digits">The digits; leading zeros are ignored.</param>
+    /// <param name="maxDigits">The most significant digits to read: <see cref="MaxCardinalDigits"/> by default, <see cref="MaxWrittenDigits"/> for a number written with separators or as an ordinal.</param>
     /// <returns>For example <c>one thousand two hundred thirty four</c>; <c>zero</c> for <c>0</c>.</returns>
     /// <exception cref="ArgumentException"><paramref name="digits"/> is empty, holds another character or is too long.</exception>
-    internal static string Cardinal(ReadOnlySpan<char> digits)
+    internal static string Cardinal(ReadOnlySpan<char> digits, int maxDigits = MaxCardinalDigits)
     {
         RequireDigits(digits);
         var significant = digits.TrimStart('0');
-        if (significant.Length > MaxCardinalDigits)
+        if (significant.Length > maxDigits)
         {
-            throw new ArgumentException("A cardinal has at most 15 significant digits.", nameof(digits));
+            throw new ArgumentException("A cardinal has too many significant digits.", nameof(digits));
         }
 
         // Read in groups of three digits from the right, so only the first (leftmost) group may be shorter
@@ -95,12 +99,13 @@ internal static class Verbalizers
     ///     Gets the ordinal words of a number written in ASCII digits (I-63); a leading zero is ignored (<c>01st</c> is <c>first</c>, R50).
     /// </summary>
     /// <param name="digits">The digits.</param>
+    /// <param name="maxDigits">The most significant digits to read, as for <see cref="Cardinal(ReadOnlySpan{char}, int)"/>.</param>
     /// <returns>For example <c>twenty third</c>, <c>one hundredth</c>, <c>zeroth</c>.</returns>
     /// <exception cref="ArgumentException"><paramref name="digits"/> is empty, holds another character or is too long.</exception>
-    internal static string Ordinal(ReadOnlySpan<char> digits)
+    internal static string Ordinal(ReadOnlySpan<char> digits, int maxDigits = MaxCardinalDigits)
     {
         // Only the last word of the cardinal changes: twenty one becomes twenty first
-        var cardinal = Cardinal(digits);
+        var cardinal = Cardinal(digits, maxDigits);
         var last = cardinal.LastIndexOf(' ') + 1;
         return string.Concat(cardinal.AsSpan(0, last), OrdinalWord(cardinal[last..]));
     }

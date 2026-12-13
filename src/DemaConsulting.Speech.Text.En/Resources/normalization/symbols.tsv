@@ -69,7 +69,9 @@ $	code	dollar
 ™	any	trademark
 °	after-number	degrees
 √	any	square root of
+√	before-number	the square root of
 ∞	any	infinity
+M	before-number	magnitude
 π	any	pi
 ♭	any	flat
 ♯	any	sharp

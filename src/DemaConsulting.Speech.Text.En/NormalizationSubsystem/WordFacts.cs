@@ -63,12 +63,75 @@ internal static class WordFacts
     }
 
     /// <summary>
-    ///     Tells whether "the" or a number stands before an ambiguous capital word, which makes it an initialism even in shouted text (R46).
+    ///     Tells whether a length unit that counts a number is the piece <paramref name="before"/> a compass letter (<c>12 mi N</c>, <c>3 km S of</c>), which makes the letter a direction.
+    /// </summary>
+    /// <param name="cue">The context of the pass.</param>
+    /// <param name="before">The index of the piece before the letter; negative for none.</param>
+    internal static bool IsDistanceBefore(CueContext cue, int before)
+    {
+        if (before < 0 || cue[before].Shape != PieceShape.Word || !cue.Data.GetUnits(cue.Word(before)).Any(unit => unit.Family == UnitFamily.Length))
+        {
+            return false;
+        }
+
+        var number = cue.Previous(before);
+        return number >= 0 && char.IsAsciiDigit(cue.Text[cue[number].End - 1]);
+    }
+
+    /// <summary>
+    ///     Tells whether a piece is a word-like piece that no sentence starts with: the noun a possessive owns (<c>NIST's Internet</c>, <c>NIST's post-quantum</c>, <c>EPA's 2016 finding</c>).
+    /// </summary>
+    /// <param name="cue">The context of the pass.</param>
+    /// <param name="index">The index of the piece after the apostrophe s; negative for none.</param>
+    internal static bool IsPossessedNoun(CueContext cue, int index) =>
+        index >= 0 && cue[index].Shape is PieceShape.Word or PieceShape.Hyphenated or PieceShape.Camel or PieceShape.Capitals or PieceShape.Roman or PieceShape.Digits or PieceShape.Number or PieceShape.LetterDigit
+        && !cue.StartsSentence(index);
+
+    /// <summary>
+    ///     Tells whether a piece is a city written in capitals (<c>GAITHERSBURG, Md.</c>, <c>SPRINGFIELD, IL 62704</c>): six or more capitals that no list names.
+    /// </summary>
+    /// <param name="cue">The context of the pass.</param>
+    /// <param name="index">The index of the piece; negative for none.</param>
+    internal static bool IsShoutedCity(CueContext cue, int index) =>
+        index >= 0 && cue[index].Shape == PieceShape.Capitals && cue[index].Length >= 6 && !cue.Data.TryGetAcronym(cue.Word(index), out _);
+
+    /// <summary>
+    ///     Tells whether a piece is a decimal number with exactly one fraction digit (<c>7.4</c>), as an earthquake magnitude is written.
+    /// </summary>
+    /// <param name="cue">The context of the pass.</param>
+    /// <param name="index">The index of the piece.</param>
+    internal static bool IsOneDecimal(CueContext cue, int index)
+    {
+        var span = cue.SpanOf(index);
+        return cue[index].Shape == PieceShape.Dotted && cue[index].PrefixLength == 0 && span.Length is 3 or 4 && span[^2] == '.' && span[..^2].IndexOfAnyExceptInRange('0', '9') < 0 && char.IsAsciiDigit(span[^1]);
+    }
+
+    /// <summary>
+    ///     Tells whether the piece before a spaced dash is the one-decimal number after an <c>M</c> (<c>M 7.4 - 295 km</c>): the dash is a dash, no minus.
+    /// </summary>
+    /// <param name="cue">The context of the pass.</param>
+    /// <param name="number">The index of the piece before the dash; negative for none.</param>
+    internal static bool IsMagnitudeBefore(CueContext cue, int number)
+    {
+        var letter = number < 0 ? -1 : cue.Previous(number);
+        return letter >= 0 && IsOneDecimal(cue, number) && cue.Word(letter) == "M";
+    }
+
+    /// <summary>
+    ///     Tells whether a piece is a lower-case Roman numeral of two or more letters (<c>xxiv</c>, <c>vi</c>), as the pages of a preface are numbered.
+    /// </summary>
+    /// <param name="cue">The context of the pass.</param>
+    /// <param name="index">The index of the piece; negative for none.</param>
+    internal static bool IsLowerNumeral(CueContext cue, int index) =>
+        index >= 0 && cue[index].Shape == PieceShape.Word && cue[index].Length >= 2 && char.IsAsciiLetterLower(cue.Text[cue[index].Start]) && WordReadings.TryRoman(cue.SpanOf(index), out _);
+
+    /// <summary>
+    ///     Tells whether "the" or a number (digits or a number word) stands before an ambiguous capital word, which makes it an initialism even in shouted text (R46).
     /// </summary>
     internal static bool IsLeadBefore(CueContext cue, int index)
     {
         var previous = cue.Previous(index);
-        return previous >= 0 && (cue.Is(CueGroup.Article, previous) || char.IsAsciiDigit(cue.Text[cue[previous].Start]));
+        return previous >= 0 && (cue.Is(CueGroup.Article, previous) || cue.Is(CueGroup.NumberWord, previous) || char.IsAsciiDigit(cue.Text[cue[previous].Start]));
     }
 
     /// <summary>

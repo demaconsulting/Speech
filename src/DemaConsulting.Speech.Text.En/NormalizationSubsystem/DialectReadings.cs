@@ -79,6 +79,46 @@ internal static class DialectReadings
         return HyphenSpans(piece, parts, spoken, number);
     }
 
+    /// <summary>
+    ///     Reads a symbol of the symbol table that is glued to a number or to letters (<c>§12</c>, <c>√9</c>, <c>∆t</c>, <c>±√2</c>): the symbol's name and then the number or the letters;
+    ///     the square root in front of a number is "the square root of" unless a sign comes before it.
+    /// </summary>
+    /// <param name="data">The word lists.</param>
+    /// <param name="text">The token.</param>
+    /// <param name="context">The context of the symbol at the start: before a number for the token itself, any for a symbol after another one.</param>
+    /// <returns>The spoken words, or <see langword="null"/> for any other token.</returns>
+    private static string? GluedSymbol(NormalizationData data, string text, SymbolContext context)
+    {
+        if (text.Length < 2 || char.IsAscii(text[0]) || !data.TryGetSymbol(text[..1], context, out var name))
+        {
+            return null;
+        }
+
+        var rest = text[1..];
+        string? body;
+        if (rest.All(char.IsAsciiDigit))
+        {
+            body = NumericReadings.Value(rest);
+        }
+        else if (rest.Length <= 3 && rest.All(char.IsAsciiLetter))
+        {
+            body = rest;
+        }
+        else
+        {
+            body = GluedSymbol(data, rest, SymbolContext.Any);
+        }
+
+        return body is null ? null : name + " " + body;
+    }
+
+    /// <summary>Reads two weekday names or abbreviations joined by a hyphen or an en dash, the first with an optional period (<c>Mon–Fri</c>, <c>Mon.-Fri</c>), as a range; <see langword="null"/> for any other token.</summary>
+    private static string? WeekdaysThrough(NormalizationData data, string text)
+    {
+        var dash = text.IndexOfAny(['-', '\u2013']);
+        return dash > 0 ? WeekdayRange(data, [text[..dash].TrimEnd('.'), text[(dash + 1)..]]) : null;
+    }
+
     /// <summary>Reads two weekday names or abbreviations joined by a hyphen (<c>Mon-Fri</c>) as a range; <see langword="null"/> for any other parts.</summary>
     private static string? WeekdayRange(NormalizationData data, string[] parts) =>
         parts.Length == 2 && data.TryGetCalendar(parts[0], out var first) && first.Kind == CalendarKind.Weekday && data.TryGetCalendar(parts[1], out var last) && last.Kind == CalendarKind.Weekday
@@ -110,10 +150,16 @@ internal static class DialectReadings
             return acronym.Mode == AcronymMode.Word ? null : (acronym.Spoken, "T-18.1");
         }
 
-        // A plural of a listed name (PhDs)
-        if (word.Length > 3 && word[^1] == 's' && data.TryGetMixedCase(word[..^1], out var singular) && singular != word[..^1])
+        // A plural of a listed name (PhDs is "P H Ds", iPhones is said as written)
+        if (word.Length > 3 && word[^1] == 's' && data.TryGetMixedCase(word[..^1], out var singular))
         {
-            return (singular + "s", "T-18.1");
+            return singular == word[..^1] ? null : (singular + "s", "T-18.1");
+        }
+
+        // A name of Mc and a capitalized surname (McEnery) is one word
+        if (word.Length > 4 && word.StartsWith("Mc", StringComparison.Ordinal) && char.IsAsciiLetterUpper(word[2]) && word.AsSpan(3).IndexOfAnyExceptInRange('a', 'z') < 0)
+        {
+            return null;
         }
 
         var pieces = new List<string>();
@@ -669,7 +715,7 @@ internal static class DialectReadings
         var upper = WordReadings.IsUpperLetters(piece);
         if (!upper && data.IsWordPart(piece))
         {
-            return (piece.ToLowerInvariant(), "T-18.3");
+            return (piece, "T-18.3");
         }
 
         if (data.TryGetAcronym(piece.ToUpperInvariant(), out var info) && (upper || char.IsAsciiLetterUpper(piece[0])))
@@ -797,7 +843,7 @@ internal static class DialectReadings
             return named;
         }
 
-        var marks = MarkNames(data, text) ?? ProtocolVersion(data, text);
+        var marks = MarkNames(data, text) ?? ProtocolVersion(data, text) ?? WeekdaysThrough(data, text) ?? GluedSymbol(data, text, SymbolContext.BeforeNumber);
         if (marks is not null)
         {
             return marks;
@@ -842,6 +888,72 @@ internal static class DialectReadings
         idea = "I-17";
         var dialect = text.Contains('#', StringComparison.Ordinal) && text.Contains('.', StringComparison.Ordinal) ? SeparatorDialect.Url : SeparatorDialect.Code;
         return CodeWords(data, text, dialect);
+    }
+
+    /// <summary>
+    ///     Reads a token that is read before the URL, code and prose dialects: a weekday abbreviation after a leading period (<c>.SAT</c>) or letters glued to a decimal (<c>PM2.5</c>).
+    /// </summary>
+    /// <param name="data">The word lists.</param>
+    /// <param name="text">The token without its marks.</param>
+    /// <returns>The words with the idea and rule that produced them, or <see langword="null"/> for any other token.</returns>
+    internal static (string Words, string Idea, string Rule)? NamedToken(NormalizationData data, string text)
+    {
+        if (ForecastWeekday(data, text) is { } day)
+        {
+            return (day, "I-46", "T-14.6");
+        }
+
+        return GluedDecimal(data, text) is { } glued ? (glued, "I-64", "T-14.5") : null;
+    }
+
+    /// <summary>Reads a weekday abbreviation in capitals after a leading period (<c>.SAT</c> is ".SATURDAY"), as a marine forecast heads a period; <see langword="null"/> for any other token or a weekday written in full.</summary>
+    internal static string? ForecastWeekday(NormalizationData data, string text) =>
+        text.Length >= 4 && text[0] == '.' && WordReadings.IsUpperLetters(text.AsSpan(1)) && data.TryGetCalendar(text[1..], out var day)
+        && day.Kind == CalendarKind.Weekday && !day.Canonical.Equals(text[1..], StringComparison.OrdinalIgnoreCase)
+            ? "." + day.Canonical.ToUpperInvariant()
+            : null;
+
+    /// <summary>
+    ///     Reads one to six letters glued to a decimal number (<c>PM2.5</c>, <c>M6.0</c>, <c>Mw10.5</c>, <c>net10.0</c>, <c>X3.4</c>): the letters as the magnitude of the symbol table, a listed acronym,
+    ///     spelled capitals or the word as written, then the decimal as a number with "point".
+    /// </summary>
+    /// <param name="data">The word lists.</param>
+    /// <param name="text">The token.</param>
+    /// <returns>The spoken words, or <see langword="null"/> for any other token.</returns>
+    internal static string? GluedDecimal(NormalizationData data, string text)
+    {
+        var digits = text.AsSpan().IndexOfAnyInRange('0', '9');
+        var point = text.IndexOf('.', StringComparison.Ordinal);
+        if (digits is < 1 or > 6 || point <= digits || point == text.Length - 1)
+        {
+            return null;
+        }
+
+        var letters = text[..digits];
+        var whole = text[digits..point];
+        var fraction = text[(point + 1)..];
+        if (whole.Length > 3 || !letters.All(char.IsAsciiLetter) || !whole.All(char.IsAsciiDigit) || !fraction.All(char.IsAsciiDigit))
+        {
+            return null;
+        }
+
+        return LetterPrefixWords(data, letters) + " " + NumericReadings.Decimal(whole, fraction);
+    }
+
+    /// <summary>Reads the letters in front of a number: the magnitude letter by the symbol table, a listed acronym as listed, other capitals spelled or kept as a word, any other letters as written.</summary>
+    private static string LetterPrefixWords(NormalizationData data, string letters)
+    {
+        if (data.TryGetSymbol(letters, SymbolContext.BeforeNumber, out var symbol) && letters.Length == 1)
+        {
+            return symbol;
+        }
+
+        if (data.TryGetAcronym(letters, out var listed))
+        {
+            return listed.Mode == AcronymMode.Word ? letters : listed.Spoken;
+        }
+
+        return letters.Length > 1 && WordReadings.IsUpperLetters(letters) ? WordReadings.SpellRun(data, letters) ?? letters : letters;
     }
 
     /// <summary>Reads marks alone or glued to letters (<c>™®</c>, <c>Brand™</c>, <c>A™®B</c>): each mark by its symbol-table name, the letters between them as written; <see langword="null"/> when no mark is in the token or another character is.</summary>

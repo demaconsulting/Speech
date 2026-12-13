@@ -28,6 +28,10 @@ public sealed class SpanClassifierTests
     [InlineData("\"quoted\"", "\"/Punct quoted/Word \"/Punct")]
     [InlineData("(~1400km), with ~10m of", "(/Punct ~1400km/DigitsLetters )/Punct ,/Punct with/Word ~10m/DigitsLetters of/Word")]
     [InlineData("May 5, 2024", "May/Word 5/Digits ,/Punct 2024/Digits")]
+    [InlineData("WINDS...30 MPH", "WINDS/Capitals .../Symbol 30/Digits MPH/Capitals")]
+    [InlineData(".TONIGHT...Clear.", ".TONIGHT/Mixed .../Symbol Clear/Word ./Punct")]
+    [InlineData("'St. Louis", "'/Punct St/Word ./Punct Louis/Word")]
+    [InlineData("\u2018Mr. Jones", "\u2018/Punct Mr/Word ./Punct Jones/Word")]
     [InlineData("a\u00A0b\tc\nd", "a/Word b/Word c/Word d/Word")]
     public void SpanClassifier_Classify_ChunkPunctuation_IsSplitIntoPieces(string text, string expected)
     {

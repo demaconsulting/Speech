@@ -242,6 +242,34 @@ internal static class TechnicalReadings
     }
 
     /// <summary>
+    ///     Reads a vanity number (I-21): a toll-free code and letter words glued with dashes, <c>800-FLOWERS</c> "eight hundred flowers", <c>1-800-GOT-JUNK</c> "one eight hundred got junk".
+    /// </summary>
+    /// <param name="cue">The context of the pass.</param>
+    /// <param name="index">The index of the mixed piece.</param>
+    /// <param name="reading">The reading, when the piece is such a number.</param>
+    /// <returns><see langword="true"/> for the digit groups 3 or 1 and 3, then one or more groups of letters.</returns>
+    internal static bool TryVanity(CueContext cue, int index, out Reading reading)
+    {
+        reading = default;
+        var parts = cue.Word(index).Split('-');
+        var lead = parts.Length > 1 && parts[0] == "1" ? 1 : 0;
+        if (cue[index].PrefixLength > 0 || parts.Length < lead + 2 || parts[lead].Length != 3 || !parts[lead].All(char.IsAsciiDigit)
+            || !parts.Skip(lead + 1).All(part => part.Length > 0 && part.All(char.IsAsciiLetter)))
+        {
+            return false;
+        }
+
+        var code = IdentifierDigits(parts[lead], afterLetterCode: false).Words;
+        if (lead == 1)
+        {
+            code = cue.Data.TryGetIdiom("1-" + parts[1], out var service) && service.Kind == IdiomKind.Service ? service.Spoken : "one " + code;
+        }
+
+        reading = Reading.Say("I-21", "T-04.3", NormalizationKind.Number, cue[index].Start, cue[index].Length, code + " " + string.Join(' ', parts.Skip(lead + 1).Select(part => part.ToLowerInvariant())));
+        return true;
+    }
+
+    /// <summary>
     ///     Reads a phone number written as one chunk with a bracketed area code (I-21): <c>(234)-567-8901</c>, <c>(234)567-8901</c>, <c>1-(234)-567-8901</c>,
     ///     from the piece or from the opening bracket before it.
     /// </summary>

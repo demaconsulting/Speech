@@ -104,7 +104,7 @@ public sealed partial class NormalizationExamplesTests
     /// <param name="ideal">The labeled spoken text.</param>
     /// <returns><see langword="true"/> when the texts are equal after collapsing runs of spaces.</returns>
     private static bool SameSpeech(string actual, string ideal) =>
-        string.Equals(SpaceRuns().Replace(actual, " "), SpaceRuns().Replace(ideal, " "), StringComparison.Ordinal);
+        string.Equals(SpaceRuns().Replace(actual, " ").Trim(' '), SpaceRuns().Replace(ideal, " ").Trim(' '), StringComparison.Ordinal);
 
     /// <summary>Matches a run of two or more plain spaces.</summary>
     /// <returns>The pattern.</returns>

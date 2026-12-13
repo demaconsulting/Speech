@@ -228,7 +228,9 @@ internal static class WordReadings
     internal static bool IsShouted(CueContext cue, int index)
     {
         var before = index;
-        var after = index;
+
+        // The period that touches an abbreviation (DR. JONES) is no sentence mark that ends the look ahead
+        var after = PeriodEnd(cue, index) >= 0 ? index + 1 : index;
         for (var step = 0; step < 3; step++)
         {
             before = before < 0 ? -1 : StepWord(cue, before, -1);
@@ -608,6 +610,26 @@ internal static class WordReadings
     }
 
     /// <summary>
+    ///     Reads a lone <c>M</c> before a decimal with one fraction digit (<c>M 7.4 - 295 km ESE of Attu</c>) as the magnitude of an earthquake (I-15, T-10.6); the word is capitalized at the start of a sentence.
+    /// </summary>
+    /// <param name="cue">The context of the pass.</param>
+    /// <param name="index">The index of the one-letter piece.</param>
+    /// <param name="reading">The reading when this method returns <see langword="true"/>.</param>
+    /// <returns><see langword="true"/> for a magnitude letter.</returns>
+    internal static bool TryMagnitude(CueContext cue, int index, out Reading reading)
+    {
+        reading = default;
+        var next = cue.Next(index);
+        if (cue.Word(index) != "M" || next < 0 || !WordFacts.IsOneDecimal(cue, next) || !cue.Data.TryGetSymbol("M", SymbolContext.BeforeNumber, out var magnitude))
+        {
+            return false;
+        }
+
+        reading = Reading.Say("I-15", "T-10.6", NormalizationKind.Symbol, cue[index].Start, 1, cue.StartsSentence(index) ? Verbalizers.CapitalizeFirst(magnitude) : magnitude);
+        return true;
+    }
+
+    /// <summary>
     ///     Reads letters joined by periods (<c>U.S.</c>, <c>a.m.</c>, <c>N.Y.</c>, <c>R.N.</c>) as their letters or their listed reading (I-49, T-10.8).
     /// </summary>
     /// <param name="cue">The context of the pass.</param>
@@ -655,7 +677,8 @@ internal static class WordReadings
         reading = default;
         var piece = cue[index];
         var word = cue.Word(index);
-        var possessive = word.Length > 3 && word[^2] is '\'' or '\u2019' && word[^1] is 's' or 'S' ? word[^2..] : string.Empty;
+        // The possessive of a replaced name is spoken with a straight apostrophe (AT&T’s is "A T and T's")
+        var possessive = word.Length > 3 && word[^2] is '\'' or '\u2019' && word[^1] is 's' or 'S' ? "'" + word[^1] : string.Empty;
         var core = word[..^possessive.Length];
         if (cue.Data.TryGetLetterCompound(core, out var listed) && listed.Kind == LetterCompoundKind.Compound)
         {
@@ -741,7 +764,7 @@ internal static class WordReadings
             }
             else
             {
-                var spelled = IsUpperLetters(run) ? SpellRun(data, run, shouted) : null;
+                var spelled = IsUpperLetters(run) ? SpellRun(data, run, shouted) : NamedLetter(data, run);
                 if (capitalizeLone && run.Length == 1)
                 {
                     spelled = run.ToUpperInvariant();
@@ -756,6 +779,10 @@ internal static class WordReadings
 
         return changed ? string.Join(' ', parts) : null;
     }
+
+    /// <summary>Gets the name the symbol table gives a lone letter outside ASCII (<c>β</c> is "beta"); <see langword="null"/> for any other run of letters.</summary>
+    private static string? NamedLetter(NormalizationData data, string run) =>
+        run.Length == 1 && !char.IsAscii(run[0]) && data.TryGetSymbol(run, SymbolContext.Any, out var name) ? name : null;
 
     /// <summary>Gets the word that joins the parts of an unlisted compound.</summary>
     private static string Connector(char separator, bool allCaps, bool allLetters)
@@ -843,16 +870,23 @@ internal static class WordReadings
     /// <summary>Tests the context conditions of an abbreviation reading; <paramref name="next"/> is the word after it, or -1.</summary>
     private static bool GuardsPass(CueContext cue, int index, int next, AbbreviationGuards guards)
     {
-        var nextDigit = next >= 0 && (char.IsAsciiDigit(cue.Text[cue[next].Start]) || (cue[next].Shape == PieceShape.Roman && PeriodEnd(cue, next) < 0));
+        var nextDigit = next >= 0 && (char.IsAsciiDigit(cue.Text[cue[next].Start]) || (cue[next].Shape == PieceShape.Roman && PeriodEnd(cue, next) < 0) || WordFacts.IsLowerNumeral(cue, next));
+        var nextNumber = next >= 0 && (char.IsAsciiDigit(cue.Text[cue[next].Start]) || (cue[next].Shape == PieceShape.Roman && cue[next].Length >= 2 && PeriodEnd(cue, next) < 0));
         var previous = cue.Previous(index);
         var previousDigit = previous >= 0 && char.IsAsciiDigit(cue.Text[cue[previous].Start]);
         var nextCap = next >= 0 && char.IsUpper(cue.Text[cue[next].Start]);
-        return (!guards.HasFlag(AbbreviationGuards.NextCap) || nextCap)
-            && (!guards.HasFlag(AbbreviationGuards.NextDigit) || nextDigit)
-            && (!guards.HasFlag(AbbreviationGuards.PrevNotNumber) || !previousDigit)
-            && (!guards.HasFlag(AbbreviationGuards.PrevNumber) || previousDigit)
-            && (!guards.HasFlag(AbbreviationGuards.NextDate) || nextDigit || (next >= 0 && cue.Data.TryGetCalendar(cue.Word(next), out var entry) && entry.Kind == CalendarKind.Month));
+        var nextDate = guards.HasFlag(AbbreviationGuards.NextDate) && (nextDigit || (next >= 0 && cue.Data.TryGetCalendar(cue.Word(next), out var entry) && entry.Kind == CalendarKind.Month));
+        return Holds(guards, AbbreviationGuards.NextCap, nextCap)
+            && Holds(guards, AbbreviationGuards.NextDigit, nextDigit)
+            && Holds(guards, AbbreviationGuards.NextNumber, nextNumber)
+            && Holds(guards, AbbreviationGuards.NextDate, nextDate)
+            && Holds(guards, AbbreviationGuards.PrevWord, previous >= 0)
+            && Holds(guards, AbbreviationGuards.PrevNotNumber, !previousDigit)
+            && Holds(guards, AbbreviationGuards.PrevNumber, previousDigit);
     }
+
+    /// <summary>Tells whether a condition that a reading's guards ask for holds: a guard that is not asked for always does.</summary>
+    private static bool Holds(AbbreviationGuards guards, AbbreviationGuards flag, bool fact) => !guards.HasFlag(flag) || fact;
 
     /// <summary>
     ///     Tells whether a two-letter code stands where a state does: after a capitalized place name and a comma, before a ZIP code
@@ -863,7 +897,7 @@ internal static class WordReadings
         var before = index - 1;
         var comma = before >= 0 && cue[before].Shape == PieceShape.Punct && cue.Text[cue[before].Start] == ',';
         before -= comma ? 1 : 0;
-        var named = before >= 0 && cue[before].Shape == PieceShape.Word && char.IsUpper(cue.Text[cue[before].Start]) && !cue.IsExact(CueGroup.Starter, before);
+        var named = before >= 0 && ((cue[before].Shape == PieceShape.Word && char.IsUpper(cue.Text[cue[before].Start]) && !cue.IsExact(CueGroup.Starter, before)) || WordFacts.IsShoutedCity(cue, before));
         var zip = index + 1 < cue.Count && cue[index + 1].Shape == PieceShape.Digits && cue[index + 1].Length == 5;
 
         // A code that ends the clause after a city (Austin TX, Denver CO and Salem OR) is a state too
@@ -888,7 +922,7 @@ internal static class WordReadings
             return false;
         }
 
-        return cue[index].Length >= 2 && IsNameWord(cue, next) ? true : null;
+        return cue[index].Length >= 2 && IsNameWord(cue, next) && !FollowsTitleOrInitial(cue, index) ? true : null;
     }
 
     /// <summary>
@@ -917,6 +951,8 @@ internal static class WordReadings
         }
 
         var highway = numeric && (cue[before].Shape == PieceShape.Hyphenated || cue.PreviousIs(CueGroup.Identifier, before));
-        return highway || cue.NextIs(CueGroup.Wind, index) ? false : null;
+
+        // A distance (12 mi N of, 3 km S of) or "the" before the letter (from the S, the S side) makes it a direction
+        return highway || WordFacts.IsDistanceBefore(cue, before) || cue.PreviousIs(CueGroup.Article, index) || cue.NextIs(CueGroup.Wind, index) ? false : null;
     }
 }

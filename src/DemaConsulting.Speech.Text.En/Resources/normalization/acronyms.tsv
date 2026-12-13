@@ -533,3 +533,8 @@ ASTRA	ASTRA	word	no	exact
 NFDHSFAT	N F D H S F A T	letters	no	exact
 PWAT	P W A T	letters	no	exact
 CIG	C I G	letters	no	exact
+ssh	S S H	letters	no	exact
+www	W W W	letters	no	exact
+npm	N P M	letters	no	exact
+doi	D O I	letters	no	exact
+dotnet	dot net	form	no	any

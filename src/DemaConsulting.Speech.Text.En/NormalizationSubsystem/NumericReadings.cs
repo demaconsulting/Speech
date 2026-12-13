@@ -70,10 +70,11 @@ internal static class NumericReadings
     ///     long for a cardinal.
     /// </summary>
     /// <param name="digits">One or more ASCII digits.</param>
+    /// <param name="maxDigits">The most digits read as a cardinal: <see cref="Verbalizers.MaxCardinalDigits"/> by default.</param>
     /// <returns>The words.</returns>
-    internal static string Value(ReadOnlySpan<char> digits) =>
-        digits.Length <= Verbalizers.MaxCardinalDigits && digits[0] != '0'
-            ? Verbalizers.Cardinal(digits)
+    internal static string Value(ReadOnlySpan<char> digits, int maxDigits = Verbalizers.MaxCardinalDigits) =>
+        digits.Length <= maxDigits && digits[0] != '0'
+            ? Verbalizers.Cardinal(digits, maxDigits)
             : TechnicalReadings.SpellDigits(digits);
 
     /// <summary>
@@ -157,14 +158,22 @@ internal static class NumericReadings
     }
 
     /// <summary>
-    ///     Reads a number as written (I-43, I-64): a cardinal, a decimal with every fraction zero kept, thousands separators ignored.
+    ///     Reads a number as written (I-43, I-64): a cardinal, a decimal with every fraction zero kept, thousands separators ignored; a whole number
+    ///     written with separators is read as a cardinal up to <see cref="Verbalizers.MaxWrittenDigits"/> digits.
     /// </summary>
     /// <param name="text">The number, such as <c>1,234.50</c>, <c>3.14</c>, <c>.5</c> or <c>42</c>.</param>
     /// <returns>The words.</returns>
     internal static string Amount(ReadOnlySpan<char> text)
     {
+        // A comma after a group that starts with zero (0,123, 01,234) is no thousands separator: the first group is a number, the others are read digit by digit
+        if (text.Length > 1 && text[0] == '0' && text.Contains(',') && !text.Contains('.'))
+        {
+            return string.Join(" comma ", text.ToString().Split(',').Select((group, at) => at == 0 ? Value(group) : TechnicalReadings.SpellDigits(group)));
+        }
+
         SplitAmount(text, european: false, out var whole, out var fraction);
-        return fraction.Length == 0 ? Value(whole) : Decimal(whole, fraction);
+        var maxDigits = text.Contains(',') ? Verbalizers.MaxWrittenDigits : Verbalizers.MaxCardinalDigits;
+        return fraction.Length == 0 ? Value(whole, maxDigits) : Decimal(whole, fraction);
     }
 
     /// <summary>
@@ -242,20 +251,22 @@ internal static class NumericReadings
         var whole = body[..cut];
         var rest = body[cut..];
         (string Top, string Bottom) parts;
+        var slash = false;
         if (rest.Length == 1 && VulgarGlyphs.IndexOf(rest[0]) is >= 0 and var at)
         {
             parts = VulgarParts[at];
         }
         else if (rest.Length > 1 && rest[0] is '\u2044' or '/' && whole.Length > 0 && rest.Skip(1).All(char.IsAsciiDigit))
         {
-            (parts, whole) = ((whole, rest[1..]), string.Empty);
+            (parts, whole, slash) = ((whole, rest[1..]), string.Empty, true);
         }
         else
         {
             return null;
         }
 
-        var fraction = Fraction(parts.Top, parts.Bottom, data, mixed: whole.Length > 0 || afterWhole);
+        // A fraction written with a slash keeps its numerator after a whole number (2 1⁄4 is "two and one quarter"); a glyph says "a quarter"
+        var fraction = Fraction(parts.Top, parts.Bottom, data, mixed: !slash && (whole.Length > 0 || afterWhole));
         var lead = afterWhole ? "and " : string.Empty;
         var words = whole.Length > 0 ? Value(whole) + " and " + fraction : lead + fraction;
         var signWords = sign switch { '-' => "minus ", '+' => "plus ", '\u00B1' => "plus or minus ", _ => string.Empty };
@@ -316,10 +327,13 @@ internal static class NumericReadings
             return null;
         }
 
-        var bare = cut > 0 ? text[..cut] : text[..^1];
+        // A superscript minus before the superscript digit (10⁻³) makes the exponent negative
+        var superMinus = superscript >= 0 && text.Length > 2 && text[^2] == '\u207B';
+        var bareEnd = superMinus ? 2 : 1;
+        var bare = cut > 0 ? text[..cut] : text[..^bareEnd];
         var exponent = cut > 0 ? text[(cut + width)..] : superscript.ToString(CultureInfo.InvariantCulture);
-        var negative = exponent.StartsWith('-');
-        var digits = negative ? exponent[1..] : exponent;
+        var negative = superMinus || exponent.StartsWith('-');
+        var digits = exponent.StartsWith('-') ? exponent[1..] : exponent;
         var letter = digits.Length == 1 && char.IsAsciiLetter(digits[0]);
         var numeric = digits.Length is >= 1 and <= 4 && digits.All(char.IsAsciiDigit);
         var plain = bare.Length is >= 1 and <= 15 && (bare.All(char.IsAsciiDigit) || (bare.Length <= 2 && bare.All(char.IsAsciiLetter)));
@@ -524,7 +538,7 @@ internal static class NumericReadings
     {
         var dayWords = Verbalizers.Ordinal(day.ToString(CultureInfo.InvariantCulture));
         var monthName = cue.Data.GetMonthName(month);
-        var yearWords = Verbalizers.Year(year);
+        var yearWords = year.Length == 4 && year[0] == '0' ? Verbalizers.Digits(year) : Verbalizers.Year(year);
         var spoken = dayFirst ? $"the {dayWords} of {monthName} {yearWords}" : $"{monthName} {dayWords} {yearWords}";
         return Say("I-25", ruleId, NormalizationKind.DateTime, piece.Start, piece.Length, spoken);
     }
@@ -603,7 +617,7 @@ internal static class NumericReadings
     internal static string SpacedDashWord(CueContext cue, int index, int before, int after)
     {
         var plain = cue[before].Shape == PieceShape.Digits && cue[after].Shape == PieceShape.Digits && cue[before].PrefixLength == 0 && cue[after].PrefixLength == 0;
-        if (!plain || cue.PreviousIs(CueGroup.Calculation, before) || EqualsAfter(cue, index) || !IsRange(cue.Word(before), cue.Word(after)))
+        if (!plain || CueBefore(cue, before, CueGroup.Calculation) || EqualsAfter(cue, index) || !IsRange(cue.Word(before), cue.Word(after)))
         {
             return "minus";
         }
@@ -628,6 +642,20 @@ internal static class NumericReadings
     /// </summary>
     internal static string RangeEndWords(string text) =>
         text.Contains(',', StringComparison.Ordinal) && !IsThousandsGroups(text.Split('.')[0].Split(',')) ? MixedNumberWords(text) : Amount(text);
+
+    /// <summary>
+    ///     Reads an amount written with no currency sign after a price word (<c>paid 8.45</c>): the whole number and the cents as a pair, "eight forty five" (I-29).
+    /// </summary>
+    internal static string BarePrice(string whole, string cents) => Value(whole) + " " + Verbalizers.Year(cents);
+
+    /// <summary>
+    ///     Reads a number whose comma follows a decimal point (<c>1.234,5</c>, <c>1,234.5,6</c>): the number before the comma as written, "comma", the digits after it one by one (Q19).
+    /// </summary>
+    internal static string DecimalThenComma(string text)
+    {
+        var comma = text.LastIndexOf(',');
+        return Amount(text.AsSpan(0, comma)) + " comma " + TechnicalReadings.SpellDigits(text.AsSpan(comma + 1));
+    }
 
     /// <summary>
     ///     Reads a number with a comma that is no thousands separator as written (<c>3,14</c> is "three comma one four", Q19).
@@ -679,20 +707,260 @@ internal static class NumericReadings
     }
 
     /// <summary>
+    ///     Reads counted units glued into one piece (<c>1h30m</c>, <c>5h30</c>): "one hour and thirty minutes"; minutes may stand without their letter after hours (I-27, Q35).
+    /// </summary>
+    internal static bool TryGluedDuration(CueContext cue, int index, out Reading reading)
+    {
+        reading = default;
+        const string order = "dhms";
+        string[] names = ["day", "hour", "minute", "second"];
+        var text = cue.Word(index);
+        var parts = new List<string>();
+        var rank = -1;
+        var at = 0;
+        while (at < text.Length)
+        {
+            var digitsEnd = at;
+            while (digitsEnd < text.Length && char.IsAsciiDigit(text[digitsEnd]))
+            {
+                digitsEnd++;
+            }
+
+            // The minutes after hours (5h30) have no letter; any other number needs its unit letter, in the order days, hours, minutes, seconds
+            var unitAfterHours = rank == 1 ? 2 : -1;
+            var unit = digitsEnd < text.Length ? order.IndexOf(text[digitsEnd]) : unitAfterHours;
+            var number = text.AsSpan(at, digitsEnd - at);
+            if (number.IsEmpty || number.Length > 3 || unit <= rank)
+            {
+                return false;
+            }
+
+            parts.Add(Counted(number, names[unit]));
+            rank = unit;
+            at = digitsEnd + 1;
+        }
+
+        if (parts.Count < 2)
+        {
+            return false;
+        }
+
+        reading = Spoken(cue[index], "I-27", "T-08.0", string.Join(", ", parts.Take(parts.Count - 1)) + " and " + parts[^1]);
+        return true;
+    }
+
+    /// <summary>
+    ///     Reads two ordinals joined by a hyphen (<c>10th-12th</c>, <c>May 5th-7th</c>): "tenth through twelfth", "to" after a month; after "the" the second ordinal has its own "the" (I-34, I-40).
+    /// </summary>
+    internal static bool TryOrdinalRange(CueContext cue, int index, out Reading reading)
+    {
+        reading = default;
+        var text = cue.Word(index);
+        var dash = text.IndexOfAny(DashSeparators);
+        if (dash < 3 || cue[index].PrefixLength > 0 || !TryOrdinalDigits(cue, text[..dash], out var first) || !TryOrdinalDigits(cue, text[(dash + 1)..], out var second))
+        {
+            return false;
+        }
+
+        var month = IsMonthBefore(cue, index);
+        var article = !month && cue.Is(CueGroup.Article, index - 1);
+        reading = Spoken(cue[index], "I-34", "T-04.7", Verbalizers.Ordinal(first) + (month ? " to " : " through ") + (article ? "the " : string.Empty) + Verbalizers.Ordinal(second));
+        return true;
+    }
+
+    /// <summary>
+    ///     Splits an ordinal as written (<c>12th</c>) into its digits.
+    /// </summary>
+    private static bool TryOrdinalDigits(CueContext cue, string text, out string digits)
+    {
+        digits = text.Length > 2 ? text[..^2] : string.Empty;
+        return digits.Length is >= 1 and <= 9 && digits.All(char.IsAsciiDigit) && cue.Data.IsCue(CueGroup.OrdinalSuffix, text[^2..], CuePosition.Either);
+    }
+
+    /// <summary>
+    ///     Reads digit groups that underscores separate as one number (<c>1_000</c>, <c>1_000_000</c>): a first group of one to three digits and groups of three (I-43).
+    /// </summary>
+    internal static bool TryUnderscoreGroups(CueContext cue, int index, out Reading reading)
+    {
+        reading = default;
+        var groups = cue.Word(index).Split('_');
+        if (cue[index].PrefixLength > 0 || groups.Length < 2 || groups[0].Length is < 1 or > 3 || groups[0][0] == '0' || groups.Skip(1).Any(group => group.Length != 3)
+            || groups.Any(group => group.Any(character => !char.IsAsciiDigit(character))) || groups.Sum(group => group.Length) > Verbalizers.MaxCardinalDigits)
+        {
+            return false;
+        }
+
+        reading = Spoken(cue[index], "I-43", "T-15.default", Verbalizers.Cardinal(string.Concat(groups)));
+        return true;
+    }
+
+    /// <summary>
+    ///     Reads an approximation or comparison sign, a number and a unit glued into one piece (<c>~14,000km</c>, <c>≤40°F</c>): the sign by the symbol table, the amount (a round hundred of four digits
+    ///     as "N hundred") and the unit name (I-31).
+    /// </summary>
+    internal static bool TryPrefixedUnit(CueContext cue, int index, out Reading reading)
+    {
+        reading = default;
+        var text = cue.Word(index);
+        var rest = text.Length > 1 ? text[1..] : string.Empty;
+        var cut = NumberEnd(rest, 0, clock: false);
+        var prefix = text[0];
+        if (cue[index].PrefixLength != 1 || prefix is '#' || cut == 0 || cut == rest.Length || !IsPlainAmount(rest[..cut]) || !rest[cut..].All(char.IsAsciiLetter)
+            || !cue.Data.TryGetSymbol(prefix.ToString(), SymbolContext.BeforeNumber, out var sign) || FindUnit(cue, index, index, rest[cut..]) is not { } unit)
+        {
+            return false;
+        }
+
+        var amount = rest[..cut];
+        var words = amount.All(char.IsAsciiDigit) && IsRoundHundred(amount) ? Verbalizers.Grouped(amount) : Amount(amount);
+        reading = Spoken(cue[index], "I-31", "T-08.8", sign + " " + words + " " + Verbalizers.Unit(unit, amount, NounFollows(cue, index, index)));
+        return true;
+    }
+
+    /// <summary>
+    ///     Reads a number with a suffix or marks glued to it that no number shape covers (a mixed piece), by the first of the readings that knows it: degree, minute and second marks, a height in feet and inches,
+    ///     counted units, a range or a times sign, an ordinal range, underscore groups, old money, an inch or foot mark, a range of percentages and a range with a unit.
+    /// </summary>
+    internal static bool TryMixed(CueContext cue, int index, out Reading reading) =>
+        TryAngleMarks(cue, index, out reading) || TryFootInch(cue, index, out reading) || TryGluedDuration(cue, index, out reading)
+        || TryDashRange(cue, index, out reading) || TryOrdinalRange(cue, index, out reading) || TryTimesPower(cue, index, out reading)
+        || TryUnderscoreGroups(cue, index, out reading) || TryOldMoney(cue, index, out reading) || TryLengthMark(cue, index, out reading)
+        || TryPercentRange(cue, index, out reading) || TryRangeUnit(cue, index, out reading);
+
+    /// <summary>
+    ///     Reads a fraction with a plural suffix glued to it (<c>3/4s</c>, <c>3/4ths</c>): "three quarters", "three fourths" (I-33).
+    /// </summary>
+    internal static bool TryFractionSuffix(CueContext cue, int index, out Reading reading)
+    {
+        reading = default;
+        var text = cue.Word(index);
+        var slash = text.IndexOf('/', StringComparison.Ordinal);
+        var cut = slash > 0 ? NumberEnd(text, slash + 1, clock: false) : -1;
+        if (cue[index].PrefixLength > 0 || cut <= slash + 1 || cut == text.Length || !text[..slash].All(char.IsAsciiDigit) || !text[(slash + 1)..cut].All(char.IsAsciiDigit) || text[..slash].Length > 9 || cut - slash > 10)
+        {
+            return false;
+        }
+
+        var (top, bottom, suffix) = (text[..slash], text[(slash + 1)..cut], text[cut..]);
+        if (suffix == "s")
+        {
+            reading = Spoken(cue[index], "I-33", "T-05.default", Fraction(top, bottom, cue.Data));
+        }
+        else if (suffix is "ths" or "rds" or "nds" && !HasLeadingZero(bottom) && bottom != "0")
+        {
+            var ordinal = Verbalizers.Ordinal(bottom);
+            reading = Spoken(cue[index], "I-33", "T-05.default", Verbalizers.Cardinal(top) + " " + (top.TrimStart('0') == "1" ? ordinal : Plural(ordinal)));
+        }
+
+        return reading.Changes;
+    }
+
+    /// <summary>
+    ///     Reads a number and a times sign glued into one piece that no number shape covers (<c>1.2×10^6</c>, <c>1.5×10⁻³</c>, <c>8.5x11</c>, <c>12×</c>): "one point two times ten to the sixth", "eight point five by eleven" (I-44, I-35, I-45).
+    /// </summary>
+    internal static bool TryTimesPower(CueContext cue, int index, out Reading reading)
+    {
+        reading = default;
+        var text = cue.Word(index);
+        var times = text.IndexOfAny('\u00D7', 'x', 'X');
+        if (times <= 0 || cue[index].PrefixLength > 0 || !IsPlainAmount(text[..times]))
+        {
+            return false;
+        }
+
+        var (left, right) = (text[..times], text[(times + 1)..]);
+        if (right.Length == 0 && text[times] == '\u00D7')
+        {
+            reading = Spoken(cue[index], "I-45", "T-07.5", Amount(left) + " times");
+        }
+        else if (PowerGlyph(right) is { } power)
+        {
+            reading = Spoken(cue[index], "I-44", "T-07.7", Amount(left) + " times " + power);
+        }
+        else if (IsPlainAmount(right))
+        {
+            reading = Spoken(cue[index], "I-35", "T-07.8", Side(left) + " by " + Side(right));
+        }
+
+        return reading.Changes;
+    }
+
+    /// <summary>
     ///     Reads digit groups no other rule knows (I-43, I-26, I-27): commas that are no thousands separators (<c>12,34,567</c>) say "comma" between numbers, and seconds
     ///     with a fraction after hours and minutes (<c>00:03:42.118</c>) are a duration after a duration cue and a time of day otherwise.
     /// </summary>
     internal static bool TryGroups(CueContext cue, int index, out Reading reading)
     {
         reading = default;
-        if (cue[index].Shape != PieceShape.NumericMixed || cue[index].PrefixLength > 0)
+        if (cue[index].PrefixLength > 0)
         {
             return false;
+        }
+
+        if (cue[index].Shape == PieceShape.Digits)
+        {
+            return TrySpacedGroups(cue, index, out reading);
+        }
+
+        if (cue[index].Shape != PieceShape.NumericMixed)
+        {
+            return false;
+        }
+
+        if (TryTimesPower(cue, index, out reading))
+        {
+            return true;
         }
 
         var text = cue.Word(index);
         reading = text.All(c => char.IsAsciiDigit(c) || c == ',') ? CommaGroups(cue, index, text) : ColonSeconds(cue, index, text);
         return reading.Changes;
+    }
+
+    /// <summary>
+    ///     Reads digit groups that single spaces separate: groups of three after a short first group (<c>1 234 fans</c>, <c>76 483 522</c>) are one number unless another number stands right before
+    ///     or after them (a table of columns); four groups of four are a card number read in groups (I-43, I-22).
+    /// </summary>
+    private static bool TrySpacedGroups(CueContext cue, int index, out Reading reading)
+    {
+        reading = default;
+        var width = cue[index].Length == 4 ? 4 : 3;
+        var last = index;
+        while (IsGroupAfter(cue, last, width))
+        {
+            last++;
+        }
+
+        if (last == index)
+        {
+            return false;
+        }
+
+        var count = last - index + 1;
+        var groups = Enumerable.Range(index, count).Select(at => cue.Word(at)).ToArray();
+        var start = cue[index].Start;
+        var length = cue[last].End - start;
+        if (width == 4 && count == 4)
+        {
+            reading = Say("I-22", "T-04.4", NormalizationKind.Number, start, length, TechnicalReadings.PausedGroups(groups), count);
+        }
+        else if (width == 3 && count >= 2 && cue[index].Length <= 3 && groups[0][0] != '0' && groups.Sum(group => group.Length) <= Verbalizers.MaxCardinalDigits
+            && (index == 0 || !IsQuantityPiece(cue, index - 1)) && (last + 1 >= cue.Count || !IsQuantityPiece(cue, last + 1)))
+        {
+            reading = Say("I-43", "T-15.default", NormalizationKind.Number, start, length, Verbalizers.Cardinal(string.Concat(groups)), count);
+        }
+
+        return reading.Changes;
+    }
+
+    /// <summary>
+    ///     Tells whether a digit group of an exact width follows a piece after one space (a no-break or narrow no-break space too).
+    /// </summary>
+    private static bool IsGroupAfter(CueContext cue, int before, int width)
+    {
+        var next = before + 1;
+        return next < cue.Count && cue[next].Shape == PieceShape.Digits && cue[next].PrefixLength == 0 && cue[next].Length == width
+            && cue[next].Start - cue[before].End == 1 && cue.Text[cue[before].End] is ' ' or '\u00A0' or '\u202F';
     }
 
     /// <summary>
@@ -733,7 +1001,9 @@ internal static class NumericReadings
         var spoken = (seconds[2] == '.' ? Decimal(whole, seconds.AsSpan(3)) : Verbalizers.Decimal(whole, seconds.AsSpan(3), "comma")) + " seconds";
         if (!HasDurationCue(cue, index))
         {
-            return Timed(cue[index], "I-26", "T-06.4", Clock(groups[0], groups[1]) + " and " + spoken);
+            // A time of day reads the fraction digits with the zero rule (fifteen point two five oh seconds), a duration keeps every zero
+            var timeSeconds = seconds[2] == '.' ? Value(whole) + " point " + TechnicalReadings.SpellDigits(seconds.AsSpan(3)) + " seconds" : spoken;
+            return Timed(cue[index], "I-26", "T-06.4", Clock(groups[0], groups[1]) + " and " + timeSeconds);
         }
 
         var parts = new[] { (Digits: groups[0], Unit: "hour"), (Digits: groups[1], Unit: "minute") }.Where(part => !IsZero(part.Digits)).Select(part => Counted(part.Digits, part.Unit)).Append(spoken).ToList();
@@ -763,6 +1033,11 @@ internal static class NumericReadings
         else if (number.Length is 1 or 2 && number.All(char.IsAsciiDigit))
         {
             time = Verbalizers.Cardinal(number);
+        }
+        else if (suffix == "Z" && number.Length == 4 && number.All(char.IsAsciiDigit) && IsMilitaryTime(number))
+        {
+            // Four digits and Z are a military time in Zulu (1730Z)
+            time = MilitaryTime(number);
         }
 
         if (time is null)
@@ -817,7 +1092,7 @@ internal static class NumericReadings
     {
         reading = default;
         var next = index + 1;
-        var letter = next < cue.Count && cue[next].Length == 1 && cue[next].Shape is PieceShape.Word or PieceShape.Capitals or PieceShape.Roman ? cue.Word(next) : string.Empty;
+        var letter = SingleLetterAt(cue, next);
         var unit = cue.Data.GetUnits(letter).FirstOrDefault(found => found.Family == UnitFamily.Temperature);
         var place = cue.Data.GetPlaces(letter).FirstOrDefault(found => found.Kind == PlaceKind.Compass);
         if (unit is null && place is null)
@@ -844,6 +1119,142 @@ internal static class NumericReadings
     }
 
     /// <summary>
+    ///     Gets the text of a piece that is a single letter (a unit symbol or a compass point after a number).
+    /// </summary>
+    /// <param name="cue">The context of the pass.</param>
+    /// <param name="index">The index of the piece; one at or beyond the end is none.</param>
+    /// <returns>The letter, or an empty string when the piece is none or is no single letter.</returns>
+    private static string SingleLetterAt(CueContext cue, int index) =>
+        index < cue.Count && cue[index].Length == 1 && cue[index].Shape is PieceShape.Word or PieceShape.Capitals or PieceShape.Roman ? cue.Word(index) : string.Empty;
+
+    /// <summary>
+    ///     Reads degrees, minutes and seconds written with marks (<c>23°30'</c>, <c>40°44′55″N</c>, or <c>15′</c> and <c>20″</c> after <c>36°</c>): the single mark is minutes and the
+    ///     double mark seconds, not feet and inches; a compass point after the last of them takes its name (I-38).
+    /// </summary>
+    internal static bool TryAngleMarks(CueContext cue, int index, out Reading reading)
+    {
+        reading = default;
+        var text = cue.Word(index);
+        if (cue[index].PrefixLength > 0 || text.Length < 2)
+        {
+            return false;
+        }
+
+        var degree = text.AsSpan().IndexOfAny('\u00B0', '\u00BA');
+        if (degree > 0)
+        {
+            return TryWholeAngle(cue, index, text, degree, out reading);
+        }
+
+        var minutes = text[^1] is '\'' or '\u2032';
+        var number = text.AsSpan(0, text.Length - 1);
+        if ((!minutes && text[^1] is not ('"' or '\u2033')) || number.Length > 2 || number.ContainsAnyExceptInRange('0', '9') || !IsAngleBefore(cue, index, minutes))
+        {
+            return false;
+        }
+
+        var words = Counted(number, minutes ? "minute" : "second");
+        var next = index + 1;
+        var place = cue.Data.GetPlaces(SingleLetterAt(cue, next)).FirstOrDefault(found => found.Kind == PlaceKind.Compass);
+        if (place is null)
+        {
+            reading = Spoken(cue[index], "I-38", "T-08.8", words);
+            return true;
+        }
+
+        var last = IsPeriodAfter(cue, next) ? next + 1 : next;
+        var compass = last > next && last + 1 < cue.Count ? Verbalizers.CapitalizeFirst(place.Spoken) : place.Spoken;
+        ReadSpan[] spans = [new(cue[index].Start, cue[index].Length, words, NormalizationKind.Unit), new(cue[next].Start, cue[last].End - cue[next].Start, compass, NormalizationKind.Unit)];
+        reading = new Reading("I-38", "T-08.8", last - index + 1, spans, last > next ? AbbreviationRole.Suffix : null, last > next ? cue[last].End : -1);
+        return true;
+    }
+
+    /// <summary>
+    ///     Reads degrees, minutes, optional seconds and an optional compass letter written as one piece (<c>23°30'</c>, <c>40°44′55″N</c>).
+    /// </summary>
+    private static bool TryWholeAngle(CueContext cue, int index, string text, int degree, out Reading reading)
+    {
+        reading = default;
+        var rest = text.AsSpan(degree + 1);
+        var minuteEnd = rest.IndexOfAnyExceptInRange('0', '9');
+        if (minuteEnd is < 1 or > 2 || rest[minuteEnd] is not ('\'' or '\u2032') || text.AsSpan(0, degree).ContainsAnyExceptInRange('0', '9'))
+        {
+            return false;
+        }
+
+        var words = Counted(text.AsSpan(0, degree), "degree") + " " + Counted(rest[..minuteEnd], "minute");
+        rest = rest[(minuteEnd + 1)..];
+        var secondEnd = rest.IndexOfAnyExceptInRange('0', '9');
+        if (secondEnd is >= 1 and <= 2 && rest[secondEnd] is '"' or '\u2033')
+        {
+            words += " " + Counted(rest[..secondEnd], "second");
+            rest = rest[(secondEnd + 1)..];
+        }
+
+        var place = rest.Length == 1 ? cue.Data.GetPlaces(rest.ToString()).FirstOrDefault(found => found.Kind == PlaceKind.Compass) : null;
+        if (rest.Length > 0 && place is null)
+        {
+            return false;
+        }
+
+        reading = Spoken(cue[index], "I-38", "T-08.8", place is null ? words : words + " " + place.Spoken);
+        return true;
+    }
+
+    /// <summary>
+    ///     Tells whether degrees stand before a mark piece: a degree sign glued to a number for minutes, minutes before for seconds (<c>36° 15′ 20″</c>).
+    /// </summary>
+    private static bool IsAngleBefore(CueContext cue, int index, bool minutes)
+    {
+        var before = index - 1;
+        if (before < 0)
+        {
+            return false;
+        }
+
+        var text = cue.SpanOf(before);
+        return minutes ? text.Length > 1 && text[^1] is '\u00B0' or '\u00BA' : text is [.., '\'' or '\u2032'] && IsAngleBefore(cue, before, minutes: true);
+    }
+
+    /// <summary>
+    ///     Reads feet and inches written with marks (<c>5′10″</c>, <c>5' 10"</c>): "five foot ten", the inches left unnamed as people say a height (I-31).
+    /// </summary>
+    internal static bool TryFootInch(CueContext cue, int index, out Reading reading)
+    {
+        reading = default;
+        var text = cue.Word(index);
+        var mark = text.AsSpan().IndexOfAny('\'', '\u2032');
+        if (cue[index].PrefixLength > 0 || mark <= 0 || text.AsSpan(0, mark).ContainsAnyExceptInRange('0', '9'))
+        {
+            return false;
+        }
+
+        var feet = Amount(text.AsSpan(0, mark)) + " foot";
+        var rest = text.AsSpan(mark + 1);
+        if (!rest.IsEmpty)
+        {
+            reading = IsInchMark(rest) ? Spoken(cue[index], "I-31", "T-08.8", feet + " " + Amount(rest[..^1])) : default;
+            return reading.Changes;
+        }
+
+        var next = index + 1;
+        if (next >= cue.Count || !IsInchMark(cue.SpanOf(next)))
+        {
+            return false;
+        }
+
+        ReadSpan[] spans = [new(cue[index].Start, cue[index].Length, feet, NormalizationKind.Unit), new(cue[next].Start, cue[next].Length, Amount(cue.SpanOf(next)[..^1]), NormalizationKind.Unit)];
+        reading = new Reading("I-31", "T-08.8", 2, spans);
+        return true;
+    }
+
+    /// <summary>
+    ///     Tells whether characters are one or two digits and an inch mark.
+    /// </summary>
+    private static bool IsInchMark(ReadOnlySpan<char> text) =>
+        text.Length is 2 or 3 && text[^1] is '"' or '\u2033' && !text[..^1].ContainsAnyExceptInRange('0', '9');
+
+    /// <summary>
     ///     Reads two percentages joined by a dash (<c>5%-10%</c>, I-34, I-30): "five to ten percent".
     /// </summary>
     internal static bool TryPercentRange(CueContext cue, int index, out Reading reading)
@@ -860,25 +1271,76 @@ internal static class NumericReadings
     }
 
     /// <summary>
-    ///     Reads a range with a unit or a times sign glued behind its end (<c>10-20kg</c>, <c>5–10x</c>, <c>1.5-2x</c>): "ten to twenty kilograms", "five to ten times" (I-34, I-31).
+    ///     Reads a range written with an en dash, an em dash or two hyphens that no number shape covers (<c>5–.5</c>, <c>5--10</c>, <c>5—10</c>, <c>5– 10</c>, <c>5 –10</c>): "to" between the
+    ///     endpoints; a leading en dash after no number is "minus" (<c>–5</c>) and a trailing one before no number is "dash" (I-34, I-44).
+    /// </summary>
+    internal static bool TryDashRange(CueContext cue, int index, out Reading reading)
+    {
+        reading = default;
+        var text = cue.Word(index);
+        var cut = text.AsSpan().IndexOfAny('\u2013', '\u2014', '-');
+        if (cut < 0 || cue[index].PrefixLength > 0 || (text[cut] == '-' && !text.AsSpan(cut).StartsWith("--", StringComparison.Ordinal)))
+        {
+            return false;
+        }
+
+        var (left, right) = (text[..cut], text[(cut + (text[cut] == '-' ? 2 : 1))..]);
+        var numberBefore = index > 0 && IsQuantityPiece(cue, index - 1);
+        string? words = null;
+        if (left.Length == 0 && text[cut] == '\u2013' && IsPlainAmount(right))
+        {
+            words = (numberBefore ? "to " : "minus ") + RangeEndWords(right);
+        }
+        else if (IsPlainAmount(left) && IsPlainAmount(right))
+        {
+            words = left.All(char.IsAsciiDigit) && right.All(char.IsAsciiDigit) ? NumberPair(left, right, "to", contiguous: false) : RangeEndWords(left) + " to " + RangeEndWords(right);
+        }
+        else if (IsPlainAmount(left) && right.Length == 0)
+        {
+            var numberAfter = index + 1 < cue.Count && cue[index + 1].PrefixLength == 0 && cue[index + 1].Shape is PieceShape.Digits or PieceShape.Number;
+            words = RangeEndWords(left) + (numberAfter ? " to" : " dash");
+        }
+
+        if (words is null)
+        {
+            return false;
+        }
+
+        reading = Spoken(cue[index], "I-34", "T-04.9", words);
+        return true;
+    }
+
+    /// <summary>
+    ///     Reads a range with a unit or a times sign glued behind its end (<c>10-20kg</c>, <c>5kg-10kg</c>, <c>5–10x</c>, <c>1-1.5"</c>): "ten to twenty kilograms", "five to ten times", "one to one point five inches"
+    ///     (I-34, I-31); the first number may carry the same unit.
     /// </summary>
     internal static bool TryRangeUnit(CueContext cue, int index, out Reading reading)
     {
         reading = default;
         var text = cue.Word(index);
         var dash = text.IndexOfAny(DashSeparators);
+        var start = NumberEnd(text, 0, clock: false);
         var end = NumberEnd(text, dash + 1, clock: false);
 
-        if (dash <= 0 || end == dash + 1 || end == text.Length || !IsPlainAmount(text[..dash]) || !IsPlainAmount(text[(dash + 1)..end]))
+        if (dash <= 0 || end == dash + 1 || end == text.Length || start > dash || !IsPlainAmount(text[..start]) || !IsPlainAmount(text[(dash + 1)..end]))
         {
             return false;
         }
 
-        var (first, second, symbol) = (text[..dash], text[(dash + 1)..end], text[end..]);
+        var (first, second, symbol) = (text[..start], text[(dash + 1)..end], text[end..]);
+        if (start < dash && text[start..dash] != symbol)
+        {
+            return false;
+        }
+
         string? name = (symbol is "x" or "X" or "\u00D7") ? "times" : null;
         if (name is null && FindUnit(cue, index, index, symbol) is { } unit)
         {
             name = Verbalizers.Unit(unit, second, NounFollows(cue, index, index));
+        }
+        else if (name is null && symbol is "\"" or "'" && cue.Data.GetUnits(symbol == "\"" ? "in" : "ft").FirstOrDefault() is { } mark)
+        {
+            name = Verbalizers.Unit(mark, second, NounFollows(cue, index, index));
         }
 
         if (name is null)
@@ -1116,6 +1578,22 @@ internal static class NumericReadings
         var fromBefore = cue.Is(CueGroup.RangeOpener, before);
         var range = index + 2 < cue.Count && cue.IsExact(CueGroup.To, index + 1) && cue[index + 2].Shape == PieceShape.Percent && !fromBefore;
         return Spoken(piece, "I-30", "T-15.4", sign + words + (range ? string.Empty : " percent"));
+    }
+
+    /// <summary>
+    ///     Reads a range whose second amount repeats the currency sign (<c>$5-$10</c>): the currency is said once at the end, "five to ten dollars" (I-29, Q34).
+    /// </summary>
+    /// <returns>The reading, or <see langword="null"/> when the text is no such range.</returns>
+    internal static Reading? CurrencyRange(CueContext cue, int index, string text)
+    {
+        var dash = text.IndexOfAny(DashSeparators);
+        if (dash < 2 || text.Length <= dash + 2 || !IsCurrencySign(text[0]) || text[dash + 1] != text[0] || !cue.Data.TryGetCurrency(text[..1], out var currency))
+        {
+            return null;
+        }
+
+        var (left, right) = (text[1..dash], text[(dash + 2)..]);
+        return IsPlainAmount(left) && IsPlainAmount(right) ? AmountRange(cue, index, currency, Amount(left) + " to " + Amount(right)) : null;
     }
 
     /// <summary>
@@ -1364,8 +1842,14 @@ internal static class NumericReadings
             }
         }
 
-        return reading.IdeaId is "I-33" or "I-34" or "I-37" or "I-43" or "I-59" or "I-61" or "I-64" || reading.RuleId == "T-07.7" ? AttachMeasure(cue, index, reading) : reading;
+        return reading.IdeaId is "I-33" or "I-34" or "I-37" or "I-43" or "I-59" or "I-61" or "I-64" || reading.RuleId == "T-07.7" || IsSignedNumber(cue, index, reading) ? AttachMeasure(cue, index, reading) : reading;
     }
+
+    /// <summary>
+    ///     Tells whether a reading is a number with a sign glued before it that the symbol table names (<c>±5</c>, <c>~5</c>, <c>≥5</c>), which a unit after it completes.
+    /// </summary>
+    private static bool IsSignedNumber(CueContext cue, int index, Reading reading) =>
+        reading.IdeaId == "I-53" && cue[index].PrefixLength > 0 && cue[index].Shape is PieceShape.Digits or PieceShape.Number or PieceShape.Dotted;
 
     /// <summary>
     ///     Takes the meridiem after a time into the reading: <c>pm</c>, <c>p.m.</c> or <c>P. M.</c> is "P M" and its period is part of the abbreviation (R37).
@@ -1395,6 +1879,20 @@ internal static class NumericReadings
     }
 
     /// <summary>
+    ///     Takes the period that touches a piece into its reading when the reading is a unit written as an abbreviation (<c>5ft.</c>): the period is part of the unit unless it ends the sentence.
+    /// </summary>
+    internal static Reading TakePeriod(CueContext cue, int index, Reading reading)
+    {
+        if (!IsPeriodAfter(cue, index) || reading.Spans is not { Length: 1 } spans)
+        {
+            return reading;
+        }
+
+        var end = cue[index + 1].End;
+        return reading with { Pieces = 2, Spans = [spans[0] with { Length = end - spans[0].Start }], Role = AbbreviationRole.Suffix, PeriodEnd = end };
+    }
+
+    /// <summary>
     ///     Takes the piece after a number reading into it: a percent sign (modulo before another number), a currency sign or code, or a unit symbol (I-30, I-29, I-31, I-44).
     /// </summary>
     internal static Reading AttachMeasure(CueContext cue, int index, Reading reading)
@@ -1419,7 +1917,8 @@ internal static class NumericReadings
         if (word == "%")
         {
             var modulo = next + 1 < cue.Count && cue[next + 1].Shape is PieceShape.Digits or PieceShape.Number && cue[next + 1].PrefixLength == 0;
-            var span = new ReadSpan(piece.Start, piece.Length, modulo ? "modulo" : "percent", NormalizationKind.Number);
+            var gap = StartAfter(cue, number, piece);
+            var span = new ReadSpan(gap, piece.End - gap, modulo ? "modulo" : "percent", NormalizationKind.Number);
             return reading with { IdeaId = modulo ? "I-44" : "I-30", RuleId = modulo ? "T-15.3" : "T-15.4", Pieces = 2, Spans = [number, span] };
         }
 
@@ -1430,26 +1929,39 @@ internal static class NumericReadings
             return WithCurrency(cue, index, reading, currency);
         }
 
-        // T-15.5 A listed unit symbol after the number (I-31)
-        if (FindUnit(cue, index, next, word) is not { } unit)
+        // T-15.5 A listed unit symbol after the number, or after a magnitude word (2 million lbs.) (I-31)
+        if (FindUnit(cue, index, next, word) is { } unit)
         {
-            return reading;
+            return WithUnit(cue, index, reading, next, unit, amount, adjacent: true);
         }
 
+        var scaled = next + 1 < cue.Count && cue.IsCue(CueGroup.Magnitude, next, CuePosition.After) ? FindUnit(cue, index, next + 1, cue.Word(next + 1)) : null;
+        return scaled is { LetterCue: null } ? WithUnit(cue, index, reading, next + 1, scaled, "2", adjacent: false) : reading;
+    }
+
+    /// <summary>
+    ///     Takes a unit symbol into the reading of the number before it (I-31): the number and the unit name, singular for exactly one and before a noun; the period of an abbreviation is part of the unit.
+    /// </summary>
+    /// <param name="cue">The context of the pass.</param>
+    /// <param name="index">The index of the number piece.</param>
+    /// <param name="reading">The reading of the number.</param>
+    /// <param name="unitIndex">The index of the unit piece.</param>
+    /// <param name="unit">The unit.</param>
+    /// <param name="amount">The amount as written, which decides singular or plural (a magnitude word makes it plural).</param>
+    /// <param name="adjacent">Whether the unit stands right after the number, so a gap other than a plain space is replaced by one space; otherwise a magnitude word stands between and is left as written.</param>
+    private static Reading WithUnit(CueContext cue, int index, Reading reading, int unitIndex, UnitInfo unit, string amount, bool adjacent)
+    {
+        var piece = cue[unitIndex];
+        var number = reading.Spans![0];
         var bare = amount.TrimStart('-', '+', '\u00B1');
         var below = !number.Spoken.StartsWith("and ", StringComparison.Ordinal)
             && ((amount.Contains('/', StringComparison.Ordinal) && amount.Split('/') is [var top, var bottom] && IsFractionBelowOne(top, bottom)) || (bare.Length == 1 && IsVulgar(bare[0])));
-        var name = Verbalizers.Unit(unit, below ? "1" : amount, NounFollows(cue, next, index) && !IsWrittenPlural(cue, word, IsPeriodAfter(cue, next)));
-        var end = piece.End;
-        var pieces = 2;
-        if (IsPeriodAfter(cue, next))
-        {
-            end = cue[next + 1].End;
-            pieces = 3;
-        }
-
-        var spans = new[] { number with { Spoken = (unit.Family == UnitFamily.Time && FollowsDuration(cue, index) ? "and " : string.Empty) + number.Spoken }, new ReadSpan(piece.Start, end - piece.Start, name, NormalizationKind.Unit) };
-        return reading with { IdeaId = "I-31", RuleId = "T-15.5", Pieces = pieces, Spans = spans, Role = pieces == 3 ? AbbreviationRole.Suffix : null, PeriodEnd = pieces == 3 ? end : -1 };
+        var period = IsPeriodAfter(cue, unitIndex);
+        var name = Verbalizers.Unit(unit, below ? "1" : bare, NounFollows(cue, unitIndex, index) && !IsWrittenPlural(cue, cue.Word(unitIndex), period));
+        var end = period ? cue[unitIndex + 1].End : piece.End;
+        var start = adjacent ? StartAfter(cue, number, piece) : piece.Start;
+        var spans = new[] { number with { Spoken = (unit.Family == UnitFamily.Time && FollowsDuration(cue, index) ? "and " : string.Empty) + number.Spoken }, new ReadSpan(start, end - start, name, NormalizationKind.Unit) };
+        return reading with { IdeaId = "I-31", RuleId = "T-15.5", Pieces = unitIndex - index + (period ? 2 : 1), Spans = spans, Role = period ? AbbreviationRole.Suffix : null, PeriodEnd = period ? end : -1 };
     }
 
     /// <summary>
@@ -1485,7 +1997,19 @@ internal static class NumericReadings
             }
         }
 
-        var spans = new[] { first, new ReadSpan(piece.Start, piece.Length, name, NormalizationKind.Currency) };
+        var start = StartAfter(cue, first, piece);
+        var spans = new[] { first, new ReadSpan(start, piece.End - start, name, NormalizationKind.Currency) };
         return reading with { IdeaId = "I-29", RuleId = "T-15.2", Pieces = 2, Spans = spans };
     }
+
+    /// <summary>
+    ///     Gets where the span of a word after a number starts: at the word, or at the end of the number when something other than a plain
+    ///     space (a no-break space, a tab, a line break) separates them, so that gap is replaced by the one space the spans put between them.
+    /// </summary>
+    /// <param name="cue">The context of the pass.</param>
+    /// <param name="number">The span of the number, before the word.</param>
+    /// <param name="word">The piece of the word.</param>
+    /// <returns>The start offset of the span.</returns>
+    private static int StartAfter(CueContext cue, ReadSpan number, Piece word) =>
+        cue.Text.AsSpan(number.End, word.Start - number.End).ContainsAnyExcept(' ') ? number.End : word.Start;
 }

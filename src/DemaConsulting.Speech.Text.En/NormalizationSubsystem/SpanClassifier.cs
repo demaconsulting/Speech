@@ -229,7 +229,8 @@ internal static class SpanClassifier
     }
 
     /// <summary>
-    ///     Splits a chunk at its em dashes (<c>1849—a</c>, <c>4,500—not</c>, <c>FBI—and</c>), each dash a punctuation piece, so the words and numbers beside it are read alone;
+    ///     Splits a chunk at its em dashes (<c>1849—a</c>, <c>4,500—not</c>, <c>FBI—and</c>), each dash a punctuation piece, and at an ellipsis between two words or numbers
+    ///     (<c>WINDS...30</c>, <c>TONIGHT...Clear</c>), one symbol piece, so the words and numbers beside them are read alone;
     ///     a dash between two digits (<c>5—10</c>) and the chunk's own first and last character stay in the piece.
     /// </summary>
     /// <param name="view">The text.</param>
@@ -242,18 +243,43 @@ internal static class SpanClassifier
         var at = start;
         while (at < end - 1)
         {
-            var split = view[at] == '\u2014' && at > from && !(char.IsAsciiDigit(view[at - 1]) && char.IsAsciiDigit(view[at + 1]));
-            if (split)
+            var width = view[at] == '\u2014' && at > from && !(char.IsAsciiDigit(view[at - 1]) && char.IsAsciiDigit(view[at + 1])) ? 1 : EllipsisWidth(view, at, from, end);
+            if (width > 0)
             {
                 ClassifyChunk(view, from, at, pieces);
-                pieces.Add(new Piece(at, 1, PieceShape.Punct));
-                from = at + 1;
+                pieces.Add(new Piece(at, width, view[at] == '.' ? PieceShape.Symbol : PieceShape.Punct));
+                from = at + width;
             }
 
-            at = split ? from : at + 1;
+            at = width > 0 ? from : at + 1;
         }
 
         ClassifyChunk(view, from, end, pieces);
+    }
+
+    /// <summary>
+    ///     Measures an ellipsis of three or more periods that stands between a letter or digit and a letter or digit inside a chunk that is no web or e-mail address.
+    /// </summary>
+    /// <param name="view">The text.</param>
+    /// <param name="at">The index of a period.</param>
+    /// <param name="from">The start of the part of the chunk not yet cut off.</param>
+    /// <param name="end">The exclusive end of the chunk.</param>
+    /// <returns>The number of periods, or 0 when the period starts no such ellipsis.</returns>
+    private static int EllipsisWidth(string view, int at, int from, int end)
+    {
+        if (view[at] != '.' || at == from || !char.IsAsciiLetterOrDigit(view[at - 1]))
+        {
+            return 0;
+        }
+
+        var run = at;
+        while (run < end && view[run] == '.')
+        {
+            run++;
+        }
+
+        var inside = run - at >= 3 && run < end && char.IsAsciiLetterOrDigit(view[run]);
+        return inside && ClassifyAddress(view.AsSpan(from, end - from)) is null ? run - at : 0;
     }
 
     /// <summary>
@@ -281,7 +307,7 @@ internal static class SpanClassifier
         // Peel the punctuation around the core, always leaving at least one character as the core
         var low = start;
         var high = end;
-        while (high - low > 1 && view[low] is '(' or '[' or '{' or '"' or '\u201C' or '\u00AB')
+        while (high - low > 1 && IsOpening(view, low))
         {
             pieces.Add(new Piece(low, 1, PieceShape.Punct));
             low++;
@@ -301,6 +327,16 @@ internal static class SpanClassifier
             pieces.Add(new Piece(k, 1, PieceShape.Punct));
         }
     }
+
+    /// <summary>
+    ///     Tells whether a character at the start of a chunk is an opening bracket or quote that is no part of the core: a bracket, a double quote, or a single quote before a capital (<c>'St. Louis</c>, <c>‘Mr.</c>), where an apostrophe word (<c>'90s</c>, <c>'tis</c>) keeps its mark.
+    /// </summary>
+    /// <param name="view">The text.</param>
+    /// <param name="index">The index of the character.</param>
+    /// <returns><see langword="true"/> for an opening mark.</returns>
+    private static bool IsOpening(string view, int index) =>
+        view[index] is '(' or '[' or '{' or '"' or '\u201C' or '\u00AB'
+        || (view[index] is '\'' or '\u2018' && index + 1 < view.Length && char.IsAsciiLetterUpper(view[index + 1]));
 
     /// <summary>
     ///     Tells whether a character of a chunk's end is punctuation that is not part of the core.

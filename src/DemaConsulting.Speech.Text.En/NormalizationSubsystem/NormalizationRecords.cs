@@ -91,6 +91,12 @@ internal enum AbbreviationGuards
 
     /// <summary>The previous token starts with a digit.</summary>
     PrevNumber = 16,
+
+    /// <summary>The next token starts with a digit or is a Roman numeral of two or more letters; a lone <c>I</c> is the pronoun (<c>No. I</c>).</summary>
+    NextNumber = 32,
+
+    /// <summary>A word stands before the form, a name or a street it follows (<c>Elm Ave</c>, not the <c>Ave</c> of <c>Ave Maria</c>).</summary>
+    PrevWord = 64,
 }
 
 /// <summary>One reading of a written abbreviation; a form may have several.</summary>

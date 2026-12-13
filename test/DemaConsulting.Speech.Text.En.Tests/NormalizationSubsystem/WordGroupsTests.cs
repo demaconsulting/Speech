@@ -98,6 +98,25 @@ public sealed class WordGroupsTests
     [InlineData("Mr. W. had left.", 2, "T-10.8", "W")]
     [InlineData("The mean \u00B5 is 5.", 2, "T-12.8", "mu")]
     [InlineData("Serve HTTP/2 now.", 1, "T-10.7", "H T T P two")]
+    [InlineData("No. I don't know.", 0, "T-10.6", "")]
+    [InlineData("No. 5 is here.", 0, "T-10.6", "number")]
+    [InlineData("Pour Oil No. II around.", 2, "T-10.6", "number")]
+    [InlineData("Open page vi now.", 2, "T-09.3", "six")]
+    [InlineData("Item iv is done.", 1, "T-09.3", "four")]
+    [InlineData("See p. xxiv now.", 1, "T-10.6", "page")]
+    [InlineData("See p. xxiv now.", 3, "T-09.3", "twenty four")]
+    [InlineData("DR. JONES WILL SEE YOU.", 0, "T-10.6", "DOCTOR")]
+    [InlineData("WE ARRIVED AT NINE AM SHARP.", 4, "T-10.8", "A M")]
+    [InlineData("The fire is 12 mi N of the highway.", 5, "T-10.6", "north")]
+    [InlineData("A wind from the S at 5 mph.", 4, "T-10.6", "south")]
+    [InlineData("She lives in the N.W. corner.", 4, "T-10.6", "northwest")]
+    [InlineData("Mr. N.W. Ayer wrote.", 2, "T-10.8", "N W")]
+    [InlineData("M 6.4 - Fiji region", 0, "T-10.6", "Magnitude")]
+    [InlineData("Run dotnet test now.", 1, "T-10.7", "dot net")]
+    [InlineData("Wrote www on the board.", 1, "T-10.8", "W W W")]
+    [InlineData("Lat. 9 N, long. 113 W.", 0, "T-10.6", "Latitude")]
+    [InlineData("Ch. IV and Pt. II are due.", 4, "T-10.6", "Part")]
+    [InlineData("GAITHERSBURG, Md. says so.", 2, "T-10.6", "Maryland")]
     public void WordGroups_AbbreviationOrWordRules_Word_IsExpandedSpelledOrLeft(string text, int index, string rule, string spoken)
     {
         // Act
@@ -154,6 +173,8 @@ public sealed class WordGroupsTests
     [InlineData("It was pre-WW2 era.", 2, "T-11.5", "World War Two")]
     [InlineData("Use Epi-X today.", 1, "T-11.6", "")]
     [InlineData("See UTC-5 now.", 1, "T-11.5", "U T C minus five")]
+    [InlineData("M 7.4 - 295 km ESE of Attu", 2, "T-11.default", "")]
+    [InlineData("It was a WI-FI hub.", 3, "T-11.5", "WI-FI")]
     public void WordGroups_HyphensRules_Hyphen_IsSilentDashedOrKept(string text, int index, string rule, string spoken)
     {
         // Act
@@ -215,6 +236,15 @@ public sealed class WordGroupsTests
     [InlineData("A 12-year-old girl won.", 1, "T-14.5", "twelve year old")]
     [InlineData("Wait about.--It ends.", 1, "T-14.default", "")]
     [InlineData("The .TONIGHT...Clear sky.", 1, "T-14.default", "")]
+    [InlineData("The .SAT...SW winds.", 1, "T-14.6", ".SATURDAY")]
+    [InlineData("Use PM2.5 data.", 1, "T-14.5", "P M two point five")]
+    [InlineData("The M6.0 quake.", 1, "T-14.5", "magnitude six point zero")]
+    [InlineData("Run net10.0 now.", 1, "T-14.5", "net ten point zero")]
+    [InlineData("Note that \u221A9 = 3.", 2, "T-14.5", "the square root of nine")]
+    [InlineData("Solve x = \u00B1\u221A2 first.", 3, "T-14.5", "plus or minus square root of two")]
+    [InlineData("Let \u2206t = 5 s.", 1, "T-14.5", "delta t")]
+    [InlineData("The \u00A712 clause.", 1, "T-14.5", "section twelve")]
+    [InlineData("Open Mon\u2013Fri only.", 1, "T-14.5", "Monday through Friday")]
     [InlineData("Ping http://127.0.0.1/ now.", 1, "T-14.2", "H T T P colon slash slash one two seven dot zero dot zero dot one slash")]
     [InlineData("Mail INFO@EXAMPLE.COM now.", 1, "T-14.2", "INFO at EXAMPLE dot COM")]
     [InlineData("Mail a..b@example.com now.", 1, "T-14.2", "a dot dot b at example dot com")]
@@ -248,6 +278,8 @@ public sealed class WordGroupsTests
     [InlineData("We burned two CD's.", 3, "T-16.default", "C Ds")]
     [InlineData("Roll two 3's in a row.", 2, "T-16.default", "threes")]
     [InlineData("See No. 1's house.", 3, "T-16.default", "one's")]
+    [InlineData("From NIST's Internet Time Service.", 1, "T-16.4", "N I S T's")]
+    [InlineData("In EPA's 2016 finding.", 1, "T-16.4", "E P A's")]
     public void WordGroups_ApostropheSRules_Piece_IsPluralOrPossessive(string text, int index, string rule, string spoken)
     {
         // Act
@@ -286,8 +318,10 @@ public sealed class WordGroupsTests
     /// <param name="rule">The expected rule.</param>
     /// <param name="spoken">The expected words.</param>
     [Theory]
-    [InlineData("Call getUserId now.", 1, "T-18.3", "get user I D")]
-    [InlineData("Use StreamReader now.", 1, "T-18.3", "stream reader")]
+    [InlineData("Call getUserId now.", 1, "T-18.3", "get User I D")]
+    [InlineData("Use StreamReader now.", 1, "T-18.3", "Stream Reader")]
+    [InlineData("Use McEnery now.", 1, "T-18.default", "")]
+    [InlineData("Use iPhones now.", 1, "T-18.default", "")]
     [InlineData("Use macOS here.", 1, "T-18.1", "mac O S")]
     [InlineData("The msADV flag.", 1, "T-18.default", "M S A D V")]
     [InlineData("Use iPhone now.", 1, "T-18.default", "")]
