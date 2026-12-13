@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFrameworks>net8.0;net9.0;net10.0;net11.0</TargetFrameworks>
+    <TargetFrameworks>net10.0;net11.0</TargetFrameworks>
     <LangVersion>latest</LangVersion>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
@@ -120,7 +120,7 @@
   <!-- API documentation generation -->
   <PropertyGroup>
     <!-- Run API documentation generation only for this framework in multi-targeted builds -->
-    <ApiDocsTargetFramework>net8.0</ApiDocsTargetFramework>
+    <ApiDocsTargetFramework>net10.0</ApiDocsTargetFramework>
     <!-- Configuration-specific output so Debug and Release docs do not overwrite each other -->
     <ApiMarkOutputDir>$(MSBuildProjectDirectory)\bin\$(Configuration)\apimark-docs</ApiMarkOutputDir>
     <!-- Pack generated API docs into the NuGet package under api/ -->
