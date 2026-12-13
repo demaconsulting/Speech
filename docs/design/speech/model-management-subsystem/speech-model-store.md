@@ -1,107 +1,194 @@
 ### SpeechModelStore
 
-**Purpose**: Own the on-disk layout, staged install/replace-with-rollback, and uninstall of downloaded models
-under a single per-user root directory, resolving the download-while-in-use residual risk (an
-in-progress synthesis/playback cycle reading `current/` while a redownload of the same model is
-attempted) via the staging-then-rename promotion described below.
+**Purpose**: Own the on-disk layout of downloaded models under a single per-user root directory: side-by-side
+installed bundles, the pointer that names the active one, staged installs, retention of the previous bundle,
+stale-install detection, and uninstall. The side-by-side layout resolves the download-while-in-use residual risk (a
+recognizer or synthesizer reading an installed model while that model is updated): an installed bundle is never
+modified, moved or replaced, and the update becomes visible to readers through one atomic replacement of a tiny
+pointer file.
 
-**Replacement contract**: Windows cannot atomically swap two non-empty directories, so replacing an installed
-model is a **two-step replace with rollback**: the existing `current/` is renamed aside, then the verified
-staging directory is renamed into `current/`. The guaranteed contract is: an installed model is never observed
-partially replaced or incomplete; a failed or interrupted replacement leaves the prior install usable (rolled
-back) or reported not installed (recoverable by repeating the install); and a momentary not-installed state
-(no `current/`) between the two renames is permitted. The requirement IDs `...AtomicSwap` and
-`...AtomicSwapReplacesExisting` are kept for traceability stability and carry this weaker contract.
+**Layout** (per model id, under `{RootPath}/{model-id}/`):
 
-**Data Model**: `RootPath` (the resolved storage root). For each model id: `current/` (stable
-installed content), `install-manifest.json` (a sidecar record of `TotalSizeBytes` and
-`InstalledAtUtc`, written only after a successful swap), and `.tmp/{operationId}/` (scratch
-staging space, never read as installed content). A nested `internal` `InstallManifest` record
-(`TotalSizeBytes`, `InstalledAtUtc`) is the manifest's serialized shape. A superseded `current/` is renamed
-to `current.replaced-{operationId}` and best-effort deleted after the replacement. A fourth sibling,
-`.partial/`, holds the `{sha256}.part` files of interrupted downloads so a later attempt can resume them; it is
-never read as installed content and survives leftover cleanup.
+```text
+{model-id}/
+  active-bundle.json     the pointer (absent for a never-installed or pure 0.3.x install)
+  .lock                  writer lock file (empty, never deleted)
+  bundles/
+    {bundle-folder}/     one COMPLETE, immutable bundle, with .bundle-manifest.json
+    {bundle-folder}/     the previous bundle, kept for rollback
+  current/               LEGACY 0.3.x install: left in place, never moved or modified by the library
+  install-manifest.json  LEGACY manifest of current/ (read only)
+  .tmp/{operation-id}/   staging (never pointed to, never read as installed content)
+  .partial/              resumable download bytes
+```
+
+**Lifecycle**: an install moves a model through the states shown in the *Model Install Lifecycle* figure; the
+unit-level steps are described under *Install sequence* below.
+
+![Model install lifecycle: staged, committed, active, previous, pruned](speech/model-management-subsystem/model-install-lifecycle.mmd)
+
+**Bundle folder name** (`GetBundleFolderName(files, variant)`, a pure function): a descriptor with exactly one
+bundle-shaped zip (`SpeechModelBundle.TryGetBundleName`) uses that bundle's name (`kokoro-en-v1.0-int8-b2`); two or
+more bundle zips (Chatterbox) use `set-{16 hex characters of the SHA-256 of the sorted names}` (short names keep
+Windows paths short; the real names live in the manifest); a descriptor without a bundle-shaped file (reference
+voice packs, third-party models) uses `files-{16 hex of the SHA-256 of the sorted "path:sha256" lines}`. An optional
+internal variant is appended as `-{variant}`. The name is a function of the descriptor alone, which is what lets an
+interrupted install find, and adopt, the bundle it committed.
+
+**Data Model**: `RootPath` (the resolved storage root), `LockTimeout` and `RetainedPreviousBundles` (internal;
+tests shorten the wait and vary retention). Nested `internal` records give the persisted shapes:
+
+- `ActiveBundlePointer` (`active-bundle.json`, UTF-8 JSON, camel-case members): `schemaVersion` (`1`), `active` and
+  `previous` (locations relative to the model folder, `/`-separated, either exactly `current` or
+  `bundles/{single safe segment}`; `previous` may be `null`), `pinned` (do not upgrade this bundle) and
+  `updatedAtUtc`. Unknown members are ignored. A schema version other than 1, malformed JSON, an invalid location or a
+  location whose bundle is missing or incomplete makes the pointer count as **absent**; resolution never throws and a
+  location can never escape the model folder.
+- `BundleManifest` (`bundles/{folder}/.bundle-manifest.json`): `schemaVersion`, `bundles` (the bundle names), `files`
+  (the descriptor's pins: normalized `/` path and lower-case SHA-256, ordered by path), `totalSizeBytes`,
+  `installedAtUtc`. It is the bundle's **completeness marker**: it is written into staging as the last staging step,
+  so the single directory move that publishes the bundle publishes it complete. A bundle folder without a valid
+  manifest never reads as installed.
+- `InstallManifest` (`install-manifest.json`, legacy, read only): `TotalSizeBytes` and `InstalledAtUtc`; it vouches for
+  `current/`.
+- `ActiveBundle` (the resolved result: location, directory, manifest or `null` for legacy, previous location, pinned
+  flag) and `BundleSlotState` (`Absent`, `Incomplete`, `MatchesPins`, `DiffersFromPins`).
+
+**Active-bundle resolution** (`ResolveActive`, the single rule behind every query): a valid pointer whose bundle is
+complete wins; else a complete legacy `current/` (with a valid legacy manifest) is the active bundle; else the model
+is not installed. It reads only the pointer and manifest files and writes nothing, takes no lock, and retries a
+transient read error three times so a reader never fails because a writer is replacing the pointer at that moment.
 
 **Key Methods**:
 
 - **SpeechModelStore(SpeechModelStoreOptions?)**: Resolves `RootPath` under
   `Environment.SpecialFolder.LocalApplicationData` by default (also when the override is null, empty or
-  whitespace-only), or from
-  `SpeechModelStoreOptions.RootPathOverride` verbatim when supplied. Never throws.
-- **GetModelDirectory(modelId)**: Returns `{RootPath}/{modelId}`, the directory holding every
-  artifact for one model. Throws `ArgumentException` (`ArgumentNullException` for null) for an empty or invalid-name
-  model id.
-- **GetCurrentDirectory(modelId)**: Returns the model's `current/` directory path (which may not
-  yet exist). Throws `ArgumentException` for an invalid model id.
-- **IsInstalled(modelId)**: Returns `true` only when `current/` exists and a valid manifest
-  accompanies it; a missing or unreadable manifest is treated as "not installed", never as an
-  error. It uses the internal `TryReadManifest(modelId)`, which returns the parsed manifest or `null`
-  when the file is missing, unreadable, malformed JSON, or field-less.
-- **BeginStaging(modelId)** *(internal)*: Creates a fresh, empty `.tmp/{operationId}/` staging
-  directory, never touching `current/`. A concurrent install's empty-`.tmp` cleanup can delete the
-  parent between its creation and the child's, so the creation is retried a bounded number of times
-  (5 attempts with a short back-off) on an I/O or access failure before the failure propagates.
-  Called only by `SpeechModelDownloader`.
-- **CompleteInstall(modelId, operationId, stagingDirectory, totalSizeBytes)** *(internal)*:
-  Promotes a verified staging directory into place as the new `current/` via directory
-  renames (a two-step replace with rollback: any existing `current/` is renamed aside first, then the staging
-  directory is renamed into `current/`), then writes the manifest. On a repair the
-  old manifest is removed before the swap and restored (best-effort) if the swap fails, so a stale
-  manifest never describes different content. Best-effort deletes the superseded directory
-  afterward. The staging directory this promotes may already have been modified in place by the
-  model's own `ISpeechModel.InstallAsync` hook, invoked by `SpeechModelDownloader` before this
-  call; `SpeechModelStore` itself remains entirely `ISpeechModel`-agnostic - it promotes whatever
-  is physically present in the staging directory, whether or not something unpacked it first.
-  The operation id must be a single valid directory-name segment and the staging directory must be exactly the
-  directory created for that operation (`.tmp/{operationId}` of the model); otherwise `ArgumentException` is thrown
-  before anything is touched, so one operation can never promote another operation's staging directory.
-  After the swap it best-effort removes the now-empty `.tmp` root (a non-recursive delete, so another
-  operation's staging directory keeps it alive and a failure is ignored). The manifest is written with a plain,
-  non-atomic file write; that is safe because a partially written manifest is malformed and so reads as not installed.
-- **AbandonStaging(stagingDirectory)** *(internal, static)*: Deletes a failed/canceled operation's
-  staging directory without touching `current/`.
-- **Uninstall(modelId)**: Removes the manifest first and then `current/` for an installed model, so a failed
-  or partial delete never leaves a model that reads as installed; a no-op for a model that was never installed.
-  **UninstallAsync(modelId, ct)** is the awaitable form for callers that must
-  not block (the directory delete has no asynchronous API, so it runs on the thread pool); it validates the id
-  at the call site, observes the token only before the removal starts, and reports failures through the task.
-- **CleanUpLeftovers(modelId)**: Best-effort deletes leftover `current.replaced-*` and `.tmp/*`
-  directories from a prior interrupted operation. **CleanUpLeftoversAsync(modelId, ct)** is its awaitable form
-  (thread pool, token observed before it starts). The downloader awaits it. It deliberately keeps `.partial/`:
-  the downloader runs it before every attempt, and the interrupted-download bytes there are what that attempt
-  resumes from.
-- **GetPartialDirectory(modelId)** *(internal)*: Returns `{RootPath}/{modelId}/.partial` (which may not exist),
-  where `SpeechModelDownloader` keeps resumable partial files.
-- **DeletePartialDirectory(modelId)** *(internal)*: Best-effort, recursive delete of `.partial/`; never throws
-  for a deletion failure. Called by `SpeechModelDownloader` after a successful install and by `Uninstall`, which
-  removes `.partial/` after its other work so a model's partial bytes never outlive it.
+  whitespace-only), or from `SpeechModelStoreOptions.RootPathOverride` verbatim. Never throws. An internal overload
+  adds the lock timeout (default 30 s) and the retention (default 1).
+- **GetModelDirectory(modelId)**: Returns `{RootPath}/{modelId}`. Throws `ArgumentException` (`ArgumentNullException`
+  for null) for an empty or invalid-name model id.
+- **GetCurrentDirectory(modelId)**: Returns the **active bundle's** directory (the legacy `current/` of a 0.3.x
+  install; with no install, the legacy path, which then does not exist). The name is historical: callers must not
+  assume `{id}/current` and must resolve it again for each load.
+- **IsInstalled(modelId)**: `ResolveActive(modelId) is not null`; never throws for storage state.
+- **IsOutdated(modelId, descriptor)**: `false` when not installed or when the pointer is pinned; for a bundle written
+  by this library the recorded `files` set differs from the descriptor's (path exact, SHA-256 compared without regard
+  to case; added, removed and changed all count); for a legacy install, which recorded no pins, outdated only when the
+  descriptor names a bundle zip whose `current/licenses/{name}/` folder is missing (a descriptor without any
+  bundle-shaped file gives no evidence, so is current). Never re-hashes content and never throws for storage state; a
+  hand-edited manifest with null members is treated leniently.
+- **GetInstalledBundleNames(modelId)**: The bundle names recorded in the active bundle's manifest, or for a legacy
+  install the directory names under `current/licenses/`; sorted ordinally; empty when not installed.
+- **BeginStaging(modelId)** *(internal)*: Creates a fresh, empty `.tmp/{operationId}/` directory, never touching an
+  installed bundle or the pointer. A concurrent install's empty-`.tmp` cleanup can delete the parent between its
+  creation and the child's, so creation is retried 5 times with a short back-off.
+- **CommitBundle(modelId, operationId, stagingDirectory, folderName, files, totalSizeBytes)** *(internal)*: Validates
+  the ids and that the staging directory is exactly that operation's (`ArgumentException` before anything is touched),
+  writes `.bundle-manifest.json` into staging (a staged file of that name fails with `InvalidDataException`), clears a
+  marker-less leftover folder of the target name, refuses (`IOException`) a complete one, creates `bundles/` and moves
+  the staging directory to `bundles/{folderName}` (retried on transient sharing errors), then removes the empty `.tmp`
+  root. The staging directory was never opened by a reader, so renaming it is safe: no folder that may hold open files
+  is ever renamed.
+- **ActivateBundle(modelId, folderName)** *(internal)*: Requires the bundle to be complete (else
+  `SpeechModelStoreException`), reads the current active location, and atomically replaces the pointer with
+  `active = bundles/{folderName}`, `previous = old active`, `pinned = false` (an upgrade clears a pin). Activating
+  the bundle that is already active changes nothing. **Pointer write**: serialize to
+  `active-bundle.json.tmp-{guid}`, flush to disk, then `File.Move(temp, pointer, overwrite: true)` (one atomic rename
+  on every platform), retried up to 20 times with short back-off on a sharing error; the temp file is deleted and a
+  `SpeechModelStoreException` thrown when the replacement finally fails, with the old pointer intact.
+- **CompleteInstall(modelId, operationId, stagingDirectory, totalSizeBytes, files?, variant?)** *(internal)*:
+  `CommitBundle` + `ActivateBundle` + `PruneBundles`, returning the bundle folder name (without `files` the folder is
+  named after the operation and no pins are recorded, which is how hand-built test installs are made). The caller must
+  hold the writer lock.
+- **InspectBundle(modelId, folderName, files)** *(internal)*: `Absent`, `Incomplete`, `MatchesPins` or
+  `DiffersFromPins`, so the downloader can adopt a committed bundle without downloading, or refuse a reused name.
+- **RollBack(modelId)** *(internal)*: Under the writer lock, swaps `active` and `previous` and sets `pinned = true`;
+  `SpeechModelStoreException` when there is no complete previous bundle. A tested primitive; there is no public
+  rollback API yet.
+- **PruneBundles(modelId)** *(internal)*: See *Retention*.
+- **AbandonStaging(stagingDirectory)** *(internal, static)*: Deletes a failed/canceled operation's staging directory.
+- **AcquireLock / AcquireLockAsync** *(internal)*: Take `ModelStoreLock` for the model with the store's timeout.
+- **Uninstall(modelId)** / **UninstallAsync(modelId, ct)**: A no-op for a model with no folder (no lock file is
+  created). Otherwise, under the writer lock, removes in this order: the legacy manifest, the pointer, every folder
+  under `bundles/` and `current/`, leftover `current.replaced-*` directories (best-effort) and `.partial/`
+  (best-effort). The markers go first, so the model reads as not installed even when a bundle folder cannot be
+  deleted because a file is in use; that failure is reported as `SpeechModelStoreException` after every other folder
+  was attempted, and repeating the call finishes the job. It removes the retained previous bundle too (so
+  `speech-cli download --force`, which is uninstall plus install, also drops the rollback bundle). `.tmp/*` is left to
+  `CleanUpLeftovers`. The async form validates the id at the call site, observes the token only before the removal
+  starts and runs on the thread pool.
+- **CleanUpLeftovers(modelId)** / **CleanUpLeftoversAsync(modelId, ct)**: Takes the lock **without waiting**; when
+  another writer holds it the pass is skipped. Otherwise sweeps abandoned `.tmp/*` and legacy `current.replaced-*`
+  directories and prunes superseded bundles. Keeps `.partial/` (the downloader runs this before every attempt and the
+  interrupted-download bytes there are what that attempt resumes from).
+- **SweepStaging(modelId)** / **CleanUpLeftoversCore(modelId)** *(internal)*: The same work for a caller that already
+  holds the lock; the downloader sweeps staging before it looks for a bundle to adopt, and does **not** prune before the
+  adoption step (a committed bundle is neither active nor previous yet).
+- **GetPartialDirectory / DeletePartialDirectory** *(internal)*: The `.partial/` directory and its best-effort,
+  never-throwing removal after a successful install.
+- **TryReadManifest(modelId)** *(internal)*: The parsed legacy manifest or `null` (missing, unreadable, malformed or
+  field-less `{}`).
 
-**Error Handling**: `IsInstalled` and `CleanUpLeftovers` never throw for ordinary storage-state
-conditions (missing model, missing, malformed, or field-less `{}` manifest, leftover directory
-that cannot yet be deleted) - these degrade to an honest state or a best-effort no-op. All
-members that accept a model id throw `ArgumentException` for a null, empty, whitespace-only,
-invalid-file-name, `.`, or `..` id. `Uninstall` removes the manifest before `current/` and throws
-`SpeechModelStoreException` when either cannot be removed, most commonly because another process still holds an
-open file handle into it. A manifest failure leaves the model fully installed; a `current/` failure leaves the
-model reading as not installed (a repeated `Uninstall` finishes the removal). After both are removed it deletes
-leftover `current.replaced-*` directories
-(best-effort) but not `.tmp/*`, so a concurrent installer's live staging directory is never
-removed. `CompleteInstall` propagates I/O failures; if the second directory rename fails after an
-existing `current/` was renamed aside, it renames the previous content back into place
-(best-effort) before rethrowing, so a previously installed model remains installed. If writing the
-new manifest fails after the swap succeeded, the exception propagates and the superseded
-`current.replaced-*` directory is left in place for `CleanUpLeftovers` to remove.
+**Install sequence** (driven by `SpeechModelDownloader` under the writer lock): download and verify into staging;
+run the model's install hook; write the manifest and move the folder into `bundles/` (**commit**); flip the pointer
+(**activate**); prune. A failure at any step before the flip leaves the pointer (or the legacy install) untouched, so
+the old bundle stays active and usable: an incomplete staging directory is never pointed to and is swept by the next
+install; a bundle committed but not yet activated is complete, inactive and adopted by the next install without
+downloading again; a failed pointer replacement keeps the old pointer and removes its temporary file.
 
-**Concurrency**: The store holds no locks and assumes a single writer (install or uninstall) per model id at a
-time. `SpeechModelDownloader` serializes installs per model id; a host calling `Uninstall` must not run it
-concurrently with an install of the same model. Concurrent `BeginStaging` calls are supported. A reader that
-queries `IsInstalled` during a replacement may momentarily see "not installed" (between the two renames) but
-never a partially replaced model.
+**Migration** (0.3.x `current/` + `install-manifest.json`): **in place, no move**. Legacy `current/` is resolved as
+the bundle location `current` whenever no valid pointer exists, so migration performs no write at all, and a user who
+never upgrades a model never has anything written for it. The first upgrade writes the first pointer
+(`active = bundles/{new}`, `previous = current`). The legacy folder is never renamed, moved, rewritten or deleted by
+migration: moving it is exactly the rename of a folder that may hold open files (a running 0.3.x process, or an engine
+in this process, holds mapped model files in it), which is what this design avoids. It is removed only by the
+retention policy after **two** further upgrades. Downgrade note: an older library never sees new-layout bundles and
+keeps working on `current/`; if it downloads into `current/` while a pointer exists, the pointer still wins for the
+new library.
 
-**Root Path**: `RootPath` is documented as an absolute path; an override is used verbatim and is
-not validated or normalized, so a host is responsible for supplying an absolute path.
+**Retention** (`PruneBundles`): keep the active bundle and at most the previous one; every other folder under
+`bundles/`, plus a legacy `current/` (and its manifest) that is neither active nor previous, is a candidate. Nothing is
+pruned for a model that is not installed (an inactive committed bundle may still be adopted). For each candidate every
+file is probed with `FileMode.Open, FileAccess.Read, FileShare.None`: Windows fails the open when any other handle
+(including a loaded ONNX model) exists, and .NET's Unix emulation fails it against any other .NET handle (and unlinking
+a mapped file is harmless there). A probe failure skips the whole candidate, leaving it intact and complete, for a later
+cleanup. When every probe passes, the candidate's completeness marker (`.bundle-manifest.json` or
+`install-manifest.json`) is deleted **first**, then the folder, swallowing sharing and I/O errors, so a partly deleted
+folder never reads as a complete bundle or a rollback target; marker-less folders under `bundles/` that are not
+active or previous are garbage retried on every later cleanup. Pruning runs after every successful activation, in
+`CleanUpLeftovers` and on the downloader's fast path, and never throws. Accepted race: a reader that resolved bundle B1
+and has opened none of its files yet could find B1 removed if two further upgrades complete in the meantime; keeping
+the previous bundle plus the probe makes that a two-upgrade window. Retention of exactly one previous bundle is an
+internal constant; a public option is a documented proposal (see *Future Work*).
 
-**Dependencies**: `SpeechModelStoreOptions`, `SpeechModelStoreException`, `System.Text.Json`.
+**Error Handling**: Queries (`IsInstalled`, `IsOutdated`, `GetInstalledBundleNames`, `GetCurrentDirectory`) and
+cleanup never throw for ordinary storage state (missing model, missing, malformed or field-less manifest, damaged
+pointer, leftover that cannot yet be deleted); they degrade to an honest answer or a best-effort no-op. Members that
+accept a model id throw `ArgumentException` for a null, empty, whitespace-only, invalid-file-name, `.` or `..` id. The
+install steps propagate I/O failures (the downloader classifies them); `ActivateBundle` and `RollBack` report a
+missing bundle, a missing previous bundle or a pointer that cannot be replaced as `SpeechModelStoreException`.
+`Uninstall` reports a failure to remove a marker or bundle folder, or a lock that stays busy, as
+`SpeechModelStoreException`.
 
-**Callers**: `SpeechModelDownloader` (staging/swap members); hosts (install-state query,
-uninstall, cleanup).
+**Concurrency**: Writers (install steps via the downloader, `RollBack`, `Uninstall`, `CleanUpLeftovers`) hold the
+model's `ModelStoreLock` (see *ModelStoreLock*), so they serialize across store instances and processes; the internal
+install steps assume the caller holds it. Readers take no lock. Concurrent `BeginStaging` calls are supported. A
+network-share or container volume that does not honor file locking weakens only the writer serialization, never the
+pointer's atomicity for readers.
+
+**Root Path**: `RootPath` is documented as an absolute path; an override is used verbatim and is not validated or
+normalized, so a host is responsible for supplying an absolute path.
+
+**Future Work** (report-only proposals, not implemented): public `RollBack(modelId)` returning the now-active bundle
+name, `ClearPin`/`Unpin`, read-only `GetPreviousBundleNames`/`IsPinned`, a `SpeechModelStoreOptions` setting for the
+number of retained previous bundles (0 disables rollback retention), and `speech-cli rollback`/`download --unpin`.
+Pinning to an arbitrary named bundle is not proposed: only the current declaration and the one retained previous
+bundle ever exist locally.
+
+**Dependencies**: `ModelStoreLock`, `SpeechModelBundle` (bundle names and path normalization),
+`SpeechModelDownloadFile`/`SpeechModelDownloadDescriptor` (the pins compared), `SpeechModelStoreOptions`,
+`SpeechModelStoreException`, `System.Text.Json`, `System.Security.Cryptography`.
+
+**Callers**: `SpeechModelDownloader` (staging, commit, activate, prune, lock); `SpeechModelCatalog` (state, update
+flag, bundle names); `ReferenceVoiceLibrary` (its own store rooted at `reference-voices/`); the recognizer and
+synthesizer factories, hosts and `ModelBundler` (active directory, install-state query, uninstall, cleanup).

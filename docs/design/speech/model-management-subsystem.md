@@ -31,10 +31,11 @@ shipped in this repository live in the sibling `SpeechOnnxKokoro`, `SpeechOnnxPi
 
 It contains the following units:
 
-- **SpeechModelStore** / **SpeechModelStoreOptions** / **SpeechModelStoreException**: the
-  per-user on-disk layout, two-step `current/` replace with rollback, install-state query, uninstall, and
-  best-effort cleanup, plus the storage-root override options and the exception thrown only by
-  an explicit uninstall that cannot complete
+- **SpeechModelStore** / **ModelStoreLock** / **SpeechModelStoreOptions** / **SpeechModelStoreException**: the
+  per-user on-disk layout (side-by-side bundles with an atomically switched active-bundle pointer, in-place support for
+  0.3.x installs), stale-install detection, install-state query, retention of the previous bundle, uninstall, and
+  best-effort cleanup, the cross-process writer lock, plus the storage-root override options and the exception thrown
+  by an explicit uninstall or a writer that cannot complete
 - **SpeechModelDownloader** / **SpeechModelDownloaderOptions** / **DownloadMirror**: the
   fetch → SHA-256 verify → install orchestrator (serialized per model id, concurrent across models), defining
   honest
@@ -104,34 +105,51 @@ dependency for public model format declarations.
 
 ### Design
 
-`SpeechModelStore` owns the on-disk layout that resolves the download-while-in-use concern. For
-each model id, it manages `{root}/{model-id}/current/` (the
-stable, installed content, replaced only after a verified replacement is fully staged),
-`{root}/{model-id}/install-manifest.json` (a sidecar written only after a successful replace so
-`IsInstalled` can report cheaply without re-hashing gigabytes on every query), and
-`{root}/{model-id}/.tmp/{operation-id}/` (scratch space for an in-progress
-download/install, never read as installed content). `current/` is never touched while a
-download is being fetched and verified, so an in-use recognizer/synthesizer continues reading
-unaffected content until the replacement is switched in. Because Windows cannot atomically
-swap a non-empty directory over another, the switch is a two-step replace with rollback: the prior
-`current/` is moved aside, the staged directory is moved into place, and the moved-aside copy is
-deleted only afterwards; if the second step fails the prior `current/` is restored. The contract is
-therefore that an installed model is never observed partially replaced, a failed or interrupted
-replacement leaves the prior install usable or reported as not installed, and a momentary
-not-installed state while the switch happens is permitted (this is the realization of
-`Speech-Models-AtomicInstall`, whose ID is kept for stability).
+`SpeechModelStore` owns the on-disk layout that resolves the download-while-in-use concern. For each model id it manages
+`{root}/{model-id}/bundles/{bundle-folder}/` (one folder per installed bundle, each complete and immutable once
+published, carrying a `.bundle-manifest.json` that is both its completeness marker and the record of the files and
+checksums it was installed from), `{root}/{model-id}/active-bundle.json` (the small *pointer* that names the active
+bundle and the previous one), `{root}/{model-id}/.lock` (the writer lock, see `ModelStoreLock`) and
+`{root}/{model-id}/.tmp/{operation-id}/` (scratch space for an in-progress download/install, never read as installed
+content). An installed bundle is never touched while a new one is fetched and verified, and the new bundle is published
+by one directory move of a staging folder nobody has opened and then made active by atomically replacing the pointer
+(temporary file, flush, atomic rename), so a recognizer or synthesizer reading the model never sees a partial state and
+no folder that may hold open files is ever renamed. `GetCurrentDirectory` resolves the active bundle's directory through
+one rule shared by every reader: a valid pointer naming a complete bundle, else a complete 0.3.x install in `current/`
+(resolved in place, never moved or modified), else not installed. A crash or failure at any point leaves the pointer
+naming a complete bundle (or no install); a bundle published but not yet activated is adopted by the next install
+without downloading again. The previous bundle is kept for rollback and older ones are pruned best effort, only when no
+file in them is in use. See *SpeechModelStore Design* for the layout, the migration decision, the retention policy and
+the install lifecycle figure (this is the realization of `Speech-Models-AtomicInstall`,
+`Speech-Models-AtomicInstallFailureSafety`, `Speech-Models-LegacyInstallCompatibility` and
+`Speech-Models-BundleRetention`).
 
-`SpeechModelDownloader` is the only caller of `SpeechModelStore`'s internal staging/replace
-members. It serializes downloads of the same model id with a per-model-id lock (a second request for that id waits,
+**Updates.** Because a model published under a stable id can be revised (a new bundle revision), the store records the
+pins an install was made from and `SpeechModelStore.IsOutdated` compares them with the model's current download
+descriptor without re-hashing anything (a 0.3.x install, which recorded no pins, is judged by its bundle metadata
+folders). The catalog reports the result as `SpeechModelDescriptor.IsUpdateAvailable` beside the unchanged
+`Downloaded` state - an outdated model stays installed and loadable - and `SpeechModelDownloader.DownloadAsync` upgrades
+it, without any force option, by the same stage, verify, publish, activate sequence as a first install. If the upgrade
+fails or the machine is offline the old bundle stays active; a user who never downloads again is never disturbed.
+(`Speech-Models-OutdatedInstallUpgrade`.)
+
+**Concurrency across processes.** Writers of one model (install, rollback, uninstall, cleanup) hold the model's
+`ModelStoreLock` - an exclusive open of `.lock` that the operating system releases when the holder ends, so there is no
+stale-lock recovery - with a bounded wait and a clear error (`SpeechModelStoreException`; the downloader reports it as
+`IoFailure`). Readers never take it, so launching an application and loading an installed model stay fast while a
+download runs in another process (`Speech-Models-CrossProcessWriterSerialization`).
+
+`SpeechModelDownloader` is the only caller of `SpeechModelStore`'s internal install members. It serializes downloads of
+the same model id in one instance with a per-model-id lock (a second request for that id waits,
 honoring
 its cancellation token) while downloads of different model ids run fully concurrently, fetches each
 declared file through the injected `IModelDownloadClient`, verifies its SHA-256 checksum, and -
 when its `ISpeechModel`-aware `DownloadAsync` overload is used - invokes the model's own
 `InstallAsync` hook to unpack the staged files in place (a no-op by default), before only then
 handing the fully verified (and, if applicable, unpacked) staging directory to `SpeechModelStore`
-for the replace. A checksum mismatch, transport failure, install-hook failure, or
+to be published and activated. A checksum mismatch, transport failure, install-hook failure, or
 cancellation discards the staging directory and leaves any prior successful install of the same
-model completely untouched - `SpeechModelDownloadOutcome` never reports `Installed` for a
+model active and completely untouched - `SpeechModelDownloadOutcome` never reports `Installed` for a
 corrupted, partial, checksum-mismatched, or install-hook-failed download. An optional
 `SpeechModelDownloaderOptions.Mirror` (a `DownloadMirror`, defaulted to `null`, supplied once at
 construction) lets a host redirect every file's effective request URI beneath a single internal
@@ -174,8 +192,9 @@ entry name through `ZipEntryPathValidator` before writing anything, requires the
 compares the hash with both `model.json` and the compiled per-file pin in `SpeechModelBundle.Contents`; the
 license, notice, readme and `model.json` go to `licenses/{bundle}/` and the zip is deleted. Any failure propagates
 to the downloader, which classifies it (`Failed` for invalid data) and discards the staging directory, so nothing
-reaches `current/` and a prior install stays intact. The installed vendor layout is the same one a per-file download
-produces, so existing installs keep working.
+is published and a prior install stays intact. The installed vendor layout is the same one a per-file download
+produces, so existing installs keep working. A bundle installs into its own folder, named after the bundle
+(`bundles/kokoro-en-v1.0-int8-b2/`), which is why a new bundle revision installs beside the old one.
 
 `IModelDownloadClient` follows the library's seam pattern (as `IPortAudioApi`/`IPortAudioStream` do): a
 small library-owned interface with one real implementation (`HttpModelDownloadClient`, backed by
@@ -228,7 +247,9 @@ builds one immutable `SpeechModelDescriptor` snapshot per known model, resolving
 `SpeechModelState` by combining `SpeechModelStore.IsInstalled` (`Downloaded`/`NotDownloaded`) with
 in-memory tracking of which model ids currently have a `DownloadAsync` call in flight
 (`Downloading`) and which model ids' most recent attempt did not result in an installed model
-(`FailedOrCorrupt`) - tracking scoped to one catalog instance's lifetime, since a bare on-disk
+(`FailedOrCorrupt`) - an installed model always reports `Downloaded`, also while an upgrade of it runs or after one
+failed, and `SpeechModelDescriptor.IsUpdateAvailable` (from `SpeechModelStore.IsOutdated`) flags an available update -
+tracking scoped to one catalog instance's lifetime, since a bare on-disk
 store has no durable concept of "currently downloading" or "last attempt failed". `DownloadAsync(
 modelId, ...)` looks up the named model and delegates to `SpeechModelDownloader.DownloadAsync(
 model, ...)` - the `ISpeechModel`-aware overload, so the model's own `InstallAsync` hook always
@@ -237,16 +258,16 @@ user-invoked action; composition and enumeration never trigger it.
 
 #### Reference-voice collaboration
 
-`ReferenceVoiceLibrary` is constructed from the catalog's `SpeechModelStore` (typically
-`catalog.Store`) and owns a second `SpeechModelStore` rooted at a `reference-voices` folder beside
-the model folders, so packs reuse the same two-step-replace layout. It obtains a pack archive through a
-lazily created `SpeechModelDownloader` (hash-verified and mirror-aware) with
-`ReferenceVoicePackInstaller` as the install hook. `EnumerateVoices` merges voices with a fixed
-precedence: caller-named directories first, then the user folder, then installed packs; the first
-voice id wins and later duplicates are dropped with an `Info` diagnostic. Installs and uninstalls of
-one pack are serialized by a per-pack lock: an uninstall that arrives during an install waits for
-it (honoring its cancellation token) and then removes the pack, and the two never interleave. See
-the `ReferenceVoiceLibrary` unit design for details.
+`ReferenceVoiceLibrary` is constructed from the catalog's `SpeechModelStore` (typically `catalog.Store`) and owns a
+second `SpeechModelStore` rooted at a `reference-voices` folder beside the model folders, so packs reuse the same
+side-by-side layout, writer lock and retention (an emotions upgrade of a voices-only pack is simply a new bundle of the
+same archive, `files-{hash}-emotions`, beside the voices-only one). It obtains a pack archive through a lazily created
+`SpeechModelDownloader` (hash-verified and mirror-aware) with `ReferenceVoicePackInstaller` as the install hook.
+`EnumerateVoices` merges voices with a fixed precedence: caller-named directories first, then the user folder, then
+installed packs; the first voice id wins and later duplicates are dropped with an `Info` diagnostic. Installs and
+uninstalls of one pack are serialized by a per-pack lock: an uninstall that arrives during an install waits for it
+(honoring its cancellation token) and then removes the pack, and the two never interleave. See the
+`ReferenceVoiceLibrary` unit design for details.
 
 #### Requirement realization notes
 
@@ -272,11 +293,10 @@ configured with a credentialed mirror refuses an injected client
 #### Error handling
 
 Expected failures are reported as values, not exceptions (the downloader also reports structural failure facts, never
-raw model bytes, through `ISpeechDiagnostics`): a download returns a
-`SpeechModelDownloadResult` whose outcome is `Installed`, `ChecksumMismatch`, `HttpError`,
-`NetworkBlocked`, `IoFailure`, or `Failed`, with any staging directory discarded and a prior
-install untouched. Cancellation always propagates unchanged as `OperationCanceledException`.
-Programming errors (null or invalid arguments, an invalid parameter value, an unknown model id on
-an explicit download, use after dispose) throw `ArgumentException`-family or
-`ObjectDisposedException` exceptions, and only an explicit uninstall that cannot complete throws
-`SpeechModelStoreException`.
+raw model bytes, through `ISpeechDiagnostics`): a download returns a `SpeechModelDownloadResult` whose outcome is
+`Installed`, `ChecksumMismatch`, `HttpError`, `NetworkBlocked`, `IoFailure`, or `Failed`, with any staging directory
+discarded and a prior install untouched (a writer that cannot get the model's lock in time is an `IoFailure`).
+Cancellation always propagates unchanged as `OperationCanceledException`. Programming errors (null or invalid arguments,
+an invalid parameter value, an unknown model id on an explicit download, use after dispose) throw
+`ArgumentException`-family or `ObjectDisposedException` exceptions, and only an explicit uninstall (or an internal
+rollback) that cannot complete throws `SpeechModelStoreException`.

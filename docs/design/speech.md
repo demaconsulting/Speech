@@ -18,8 +18,9 @@ text-to-speech services for desktop applications. The system consists of five su
   WAV/FLAC decoding pipeline (`AudioFileReader` content-sniffing into an `AudioClip`, with
   `AudioResampler` rate conversion), and the `AudioDeviceFactory` composition root — see
   *AudioSubsystem Design*
-- **ModelManagementSubsystem**: per-user speech model storage with atomic
-  `current/`/`install-manifest.json`/`.tmp/{guid}` install/repair/uninstall, the queued
+- **ModelManagementSubsystem**: per-user speech model storage with side-by-side
+  `bundles/{bundle}/` installs switched by an atomic `active-bundle.json` pointer (0.3.x `current/` installs resolved in
+  place), stale-install detection and upgrade, a cross-process writer lock, the queued
   fetch-verify-install download orchestration with a mockable HTTP seam and an optional
   `DownloadMirror` that redirects download URIs, the reference-voice support used by
   voice-cloning models (installable `ReferenceVoicePack`s and the `ReferenceVoiceLibrary` that
@@ -89,7 +90,8 @@ The system exposes the following public API to external consumers:
   **ReferenceVoiceSource**: installable reference-voice packs and the listing of user-folder and
   installed-pack voices (installer and diagnostics helpers stay internal to the subsystem)
 - **SpeechModelStore** / **SpeechModelStoreOptions** / **SpeechModelStoreException**: per-user
-  model storage with atomic install/repair/uninstall and a host-configurable root override
+  model storage with side-by-side bundles, atomic activation, upgrade detection and uninstall, and a
+  host-configurable root override
 - **SpeechModelDownloader** / **SpeechModelDownloadResult** / **SpeechModelDownloadOutcome**:
   queued fetch-verify-install download orchestration and its result/outcome (installed,
   checksum mismatch, network blocked, HTTP error, I/O failure, or generic failure)
@@ -182,7 +184,7 @@ The system exposes the following public API to external consumers:
 | `ReferenceVoiceLibrary.EnumerateVoices(...)` | Outbound | Method call/return |
 | `ReferenceVoiceLibrary.InstallPackAsync(...)` | Inbound/Outbound | Call/return |
 | `ReferenceVoiceLibrary.UninstallPackAsync(...)` | Inbound | Method call |
-| `SpeechModelStore.IsInstalled(...)` | Outbound | Method call/return |
+| `SpeechModelStore.IsInstalled(...)`/`IsOutdated(...)`/`GetCurrentDirectory(...)` | Outbound | Method call/return |
 | `SpeechModelStore.CompleteInstall(...)` | Inbound | Method call |
 | `SpeechModelStore.Uninstall`/`UninstallAsync` | Inbound | Method call |
 | `SpeechModelDownloader.DownloadAsync(...)` | Inbound/Outbound | Method call/return |
@@ -225,8 +227,9 @@ The system exposes the following public API to external consumers:
 - `ReferenceVoiceLibrary.EnumerateVoices(...)`: User-folder and pack voices
 - `ReferenceVoiceLibrary.InstallPackAsync(...)`: Verified install; failure result
 - `ReferenceVoiceLibrary.UninstallPackAsync(...)`: Awaits the install lock, then removes
-- `SpeechModelStore.IsInstalled(...)`: Never throws
-- `SpeechModelStore.CompleteInstall(...)`: Atomic; never touches `current/` early
+- `SpeechModelStore.IsInstalled(...)`/`IsOutdated(...)`/`GetCurrentDirectory(...)`: Never throw; lock-free reads
+- `SpeechModelStore.CompleteInstall(...)`: Publishes a complete bundle, then one atomic pointer flip; never touches the
+  active bundle early
 - `SpeechModelStore.Uninstall`/`UninstallAsync`: Throws store exception if blocked
 - `SpeechModelDownloader.DownloadAsync(...)`: One at a time; honest failures
 - `IModelDownloadClient.DownloadAsync(...)`: Throws on any non-success/transport failure
@@ -349,16 +352,17 @@ direct safety impact is introduced.
 1. **Input**: A voice-cloning model host asks a `ReferenceVoiceLibrary` for
    `EnumerateVoices(...)` or installs a `ReferenceVoicePack` with `InstallPackAsync(...)`
 2. **Install**: The pack is fetched through the same verified download path (honoring an optional
-   `DownloadMirror`), extracted, and installed atomically under the library root
+   `DownloadMirror`), extracted, and installed as a side-by-side bundle under the library root
 3. **Output**: Each `ReferenceVoiceInfo` reports its name, source (user folder or installed
    pack), and available clips; the model decodes a chosen clip lazily with `AudioFileReader`
 
 **Model download and install path:**
 
 1. **Input**: A caller supplies a `SpeechModelDownloadDescriptor` (HTTPS URL(s) + SHA-256
-   checksums) to `SpeechModelDownloader.DownloadAsync(...)`
+   checksums) to `SpeechModelDownloader.DownloadAsync(...)`; a model already installed from those exact files makes the
+   call a lock-free no-op, while one installed from older files is upgraded by the steps below
 2. **Fetch**: The downloader serializes concurrent requests for the same model ID (different models
-   download concurrently), fetches each file
+   download concurrently; other processes are held off by the model's writer lock), fetches each file
    via the injected `IModelDownloadClient` (`HttpModelDownloadClient` by default) into a
    `.tmp/{guid}` staging directory, and forwards progress with file index/count rewritten to the
    model's overall position. With the default `HttpModelDownloadClient` the bytes first land in a
@@ -367,19 +371,20 @@ direct safety impact is introduced.
    not honor the range) before moving the completed file into staging
 3. **Verify**: Each fetched file's SHA-256 checksum is verified against the descriptor; any
    mismatch, cancellation, or transport failure discards the staging directory and reports an
-   honest failure outcome without touching `current/`
+   honest failure outcome without touching the installed model
 4. **Install hook**: When downloaded through the `ISpeechModel`-aware `DownloadAsync` overload
    (the only overload `SpeechModelCatalog` uses), the model's own `InstallAsync` unpacks the
    verified staged files in place (a no-op default for models that need no unpacking); a failure
    here is handled identically to a verification failure - the staging directory is discarded and
-   `current/` is never touched. For a bundled model the downloaded files are the bundle zips and the
+   the installed model is never touched. For a bundled model the downloaded files are the bundle zips and the
    hook is `SpeechModelBundle.InstallAsync`, which validates every entry name, extracts the vendor
    files, verifies each against the bundle's `model.json` and the compiled per-file pin, keeps the
    license material under `licenses/{bundle}/`, and deletes the zip
 5. **Output**: Once every file is verified (and, if applicable, unpacked),
-   `SpeechModelStore.CompleteInstall(...)` atomically renames the staging directory into
-   `current/` and writes `install-manifest.json`, replacing any prior installation only after the
-   replacement is fully verified; the model's `.partial/` directory is then removed
+   `SpeechModelStore.CompleteInstall(...)` writes the bundle manifest into the staging directory, moves it to its own
+   `bundles/{bundle}/` folder and atomically replaces `active-bundle.json` to point at it, so the new bundle becomes
+   active only after it is fully verified and the previous bundle (kept for rollback) is never modified; the model's
+   `.partial/` directory is then removed
 
 **Model catalog enumeration and download-state tracking path:**
 
@@ -389,7 +394,8 @@ direct safety impact is introduced.
 2. **Resolution**: `Enumerate()` builds one `SpeechModelDescriptor` per registered known model,
    resolving each model's
    `SpeechModelState` from `SpeechModelStore`'s installed/not-installed fact plus this catalog
-   instance's own in-memory tracking of in-flight and most-recently-failed download attempts
+   instance's own in-memory tracking of in-flight and most-recently-failed download attempts, and
+   flagging `IsUpdateAvailable` for an installed model whose recorded files differ from its descriptor
 3. **Delegation**: `DownloadAsync(modelId, ...)` looks up the named known model's own declared
    `DownloadDescriptor` and delegates to `SpeechModelDownloader`, marking the model
    `Downloading` for the duration and `FailedOrCorrupt` if the outcome is not `Installed`
@@ -473,10 +479,12 @@ direct safety impact is introduced.
   back to the host API's default device when a saved name no longer resolves
 - **Manual hardware boundary**: CI verifies seam logic only; real microphone/speaker I/O requires
   manual/local verification on hardware-equipped machines
-- **Never touches `current/` until verified**: A model install/repair only replaces `current/`
-  after every downloaded file's SHA-256 checksum has been verified in staging; a corrupted,
+- **Never disturbs the active bundle until verified**: A model install or upgrade publishes the new content as its
+  own bundle folder only after every downloaded file's SHA-256 checksum has been verified in staging, and switches to
+  it with one atomic pointer replacement; a corrupted,
   partial, or checksum-mismatched download is never marked installed and never disturbs a prior
-  successful installation
+  successful installation. Installs made by earlier library versions (`current/`) keep working in place and are
+  never moved, rewritten or deleted by an upgrade
 - **HTTPS-only model downloads**: `SpeechModelDownloadFile` rejects any non-HTTPS source URI at
   construction
 - **Host-populated catalog, zero built-in models**: `SpeechModelCatalog` starts empty and a host

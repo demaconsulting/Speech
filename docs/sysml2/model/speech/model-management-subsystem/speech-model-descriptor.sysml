@@ -5,8 +5,8 @@ package Speech_SpeechModelDescriptor {
     private import ScalarValues::*;
 
     part def SpeechModelDescriptor {
-        doc /* Immutable catalog read-model pairing one ISpeechModel with its current SpeechModelState, plus
-             * Id/DisplayName/Role passthrough properties. */
+        doc /* Immutable catalog read-model pairing one ISpeechModel with its current SpeechModelState and whether an
+             * update is available for an installed model, plus Id/DisplayName/Role passthrough properties. */
 
         metadata info : SoftwareInfo {
             sourceFiles = ("src/DemaConsulting.Speech/ModelManagementSubsystem/SpeechModelDescriptor.cs");
@@ -17,6 +17,7 @@ package Speech_SpeechModelDescriptor {
         }
 
         attribute 'state' : Speech_SpeechModelDescriptorEnums::SpeechModelState;
+        attribute isUpdateAvailable : Boolean;
         attribute id : String;
         attribute displayName : String;
         attribute role : Speech_SpeechModelDescriptorEnums::SpeechModelRole;

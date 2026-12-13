@@ -30,20 +30,31 @@ download, without constructing a second store.
   itself is not synchronized against concurrent mutation.
 - **Store**: Returns the `SpeechModelStore` instance this catalog was composed with. Never throws.
 - **Enumerate()**: Builds one `SpeechModelDescriptor` per known model, resolving each one's state
-  via `GetState`. Never throws.
-- **GetState(modelId)**: Returns `Downloading` when a `DownloadAsync` call for `modelId` is
-  currently in flight on this instance; otherwise `Downloaded` when
-  `SpeechModelStore.IsInstalled` reports it installed; otherwise `FailedOrCorrupt` when this
-  instance's most recent attempt for it did not install the model; otherwise `NotDownloaded`.
+  via `GetState` and, only for a `Downloaded` model, its update flag via `SpeechModelStore.IsOutdated` (both
+  derived from one state read so the snapshot is self-consistent). Never throws.
+- **IsUpdateAvailable(modelId)**: `true` only for a known, installed model whose
+  `SpeechModelStore.IsOutdated` reports it outdated against the model's own `DownloadDescriptor`; `false` for an
+  unknown id, a model that is not installed or a pinned install. Reads only the active bundle's small manifest (and one
+  directory listing for a legacy install); never hashes content. `ArgumentException` for an invalid id.
+- **GetInstalledBundleNames(modelId)**: Delegates to `SpeechModelStore.GetInstalledBundleNames`.
+- **GetCurrentBundleNames(modelId)**: The names (file name without `.zip`) of the bundle zips in the known model's
+  current `DownloadDescriptor`, in descriptor order; empty for a non-bundle descriptor; `ArgumentException` for an
+  unknown id. The descriptor's bundles are the *current* (latest) ones; "pinned" is reserved for a user pin recorded
+  by the store.
+- **GetState(modelId)**: Returns `Downloaded` when `SpeechModelStore.IsInstalled` reports it installed (also while an
+  upgrade of it is in flight, and also when its install is outdated: the old files stay active and usable); otherwise
+  `Downloading` when a `DownloadAsync` call for `modelId` is currently in flight on this instance; otherwise
+  `FailedOrCorrupt` when this instance's most recent attempt for it did not install the model; otherwise
+  `NotDownloaded`.
 - **DownloadAsync(modelId, progress?, cancellationToken)**: Looks up `modelId` in the known-model
   list, marks it downloading, delegates to `SpeechModelDownloader.DownloadAsync` with the model's
   own declared `DownloadDescriptor`, and records a failed-attempt marker when the outcome is not
   `Installed`. Throws `ArgumentException` when `modelId` matches no known model. Because
-  `SpeechModelDownloader.DownloadAsync` itself now short-circuits to a safe no-op for a model id
-  it finds already installed (see `SpeechModelDownloader`'s design doc), calling this method for
-  an already-`Downloaded` model id is likewise a safe no-op that returns `Installed` without any
+  `SpeechModelDownloader.DownloadAsync` itself short-circuits to a safe no-op for a model id
+  whose install matches the descriptor's pins (see `SpeechModelDownloader`'s design doc), calling this method for
+  a current `Downloaded` model id is likewise a safe no-op that returns `Installed` without any
   network activity - a host may call it unconditionally on every launch without first checking
-  `GetState`.
+  `GetState`; for an outdated model the same call upgrades it side by side.
 
 **Design Rationale (mechanisms behind the unit requirements)**: The unit requirements state only observable
 behavior; the mechanisms are decided here.
@@ -61,7 +72,12 @@ behavior; the mechanisms are decided here.
   `DownloadMirror`) and forwards them to the `SpeechModelDownloader` it composes, so catalog downloads go
   through the mirror while keeping the catalog's install-hook orchestration.
 - **State tracking**: state is resolved by combining `SpeechModelStore.IsInstalled` with the two in-memory
-  `ConcurrentDictionary` sets (in-flight, most-recently-failed) described under Data Model.
+  `ConcurrentDictionary` sets (in-flight, most-recently-failed) described under Data Model. An installed model wins
+  over an in-flight download or a failed attempt: while an upgrade runs, or after a failed one, the old install is
+  still complete and loadable, so a host gating on `Downloaded` must not lock the user out of it.
+- **Update flag instead of a state**: an outdated model keeps the `Downloaded` state and carries
+  `SpeechModelDescriptor.IsUpdateAvailable`. A fifth `SpeechModelState` value would break exhaustive switches in hosts
+  and would make a host gating on `Downloaded` treat a working model as unusable; the flag is additive and orthogonal.
 
 **Error Handling**: `AddModels` throws `ArgumentNullException` for a null array, a programming
 error. `Enumerate()` and `GetState(modelId)` never throw for an honest state query

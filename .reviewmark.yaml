@@ -767,6 +767,21 @@ reviews:
       - "src/DemaConsulting.Speech/ModelManagementSubsystem/SpeechModelStore.cs"
       - "test/DemaConsulting.Speech.Tests/ModelManagementSubsystem/SpeechModelStoreTests.cs"
 
+  # Speech-ModelManagementSubsystem-ModelStoreLock Review (one per unit)
+  - id: Speech-ModelManagementSubsystem-ModelStoreLock
+    title: Review that Speech ModelManagementSubsystem ModelStoreLock Implementation is Correct
+    context:
+      - "docs/design/speech.md"
+      - "docs/design/speech/model-management-subsystem.md"
+      - "docs/reqstream/speech.yaml"
+      - "docs/reqstream/speech/model-management-subsystem.yaml"
+    paths:
+      - "docs/reqstream/speech/model-management-subsystem/model-store-lock.yaml"
+      - "docs/design/speech/model-management-subsystem/model-store-lock.md"
+      - "docs/verification/speech/model-management-subsystem/model-store-lock.md"
+      - "src/DemaConsulting.Speech/ModelManagementSubsystem/ModelStoreLock.cs"
+      - "test/DemaConsulting.Speech.Tests/ModelManagementSubsystem/ModelStoreLockTests.cs"
+
   # Speech-ModelManagementSubsystem-SpeechModelStoreOptions Review (one per unit)
   - id: Speech-ModelManagementSubsystem-SpeechModelStoreOptions
     title: Review that Speech ModelManagementSubsystem SpeechModelStoreOptions Implementation is Correct

@@ -60,6 +60,46 @@ sections:
                   - SpeechModelCatalog_Enumerate_NeverDownloaded_ReportsNotDownloaded
                   - SpeechModelCatalog_GetState_DownloadInFlight_ReportsDownloading
 
+              - id: Speech-Models-SpeechModelCatalog-UpdateAvailable
+                title: >-
+                  The SpeechModelCatalog class shall report, separately from the model's install
+                  state, whether an installed known model was installed from files that differ from
+                  those its declaration now names, while the model keeps reporting Downloaded; a
+                  model that is not installed or not known shall have no update available.
+                justification: |
+                  A model whose published files changed under the same id must be recognizable as
+                  upgradable so a host can offer the update, yet it stays installed and loadable, so
+                  the signal must not turn the Downloaded state into something a host would treat as
+                  unusable.
+                tests:
+                  - SpeechModelCatalog_Enumerate_InstalledWithChangedPins_ReportsDownloadedWithUpdateAvailable
+                  - SpeechModelCatalog_Enumerate_InstalledUpToDate_ReportsNoUpdate
+                  - SpeechModelCatalog_IsUpdateAvailable_NotInstalledOrUnknown_ReturnsFalse
+
+              - id: Speech-Models-SpeechModelCatalog-StateWhileUpgrading
+                title: >-
+                  The SpeechModelCatalog class shall keep reporting an installed model as Downloaded
+                  with its update still available while an upgrade of it is in progress or after an
+                  upgrade attempt failed, and shall clear the update once an upgrade succeeds.
+                justification: |
+                  The old files stay active and usable until the new ones are switched in, so a
+                  host must not lock the user out of a model for the length of a large download or
+                  report a working model as failed.
+                tests:
+                  - SpeechModelCatalog_GetState_UpgradeInFlight_ReportsDownloadedAndUpdateAvailable
+                  - SpeechModelCatalog_DownloadAsync_Upgrade_ClearsUpdateAvailable
+                  - SpeechModelCatalog_DownloadAsync_UpgradeFails_StaysDownloadedWithUpdateAvailable
+
+              - id: Speech-Models-SpeechModelCatalog-BundleNames
+                title: >-
+                  The SpeechModelCatalog class shall list the bundles an installed model is running
+                  from and the bundles a known model's declaration currently names.
+                justification: |
+                  A host presenting an available update shows which bundle is installed and which
+                  it would be replaced by.
+                tests:
+                  - SpeechModelCatalog_BundleNames_InstalledAndCurrent_ReflectInstallAndDescriptor
+
               - id: Speech-Models-SpeechModelCatalog-DownloadOrchestration
                 title: >-
                   The SpeechModelCatalog class shall download a known model, identified by its id

@@ -1,0 +1,23 @@
+stateDiagram-v2
+    direction LR
+
+    [*] --> NotInstalled
+    [*] --> Legacy: found in place (earlier library version)
+    NotInstalled --> Staged: lock, download, verify, install step
+    Legacy --> Staged: upgrade (legacy files untouched)
+    Active --> Staged: upgrade (lock, download, verify, install step)
+
+    Staged --> Committed: write manifest, move folder to bundles/NAME
+    Staged --> Abandoned: failure, cancel or crash
+    Abandoned --> [*]: swept by the next install
+
+    Committed --> Active: atomic pointer replace
+    Committed --> Committed: crash before the flip (adopted later, no download)
+
+    Legacy: Legacy install (current/, still active)
+    Active: Active bundle (named by active-bundle.json)
+    Active --> Previous: next upgrade flips the pointer
+    Legacy --> Previous: first upgrade flips the pointer
+    Previous --> Active: rollback (pinned)
+    Previous --> Pruned: second next upgrade, only when no file is in use
+    Pruned --> [*]

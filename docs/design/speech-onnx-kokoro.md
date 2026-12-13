@@ -104,11 +104,13 @@ safety role.
 2. **Output**: The model's `InstallAsync` hands the staged zip to Speech's `SpeechModelBundle`, which extracts the ONNX
    model graph and every voice's style-vector file to their relative install paths, checks each against its compiled
    SHA-256 pin, keeps the bundle's license files under `licenses/kokoro-en-v1.0-int8-b2/` and deletes the zip; the
-   staged directory is then promoted to the installed location. The installed layout is the same as before bundles
-   existed and the same as with the earlier bundle `kokoro-en-v1.0-int8-b1`, so an earlier install keeps working. The
+   staged directory is then published as its own bundle folder and made active. The installed layout is the same as
+   before bundles existed and the same as with the earlier bundle `kokoro-en-v1.0-int8-b1`, so an earlier install keeps
+   working. The
    model graph of b2 is derived from the upstream graph (see "Metadata and download descriptors only" under Design
    Constraints), so the installed graph of an existing b1 install lacks the optional `max_duration` input until the
-   model is downloaded again with `--force`; the engine detects this and behaves as before
+   model is downloaded again - a plain download upgrades it, installing b2 beside b1 and keeping b1 as the previous
+   bundle, with no `--force` needed; the engine detects the missing input in b1 and behaves as before
 
 **Backend construction path:**
 

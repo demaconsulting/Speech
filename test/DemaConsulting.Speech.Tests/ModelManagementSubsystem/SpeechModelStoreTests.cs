@@ -1154,7 +1154,7 @@ public sealed class SpeechModelStoreTests : IDisposable
     ///     written bundle) is ignored and never reads as an installed bundle.
     /// </summary>
     [Fact]
-    public void SpeechModelStore_ResolveActive_PointerNamesMarkerlessBundle_ReadsAsNotInstalled()
+    public void SpeechModelStore_ResolveActive_PointerNamesBundleWithoutMarker_ReadsAsNotInstalled()
     {
         // Arrange: a complete bundle, then its marker removed while the pointer still names it
         var store = NewStore();
@@ -1235,7 +1235,7 @@ public sealed class SpeechModelStoreTests : IDisposable
     ///     bundle active, and the committed bundle complete and inactive (adoptable without downloading again).
     /// </summary>
     [Fact]
-    public void SpeechModelStore_CommitBundle_WithoutActivate_ActiveStillOldBundleAndNewIsInspectable()
+    public void SpeechModelStore_CommitBundle_WithoutActivate_ActiveStillOldBundleAndNewMatchesPins()
     {
         // Arrange
         var store = NewStore();
@@ -1303,7 +1303,7 @@ public sealed class SpeechModelStoreTests : IDisposable
     ///     garbage that is replaced rather than blocking the install.
     /// </summary>
     [Fact]
-    public void SpeechModelStore_CommitBundle_MarkerlessFolderOfSameName_IsReplaced()
+    public void SpeechModelStore_CommitBundle_FolderWithoutMarkerOfSameName_IsReplaced()
     {
         // Arrange
         var store = NewStore();
@@ -1642,7 +1642,7 @@ public sealed class SpeechModelStoreTests : IDisposable
     ///     removes, and that it never reads as a complete bundle in the meantime.
     /// </summary>
     [Fact]
-    public void SpeechModelStore_CleanUpLeftovers_MarkerlessBundleFolder_IsRemoved()
+    public void SpeechModelStore_CleanUpLeftovers_BundleFolderWithoutMarker_IsRemoved()
     {
         // Arrange
         var store = NewStore();

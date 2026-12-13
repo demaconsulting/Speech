@@ -92,3 +92,29 @@ extracted content (not the archive) installed and the state `Downloaded`.
 ##### System integration: the catalog enumerates and tracks download state end-to-end
 
 **Test**: `Speech_SystemIntegration_ModelCatalog_EnumeratesAndTracksDownloadState`
+
+##### An installed model with changed pins is Downloaded with an update available
+
+**Tests**: `SpeechModelCatalog_Enumerate_InstalledWithChangedPins_ReportsDownloadedWithUpdateAvailable`,
+`SpeechModelCatalog_Enumerate_InstalledUpToDate_ReportsNoUpdate`,
+`SpeechModelCatalog_IsUpdateAvailable_NotInstalledOrUnknown_ReturnsFalse`
+
+An older version is installed through a separate catalog sharing the store; the catalog under test pins the current
+payload. No update is reported for an up-to-date, not-installed or unknown model, and an invalid id is rejected.
+
+##### An upgrade keeps the model Downloaded and clears or keeps the update flag
+
+**Tests**: `SpeechModelCatalog_GetState_UpgradeInFlight_ReportsDownloadedAndUpdateAvailable`,
+`SpeechModelCatalog_DownloadAsync_Upgrade_ClearsUpdateAvailable`,
+`SpeechModelCatalog_DownloadAsync_UpgradeFails_StaysDownloadedWithUpdateAvailable`
+
+While a gated client holds the upgrade in flight the state is `Downloaded` with the update still available (never
+`Downloading`); a successful upgrade clears the flag; a failed one leaves the model `Downloaded` (never
+`FailedOrCorrupt`, since the old install is intact) with the update still available.
+
+##### Installed and current bundle names
+
+**Test**: `SpeechModelCatalog_BundleNames_InstalledAndCurrent_ReflectInstallAndDescriptor`
+
+A hand-built 0.3.x install of bundle `b1` reports `b1` as installed while the model's descriptor names `b2` as the
+current bundle (and an update is available); a non-bundle model has none; an unknown id is rejected.

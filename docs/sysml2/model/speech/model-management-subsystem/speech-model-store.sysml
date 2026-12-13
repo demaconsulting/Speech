@@ -1,14 +1,19 @@
 package Speech_SpeechModelStore {
     private import SoftwareItemMetadata::*;
+    private import Speech_ModelStoreLock::*;
     private import Speech_SpeechModelStoreException::*;
     private import Speech_SpeechModelStoreOptions::*;
 
     part def SpeechModelStore {
-        doc /* Per-user speech model storage under a resolved root directory, providing atomic install/repair via a
-             * current/ + install-manifest.json + .tmp/{guid} swap that never touches current/ until a verified
-             * replacement is fully staged, honest installed-state queries, leftover-tmp cleanup (including the empty
-             * .tmp root after an install), and uninstall (with awaitable UninstallAsync/CleanUpLeftoversAsync forms). A .partial directory per model keeps
-             * interrupted-download bytes between attempts; cleanup keeps it, and uninstall and a completed install remove it. */
+        doc /* Per-user speech model storage under a resolved root directory: every installed bundle lives complete in
+             * its own bundles/{folder}, an active-bundle.json pointer (replaced atomically) names the active bundle and
+             * the previous one, earlier-version current/ installs are resolved in place and never modified, installs
+             * are staged in .tmp/{guid} and published before the pointer flips, stale installs are detected from the
+             * pins recorded in each bundle manifest, the previous bundle is retained and older ones are pruned best
+             * effort when not in use, writers take the cross-process model lock, and uninstall removes every bundle
+             * (with awaitable UninstallAsync/CleanUpLeftoversAsync forms). A .partial directory per model keeps
+             * interrupted-download bytes between attempts; cleanup keeps it, and uninstall and a completed install
+             * remove it. */
 
         metadata info : SoftwareInfo {
             sourceFiles = ("src/DemaConsulting.Speech/ModelManagementSubsystem/SpeechModelStore.cs");
@@ -21,5 +26,8 @@ package Speech_SpeechModelStore {
         // Applies the store options for its root location and raises store exceptions on failure.
         dependency SpeechModelStore to SpeechModelStoreException;
         dependency SpeechModelStore to SpeechModelStoreOptions;
+
+        // Serializes writers of one model across instances and processes.
+        dependency SpeechModelStore to ModelStoreLock;
     }
 }

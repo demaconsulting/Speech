@@ -8,7 +8,8 @@ can honor inline Natural Language Audio Tags.
 
 - `SpeechModelRole`: `Recognition`, `Synthesis`.
 - `SpeechModelState`: `NotDownloaded`, `Downloading`, `Downloaded`, `FailedOrCorrupt` - no
-  "update available" state.
+  "update available" state: an outdated but installed model stays `Downloaded` (so it stays loadable for hosts that
+  gate on that state) and the update is reported by `SpeechModelDescriptor.IsUpdateAvailable`.
 - `SpeechModelAudioTagSupport`: `None`, `ParameterMapped`, `Native` - a declaration shape only;
   the Layer 2 rendering logic that actually honors a tag is implemented per model.
 

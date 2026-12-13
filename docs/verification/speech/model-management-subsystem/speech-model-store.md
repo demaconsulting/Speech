@@ -2,14 +2,19 @@
 
 #### Verification Approach
 
-Verified through direct unit tests in `SpeechModelStoreTests.cs` using a unique scratch
-directory per test. These tests prove root resolution, the two-step replace with rollback of `current/` on both first
-install and repair/re-download (including rollback when the swap fails), install-state honesty
-(including manifest-missing, malformed, field-less, and unreadable manifests), leftover cleanup,
-uninstall success/no-op/failure paths, and model-id validation. Nothing is mocked: every test
-uses the real file system under a scratch directory, with no network access. Failure paths that
-depend on Windows file-locking or ACL semantics run only on Windows and are linked in the
-requirements with the `windows@` source filter.
+Verified through direct unit tests in `SpeechModelStoreTests.cs` using a unique scratch directory per test. These tests
+prove root resolution, the side-by-side install (a complete bundle folder published beside the previous one and
+activated by an atomic pointer replacement) on first install and upgrade, including every crash and failure point
+(staging left behind, bundle published but not activated, pointer write failing), in-place resolution of 0.3.x
+`current/` installs and their migration, the validation of a damaged or hostile pointer, install-state honesty
+(including manifest-missing, malformed, field-less, and unreadable manifests), stale-install detection (recorded pins,
+the legacy bundle probe, pinned bundles), retention and best-effort pruning that skips bundles in use, the internal
+rollback primitive, leftover cleanup, uninstall success/no-op/failure paths, the cross-process writer lock as seen by
+the store, and model-id validation. Nothing is mocked: every test uses the real file system under a scratch directory,
+with no network access. Two independent `SpeechModelStore` instances over one root stand in for two processes. Failure
+paths that depend on Windows file-locking or ACL semantics run only on Windows and are linked in the requirements with
+the `windows@` source filter; the in-use pruning test and the lock contention tests rely on the exclusive-open behavior
+both Windows (sharing modes) and .NET on Unix (`flock`) provide and run on every platform.
 
 #### Test Environment
 
@@ -20,14 +25,16 @@ requirements with the `windows@` source filter.
 
 #### Acceptance Criteria
 
-Tests pass when root resolution honors both the default and the override, `IsInstalled` never
-throws and is honest about manifest/`current/` state (including after a failed uninstall), the two-step
-replacement renames replace prior content without ever exposing partially replaced or stale content (a momentary
-not-installed state between the renames is permitted and is not observable by the single-threaded tests) and roll back
-to the prior install on failure, the
-operation id and staging directory are validated, leftover `.tmp/*` directories are cleaned up, model
-ids are validated before the file system is touched, and uninstall removes an installed model while being a
-no-op for one that was never installed. Windows-only scenarios are skipped, not passed, on other platforms.
+Tests pass when root resolution honors both the default and the override, `IsInstalled` never throws and is honest about
+manifest/bundle state (including after a failed uninstall), a new bundle is published complete and activated by one
+atomic pointer replacement without ever exposing partial, missing or stale content (a concurrent reader sees exactly the
+old or the new active bundle on every observation), a failure or crash at any step keeps the previous bundle active, a
+damaged pointer is ignored without throwing, a 0.3.x install is resolved in place without any write and left
+byte-identical by an upgrade, outdated detection follows the recorded pins, retention keeps exactly the active and
+previous bundles and never removes one that is in use, the operation id and staging directory are validated, leftover
+`.tmp/*` directories are cleaned up, model ids are validated before the file system is touched, and uninstall removes an
+installed model (every bundle) while being a no-op for one that was never installed. Windows-only scenarios are skipped,
+not passed, on other platforms.
 
 #### Test Scenarios
 
@@ -47,13 +54,16 @@ no-op for one that was never installed. Windows-only scenarios are skipped, not 
 
 **Test**: `SpeechModelStore_IsInstalled_CurrentWithoutManifest_ReturnsFalse`
 
-##### Install: First Install Creates Current and Manifest
+##### Install: First Install Publishes a Complete Bundle and Activates It
 
 **Test**: `SpeechModelStore_CompleteInstall_FirstInstall_CreatesCurrentAndManifest`
 
-##### Replacement: Existing Current is Replaced and Cleaned Up
+##### Upgrade: Second Install Activates the New Bundle and Keeps the Previous One
 
-**Test**: `SpeechModelStore_CompleteInstall_ExistingCurrent_ReplacesContentAndCleansUpOldDirectory`
+**Test**: `SpeechModelStore_CompleteInstall_SecondInstall_ActivatesNewContentAndKeepsPrevious`
+
+The new content is active, the first bundle is retained as the previous bundle with its content intact, and no
+`current.replaced-*` directory exists.
 
 ##### Staging: Existing Current is Untouched Until the Swap
 
@@ -92,14 +102,14 @@ on other platforms records the scenario as skipped rather than failing.
 
 **Test**: `SpeechModelStore_Uninstall_ManifestDeleteFails_ThrowsSpeechModelStoreException`
 
-This scenario marks the install manifest read-only so deleting it fails, and asserts the documented
-exception; it is skipped on non-Windows platforms.
+This scenario builds a legacy install, marks its install manifest read-only so deleting it fails, and asserts the
+documented exception; it is skipped on non-Windows platforms.
 
 ##### Uninstall: Manifest Delete Failure Leaves the Model Installed (Windows only)
 
 **Test**: `SpeechModelStore_Uninstall_ManifestDeleteFails_LeavesModelInstalled`
 
-A read-only manifest makes the delete fail before anything is removed; `IsInstalled` stays `true` and
+A read-only legacy manifest makes the delete fail before anything is removed; `IsInstalled` stays `true` and
 the content in `current/` is intact.
 
 ##### UninstallAsync: Failure Is Reported Through the Task (Windows only)
@@ -133,23 +143,20 @@ the content in `current/` is intact.
 This scenario denies the current user read access to a valid manifest through an ACL rule and
 asserts `IsInstalled` returns `false` without throwing; it is skipped on non-Windows platforms.
 
-##### Replacement: Failed Replacement Rolls Back and Preserves the Previous Install
+##### Failure: A Failed Publish Keeps the Previous Bundle Active
 
-**Test**: `SpeechModelStore_CompleteInstall_SecondMoveFails_RollsBackPreviousInstall`
+**Test**: `SpeechModelStore_CompleteInstall_MoveFails_KeepsPreviousBundleActive`
 
-A staging directory that does not exist makes the second rename fail after the existing `current/` was renamed
-aside. The test asserts the exception propagates, the model still reads as installed, the original payload is
-back in `current/`, and no `current.replaced-*` directory is left behind. Boundary note: the contract permits a
-momentary not-installed state between the two renames; that window is not asserted because it cannot be
-observed deterministically, only the end states (success, or rollback after failure) are.
+A staging directory that does not exist makes the publishing step fail. The test asserts the exception propagates, the
+model still reads as installed, the same bundle is still the active one and its payload is unchanged.
 
-##### Repair: Failed Swap Restores the Previous Manifest
+##### Failure: A Failed Second Install Leaves the Previous Manifest Unchanged
 
-**Test**: `SpeechModelStore_CompleteInstall_RepairSwapFails_RestoresPreviousManifest`
+**Test**: `SpeechModelStore_CompleteInstall_SecondInstallFails_LeavesPreviousManifestUnchanged`
 
-##### Repair: Successful Swap Writes the New Manifest
+##### Upgrade: A Second Install Writes Its Own Bundle Manifest
 
-**Test**: `SpeechModelStore_CompleteInstall_Repair_WritesNewManifest`
+**Test**: `SpeechModelStore_CompleteInstall_SecondInstall_WritesNewBundleManifest`
 
 ##### Model Id Validation: Dot Segments and Null Are Rejected
 
@@ -164,12 +171,13 @@ observed deterministically, only the end states (success, or rollback after fail
 A model id containing a NUL character is rejected by `GetModelDirectory`, `BeginStaging` and `Uninstall`,
 and the scratch root stays empty.
 
-##### Install: Manifest Is Written Only After the Rename
+##### Failure: A Pointer That Cannot Be Replaced Keeps the Previous Bundle Active
 
-**Test**: `SpeechModelStore_CompleteInstall_ManifestWriteFails_ThrowsAndReadsAsNotInstalled`
+**Test**: `SpeechModelStore_CompleteInstall_PointerWriteFails_ThrowsAndKeepsPreviousActive`
 
-A directory occupying the manifest path makes the manifest write fail after the rename; the install throws,
-`current/` exists, and `IsInstalled` is `false`.
+A legacy install is active and a directory occupies the pointer path, so the pointer replacement fails after the new
+bundle was published. The install throws `SpeechModelStoreException`, the legacy install is still the active one and
+usable, no temporary pointer file is left behind, and the published bundle is complete but inactive.
 
 ##### Install: Unsafe Operation Id or Foreign Staging Directory Is Rejected
 
@@ -249,3 +257,122 @@ staging directory is left in place.
 The partial directory is `.partial` directly under the model directory and is not created by the query; leftover
 cleanup removes a staging directory but keeps a partial file; uninstall removes `.partial/`; deleting it twice
 does not throw.
+
+##### Pointer: Atomic Flip Under a Concurrent Reader
+
+**Test**: `SpeechModelStore_ActivateBundle_ConcurrentReader_NeverSeesPartialOrMissingPointer`
+
+Two complete bundles are installed; one task flips the active bundle between them 300 times while another reads
+`GetCurrentDirectory` and `IsInstalled` in a loop. Every observation must be installed and name exactly one of the two
+bundle directories.
+
+##### Pointer: Documented File Format
+
+**Test**: `SpeechModelStore_ActivateBundle_WritesDocumentedPointerFormat`
+
+##### Pointer: Damaged, Unknown or Hostile Pointers Are Ignored
+
+**Test**: `SpeechModelStore_ResolveActive_TamperedOrUnknownPointer_FallsBackToLegacyOrNotInstalled`
+(theory over malformed JSON, `null`, an unknown schema version, `../` and `bundles/../..` traversal, nested and
+backslash segments, an absolute path, a missing bundle, a null or mistyped `active`)
+
+For a model with no legacy install the answer is "not installed"; with a legacy install it is the legacy `current/`;
+nothing throws and nothing outside the model folder is ever resolved.
+
+**Test**: `SpeechModelStore_ResolveActive_PointerNamesBundleWithoutMarker_ReadsAsNotInstalled`
+
+##### Crash Safety: Staging Left Behind
+
+**Tests**: `SpeechModelStore_CompleteInstall_StagingLeftBehind_FirstInstall_ReadsNotInstalledThenInstalls`,
+`SpeechModelStore_CompleteInstall_StagingLeftBehind_ExistingActive_StaysActiveAndUsable`
+
+##### Crash Safety: Bundle Published But Not Activated
+
+**Tests**: `SpeechModelStore_CommitBundle_WithoutActivate_ActiveStillOldBundleAndNewMatchesPins`,
+`SpeechModelStore_CommitBundle_FirstInstallWithoutActivate_ReadsNotInstalledUntilActivated`,
+`SpeechModelStore_PruneBundles_NotInstalled_LeavesCommittedBundle`
+
+Only the first two install steps run (the simulated crash). The old bundle is still active; the published bundle is
+reported as matching the descriptor's pins (and as differing for other pins, and absent for another name), so the next
+install can adopt it; a first-ever committed bundle does not make the model read as installed until it is activated;
+pruning never removes a committed bundle of a model that has no active bundle.
+
+##### Publishing: Duplicate, Reserved and Garbage Folders
+
+**Tests**: `SpeechModelStore_CommitBundle_DuplicateFolderOrReservedName_Throws`,
+`SpeechModelStore_CommitBundle_FolderWithoutMarkerOfSameName_IsReplaced`
+
+##### Bundle Folder Naming
+
+**Test**: `SpeechModelStore_GetBundleFolderName_BundlesNonBundlesAndVariants_FollowTheNamingRule`
+
+One bundle zip names its folder, several give an order-independent `set-{16 hex}`, none gives `files-{16 hex}` that
+changes with any pin, and a variant is appended; an invalid variant and a null list are rejected.
+
+##### Migration: A 0.3.x Install Is Resolved In Place and Left Untouched
+
+**Tests**: `SpeechModelStore_ResolveActive_LegacyCurrent_ResolvesWithoutWritingAnything`,
+`SpeechModelStore_CompleteInstall_OverLegacy_LegacyUntouchedAndBecomesPrevious`
+
+The first snapshots every entry (path, length, last write time and hash) of the model folder, calls every query a host
+or the downloader makes, and asserts the snapshot is identical; the second installs a bundle over the legacy install
+and asserts the legacy folder is byte-identical, the pointer names the new bundle and records `current` as previous.
+
+##### Detection: Recorded Pins
+
+**Tests**: `SpeechModelStore_IsOutdated_RecordedPins_DetectsChangedAddedAndRemovedFiles`,
+`SpeechModelStore_IsOutdated_ChecksumCaseDiffers_IsNotOutdated`,
+`SpeechModelStore_IsOutdated_NotInstalledOrBadArguments_ReturnsFalseOrThrows`,
+`SpeechModelStore_IsOutdated_HandEditedManifestWithNulls_DoesNotThrow`
+
+##### Detection: Legacy Install Without Pins
+
+**Test**: `SpeechModelStore_IsOutdated_LegacyInstall_UsesBundleLicenseProbe`
+
+##### Installed Bundle Names
+
+**Test**: `SpeechModelStore_GetInstalledBundleNames_RecordedBundles_AreSortedAndEmptyWhenNotInstalled`
+
+##### Retention: Active and Previous Only
+
+**Tests**: `SpeechModelStore_PruneBundles_KeepsActiveAndPreviousOnly`,
+`SpeechModelStore_CompleteInstall_ThreeGenerations_RemovesLegacyOnlyAfterSecondUpgrade`,
+`SpeechModelStore_PruneBundles_RetentionZero_KeepsOnlyActive`
+
+##### Retention: A Bundle In Use Is Skipped, Then Removed After Release
+
+**Test**: `SpeechModelStore_PruneBundles_FileInUse_SkipsCandidateThenDeletesAfterRelease`
+
+A file of the oldest bundle is held open with `FileShare.Read`; the install that would prune it leaves every file and
+its completeness marker in place; after the handle is released a cleanup removes it. The exclusive-open probe fails
+against that handle on Windows and, through .NET's file locking, on Unix, so the scenario runs on every platform.
+
+##### Retention: Marker-less Garbage Is Removed
+
+**Test**: `SpeechModelStore_CleanUpLeftovers_BundleFolderWithoutMarker_IsRemoved`
+
+##### Rollback (Internal)
+
+**Tests**: `SpeechModelStore_RollBack_SwapsActiveAndPrevious_PinsAndOutdatedFalse`,
+`SpeechModelStore_RollBack_NoCompletePrevious_Throws`
+
+##### Uninstall: Every Bundle Is Removed
+
+**Test**: `SpeechModelStore_Uninstall_RemovesAllBundlesLegacyAndPointer`
+
+##### Uninstall: A Bundle In Use (Windows only)
+
+**Test**: `SpeechModelStore_Uninstall_BundleFileInUse_ReadsNotInstalledAndRepeatFinishes`
+
+The uninstall throws because a bundle file is open, yet the model already reads as not installed (the pointer is
+removed first); repeating it after the handle is released removes the folder.
+
+##### Locking: Another Store Instance Holds the Writer Lock
+
+**Tests**: `SpeechModelStore_Uninstall_LockHeldByOtherStore_ThrowsClearErrorWhileReadersStillWork`,
+`SpeechModelStore_CleanUpLeftovers_LockHeldByOtherStore_SkipsThenRunsAfterRelease`
+
+A second store (short wait) over the same root cannot uninstall while the first holds the model's lock: it throws a
+`SpeechModelStoreException` naming the model and "another process", removes nothing, and readers
+(`IsInstalled`, `GetCurrentDirectory`) are unaffected. Cleanup skips its pass instead of deleting what may be the
+holder's live staging directory, and runs after release.

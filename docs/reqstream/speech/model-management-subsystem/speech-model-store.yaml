@@ -2,15 +2,12 @@
 # Software Unit Requirements for SpeechModelStore
 #
 # These requirements describe the observable behavior of the SpeechModelStore unit,
-# decomposing the parent ModelManagementSubsystem requirements. The on-disk layout, the two-step
-# replace-with-rollback mechanism, the install manifest, and the staging scheme are design
-# decisions documented in docs/design/speech/model-management-subsystem/speech-model-store.md.
+# decomposing the parent ModelManagementSubsystem requirements. The on-disk layout (side-by-side
+# bundle folders, the active-bundle pointer, the per-bundle manifest, the legacy 0.3.x layout),
+# the staging scheme and the retention policy are design decisions documented in
+# docs/design/speech/model-management-subsystem/speech-model-store.md and its lifecycle diagram.
 # Tests that only run on Windows carry the windows@ source filter so a skipped run on another
 # platform is never counted as evidence.
-#
-# Note: the IDs "AtomicSwap" and "AtomicSwapReplacesExisting" are retained for traceability
-# stability; the contract they carry is deliberately weaker than a true atomic swap (see their
-# justifications) because Windows cannot atomically swap non-empty directories.
 
 sections:
   - title: Speech Requirements
@@ -19,55 +16,130 @@ sections:
         sections:
           - title: SpeechModelStore Requirements
             requirements:
-              - id: Speech-Models-SpeechModelStore-AtomicSwap
+              - id: Speech-Models-SpeechModelStore-BundlePublish
                 title: >-
                   The SpeechModelStore class shall make a fully downloaded and verified model
-                  available as installed content such that an installed model is never observed
-                  partially installed or incomplete.
+                  available as a complete installed bundle that sits beside any bundle the model
+                  already has, such that an installed model is never observed partially installed
+                  or incomplete.
                 justification: |
                   A host or an in-use recognizer/synthesizer must never read half of a model.
                   Content is therefore prepared and verified in a separate scratch location and
-                  only then promoted in a single directory move.
+                  published as one complete folder of its own, so an installed bundle is never
+                  modified, moved or replaced while something may be reading it.
                 tests:
                   - SpeechModelStore_CompleteInstall_FirstInstall_CreatesCurrentAndManifest
+                  - SpeechModelStore_CompleteInstall_SecondInstall_ActivatesNewContentAndKeepsPrevious
+                  - SpeechModelStore_CommitBundle_DuplicateFolderOrReservedName_Throws
+                  - SpeechModelStore_CommitBundle_FolderWithoutMarkerOfSameName_IsReplaced
+                  - SpeechModelStore_GetBundleFolderName_BundlesNonBundlesAndVariants_FollowTheNamingRule
 
-              - id: Speech-Models-SpeechModelStore-ManifestWrittenAfterSwap
+              - id: Speech-Models-SpeechModelStore-PointerAtomicFlip
                 title: >-
-                  The SpeechModelStore class shall report a model as not installed, and report the
-                  failure to the caller, when recording a newly promoted install as complete fails.
+                  The SpeechModelStore class shall switch a model's active bundle in a single step
+                  that a concurrent reader observes as either the old active bundle or the new one,
+                  never a partial, missing or unreadable state.
                 justification: |
-                  Recording completion last means an interruption between promoting the content
-                  and recording completion is indistinguishable from "not installed", which is the
-                  safe direction to fail.
+                  Switching the active bundle is the only moment an upgrade can disturb a reader.
+                  Replacing one small pointer atomically, instead of renaming a folder that may hold
+                  open files, lets every reader keep working through an upgrade.
                 tests:
-                  - SpeechModelStore_CompleteInstall_ManifestWriteFails_ThrowsAndReadsAsNotInstalled
+                  - SpeechModelStore_ActivateBundle_ConcurrentReader_NeverSeesPartialOrMissingPointer
+                  - SpeechModelStore_ActivateBundle_WritesDocumentedPointerFormat
 
-              - id: Speech-Models-SpeechModelStore-AtomicSwapReplacesExisting
+              - id: Speech-Models-SpeechModelStore-PointerFailureKeepsPrevious
                 title: >-
-                  The SpeechModelStore class shall, when a model is already installed, replace its
-                  content with the newly verified content and leave no superseded content behind,
-                  without ever exposing partially replaced content; a momentary not-installed state
-                  during the replacement is permitted.
+                  The SpeechModelStore class shall, when publishing or activating a new bundle
+                  fails, leave the previously active bundle active, usable and unmodified, and
+                  report the failure to the caller.
                 justification: |
-                  A re-install (repair or update) must replace an installed model without leaving
-                  it half replaced. Windows cannot atomically swap two non-empty directories, so
-                  the contract is deliberately the weaker "never partial; momentary absence
-                  permitted; failure restores the prior install" (see InstallRollback), and the
-                  replacement is implemented as a two-step replace with rollback.
+                  A failed upgrade must not turn a working installed model into a missing one, so
+                  nothing the previous bundle depends on is touched before the switch succeeds.
                 tests:
-                  - SpeechModelStore_CompleteInstall_ExistingCurrent_ReplacesContentAndCleansUpOldDirectory
+                  - SpeechModelStore_CompleteInstall_MoveFails_KeepsPreviousBundleActive
+                  - SpeechModelStore_CompleteInstall_SecondInstallFails_LeavesPreviousManifestUnchanged
+                  - SpeechModelStore_CompleteInstall_PointerWriteFails_ThrowsAndKeepsPreviousActive
+                  - SpeechModelStore_CompleteInstall_SecondInstall_WritesNewBundleManifest
 
-              - id: Speech-Models-SpeechModelStore-NeverTouchesCurrentDuringStaging
+              - id: Speech-Models-SpeechModelStore-ActivePointerResolution
                 title: >-
-                  The SpeechModelStore class shall leave an installed model's content unaffected
-                  while a new download of that model is being fetched and verified.
+                  The SpeechModelStore class shall resolve a model's active bundle from a valid
+                  pointer naming a complete bundle, ignore a pointer that is malformed, of an
+                  unknown version, escapes the model's folder or names a missing or incomplete
+                  bundle, and then fall back to an older-layout install or report the model as not
+                  installed, without throwing.
+                justification: |
+                  Every reader (recognizer and synthesizer loading, the downloader, a host) depends
+                  on one answer to "where is the installed model". A damaged or hostile pointer must
+                  never redirect a reader outside the model's folder or make a working install
+                  unreachable.
+                tests:
+                  - SpeechModelStore_ResolveActive_TamperedOrUnknownPointer_FallsBackToLegacyOrNotInstalled
+                  - SpeechModelStore_ResolveActive_PointerNamesBundleWithoutMarker_ReadsAsNotInstalled
+
+              - id: Speech-Models-SpeechModelStore-CrashStagingLeavesUsableInstall
+                title: >-
+                  The SpeechModelStore class shall, when an install is interrupted while its
+                  content is still being staged, leave the previously active bundle usable (or the
+                  model not installed when there was none) and let the next install sweep the
+                  abandoned scratch content and succeed.
+                justification: |
+                  A crash or power loss during a long download must never damage a working model.
+                tests:
+                  - SpeechModelStore_CompleteInstall_StagingLeftBehind_FirstInstall_ReadsNotInstalledThenInstalls
+                  - SpeechModelStore_CompleteInstall_StagingLeftBehind_ExistingActive_StaysActiveAndUsable
+
+              - id: Speech-Models-SpeechModelStore-CrashBeforeFlipAdoptable
+                title: >-
+                  The SpeechModelStore class shall, when an install is interrupted after its bundle
+                  was published but before it became active, keep the previously active bundle
+                  active and keep the published bundle complete and recognizable as matching the
+                  files it was installed from, so the next install can activate it without
+                  downloading again.
+                justification: |
+                  The window between publishing a bundle and switching to it is the last step of a
+                  long install; losing the downloaded bytes there would waste a large download and
+                  leave the user on stale files.
+                tests:
+                  - SpeechModelStore_CommitBundle_WithoutActivate_ActiveStillOldBundleAndNewMatchesPins
+                  - SpeechModelStore_CommitBundle_FirstInstallWithoutActivate_ReadsNotInstalledUntilActivated
+                  - SpeechModelStore_PruneBundles_NotInstalled_LeavesCommittedBundle
+
+              - id: Speech-Models-SpeechModelStore-LegacyCurrentResolvedInPlace
+                title: >-
+                  The SpeechModelStore class shall treat a complete install made by an earlier
+                  library version (its single installed-content folder and install record) as the
+                  model's active bundle where it is, writing nothing while doing so.
+                justification: |
+                  Existing users' downloaded models (several gigabytes) must keep working after an
+                  upgrade of the library with no migration step, no copy and no write for users
+                  who never upgrade a model.
+                tests:
+                  - SpeechModelStore_ResolveActive_LegacyCurrent_ResolvesWithoutWritingAnything
+
+              - id: Speech-Models-SpeechModelStore-LegacyNeverModifiedByMigration
+                title: >-
+                  The SpeechModelStore class shall, when it installs a new bundle over an install
+                  made by an earlier library version, leave every file of that earlier install
+                  byte-identical and in place, keeping it as the previous bundle.
+                justification: |
+                  The earlier install may be in use by a running process (including one of an older
+                  library version); moving or rewriting it is exactly the disturbance the
+                  side-by-side layout exists to avoid, and keeping it makes the upgrade reversible.
+                tests:
+                  - SpeechModelStore_CompleteInstall_OverLegacy_LegacyUntouchedAndBecomesPrevious
+
+              - id: Speech-Models-SpeechModelStore-NeverTouchesActiveDuringStaging
+                title: >-
+                  The SpeechModelStore class shall leave an installed model's active content
+                  unaffected while a new download of that model is being fetched and verified.
                 justification: |
                   A model already loaded by an in-use recognizer/synthesizer must continue
                   reading unaffected content until the replacement completes, addressing the
                   download-while-in-use concern.
                 tests:
                   - SpeechModelStore_BeginStaging_ExistingCurrent_LeavesInstalledContentUntouched
-                  - SpeechModelStore_CompleteInstall_ExistingCurrent_ReplacesContentAndCleansUpOldDirectory
+                  - SpeechModelStore_CompleteInstall_SecondInstall_ActivatesNewContentAndKeepsPrevious
                   - SpeechModelStore_BeginInstall_ExistingInstall_LeavesCurrentUntouchedDuringStaging
 
               - id: Speech-Models-SpeechModelStore-StagingCreation
@@ -108,7 +180,7 @@ sections:
                   installed content or any scratch location, whose scratch location is not the one
                   created for the same operation of the named model.
                 justification: |
-                  The scratch location is promoted to installed content, so accepting another
+                  The scratch location is published as installed content, so accepting another
                   operation's scratch location (or a directory nested inside it) would install
                   content that the caller never verified.
                 tests:
@@ -117,14 +189,15 @@ sections:
 
               - id: Speech-Models-SpeechModelStore-InstallStateHonesty
                 title: >-
-                  The SpeechModelStore class shall report a model as installed only when both its
-                  installed content exists and a valid install record accompanies it.
+                  The SpeechModelStore class shall report a model as installed only when its
+                  active bundle exists and a valid completeness record accompanies it.
                 justification: |
                   Treating a missing install as "not installed" makes retrying an interrupted
                   install always safe, and a half-removed model must never read as installed.
                 tests:
                   - SpeechModelStore_IsInstalled_NoInstall_ReturnsFalse
                   - SpeechModelStore_IsInstalled_CurrentWithoutManifest_ReturnsFalse
+                  - SpeechModelStore_ResolveActive_PointerNamesBundleWithoutMarker_ReadsAsNotInstalled
                   - windows@SpeechModelStore_Uninstall_OpenFileHandleInCurrent_ThrowsSpeechModelStoreException
 
               - id: Speech-Models-SpeechModelStore-InstallStateQueryNeverThrows
@@ -140,31 +213,159 @@ sections:
                   - SpeechModelStore_IsInstalled_ManifestIsEmptyJsonObject_ReturnsFalse
                   - windows@SpeechModelStore_IsInstalled_ManifestReadAccessDenied_ReturnsFalse
 
-              - id: Speech-Models-SpeechModelStore-InstallRollback
+              - id: Speech-Models-SpeechModelStore-InstallPinsRecorded
                 title: >-
-                  The SpeechModelStore class shall, when replacing an installed model's content
-                  fails, leave the previously installed model usable and reported as installed.
+                  The SpeechModelStore class shall record, with each completed install, the file
+                  paths and checksums the model was installed from, and the names of its bundles.
                 justification: |
-                  A failed repair must not turn a working installed model into a missing one, so
-                  the prior content and its install record are restored when the replacement
-                  cannot be completed.
+                  Detecting that a model was installed from older files than the model now declares
+                  must not require re-hashing gigabytes of installed content, so the pins the install
+                  was made from are kept alongside it.
                 tests:
-                  - SpeechModelStore_CompleteInstall_SecondMoveFails_RollsBackPreviousInstall
-                  - SpeechModelStore_CompleteInstall_RepairSwapFails_RestoresPreviousManifest
-                  - SpeechModelStore_CompleteInstall_Repair_WritesNewManifest
+                  - SpeechModelStore_IsOutdated_RecordedPins_DetectsChangedAddedAndRemovedFiles
+                  - SpeechModelStore_GetInstalledBundleNames_RecordedBundles_AreSortedAndEmptyWhenNotInstalled
+
+              - id: Speech-Models-SpeechModelStore-OutdatedDetection
+                title: >-
+                  The SpeechModelStore class shall report an installed model as outdated when the
+                  files it was installed from differ from those a download description now declares
+                  (a changed checksum, or an added, removed or renamed file), and as current when
+                  they match, without re-reading the installed content.
+                justification: |
+                  When a model's published files change under the same model id (a new bundle
+                  revision), hosts must be able to tell cheaply that the installed copy is stale so
+                  the user is not left on the old files unknowingly.
+                tests:
+                  - SpeechModelStore_IsOutdated_RecordedPins_DetectsChangedAddedAndRemovedFiles
+                  - SpeechModelStore_IsOutdated_ChecksumCaseDiffers_IsNotOutdated
+
+              - id: Speech-Models-SpeechModelStore-OutdatedLegacyManifest
+                title: >-
+                  For an install recorded without file pins by an earlier library version, the
+                  SpeechModelStore class shall report the model as outdated only when a bundle the
+                  download description names is not among the bundles the installed content came
+                  from, and otherwise as current.
+                justification: |
+                  Installs made before pins were recorded include the Kokoro bundle that has since
+                  been revised; they must be upgraded, but models that did not change must not be
+                  silently re-downloaded (some are several gigabytes) merely because they predate
+                  the recorded pins.
+                tests:
+                  - SpeechModelStore_IsOutdated_LegacyInstall_UsesBundleLicenseProbe
+
+              - id: Speech-Models-SpeechModelStore-OutdatedStateQueryNeverThrows
+                title: >-
+                  The SpeechModelStore class shall report a model that is not installed, or whose
+                  install record cannot be read, as not outdated without throwing, and shall reject
+                  an invalid model id or a missing download description.
+                justification: |
+                  Like the installed check, the outdated check runs when a host builds its model
+                  list and must degrade to an honest answer instead of failing that list; only a
+                  caller mistake is an error.
+                tests:
+                  - SpeechModelStore_IsOutdated_NotInstalledOrBadArguments_ReturnsFalseOrThrows
+                  - SpeechModelStore_IsOutdated_HandEditedManifestWithNulls_DoesNotThrow
+
+              - id: Speech-Models-SpeechModelStore-InstalledBundleNames
+                title: >-
+                  The SpeechModelStore class shall list the names of the bundles an installed model
+                  was installed from, and an empty list for a model that is not installed or has none.
+                justification: |
+                  A host showing that an update is available also needs to show which bundle is
+                  installed, so the user can tell what the update replaces.
+                tests:
+                  - SpeechModelStore_GetInstalledBundleNames_RecordedBundles_AreSortedAndEmptyWhenNotInstalled
+                  - SpeechModelStore_IsOutdated_LegacyInstall_UsesBundleLicenseProbe
+
+              - id: Speech-Models-SpeechModelStore-RetainPreviousBundle
+                title: >-
+                  The SpeechModelStore class shall keep, besides the active bundle, the bundle that
+                  was active before it, and remove every older bundle (including an older-layout
+                  install once it is no longer the active or previous one).
+                justification: |
+                  Keeping the previous bundle makes a bad upgrade reversible without downloading
+                  again, while removing older ones bounds the disk a multi-gigabyte model can use.
+                tests:
+                  - SpeechModelStore_PruneBundles_KeepsActiveAndPreviousOnly
+                  - SpeechModelStore_CompleteInstall_ThreeGenerations_RemovesLegacyOnlyAfterSecondUpgrade
+                  - SpeechModelStore_PruneBundles_RetentionZero_KeepsOnlyActive
+
+              - id: Speech-Models-SpeechModelStore-PruneSkipsBundlesInUse
+                title: >-
+                  The SpeechModelStore class shall, when removing superseded bundles, skip a bundle
+                  any of whose files is still open elsewhere, leaving it intact and complete, and
+                  remove it on a later cleanup once it is no longer in use.
+                justification: |
+                  A superseded bundle may still be loaded by a running recognizer or synthesizer;
+                  deleting files out from under it would break it, so removal is best effort and
+                  only when nothing uses the bundle.
+                tests:
+                  - SpeechModelStore_PruneBundles_FileInUse_SkipsCandidateThenDeletesAfterRelease
+
+              - id: Speech-Models-SpeechModelStore-PruneNeverLeavesPartialBundleReadable
+                title: >-
+                  The SpeechModelStore class shall never let a bundle whose removal was interrupted
+                  or only partly possible read as a complete bundle, and shall remove such leftovers
+                  on a later cleanup.
+                justification: |
+                  A half-deleted bundle activated by mistake (or by a damaged pointer) would present
+                  a model with missing files as installed.
+                tests:
+                  - SpeechModelStore_ResolveActive_PointerNamesBundleWithoutMarker_ReadsAsNotInstalled
+                  - SpeechModelStore_CleanUpLeftovers_BundleFolderWithoutMarker_IsRemoved
+
+              - id: Speech-Models-SpeechModelStore-RollBackInternal
+                title: >-
+                  The SpeechModelStore class shall be able to switch a model back to its previous
+                  bundle and pin it, so that a pinned bundle is not reported outdated, and shall
+                  refuse when no complete previous bundle exists.
+                justification: |
+                  Reversing a bad upgrade and keeping the reversal (no automatic upgrade until the
+                  pin is cleared) is the safety net of the side-by-side layout; the capability is
+                  provided and verified now and exposed to hosts in a later, separately approved
+                  step.
+                tests:
+                  - SpeechModelStore_RollBack_SwapsActiveAndPrevious_PinsAndOutdatedFalse
+                  - SpeechModelStore_RollBack_NoCompletePrevious_Throws
+
+              - id: Speech-Models-SpeechModelStore-LockedWriters
+                title: >-
+                  The SpeechModelStore class shall serialize every writer of a model (install
+                  activation, rollback, uninstall, cleanup) across store instances and processes,
+                  report a writer that cannot get its turn within a bounded time with a clear
+                  SpeechModelStoreException, and skip a cleanup pass rather than wait for another
+                  writer.
+                justification: |
+                  Two processes installing or removing the same model must not interleave their
+                  steps, and an application must get a clear error instead of hanging when another
+                  process is busy with the model.
+                tests:
+                  - SpeechModelStore_Uninstall_LockHeldByOtherStore_ThrowsClearErrorWhileReadersStillWork
+                  - SpeechModelStore_CleanUpLeftovers_LockHeldByOtherStore_SkipsThenRunsAfterRelease
+
+              - id: Speech-Models-SpeechModelStore-ReadersLockFree
+                title: >-
+                  The SpeechModelStore class shall answer installed-state and active-location
+                  queries without waiting for, or being blocked by, a writer of the model.
+                justification: |
+                  Launching an application and loading an installed model must stay fast and
+                  available while a long download or another process holds the model's writer lock.
+                tests:
+                  - SpeechModelStore_Uninstall_LockHeldByOtherStore_ThrowsClearErrorWhileReadersStillWork
 
               - id: Speech-Models-SpeechModelStore-UninstallCurrentFailureReporting
                 title: >-
                   The SpeechModelStore class shall report with a SpeechModelStoreException when an
                   uninstall cannot remove a model's installed content, leaving the model reading
-                  as not installed.
+                  as not installed, and let a repeated uninstall finish the removal.
                 justification: |
                   Uninstall is an explicit user action; silently leaving content behind would
                   misreport success, so a locked file is surfaced as a documented exception. The
-                  install record is removed before the content so a partially deleted model is
+                  install records are removed before the content so a partially deleted model is
                   never reported as installed.
                 tests:
                   - windows@SpeechModelStore_Uninstall_OpenFileHandleInCurrent_ThrowsSpeechModelStoreException
+                  - windows@SpeechModelStore_Uninstall_BundleFileInUse_ReadsNotInstalledAndRepeatFinishes
 
               - id: Speech-Models-SpeechModelStore-UninstallManifestFailureReporting
                 title: >-
@@ -225,13 +426,15 @@ sections:
 
               - id: Speech-Models-SpeechModelStore-Uninstall
                 title: >-
-                  The SpeechModelStore class shall remove an installed model's content and install
-                  record when the model is explicitly uninstalled.
+                  The SpeechModelStore class shall remove every installed bundle of a model (the
+                  active one, the retained previous one and an older-layout install) and its
+                  records when the model is explicitly uninstalled.
                 justification: |
                   Uninstall is an explicit, user-invoked operation; it must actually remove the
-                  installed content.
+                  installed content, including the previous bundle kept for rollback.
                 tests:
                   - SpeechModelStore_Uninstall_InstalledModel_RemovesCurrentAndManifest
+                  - SpeechModelStore_Uninstall_RemovesAllBundlesLegacyAndPointer
 
               - id: Speech-Models-SpeechModelStore-UninstallAsync
                 title: >-
@@ -273,7 +476,7 @@ sections:
               - id: Speech-Models-SpeechModelStore-UninstallRemovesReplaced
                 title: >-
                   The SpeechModelStore class shall, on uninstall, also remove any superseded
-                  content left over from earlier replacements of that model.
+                  content left over from replacements made by an earlier library version.
                 justification: |
                   Leftover superseded content must not accumulate after the model is removed.
                 tests:
@@ -293,7 +496,8 @@ sections:
               - id: Speech-Models-SpeechModelStore-CleanUpLeftoversReplaced
                 title: >-
                   The SpeechModelStore class shall best-effort delete superseded content left
-                  behind by an earlier replacement while keeping the model's installed content.
+                  behind by an earlier replacement (made by an earlier library version) while
+                  keeping the model's installed content.
                 justification: |
                   Superseded content that could not be removed at replacement time is retried
                   later.

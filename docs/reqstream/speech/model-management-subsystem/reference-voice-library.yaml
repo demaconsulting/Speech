@@ -326,16 +326,17 @@ sections:
               - id: Speech-Models-ReferenceVoiceLibrary-EmotionUpgrade
                 title: >-
                   The ReferenceVoiceLibrary class shall upgrade a voices-only install by installing
-                  again with emotions.
+                  the emotion clips as a new install beside it and switching to that once complete.
                 justification: |
-                  A host that installed voices only must be able to add the emotion clips later.
+                  A host that installed voices only must be able to add the emotion clips later,
+                  and the voices already in use must stay in place until the new install is complete.
                 tests:
                   - ReferenceVoiceLibrary_InstallPack_UpgradeFromVoicesOnly_AddsEmotions
 
               - id: Speech-Models-ReferenceVoiceLibrary-UpgradeRestoresOnFailure
                 title: >-
-                  The ReferenceVoiceLibrary class shall keep the previous install when an upgrade
-                  fails or is canceled.
+                  The ReferenceVoiceLibrary class shall keep the previous install active when an
+                  upgrade fails or is canceled.
                 justification: |
                   A failed or canceled upgrade must never lose voices the user already has.
                 tests:
@@ -344,20 +345,21 @@ sections:
 
               - id: Speech-Models-ReferenceVoiceLibrary-UpgradeLockedInstall
                 title: >-
-                  The ReferenceVoiceLibrary class shall throw a SpeechModelStoreException and keep
-                  the previous install when an upgrade cannot move the installed folder aside
-                  because its files are in use.
+                  The ReferenceVoiceLibrary class shall complete an upgrade even when a file of the
+                  installed voices is in use, leaving the in-use files untouched.
                 justification: |
-                  A locked install must fail visibly without losing the installed voices.
+                  A voice loaded by a running synthesizer must not block adding emotion clips, and
+                  must not be disturbed by the upgrade.
                 tests:
-                  - windows@ReferenceVoiceLibrary_InstallPack_UpgradeWithLockedCurrent_ThrowsAndKeepsInstall
+                  - ReferenceVoiceLibrary_InstallPack_UpgradeWithOpenVoiceFile_SucceedsBesideOldBundle
 
               - id: Speech-Models-ReferenceVoiceLibrary-AbandonedBackupRestored
                 title: >-
                   The ReferenceVoiceLibrary class shall restore an upgrade backup that a previous
-                  run abandoned.
+                  run of an earlier library version abandoned.
                 justification: |
-                  A crashed upgrade must not lose the voices that were kept aside.
+                  A crashed upgrade by an earlier library version must not lose the voices that were
+                  kept aside.
                 tests:
                   - ReferenceVoiceLibrary_InstallPack_AbandonedBackup_IsRestored
 

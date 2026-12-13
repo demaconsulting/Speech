@@ -23,52 +23,126 @@ sections:
             title: >-
               The ModelManagementSubsystem shall never expose a partially installed or partially
               replaced model: an installed model's content is untouched until a verified
-              replacement is complete.
+              replacement is complete, and the replacement is installed beside it and switched to
+              in a single step.
             justification: |
               The download-while-in-use residual risk requires that a model already loaded by an
               in-use recognizer/synthesizer keep reading unaffected content, rather than being
-              partially overwritten. A momentary not-installed state while a replacement is
-              switched in is permitted.
+              partially overwritten or having its folder renamed while files are open. Installing
+              each bundle side by side and switching with one atomic step keeps every reader working
+              through an upgrade.
             children:
-              - Speech-Models-SpeechModelStore-AtomicSwap
-              - Speech-Models-SpeechModelStore-AtomicSwapReplacesExisting
-              - Speech-Models-SpeechModelStore-NeverTouchesCurrentDuringStaging
-              - Speech-Models-SpeechModelStore-ManifestWrittenAfterSwap
+              - Speech-Models-SpeechModelStore-BundlePublish
+              - Speech-Models-SpeechModelStore-PointerAtomicFlip
+              - Speech-Models-SpeechModelStore-NeverTouchesActiveDuringStaging
               - Speech-Models-SpeechModelStore-StagingCreation
               - Speech-Models-SpeechModelStore-AbandonStaging
               - Speech-Models-SpeechModelStore-InstallArgumentGuards
               - Speech-Models-SpeechModelStore-InstallScratchLocationGuard
             tests:
               - SpeechModelStore_CompleteInstall_FirstInstall_CreatesCurrentAndManifest
-              - SpeechModelStore_CompleteInstall_ExistingCurrent_ReplacesContentAndCleansUpOldDirectory
+              - SpeechModelStore_CompleteInstall_SecondInstall_ActivatesNewContentAndKeepsPrevious
+              - SpeechModelStore_ActivateBundle_ConcurrentReader_NeverSeesPartialOrMissingPointer
 
           - id: Speech-Models-AtomicInstallFailureSafety
             title: >-
-              The ModelManagementSubsystem shall leave the prior install usable, or report the
-              model as not installed, when a replacement fails or is interrupted.
+              The ModelManagementSubsystem shall leave the prior install active and usable, or
+              report the model as not installed when there was none, when an install or upgrade
+              fails or is interrupted at any step, and shall let a later install finish an
+              interrupted one without downloading again.
             justification: |
               A failed or interrupted replacement must never leave a half-replaced model that a
-              host would mistake for a working install.
+              host would mistake for a working install, and a crash at the last step of a large
+              download should not waste that download.
             children:
-              - Speech-Models-SpeechModelStore-InstallRollback
+              - Speech-Models-SpeechModelStore-PointerFailureKeepsPrevious
+              - Speech-Models-SpeechModelStore-CrashStagingLeavesUsableInstall
+              - Speech-Models-SpeechModelStore-CrashBeforeFlipAdoptable
+              - Speech-Models-SpeechModelDownloader-UpgradeAdoptsCommittedBundle
+              - Speech-Models-SpeechModelDownloader-OfflineUpgradeKeepsActive
             tests:
-              - SpeechModelStore_CompleteInstall_ExistingCurrent_ReplacesContentAndCleansUpOldDirectory
+              - SpeechModelStore_CompleteInstall_MoveFails_KeepsPreviousBundleActive
+              - SpeechModelStore_CompleteInstall_StagingLeftBehind_ExistingActive_StaysActiveAndUsable
+              - SpeechModelDownloader_DownloadAsync_BundleCommittedButNotActivated_AdoptsWithoutDownloading
+              - SpeechModelDownloader_DownloadAsync_PointerFlipFails_OldInstallStillActiveAndReportsIoFailure
 
           - id: Speech-Models-InstallStateQuery
             title: >-
               The ModelManagementSubsystem shall report a model's installed/not-installed state
               cheaply and honestly, never throwing and never reporting "installed" for an
-              incomplete install whose completion record is missing or unreadable.
+              incomplete install whose completion record is missing or unreadable, and shall
+              resolve the active installed content through one rule shared by every reader.
             justification: |
               A crash part-way through installation must be treated as not-installed/corrupt
               rather than falsely "installed", so a repeat of the entire install sequence is
-              always safe.
+              always safe, and every reader must agree where the installed model is.
             children:
               - Speech-Models-SpeechModelStore-InstallStateHonesty
               - Speech-Models-SpeechModelStore-InstallStateQueryNeverThrows
+              - Speech-Models-SpeechModelStore-ActivePointerResolution
             tests:
               - SpeechModelStore_IsInstalled_NoInstall_ReturnsFalse
               - SpeechModelStore_IsInstalled_CurrentWithoutManifest_ReturnsFalse
+              - SpeechModelStore_ResolveActive_TamperedOrUnknownPointer_FallsBackToLegacyOrNotInstalled
+
+          - id: Speech-Models-LegacyInstallCompatibility
+            title: >-
+              The ModelManagementSubsystem shall keep a model installed by an earlier library
+              version working in place, with no migration step, and shall never move, rewrite or
+              delete such an install while upgrading it.
+            justification: |
+              Users have downloaded models of several gigabytes with earlier versions; they must
+              keep working after a library upgrade, may be in use by a running older process, and
+              must remain recoverable if an upgrade goes wrong.
+            children:
+              - Speech-Models-SpeechModelStore-LegacyCurrentResolvedInPlace
+              - Speech-Models-SpeechModelStore-LegacyNeverModifiedByMigration
+            tests:
+              - SpeechModelStore_ResolveActive_LegacyCurrent_ResolvesWithoutWritingAnything
+              - SpeechModelStore_CompleteInstall_OverLegacy_LegacyUntouchedAndBecomesPrevious
+              - SpeechModelDownloader_DownloadAsync_LegacyCurrentB1_UpgradesToB2SideBySideLegacyUntouched
+
+          - id: Speech-Models-BundleRetention
+            title: >-
+              The ModelManagementSubsystem shall keep a model's previous bundle for rollback,
+              remove older bundles best effort without ever removing a bundle that is in use, and
+              never let a partly removed bundle read as complete.
+            justification: |
+              A bad bundle must be reversible without downloading again, disk use must stay bounded
+              for models of several gigabytes, and removal must never break a model that a running
+              application has loaded.
+            children:
+              - Speech-Models-SpeechModelStore-RetainPreviousBundle
+              - Speech-Models-SpeechModelStore-PruneSkipsBundlesInUse
+              - Speech-Models-SpeechModelStore-PruneNeverLeavesPartialBundleReadable
+              - Speech-Models-SpeechModelStore-RollBackInternal
+            tests:
+              - SpeechModelStore_PruneBundles_KeepsActiveAndPreviousOnly
+              - SpeechModelStore_PruneBundles_FileInUse_SkipsCandidateThenDeletesAfterRelease
+              - SpeechModelStore_RollBack_SwapsActiveAndPrevious_PinsAndOutdatedFalse
+
+          - id: Speech-Models-CrossProcessWriterSerialization
+            title: >-
+              The ModelManagementSubsystem shall serialize every writer of one model across
+              instances and processes, report a writer that cannot get its turn within a bounded
+              time with a clear error, and never make a reader wait for a writer.
+            justification: |
+              Two application instances or two tools installing the same model must not interleave,
+              an application must not hang behind another process, and launching an application
+              must stay fast while a download runs elsewhere.
+            children:
+              - Speech-Models-SpeechModelStore-LockedWriters
+              - Speech-Models-SpeechModelStore-ReadersLockFree
+              - Speech-Models-ModelStoreLock-ExclusiveAcrossInstances
+              - Speech-Models-ModelStoreLock-BoundedWaitClearError
+              - Speech-Models-ModelStoreLock-CancellationHonored
+              - Speech-Models-ModelStoreLock-ReleasedOnDispose
+              - Speech-Models-SpeechModelDownloader-LockTimeoutReportsIoFailure
+            tests:
+              - SpeechModelStore_Uninstall_LockHeldByOtherStore_ThrowsClearErrorWhileReadersStillWork
+              - ModelStoreLock_Acquire_HeldByOtherLease_TimesOutWithSpeechModelStoreException
+              - SpeechModelDownloader_DownloadAsync_LockHeldByOtherStore_ReturnsIoFailureWithClearMessage
+              - SpeechModelDownloader_DownloadAsync_TwoStoreInstancesSameModel_SecondWaitsThenFindsInstalled
 
           - id: Speech-Models-ConfigurableRoot
             title: >-
@@ -111,6 +185,7 @@ sections:
               - Speech-Models-SpeechModelStoreException-StandardConstructors
             tests:
               - SpeechModelStore_Uninstall_InstalledModel_RemovesCurrentAndManifest
+              - SpeechModelStore_Uninstall_RemovesAllBundlesLegacyAndPointer
               - SpeechModelStore_UninstallAsync_InstalledModel_RemovesCurrentAndManifest
               - SpeechModelStore_UninstallAsync_InvalidIdAndCanceledToken_AreRejected
               - SpeechModelStore_Uninstall_NotInstalled_DoesNotThrow
@@ -209,22 +284,63 @@ sections:
 
           - id: Speech-Models-PriorInstallProtected
             title: >-
-              The ModelManagementSubsystem shall never regress a model's prior successful
-              install when a second DownloadAsync call is made for the same model id, regardless
-              of what the second call supplies.
+              The ModelManagementSubsystem shall leave a model's prior successful install
+              unchanged when a second DownloadAsync call is made for the same model id with the
+              files the model already installed from, and shall never regress a prior install when
+              an upgrade attempt fails.
             justification: |
-              A second call against an already-installed model must be a safe no-op from the
-              model's perspective, not a risk of leaving it half-updated or removed.
+              A second call against an already-installed, current model must be a safe no-op from
+              the model's perspective, and a failed upgrade must not leave the model half-updated
+              or removed.
             children:
               - Speech-Models-SpeechModelDownloader-AlreadyInstalledNoOp
               - Speech-Models-SpeechModelDownloader-AlreadyInstalledInfoDiagnostic
               - Speech-Models-SpeechModelDownloader-AlreadyInstalledLeftoverCleanup
               - Speech-Models-SpeechModelDownloader-AlreadyInstalledPreservesPriorInstall
               - Speech-Models-SpeechModelDownloader-InstallHookSkippedWhenAlreadyInstalled
+              - Speech-Models-SpeechModelDownloader-OutdatedUpgradeKeepsPriorInstallOnFailure
+              - Speech-Models-SpeechModelDownloader-PinnedInstallNeverUpgraded
             tests:
               - SpeechModelDownloader_DownloadAsync_AlreadyInstalled_ReturnsInstalledWithoutFetchingOrStaging
-              - SpeechModelDownloader_DownloadAsync_SecondCallAfterPriorSuccess_TakesFastPathAndLeavesPriorInstallIntact
-              - SpeechModelDownloader_DownloadAsync_WithModel_SecondCallAfterPriorSuccess_TakesFastPathAndNeverInvokesInstallHook
+              - SpeechModelDownloader_DownloadAsync_InstalledAndPinsUnchanged_StillNoOp
+              - SpeechModelDownloader_DownloadAsync_WithModel_SecondCallWithUnchangedPins_TakesFastPathAndNeverInvokesInstallHook
+              - SpeechModelDownloader_DownloadAsync_OutdatedUpgradeChecksumMismatch_KeepsOldActive
+              - SpeechModelDownloader_DownloadAsync_WhilePinned_IsNoOpAndKeepsPinnedBundle
+
+          - id: Speech-Models-OutdatedInstallUpgrade
+            title: >-
+              The ModelManagementSubsystem shall detect that an installed model was installed from
+              files that differ from those the model now declares, let a host see that an update is
+              available while the model stays installed and loadable, and upgrade the model when it
+              is downloaded again by installing the new files beside the old ones and switching to
+              them, keeping the old files active and usable until the switch and after any failure.
+            justification: |
+              A model's published files can change under the same model id (a revised Kokoro bundle).
+              Without detection, users stay on stale files indefinitely and only a manual forced
+              re-download repairs them; offline users and models already in use must keep working
+              until the upgrade has succeeded.
+            children:
+              - Speech-Models-SpeechModelStore-InstallPinsRecorded
+              - Speech-Models-SpeechModelStore-OutdatedDetection
+              - Speech-Models-SpeechModelStore-OutdatedLegacyManifest
+              - Speech-Models-SpeechModelStore-OutdatedStateQueryNeverThrows
+              - Speech-Models-SpeechModelStore-InstalledBundleNames
+              - Speech-Models-SpeechModelDownloader-OutdatedUpgrade
+              - Speech-Models-SpeechModelDownloader-OutdatedUpgradeKeepsPriorInstallOnFailure
+              - Speech-Models-SpeechModelDownloader-OutdatedUpgradeInfoDiagnostic
+              - Speech-Models-SpeechModelDownloader-OutdatedUpgradeRunsInstallHook
+              - Speech-Models-SpeechModelCatalog-UpdateAvailable
+              - Speech-Models-SpeechModelCatalog-StateWhileUpgrading
+              - Speech-Models-SpeechModelCatalog-BundleNames
+              - Speech-Models-SpeechModelDescriptor-UpdateAvailable
+            tests:
+              - SpeechModelStore_IsOutdated_RecordedPins_DetectsChangedAddedAndRemovedFiles
+              - SpeechModelStore_IsOutdated_LegacyInstall_UsesBundleLicenseProbe
+              - SpeechModelDownloader_DownloadAsync_InstalledButOutdated_UpgradesWithoutForceAndKeepsOldBundle
+              - SpeechModelDownloader_DownloadAsync_LegacyCurrentB1_UpgradesToB2SideBySideLegacyUntouched
+              - SpeechModelDownloader_DownloadAsync_OutdatedUpgradeOffline_ReportsNetworkBlockedAndKeepsOldActive
+              - SpeechModelCatalog_Enumerate_InstalledWithChangedPins_ReportsDownloadedWithUpdateAvailable
+              - SpeechModelCatalog_GetState_UpgradeInFlight_ReportsDownloadedAndUpdateAvailable
 
           - id: Speech-Models-DownloadDescriptors
             title: >-
@@ -993,7 +1109,7 @@ sections:
               - Speech-Models-SpeechModelDownloader-BundleInstall
             tests:
               - SpeechModelDownloader_DownloadAsync_BundleZipChecksumMismatch_ReportsChecksumMismatch
-              - SpeechModelDownloader_DownloadAsync_BundleExtractionFails_LeavesNoCurrentAndKeepsPriorInstall
+              - SpeechModelDownloader_DownloadAsync_BundleExtractionFails_LeavesNothingInstalledAndKeepsPriorInstall
               - SpeechModelBundleInstaller_InstallAsync_FileHashDiffersFromPinnedContents_ThrowsInvalidDataException
 
           - id: Speech-Models-ResumableDownload

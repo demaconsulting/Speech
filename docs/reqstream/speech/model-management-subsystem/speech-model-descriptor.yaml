@@ -80,3 +80,18 @@ sections:
                   - SpeechModelDescriptor_Constructor_ValidModel_ExposesModelAndPassthroughProperties
                   - SpeechModelDescriptor_Passthrough_NonDefaultLicense_MirrorsModel
                   - SpeechModelDescriptor_Passthrough_NonDefaultIdentity_MirrorsModelLive
+
+              - id: Speech-Models-SpeechModelDescriptor-UpdateAvailable
+                title: >-
+                  The SpeechModelDescriptor class shall carry whether an update is available for the
+                  model, false unless stated when it is built, accepting true only for a Downloaded
+                  model, and shall include it when comparing descriptors.
+                justification: |
+                  An installed model with a newer published version must be flagged alongside its
+                  still-usable Downloaded state; an update for a model that is not installed is a
+                  contradiction, and an unchanged flag must compare equal so hosts can detect a
+                  change between enumerations.
+                tests:
+                  - SpeechModelDescriptor_TwoArgConstructor_IsUpdateAvailableFalse
+                  - SpeechModelDescriptor_UpdateAvailableWithNonDownloadedState_Throws
+                  - SpeechModelDescriptor_Equality_IncludesUpdateAvailable

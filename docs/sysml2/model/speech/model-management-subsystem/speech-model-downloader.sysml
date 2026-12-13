@@ -25,7 +25,9 @@ package Speech_SpeechModelDownloader {
     part def SpeechModelDownloader {
         doc /* Queued (one-at-a-time) fetch-verify-install orchestration for a model download: uses an injected
              * IModelDownloadClient to fetch each file to a staging directory, verifies each file's SHA-256 checksum,
-             * and hands a fully-verified staging directory to SpeechModelStore for atomic swap - a corrupted,
+             * and hands a fully-verified staging directory to SpeechModelStore to be published as a side-by-side
+             * bundle and activated by an atomic pointer flip (an already-current model is a lock-free no-op, an
+             * outdated one is upgraded, and any failure keeps the old bundle active) - a corrupted,
              * partial, or checksum-mismatched download is never marked installed. An optional
              * SpeechModelDownloaderOptions.Mirror (a DownloadMirror) redirects every file's effective request URI
              * beneath a single internal mirror, resolved by an internal ResolveEffectiveUri helper, with the mirror's

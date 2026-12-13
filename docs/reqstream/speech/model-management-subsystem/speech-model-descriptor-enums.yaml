@@ -18,12 +18,14 @@ sections:
                 title: >-
                   SpeechModelRole, SpeechModelState, and SpeechModelAudioTagSupport shall each
                   declare exactly the fixed, small value set used by this library, with no
-                  "update available" model state.
+                  "update available" model state (an available update is reported separately from
+                  the state, by the model descriptor).
                 justification: |
                   This library's "model states are a fixed, small set" decision and the
                   declaration-shape-only scope of audio-tag support mean these enums must not
                   grow or shrink silently; a fixed set is what lets a host safely switch on every
-                  value.
+                  value, and keeping an outdated-but-installed model in the Downloaded state is what
+                  keeps it loadable for hosts that gate on that state.
                 tests:
                   - SpeechModelRole_Values_DeclaresRecognitionAndSynthesisOnly
                   - SpeechModelState_Values_DeclaresFixedStateSet

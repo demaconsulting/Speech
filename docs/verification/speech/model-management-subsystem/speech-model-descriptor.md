@@ -74,3 +74,12 @@ instance and state yield equal descriptors with consistent hash codes.
 ##### Descriptors for the same model in different states are not equal
 
 **Test**: `SpeechModelDescriptor_StateTransition_DifferentState_ProducesUnequalDescriptor`
+
+##### The update flag defaults to false and is rejected for a state other than Downloaded
+
+**Tests**: `SpeechModelDescriptor_TwoArgConstructor_IsUpdateAvailableFalse`,
+`SpeechModelDescriptor_UpdateAvailableWithNonDownloadedState_Throws`
+
+##### The update flag takes part in equality and hash codes
+
+**Test**: `SpeechModelDescriptor_Equality_IncludesUpdateAvailable`

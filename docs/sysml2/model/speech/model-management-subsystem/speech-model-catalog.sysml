@@ -16,7 +16,8 @@ package Speech_SpeechModelCatalog {
              * packages such as SpeechOnnxKokoro supply them) alongside each model's current install state, and
              * orchestrates downloading a known model by id through SpeechModelDownloader, layering
              * Downloading/FailedOrCorrupt tracking scoped to one catalog instance's lifetime on top of the store's
-             * bare installed/not-installed state. */
+             * bare installed/not-installed state, and reporting an available update (IsUpdateAvailable,
+             * GetInstalledBundleNames, GetCurrentBundleNames) while an outdated model stays Downloaded. */
 
         metadata info : SoftwareInfo {
             sourceFiles = ("src/DemaConsulting.Speech/ModelManagementSubsystem/SpeechModelCatalog.cs");
