@@ -140,8 +140,7 @@ internal static class CliticClassifier
 
         // A noun or name host is a contraction only when the next word says so
         var next = NextWord(data, text, tokens, index, CliticRole.SkipAfterS);
-        var contraction = (host is not null && data.IsCliticWord(CliticRole.ContractionHost, host))
-            || (next is not null && (data.IsCliticWord(CliticRole.PossessiveNext, next) || (next.Length >= 5 && next.EndsWith("ing", StringComparison.OrdinalIgnoreCase))));
+        var contraction = (host is not null && data.IsCliticWord(CliticRole.ContractionHost, host)) || (next is not null && NextSaysContraction(data, next));
         if (!contraction)
         {
             return CliticKind.Possessive;
@@ -149,6 +148,15 @@ internal static class CliticClassifier
 
         return next is not null && data.IsCliticWord(CliticRole.HasFollower, next) ? CliticKind.Has : CliticKind.Is;
     }
+
+    /// <summary>
+    ///     Tells whether the word after an <c>'s</c> says it is a contraction: a word that follows a possessive-or-contraction host, or a long <c>-ing</c> word.
+    /// </summary>
+    /// <param name="data">The word lists.</param>
+    /// <param name="next">The word after the clitic.</param>
+    /// <returns><see langword="true"/> when the word makes the clitic a contraction.</returns>
+    private static bool NextSaysContraction(NormalizationData data, string next) =>
+        data.IsCliticWord(CliticRole.PossessiveNext, next) || (next.Length >= 5 && next.EndsWith("ing", StringComparison.OrdinalIgnoreCase));
 
     /// <summary>
     ///     Finds the word after a clitic, skipping at most one of the given adverbs, without leaving the sentence.

@@ -800,6 +800,15 @@ internal static class WordReadings
     }
 
     /// <summary>
+    ///     Tells whether a word is two capital letters that are not an ambiguous acronym (a time-zone-like pair such as <c>ET</c> after a meridiem).
+    /// </summary>
+    /// <param name="cue">The context of the pass.</param>
+    /// <param name="word">The word.</param>
+    /// <returns><see langword="true"/> for a plain pair of capitals.</returns>
+    private static bool IsUnambiguousLetterPair(CueContext cue, string word) =>
+        word.Length == 2 && IsUpperLetters(word) && !(cue.Data.TryGetAcronym(word, out var acronym) && acronym.Ambiguous);
+
+    /// <summary>
     ///     Gets the role of the period of a meridiem (<c>p.m.</c>): a time-zone code (<c>EST</c>, <c>ET</c>) or a month or weekday after it continues the time, so the period never ends a sentence.
     /// </summary>
     /// <param name="cue">The context of the pass.</param>
@@ -811,7 +820,7 @@ internal static class WordReadings
         var next = WordAfter(cue, periodIndex + 1);
         var word = next >= 0 ? cue.Word(next) : string.Empty;
         var zone = cue.Data.TryGetZone(word, ZoneKind.Zone, out _);
-        var continues = next >= 0 && (cue.Data.TryGetCalendar(word, out _) || zone || (word.Length == 2 && IsUpperLetters(word) && !(cue.Data.TryGetAcronym(word, out var acronym) && acronym.Ambiguous)));
+        var continues = next >= 0 && (cue.Data.TryGetCalendar(word, out _) || zone || IsUnambiguousLetterPair(cue, word));
         return continues ? AbbreviationRole.Prefix : otherwise;
     }
 

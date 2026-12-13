@@ -149,8 +149,12 @@ internal static class DecisionTable
         var shape = cue[index].Shape;
         var opening = shape == PieceShape.Punct && cue.Word(index) == "(";
         reading = default;
-        return ((shape == PieceShape.Digits || opening) && TechnicalReadings.TryPhone(cue, index, out reading))
-            || ((shape == PieceShape.Mixed || opening) && TechnicalReadings.TryBracketedPhone(cue, index, out reading));
+        if ((shape == PieceShape.Digits || opening) && TechnicalReadings.TryPhone(cue, index, out reading))
+        {
+            return true;
+        }
+
+        return (shape == PieceShape.Mixed || opening) && TechnicalReadings.TryBracketedPhone(cue, index, out reading);
     }
 
     /// <summary>
@@ -242,7 +246,7 @@ internal static class DecisionTable
 
         // T-00.2 Three groups with the year last (4 digits, or 2 digits when every group is zero-padded or the separator is a
         // slash): the primary order first, even for a day that does not exist (2/30/2026)
-        var yearLast = third.Length == 4 || (third.Length == 2 && ((first.Length == 2 && second.Length == 2) || separator == '/'));
+        var yearLast = third.Length == 4 || (third.Length == 2 && NumericFacts.IsShortYearDate(first, second, separator));
         if (yearLast)
         {
             var primaryDayFirst = separator == '.' || cue.DateOrder == DateFieldOrder.DayFirst;
