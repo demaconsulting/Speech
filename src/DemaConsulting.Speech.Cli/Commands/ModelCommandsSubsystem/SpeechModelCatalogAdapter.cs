@@ -159,8 +159,8 @@ internal sealed class SpeechModelCatalogAdapter : ICliModelCatalog, IDisposable
         _catalog.Store.UninstallAsync(modelId, cancellationToken);
 
     /// <inheritdoc/>
-    public Task CleanUpLeftoversAsync(string modelId, CancellationToken cancellationToken) =>
-        _catalog.Store.CleanUpLeftoversAsync(modelId, cancellationToken);
+    public Task CleanUpLeftoversAsync(string modelId, bool includePrevious, CancellationToken cancellationToken) =>
+        _catalog.Store.CleanUpLeftoversAsync(modelId, includePrevious, cancellationToken);
 
     /// <inheritdoc/>
     public AudioFormat GetPreferredAudioFormat(SpeechModelDescriptor descriptor)

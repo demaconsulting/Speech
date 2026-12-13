@@ -48,7 +48,7 @@ public sealed class FakeCliModelCatalogTests
 
         // Act / Assert: both operations refuse an id that is not in the catalog
         await Assert.ThrowsAsync<ArgumentException>(() => catalog.UninstallAsync("missing", token));
-        await Assert.ThrowsAsync<ArgumentException>(() => catalog.CleanUpLeftoversAsync("missing", token));
+        await Assert.ThrowsAsync<ArgumentException>(() => catalog.CleanUpLeftoversAsync("missing", includePrevious: false, token));
     }
 
     /// <summary>
@@ -63,7 +63,7 @@ public sealed class FakeCliModelCatalogTests
 
         // Act
         await catalog.UninstallAsync(KnownModelId, token);
-        await catalog.CleanUpLeftoversAsync(KnownModelId, token);
+        await catalog.CleanUpLeftoversAsync(KnownModelId, includePrevious: true, token);
 
         // Assert: nothing is thrown and the model is still reported as not downloaded
         Assert.Equal(SpeechModelState.NotDownloaded, catalog.Enumerate().Single().State);

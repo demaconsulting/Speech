@@ -26,10 +26,11 @@ namespace DemaConsulting.Speech.Cli.Commands.ModelCommandsSubsystem;
 /// <summary>
 ///     Implements the <c>clean</c> subcommand: best-effort removes any leftover partial-install
 ///     or staging directories left behind by a prior interrupted download/install for one model,
-///     and reclaims superseded bundles (never the active or the previous one).
+///     and reclaims superseded bundles (never the active or the previous one); with
+///     <c>--previous</c> it also removes the previous bundle, leaving only the active one.
 /// </summary>
 /// <remarks>
-///     Per <see cref="SpeechModelStore.CleanUpLeftoversAsync"/>'s own documented behavior, this never
+///     Per <see cref="SpeechModelStore.CleanUpLeftoversAsync(string, bool, CancellationToken)"/>'s own documented behavior, this never
 ///     throws for a deletion that still fails (for example an open file handle); the leftover
 ///     directory is simply left in place for a future call to retry. It is always safe to call,
 ///     including for a model with nothing left to clean up.
@@ -70,21 +71,10 @@ internal static class CleanCommand
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(catalog);
 
-        var args = context.CommandArgs;
-        if (args.Count == 0)
-        {
-            throw new ArgumentException("clean requires a <modelId> argument.");
-        }
-
-        if (args.Count > 1)
-        {
-            throw new ArgumentException($"Unsupported argument '{args[1]}' for 'clean'.");
-        }
-
-        var modelId = args[0];
+        var modelId = ParseArguments(context.CommandArgs, out var includePrevious);
         try
         {
-            await catalog.CleanUpLeftoversAsync(modelId, cancellationToken).ConfigureAwait(false);
+            await catalog.CleanUpLeftoversAsync(modelId, includePrevious, cancellationToken).ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -93,6 +83,40 @@ internal static class CleanCommand
             return;
         }
 
-        context.WriteLine($"Cleaned up leftover files for model '{modelId}' (if any were present).");
+        context.WriteLine(includePrevious
+            ? $"Cleaned up leftover files and the previous bundle for model '{modelId}' (if any were present)."
+            : $"Cleaned up leftover files for model '{modelId}' (if any were present).");
+    }
+
+    /// <summary>
+    ///     Parses <c>clean</c>'s own arguments: one positional <c>&lt;modelId&gt;</c> and the optional
+    ///     <c>--previous</c> flag, in any order.
+    /// </summary>
+    /// <param name="args">The subcommand arguments following <c>clean</c>.</param>
+    /// <param name="includePrevious">Whether <c>--previous</c> was given.</param>
+    /// <returns>The model id.</returns>
+    /// <exception cref="ArgumentException">Thrown when no model id is given, or an unsupported argument is given.</exception>
+    private static string ParseArguments(IReadOnlyList<string> args, out bool includePrevious)
+    {
+        string? modelId = null;
+        includePrevious = false;
+
+        foreach (var arg in args)
+        {
+            if (arg == "--previous")
+            {
+                includePrevious = true;
+            }
+            else if (arg.StartsWith("--", StringComparison.Ordinal) || modelId is not null)
+            {
+                throw new ArgumentException($"Unsupported argument '{arg}' for 'clean'.");
+            }
+            else
+            {
+                modelId = arg;
+            }
+        }
+
+        return modelId ?? throw new ArgumentException("clean requires a <modelId> argument.");
     }
 }

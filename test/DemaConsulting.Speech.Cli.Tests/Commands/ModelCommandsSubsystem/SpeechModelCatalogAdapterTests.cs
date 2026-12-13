@@ -104,7 +104,8 @@ public sealed class SpeechModelCatalogAdapterTests : IDisposable
 
         // Act & Assert: neither call throws for a model with nothing installed
         await adapter.UninstallAsync(modelId, TestContext.Current.CancellationToken);
-        await adapter.CleanUpLeftoversAsync(modelId, TestContext.Current.CancellationToken);
+        await adapter.CleanUpLeftoversAsync(modelId, includePrevious: false, TestContext.Current.CancellationToken);
+        await adapter.CleanUpLeftoversAsync(modelId, includePrevious: true, TestContext.Current.CancellationToken);
         Assert.DoesNotContain(adapter.Enumerate(), descriptor => descriptor.State == SpeechModelState.Downloaded);
     }
 

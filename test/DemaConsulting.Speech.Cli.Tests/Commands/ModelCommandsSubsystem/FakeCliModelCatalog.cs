@@ -42,6 +42,9 @@ internal sealed class FakeCliModelCatalog : ICliModelCatalog
     /// <summary>Gets the ordered list of model ids passed to <see cref="CleanUpLeftoversAsync"/>.</summary>
     public List<string> CleanUpLeftoversCalls { get; } = [];
 
+    /// <summary>Gets the <c>includePrevious</c> value of each call recorded in <see cref="CleanUpLeftoversCalls"/>, in order.</summary>
+    public List<bool> CleanUpIncludePreviousCalls { get; } = [];
+
     /// <summary>Gets the ordered list of model ids passed to <see cref="DownloadAsync"/>.</summary>
     public List<string> DownloadCalls { get; } = [];
 
@@ -209,9 +212,10 @@ internal sealed class FakeCliModelCatalog : ICliModelCatalog
     }
 
     /// <inheritdoc/>
-    public async Task CleanUpLeftoversAsync(string modelId, CancellationToken cancellationToken)
+    public async Task CleanUpLeftoversAsync(string modelId, bool includePrevious, CancellationToken cancellationToken)
     {
         CleanUpLeftoversCalls.Add(modelId);
+        CleanUpIncludePreviousCalls.Add(includePrevious);
         cancellationToken.ThrowIfCancellationRequested();
         RequireKnownModel(modelId);
         if (CleanUpBlocksUntilCanceled)

@@ -96,13 +96,15 @@ internal interface ICliModelCatalog
 
     /// <summary>
     ///     Best-effort deletes any leftover partial-install/staging directories for a model, and
-    ///     bundles older than the previous one that no program has open.
+    ///     bundles older than the previous one that no program has open; optionally the previous
+    ///     bundle as well (never the active one).
     /// </summary>
     /// <param name="modelId">The model identifier. Must not be null, empty, or an invalid directory name.</param>
+    /// <param name="includePrevious">Whether the previous (rollback) bundle is removed too.</param>
     /// <param name="cancellationToken">A token observed before the cleanup starts.</param>
     /// <returns>A task that completes when the cleanup pass has finished.</returns>
     /// <exception cref="ArgumentException">Thrown when <paramref name="modelId"/> is null, empty, or not a valid directory name.</exception>
-    Task CleanUpLeftoversAsync(string modelId, CancellationToken cancellationToken);
+    Task CleanUpLeftoversAsync(string modelId, bool includePrevious, CancellationToken cancellationToken);
 
     /// <summary>
     ///     Resolves the preferred playback audio format for a synthesis-role model descriptor,
