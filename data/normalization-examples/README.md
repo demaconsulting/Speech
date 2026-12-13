@@ -178,3 +178,9 @@ the technical overview chapter "The Listening-Improvement Loop".
    entry fails the test.
 6. **Explain**: `speech-cli analyze --explain --text "..."` prints which idea and rule fired for each span and why a
    heteronym got its reading. Last, refresh the `current` column with `SPEECH_UPDATE_EXAMPLES=1` and review the diff.
+
+## Holdout
+
+`holdout.tsv` lists 10% of the rows (seeded random sample, method in its header) that are never used to tune the
+normalizer: do not read them while writing rules. The developer report (`SPEECH_EXAMPLES_REPORT=1`) prints their
+exact-match rate separately, so over-fitting to the other rows shows.

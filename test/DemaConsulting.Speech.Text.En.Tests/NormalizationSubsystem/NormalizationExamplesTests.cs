@@ -207,8 +207,9 @@ public sealed partial class NormalizationExamplesTests
         var examplesPath = FindExamplesFile();
         var folder = Path.GetDirectoryName(examplesPath) ?? throw new InvalidDataException("The examples file has no folder.");
         var reviewed = ReadReviewedIds(Path.Combine(folder, "ideas-review.tsv"));
-        var report = new StringBuilder("id\tinput\tideal\tactual\tmatch\tspans\tclean\n");
-        var counts = new int[4];
+        var holdout = ReadHoldoutIds(Path.Combine(folder, "holdout.tsv"));
+        var report = new StringBuilder("id\tinput\tideal\tactual\tmatch\tspans\tclean\tholdout\n");
+        var counts = new int[6];
 
         // Act: run the new engine over the unescaped input of every row, exactly as the snapshot test does for the old one
         var lines = File.ReadAllText(examplesPath, Encoding.UTF8).Split('\n');
@@ -225,7 +226,9 @@ public sealed partial class NormalizationExamplesTests
             var match = SameSpeech(actual, ideal);
             var clean = !reviewed.Contains(columns[0]);
             report.Append(columns[0]).Append('\t').Append(columns[1]).Append('\t').Append(columns[2]).Append('\t')
-                .Append(Escape(actual)).Append('\t').Append(match ? '1' : '0').Append('\t').Append(spans).Append('\t').Append(clean ? '1' : '0').Append('\n');
+                .Append(Escape(actual)).Append('\t').Append(match ? '1' : '0').Append('\t').Append(spans).Append('\t').Append(clean ? '1' : '0').Append('\t').Append(holdout.Contains(columns[0]) ? '1' : '0').Append('\n');
+            counts[4] += holdout.Contains(columns[0]) ? 1 : 0;
+            counts[5] += holdout.Contains(columns[0]) && match ? 1 : 0;
             counts[0]++;
             counts[1] += match ? 1 : 0;
             counts[2] += clean ? 1 : 0;
@@ -240,7 +243,7 @@ public sealed partial class NormalizationExamplesTests
         Assert.True(File.Exists(reportPath), "the report file was not written");
         var summary = string.Create(
             CultureInfo.InvariantCulture,
-            $"Examples report: exact match {counts[1]}/{counts[0]} ({Percent(counts[1], counts[0])}%), clean rows {counts[3]}/{counts[2]} ({Percent(counts[3], counts[2])}%), written to {reportPath}");
+            $"Examples report: exact match {counts[1]}/{counts[0]} ({Percent(counts[1], counts[0])}%), clean rows {counts[3]}/{counts[2]} ({Percent(counts[3], counts[2])}%), holdout {counts[5]}/{counts[4]} ({Percent(counts[5], counts[4])}%), written to {reportPath}");
         Console.WriteLine(summary);
         TestContext.Current.SendDiagnosticMessage(summary);
     }
@@ -272,6 +275,14 @@ public sealed partial class NormalizationExamplesTests
     private static HashSet<string> ReadReviewedIds(string path) =>
         File.Exists(path)
             ? File.ReadAllLines(path, Encoding.UTF8).Skip(1).Where(row => row.Length > 0).Select(row => row.Split('\t')[0]).ToHashSet(StringComparer.Ordinal)
+            : new HashSet<string>(StringComparer.Ordinal);
+
+    /// <summary>Reads the ids of the holdout file: rows that are never used to tune the normalizer (comment lines start with <c>#</c>, then the header <c>id</c>).</summary>
+    /// <param name="path">The holdout file; a missing file is an empty holdout.</param>
+    /// <returns>The ids.</returns>
+    private static HashSet<string> ReadHoldoutIds(string path) =>
+        File.Exists(path)
+            ? File.ReadAllLines(path, Encoding.UTF8).Where(row => row.Length > 0 && row[0] != '#' && row != "id").ToHashSet(StringComparer.Ordinal)
             : new HashSet<string>(StringComparer.Ordinal);
 
     /// <summary>Formats a part of a whole as a percentage with one decimal.</summary>

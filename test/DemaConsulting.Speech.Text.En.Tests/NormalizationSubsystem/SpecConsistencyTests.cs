@@ -79,6 +79,21 @@ public sealed partial class SpecConsistencyTests
         Assert.True(unknown.Count == 0, "idea ids that IDEAS.md does not define: " + string.Join(' ', unknown));
     }
 
+    /// <summary>Proves the holdout file lists existing, unique example ids and about ten percent of the corpus (rows kept out of tuning).</summary>
+    [Fact]
+    public void SpecConsistency_Holdout_IdsAreUniqueExistingExamplesOfAboutTenPercent()
+    {
+        // Arrange
+        var root = FindRepositoryRoot();
+        var ids = File.ReadLines(Path.Combine([root, .. SpecPath, "examples.tsv"])).Skip(1).Where(line => line.Length > 0).Select(line => line.Split('\t')[0]).ToHashSet(StringComparer.Ordinal);
+        var holdout = File.ReadAllLines(Path.Combine([root, .. SpecPath, "holdout.tsv"])).Where(line => line.Length > 0 && line[0] != '#' && line != "id").ToList();
+
+        // Assert
+        Assert.Equal(holdout.Count, holdout.Distinct(StringComparer.Ordinal).Count());
+        Assert.All(holdout, id => Assert.Contains(id, ids));
+        Assert.InRange(holdout.Count * 100.0 / ids.Count, 9.5, 10.5);
+    }
+
     /// <summary>Reads the rule ids of the decision table of IDEAS.md: <c>T-gg.n</c> for each numbered rule of a group, and <c>T-gg.default</c> for its last rule.</summary>
     /// <param name="path">The path of IDEAS.md.</param>
     /// <returns>The rule ids.</returns>
