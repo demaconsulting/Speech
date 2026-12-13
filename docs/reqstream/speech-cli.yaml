@@ -688,6 +688,10 @@ sections:
           - SpeechCli-ModelCommands-ModelEnumeration
           - SpeechCli-ModelCommands-StateConsistentAcrossInvocations
           - SpeechCli-ModelCommands-SynthesisModelAudioFormatRoleRefusal
+          - SpeechCli-ModelCommands-ListModelsUpdateAvailable
+          - SpeechCli-ModelCommands-ListModelsUpdateAvailableJson
+          - SpeechCli-ModelCommands-UpdateAvailableEnumeration
+          - SpeechCli-ModelCommands-UpdateAvailableReporting
         tests:
           - SpeechCli_ListModelsCommand_Invoked_ListsKnownModelsAsTable
           - SpeechCli_ListModelsCommandWithJsonFormat_Invoked_EmitsJsonArray
@@ -708,6 +712,7 @@ sections:
           - SpeechCli-ModelCommands-ModelInfoMissingId
           - SpeechCli-ModelCommands-ModelInfoExtraArgument
           - SpeechCli-ModelCommands-ModelInfoLicenseUrl
+          - SpeechCli-ModelCommands-ModelInfoUpdateAvailable
         tests:
           - SpeechCli_ModelInfoCommandWithUnknownId_Invoked_ReturnsCleanError
           - SpeechCli_ModelInfoCommandWithMissingArgument_Invoked_ReturnsCleanError
@@ -733,6 +738,8 @@ sections:
           - SpeechCli-ModelCommands-ProgressKilobyteLines
           - SpeechCli-ModelCommands-DownloadInstalled
           - SpeechCli-ModelCommands-DownloadUnexpectedFailure
+          - SpeechCli-ModelCommands-DownloadUpdate
+          - SpeechCli-ModelCommands-DownloadUpdateFailureKeepsInstall
           - SpeechCli-ModelCommands-DownloadUnknownModelRefused
           - SpeechCli-ModelCommands-OperationOutcomesReported
           - SpeechCli-ModelCommands-CompositionFailureReleasesResources

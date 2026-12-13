@@ -1,7 +1,8 @@
 ### CleanCommand
 
 **Purpose**: Implement `clean <modelId>`: best-effort removal of the partial-install and staging directories
-that an interrupted or failed download left behind for one model.
+that an interrupted or failed download left behind for one model, and of superseded bundles (never the active or
+the previous one; a bundle a program still has open is skipped and removed by a later `clean`).
 
 **Data Model**: None; the single positional argument is the model id.
 

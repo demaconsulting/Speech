@@ -2,7 +2,8 @@ package SpeechCli_ICliModelCatalog {
     private import SoftwareItemMetadata::*;
 
     part def ICliModelCatalog {
-        doc /* CLI-owned seam for enumerating known models, downloading, and asynchronously uninstalling and cleaning
+        doc /* CLI-owned seam for enumerating known models (including whether an installed model has an update
+             * available, with its installed and current bundle names), downloading, and asynchronously uninstalling and cleaning
              * up leftovers by id (UninstallAsync/CleanUpLeftoversAsync), so every command can be tested against
              * controlled catalog data with no network access. Also the single seam point extended by
              * SynthesisCommandSubsystem/RecognitionCommandSubsystem with async engine-loading members

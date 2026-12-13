@@ -14,7 +14,9 @@ triggers a download, so no network access is needed. The engine and format membe
 
 #### Acceptance Criteria
 
-The adapter is verified when the compiled-in models (including the voice-cloning model) are listed, the
+The adapter is verified when the compiled-in models (including the voice-cloning model) are listed, an
+installed model whose bundle is older than the current one is reported with an update available and the
+installed and current bundle names, the
 voice-cloning model and the voice commands see the same voices, a damaged voice file does not break
 listing or model use, separate adapters over one root report the same state, uninstall and cleanup of a never-installed
 model or pack are safe no-ops, an unknown model id
@@ -35,6 +37,21 @@ model id prefix) are present and all are `NotDownloaded`.
 **Scenario**: `UninstallAsync` and `CleanUpLeftoversAsync` are called for a known, never-installed model.
 
 **Expected**: Neither throws.
+
+##### SpeechModelCatalogAdapter_LegacyOlderBundleInstall_ReportsUpdateAndBundleNames
+
+**Scenario**: The temporary store holds a Kokoro install with a legacy (pin-less) manifest whose
+`licenses/` folder names the older `kokoro-en-v1.0-int8-b1` bundle.
+
+**Expected**: `Enumerate` reports the model as `Downloaded` with `IsUpdateAvailable`, `GetInstalledBundleNames`
+returns the older bundle name and `GetCurrentBundleNames` returns a non-empty list that does not contain it.
+
+##### SpeechModelCatalogAdapter_BundleNames_NotInstalledOrUnknown_ReturnEmptyOrThrow
+
+**Scenario**: `GetInstalledBundleNames` is called for a known, never-installed model and `GetCurrentBundleNames`
+for an unknown id.
+
+**Expected**: The first returns an empty list; the second throws `ArgumentException`.
 
 ##### SpeechModelCatalogAdapter_DownloadAsync_UnknownModelId_ThrowsArgumentException
 

@@ -26,9 +26,9 @@ a healthy state on the current machine.
 | --- | --- |
 | `list-models` | List known models, optionally filtered by role or download state |
 | `model-info <modelId>` | Show full detail for one known model |
-| `download <modelId> [<modelId>...]` | Download one or more models into the local model store |
+| `download <modelId> [<modelId>...]` | Download models, or update an installed one (see "Updating models") |
 | `uninstall <modelId>` | Remove a downloaded model's files, keeping its catalog entry |
-| `clean <modelId>` | Best-effort remove leftover partial-install artifacts for a model (not a full uninstall) |
+| `clean <modelId>` | Best-effort remove leftover partial-install artifacts and superseded bundles for a model (not a full uninstall) |
 | `list-voices` | List reference voices (id, source) for the voice-cloning model, as a table or JSON |
 | `voices packs\|install [--no-emotions]\|uninstall` | List, download, or remove the optional reference-voice pack |
 | `list-devices` | List capture and/or playback audio devices |
@@ -123,6 +123,31 @@ Readings
 The confidences, scores and term names come from the embedded heteronym model and change with it. The explanation is a
 faithful copy of the analysis, not an approximation: the spans and readings are the ones the analyzer annotates for the
 same text.
+
+## Updating models
+
+A model's published files can change under the same model id (for example the Kokoro model moved from the
+`kokoro-en-v1.0-int8-b1` bundle to `kokoro-en-v1.0-int8-b2`). `speech-cli list-models` shows an installed model that
+was installed from older files as `Downloaded (update available)`; with `--format json` each model carries a boolean
+`UpdateAvailable` member (the `State` value stays `Downloaded`, and `--state downloaded` still includes the model).
+`speech-cli model-info <modelId>` prints the `Installed Bundle` and, when an update is available, the `Current Bundle`.
+
+Run `speech-cli download <modelId>` to upgrade such a model. No `--force` is needed: the command prints
+`Updating model '<id>' (installed: <bundle>, current: <bundle>)...` and, when done,
+`Model '<id>' updated successfully. The previous bundle is kept per the retention policy.`
+The new bundle is installed beside the old one and only then made active, so the model that was already installed stays
+installed and usable until the new bundle has been downloaded and verified: a failed or offline update reports
+`failed to update`, exits non-zero, and leaves the installed model working, and a program that has the model loaded
+keeps working while the update runs. Installs made by earlier versions of the library record no file pins; they are
+judged by the bundle folder they contain, an install that cannot be judged is treated as up to date, and an upgrade
+leaves the earlier install's files untouched.
+
+**Disk usage.** After an update the store keeps the previous bundle next to the active one, so a model can occupy up to
+about twice its size (the Chatterbox Turbo model is several gigabytes). `speech-cli clean <modelId>` reclaims bundles
+older than the previous one (a bundle a running program still has open is skipped and removed by a later `clean`), and
+`speech-cli uninstall <modelId>` removes every bundle of the model. `--force` is only for repairing a damaged
+installation: it uninstalls the model (including the retained previous bundle) and downloads it again even when it is
+current. Rolling back to the previous bundle is not exposed by the CLI.
 
 ## Worked Examples
 

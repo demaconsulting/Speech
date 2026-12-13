@@ -65,6 +65,24 @@ sections:
               - SpeechModelCatalogAdapter_UninstallAndCleanUpLeftovers_NeverInstalledModel_DoNotThrow
               - SpeechModelCatalogAdapter_DownloadAsync_UnknownModelId_ThrowsArgumentException
 
+          - id: SpeechCli-ModelCommands-UpdateAvailableReporting
+            title: >-
+              The tool shall let an operator see which installed models are out of date and
+              upgrade them with `download`, while an out-of-date model stays installed and
+              usable.
+            tags: [subsystem]
+            justification: |
+              A model's published bundle can change under the same id. Operators need to see
+              which installs are stale, update them without `--force`, and keep working offline
+              with the old install when the update cannot be fetched. The detection itself is
+              the library's; the commands only present it.
+            tests:
+              - ListModelsCommand_Run_UpdateAvailable_ShowsStateSuffixInTable
+              - ModelInfoCommand_Run_UpdateAvailable_PrintsInstalledAndCurrentBundle
+              - DownloadCommand_RunAsync_OutdatedModel_UpgradesWithoutForceAndReportsUpdating
+              - DownloadCommand_RunAsync_OutdatedModelUpgradeFails_ReportsOldInstallRemainsUsable
+              - SpeechModelCatalogAdapter_LegacyOlderBundleInstall_ReportsUpdateAndBundleNames
+
           - id: SpeechCli-ModelCommands-StateConsistentAcrossInvocations
             title: >-
               The tool shall report the same model install state in separate invocations that

@@ -178,6 +178,7 @@ sections:
           access.
         children:
           - SpeechDemo-ModelCatalog-ModelDownload
+          - SpeechDemo-ModelCatalog-ModelUpdate
         tests:
           - SpeechDemo_SystemIntegration_DownloadListedModel_ShowsInstalledOutcome
 

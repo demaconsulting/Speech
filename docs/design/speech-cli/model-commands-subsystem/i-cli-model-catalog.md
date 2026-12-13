@@ -13,6 +13,7 @@ CLI owns the seam instead, mirroring the pattern the demo application uses for t
 | Group | Members |
 | --- | --- |
 | Model management | `Enumerate`, `DownloadAsync`, `UninstallAsync`, `CleanUpLeftoversAsync` |
+| Bundle names | `GetInstalledBundleNames`, `GetCurrentBundleNames` |
 | Format and engine | `GetPreferredAudioFormat`, `CreateSynthesizerEngineAsync`, `CreateRecognizerEngineAsync` |
 | Reference voices: browse | `VoicePacks`, `UserVoicesDirectory`, `EnumerateVoices`, `GetVoicePackState` |
 | Reference voices: manage | `VoicePackHasEmotionsAsync`, `InstallVoicePackAsync`, `UninstallVoicePackAsync` |
@@ -20,10 +21,18 @@ CLI owns the seam instead, mirroring the pattern the demo application uses for t
 **Key Methods**:
 
 - **Enumerate()**: Returns a snapshot of every known model with its current install state. Never null and
-  never throws; the list may be empty.
+  never throws; the list may be empty. An installed model whose current bundle changed since it was installed is
+  `Downloaded` with `SpeechModelDescriptor.IsUpdateAvailable` set; it stays loadable.
+- **GetInstalledBundleNames(modelId)** and **GetCurrentBundleNames(modelId)**: The bundle names of the active
+  installed copy of a model (empty when it is not installed or records none), and the bundle names the library
+  currently publishes (the latest ones) for a known model. `list-models`/`model-info`/`download` use them to say
+  which bundle is installed and which is current. An invalid or unknown id is an `ArgumentException`.
 - **DownloadAsync(modelId, progress, cancellationToken)**: Downloads, verifies and installs a known model and
   returns the outcome. Throws `ArgumentException` for an id that matches no known model and
-  `OperationCanceledException` on cancellation; an already-installed model is a no-op.
+  `OperationCanceledException` on cancellation; an already-installed model whose pins are unchanged is a no-op,
+  while an installed model with an update available is upgraded side by side (the new bundle is installed beside
+  the old one and made active only once verified; the old bundle stays usable after any failure and is kept as the
+  previous bundle per the store's retention policy).
 - **UninstallAsync(modelId, cancellationToken)** and **CleanUpLeftoversAsync(modelId, cancellationToken)**:
   Remove a model's installed content, or best-effort delete its leftover staging directories. Both throw
   `ArgumentException` for an invalid id and treat a model with nothing to remove as a successful no-op.

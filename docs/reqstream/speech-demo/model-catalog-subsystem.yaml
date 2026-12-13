@@ -77,6 +77,22 @@ sections:
             tests:
               - ModelCatalogViewModel_DownloadAsync_Installed_MarksModelDownloaded
 
+          - id: SpeechDemo-ModelCatalog-ModelUpdate
+            title: >-
+              The ModelCatalogSubsystem shall show a user which installed models have an update
+              available and let the user update them, keeping the installed model usable when
+              the update fails.
+            justification: |
+              A model's published files can change under the same id; the user needs to see that
+              an install is out of date and update it from the panel, without losing the working
+              install if the update cannot complete.
+            children:
+              - SpeechDemo-Models-UpdateAvailablePresentation
+              - SpeechDemo-Models-UpdateAvailableDownload
+              - SpeechDemo-Models-UpdateFailureKeepsInstalled
+            tests:
+              - ModelCatalogViewModel_DownloadAsync_UpdateAvailableModel_DownloadsAndClearsFlag
+
           - id: SpeechDemo-ModelCatalog-MirrorRedirection
             title: >-
               The ModelCatalogSubsystem shall let a user redirect model downloads to a mirror

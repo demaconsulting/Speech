@@ -10,7 +10,10 @@ their concrete type.
 
 - **Run(context)**: Creates the catalog through `CliModelCatalogFactory` and delegates to the overload below.
 - **Run(context, catalog)**: Requires exactly one positional argument, looks it up in `catalog.Enumerate()` by
-  ordinal id comparison and writes the model. The output lists id, display name, role, state, license name
+  ordinal id comparison and writes the model. The output lists id, display name, role, state (shown as
+  `Downloaded (update available)` when the descriptor has `IsUpdateAvailable` set), then, for an installed model
+  whose installed bundle names are known, an `Installed Bundle:` line (from `GetInstalledBundleNames`) and, only
+  when an update is available, a `Current Bundle:` line (from `GetCurrentBundleNames`), then license name
   (followed by the URL in parentheses only when there is one; a model without a license URL prints the name alone) and
   audio-tag support, then each parameter: a `NumericParameter` prints its
   kind (integer or numeric), min, max, step, default and unit, formatted with the invariant culture so the

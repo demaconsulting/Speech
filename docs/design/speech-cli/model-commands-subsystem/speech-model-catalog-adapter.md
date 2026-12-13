@@ -25,7 +25,8 @@ keeping any model state of its own.
   disposes the
   voice library (when created) and the catalog it had already created and rethrows, so a failed composition leaks
   nothing.
-- **Enumerate() / DownloadAsync(...)**: Forward to the catalog.
+- **Enumerate() / GetInstalledBundleNames(...) / GetCurrentBundleNames(...) / DownloadAsync(...)**: Forward to
+  the catalog.
 - **UninstallAsync(...) / CleanUpLeftoversAsync(...)**: Forward to the catalog's `Store.UninstallAsync` and
   `Store.CleanUpLeftoversAsync`.
 - **GetPreferredAudioFormat(...) / CreateSynthesizerEngineAsync(...) / CreateRecognizerEngineAsync(...)**:

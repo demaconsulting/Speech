@@ -7,8 +7,8 @@ package SpeechDemo_ModelCatalogViewModel {
 
     part def ModelCatalogViewModel {
         doc /* Presentation state for the catalog panel: the model rows, the selected row, the refresh and download
-             * commands, the mirror-settings fields and apply command, and the explanatory empty-catalog message, and
-             * the reference voice pack rows with their install and remove commands. */
+             * (or update) commands, the mirror-settings fields and apply command, and the explanatory empty-catalog
+             * message, and the reference voice pack rows with their install and remove commands. */
 
         metadata info : SoftwareInfo {
             sourceFiles = ("src/DemaConsulting.Speech.Demo/ModelCatalogSubsystem/ModelCatalogViewModel.cs");

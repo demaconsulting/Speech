@@ -5,8 +5,8 @@ package SpeechCli_ModelInfoCommand {
     private import SpeechCli_ICliModelCatalog::*;
 
     part def ModelInfoCommand {
-        doc /* Implements model-info: prints a known model's full identity and parameter surface, or a clean error for
-             * an unrecognized model id. */
+        doc /* Implements model-info: prints a known model's full identity, installed and current bundle, and
+             * parameter surface, or a clean error for an unrecognized model id. */
 
         metadata info : SoftwareInfo {
             sourceFiles = ("src/DemaConsulting.Speech.Cli/Commands/ModelCommandsSubsystem/ModelInfoCommand.cs");
