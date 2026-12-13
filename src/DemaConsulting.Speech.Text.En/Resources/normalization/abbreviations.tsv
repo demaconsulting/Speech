@@ -72,7 +72,7 @@ Pt.	Point	prefix	yes	next-cap	place; Pt. Reyes
 Ft.	Fort	prefix	yes	next-cap+prev-not-number	'5 ft.' is a unit
 Mr	Mister	prefix	yes	next-cap	periodless title
 Mrs	Missus	prefix	yes	next-cap	periodless title
-Ms	Miz	prefix	yes	next-cap	periodless title
+Ms	Miz	prefix	yes	-	periodless title; not a word, so it expands before a lower-case word too
 Messrs	Messieurs	prefix	yes	next-cap	periodless title
 Prof	Professor	prefix	yes	next-cap	periodless title
 Dr	Doctor	prefix	yes	next-cap	periodless title

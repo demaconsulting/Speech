@@ -506,6 +506,13 @@ internal sealed class AlignedTextBuilder
     }
 
     /// <summary>
+    ///     Tells whether the most recent suppressed break lies at <paramref name="offset"/>.
+    /// </summary>
+    /// <param name="offset">The offset of a token's first character.</param>
+    /// <returns><see langword="true"/> when the tokenizer's break before that token was removed.</returns>
+    internal bool IsBreakSuppressed(int offset) => _suppressedBreaks.Count > 0 && _suppressedBreaks[^1] == offset;
+
+    /// <summary>
     ///     Records the classification of one clitic token.
     /// </summary>
     /// <param name="mark">The classification.</param>

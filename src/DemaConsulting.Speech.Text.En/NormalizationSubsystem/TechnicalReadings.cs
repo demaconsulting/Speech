@@ -177,7 +177,7 @@ internal static class TechnicalReadings
             progress = PhoneState(groups, plus);
         }
 
-        var open = progress == PhoneProgress.Partial && plus && groups.Count >= 3 && groups.Exists(group => group.Length >= 3);
+        var open = progress == PhoneProgress.Partial && plus && groups.Count >= 3 && (groups.Exists(group => group.Length >= 3) || groups.Sum(group => group.Length) >= 10);
         if (progress != PhoneProgress.Complete && !open)
         {
             return false;
@@ -199,6 +199,47 @@ internal static class TechnicalReadings
         }
 
         reading = new Reading("I-21", "T-04.3", last - index + 1, spans);
+        return true;
+    }
+
+    /// <summary>
+    ///     Reads a phone number written as one chunk with a bracketed area code (I-21): <c>(234)-567-8901</c>, <c>(234)567-8901</c>, <c>1-(234)-567-8901</c>,
+    ///     from the piece or from the opening bracket before it.
+    /// </summary>
+    /// <param name="cue">The context of the pass.</param>
+    /// <param name="index">The index of the mixed piece or of the opening bracket touching it.</param>
+    /// <param name="reading">The reading, when the text is such a number.</param>
+    /// <returns><see langword="true"/> for an optional 1, a bracketed area code and the groups of 3 and 4 digits.</returns>
+    internal static bool TryBracketedPhone(CueContext cue, int index, out Reading reading)
+    {
+        reading = default;
+        var open = cue[index].Shape == PieceShape.Punct && index + 1 < cue.Count && cue.TouchesNext(index);
+        var last = open ? index + 1 : index;
+        if (cue[last].Shape != PieceShape.Mixed)
+        {
+            return false;
+        }
+
+        var rest = (open ? "(" + cue.Word(last) : cue.Word(last)).AsSpan();
+        var country = rest.StartsWith("1-", StringComparison.Ordinal);
+        rest = country ? rest[2..] : rest;
+        if (rest.Length < 13 || rest[0] != '(' || rest[4] != ')')
+        {
+            return false;
+        }
+
+        var area = rest[1..4];
+        rest = rest[5..];
+        rest = rest[0] == '-' ? rest[1..] : rest;
+        if (rest.Length != 8 || rest[3] != '-' || area.IndexOfAnyExceptInRange('0', '9') >= 0 || rest[..3].IndexOfAnyExceptInRange('0', '9') >= 0 || rest[4..].IndexOfAnyExceptInRange('0', '9') >= 0)
+        {
+            return false;
+        }
+
+        var tail = new[] { area.ToString(), rest[..3].ToString(), rest[4..].ToString() };
+        var groups = country ? new[] { "1" }.Concat(tail).ToArray() : tail;
+        var start = cue[index].Start;
+        reading = Reading.Say("I-21", "T-04.3", NormalizationKind.Number, start, cue[last].End - start, Phone(groups, plus: false, cue.Data), last - index + 1);
         return true;
     }
 

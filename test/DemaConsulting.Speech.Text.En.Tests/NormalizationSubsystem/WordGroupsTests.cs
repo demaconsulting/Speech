@@ -43,6 +43,11 @@ public sealed class WordGroupsTests
     [InlineData("II. Methods and materials", 0, "T-12.1", "two")]
     [InlineData("Henry V. Smith owns it.", 1, "T-10.8", "V")]
     [InlineData("He had an IV drip.", 3, "T-10.9", "I V")]
+    [InlineData("The Classes III apply.", 2, "T-09.3", "three")]
+    [InlineData("Vol. II is missing.", 2, "T-09.3", "two")]
+    [InlineData("Ohalo III is new.", 1, "T-09.7", "three")]
+    [InlineData("Copyright MMXXVI by us.", 1, "T-09.7", "twenty twenty six")]
+    [InlineData("John Smith Jr. III signed.", 4, "T-09.2", "the third")]
     public void WordGroups_RomanRules_Numeral_IsReadByItsContext(string text, int index, string rule, string spoken)
     {
         // Act
@@ -75,6 +80,16 @@ public sealed class WordGroupsTests
     [InlineData("J. Smith left.", 0, "T-10.8", "J")]
     [InlineData("A MIX tape.", 1, "T-10.7", "")]
     [InlineData("KYBXQ rules.", 0, "T-10.9", "K Y B X Q")]
+    [InlineData("The Dr. said hello.", 1, "T-10.6", "Doctor")]
+    [InlineData("Ring Dr. A. Patel now.", 1, "T-10.6", "Doctor")]
+    [InlineData("They Dr. said so.", 1, "T-10.6", "Doctor")]
+    [InlineData("Ms alone is fine.", 0, "T-10.6", "Miz")]
+    [InlineData("He lives at 14 St. Louis Ave. now.", 4, "T-10.6", "Saint")]
+    [InlineData("He lives in Austin TX, too.", 4, "T-10.6", "Texas")]
+    [InlineData("Winds NW 10 to 15 mph.", 1, "T-10.6", "northwest")]
+    [InlineData("Flights to SE Asia resume.", 2, "T-10.6", "Southeast")]
+    [InlineData("The fbi raided it.", 1, "T-10.2", "F B I")]
+    [InlineData("It is Cork and/or Kerry.", 3, "T-10.7", "and or")]
     [InlineData("The GLORP rules.", 1, "T-10.default", "")]
     public void WordGroups_AbbreviationOrWordRules_Word_IsExpandedSpelledOrLeft(string text, int index, string rule, string spoken)
     {
@@ -124,6 +139,12 @@ public sealed class WordGroupsTests
     [InlineData("The prefix COVID- is common.", 2, "T-11.5", "")]
     [InlineData("A well-known fact.", 1, "T-11.6", "")]
     [InlineData("Wait -- stop.", 1, "T-11.3", "dash dash")]
+    [InlineData("It rose in mid-1990s.", 3, "T-11.5", "nineteen nineties")]
+    [InlineData("Ships win-x64 builds.", 1, "T-11.5", "X sixty four")]
+    [InlineData("Pass speech-cli now.", 1, "T-11.5", "C L I")]
+    [InlineData("It was pre-WW2 era.", 2, "T-11.5", "World War Two")]
+    [InlineData("Use Epi-X today.", 1, "T-11.6", "")]
+    [InlineData("See UTC-5 now.", 1, "T-11.5", "U T C minus five")]
     public void WordGroups_HyphensRules_Hyphen_IsSilentDashedOrKept(string text, int index, string rule, string spoken)
     {
         // Act
@@ -179,7 +200,13 @@ public sealed class WordGroupsTests
     [InlineData("He said C# rocks.", 2, "T-14.5", "C sharp")]
     [InlineData("Follow @NASA now.", 1, "T-14.5", "at NASA")]
     [InlineData("It is 6'2\" tall.", 2, "T-14.5", "six foot two")]
-    [InlineData("A 5-km-long trail.", 1, "T-14.5", "five kilometer")]
+    [InlineData("A 5-km-long trail.", 1, "T-14.5", "five kilometer long")]
+    [InlineData("A 12-year-old girl won.", 1, "T-14.5", "twelve year old")]
+    [InlineData("Wait about.--It ends.", 1, "T-14.default", "")]
+    [InlineData("The .TONIGHT...Clear sky.", 1, "T-14.default", "")]
+    [InlineData("Ping http://127.0.0.1/ now.", 1, "T-14.2", "H T T P colon slash slash one two seven dot zero dot zero dot one slash")]
+    [InlineData("Mail INFO@EXAMPLE.COM now.", 1, "T-14.2", "INFO at EXAMPLE dot COM")]
+    [InlineData("Mail a..b@example.com now.", 1, "T-14.2", "a dot dot b at example dot com")]
     public void WordGroups_DialectRules_Piece_IsReadByItsDialect(string text, int index, string rule, string spoken)
     {
         // Act
@@ -241,7 +268,8 @@ public sealed class WordGroupsTests
     /// <param name="rule">The expected rule.</param>
     /// <param name="spoken">The expected words.</param>
     [Theory]
-    [InlineData("Call getUserId now.", 1, "T-18.3", "get User I D")]
+    [InlineData("Call getUserId now.", 1, "T-18.3", "get user I D")]
+    [InlineData("Use StreamReader now.", 1, "T-18.3", "stream reader")]
     [InlineData("Use macOS here.", 1, "T-18.1", "mac O S")]
     [InlineData("The msADV flag.", 1, "T-18.default", "M S A D V")]
     [InlineData("Use iPhone now.", 1, "T-18.default", "")]

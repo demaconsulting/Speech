@@ -123,6 +123,7 @@ public sealed class SpanClassifierTests
     [InlineData("example.com", "example.com/Domain")]
     [InlineData("settings.json", "settings.json/Domain")]
     [InlineData("my-site.dev", "my-site.dev/Domain")]
+    [InlineData("about.--It", "about.--It/Mixed")]
     [InlineData("https://example.com/a", "https://example.com/a/Url")]
     [InlineData("www.example.com", "www.example.com/Url")]
     [InlineData("name@example.com", "name@example.com/Email")]

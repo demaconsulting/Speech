@@ -9,6 +9,16 @@ namespace DemaConsulting.Speech.Text.En.NormalizationSubsystem;
 /// </summary>
 internal static class NumericReadings
 {
+    /// <summary>The vulgar fraction glyphs and, in the same order, the numerator and denominator each stands for.</summary>
+    private const string VulgarGlyphs = "\u00BD\u2153\u2154\u00BC\u00BE\u2155\u2156\u2157\u2158\u2159\u215A\u215B\u215C\u215D\u215E";
+
+    /// <summary>The superscript digits <c>⁰</c> to <c>⁹</c>, at the index of the digit.</summary>
+    private const string Superscripts = "\u2070\u00B9\u00B2\u00B3\u2074\u2075\u2076\u2077\u2078\u2079";
+
+    /// <summary>The numerators and denominators of <see cref="VulgarGlyphs"/>.</summary>
+    private static readonly (string Top, string Bottom)[] VulgarParts =
+        [("1", "2"), ("1", "3"), ("2", "3"), ("1", "4"), ("3", "4"), ("1", "5"), ("2", "5"), ("3", "5"), ("4", "5"), ("1", "6"), ("5", "6"), ("1", "8"), ("3", "8"), ("5", "8"), ("7", "8")];
+
     /// <summary>
     ///     Tells whether four digits are a valid 24-hour time: an hour from 0 to 24 and a minute from 0 to 59.
     /// </summary>
@@ -201,6 +211,131 @@ internal static class NumericReadings
         }
 
         return bottom == 0 ? Verbalizers.Cardinal(top) + " over zero" : Verbalizers.Fraction(top, bottom, data, mixed);
+    }
+
+    /// <summary>
+    ///     Tells whether a character is a vulgar fraction glyph (<c>½</c>, <c>⅔</c>).
+    /// </summary>
+    /// <param name="c">The character.</param>
+    /// <returns><see langword="true"/> for a glyph of the list.</returns>
+    internal static bool IsVulgar(char c) => VulgarGlyphs.Contains(c, StringComparison.Ordinal);
+
+    /// <summary>
+    ///     Reads a fraction written with a glyph (<c>½</c>, <c>5½</c>, <c>-½</c>, <c>62½%</c>) or a fraction slash (<c>1⁄2</c>): the fraction, after a whole number
+    ///     "and" and the mixed form (I-33, Q10).
+    /// </summary>
+    /// <param name="text">The text of the piece: an optional sign, the digits of a whole number, the glyph or the two digit groups of the slash, an optional percent sign.</param>
+    /// <param name="data">The word lists (the named denominators).</param>
+    /// <param name="afterWhole">Whether a whole number was written as the piece before (<c>3 ½</c>).</param>
+    /// <returns>The words, or <see langword="null"/> when the text is no such fraction.</returns>
+    internal static string? Vulgar(string text, NormalizationData data, bool afterWhole)
+    {
+        var sign = text.Length > 0 && text[0] is '-' or '+' or '\u00B1' ? text[0] : '\0';
+        var body = sign == '\0' ? text : text[1..];
+        var percent = body.EndsWith('%');
+        body = percent ? body[..^1] : body;
+        var cut = 0;
+        while (cut < body.Length && char.IsAsciiDigit(body[cut]))
+        {
+            cut++;
+        }
+
+        var whole = body[..cut];
+        var rest = body[cut..];
+        (string Top, string Bottom) parts;
+        if (rest.Length == 1 && VulgarGlyphs.IndexOf(rest[0]) is >= 0 and var at)
+        {
+            parts = VulgarParts[at];
+        }
+        else if (rest.Length > 1 && rest[0] == '\u2044' && whole.Length > 0 && rest.Skip(1).All(char.IsAsciiDigit))
+        {
+            (parts, whole) = ((whole, rest[1..]), string.Empty);
+        }
+        else
+        {
+            return null;
+        }
+
+        var fraction = Fraction(parts.Top, parts.Bottom, data, mixed: whole.Length > 0 || afterWhole);
+        var lead = afterWhole ? "and " : string.Empty;
+        var words = whole.Length > 0 ? Value(whole) + " and " + fraction : lead + fraction;
+        var signWords = sign switch { '-' => "minus ", '+' => "plus ", '\u00B1' => "plus or minus ", _ => string.Empty };
+        return signWords + words + (percent ? " percent" : string.Empty);
+    }
+
+    /// <summary>
+    ///     Reads an amount with a per mille sign glued behind it (I-30): <c>35‰</c> is "thirty five per mille".
+    /// </summary>
+    /// <param name="text">The text of the piece.</param>
+    /// <returns>The words, or <see langword="null"/> when the text is no such amount.</returns>
+    internal static string? PerMille(string text)
+    {
+        var body = text.Length > 1 && text[^1] == '\u2030' ? text[..^1] : string.Empty;
+        var plain = body.Length > 0 && char.IsAsciiDigit(body[0]) && char.IsAsciiDigit(body[^1]) && body.Count(c => c == '.') <= 1 && body.All(c => char.IsAsciiDigit(c) || c == '.');
+        return plain ? Amount(body) + " per mille" : null;
+    }
+
+    /// <summary>
+    ///     Reads an abbreviated year (I-28, Q20): an apostrophe and two digits, as written with no century: <c>'77</c> is "seventy seven", <c>'05</c> "oh five", <c>'00</c> "zero zero".
+    /// </summary>
+    /// <param name="text">The text of the piece.</param>
+    /// <returns>The words, or <see langword="null"/> when the text is no abbreviated year.</returns>
+    internal static string? AbbreviatedYear(string text)
+    {
+        if (text.Length != 3 || text[0] is not ('\'' or '\u2019') || !char.IsAsciiDigit(text[1]) || !char.IsAsciiDigit(text[2]))
+        {
+            return null;
+        }
+
+        if (text[1] != '0')
+        {
+            return Verbalizers.Cardinal(text.AsSpan(1));
+        }
+
+        return text[2] == '0' ? "zero zero" : "oh " + Verbalizers.Cardinal(text.AsSpan(2));
+    }
+
+    /// <summary>
+    ///     Reads a power written in one piece (I-44, R30): <c>x²</c>, <c>x^2</c>, <c>5²</c>, <c>10⁶</c>, <c>2^n</c>, <c>10^-3</c>, <c>2**10</c>: the base, then "squared", "cubed"
+    ///     or "to the" and an ordinal; a letter exponent is said as written.
+    /// </summary>
+    /// <param name="text">The text of the piece: a base of digits or one or two letters, then a caret, two stars or superscript digits, then the exponent.</param>
+    /// <returns>The words, or <see langword="null"/> when the text is no such power.</returns>
+    internal static string? Power(string text)
+    {
+        var cut = text.IndexOf('^');
+        var width = 1;
+        if (cut < 0)
+        {
+            cut = text.IndexOf("**", StringComparison.Ordinal);
+            width = 2;
+        }
+
+        var superscript = cut < 0 && text.Length > 1 ? Superscripts.IndexOf(text[^1]) : -1;
+        if (cut <= 0 && superscript < 0)
+        {
+            return null;
+        }
+
+        var bare = cut > 0 ? text[..cut] : text[..^1];
+        var exponent = cut > 0 ? text[(cut + width)..] : superscript.ToString(CultureInfo.InvariantCulture);
+        var negative = exponent.StartsWith('-');
+        var digits = negative ? exponent[1..] : exponent;
+        var letter = digits.Length == 1 && char.IsAsciiLetter(digits[0]);
+        var numeric = digits.Length is >= 1 and <= 4 && digits.All(char.IsAsciiDigit);
+        var plain = bare.Length is >= 1 and <= 15 && (bare.All(char.IsAsciiDigit) || (bare.Length <= 2 && bare.All(char.IsAsciiLetter)));
+        if (!plain || !(letter || numeric) || (letter && negative))
+        {
+            return null;
+        }
+
+        var baseWords = char.IsAsciiDigit(bare[0]) ? Value(bare) : bare;
+        if (negative || letter || digits is not ("2" or "3"))
+        {
+            return baseWords + " to the " + (negative ? "minus " : string.Empty) + (letter ? digits : Verbalizers.Ordinal(digits));
+        }
+
+        return baseWords + (digits == "2" ? " squared" : " cubed");
     }
 
     /// <summary>

@@ -61,6 +61,25 @@ public sealed class NormalizationEngineTests
         Assert.False(Assert.Single(aligned.Spans).Spelled);
     }
 
+    /// <summary>Proves the sentence-initial capital (I-67) goes to a complete sentence or a heading that starts with a number, and not to a fragment, a written sign or a word that keeps the case of its first letter.</summary>
+    /// <param name="text">The text.</param>
+    /// <param name="expected">The spoken text.</param>
+    [Theory]
+    [InlineData("25 people came.", "Twenty five people came.")]
+    [InlineData("25 people came", "twenty five people came")]
+    [InlineData("1.1 Scope of the Agreement", "One point one Scope of the Agreement")]
+    [InlineData("macOS runs on this laptop.", "mac O S runs on this laptop.")]
+    [InlineData("@alice thanks for the fix!", "at alice thanks for the fix!")]
+    [InlineData("Hwy. 101 was closed.", "Highway one oh one was closed.")]
+    public void NormalizationEngine_Normalize_StartOfText_IsCapitalizedOnlyInACompleteSentence(string text, string expected)
+    {
+        // Act
+        var aligned = Normalize(text);
+
+        // Assert
+        Assert.Equal(expected, aligned.ApplySpokenForms());
+    }
+
     /// <summary>Proves several dates in one text are read in one pass, each with its own rule, and the text between them is untouched.</summary>
     [Fact]
     public void NormalizationEngine_Normalize_SeveralDates_AreReadInOnePassWithTheirOwnRules()

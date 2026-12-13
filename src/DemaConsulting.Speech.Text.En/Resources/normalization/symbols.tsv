@@ -21,6 +21,7 @@ symbol	context	spoken
 &	any	and
 &&	code	and and
 ||	code	or or
+|	operand	or
 @	any	at
 ~	any	tilde
 ~	before-number	about
@@ -41,7 +42,7 @@ symbol	context	spoken
 ≥	any	greater than or equal to
 ->	any	to
 →	any	to
-=>	any	implies
+=>	any	goes to
 −	any	minus
 -	operand	minus
 -	before-number	minus

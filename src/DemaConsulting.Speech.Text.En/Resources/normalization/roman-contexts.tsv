@@ -71,6 +71,8 @@ Otto	regnal
 Maximilian	regnal
 Joseph	regnal
 Albert	regnal
+Jr	regnal
+Sr	regnal
 King	regnal-title
 Queen	regnal-title
 Pope	regnal-title
@@ -128,6 +130,29 @@ Annex	head
 Schedule	head
 Amendment	head
 Canto	head
+Classes	head
+Titles	head
+Chapters	head
+Parts	head
+Sections	head
+Volumes	head
+Acts	head
+Books	head
+Levels	head
+Types	head
+Grades	head
+Phases	head
+Episodes	head
+Seasons	head
+Articles	head
+Figures	head
+Tables	head
+Units	head
+Groups	head
+Vol	head
+Ch	head
+Art	head
+Bk	head
 Building	head
 Super Bowl	head
 World War	head

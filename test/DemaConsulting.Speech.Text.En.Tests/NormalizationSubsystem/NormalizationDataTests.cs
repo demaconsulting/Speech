@@ -774,6 +774,7 @@ public sealed class NormalizationDataTests
     [InlineData("imo", "I M O")]
     [InlineData("IMO", "I M O")]
     [InlineData("Imo", "I M O")]
+    [InlineData("Fbi", "F B I")]
     public void NormalizationData_TryGetAcronym_ListedForm_ReturnsTheSpokenForm(string form, string spoken)
     {
         // Act
@@ -791,7 +792,7 @@ public sealed class NormalizationDataTests
     {
         // Act / Assert
         Assert.False(NormalizationData.Default.TryGetAcronym("nasa", out _));
-        Assert.False(NormalizationData.Default.TryGetAcronym("Fbi", out _));
+        Assert.False(NormalizationData.Default.TryGetAcronym("Cia", out _));
     }
 
     /// <summary>Proves the ambiguous words are marked, so they stay words inside shouted text.</summary>
@@ -980,6 +981,9 @@ public sealed class NormalizationDataTests
     [InlineData("rocky", "Series")]
     [InlineData("Super Bowl", "Head")]
     [InlineData("size", "StaysLetters")]
+    [InlineData("Jr", "Regnal")]
+    [InlineData("Classes", "Head")]
+    [InlineData("Vol", "Head")]
     public void NormalizationData_TryGetRomanContext_Name_ReturnsItsRole(string name, string kind)
     {
         // Act

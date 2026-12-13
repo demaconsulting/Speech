@@ -56,9 +56,12 @@ internal static class DialectReadings
 
         var kebab = n >= 4 && Array.TrueForAll(parts, part => part.Length > 1 && part.All(char.IsAsciiLetterLower));
         var numberWords = n == 2 && TensWords.Contains(parts[0]) && OnesWords.Contains(parts[1]);
+
+        // A number that leads a chain of lower-case words (12-year-old, 5-and-a-half) is spoken with every hyphen silent
+        var numberLed = n >= 3 && number[0] && parts.Skip(1).All(part => part.Length > 0 && part.All(char.IsAsciiLetterLower));
         for (var i = 0; i < n; i++)
         {
-            if (kebab || numberWords || (i + 1 < n && WordReadings.IsUpperLetters(parts[i]) && WordReadings.IsUpperLetters(parts[i + 1])))
+            if (kebab || numberWords || numberLed || (i + 1 < n && WordReadings.IsUpperLetters(parts[i]) && WordReadings.IsUpperLetters(parts[i + 1])))
             {
                 spoken[i] ??= parts[i];
                 spoken[Math.Min(i + 1, n - 1)] ??= parts[Math.Min(i + 1, n - 1)];
@@ -195,7 +198,13 @@ internal static class DialectReadings
         while (i < text.Length)
         {
             var c = text[i];
-            if (char.IsAsciiLetter(c) || char.IsAsciiDigit(c))
+            if (char.IsAsciiDigit(c) && (i == 0 || text[i - 1] is '/' or '@') && IpHost(text, i) is { } host)
+            {
+                // A web address with an IP address for its host: each octet by the shortest reading (Q7)
+                words.Add(TechnicalReadings.IpAddress(host.Split('.')));
+                i += host.Length;
+            }
+            else if (char.IsAsciiLetter(c) || char.IsAsciiDigit(c))
             {
                 var letters = char.IsAsciiLetter(c);
                 var start = i;
@@ -235,6 +244,20 @@ internal static class DialectReadings
         }
 
         return string.Join(' ', words);
+    }
+
+    /// <summary>Gets the four dotted groups of one to three digits that start at an offset (the host of <c>http://192.168.1.1/</c>), or <see langword="null"/> when none do.</summary>
+    private static string? IpHost(string text, int start)
+    {
+        var end = start;
+        while (end < text.Length && (char.IsAsciiDigit(text[end]) || text[end] == '.'))
+        {
+            end++;
+        }
+
+        var host = text[start..end];
+        var groups = host.Split('.');
+        return groups.Length == 4 && groups.All(group => group.Length is >= 1 and <= 3) ? host : null;
     }
 
     /// <summary>
@@ -304,6 +327,21 @@ internal static class DialectReadings
         var piece = cue[index];
         var prefix = cue.Text.Substring(piece.Start, piece.PrefixLength);
         var rest = cue.Text.Substring(piece.Start + piece.PrefixLength, piece.Length - piece.PrefixLength);
+        if (prefix == "#" && piece.Shape == PieceShape.Digits)
+        {
+            // #000 is a colour (R21); #2026 is a year: a hashtag before a lower-case noun, otherwise a number
+            if (rest.Length is 3 or 6 && rest.All(c => c == '0'))
+            {
+                return "pound " + HexWords(rest);
+            }
+
+            var next = cue.Next(index);
+            var noun = next >= 0 && cue[next].Shape == PieceShape.Word && char.IsLower(cue.Text[cue[next].Start]) && !cue.IsCue(CueGroup.FunctionWord, next, CuePosition.Either);
+            if (rest.Length == 4 && rest.StartsWith("20", StringComparison.Ordinal))
+            {
+                return (noun ? "hashtag " : "number ") + Verbalizers.Year(rest);
+            }
+        }
         var number = piece.Shape switch
         {
             PieceShape.Digits when rest.Length > 2 && prefix == "#" => DecisionTable.IdentifierDigits(rest, afterLetterCode: false).Words,
@@ -350,8 +388,15 @@ internal static class DialectReadings
             }
 
             var last = LastOfRun(spoken, i);
-            var from = starts[i] - (i > 0 ? 1 : 0);
-            var to = starts[last] + parts[last].Length + (last < n - 1 ? 1 : 0);
+
+            // A hyphen next to an empty part belongs to a run of hyphens (--, T------) and stays as written
+            var from = starts[i] - (i > 0 && parts[i - 1].Length > 0 ? 1 : 0);
+            var to = starts[last] + parts[last].Length + (last < n - 1 && parts[last + 1].Length > 0 ? 1 : 0);
+            if (to == from)
+            {
+                continue;
+            }
+
             var words = new StringBuilder();
             var previous = -1;
             var letters = false;
@@ -384,7 +429,7 @@ internal static class DialectReadings
             spans.Add(new ReadSpan(piece.Start + from, to - from, words.ToString(), kind));
         }
 
-        return new Reading("I-57", dashed ? "T-11.1" : "T-11.5", 1, [.. spans]);
+        return spans.Count == 0 ? Reading.Leave("I-57", "T-11.6") : new Reading("I-57", dashed ? "T-11.1" : "T-11.5", 1, [.. spans]);
     }
 
     /// <summary>Reads one part of a hyphenated token; <paramref name="number"/> tells whether the part starts a number (digits, or a Roman numeral read as a number); <see langword="null"/> when the part stays.</summary>
@@ -399,8 +444,20 @@ internal static class DialectReadings
             return null;
         }
 
+        if (NumericReadings.Vulgar(part, cue.Data, afterWhole: false) is { } vulgar)
+        {
+            number = true;
+            return vulgar;
+        }
+
         if (part.All(char.IsAsciiDigit))
         {
+            // A signed offset after a zone code (UTC-5) is "minus"
+            if (parts.Length == 2 && i == 1 && IsZoneCode(cue, before))
+            {
+                return "minus " + NumericReadings.Value(part);
+            }
+
             // A plain count before a word (2000-seat) is a number; a group after a code or another group is an identifier
             return before.Length == 0 && after.Length > 0 && char.IsAsciiLetter(after[0]) ? NumericReadings.Value(part) : DigitRun(part);
         }
@@ -415,7 +472,7 @@ internal static class DialectReadings
             var afterDigits = before.Length > 0 && before.All(char.IsAsciiDigit);
             var numeral = WordReadings.TryRoman(part, out var value)
                 && (part.Length > 2 || (part.Length == 1 ? part[0] is 'I' or 'V' or 'X' or 'i' or 'v' or 'x' : part.AsSpan().IndexOfAny("CDMcdm") < 0))
-                && (WordReadings.IsUpperLetters(part) || WordReadings.IsUpperLetters(before))
+                && ((afterDigits && WordReadings.IsUpperLetters(part)) || WordReadings.IsUpperLetters(before))
                 && (afterDigits || before.All(char.IsAsciiLetter))
                 && before.Length > 0
                 && !(afterDigits && (part.Length == 1 || part.Equals("XL", StringComparison.OrdinalIgnoreCase)));
@@ -425,15 +482,47 @@ internal static class DialectReadings
                 return Verbalizers.Cardinal(value);
             }
 
-            if (before.Length > 0 && before.All(char.IsAsciiDigit) && part.Length >= 2 && cue.Data.TryGetUnit(part, out var unit))
+            if (before.Length > 0 && char.IsAsciiDigit(before[0]) && part.Length >= 2 && cue.Data.TryGetUnit(part, out var unit))
             {
                 return unit.Singular;
             }
 
-            return WordReadings.IsUpperLetters(part) ? WordReadings.SpellRun(cue.Data, part) : null;
+            return LetterPartWords(cue, part, before, i == parts.Length - 1);
         }
 
-        return cue.Data.TryGetNameToken(part, out var token) ? token.Spoken : WordReadings.LetterDigitWords(cue.Data, part);
+        if (before.Length > 0 && char.IsAsciiDigit(before[0]) && part.Length >= 2 && cue.Data.TryGetUnit(part, out var measure))
+        {
+            return measure.Singular;
+        }
+
+        if (cue.Data.TryGetAcronym(part, out var established) && established.Mode == AcronymMode.Form)
+        {
+            return established.Spoken;
+        }
+
+        return cue.Data.TryGetNameToken(part, out var token) ? token.Spoken : WordReadings.LetterDigitWords(cue.Data, part, capitalizeLone: true);
+    }
+
+    /// <summary>Tells whether a word is a time-zone code (<c>UTC</c>, <c>EST</c>).</summary>
+    private static bool IsZoneCode(CueContext cue, string code) => cue.Data.TryGetZone(code, out var zone) && zone.Kind == ZoneKind.Zone;
+
+    /// <summary>
+    ///     Reads a part of letters that is no numeral: capitals spelled or as listed, a lone lower-case letter after a digit group a capital
+    ///     (<c>033-a</c>), a listed initialism that is spelled in every case spelled (<c>speech-cli</c>), any other part as written.
+    /// </summary>
+    private static string? LetterPartWords(CueContext cue, string part, string before, bool last)
+    {
+        if (WordReadings.IsUpperLetters(part))
+        {
+            return WordReadings.SpellRun(cue.Data, part);
+        }
+
+        if (part.Length == 1)
+        {
+            return last && before.Length > 0 && char.IsAsciiDigit(before[^1]) ? part.ToUpperInvariant() : null;
+        }
+
+        return cue.Data.TryGetAcronym(part, out var listed) && listed is { AnyCase: true, Mode: AcronymMode.Letters } ? listed.Spoken : null;
     }
 
     /// <summary>Reads a number with thousands commas, a decimal point or an ordinal suffix that starts a hyphenated part (<c>1,500</c>, <c>2.5</c>, <c>4th</c>).</summary>
@@ -458,9 +547,20 @@ internal static class DialectReadings
             var dot = number.IndexOf('.', StringComparison.Ordinal);
             words = NumericReadings.Decimal(number.AsSpan(0, dot), number.AsSpan(dot + 1));
         }
+        else if (suffix.Length == 0 && number.Count(c => c == '.') >= 2 && number.Split('.').All(group => group.Length > 0 && group.All(char.IsAsciiDigit)))
+        {
+            // A version or an address in front of a tag (1.2.3-beta, 192.168.1.1-beta): the version reading, "dot" for four groups of an address
+            var groups = number.Split('.');
+            words = groups.Length == 4 && groups.All(group => group.Length <= 3) ? TechnicalReadings.IpAddress(groups) : TechnicalReadings.Version(groups, " point ");
+        }
         else if (suffix.Length == 2 && number.All(char.IsAsciiDigit) && suffix.ToLowerInvariant() is "st" or "nd" or "rd" or "th")
         {
             words = Verbalizers.Ordinal(number);
+        }
+        else if (suffix == "s" && number.Length >= 2 && number.All(char.IsAsciiDigit))
+        {
+            // A decade or a plural (1990s, B-52s): the plural of the number, a decade as the year's plural (R29)
+            words = number[^1] == '0' && number.Length is 2 or 4 ? Verbalizers.Decade(number) : Verbalizers.Cardinal(number) + "s";
         }
 
         return words.Length > 0;
@@ -472,7 +572,7 @@ internal static class DialectReadings
         var upper = WordReadings.IsUpperLetters(piece);
         if (!upper && data.IsWordPart(piece))
         {
-            return (piece, "T-18.3");
+            return (piece.ToLowerInvariant(), "T-18.3");
         }
 
         if (data.TryGetAcronym(piece.ToUpperInvariant(), out var info) && (upper || char.IsAsciiLetterUpper(piece[0])))
@@ -498,10 +598,11 @@ internal static class DialectReadings
 
         if (data.TryGetCodeWord(run, out var code) && (afterDot || code.Kind == CodeWordKind.Word))
         {
-            return code.Spoken;
+            // A word that is only the written word in capitals (EXAMPLE.COM) stays as written
+            return code.Spoken.Equals(run, StringComparison.OrdinalIgnoreCase) ? run : code.Spoken;
         }
 
-        if (afterDot && run.Length <= 4 && run.All(char.IsAsciiLetterLower) && run.AsSpan().IndexOfAny("aeiouy") < 0)
+        if (run.Length is >= 2 and <= 4 && run.All(char.IsAsciiLetterLower) && run.AsSpan().IndexOfAny("aeiouy") < 0)
         {
             return Verbalizers.Letters(run);
         }

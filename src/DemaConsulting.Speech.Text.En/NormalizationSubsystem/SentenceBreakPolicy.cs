@@ -15,6 +15,7 @@ namespace DemaConsulting.Speech.Text.En.NormalizationSubsystem;
 ///     <item><description>a period after a prefix (a title, <c>Doctor</c>) never ends a sentence: a tokenizer break after it is suppressed;</description></item>
 ///     <item><description>a period after a suffix or a word reading (<c>Street</c>, <c>No.</c> as the word) that is last in its sentence is kept, and a capitalized word after it gets a forced break;</description></item>
 ///     <item><description>a free or place abbreviation (<c>etc.</c>, <c>St. Louis</c>) takes the tokenizer's opinion;</description></item>
+///     <item><description>a number after the period (<c>Hwy. 101</c>) belongs to the abbreviation's sentence, as after a prefix, unless the reading is a word (<c>May. 5 people</c>);</description></item>
 ///     <item><description>a name suffix or credential directly followed by another (<c>Jr. Ph.D.</c>) behaves like a prefix.</description></item>
 ///     </list>
 ///     The policy reads tokens only to find where the tokenizer put a sentence start. It is stateless and thread-safe; the
@@ -64,8 +65,15 @@ internal static class SentenceBreakPolicy
 
         var endsSentence = !followingExists || breakStart >= 0;
 
+        // A number after the period belongs to the abbreviation's sentence (Hwy. 101, Sat. 5 Jan.); only a word reading (May. 5 people) ends one before it
+        var effective = continuesName && role != AbbreviationRole.Prefix ? AbbreviationRole.Prefix : role;
+        if (effective != AbbreviationRole.Word && followingExists && char.IsAsciiDigit(text[tokens[following].Start]))
+        {
+            effective = AbbreviationRole.Prefix;
+        }
+
         // A name suffix or credential that continues into another one belongs to the same name: it behaves like a prefix
-        switch (continuesName && role != AbbreviationRole.Prefix ? AbbreviationRole.Prefix : role)
+        switch (effective)
         {
             case AbbreviationRole.Prefix:
                 // A title never ends a sentence: its period is consumed and a tokenizer break after it is removed

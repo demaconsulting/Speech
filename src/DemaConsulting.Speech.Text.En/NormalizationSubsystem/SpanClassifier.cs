@@ -222,10 +222,39 @@ internal static class SpanClassifier
                 cancellationToken.ThrowIfCancellationRequested();
             }
 
-            ClassifyChunk(view, start, i, pieces);
+            ClassifyRun(view, start, i, pieces);
         }
 
         return pieces;
+    }
+
+    /// <summary>
+    ///     Splits a chunk with a digit in it at its em dashes (<c>1849—a</c>, <c>4,500—not</c>), each dash a punctuation piece, so the number beside it is read alone;
+    ///     a dash between two digits (<c>5—10</c>) and the chunk's own first and last character stay in the piece.
+    /// </summary>
+    /// <param name="view">The text.</param>
+    /// <param name="start">The start of the chunk.</param>
+    /// <param name="end">The exclusive end of the chunk.</param>
+    /// <param name="pieces">Receives the pieces.</param>
+    private static void ClassifyRun(string view, int start, int end, List<Piece> pieces)
+    {
+        var from = start;
+        var at = start;
+        var digits = view.AsSpan(start, end - start).IndexOfAnyInRange('0', '9') >= 0;
+        while (digits && at < end - 1)
+        {
+            var split = view[at] == '\u2014' && at > from && !(char.IsAsciiDigit(view[at - 1]) && char.IsAsciiDigit(view[at + 1]));
+            if (split)
+            {
+                ClassifyChunk(view, from, at, pieces);
+                pieces.Add(new Piece(at, 1, PieceShape.Punct));
+                from = at + 1;
+            }
+
+            at = split ? from : at + 1;
+        }
+
+        ClassifyChunk(view, from, end, pieces);
     }
 
     /// <summary>
@@ -292,8 +321,18 @@ internal static class SpanClassifier
             return true;
         }
 
-        return c is '"' or '\'' or '\u2019' or '\u201D' && index > low && !char.IsAsciiDigit(view[index - 1]);
+        return c is '"' or '\'' or '\u2019' or '\u201D' && index > low && (!char.IsAsciiDigit(view[index - 1]) || IsQuotedAround(view, low, c));
     }
+
+    /// <summary>
+    ///     Tells whether a quote after a digit closes a quote opened right before the core (<c>"5"</c>) instead of marking inches.
+    /// </summary>
+    /// <param name="view">The text.</param>
+    /// <param name="low">The start of the core.</param>
+    /// <param name="closing">The closing quote character.</param>
+    /// <returns><see langword="true"/> when the character before the core is the matching opening quote.</returns>
+    private static bool IsQuotedAround(string view, int low, char closing) =>
+        low > 0 && ((closing == '"' && view[low - 1] == '"') || (closing == '\u201D' && view[low - 1] == '\u201C'));
 
     /// <summary>
     ///     Tells whether a whole chunk is a text emoticon.
@@ -693,6 +732,12 @@ internal static class SpanClassifier
         if (scan.Digits == 0 && !scan.Hyphen && longest <= 2)
         {
             return PieceShape.DottedLetters;
+        }
+
+        // A period that touches a hyphen (about.--It) is punctuation, not a domain name
+        if (core.Contains(".-", StringComparison.Ordinal) || core.Contains("-.", StringComparison.Ordinal))
+        {
+            return PieceShape.Mixed;
         }
 
         return lastLength >= 2 && groups >= 2 ? PieceShape.Domain : PieceShape.Mixed;

@@ -20,19 +20,19 @@
 # the rules from the singular row. Two-letter state codes and compass letters live in places.tsv, zone codes in zones.tsv.
 form	spoken	mode	ambiguous	case
 US	U S	letters	yes	exact
-USA	U S A	letters	no	exact
+USA	U S A	letters	no	any
 UK	U K	letters	no	exact
 EU	E U	letters	no	exact
 UN	U N	letters	no	exact
 UAE	U A E	letters	no	exact
-FBI	F B I	letters	no	exact
+FBI	F B I	letters	no	any
 CIA	C I A	letters	no	exact
 NSA	N S A	letters	no	exact
 IRS	I R S	letters	no	exact
 DOJ	D O J	letters	no	exact
-TV	T V	letters	no	exact
+TV	T V	letters	no	any
 PC	P C	letters	no	exact
-CEO	C E O	letters	no	exact
+CEO	C E O	letters	no	any
 CFO	C F O	letters	no	exact
 CTO	C T O	letters	no	exact
 COO	C O O	letters	no	exact
@@ -44,14 +44,14 @@ IT	I T	letters	yes	exact
 OR	O R	letters	yes	exact
 AI	A I	letters	no	exact
 ML	M L	letters	no	exact
-API	A P I	letters	no	exact
-URL	U R L	letters	no	exact
-HTML	H T M L	letters	no	exact
-CSS	C S S	letters	no	exact
-CLI	C L I	letters	no	exact
+API	A P I	letters	no	any
+URL	U R L	letters	no	any
+HTML	H T M L	letters	no	any
+CSS	C S S	letters	no	any
+CLI	C L I	letters	no	any
 SQL	S Q L	letters	no	exact
-PDF	P D F	letters	no	exact
-CPU	C P U	letters	no	exact
+PDF	P D F	letters	no	any
+CPU	C P U	letters	no	any
 GPU	G P U	letters	no	exact
 USB	U S B	letters	no	exact
 LED	L E D	letters	no	exact
@@ -61,7 +61,7 @@ CD	C D	letters	no	exact
 GPS	G P S	letters	no	exact
 ATM	A T M	letters	no	exact
 SUV	S U V	letters	no	exact
-DNA	D N A	letters	no	exact
+DNA	D N A	letters	no	any
 RNA	R N A	letters	no	exact
 HIV	H I V	letters	no	exact
 MRI	M R I	letters	no	exact
@@ -495,3 +495,32 @@ WWII	World War Two	form	no	exact
 WW1	World War One	form	no	exact
 WW2	World War Two	form	no	exact
 WW3	W W three	form	no	exact
+AAL	A A L	letters	no	exact
+DSA	D S A	letters	no	exact
+OAR	O A R	letters	no	exact
+CVE	C V E	letters	no	exact
+AES	A E S	letters	no	exact
+ANZ	A N Z	letters	no	exact
+CTAP	C T A P	letters	no	exact
+VAZ	V A Z	letters	no	exact
+NTRU	N T R U	letters	no	exact
+KEM	K E M	letters	no	exact
+DUT	D U T	letters	no	exact
+FXUS	F X U S	letters	no	exact
+AMZ	A M Z	letters	no	exact
+OREX	O R E X	letters	no	exact
+IDE	I D E	letters	no	exact
+RSA	R S A	letters	no	exact
+CWE	C W E	letters	no	exact
+IMG	I M G	letters	no	exact
+PTAL	P T A L	letters	no	exact
+ABV	A B V	letters	no	exact
+NCEI	N C E I	letters	no	exact
+IPA	I P A	letters	no	exact
+FRL	F R L	letters	no	exact
+Mw	M W	letters	no	exact
+MAC	M A C	letters	yes	exact
+PER	P E R	letters	yes	exact
+ERR	E R R	letters	yes	exact
+ENT	E N T	letters	yes	exact
+INC	I N C	letters	yes	exact

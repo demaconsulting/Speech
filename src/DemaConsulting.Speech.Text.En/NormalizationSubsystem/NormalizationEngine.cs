@@ -191,6 +191,9 @@ internal sealed class NormalizationEngine
         /// <summary>The runs of invisible characters, ascending.</summary>
         private readonly IReadOnlyList<InvisibleRun> _runs;
 
+        /// <summary>Whether the text ends with a sentence mark (closing quotes and brackets and white space aside).</summary>
+        private readonly bool _endsTerminated;
+
         /// <summary>The index of the first directive not yet applied or ignored.</summary>
         private int _directiveCursor;
 
@@ -226,6 +229,7 @@ internal sealed class NormalizationEngine
             _pieces = pieces;
             _cue = cue;
             _runs = runs;
+            _endsTerminated = EndsTerminated(text);
             _directiveCursor = 0;
             _claimedEnd = 0;
             _runCursor = 0;
@@ -258,6 +262,18 @@ internal sealed class NormalizationEngine
             {
                 _builder.CountOverrideIgnored();
             }
+        }
+
+        /// <summary>Tells whether text ends with a sentence mark, looking past white space, closing quotes and brackets.</summary>
+        private static bool EndsTerminated(string text)
+        {
+            var end = text.Length;
+            while (end > 0 && (char.IsWhiteSpace(text[end - 1]) || text[end - 1] is ')' or ']' or '}' or '"' or '\'' or '\u201D' or '\u2019' or '\u00BB'))
+            {
+                end--;
+            }
+
+            return end > 0 && text[end - 1] is '.' or '!' or '?' or '\u2026';
         }
 
         /// <summary>
@@ -465,7 +481,7 @@ internal sealed class NormalizationEngine
         {
             FlushInvisible(start);
             var isSpelled = spelled ?? (kind != NormalizationKind.Override && SpelledGrammar.IsLetterSequence(spoken));
-            if (!isSpelled && kind != NormalizationKind.Override && IsSentenceStart(start))
+            if (!isSpelled && kind != NormalizationKind.Override && Capitalizes(start, length, spoken))
             {
                 spoken = Verbalizers.CapitalizeFirst(spoken);
             }
@@ -502,6 +518,58 @@ internal sealed class NormalizationEngine
                     _builder.Add(new NormalizedSpan(run.Start, run.Length, spoken, kind) { IdeaId = "I-01", RuleId = rule });
                 }
             }
+        }
+
+        /// <summary>
+        ///     Tells whether a replacement gets the sentence-initial capital (I-67): it starts a sentence the tokenizer did not hand back to an
+        ///     abbreviation, the sentence is complete (ends with a mark, or a heading: a capitalized word follows), and the written text
+        ///     is no sign (<c>+5</c>, <c>@bob</c>) and does not keep the case of its first letter (<c>macOS</c> is "mac", <c>OK</c> is "okay").
+        /// </summary>
+        /// <param name="start">The start of the span.</param>
+        /// <param name="length">The length of the span.</param>
+        /// <param name="spoken">The replacement.</param>
+        /// <returns><see langword="true"/> when the first letter is capitalized.</returns>
+        private readonly bool Capitalizes(int start, int length, string spoken)
+        {
+            if (spoken.Length == 0 || !IsSentenceStart(start) || _builder.IsBreakSuppressed(start))
+            {
+                return false;
+            }
+
+            var written = _text[start];
+            var keepsCase = char.IsLower(written) ? written == spoken[0] : start + 1 < _text.Length && char.IsUpper(written) && char.IsUpper(_text[start + 1]) && char.ToUpperInvariant(spoken[0]) == written;
+            if (written is '@' or '#' or '+' or '-' or '~' or '.' or '\u2212' || keepsCase)
+            {
+                return false;
+            }
+
+            return _endsTerminated || SentenceFollows(start) || IsHeading(start + length);
+        }
+
+        /// <summary>Tells whether a token that the tokenizer started a sentence with comes after the one at an offset.</summary>
+        private readonly bool SentenceFollows(int offset)
+        {
+            for (var token = SentenceBreakPolicy.FirstTokenAtOrAfter(_tokens, offset) + 1; token < _tokens.Length; token++)
+            {
+                if (_tokens[token].StartsSentence)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>Tells whether a capitalized word of lower-case letters (a heading: <c>1.1 Scope</c>) follows an offset after spaces.</summary>
+        private readonly bool IsHeading(int offset)
+        {
+            var i = offset;
+            while (i < _text.Length && _text[i] == ' ')
+            {
+                i++;
+            }
+
+            return i > offset && i + 1 < _text.Length && char.IsUpper(_text[i]) && char.IsLower(_text[i + 1]);
         }
 
         /// <summary>

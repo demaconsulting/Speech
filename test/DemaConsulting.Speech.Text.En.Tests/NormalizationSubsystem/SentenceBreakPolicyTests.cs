@@ -148,6 +148,27 @@ public sealed class SentenceBreakPolicyTests
         Assert.False(SentenceBreakPolicy.Apply(last, lastTokens, last.Length, AbbreviationRole.Prefix, false, new AlignedTextBuilder(last)));
     }
 
+    /// <summary>Proves a number after the period belongs to the abbreviation's sentence (Hwy. 101), except after a word reading (May. 5 people).</summary>
+    [Fact]
+    public void SentenceBreakPolicy_Apply_NumberAfterThePeriod_ConsumesThePeriodUnlessTheRoleIsAWord()
+    {
+        // Arrange: the tokenizer breaks before "101"
+        const string text = "Hwy. 101 was closed.";
+        NormalizationToken[] tokens = [new(0, 3, true), new(3, 1, false), new(5, 3, true), new(9, 3, false), new(13, 6, false), new(19, 1, false)];
+        var suffix = new AlignedTextBuilder(text);
+        var word = new AlignedTextBuilder(text);
+
+        // Act
+        var keepSuffix = SentenceBreakPolicy.Apply(text, tokens, 4, AbbreviationRole.Suffix, false, suffix);
+        var keepWord = SentenceBreakPolicy.Apply(text, tokens, 4, AbbreviationRole.Word, false, word);
+
+        // Assert
+        Assert.False(keepSuffix);
+        Assert.Equal([5], suffix.Build().SuppressedBreaks);
+        Assert.True(keepWord);
+        Assert.Empty(word.Build().SuppressedBreaks);
+    }
+
     /// <summary>Proves the token search finds the first token that starts at or after an offset.</summary>
     /// <param name="offset">The offset.</param>
     /// <param name="expected">The index of the first token at or after it.</param>

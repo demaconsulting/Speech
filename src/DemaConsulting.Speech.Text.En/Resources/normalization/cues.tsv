@@ -767,6 +767,7 @@ wind	current	after
 wind	flow	after
 wind	swell	after
 wind	seas	after
+wind	direction	after
 place-noun	county	after
 place-noun	city	after
 place-noun	state	after
@@ -1361,3 +1362,10 @@ ratio	volume	after
 ratio	weight	after
 duration	time	before
 letter-head	exit	before
+function-word	last	after
+function-word	next	after
+function-word	worth	after
+function-word	invested	after
+function-word	apiece	after
+function-word	overall	after
+function-word	according	after
