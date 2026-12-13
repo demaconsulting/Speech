@@ -447,6 +447,29 @@ public sealed class SpeechTextEnTests
         Assert.Equal("Dr. Smith lives here.", text);
     }
 
+    /// <summary>Proves the explanation of an analysis names the spoken form, the idea and the rule of the abbreviation of a sentence and the spoken text of the whole sentence, and that explaining changes nothing the public analysis returns for the same text.</summary>
+    [Fact]
+    public void SpeechTextEn_Explain_Abbreviation_NamesTheIdeaAndRuleAndLeavesTheAnalysisUnchanged()
+    {
+        // Arrange
+        const string text = "Dr. Smith lives here.";
+        var analyzer = new EnglishTextAnalyzer();
+        var before = Describe(analyzer.Analyze(text, TestContext.Current.CancellationToken));
+
+        // Act
+        var explanation = analyzer.Explain(text, TestContext.Current.CancellationToken);
+        var after = Describe(analyzer.Analyze(text, TestContext.Current.CancellationToken));
+
+        // Assert
+        var span = Assert.Single(explanation.Spans);
+        Assert.Equal("Dr.", span.Source);
+        Assert.Equal("Doctor", span.Spoken.Trim());
+        Assert.StartsWith("I-", span.IdeaId, StringComparison.Ordinal);
+        Assert.NotEmpty(span.RuleId);
+        Assert.Equal("Doctor Smith lives here.", explanation.SpokenText);
+        Assert.Equal(before, after);
+    }
+
     /// <summary>Proves the host can switch normalization off, and that normalization alone gives no part of speech.</summary>
     [Fact]
     public void SpeechTextEn_Analyze_NormalizationNotSelected_ProducesNoNormAnnotations()

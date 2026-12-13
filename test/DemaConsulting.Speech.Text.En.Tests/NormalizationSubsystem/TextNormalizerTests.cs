@@ -431,4 +431,101 @@ public sealed class TextNormalizerTests
         Assert.All(results, result => Assert.Equal(expected, result));
         Assert.Equal(expected, Normalize(text).ApplySpokenForms());
     }
+
+    /// <summary>Proves a character is a chunk barrier (A5') when it is white space, a semicolon, or a comma or colon that is not directly between two ASCII digits.</summary>
+    /// <param name="text">The text.</param>
+    /// <param name="index">The index of the character.</param>
+    /// <param name="expected">Whether the character is a barrier.</param>
+    [Theory]
+    [InlineData("a b", 1, true)]
+    [InlineData("a;b", 1, true)]
+    [InlineData("a,b", 1, true)]
+    [InlineData("https://x", 5, true)]
+    [InlineData("1,", 1, true)]
+    [InlineData(",1", 0, true)]
+    [InlineData("1,234", 1, false)]
+    [InlineData("5:30", 1, false)]
+    [InlineData("1a2", 1, false)]
+    public void ChunkSafety_IsBarrier_Character_IsABarrierUnlessALetterOrAMarkBetweenDigits(string text, int index, bool expected)
+    {
+        // Act
+        var barrier = ChunkSafety.IsBarrier(text, index);
+
+        // Assert
+        Assert.Equal(expected, barrier);
+    }
+
+    /// <summary>Proves a span is chunk-safe only when it holds no barrier, a comma or colon counting as inside digits only when both digits are inside the span too.</summary>
+    /// <param name="text">The text.</param>
+    /// <param name="start">The start of the span.</param>
+    /// <param name="length">The length of the span.</param>
+    /// <param name="expected">Whether the span is safe.</param>
+    [Theory]
+    [InlineData("Pay 1,234.50 now", 4, 8, true)]
+    [InlineData("Pay 1,234.50 now", 4, 2, false)]
+    [InlineData("Pay 1,234.50 now", 3, 3, false)]
+    [InlineData("a;b", 0, 3, false)]
+    [InlineData("https://example.com", 0, 19, false)]
+    [InlineData("https://example.com", 6, 13, true)]
+    [InlineData("abc", 1, 0, true)]
+    public void ChunkSafety_IsSafe_Span_IsSafeOnlyWithoutABarrierInsideIt(string text, int start, int length, bool expected)
+    {
+        // Act
+        var safe = ChunkSafety.IsSafe(text, start, length);
+
+        // Assert
+        Assert.Equal(expected, safe);
+    }
+
+    /// <summary>Proves a spoken value is speakable when it is made of letters, spaces, apostrophes, commas and hyphens only, so a digit or a symbol is not.</summary>
+    /// <param name="spoken">The spoken value.</param>
+    /// <param name="expected">Whether the value is speakable.</param>
+    [Theory]
+    [InlineData("five hundred", true)]
+    [InlineData("don't stop", true)]
+    [InlineData("it\u2019s", true)]
+    [InlineData("well-known, yes", true)]
+    [InlineData("", true)]
+    [InlineData("5 percent", false)]
+    [InlineData("A & B", false)]
+    public void ChunkSafety_IsSpeakable_SpokenValue_IsSpeakableOnlyWithWordCharacters(string spoken, bool expected)
+    {
+        // Act
+        var speakable = ChunkSafety.IsSpeakable(spoken);
+
+        // Assert
+        Assert.Equal(expected, speakable);
+    }
+
+    /// <summary>Proves the day/month order is read from the first <c>d</c> and the first <c>M</c> of the short date pattern, whatever the place of the year, skipping quoted literals.</summary>
+    /// <param name="shortDatePattern">The short date pattern.</param>
+    /// <param name="expectedDayFirst">Whether the order is day first.</param>
+    [Theory]
+    [InlineData("dd/MM/yyyy", true)]
+    [InlineData("d.M.yyyy", true)]
+    [InlineData("yyyy-dd-MM", true)]
+    [InlineData("'M' dd/MM/yyyy", true)]
+    [InlineData("M/d/yyyy", false)]
+    [InlineData("yyyy/MM/dd", false)]
+    [InlineData("MM/yyyy", false)]
+    [InlineData("dd.yyyy", false)]
+    public void DateFieldOrders_Of_ShortDatePattern_IsDayFirstOnlyWhenTheDayComesBeforeTheMonth(string shortDatePattern, bool expectedDayFirst)
+    {
+        // Arrange
+        var culture = NormalizationHarness.CultureWithShortDatePattern(shortDatePattern);
+
+        // Act
+        var order = DateFieldOrders.Of(culture);
+
+        // Assert
+        Assert.Equal(expectedDayFirst ? DateFieldOrder.DayFirst : DateFieldOrder.MonthFirst, order);
+    }
+
+    /// <summary>Proves reading the date order of a null culture is an <see cref="ArgumentNullException"/>.</summary>
+    [Fact]
+    public void DateFieldOrders_Of_NullCulture_ThrowsArgumentNullException()
+    {
+        // Act / Assert
+        Assert.Throws<ArgumentNullException>(() => DateFieldOrders.Of(null!));
+    }
 }

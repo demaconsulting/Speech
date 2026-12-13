@@ -308,4 +308,45 @@ public sealed class VerbalizersTests
         // Assert
         Assert.Equal(expected, syllables);
     }
+
+    /// <summary>Renders the parts of a letter-run split as <c>start+length:spoken</c>, a spelled part followed by <c>*</c>, joined with spaces.</summary>
+    /// <param name="parts">The parts.</param>
+    /// <returns>The rendering.</returns>
+    private static string Describe(IEnumerable<(int Start, int Length, string Spoken, bool Spelled)> parts) =>
+        string.Join(' ', parts.Select(part => $"{part.Start}+{part.Length}:{part.Spoken}{(part.Spelled ? "*" : string.Empty)}"));
+
+    /// <summary>Proves a replacement that mixes words with single capital letters is split into spelled letter runs over the letters of the source and word parts over the source between them.</summary>
+    /// <param name="source">The source text of the span.</param>
+    /// <param name="spoken">The replacement.</param>
+    /// <param name="expected">The rendered parts.</param>
+    [Theory]
+    [InlineData("Q&A", "Q and A", "0+1:Q* 1+1:and 2+1:A*")]
+    [InlineData("5pm", "five P M", "0+1:five 1+2:P M*")]
+    [InlineData("AT&T's", "A T and T's", "0+2:A T* 2+4:and T's")]
+    public void Verbalizers_SplitLetterRuns_LettersAmongWords_SplitsIntoSpelledAndWordParts(string source, string spoken, string expected)
+    {
+        // Act
+        var parts = Verbalizers.SplitLetterRuns(source, spoken);
+
+        // Assert
+        Assert.NotNull(parts);
+        Assert.Equal(expected, Describe(parts));
+    }
+
+    /// <summary>Proves there is nothing to split, so the result is <see langword="null"/>, when the replacement has no letter run, only one letter run, or a letter run that does not align with the letters of the source.</summary>
+    /// <param name="source">The source text of the span.</param>
+    /// <param name="spoken">The replacement.</param>
+    [Theory]
+    [InlineData("5%", "five percent")]
+    [InlineData("FBI", "F B I")]
+    [InlineData("Q&A", "Q and B")]
+    [InlineData("Q&A", "Q A")]
+    public void Verbalizers_SplitLetterRuns_NoRunOrMisalignedRun_ReturnsNull(string source, string spoken)
+    {
+        // Act
+        var parts = Verbalizers.SplitLetterRuns(source, spoken);
+
+        // Assert
+        Assert.Null(parts);
+    }
 }

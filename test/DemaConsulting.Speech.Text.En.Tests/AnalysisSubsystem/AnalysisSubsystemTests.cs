@@ -364,4 +364,27 @@ public sealed class AnalysisSubsystemTests
         Assert.Equal(["July twelfth twenty twenty six", "the twenty fifth of December twenty twenty six"], american);
         Assert.Equal(british, followed);
     }
+
+    /// <summary>Proves the explanation of a text agrees with the analysis of the same text through the public analyzer: its readings are the reading annotations, its spans are the replacement annotations and its sentences are the sentence breaks.</summary>
+    [Fact]
+    public void AnalysisSubsystem_Explain_AbbreviationAndHeteronyms_AgreesWithAnalyze()
+    {
+        // Arrange
+        const string text = "Dr. Smith wants to record a record. He sleeps.";
+        var analyzer = new EnglishTextAnalyzer();
+
+        // Act
+        var explanation = analyzer.Explain(text, TestContext.Current.CancellationToken);
+        var result = analyzer.Analyze(text, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(
+            result.Annotations.Where(annotation => annotation.Kind == TextEnAnnotations.Reading).Select(annotation => (annotation.Start, annotation.Length, annotation.Value)),
+            explanation.Readings.Select(reading => (reading.Start, reading.Length, reading.ReadingId)));
+        Assert.Equal(
+            result.Annotations.Count(annotation => annotation.Kind is TextEnAnnotations.Normalized or TextEnAnnotations.SpellOut),
+            explanation.Spans.Count);
+        Assert.NotNull(result.SentenceBreaks);
+        Assert.Equal(result.SentenceBreaks.Count + 1, explanation.Sentences.Count);
+    }
 }

@@ -394,4 +394,55 @@ public sealed class WordGroupsTests
         Assert.Equal(value > 0, valid);
         Assert.Equal(value, parsed);
     }
+
+    /// <summary>Proves the span of a web address is cut at its colon: the part before it and the part after it become spans of their own with their own words, and the colon stays outside every span.</summary>
+    [Fact]
+    public void DialectReadings_SplitAtBarriers_WebAddress_IsCutAtTheColon()
+    {
+        // Arrange
+        const string address = "https://example.com";
+        var view = $"See {address} now.";
+        var data = NormalizationData.Default;
+        var span = new ReadSpan(4, address.Length, DialectReadings.CodeWords(data, address, SeparatorDialect.Url), NormalizationKind.Symbol);
+
+        // Act
+        var parts = DialectReadings.SplitAtBarriers(data, view, span);
+
+        // Assert
+        Assert.NotNull(parts);
+        Assert.Equal(2, parts.Count);
+        Assert.Equal(new ReadSpan(4, 5, "H T T P S", NormalizationKind.Initialism), parts[0]);
+        Assert.Equal(new ReadSpan(10, 13, "slash slash example dot com", NormalizationKind.Symbol), parts[1]);
+    }
+
+    /// <summary>Proves a code-like span that holds no barrier comes back as one span with the words it had.</summary>
+    [Fact]
+    public void DialectReadings_SplitAtBarriers_SpanWithoutABarrier_IsReturnedWhole()
+    {
+        // Arrange
+        const string address = "example.com";
+        var data = NormalizationData.Default;
+        var span = new ReadSpan(0, address.Length, DialectReadings.CodeWords(data, address, SeparatorDialect.Url), NormalizationKind.Symbol);
+
+        // Act
+        var parts = DialectReadings.SplitAtBarriers(data, address, span);
+
+        // Assert
+        Assert.NotNull(parts);
+        Assert.Equal(new[] { span }, parts);
+    }
+
+    /// <summary>Proves a span whose words are not those of a code-like token cannot be cut, so the result is <see langword="null"/>.</summary>
+    [Fact]
+    public void DialectReadings_SplitAtBarriers_WordsOfAnotherReading_ReturnsNull()
+    {
+        // Arrange
+        var span = new ReadSpan(0, 11, "something else", NormalizationKind.Symbol);
+
+        // Act
+        var parts = DialectReadings.SplitAtBarriers(NormalizationData.Default, "example.com", span);
+
+        // Assert
+        Assert.Null(parts);
+    }
 }

@@ -803,6 +803,23 @@ public class IntegrationTests
     }
 
     /// <summary>
+    ///     Test that <c>analyze --explain</c> needs no model, network or audio device: it prints how the text
+    ///     is spoken and which normalizations produced it, and exits cleanly.
+    /// </summary>
+    [Fact]
+    public void SpeechCli_AnalyzeCommand_ExplainWithText_PrintsSpokenTextAndNormalizations()
+    {
+        // Act
+        var exitCode = Runner.Run(out var output, "dotnet", _dllPath, "analyze", "--text", "Dr. Smith lives here.", "--explain");
+
+        // Assert
+        Assert.Equal(0, exitCode);
+        Assert.Contains("Doctor Smith lives here.", output);
+        Assert.Contains("Normalizations", output);
+        Assert.Contains("Dr. -> Doctor", output);
+    }
+
+    /// <summary>
     ///     Test that <c>list-voices</c> exits cleanly against an isolated models directory and
     ///     always prints the consent note, whether or not any voices are present.
     /// </summary>
