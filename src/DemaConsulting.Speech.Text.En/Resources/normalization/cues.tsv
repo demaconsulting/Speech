@@ -1347,3 +1347,17 @@ batting	hitting	either
 batting	batted	either
 batting	average	either
 batting	avg	either
+counter	downloaded	before
+counter	progress	before
+counter	retry	before
+counter	files	after
+price-verb	admission	before
+book	gen	before
+book	rev	before
+book	matt	before
+book	cor	before
+book	ps	before
+ratio	volume	after
+ratio	weight	after
+duration	time	before
+letter-head	exit	before

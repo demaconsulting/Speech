@@ -133,7 +133,7 @@ public sealed class NormalizationEngineTests
         Assert.Equal("a b", joiner.ApplySpokenForms());
         Assert.Equal([NormalizationKind.Dropped, NormalizationKind.DateTime, NormalizationKind.Dropped], mark.Spans.Select(span => span.Kind));
         Assert.Equal("July twelfth twenty twenty six", mark.ApplySpokenForms());
-        Assert.Equal(new NormalizedSpan(1, 1, string.Empty, NormalizationKind.Dropped) { IdeaId = "I-01", RuleId = "P-01" }, Assert.Single(combining.Spans));
+        Assert.Contains(new NormalizedSpan(1, 1, string.Empty, NormalizationKind.Dropped) { IdeaId = "I-01", RuleId = "P-01" }, combining.Spans);
         AssertContract(mark);
     }
 

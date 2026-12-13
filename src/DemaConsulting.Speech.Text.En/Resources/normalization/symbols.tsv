@@ -78,3 +78,5 @@ C++	any	C plus plus
 ^C	code	control C
 ^D	code	control D
 ^Z	code	control Z
+*	alone	asterisk
+†	any	dagger

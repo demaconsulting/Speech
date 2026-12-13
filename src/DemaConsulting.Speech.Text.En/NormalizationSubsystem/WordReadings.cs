@@ -1,0 +1,780 @@
+using System.Collections.Frozen;
+using System.Globalization;
+
+namespace DemaConsulting.Speech.Text.En.NormalizationSubsystem;
+
+/// <summary>
+///     The readings of words that the decision table calls (ideas I-13, I-41, I-42, I-46 to I-52, I-55, I-56, I-58 and I-65):
+///     Roman numerals, abbreviations and titles, initialisms, places, plurals and the letter and hyphen parts of a token. Each
+///     reading takes the pieces around the one being decided and returns the <see cref="Reading"/>; whether a piece is one of
+///     these is decided by the rules, never here. Stateless and thread-safe.
+/// </summary>
+internal static class WordReadings
+{
+    /// <summary>Capitalized words that open a sentence or a clause and are no name (an abbreviation before one ends its sentence).</summary>
+    private static readonly FrozenSet<string> Starters = new[]
+    {
+        "The", "A", "An", "It", "He", "She", "They", "We", "You", "This", "That", "These", "Those", "There", "Then", "But", "And", "So", "If",
+        "When", "As", "In", "On", "At", "Our", "His", "Her", "My", "Your", "Please", "What", "Where", "Why", "How", "Who", "Also", "Yes", "No", "Now",
+    }.ToFrozenSet(StringComparer.Ordinal);
+
+    /// <summary>Name suffixes and credentials that continue a name (<c>Jr. Ph.D.</c>).</summary>
+    private static readonly FrozenSet<string> NameSuffixes = new[] { "Jr", "Sr", "Esq", "Ph.D", "PhD", "MD", "II", "III", "IV" }.ToFrozenSet(StringComparer.Ordinal);
+
+    /// <summary>The Roman numeral symbols from the largest down, for the canonical form of a value.</summary>
+    private static readonly (int Value, string Symbol)[] RomanSymbols =
+        [(1000, "M"), (900, "CM"), (500, "D"), (400, "CD"), (100, "C"), (90, "XC"), (50, "L"), (40, "XL"), (10, "X"), (9, "IX"), (5, "V"), (4, "IV"), (1, "I")];
+
+    /// <summary>
+    ///     Gets the offset just after a period that touches the end of a piece (the period of an abbreviation).
+    /// </summary>
+    /// <param name="cue">The context of the pass.</param>
+    /// <param name="index">The index of the piece.</param>
+    /// <returns>The offset after the period, or -1 when no period touches the piece.</returns>
+    internal static int PeriodEnd(CueContext cue, int index) =>
+        cue.TouchesNext(index) && cue[index + 1].Shape == PieceShape.Punct && cue.Text[cue[index + 1].Start] == '.' ? cue[index + 1].End : -1;
+
+    /// <summary>
+    ///     Finds the first word-like piece at or after an index, looking through opening and closing brackets and quotes.
+    /// </summary>
+    /// <param name="cue">The context of the pass.</param>
+    /// <param name="from">The index to start at.</param>
+    /// <returns>The index of the piece, or -1 when other punctuation or the end of the text comes first.</returns>
+    internal static int WordAfter(CueContext cue, int from)
+    {
+        for (var i = from; i < cue.Count; i++)
+        {
+            if (cue[i].Shape != PieceShape.Punct)
+            {
+                return i;
+            }
+
+            if (cue.Text[cue[i].Start] is not ('(' or '[' or '{' or '"' or '\u201C' or '\u00AB' or '\'' or '\u2018' or ')' or ']' or '}' or '\u201D' or '\u00BB'))
+            {
+                return -1;
+            }
+        }
+
+        return -1;
+    }
+
+    /// <summary>
+    ///     Tells whether a piece is a capitalized word that is no sentence starter, so it can be a name.
+    /// </summary>
+    /// <param name="cue">The context of the pass.</param>
+    /// <param name="index">The index of the piece; negative for none.</param>
+    /// <returns><see langword="true"/> for a name-like word.</returns>
+    internal static bool IsNameWord(CueContext cue, int index) =>
+        index >= 0 && cue[index].Shape == PieceShape.Word && char.IsUpper(cue.Text[cue[index].Start]) && !Starters.Contains(cue.Word(index));
+
+    /// <summary>
+    ///     Tells whether letters are all Roman numeral letters in any case.
+    /// </summary>
+    /// <param name="text">The characters.</param>
+    /// <returns><see langword="true"/> for one or more of <c>IVXLCDM</c>.</returns>
+    internal static bool IsRomanLetters(ReadOnlySpan<char> text)
+    {
+        foreach (var c in text)
+        {
+            if (char.ToUpperInvariant(c) is not ('I' or 'V' or 'X' or 'L' or 'C' or 'D' or 'M'))
+            {
+                return false;
+            }
+        }
+
+        return !text.IsEmpty;
+    }
+
+    /// <summary>
+    ///     Tells whether text is made of upper-case ASCII letters only.
+    /// </summary>
+    /// <param name="text">The characters.</param>
+    /// <returns><see langword="true"/> for one or more capitals.</returns>
+    internal static bool IsUpperLetters(ReadOnlySpan<char> text)
+    {
+        foreach (var c in text)
+        {
+            if (c is < 'A' or > 'Z')
+            {
+                return false;
+            }
+        }
+
+        return !text.IsEmpty;
+    }
+
+    /// <summary>
+    ///     Reads a Roman numeral in any case; only the canonical form is a numeral (<c>IIII</c>, <c>VX</c> and <c>IC</c> are not).
+    /// </summary>
+    /// <param name="letters">The characters.</param>
+    /// <param name="value">The value, 1 to 3999.</param>
+    /// <returns><see langword="true"/> for a valid numeral.</returns>
+    internal static bool TryRoman(ReadOnlySpan<char> letters, out int value)
+    {
+        value = 0;
+        if (letters.Length is 0 or > 15 || !IsRomanLetters(letters))
+        {
+            return false;
+        }
+
+        var total = 0;
+        for (var i = 0; i < letters.Length; i++)
+        {
+            var current = RomanDigit(letters[i]);
+            total += i + 1 < letters.Length && current < RomanDigit(letters[i + 1]) ? -current : current;
+        }
+
+        var rest = total;
+        var offset = 0;
+        foreach (var (amount, symbol) in RomanSymbols)
+        {
+            while (rest >= amount)
+            {
+                if (offset + symbol.Length > letters.Length || !letters.Slice(offset, symbol.Length).Equals(symbol, StringComparison.OrdinalIgnoreCase))
+                {
+                    return false;
+                }
+
+                offset += symbol.Length;
+                rest -= amount;
+            }
+        }
+
+        var valid = total is > 0 and < 4000 && offset == letters.Length;
+        value = valid ? total : 0;
+        return valid;
+    }
+
+    /// <summary>
+    ///     Gets the context that decides how a Roman numeral is read from the one or two words before it (list L-16).
+    /// </summary>
+    /// <param name="cue">The context of the pass.</param>
+    /// <param name="index">The index of the numeral.</param>
+    /// <returns>The kind of the context; <see cref="RomanContextKind.Regnal"/> also for a name after a ruler's name or title; <see langword="null"/> for none.</returns>
+    internal static RomanContextKind? RomanContext(CueContext cue, int index)
+    {
+        var one = cue.Previous(index);
+        if (one < 0)
+        {
+            // A ruler's name before a comma (John Smith, III, signed) still decides
+            var skipped = index > 0 && cue[index - 1].Shape == PieceShape.Punct && cue.Text[cue[index - 1].Start] == ',' ? RomanContext(cue, index - 1) : null;
+            return skipped == RomanContextKind.Regnal ? skipped : null;
+        }
+
+        var two = cue.Previous(one);
+        if (two >= 0 && cue.Data.TryGetRomanContext(cue.Word(two) + " " + cue.Word(one), out var pair))
+        {
+            return pair.Kind;
+        }
+
+        if (cue.Data.TryGetRomanContext(cue.Word(one), out var single) && single.Kind != RomanContextKind.RegnalTitle)
+        {
+            return single.Kind;
+        }
+
+        // A capitalized name after a ruler's name or title: King Zog II, John Smith III
+        var name = cue[one].Shape == PieceShape.Word && char.IsUpper(cue.Text[cue[one].Start]);
+        return name && two >= 0 && cue.Data.TryGetRomanContext(cue.Word(two), out var title) && title.Kind is RomanContextKind.Regnal or RomanContextKind.RegnalTitle
+            ? RomanContextKind.Regnal
+            : null;
+    }
+
+    /// <summary>
+    ///     Tells whether a piece is a single capital with its period before a name or another initial (<c>J. Smith</c>, <c>A. B. Jones</c>).
+    /// </summary>
+    /// <param name="cue">The context of the pass.</param>
+    /// <param name="index">The index of the one-letter piece.</param>
+    /// <returns><see langword="true"/> for an initial.</returns>
+    internal static bool IsInitial(CueContext cue, int index)
+    {
+        var next = WordAfter(cue, index + 2);
+        return cue[index].Length == 1 && char.IsUpper(cue.Text[cue[index].Start]) && PeriodEnd(cue, index) >= 0
+            && (IsNameWord(cue, next) || (next >= 0 && cue[next].Length == 1 && char.IsUpper(cue.Text[cue[next].Start]) && PeriodEnd(cue, next) >= 0))
+            && !IsNameSuffix(cue, next);
+    }
+
+    /// <summary>
+    ///     Tells whether an all-capital word is part of a shouted run: a neighbor is an ordinary all-capital word.
+    /// </summary>
+    /// <param name="cue">The context of the pass.</param>
+    /// <param name="index">The index of the all-capital word.</param>
+    /// <returns><see langword="true"/> for a word in an all-capital run of ordinary words.</returns>
+    internal static bool IsShouted(CueContext cue, int index)
+    {
+        var before = index;
+        var after = index;
+        for (var step = 0; step < 3; step++)
+        {
+            before = before < 0 ? -1 : cue.Previous(before);
+            after = after < 0 ? -1 : cue.Next(after);
+            if (IsShoutedWord(cue, before) || IsShoutedWord(cue, after))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    ///     Spells an all-capital run: a listed form in its listed reading, otherwise the letters of the fallback test of I-49.
+    /// </summary>
+    /// <param name="data">The word lists.</param>
+    /// <param name="run">One or more capitals.</param>
+    /// <param name="shouted">Whether the run is inside shouted text, where a word with a vowel stays a word.</param>
+    /// <returns>The spoken words, or <see langword="null"/> when the run stays as written (a word or a single letter).</returns>
+    internal static string? SpellRun(NormalizationData data, string run, bool shouted = false)
+    {
+        if (data.TryGetAcronym(run, out var info))
+        {
+            return info.Mode == AcronymMode.Word ? null : info.Spoken;
+        }
+
+        return IsSpelledByFallback(run, shouted) ? Verbalizers.Letters(run) : null;
+    }
+
+    /// <summary>
+    ///     Applies the fallback test of I-49 to an unlisted all-capital token: two letters, no vowel or a run of three consonants is
+    ///     spelled; a longer word with a vowel stays a word.
+    /// </summary>
+    /// <param name="caps">The capitals.</param>
+    /// <param name="shouted">Whether the token is inside shouted text, where only a token with no vowel is spelled.</param>
+    /// <returns><see langword="true"/> when the token is spelled letter by letter.</returns>
+    internal static bool IsSpelledByFallback(ReadOnlySpan<char> caps, bool shouted)
+    {
+        if (caps.Length < 2)
+        {
+            return false;
+        }
+
+        var vowels = 0;
+        var run = 0;
+        var longest = 0;
+        foreach (var c in caps)
+        {
+            if (c is 'A' or 'E' or 'I' or 'O' or 'U')
+            {
+                vowels++;
+                run = 0;
+            }
+            else
+            {
+                longest = Math.Max(longest, ++run);
+            }
+        }
+
+        if (vowels == 0 || shouted)
+        {
+            return vowels == 0;
+        }
+
+        return caps.Length == 2 || (caps.Length <= 6 && IsRomanLetters(caps)) || (caps.Length <= 5 && longest >= 3);
+    }
+
+    /// <summary>
+    ///     Reads the plural of an initialism: its letters and a plain <c>s</c> on the last one (<c>CEOs</c> is "C E Os", R31).
+    /// </summary>
+    /// <param name="data">The word lists.</param>
+    /// <param name="word">Two or more capitals and an <c>s</c>, or three or more capitals and an <c>S</c>.</param>
+    /// <returns>The spoken words, or <see langword="null"/> when the word is no plural of an initialism.</returns>
+    internal static string? PluralLetters(NormalizationData data, string word)
+    {
+        var last = word[^1];
+        var stem = word[..^1];
+        if (stem.Length < 2 || !IsUpperLetters(stem) || (last != 's' && !(last == 'S' && stem.Length >= 3)))
+        {
+            return null;
+        }
+
+        if (data.TryGetAcronym(stem, out var info))
+        {
+            return info.Mode == AcronymMode.Letters && (last == 's' || !info.Ambiguous) ? info.Spoken + last : null;
+        }
+
+        return last == 's' && IsSpelledByFallback(stem, false) ? Verbalizers.Letters(stem) + last : null;
+    }
+
+    /// <summary>
+    ///     Reads a Roman numeral after the context that decided it, or tells that it stays letters.
+    /// </summary>
+    /// <param name="value">The value of the numeral.</param>
+    /// <param name="regnal">Whether the numeral is regnal.</param>
+    /// <returns>An ordinal with "the" for a regnal numeral, otherwise a cardinal.</returns>
+    internal static string RomanWords(int value, bool regnal) =>
+        regnal ? "the " + Verbalizers.Ordinal(value.ToString(CultureInfo.InvariantCulture)) : Verbalizers.Cardinal(value);
+
+    /// <summary>
+    ///     Builds the reading of an abbreviation, an initialism or a title over a piece and, when it touches, its period (the
+    ///     period is absorbed into the span; the sentence-break policy of the engine gives it back at a sentence end).
+    /// </summary>
+    /// <param name="cue">The context of the pass.</param>
+    /// <param name="index">The index of the piece.</param>
+    /// <param name="absorb">Whether the touching period belongs to the abbreviation.</param>
+    /// <param name="ideaId">The idea.</param>
+    /// <param name="ruleId">The rule.</param>
+    /// <param name="spoken">The words.</param>
+    /// <param name="role">How the abbreviation relates to its neighbors.</param>
+    /// <param name="kind">What produced the words.</param>
+    /// <param name="continuesName">Whether a name suffix directly continues into another one.</param>
+    /// <returns>The reading, covering the period piece too when it is absorbed.</returns>
+    internal static Reading Abbreviation(CueContext cue, int index, bool absorb, string ideaId, string ruleId, string spoken, AbbreviationRole role, NormalizationKind kind = NormalizationKind.Abbreviation, bool continuesName = false)
+    {
+        var piece = cue[index];
+        var end = absorb ? cue[index + 1].End : piece.End;
+        return new Reading(ideaId, ruleId, absorb ? 2 : 1, [new ReadSpan(piece.Start, end - piece.Start, spoken, kind)], absorb ? role : (AbbreviationRole?)null, absorb ? end : -1, continuesName);
+    }
+
+    /// <summary>
+    ///     Reads a listed abbreviation or title (T-10.6): the readings of <c>abbreviations.tsv</c> chosen by their guards and, for a
+    ///     title or street type that both read, by the words around.
+    /// </summary>
+    /// <param name="cue">The context of the pass.</param>
+    /// <param name="index">The index of the word, capitals, dotted letters or Roman piece.</param>
+    /// <param name="shouted">Whether the word is inside shouted text, which keeps the expansion in capitals.</param>
+    /// <param name="reading">The reading when this method returns <see langword="true"/>.</param>
+    /// <returns><see langword="true"/> when the piece is a listed abbreviation.</returns>
+    internal static bool TryAbbreviation(CueContext cue, int index, bool shouted, out Reading reading)
+    {
+        reading = default;
+        var word = cue.Word(index);
+        var period = PeriodEnd(cue, index) >= 0;
+        var upper = shouted && word.Length > 1 && IsUpperLetters(word);
+        var key = upper ? string.Concat(word.AsSpan(0, 1), word.AsSpan(1).ToString().ToLowerInvariant()) : word;
+        IReadOnlyList<AbbreviationInfo> rows = period ? cue.Data.GetAbbreviations(key + ".") : Array.Empty<AbbreviationInfo>();
+        var absorbed = rows.Count > 0;
+        if (!absorbed)
+        {
+            rows = cue.Data.GetAbbreviations(key);
+        }
+
+        var next = WordAfter(cue, index + (period ? 2 : 1));
+        var row = rows.Count > 0 ? ChooseReading(cue, index, next, rows) : null;
+        if (row is null)
+        {
+            return false;
+        }
+
+        var idea = row.Note.StartsWith("address", StringComparison.Ordinal) ? "I-52" : "I-46";
+        if (row.Role == AbbreviationRole.Word)
+        {
+            // R45: the word before a number is "number"; after "the" too; anywhere else the word keeps its period
+            var previous = cue.Previous(index);
+            if (previous >= 0 && cue.Word(previous).Equals("the", StringComparison.OrdinalIgnoreCase))
+            {
+                reading = Abbreviation(cue, index, absorbed, "I-13", "T-10.6", "number", AbbreviationRole.Prefix);
+                return true;
+            }
+
+            reading = new Reading("I-13", "T-10.6", absorbed ? 2 : 1, null, absorbed ? AbbreviationRole.Word : (AbbreviationRole?)null, absorbed ? cue[index + 1].End : -1);
+            return true;
+        }
+
+        var spoken = upper ? row.Spoken.ToUpperInvariant() : row.Spoken;
+
+        // A street type before a compass code (Ave. NW) never ends its sentence
+        var role = row.Role == AbbreviationRole.Suffix && next >= 0 && cue.Data.GetPlaces(cue.Word(next)).Any(place => place.Kind == PlaceKind.Compass) ? AbbreviationRole.Prefix : row.Role;
+        reading = Abbreviation(cue, index, absorbed, idea, "T-10.6", spoken, role, NormalizationKind.Abbreviation, role == AbbreviationRole.Suffix && IsNameSuffix(cue, next));
+        return true;
+    }
+
+    /// <summary>
+    ///     Reads a month or weekday abbreviation with its period (<c>Dec.</c>, <c>Mon.</c>) as the full name (I-13, T-10.6); a word that
+    ///     a pronoun or <c>the</c> stands before stays a word.
+    /// </summary>
+    /// <param name="cue">The context of the pass.</param>
+    /// <param name="index">The index of the word.</param>
+    /// <param name="reading">The reading when this method returns <see langword="true"/>.</param>
+    /// <returns><see langword="true"/> for a calendar abbreviation.</returns>
+    internal static bool TryCalendar(CueContext cue, int index, out Reading reading)
+    {
+        reading = default;
+        if (PeriodEnd(cue, index) < 0 || !cue.Data.TryGetCalendar(cue.Word(index) + ".", out var entry) || cue.PreviousIs(CueGroup.Pronoun, index))
+        {
+            return false;
+        }
+
+        reading = Abbreviation(cue, index, true, "I-46", "T-10.6", entry.Canonical, AbbreviationRole.Suffix);
+        return true;
+    }
+
+    /// <summary>
+    ///     Reads a state code after a city, or a compass letter in an address, as its name (I-51, Q22, T-10.6).
+    /// </summary>
+    /// <param name="cue">The context of the pass.</param>
+    /// <param name="index">The index of the capitals, single letter or dotted letters.</param>
+    /// <param name="reading">The reading when this method returns <see langword="true"/>.</param>
+    /// <returns><see langword="true"/> for a state or a direction.</returns>
+    internal static bool TryPlace(CueContext cue, int index, out Reading reading)
+    {
+        reading = default;
+        var word = cue.Word(index);
+        var dotted = cue[index].Shape == PieceShape.DottedLetters;
+
+        // A form with its period (Ore., Ala., N.Y.) takes the period; a code (OR, NW) never does
+        var forms = PeriodEnd(cue, index) >= 0 && cue[index].Shape != PieceShape.Capitals ? cue.Data.GetPlaces(word + ".") : Array.Empty<PlaceInfo>();
+        var absorb = forms.Count > 0;
+        if (!absorb)
+        {
+            forms = cue.Data.GetPlaces(word);
+        }
+
+        foreach (var place in forms)
+        {
+            if (place.Kind is PlaceKind.State or PlaceKind.Territory && IsStateContext(cue, index))
+            {
+                reading = Abbreviation(cue, index, absorb, "I-51", "T-10.6", place.Spoken, AbbreviationRole.Free);
+                return true;
+            }
+
+            if (place.Kind == PlaceKind.Compass && CompassCase(cue, index) is { } capitalize)
+            {
+                var spoken = capitalize ? Verbalizers.CapitalizeFirst(place.Spoken) : place.Spoken;
+                var period = !dotted && cue[index].Length == 1 && PeriodEnd(cue, index) >= 0 && capitalize;
+                reading = Abbreviation(cue, index, absorb || period, "I-51", "T-10.6", spoken, AbbreviationRole.Prefix);
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    ///     Reads a single capital with its period before a name or another initial as the letter without the period (I-49, T-10.8).
+    /// </summary>
+    /// <param name="cue">The context of the pass.</param>
+    /// <param name="index">The index of the one-letter piece.</param>
+    /// <param name="reading">The reading when this method returns <see langword="true"/>.</param>
+    /// <returns><see langword="true"/> for an initial.</returns>
+    internal static bool TryInitial(CueContext cue, int index, out Reading reading)
+    {
+        reading = default;
+        if (!IsInitial(cue, index))
+        {
+            return false;
+        }
+
+        reading = Abbreviation(cue, index, true, "I-49", "T-10.8", cue.Word(index), AbbreviationRole.Prefix, NormalizationKind.Initialism);
+        return true;
+    }
+
+    /// <summary>
+    ///     Reads a Latin or reference abbreviation from list L-20 (<c>e.g.</c>, <c>etc.</c>, <c>c/o</c>, <c>et al.</c>) as its expansion (I-47, T-10.4).
+    /// </summary>
+    /// <param name="cue">The context of the pass.</param>
+    /// <param name="index">The index of the word, dotted letters or compound piece.</param>
+    /// <param name="reading">The reading when this method returns <see langword="true"/>.</param>
+    /// <returns><see langword="true"/> for a listed form.</returns>
+    internal static bool TryLatin(CueContext cue, int index, out Reading reading)
+    {
+        reading = default;
+        var word = cue.Word(index);
+        var period = PeriodEnd(cue, index) >= 0;
+        var next = WordAfter(cue, index + (period ? 2 : 1));
+
+        // A form of two words (et al., et seq.): one span for each word, so no span holds a space
+        if (word == "et" && next >= 0 && PeriodEnd(cue, next) >= 0 && cue.Data.TryGetLatinAbbreviation("et " + cue.Word(next) + ".", out var pair))
+        {
+            var cut = pair.IndexOf(' ', StringComparison.Ordinal);
+            var end = cue[next + 1].End;
+            reading = new Reading("I-47", "T-10.4", next + 2 - index, [new ReadSpan(cue[index].Start, cue[index].Length, pair[..cut], NormalizationKind.Abbreviation), new ReadSpan(cue[next].Start, end - cue[next].Start, pair[(cut + 1)..], NormalizationKind.Abbreviation)], AbbreviationRole.Free, end);
+            return true;
+        }
+
+        var absorb = false;
+        string? spoken = null;
+        if (period && cue.Data.TryGetLatinAbbreviation(word + ".", out var withPeriod))
+        {
+            absorb = true;
+            spoken = withPeriod;
+        }
+        else if (cue.Data.TryGetLatinAbbreviation(word, out var plain))
+        {
+            spoken = plain;
+        }
+
+        if (spoken is null)
+        {
+            return false;
+        }
+
+        // A lone c before a number is circa; otherwise a lone letter is no abbreviation
+        if (word.Length == 1 && (next < 0 || !char.IsAsciiDigit(cue.Text[cue[next].Start])))
+        {
+            return false;
+        }
+
+        reading = Abbreviation(cue, index, absorb, "I-47", "T-10.4", spoken, AbbreviationRole.Free);
+        return true;
+    }
+
+    /// <summary>
+    ///     Reads letters joined by periods (<c>U.S.</c>, <c>a.m.</c>, <c>N.Y.</c>, <c>R.N.</c>) as their letters or their listed reading (I-49, T-10.8).
+    /// </summary>
+    /// <param name="cue">The context of the pass.</param>
+    /// <param name="index">The index of the dotted-letters piece.</param>
+    /// <param name="reading">The reading when this method returns <see langword="true"/>.</param>
+    /// <returns><see langword="true"/> when the dotted letters have a reading.</returns>
+    internal static bool TryDottedLetters(CueContext cue, int index, out Reading reading)
+    {
+        reading = default;
+        var word = cue.Word(index);
+        var absorb = PeriodEnd(cue, index) >= 0;
+        if (cue.Data.TryGetZone(word, out var zone) && zone.Kind == ZoneKind.Meridiem)
+        {
+            reading = Abbreviation(cue, index, absorb, "I-49", "T-10.8", zone.Spoken, AbbreviationRole.Free, NormalizationKind.Initialism);
+            return true;
+        }
+
+        var letters = word.Replace(".", string.Empty, StringComparison.Ordinal);
+        if (!IsUpperLetters(letters) || letters.Length < 2)
+        {
+            return false;
+        }
+
+        reading = Abbreviation(cue, index, absorb, "I-49", "T-10.8", Verbalizers.Letters(letters), AbbreviationRole.Free, NormalizationKind.Initialism);
+        return true;
+    }
+
+    /// <summary>
+    ///     Reads letters joined by <c>/</c> or <c>&amp;</c> (I-50): a listed compound drops the slash, two names or initialisms say
+    ///     "slash", two words "or", two lower-case letters "over", an ampersand "and".
+    /// </summary>
+    /// <param name="cue">The context of the pass.</param>
+    /// <param name="index">The index of the compound piece.</param>
+    /// <param name="reading">The reading when this method returns <see langword="true"/>.</param>
+    /// <returns><see langword="true"/> when the compound has a reading.</returns>
+    internal static bool TryCompound(CueContext cue, int index, out Reading reading)
+    {
+        reading = default;
+        var piece = cue[index];
+        var word = cue.Word(index);
+        var possessive = word.Length > 3 && word[^2] is '\'' or '\u2019' && word[^1] is 's' or 'S' ? word[^2..] : string.Empty;
+        var core = word[..^possessive.Length];
+        if (cue.Data.TryGetLetterCompound(core, out var listed) && listed.Kind == LetterCompoundKind.Compound)
+        {
+            reading = Reading.Say("I-50", "T-10.7", NormalizationKind.Symbol, piece.Start, piece.Length, listed.Spoken + possessive);
+            return true;
+        }
+
+        var separator = core.Contains('/', StringComparison.Ordinal) ? '/' : '&';
+        var parts = core.Split(separator);
+        if (parts.Length < 2 || Array.Exists(parts, part => part.Length == 0 || !part.All(char.IsAsciiLetter)))
+        {
+            return false;
+        }
+
+        var allCaps = Array.TrueForAll(parts, part => IsUpperLetters(part));
+        var allLetters = Array.TrueForAll(parts, part => part.Length == 1 && char.IsAsciiLetterLower(part[0]));
+        if (!allCaps && Array.Exists(parts, part => part.Skip(1).Any(char.IsAsciiLetterUpper)))
+        {
+            return false;
+        }
+
+        var connector = Connector(separator, allCaps, allLetters);
+        var spoken = string.Join(connector, parts.Select(part => IsUpperLetters(part) ? SpellRun(cue.Data, part) ?? part : part));
+        reading = Reading.Say("I-50", "T-14.5", NormalizationKind.Symbol, piece.Start, piece.Length, spoken + possessive);
+        return true;
+    }
+
+    /// <summary>
+    ///     Reads a token of letters and digits as its parts (I-23): capitals spelled or as a listed word, digit runs by the identifier
+    ///     reading, lower-case and capitalized words as written.
+    /// </summary>
+    /// <param name="data">The word lists.</param>
+    /// <param name="token">Letters and digits, starting with a letter.</param>
+    /// <param name="shouted">Whether the token is inside shouted text.</param>
+    /// <returns>The spoken words, or <see langword="null"/> when nothing changes.</returns>
+    internal static string? LetterDigitWords(NormalizationData data, string token, bool shouted = false)
+    {
+        var parts = new List<string>();
+        var changed = false;
+        var afterDigits = false;
+        var i = 0;
+        while (i < token.Length)
+        {
+            var digits = char.IsAsciiDigit(token[i]);
+            var start = i;
+            while (i < token.Length && char.IsAsciiDigit(token[i]) == digits)
+            {
+                i++;
+            }
+
+            var run = token[start..i];
+            if (digits)
+            {
+                var year = parts.Count > 0 && run.Length == 4 && data.IsCue(CueGroup.Year, parts[^1].Replace(" ", string.Empty, StringComparison.Ordinal), CuePosition.Before);
+                string words;
+                if (year)
+                {
+                    words = Verbalizers.Year(run);
+                }
+                else if (run.Length <= 2)
+                {
+                    words = TechnicalReadings.DashedComponent(run);
+                }
+                else
+                {
+                    words = DecisionTable.IdentifierDigits(run, afterLetterCode: false).Words;
+                }
+
+                parts.Add(words);
+                changed = true;
+            }
+            else if (afterDigits && run == "s" && char.IsAsciiLetterUpper(token[0]))
+            {
+                parts[^1] += "s";
+            }
+            else
+            {
+                var spelled = IsUpperLetters(run) ? SpellRun(data, run, shouted) : null;
+                parts.Add(spelled ?? run);
+                changed |= spelled is not null;
+            }
+
+            afterDigits = digits;
+        }
+
+        return changed ? string.Join(' ', parts) : null;
+    }
+
+    /// <summary>Gets the word that joins the parts of an unlisted compound.</summary>
+    private static string Connector(char separator, bool allCaps, bool allLetters)
+    {
+        if (separator == '&')
+        {
+            return " and ";
+        }
+
+        if (allCaps)
+        {
+            return " slash ";
+        }
+
+        return allLetters ? " over " : " or ";
+    }
+
+    /// <summary>Tells whether a piece is a name suffix or credential that can continue a name (<c>Jr.</c>, <c>Ph.D.</c>).</summary>
+    private static bool IsNameSuffix(CueContext cue, int index) => index >= 0 && NameSuffixes.Contains(cue.Word(index));
+
+    /// <summary>Gets the value of one Roman digit letter in any case.</summary>
+    private static int RomanDigit(char letter) => char.ToUpperInvariant(letter) switch
+    {
+        'I' => 1,
+        'V' => 5,
+        'X' => 10,
+        'L' => 50,
+        'C' => 100,
+        'D' => 500,
+        _ => 1000,
+    };
+
+    /// <summary>Tells whether a piece is an ordinary all-capital word of a shouted run: three or more capitals with a vowel that no list spells.</summary>
+    private static bool IsShoutedWord(CueContext cue, int index)
+    {
+        if (index < 0 || cue[index].Length < 3 || cue[index].Shape is not (PieceShape.Capitals or PieceShape.Roman))
+        {
+            return false;
+        }
+
+        var word = cue.Word(index);
+        if (cue.Data.TryGetAcronym(word, out var info))
+        {
+            return info.Mode == AcronymMode.Word || info.Ambiguous;
+        }
+
+        return word.AsSpan().IndexOfAny("AEIOU") >= 0;
+    }
+
+    /// <summary>
+    ///     Chooses among the readings of an abbreviation form: those whose guards pass, a guarded one before an unguarded one, and
+    ///     between a prefix and a suffix reading the words around decide; <see langword="null"/> when no reading passes.
+    /// </summary>
+    private static AbbreviationInfo? ChooseReading(CueContext cue, int index, int next, IReadOnlyList<AbbreviationInfo> rows)
+    {
+        var passing = rows.Where(row => GuardsPass(cue, index, next, row.Guards)).ToList();
+        var pair = passing.Exists(row => row.Role == AbbreviationRole.Prefix) && passing.Exists(row => row.Role == AbbreviationRole.Suffix);
+        if (!pair && passing.Count > 1 && passing.Exists(row => row.Guards != AbbreviationGuards.None))
+        {
+            passing.RemoveAll(row => row.Guards == AbbreviationGuards.None);
+        }
+
+        var prefix = passing.Find(row => row.Role == AbbreviationRole.Prefix);
+        var suffix = passing.Find(row => row.Role == AbbreviationRole.Suffix);
+        var fallback = passing.Find(row => row.IsDefault) ?? passing.FirstOrDefault();
+        if (passing.Count < 2 || prefix is null || suffix is null)
+        {
+            return fallback;
+        }
+
+        // A prefix and a suffix reading (Dr. Smith, Main Dr.; St. Louis, Main St.): the words around decide
+        var previous = cue.Previous(index);
+        var second = previous < 0 ? -1 : cue.Previous(previous);
+        var numberBefore = previous >= 0 && char.IsAsciiDigit(cue.Text[cue[previous].Start]);
+        var nameBefore = previous >= 0 && cue[previous].Shape == PieceShape.Word && char.IsUpper(cue.Text[cue[previous].Start]);
+        var nameAfter = IsNameWord(cue, next) && !IsNameSuffix(cue, next);
+        var suffixCue = numberBefore || (nameBefore && (!cue.StartsSentence(previous) || !nameAfter));
+        var strongSuffix = numberBefore || (nameBefore && second >= 0 && char.IsAsciiDigit(cue.Text[cue[second].Start]));
+        var strongPrefix = previous < 0 || char.IsLower(cue.Text[cue[previous].Start]) || cue.IsCue(CueGroup.Determiner, previous, CuePosition.Before);
+        if (strongSuffix || (suffixCue && !nameAfter))
+        {
+            return suffix;
+        }
+
+        return nameAfter || strongPrefix ? prefix : fallback;
+    }
+
+    /// <summary>Tests the context conditions of an abbreviation reading; <paramref name="next"/> is the word after it, or -1.</summary>
+    private static bool GuardsPass(CueContext cue, int index, int next, AbbreviationGuards guards)
+    {
+        var nextDigit = next >= 0 && char.IsAsciiDigit(cue.Text[cue[next].Start]);
+        var previous = cue.Previous(index);
+        var previousDigit = previous >= 0 && char.IsAsciiDigit(cue.Text[cue[previous].Start]);
+        var nextCap = next >= 0 && char.IsUpper(cue.Text[cue[next].Start]);
+        return (!guards.HasFlag(AbbreviationGuards.NextCap) || nextCap)
+            && (!guards.HasFlag(AbbreviationGuards.NextDigit) || nextDigit)
+            && (!guards.HasFlag(AbbreviationGuards.PrevNotNumber) || !previousDigit)
+            && (!guards.HasFlag(AbbreviationGuards.PrevNumber) || previousDigit)
+            && (!guards.HasFlag(AbbreviationGuards.NextDate) || nextDigit || (next >= 0 && cue.Data.TryGetCalendar(cue.Word(next), out var entry) && entry.Kind == CalendarKind.Month));
+    }
+
+    /// <summary>
+    ///     Tells whether a two-letter code stands where a state does: after a capitalized place name and a comma, before a ZIP code
+    ///     or a place noun.
+    /// </summary>
+    private static bool IsStateContext(CueContext cue, int index)
+    {
+        var before = index - 1;
+        var comma = before >= 0 && cue[before].Shape == PieceShape.Punct && cue.Text[cue[before].Start] == ',';
+        before -= comma ? 1 : 0;
+        var named = before >= 0 && cue[before].Shape == PieceShape.Word && char.IsUpper(cue.Text[cue[before].Start]) && !Starters.Contains(cue.Word(before));
+        var zip = index + 1 < cue.Count && cue[index + 1].Shape == PieceShape.Digits && cue[index + 1].Length == 5;
+
+        // A code that is also a word (OK, OR) after a sentence's first word (Sure, OK) is no state unless a ZIP code follows
+        var wordLike = named && cue.StartsSentence(before) && cue.Data.TryGetAcronym(cue.Word(index), out _);
+        return (named && (comma || zip) && (zip || !wordLike)) || cue.NextIs(CueGroup.PlaceNoun, index);
+    }
+
+    /// <summary>
+    ///     Decides whether a compass letter is a direction: capitalized after a street type or before a street name, lower case after
+    ///     a highway number or before a wind noun; <see langword="null"/> for no direction.
+    /// </summary>
+    private static bool? CompassCase(CueContext cue, int index)
+    {
+        var before = index - 1;
+        before -= before >= 1 && cue[before].Shape == PieceShape.Punct && cue.Text[cue[before].Start] == '.' ? 1 : 0;
+        var next = WordAfter(cue, index + (PeriodEnd(cue, index) >= 0 ? 2 : 1));
+        if (before >= 0 && cue[before].Shape == PieceShape.Word && cue.Data.GetPlaces(cue.Word(before)).Any(place => place.Kind == PlaceKind.Street))
+        {
+            return true;
+        }
+
+        var numeric = before >= 0 && cue[before].Shape != PieceShape.Punct && char.IsAsciiDigit(cue.Text[cue[before].End - 1]);
+        if (numeric && IsNameWord(cue, next) && cue[index].Length == 1 && PeriodEnd(cue, index) >= 0)
+        {
+            return true;
+        }
+
+        var highway = numeric && (cue[before].Shape == PieceShape.Hyphenated || cue.PreviousIs(CueGroup.Identifier, before));
+        return highway || cue.NextIs(CueGroup.Wind, index) ? false : null;
+    }
+}

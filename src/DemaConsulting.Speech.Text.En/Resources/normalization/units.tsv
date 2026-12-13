@@ -87,6 +87,7 @@ ns	nanosecond	nanoseconds	time	-
 μs	microsecond	microseconds	time	-
 ms	millisecond	milliseconds	time	-
 s	second	seconds	time	elapsed
+s	second	seconds	time	-
 sec	second	seconds	time	-
 secs	second	seconds	time	-
 Sec	second	seconds	time	-
@@ -97,6 +98,7 @@ h	hour	hours	time	-
 hr	hour	hours	time	-
 hrs	hour	hours	time	-
 d	day	days	time	duration
+d	day	days	time	elapsed
 wk	week	weeks	time	-
 wks	week	weeks	time	-
 mo	month	months	time	-

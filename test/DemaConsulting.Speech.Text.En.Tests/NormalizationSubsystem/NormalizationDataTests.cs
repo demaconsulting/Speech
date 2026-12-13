@@ -403,9 +403,7 @@ public sealed class NormalizationDataTests
         var readings = NormalizationData.Default.GetAbbreviations("Sec.");
 
         // Assert
-        var reading = Assert.Single(readings);
-        Assert.Equal(AbbreviationGuards.NextCap | AbbreviationGuards.PrevNotNumber, reading.Guards);
-        Assert.True(reading.IsDefault);
+        Assert.Contains(readings, reading => reading.Guards == (AbbreviationGuards.NextCap | AbbreviationGuards.PrevNotNumber) && reading.IsDefault);
     }
 
     /// <summary>Proves a currency needs a sign or a code.</summary>

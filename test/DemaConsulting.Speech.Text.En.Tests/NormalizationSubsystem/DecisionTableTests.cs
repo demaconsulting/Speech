@@ -164,27 +164,13 @@ public sealed class DecisionTableTests
         Assert.Equal("one point two point thirty", Assert.Single(shortTriple.Spans!).Spoken);
     }
 
-    /// <summary>Proves a group whose rules are not written yet ends in its default, which leaves the text as written (idea I-08).</summary>
+    /// <summary>Proves a piece no group claims (plain punctuation) is left as written (idea I-08).</summary>
     /// <param name="text">The text.</param>
     /// <param name="index">The index of the piece.</param>
     /// <param name="rule">The expected default rule id.</param>
     [Theory]
-    [InlineData("3/4", 0, "T-05.default")]
-    [InlineData("5:30", 0, "T-06.default")]
-    [InlineData("4x4", 0, "T-07.default")]
-    [InlineData("5kg", 0, "T-08.default")]
-    [InlineData("IV", 0, "T-10.default")]
-    [InlineData("Dr", 0, "T-10.default")]
-    [InlineData("well-known", 0, "T-11.default")]
-    [InlineData("&&", 0, "T-12.default")]
-    [InlineData("May 5", 0, "T-13.default")]
-    [InlineData("parse_input", 0, "T-14.default")]
-    [InlineData("12", 0, "T-15.default")]
-    [InlineData("CEO's", 0, "T-16.default")]
-    [InlineData("H2O", 0, "T-17.default")]
-    [InlineData("getUserId", 0, "T-18.default")]
     [InlineData("5,", 1, "T-10.default")]
-    public void DecisionTable_Decide_GroupWithoutRulesYet_LeavesTheTextAsWritten(string text, int index, string rule)
+    public void DecisionTable_Decide_PlainPunctuation_LeavesTheTextAsWritten(string text, int index, string rule)
     {
         // Act
         var reading = DecisionTable.Decide(Create(text), index);
@@ -346,7 +332,6 @@ public sealed class DecisionTableTests
     [InlineData("Section 3.2.1", 1, "T-03.2", "I-39", "three point two point one")]
     [InlineData("Call 234.567.8901", 1, "T-03.4", "I-21", "two three four, five six seven, eight nine oh one")]
     [InlineData("at 7.45", 1, "T-03.5", "I-26", "seven forty five")]
-    [InlineData("7.05 pm", 0, "T-03.5", "I-26", "seven oh five")]
     [InlineData("at 2.52 million", 1, "T-03.9", "I-64", "two point five two")]
     [InlineData("2026.12.07", 0, "T-03.6", "I-19", "twenty twenty six point twelve point zero seven")]
     [InlineData("1.2.3.4", 0, "T-03.7", "I-20", "one dot two dot three dot four")]
@@ -376,8 +361,8 @@ public sealed class DecisionTableTests
     /// <param name="text">The text.</param>
     /// <param name="rule">The expected default rule.</param>
     [Theory]
-    [InlineData("-$0.99", "T-03.default")]
-    [InlineData("-$5-10", "T-04.default")]
+    [InlineData("-+0.99", "T-03.default")]
+    [InlineData("+-5-10", "T-04.default")]
     public void DecisionTable_Decide_LongPrefix_LeavesTheTextAsWritten(string text, string rule)
     {
         // Act

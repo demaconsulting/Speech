@@ -12,6 +12,12 @@ internal static class TechnicalReadings
     /// <summary>The number of digits one call of <see cref="Verbalizers.Digits"/> reads.</summary>
     private const int DigitsPerChunk = 64;
 
+    /// <summary>The separators between the digit groups of a dashed or dotted piece of a phone number.</summary>
+    private static readonly char[] PhoneSeparators = ['-', '.', '\u2013'];
+
+    /// <summary>The digits of the three groups of a North American number after the optional 1.</summary>
+    private static readonly int[] NorthAmericanShape = [3, 3, 4];
+
     /// <summary>
     ///     Reads digits one at a time with the zero rule (I-60), in chunks of 64 digits so a number of any length is read.
     /// </summary>
@@ -105,7 +111,17 @@ internal static class TechnicalReadings
     /// <param name="plus">Whether a plus sign starts the number.</param>
     /// <param name="data">The word lists (the listed service codes).</param>
     /// <returns>The words.</returns>
-    internal static string Phone(string[] groups, bool plus, NormalizationData data)
+    internal static string Phone(string[] groups, bool plus, NormalizationData data) =>
+        (plus ? "plus " : string.Empty) + string.Join(", ", PhoneSegments(groups, data));
+
+    /// <summary>
+    ///     Reads the groups of a phone number one spoken segment each (I-21): a listed toll-free code (<c>1-800</c>) is one segment for
+    ///     its two groups, any other group is its digits with a single zero at the start as "oh".
+    /// </summary>
+    /// <param name="groups">The digit groups.</param>
+    /// <param name="data">The word lists (the listed service codes).</param>
+    /// <returns>The segments, in order.</returns>
+    internal static List<string> PhoneSegments(string[] groups, NormalizationData data)
     {
         var words = new List<string>();
         var first = 0;
@@ -116,7 +132,140 @@ internal static class TechnicalReadings
         }
 
         words.AddRange(groups.Skip(first).Select(group => Verbalizers.Digits(group, leadingZeroIsOh: true)));
-        return (plus ? "plus " : string.Empty) + string.Join(", ", words);
+        return words;
+    }
+
+    /// <summary>
+    ///     Reads a phone number written as several pieces (I-21, Q23): <c>+1 234 567 8901</c>, <c>1 800-555-0147</c> and <c>(234) 567 8901</c>,
+    ///     one span per whitespace-free chunk with the pauses at the chunk ends. The decision table calls it for a digit piece and group T-12
+    ///     for an opening bracket; a text that is no phone number is left to the caller.
+    /// </summary>
+    /// <param name="cue">The context of the pass. Must not be null.</param>
+    /// <param name="index">The index of the first piece: a digit piece, a plus-signed digit piece or an opening bracket.</param>
+    /// <param name="reading">The reading over the pieces of the number, when there is one.</param>
+    /// <returns><see langword="true"/> for a North American number (an optional 1, then 3, 3 and 4 digits) or a plus-signed number of three or more groups.</returns>
+    internal static bool TryPhone(CueContext cue, int index, out Reading reading)
+    {
+        ArgumentNullException.ThrowIfNull(cue);
+        reading = default;
+        var groups = new List<string>();
+        var chunks = new List<(int Start, int End, int Count)>();
+        var plus = cue[index].PrefixLength == 1 && cue.Text[cue[index].Start] == '+';
+        var last = index;
+        var progress = PhoneProgress.Partial;
+        for (var i = index; i < cue.Count && progress == PhoneProgress.Partial; i++)
+        {
+            var found = PhoneGroups(cue, i, plus && i == index);
+            if (found is null)
+            {
+                break;
+            }
+
+            // A piece that touches the one before it belongs to the same chunk of the written number
+            var piece = cue[i];
+            if (i > index && cue.TouchesNext(i - 1))
+            {
+                chunks[^1] = (chunks[^1].Start, piece.End, chunks[^1].Count + found.Length);
+            }
+            else
+            {
+                chunks.Add((piece.Start, piece.End, found.Length));
+            }
+
+            groups.AddRange(found);
+            last = i;
+            progress = PhoneState(groups, plus);
+        }
+
+        var open = progress == PhoneProgress.Partial && plus && groups.Count >= 3 && groups.Exists(group => group.Length >= 3);
+        if (progress != PhoneProgress.Complete && !open)
+        {
+            return false;
+        }
+
+        var segments = PhoneSegments([.. groups], cue.Data);
+        var merged = groups.Count - segments.Count;
+        var spans = new ReadSpan[chunks.Count];
+        var written = 0;
+        var spoken = 0;
+        for (var c = 0; c < chunks.Count; c++)
+        {
+            written += chunks[c].Count;
+            var through = written == 0 ? -1 : Math.Max(0, written - 1 - merged);
+            var words = (plus && c == 0 ? "plus " : string.Empty) + string.Join(", ", segments.Skip(spoken).Take(Math.Max(0, through - spoken + 1)));
+            spoken = Math.Max(spoken, through + 1);
+            words += c < chunks.Count - 1 ? "," : string.Empty;
+            spans[c] = new ReadSpan(chunks[c].Start, chunks[c].End - chunks[c].Start, words, words.Length == 0 ? NormalizationKind.Dropped : NormalizationKind.Number);
+        }
+
+        reading = new Reading("I-21", "T-04.3", last - index + 1, spans);
+        return true;
+    }
+
+    /// <summary>Where a phone number stands after some of its groups.</summary>
+    private enum PhoneProgress
+    {
+        /// <summary>The groups so far cannot make a phone number.</summary>
+        Invalid,
+
+        /// <summary>The groups so far may be the start of one.</summary>
+        Partial,
+
+        /// <summary>The groups are a complete number.</summary>
+        Complete,
+    }
+
+    /// <summary>
+    ///     Reads the digit groups one piece of a phone number brings.
+    /// </summary>
+    /// <param name="cue">The context of the pass.</param>
+    /// <param name="index">The index of the piece.</param>
+    /// <param name="allowPlus">Whether a plus sign may be glued before the digits (the first piece).</param>
+    /// <returns>The groups (none for a round bracket), or <see langword="null"/> when the piece cannot be part of a phone number.</returns>
+    private static string[]? PhoneGroups(CueContext cue, int index, bool allowPlus)
+    {
+        var piece = cue[index];
+        var text = cue.Word(index);
+        switch (piece.Shape)
+        {
+            case PieceShape.Punct:
+                return text is "(" or ")" ? Array.Empty<string>() : null;
+            case PieceShape.Digits when piece.PrefixLength == 0 || (allowPlus && piece.PrefixLength == 1):
+                return text.Length - piece.PrefixLength <= 6 ? new[] { text[piece.PrefixLength..] } : null;
+            case PieceShape.Dashed or PieceShape.Dotted when piece.PrefixLength == 0:
+                var groups = text.Split(PhoneSeparators);
+                return Array.TrueForAll(groups, group => group.Length is >= 1 and <= 4) ? groups : null;
+            default:
+                return null;
+        }
+    }
+
+    /// <summary>
+    ///     Judges the groups of a phone number read so far.
+    /// </summary>
+    /// <param name="groups">The digit groups.</param>
+    /// <param name="plus">Whether a plus sign starts the number.</param>
+    /// <returns>Complete for 1 (optional), 3, 3 and 4 digits; Partial for a prefix of that shape, or for any plus-signed groups of up to 15 digits; otherwise Invalid.</returns>
+    private static PhoneProgress PhoneState(List<string> groups, bool plus)
+    {
+        if (groups.Count == 0)
+        {
+            return PhoneProgress.Partial;
+        }
+
+        var lead = groups[0] == "1" ? 1 : 0;
+        var shaped = groups.Count - lead <= 3;
+        for (var k = 0; shaped && k < groups.Count - lead; k++)
+        {
+            shaped = groups[lead + k].Length == NorthAmericanShape[k];
+        }
+
+        if (shaped)
+        {
+            return groups.Count == lead + 3 ? PhoneProgress.Complete : PhoneProgress.Partial;
+        }
+
+        return plus && groups.Sum(group => group.Length) <= 15 ? PhoneProgress.Partial : PhoneProgress.Invalid;
     }
 
     /// <summary>

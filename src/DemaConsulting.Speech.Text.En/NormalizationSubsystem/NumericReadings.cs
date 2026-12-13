@@ -128,6 +128,223 @@ internal static class NumericReadings
     internal static string NumberList(string[] groups) => string.Join(", ", groups.Select(group => Verbalizers.Cardinal(group)));
 
     /// <summary>
+    ///     Splits a written amount into its whole and fraction digits (I-43): commas are thousands separators and the point is the decimal
+    ///     mark, or the reverse in the European style.
+    /// </summary>
+    /// <param name="text">The amount, digits with separators only.</param>
+    /// <param name="european">Whether the point groups thousands and the comma is the decimal mark.</param>
+    /// <param name="whole">The digits before the decimal mark; may be empty.</param>
+    /// <param name="fraction">The digits after the decimal mark; empty for a whole number.</param>
+    internal static void SplitAmount(ReadOnlySpan<char> text, bool european, out string whole, out string fraction)
+    {
+        var clean = string.Concat(text.ToString().Split(european ? '.' : ','));
+        var mark = clean.IndexOf(european ? ',' : '.');
+        whole = mark < 0 ? clean : clean[..mark];
+        fraction = mark < 0 ? string.Empty : clean[(mark + 1)..];
+    }
+
+    /// <summary>
+    ///     Reads a number as written (I-43, I-64): a cardinal, a decimal with every fraction zero kept, thousands separators ignored.
+    /// </summary>
+    /// <param name="text">The number, such as <c>1,234.50</c>, <c>3.14</c>, <c>.5</c> or <c>42</c>.</param>
+    /// <returns>The words.</returns>
+    internal static string Amount(ReadOnlySpan<char> text)
+    {
+        SplitAmount(text, european: false, out var whole, out var fraction);
+        return fraction.Length == 0 ? Value(whole) : Decimal(whole, fraction);
+    }
+
+    /// <summary>
+    ///     Makes the last word of spoken number words plural (<c>ninety</c> to <c>nineties</c>, <c>six</c> to <c>sixes</c>).
+    /// </summary>
+    /// <param name="words">The words.</param>
+    /// <returns>The plural.</returns>
+    internal static string Plural(string words)
+    {
+        if (words.EndsWith('y'))
+        {
+            return string.Concat(words.AsSpan(0, words.Length - 1), "ies");
+        }
+
+        return words.EndsWith('x') ? words + "es" : words + "s";
+    }
+
+    /// <summary>
+    ///     Reads a number with a plural <c>s</c> (I-55, R29): a four-digit decade or year as a year (<c>1990s</c> is "nineteen nineties"),
+    ///     any other number as its reading (<c>5s</c> is "fives", <c>90s</c> is "nineties").
+    /// </summary>
+    /// <param name="digits">The digits.</param>
+    /// <returns>The words.</returns>
+    internal static string PluralNumber(string digits) => Plural(digits.Length == 4 && digits[0] != '0' ? Verbalizers.Year(digits) : Value(digits));
+
+    /// <summary>
+    ///     Reads a fraction (I-33, Q10, R18): named when the denominator is on the list L-14 and the numerator is below 20 or zero or the
+    ///     denominator is 32 or more, a numerator with a leading zero digit by digit, otherwise "over".
+    /// </summary>
+    /// <param name="numerator">The numerator digits.</param>
+    /// <param name="denominator">The denominator digits.</param>
+    /// <param name="data">The word lists (the named denominators).</param>
+    /// <param name="mixed">Whether the fraction follows a whole number (<c>a half</c>).</param>
+    /// <returns>The words.</returns>
+    internal static string Fraction(ReadOnlySpan<char> numerator, ReadOnlySpan<char> denominator, NormalizationData data, bool mixed = false)
+    {
+        if (numerator.Length > 9 || denominator.Length > 9 || HasLeadingZero(numerator) || HasLeadingZero(denominator))
+        {
+            return Value(numerator) + " over " + Value(denominator);
+        }
+
+        var top = ParseSmall(numerator);
+        var bottom = ParseSmall(denominator);
+        if (bottom > 0 && (top == 0 || (top >= 20 && bottom >= 32)) && data.TryGetDenominator(bottom, out var name))
+        {
+            return Verbalizers.Cardinal(top) + " " + (top == 1 ? name.Singular : name.Plural);
+        }
+
+        return bottom == 0 ? Verbalizers.Cardinal(top) + " over zero" : Verbalizers.Fraction(top, bottom, data, mixed);
+    }
+
+    /// <summary>
+    ///     Reads a money amount (I-29, Q25): dollars and cents, the short pound and euro form, and a decimal with the currency name
+    ///     when there are more than two decimals or the currency has no minor unit.
+    /// </summary>
+    /// <param name="currency">The currency.</param>
+    /// <param name="whole">The whole digits; empty means zero.</param>
+    /// <param name="fraction">The digits after the decimal mark; empty for none.</param>
+    /// <returns>The words.</returns>
+    internal static string Money(CurrencyInfo currency, string whole, string fraction)
+    {
+        if (fraction.Length > 2 || (fraction.Length > 0 && currency.Form == CurrencyForm.None))
+        {
+            return Decimal(whole, fraction) + " " + currency.MajorPlural;
+        }
+
+        // The short form says "oh five" for a leading zero of the minor unit, which a sum under one major unit never does
+        var cents = fraction.Length == 1 ? fraction + "0" : fraction;
+        if (currency.Form == CurrencyForm.Short && whole.AsSpan().TrimStart('0').IsEmpty)
+        {
+            cents = cents.TrimStart('0');
+        }
+
+        return Verbalizers.Currency(currency, whole, cents);
+    }
+
+    /// <summary>
+    ///     Reads a number with a magnitude (I-32, Q28): <c>10K</c> "ten thousand", <c>1.5k</c> "fifteen hundred", <c>2.7M</c> "two point seven million".
+    /// </summary>
+    /// <param name="whole">The whole digits.</param>
+    /// <param name="fraction">The digits after the decimal mark; empty for none.</param>
+    /// <param name="word">The magnitude word: <c>thousand</c>, <c>million</c> or <c>billion</c>.</param>
+    /// <returns>The words.</returns>
+    internal static string Magnitude(string whole, string fraction, string word)
+    {
+        if (word == "thousand" && fraction.Length <= 3)
+        {
+            // A value from 1100 to 9999 that is no round thousand is said in hundreds
+            var digits = (whole + fraction.PadRight(3, '0')).TrimStart('0');
+            if (digits.Length == 4 && digits[1..] != "000")
+            {
+                return Verbalizers.Cardinal(digits.AsSpan(0, 2)) + " hundred" + (digits.AsSpan(2).SequenceEqual("00") ? string.Empty : " " + Verbalizers.Cardinal(digits.AsSpan(2)));
+            }
+
+            if (digits.Length <= NumberVerbalizer.MaxCardinalDigits)
+            {
+                return Verbalizers.Cardinal(digits.Length == 0 ? "0" : digits);
+            }
+        }
+
+        return (fraction.Length == 0 ? Value(whole) : Decimal(whole, fraction)) + " " + word;
+    }
+
+    /// <summary>
+    ///     Reads a time of day <c>h:mm</c> or <c>h:mm:ss</c> (I-26, Q17, R26): midnight for zero, otherwise the hour and minute, with the
+    ///     seconds as "and ss seconds" and zero seconds dropped.
+    /// </summary>
+    /// <param name="hour">The hour digits.</param>
+    /// <param name="minute">The minute digits.</param>
+    /// <param name="second">The second digits; empty for none.</param>
+    /// <returns>The words.</returns>
+    internal static string Clock(ReadOnlySpan<char> hour, ReadOnlySpan<char> minute, ReadOnlySpan<char> second = default)
+    {
+        var time = IsZero(hour) && IsZero(minute) ? "midnight" : ClockTime(hour, minute);
+        return IsZero(second) ? time : time + " and " + Counted(second, "second");
+    }
+
+    /// <summary>
+    ///     Reads a duration <c>h:mm:ss</c> as counted units (I-27, Q35, R26): zero units are dropped and the last is joined by "and".
+    /// </summary>
+    /// <param name="hour">The hour digits.</param>
+    /// <param name="minute">The minute digits.</param>
+    /// <param name="second">The second digits.</param>
+    /// <returns>The words.</returns>
+    internal static string Duration(ReadOnlySpan<char> hour, ReadOnlySpan<char> minute, ReadOnlySpan<char> second)
+    {
+        var parts = new[] { (Digits: hour.ToString(), Unit: "hour"), (Digits: minute.ToString(), Unit: "minute"), (Digits: second.ToString(), Unit: "second") }
+            .Where(part => !IsZero(part.Digits))
+            .Select(part => Counted(part.Digits, part.Unit))
+            .ToList();
+        return parts.Count switch
+        {
+            0 => "zero seconds",
+            1 => parts[0],
+            _ => string.Join(", ", parts.Take(parts.Count - 1)) + " and " + parts[^1],
+        };
+    }
+
+    /// <summary>
+    ///     Reads a caret power (I-44, R30): <c>x^2</c> "squared", <c>^3</c> "cubed", any other exponent "to the" and an ordinal.
+    /// </summary>
+    /// <param name="value">The base, a written number.</param>
+    /// <param name="exponent">The exponent digits, at most 15.</param>
+    /// <returns>The words.</returns>
+    internal static string Power(ReadOnlySpan<char> value, ReadOnlySpan<char> exponent)
+    {
+        var words = Amount(value);
+        if (exponent.SequenceEqual("2"))
+        {
+            return words + " squared";
+        }
+
+        return exponent.SequenceEqual("3") ? words + " cubed" : words + " to the " + Verbalizers.Ordinal(exponent);
+    }
+
+    /// <summary>
+    ///     Reads scientific notation (R18): <c>3e-4</c> "three times ten to the minus fourth".
+    /// </summary>
+    /// <param name="mantissa">The number before the <c>e</c>.</param>
+    /// <param name="exponent">The exponent digits, at most 15, with an optional sign first.</param>
+    /// <returns>The words.</returns>
+    internal static string Scientific(ReadOnlySpan<char> mantissa, ReadOnlySpan<char> exponent)
+    {
+        var negative = exponent[0] == '-';
+        var digits = exponent[0] is '-' or '+' ? exponent[1..] : exponent;
+        return Amount(mantissa) + " times ten to the " + (negative ? "minus " : string.Empty) + Verbalizers.Ordinal(digits);
+    }
+
+    /// <summary>
+    ///     Reads one side of a size pair (I-35, Q24): four digits as a pair reading (<c>1920</c> "nineteen twenty"), any other number as a number.
+    /// </summary>
+    /// <param name="text">The number.</param>
+    /// <returns>The words.</returns>
+    internal static string Side(ReadOnlySpan<char> text) =>
+        text.Length == 4 && text[0] != '0' && !text.ContainsAnyExceptInRange('0', '9') ? Verbalizers.Grouped(text) : Amount(text);
+
+    /// <summary>
+    ///     Tells whether digits are all zero.
+    /// </summary>
+    /// <param name="digits">The digits; may be empty.</param>
+    /// <returns><see langword="true"/> for no digits or only zeros.</returns>
+    private static bool IsZero(ReadOnlySpan<char> digits) => digits.TrimStart('0').IsEmpty;
+
+    /// <summary>
+    ///     Reads a count and its unit, singular for exactly one.
+    /// </summary>
+    /// <param name="digits">The count.</param>
+    /// <param name="unit">The singular unit name.</param>
+    /// <returns>For example <c>one hour</c>, <c>two minutes</c>.</returns>
+    private static string Counted(ReadOnlySpan<char> digits, string unit) =>
+        Verbalizers.Cardinal(digits) + " " + unit + (digits.TrimStart('0').SequenceEqual("1") ? string.Empty : "s");
+
+    /// <summary>
     ///     Reads one endpoint of a range or score: a year as a year, a group with a leading zero one by one, any other as a number.
     /// </summary>
     /// <param name="group">The digits of the group.</param>

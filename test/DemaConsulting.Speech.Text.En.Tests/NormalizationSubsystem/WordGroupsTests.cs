@@ -1,0 +1,280 @@
+using DemaConsulting.Speech.Text.En.NormalizationSubsystem;
+
+namespace DemaConsulting.Speech.Text.En.Tests.NormalizationSubsystem;
+
+/// <summary>
+///     Unit tests for the word groups of the decision table: Roman numerals (T-09), abbreviation, initialism or word (T-10),
+///     hyphens (T-11), marks and symbols (T-12), dialects (T-14), apostrophe s (T-16), letter-digit tokens (T-17) and camel case
+///     words (T-18). The tests call the <c>*Rules</c> methods of the groups directly, so they need no routing through
+///     <see cref="DecisionTable.Decide"/>; the spoken words of a reading are its spans' words joined with <c>|</c>.
+/// </summary>
+public sealed class WordGroupsTests
+{
+    /// <summary>Creates a context over the pieces of a text, the first piece starting a sentence.</summary>
+    /// <param name="text">The text.</param>
+    /// <returns>The context.</returns>
+    private static CueContext Create(string text)
+    {
+        var pieces = SpanClassifier.Classify(text, CancellationToken.None);
+        var starts = new bool[pieces.Count];
+        starts[0] = true;
+        return new CueContext(NormalizationData.Default, text, pieces, starts, DateFieldOrder.MonthFirst);
+    }
+
+    /// <summary>Gets the spoken words of a reading: the words of its spans joined with <c>|</c>, empty for none.</summary>
+    /// <param name="reading">The reading.</param>
+    /// <returns>The words.</returns>
+    private static string Spoken(Reading reading) => string.Join('|', (reading.Spans ?? []).Select(span => span.Spoken));
+
+    /// <summary>Proves a Roman numeral is read by its context: head word, regnal name, size, era noun, label, or letters (T-09).</summary>
+    /// <param name="text">The text.</param>
+    /// <param name="index">The index of the numeral.</param>
+    /// <param name="rule">The expected rule.</param>
+    /// <param name="spoken">The expected words.</param>
+    [Theory]
+    [InlineData("Chapter XIV.", 1, "T-09.3", "fourteen")]
+    [InlineData("Henry VIII ruled.", 1, "T-09.2", "the eighth")]
+    [InlineData("John Smith III signed.", 2, "T-09.2", "the third")]
+    [InlineData("Super Bowl L was fun.", 2, "T-09.3", "fifty")]
+    [InlineData("World War II ended.", 2, "T-09.3", "Two")]
+    [InlineData("Vitamin C helps.", 1, "T-09.1", "")]
+    [InlineData("Wear size XL today.", 2, "T-09.1", "X L")]
+    [InlineData("In the XIV century.", 2, "T-09.5", "fourteenth")]
+    [InlineData("II. Methods and materials", 0, "T-12.1", "two")]
+    [InlineData("Henry V. Smith owns it.", 1, "T-10.8", "V")]
+    [InlineData("He had an IV drip.", 3, "T-10.9", "I V")]
+    public void WordGroups_RomanRules_Numeral_IsReadByItsContext(string text, int index, string rule, string spoken)
+    {
+        // Act
+        var reading = DecisionTable.Roman(Create(text), index);
+
+        // Assert
+        Assert.Equal(rule, reading.RuleId);
+        Assert.Equal(spoken, Spoken(reading));
+    }
+
+    /// <summary>Proves titles, streets, states, Latin forms, chat words and initialisms are expanded or spelled (T-10).</summary>
+    /// <param name="text">The text.</param>
+    /// <param name="index">The index of the word.</param>
+    /// <param name="rule">The expected rule.</param>
+    /// <param name="spoken">The expected words.</param>
+    [Theory]
+    [InlineData("Dr. Smith lives here.", 0, "T-10.6", "Doctor")]
+    [InlineData("Mr Smith and Ms Lee agreed.", 0, "T-10.6", "Mister")]
+    [InlineData("He arrived in Dec. She left.", 3, "T-10.6", "December")]
+    [InlineData("We drove down Market St. to St. Louis, MO.", 4, "T-10.6", "Street")]
+    [InlineData("We drove down Market St. to St. Louis, MO.", 7, "T-10.6", "Saint")]
+    [InlineData("We drove down Market St. to St. Louis, MO.", 11, "T-10.6", "Missouri")]
+    [InlineData("Take Hwy. 99 N now.", 4, "T-10.6", "north")]
+    [InlineData("Please show your ID at the desk.", 3, "T-10.8", "I D")]
+    [InlineData("The US economy grew.", 1, "T-10.8", "U S")]
+    [InlineData("I AM FINE, THANK YOU.", 1, "T-10.1", "")]
+    [InlineData("e.g. this", 0, "T-10.4", "for example")]
+    [InlineData("The CEOs left.", 1, "T-10.8", "C E Os")]
+    [InlineData("It is imo true.", 2, "T-10.2", "I M O")]
+    [InlineData("J. Smith left.", 0, "T-10.8", "J")]
+    [InlineData("A MIX tape.", 1, "T-10.7", "")]
+    [InlineData("KYBXQ rules.", 0, "T-10.9", "K Y B X Q")]
+    [InlineData("The GLORP rules.", 1, "T-10.default", "")]
+    public void WordGroups_AbbreviationOrWordRules_Word_IsExpandedSpelledOrLeft(string text, int index, string rule, string spoken)
+    {
+        // Act
+        var reading = DecisionTable.AbbreviationOrWord(Create(text), index);
+
+        // Assert
+        Assert.Equal(rule, reading.RuleId);
+        Assert.Equal(spoken, Spoken(reading));
+    }
+
+    /// <summary>Proves an abbreviation absorbs its period and carries the role that decides the sentence break (T-10, R37).</summary>
+    /// <param name="text">The text.</param>
+    /// <param name="role">The expected role.</param>
+    /// <param name="pieces">The expected number of pieces the reading covers.</param>
+    [Theory]
+    [InlineData("Dr. Smith lives here.", "Prefix", 2)]
+    [InlineData("Main St. is long.", "Suffix", 2)]
+    [InlineData("It is etc. here.", "Free", 2)]
+    [InlineData("Maple Dr. He likes it.", "Suffix", 2)]
+    public void WordGroups_AbbreviationOrWordRules_AbbreviationWithPeriod_CarriesRoleAndPeriodEnd(string text, string role, int pieces)
+    {
+        // Arrange: the abbreviation is the word before the period
+        var cue = Create(text);
+        var index = Enumerable.Range(0, cue.Count).First(i => cue[i].End < text.Length && text[cue[i].End] == '.');
+
+        // Act
+        var reading = DecisionTable.AbbreviationOrWord(cue, index);
+
+        // Assert
+        Assert.Equal(Enum.Parse<AbbreviationRole>(role), reading.Role);
+        Assert.Equal(pieces, reading.Pieces);
+        Assert.Equal(cue[index + 1].End, reading.PeriodEnd);
+    }
+
+    /// <summary>Proves hyphens are silent next to a changed part, say "dash" between digit groups and stay in a compound word (T-11).</summary>
+    /// <param name="text">The text.</param>
+    /// <param name="index">The index of the piece.</param>
+    /// <param name="rule">The expected rule.</param>
+    /// <param name="spoken">The expected words.</param>
+    [Theory]
+    [InlineData("See pre-SCP-035 now.", 1, "T-11.5", "S C P zero three five")]
+    [InlineData("See SCP-049-2 now.", 1, "T-11.1", "S C P zero four nine dash two")]
+    [InlineData("The pre-COVID-19 era.", 1, "T-11.5", "nineteen")]
+    [InlineData("The AR-II rifle.", 1, "T-11.5", "A R two")]
+    [InlineData("The T-SQL part.", 1, "T-11.5", "T S Q L")]
+    [InlineData("The prefix COVID- is common.", 2, "T-11.5", "")]
+    [InlineData("A well-known fact.", 1, "T-11.6", "")]
+    [InlineData("Wait -- stop.", 1, "T-11.3", "dash dash")]
+    public void WordGroups_HyphensRules_Hyphen_IsSilentDashedOrKept(string text, int index, string rule, string spoken)
+    {
+        // Act
+        var reading = DecisionTable.Hyphens(Create(text), index);
+
+        // Assert
+        Assert.Equal(rule, reading.RuleId);
+        Assert.Equal(spoken, Spoken(reading));
+    }
+
+    /// <summary>Proves symbols, hash signs, emoticons, bracketed marks and heading markers are spoken or dropped (T-12).</summary>
+    /// <param name="text">The text.</param>
+    /// <param name="index">The index of the piece.</param>
+    /// <param name="rule">The expected rule.</param>
+    /// <param name="spoken">The expected words.</param>
+    [Theory]
+    [InlineData("Tom & Jerry.", 1, "T-12.7", "and")]
+    [InlineData("Item #5 ships.", 1, "T-12.1", "number five")]
+    [InlineData("About ~10 minutes.", 1, "T-12.default", "about ten")]
+    [InlineData("Follow #sunset today.", 1, "T-12.1", "hashtag sunset")]
+    [InlineData("Add #include now.", 1, "T-12.1", "pound include")]
+    [InlineData("That was fun :) soon.", 3, "T-12.3", "smiley")]
+    [InlineData("Really (?!) yes.", 1, "T-12.4", "question mark|exclamation mark")]
+    [InlineData("See [12] for details.", 1, "T-12.5", "reference|twelve|")]
+    [InlineData("# Getting started", 0, "T-12.1", "")]
+    public void WordGroups_MarksAndSymbolsRules_Mark_IsSpokenOrDropped(string text, int index, string rule, string spoken)
+    {
+        // Act
+        var reading = DecisionTable.MarksAndSymbols(Create(text), index);
+
+        // Assert
+        Assert.Equal(rule, reading.RuleId);
+        Assert.Equal(spoken, Spoken(reading));
+    }
+
+    /// <summary>Proves web addresses, paths, flags, code, tags, entities and markdown are read by their dialect (T-14).</summary>
+    /// <param name="text">The text.</param>
+    /// <param name="index">The index of the piece.</param>
+    /// <param name="rule">The expected rule.</param>
+    /// <param name="spoken">The expected words.</param>
+    [Theory]
+    [InlineData("Visit example.com.", 1, "T-14.2", "example dot com")]
+    [InlineData("Write to a@b.co soon.", 2, "T-14.2", "a at b dot co")]
+    [InlineData("Fetch https://example.com:8080/x now.", 1, "T-14.2", "H T T P S colon slash slash example dot com colon eighty eighty slash x")]
+    [InlineData("Edit src/Foo/Bar.cs now.", 1, "T-14.3", "source slash Foo slash Bar dot C S")]
+    [InlineData("Pass --force only.", 1, "T-14.3", "dash dash force")]
+    [InlineData("Write 0x10 now.", 1, "T-14.3", "hex one zero")]
+    [InlineData("Edit the .env file.", 2, "T-14.3", "dot env")]
+    [InlineData("Call foo_bar() now.", 1, "T-14.3", "foo underscore bar|")]
+    [InlineData("Wrap <b> tags.", 1, "T-14.1", "B")]
+    [InlineData("Tom &amp; Jerry.", 1, "T-14.4", "and")]
+    [InlineData("Run `make` first.", 1, "T-14.4", "|")]
+    [InlineData("He said C# rocks.", 2, "T-14.5", "C sharp")]
+    [InlineData("Follow @NASA now.", 1, "T-14.5", "at NASA")]
+    [InlineData("It is 6'2\" tall.", 2, "T-14.5", "six foot two")]
+    [InlineData("A 5-km-long trail.", 1, "T-14.5", "five kilometer")]
+    public void WordGroups_DialectRules_Piece_IsReadByItsDialect(string text, int index, string rule, string spoken)
+    {
+        // Act
+        var reading = DecisionTable.Dialect(Create(text), index);
+
+        // Assert
+        Assert.Equal(rule, reading.RuleId);
+        Assert.Equal(spoken, Spoken(reading));
+    }
+
+    /// <summary>Proves an apostrophe s is a decade plural, a year or number possessive, an initialism possessive or a plural (T-16).</summary>
+    /// <param name="text">The text.</param>
+    /// <param name="index">The index of the piece.</param>
+    /// <param name="rule">The expected rule.</param>
+    /// <param name="spoken">The expected words.</param>
+    [Theory]
+    [InlineData("The CEO's office.", 1, "T-16.4", "C E O's")]
+    [InlineData("A 1989's hit.", 1, "T-16.2", "nineteen eighty nine's")]
+    [InlineData("In the 90's it was.", 2, "T-16.1", "nineties")]
+    [InlineData("The 747's wings.", 1, "T-16.3", "seven forty seven's")]
+    [InlineData("See NASA's plan.", 1, "T-16.default", "")]
+    [InlineData("See Henry VIII's wives.", 2, "T-16.4", "the eighth's")]
+    [InlineData("We burned two CD's.", 3, "T-16.default", "C Ds")]
+    public void WordGroups_ApostropheSRules_Piece_IsPluralOrPossessive(string text, int index, string rule, string spoken)
+    {
+        // Act
+        var reading = DecisionTable.ApostropheS(Create(text), index);
+
+        // Assert
+        Assert.Equal(rule, reading.RuleId);
+        Assert.Equal(spoken, Spoken(reading));
+    }
+
+    /// <summary>Proves a letter-digit token is a formula, a listed name or an identifier with its parts read (T-17).</summary>
+    /// <param name="text">The text.</param>
+    /// <param name="index">The index of the token.</param>
+    /// <param name="rule">The expected rule.</param>
+    /// <param name="spoken">The expected words.</param>
+    [Theory]
+    [InlineData("Water is H2O.", 2, "T-17.1", "H two O")]
+    [InlineData("Print on A4 paper.", 2, "T-17.default", "A four")]
+    [InlineData("He bought an RTX4090 card.", 3, "T-17.default", "R T X forty ninety")]
+    [InlineData("An MP3 file.", 1, "T-17.default", "M P three")]
+    [InlineData("The WW2 veterans.", 1, "T-10.7", "World War Two")]
+    [InlineData("In the '90s it was.", 2, "T-16.1", "nineties")]
+    public void WordGroups_LetterDigitRules_Token_IsFormulaNameOrIdentifier(string text, int index, string rule, string spoken)
+    {
+        // Act
+        var reading = DecisionTable.LetterDigit(Create(text), index);
+
+        // Assert
+        Assert.Equal(rule, reading.RuleId);
+        Assert.Equal(spoken, Spoken(reading));
+    }
+
+    /// <summary>Proves a camel or Pascal case word is a listed name or split into known words, acronyms and spelled pieces (T-18).</summary>
+    /// <param name="text">The text.</param>
+    /// <param name="index">The index of the word.</param>
+    /// <param name="rule">The expected rule.</param>
+    /// <param name="spoken">The expected words.</param>
+    [Theory]
+    [InlineData("Call getUserId now.", 1, "T-18.3", "get User I D")]
+    [InlineData("Use macOS here.", 1, "T-18.1", "mac O S")]
+    [InlineData("The msADV flag.", 1, "T-18.default", "M S A D V")]
+    [InlineData("Use iPhone now.", 1, "T-18.default", "")]
+    public void WordGroups_CamelCaseRules_Word_IsSplitOrListed(string text, int index, string rule, string spoken)
+    {
+        // Act
+        var reading = DecisionTable.CamelCase(Create(text), index);
+
+        // Assert
+        Assert.Equal(rule, reading.RuleId);
+        Assert.Equal(spoken, Spoken(reading));
+    }
+
+    /// <summary>Proves the Roman numeral parser accepts only the canonical form of a numeral from 1 to 3999.</summary>
+    /// <param name="letters">The letters.</param>
+    /// <param name="value">The expected value, or 0 for no numeral.</param>
+    [Theory]
+    [InlineData("XIV", 14)]
+    [InlineData("xlii", 42)]
+    [InlineData("CDXL", 440)]
+    [InlineData("MMXXIV", 2024)]
+    [InlineData("IIII", 0)]
+    [InlineData("VX", 0)]
+    [InlineData("IC", 0)]
+    [InlineData("MMMM", 0)]
+    [InlineData("ABC", 0)]
+    public void WordGroups_TryRoman_Letters_AcceptsOnlyTheCanonicalNumeral(string letters, int value)
+    {
+        // Act
+        var valid = WordReadings.TryRoman(letters, out var parsed);
+
+        // Assert
+        Assert.Equal(value > 0, valid);
+        Assert.Equal(value, parsed);
+    }
+}

@@ -63,8 +63,10 @@ Drs.	Doctors	prefix	yes	next-cap	title (plural)
 Fr.	Father	prefix	yes	-	title; also stands for Friday or France
 Del.	Delegate	prefix	yes	next-cap	title; also the state, so a name must follow
 Sec.	Secretary	prefix	yes	next-cap+prev-not-number	title; '5 sec.' is a unit
+Sec.	Section	prefix	no	next-digit	section reference (Sec. 5)
 sec.	second	free	yes	-	time unit word
 Mt.	Mount	prefix	yes	-	place
+Mt	Mount	prefix	yes	next-cap	periodless place
 Mtn.	Mountain	free	yes	-	place
 Pt.	Point	prefix	yes	next-cap	place; Pt. Reyes
 Ft.	Fort	prefix	yes	next-cap+prev-not-number	'5 ft.' is a unit
@@ -170,7 +172,7 @@ Dr.	Doctor	prefix	yes	-	Dr. Smith
 Dr.	Drive	suffix	no	-	Maple Dr.
 Sr.	Sister	prefix	no	-	Sr. Maria
 Sr.	Senior	suffix	yes	-	John Smith Sr.
-No.	Number	prefix	no	next-digit	No. 5
+No.	number	prefix	no	next-digit	No. 5 (lower case: Chanel number five; a sentence start is capitalized by the engine)
 No.	No	word	yes	-	the word followed by a real period
 Nos.	Numbers	prefix	yes	next-digit	Nos. 5 and 6
 Exod.	Exodus	prefix	yes	next-digit	Bible book before chapter and verse
