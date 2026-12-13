@@ -21,7 +21,6 @@
 
   <!-- Implicit Usings -->
   <ItemGroup>
-    <Using Include="Polyfills" />
     <Using Include="Xunit" />
   </ItemGroup>
 
