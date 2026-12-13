@@ -115,14 +115,16 @@ content). An installed bundle is never touched while a new one is fetched and ve
 by one directory move of a staging folder nobody has opened and then made active by atomically replacing the pointer
 (temporary file, flush, atomic rename), so a recognizer or synthesizer reading the model never sees a partial state and
 no folder that may hold open files is ever renamed. `GetCurrentDirectory` resolves the active bundle's directory through
-one rule shared by every reader: a valid pointer naming a complete bundle, else a complete 0.3.x install in `current/`
-(resolved in place, never moved or modified), else not installed. A crash or failure at any point leaves the pointer
-naming a complete bundle (or no install); a bundle published but not yet activated is adopted by the next install
-without downloading again. The previous bundle is kept for rollback and older ones are pruned best effort, only when no
-file in them is in use. See *SpeechModelStore Design* for the layout, the migration decision, the retention policy and
-the install lifecycle figure (this is the realization of `Speech-Models-AtomicInstall`,
-`Speech-Models-AtomicInstallFailureSafety`, `Speech-Models-LegacyInstallCompatibility` and
-`Speech-Models-BundleRetention`).
+one rule shared by every reader: a valid pointer naming a complete bundle, else (after a power loss left the pointer
+naming a missing or incomplete bundle) the complete previous bundle, a complete 0.3.x install in `current/` (resolved in
+place, never moved or modified) or the newest complete bundle, else not installed. That directory changes with every
+upgrade; one previous bundle is retained so a path a host cached survives one upgrade, and hosts re-query after an
+upgrade rather than caching it across more than one. A crash or failure at any point leaves a complete bundle in use (or
+no install); a bundle published but not yet activated is adopted by the next install without downloading again. The
+previous bundle is kept for rollback and older ones are pruned best effort, only when no file in them is in use. See
+*SpeechModelStore Design* for the layout, the migration decision, the retention policy and the install lifecycle figure
+(this is the realization of `Speech-Models-AtomicInstall`, `Speech-Models-AtomicInstallFailureSafety`,
+`Speech-Models-LegacyInstallCompatibility` and `Speech-Models-BundleRetention`).
 
 **Updates.** Because a model published under a stable id can be revised (a new bundle revision), the store records the
 pins an install was made from and `SpeechModelStore.IsOutdated` compares them with the model's current download

@@ -41,23 +41,38 @@ tests shorten the wait and vary retention). Nested `internal` records give the p
 - `ActiveBundlePointer` (`active-bundle.json`, UTF-8 JSON, camel-case members): `schemaVersion` (`1`), `active` and
   `previous` (locations relative to the model folder, `/`-separated, either exactly `current` or
   `bundles/{single safe segment}`; `previous` may be `null`), `pinned` (do not upgrade this bundle) and
-  `updatedAtUtc`. Unknown members are ignored. A schema version other than 1, malformed JSON, an invalid location or a
-  location whose bundle is missing or incomplete makes the pointer count as **absent**; a location can never escape the
+  `updatedAtUtc`. Unknown members are ignored. A schema version other than 1, malformed JSON or an invalid location
+  makes the pointer count as **absent**, and a location whose bundle is missing or incomplete is **not trusted** (the
+  resolution then recovers through the fallback order below); a location can never escape the
   model folder, and resolution never throws for any of these. The one exception is a pointer file that **is present**
   but stays unreadable after the bounded read retry (see *Active-bundle resolution*).
 - `BundleManifest` (`bundles/{folder}/.bundle-manifest.json`): `schemaVersion`, `bundles` (the bundle names), `files`
   (the descriptor's pins: normalized `/` path and lower-case SHA-256, ordered by path), `totalSizeBytes`,
   `installedAtUtc`. It is the bundle's **completeness marker**: it is written into staging as the last staging step,
-  so the single directory move that publishes the bundle publishes it complete. A bundle folder without a valid
-  manifest never reads as installed.
+  so the single directory move that publishes the bundle publishes it complete. A bundle folder without a **valid**
+  manifest never reads as installed. Valid means: it parses, `schemaVersion` is 1, `installedAtUtc` is a real time,
+  `bundles` and `files` are present arrays without null entries, `totalSizeBytes` is not negative, every file has a
+  non-empty `/`-separated relative `path` confined to the bundle folder (no root, no `.` or `..` or empty segment, no
+  `\`, no invalid file-name character; no two paths equal or one the parent of another, compared without regard to
+  case) and a 64-digit hexadecimal `sha256`, and every recorded bundle name has its `{name}.zip` among the file
+  paths. Anything else is **incomplete**, so a bundle with a truncated, hand-edited or foreign-schema manifest is
+  skipped exactly like a bundle with no manifest. Per-file sizes are not recorded, so none is validated.
 - `InstallManifest` (`install-manifest.json`, legacy, read only): `TotalSizeBytes` and `InstalledAtUtc`; it vouches for
   `current/`.
 - `ActiveBundle` (the resolved result: location, directory, manifest or `null` for legacy, previous location, pinned
-  flag) and `BundleSlotState` (`Absent`, `Incomplete`, `MatchesPins`, `DiffersFromPins`).
+  flag, and `NeedsRepair`, set when the resolution fell back and the pointer does not name the bundle) and
+  `BundleSlotState` (`Absent`, `Incomplete`, `MatchesPins`, `DiffersFromPins`).
 
-**Active-bundle resolution** (`ResolveActive`, the single rule behind every query): a valid pointer whose bundle is
-complete wins; else a complete legacy `current/` (with a valid legacy manifest) is the active bundle; else the model
-is not installed. It reads only the pointer and manifest files, writes nothing and takes no lock. **Robust pointer
+**Active-bundle resolution** (`ResolveActive`, the single rule behind every query): a valid pointer whose active
+bundle is complete wins (its `previous` is kept only while that bundle is complete too). Otherwise (no pointer, an
+unusable pointer, or a pointer naming a missing or incomplete bundle) the **recovery order** is: (1) the pointer's
+complete `previous` bundle; (2) a complete legacy `current/` (with a valid legacy manifest), resolved in place;
+(3) the **newest complete bundle** under `bundles/` (latest manifest `installedAtUtc`; the lowest folder name,
+ordinally, among equal times); else the model is not installed. A model is therefore never reported missing while a
+complete bundle exists. A fallback bundle is never pinned: a pin names one bundle, and carrying it to another would
+keep a model on a bundle nobody pinned. It reads only the pointer and manifest files, writes nothing and takes no
+lock, so every query (`IsInstalled`, `GetCurrentDirectory`, `IsOutdated`, `GetInstalledBundleNames`) and the
+write-side decisions (activation, rollback, prune) agree on one effective bundle. **Robust pointer
 read**: the pointer is opened with full sharing (including delete) and a transient I/O, sharing or access error is
 retried with a bounded back-off of 1, 2, 5, 10, 20, 40, 80, 160 and 180 ms (about 500 ms in total; the waits and the
 sleep are injectable through the internal constructor so tests run instantly), so a reader rides out a writer's
@@ -68,6 +83,23 @@ first wait (an atomic replace can show a momentary gap) and is then genuinely ab
 exist at all, and a directory occupying the pointer path, are absent at once. Malformed content is not retried: it
 counts as no pointer, as above.
 
+**Pointer repair** (`RepairPointer`, internal): readers never write. A writer holding the lock rewrites a pointer that
+does not name the resolved bundle (`NeedsRepair`) to `active = resolved`, `previous = null`, `pinned = false`:
+`CleanUpLeftovers` does it before pruning (so the downloader's fast path repairs too), and `ActivateBundle` does it
+when asked to activate the very bundle the resolution fell back to (an install or adoption then records it as the
+previous bundle of the next one). A legacy install with no pointer at all is **not** repaired (a pure 0.3.x install
+stays write-free); a pointer that exists and has lost its bundle is repaired to `current`. A failed repair write is
+swallowed and retried by the next write path. An intact pointer, pinned or not, is never rewritten by a repair, so a
+pin on a complete active bundle is preserved; only when the pinned bundle itself is lost does the fallback (unpinned)
+replace it.
+
+**Active bundle directory is not stable**: `GetCurrentDirectory` returns the directory of the **active bundle**, which
+is a different `bundles/{folder}` after every upgrade (and can also change through the recovery above). One previous
+bundle is retained, so a path a host cached stays valid across **one** upgrade (until a second upgrade prunes it); hosts
+should re-query after an upgrade (or before each load) and must not cache the directory across more than one upgrade.
+The recognizer and synthesizer factories take the directory per `LoadAsync`, so a loaded engine keeps working on the
+bundle it opened.
+
 **Key Methods**:
 
 - **SpeechModelStore(SpeechModelStoreOptions?)**: Resolves `RootPath` under
@@ -76,9 +108,10 @@ counts as no pointer, as above.
   adds the lock timeout (default 30 s), the retention (default 1) and the pointer-read waits and sleep (tests).
 - **GetModelDirectory(modelId)**: Returns `{RootPath}/{modelId}`. Throws `ArgumentException` (`ArgumentNullException`
   for null) for an empty or invalid-name model id.
-- **GetCurrentDirectory(modelId)**: Returns the **active bundle's** directory (the legacy `current/` of a 0.3.x
-  install; with no install, the legacy path, which then does not exist). The name is historical: callers must not
-  assume `{id}/current` and must resolve it again for each load.
+- **GetCurrentDirectory(modelId)**: Returns the **active bundle's** directory as resolved above (the legacy `current/`
+  of a 0.3.x install; with no install, the legacy path, which then does not exist). The name is historical: callers
+  must not assume `{id}/current`, and the directory **changes with each upgrade** (see *Active bundle directory is not
+  stable*): re-query after an upgrade; a path cached by a host survives only one upgrade.
 - **IsInstalled(modelId)**: `ResolveActive(modelId) is not null`; never throws for storage state (a pointer that is
   present but stays locked raises `SpeechModelStoreException`, as does every query that resolves the active bundle).
 - **IsOutdated(modelId, descriptor)**: `false` when not installed or when the pointer is pinned; for a bundle written
@@ -86,7 +119,8 @@ counts as no pointer, as above.
   to case; added, removed and changed all count); for a legacy install, which recorded no pins, outdated only when the
   descriptor names a bundle zip whose `current/licenses/{name}/` folder is missing (a descriptor without any
   bundle-shaped file gives no evidence, so is current). Never re-hashes content and never throws for storage state; a
-  hand-edited manifest with null members is treated leniently.
+  bundle whose manifest is malformed is incomplete, so the model resolves to another complete bundle or reads as not
+  installed (and so is not outdated).
 - **GetInstalledBundleNames(modelId)**: The bundle names recorded in the active bundle's manifest, or for a legacy
   install the directory names under `current/licenses/`; sorted ordinally; empty when not installed.
 - **BeginStaging(modelId)** *(internal)*: Creates a fresh, empty `.tmp/{operationId}/` directory, never touching an
@@ -101,9 +135,11 @@ counts as no pointer, as above.
   is ever renamed.
 - **ActivateBundle(modelId, folderName)** *(internal)*: Requires the bundle to be complete (else
   `SpeechModelStoreException`), reads the current active location, and atomically replaces the pointer with
-  `active = bundles/{folderName}`, `previous = old active`, `pinned = false` (an upgrade clears a pin). Activating
+  `active = bundles/{folderName}`, `previous = old active`, `pinned = false` (an upgrade clears a pin); the "old active"
+  is the resolved bundle, which after a power loss may be a fallback bundle. Activating
   the bundle that is already active keeps `active` and `previous` as they are: it still **clears a pin** (one
-  pointer write that keeps the previous bundle), and writes nothing at all when the bundle is not pinned. **Pointer
+  pointer write that keeps the previous bundle), **repairs** a pointer that did not name it (the resolution had fallen
+  back to it), and writes nothing at all when the bundle is not pinned and the pointer already names it. **Pointer
   write**: first sweep stray `active-bundle.json.tmp-*` files (the caller holds the lock, so any such file is a crashed
   flip's litter), then serialize to
   `active-bundle.json.tmp-{guid}`, flush to disk, then `File.Move(temp, pointer, overwrite: true)` (one atomic rename
@@ -132,7 +168,8 @@ counts as no pointer, as above.
   starts and runs on the thread pool.
 - **CleanUpLeftovers(modelId)** / **CleanUpLeftoversAsync(modelId, ct)**: Takes the lock **without waiting**; when
   another writer holds it the pass is skipped. Otherwise sweeps abandoned `.tmp/*` and legacy `current.replaced-*`
-  directories and stray `active-bundle.json.tmp-*` pointer files, and prunes superseded bundles (everything but the
+  directories and stray `active-bundle.json.tmp-*` pointer files, repairs a pointer that does not name the resolved
+  bundle (see *Pointer repair*), and prunes superseded bundles (everything but the
   active and the previous bundle). Keeps `.partial/` (the downloader runs this before every attempt and the
   interrupted-download bytes there are what that attempt resumes from). Never throws, including when the pointer
   stays unreadable (the pass is then skipped).
@@ -169,7 +206,10 @@ new library.
 
 **Retention** (`PruneBundles`): keep the active bundle and at most the previous one; every other folder under
 `bundles/`, plus a legacy `current/` (and its manifest) that is neither active nor previous, is a candidate. Nothing is
-pruned for a model that is not installed (an inactive committed bundle may still be adopted). For each candidate every
+pruned for a model that is not installed (an inactive committed bundle may still be adopted). The "active" and
+"previous" here are the **resolved** ones: when the resolution fell back (see *Active-bundle resolution*), the bundle it
+fell back to is kept and everything else is a candidate, so retention never removes the bundle readers are using or
+the one the repaired pointer will name. For each candidate every
 file is probed with `FileMode.Open, FileAccess.Read, FileShare.None`: Windows fails the open when any other handle
 (including a loaded ONNX model) exists, and .NET's Unix emulation fails it against any other .NET handle (and unlinking
 a mapped file is harmless there). A probe failure skips the whole candidate, leaving it intact and complete, for a later
@@ -192,11 +232,13 @@ no rollback target (`RollBack` throws `SpeechModelStoreException`). This gives a
 of the rollback bundle (gigabytes for Chatterbox Turbo) without a public rollback or pin API.
 
 **Never-activated bundles**: a bundle that was committed but never activated (a crash between the commit and the pointer
-flip) is protected only while the model is **not installed** (nothing is pruned then, so the next install adopts it).
-While another bundle is active it is neither active nor previous, so a cleanup (or the downloader's fast-path
+flip) while **another bundle is active** is neither active nor previous, so a cleanup (or the downloader's fast-path
 cleanup from a process that still sees the old pins) removes it, and the next install downloads it again. This is
 accepted: the bundle is a cache of work in progress, not an installed bundle, and keeping it would make every cleanup
-unable to reclaim space after a crash. It is tested (`CleanUpLeftovers_CommittedButNeverActivatedBundle_...`).
+unable to reclaim space after a crash. When **no other bundle is usable** (a first install interrupted before its
+flip) the complete bundle is itself the resolved bundle (the newest-complete step of the recovery order), so the model
+reads as installed, nothing is pruned, and the next cleanup or install writes the pointer. It is tested
+(`CleanUpLeftovers_CommittedButNeverActivatedBundle_...`, `CommitBundle_FirstInstallWithoutActivate_...`).
 
 **Pointer temporaries**: a crash between writing `active-bundle.json.tmp-{guid}` and renaming it leaves that file
 behind. It is never read, but it is litter, so it is swept best-effort (never throwing) by the next pointer write and
@@ -204,9 +246,12 @@ by `SweepStaging`/`CleanUpLeftovers`. Both run under the writer lock, whose hold
 temporaries, so under the lock every such file is stale; a cleanup that cannot take the lock does not touch them.
 
 **Durability**: the pointer's bytes are flushed to disk before its atomic rename, but neither that rename nor the
-`Directory.Move` that publishes a bundle is followed by a directory fsync. After a power loss the worst case is a
-pointer that names a bundle whose move was not persisted: that bundle reads as incomplete, so the model falls back to
-the legacy install or to "not installed" - never to a partial bundle - and the next install adopts or repeats the work.
+`Directory.Move` that publishes a bundle is followed by a directory fsync (.NET has no portable directory flush, and the
+library does not P/Invoke one). After a power loss the persisted pointer may therefore name a bundle whose move was not
+persisted, or the pointer itself may be missing: that bundle reads as missing or incomplete and the resolution
+**recovers** in the order *previous bundle, legacy `current/`, newest complete bundle* (see *Active-bundle resolution*),
+never to a partial bundle and never to "not installed" while a complete bundle exists. The next write, cleanup or
+download repairs the pointer to name the bundle in use, and the next install adopts or repeats the interrupted work.
 
 **Error Handling**: Queries (`IsInstalled`, `IsOutdated`, `GetInstalledBundleNames`, `GetCurrentDirectory`) and
 cleanup never throw for ordinary storage state (missing model, missing, malformed or field-less manifest, damaged

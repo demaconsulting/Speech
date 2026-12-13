@@ -169,6 +169,7 @@ sections:
           - Speech-Models-BundleRetention
           - Speech-Models-CrossProcessWriterSerialization
           - Speech-Models-PointerReadRobustness
+          - Speech-Models-PowerLossRecovery
         tests:
           - SpeechModelStore_CompleteInstall_SecondInstall_ActivatesNewContentAndKeepsPrevious
           - SpeechModelStore_CompleteInstall_FirstInstall_CreatesCurrentAndManifest

@@ -148,6 +148,27 @@ sections:
               - SpeechModelDownloader_DownloadAsync_PointerPersistentlyLocked_ReturnsIoFailureWithoutDownloading
               - SpeechModelCatalog_Enumerate_OneModelPointerPersistentlyLocked_FlagsThatModelAndDescribesOthers
 
+          - id: Speech-Models-PowerLossRecovery
+            title: >-
+              The ModelManagementSubsystem shall, when the active-bundle pointer is absent or names a
+              bundle that is missing or incomplete (as a power loss can leave it), resolve the model
+              to its complete previous bundle, else its complete older-layout install, else its
+              newest complete bundle, report it as not installed only when no bundle is complete,
+              and only accept a bundle whose completeness record is well-formed.
+            justification: |
+              The library cannot flush a directory portably, so after a power loss the persisted
+              pointer may name a bundle that did not survive; a model that has a complete bundle on
+              disk must never be reported missing (and re-downloaded), and a damaged or hand-edited
+              completeness record must never vouch for a bundle.
+            children:
+              - Speech-Models-SpeechModelStore-PowerLossRecoveryOrder
+              - Speech-Models-SpeechModelStore-PointerRepairedByWriters
+              - Speech-Models-SpeechModelStore-BundleManifestValidation
+            tests:
+              - SpeechModelStore_ResolveActive_PointerNamesMissingOrIncompleteBundle_FallsBackToPrevious
+              - SpeechModelStore_ResolveActive_NoPointerPreviousOrLegacy_UsesNewestCompleteBundle
+              - SpeechModelStore_ResolveActive_MalformedBundleManifest_IsIncompleteAndSkipped
+
           - id: Speech-Models-CrossProcessWriterSerialization
             title: >-
               The ModelManagementSubsystem shall serialize every writer of one model across

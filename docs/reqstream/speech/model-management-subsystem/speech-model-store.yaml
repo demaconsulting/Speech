@@ -65,9 +65,10 @@ sections:
                 title: >-
                   The SpeechModelStore class shall resolve a model's active bundle from a valid
                   pointer naming a complete bundle, ignore a pointer that is malformed, of an
-                  unknown version, escapes the model's folder or names a missing or incomplete
-                  bundle, and then fall back to an older-layout install or report the model as not
-                  installed, without throwing.
+                  unknown version or escapes the model's folder, and, when the pointer names a
+                  missing or incomplete bundle or is unusable, recover to another complete bundle or
+                  report the model as not installed (see the power-loss recovery requirement),
+                  without throwing.
                 justification: |
                   Every reader (recognizer and synthesizer loading, the downloader, a host) depends
                   on one answer to "where is the installed model". A damaged or hostile pointer must
@@ -102,7 +103,7 @@ sections:
                   leave the user on stale files.
                 tests:
                   - SpeechModelStore_CommitBundle_WithoutActivate_ActiveStillOldBundleAndNewMatchesPins
-                  - SpeechModelStore_CommitBundle_FirstInstallWithoutActivate_ReadsNotInstalledUntilActivated
+                  - SpeechModelStore_CommitBundle_FirstInstallWithoutActivate_ResolvesCompleteBundleUntilActivated
                   - SpeechModelStore_PruneBundles_NotInstalled_LeavesCommittedBundle
 
               - id: Speech-Models-SpeechModelStore-LegacyCurrentResolvedInPlace
@@ -264,7 +265,7 @@ sections:
                   caller mistake is an error.
                 tests:
                   - SpeechModelStore_IsOutdated_NotInstalledOrBadArguments_ReturnsFalseOrThrows
-                  - SpeechModelStore_IsOutdated_HandEditedManifestWithNulls_DoesNotThrow
+                  - SpeechModelStore_IsOutdated_HandEditedManifestWithNulls_IsIncompleteAndNeverThrows
 
               - id: Speech-Models-SpeechModelStore-InstalledBundleNames
                 title: >-
@@ -396,6 +397,62 @@ sections:
                 tests:
                   - SpeechModelStore_ResolveActive_PointerPersistentlyLocked_ThrowsClearExceptionAndIsNeverAbsent
                   - SpeechModelStore_ResolveActive_PointerGenuinelyAbsent_IsAbsentAfterOneConfirmingWait
+
+              - id: Speech-Models-SpeechModelStore-PowerLossRecoveryOrder
+                title: >-
+                  The SpeechModelStore class shall, when the pointer is absent, unusable or names a
+                  bundle that is missing or incomplete, resolve the model to the pointer's complete
+                  previous bundle, else a complete older-layout install, else the newest complete
+                  bundle (latest manifest install time, lowest folder name among equal times), never
+                  pin the bundle it fell back to, report the model as not installed only when no
+                  bundle is complete, and make IsInstalled, GetCurrentDirectory, IsOutdated,
+                  GetInstalledBundleNames and retention agree on that one bundle without writing
+                  anything while reading.
+                justification: |
+                  No portable directory flush exists, so after a power loss the persisted pointer can
+                  name a bundle whose rename was not persisted. Reporting such a model as missing
+                  would trigger a multi-gigabyte re-download although a complete bundle is on disk.
+                tests:
+                  - SpeechModelStore_ResolveActive_PointerNamesMissingOrIncompleteBundle_FallsBackToPrevious
+                  - SpeechModelStore_ResolveActive_PointerBundlesUnusable_FallsBackToLegacyAheadOfNewestBundle
+                  - SpeechModelStore_ResolveActive_NoPointerPreviousOrLegacy_UsesNewestCompleteBundle
+                  - SpeechModelStore_ResolveActive_NoCompleteBundleAnywhere_ReadsAsNotInstalled
+                  - SpeechModelStore_PruneBundles_FallbackBundle_IsKeptAndOthersPruned
+                  - SpeechModelStore_CommitBundle_FirstInstallWithoutActivate_ResolvesCompleteBundleUntilActivated
+
+              - id: Speech-Models-SpeechModelStore-PointerRepairedByWriters
+                title: >-
+                  The SpeechModelStore class shall, while it holds the model's writer lock during a
+                  cleanup or an activation, rewrite a pointer that does not name the bundle the
+                  resolution fell back to so that it does (unpinned, without a previous bundle),
+                  keep that bundle through pruning, never rewrite an intact pointer (so a pin on a
+                  complete bundle survives) and never write a pointer for a pure older-layout install.
+                justification: |
+                  Readers stay lock-free and write-free, so the pointer is repaired by the next
+                  writer; a pin names one bundle and must neither be dropped from a complete bundle
+                  nor carried to a different one.
+                tests:
+                  - SpeechModelStore_CleanUpLeftovers_PointerNamesMissingBundle_RepairsPointerToResolvedBundle
+                  - SpeechModelStore_CleanUpLeftovers_PinnedPointer_PinKeptWhileBundleCompleteAndNotCarriedToFallback
+                  - SpeechModelStore_ActivateBundle_FallbackBundle_RewritesPointerAndBecomesPrevious
+                  - SpeechModelStore_ResolveActive_LegacyCurrent_ResolvesWithoutWritingAnything
+
+              - id: Speech-Models-SpeechModelStore-BundleManifestValidation
+                title: >-
+                  The SpeechModelStore class shall treat a bundle as complete only when its manifest
+                  parses, has the current schema version and a real install time, has its bundle-name
+                  and file arrays without null entries, a non-negative total size, per-file
+                  distinct relative paths confined to the bundle folder with 64-digit hexadecimal
+                  SHA-256 pins, and a zip file for every recorded bundle name; any other manifest
+                  makes the bundle incomplete so the fallback skips it.
+                justification: |
+                  A truncated, hand-edited or foreign-schema manifest that merely has a timestamp
+                  must not vouch for a bundle, redirect a reader outside the bundle folder or make
+                  upgrade detection compare against garbage.
+                tests:
+                  - SpeechModelStore_ResolveActive_MalformedBundleManifest_IsIncompleteAndSkipped
+                  - SpeechModelStore_ResolveActive_ValidBundleManifest_IsAccepted
+                  - SpeechModelStore_IsOutdated_HandEditedManifestWithNulls_IsIncompleteAndNeverThrows
 
               - id: Speech-Models-SpeechModelStore-RollBackInternal
                 title: >-

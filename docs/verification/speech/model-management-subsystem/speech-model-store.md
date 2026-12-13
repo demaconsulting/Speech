@@ -7,7 +7,9 @@ prove root resolution, the side-by-side install (a complete bundle folder publis
 activated by an atomic pointer replacement) on first install and upgrade, including every crash and failure point
 (staging left behind, bundle published but not activated, pointer write failing), in-place resolution of 0.3.x
 `current/` installs and their migration, the validation of a damaged or hostile pointer, install-state honesty
-(including manifest-missing, malformed, field-less, and unreadable manifests), stale-install detection (recorded pins,
+(including manifest-missing, malformed, schema-invalid, field-less, and unreadable manifests), the power-loss recovery
+order (previous bundle, legacy install, newest complete bundle) with its pointer repair, stale-install detection
+(recorded pins,
 the legacy bundle probe, pinned bundles), retention and best-effort pruning that skips bundles in use, the internal
 rollback primitive, leftover cleanup, uninstall success/no-op/failure paths, the cross-process writer lock as seen by
 the store, and model-id validation. Nothing is mocked: every test uses the real file system under a scratch directory,
@@ -281,6 +283,81 @@ nothing throws and nothing outside the model folder is ever resolved.
 
 **Test**: `SpeechModelStore_ResolveActive_PointerNamesBundleWithoutMarker_ReadsAsNotInstalled`
 
+(With only that one bundle, whose marker is gone, nothing complete exists, so the model reads as not installed.)
+
+##### Recovery: A Pointer Naming a Missing or Incomplete Bundle Falls Back to the Previous Bundle
+
+**Test**: `SpeechModelStore_ResolveActive_PointerNamesMissingOrIncompleteBundle_FallsBackToPrevious` (theory: bundle
+folder missing, as after a power loss that did not persist its rename; bundle folder present without its manifest)
+
+After two installs the newest bundle is destroyed. The resolution names the older (previous) bundle, unpinned and
+flagged for repair; `IsInstalled`, `GetCurrentDirectory`, `GetInstalledBundleNames` and `IsOutdated` (false for the
+older bundle's pins, true for the newer's) all agree on it, and the pointer file is byte-identical afterwards (readers
+write nothing).
+
+##### Recovery: A Complete Legacy Install Comes Before the Newest Bundle
+
+**Test**: `SpeechModelStore_ResolveActive_PointerBundlesUnusable_FallsBackToLegacyAheadOfNewestBundle`
+
+With the pointer's active and previous bundles unusable, a complete legacy `current/` is resolved in place even though
+a newer complete bundle exists, and the model folder is byte-identical afterwards.
+
+##### Recovery: The Newest Complete Bundle Is the Last Resort
+
+**Test**: `SpeechModelStore_ResolveActive_NoPointerPreviousOrLegacy_UsesNewestCompleteBundle` (theory: pointer naming a
+missing bundle; no pointer at all)
+
+Of four bundles (an old one, two with an equal newest install time, one still newer with a manifest of an unknown schema
+version) the newest *valid* one wins, and the lowest folder name decides the tie.
+
+##### Recovery: No Complete Bundle Means Not Installed
+
+**Test**: `SpeechModelStore_ResolveActive_NoCompleteBundleAnywhere_ReadsAsNotInstalled`
+
+A pointer naming a missing bundle, a previous bundle with no manifest and a bundle with a malformed manifest: the model
+reads as not installed, `GetCurrentDirectory` is the legacy path, and `IsOutdated` and `GetInstalledBundleNames` give
+the empty answers.
+
+##### Recovery: Retention Keeps the Resolved Bundle
+
+**Tests**: `SpeechModelStore_PruneBundles_FallbackBundle_IsKeptAndOthersPruned`,
+`SpeechModelStore_CleanUpLeftovers_PointerNamesMissingBundle_RepairsPointerToResolvedBundle`
+
+Pruning without a repair keeps the fallback bundle and removes the other complete bundles. A cleanup first rewrites the
+pointer to name the resolved bundle (unpinned, no previous), then prunes everything else; the resolution is unchanged
+and no longer needs repair.
+
+##### Recovery: A Pin Is Preserved Until Its Bundle Is Lost
+
+**Test**: `SpeechModelStore_CleanUpLeftovers_PinnedPointer_PinKeptWhileBundleCompleteAndNotCarriedToFallback`
+
+A cleanup leaves a healthy pinned pointer byte-identical (the pin survives and the model is not outdated). When the
+pinned bundle is lost, the fallback bundle is not pinned (the model reads as outdated) and the repaired pointer is
+unpinned.
+
+##### Recovery: Activating the Fallback Bundle Repairs the Pointer
+
+**Test**: `SpeechModelStore_ActivateBundle_FallbackBundle_RewritesPointerAndBecomesPrevious`
+
+A rollback finds no previous bundle while the pointer is stale. Activating the bundle the resolution fell back to
+rewrites the pointer to name it, and the next install records it as the previous bundle.
+
+##### Manifest Validation: A Malformed Manifest Is Incomplete
+
+**Test**: `SpeechModelStore_ResolveActive_MalformedBundleManifest_IsIncompleteAndSkipped` (theory over not-JSON, `[]`,
+`null`, `{}`, a missing, zero or wrong schema version, missing or null `bundles` or `files`, a null or mistyped bundle
+or file entry, a missing, short or non-hexadecimal checksum, a null, empty, `..`, absolute, empty-segment, `.`,
+backslash or drive-letter path, a negative total size, a default install time, a duplicate path and a bundle name
+without its zip)
+
+Each manifest, written beside an older valid bundle, makes its bundle read as incomplete: alone the model is not
+installed, `InspectBundle` reports `Incomplete`, activating it throws, and the older valid bundle is resolved instead.
+
+**Test**: `SpeechModelStore_ResolveActive_ValidBundleManifest_IsAccepted` (theory over a plain manifest, an upper-case
+checksum, no files, a zero size, and a bundle name with its zip plus a nested path)
+
+Each well-formed manifest is accepted as complete and the pointer naming it needs no repair.
+
 ##### Crash Safety: Staging Left Behind
 
 **Tests**: `SpeechModelStore_CompleteInstall_StagingLeftBehind_FirstInstall_ReadsNotInstalledThenInstalls`,
@@ -289,13 +366,14 @@ nothing throws and nothing outside the model folder is ever resolved.
 ##### Crash Safety: Bundle Published But Not Activated
 
 **Tests**: `SpeechModelStore_CommitBundle_WithoutActivate_ActiveStillOldBundleAndNewMatchesPins`,
-`SpeechModelStore_CommitBundle_FirstInstallWithoutActivate_ReadsNotInstalledUntilActivated`,
+`SpeechModelStore_CommitBundle_FirstInstallWithoutActivate_ResolvesCompleteBundleUntilActivated`,
 `SpeechModelStore_PruneBundles_NotInstalled_LeavesCommittedBundle`
 
 Only the first two install steps run (the simulated crash). The old bundle is still active; the published bundle is
 reported as matching the descriptor's pins (and as differing for other pins, and absent for another name), so the next
-install can adopt it; a first-ever committed bundle does not make the model read as installed until it is activated;
-pruning never removes a committed bundle of a model that has no active bundle.
+install can adopt it; a first-ever committed bundle is complete, so it reads as installed through the newest-complete
+step of the recovery order (no pointer is written by the reader) and activating it writes the pointer;
+pruning never removes the committed bundle of a model that has no other bundle.
 
 ##### Publishing: Duplicate, Reserved and Garbage Folders
 
@@ -323,7 +401,10 @@ and asserts the legacy folder is byte-identical, the pointer names the new bundl
 **Tests**: `SpeechModelStore_IsOutdated_RecordedPins_DetectsChangedAddedAndRemovedFiles`,
 `SpeechModelStore_IsOutdated_ChecksumCaseDiffers_IsNotOutdated`,
 `SpeechModelStore_IsOutdated_NotInstalledOrBadArguments_ReturnsFalseOrThrows`,
-`SpeechModelStore_IsOutdated_HandEditedManifestWithNulls_DoesNotThrow`
+`SpeechModelStore_IsOutdated_HandEditedManifestWithNulls_IsIncompleteAndNeverThrows`
+
+(The last writes a manifest with null members: the bundle is incomplete, so the model reads as not installed, is not
+outdated and has no bundle names, and nothing throws.)
 
 ##### Detection: Legacy Install Without Pins
 
@@ -396,7 +477,8 @@ and removed by the next cleanup after the handle is released.
 
 With bundle A active, a committed bundle B (complete, matching its pins, never activated) is removed by a cleanup;
 this documents the accepted behavior (the next install downloads B again). The complementary
-`SpeechModelStore_PruneBundles_NotInstalled_LeavesCommittedBundle` shows nothing is pruned while no bundle is active.
+`SpeechModelStore_PruneBundles_NotInstalled_LeavesCommittedBundle` shows nothing is pruned when the committed bundle is
+the only one (it is then the resolved bundle).
 
 ##### Pointer Temporaries Are Swept Under The Lock
 
