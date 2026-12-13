@@ -33,6 +33,14 @@ namespace DemaConsulting.Speech.ModelManagementSubsystem;
 ///     with the fixed, small state set this library defines.
 ///     </para>
 ///     <para>
+///     <b>Updates</b>: a model installed from older pins than its descriptor now declares (for example a bundle
+///     revision bump under the same model id) is still installed and loadable, so it keeps reporting
+///     <see cref="SpeechModelState.Downloaded"/>; the separate <see cref="IsUpdateAvailable"/> signal (and
+///     <see cref="SpeechModelDescriptor.IsUpdateAvailable"/>) reports that an upgrade exists, and
+///     <see cref="DownloadAsync"/> performs it side by side: the new bundle is installed beside the old one and the
+///     store switches to it atomically, so the old files stay active and usable until the switch and after any failure.
+///     </para>
+///     <para>
 ///     <b>Thread safety</b>: <see cref="Enumerate"/> and <see cref="GetState"/> are safe to
 ///     call concurrently, from any thread, including while a <see cref="DownloadAsync"/> call
 ///     is in flight for the same or a different model. Concurrent <see cref="DownloadAsync"/>
@@ -231,18 +239,101 @@ public sealed class SpeechModelCatalog : IDisposable
     /// <remarks>Never throws; a missing/unreadable store manifest degrades to an honest state, not an error.</remarks>
     public IReadOnlyList<SpeechModelDescriptor> Enumerate() =>
         _knownModels
-            .Select(model => new SpeechModelDescriptor(model, GetState(model.Id)))
+            .Select(model =>
+            {
+                // The update flag is only meaningful (and only allowed by the descriptor) for a Downloaded state,
+                // so derive both from one state read to keep the snapshot self-consistent
+                var state = GetState(model.Id);
+                return new SpeechModelDescriptor(
+                    model,
+                    state,
+                    state == SpeechModelState.Downloaded && _store.IsOutdated(model.Id, model.DownloadDescriptor));
+            })
             .ToList();
+
+    /// <summary>
+    ///     Determines whether a known, installed model was installed from different files than its descriptor now
+    ///     pins, so an upgrade is available.
+    /// </summary>
+    /// <param name="modelId">The model identifier to query.</param>
+    /// <returns>
+    ///     <see langword="true"/> when the model is in this catalog's known-model list, is installed and
+    ///     <see cref="SpeechModelStore.IsOutdated"/> reports it outdated; <see langword="false"/> otherwise, including
+    ///     for an id that is not a known model, a model that is not installed or a pinned install.
+    /// </returns>
+    /// <exception cref="ArgumentException">Thrown when <paramref name="modelId"/> is null, empty, or not a valid directory name.</exception>
+    /// <remarks>
+    ///     An outdated model is still installed and loadable (<see cref="GetState"/> reports
+    ///     <see cref="SpeechModelState.Downloaded"/>); <see cref="DownloadAsync"/> installs the new bundle beside it
+    ///     and switches to it. Reads only the active bundle's small manifest and, for a legacy install, one directory
+    ///     listing; never hashes content.
+    /// </remarks>
+    public bool IsUpdateAvailable(string modelId)
+    {
+        _store.GetModelDirectory(modelId);
+        var model = FindModel(modelId);
+        return model is not null && _store.IsOutdated(modelId, model.DownloadDescriptor);
+    }
+
+    /// <summary>
+    ///     Lists the bundles an installed model is currently running from, as recorded by its active bundle.
+    /// </summary>
+    /// <param name="modelId">The model identifier to query.</param>
+    /// <returns>The installed bundle names, sorted ordinally; empty when the model is not installed or has none.</returns>
+    /// <exception cref="ArgumentException">Thrown when <paramref name="modelId"/> is null, empty, or not a valid directory name.</exception>
+    /// <remarks>Delegates to <see cref="SpeechModelStore.GetInstalledBundleNames"/>; never throws for ordinary storage state.</remarks>
+    public IReadOnlyList<string> GetInstalledBundleNames(string modelId) => _store.GetInstalledBundleNames(modelId);
+
+    /// <summary>
+    ///     Lists the bundles a known model's current download descriptor declares - the latest ones a download would
+    ///     install - for comparison with <see cref="GetInstalledBundleNames"/>.
+    /// </summary>
+    /// <param name="modelId">The identifier of a model in this catalog's known-model list.</param>
+    /// <returns>
+    ///     The names (file name without <c>.zip</c>) of the descriptor's bundle zips, in descriptor order; empty when
+    ///     the descriptor names no bundle zip.
+    /// </returns>
+    /// <exception cref="ArgumentException">
+    ///     Thrown when <paramref name="modelId"/> is null, empty, not a valid directory name, or does not match any known model.
+    /// </exception>
+    public IReadOnlyList<string> GetCurrentBundleNames(string modelId)
+    {
+        _store.GetModelDirectory(modelId);
+        var model = FindModel(modelId)
+            ?? throw new ArgumentException(
+                $"'{modelId}' does not match any model in this catalog's known-model list.",
+                nameof(modelId));
+
+        var names = new List<string>();
+        foreach (var file in model.DownloadDescriptor.Files)
+        {
+            if (SpeechModelBundle.TryGetBundleName(file, out var name))
+            {
+                names.Add(name);
+            }
+        }
+
+        return names;
+    }
+
+    /// <summary>
+    ///     Finds a known model by its exact (ordinal) identifier.
+    /// </summary>
+    /// <param name="modelId">The model identifier to look up.</param>
+    /// <returns>The matching model, or <see langword="null"/> when none matches.</returns>
+    private ISpeechModel? FindModel(string modelId) =>
+        _knownModels.FirstOrDefault(candidate => string.Equals(candidate.Id, modelId, StringComparison.Ordinal));
 
     /// <summary>
     ///     Determines a single model id's current install state.
     /// </summary>
     /// <param name="modelId">The model identifier to query.</param>
     /// <returns>
-    ///     <see cref="SpeechModelState.Downloading"/> when a <see cref="DownloadAsync"/> call for
-    ///     <paramref name="modelId"/> is currently in flight on this catalog instance;
-    ///     otherwise <see cref="SpeechModelState.Downloaded"/> when <see cref="SpeechModelStore.IsInstalled"/>
-    ///     reports it installed; otherwise <see cref="SpeechModelState.FailedOrCorrupt"/> when this
+    ///     <see cref="SpeechModelState.Downloaded"/> when <see cref="SpeechModelStore.IsInstalled"/> reports it
+    ///     installed (also while an upgrade of it is in flight, and also when its install is outdated: the old files
+    ///     stay active and usable, see <see cref="IsUpdateAvailable"/>); otherwise <see cref="SpeechModelState.Downloading"/> when
+    ///     a <see cref="DownloadAsync"/> call for <paramref name="modelId"/> is currently in flight on this catalog
+    ///     instance; otherwise <see cref="SpeechModelState.FailedOrCorrupt"/> when this
     ///     catalog instance most recently observed a failed attempt for it; otherwise
     ///     <see cref="SpeechModelState.NotDownloaded"/>.
     /// </returns>
@@ -254,14 +345,16 @@ public sealed class SpeechModelCatalog : IDisposable
         // every catalog member rather than silently reporting NotDownloaded for a typo'd id.
         _store.GetModelDirectory(modelId);
 
-        if (_downloadingModelIds.ContainsKey(modelId))
-        {
-            return SpeechModelState.Downloading;
-        }
-
+        // An installed model wins over an in-flight download: while an upgrade runs, or after a failed one, the old
+        // install is still complete and loadable, so a host gating on Downloaded must not lock it out
         if (_store.IsInstalled(modelId))
         {
             return SpeechModelState.Downloaded;
+        }
+
+        if (_downloadingModelIds.ContainsKey(modelId))
+        {
+            return SpeechModelState.Downloading;
         }
 
         return _failedModelIds.ContainsKey(modelId)
@@ -270,8 +363,8 @@ public sealed class SpeechModelCatalog : IDisposable
     }
 
     /// <summary>
-    ///     Downloads, verifies, and installs a known model, tracking its state as
-    ///     <see cref="SpeechModelState.Downloading"/> for the duration of the call.
+    ///     Downloads, verifies, and installs a known model (or upgrades an outdated install of it side by side),
+    ///     tracking a first-time download's state as <see cref="SpeechModelState.Downloading"/> for the duration of the call.
     /// </summary>
     /// <param name="modelId">
     ///     The identifier of a model present in this catalog's known-model list. Must match the
@@ -294,7 +387,7 @@ public sealed class SpeechModelCatalog : IDisposable
         IProgress<SpeechModelDownloadProgress>? progress = null,
         CancellationToken cancellationToken = default)
     {
-        var model = _knownModels.FirstOrDefault(candidate => string.Equals(candidate.Id, modelId, StringComparison.Ordinal));
+        var model = FindModel(modelId);
         if (model is null)
         {
             throw new ArgumentException(

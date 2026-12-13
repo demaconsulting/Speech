@@ -351,6 +351,196 @@ public sealed class SpeechModelCatalogTests : IDisposable
     }
 
     /// <summary>
+    ///     Proves that an installed model whose descriptor now pins different files enumerates as
+    ///     <see cref="SpeechModelState.Downloaded"/> (still loadable) with the update-available flag set.
+    /// </summary>
+    [Fact]
+    public async Task SpeechModelCatalog_Enumerate_InstalledWithChangedPins_ReportsDownloadedWithUpdateAvailable()
+    {
+        // Arrange: install an old version, then a catalog whose model pins the current payload
+        var store = NewStore();
+        await InstallOldVersionAsync(store, "model-a");
+        using var catalog = new SpeechModelCatalog([new FakeRecognitionModel("model-a")], store, null);
+
+        // Act
+        var descriptor = Assert.Single(catalog.Enumerate());
+
+        // Assert
+        Assert.Equal(SpeechModelState.Downloaded, descriptor.State);
+        Assert.True(descriptor.IsUpdateAvailable);
+        Assert.True(catalog.IsUpdateAvailable("model-a"));
+    }
+
+    /// <summary>
+    ///     Proves that an installed model whose descriptor still pins what was installed reports no update.
+    /// </summary>
+    [Fact]
+    public async Task SpeechModelCatalog_Enumerate_InstalledUpToDate_ReportsNoUpdate()
+    {
+        // Arrange
+        var store = NewStore();
+        using var catalog = new SpeechModelCatalog(
+            [new FakeRecognitionModel("model-a")], store, new FixedPayloadModelDownloadClient(FakeModelDescriptors.Payload));
+        await catalog.DownloadAsync("model-a", cancellationToken: TestContext.Current.CancellationToken);
+
+        // Act
+        var descriptor = Assert.Single(catalog.Enumerate());
+
+        // Assert
+        Assert.Equal(SpeechModelState.Downloaded, descriptor.State);
+        Assert.False(descriptor.IsUpdateAvailable);
+        Assert.False(catalog.IsUpdateAvailable("model-a"));
+    }
+
+    /// <summary>
+    ///     Proves that no update is available for a model that is not installed or not known, and that an invalid id
+    ///     is rejected.
+    /// </summary>
+    [Fact]
+    public void SpeechModelCatalog_IsUpdateAvailable_NotInstalledOrUnknown_ReturnsFalse()
+    {
+        // Arrange
+        using var catalog = new SpeechModelCatalog([new FakeRecognitionModel("model-a")], NewStore(), null);
+
+        // Act & Assert
+        Assert.False(catalog.IsUpdateAvailable("model-a"));
+        Assert.False(catalog.IsUpdateAvailable("not-a-known-model"));
+        Assert.Throws<ArgumentException>(() => catalog.IsUpdateAvailable(".."));
+    }
+
+    /// <summary>
+    ///     Proves that while an upgrade of an installed model is in flight the model still reports
+    ///     <see cref="SpeechModelState.Downloaded"/> (its old files stay active and usable) with the update still available.
+    /// </summary>
+    [Fact]
+    public async Task SpeechModelCatalog_GetState_UpgradeInFlight_ReportsDownloadedAndUpdateAvailable()
+    {
+        // Arrange
+        var store = NewStore();
+        await InstallOldVersionAsync(store, "model-a");
+        var client = new GatedModelDownloadClient();
+        using var catalog = new SpeechModelCatalog([new FakeRecognitionModel("model-a")], store, client);
+        var upgradeTask = catalog.DownloadAsync("model-a", cancellationToken: TestContext.Current.CancellationToken);
+
+        try
+        {
+            // Act: wait until the upgrade has genuinely reached the client
+            await client.EntryStarted.Task.WaitAsync(TestContext.Current.CancellationToken);
+            var state = catalog.GetState("model-a");
+            var descriptor = Assert.Single(catalog.Enumerate());
+
+            // Assert
+            Assert.Equal(SpeechModelState.Downloaded, state);
+            Assert.Equal(SpeechModelState.Downloaded, descriptor.State);
+            Assert.True(descriptor.IsUpdateAvailable);
+        }
+        finally
+        {
+            client.Release.TrySetResult();
+            await upgradeTask;
+        }
+    }
+
+    /// <summary>
+    ///     Proves that a completed upgrade clears the update-available flag and keeps the model downloaded.
+    /// </summary>
+    [Fact]
+    public async Task SpeechModelCatalog_DownloadAsync_Upgrade_ClearsUpdateAvailable()
+    {
+        // Arrange
+        var store = NewStore();
+        await InstallOldVersionAsync(store, "model-a");
+        using var catalog = new SpeechModelCatalog(
+            [new FakeRecognitionModel("model-a")], store, new FixedPayloadModelDownloadClient(FakeModelDescriptors.Payload));
+        Assert.True(catalog.IsUpdateAvailable("model-a"));
+
+        // Act
+        var result = await catalog.DownloadAsync("model-a", cancellationToken: TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(SpeechModelDownloadOutcome.Installed, result.Outcome);
+        Assert.False(catalog.IsUpdateAvailable("model-a"));
+        Assert.Equal(SpeechModelState.Downloaded, catalog.GetState("model-a"));
+    }
+
+    /// <summary>
+    ///     Proves that a failed upgrade leaves the model downloaded (never failed or corrupt, since the old install is
+    ///     intact) with the update still available.
+    /// </summary>
+    [Fact]
+    public async Task SpeechModelCatalog_DownloadAsync_UpgradeFails_StaysDownloadedWithUpdateAvailable()
+    {
+        // Arrange: the server delivers bytes that do not match the new pin
+        var store = NewStore();
+        await InstallOldVersionAsync(store, "model-a");
+        using var catalog = new SpeechModelCatalog(
+            [new FakeRecognitionModel("model-a")], store, new FixedPayloadModelDownloadClient("tampered"u8.ToArray()));
+
+        // Act
+        var result = await catalog.DownloadAsync("model-a", cancellationToken: TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(SpeechModelDownloadOutcome.ChecksumMismatch, result.Outcome);
+        Assert.Equal(SpeechModelState.Downloaded, catalog.GetState("model-a"));
+        var descriptor = Assert.Single(catalog.Enumerate());
+        Assert.True(descriptor.IsUpdateAvailable);
+    }
+
+    /// <summary>
+    ///     Proves that the installed bundle names are the metadata folders of a legacy install, and that the current
+    ///     bundle names are those the model's descriptor names - none for a model that is not bundle-shaped.
+    /// </summary>
+    [Fact]
+    public void SpeechModelCatalog_BundleNames_InstalledAndCurrent_ReflectInstallAndDescriptor()
+    {
+        // Arrange: a model installed from bundle b1 by an earlier version (legacy current/ folder), now pinning b2
+        var store = NewStore();
+        var current = store.GetLegacyCurrentDirectory("bundled-model");
+        Directory.CreateDirectory(Path.Join(current, "licenses", "test-model-v1.0-int8-b1"));
+        File.WriteAllText(Path.Join(current, "licenses", "test-model-v1.0-int8-b1", "LICENSE"), "license");
+        File.WriteAllText(
+            Path.Join(store.GetModelDirectory("bundled-model"), "install-manifest.json"),
+            """{"TotalSizeBytes":7,"InstalledAtUtc":"2026-01-01T00:00:00+00:00"}""");
+        var bundle2Zip = ModelBundleTestZips.BuildZip(ModelBundleTestZips.BundleEntries(bundleName: "test-model-v1.0-int8-b2"));
+        var bundle2 = ModelBundleTestZips.BundleFor(bundle2Zip, fileName: "test-model-v1.0-int8-b2.zip");
+        using var catalog = new SpeechModelCatalog(
+            [
+                new FakeRecognitionModel("bundled-model", SpeechModelBundle.CreateDescriptor([bundle2])),
+                new FakeRecognitionModel("plain-model"),
+            ],
+            store,
+            null);
+
+        // Act & Assert
+        Assert.Equal(["test-model-v1.0-int8-b1"], catalog.GetInstalledBundleNames("bundled-model"));
+        Assert.Equal(["test-model-v1.0-int8-b2"], catalog.GetCurrentBundleNames("bundled-model"));
+        Assert.True(catalog.IsUpdateAvailable("bundled-model"));
+        Assert.Empty(catalog.GetCurrentBundleNames("plain-model"));
+        Assert.Empty(catalog.GetInstalledBundleNames("plain-model"));
+        Assert.Throws<ArgumentException>(() => catalog.GetCurrentBundleNames("not-a-known-model"));
+    }
+
+    /// <summary>
+    ///     Installs an older version of a model (a payload that differs from <see cref="FakeModelDescriptors.Payload"/>)
+    ///     through a separate catalog sharing the given store.
+    /// </summary>
+    private static async Task InstallOldVersionAsync(SpeechModelStore store, string modelId)
+    {
+        var oldPayload = "old-version-payload"u8.ToArray();
+        var oldDescriptor = new SpeechModelDownloadDescriptor(
+        [
+            new SpeechModelDownloadFile(
+                new Uri($"https://example.test/{modelId}.bin"),
+                Convert.ToHexStringLower(SHA256.HashData(oldPayload)),
+                "model.bin"),
+        ]);
+        using var oldCatalog = new SpeechModelCatalog(
+            [new FakeRecognitionModel(modelId, oldDescriptor)], store, new FixedPayloadModelDownloadClient(oldPayload));
+        var result = await oldCatalog.DownloadAsync(modelId, cancellationToken: TestContext.Current.CancellationToken);
+        Assert.Equal(SpeechModelDownloadOutcome.Installed, result.Outcome);
+    }
+
+    /// <summary>
     ///     Constructs a store rooted at this test's scratch directory.
     /// </summary>
     private SpeechModelStore NewStore() => new(new SpeechModelStoreOptions { RootPathOverride = _testRoot });

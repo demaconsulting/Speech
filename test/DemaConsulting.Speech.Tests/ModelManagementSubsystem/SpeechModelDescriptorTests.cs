@@ -215,6 +215,56 @@ public class SpeechModelDescriptorTests
         Assert.Same(model, descriptor.Model);
     }
 
+    /// <summary>
+    ///     Proves that a descriptor built with the two-argument constructor reports no update available.
+    /// </summary>
+    [Fact]
+    public void SpeechModelDescriptor_TwoArgConstructor_IsUpdateAvailableFalse()
+    {
+        // Arrange & Act
+        var descriptor = new SpeechModelDescriptor(new FakeRecognitionModel("model-a"), SpeechModelState.Downloaded);
+
+        // Assert
+        Assert.False(descriptor.IsUpdateAvailable);
+    }
+
+    /// <summary>
+    ///     Proves that the update-available flag is only accepted together with the Downloaded state, because only an
+    ///     installed model can have an update.
+    /// </summary>
+    /// <param name="state">A state other than Downloaded.</param>
+    [Theory]
+    [InlineData(SpeechModelState.NotDownloaded)]
+    [InlineData(SpeechModelState.Downloading)]
+    [InlineData(SpeechModelState.FailedOrCorrupt)]
+    public void SpeechModelDescriptor_UpdateAvailableWithNonDownloadedState_Throws(SpeechModelState state)
+    {
+        // Act & Assert
+        Assert.Throws<ArgumentException>(() => new SpeechModelDescriptor(new FakeRecognitionModel("model-a"), state, isUpdateAvailable: true));
+        Assert.False(new SpeechModelDescriptor(new FakeRecognitionModel("model-a"), state, isUpdateAvailable: false).IsUpdateAvailable);
+    }
+
+    /// <summary>
+    ///     Proves that the update-available flag takes part in equality and hash codes, and is exposed as given.
+    /// </summary>
+    [Fact]
+    public void SpeechModelDescriptor_Equality_IncludesUpdateAvailable()
+    {
+        // Arrange
+        var model = new FakeRecognitionModel("model-a");
+        var current = new SpeechModelDescriptor(model, SpeechModelState.Downloaded, isUpdateAvailable: false);
+        var sameAsCurrent = new SpeechModelDescriptor(model, SpeechModelState.Downloaded);
+        var outdated = new SpeechModelDescriptor(model, SpeechModelState.Downloaded, isUpdateAvailable: true);
+        var outdatedAgain = new SpeechModelDescriptor(model, SpeechModelState.Downloaded, isUpdateAvailable: true);
+
+        // Assert
+        Assert.True(outdated.IsUpdateAvailable);
+        Assert.Equal(current, sameAsCurrent);
+        Assert.NotEqual(current, outdated);
+        Assert.Equal(outdated, outdatedAgain);
+        Assert.Equal(outdated.GetHashCode(), outdatedAgain.GetHashCode());
+    }
+
     /// <summary>A model whose <see cref="Equals(object)"/> reports every other model as equal.</summary>
     private sealed class AlwaysEqualModel : ISpeechModel
     {

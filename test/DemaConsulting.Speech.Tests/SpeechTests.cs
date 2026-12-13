@@ -264,6 +264,90 @@ public class SpeechTests
     }
 
     /// <summary>
+    ///     Proves that the system recognizes a model installed from older files as having an update available while
+    ///     it stays <see cref="SpeechModelState.Downloaded"/> (so it remains loadable), keeps it installed and active when
+    ///     the upgrade cannot download, and installs the new files beside the old ones and switches to them when the
+    ///     upgrade succeeds, keeping the old files as the previous bundle.
+    /// </summary>
+    [Fact]
+    public async Task Speech_SystemIntegration_OutdatedModel_StaysLoadableAndUpgradesSideBySideOnDownload()
+    {
+        // Arrange: a scratch store with a model installed from an older payload
+        var testRoot = Path.Join(Path.GetTempPath(), "DemaConsulting.Speech.Tests", Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(testRoot);
+        try
+        {
+            var store = new SpeechModelStore(new SpeechModelStoreOptions { RootPathOverride = testRoot });
+            var oldPayload = "system-integration-old-payload"u8.ToArray();
+            var newPayload = "system-integration-new-payload"u8.ToArray();
+            SpeechModelDownloadDescriptor DescriptorFor(byte[] payload) => new(
+            [
+                new SpeechModelDownloadFile(
+                    new Uri("https://example.test/upgrade-model.bin"), Convert.ToHexStringLower(SHA256.HashData(payload)), "model.bin")
+            ]);
+            using (var firstCatalog = new SpeechModelCatalog(
+                [new FakeCatalogModel("system-integration-upgrade-model", DescriptorFor(oldPayload))],
+                store,
+                new FixedPayloadModelDownloadClient(oldPayload)))
+            {
+                var first = await firstCatalog.DownloadAsync(
+                    "system-integration-upgrade-model", cancellationToken: TestContext.Current.CancellationToken);
+                Assert.Equal(SpeechModelDownloadOutcome.Installed, first.Outcome);
+            }
+
+            var oldDirectory = store.GetCurrentDirectory("system-integration-upgrade-model");
+
+            // Act 1: enumerate with a model that now pins the newer payload
+            var newModel = new FakeCatalogModel("system-integration-upgrade-model", DescriptorFor(newPayload));
+            using var offlineCatalog = new SpeechModelCatalog(
+                [newModel], store, new FixedPayloadModelDownloadClient("not the pinned bytes"u8.ToArray()));
+            var outdated = Assert.Single(offlineCatalog.Enumerate());
+
+            // Assert 1: still downloaded (loadable), with an update available
+            Assert.Equal(SpeechModelState.Downloaded, outdated.State);
+            Assert.True(outdated.IsUpdateAvailable);
+
+            // Act 2: an upgrade that cannot obtain the pinned bytes
+            var failed = await offlineCatalog.DownloadAsync(
+                "system-integration-upgrade-model", cancellationToken: TestContext.Current.CancellationToken);
+
+            // Assert 2: reported as a failure, and the old install is still the active one
+            Assert.NotEqual(SpeechModelDownloadOutcome.Installed, failed.Outcome);
+            Assert.Equal(SpeechModelState.Downloaded, offlineCatalog.GetState("system-integration-upgrade-model"));
+            Assert.Equal(oldDirectory, store.GetCurrentDirectory("system-integration-upgrade-model"));
+            Assert.Equal(
+                oldPayload,
+                await File.ReadAllBytesAsync(
+                    Path.Join(store.GetCurrentDirectory("system-integration-upgrade-model"), "model.bin"),
+                    TestContext.Current.CancellationToken));
+
+            // Act 3: an upgrade that succeeds
+            using var onlineCatalog = new SpeechModelCatalog(
+                [newModel], store, new FixedPayloadModelDownloadClient(newPayload));
+            var upgraded = await onlineCatalog.DownloadAsync(
+                "system-integration-upgrade-model", cancellationToken: TestContext.Current.CancellationToken);
+
+            // Assert 3: the new payload is active beside the old one, which is kept as the previous bundle, and the
+            // update is no longer available
+            Assert.Equal(SpeechModelDownloadOutcome.Installed, upgraded.Outcome);
+            Assert.False(Assert.Single(onlineCatalog.Enumerate()).IsUpdateAvailable);
+            Assert.NotEqual(oldDirectory, store.GetCurrentDirectory("system-integration-upgrade-model"));
+            Assert.Equal(
+                newPayload,
+                await File.ReadAllBytesAsync(
+                    Path.Join(store.GetCurrentDirectory("system-integration-upgrade-model"), "model.bin"),
+                    TestContext.Current.CancellationToken));
+            Assert.Equal(
+                oldPayload,
+                await File.ReadAllBytesAsync(Path.Join(oldDirectory, "model.bin"), TestContext.Current.CancellationToken));
+        }
+        finally
+        {
+            TryDeleteDirectory(testRoot);
+        }
+    }
+
+    /// <summary>
     ///     Proves that the system downloads a model published as a bundle end to end: the catalog fetches the single
     ///     pinned zip, the model's install hook extracts and verifies every vendor file against the bundle's
     ///     <c>model.json</c> and the compiled pins, and the installed model holds exactly the vendor files plus the
@@ -294,6 +378,7 @@ public class SpeechTests
             var current = store.GetCurrentDirectory("system-bundled-model");
             Assert.Equal(
                 [
+                    ".bundle-manifest.json",
                     "licenses/test-model-v1.0-int8-b1/LICENSE",
                     "licenses/test-model-v1.0-int8-b1/NOTICE",
                     "licenses/test-model-v1.0-int8-b1/README.txt",

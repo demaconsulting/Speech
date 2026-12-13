@@ -77,8 +77,9 @@ public sealed class VendorFileUnavailableException : Exception
 /// </summary>
 /// <remarks>
 ///     <para>
-///     Sources are tried in a fixed order: (1) with a source store, the installed copy at
-///     <c>{store}/{modelId}/current/{path}</c> for each of the bundle's model ids in turn (each id must be one safe
+///     Sources are tried in a fixed order: (1) with a source store, the installed copy in the model's active bundle
+///     (the bundle folder named by the store's pointer, or the legacy <c>{store}/{modelId}/current/</c> of an older
+///     install) for each of the bundle's model ids in turn (each id must be one safe
 ///     directory name and each candidate must resolve beneath the store root, or the resolution fails before any
 ///     probe); (2) the SHA-keyed cache file
 ///     <c>{cache}/{sha256}</c>; (3) an HTTPS download of the file's original upstream URL into the cache. The first
@@ -276,7 +277,7 @@ internal sealed class VendorFileSource
     /// </summary>
     /// <param name="modelId">The catalog model id, which must be one safe directory name.</param>
     /// <param name="entryName">The normalized install path.</param>
-    /// <returns>The full path <c>{store}/{modelId}/current/{path}</c>, beneath the store root.</returns>
+    /// <returns>The full path of the file inside the model's active bundle (a bundle folder or the legacy <c>current/</c>), beneath the store root.</returns>
     /// <exception cref="ArgumentException">
     ///     Thrown when <paramref name="modelId"/> is not a single safe directory name or the path resolves outside the
     ///     store root.
@@ -293,9 +294,13 @@ internal sealed class VendorFileSource
             throw new ArgumentException($"The model id '{modelId}' is not a single safe directory name.", nameof(modelId));
         }
 
-        // Canonicalize and require the candidate (including the install path) to stay beneath the store root
+        // Canonicalize and require the candidate (including the install path) to stay beneath the store root. The
+        // installed copy is the model's active bundle: the store resolves it through the pointer (a side-by-side bundle
+        // folder) or, for a 0.3.x install, the legacy current/ folder, and only ever reads.
         var root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(_sourceStoreRoot!)) + Path.DirectorySeparatorChar;
-        var candidate = Path.GetFullPath(Path.Combine([root, modelId, "current", .. entryName.Split('/')]));
+        var activeDirectory = new SpeechModelStore(new SpeechModelStoreOptions { RootPathOverride = _sourceStoreRoot })
+            .GetCurrentDirectory(modelId);
+        var candidate = Path.GetFullPath(Path.Combine([activeDirectory, .. entryName.Split('/')]));
         var comparison = OperatingSystem.IsWindows() || OperatingSystem.IsMacOS()
             ? StringComparison.OrdinalIgnoreCase
             : StringComparison.Ordinal;
