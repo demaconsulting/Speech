@@ -71,6 +71,50 @@ public sealed class AnalyzeCommandTests
         }
     }
 
+    /// <summary>A reader whose read never completes, like a pipe that stays open.</summary>
+    private sealed class OpenPipeReader : TextReader
+    {
+        /// <inheritdoc />
+        public override Task<string> ReadToEndAsync(CancellationToken cancellationToken) => new TaskCompletionSource<string>().Task;
+    }
+
+    /// <summary>Test that Ctrl+C (a canceled token) stops the wait for piped input that never ends.</summary>
+    [Fact]
+    public void AnalyzeCommand_Run_StdinThatNeverEnds_StopsWhenCanceled()
+    {
+        // Arrange
+        using var context = Context.Create(["analyze"]);
+        using var cancellation = new CancellationTokenSource(TimeSpan.FromMilliseconds(100));
+        using var input = new OpenPipeReader();
+
+        // Act / Assert
+        Assert.ThrowsAny<OperationCanceledException>(() => AnalyzeCommand.Run(context, cancellation.Token, () => true, input));
+    }
+
+    /// <summary>Test that the plain spoken text selects the normalization alone, and --explain keeps the full selection.</summary>
+    /// <param name="explain">Whether --explain is given.</param>
+    /// <param name="expected">The expected annotation selection.</param>
+    [Theory]
+    [InlineData(false, TextEnAnnotationSelection.Normalization)]
+    [InlineData(true, TextEnAnnotationSelection.PartOfSpeech | TextEnAnnotationSelection.Normalization | TextEnAnnotationSelection.Reading)]
+    public void AnalyzeCommand_Run_ExplainFlag_DecidesTheAnnotationSelection(bool explain, TextEnAnnotationSelection expected)
+    {
+        // Arrange
+        EnglishTextAnalyzerOptions? seen = null;
+        string[] args = explain ? ["--text", "Hi.", "--explain"] : ["--text", "Hi."];
+
+        // Act
+        RunAnalyze(args, analyzerFactory: options =>
+        {
+            seen = options;
+            return new EnglishTextAnalyzer(options);
+        });
+
+        // Assert
+        Assert.NotNull(seen);
+        Assert.Equal(expected, seen.Annotations);
+    }
+
     // --- ParseArguments ---
 
     /// <summary>Test that --text parses into the options.</summary>
@@ -219,7 +263,8 @@ public sealed class AnalyzeCommandTests
     public void AnalyzeCommand_Run_PipedStdin_PrintsSpokenText()
     {
         // Act
-        var output = RunAnalyze([], inputRedirected: true, standardInput: new StringReader(TitleSentence + Environment.NewLine));
+        using var input = new StringReader(TitleSentence + Environment.NewLine);
+        var output = RunAnalyze([], inputRedirected: true, standardInput: input);
 
         // Assert
         Assert.Equal(TitleSentenceSpoken, output.Trim());
@@ -262,7 +307,8 @@ public sealed class AnalyzeCommandTests
         using var context = Context.Create(["analyze"]);
 
         // Act
-        var exception = Assert.Throws<ArgumentException>(() => AnalyzeCommand.Run(context, CancellationToken.None, () => true, new StringReader("   ")));
+        using var input = new StringReader("   ");
+        var exception = Assert.Throws<ArgumentException>(() => AnalyzeCommand.Run(context, CancellationToken.None, () => true, input));
 
         // Assert
         Assert.Contains("non-empty text", exception.Message);

@@ -117,7 +117,7 @@ internal static class AnalyzeCommand
         var options = ParseArguments(context.CommandArgs);
 
         // Text-source and culture errors are cheap input mistakes: report them before the analyzer is built.
-        var text = ResolveText(options, isInputRedirected ?? (() => Console.IsInputRedirected), standardInput);
+        var text = ResolveText(options, isInputRedirected ?? (() => Console.IsInputRedirected), standardInput, cancellationToken);
         if (string.IsNullOrWhiteSpace(text))
         {
             throw new ArgumentException(
@@ -125,7 +125,15 @@ internal static class AnalyzeCommand
                 nameof(context));
         }
 
-        var analyzerOptions = new EnglishTextAnalyzerOptions { Culture = ResolveCulture(options.Culture) };
+        // Only --explain needs the part-of-speech and heteronym work; the plain spoken text needs the normalization alone
+        var analyzerOptions = new EnglishTextAnalyzerOptions
+        {
+            Culture = ResolveCulture(options.Culture),
+            Annotations = options.Explain
+                ? TextEnAnnotationSelection.PartOfSpeech | TextEnAnnotationSelection.Normalization | TextEnAnnotationSelection.Reading
+                : TextEnAnnotationSelection.Normalization,
+        };
+
         var analyzer = analyzerFactory is null ? new EnglishTextAnalyzer(analyzerOptions) : analyzerFactory(analyzerOptions);
         var explanation = analyzer.Explain(text, cancellationToken);
 
@@ -202,11 +210,12 @@ internal static class AnalyzeCommand
     /// <param name="options">The parsed <c>analyze</c> flags.</param>
     /// <param name="isInputRedirected">Reports whether standard input is redirected.</param>
     /// <param name="standardInput">The piped-text reader, or <see langword="null"/> for the console's input.</param>
+    /// <param name="cancellationToken">A token that stops the wait for piped input.</param>
     /// <exception cref="ArgumentException">
     ///     Thrown when more than one text source was given, or when none was given and stdin is not redirected.
     /// </exception>
     /// <exception cref="InvalidOperationException">Thrown when the text file cannot be read.</exception>
-    private static string ResolveText(AnalyzeOptions options, Func<bool> isInputRedirected, TextReader? standardInput)
+    private static string ResolveText(AnalyzeOptions options, Func<bool> isInputRedirected, TextReader? standardInput, CancellationToken cancellationToken)
     {
         if (options.Text is not null && options.FilePath is not null)
         {
@@ -239,7 +248,8 @@ internal static class AnalyzeCommand
                 nameof(options));
         }
 
-        return (standardInput ?? Console.In).ReadToEnd();
+        // A blocking ReadToEnd would ignore Ctrl+C until the pipe closes: read asynchronously and stop waiting when canceled
+        return (standardInput ?? Console.In).ReadToEndAsync(cancellationToken).WaitAsync(cancellationToken).GetAwaiter().GetResult();
     }
 
     /// <summary>
