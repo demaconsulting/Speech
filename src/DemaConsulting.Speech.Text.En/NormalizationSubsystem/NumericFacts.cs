@@ -1384,4 +1384,15 @@ internal static class NumericFacts
     ///     Tells whether a character is the sign of a currency the data lists with a single character.
     /// </summary>
     internal static bool IsCurrencySign(char c) => c is '$' or '\u00A2' or '\u00A3' or '\u20AC' or '\u00A5' or '\u20B9';
+
+    /// <summary>
+    ///     Tells whether an exponent is one or more ASCII digits with an optional sign first.
+    /// </summary>
+    /// <param name="exponent">The exponent text.</param>
+    /// <returns><see langword="true"/> for a readable exponent.</returns>
+    internal static bool IsSignedDigits(string exponent)
+    {
+        var digits = exponent.Length > 0 && exponent[0] is '-' or '+' ? exponent.AsSpan(1) : exponent.AsSpan();
+        return !digits.IsEmpty && digits.IndexOfAnyExceptInRange('0', '9') < 0;
+    }
 }

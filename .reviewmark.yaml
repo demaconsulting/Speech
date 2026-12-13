@@ -3633,7 +3633,6 @@ reviews:
       - "data/normalization-examples/IDEAS.md"                             # catalog of the ideas that explain the ideal readings
       - "data/normalization-examples/ideas-review.tsv"                     # rows flagged by the ideas review
       - "test/DemaConsulting.Speech.Text.En.Tests/TestData/normalization-cases.tsv"  # golden test data
-      - "test/DemaConsulting.Speech.Text.En.Tests/TestData/number-cases.tsv"  # numeric golden test data
       - "test/DemaConsulting.Speech.Text.En.Tests/Fakes/NormalizationHarness.cs"
 
   # SpeechTextEn-NormalizationSubsystem-NormalizationAlignment Review (one per unit)

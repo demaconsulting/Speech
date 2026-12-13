@@ -3,17 +3,16 @@
 #### Verification Approach
 
 `NumericExpressionRecognizer` is verified by automated unit tests in
-`test/DemaConsulting.Speech.Text.En.Tests/NormalizationSubsystem/NumericExpressionRecognizerTests.cs`. The unit
-reads a text and a token array, so the tests call `TryRecognize` directly. Token offsets come from the real
-tokenizer of the part-of-speech package through the helper `Fakes/NormalizationHarness.cs` (a test-only
-dependency; no tagger is involved), because the readers are written against the tokenizer's real token shapes
-(`$` and `5.50` as two tokens, `5pm` as one, `5-10` as one, the en dash as three). Tests that need exact
-control (hostile token ranges, the span-shape property, the caps, the sentence-boundary flags) hand-build
-`NormalizationToken` arrays. The spoken words are checked against the documented policy tables; the broad value
-ranges (currency, units, years, times, ranges and the many plain-number rows) are rows of the golden file
-`TestData/number-cases.tsv`, which the subsystem tests run (see *NormalizationSubsystem Verification*), so the unit
-tests keep one fact per reading rule. The span-shape invariants are checked over generated token sequences instead of a
-list of examples.
+`test/DemaConsulting.Speech.Text.En.Tests/NormalizationSubsystem/NumericExpressionRecognizerTests.cs`. The unit reads a
+text and a token array, so the tests call `TryRecognize` directly. Token offsets come from the real tokenizer of the
+part-of-speech package through the helper `Fakes/NormalizationHarness.cs` (a test-only dependency; no tagger is
+involved), because the readers are written against the tokenizer's real token shapes (`$` and `5.50` as two tokens,
+`5pm` as one, `5-10` as one, the en dash as three). Tests that need exact control (hostile token ranges, the span-shape
+property, the caps, the sentence-boundary flags) hand-build `NormalizationToken` arrays. The spoken words are checked
+against the documented policy tables; the broad value ranges (currency, units, years, times, ranges and the many
+plain-number rows) are rows of the examples corpus `data/normalization-examples/examples.tsv` (the `ideal` column),
+which the examples test runs (see *NormalizationSubsystem Verification*), so the unit tests keep one fact per reading
+rule. The span-shape invariants are checked over generated token sequences instead of a list of examples.
 
 #### Test Environment
 
@@ -139,8 +138,8 @@ the four characters of `12th`, `50)` gives `fifty`; `5x5`, `1920x1080` and `10×
 the tables, with separators and decimals, are measures; `5K`, a plain number, `5s`, a word, a spaced measure and an
 over-long token are not), `NumericExpressionRecognizer_HyphenatedUnitAbbreviation_IsSingularUnit` (a twelve-row theory),
 `NumericExpressionRecognizer_HyphenatedCompound_ReadsOnlyTheNumber` (the compounds that keep their reading),
-`SpeechTextEn_Analyze_AttributiveUnit_IsSingularWhateverTheSelection`, and the golden rows `unit-attrib-*`,
-`unit-plural-*`, `unit-min-mid` and `unit-m-glued-drop` of `number-cases.tsv`
+`SpeechTextEn_Analyze_AttributiveUnit_IsSingularWhateverTheSelection`, and the examples-corpus rows with the
+`unit-attrib-*`, `unit-plural-*`, `unit-min-mid` and `unit-m-glued-drop` provenance (formerly `number-cases.tsv`)
 
 The first theory runs units that are not the one that was heard (kilometer, kilogram, foot, ounce, pound, minute,
 millimeter, gigabyte, mile per hour, kilometer per hour, revolution per minute, degrees Fahrenheit and Celsius, the
@@ -250,9 +249,9 @@ lower and upper case, with and without a marker, as a span of its own over the h
 an `Initialism` span; `2.1.1234-beta` is a version; a tag outside the list, with a number, a second tag or a further
 group is left as written; `2.1-beta` has no dot), and the analyzer test
 `SpeechTextEn_Analyze_DottedNumber_AddressAndVersionUseDotWhateverTheSelection` reads an address, a marked version with
-a tag, a version, money, a decimal, a date and a phone number in one text under both annotation selections; the golden
-rows `dot-*` and `date-dotted-*` of `number-cases.tsv` pin the same through the normalizer. The hash label (listening
-finding L122-16, authored examples) is pinned by
+a tag, a version, money, a decimal, a date and a phone number in one text under both annotation selections; the
+examples-corpus rows with the `dot-*` and `date-dotted-*` provenance (formerly `number-cases.tsv`) pin the same through
+the normalizer. The hash label (listening finding L122-16, authored examples) is pinned by
 `NumericExpressionRecognizer_HashIdentifier_IsTheWordNumberAndDashSeparatedDigits` (`#217-6`, `#1-3`, `#555-1234`,
 `#12-34-56`, `#2024-01-15`, `#0042-7` and `#1990-1995` are the word number over the hash and the groups digit by digit
 with a dash span over each hyphen, with the spans, kinds and offsets; the same groups without the hash keep their range,
@@ -285,8 +284,9 @@ and the spaced `1 - 2` are not read and keep their hyphen (not changed by the da
 **Tests**: `NumericExpressionRecognizer_PhoneNumbers_AreReadDigitByDigitOneSpanPerGroup` (a twenty-row theory),
 `NumericExpressionRecognizer_PhoneNumbers_LeaveOtherShapesToTheirOwnReaders` (a sixteen-row theory),
 `NumericExpressionRecognizer_PhoneNumbers_NeedAWordStartAndATokenEnd`,
-`TextNormalizer_Normalize_PhoneNumbers_AreReadDigitByDigitWithTheirSeparatorsKept` (a five-row theory), the `phone-*`
-rows of `number-cases.tsv` and the `num-phone-forms` row of `normalization-cases.tsv`
+`TextNormalizer_Normalize_PhoneNumbers_AreReadDigitByDigitWithTheirSeparatorsKept` (a five-row theory), the
+examples-corpus rows with the `phone-*` provenance (formerly `number-cases.tsv`) and the `num-phone-forms` row of
+`normalization-cases.tsv`
 
 The local number, three, three and four digits with hyphens or periods (with or without the country prefix `1`), the
 same with a bracketed area code joined by a space, a hyphen or nothing, and the international numbers with a plus

@@ -182,9 +182,9 @@ public sealed class NumericGroupsTests
     [InlineData("The log lists 12,34 events.", "The log lists twelve comma thirty four events.")]
     [InlineData("The label says 12,34,567 near the door.", "The label says twelve comma thirty four comma five hundred sixty seven near the door.")]
     [InlineData("Rows 7,8,9 are blank.", "Rows seven, eight, nine are blank.")]
-    [InlineData("She wrote 50\u00A0% on the sign.", "She wrote fifty percent on the sign.")]
-    [InlineData("He pointed at 5\u00A0kg again.", "He pointed at five kilograms again.")]
-    [InlineData("I saw 5\u00A0pm in the notes.", "I saw five P M in the notes.")]
+    [InlineData("She wrote 50\u00A0% on the sign.", "She wrote fifty\u00A0percent on the sign.")] // A5': a span never holds white space, so the no-break space between the number and the percent sign stays as written
+    [InlineData("He pointed at 5\u00A0kg again.", "He pointed at five\u00A0kilograms again.")] // A5': the no-break space between the number and the unit stays as written
+    [InlineData("I saw 5\u00A0pm in the notes.", "I saw five\u00A0P M in the notes.")] // A5': the no-break space between the hour and the meridiem stays as written
     [InlineData("Single admission .50", "Single admission zero point five zero")]
     [InlineData("Open 5\u20136pm on weekdays.", "Open five to six P M on weekdays.")]
     [InlineData("Try 1\u20132D views of the scene.", "Try one to two D views of the scene.")]
@@ -204,7 +204,7 @@ public sealed class NumericGroupsTests
     public void NumericGroups_Normalize_CorpusRows_AreSpokenAsLabeled(string text, string expected)
     {
         // Act
-        var spoken = NormalizationHarness.NormalizeWith(NormalizationEngine.Default, text).ApplySpokenForms();
+        var spoken = NormalizationHarness.NormalizeWith(TextNormalizer.Default, text).ApplySpokenForms();
 
         // Assert
         Assert.Equal(expected, spoken);

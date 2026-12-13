@@ -175,7 +175,7 @@ sections:
                   - NumericExpressionRecognizer_HyphenatedUnitAbbreviation_IsSingularUnit
                   - NumericExpressionRecognizer_HyphenatedCompound_ReadsOnlyTheNumber
                   - SpeechTextEn_Analyze_AttributiveUnit_IsSingularWhateverTheSelection
-                  - NormalizationSubsystem_GoldenFile_NumberCases_EveryRow_MatchesExpectedSpokenTextSentencesAndCounts
+                  - NormalizationExamples_Normalize_EveryRow_SpeaksItsIdealExceptTheKnownDeviations
 
               - id: SpeechTextEn-Normalization-NumericExpressionRecognizer-TimesAndDates
                 title: >-

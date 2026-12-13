@@ -11,6 +11,9 @@ namespace DemaConsulting.Speech.Text.En.NormalizationSubsystem;
 /// </summary>
 internal static class DialectReadings
 {
+    /// <summary>The stand-in <see cref="CodeWords"/> puts where a separator must stay outside every span; it never appears in the words of a span.</summary>
+    private const string BarrierMark = "\u0001";
+
     /// <summary>
     ///     Reads a token of letters, digits and hyphens part by part (I-57, T-11): a hyphen next to a part that changes is silent,
     ///     between two digit groups it says "dash", and a hyphen between two unchanged parts (a compound word) stays.
@@ -30,6 +33,11 @@ internal static class DialectReadings
         if (cue.Data.TryGetNameToken(text, out var token) && token.Kind == NameTokenKind.LetterDigit)
         {
             return Reading.Say("I-23", "T-11.5", NormalizationKind.Initialism, piece.Start, piece.Length, token.Spoken);
+        }
+
+        if (text.Any(char.IsSymbol))
+        {
+            return Reading.Leave("I-57", "T-11.6");
         }
 
         var parts = text.Split('-');
@@ -71,6 +79,15 @@ internal static class DialectReadings
             {
                 spoken[i] ??= parts[i];
                 spoken[Math.Min(i + 1, n - 1)] ??= parts[Math.Min(i + 1, n - 1)];
+            }
+        }
+
+        // The letter A is the article to a voice: beside a part that changes it joins the run, and its span spells it (A-1 is "A one" with the letter A)
+        for (var i = 0; i < n; i++)
+        {
+            if (spoken[i] is null && parts[i] == "A" && ((i > 0 && spoken[i - 1] is not null) || (i + 1 < n && spoken[i + 1] is not null)))
+            {
+                spoken[i] = "A";
             }
         }
 
@@ -278,8 +295,12 @@ internal static class DialectReadings
     /// <param name="data">The word lists.</param>
     /// <param name="text">The token: a web address, e-mail address, path, flag or code.</param>
     /// <param name="dialect">The dialect that selects the separator names.</param>
+    /// <param name="markBarriers">
+    ///     Whether a separator that no span may cover (<see cref="ChunkSafety.IsBarrier"/>: a colon, comma or semicolon that is not between digits)
+    ///     is not named but stands as <see cref="BarrierMark"/>, so the words can be cut where the written text must stay outside every span.
+    /// </param>
     /// <returns>The spoken words.</returns>
-    internal static string CodeWords(NormalizationData data, string text, SeparatorDialect dialect)
+    internal static string CodeWords(NormalizationData data, string text, SeparatorDialect dialect, bool markBarriers = false)
     {
         var words = new List<string>();
         var i = 0;
@@ -319,9 +340,16 @@ internal static class DialectReadings
                 words.Add("arrow");
                 i += 2;
             }
+            else if (char.IsLetterOrDigit(c) || char.IsSurrogate(c))
+            {
+                // A letter or digit beyond ASCII (and a surrogate) is never dropped: it stays as written for the backend
+                var length = char.IsHighSurrogate(c) && i + 1 < text.Length && char.IsLowSurrogate(text[i + 1]) ? 2 : 1;
+                words.Add(text.Substring(i, length));
+                i += length;
+            }
             else
             {
-                var name = SeparatorName(data, text, i, dialect);
+                var name = markBarriers && ChunkSafety.IsBarrier(text, i) ? BarrierMark : SeparatorName(data, text, i, dialect);
                 if (name is not null)
                 {
                     words.Add(name);
@@ -332,6 +360,79 @@ internal static class DialectReadings
         }
 
         return string.Join(' ', words);
+    }
+
+    /// <summary>
+    ///     Cuts the span of a code-like token (a web address, a path, a flag) at every character that no span may cover (a colon, comma or semicolon that is not between digits):
+    ///     each part between two such characters becomes a span of its own with the words of its part, and the characters themselves stay as written. A web address
+    ///     <c>https://www.example.com</c> is so "H T T P S" before its colon and "slash slash W W W dot example dot com" after it.
+    /// </summary>
+    /// <param name="data">The word lists.</param>
+    /// <param name="view">The prepared text the span indexes.</param>
+    /// <param name="span">A span whose words are those <see cref="CodeWords"/> gives for its text, in the web address or in the code dialect.</param>
+    /// <returns>The spans in order, ascending and disjoint; <see langword="null"/> when the words of the span are not those of such a token.</returns>
+    internal static List<ReadSpan>? SplitAtBarriers(NormalizationData data, string view, ReadSpan span)
+    {
+        var source = view.Substring(span.Start, span.Length);
+        var inner = source.Trim('<', '>');
+        string? marked = null;
+        foreach (var dialect in new[] { SeparatorDialect.Url, SeparatorDialect.Code })
+        {
+            if (CodeWords(data, inner, dialect) == span.Spoken)
+            {
+                marked = CodeWords(data, inner, dialect, markBarriers: true);
+                break;
+            }
+        }
+
+        if (marked is null)
+        {
+            return null;
+        }
+
+        var parts = marked.Split(BarrierMark[0]);
+        var barriers = 0;
+        for (var i = 0; i < source.Length; i++)
+        {
+            barriers += ChunkSafety.IsBarrier(source, i) ? 1 : 0;
+        }
+
+        if (parts.Length != barriers + 1)
+        {
+            return null;
+        }
+
+        var result = new List<ReadSpan>();
+        var from = 0;
+        var part = 0;
+        for (var i = 0; i <= source.Length; i++)
+        {
+            if (i < source.Length && !ChunkSafety.IsBarrier(source, i))
+            {
+                continue;
+            }
+
+            if (i > from)
+            {
+                var words = parts[part].Trim();
+                var kind = span.Kind;
+                if (words.Length == 0)
+                {
+                    kind = NormalizationKind.Dropped;
+                }
+                else if (SpelledGrammar.IsLetterSequence(words))
+                {
+                    kind = NormalizationKind.Initialism;
+                }
+
+                result.Add(new ReadSpan(span.Start + from, i - from, words, kind));
+            }
+
+            part++;
+            from = i + 1;
+        }
+
+        return result;
     }
 
     /// <summary>
@@ -391,6 +492,12 @@ internal static class DialectReadings
         var words = new List<string>();
         for (var i = hex ? 2 : 0; i < text.Length; i++)
         {
+            if (text[i] == '-')
+            {
+                // The dashes of a UUID are silent (R40)
+                continue;
+            }
+
             words.Add(char.IsAsciiDigit(text[i]) ? Verbalizers.Digits(text.AsSpan(i, 1)) : Verbalizers.Letters(text.AsSpan(i, 1)));
         }
 

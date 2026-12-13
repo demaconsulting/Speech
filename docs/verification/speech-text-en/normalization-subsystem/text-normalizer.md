@@ -14,8 +14,8 @@ asserting how many tokens were visited. The directive tests pass hand-built dire
 tokenizer by token text, so the normalizer is tested without the dictionary. Most tests assert the exact spoken text
 that results, obtained by applying the spans to the source. The inputs and expected texts of the symbol, mark, slash,
 apostrophe, numeric-separation, shouting-sentence and abbreviation rows live in the golden files
-`TestData/normalization-cases.tsv` and `TestData/number-cases.tsv`, which the subsystem tests run (see
-*NormalizationSubsystem Verification*); only a small inline theory of each rule remains here.
+`TestData/normalization-cases.tsv` and the examples corpus `data/normalization-examples/examples.tsv`, which the
+subsystem tests run (see *NormalizationSubsystem Verification*); only a small inline theory of each rule remains here.
 
 #### Test Environment
 

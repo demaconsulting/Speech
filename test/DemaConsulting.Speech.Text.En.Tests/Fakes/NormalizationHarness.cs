@@ -118,7 +118,7 @@ internal static class NormalizationHarness
     /// <param name="directives">User override directives resolved to token indices; none when null.</param>
     /// <param name="dateOrder">The day/month order of an ambiguous numeric date; month first by default.</param>
     /// <returns>The aligned result over the neutralized text.</returns>
-    public static AlignedText NormalizeWith(NormalizationEngine engine, string text, bool classifyClitics = false, TokenDirective[]? directives = null, DateFieldOrder dateOrder = DateFieldOrder.MonthFirst)
+    public static AlignedText NormalizeWith(TextNormalizer engine, string text, bool classifyClitics = false, TokenDirective[]? directives = null, DateFieldOrder dateOrder = DateFieldOrder.MonthFirst)
     {
         var neutralized = Neutralize(text);
         return engine.Normalize(neutralized, Tokenize(neutralized), classifyClitics, CancellationToken.None, directives, dateOrder);
@@ -322,6 +322,33 @@ internal static class NormalizationHarness
         }
 
         return cases;
+    }
+
+    /// <summary>
+    ///     Reads the input texts of the normalization examples corpus (<c>data/normalization-examples/examples.tsv</c>), found by
+    ///     walking up from the test assembly's folder to the repository root.
+    /// </summary>
+    /// <returns>The decoded input of every row, in file order.</returns>
+    /// <exception cref="FileNotFoundException">No parent folder holds the examples file.</exception>
+    /// <exception cref="InvalidDataException">A cell holds an unknown or truncated escape.</exception>
+    public static IReadOnlyList<string> ReadExampleInputs()
+    {
+        string[] examplesPath = ["data", "normalization-examples", "examples.tsv"];
+        for (var folder = new DirectoryInfo(AppContext.BaseDirectory); folder != null; folder = folder.Parent)
+        {
+            var candidate = Path.Combine([folder.FullName, .. examplesPath]);
+            if (File.Exists(candidate))
+            {
+                return File.ReadLines(candidate, Encoding.UTF8)
+                    .Skip(1)
+                    .Select(line => line.Split('\t'))
+                    .Where(columns => columns.Length > 1)
+                    .Select(columns => Unescape(columns[1]))
+                    .ToList();
+            }
+        }
+
+        throw new FileNotFoundException("The examples file " + string.Join('/', examplesPath) + " was not found above " + AppContext.BaseDirectory);
     }
 
     /// <summary>

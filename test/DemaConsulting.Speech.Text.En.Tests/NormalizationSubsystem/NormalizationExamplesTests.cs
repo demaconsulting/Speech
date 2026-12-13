@@ -7,12 +7,13 @@ using DemaConsulting.Speech.Text.En.Tests.Fakes;
 namespace DemaConsulting.Speech.Text.En.Tests.NormalizationSubsystem;
 
 /// <summary>
-///     Snapshot test of the normalization examples (<c>data/normalization-examples/examples.tsv</c>): the examples are
-///     evidence for a future rewrite of the normalizer, so the <c>current</c> column records what the current normalizer
-///     speaks for every input, and the test fails when that changes. Run the test once with the environment variable
-///     <c>SPEECH_UPDATE_EXAMPLES=1</c> to rewrite the <c>current</c> column instead of asserting it. The <c>ideal</c>
-///     column is the labeling standard and is never compared here. A second, opt-in test (<c>SPEECH_EXAMPLES_REPORT=1</c>)
-///     runs the new normalizer over every row and writes a report for the developers of the rewrite.
+///     Acceptance test of the normalization examples (<c>data/normalization-examples/examples.tsv</c>): the <c>ideal</c> column
+///     is the specification, so the shipped normalizer must speak every input as its ideal (compared as speech: runs of plain
+///     spaces count as one), except the rows listed in <c>known-deviations.tsv</c> (<c>id</c> and a one-line <c>reason</c>). The test
+///     asserts exactly that set: every row that is not listed matches its ideal, and every listed row still deviates, so a stale
+///     entry fails the test and tells the maintainer to remove it. The <c>current</c> column records what the shipped normalizer
+///     speaks for every input; run the test once with the environment variable <c>SPEECH_UPDATE_EXAMPLES=1</c> to refresh it. A second,
+///     opt-in test (<c>SPEECH_EXAMPLES_REPORT=1</c>) runs the normalizer over every row and writes a report for the developers.
 /// </summary>
 public sealed partial class NormalizationExamplesTests
 {
@@ -21,6 +22,15 @@ public sealed partial class NormalizationExamplesTests
 
     /// <summary>The environment variable that makes the report test run the new normalizer and write <c>artifacts/examples-report.tsv</c>.</summary>
     private const string ReportVariable = "SPEECH_EXAMPLES_REPORT";
+
+    /// <summary>The name of the file, next to the examples file, that lists the rows allowed to deviate from their ideal.</summary>
+    private const string KnownDeviationsFile = "known-deviations.tsv";
+
+    /// <summary>The header of the known-deviations file.</summary>
+    private const string KnownDeviationsHeader = "id\treason";
+
+    /// <summary>The exact-match rate the normalizer aims at; reported in the failure message, never a failure by itself (the known-deviations file defines acceptance).</summary>
+    private const double TargetMatchRate = 0.97;
 
     /// <summary>The path of the examples file below the repository root.</summary>
     private static readonly string[] ExamplesPath = ["data", "normalization-examples", "examples.tsv"];
@@ -37,16 +47,23 @@ public sealed partial class NormalizationExamplesTests
     /// <summary>The status values of the examples file.</summary>
     private static readonly string[] Statuses = ["test-labeled", "finding", "needs-label", "real-labeled", "model-authored", "generated"];
 
-    /// <summary>Proves the normalizer speaks every example input as the file's <c>current</c> column records (or rewrites that column when <c>SPEECH_UPDATE_EXAMPLES=1</c>).</summary>
+    /// <summary>
+    ///     Proves the normalizer speaks every example input as its ideal, except exactly the rows of <c>known-deviations.tsv</c>
+    ///     (and refreshes the <c>current</c> column when <c>SPEECH_UPDATE_EXAMPLES=1</c>).
+    /// </summary>
     [Fact]
-    public void NormalizationExamples_Normalize_EveryRow_MatchesTheCurrentColumn()
+    public void NormalizationExamples_Normalize_EveryRow_SpeaksItsIdealExceptTheKnownDeviations()
     {
         // Arrange
         var path = FindExamplesFile();
+        var folder = Path.GetDirectoryName(path) ?? throw new InvalidDataException("The examples file has no folder.");
         var lines = File.ReadAllText(path, Encoding.UTF8).Split('\n');
         var update = Environment.GetEnvironmentVariable(UpdateVariable) == "1";
-        var failures = new List<string>();
+        var formatFailures = new List<string>();
+        var known = ReadKnownDeviations(Path.Combine(folder, KnownDeviationsFile), formatFailures);
         var ids = new HashSet<string>(StringComparer.Ordinal);
+        var deviating = new HashSet<string>(StringComparer.Ordinal);
+        var unexplained = new List<string>();
         var output = new StringBuilder();
         var rows = 0;
 
@@ -62,7 +79,7 @@ public sealed partial class NormalizationExamplesTests
             var columns = line.Split('\t');
             if (columns.Length != Header.Length)
             {
-                failures.Add($"line {i + 1}: expected {Header.Length} columns, found {columns.Length}");
+                formatFailures.Add($"line {i + 1}: expected {Header.Length} columns, found {columns.Length}");
                 continue;
             }
 
@@ -70,7 +87,7 @@ public sealed partial class NormalizationExamplesTests
             {
                 if (!columns.SequenceEqual(Header))
                 {
-                    failures.Add("line 1: the header must be " + string.Join('\t', Header));
+                    formatFailures.Add("line 1: the header must be " + string.Join('\t', Header));
                 }
 
                 output.Append(line).Append('\n');
@@ -78,25 +95,86 @@ public sealed partial class NormalizationExamplesTests
             }
 
             rows++;
-            CheckRow(columns, i + 1, ids, failures);
-            var actual = Escape(Speak(Unescape(columns[1])));
-            if (!update && columns[6] != actual)
+            CheckRow(columns, i + 1, ids, formatFailures);
+            var actual = Speak(Unescape(columns[1]));
+            var ideal = Unescape(columns[2]);
+            if (!SameSpeech(actual, ideal))
             {
-                failures.Add($"{columns[0]}: input '{columns[1]}' now gives '{actual}' but the file records '{columns[6]}'");
+                deviating.Add(columns[0]);
+                if (!known.ContainsKey(columns[0]))
+                {
+                    unexplained.Add($"{columns[0]}: input '{columns[1]}' speaks '{Escape(actual)}' but the ideal is '{columns[2]}'");
+                }
             }
 
-            columns[6] = actual;
+            columns[6] = Escape(actual);
             output.Append(string.Join('\t', columns)).Append('\n');
         }
 
-        if (update && failures.Count == 0)
+        if (update && formatFailures.Count == 0)
         {
             File.WriteAllText(path, output.ToString(), new UTF8Encoding(false));
         }
 
-        // Assert
+        // Assert: the format is right, every deviation is listed, and every listed deviation is real
+        var stale = known.Keys
+            .Where(id => !deviating.Contains(id))
+            .Select(id => ids.Contains(id)
+                ? $"{id}: listed in {KnownDeviationsFile} but it now speaks its ideal; remove the entry from {KnownDeviationsFile}"
+                : $"{id}: listed in {KnownDeviationsFile} but no such row exists in the examples file; remove the entry from {KnownDeviationsFile}")
+            .ToList();
+        var failures = formatFailures.Concat(unexplained).Concat(stale).ToList();
+        var matched = rows - deviating.Count;
+        var rate = rows == 0 ? 0.0 : (double)matched / rows;
+        var rateText = string.Create(CultureInfo.InvariantCulture, $"exact-match rate {Percent(matched, rows)}% ({matched}/{rows}; the target is {TargetMatchRate * 100:F0}%, {(rate >= TargetMatchRate ? "reached" : "not reached")})");
         Assert.True(rows > 0, "the examples file has no rows");
-        Assert.True(failures.Count == 0, $"{failures.Count} problem(s); set {UpdateVariable}=1 to refresh the current column:{Environment.NewLine}{string.Join(Environment.NewLine, failures.Take(25))}");
+        Assert.True(
+            failures.Count == 0,
+            $"{failures.Count} problem(s), {rateText}; list a deviation with a reason in {KnownDeviationsFile} or fix the normalizer; set {UpdateVariable}=1 to refresh the current column:{Environment.NewLine}{string.Join(Environment.NewLine, failures.Take(25))}");
+    }
+
+    /// <summary>
+    ///     Reads the known-deviations file: a header <c>id</c> and <c>reason</c>, then one line per row with a unique id and a
+    ///     non-empty one-line reason. A file with the header only lists no deviation.
+    /// </summary>
+    /// <param name="path">The path of the file.</param>
+    /// <param name="failures">Receives one message per problem with the file.</param>
+    /// <returns>The reason of every listed id.</returns>
+    private static Dictionary<string, string> ReadKnownDeviations(string path, List<string> failures)
+    {
+        var known = new Dictionary<string, string>(StringComparer.Ordinal);
+        if (!File.Exists(path))
+        {
+            failures.Add($"{KnownDeviationsFile} is missing; it holds the header '{KnownDeviationsHeader}' (tab separated) and one line per deviating row");
+            return known;
+        }
+
+        var lines = File.ReadAllText(path, Encoding.UTF8).Split('\n');
+        if (lines[0].TrimEnd('\r') != KnownDeviationsHeader)
+        {
+            failures.Add($"{KnownDeviationsFile} line 1: the header must be 'id', a tab and 'reason'");
+        }
+
+        for (var i = 1; i < lines.Length; i++)
+        {
+            var line = lines[i].TrimEnd('\r');
+            if (i == lines.Length - 1 && line.Length == 0)
+            {
+                break;
+            }
+
+            var columns = line.Split('\t');
+            if (columns.Length != 2 || columns[0].Length == 0 || columns[1].Trim().Length == 0)
+            {
+                failures.Add($"{KnownDeviationsFile} line {i + 1}: expected an id, a tab and a non-empty one-line reason");
+            }
+            else if (!known.TryAdd(columns[0], columns[1]))
+            {
+                failures.Add($"{KnownDeviationsFile} line {i + 1}: duplicate id '{columns[0]}'");
+            }
+        }
+
+        return known;
     }
 
     /// <summary>Gets whether two spoken texts are the same speech: runs of plain spaces count as one (a dropped mark leaves its neighbors' spaces, which a voice never hears).</summary>
@@ -178,7 +256,7 @@ public sealed partial class NormalizationExamplesTests
     {
         try
         {
-            var aligned = NormalizationHarness.NormalizeWith(NormalizationEngine.Default, text);
+            var aligned = NormalizationHarness.NormalizeWith(TextNormalizer.Default, text);
             var spans = string.Join(" | ", aligned.Spans.Select(span => string.Create(CultureInfo.InvariantCulture, $"{span.Start}:{span.Length}>{Escape(span.Spoken)} [{span.IdeaId} {span.RuleId}]")));
             return (aligned.ApplySpokenForms(), spans);
         }

@@ -14,6 +14,42 @@ internal static class WordReadings
     private static readonly (int Value, string Symbol)[] RomanSymbols =
         [(1000, "M"), (900, "CM"), (500, "D"), (400, "CD"), (100, "C"), (90, "XC"), (50, "L"), (40, "XL"), (10, "X"), (9, "IX"), (5, "V"), (4, "IV"), (1, "I")];
 
+    /// <summary>The most pieces <see cref="IsShoutedSentence"/> looks back from a piece; it looks twice as far forward from the start it finds.</summary>
+    private const int ShoutScanPieces = 32;
+
+    /// <summary>
+    ///     The articles and determiners after which a capital <c>A</c> is a letter (<c>an A</c>, <c>the A team</c>): an article never follows one.
+    ///     A closed class of function words.
+    /// </summary>
+    private static readonly HashSet<string> LetterLabelDeterminers = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "a", "an", "the", "this", "that", "my", "your", "his", "her", "our", "their", "its", "no", "every", "each", "any", "some",
+    };
+
+    /// <summary>
+    ///     The grammar words and the common verbs after which a capital <c>A</c> stays the article of a title-case phrase
+    ///     (<c>Have A Nice Day</c>, <c>Alice Has A Cat</c>, <c>Return Of A King</c>) when the word is capitalized in the middle of a sentence and
+    ///     not a label: prepositions, conjunctions, auxiliaries, wh-words, adverbs and the verbs that most often head such a phrase. Closed by
+    ///     necessity: the normalizer has no dictionary or tagger, so the verbs of a title cannot be told apart from the nouns of a label in
+    ///     general; the capitalized word after the <c>A</c> catches the rest.
+    /// </summary>
+    private static readonly HashSet<string> LetterLabelGrammarWords = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "of", "in", "on", "at", "by", "for", "with", "to", "from", "as", "into", "onto", "over", "under", "about", "after",
+        "before", "between", "through", "during", "without", "within", "upon", "via", "per", "than", "like", "near", "off",
+        "up", "down", "out", "against", "among", "around", "behind", "beyond", "toward", "towards", "across", "along",
+        "and", "or", "but", "nor", "yet", "so", "if", "when", "while", "because", "although", "though", "whether", "until",
+        "is", "are", "was", "were", "be", "been", "being", "am", "has", "have", "had", "having", "do", "does", "did", "done",
+        "will", "would", "can", "could", "shall", "should", "may", "might", "must",
+        "what", "who", "whom", "whose", "which", "where", "why", "how", "there", "here", "then", "now", "just", "only", "also",
+        "even", "still", "ever", "never", "always", "not", "such", "quite", "half", "many", "once", "rather",
+        "get", "gets", "got", "make", "makes", "made", "take", "takes", "took", "give", "gives", "gave", "let", "lets",
+        "see", "sees", "saw", "find", "finds", "found", "want", "wants", "need", "needs", "become", "became", "look", "looks",
+        "go", "goes", "going", "come", "comes", "came", "buy", "build", "bring", "call", "play", "run", "say", "tell", "think",
+        "use", "win", "write", "own", "keep", "show", "start", "put", "set", "send", "hold", "pay", "ask", "try",
+        "love", "hate", "meet", "join", "choose", "pick", "read", "watch", "hear", "feel", "live", "work",
+    };
+
     /// <summary>
     ///     Gets the offset just after a period that touches the end of a piece (the period of an abbreviation).
     /// </summary>
@@ -394,7 +430,8 @@ internal static class WordReadings
         }
 
         var next = WordAfter(cue, index + (period ? 2 : 1));
-        var row = rows.Count > 0 ? ChooseReading(cue, index, next, rows) : null;
+        var inconclusive = false;
+        var row = rows.Count > 0 ? ChooseReading(cue, index, next, rows, out inconclusive) : null;
         if (row is null)
         {
             return false;
@@ -403,7 +440,9 @@ internal static class WordReadings
         // A listed place name (St. Louis) makes the saint reading, whatever stands before
         if (period && absorbed)
         {
-            row = SaintOrChosen(cue, key, next, rows, row);
+            var named = SaintOrChosen(cue, key, next, rows, row);
+            inconclusive &= ReferenceEquals(named, row);
+            row = named;
         }
 
         var idea = row.Note.StartsWith("address", StringComparison.Ordinal) ? "I-52" : "I-46";
@@ -425,7 +464,7 @@ internal static class WordReadings
 
         // A street type before a compass code (Ave. NW) never ends its sentence
         var role = row.Role == AbbreviationRole.Suffix && next >= 0 && cue.Data.GetPlaces(cue.Word(next)).Any(place => place.Kind == PlaceKind.Compass) ? AbbreviationRole.Prefix : row.Role;
-        reading = Abbreviation(cue, index, absorbed, idea, "T-10.6", spoken, role, NormalizationKind.Abbreviation, role is AbbreviationRole.Suffix or AbbreviationRole.Free && cue.IsExact(CueGroup.NameSuffix, next));
+        reading = Abbreviation(cue, index, absorbed, idea, "T-10.6", spoken, role, NormalizationKind.Abbreviation, role is AbbreviationRole.Suffix or AbbreviationRole.Free && cue.IsExact(CueGroup.NameSuffix, next)) with { Ambiguous = inconclusive };
         return true;
     }
 
@@ -562,6 +601,126 @@ internal static class WordReadings
         }
 
         reading = Abbreviation(cue, index, true, "I-49", "T-10.8", cue.Word(index), AbbreviationRole.Prefix, NormalizationKind.Initialism);
+        return true;
+    }
+
+    /// <summary>
+    ///     Reads a lone capital <c>A</c> as the letter name when the words around it say it is a label and not the article (<c>Lid A</c>,
+    ///     <c>Plan A</c>, <c>Vitamin A</c>, <c>an A</c> on a test, <c>the answer is A</c>): the text stays as written and a one-letter spelled span makes a
+    ///     backend say the letter (a plain <c>A</c> is the article to it). The article is a lower-case word in running text, so the capital is
+    ///     a letter in these places only: directly after an article or a determiner (<c>an A</c>, <c>the A team</c>, <c>my A</c>: an article never
+    ///     follows one), or after an ordinary word of two or more letters that is not shouted, when no capitalized word follows. A capitalized
+    ///     grammar word in the middle of a sentence (a preposition, conjunction, auxiliary, wh-word or one of the common verbs that head a title-case
+    ///     phrase) before it keeps the article, because it is the middle of a title (<c>Have A Nice Day</c>, <c>Alice Has A Cat</c>); the same word in
+    ///     lower case or as the first word of a sentence does not (<c>choose A</c>, <c>Choose A, B or C</c>). The capitalized word after the <c>A</c> is what
+    ///     tells a label from a title (<c>Make A Wish</c>, <c>Return Of A King</c>). A sentence start, a shouted sentence, a word of one letter before it
+    ///     (<c>I A</c>) and any other piece (<c>A-list</c>, <c>A's</c>) are left alone.
+    /// </summary>
+    /// <param name="cue">The context of the pass.</param>
+    /// <param name="index">The index of the piece.</param>
+    /// <param name="reading">The reading when this method returns <see langword="true"/>.</param>
+    /// <returns><see langword="true"/> when the letter is a label and is spelled.</returns>
+    internal static bool TryLetterLabel(CueContext cue, int index, out Reading reading)
+    {
+        reading = default;
+        var piece = cue[index];
+        if (piece.Length != 1 || cue.Text[piece.Start] != 'A' || index == 0 || cue.StartsSentence(index))
+        {
+            return false;
+        }
+
+        // The word before it is an ordinary word of two or more letters, one space away
+        var beforeIndex = index - 1;
+        var before = cue[beforeIndex];
+        if (before.Shape == PieceShape.Punct || before.End + 1 != piece.Start || cue.Text[before.End] != ' ')
+        {
+            return false;
+        }
+
+        var beforeWord = cue.Word(beforeIndex);
+        if (beforeWord.Length < 2 || !IsAllLetters(beforeWord) || IsShoutedSentence(cue, index))
+        {
+            return false;
+        }
+
+        if (!LetterLabelDeterminers.Contains(beforeWord))
+        {
+            // An ordinary word before it, not shouting; a capitalized grammar word in the middle of a sentence is the middle of a title
+            // (Have A Nice Day), a lower-case one or the first word of a sentence is not (the answer is A, Choose A, B or C), and no
+            // capitalized word after it
+            if (IsAllCapitals(beforeWord) || (char.IsUpper(beforeWord[0]) && !cue.StartsSentence(beforeIndex) && LetterLabelGrammarWords.Contains(beforeWord)))
+            {
+                return false;
+            }
+
+            var next = index + 1;
+            if (next < cue.Count && !cue.StartsSentence(next) && char.IsUpper(cue.Text[cue[next].Start]))
+            {
+                return false;
+            }
+        }
+
+        reading = Reading.Say("I-65", "T-10.8", NormalizationKind.Initialism, piece.Start, 1, "A");
+        return true;
+    }
+
+    /// <summary>
+    ///     Tells whether the sentence of a piece is written entirely in capitals: at least three alphabetic pieces of two or more letters, all upper-case.
+    ///     Only the pieces within <see cref="ShoutScanPieces"/> of the piece are looked at, so the cost does not depend on the length of the sentence.
+    /// </summary>
+    /// <param name="cue">The context of the pass.</param>
+    /// <param name="index">The index of the piece.</param>
+    /// <returns><see langword="true"/> for a shouted sentence.</returns>
+    private static bool IsShoutedSentence(CueContext cue, int index)
+    {
+        var first = index;
+        for (var steps = 0; first > 0 && !cue.StartsSentence(first) && steps < ShoutScanPieces; steps++)
+        {
+            first--;
+        }
+
+        var words = 0;
+        for (var i = first; i < cue.Count && (i == first || !cue.StartsSentence(i)) && i - first < 2 * ShoutScanPieces; i++)
+        {
+            var word = cue.SpanOf(i);
+            if (word.Length >= 2 && IsAllLetters(word))
+            {
+                words++;
+                if (!IsAllCapitals(word))
+                {
+                    return false;
+                }
+            }
+        }
+
+        return words >= 3;
+    }
+
+    /// <summary>Tells whether every character is a letter.</summary>
+    private static bool IsAllLetters(ReadOnlySpan<char> text)
+    {
+        foreach (var c in text)
+        {
+            if (!char.IsLetter(c))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /// <summary>Tells whether every character is an upper-case letter.</summary>
+    private static bool IsAllCapitals(ReadOnlySpan<char> text)
+    {
+        foreach (var c in text)
+        {
+            if (!char.IsUpper(c))
+            {
+                return false;
+            }
+        }
+
         return true;
     }
 
@@ -740,12 +899,18 @@ internal static class WordReadings
     ///     reading, lower-case and capitalized words as written.
     /// </summary>
     /// <param name="data">The word lists.</param>
-    /// <param name="token">Letters and digits, starting with a letter.</param>
+    /// <param name="token">Letters and digits, starting with a letter; a token with any other character (a unit mark, a symbol) is left as written.</param>
     /// <param name="shouted">Whether the token is inside shouted text.</param>
     /// <param name="capitalizeLone">Whether a lone lower-case letter is spoken as a capital (the <c>x</c> of <c>win-x64</c>).</param>
     /// <returns>The spoken words, or <see langword="null"/> when nothing changes.</returns>
     internal static string? LetterDigitWords(NormalizationData data, string token, bool shouted = false, bool capitalizeLone = false)
     {
+        // A symbol inside the token (72°FCOVID) has no reading here and would stay in the spoken words: the token is not a letter-digit name
+        if (!IsPlainWordToken(token))
+        {
+            return null;
+        }
+
         var parts = new List<string>();
         var changed = false;
         var afterDigits = false;
@@ -792,7 +957,7 @@ internal static class WordReadings
             else
             {
                 var spelled = IsUpperLetters(run) ? SpellRun(data, run, shouted) : NamedLetter(data, run);
-                if (capitalizeLone && run.Length == 1)
+                if (capitalizeLone && run.Length == 1 && char.IsAsciiLetter(run[0]))
                 {
                     spelled = run.ToUpperInvariant();
                 }
@@ -811,6 +976,10 @@ internal static class WordReadings
 
         return changed ? string.Join(' ', parts) : null;
     }
+
+    /// <summary>Tells whether a token is written with what a letter-digit name is made of: letters, digits, an apostrophe, an underscore or a period; a unit mark (<c>°</c>, <c>²</c>) or another symbol makes it no plain word token.</summary>
+    private static bool IsPlainWordToken(string token) =>
+        token.All(c => char.IsLetterOrDigit(c) || c is '\'' or '\u2019' or '_' or '.');
 
     /// <summary>Gets the name the symbol table gives a lone letter outside ASCII (<c>β</c> is "beta"); <see langword="null"/> for any other run of letters.</summary>
     private static string? NamedLetter(NormalizationData data, string run) =>
@@ -880,8 +1049,9 @@ internal static class WordReadings
     ///     Chooses among the readings of an abbreviation form: those whose guards pass, a guarded one before an unguarded one, and
     ///     between a prefix and a suffix reading the words around decide; <see langword="null"/> when no reading passes.
     /// </summary>
-    private static AbbreviationInfo? ChooseReading(CueContext cue, int index, int next, IReadOnlyList<AbbreviationInfo> rows)
+    private static AbbreviationInfo? ChooseReading(CueContext cue, int index, int next, IReadOnlyList<AbbreviationInfo> rows, out bool inconclusive)
     {
+        inconclusive = false;
         var passing = rows.Where(row => GuardsPass(cue, index, next, row.Guards)).ToList();
         var pair = passing.Exists(row => row.Role == AbbreviationRole.Prefix) && passing.Exists(row => row.Role == AbbreviationRole.Suffix);
         if (!pair && passing.Count > 1 && passing.Exists(row => row.Guards != AbbreviationGuards.None))
@@ -911,6 +1081,8 @@ internal static class WordReadings
             return suffix;
         }
 
+        // Counted ambiguous: a prefix and a suffix reading are both possible and the words around disagree (a name before and after: Jones St. Smith) or none decides, so the form's default stands
+        inconclusive = suffixCue || (!nameAfter && !strongPrefix);
         return nameAfter || strongPrefix ? prefix : fallback;
     }
 

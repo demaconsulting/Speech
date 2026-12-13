@@ -12,6 +12,9 @@ namespace DemaConsulting.Speech.Text.En.NormalizationSubsystem;
 /// </summary>
 internal static class NumericReadings
 {
+    /// <summary>The most groups after the first that spaced digit groups scan: a longer run is no number, and the scan stays bounded per piece.</summary>
+    private const int MaxSpacedGroups = 6;
+
     /// <summary>The vulgar fraction glyphs and, in the same order, the numerator and denominator each stands for.</summary>
     private const string VulgarGlyphs = "\u00BD\u2153\u2154\u00BC\u00BE\u2155\u2156\u2157\u2158\u2159\u215A\u215B\u215C\u215D\u215E";
 
@@ -979,7 +982,7 @@ internal static class NumericReadings
         reading = default;
         var width = cue[index].Length == 4 ? 4 : 3;
         var last = index;
-        while (IsGroupAfter(cue, last, width))
+        while (last - index < MaxSpacedGroups && IsGroupAfter(cue, last, width))
         {
             last++;
         }
@@ -991,16 +994,29 @@ internal static class NumericReadings
 
         var count = last - index + 1;
         var groups = Enumerable.Range(index, count).Select(at => cue.Word(at)).ToArray();
-        var start = cue[index].Start;
-        var length = cue[last].End - start;
         if (width == 4 && count == 4)
         {
-            reading = Say("I-22", "T-04.4", NormalizationKind.Number, start, length, TechnicalReadings.PausedGroups(groups), count);
+            // A card number: one span for each group of four digits, the pause a comma at the end of its words (a span never holds the spaces between the groups, A5')
+            var spans = new ReadSpan[count];
+            for (var i = 0; i < count; i++)
+            {
+                spans[i] = new ReadSpan(cue[index + i].Start, cue[index + i].Length, TechnicalReadings.SpellDigits(groups[i]) + (i < count - 1 ? "," : string.Empty), NormalizationKind.Number);
+            }
+
+            reading = new Reading("I-22", "T-04.4", count, spans);
         }
         else if (width == 3 && count >= 2 && cue[index].Length <= 3 && groups[0][0] != '0' && groups.Sum(group => group.Length) <= Verbalizers.MaxCardinalDigits
             && (index == 0 || !IsQuantityPiece(cue, index - 1)) && (last + 1 >= cue.Count || !IsQuantityPiece(cue, last + 1)))
         {
-            reading = Say("I-43", "T-15.default", NormalizationKind.Number, start, length, Verbalizers.Cardinal(string.Concat(groups)), count);
+            // One number: each group says its own part of the cardinal (and its scale word); a group of zeros is silent
+            var spans = new ReadSpan[count];
+            for (var i = 0; i < count; i++)
+            {
+                var words = groups[i].TrimStart('0').Length == 0 ? string.Empty : Verbalizers.Cardinal(groups[i] + new string('0', 3 * (count - 1 - i)));
+                spans[i] = new ReadSpan(cue[index + i].Start, cue[index + i].Length, words, words.Length == 0 ? NormalizationKind.Dropped : NormalizationKind.Number);
+            }
+
+            reading = new Reading("I-43", "T-15.default", count, spans);
         }
 
         return reading.Changes;
@@ -1941,7 +1957,7 @@ internal static class NumericReadings
         if (cue.Data.TryGetZone(word, out var zone) && zone.Kind == ZoneKind.Meridiem && cue[next].Shape is PieceShape.Word or PieceShape.Capitals or PieceShape.Roman or PieceShape.DottedLetters)
         {
             var end = next + (IsPeriodAfter(cue, next) ? 1 : 0);
-            return reading with { Pieces = end - index + 1, Spans = SpansAfter(cue, first, cue[next].Start, cue[end].End, zone.Spoken, NormalizationKind.DateTime), Role = end > next ? WordReadings.MeridiemRole(cue, end, AbbreviationRole.Suffix) : null, PeriodEnd = end > next ? cue[end].End : -1 };
+            return reading with { Pieces = end - index + 1, Spans = SpansAfter(first, cue[next].Start, cue[end].End, zone.Spoken, NormalizationKind.DateTime), Role = end > next ? WordReadings.MeridiemRole(cue, end, AbbreviationRole.Suffix) : null, PeriodEnd = end > next ? cue[end].End : -1 };
         }
 
         // The spaced form: A, a period, M and a period
@@ -1995,7 +2011,7 @@ internal static class NumericReadings
         if (word == "%")
         {
             var modulo = next + 1 < cue.Count && cue[next + 1].Shape is PieceShape.Digits or PieceShape.Number && cue[next + 1].PrefixLength == 0;
-            return reading with { IdeaId = modulo ? "I-44" : "I-30", RuleId = modulo ? "T-15.3" : "T-15.4", Pieces = 2, Spans = SpansAfter(cue, number, piece.Start, piece.End, modulo ? "modulo" : "percent", NormalizationKind.Number) };
+            return reading with { IdeaId = modulo ? "I-44" : "I-30", RuleId = modulo ? "T-15.3" : "T-15.4", Pieces = 2, Spans = SpansAfter(number, piece.Start, piece.End, modulo ? "modulo" : "percent", NormalizationKind.Number) };
         }
 
         // T-15.4 "per cent" written out is the percent sign (I-30)
@@ -2038,7 +2054,7 @@ internal static class NumericReadings
             IdeaId = "I-30",
             RuleId = "T-15.4",
             Pieces = cent - index + (period ? 2 : 1),
-            Spans = SpansAfter(cue, reading.Spans![0], cue[index + 1].Start, end, "percent", NormalizationKind.Number),
+            Spans = SpansAfter(reading.Spans![0], cue[index + 1].Start, end, "percent", NormalizationKind.Number),
             Role = period ? AbbreviationRole.Suffix : null,
             PeriodEnd = period ? end : -1,
         };
@@ -2065,7 +2081,7 @@ internal static class NumericReadings
         var name = Verbalizers.Unit(unit, below ? "1" : bare, NounFollows(cue, unitIndex, index) && !IsWrittenPlural(cue, cue.Word(unitIndex), period));
         var end = period ? cue[unitIndex + 1].End : piece.End;
         var counted = number with { Spoken = (unit.Family == UnitFamily.Time && FollowsDuration(cue, index) ? "and " : string.Empty) + number.Spoken };
-        var spans = adjacent ? SpansAfter(cue, counted, piece.Start, end, name, NormalizationKind.Unit) : [counted, new ReadSpan(piece.Start, end - piece.Start, name, NormalizationKind.Unit)];
+        var spans = adjacent ? SpansAfter(counted, piece.Start, end, name, NormalizationKind.Unit) : [counted, new ReadSpan(piece.Start, end - piece.Start, name, NormalizationKind.Unit)];
         return reading with { IdeaId = "I-31", RuleId = "T-15.5", Pieces = unitIndex - index + (period ? 2 : 1), Spans = spans, Role = period ? AbbreviationRole.Suffix : null, PeriodEnd = period ? end : -1 };
     }
 
@@ -2102,22 +2118,19 @@ internal static class NumericReadings
             }
         }
 
-        return reading with { IdeaId = "I-29", RuleId = "T-15.2", Pieces = 2, Spans = SpansAfter(cue, first, piece.Start, piece.End, name, NormalizationKind.Currency) };
+        return reading with { IdeaId = "I-29", RuleId = "T-15.2", Pieces = 2, Spans = SpansAfter(first, piece.Start, piece.End, name, NormalizationKind.Currency) };
     }
 
     /// <summary>
-    ///     Gets the spans of a number and the word after it: two spans, or one span over both when something other than a plain space
-    ///     (a no-break space, a tab, a line break) separates them, so that gap is replaced by the one space of the spoken words (a span never starts or ends on white space).
+    ///     Gets the spans of a number and the word after it: always two spans, one for the number and one for the word, so no span ever holds white space (A5'). A gap of
+    ///     anything but a plain space (a no-break space, a tab, a line break) stays as written between them.
     /// </summary>
-    /// <param name="cue">The context of the pass.</param>
     /// <param name="number">The span of the number, before the word.</param>
     /// <param name="start">The start offset of the word.</param>
     /// <param name="end">The exclusive end offset of the word, its period included.</param>
     /// <param name="spoken">The words that replace the word.</param>
     /// <param name="kind">What produced the words.</param>
     /// <returns>The spans.</returns>
-    private static ReadSpan[] SpansAfter(CueContext cue, ReadSpan number, int start, int end, string spoken, NormalizationKind kind) =>
-        cue.Text.AsSpan(number.End, start - number.End).ContainsAnyExcept(' ')
-            ? [new ReadSpan(number.Start, end - number.Start, number.Spoken + " " + spoken, kind)]
-            : [number, new ReadSpan(start, end - start, spoken, kind)];
+    private static ReadSpan[] SpansAfter(ReadSpan number, int start, int end, string spoken, NormalizationKind kind) =>
+        [number, new ReadSpan(start, end - start, spoken, kind)];
 }

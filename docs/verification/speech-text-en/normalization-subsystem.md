@@ -25,14 +25,15 @@ spoken-text helpers over a result (extension methods, not production members); t
 with their escape decoding; a directive-taking `Normalize`; and `NormalizeWithOverrides`, which resolves the
 sample dictionary over the real tokenizer's tokens exactly as the analyzer does.
 
-**Golden files.** `TestData/normalization-cases.tsv` has the columns `id`, `input`, `spoken`, `sentences`,
-`ambiguous` and `note`; `TestData/number-cases.tsv` adds `fallbacks` (the escapes `\t \n \r \uXXXX \\` are
+**Golden file.** `TestData/normalization-cases.tsv` has the columns `id`, `input`, `spoken`, `sentences`,
+`ambiguous` and `note` (the escapes `\t \n \r \uXXXX \\` are
 supported, and the sentences of the reconciled breaks are joined by the broken bar). A row states the input, the
-exact text after the annotations are applied, the reconciled sentences, the number of ambiguous resolutions and,
-for the numeric file, the number of numeric fallbacks. Together they are the main evidence of the subsystem and
-they carry most of what the unit tests no longer enumerate:
+exact text after the annotations are applied, the reconciled sentences and the number of ambiguous resolutions. The
+numeric readings are pinned by the examples corpus (`data/normalization-examples/examples.tsv`), which superseded the
+retired numeric golden file `number-cases.tsv` (authored from the old reading policy). The golden file is the main
+evidence of the non-numeric rules and carries most of what the unit tests no longer enumerate:
 
-- the first file covers every kind of non-numeric rule: titles, ranks and their guards, name, address and business
+- it covers every kind of non-numeric rule: titles, ranks and their guards, name, address and business
   suffixes, `St.` and `Dr.` and `Sr.` and `No.` both ways (including the documented wrong-by-default `Wall St. Journal`
   and the counted `Go see Jones St. Smith`), the credential rows (`cred-*`), Latin abbreviations, the abbreviation
   lexicon rows, the sentence-break rows (a sentence-final abbreviation ends its sentence and keeps its period, a title
@@ -47,20 +48,14 @@ they carry most of what the unit tests no longer enumerate:
   (`abbr-square-feet`), the telephone number row (`num-phone-forms`), the hyphen between digit groups of an identifier
   (`id-dash-*`: `SCP-049-2`, `MK-12-3`, `ID-123-45`, a possessive, a letter group), dropped and invisible characters,
   clitic and elision apostrophes, plain text that must change nothing, an audio-tag placeholder, a surrogate pair, CRLF
-  and the empty and blank texts;
-- the second file is authored from the documented reading policy (see *NumericExpressionRecognizer Design*), not
-  generated from the implementation, and covers every row of the policy tables (integers, signs, thousands separators
-  and their invalid forms, decimals, ordinals, hash numbers, years with and without cues, decades, currency, units and
-  their singular, plural and period forms, times, numeric (slash, hyphen and dotted) and month-name dates, month and
-  weekday abbreviations, ranges, phone numbers in every layout and the groupings that are not phone numbers (`phone-*`),
-  hyphen identifiers read with the word dash and the shapes that keep their hyphen (`dash-*`), dotted numbers,
-  fractions), the limit rows at 15, 16, 64 and 65 digits, 32 and 33 fraction digits and a 129-character token, every
-  deferred form (Roman numerals outside the designator contexts, `mid-1990s`, `1e5`, `0x1F`, non-ASCII digits), the
-  hyphenated-compound and glued-letter rows (`id-*` and `range-en-dash-bad-*`) and the numeric sentence-break,
-  adjacent-span, unit-period and invisible-character rows. The month-date rows pin the sentence-boundary rule (a period
-  after `May` or a full month name ends the sentence and gives the next number no date reading), the day-first rows
-  (`the fifteenth of March twenty twenty seven`, the written comma, the repeated `the`, the lowercase month) and the
-  month-first row, and the en-dash rows pin the both-endpoints-read rule.
+  and the empty and blank texts.
+
+**Numeric readings.** The examples corpus (`data/normalization-examples/examples.tsv`, tests in the *Normalization
+examples* scenario) covers the numeric policy rows the retired `number-cases.tsv` pinned (integers, signs, thousands
+separators, decimals, ordinals, hash numbers, years, decades, currency, units, times, dates, ranges, phone numbers,
+hyphen identifiers, dotted numbers, fractions), with the owner's labels as the ideal text (bare years are cardinals,
+`2100` is `twenty one hundred`, `AD` is `A D`). The limit rows at 15, 16, 64 and 65 digits, 32 and 33 fraction digits
+and a 129-character token remain pinned by the numeric unit tests and the huge-token subsystem test.
 
 **Override sample dictionary.** `TestData/overrides-dictionary.tsv` is the sample pronunciation dictionary and
 `TestData/overrides-cases.tsv` holds the golden rows that run against it (they are owned by the
@@ -80,7 +75,7 @@ choices recorded in the normalization subsystem design).
 - **Framework**: xUnit v3 running under the .NET SDK, on every target framework of the test project
 - **Execution**: `dotnet test` invoked by `build.ps1` and the CI pipeline
 - **Project**: `test/DemaConsulting.Speech.Text.En.Tests`
-- **Files**: the golden files `TestData/normalization-cases.tsv` and `TestData/number-cases.tsv`, the override
+- **Files**: the golden file `TestData/normalization-cases.tsv`, the override
   sample dictionary `TestData/overrides-dictionary.tsv` and override golden file `TestData/overrides-cases.tsv`,
   copied to the output folder, the two embedded lexicons of the library, and the normalization examples file
   `data/normalization-examples/examples.tsv` (read from the repository, not copied)
@@ -92,8 +87,8 @@ choices recorded in the normalization subsystem design).
 
 ### Acceptance Criteria
 
-**Span contract** (`SpanContract`). Every row of both golden files produces the expected spoken text, reconciled
-sentences, ambiguity count and fallback count (a failure message names the row id). For 500 random hostile texts and for
+**Span contract** (`SpanContract`). Every row of the golden file produces the expected spoken text, reconciled
+sentences and ambiguity count (a failure message names the row id). For 500 random hostile texts and for
 random numeric text every alignment invariant holds (ordered, disjoint, in-bounds, non-empty spans with whitespace-free
 edges, no placeholder, no cut surrogate pair, chunk-safe content, empty values only for dropped characters, separating
 spaces exactly where a letter or digit touches, segments that tile the text, text outside the spans unchanged, an
@@ -144,19 +139,19 @@ only `SPEECH_UPDATE_EXAMPLES=1` rewrites the column. The `ideal` column is never
 #### Golden files
 
 **Tests**: `NormalizationSubsystem_GoldenFile_EveryRow_MatchesExpectedSpokenTextSentencesAndAmbiguity`,
-`NormalizationSubsystem_GoldenFile_NumberCases_EveryRow_MatchesExpectedSpokenTextSentencesAndCounts`,
 `NormalizationSubsystem_GoldenFile_Coverage_ContainsEveryLexiconForm`
 
-The first two normalize every row with the real tokenizer's tokens, apply the annotations with the independent applier,
-reconcile the breaks and collect every mismatch of spoken text, sentences, ambiguity count and (numeric file) fallback
-count, so one run reports them all. The third reads the embedded abbreviation lexicon and asserts that every form
-appears in some golden input (of either file, since the month and weekday forms are exercised by the numeric file),
-except a fixed list of forms (for example `Mrs`, `Rev.`, `Ste.`, `viz.`, `w/`) that the abbreviation-resolver unit tests
-cover.
+The first test normalizes every row with the real tokenizer's tokens, applies the annotations with the independent
+applier, reconciles the breaks and collects every mismatch of spoken text, sentences and ambiguity count, so one run
+reports them all. The second reads the embedded abbreviation lexicon and asserts that every form appears in some
+golden input or example input (of `normalization-cases.tsv` or of the examples corpus, since the month and weekday
+forms are exercised by the corpus), except a fixed list of forms (for example `Mrs`, `Rev.`, `Ste.`, `viz.`, `w/`)
+that the abbreviation-resolver unit tests cover. The numeric readings are not pinned by a golden file of their own any
+more: the owner-labeled examples corpus (next scenario) supersedes the retired `number-cases.tsv`.
 
 #### Normalization examples
 
-**Tests**: `NormalizationExamples_Normalize_EveryRow_MatchesTheCurrentColumn`
+**Tests**: `NormalizationExamples_Normalize_EveryRow_SpeaksItsIdealExceptTheKnownDeviations`
 
 `data/normalization-examples/examples.tsv` is a corpus of example sentences with the ideal spoken text (the labeling
 standard) and, in its `current` column, what the current normalizer speaks. The test reads every row, normalizes the
@@ -170,7 +165,6 @@ compares only the rendered text.
 #### Web addresses and identifiers
 
 **Tests**: `NormalizationSubsystem_GoldenFile_EveryRow_MatchesExpectedSpokenTextSentencesAndAmbiguity`,
-`NormalizationSubsystem_GoldenFile_NumberCases_EveryRow_MatchesExpectedSpokenTextSentencesAndCounts`,
 `NormalizationSubsystem_AlignmentContract_RandomNumericText_SatisfiesAllInvariants`
 
 The golden rows pin the readings: `Visit https://www.example.com/docs?id=7 today.` gives
@@ -272,7 +266,7 @@ elapsed time is asserted.
 **Tests**: `NormalizationSubsystem_Normalize_UnderForeignCultures_GivesIdenticalResults`,
 `NormalizationSubsystem_Normalize_ConcurrentRequests_ReturnIdenticalResults`
 
-The whole numeric golden file and every row of the override golden file (against the sample dictionary) are normalized
+Every row of the golden file and every row of the override golden file (against the sample dictionary) are normalized
 under `tr-TR`, `az-Latn-AZ`, `ar-SA`, `de-DE`, `th-TH` and `fa-IR` as the current and current UI culture (restored in a
 `finally` block) and must give the documented spoken text and counts. Thirty-two tasks race on the lazily created
 default lexicons and each normalizes two texts (abbreviations, clitics and every numeric construct) twenty times; every

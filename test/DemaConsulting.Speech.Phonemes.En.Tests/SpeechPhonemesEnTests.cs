@@ -80,12 +80,14 @@ public sealed partial class SpeechPhonemesEnTests
     }
 
     /// <summary>
-    ///     Proves a URL whose host has no dot (the text analysis now recognizes it through its scheme) is spoken sensibly
-    ///     end to end: the scheme letters are spelled, the host stays a word and the separators are spoken.
+    ///     Proves a URL whose host has no dot (the text analysis recognizes it through its scheme) is spoken sensibly
+    ///     end to end, part by part (decisions I-16, I-65 and I-66): the scheme letters are spelled, the colon stays as written
+    ///     (outside every span, so the speech chunker cannot cut inside a span, rule A5') and is a pause mark, the
+    ///     separators <i>slash slash</i> are spoken, and the host stays a word.
     /// </summary>
     [Theory]
-    [InlineData("Open http://localhost now.", "Open=OW1 P AH0 N | H=EY1 CH | T=T IY1 | T=T IY1 | P=P IY1 | : | localhost=L OW1 K AH0 L HH OW2 S T !oov | now=N AW1 | .")]
-    [InlineData("Fetch ftp://server/path today.", "Fetch=F EH1 CH | F=EH1 F | T=T IY1 | P=P IY1 | : | server=S ER1 V ER0 | slash=S L AE1 SH | path=P AE1 TH | today=T AH0 D EY1 | .")]
+    [InlineData("Open http://localhost now.", "Open=OW1 P AH0 N | H=EY1 CH | T=T IY1 | T=T IY1 | P=P IY1 | : | slash=S L AE1 SH | slash=S L AE1 SH | localhost=L OW1 K AH0 L HH OW2 S T !oov | now=N AW1 | .")]
+    [InlineData("Fetch ftp://server/path today.", "Fetch=F EH1 CH | F=EH1 F | T=T IY1 | P=P IY1 | : | slash=S L AE1 SH | slash=S L AE1 SH | server=S ER1 V ER0 | slash=S L AE1 SH | path=P AE1 TH | today=T AH0 D EY1 | .")]
     public void SpeechPhonemesEn_Phonemize_UrlWithDotlessHost_SpellsTheSchemeAndSpeaksTheHost(string sentence, string expected)
     {
         // Act
@@ -267,7 +269,7 @@ public sealed partial class SpeechPhonemesEnTests
         Assert.Contains("lˈɛd", new MisakiRenderer(MisakiProfile.Us, useWeakForms: true).Render(result), StringComparison.Ordinal);
     }
 
-    /// <summary>Proves a reading the real analysis chose for the headword of a possessive is applied the same with a straight and with a typographic apostrophe (the analysis also normalizes the typographic one).</summary>
+    /// <summary>Proves a reading the real analysis chose for the headword of a possessive is applied the same with a straight and with a typographic apostrophe (the text analysis leaves a typographic apostrophe as written, which is not speech, idea I-08, and the phonemizer takes both).</summary>
     [Theory]
     [InlineData("The fish's bass's fin was big.")]
     [InlineData("The fish\u2019s bass\u2019s fin was big.")]
@@ -276,11 +278,35 @@ public sealed partial class SpeechPhonemesEnTests
         // Act
         var result = GoldenCorpus.RunEndToEnd(sentence);
 
-        // Assert: the fish reading of bass (not the dictionary's first variant) with the possessive ending
-        var bass = Assert.Single(result.Items, i => i.Text == "bass's");
+        // Assert: the fish reading of bass (not the dictionary's first variant) with the possessive ending, whichever apostrophe the item keeps
+        var bass = Assert.Single(result.Items, i => i.Text.Replace('\u2019', '\'') == "bass's");
         Assert.True(bass.FromReading);
         Assert.Equal("bass.fish", bass.ReadingId);
         Assert.Equal("B AE1 S IH0 Z", bass.Arpabet);
+    }
+
+    /// <summary>
+    ///     Proves the plural of a spelled initialism, which the text analysis writes as the letters and a plain <c>s</c> (decision R31:
+    ///     <i>CEOs</i> is <i>C E Os</i>), is spoken as the plural of the letter name after the spelled letters: <i>Ps</i> is <i>peez</i>
+    ///     and <i>Os</i> is <i>ohz</i>, not the two letters and not the dictionary word <i>os</i>; the same two characters in
+    ///     running text (<i>Ms</i> before a name) are the ordinary word.
+    /// </summary>
+    [Fact]
+    public void SpeechPhonemesEn_Phonemize_PluralOfASpelledInitialism_IsTheLetterNameWithAPluralS()
+    {
+        // Act
+        var plurals = GoldenCorpus.RunEndToEnd("The SCPs and CEOs were old.");
+        var title = new EnglishPhonemizer().Phonemize("Ms Smith");
+
+        // Assert: the last letter and the s of each initialism are one item with the sound of the plural of the letter
+        var peas = Assert.Single(plurals.Items, i => i.Text == "Ps");
+        var oes = Assert.Single(plurals.Items, i => i.Text == "Os");
+        Assert.Equal("P IY1 Z", peas.Arpabet);
+        Assert.Equal("OW1 Z", oes.Arpabet);
+        Assert.Equal(PronunciationSource.Spelled, peas.Source);
+
+        // Assert: without spelled letters before it the word is an ordinary word
+        Assert.Equal(PronunciationSource.Lexicon, title.Items[0].Source);
     }
 
     /// <summary>
@@ -428,18 +454,19 @@ public sealed partial class SpeechPhonemesEnTests
     }
 
     /// <summary>
-    ///     Proves a phone number is read group by group with the boundary between the groups kept: the hyphen between two
-    ///     digit groups is a pause in both voices (a comma for Piper, a dash for Kokoro), so <i>555-0147</i> pauses after
-    ///     <i>five five five</i> and not after the fourth digit.
+    ///     Proves a phone number is read group by group with the boundary between the groups kept: the spoken value of the
+    ///     number (decisions T-04.3 and I-21) has a comma after each group, which both voices render as a pause mark (a
+    ///     comma), so <i>555-0147</i> pauses after <i>five five five</i> and not after the fourth digit. A single zero among
+    ///     other digits is <i>oh</i> (Q8b), and the brackets and hyphens of the written number are not spoken.
     /// </summary>
     [Theory]
-    [InlineData("Please call 555-0147 before noon.", "fˈIv fˈIv fˈIv — zˈɪɹO wˈʌn fˈɔɹ sˈɛvən", "fˈaɪv fˈaɪv fˈaɪv, zˈɪɹoʊ wˈʌn fˈɔːɹ sˈɛvən")]
-    [InlineData("Call (555) 014-7000 today.", "(fˈIv fˈIv fˈIv) zˈɪɹO wˈʌn fˈɔɹ — sˈɛvən zˈɪɹO zˈɪɹO zˈɪɹO", "fˈaɪv fˈaɪv fˈaɪv, zˈɪɹoʊ wˈʌn fˈɔːɹ, sˈɛvən zˈɪɹoʊ zˈɪɹoʊ zˈɪɹoʊ")]
-    [InlineData("Call 1-800-555-0147.", "wˈʌn — ˈAt zˈɪɹO zˈɪɹO — fˈIv fˈIv fˈIv — zˈɪɹO wˈʌn fˈɔɹ sˈɛvən.", "wˈʌn, ˈeɪt zˈɪɹoʊ zˈɪɹoʊ, fˈaɪv fˈaɪv fˈaɪv, zˈɪɹoʊ wˈʌn fˈɔːɹ sˈɛvən.")]
-    [InlineData("Call 1-(234)-567-8901 now.", "wˈʌn — (tˈu θɹˈi fˈɔɹ) — fˈIv sˈɪks sˈɛvən — ˈAt nˈIn zˈɪɹO wˈʌn nˈW.", "wˈʌn, tˈuː θɹˈiː fˈɔːɹ, fˈaɪv sˈɪks sˈɛvən, ˈeɪt nˈaɪn zˈɪɹoʊ wˈʌn nˈaʊ.")]
-    [InlineData("Call (234)-567-8901 now.", "(tˈu θɹˈi fˈɔɹ) — fˈIv sˈɪks sˈɛvən — ˈAt nˈIn zˈɪɹO wˈʌn nˈW.", "kˈɔːl, tˈuː θɹˈiː fˈɔːɹ, fˈaɪv sˈɪks sˈɛvən, ˈeɪt nˈaɪn zˈɪɹoʊ wˈʌn nˈaʊ.")]
-    [InlineData("Call +1 (234) 567-8901 now.", "plˈʌs wˈʌn (tˈu θɹˈi fˈɔɹ) fˈIv sˈɪks sˈɛvən — ˈAt nˈIn zˈɪɹO wˈʌn nˈW.", "plˈʌs wˈʌn, tˈuː θɹˈiː fˈɔːɹ, fˈaɪv sˈɪks sˈɛvən, ˈeɪt nˈaɪn zˈɪɹoʊ wˈʌn nˈaʊ.")]
-    [InlineData("Call +1-234-567-8901 now.", "plˈʌs wˈʌn — tˈu θɹˈi fˈɔɹ — fˈIv sˈɪks sˈɛvən — ˈAt nˈIn zˈɪɹO wˈʌn nˈW.", "plˈʌs wˈʌn, tˈuː θɹˈiː fˈɔːɹ, fˈaɪv sˈɪks sˈɛvən, ˈeɪt nˈaɪn zˈɪɹoʊ wˈʌn nˈaʊ.")]
+    [InlineData("Please call 555-0147 before noon.", "fˈIv fˈIv fˈIv, ˈO wˈʌn fˈɔɹ sˈɛvən", "fˈaɪv fˈaɪv fˈaɪv, ˈoʊ wˈʌn fˈɔːɹ sˈɛvən")]
+    [InlineData("Call (555) 014-7000 today.", "fˈIv fˈIv fˈIv, ˈO wˈʌn fˈɔɹ, sˈɛvən zˈɪɹO zˈɪɹO zˈɪɹO", "fˈaɪv fˈaɪv fˈaɪv, ˈoʊ wˈʌn fˈɔːɹ, sˈɛvən zˈɪɹoʊ zˈɪɹoʊ zˈɪɹoʊ")]
+    [InlineData("Call 1-800-555-0147.", "wˈʌn ˈAt hˈʌndɹəd, fˈIv fˈIv fˈIv, ˈO wˈʌn fˈɔɹ sˈɛvən.", "wˈʌn ˈeɪt hˈʌndɹɪd, fˈaɪv fˈaɪv fˈaɪv, ˈoʊ wˈʌn fˈɔːɹ sˈɛvən.")]
+    [InlineData("Call 1-(234)-567-8901 now.", "wˈʌn, tˈu θɹˈi fˈɔɹ, fˈIv sˈɪks sˈɛvən, ˈAt nˈIn ˈO wˈʌn nˈW.", "wˈʌn, tˈuː θɹˈiː fˈɔːɹ, fˈaɪv sˈɪks sˈɛvən, ˈeɪt nˈaɪn ˈoʊ wˈʌn nˈaʊ.")]
+    [InlineData("Call (234)-567-8901 now.", "tˈu θɹˈi fˈɔɹ, fˈIv sˈɪks sˈɛvən, ˈAt nˈIn ˈO wˈʌn nˈW.", "kˈɔːl tˈuː θɹˈiː fˈɔːɹ, fˈaɪv sˈɪks sˈɛvən, ˈeɪt nˈaɪn ˈoʊ wˈʌn nˈaʊ.")]
+    [InlineData("Call +1 (234) 567-8901 now.", "plˈʌs wˈʌn, tˈu θɹˈi fˈɔɹ, fˈIv sˈɪks sˈɛvən, ˈAt nˈIn ˈO wˈʌn nˈW.", "plˈʌs wˈʌn, tˈuː θɹˈiː fˈɔːɹ, fˈaɪv sˈɪks sˈɛvən, ˈeɪt nˈaɪn ˈoʊ wˈʌn nˈaʊ.")]
+    [InlineData("Call +1-234-567-8901 now.", "plˈʌs wˈʌn, tˈu θɹˈi fˈɔɹ, fˈIv sˈɪks sˈɛvən, ˈAt nˈIn ˈO wˈʌn nˈW.", "plˈʌs wˈʌn, tˈuː θɹˈiː fˈɔːɹ, fˈaɪv sˈɪks sˈɛvən, ˈeɪt nˈaɪn ˈoʊ wˈʌn nˈaʊ.")]
     public void SpeechPhonemesEn_Render_PhoneNumber_PausesBetweenItsDigitGroups(string sentence, string kokoroExpected, string piperExpected)
     {
         // Act: the real text analysis (one span per digit group), then both renderers
@@ -454,25 +481,26 @@ public sealed partial class SpeechPhonemesEnTests
     }
 
     /// <summary>
-    ///     Proves the groups of a phone number that are separated by spaces or periods are one run of digits in both voices:
-    ///     a bare period between two spans would end a sentence and a space is no mark, so those layouts have no pause
-    ///     inside them (only the pauses of their hyphens and brackets).
+    ///     Proves the groups of a phone number that are separated by spaces or periods are paused like the groups of a
+    ///     hyphenated one: the spoken value of the number (decisions T-04.3 and I-21) has a comma after each group, whatever
+    ///     the written separator was, and both voices render it as a pause mark (a comma). A bare period between two
+    ///     groups would end a sentence, so the pause is always a comma and the dash of the Kokoro voice is never used.
     /// </summary>
     [Theory]
-    [InlineData("Call +44 20 7946 0958 now.", "plˈʌs fˈɔɹ fˈɔɹ tˈu zˈɪɹO sˈɛvən nˈIn fˈɔɹ sˈɪks zˈɪɹO nˈIn fˈIv ˈAt nˈW.", "plˈʌs fˈɔːɹ fˈɔːɹ tˈuː zˈɪɹoʊ sˈɛvən nˈaɪn fˈɔːɹ sˈɪks zˈɪɹoʊ nˈaɪn fˈaɪv ˈeɪt nˈaʊ.")]
-    [InlineData("Call 234.567.8901 now.", "tˈu θɹˈi fˈɔɹ fˈIv sˈɪks sˈɛvən ˈAt nˈIn zˈɪɹO wˈʌn nˈW.", "tˈuː θɹˈiː fˈɔːɹ fˈaɪv sˈɪks sˈɛvən ˈeɪt nˈaɪn zˈɪɹoʊ wˈʌn nˈaʊ.")]
-    public void SpeechPhonemesEn_Render_PhoneNumber_SpaceAndPeriodGroupsAreNotPaused(string sentence, string kokoroExpected, string piperExpected)
+    [InlineData("Call +44 20 7946 0958 now.", "plˈʌs fˈɔɹ fˈɔɹ, tˈu ˈO, sˈɛvən nˈIn fˈɔɹ sˈɪks, ˈO nˈIn fˈIv ˈAt nˈW.", "plˈʌs fˈɔːɹ fˈɔːɹ, tˈuː ˈoʊ, sˈɛvən nˈaɪn fˈɔːɹ sˈɪks, ˈoʊ nˈaɪn fˈaɪv ˈeɪt nˈaʊ.")]
+    [InlineData("Call 234.567.8901 now.", "tˈu θɹˈi fˈɔɹ, fˈIv sˈɪks sˈɛvən, ˈAt nˈIn ˈO wˈʌn nˈW.", "tˈuː θɹˈiː fˈɔːɹ, fˈaɪv sˈɪks sˈɛvən, ˈeɪt nˈaɪn ˈoʊ wˈʌn nˈaʊ.")]
+    public void SpeechPhonemesEn_Render_PhoneNumber_SpaceAndPeriodGroupsArePausedByCommas(string sentence, string kokoroExpected, string piperExpected)
     {
         // Act: the real text analysis, then both renderers
         var phonemized = GoldenCorpus.RunEndToEnd(sentence);
         var kokoro = new MisakiRenderer().Render(phonemized);
         var piper = new EspeakIpaRenderer().Render(phonemized);
 
-        // Assert: the digits run on, with no pause mark inside the number
+        // Assert: the groups are separated by the comma pause, in both voices, and Kokoro never uses its dash
         Assert.Contains(kokoroExpected, kokoro, StringComparison.Ordinal);
         Assert.Contains(piperExpected, piper, StringComparison.Ordinal);
         Assert.DoesNotContain('\u2014', kokoro);
-        Assert.DoesNotContain(',', piper);
+        Assert.Contains(',', piper);
     }
 
     /// <summary>

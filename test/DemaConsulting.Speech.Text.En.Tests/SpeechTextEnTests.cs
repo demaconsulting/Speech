@@ -254,7 +254,7 @@ public sealed class SpeechTextEnTests
     ///     Proves, through a real <c>SynthesisSession</c> and the real default analyzer, that wherever the chunk budget or a clause falls
     ///     (every padding is tried), no number, date, amount or symbol annotation is split from its text or lost, a budget cut never leaves
     ///     a bare symbol alone in a chunk (the percent sign stays with its number), a chunk of only a symbol
-    ///     or an invisible character is merged into a neighbor with its annotation, and a lone symbol keeps its normalization.
+    ///     or an invisible character is merged into a neighbor with its annotation (a chunk of only a silent asterisk is empty and gone), and a lone symbol keeps its normalization.
     /// </summary>
     [Fact]
     public async Task SpeechTextEn_SynthesisSession_NumbersAndSymbolsAtChunkCuts_AreNeverSplitOrLost()
@@ -296,8 +296,9 @@ public sealed class SpeechTextEnTests
             _ = await engine.SynthesizeAsync("He was born on January 5, 2024, then paid $1,234.50 at 5:30pm: 50 % done.", TestContext.Current.CancellationToken);
             var clauseCalls = backend.Calls.Skip(before2).ToList();
             Assert.True(clauseCalls.Count >= 3);
+            // T-13.3: the month is a span of its own (spoken as it is written), then the day and the year
             Assert.Equal(
-                [("5", "fifth"), ("2024", "twenty twenty four"), ("$1,234.50", "one thousand two hundred thirty four dollars and fifty cents"), ("5:30", "five thirty"), ("50", "fifty"), ("%", "percent")],
+                [("January", "January"), ("5", "fifth"), ("2024", "twenty twenty four"), ("$1,234.50", "one thousand two hundred thirty four dollars and fifty cents"), ("5:30", "five thirty"), ("50", "fifty"), ("%", "percent")],
                 DeliveredNormalizations(clauseCalls));
             Assert.Equal(
                 [("pm", " P M")],
@@ -311,12 +312,13 @@ public sealed class SpeechTextEnTests
             Assert.Equal(["&", "\u00A9;", "Brand"], symbolCalls.Select(call => call.Text));
             Assert.Equal([("&", "and"), ("\u00A9", "copyright")], DeliveredNormalizations(symbolCalls));
 
-            // A clause of only an invisible character or a bare symbol is merged into its neighbor, and carries no part of speech
+            // A clause of only an invisible character is merged into its neighbor, and carries no part of speech; a lone asterisk before a comma is
+            // left as written (T-12.default), so it keeps a chunk of its own after the clause cut and carries no normalization
             var before4 = backend.Calls.Count;
             _ = await engine.SynthesizeAsync("Hello, \u200B, there", TestContext.Current.CancellationToken);
             _ = await engine.SynthesizeAsync("Hello, *, there", TestContext.Current.CancellationToken);
             var mergedCalls = backend.Calls.Skip(before4).ToList();
-            Assert.Equal(["Hello, \u200B,", "there", "Hello, *,", "there"], mergedCalls.Select(call => call.Text));
+            Assert.Equal(["Hello, \u200B,", "there", "Hello,", "*,", "there"], mergedCalls.Select(call => call.Text));
             var dropped = Assert.Single(mergedCalls[0].Annotations, annotation => annotation.Kind == TextEnAnnotations.Normalized);
             Assert.Equal(("\u200B", string.Empty), (mergedCalls[0].Text.Substring(dropped.Start, dropped.Length), dropped.Value));
             Assert.DoesNotContain(mergedCalls[0].Annotations, annotation => annotation.Kind == TextEnAnnotations.PartOfSpeech && mergedCalls[0].Text[annotation.Start] == '\u200B');
@@ -500,7 +502,9 @@ public sealed class SpeechTextEnTests
     {
         // Arrange
         const string text = "Sign by 4.9.2031 or 28.2.1999, not by 12.25.2027; keep v1.0.3, 192.168.1.1 and 7.8.25 as they are.";
-        const string expected = "Sign by the fourth of September twenty thirty one or February twenty eighth nineteen ninety nine, not by December twenty fifth twenty twenty seven; keep version one dot zero dot three, one nine two dot one six eight dot one dot one and seven dot eight dot twenty five as they are.";
+
+        // Q32 and T-00: a dotted date is day first, "the Nth of Month"; 12.25.2027 is valid month first only (R3); Q7: a version is read with "point", an address with "dot"
+        const string expected = "Sign by the fourth of September twenty thirty one or the twenty eighth of February nineteen ninety nine, not by December twenty fifth twenty twenty seven; keep version one point zero point three, one nine two dot one six eight dot one dot one and seven point eight point twenty five as they are.";
         var full = new EnglishTextAnalyzer();
         var normalizationOnly = new EnglishTextAnalyzer(new EnglishTextAnalyzerOptions { Annotations = TextEnAnnotationSelection.Normalization });
 
@@ -524,7 +528,9 @@ public sealed class SpeechTextEnTests
     {
         // Arrange
         const string text = "Connect to 10.20.30.40, install v2.1.0-beta or 4.12.7, pay $3.50, read 3.14, 07.12.2026 and 234.567.8901.";
-        const string expected = "Connect to one zero dot two zero dot three zero dot four zero, install version two dot one dot zero beta or four dot twelve dot seven, pay three dollars and fifty cents, read three point one four, the seventh of December twenty twenty six and two three four five six seven eight nine zero one.";
+
+        // Q7: an address says "dot" and gives each octet its shortest reading (10 is ten, not one zero); a version says "point"
+        const string expected = "Connect to ten dot twenty dot thirty dot forty, install version two point one point zero beta or four point twelve point seven, pay three dollars and fifty cents, read three point one four, the seventh of December twenty twenty six and two three four, five six seven, eight nine oh one.";
         var full = new EnglishTextAnalyzer();
         var normalizationOnly = new EnglishTextAnalyzer(new EnglishTextAnalyzerOptions { Annotations = TextEnAnnotationSelection.Normalization });
 
@@ -644,18 +650,25 @@ public sealed class SpeechTextEnTests
         }
     }
 
-    /// <summary>Proves web addresses are spoken as their pieces (scheme letters and www spelled, separators as words, slashes dropped), identifiers of letters and digits have their letters spelled and digits read, a Roman numeral after a designator noun or World War or behind a hyphenated name reads as its cardinal, file names stay as written, and the text itself is never rewritten.</summary>
+    /// <summary>Proves web addresses are spoken as their pieces (scheme letters and www spelled, separators as words, the colon after the scheme left as written because no span may cover it), identifiers of letters and digits have their letters spelled and digits read, a Roman numeral after a designator noun or World War or behind a hyphenated name reads as its cardinal, file names are read as a name and its extension, and the text itself is never rewritten.</summary>
     [Fact]
     public void SpeechTextEn_Analyze_WebAddressesAndIdentifiers_AreSpokenAsPiecesWithoutChangingText()
     {
         // Arrange: (text, the text as spoken)
         (string Text, string Spoken)[] rows =
         [
-            ("Visit https://www.example.com/docs?id=7 today.", "Visit H T T P S:W W W dot example dot com slash docs question mark id equals 7 today."),
+            // I-16 and A5': a web address is read part by part; the colon is no span's to cover (a span holds no colon that is not between digits), so it stays as written between "H T T P S" and "slash slash"
+            ("Visit https://www.example.com/docs?id=7 today.", "Visit H T T P S:slash slash W W W dot example dot com slash docs question mark id equals seven today."),
             ("Mail john.smith@example.com, now.", "Mail john dot smith at example dot com, now."),
-            ("Open report.pdf or Node.js now.", "Open report.pdf or Node.js now."),
-            ("Paper A4, vitamin B12 and COVID-19 hit the 12-year-old, 10K runner.", "Paper A four, vitamin B twelve and COVID nineteen hit the twelve-year-old, ten K runner."),
-            ("In a Class III harness near AR-II sites after World War II, Henry VIII and Vitamin C.", "In a Class three harness near A R two sites after World War two, Henry the eighth and Vitamin C."),
+
+            // I-17 and Q2: a short extension is spelled (report.pdf), a pronounceable or listed one as developers say it (Node.js)
+            ("Open report.pdf or Node.js now.", "Open report dot P D F or Node dot J S now."),
+
+            // R38: a number and a hyphenated word (12-year-old) is read without the hyphens; Q28: 10K is ten K before a noun
+            ("Paper A4, vitamin B12 and COVID-19 hit the 12-year-old, 10K runner.", "Paper A four, vitamin B twelve and COVID nineteen hit the twelve year old, ten K runner."),
+
+            // I-41, I-42, R-conventions: a numeral after a designator noun is a cardinal, World War II is "World War Two" (Q6), a regnal numeral is an ordinal with "the"
+            ("In a Class III harness near AR-II sites after World War II, Henry VIII and Vitamin C.", "In a Class three harness near A R two sites after World War Two, Henry the eighth and Vitamin C."),
         ];
         var analyzer = new EnglishTextAnalyzer(new EnglishTextAnalyzerOptions { Annotations = TextEnAnnotationSelection.Normalization });
 
@@ -728,7 +741,7 @@ public sealed class SpeechTextEnTests
     [Fact]
     public void SpeechTextEn_Analyze_AmbiguousNumbers_UseDocumentedDefaultsAndAreCounted()
     {
-        // Arrange: four ambiguous readings (1999, 3/4, 3/4/2024, 1500) among cued and unambiguous ones
+        // Arrange: three ambiguous readings (1999, 3/4, 3/4/2024) among cued and unambiguous ones
         const string text = "And 1999, 3/4, 3/4/2024, 1500, in 1066, about 1500 people, 12/25/2024, 12/12/2024, 2000.";
         var sink = new RecordingDiagnostics();
         var analyzer = new EnglishTextAnalyzer(new EnglishTextAnalyzerOptions { Annotations = TextEnAnnotationSelection.Normalization, Diagnostics = sink, Culture = System.Globalization.CultureInfo.InvariantCulture });
@@ -736,14 +749,15 @@ public sealed class SpeechTextEnTests
         // Act
         var result = analyzer.Analyze(text, TestContext.Current.CancellationToken);
 
-        // Assert: the defaults
+        // Assert: the defaults. R16: a bare four-digit number with no year cue is a cardinal (1999), a round hundred is "N hundred" (R32: 1500 and about 1500 people);
+        // T-00 and T-05.default: a pair valid as a month and a day is a fraction by default (3/4) and a three-group date reads month first by the culture (3/4/2024)
         Assert.Equal(
-            "And nineteen ninety nine, three quarters, March fourth twenty twenty four, fifteen hundred, in ten sixty six, about one thousand five hundred people, December twenty fifth twenty twenty four, December twelfth twenty twenty four, two thousand.",
+            "And one thousand nine hundred ninety nine, three quarters, March fourth twenty twenty four, fifteen hundred, in ten sixty six, about fifteen hundred people, December twenty fifth twenty twenty four, December twelfth twenty twenty four, two thousand.",
             NormalizationHarness.ApplyNormalizations(text, result.Annotations));
 
-        // Assert: counted once each, and only the ambiguous ones
+        // Assert: counted once each, and only the ambiguous ones (a number a year cue would read differently, a pair that is a fraction and a date, a date valid in both orders)
         var reported = Assert.Single(sink.Events);
-        Assert.Matches(@"\d+ normalizations, 4 ambiguous readings, 0 numeric fallbacks, 0 overrides applied, 0 overrides ignored\.$", reported.Message);
+        Assert.Matches(@"\d+ normalizations, 3 ambiguous readings, 0 numeric fallbacks, 0 overrides applied, 0 overrides ignored\.$", reported.Message);
     }
 
     /// <summary>Proves the culture decides only the day/month order of an ambiguous numeric date: the same text reads differently under a month-first and a day-first culture (and the date is still counted as ambiguous), a date valid in one order only reads the same under both, a year-first culture is decided by the order of its day and month, and a number is never read by culture (de-DE keeps <c>1,200</c>).</summary>
@@ -774,8 +788,8 @@ public sealed class SpeechTextEnTests
         Assert.Matches(@"1 ambiguous readings,", monthFirstCounts);
         Assert.Matches(@"1 ambiguous readings,", dayFirstCounts);
 
-        // Assert: dates valid in one order only are the same under every culture and are not counted
-        const string expected = "Due December twenty fifth twenty twenty six or December twenty fifth twenty twenty six.";
+        // Assert: dates valid in one order only are the same under every culture and are not counted (R3: 25/12 is day first, 12/25 month first)
+        const string expected = "Due the twenty fifth of December twenty twenty six or December twenty fifth twenty twenty six.";
         Assert.Equal(expected, Read(monthFirst, unambiguous, out var unambiguousCounts));
         Assert.Equal(expected, Read(dayFirst, unambiguous, out _));
         Assert.Matches(@"0 ambiguous readings,", unambiguousCounts);
@@ -807,7 +821,9 @@ public sealed class SpeechTextEnTests
         // Assert: only the 16-digit number is annotated (digit by digit); the other two stay as written
         var normalization = Assert.Single(result.Annotations, annotation => annotation.Kind == TextEnAnnotations.Normalized);
         Assert.Equal(sixteen, text.Substring(normalization.Start, normalization.Length));
-        Assert.Equal("one two three four five six seven eight nine zero one two three four five six", normalization.Value);
+
+        // Q8b: a single zero among other digits is "oh"
+        Assert.Equal("one two three four five six seven eight nine oh one two three four five six", normalization.Value);
         Assert.All(result.Annotations, annotation => Assert.True(annotation.Value.Length <= Verbalizers.MaxSpokenLength));
         Assert.Matches(@"3 numeric fallbacks, 0 overrides applied, 0 overrides ignored\.$", Assert.Single(sink.Events).Message);
     }
@@ -823,10 +839,11 @@ public sealed class SpeechTextEnTests
         // Act
         var result = analyzer.Analyze(text, TestContext.Current.CancellationToken);
 
-        // Assert: "5" and "kg" are each annotated, "50" and "%" too, the symbol before a tag is left alone, and no annotation covers a placeholder
+        // Assert: "5" and "kg" are each annotated, "50" and "%" too; T-15.2: the dollar sign before a tag is silent (a dropped span) and the amount after the tag says the currency name ("five dollars");
+        // no annotation covers a placeholder
         var normalizations = result.Annotations.Where(annotation => annotation.Kind == TextEnAnnotations.Normalized).ToList();
         Assert.Equal(
-            [("5", "five"), ("kg", "kilograms"), ("5", "five"), ("50", "fifty"), ("%", "percent")],
+            [("5", "five"), ("kg", "kilograms"), ("$", string.Empty), ("5", "five dollars"), ("50", "fifty"), ("%", "percent")],
             normalizations.Select(annotation => (text.Substring(annotation.Start, annotation.Length), annotation.Value)));
         Assert.All(normalizations, annotation => Assert.DoesNotContain(Tag, text.Substring(annotation.Start, annotation.Length), StringComparison.Ordinal));
     }
@@ -928,7 +945,7 @@ public sealed class SpeechTextEnTests
         string[] units =
         [
             "Dr. Smith lives on Maple Dr. He likes it, etc. The FBI said it\u2019s w/o proof & more. ", "St. ", "A. ", "& ", "Dr. He ",
-            "1,234.50 ", "$5.50 ", "5:30pm ", "January 5, 2024 ", "12/25/2024 ", "5 kg ", "50 % ", "Jan. 5 ", "5 ft. ", "5 million USD ", "555-123-4567 ", "1990s ", "3 1/2 ", "1999 ",
+            "1,234.50 ", "$5.50 ", "5:30pm ", "January 5, 2024 ", "12/25/2024 ", "5 kg ", "50 % ", "Jan. 5 ", "5 ft. ", "5 million USD ", "555-123-4567 ", "1990s ", "3 1/2 ", "in 1999 ", // R16/T-04.4: four bare four-digit numbers in a row are a card number read as one reading, so the unit carries a year cue and the repetitions stay independent
         ];
         var analyzer = new EnglishTextAnalyzer(new EnglishTextAnalyzerOptions { Annotations = TextEnAnnotationSelection.Normalization });
         using var hangGuard = new CancellationTokenSource(TimeSpan.FromMinutes(10));
@@ -1021,7 +1038,7 @@ public sealed class SpeechTextEnTests
             ("a SQL query", PronunciationOverrideEntry.Say("SQL", "sequel"), "a sequel query", "a S Q L query"),
             ("Mr Smith", PronunciationOverrideEntry.Say("Mr", "mister"), "mister Smith", "Mister Smith"),
             ("the AT&T deal", PronunciationOverrideEntry.Skip("AT&T"), "the AT&T deal", "the A T and T deal"),
-            ("hello y\u2019all", PronunciationOverrideEntry.Skip("y\u2019all"), "hello y\u2019all", "hello y'all"),
+            ("hello y\u2019all", PronunciationOverrideEntry.Skip("y\u2019all"), "hello y\u2019all", "hello y\u2019all"), // R44: a curly apostrophe stays as written, so the built-in reading is the text itself
             ("an FBI agent", PronunciationOverrideEntry.SpellOut("FBI"), "an F B I agent", "an F B I agent"),
             ("a CIA file", PronunciationOverrideEntry.Say("CIA", "see eye ay"), "a see eye ay file", "a C I A file"),
         ];

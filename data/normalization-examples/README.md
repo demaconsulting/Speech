@@ -83,7 +83,8 @@ Open vocabulary, separated by commas: `cardinal`, `ordinal`, `decimal`, `fractio
 
 ## Sources
 
-- The golden files `normalization-cases.tsv` and `number-cases.tsv` (rows whose input is a bare token or fragment are
+- The golden files `normalization-cases.tsv` and `number-cases.tsv` (the latter retired from the test project once this
+  corpus superseded it; the `source` column still names its rows) (rows whose input is a bare token or fragment are
   placed in a short neutral carrier sentence such as `She wrote <token> on the sign.`; rows whose point is the end of
   the text keep the token last; the tag placeholder and empty-text rows are skipped).
 - Every test in `NormalizationSubsystem/*.cs` (recognizer tests became sentences, predicate tests became sentences
@@ -128,12 +129,16 @@ snapshot test only checks its format. `ideas-review.tsv` lists the rows the revi
 - `partial`: the ideas explain most of the sentence, a small part needs a rule or list entry that does not exist yet.
 - `gap`: no idea explains the change (the `ideas` value is `gap`).
 
-## Snapshot test
+## Acceptance test
 
 `NormalizationSubsystem/NormalizationExamplesTests.cs` normalizes every `input` (the real tokenizer, then the spans
-applied, as in the golden-file test) and asserts that the result equals the `current` column, so any change of the
-normalizer shows up as a list of the examples whose reading changed. It never compares `ideal`. After an intended
-change, refresh the column and review the diff:
+applied, as in the golden-file test) and asserts that the result equals the `ideal` column (compared as speech: runs of
+plain spaces count as one), except for the rows listed in `known-deviations.tsv` (a header `id` and `reason`, then one
+tab-separated line per row: a unique id of `examples.tsv` and a non-empty one-line reason). The test asserts exactly
+that set: every row that is not listed matches its ideal, and every listed row still deviates, so a stale entry fails
+the test and says to remove it. The exact-match rate (target 97%) is reported in the failure message only. The `current`
+column records what the shipped normalizer speaks for every input; after an intended change, refresh the column and
+review the diff:
 
 ```powershell
 $env:SPEECH_UPDATE_EXAMPLES = '1'
@@ -142,4 +147,4 @@ Remove-Item Env:SPEECH_UPDATE_EXAMPLES
 ```
 
 Only the `current` column is rewritten. When a new example is added, leave `current` empty and run the refresh. An input
-the normalizer throws on is recorded as `!EXCEPTION <TypeName>` (evidence of a defect, not a test failure).
+the normalizer throws on is recorded as `!EXCEPTION <TypeName>` and is a deviation.

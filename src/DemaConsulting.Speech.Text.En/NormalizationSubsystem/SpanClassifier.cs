@@ -645,7 +645,7 @@ internal static class SpanClassifier
             {
                 letters++;
             }
-            else
+            else if (!(text.Length == 36 && text[i] == '-' && i is 8 or 13 or 18 or 23))
             {
                 return false;
             }

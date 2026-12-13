@@ -255,7 +255,7 @@ public sealed class AnalysisSubsystemTests
         builder.Append(text, position, text.Length - position);
         Assert.Equal("engine ex runs a G I F in Polish, US and FBI and A T and T's sequel.", builder.ToString());
         Assert.Equal([("Polish", PronunciationScheme.Ipa, "\u02C8po\u028Al\u026A\u0283")], pronunciations);
-        Assert.Equal(["G I F", "A T", "T"], replacements.Where(item => item.Spelled).Select(item => item.Spoken));
+        Assert.Equal(["G I F", "A T"], replacements.Where(item => item.Spelled).Select(item => item.Spoken)); // L-03: AT&T's is the spelled letters AT and one replacement for the rest (&T's)
         Assert.Contains(replacements, item => item.Spoken == "sequel" && !item.Spelled);
     }
 
@@ -359,9 +359,9 @@ public sealed class AnalysisSubsystemTests
             System.Globalization.CultureInfo.CurrentCulture = original;
         }
 
-        // Assert
-        Assert.Equal(["the seventh of December twenty twenty six", "December twenty fifth twenty twenty six"], british);
-        Assert.Equal(["July twelfth twenty twenty six", "December twenty fifth twenty twenty six"], american);
+        // Assert: Q32 and R3: a date valid in both orders follows the culture; one valid in a single order is read in that order, "the Nth of Month" when it is day first
+        Assert.Equal(["the seventh of December twenty twenty six", "the twenty fifth of December twenty twenty six"], british);
+        Assert.Equal(["July twelfth twenty twenty six", "the twenty fifth of December twenty twenty six"], american);
         Assert.Equal(british, followed);
     }
 }

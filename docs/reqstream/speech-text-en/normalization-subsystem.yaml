@@ -18,8 +18,8 @@
 # Unit-level content lives in per-unit files under
 # docs/reqstream/speech-text-en/normalization-subsystem/. Covered by
 # test/DemaConsulting.Speech.Text.En.Tests/NormalizationSubsystem/NormalizationSubsystemTests.cs,
-# which drives the real normalizer on the tokens of the real tokenizer, with the golden files
-# TestData/normalization-cases.tsv and TestData/number-cases.tsv.
+# which drives the real normalizer on the tokens of the real tokenizer, with the golden file
+# TestData/normalization-cases.tsv and the examples corpus data/normalization-examples/examples.tsv.
 
 sections:
   - title: SpeechTextEn Requirements
@@ -62,7 +62,6 @@ sections:
               - SpeechTextEn-Normalization-NumericExpressionRecognizer-Limits
             tests:
               - NormalizationSubsystem_GoldenFile_EveryRow_MatchesExpectedSpokenTextSentencesAndAmbiguity
-              - NormalizationSubsystem_GoldenFile_NumberCases_EveryRow_MatchesExpectedSpokenTextSentencesAndCounts
               - NormalizationSubsystem_AlignmentContract_RandomHostileText_SatisfiesAllInvariants
               - NormalizationSubsystem_AlignmentContract_RandomNumericText_SatisfiesAllInvariants
               - NormalizationSubsystem_NumericSpans_RealChunker_KeepsEveryAnnotationInExactlyOneChunk
@@ -106,7 +105,6 @@ sections:
               - SpeechTextEn-Normalization-NormalizationAlignment-Counters
             tests:
               - NormalizationSubsystem_GoldenFile_EveryRow_MatchesExpectedSpokenTextSentencesAndAmbiguity
-              - NormalizationSubsystem_GoldenFile_NumberCases_EveryRow_MatchesExpectedSpokenTextSentencesAndCounts
               - NormalizationSubsystem_GoldenFile_Coverage_ContainsEveryLexiconForm
               - NormalizationSubsystem_AlignmentContract_RandomHostileText_SatisfiesAllInvariants
 
@@ -238,7 +236,7 @@ sections:
               - SpeechTextEn-Normalization-TextNormalizer-PeriodsAndBreaks
               - SpeechTextEn-Normalization-NormalizationAlignment-Counters
             tests:
-              - NormalizationSubsystem_GoldenFile_NumberCases_EveryRow_MatchesExpectedSpokenTextSentencesAndCounts
+              - NormalizationExamples_Normalize_EveryRow_SpeaksItsIdealExceptTheKnownDeviations
               - NormalizationSubsystem_Numbers_NoDigitsInSpokenText_AndOnlyClosedVocabulary
               - NormalizationSubsystem_Normalize_OneHugeNumericToken_IsLeftAsWrittenAndCounted
               - NormalizationSubsystem_Normalize_UnderForeignCultures_GivesIdenticalResults
@@ -272,7 +270,7 @@ sections:
               - SpeechTextEn-Normalization-NumericExpressionRecognizer-AttributiveUnits
               - SpeechTextEn-Normalization-TextNormalizer-PeriodsAndBreaks
             tests:
-              - NormalizationSubsystem_GoldenFile_NumberCases_EveryRow_MatchesExpectedSpokenTextSentencesAndCounts
+              - NormalizationExamples_Normalize_EveryRow_SpeaksItsIdealExceptTheKnownDeviations
 
           - id: SpeechTextEn-Normalization-TimeReading
             title: >-
@@ -303,7 +301,7 @@ sections:
               - SpeechTextEn-Normalization-NumberVerbalizer-Words
               - SpeechTextEn-Normalization-NumericExpressionRecognizer-TimesAndDates
             tests:
-              - NormalizationSubsystem_GoldenFile_NumberCases_EveryRow_MatchesExpectedSpokenTextSentencesAndCounts
+              - NormalizationExamples_Normalize_EveryRow_SpeaksItsIdealExceptTheKnownDeviations
               - NormalizationSubsystem_SentenceBreaks_NumbersAndDates_BreakOnlyWhereTheSentenceEnds
 
           - id: SpeechTextEn-Normalization-AddressAndIdentifierReading
@@ -339,7 +337,6 @@ sections:
               - SpeechTextEn-Normalization-TextNormalizer-AddressesAndIdentifiers
             tests:
               - NormalizationSubsystem_GoldenFile_EveryRow_MatchesExpectedSpokenTextSentencesAndAmbiguity
-              - NormalizationSubsystem_GoldenFile_NumberCases_EveryRow_MatchesExpectedSpokenTextSentencesAndCounts
               - NormalizationSubsystem_AlignmentContract_RandomNumericText_SatisfiesAllInvariants
 
           - id: SpeechTextEn-Normalization-RomanNumerals
@@ -367,7 +364,6 @@ sections:
               - SpeechTextEn-Normalization-TextNormalizer-RomanNumerals
             tests:
               - NormalizationSubsystem_GoldenFile_EveryRow_MatchesExpectedSpokenTextSentencesAndAmbiguity
-              - NormalizationSubsystem_GoldenFile_NumberCases_EveryRow_MatchesExpectedSpokenTextSentencesAndCounts
 
           - id: SpeechTextEn-Normalization-TokenDirectives
             title: >-
@@ -440,4 +436,4 @@ sections:
               gap to the ideal wrong. The snapshot compares only the rendered text; the span
               contract is verified by SpeechTextEn-Normalization-SpanContract, not by this record.
             tests:
-              - NormalizationExamples_Normalize_EveryRow_MatchesTheCurrentColumn
+              - NormalizationExamples_Normalize_EveryRow_SpeaksItsIdealExceptTheKnownDeviations

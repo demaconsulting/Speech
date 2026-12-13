@@ -185,7 +185,7 @@ public sealed class DecisionTableTests
     /// <summary>Speaks a text through the new engine over the real tokenizer's tokens.</summary>
     /// <param name="text">The text.</param>
     /// <returns>The text with every span replaced by its spoken words.</returns>
-    private static string Speak(string text) => NormalizationHarness.NormalizeWith(NormalizationEngine.Default, text).ApplySpokenForms();
+    private static string Speak(string text) => NormalizationHarness.NormalizeWith(TextNormalizer.Default, text).ApplySpokenForms();
 
     /// <summary>Proves a bare group of three or more digits is read by the rules of T-01 and T-02: identifier, value, military time, year (rows of the labeled corpus).</summary>
     /// <param name="text">The input.</param>

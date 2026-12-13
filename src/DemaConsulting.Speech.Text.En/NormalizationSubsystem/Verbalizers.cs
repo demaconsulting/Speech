@@ -426,6 +426,90 @@ internal static class Verbalizers
     }
 
     /// <summary>
+    ///     Splits a replacement that mixes words with spelled letters (<c>Q and A</c> for <c>Q&amp;A</c>, <c>five P M</c> for <c>5pm</c>) into
+    ///     the parts a backend must treat differently: each run of single capital letters becomes a spelled part over the letters of the
+    ///     source, the words between them stay replacements of the source between the runs, because a letter name must never be read as a
+    ///     word (the letter <c>A</c> is the article).
+    /// </summary>
+    /// <param name="source">The source text of the span, which has no white space.</param>
+    /// <param name="spoken">The replacement.</param>
+    /// <returns>The parts in order as (offset in the source, length, spoken, spelled), or <see langword="null"/> when the replacement has no such run or the runs do not align with letters of the source.</returns>
+    internal static List<(int Start, int Length, string Spoken, bool Spelled)>? SplitLetterRuns(ReadOnlySpan<char> source, string spoken)
+    {
+        var words = spoken.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        var parts = new List<(int Start, int Length, string Spoken, bool Spelled)>();
+        var cursor = 0;
+        var gap = new List<string>();
+        var i = 0;
+        while (i < words.Length)
+        {
+            if (!IsLetterWord(words[i]))
+            {
+                gap.Add(words[i++]);
+                continue;
+            }
+
+            var end = i;
+            while (end + 1 < words.Length && IsLetterWord(words[end + 1]))
+            {
+                end++;
+            }
+
+            var run = end - i + 1;
+            var at = FindLetters(source, cursor, words, i, run);
+            if (at < 0 || (gap.Count > 0) != (at > cursor))
+            {
+                return null;
+            }
+
+            if (gap.Count > 0)
+            {
+                parts.Add((cursor, at - cursor, string.Join(' ', gap), false));
+                gap.Clear();
+            }
+
+            parts.Add((at, run, string.Join(' ', words, i, run), true));
+            cursor = at + run;
+            i = end + 1;
+        }
+
+        if (parts.Count == 0 || (parts.Count == 1 && gap.Count == 0) || (gap.Count > 0) != (cursor < source.Length))
+        {
+            return null;
+        }
+
+        if (gap.Count > 0)
+        {
+            parts.Add((cursor, source.Length - cursor, string.Join(' ', gap), false));
+        }
+
+        return parts;
+    }
+
+    /// <summary>Tells whether a word is one capital ASCII letter.</summary>
+    private static bool IsLetterWord(string word) => word.Length == 1 && char.IsAsciiLetterUpper(word[0]);
+
+    /// <summary>Finds the first place at or after a cursor where the source has the letters of a run of letter words, one after another.</summary>
+    private static int FindLetters(ReadOnlySpan<char> source, int cursor, string[] words, int first, int count)
+    {
+        for (var at = cursor; at + count <= source.Length; at++)
+        {
+            var match = true;
+            for (var k = 0; k < count && match; k++)
+            {
+                match = char.ToUpperInvariant(source[at + k]) == words[first + k][0];
+            }
+
+            if (match)
+            {
+                return at;
+            }
+        }
+
+        return -1;
+    }
+
+    /// <summary>
     ///     Gives spoken words their sentence-initial capital (I-67): the first letter in upper case, everything else unchanged.
     /// </summary>
     /// <param name="spoken">The spoken words; may start with a padding space; may be empty.</param>

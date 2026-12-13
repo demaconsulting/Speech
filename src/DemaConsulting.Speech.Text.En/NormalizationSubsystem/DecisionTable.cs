@@ -248,7 +248,9 @@ internal static class DecisionTable
             var primaryDayFirst = separator == '.' || cue.DateOrder == DateFieldOrder.DayFirst;
             if (TryOrder(first, second, primaryDayFirst, out var month, out var day))
             {
-                return NumericReadings.Date(cue, piece, "T-00.2", month, day, third, primaryDayFirst);
+                // Counted ambiguous: a slashed or dashed date that is valid in both orders with different numbers is read in the order of the culture (R3, Q32); a dotted date is always day first
+                var both = separator != '.' && TryOrder(first, second, !primaryDayFirst, out var otherMonth, out var otherDay) && (otherMonth != month || otherDay != day);
+                return NumericReadings.Date(cue, piece, "T-00.2", month, day, third, primaryDayFirst) with { Ambiguous = both };
             }
 
             // T-00.3 Otherwise the other order, if it is valid (12.25.2024, 25/12/2024)
@@ -327,11 +329,13 @@ internal static class DecisionTable
 
         if (digits.Length <= Verbalizers.MaxCardinalDigits && digits[0] != '0')
         {
-            return Spoken(piece, "I-59", "T-01.6", Verbalizers.Cardinal(digits));
+            // Counted ambiguous: a number a year cue would read as a year (1999) that no cue reads as one; the cardinal is the default (R16)
+            var plausibleYear = digits is ['1', _, _, _] or ['2', '0', _, _] && Verbalizers.Year(digits) != Verbalizers.Cardinal(digits);
+            return Spoken(piece, "I-59", "T-01.6", Verbalizers.Cardinal(digits)) with { Ambiguous = plausibleYear };
         }
 
-        // T-01.default Digit by digit: a leading zero or more than 15 digits (I-60)
-        return Spoken(piece, "I-60", "T-01.default", TechnicalReadings.SpellDigits(digits));
+        // T-01.default Digit by digit: a leading zero or more than 15 digits (I-60); a number of more than 15 digits is counted as a numeric fallback
+        return Spoken(piece, "I-60", "T-01.default", TechnicalReadings.SpellDigits(digits)) with { Fallback = digits.Length > Verbalizers.MaxCardinalDigits };
     }
 
     /// <summary>
@@ -707,9 +711,12 @@ internal static class DecisionTable
             return Spoken(piece, "I-37", "T-05.13", TechnicalReadings.DashedGroups([left, right], " over "));
         }
 
-        // T-05.default A fraction, named when the denominator is on L-14 (I-33)
+        // T-05.default A fraction, named when the denominator is on L-14 (I-33); counted ambiguous when the pair is also a valid month and day in either order (3/4)
         return digits
-            ? Spoken(piece, "I-33", "T-05.default", sign + NumericReadings.Fraction(left, right, cue.Data))
+            ? Spoken(piece, "I-33", "T-05.default", sign + NumericReadings.Fraction(left, right, cue.Data)) with
+            {
+                Ambiguous = plain && (TryOrder(left, right, dayFirst: false, out _, out _) || TryOrder(left, right, dayFirst: true, out _, out _)),
+            }
             : Spoken(piece, "I-66", "T-05.default", pair);
     }
 
@@ -789,12 +796,12 @@ internal static class DecisionTable
         var body = numeric.Body;
 
         // T-07.7 `^` is an exponent, a digit, `e` and a digit "times ten to the" (I-44, R18, R30)
-        if (piece.Shape == PieceShape.Power && body.Split('^') is [var value, var exponent] && exponent.Length <= 15)
+        if (piece.Shape == PieceShape.Power && body.Split('^') is [var value, var exponent] && exponent.Length <= 15 && IsSignedDigits(exponent))
         {
             return Spoken(piece, "I-44", "T-07.7", sign + NumericReadings.Power(value, exponent));
         }
 
-        if (piece.Shape == PieceShape.Scientific && body.Split(ExponentMarkers) is [var mantissa, var power] && power.Length <= 16 && mantissa.Length <= 40)
+        if (piece.Shape == PieceShape.Scientific && body.Split(ExponentMarkers) is [var mantissa, var power] && power.Length <= 16 && mantissa.Length <= 40 && IsSignedDigits(power))
         {
             return Spoken(piece, "I-44", "T-07.7", sign + NumericReadings.Scientific(mantissa, power));
         }
@@ -963,6 +970,16 @@ internal static class DecisionTable
     }
 
     /// <summary>
+    ///     Tells whether a piece follows a name suffix (<c>Jr.</c>, <c>Sr.</c>) and its touching period and a lower-case word comes after it, so a lone <c>I</c> there is the pronoun that opens the next sentence.
+    /// </summary>
+    /// <param name="cue">The context of the pass.</param>
+    /// <param name="index">The index of the piece.</param>
+    /// <returns><see langword="true"/> for a piece between a suffix with its period and a lower-case word.</returns>
+    private static bool IsPronounAfterSuffix(CueContext cue, int index) =>
+        index >= 2 && cue[index - 1].Shape == PieceShape.Punct && cue.Text[cue[index - 1].Start] == '.' && cue.TouchesNext(index - 2) && cue.IsExact(CueGroup.NameSuffix, index - 2)
+        && index + 1 < cue.Count && cue[index + 1].Shape == PieceShape.Word && char.IsLower(cue.Text[cue[index + 1].Start]);
+
+    /// <summary>
     ///     T-09 Roman numerals: size, regnal, head word, code, era, <c>WWI</c>, letters (I-41, I-42, I-49, I-65).
     /// </summary>
     /// <param name="cue">The context of the pass.</param>
@@ -985,6 +1002,12 @@ internal static class DecisionTable
             return lone
                 ? Leave("I-41", "T-09.1")
                 : Say("I-65", "T-09.1", NormalizationKind.Initialism, piece.Start, piece.Length, Verbalizers.Letters(letters));
+        }
+
+        // T-09.8 A lone I after a name suffix and its period with a lower-case word after it is the pronoun that opens the next sentence (Joe Smith Sr. I agree), no regnal numeral
+        if (lone && letters[0] == 'I' && IsPronounAfterSuffix(cue, index))
+        {
+            return AbbreviationOrWord(cue, index);
         }
 
         // T-09.2 A ruler's name before the numeral: a regnal ordinal, except before a capitalized word, where the letter is an initial
@@ -1128,6 +1151,12 @@ internal static class DecisionTable
         // T-10.8 Dotted capitals (U.S., R.N.), a plural of an initialism (CEOs, R31) and a middle initial (J. Smith) are letters
         if ((piece.Shape == PieceShape.DottedLetters && WordReadings.TryDottedLetters(cue, index, out reading))
             || (piece.Length == 1 && WordReadings.TryInitial(cue, index, out reading)))
+        {
+            return reading;
+        }
+
+        // T-10.8 (continued) A lone capital A that labels a noun (Lid A, Plan A, the answer is A) is the letter and not the article: the text stays and the letter is spelled
+        if (piece.Length == 1 && WordReadings.TryLetterLabel(cue, index, out reading))
         {
             return reading;
         }

@@ -22,7 +22,7 @@ say-end-of-text	I run SQL	I run sequel	-	-	1	0	an override at the end of the tex
 say-adjacent	Nginx SQL	engine ex sequel	-	-	2	0	adjacent overrides are separated by exactly one space
 say-punctuation	Nginx, SQL; Nginx.	engine ex, sequel; engine ex.	-	-	3	0	clause punctuation around overrides is kept
 say-two-sentences	Use Nginx. Then SQL.	Use engine ex. Then sequel.	-	-	2	0	the sentence period stays
-say-after-number	3 Nginx servers	three engine ex servers	-	-	1	0	a word after a number is overridden
+say-after-number	3 Nginx servers	Three engine ex servers	-	-	1	0	a word after a number is overridden; R44: the replacement that starts a heading-like text takes the sentence-initial capital
 say-placeholder	Nginx\uFFFCSQL	engine ex sequel	-	-	2	0	a tag placeholder separates two overrides
 say-apostrophe-typographic	O’Brien and O'Brien	oh brian and oh brian	-	-	2	0	both apostrophe styles match a key with an apostrophe
 say-hyphen-compound	Nginx-based apps	engine ex based apps	-	-	1	0	a hyphen compound matches only as a whole
@@ -56,8 +56,8 @@ builtin-initialism	The CIA is here	The C I A is here	-	CIA	0	0	spelled initialis
 builtin-dotted	the U.S. Army	the U S Army	-	U.S.	0	0	dotted initialism
 builtin-initial	J. Smith	J Smith	-	J.	0	0	single-letter initial
 builtin-credential	He is an M.D. here	He is an M D here	-	M.D.	0	0	a dotted credential
-builtin-ampersand	AT&T's network	A T and T's network	-	AT¦T	0	0	ampersand initialism decomposed into letter spans
-builtin-ampersand-typographic	AT&T’s network	A T and T's network	-	AT¦T	0	0	typographic possessive tail
+builtin-ampersand	AT&T's network	A T and T's network	-	AT	0	0	ampersand initialism: the letters of AT are one spelled span, the rest (&T's) is one replacement (L-03)
+builtin-ampersand-typographic	AT&T’s network	A T and T's network	-	AT	0	0	typographic possessive tail; the apostrophe stays as written in the text (R44), the spoken tail has a straight one
 builtin-ampersand-groups	R&D and Q&A	R and D and Q and A	-	R¦D¦Q¦A	0	0	one-letter groups
 builtin-word-abbreviation	Dr. Smith	Doctor Smith	-	-	0	0	a word replacement is not spelled
 builtin-meridiem-glued-hour	at 5pm today	at five P M today	-	pm	0	0	a glued meridiem is its own spelled span after the hour words (typed en.spell, not inferred from en.norm)
