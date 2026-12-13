@@ -31,12 +31,17 @@ download, without constructing a second store.
 - **Store**: Returns the `SpeechModelStore` instance this catalog was composed with. Never throws.
 - **Enumerate()**: Builds one `SpeechModelDescriptor` per known model, resolving each one's state
   via `GetState` and, only for a `Downloaded` model, its update flag via `SpeechModelStore.IsOutdated` (both
-  derived from one state read so the snapshot is self-consistent). Never throws.
+  derived from one state read so the snapshot is self-consistent). Never throws. A `SpeechModelStoreException` from
+  one model's reads (an active-bundle pointer that is present but stays unreadable) is caught for that model only: it
+  is described as `FailedOrCorrupt` with `UnavailableReason` set to the exception message, and enumeration continues
+  with the other models.
 - **IsUpdateAvailable(modelId)**: `true` only for a known, installed model whose
   `SpeechModelStore.IsOutdated` reports it outdated against the model's own `DownloadDescriptor`; `false` for an
-  unknown id, a model that is not installed or a pinned install. Reads only the active bundle's small manifest (and one
-  directory listing for a legacy install); never hashes content. `ArgumentException` for an invalid id.
-- **GetInstalledBundleNames(modelId)**: Delegates to `SpeechModelStore.GetInstalledBundleNames`.
+  unknown id, a model that is not installed, a pinned install or a model whose pointer stays unreadable. Reads only the
+  active bundle's small manifest (and one directory listing for a legacy install); never hashes content.
+  `ArgumentException` for an invalid id.
+- **GetInstalledBundleNames(modelId)**: Delegates to `SpeechModelStore.GetInstalledBundleNames`; empty for a model
+  whose pointer stays unreadable.
 - **GetCurrentBundleNames(modelId)**: The names (file name without `.zip`) of the bundle zips in the known model's
   current `DownloadDescriptor`, in descriptor order; empty for a non-bundle descriptor; `ArgumentException` for an
   unknown id. The descriptor's bundles are the *current* (latest) ones; "pinned" is reserved for a user pin recorded
@@ -45,7 +50,9 @@ download, without constructing a second store.
   upgrade of it is in flight, and also when its install is outdated: the old files stay active and usable); otherwise
   `Downloading` when a `DownloadAsync` call for `modelId` is currently in flight on this instance; otherwise
   `FailedOrCorrupt` when this instance's most recent attempt for it did not install the model; otherwise
-  `NotDownloaded`.
+  `NotDownloaded`. A `SpeechModelStoreException` (pointer present but persistently unreadable) is caught and reported as
+  `FailedOrCorrupt`: the model is neither known to be installed nor never installed. `Enumerate()` additionally reports
+  the reason.
 - **DownloadAsync(modelId, progress?, cancellationToken)**: Looks up `modelId` in the known-model
   list, marks it downloading, delegates to `SpeechModelDownloader.DownloadAsync` with the model's
   own declared `DownloadDescriptor`, and records a failed-attempt marker when the outcome is not
@@ -78,6 +85,12 @@ behavior; the mechanisms are decided here.
 - **Update flag instead of a state**: an outdated model keeps the `Downloaded` state and carries
   `SpeechModelDescriptor.IsUpdateAvailable`. A fifth `SpeechModelState` value would break exhaustive switches in hosts
   and would make a host gating on `Downloaded` treat a working model as unusable; the flag is additive and orthogonal.
+- **Unavailable reason instead of a state**: a model whose pointer stays unreadable is reported as the existing
+  `FailedOrCorrupt` state plus the additive `SpeechModelDescriptor.UnavailableReason`, for the same reason: no fifth
+  state. `NotDownloaded` would be wrong (a host would offer a multi-gigabyte download for an installed model) and
+  `Downloaded` would claim a loadable model; `FailedOrCorrupt` already means "installed content is not usable as it
+  is", and a host that wants the cause reads the reason. `SpeechModelStore.IsInstalled`/`GetCurrentDirectory` keep
+  throwing for that one model so a loader never guesses.
 
 **Error Handling**: `AddModels` throws `ArgumentNullException` for a null array, a programming
 error. `Enumerate()` and `GetState(modelId)` never throw for an honest state query

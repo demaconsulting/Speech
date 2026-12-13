@@ -118,3 +118,15 @@ While a gated client holds the upgrade in flight the state is `Downloaded` with 
 
 A hand-built 0.3.x install of bundle `b1` reports `b1` as installed while the model's descriptor names `b2` as the
 current bundle (and an update is available); a non-bundle model has none; an unknown id is rejected.
+
+##### One model's locked pointer does not fail the enumeration
+
+**Tests**: `SpeechModelCatalog_Enumerate_OneModelPointerPersistentlyLocked_FlagsThatModelAndDescribesOthers`,
+`SpeechModelCatalog_Queries_PointerPersistentlyLocked_DoNotThrow`
+
+Two models are installed and the first one's `active-bundle.json` is held open with `FileShare.None`, read by a store
+whose pointer-read retry delays are empty (so the failure is immediate and deterministic). `Enumerate` returns both
+models in order: the first as `FailedOrCorrupt` with an `UnavailableReason` naming the pointer file and no update flag,
+the second as `Downloaded` with no reason. `GetState` reports `FailedOrCorrupt` for the locked model and `Downloaded`
+for the other, `IsUpdateAvailable` is `false`, `GetInstalledBundleNames` is empty, and none of them throws, while
+`SpeechModelStore.IsInstalled` still throws `SpeechModelStoreException` for the locked model.

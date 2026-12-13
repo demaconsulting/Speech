@@ -67,6 +67,21 @@ only partly evidenced and is not a separate requirement.
 **Expected**: Each object has a boolean `UpdateAvailable` member (`true` for the out-of-date model, `false` for
 the missing one) and the out-of-date model's `State` is still `Downloaded`.
 
+##### ListModelsCommand_Run_UnavailableModel_TableShowsUnavailableWithReasonAndOtherModels
+
+**Scenario**: The catalog holds a model whose install state could not be read (with a reason) and a `Downloaded`
+model; the table is listed.
+
+**Expected**: The first model's State cell reads `Unavailable (reason)`, the other model is still listed as
+`Downloaded`, and the exit code is 0.
+
+##### ListModelsCommand_Run_UnavailableModel_JsonIncludesUnavailableReason
+
+**Scenario**: `--format json` is given for the same catalog.
+
+**Expected**: Each object has an `UnavailableReason` member: the reason for the unavailable model (whose `State` is
+`FailedOrCorrupt`) and `null` for the `Downloaded` one.
+
 ##### ListModelsCommand_Run_StateDownloadedFilter_IncludesOutdatedModel
 
 **Scenario**: `--state downloaded` is given for a catalog with an out-of-date installed model and a missing model.

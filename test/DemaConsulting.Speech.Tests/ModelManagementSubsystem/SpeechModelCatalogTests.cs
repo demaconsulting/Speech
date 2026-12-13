@@ -521,6 +521,75 @@ public sealed class SpeechModelCatalogTests : IDisposable
     }
 
     /// <summary>
+    ///     Proves that one model whose active-bundle pointer is present but persistently locked does not fail the
+    ///     enumeration: that model is reported as <see cref="SpeechModelState.FailedOrCorrupt"/> with the reason, while
+    ///     the other installed model is described normally.
+    /// </summary>
+    [Fact]
+    public async Task SpeechModelCatalog_Enumerate_OneModelPointerPersistentlyLocked_FlagsThatModelAndDescribesOthers()
+    {
+        // Arrange: two installed models; a store that gives up on a locked pointer at once; model-a's pointer held
+        var models = new[] { new FakeRecognitionModel("model-a"), new FakeRecognitionModel("model-b") };
+        using (var installer = new SpeechModelCatalog(
+            models, NewStore(), new FixedPayloadModelDownloadClient(FakeModelDescriptors.Payload)))
+        {
+            await installer.DownloadAsync("model-a", cancellationToken: TestContext.Current.CancellationToken);
+            await installer.DownloadAsync("model-b", cancellationToken: TestContext.Current.CancellationToken);
+        }
+
+        var store = NewStoreWithoutPointerRetries();
+        using var catalog = new SpeechModelCatalog(models, store, null);
+        using var held = new FileStream(
+            Path.Join(store.GetModelDirectory("model-a"), "active-bundle.json"), FileMode.Open, FileAccess.Read, FileShare.None);
+
+        // Act
+        var descriptors = catalog.Enumerate();
+
+        // Assert: both reported, in order; only the locked one is flagged, with a reason naming the pointer
+        Assert.Equal(["model-a", "model-b"], descriptors.Select(descriptor => descriptor.Id));
+        var locked = descriptors[0];
+        Assert.Equal(SpeechModelState.FailedOrCorrupt, locked.State);
+        Assert.False(locked.IsUpdateAvailable);
+        Assert.NotNull(locked.UnavailableReason);
+        Assert.Contains("active-bundle.json", locked.UnavailableReason);
+        var healthy = descriptors[1];
+        Assert.Equal(SpeechModelState.Downloaded, healthy.State);
+        Assert.False(healthy.IsUpdateAvailable);
+        Assert.Null(healthy.UnavailableReason);
+
+        // The store itself still refuses to guess for the locked model
+        Assert.Throws<SpeechModelStoreException>(() => store.IsInstalled("model-a"));
+    }
+
+    /// <summary>
+    ///     Proves that the catalog's per-model queries (state, update flag, installed bundle names) report a model with a
+    ///     persistently locked pointer honestly instead of throwing, and keep answering for the other models.
+    /// </summary>
+    [Fact]
+    public async Task SpeechModelCatalog_Queries_PointerPersistentlyLocked_DoNotThrow()
+    {
+        // Arrange
+        var models = new[] { new FakeRecognitionModel("model-a"), new FakeRecognitionModel("model-b") };
+        using (var installer = new SpeechModelCatalog(
+            models, NewStore(), new FixedPayloadModelDownloadClient(FakeModelDescriptors.Payload)))
+        {
+            await installer.DownloadAsync("model-a", cancellationToken: TestContext.Current.CancellationToken);
+            await installer.DownloadAsync("model-b", cancellationToken: TestContext.Current.CancellationToken);
+        }
+
+        var store = NewStoreWithoutPointerRetries();
+        using var catalog = new SpeechModelCatalog(models, store, null);
+        using var held = new FileStream(
+            Path.Join(store.GetModelDirectory("model-a"), "active-bundle.json"), FileMode.Open, FileAccess.Read, FileShare.None);
+
+        // Act & Assert: the locked model degrades; the other one is unaffected
+        Assert.Equal(SpeechModelState.FailedOrCorrupt, catalog.GetState("model-a"));
+        Assert.False(catalog.IsUpdateAvailable("model-a"));
+        Assert.Empty(catalog.GetInstalledBundleNames("model-a"));
+        Assert.Equal(SpeechModelState.Downloaded, catalog.GetState("model-b"));
+    }
+
+    /// <summary>
     ///     Installs an older version of a model (a payload that differs from <see cref="FakeModelDescriptors.Payload"/>)
     ///     through a separate catalog sharing the given store.
     /// </summary>
@@ -544,6 +613,17 @@ public sealed class SpeechModelCatalogTests : IDisposable
     ///     Constructs a store rooted at this test's scratch directory.
     /// </summary>
     private SpeechModelStore NewStore() => new(new SpeechModelStoreOptions { RootPathOverride = _testRoot });
+
+    /// <summary>
+    ///     Constructs a store rooted at this test's scratch directory that gives up on a locked pointer immediately
+    ///     (no retry waits), so a persistently locked pointer fails fast and deterministically.
+    /// </summary>
+    private SpeechModelStore NewStoreWithoutPointerRetries() =>
+        new(
+            new SpeechModelStoreOptions { RootPathOverride = _testRoot },
+            TimeSpan.FromSeconds(5),
+            pointerReadDelays: [],
+            pointerReadSleep: _ => { });
 
     /// <summary>
     ///     Fake <see cref="IModelDownloadClient"/> that writes a fixed in-memory payload

@@ -52,6 +52,10 @@ the active one, so the update can then no longer be reversed without downloading
 of them. `--force` is only needed to repair a damaged installation: it removes the
 installed model (including the retained previous bundle) and downloads it again even when it is current.
 
+If another program (for example a virus scanner) keeps one model's `active-bundle.json` locked, `list-models` still
+lists every model and shows that one as `Unavailable (reason)` (and in JSON with `State` `FailedOrCorrupt` and the
+reason in `UnavailableReason`, which is `null` for every other model); try again shortly.
+
 ## Reference voices (Chatterbox Turbo)
 
 The `chatterbox-turbo-onnx-en` text-to-speech model clones a *reference voice*, so it needs at

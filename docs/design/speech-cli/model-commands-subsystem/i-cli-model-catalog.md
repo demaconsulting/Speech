@@ -22,7 +22,9 @@ CLI owns the seam instead, mirroring the pattern the demo application uses for t
 
 - **Enumerate()**: Returns a snapshot of every known model with its current install state. Never null and
   never throws; the list may be empty. An installed model whose current bundle changed since it was installed is
-  `Downloaded` with `SpeechModelDescriptor.IsUpdateAvailable` set; it stays loadable.
+  `Downloaded` with `SpeechModelDescriptor.IsUpdateAvailable` set; it stays loadable. A model whose install state
+  could not be read (a locked active-bundle pointer) is `FailedOrCorrupt` with `UnavailableReason` set, and does not
+  affect the other models.
 - **GetInstalledBundleNames(modelId)** and **GetCurrentBundleNames(modelId)**: The bundle names of the active
   installed copy of a model (empty when it is not installed or records none), and the bundle names the library
   currently publishes (the latest ones) for a known model. `list-models`/`model-info`/`download` use them to say

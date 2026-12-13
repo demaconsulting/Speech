@@ -4,8 +4,9 @@
 as an aligned table or as JSON.
 
 **Data Model**: A private options record holds the parsed role, the two state flags and the output format. A
-private row record carries the six JSON fields `Id`, `DisplayName`, `Role`, `State`, `LicenseName` and
-`UpdateAvailable` (a boolean, added without changing the existing members). The first five are the same fields
+private row record carries the seven JSON fields `Id`, `DisplayName`, `Role`, `State`, `LicenseName`,
+`UpdateAvailable` (a boolean) and `UnavailableReason` (a string, `null` for a normal model), the last two added
+without changing the existing members. The first five are the same fields
 the table shows (Id, Display Name, Role, State, License).
 
 **Key Methods**:
@@ -21,6 +22,10 @@ the table shows (Id, Display Name, Role, State, License).
 - In the table, the State column shows `Downloaded (update available)` for a model whose descriptor has
   `IsUpdateAvailable` set; the column width is computed from the displayed text. In JSON the `State` value stays
   `Downloaded` and `UpdateAvailable` is `true`.
+- A model whose install state could not be read (the descriptor's `UnavailableReason` is set, because its
+  active-bundle pointer stays locked) shows `Unavailable (reason)` in the State column and does not stop the other
+  models from being listed. In JSON its `State` is `FailedOrCorrupt` and `UnavailableReason` carries the reason. Such a
+  model is in the `missing` selection (it is not `Downloaded`), never in the `downloaded` one.
 - An empty result, whether the catalog is empty or a filter excluded everything, prints an explanatory "no
   models" line in table form rather than a header-only table.
 

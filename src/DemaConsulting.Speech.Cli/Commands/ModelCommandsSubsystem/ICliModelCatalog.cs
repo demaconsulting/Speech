@@ -48,7 +48,9 @@ internal interface ICliModelCatalog
     /// <remarks>
     ///     An installed model whose current bundle changed since it was installed is reported as
     ///     <see cref="SpeechModelState.Downloaded"/> with
-    ///     <see cref="SpeechModelDescriptor.IsUpdateAvailable"/> set.
+    ///     <see cref="SpeechModelDescriptor.IsUpdateAvailable"/> set. A model whose install state could not be
+    ///     read (a locked active-bundle pointer) is reported as <see cref="SpeechModelState.FailedOrCorrupt"/> with
+    ///     <see cref="SpeechModelDescriptor.UnavailableReason"/> set; it never fails the whole enumeration.
     /// </remarks>
     IReadOnlyList<SpeechModelDescriptor> Enumerate();
 

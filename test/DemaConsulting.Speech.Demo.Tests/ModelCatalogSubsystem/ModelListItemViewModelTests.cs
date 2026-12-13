@@ -197,6 +197,30 @@ public class ModelListItemViewModelTests
     }
 
     /// <summary>
+    ///     Proves that a model whose install state could not be read is shown as unavailable with its reason, and offers
+    ///     no download or update that would conflict with the unknown install.
+    /// </summary>
+    [Fact]
+    public void ModelListItemViewModel_Constructor_UnavailableDescriptor_ShowsReasonAndOffersNoDownload()
+    {
+        // Arrange & Act
+        var row = new ModelListItemViewModel(FakeSpeechModel.Descriptor(
+            "model-a", SpeechModelState.FailedOrCorrupt, unavailableReason: "pointer locked"));
+        var normal = new ModelListItemViewModel(FakeSpeechModel.Descriptor("model-b", SpeechModelState.FailedOrCorrupt));
+
+        // Assert
+        Assert.True(row.IsUnavailable);
+        Assert.Equal("pointer locked", row.UnavailableReason);
+        Assert.Equal("Unavailable", row.StatusText);
+        Assert.False(row.CanDownload);
+        Assert.True(row.HasFailureMessage);
+        Assert.Equal("pointer locked", row.FailureMessage);
+        Assert.False(normal.IsUnavailable);
+        Assert.Null(normal.UnavailableReason);
+        Assert.True(normal.CanDownload);
+    }
+
+    /// <summary>
     ///     Proves that changing the update-available flag announces the derived values.
     /// </summary>
     [Fact]

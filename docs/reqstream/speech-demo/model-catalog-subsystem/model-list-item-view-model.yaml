@@ -58,6 +58,18 @@ sections:
                   - ModelListItemViewModel_ActionText_UpdateVersusDownload
                   - ModelListItemViewModel_IsUpdateAvailable_Changed_NotifiesDerivedProperties
 
+              - id: SpeechDemo-Models-UnavailablePresentation
+                title: >-
+                  The ModelListItemViewModel shall present a model whose install state could not be
+                  read as unavailable, show the reason, and offer no download or update for it.
+                justification: |
+                  The model's real install state is unknown, so a download or update could conflict
+                  with it; the user must still see why the row is unavailable while the other rows
+                  keep working.
+                tests:
+                  - ModelListItemViewModel_Constructor_UnavailableDescriptor_ShowsReasonAndOffersNoDownload
+                  - ModelCatalogViewModel_DownloadAsync_UnavailableRow_DoesNotDownload
+
               - id: SpeechDemo-Models-ProgressVisibility
                 title: >-
                   The ModelListItemViewModel shall show a model row's progress bar only while

@@ -90,6 +90,22 @@ sections:
                   - SpeechModelCatalog_DownloadAsync_Upgrade_ClearsUpdateAvailable
                   - SpeechModelCatalog_DownloadAsync_UpgradeFails_StaysDownloadedWithUpdateAvailable
 
+              - id: Speech-Models-SpeechModelCatalog-EnumerationSurvivesLockedPointer
+                title: >-
+                  The SpeechModelCatalog class shall, when one model's active-bundle pointer is
+                  present but stays unreadable, still enumerate every known model: that model shall
+                  be reported as FailedOrCorrupt with the reason, the other models shall be
+                  described normally, and the catalog's state, update and installed-bundle queries
+                  shall not throw for it.
+                justification: |
+                  One locked file belonging to one model must not hide every other model from a
+                  settings page or a model listing. The model is neither reported as never
+                  installed (a host would offer a multi-gigabyte download) nor as loadable, and the
+                  reason tells the user why. The store itself keeps refusing to guess.
+                tests:
+                  - SpeechModelCatalog_Enumerate_OneModelPointerPersistentlyLocked_FlagsThatModelAndDescribesOthers
+                  - SpeechModelCatalog_Queries_PointerPersistentlyLocked_DoNotThrow
+
               - id: Speech-Models-SpeechModelCatalog-BundleNames
                 title: >-
                   The SpeechModelCatalog class shall list the bundles an installed model is running

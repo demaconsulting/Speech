@@ -240,7 +240,12 @@ inside the library but are not yet part of the public API; see the design docume
 **Locked pointer file.** Reading which bundle is active never waits for a writer, but if another program (a virus
 scanner, a backup tool) keeps `active-bundle.json` locked for more than about half a second, the store reports a
 `SpeechModelStoreException` (and a download reports `SpeechModelDownloadOutcome.IoFailure`) instead of guessing that
-the model is absent and falling back to an older bundle or downloading it again; try again shortly.
+the model is absent and falling back to an older bundle or downloading it again; try again shortly. This only affects
+that one model: `SpeechModelCatalog.Enumerate()` still lists every model and describes the locked one as
+`SpeechModelState.FailedOrCorrupt` with `SpeechModelDescriptor.UnavailableReason` set to the explanation (it is `null`
+for every other model), so a host can show the row as unavailable instead of offering a download.
+`SpeechModelCatalog.GetState` reports `FailedOrCorrupt` for it, `IsUpdateAvailable` is `false` and
+`GetInstalledBundleNames` is empty; `SpeechModelStore.IsInstalled` and `GetCurrentDirectory` still throw for it.
 
 **Crash safety.** The pointer's bytes are flushed to disk before it is switched, but the rename is not forced to disk
 (no directory fsync). After a power loss at the worst moment, the model can fall back to an older-layout install or read

@@ -45,6 +45,32 @@ public sealed record SpeechModelDescriptor
     ///     not <see cref="SpeechModelState.Downloaded"/>: only an installed model can have an update.
     /// </exception>
     public SpeechModelDescriptor(ISpeechModel model, SpeechModelState state, bool isUpdateAvailable)
+        : this(model, state, isUpdateAvailable, unavailableReason: null)
+    {
+    }
+
+    /// <summary>
+    ///     Initializes a new instance of the <see cref="SpeechModelDescriptor"/> record, optionally flagging that the
+    ///     model's install state could not be determined (for example its active-bundle pointer is persistently locked).
+    /// </summary>
+    /// <param name="model">The model this descriptor describes. Must not be null.</param>
+    /// <param name="state">The model's install state at the moment this descriptor was built.</param>
+    /// <param name="isUpdateAvailable">
+    ///     <see langword="true"/> when the model is installed (and loadable) but an upgrade is available. Only valid
+    ///     together with <see cref="SpeechModelState.Downloaded"/>.
+    /// </param>
+    /// <param name="unavailableReason">
+    ///     Why the model's install state could not be determined, or <see langword="null"/> when it could. Only valid
+    ///     with a state other than <see cref="SpeechModelState.Downloaded"/> and without an update flag.
+    /// </param>
+    /// <exception cref="ArgumentNullException">Thrown when <paramref name="model"/> is <see langword="null"/>.</exception>
+    /// <exception cref="ArgumentException">
+    ///     Thrown when <paramref name="isUpdateAvailable"/> is <see langword="true"/> and <paramref name="state"/> is
+    ///     not <see cref="SpeechModelState.Downloaded"/>, when <paramref name="unavailableReason"/> is empty or white
+    ///     space, or when it is given together with <see cref="SpeechModelState.Downloaded"/> or an update flag.
+    /// </exception>
+    /// <remarks>Kept as its own overload (not an optional parameter) so already-compiled callers keep binding to the shorter ones.</remarks>
+    public SpeechModelDescriptor(ISpeechModel model, SpeechModelState state, bool isUpdateAvailable, string? unavailableReason)
     {
         ArgumentNullException.ThrowIfNull(model);
 
@@ -56,9 +82,19 @@ public sealed record SpeechModelDescriptor
                 nameof(isUpdateAvailable));
         }
 
+        // A model whose state could not be read is neither installed nor updatable; an empty reason would hide the cause
+        if (unavailableReason is not null
+            && (string.IsNullOrWhiteSpace(unavailableReason) || isUpdateAvailable || state == SpeechModelState.Downloaded))
+        {
+            throw new ArgumentException(
+                "An unavailable reason must be non-blank and cannot accompany a Downloaded state or an update flag.",
+                nameof(unavailableReason));
+        }
+
         Model = model;
         State = state;
         IsUpdateAvailable = isUpdateAvailable;
+        UnavailableReason = unavailableReason;
     }
 
     /// <summary>Gets the model this descriptor describes.</summary>
@@ -75,6 +111,19 @@ public sealed record SpeechModelDescriptor
     ///     Always <see langword="false"/> for a descriptor built with the two-argument constructor.
     /// </summary>
     public bool IsUpdateAvailable { get; }
+
+    /// <summary>
+    ///     Gets why this model's install state could not be determined (for example <c>"the active-bundle pointer ...
+    ///     could not be read"</c> while another program keeps it locked), or <see langword="null"/> when it could.
+    /// </summary>
+    /// <remarks>
+    ///     When set, <see cref="State"/> is <see cref="SpeechModelState.FailedOrCorrupt"/> (the model is not known to be
+    ///     loadable and is not reported as never installed) and <see cref="IsUpdateAvailable"/> is
+    ///     <see langword="false"/>. It describes this one model only: the other models of the same
+    ///     <see cref="SpeechModelCatalog.Enumerate"/> snapshot are unaffected. Always <see langword="null"/> for a descriptor
+    ///     built with the two- or three-argument constructor.
+    /// </remarks>
+    public string? UnavailableReason { get; }
 
     /// <summary>Gets the model's stable identifier. Equivalent to <c>Model.Id</c>.</summary>
     public string Id => Model.Id;
@@ -98,13 +147,13 @@ public sealed record SpeechModelDescriptor
     /// <returns>
     ///     <see langword="true"/> when <paramref name="other"/> is not null, holds the same <see cref="Model"/>
     ///     instance (reference identity, regardless of any equality the model type defines) and has the same
-    ///     <see cref="State"/> and <see cref="IsUpdateAvailable"/> flag; otherwise <see langword="false"/>.
+    ///     <see cref="State"/>, <see cref="IsUpdateAvailable"/> flag and <see cref="UnavailableReason"/>; otherwise <see langword="false"/>.
     /// </returns>
     public bool Equals(SpeechModelDescriptor? other) =>
         other is not null && ReferenceEquals(Model, other.Model) && State == other.State
-        && IsUpdateAvailable == other.IsUpdateAvailable;
+        && IsUpdateAvailable == other.IsUpdateAvailable && string.Equals(UnavailableReason, other.UnavailableReason, StringComparison.Ordinal);
 
     /// <summary>Returns a hash code consistent with <see cref="Equals(SpeechModelDescriptor?)"/>.</summary>
-    /// <returns>A hash code combining the model's reference identity, the state and the update flag.</returns>
-    public override int GetHashCode() => HashCode.Combine(RuntimeHelpers.GetHashCode(Model), State, IsUpdateAvailable);
+    /// <returns>A hash code combining the model's reference identity, the state, the update flag and the unavailable reason.</returns>
+    public override int GetHashCode() => HashCode.Combine(RuntimeHelpers.GetHashCode(Model), State, IsUpdateAvailable, UnavailableReason);
 }

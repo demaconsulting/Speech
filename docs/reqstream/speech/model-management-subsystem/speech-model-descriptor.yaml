@@ -95,3 +95,19 @@ sections:
                   - SpeechModelDescriptor_TwoArgConstructor_IsUpdateAvailableFalse
                   - SpeechModelDescriptor_UpdateAvailableWithNonDownloadedState_Throws
                   - SpeechModelDescriptor_Equality_IncludesUpdateAvailable
+
+              - id: Speech-Models-SpeechModelDescriptor-UnavailableReason
+                title: >-
+                  The SpeechModelDescriptor class shall optionally carry the reason a model's
+                  install state could not be determined, absent unless stated when it is built,
+                  rejecting a blank reason or one combined with a Downloaded state or an update
+                  flag, and shall include it when comparing descriptors.
+                justification: |
+                  A model whose install state cannot be read must be reported honestly, with the
+                  cause, instead of failing the whole catalog; a reason that contradicts an
+                  installed state would mislead a host, and an unchanged reason must compare equal
+                  so hosts can detect a change between enumerations. The member is additive: the
+                  state set is unchanged and existing constructors keep their meaning.
+                tests:
+                  - SpeechModelDescriptor_UnavailableReason_ConstructorAndEquality_CarriesReason
+                  - SpeechModelDescriptor_UnavailableReason_InvalidCombination_ThrowsArgumentException

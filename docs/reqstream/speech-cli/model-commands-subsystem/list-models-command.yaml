@@ -79,6 +79,21 @@ sections:
                 tests:
                   - ListModelsCommand_Run_FormatJson_IncludesUpdateAvailableFlag
 
+              - id: SpeechCli-ModelCommands-ListModelsUnavailable
+                title: >-
+                  The tool shall, for a model whose install state could not be read (for example
+                  its active-bundle pointer is locked by another program), show the model in the
+                  `list-models` table as `Unavailable (reason)` and add a nullable
+                  `UnavailableReason` member to each model in the JSON output, while still listing
+                  every other model.
+                justification: |
+                  One unreadable model must not make the whole listing fail, and an operator needs
+                  the reason. The JSON member is additive (null for a normal model) so existing
+                  consumers keep working, and the `State` value stays one of the library's states.
+                tests:
+                  - ListModelsCommand_Run_UnavailableModel_TableShowsUnavailableWithReasonAndOtherModels
+                  - ListModelsCommand_Run_UnavailableModel_JsonIncludesUnavailableReason
+
               - id: SpeechCli-ModelCommands-ListModelsRoleValidation
                 title: >-
                   The tool shall reject a `list-models` invocation whose `--role` value is

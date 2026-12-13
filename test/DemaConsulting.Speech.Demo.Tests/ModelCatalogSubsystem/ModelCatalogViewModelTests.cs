@@ -1551,6 +1551,32 @@ public class ModelCatalogViewModelTests
     }
 
     /// <summary>
+    ///     Proves that an unavailable model's row does not start a download when asked, while the other rows still list
+    ///     and download normally.
+    /// </summary>
+    [Fact]
+    public async Task ModelCatalogViewModel_DownloadAsync_UnavailableRow_DoesNotDownload()
+    {
+        // Arrange: one model with an unreadable install state beside a normal one
+        var service = Service(
+            FakeSpeechModel.Descriptor("model-a", SpeechModelState.FailedOrCorrupt, unavailableReason: "pointer locked"),
+            FakeSpeechModel.Descriptor("model-b", SpeechModelState.Downloaded));
+        var viewModel = new ModelCatalogViewModel(service);
+        var row = viewModel.Models[0];
+
+        // Act
+        await viewModel.DownloadAsync(row, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(2, viewModel.Models.Count);
+        Assert.True(row.IsUnavailable);
+        Assert.Equal("pointer locked", row.FailureMessage);
+        Assert.Equal(SpeechModelState.FailedOrCorrupt, row.State);
+        await service.DidNotReceive().DownloadAsync(
+            Arg.Any<string>(), Arg.Any<IProgress<SpeechModelDownloadProgress>?>(), Arg.Any<CancellationToken>());
+    }
+
+    /// <summary>
     ///     Proves that a failed update leaves the still-installed row usable with its update
     ///     still offered and an explanatory message, rather than marking it failed.
     /// </summary>

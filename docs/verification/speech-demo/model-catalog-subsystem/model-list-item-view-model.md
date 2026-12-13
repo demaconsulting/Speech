@@ -68,6 +68,16 @@ the downloading state.
 **Expected**: The button caption is `Download` for the missing row and `Update` for the out-of-date one; while the
 update runs the caption reads `Updating` and no further download is offered.
 
+##### ModelListItemViewModel_Constructor_UnavailableDescriptor_ShowsReasonAndOffersNoDownload
+
+**Scenario**: A row is built from a descriptor that carries an unavailable reason, beside a plain
+`FailedOrCorrupt` row. The catalog view model is then asked to download the unavailable row
+(`ModelCatalogViewModel_DownloadAsync_UnavailableRow_DoesNotDownload`) while another model is listed.
+
+**Expected**: The row reads `Unavailable`, carries the reason as `UnavailableReason` and in the failure message, and
+offers no download, while the plain `FailedOrCorrupt` row still offers a retry; no download is started, the other row
+is still listed and the unavailable row keeps its state.
+
 ##### ModelListItemViewModel_IsUpdateAvailable_Changed_NotifiesDerivedProperties
 
 **Scenario**: An installed row's update-available flag is set.

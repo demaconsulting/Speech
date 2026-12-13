@@ -2,9 +2,9 @@ package SpeechDemo_ModelListItemViewModel {
     private import SoftwareItemMetadata::*;
 
     part def ModelListItemViewModel {
-        doc /* One catalog row: a model's identity and role, its install state, whether an update is available, its
-             * download progress, and its failure explanation, plus the derived captions and enablement values the row
-             * displays. */
+        doc /* One catalog row: a model's identity and role, its install state, whether an update is available or the
+             * install state could not be read, its download progress, and its failure explanation, plus the derived
+             * captions and enablement values the row displays. */
 
         metadata info : SoftwareInfo {
             sourceFiles = ("src/DemaConsulting.Speech.Demo/ModelCatalogSubsystem/ModelListItemViewModel.cs");

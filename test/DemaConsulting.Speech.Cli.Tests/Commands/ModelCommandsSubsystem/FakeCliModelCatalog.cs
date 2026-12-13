@@ -119,6 +119,20 @@ internal sealed class FakeCliModelCatalog : ICliModelCatalog
         return this;
     }
 
+    /// <summary>
+    ///     Adds or replaces a model descriptor flagged as unavailable (its install state could not be read).
+    /// </summary>
+    /// <param name="model">The model to enumerate.</param>
+    /// <param name="reason">Why the model's install state could not be read.</param>
+    /// <returns>This fake, for chaining.</returns>
+    public FakeCliModelCatalog WithUnavailableModel(ISpeechModel model, string reason)
+    {
+        _descriptors[model.Id] = new SpeechModelDescriptor(model, SpeechModelState.FailedOrCorrupt, false, reason);
+        _installedBundles[model.Id] = [];
+        _currentBundles[model.Id] = [];
+        return this;
+    }
+
     /// <summary>The installed bundle names per model id.</summary>
     private readonly Dictionary<string, IReadOnlyList<string>> _installedBundles = new(StringComparer.Ordinal);
 

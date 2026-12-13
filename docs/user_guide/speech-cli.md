@@ -130,6 +130,9 @@ A model's published files can change under the same model id (for example the Ko
 `kokoro-en-v1.0-int8-b1` bundle to `kokoro-en-v1.0-int8-b2`). `speech-cli list-models` shows an installed model that
 was installed from older files as `Downloaded (update available)`; with `--format json` each model carries a boolean
 `UpdateAvailable` member (the `State` value stays `Downloaded`, and `--state downloaded` still includes the model).
+A model whose install state cannot be read (another program keeps its `active-bundle.json` locked) does not stop the
+listing: it is shown as `Unavailable (reason)` (in JSON its `State` is `FailedOrCorrupt` and its `UnavailableReason`
+member holds the reason; the member is `null` for every other model). Try again shortly.
 `speech-cli model-info <modelId>` prints the `Installed Bundle` and, when an update is available, the `Current Bundle`.
 
 Run `speech-cli download <modelId>` to upgrade such a model. No `--force` is needed: the command prints

@@ -236,18 +236,31 @@ public sealed class SpeechModelCatalog : IDisposable
     ///     model list this catalog was constructed with, in the same order. Empty when no models
     ///     are known.
     /// </returns>
-    /// <remarks>Never throws; a missing/unreadable store manifest degrades to an honest state, not an error.</remarks>
+    /// <remarks>
+    ///     Never throws; a missing/unreadable store manifest degrades to an honest state, not an error. A model whose
+    ///     active-bundle pointer is present but stays unreadable (for example locked by another program) does not fail
+    ///     the enumeration: that one model is reported as <see cref="SpeechModelState.FailedOrCorrupt"/> with
+    ///     <see cref="SpeechModelDescriptor.UnavailableReason"/> set, and every other model is described normally.
+    /// </remarks>
     public IReadOnlyList<SpeechModelDescriptor> Enumerate() =>
         _knownModels
             .Select(model =>
             {
                 // The update flag is only meaningful (and only allowed by the descriptor) for a Downloaded state,
-                // so derive both from one state read to keep the snapshot self-consistent
-                var state = GetState(model.Id);
-                return new SpeechModelDescriptor(
-                    model,
-                    state,
-                    state == SpeechModelState.Downloaded && _store.IsOutdated(model.Id, model.DownloadDescriptor));
+                // so derive both from one state read to keep the snapshot self-consistent. A locked pointer fails
+                // only this model, so catch it per model rather than letting it fail the whole snapshot.
+                try
+                {
+                    var state = GetStateCore(model.Id);
+                    return new SpeechModelDescriptor(
+                        model,
+                        state,
+                        state == SpeechModelState.Downloaded && _store.IsOutdated(model.Id, model.DownloadDescriptor));
+                }
+                catch (SpeechModelStoreException ex)
+                {
+                    return new SpeechModelDescriptor(model, SpeechModelState.FailedOrCorrupt, false, ex.Message);
+                }
             })
             .ToList();
 
@@ -272,7 +285,20 @@ public sealed class SpeechModelCatalog : IDisposable
     {
         _store.GetModelDirectory(modelId);
         var model = FindModel(modelId);
-        return model is not null && _store.IsOutdated(modelId, model.DownloadDescriptor);
+        if (model is null)
+        {
+            return false;
+        }
+
+        try
+        {
+            return _store.IsOutdated(modelId, model.DownloadDescriptor);
+        }
+        catch (SpeechModelStoreException)
+        {
+            // A locked pointer means this model's install cannot be told apart; it offers no update (see Enumerate)
+            return false;
+        }
     }
 
     /// <summary>
@@ -281,8 +307,22 @@ public sealed class SpeechModelCatalog : IDisposable
     /// <param name="modelId">The model identifier to query.</param>
     /// <returns>The installed bundle names, sorted ordinally; empty when the model is not installed or has none.</returns>
     /// <exception cref="ArgumentException">Thrown when <paramref name="modelId"/> is null, empty, or not a valid directory name.</exception>
-    /// <remarks>Delegates to <see cref="SpeechModelStore.GetInstalledBundleNames"/>; never throws for ordinary storage state.</remarks>
-    public IReadOnlyList<string> GetInstalledBundleNames(string modelId) => _store.GetInstalledBundleNames(modelId);
+    /// <remarks>
+    ///     Delegates to <see cref="SpeechModelStore.GetInstalledBundleNames"/>; never throws for ordinary storage state.
+    ///     A model whose active-bundle pointer is present but stays unreadable reports no bundle names rather than
+    ///     throwing (see <see cref="Enumerate"/>, which reports the reason).
+    /// </remarks>
+    public IReadOnlyList<string> GetInstalledBundleNames(string modelId)
+    {
+        try
+        {
+            return _store.GetInstalledBundleNames(modelId);
+        }
+        catch (SpeechModelStoreException)
+        {
+            return [];
+        }
+    }
 
     /// <summary>
     ///     Lists the bundles a known model's current download descriptor declares - the latest ones a download would
@@ -335,11 +375,36 @@ public sealed class SpeechModelCatalog : IDisposable
     ///     a <see cref="DownloadAsync"/> call for <paramref name="modelId"/> is currently in flight on this catalog
     ///     instance; otherwise <see cref="SpeechModelState.FailedOrCorrupt"/> when this
     ///     catalog instance most recently observed a failed attempt for it; otherwise
-    ///     <see cref="SpeechModelState.NotDownloaded"/>.
+    ///     <see cref="SpeechModelState.NotDownloaded"/>. A model whose active-bundle pointer is present but
+    ///     stays unreadable (see <see cref="SpeechModelStore.IsInstalled"/>) reports
+    ///     <see cref="SpeechModelState.FailedOrCorrupt"/>: it is neither known to be installed nor never installed.
     /// </returns>
     /// <exception cref="ArgumentException">Thrown when <paramref name="modelId"/> is null, empty, or not a valid directory name.</exception>
-    /// <remarks>Never throws for an honest state query; only argument validation can fail.</remarks>
+    /// <remarks>
+    ///     Never throws for an honest state query; only argument validation can fail. Use <see cref="Enumerate"/> to
+    ///     also learn the reason a model is unavailable.
+    /// </remarks>
     public SpeechModelState GetState(string modelId)
+    {
+        try
+        {
+            return GetStateCore(modelId);
+        }
+        catch (SpeechModelStoreException)
+        {
+            return SpeechModelState.FailedOrCorrupt;
+        }
+    }
+
+    /// <summary>
+    ///     Determines a single model id's current install state, letting a locked active-bundle pointer's
+    ///     <see cref="SpeechModelStoreException"/> reach the caller so <see cref="Enumerate"/> can report its reason.
+    /// </summary>
+    /// <param name="modelId">The model identifier to query.</param>
+    /// <returns>The state, as described on <see cref="GetState"/>.</returns>
+    /// <exception cref="ArgumentException">Thrown when <paramref name="modelId"/> is null, empty, or not a valid directory name.</exception>
+    /// <exception cref="SpeechModelStoreException">Thrown when the model's active-bundle pointer exists but stays unreadable.</exception>
+    private SpeechModelState GetStateCore(string modelId)
     {
         // Validate modelId the same way the store does, so an invalid id fails the same way for
         // every catalog member rather than silently reporting NotDownloaded for a typo'd id.

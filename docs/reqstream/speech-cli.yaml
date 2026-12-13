@@ -690,6 +690,7 @@ sections:
           - SpeechCli-ModelCommands-SynthesisModelAudioFormatRoleRefusal
           - SpeechCli-ModelCommands-ListModelsUpdateAvailable
           - SpeechCli-ModelCommands-ListModelsUpdateAvailableJson
+          - SpeechCli-ModelCommands-ListModelsUnavailable
           - SpeechCli-ModelCommands-UpdateAvailableEnumeration
           - SpeechCli-ModelCommands-UpdateAvailableReporting
         tests:

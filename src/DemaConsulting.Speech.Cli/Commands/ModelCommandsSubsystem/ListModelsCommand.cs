@@ -202,10 +202,18 @@ internal static class ListModelsCommand
 
     /// <summary>
     ///     Gets the table's state text: the state name, suffixed with <c>(update available)</c>
-    ///     for an installed model whose current bundle has changed.
+    ///     for an installed model whose current bundle has changed, or <c>Unavailable (reason)</c>
+    ///     for a model whose install state could not be read.
     /// </summary>
-    private static string FormatState(SpeechModelDescriptor descriptor) =>
-        descriptor.IsUpdateAvailable ? $"{descriptor.State} (update available)" : descriptor.State.ToString();
+    private static string FormatState(SpeechModelDescriptor descriptor)
+    {
+        if (descriptor.UnavailableReason is { } reason)
+        {
+            return $"Unavailable ({reason})";
+        }
+
+        return descriptor.IsUpdateAvailable ? $"{descriptor.State} (update available)" : descriptor.State.ToString();
+    }
 
     /// <summary>
     ///     Writes the given descriptors as an indented JSON array.
@@ -219,7 +227,8 @@ internal static class ListModelsCommand
                 descriptor.Role.ToString(),
                 descriptor.State.ToString(),
                 descriptor.LicenseName,
-                descriptor.IsUpdateAvailable))
+                descriptor.IsUpdateAvailable,
+                descriptor.UnavailableReason))
             .ToList();
 
         context.WriteLine(JsonSerializer.Serialize(rows, JsonOptions));
@@ -241,6 +250,6 @@ internal static class ListModelsCommand
     /// <summary>The parsed <c>list-models</c> flags.</summary>
     private sealed record ListModelsOptions(SpeechModelRole? Role, bool MissingOnly, bool DownloadedOnly, OutputFormat Format);
 
-    /// <summary>One JSON-serializable model row: Id, DisplayName, Role, State, LicenseName, UpdateAvailable.</summary>
-    private sealed record ModelRow(string Id, string DisplayName, string Role, string State, string LicenseName, bool UpdateAvailable);
+    /// <summary>One JSON-serializable model row: Id, DisplayName, Role, State, LicenseName, UpdateAvailable, UnavailableReason (null unless the install state could not be read).</summary>
+    private sealed record ModelRow(string Id, string DisplayName, string Role, string State, string LicenseName, bool UpdateAvailable, string? UnavailableReason);
 }

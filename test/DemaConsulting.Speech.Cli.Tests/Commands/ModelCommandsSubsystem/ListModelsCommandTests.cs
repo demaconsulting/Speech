@@ -196,6 +196,78 @@ public sealed class ListModelsCommandTests
     }
 
     /// <summary>
+    ///     Test that a model whose install state could not be read is listed as
+    ///     <c>Unavailable (reason)</c> in the table without hiding the other models.
+    /// </summary>
+    [Fact]
+    public void ListModelsCommand_Run_UnavailableModel_TableShowsUnavailableWithReasonAndOtherModels()
+    {
+        // Arrange
+        var catalog = new FakeCliModelCatalog()
+            .WithUnavailableModel(new FakeSpeechModel("model-locked"), "pointer locked: try again shortly")
+            .WithModel(new FakeSpeechModel("model-installed"), SpeechModelState.Downloaded);
+        var originalOut = Console.Out;
+        try
+        {
+            using var writer = new StringWriter();
+            Console.SetOut(writer);
+            using var context = Context.Create(["list-models"]);
+
+            // Act
+            ListModelsCommand.Run(context, catalog);
+
+            // Assert
+            var output = writer.ToString();
+            Assert.Contains("Unavailable (pointer locked: try again shortly)", output);
+            Assert.Contains("model-installed", output);
+            Assert.Contains("Downloaded", output);
+            Assert.Equal(0, context.ExitCode);
+        }
+        finally
+        {
+            Console.SetOut(originalOut);
+        }
+    }
+
+    /// <summary>
+    ///     Test that the JSON output carries an <c>UnavailableReason</c> member: the reason for an unavailable model
+    ///     and <see langword="null"/> for a normal one.
+    /// </summary>
+    [Fact]
+    public void ListModelsCommand_Run_UnavailableModel_JsonIncludesUnavailableReason()
+    {
+        // Arrange
+        var catalog = new FakeCliModelCatalog()
+            .WithUnavailableModel(new FakeSpeechModel("model-locked"), "pointer locked")
+            .WithModel(new FakeSpeechModel("model-installed"), SpeechModelState.Downloaded);
+        var originalOut = Console.Out;
+        try
+        {
+            using var writer = new StringWriter();
+            Console.SetOut(writer);
+            using var context = Context.Create(["list-models", "--format", "json"]);
+
+            // Act
+            ListModelsCommand.Run(context, catalog);
+
+            // Assert
+            using var document = System.Text.Json.JsonDocument.Parse(writer.ToString());
+            var rows = document.RootElement.EnumerateArray().ToList();
+            Assert.Equal(2, rows.Count);
+            var locked = rows.Single(row => row.GetProperty("Id").GetString() == "model-locked");
+            Assert.Equal("FailedOrCorrupt", locked.GetProperty("State").GetString());
+            Assert.Equal("pointer locked", locked.GetProperty("UnavailableReason").GetString());
+            var installed = rows.Single(row => row.GetProperty("Id").GetString() == "model-installed");
+            Assert.Equal("Downloaded", installed.GetProperty("State").GetString());
+            Assert.Equal(System.Text.Json.JsonValueKind.Null, installed.GetProperty("UnavailableReason").ValueKind);
+        }
+        finally
+        {
+            Console.SetOut(originalOut);
+        }
+    }
+
+    /// <summary>
     ///     Test that an empty catalog with the default format prints an honest "no models" message
     ///     rather than an empty table or a crash.
     /// </summary>

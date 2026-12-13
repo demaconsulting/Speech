@@ -130,8 +130,9 @@ sections:
             title: >-
               The ModelManagementSubsystem shall never mistake an active-bundle pointer that is
               present but temporarily or persistently unreadable for an absent one: it shall retry
-              briefly, then report a clear error (a failed download result for a download) rather
-              than fall back to an older install or to "not installed".
+              briefly, then report a clear error (a failed download result for a download, an
+              unavailable reason for that one model in an enumeration) rather than fall back to an
+              older install or to "not installed".
             justification: |
               Silently falling back would load an older bundle or re-download a multi-gigabyte
               model that is installed, which is worse than a clear, retryable error.
@@ -139,10 +140,13 @@ sections:
               - Speech-Models-SpeechModelStore-PointerReadRetriesTransientFailures
               - Speech-Models-SpeechModelStore-PointerNeverMistakenForAbsent
               - Speech-Models-SpeechModelDownloader-PointerLockedReportsIoFailure
+              - Speech-Models-SpeechModelCatalog-EnumerationSurvivesLockedPointer
+              - Speech-Models-SpeechModelDescriptor-UnavailableReason
             tests:
               - SpeechModelStore_ResolveActive_PointerTransientlyLocked_ReadsPointerAfterRetry
               - SpeechModelStore_ResolveActive_PointerPersistentlyLocked_ThrowsClearExceptionAndIsNeverAbsent
               - SpeechModelDownloader_DownloadAsync_PointerPersistentlyLocked_ReturnsIoFailureWithoutDownloading
+              - SpeechModelCatalog_Enumerate_OneModelPointerPersistentlyLocked_FlagsThatModelAndDescribesOthers
 
           - id: Speech-Models-CrossProcessWriterSerialization
             title: >-

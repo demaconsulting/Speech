@@ -41,6 +41,7 @@ sections:
               - SpeechDemo-Models-RowDescriptorRequired
               - SpeechDemo-Models-StateChangeAnnouncement
               - SpeechDemo-Models-StatePresentation
+              - SpeechDemo-Models-UnavailablePresentation
               - SpeechDemo-Models-LibraryDownloadDelegation
             tests:
               - ModelCatalogViewModel_Constructor_PopulatedCatalog_BuildsOneRowPerModel

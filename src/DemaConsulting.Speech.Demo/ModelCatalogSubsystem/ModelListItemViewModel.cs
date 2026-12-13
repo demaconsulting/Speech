@@ -89,8 +89,21 @@ public sealed partial class ModelListItemViewModel : ObservableObject
     ///     may be requested again to update it.
     /// </remarks>
     public bool CanDownload =>
-        State is SpeechModelState.NotDownloaded or SpeechModelState.FailedOrCorrupt
-        || (State == SpeechModelState.Downloaded && IsUpdateAvailable);
+        !IsUnavailable
+        && (State is SpeechModelState.NotDownloaded or SpeechModelState.FailedOrCorrupt
+            || (State == SpeechModelState.Downloaded && IsUpdateAvailable));
+
+    /// <summary>
+    ///     Gets why this model's install state could not be read when the catalog reported it (for example a locked
+    ///     active-bundle pointer), or <see langword="null"/> when it could.
+    /// </summary>
+    public string? UnavailableReason { get; }
+
+    /// <summary>
+    ///     Gets a value indicating whether the catalog could not determine this model's install state; such a row
+    ///     offers no download or update, because the install's real state is unknown.
+    /// </summary>
+    public bool IsUnavailable => UnavailableReason is not null;
 
     /// <summary>
     ///     Gets the caption of the row's download button: <c>Update</c> for an installed model
@@ -106,14 +119,25 @@ public sealed partial class ModelListItemViewModel : ObservableObject
     /// <summary>
     ///     Gets the human-readable description of this model's current state.
     /// </summary>
-    public string StatusText => State switch
+    public string StatusText
     {
-        SpeechModelState.NotDownloaded => "Not downloaded",
-        SpeechModelState.Downloading => IsUpdateAvailable ? "Updating" : "Downloading",
-        SpeechModelState.Downloaded => IsUpdateAvailable ? "Installed (update available)" : "Installed",
-        SpeechModelState.FailedOrCorrupt => "Failed or corrupt",
-        _ => State.ToString(),
-    };
+        get
+        {
+            if (IsUnavailable)
+            {
+                return "Unavailable";
+            }
+
+            return State switch
+            {
+                SpeechModelState.NotDownloaded => "Not downloaded",
+                SpeechModelState.Downloading => IsUpdateAvailable ? "Updating" : "Downloading",
+                SpeechModelState.Downloaded => IsUpdateAvailable ? "Installed (update available)" : "Installed",
+                SpeechModelState.FailedOrCorrupt => "Failed or corrupt",
+                _ => State.ToString(),
+            };
+        }
+    }
 
     /// <summary>
     ///     Initializes a new instance of the <see cref="ModelListItemViewModel"/> class from a
@@ -135,5 +159,9 @@ public sealed partial class ModelListItemViewModel : ObservableObject
         Role = descriptor.Role;
         State = descriptor.State;
         IsUpdateAvailable = descriptor.IsUpdateAvailable;
+        UnavailableReason = descriptor.UnavailableReason;
+
+        // The row's existing failure line shows the reason, so the user sees why the model is unavailable
+        FailureMessage = descriptor.UnavailableReason;
     }
 }

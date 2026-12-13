@@ -17,7 +17,8 @@ package Speech_SpeechModelCatalog {
              * orchestrates downloading a known model by id through SpeechModelDownloader, layering
              * Downloading/FailedOrCorrupt tracking scoped to one catalog instance's lifetime on top of the store's
              * bare installed/not-installed state, and reporting an available update (IsUpdateAvailable,
-             * GetInstalledBundleNames, GetCurrentBundleNames) while an outdated model stays Downloaded. */
+             * GetInstalledBundleNames, GetCurrentBundleNames) while an outdated model stays Downloaded; a model whose
+             * active-bundle pointer stays unreadable is reported per model as FailedOrCorrupt with a reason. */
 
         metadata info : SoftwareInfo {
             sourceFiles = ("src/DemaConsulting.Speech/ModelManagementSubsystem/SpeechModelCatalog.cs");

@@ -83,3 +83,12 @@ instance and state yield equal descriptors with consistent hash codes.
 ##### The update flag takes part in equality and hash codes
 
 **Test**: `SpeechModelDescriptor_Equality_IncludesUpdateAvailable`
+
+##### The unavailable reason is carried, validated and part of equality
+
+**Tests**: `SpeechModelDescriptor_UnavailableReason_ConstructorAndEquality_CarriesReason`,
+`SpeechModelDescriptor_UnavailableReason_InvalidCombination_ThrowsArgumentException`
+
+The four-argument constructor exposes the reason (the shorter constructors leave it `null`), descriptors differing
+only in the reason are not equal, and a blank reason or one combined with `Downloaded` or an update flag is an
+`ArgumentException`.
