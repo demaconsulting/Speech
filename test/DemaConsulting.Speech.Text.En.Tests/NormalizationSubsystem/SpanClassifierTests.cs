@@ -203,6 +203,43 @@ public sealed class SpanClassifierTests
         Assert.Throws<OperationCanceledException>(() => SpanClassifier.Classify(text, cancellation.Token));
     }
 
+    /// <summary>Proves the cancellation token is checked at entry, even for a short text, and while scanning one very long chunk.</summary>
+    /// <param name="text">The text.</param>
+    [Theory]
+    [InlineData("a")]
+    [InlineData("long")]
+    public void SpanClassifier_Classify_CanceledTokenAtEntryOrInALongChunk_ThrowsOperationCanceledException(string text)
+    {
+        // Arrange: a one-character text, and one chunk of 200,000 characters with no white space
+        var view = text == "long" ? new string('x', 200_000) : text;
+        using var cancellation = new CancellationTokenSource();
+        cancellation.Cancel();
+
+        // Act / Assert
+        Assert.Throws<OperationCanceledException>(() => SpanClassifier.Classify(view, cancellation.Token));
+    }
+
+    /// <summary>Proves a long chunk of ellipses (a...a...a...) is split in linear time, each ellipsis a piece of its own, and that a web address keeps its ellipsis.</summary>
+    [Fact]
+    public void SpanClassifier_Classify_LongChunkOfEllipses_IsLinearAndSplitsEachEllipsis()
+    {
+        // Arrange
+        const int count = 100_000;
+        var text = string.Concat(Enumerable.Repeat("a...", count)) + "a";
+        var stopwatch = System.Diagnostics.Stopwatch.StartNew();
+
+        // Act
+        var pieces = SpanClassifier.Classify(text, CancellationToken.None);
+        stopwatch.Stop();
+
+        // Assert: count words and count ellipses; a quadratic scan again of the rest of the chunk would take minutes
+        Assert.Equal((2 * count) + 1, pieces.Count);
+        Assert.Equal(count, pieces.Count(piece => piece.Shape == PieceShape.Symbol));
+        Assert.True(stopwatch.Elapsed < TimeSpan.FromSeconds(10), $"took {stopwatch.Elapsed}");
+        Assert.DoesNotContain(SpanClassifier.Classify("www.example...com/x", CancellationToken.None), piece => piece.Shape == PieceShape.Symbol);
+        Assert.DoesNotContain(SpanClassifier.Classify("a...b www.x...y", CancellationToken.None).Skip(3), piece => piece.Shape == PieceShape.Symbol);
+    }
+
     /// <summary>Proves a null text is rejected.</summary>
     [Fact]
     public void SpanClassifier_Classify_NullText_ThrowsArgumentNullException()

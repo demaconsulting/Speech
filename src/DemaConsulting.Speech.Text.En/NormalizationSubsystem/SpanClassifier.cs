@@ -156,6 +156,9 @@ internal static class SpanClassifier
     /// <summary>The number of chunks between two cancellation checks.</summary>
     internal const int CancellationCheckInterval = 256;
 
+    /// <summary>The number of characters of one very long chunk after which the cancellation token is checked again.</summary>
+    private const int CharacterCheckInterval = 4096;
+
     /// <summary>The bits of the separators found between digit groups.</summary>
     [Flags]
     private enum Separators
@@ -199,7 +202,8 @@ internal static class SpanClassifier
     internal static List<Piece> Classify(string view, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(view);
-        var pieces = new List<Piece>((view.Length / 4) + 1);
+        cancellationToken.ThrowIfCancellationRequested();
+        var pieces = new List<Piece>();
         var chunks = 0;
         var i = 0;
         while (i < view.Length)
@@ -215,6 +219,10 @@ internal static class SpanClassifier
             while (i < view.Length && !char.IsWhiteSpace(view[i]))
             {
                 i++;
+                if (i % CharacterCheckInterval == 0)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                }
             }
 
             if (++chunks % CancellationCheckInterval == 0)
@@ -222,7 +230,7 @@ internal static class SpanClassifier
                 cancellationToken.ThrowIfCancellationRequested();
             }
 
-            ClassifyRun(view, start, i, pieces);
+            ClassifyRun(view, start, i, pieces, cancellationToken);
         }
 
         return pieces;
@@ -237,13 +245,22 @@ internal static class SpanClassifier
     /// <param name="start">The start of the chunk.</param>
     /// <param name="end">The exclusive end of the chunk.</param>
     /// <param name="pieces">Receives the pieces.</param>
-    private static void ClassifyRun(string view, int start, int end, List<Piece> pieces)
+    /// <param name="cancellationToken">Checked every <see cref="CharacterCheckInterval"/> characters of the chunk.</param>
+    private static void ClassifyRun(string view, int start, int end, List<Piece> pieces, CancellationToken cancellationToken)
     {
         var from = start;
         var at = start;
+
+        // Whether the whole chunk is a web address, e-mail address or tag is decided once, so a chunk of many ellipses stays linear
+        var address = view.AsSpan(start, end - start).IndexOf("...", StringComparison.Ordinal) >= 0 && ClassifyAddress(view.AsSpan(start, end - start)) is not null;
         while (at < end - 1)
         {
-            var width = view[at] == '\u2014' && at > from && !(char.IsAsciiDigit(view[at - 1]) && char.IsAsciiDigit(view[at + 1])) ? 1 : EllipsisWidth(view, at, from, end);
+            if (at % CharacterCheckInterval == 0)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+            }
+
+            var width = IsEmDashSplit(view, at, from) ? 1 : EllipsisWidth(view, at, from, end, address);
             if (width > 0)
             {
                 ClassifyChunk(view, from, at, pieces);
@@ -264,8 +281,9 @@ internal static class SpanClassifier
     /// <param name="at">The index of a period.</param>
     /// <param name="from">The start of the part of the chunk not yet cut off.</param>
     /// <param name="end">The exclusive end of the chunk.</param>
+    /// <param name="address">Whether the whole chunk is a web address, e-mail address or tag, which has no ellipsis cut.</param>
     /// <returns>The number of periods, or 0 when the period starts no such ellipsis.</returns>
-    private static int EllipsisWidth(string view, int at, int from, int end)
+    private static int EllipsisWidth(string view, int at, int from, int end, bool address)
     {
         if (view[at] != '.' || at == from || !char.IsAsciiLetterOrDigit(view[at - 1]))
         {
@@ -279,8 +297,19 @@ internal static class SpanClassifier
         }
 
         var inside = run - at >= 3 && run < end && char.IsAsciiLetterOrDigit(view[run]);
-        return inside && ClassifyAddress(view.AsSpan(from, end - from)) is null ? run - at : 0;
+        return inside && !address && !StartsWithWebAddress(view.AsSpan(from, end - from)) ? run - at : 0;
     }
+
+    /// <summary>Tells whether an em dash at an index splits a chunk: it is not at the start of the part not yet cut off and not between two digits (<c>5—10</c>).</summary>
+    private static bool IsEmDashSplit(string view, int at, int from) =>
+        view[at] == '\u2014' && at > from && !(char.IsAsciiDigit(view[at - 1]) && char.IsAsciiDigit(view[at + 1]));
+
+    /// <summary>Tells whether the part of a chunk after a cut starts a web address (the part is then no place for an ellipsis cut).</summary>
+    private static bool StartsWithWebAddress(ReadOnlySpan<char> rest) =>
+        rest.StartsWith("http://", StringComparison.OrdinalIgnoreCase)
+        || rest.StartsWith("https://", StringComparison.OrdinalIgnoreCase)
+        || rest.StartsWith("ftp://", StringComparison.OrdinalIgnoreCase)
+        || (rest.StartsWith("www.", StringComparison.OrdinalIgnoreCase) && rest.Length > 4);
 
     /// <summary>
     ///     Splits one chunk into its leading punctuation, its core and its trailing punctuation.
@@ -335,8 +364,16 @@ internal static class SpanClassifier
     /// <param name="index">The index of the character.</param>
     /// <returns><see langword="true"/> for an opening mark.</returns>
     private static bool IsOpening(string view, int index) =>
-        view[index] is '(' or '[' or '{' or '"' or '\u201C' or '\u00AB'
-        || (view[index] is '\'' or '\u2018' && index + 1 < view.Length && char.IsAsciiLetterUpper(view[index + 1]));
+        view[index] is '(' or '[' or '{' or '"' or '\u201C' or '\u00AB' || IsSingleQuoteBeforeCapital(view, index);
+
+    /// <summary>
+    ///     Tells whether the character at an index is a single quote directly before a capital letter, which opens a quotation.
+    /// </summary>
+    /// <param name="view">The text.</param>
+    /// <param name="index">The index of the character.</param>
+    /// <returns><see langword="true"/> for an opening single quote.</returns>
+    private static bool IsSingleQuoteBeforeCapital(string view, int index) =>
+        view[index] is '\'' or '\u2018' && index + 1 < view.Length && char.IsAsciiLetterUpper(view[index + 1]);
 
     /// <summary>
     ///     Tells whether a character of a chunk's end is punctuation that is not part of the core.
@@ -460,10 +497,7 @@ internal static class SpanClassifier
     /// <returns>The shape, or <see langword="null"/> when the core is none of them.</returns>
     private static PieceShape? ClassifyAddress(ReadOnlySpan<char> core)
     {
-        if (core.StartsWith("http://", StringComparison.OrdinalIgnoreCase)
-            || core.StartsWith("https://", StringComparison.OrdinalIgnoreCase)
-            || core.StartsWith("ftp://", StringComparison.OrdinalIgnoreCase)
-            || (core.StartsWith("www.", StringComparison.OrdinalIgnoreCase) && core.Length > 4))
+        if (StartsWithWebAddress(core))
         {
             return PieceShape.Url;
         }
