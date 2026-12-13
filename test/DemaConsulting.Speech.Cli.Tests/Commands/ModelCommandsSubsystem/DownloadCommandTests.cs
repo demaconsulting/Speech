@@ -444,4 +444,141 @@ public sealed class DownloadCommandTests
         // Act & Assert
         await Assert.ThrowsAsync<ArgumentNullException>(() => DownloadCommand.RunAsync(context, null!, CancellationToken.None));
     }
+
+    /// <summary>
+    ///     Test that an installed model with an update available is upgraded by a plain
+    ///     <c>download</c> (no <c>--force</c>, no uninstall) and the upgrade is reported clearly.
+    /// </summary>
+    [Fact]
+    public async Task DownloadCommand_RunAsync_OutdatedModel_UpgradesWithoutForceAndReportsUpdating()
+    {
+        // Arrange
+        var catalog = new FakeCliModelCatalog().WithModel(
+            new FakeSpeechModel("model-1"),
+            SpeechModelState.Downloaded,
+            isUpdateAvailable: true,
+            installedBundles: ["bundle-b1"],
+            currentBundles: ["bundle-b2"]);
+        var originalOut = Console.Out;
+        try
+        {
+            using var writer = new StringWriter();
+            Console.SetOut(writer);
+            using var context = Context.Create(["download", "model-1"]);
+
+            // Act
+            await DownloadCommand.RunAsync(context, catalog, CancellationToken.None);
+
+            // Assert
+            var output = writer.ToString();
+            Assert.Contains("Updating model 'model-1' (installed: bundle-b1, current: bundle-b2)", output);
+            Assert.Contains("Model 'model-1' updated successfully.", output);
+            Assert.Contains("previous bundle is kept", output);
+            Assert.Empty(catalog.UninstallCalls);
+            Assert.Equal(["model-1"], catalog.DownloadCalls);
+            Assert.False(catalog.Enumerate().Single().IsUpdateAvailable);
+            Assert.Equal(0, context.ExitCode);
+        }
+        finally
+        {
+            Console.SetOut(originalOut);
+        }
+    }
+
+    /// <summary>
+    ///     Test that an up-to-date installed model prints no <c>Updating</c> line.
+    /// </summary>
+    [Fact]
+    public async Task DownloadCommand_RunAsync_UpToDateModel_PrintsNoUpdatingLine()
+    {
+        // Arrange
+        var catalog = new FakeCliModelCatalog().WithModel(new FakeSpeechModel("model-1"), SpeechModelState.Downloaded);
+        var originalOut = Console.Out;
+        try
+        {
+            using var writer = new StringWriter();
+            Console.SetOut(writer);
+            using var context = Context.Create(["download", "model-1"]);
+
+            // Act
+            await DownloadCommand.RunAsync(context, catalog, CancellationToken.None);
+
+            // Assert
+            var output = writer.ToString();
+            Assert.DoesNotContain("Updating model", output);
+            Assert.Contains("Model 'model-1' installed successfully.", output);
+        }
+        finally
+        {
+            Console.SetOut(originalOut);
+        }
+    }
+
+    /// <summary>
+    ///     Test that <c>--force</c> on a model with an update available keeps its existing
+    ///     uninstall-then-download behavior.
+    /// </summary>
+    [Fact]
+    public async Task DownloadCommand_RunAsync_ForceOnOutdatedModel_StillUninstallsFirst()
+    {
+        // Arrange
+        var catalog = new FakeCliModelCatalog().WithModel(
+            new FakeSpeechModel("model-1"), SpeechModelState.Downloaded, isUpdateAvailable: true);
+        var originalOut = Console.Out;
+        try
+        {
+            using var writer = new StringWriter();
+            Console.SetOut(writer);
+            using var context = Context.Create(["download", "model-1", "--force"]);
+
+            // Act
+            await DownloadCommand.RunAsync(context, catalog, CancellationToken.None);
+
+            // Assert
+            Assert.Equal(["model-1"], catalog.UninstallCalls);
+            Assert.Equal(["model-1"], catalog.DownloadCalls);
+            Assert.Contains("Uninstalling existing 'model-1'", writer.ToString());
+            Assert.DoesNotContain("Updating model", writer.ToString());
+        }
+        finally
+        {
+            Console.SetOut(originalOut);
+        }
+    }
+
+    /// <summary>
+    ///     Test that a failed (for example offline) upgrade exits non-zero and says the previously
+    ///     installed version remains usable.
+    /// </summary>
+    [Fact]
+    public async Task DownloadCommand_RunAsync_OutdatedModelUpgradeFails_ReportsOldInstallRemainsUsable()
+    {
+        // Arrange
+        var catalog = new FakeCliModelCatalog
+        {
+            DownloadResultFactory = _ => new SpeechModelDownloadResult(SpeechModelDownloadOutcome.NetworkBlocked),
+        };
+        catalog.WithModel(new FakeSpeechModel("model-1"), SpeechModelState.Downloaded, isUpdateAvailable: true);
+        using var context = Context.Create(["download", "model-1"]);
+        var originalError = Console.Error;
+        using var errorWriter = new StringWriter();
+        Console.SetError(errorWriter);
+
+        // Act
+        try
+        {
+            await DownloadCommand.RunAsync(context, catalog, CancellationToken.None);
+        }
+        finally
+        {
+            Console.SetError(originalError);
+        }
+
+        // Assert
+        var error = errorWriter.ToString();
+        Assert.Contains("Model 'model-1' failed to update", error);
+        Assert.Contains("remains usable", error);
+        Assert.Equal(1, context.ExitCode);
+        Assert.True(catalog.Enumerate().Single().IsUpdateAvailable);
+    }
 }

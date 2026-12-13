@@ -25,7 +25,8 @@ namespace DemaConsulting.Speech.Cli.Commands.ModelCommandsSubsystem;
 
 /// <summary>
 ///     Implements the <c>clean</c> subcommand: best-effort removes any leftover partial-install
-///     or staging directories left behind by a prior interrupted download/install for one model.
+///     or staging directories left behind by a prior interrupted download/install for one model,
+///     and reclaims superseded bundles (never the active or the previous one).
 /// </summary>
 /// <remarks>
 ///     Per <see cref="SpeechModelStore.CleanUpLeftoversAsync"/>'s own documented behavior, this never

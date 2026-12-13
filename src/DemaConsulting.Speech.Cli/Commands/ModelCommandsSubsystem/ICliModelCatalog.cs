@@ -45,10 +45,33 @@ internal interface ICliModelCatalog
     ///     Enumerates every known model alongside its current install state.
     /// </summary>
     /// <returns>A snapshot list of model descriptors. Never null; may be empty.</returns>
+    /// <remarks>
+    ///     An installed model whose current bundle changed since it was installed is reported as
+    ///     <see cref="SpeechModelState.Downloaded"/> with
+    ///     <see cref="SpeechModelDescriptor.IsUpdateAvailable"/> set.
+    /// </remarks>
     IReadOnlyList<SpeechModelDescriptor> Enumerate();
 
     /// <summary>
-    ///     Downloads, verifies, and atomically installs a known model.
+    ///     Gets the names of the model bundles in the active installed copy of a model.
+    /// </summary>
+    /// <param name="modelId">The model identifier. Must not be null, empty, or an invalid directory name.</param>
+    /// <returns>The active installed bundle names (sorted ordinal); empty when the model is not installed or records none.</returns>
+    /// <exception cref="ArgumentException">Thrown when <paramref name="modelId"/> is null, empty, or not a valid directory name.</exception>
+    IReadOnlyList<string> GetInstalledBundleNames(string modelId);
+
+    /// <summary>
+    ///     Gets the names of the model bundles the library currently publishes (the latest ones) for a known model.
+    /// </summary>
+    /// <param name="modelId">The identifier of a model present in the list returned by <see cref="Enumerate"/>.</param>
+    /// <returns>The current bundle names; empty when the model's files are not bundle-shaped.</returns>
+    /// <exception cref="ArgumentException">Thrown when <paramref name="modelId"/> matches no known model.</exception>
+    IReadOnlyList<string> GetCurrentBundleNames(string modelId);
+
+    /// <summary>
+    ///     Downloads, verifies, and installs a known model as a new side-by-side bundle, upgrading it
+    ///     (and keeping the previous bundle per the store's retention policy) when the installed copy
+    ///     is out of date.
     /// </summary>
     /// <param name="modelId">The identifier of a model present in the list returned by <see cref="Enumerate"/>.</param>
     /// <param name="progress">An optional progress sink invoked as the model's file(s) transfer.</param>
@@ -62,7 +85,8 @@ internal interface ICliModelCatalog
         CancellationToken cancellationToken);
 
     /// <summary>
-    ///     Removes a model's installed content, manifest, and any leftover scratch directories.
+    ///     Removes a model's installed content (every bundle, including a retained previous one),
+    ///     manifest, and any leftover scratch directories.
     /// </summary>
     /// <param name="modelId">The model identifier. Must not be null, empty, or an invalid directory name.</param>
     /// <param name="cancellationToken">A token observed before the removal starts.</param>
@@ -71,7 +95,8 @@ internal interface ICliModelCatalog
     Task UninstallAsync(string modelId, CancellationToken cancellationToken);
 
     /// <summary>
-    ///     Best-effort deletes any leftover partial-install/staging directories for a model.
+    ///     Best-effort deletes any leftover partial-install/staging directories for a model, and
+    ///     bundles older than the previous one that no program has open.
     /// </summary>
     /// <param name="modelId">The model identifier. Must not be null, empty, or an invalid directory name.</param>
     /// <param name="cancellationToken">A token observed before the cleanup starts.</param>

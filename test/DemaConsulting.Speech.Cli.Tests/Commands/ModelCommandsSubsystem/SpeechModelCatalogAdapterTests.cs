@@ -563,4 +563,50 @@ public sealed class SpeechModelCatalogAdapterTests : IDisposable
         Assert.NotNull(engine);
         Assert.False(engine.IsAvailable);
     }
+
+    /// <summary>
+    ///     Test that the adapter forwards update-available detection and the installed/current
+    ///     bundle names to the real catalog: a legacy manifest whose bundle folder is older than
+    ///     the current bundle is reported as downloaded with an update available.
+    /// </summary>
+    [Fact]
+    public void SpeechModelCatalogAdapter_LegacyOlderBundleInstall_ReportsUpdateAndBundleNames()
+    {
+        // Arrange: a legacy (pin-less) manifest plus an older bundle's license folder
+        var modelId = OnnxKokoroEnglishSynthesisModel.ModelId;
+        using var adapter = new SpeechModelCatalogAdapter(new SpeechModelStoreOptions { RootPathOverride = _testRoot });
+        var store = new SpeechModelStore(new SpeechModelStoreOptions { RootPathOverride = _testRoot });
+        Directory.CreateDirectory(Path.Join(store.GetCurrentDirectory(modelId), "licenses", "kokoro-en-v1.0-int8-b1"));
+        File.WriteAllText(
+            Path.Join(store.GetModelDirectory(modelId), "install-manifest.json"),
+            "{\"TotalSizeBytes\":1,\"InstalledAtUtc\":\"2024-01-01T00:00:00+00:00\"}");
+
+        // Act
+        var descriptor = adapter.Enumerate().Single(d => d.Id == modelId);
+        var installed = adapter.GetInstalledBundleNames(modelId);
+        var current = adapter.GetCurrentBundleNames(modelId);
+
+        // Assert
+        Assert.Equal(SpeechModelState.Downloaded, descriptor.State);
+        Assert.True(descriptor.IsUpdateAvailable);
+        Assert.Equal(["kokoro-en-v1.0-int8-b1"], installed);
+        Assert.NotEmpty(current);
+        Assert.DoesNotContain("kokoro-en-v1.0-int8-b1", current);
+    }
+
+    /// <summary>
+    ///     Test that the adapter's bundle-name queries reject an unknown model id the way the
+    ///     catalog does, and report no installed bundles for a model that is not installed.
+    /// </summary>
+    [Fact]
+    public void SpeechModelCatalogAdapter_BundleNames_NotInstalledOrUnknown_ReturnEmptyOrThrow()
+    {
+        // Arrange
+        using var adapter = new SpeechModelCatalogAdapter(new SpeechModelStoreOptions { RootPathOverride = _testRoot });
+        var modelId = OnnxKokoroEnglishSynthesisModel.ModelId;
+
+        // Act & Assert
+        Assert.Empty(adapter.GetInstalledBundleNames(modelId));
+        Assert.Throws<ArgumentException>(() => adapter.GetCurrentBundleNames("does-not-exist"));
+    }
 }

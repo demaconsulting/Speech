@@ -91,10 +91,47 @@ internal sealed class FakeCliModelCatalog : ICliModelCatalog
     /// <param name="model">The model to enumerate.</param>
     /// <param name="state">The install state to report for the model.</param>
     /// <returns>This fake, for chaining.</returns>
-    public FakeCliModelCatalog WithModel(ISpeechModel model, SpeechModelState state)
+    public FakeCliModelCatalog WithModel(ISpeechModel model, SpeechModelState state) =>
+        WithModel(model, state, isUpdateAvailable: false);
+
+    /// <summary>
+    ///     Adds or replaces a model descriptor this fake enumerates, optionally flagged as having an update available.
+    /// </summary>
+    /// <param name="model">The model to enumerate.</param>
+    /// <param name="state">The install state to report for the model.</param>
+    /// <param name="isUpdateAvailable">Whether the installed model is out of date (requires <see cref="SpeechModelState.Downloaded"/>).</param>
+    /// <param name="installedBundles">The bundle names reported as installed, or <see langword="null"/> for none.</param>
+    /// <param name="currentBundles">The bundle names reported as the model's current (latest) bundles, or <see langword="null"/> for none.</param>
+    /// <returns>This fake, for chaining.</returns>
+    public FakeCliModelCatalog WithModel(
+        ISpeechModel model,
+        SpeechModelState state,
+        bool isUpdateAvailable,
+        IReadOnlyList<string>? installedBundles = null,
+        IReadOnlyList<string>? currentBundles = null)
     {
-        _descriptors[model.Id] = new SpeechModelDescriptor(model, state);
+        _descriptors[model.Id] = new SpeechModelDescriptor(model, state, isUpdateAvailable);
+        _installedBundles[model.Id] = installedBundles ?? [];
+        _currentBundles[model.Id] = currentBundles ?? [];
         return this;
+    }
+
+    /// <summary>The installed bundle names per model id.</summary>
+    private readonly Dictionary<string, IReadOnlyList<string>> _installedBundles = new(StringComparer.Ordinal);
+
+    /// <summary>The current (latest) bundle names per model id.</summary>
+    private readonly Dictionary<string, IReadOnlyList<string>> _currentBundles = new(StringComparer.Ordinal);
+
+    /// <inheritdoc/>
+    public IReadOnlyList<string> GetInstalledBundleNames(string modelId) =>
+        _installedBundles.GetValueOrDefault(modelId, []);
+
+    /// <inheritdoc/>
+    public IReadOnlyList<string> GetCurrentBundleNames(string modelId)
+    {
+        RequireKnownModel(modelId);
+
+        return _currentBundles.GetValueOrDefault(modelId, []);
     }
 
     /// <inheritdoc/>
@@ -134,6 +171,7 @@ internal sealed class FakeCliModelCatalog : ICliModelCatalog
         if (result.Outcome == SpeechModelDownloadOutcome.Installed && _descriptors.TryGetValue(modelId, out var descriptor))
         {
             _descriptors[modelId] = new SpeechModelDescriptor(descriptor.Model, SpeechModelState.Downloaded);
+            _installedBundles[modelId] = _currentBundles.GetValueOrDefault(modelId, []);
         }
 
         return Task.FromResult(result);
@@ -153,6 +191,7 @@ internal sealed class FakeCliModelCatalog : ICliModelCatalog
         if (_descriptors.TryGetValue(modelId, out var descriptor))
         {
             _descriptors[modelId] = new SpeechModelDescriptor(descriptor.Model, SpeechModelState.NotDownloaded);
+            _installedBundles[modelId] = [];
         }
 
         return Task.CompletedTask;

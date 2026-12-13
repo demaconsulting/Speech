@@ -328,4 +328,134 @@ public sealed class ListModelsCommandTests
         using var context = Context.Create(["list-models"]);
         Assert.Throws<ArgumentNullException>(() => ListModelsCommand.Run(context, null!));
     }
+
+    /// <summary>
+    ///     Test that an installed model with an update available is shown as
+    ///     <c>Downloaded (update available)</c> in the table, while an up-to-date one is not.
+    /// </summary>
+    [Fact]
+    public void ListModelsCommand_Run_UpdateAvailable_ShowsStateSuffixInTable()
+    {
+        // Arrange
+        var catalog = new FakeCliModelCatalog()
+            .WithModel(new FakeSpeechModel("model-outdated"), SpeechModelState.Downloaded, isUpdateAvailable: true)
+            .WithModel(new FakeSpeechModel("model-current"), SpeechModelState.Downloaded);
+        var originalOut = Console.Out;
+        try
+        {
+            using var writer = new StringWriter();
+            Console.SetOut(writer);
+            using var context = Context.Create(["list-models"]);
+
+            // Act
+            ListModelsCommand.Run(context, catalog);
+
+            // Assert
+            var lines = writer.ToString().Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries);
+            Assert.Contains("Downloaded (update available)", lines.Single(line => line.StartsWith("model-outdated", StringComparison.Ordinal)));
+            Assert.DoesNotContain("update available", lines.Single(line => line.StartsWith("model-current", StringComparison.Ordinal)));
+        }
+        finally
+        {
+            Console.SetOut(originalOut);
+        }
+    }
+
+    /// <summary>
+    ///     Test that <c>--format json</c> carries an additive boolean <c>UpdateAvailable</c> member
+    ///     per row and leaves the <c>State</c> value as <c>Downloaded</c>.
+    /// </summary>
+    [Fact]
+    public void ListModelsCommand_Run_FormatJson_IncludesUpdateAvailableFlag()
+    {
+        // Arrange
+        var catalog = new FakeCliModelCatalog()
+            .WithModel(new FakeSpeechModel("model-outdated"), SpeechModelState.Downloaded, isUpdateAvailable: true)
+            .WithModel(new FakeSpeechModel("model-missing"), SpeechModelState.NotDownloaded);
+        var originalOut = Console.Out;
+        try
+        {
+            using var writer = new StringWriter();
+            Console.SetOut(writer);
+            using var context = Context.Create(["list-models", "--format", "json"]);
+
+            // Act
+            ListModelsCommand.Run(context, catalog);
+
+            // Assert
+            using var document = System.Text.Json.JsonDocument.Parse(writer.ToString());
+            var rows = document.RootElement.EnumerateArray().ToDictionary(
+                row => row.GetProperty("Id").GetString()!,
+                row => row);
+            Assert.True(rows["model-outdated"].GetProperty("UpdateAvailable").GetBoolean());
+            Assert.Equal("Downloaded", rows["model-outdated"].GetProperty("State").GetString());
+            Assert.False(rows["model-missing"].GetProperty("UpdateAvailable").GetBoolean());
+        }
+        finally
+        {
+            Console.SetOut(originalOut);
+        }
+    }
+
+    /// <summary>
+    ///     Test that <c>--state downloaded</c> still includes a model with an update available.
+    /// </summary>
+    [Fact]
+    public void ListModelsCommand_Run_StateDownloadedFilter_IncludesOutdatedModel()
+    {
+        // Arrange
+        var catalog = new FakeCliModelCatalog()
+            .WithModel(new FakeSpeechModel("model-outdated"), SpeechModelState.Downloaded, isUpdateAvailable: true)
+            .WithModel(new FakeSpeechModel("model-missing"), SpeechModelState.NotDownloaded);
+        var originalOut = Console.Out;
+        try
+        {
+            using var writer = new StringWriter();
+            Console.SetOut(writer);
+            using var context = Context.Create(["list-models", "--state", "downloaded"]);
+
+            // Act
+            ListModelsCommand.Run(context, catalog);
+
+            // Assert
+            var output = writer.ToString();
+            Assert.Contains("model-outdated", output);
+            Assert.DoesNotContain("model-missing", output);
+        }
+        finally
+        {
+            Console.SetOut(originalOut);
+        }
+    }
+
+    /// <summary>
+    ///     Test that <c>--state missing</c> excludes a model with an update available.
+    /// </summary>
+    [Fact]
+    public void ListModelsCommand_Run_StateMissingFilter_ExcludesOutdatedModel()
+    {
+        // Arrange
+        var catalog = new FakeCliModelCatalog()
+            .WithModel(new FakeSpeechModel("model-outdated"), SpeechModelState.Downloaded, isUpdateAvailable: true)
+            .WithModel(new FakeSpeechModel("model-missing"), SpeechModelState.NotDownloaded);
+        var originalOut = Console.Out;
+        try
+        {
+            using var writer = new StringWriter();
+            Console.SetOut(writer);
+            using var context = Context.Create(["list-models", "--state", "missing"]);
+
+            // Act
+            ListModelsCommand.Run(context, catalog);
+
+            // Assert
+            var output = writer.ToString();
+            Assert.Contains("model-missing", output);
+            Assert.DoesNotContain("model-outdated", output);
+        }
+        finally
+        {
+            Console.SetOut(originalOut);
+        }
+    }
 }

@@ -142,6 +142,12 @@ internal sealed class SpeechModelCatalogAdapter : ICliModelCatalog, IDisposable
     public IReadOnlyList<SpeechModelDescriptor> Enumerate() => _catalog.Enumerate();
 
     /// <inheritdoc/>
+    public IReadOnlyList<string> GetInstalledBundleNames(string modelId) => _catalog.GetInstalledBundleNames(modelId);
+
+    /// <inheritdoc/>
+    public IReadOnlyList<string> GetCurrentBundleNames(string modelId) => _catalog.GetCurrentBundleNames(modelId);
+
+    /// <inheritdoc/>
     public Task<SpeechModelDownloadResult> DownloadAsync(
         string modelId,
         IProgress<SpeechModelDownloadProgress>? progress,

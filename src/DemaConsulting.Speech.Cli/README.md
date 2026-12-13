@@ -26,9 +26,9 @@ runtime, and local model store are all in a healthy state on the current machine
 | --- | --- |
 | `list-models` | List known models (filter with `--role`, `--state`, `--format`) |
 | `model-info <modelId>` | Show full detail for one known model |
-| `download <modelId> [<modelId>...]` | Download one or more models (`--force` to re-download; see note below) |
+| `download <modelId> [<modelId>...]` | Download models, or update an installed one (`--force` re-downloads) |
 | `uninstall <modelId>` | Remove a downloaded model's files, keeping its catalog entry |
-| `clean <modelId>` | Best-effort remove leftover partial-install artifacts for a model (not a full uninstall) |
+| `clean <modelId>` | Best-effort remove leftover partial-install artifacts and superseded bundles for a model (not a full uninstall) |
 | `list-voices` | List reference voices (id, source) for the voice-cloning model, as a table or JSON |
 | `voices packs\|install [--no-emotions]\|uninstall` | List, download, or remove the optional reference-voice pack |
 | `list-devices` | List capture and/or playback audio devices (`--direction input\|output`) |
@@ -39,9 +39,16 @@ runtime, and local model store are all in a healthy state on the current machine
 | `ask --tts-model <id> --stt-model <id>` | Speak a prompt, then listen for the reply - see [Flags](#ask-flags) |
 | `analyze` | Show how the English text analyzer speaks a text, and with `--explain` why - see [Flags](#analyze-flags) |
 
-An installed model is never replaced by a plain `download`. A Kokoro installation made from the earlier bundle
-`kokoro-en-v1.0-int8-b1` keeps working but keeps its old model graph, which lacks the tail fix for very short lines.
-To upgrade it to the current bundle (`kokoro-en-v1.0-int8-b2`), run `speech-cli download kokoro-onnx-v1_0-en --force`.
+`download` upgrades an installed model automatically when the model's published bundle has changed since it was
+installed (for example a Kokoro installation made from the earlier bundle `kokoro-en-v1.0-int8-b1`, which lacks the
+tail fix for very short lines, is moved to `kokoro-en-v1.0-int8-b2`): `speech-cli list-models` shows such a model as
+`Downloaded (update available)` (and `"UpdateAvailable": true` in JSON), `speech-cli model-info` shows its installed
+and current bundle, and `speech-cli download kokoro-onnx-v1_0-en` upgrades it without `--force`. The new bundle is
+installed beside the old one and only then made active, so the old bundle stays usable until the new one has been
+downloaded and verified: a failed or offline upgrade leaves the model working. The store keeps the previous bundle
+afterwards (so a model can need up to about twice its size on disk); `speech-cli clean <modelId>` reclaims older
+bundles and `uninstall` removes all of them. `--force` is only needed to repair a damaged installation: it removes the
+installed model (including the retained previous bundle) and downloads it again even when it is current.
 
 ## Reference voices (Chatterbox Turbo)
 
