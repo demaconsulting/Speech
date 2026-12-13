@@ -415,4 +415,41 @@ internal static class TechnicalReadings
 
         return group.Length == 2 && group[0] == '0' ? Verbalizers.Digits(group) : Verbalizers.Cardinal(group);
     }
+
+    /// <summary>
+    ///     Reads a bare digit group an identifier cue decided (T-01.1): a listed service code after a call cue as listed, otherwise by T-02.
+    /// </summary>
+    /// <param name="cue">The context of the pass.</param>
+    /// <param name="index">The index of the digit piece.</param>
+    /// <returns>The reading.</returns>
+    internal static Reading IdentifierReading(CueContext cue, int index)
+    {
+        var piece = cue[index];
+        if (cue.PreviousIs(CueGroup.Phone, index) && cue.Data.TryGetIdiom(cue.Word(index), out var service) && service.Kind == IdiomKind.Service)
+        {
+            return Reading.Spoken(piece, "I-09", "T-01.1", service.Spoken);
+        }
+
+        var (words, rule) = IdentifierDigits(cue.SpanOf(index), afterLetterCode: false);
+        var idea = rule is "T-02.1" or "T-02.default" ? "I-60" : "I-61";
+        return Reading.Spoken(piece, idea, rule, words);
+    }
+
+    /// <summary>
+    ///     Reads an IP address with a port (<c>192.168.1.10:8080</c>): the address with "dot", then "colon" and the port as an identifier (I-20).
+    /// </summary>
+    internal static bool TryAddressWithPort(string body, out string words)
+    {
+        words = string.Empty;
+        var colon = body.IndexOf(':');
+        var address = colon > 0 ? body[..colon].Split('.') : Array.Empty<string>();
+        var port = colon > 0 ? body[(colon + 1)..] : string.Empty;
+        if (address.Length != 4 || port.Length is < 2 or > 5 || !port.All(char.IsAsciiDigit) || !address.All(group => group.Length is >= 1 and <= 3 && group.All(char.IsAsciiDigit)))
+        {
+            return false;
+        }
+
+        words = IpAddress(address) + " colon " + IdentifierDigits(port, afterLetterCode: false).Words;
+        return true;
+    }
 }

@@ -617,4 +617,139 @@ internal static class DialectReadings
     /// <summary>Reads a run of digits of a code-like token: one or two digits as a number, more as an identifier.</summary>
     private static string DigitRun(string run) =>
         run.Length <= 2 ? TechnicalReadings.DashedComponent(run) : TechnicalReadings.IdentifierDigits(run, afterLetterCode: false).Words;
+
+    /// <summary>Reads a word of letters inside backticks by the code dialect (<c>dotnet</c> is "dot net", <c>ls</c> "L S"); <see langword="null"/> for any other piece.</summary>
+    internal static string? BacktickWord(NormalizationData data, string text, string inner) =>
+        text.Contains('`', StringComparison.Ordinal) && inner.Length > 0 && inner.All(char.IsAsciiLetter) ? CodeWords(data, inner, SeparatorDialect.Code) : null;
+
+    /// <summary>Gets the symbol an HTML entity stands for, or <see langword="null"/> for an entity that is left.</summary>
+    internal static string? EntitySymbol(string entity) => entity[1..^1] switch
+    {
+        "amp" => "&",
+        "lt" => "<",
+        "gt" => ">",
+        "copy" => "\u00A9",
+        "reg" => "\u00AE",
+        "trade" => "\u2122",
+        _ => null,
+    };
+
+    /// <summary>Counts the markdown marks to drop around a word: backticks, a doubled emphasis mark, or a pair of single marks.</summary>
+    internal static (int Lead, int Trail) Marks(string text)
+    {
+        var lead = 0;
+        while (lead < text.Length - 1 && text[lead] is '*' or '_' or '~' or '`')
+        {
+            lead++;
+        }
+
+        var trail = 0;
+        while (trail < text.Length - lead - 1 && text[text.Length - 1 - trail] is '*' or '_' or '~' or '`')
+        {
+            trail++;
+        }
+
+        var paired = lead > 0 && trail > 0;
+        var dropLead = lead > 0 && (text[0] == '`' || lead >= 2 || paired);
+        var dropTrail = trail > 0 && (text[^1] == '`' || trail >= 2 || paired);
+        return (dropLead ? lead : 0, dropTrail ? trail : 0);
+    }
+
+    /// <summary>Builds the reading of a piece whose marks are dropped and whose inner text, when <paramref name="words"/> is not null, is read.</summary>
+    internal static Reading MarkSpans(Piece piece, int lead, int trail, string? words, string idea, string rule)
+    {
+        var spans = new List<ReadSpan>();
+        if (lead > 0)
+        {
+            spans.Add(new ReadSpan(piece.Start, lead, string.Empty, NormalizationKind.Dropped));
+        }
+
+        if (words is not null)
+        {
+            spans.Add(new ReadSpan(piece.Start + lead, piece.Length - lead - trail, words, NormalizationKind.Symbol));
+        }
+
+        if (trail > 0)
+        {
+            spans.Add(new ReadSpan(piece.End - trail, trail, string.Empty, NormalizationKind.Dropped));
+        }
+
+        return new Reading(lead + trail > 0 ? "I-02" : idea, lead + trail > 0 && words is null ? "T-14.4" : rule, 1, [.. spans]);
+    }
+
+    /// <summary>
+    ///     Reads a mixed piece of letters and symbols (<c>C#</c>, <c>@NASA</c>, <c>6'2"</c>, <c>parse_input</c>, <c>Ctrl+C</c>); <see langword="null"/> when it stays; sets the idea and rule.
+    /// </summary>
+    internal static string? MixedWords(CueContext cue, string text, ref string rule, ref string idea)
+    {
+        var data = cue.Data;
+        rule = "T-14.5";
+        idea = "I-53";
+
+        // A symbol-table name (C#, C++, ^C), a mention (@NASA), a generic (List<int>), a height (6'2")
+        if (data.TryGetSymbol(text, SymbolContext.Any, out var named))
+        {
+            return named;
+        }
+
+        if (text.Length > 1 && text[0] == '@' && text.Skip(1).All(c => char.IsAsciiLetterOrDigit(c) || c == '_'))
+        {
+            return "at " + CodeWords(data, text[1..], SeparatorDialect.Code);
+        }
+
+        var open = text.IndexOf('<', StringComparison.Ordinal);
+        if (open > 0 && text[^1] == '>' && text[..open].All(char.IsAsciiLetterOrDigit) && text[(open + 1)..^1].All(char.IsAsciiLetterOrDigit))
+        {
+            rule = "T-14.3";
+            idea = "I-17";
+            return CodeWords(data, text[..open], SeparatorDialect.Code) + " of " + CodeWords(data, text[(open + 1)..^1], SeparatorDialect.Code);
+        }
+
+        var quote = text.IndexOf('\'', StringComparison.Ordinal);
+        if (quote > 0 && text[^1] == '"' && text[..quote].All(char.IsAsciiDigit) && text[(quote + 1)..^1].All(char.IsAsciiDigit) && quote + 2 < text.Length)
+        {
+            return NumericReadings.Value(text.AsSpan(0, quote)) + " foot " + NumericReadings.Value(text.AsSpan(quote + 1, text.Length - quote - 2));
+        }
+
+        // A key chord (Ctrl+Shift+P): the plus is silent (R19)
+        var keys = text.Split('+');
+        if (keys.Length >= 2 && Array.TrueForAll(keys, key => key.Length > 0 && key.All(char.IsAsciiLetterOrDigit)) && data.TryGetCodeWord(keys[0], out var modifier) && modifier.Kind == CodeWordKind.Word)
+        {
+            rule = "T-14.3";
+            idea = "I-17";
+            return string.Join(' ', keys.Select(key => CodeWords(data, key, SeparatorDialect.Code)));
+        }
+
+        // Code: an underscore, a call, a scope, a variable, an at sign or a path escape
+        var code = text[0] == '.' || text.IndexOfAny(['_', '(', ')', '$', '{', '}', '=', ':', '[', ']', '<', '>', '|', '+', '%', '~', '@']) >= 0;
+        if (!code)
+        {
+            return null;
+        }
+
+        rule = "T-14.3";
+        idea = "I-17";
+        var dialect = text.Contains('#', StringComparison.Ordinal) && text.Contains('.', StringComparison.Ordinal) ? SeparatorDialect.Url : SeparatorDialect.Code;
+        return CodeWords(data, text, dialect);
+    }
+
+    /// <summary>Reads a hash glued to a word: a hex colour or a directive is "pound", any other word a hashtag (R21).</summary>
+    internal static Reading HashReading(CueContext cue, int index, string text)
+    {
+        var piece = cue[index];
+        var rest = text[1..];
+        var colour = rest.Length is 3 or 6 && rest.All(char.IsAsciiHexDigit) && (rest.Any(char.IsAsciiDigit) || rest.Distinct().Count() == 1);
+        var directive = cue.Data.IsExact(CueGroup.Directive, rest);
+        string spoken;
+        if (colour || directive)
+        {
+            spoken = "pound " + (colour ? HexWords(rest) : rest);
+        }
+        else
+        {
+            spoken = (cue.Data.TryGetSymbol("#", SymbolContext.BeforeWord, out var tag) ? tag : "hashtag") + " " + CodeWords(cue.Data, rest, SeparatorDialect.Code);
+        }
+
+        return Reading.Say("I-54", "T-12.1", NormalizationKind.Symbol, piece.Start, piece.Length, spoken);
+    }
 }

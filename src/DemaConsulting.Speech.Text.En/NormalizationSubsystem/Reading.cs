@@ -71,4 +71,41 @@ internal readonly record struct Reading(
     /// <returns>The reading.</returns>
     internal static Reading Say(string ideaId, string ruleId, NormalizationKind kind, int start, int length, string spoken, int pieces = 1) =>
         new(ideaId, ruleId, pieces, [new ReadSpan(start, length, spoken, kind)]);
+
+    /// <summary>
+    ///     Creates a reading of one piece that is a number.
+    /// </summary>
+    /// <param name="piece">The piece the reading covers.</param>
+    /// <param name="ideaId">The idea that produces the words.</param>
+    /// <param name="ruleId">The rule that decided.</param>
+    /// <param name="words">The spoken words.</param>
+    /// <returns>The reading with one span over the piece.</returns>
+    internal static Reading Spoken(Piece piece, string ideaId, string ruleId, string words) =>
+        Say(ideaId, ruleId, NormalizationKind.Number, piece.Start, piece.Length, words);
+
+    /// <summary>
+    ///     Creates the reading of a time or date piece.
+    /// </summary>
+    /// <param name="piece">The piece the reading covers.</param>
+    /// <param name="ideaId">The idea that produces the words.</param>
+    /// <param name="ruleId">The rule that decided.</param>
+    /// <param name="words">The spoken words.</param>
+    /// <returns>The reading with one span over the piece.</returns>
+    internal static Reading Timed(Piece piece, string ideaId, string ruleId, string words) =>
+        Say(ideaId, ruleId, NormalizationKind.DateTime, piece.Start, piece.Length, words);
+
+    /// <summary>
+    ///     Creates the reading of a group's default in a group whose rules leave the piece alone: the text is left as written.
+    /// </summary>
+    /// <param name="cue">The context of the pass.</param>
+    /// <param name="index">The index of the piece decided; must be a piece of the context.</param>
+    /// <param name="ruleId">The rule id, <c>T-xx.default</c>.</param>
+    /// <returns>A reading that changes nothing (idea <c>I-08</c>).</returns>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="index"/> is not a piece of the context.</exception>
+    internal static Reading Default(CueContext cue, int index, string ruleId)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(index);
+        ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(index, cue.Count);
+        return Leave("I-08", ruleId);
+    }
 }
