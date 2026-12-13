@@ -14,7 +14,7 @@
 - **packages**: libraries `DemaConsulting.Speech`, `.Onnx`, `.Onnx.NemotronStt`, `.Onnx.ChatterboxTurbo`,
   `.Onnx.Kokoro`, `.Onnx.Piper`, `.Text.En`, `.Phonemes.En`; tool
   `DemaConsulting.Speech.Cli` → `speech-cli`; `DemaConsulting.Speech.Demo` is not packed
-- **dotnet**: libraries `net8.0;net9.0;net10.0;net11.0` (.NET 8 or later); CLI and demo `net10.0` (.NET 10)
+- **dotnet**: libraries `net10.0;net11.0` (.NET 10 or later); CLI and demo `net10.0` (.NET 10)
 - **tests**: `xUnit v3`, `Microsoft.Testing.Platform` (`global.json`), one `{Project}.Tests` per project under `test/`;
   `{Subsystem}/{Unit}Tests.cs`, `{System}Tests.cs`, CLI `ProgramTests.cs` and `IntegrationTests.cs`
 - **naming**: `{System}-{Item}-{Feature}` (e.g., `Speech-Audio-...`, `SpeechCli-ModelDownload-...`), OTS

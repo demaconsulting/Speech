@@ -300,7 +300,7 @@ The application targets a single framework:
 | `net10.0` | .NET 10 LTS |
 
 This is the standard target for applications and tools (net10.0, the current LTS release) rather
-than the library's multi-targeted `net8.0;net9.0;net10.0;net11.0` matrix: the demo is never
+than the library's multi-targeted `net10.0;net11.0` matrix: the demo is never
 packaged for consumers, so it has no compatibility matrix to satisfy.
 
 The application runs on Windows, Linux, and macOS wherever Avalonia and the native runtimes of the library and

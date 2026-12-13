@@ -129,7 +129,7 @@
   <text class="cmd" x="108" y="539">speakers,</text>
   <text class="cmd file" x="258" y="539">"Hello, world."</text>
   <text class="cmd" x="483" y="539">);</text>
-  <text class="note" x="58" y="604">.NET 8&#8211;11 &#183; Windows, Linux, macOS</text>
+  <text class="note" x="58" y="604">.NET 10&#8211;11 &#183; Windows, Linux, macOS</text>
 
   <!-- Input cards -->
   <g>

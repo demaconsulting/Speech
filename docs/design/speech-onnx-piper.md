@@ -236,8 +236,6 @@ The library targets the same frameworks as the Speech library:
 
 | Target Framework | Runtime / Environment |
 | --- | --- |
-| `net8.0` | .NET 8 LTS |
-| `net9.0` | .NET 9 |
 | `net10.0` | .NET 10 |
 | `net11.0` | .NET 11 |
 

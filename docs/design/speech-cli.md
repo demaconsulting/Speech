@@ -281,7 +281,7 @@ directory.
 | --- | --- |
 | `net10.0` | .NET 10 |
 
-SpeechCli targets only `net10.0`, unlike the library (`net8.0`/`net9.0`/`net10.0`/`net11.0`). This is a
+SpeechCli targets only `net10.0`, unlike the library (`net10.0`/`net11.0`). This is a
 packaging constraint rather than a design element: because the tool is distributed as a .NET global
 tool it bundles the native `onnxruntime` runtime per target framework; packing all of the library's frameworks
 multiplied the bundled native payload several-fold for no benefit, since a globally-installed tool only ever runs
