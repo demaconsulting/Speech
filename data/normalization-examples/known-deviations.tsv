@@ -30,7 +30,6 @@ ex-000153	typographic apostrophe in a clitic is straightened here but kept in re
 ex-000154	typographic apostrophe in a clitic is straightened here but kept in real-text rows (ex-004578 Don’t, ex-004398 o’clock, ex-004536 can’t): same shape, other label; only the status column (test-labeled vs real-labeled) differs
 ex-000155	typographic apostrophe in a clitic is straightened here but kept in real-text rows (ex-004578 Don’t, ex-004398 o’clock, ex-004536 can’t): same shape, other label; only the status column (test-labeled vs real-labeled) differs
 ex-000156	typographic apostrophe in a clitic is straightened here but kept in real-text rows (ex-004578 Don’t, ex-004398 o’clock, ex-004536 can’t): same shape, other label; only the status column (test-labeled vs real-labeled) differs
-ex-000166	initialism, word or letter-spelled decided by neighbors the labels do not apply consistently (two-letter capitals inside a run of shouted words, DID/MIX/MI/MD, state codes after a city, A.M./P.M. inside a name, hyphenated acronym parts); needs per-word data or conflicts with other rows
 ex-000175	initialism, word or letter-spelled decided by neighbors the labels do not apply consistently (two-letter capitals inside a run of shouted words, DID/MIX/MI/MD, state codes after a city, A.M./P.M. inside a name, hyphenated acronym parts); needs per-word data or conflicts with other rows (e.g. ex-000102 CIVIL and DID stays DID, ex-001968 the same words spell D I D)
 ex-000188	code dialect details the labels decide both ways (kebab hyphens silent in nemotron-3.5-asr-streaming but "dash" in feature/login-v2, flag letters in lower case, command words ls/rm/cd/pwsh/gh/wc spelled, slash as "or" in prose lists, brackets and stars of a spec line); would need a command and flag grammar, one-off rows (e.g. ex-005491 t3.large keeps a lower-case letter, ex-005194 b1 is capitalized)
 ex-000193	no rule yet: the label reads 'P colon slash' where the engine says 'P:slash' (I-16+I-65+I-66)
@@ -46,14 +45,23 @@ ex-000313	comma groups that are no thousands (12,34,567, 1,234,56): label reads 
 ex-000329	numeric idea (I-25), or numeric context decides
 ex-000375	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
 ex-000377	numeric idea (I-28), or numeric context decides
+ex-000430	no rule yet: the label reads 'Five' where the engine says 'five' (I-29+I-59+I-67)
 ex-000495	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
+ex-000496	no rule yet: the label reads 'One' where the engine says 'one' (I-31+I-59+I-67)
+ex-000497	no rule yet: the label reads 'One' where the engine says 'one' (I-31+I-59+I-67)
+ex-000502	no rule yet: the label reads 'Ten' where the engine says 'ten' (I-31+I-15+I-59+I-67)
+ex-000503	no rule yet: the label reads 'One' where the engine says 'one' (I-31+I-15+I-59+I-67)
+ex-000504	no rule yet: the label reads 'Three' where the engine says 'three' (I-31+I-15+I-59+I-67)
+ex-000507	no rule yet: the label reads 'Two' where the engine says 'two' (I-15+I-43+I-59+I-67)
+ex-000508	no rule yet: the label reads 'Three' where the engine says 'three' (I-15+I-43+I-59+I-67)
+ex-000510	no rule yet: the label reads 'Three' where the engine says 'three' (I-31+I-15+I-53+I-59+I-67)
+ex-000513	no rule yet: the label reads 'Five' where the engine says 'five' (I-31+I-15+I-59+I-67)
+ex-000515	no rule yet: the label reads 'Two' where the engine says 'two' (I-31+I-15+I-59+I-67)
 ex-000520	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
 ex-000523	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
-ex-000618	numeric : T-13 day and month at the start of a text keeps a lower-case 'the fifteenth of March'
-ex-000639	numeric : T-13 day and month at the start of a text keeps a lower-case 'the fifth of March'
+ex-000528	no rule yet: the label reads 'Three' where the engine says 'three' (I-06+I-59+I-67)
 ex-000640	abbreviation whose reading the labels decide by the sentence (Mar./Sun. after "pointed at", Fr. French vs Father, Ft. before a lower-case word, Vol. alone, M. Monsieur, Sec. Sec., Wed. after "the", a unit abbreviation followed by a capitalized word is no sentence end); contradicts rows with the same shape (e.g. ex-000041 'Fig. leaves fall' stays Fig., ex-002231 'Fig. It' expands)
 ex-000641	abbreviation whose reading the labels decide by the sentence (Mar./Sun. after "pointed at", Fr. French vs Father, Ft. before a lower-case word, Vol. alone, M. Monsieur, Sec. Sec., Wed. after "the", a unit abbreviation followed by a capitalized word is no sentence end); contradicts rows with the same shape (e.g. ex-000041 'Fig. leaves fall' stays Fig., ex-002231 'Fig. It' expands)
-ex-000644	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
 ex-000648	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
 ex-000651	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
 ex-000684	single-row range or numeric shape with no rule (a-b letters, 5-25:99, D5-10, 5-1/2, 1.5.2026-2.5.2026, 10.20.30)
@@ -84,10 +92,16 @@ ex-000866	no rule yet: the label reads 'fifty percent' where the engine says 'fi
 ex-000867	no rule yet: the label reads 'five dollars' where the engine says 'five\u00A0dollars' (I-01+I-29+I-59)
 ex-000868	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
 ex-000869	(text family): look-alike or exotic character folding (TextPreparer I-01), curly quotes, nbsp or glyph classification
+ex-000870	no rule yet: the label reads 'Five' where the engine says 'five' (I-29+I-31+I-59+I-67)
+ex-000882	no rule yet: the label reads 'One' where the engine says 'one' (I-31+I-11+I-59+I-67)
+ex-000883	no rule yet: the label reads 'One' where the engine says 'one' (I-31+I-11+I-59+I-67)
+ex-000884	no rule yet: the label reads 'One' where the engine says 'one' (I-31+I-11+I-59+I-67)
+ex-000885	no rule yet: the label reads 'One' where the engine says 'one' (I-31+I-11+I-59+I-67)
 ex-000899	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
 ex-000913	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
 ex-000916	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
 ex-000937	comma groups that are no thousands (12,34,567, 1,234,56): label reads digits, ex-000931 and ex-005916 label the identical text as cardinals
+ex-000941	no rule yet: the label reads 'pin' where the engine says 'PIN' (I-43+I-60)
 ex-000960	1.5th: an ordinal of a decimal has no rule; single row
 ex-000971	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
 ex-000973	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
@@ -122,7 +136,6 @@ ex-001569	single zero in a long digit string: label says "zero", ex-000801 and Q
 ex-001575	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
 ex-001584	(text family): hyphen, kebab and code dialect (T-11, T-14): dash, version and separator words in names, paths, URLs, flags, JSON, hex, license ids
 ex-001618	single-row range or numeric shape with no rule (a-b letters, 5-25:99, D5-10, 5-1/2, 1.5.2026-2.5.2026, 10.20.30)
-ex-001689	single zero in a long digit string: label says "zero", ex-000801 and Q8b label it "oh"
 ex-001696	single-row range or numeric shape with no rule (a-b letters, 5-25:99, D5-10, 5-1/2, 1.5.2026-2.5.2026, 10.20.30)
 ex-001722	numeric : an ordinal glued to a bracket (12th(Friday)) is read by T-14.3 instead of T-15
 ex-001768	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
@@ -169,6 +182,7 @@ ex-001996	Roman numeral or letter code read both ways in the labels: the same co
 ex-001997	Roman numeral or letter code read both ways in the labels: the same construct (Class XL, Item XL, AR-II, SCP-IV, lower-case or lone numerals, Henry V./I, MIX/DID/MI/MD as words or letters) is labeled with different readings in the corpus, or the spec (T-09.3, IDEAS deviations ex-001955, ex-002877) disagrees with the row (e.g. ex-002192 keeps the hyphen of pre-COVID-19, ex-002891 same shape is silent)
 ex-002099	Roman numeral or letter code read both ways in the labels: the same construct (Class XL, Item XL, AR-II, SCP-IV, lower-case or lone numerals, Henry V./I, MIX/DID/MI/MD as words or letters) is labeled with different readings in the corpus, or the spec (T-09.3, IDEAS deviations ex-001955, ex-002877) disagrees with the row
 ex-002103	Roman numeral or letter code read both ways in the labels: the same construct (Class XL, Item XL, AR-II, SCP-IV, lower-case or lone numerals, Henry V./I, MIX/DID/MI/MD as words or letters) is labeled with different readings in the corpus, or the spec (T-09.3, IDEAS deviations ex-001955, ex-002877) disagrees with the row (e.g. ex-002192 keeps the hyphen of pre-COVID-19, ex-002891 same shape is silent)
+ex-002108	no rule yet: the label reads 'a bc' where the engine says 'abc' (I-01)
 ex-002110	typographic apostrophe in a clitic is straightened here but kept in real-text rows (ex-004578 Don’t, ex-004398 o’clock, ex-004536 can’t): same shape, other label; only the status column (test-labeled vs real-labeled) differs
 ex-002111	typographic apostrophe in a clitic is straightened here but kept in real-text rows (ex-004578 Don’t, ex-004398 o’clock, ex-004536 can’t): same shape, other label; only the status column (test-labeled vs real-labeled) differs
 ex-002114	typographic apostrophe in a clitic is straightened here but kept in real-text rows (ex-004578 Don’t, ex-004398 o’clock, ex-004536 can’t): same shape, other label; only the status column (test-labeled vs real-labeled) differs
@@ -185,7 +199,6 @@ ex-002414	typographic apostrophe in a clitic is straightened here but kept in re
 ex-002440	(text family): look-alike or exotic character folding (TextPreparer I-01), curly quotes, nbsp or glyph classification
 ex-002441	(text family): look-alike or exotic character folding (TextPreparer I-01), curly quotes, nbsp or glyph classification
 ex-002443	(text family): look-alike or exotic character folding (TextPreparer I-01), curly quotes, nbsp or glyph classification
-ex-002469	Latin and reference abbreviations: IDEAS L-20 says viz./et seq./et al./op. cit. are expanded, the labeled rows leave them or expand them only in some contexts; rows conflict with the spec and with each other (viz., et al.,) (e.g. ex-005143 et al. expands in text but stays in ex-009581 same shape)
 ex-002481	abbreviation whose reading the labels decide by the sentence (Mar./Sun. after "pointed at", Fr. French vs Father, Ft. before a lower-case word, Vol. alone, M. Monsieur, Sec. Sec., Wed. after "the", a unit abbreviation followed by a capitalized word is no sentence end); contradicts rows with the same shape (e.g. ex-000041 'Fig. leaves fall' stays Fig., ex-002231 'Fig. It' expands)
 ex-002483	abbreviation whose reading the labels decide by the sentence (Mar./Sun. after "pointed at", Fr. French vs Father, Ft. before a lower-case word, Vol. alone, M. Monsieur, Sec. Sec., Wed. after "the", a unit abbreviation followed by a capitalized word is no sentence end); contradicts rows with the same shape (e.g. ex-000041 'Fig. leaves fall' stays Fig., ex-002231 'Fig. It' expands)
 ex-002586	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
@@ -229,12 +242,11 @@ ex-003008	numeric reading (number, year, decimal, unit, range, currency, time, i
 ex-003009	code dialect details the labels decide both ways (kebab hyphens silent in nemotron-3.5-asr-streaming but "dash" in feature/login-v2, flag letters in lower case, command words ls/rm/cd/pwsh/gh/wc spelled, slash as "or" in prose lists, brackets and stars of a spec line); would need a command and flag grammar, one-off rows (e.g. ex-005491 t3.large keeps a lower-case letter, ex-005194 b1 is capitalized)
 ex-003032	no rule yet: the label reads 'P colon slash' where the engine says 'P:slash' (I-16+I-65+I-66+I-61+I-59)
 ex-003035	typographic apostrophe in a clitic is straightened here but kept in real-text rows (ex-004578 Don’t, ex-004398 o’clock, ex-004536 can’t): same shape, other label; only the status column (test-labeled vs real-labeled) differs
-ex-003054	single zero in a long digit string: label says "zero", ex-000801 and Q8b label it "oh"
 ex-003076	typographic apostrophe in a clitic is straightened here but kept in real-text rows (ex-004578 Don’t, ex-004398 o’clock, ex-004536 can’t): same shape, other label; only the status column (test-labeled vs real-labeled) differs
+ex-003084	no rule yet: the label reads 'Five' where the engine says 'five' (I-31+I-11+I-59+I-67)
 ex-003117	numeric idea (I-15), or numeric context decides
 ex-003166	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
 ex-003215	OK at a sentence start: the engine keeps the case of a shouted OK (okay, ex-007710) while ex-003215 capitalizes it (Okay); the two labels conflict
-ex-003301	Latin and reference abbreviations: IDEAS L-20 says viz./et seq./et al./op. cit. are expanded, the labeled rows leave them or expand them only in some contexts; rows conflict with the spec and with each other (viz., et al.,) (e.g. ex-005143 et al. expands in text but stays in ex-009581 same shape)
 ex-003385	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
 ex-003391	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
 ex-003436	Roman numeral or letter code read both ways in the labels: the same construct (Class XL, Item XL, AR-II, SCP-IV, lower-case or lone numerals, Henry V./I, MIX/DID/MI/MD as words or letters) is labeled with different readings in the corpus, or the spec (T-09.3, IDEAS deviations ex-001955, ex-002877) disagrees with the row
@@ -246,6 +258,7 @@ ex-003583	no rule yet: the label reads 'S colon slash' where the engine says 'S:
 ex-003584	a letter after a number is a unit, a size, a pence mark or a label depending on numeric context (: T-08); the word-side rule is only the letter case (e.g. ex-001316 10-km is silent, ex-001836 A4-sized keeps the hyphen; ex-003587 Reactor-1 is 'Reactor one')
 ex-003591	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
 ex-003609	initialism, word or letter-spelled decided by neighbors the labels do not apply consistently (two-letter capitals inside a run of shouted words, DID/MIX/MI/MD, state codes after a city, A.M./P.M. inside a name, hyphenated acronym parts); needs per-word data or conflicts with other rows (e.g. ex-000102 CIVIL and DID stays DID, ex-001968 the same words spell D I D)
+ex-003614	no rule yet: the label reads 'Two' where the engine says 'two' (I-26+I-59+I-49+I-65+I-25+I-63+I-62+I-67)
 ex-003615	compass letter or state abbreviation whose capital and context (after a colon, before an ordinal, N. Dak., W. Va., Hwy 1 N read as newtons by the number reading) the labels decide case by case (a state code needs a comma, a ZIP or a place noun in the data; ex-003615 MD/Washington is one compound piece)
 ex-003617	list labels (1), (1), a), (a), i., ii., One. at the start of a line: spoken as a capitalized number with a period; numeric-label reading belongs to the numeric groups and the capital depends on the sentence logic of the engine
 ex-003621	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
@@ -259,6 +272,7 @@ ex-003659	slash between words: "or" for alternatives, "slash" for names, "over" 
 ex-003660	abbreviation whose reading the labels decide by the sentence (Mar./Sun. after "pointed at", Fr. French vs Father, Ft. before a lower-case word, Vol. alone, M. Monsieur, Sec. Sec., Wed. after "the", a unit abbreviation followed by a capitalized word is no sentence end); contradicts rows with the same shape (e.g. ex-000041 'Fig. leaves fall' stays Fig., ex-002231 'Fig. It' expands)
 ex-003661	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
 ex-003663	initialism, word or letter-spelled decided by neighbors the labels do not apply consistently (two-letter capitals inside a run of shouted words, DID/MIX/MI/MD, state codes after a city, A.M./P.M. inside a name, hyphenated acronym parts); needs per-word data or conflicts with other rows (e.g. ex-000102 CIVIL and DID stays DID, ex-001968 the same words spell D I D)
+ex-003664	no rule yet: the label reads 'Five' where the engine says 'five' (I-26+I-59+I-49+I-65+I-25+I-63+I-62+I-67)
 ex-003667	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
 ex-003668	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
 ex-003670	shouted run: weekday/month/unit abbreviations in capitals, N.N and units in forecasts, numeric readings of the line ; the word side needs the shouted-run notion in the sentence-break policy
@@ -282,6 +296,7 @@ ex-003722	numeric idea (I-43), or numeric context decides
 ex-003723	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
 ex-003724	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
 ex-003725	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
+ex-003726	no rule yet: the label reads 'Eleven' where the engine says 'eleven' (I-26+I-59+I-49+I-65+I-25+I-63+I-62+I-67)
 ex-003732	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
 ex-003736	shouted run: weekday/month/unit abbreviations in capitals, N.N and units in forecasts, numeric readings of the line ; the word side needs the shouted-run notion in the sentence-break policy (e.g. ex-007708 THE OR. is spelled O R, ex-007806 numbers stay digits-free in capitals)
 ex-003739	numeric idea (I-15), or numeric context decides
@@ -304,7 +319,6 @@ ex-003779	harness: the ideal and the engine differ only by a leading or trailing
 ex-003787	(text family): NWS shouted legends and bulletins: units in capitals, compass letters after coordinates, date after a meridiem
 ex-003790	no rule yet: the label reads '.SUNDAY' where the engine says '.SUN' (I-46+I-15+I-51+I-31+I-59)
 ex-003807	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
-ex-003840	ordinal-hyphen-word keeps the hyphen here (10th-warmest) but is silent in ex-003844 (12th-smallest) and ex-003837
 ex-003841	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
 ex-003842	no rule yet: the label reads 'twenty' where the engine says 'two thousand' (I-34+I-64+I-31+I-59+I-10+I-28+I-62)
 ex-003858	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
@@ -339,6 +353,7 @@ ex-004025	Latin and reference abbreviations: IDEAS L-20 says viz./et seq./et al.
 ex-004029	a bare unit symbol with a degree sign (unit symbol °C) says 'degree Celsius' here; no rule or row covers a unit named without a number
 ex-004031	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
 ex-004032	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
+ex-004033	no rule yet: the label reads 'Thirty' where the engine says 'thirty' (I-31+I-11+I-43+I-59+I-67)
 ex-004035	(text family): ellipsis/dot leaders and a comma-number list in a table
 ex-004036	(text family): ellipsis/dot leaders and a comma-number list in a table
 ex-004042	symbols and units in scientific text: tilde-approximation before a number with a unit, equation operators, thermal and magnitude cues; numeric reading or one-off notation
@@ -368,7 +383,6 @@ ex-004169	slash pair where the label picks fraction, over or out of and the cue 
 ex-004179	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
 ex-004186	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
 ex-004192	no rule yet: the label reads 'S colon slash' where the engine says 'S:slash' (I-16+I-66+I-17+I-65+I-60)
-ex-004195	Latin and reference abbreviations: IDEAS L-20 says viz./et seq./et al./op. cit. are expanded, the labeled rows leave them or expand them only in some contexts; rows conflict with the spec and with each other (viz., et al.,)
 ex-004196	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
 ex-004197	numeric idea (I-09), or numeric context decides
 ex-004208	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
@@ -382,6 +396,7 @@ ex-004237	numeric reading (number, year, decimal, unit, range, currency, time, i
 ex-004239	no rule yet: the label reads 'S colon slash' where the engine says 'S:slash' (I-09+I-13+I-16+I-49+I-51+I-52+I-60+I-65+I-66)
 ex-004246	citation shapes with brackets glued to numbers (section 1871(b)(1), 7675(k)(1)(A), 3502(3), F.3d 456): code dialect T-14.3 reads the digit groups
 ex-004250	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
+ex-004259	no rule yet: the label reads 'Forty' where the engine says 'forty' (I-39+I-59+I-49+I-65+I-67)
 ex-004260	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
 ex-004265	no rule yet: the label reads 'S colon slash' where the engine says 'S:slash' (I-16+I-66+I-65)
 ex-004272	Latin and reference abbreviations: IDEAS L-20 says viz./et seq./et al./op. cit. are expanded, the labeled rows leave them or expand them only in some contexts; rows conflict with the spec and with each other (viz., et al.,)
@@ -416,8 +431,6 @@ ex-004488	numeric reading (number, year, decimal, unit, range, currency, time, i
 ex-004500	numeric idea (I-40), or numeric context decides
 ex-004505	old money and old-style number notation (0—2—3, 4½, $14.72½, 32½°): single historical shapes
 ex-004508	numeric : a currency amount before a noun (£ 1000 notes) uses the singular currency name
-ex-004514	list labels (1), (1), a), (a), i., ii., One. at the start of a line: spoken as a capitalized number with a period; numeric-label reading belongs to the numeric groups and the capital depends on the sentence logic of the engine
-ex-004515	list labels (1), (1), a), (a), i., ii., One. at the start of a line: spoken as a capitalized number with a period; numeric-label reading belongs to the numeric groups and the capital depends on the sentence logic of the engine
 ex-004524	bare 4-digit number labeled as a year without a year cue (R16 reads it as a cardinal); the same cue-less shape is labeled cardinal in ex-005788 and ex-008282
 ex-004525	numeric : a quoted four-digit number is read as a year (seventeen forty two)
 ex-004536	apostrophe or quote spelling: the ideal writes a straight apostrophe for a curly one (it’s -> it's) in these rows while 39 rows keep U+2019; or a closing quote after an abbreviation period is dropped; the majority keeps the text as written
@@ -430,7 +443,6 @@ ex-004631	numeric idea (I-31), or numeric context decides
 ex-004635	numeric idea (I-11), or numeric context decides
 ex-004636	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
 ex-004645	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
-ex-004659	Latin and reference abbreviations: IDEAS L-20 says viz./et seq./et al./op. cit. are expanded, the labeled rows leave them or expand them only in some contexts; rows conflict with the spec and with each other (viz., et al.,) (e.g. ex-005143 et al. expands in text but stays in ex-009581 same shape)
 ex-004666	(text family): em dash or double hyphen glued to numbers (1542.--It, 1857--an, $50--if) in the classifier
 ex-004668	shouted run: weekday/month/unit abbreviations in capitals, N.N and units in forecasts, numeric readings of the line ; the word side needs the shouted-run notion in the sentence-break policy (e.g. ex-007708 THE OR. is spelled O R, ex-007806 numbers stay digits-free in capitals)
 ex-004691	numeric : 3rd of March keeps its article ('the third of March')
@@ -451,9 +463,44 @@ ex-004838	numeric reading (number, year, decimal, unit, range, currency, time, i
 ex-004850	list labels (1), (1), a), (a), i., ii., One. at the start of a line: spoken as a capitalized number with a period; numeric-label reading belongs to the numeric groups and the capital depends on the sentence logic of the engine
 ex-004860	apostrophe or quote spelling: the ideal writes a straight apostrophe for a curly one (it’s -> it's) in these rows while 39 rows keep U+2019; or a closing quote after an abbreviation period is dropped; the majority keeps the text as written
 ex-004870	list labels (1), (1), a), (a), i., ii., One. at the start of a line: spoken as a capitalized number with a period; numeric-label reading belongs to the numeric groups and the capital depends on the sentence logic of the engine
-ex-004871	list labels (1), (1), a), (a), i., ii., One. at the start of a line: spoken as a capitalized number with a period; numeric-label reading belongs to the numeric groups and the capital depends on the sentence logic of the engine
-ex-004872	list labels (1), (1), a), (a), i., ii., One. at the start of a line: spoken as a capitalized number with a period; numeric-label reading belongs to the numeric groups and the capital depends on the sentence logic of the engine
-ex-004873	list labels (1), (1), a), (a), i., ii., One. at the start of a line: spoken as a capitalized number with a period; numeric-label reading belongs to the numeric groups and the capital depends on the sentence logic of the engine
+ex-004894	no rule yet: the label reads 'Five' where the engine says 'five' (I-31+I-11+I-59+I-67)
+ex-004895	no rule yet: the label reads 'One' where the engine says 'one' (I-31+I-11+I-59+I-67)
+ex-004896	no rule yet: the label reads 'Three' where the engine says 'three' (I-31+I-11+I-59+I-67)
+ex-004897	no rule yet: the label reads 'Two' where the engine says 'two' (I-31+I-11+I-59+I-67)
+ex-004898	no rule yet: the label reads 'One' where the engine says 'one' (I-33+I-31+I-11+I-59+I-67)
+ex-004899	no rule yet: the label reads 'Three' where the engine says 'three' (I-33+I-31+I-11+I-59+I-67)
+ex-004900	no rule yet: the label reads 'Two' where the engine says 'two' (I-33+I-31+I-11+I-59+I-67)
+ex-004901	no rule yet: the label reads 'Ten' where the engine says 'ten' (I-31+I-11+I-59+I-67)
+ex-004905	no rule yet: the label reads 'Four' where the engine says 'four' (I-43+I-33+I-59+I-67)
+ex-004906	no rule yet: the label reads 'Three' where the engine says 'three' (I-31+I-11+I-59+I-67)
+ex-004907	no rule yet: the label reads 'Two' where the engine says 'two' (I-31+I-11+I-59+I-67)
+ex-004908	no rule yet: the label reads 'Four' where the engine says 'four' (I-33+I-31+I-11+I-59+I-67)
+ex-004909	no rule yet: the label reads 'Eighteen' where the engine says 'eighteen' (I-31+I-11+I-59+I-67)
+ex-004910	no rule yet: the label reads 'One' where the engine says 'one' (I-31+I-11+I-59+I-67)
+ex-004912	no rule yet: the label reads 'Two' where the engine says 'two' (I-31+I-11+I-59+I-67)
+ex-004920	no rule yet: the label reads 'Two' where the engine says 'two' (I-33+I-44+I-59+I-67)
+ex-004921	no rule yet: the label reads 'Four' where the engine says 'four' (I-33+I-44+I-59+I-67)
+ex-004922	no rule yet: the label reads 'One' where the engine says 'one' (I-33+I-44+I-59+I-67)
+ex-004923	no rule yet: the label reads 'Four' where the engine says 'four' (I-33+I-44+I-59+I-67)
+ex-004924	no rule yet: the label reads 'Three' where the engine says 'three' (I-33+I-44+I-59+I-67)
+ex-004925	no rule yet: the label reads 'Nine' where the engine says 'nine' (I-43+I-44+I-59+I-67)
+ex-004926	no rule yet: the label reads 'One' where the engine says 'one' (I-33+I-44+I-59+I-67)
+ex-004927	no rule yet: the label reads 'Three' where the engine says 'three' (I-43+I-44+I-59+I-67)
+ex-004928	no rule yet: the label reads 'Sixteen' where the engine says 'sixteen' (I-43+I-44+I-59+I-67)
+ex-004929	no rule yet: the label reads 'Two' where the engine says 'two' (I-43+I-44+I-59+I-67)
+ex-004930	no rule yet: the label reads 'One' where the engine says 'one' (I-33+I-59+I-67)
+ex-004931	no rule yet: the label reads 'One' where the engine says 'one' (I-33+I-67)
+ex-004932	no rule yet: the label reads 'Six' where the engine says 'six' (I-43+I-59+I-67)
+ex-004933	no rule yet: the label reads 'One' where the engine says 'one' (I-33+I-67)
+ex-004934	no rule yet: the label reads 'Four' where the engine says 'four' (I-33+I-59+I-67)
+ex-004935	no rule yet: the label reads 'One' where the engine says 'one' (I-33+I-59+I-67)
+ex-004936	no rule yet: the label reads 'One' where the engine says 'one' (I-33+I-59+I-67)
+ex-004937	no rule yet: the label reads 'Three' where the engine says 'three' (I-43+I-59+I-67)
+ex-004938	no rule yet: the label reads 'One' where the engine says 'one' (I-33+I-59+I-67)
+ex-004939	no rule yet: the label reads 'One' where the engine says 'one' (I-33+I-59+I-67)
+ex-004940	no rule yet: the label reads 'One' where the engine says 'one' (I-33+I-67)
+ex-004941	no rule yet: the label reads 'One' where the engine says 'one' (I-33+I-59+I-67)
+ex-004943	no rule yet: the label reads 'Nine' where the engine says 'nine' (I-43+I-33+I-59+I-67)
 ex-004950	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
 ex-004968	code dialect details the labels decide both ways (kebab hyphens silent in nemotron-3.5-asr-streaming but "dash" in feature/login-v2, flag letters in lower case, command words ls/rm/cd/pwsh/gh/wc spelled, slash as "or" in prose lists, brackets and stars of a spec line); would need a command and flag grammar, one-off rows (e.g. ex-005491 t3.large keeps a lower-case letter, ex-005194 b1 is capitalized)
 ex-004990	bare 4-digit number labeled as a year without a year cue (R16 reads it as a cardinal); the same cue-less shape is labeled cardinal in ex-005788 and ex-008282
@@ -485,6 +532,9 @@ ex-005098	code dialect details the labels decide both ways (kebab hyphens silent
 ex-005102	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
 ex-005105	numeric idea (I-47), or numeric context decides
 ex-005106	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
+ex-005113	no rule yet: the label reads 'Ninety' where the engine says 'ninety' (I-30+I-64+I-67)
+ex-005114	no rule yet: the label reads 'Eighty' where the engine says 'eighty' (I-30+I-64+I-67)
+ex-005115	no rule yet: the label reads 'Eight' where the engine says 'eight' (I-43+I-59+I-67)
 ex-005117	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
 ex-005141	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
 ex-005142	numeric idea (I-14), or numeric context decides
@@ -501,17 +551,20 @@ ex-005158	Pascal/camel split: the row labels the pieces with lower case (null re
 ex-005160	code dialect details the labels decide both ways (kebab hyphens silent in nemotron-3.5-asr-streaming but "dash" in feature/login-v2, flag letters in lower case, command words ls/rm/cd/pwsh/gh/wc spelled, slash as "or" in prose lists, brackets and stars of a spec line); would need a command and flag grammar, one-off rows (e.g. ex-005491 t3.large keeps a lower-case letter, ex-005194 b1 is capitalized)
 ex-005162	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
 ex-005165	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
+ex-005173	no rule yet: the label reads 'Ten' where the engine says 'ten' (I-31+I-15+I-45+I-59+I-67)
+ex-005175	no rule yet: the label reads 'Three' where the engine says 'three' (I-31+I-11+I-15+I-59+I-67)
 ex-005183	abbreviation whose reading the labels decide by the sentence (Mar./Sun. after "pointed at", Fr. French vs Father, Ft. before a lower-case word, Vol. alone, M. Monsieur, Sec. Sec., Wed. after "the", a unit abbreviation followed by a capitalized word is no sentence end); contradicts rows with the same shape (e.g. ex-000041 'Fig. leaves fall' stays Fig., ex-002231 'Fig. It' expands)
 ex-005184	numeric : the restated numeral of 'One (1)' is dropped
 ex-005186	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
 ex-005188	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
+ex-005189	no rule yet: the label reads 'Nine' where the engine says 'nine' (I-43+I-09+I-59+I-31+I-49+I-65+I-58+I-14+I-64+I-67)
 ex-005193	numeric idea (I-11), or numeric context decides
 ex-005194	numeric idea (I-11), or numeric context decides
-ex-005196	(text family): sentence break and capital after an abbreviation period (5 Sec. Clark, 5 Ft. Worth, 5 Sun., May. 5, vitamin C. 1850)
 ex-005197	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
 ex-005199	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
 ex-005200	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
 ex-005201	no rule yet: the label reads 'S colon slash' where the engine says 'S:slash' (I-16+I-65+I-66+I-49)
+ex-005203	no rule yet: the label reads 'control' where the engine says 'Control' (I-17+I-66)
 ex-005204	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
 ex-005208	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
 ex-005222	numeric idea (I-31), or numeric context decides
@@ -598,8 +651,7 @@ ex-005726	slash pairs read as dates or fractions by context in tables (2024/25 b
 ex-005728	range of codes 1000-1099 labeled as identifier endpoints, T-04.9 reads a range of cardinals
 ex-005751	numeric idea (I-09), or numeric context decides
 ex-005752	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
-ex-005769	identifier 4-digit number: label reads pairs (twenty twenty four, forty twenty one) where ex-001518 and ex-005771 label the digit-by-digit reading of the same shape (Q5 syllable rule)
-ex-005772	identifier 4-digit number: label reads pairs (twenty twenty four, forty twenty one) where ex-001518 and ex-005771 label the digit-by-digit reading of the same shape (Q5 syllable rule)
+ex-005768	no rule yet: the label reads 'pin' where the engine says 'PIN' (I-09+I-61)
 ex-005778	bare 4-digit number labeled as a year without a year cue (R16 reads it as a cardinal); the same cue-less shape is labeled cardinal in ex-005788 and ex-008282
 ex-005799	bare 4-digit number labeled as a year without a year cue (R16 reads it as a cardinal); the same cue-less shape is labeled cardinal in ex-005788 and ex-008282
 ex-005811	bare 4-digit number labeled as a year without a year cue (R16 reads it as a cardinal); the same cue-less shape is labeled cardinal in ex-005788 and ex-008282
@@ -611,7 +663,6 @@ ex-005837	bare 4-digit number labeled as a year without a year cue (R16 reads it
 ex-005838	bare 4-digit number labeled as a year without a year cue (R16 reads it as a cardinal); the same cue-less shape is labeled cardinal in ex-005788 and ex-008282
 ex-005840	(text family): year or version digits inside a hyphenated code (CVE-2026-1234, EPA-HQ-OAR-2026-2905, mid-2027, FY2026-27): needs the year rule in DialectReadings.ReadPart
 ex-005851	second endpoint of a resolution pair (2560 x 1440): the label pairs it (fourteen forty), the engine reads the cardinal
-ex-005853	identifier 4-digit number: label reads pairs (twenty twenty four, forty twenty one) where ex-001518 and ex-005771 label the digit-by-digit reading of the same shape (Q5 syllable rule)
 ex-005861	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
 ex-005864	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
 ex-005871	bare 4-digit number labeled as a year without a year cue (R16 reads it as a cardinal); the same cue-less shape is labeled cardinal in ex-005788 and ex-008282
@@ -621,10 +672,7 @@ ex-005940	single zero in a long digit string: label says "zero", ex-000801 and Q
 ex-005968	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
 ex-005996	a leading "-5" sign and bare "5-" trailing minus (a 5-, A-): trailing hyphen after a number or letter is read as "minus" by the label
 ex-005999	numeric idea (I-09), or numeric context decides
-ex-006042	ordinal-hyphen-word keeps the hyphen here but is silent in ex-003795 (20th-century), ex-005689 and ex-009643
-ex-006043	ordinal-hyphen-word keeps the hyphen here but is silent in ex-003795 (20th-century), ex-005689 and ex-009643
-ex-006044	ordinal-hyphen-word keeps the hyphen here but is silent in ex-003795 (20th-century), ex-005689 and ex-009643
-ex-006045	ordinal-hyphen-word keeps the hyphen here but is silent in ex-003795 (20th-century), ex-005689 and ex-009643
+ex-006001	no rule yet: the label reads 'pin' where the engine says 'PIN' (I-09+I-60)
 ex-006098	numeric idea (I-15), or numeric context decides
 ex-006109	numeric idea (I-44), or numeric context decides
 ex-006124	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
@@ -656,6 +704,9 @@ ex-006563	symbol table in context: glued or spaced symbol runs (§§, ¶¶, ~, <
 ex-006564	symbol table in context: glued or spaced symbol runs (§§, ¶¶, ~, <-, <<, ~=, =>, $ sign, %20, ^abc, !done, &&, ||, &amp;, tags) need symbol-run grammar or numeric context that is not in the table; each is one or two rows of a different construct (e.g. ex-006560 a && b is 'and and' but ex-009468 is 'and'; ex-006629 x => y is 'goes to', ex-006630 P => Q is 'implies')
 ex-006565	symbol table in context: glued or spaced symbol runs (§§, ¶¶, ~, <-, <<, ~=, =>, $ sign, %20, ^abc, !done, &&, ||, &amp;, tags) need symbol-run grammar or numeric context that is not in the table; each is one or two rows of a different construct (e.g. ex-006560 a && b is 'and and' but ex-009468 is 'and'; ex-006629 x => y is 'goes to', ex-006630 P => Q is 'implies')
 ex-006576	symbol table in context: glued or spaced symbol runs (§§, ¶¶, ~, <-, <<, ~=, =>, $ sign, %20, ^abc, !done, &&, ||, &amp;, tags) need symbol-run grammar or numeric context that is not in the table; each is one or two rows of a different construct
+ex-006580	no rule yet: the label reads 'control' where the engine says 'Control' (I-17)
+ex-006581	no rule yet: the label reads 'control shift escape' where the engine says 'Control Shift Escape' (I-17)
+ex-006582	no rule yet: the label reads 'command' where the engine says 'Command' (I-17)
 ex-006589	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
 ex-006590	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
 ex-006594	(text family): operator or symbol-table row (3*4, x*y, a - b, +=, ~=, **, ±, subscripts, bullets, star between data)
@@ -665,14 +716,10 @@ ex-006608	(text family): operator or symbol-table row (3*4, x*y, a - b, +=, ~=, 
 ex-006615	(text family): operator or symbol-table row (3*4, x*y, a - b, +=, ~=, **, ±, subscripts, bullets, star between data)
 ex-006630	symbol table in context: glued or spaced symbol runs (§§, ¶¶, ~, <-, <<, ~=, =>, $ sign, %20, ^abc, !done, &&, ||, &amp;, tags) need symbol-run grammar or numeric context that is not in the table; each is one or two rows of a different construct (e.g. ex-006560 a && b is 'and and' but ex-009468 is 'and'; ex-006629 x => y is 'goes to', ex-006630 P => Q is 'implies')
 ex-006636	symbol table in context: glued or spaced symbol runs (§§, ¶¶, ~, <-, <<, ~=, =>, $ sign, %20, ^abc, !done, &&, ||, &amp;, tags) need symbol-run grammar or numeric context that is not in the table; each is one or two rows of a different construct (e.g. ex-006560 a && b is 'and and' but ex-009468 is 'and'; ex-006629 x => y is 'goes to', ex-006630 P => Q is 'implies')
-ex-006643	symbol glued to words or numbers (see the symbol group)
 ex-006646	symbol table in context: glued or spaced symbol runs (§§, ¶¶, ~, <-, <<, ~=, =>, $ sign, %20, ^abc, !done, &&, ||, &amp;, tags) need symbol-run grammar or numeric context that is not in the table; each is one or two rows of a different construct
-ex-006648	symbol table in context: glued or spaced symbol runs (§§, ¶¶, ~, <-, <<, ~=, =>, $ sign, %20, ^abc, !done, &&, ||, &amp;, tags) need symbol-run grammar or numeric context that is not in the table; each is one or two rows of a different construct (e.g. ex-006560 a && b is 'and and' but ex-009468 is 'and'; ex-006629 x => y is 'goes to', ex-006630 P => Q is 'implies')
-ex-006649	symbol table in context: glued or spaced symbol runs (§§, ¶¶, ~, <-, <<, ~=, =>, $ sign, %20, ^abc, !done, &&, ||, &amp;, tags) need symbol-run grammar or numeric context that is not in the table; each is one or two rows of a different construct (e.g. ex-006560 a && b is 'and and' but ex-009468 is 'and'; ex-006629 x => y is 'goes to', ex-006630 P => Q is 'implies')
 ex-006651	symbol table in context: glued or spaced symbol runs (§§, ¶¶, ~, <-, <<, ~=, =>, $ sign, %20, ^abc, !done, &&, ||, &amp;, tags) need symbol-run grammar or numeric context that is not in the table; each is one or two rows of a different construct
 ex-006652	symbol table in context: glued or spaced symbol runs (§§, ¶¶, ~, <-, <<, ~=, =>, $ sign, %20, ^abc, !done, &&, ||, &amp;, tags) need symbol-run grammar or numeric context that is not in the table; each is one or two rows of a different construct
 ex-006653	symbol table in context: glued or spaced symbol runs (§§, ¶¶, ~, <-, <<, ~=, =>, $ sign, %20, ^abc, !done, &&, ||, &amp;, tags) need symbol-run grammar or numeric context that is not in the table; each is one or two rows of a different construct
-ex-006654	symbol table in context: glued or spaced symbol runs (§§, ¶¶, ~, <-, <<, ~=, =>, $ sign, %20, ^abc, !done, &&, ||, &amp;, tags) need symbol-run grammar or numeric context that is not in the table; each is one or two rows of a different construct (e.g. ex-006560 a && b is 'and and' but ex-009468 is 'and'; ex-006629 x => y is 'goes to', ex-006630 P => Q is 'implies')
 ex-006665	symbol table in context: glued or spaced symbol runs (§§, ¶¶, ~, <-, <<, ~=, =>, $ sign, %20, ^abc, !done, &&, ||, &amp;, tags) need symbol-run grammar or numeric context that is not in the table; each is one or two rows of a different construct (e.g. ex-006560 a && b is 'and and' but ex-009468 is 'and'; ex-006629 x => y is 'goes to', ex-006630 P => Q is 'implies')
 ex-006666	(text family): operator or symbol-table row (3*4, x*y, a - b, +=, ~=, **, ±, subscripts, bullets, star between data)
 ex-006667	code dialect details the labels decide both ways (kebab hyphens silent in nemotron-3.5-asr-streaming but "dash" in feature/login-v2, flag letters in lower case, command words ls/rm/cd/pwsh/gh/wc spelled, slash as "or" in prose lists, brackets and stars of a spec line); would need a command and flag grammar, one-off rows (e.g. ex-005491 t3.large keeps a lower-case letter, ex-005194 b1 is capitalized)
@@ -821,7 +868,6 @@ ex-007901	Roman numeral or letter code read both ways in the labels: the same co
 ex-007937	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
 ex-007942	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
 ex-007945	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
-ex-007961	Roman numeral or letter code read both ways in the labels: the same construct (Class XL, Item XL, AR-II, SCP-IV, lower-case or lone numerals, Henry V./I, MIX/DID/MI/MD as words or letters) is labeled with different readings in the corpus, or the spec (T-09.3, IDEAS deviations ex-001955, ex-002877) disagrees with the row
 ex-007972	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
 ex-007974	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
 ex-007976	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
@@ -850,7 +896,6 @@ ex-008137	M:SS written 3:42 with no duration cue: the label reads minutes and se
 ex-008157	hyphen kept or silent by the word class (T-minus, pre--S, post-9/11, mid-2027); one-off
 ex-008175	numeric idea (I-26), or numeric context decides
 ex-008184	numeric idea (I-26), or numeric context decides
-ex-008185	no rule yet: the label reads 'hundred' where the engine says '' (I-26+I-61+I-49+I-65)
 ex-008186	initialism, word or letter-spelled decided by neighbors the labels do not apply consistently (two-letter capitals inside a run of shouted words, DID/MIX/MI/MD, state codes after a city, A.M./P.M. inside a name, hyphenated acronym parts); needs per-word data or conflicts with other rows (e.g. ex-000102 CIVIL and DID stays DID, ex-001968 the same words spell D I D)
 ex-008189	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
 ex-008218	numeric : a day-month-year date written 11-Dec-26 reads 'the eleventh of December'
@@ -925,31 +970,22 @@ ex-008844	currency sign glued to a number and a letter ($5X) or a dollar sign in
 ex-008865	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
 ex-008866	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
 ex-008896	percent range 5% to 10%: the first percent sign is silent in the label, T-15.4 says it each time
+ex-008910	no rule yet: the label reads 'shift' where the engine says 'Shift' (I-17+I-53+I-59)
 ex-008912	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
 ex-008913	symbol glued to words or numbers (see the symbol group)
 ex-008914	numeric : % between numbers is 'mod' here and 'modulo' in the symbol table
 ex-008928	numeric idea (I-30), or numeric context decides
-ex-008931	phone template wants a trailing comma after the number; contradicts ex-000710, ex-001498 and ex-001542 (same phone shape, no comma)
-ex-008932	phone template wants a trailing comma after the number; contradicts ex-000710, ex-001498 and ex-001542 (same phone shape, no comma)
-ex-008933	phone template wants a trailing comma after the number; contradicts ex-000710, ex-001498 and ex-001542 (same phone shape, no comma)
 ex-008934	phone template wants a trailing comma after the number; contradicts ex-000710, ex-001498 and ex-001542 (same phone shape, no comma)
-ex-008935	phone template wants a trailing comma after the number; contradicts ex-000710, ex-001498 and ex-001542 (same phone shape, no comma)
-ex-008936	phone template wants a trailing comma after the number; contradicts ex-000710, ex-001498 and ex-001542 (same phone shape, no comma)
 ex-008937	phone template wants a trailing comma after the number; contradicts ex-000710, ex-001498 and ex-001542 (same phone shape, no comma)
-ex-008939	phone template wants a trailing comma after the number; contradicts ex-000710, ex-001498 and ex-001542 (same phone shape, no comma)
 ex-008940	phone template wants a trailing comma after the number; contradicts ex-000710, ex-001498 and ex-001542 (same phone shape, no comma)
 ex-008941	phone template wants a trailing comma after the number; contradicts ex-000710, ex-001498 and ex-001542 (same phone shape, no comma)
-ex-008942	phone template wants a trailing comma after the number; contradicts ex-000710, ex-001498 and ex-001542 (same phone shape, no comma)
-ex-008943	phone template wants a trailing comma after the number; contradicts ex-000710, ex-001498 and ex-001542 (same phone shape, no comma)
 ex-008944	phone template wants a trailing comma after the number; contradicts ex-000710, ex-001498 and ex-001542 (same phone shape, no comma)
-ex-008945	phone template wants a trailing comma after the number; contradicts ex-000710, ex-001498 and ex-001542 (same phone shape, no comma)
 ex-008946	UK 4-3-3 phone shape (0800 123 456) is in no phone shape of T-04.3; single row
 ex-008956	service code 211 after "or" has no cue of its own; the label inherits the cue of the first code
 ex-008959	phone template wants a trailing comma after the number; contradicts ex-000710, ex-001498 and ex-001542 (same phone shape, no comma)
 ex-008960	phone extension x56/x123 is labeled inconsistently (x56 cardinal, x123 digits); no one rule fits
 ex-008961	phone template wants a trailing comma after the number; contradicts ex-000710, ex-001498 and ex-001542 (same phone shape, no comma)
 ex-008963	phone extension x56/x123 is labeled inconsistently (x56 cardinal, x123 digits); no one rule fits
-ex-008964	phone template wants a trailing comma after the number; contradicts ex-000710, ex-001498 and ex-001542 (same phone shape, no comma)
 ex-008967	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
 ex-008969	Quote 2020-2021: label keeps "dash" for a pair of years after a head the list does not know
 ex-008976	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
@@ -968,7 +1004,6 @@ ex-009011	no rule yet: the label reads 'A colon two B colon three C colon four D
 ex-009012	no rule yet: the label reads 'colon colon one' where the engine says '::one' (I-23+I-65+I-59+I-18+I-66)
 ex-009026	a letter after a number is a unit, a size, a pence mark or a label depending on numeric context (: T-08); the word-side rule is only the letter case (e.g. ex-001316 10-km is silent, ex-001836 A4-sized keeps the hyphen; ex-003587 Reactor-1 is 'Reactor one')
 ex-009027	a letter after a number is a unit, a size, a pence mark or a label depending on numeric context (: T-08); the word-side rule is only the letter case (e.g. ex-001316 10-km is silent, ex-001836 A4-sized keeps the hyphen; ex-003587 Reactor-1 is 'Reactor one')
-ex-009033	single zero in a long digit string: label says "zero", ex-000801 and Q8b label it "oh"
 ex-009039	(text family): hyphen, kebab and code dialect (T-11, T-14): dash, version and separator words in names, paths, URLs, flags, JSON, hex, license ids
 ex-009040	numeric idea (I-19), or numeric context decides
 ex-009041	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
@@ -1114,8 +1149,6 @@ ex-009440	no rule yet: the label reads 'frowny' where the engine says ':(' (I-05
 ex-009441	no rule yet: the label reads 'winking face' where the engine says ';)' (I-05)
 ex-009454	code dialect details the labels decide both ways (kebab hyphens silent in nemotron-3.5-asr-streaming but "dash" in feature/login-v2, flag letters in lower case, command words ls/rm/cd/pwsh/gh/wc spelled, slash as "or" in prose lists, brackets and stars of a spec line); would need a command and flag grammar, one-off rows (e.g. ex-005491 t3.large keeps a lower-case letter, ex-005194 b1 is capitalized)
 ex-009463	no rule yet: the label reads 'S colon slash' where the engine says 'S:slash' (I-16+I-65+I-66+I-59)
-ex-009468	symbol table in context: glued or spaced symbol runs (§§, ¶¶, ~, <-, <<, ~=, =>, $ sign, %20, ^abc, !done, &&, ||, &amp;, tags) need symbol-run grammar or numeric context that is not in the table; each is one or two rows of a different construct (e.g. ex-006560 a && b is 'and and' but ex-009468 is 'and'; ex-006629 x => y is 'goes to', ex-006630 P => Q is 'implies')
-ex-009469	symbol table in context: glued or spaced symbol runs (§§, ¶¶, ~, <-, <<, ~=, =>, $ sign, %20, ^abc, !done, &&, ||, &amp;, tags) need symbol-run grammar or numeric context that is not in the table; each is one or two rows of a different construct (e.g. ex-006560 a && b is 'and and' but ex-009468 is 'and'; ex-006629 x => y is 'goes to', ex-006630 P => Q is 'implies')
 ex-009470	symbol table in context: glued or spaced symbol runs (§§, ¶¶, ~, <-, <<, ~=, =>, $ sign, %20, ^abc, !done, &&, ||, &amp;, tags) need symbol-run grammar or numeric context that is not in the table; each is one or two rows of a different construct (e.g. ex-006560 a && b is 'and and' but ex-009468 is 'and'; ex-006629 x => y is 'goes to', ex-006630 P => Q is 'implies')
 ex-009471	(text family): operator or symbol-table row (3*4, x*y, a - b, +=, ~=, **, ±, subscripts, bullets, star between data)
 ex-009472	(text family): operator or symbol-table row (3*4, x*y, a - b, +=, ~=, **, ±, subscripts, bullets, star between data)
@@ -1129,7 +1162,6 @@ ex-009513	old money and old-style number notation (0—2—3, 4½, $14.72½, 32�
 ex-009520	quotes around a lone digit ('5') keep the quotes without spaces; the engine pads the replacement (T-17 padding, single row)
 ex-009523	numeric : '60 inside quotes is an elided year / number, the quote stays
 ex-009531	abbreviated year ranges with an apostrophe (’46–7, '19-'20): AbbreviatedYear reads a single piece, not a range
-ex-009549	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
 ex-009551	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
 ex-009552	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
 ex-009553	abbreviation whose reading the labels decide by the sentence (Mar./Sun. after "pointed at", Fr. French vs Father, Ft. before a lower-case word, Vol. alone, M. Monsieur, Sec. Sec., Wed. after "the", a unit abbreviation followed by a capitalized word is no sentence end); contradicts rows with the same shape
@@ -1143,7 +1175,6 @@ ex-009571	numeric reading (number, year, decimal, unit, range, currency, time, i
 ex-009573	Latin and reference abbreviations: IDEAS L-20 says viz./et seq./et al./op. cit. are expanded, the labeled rows leave them or expand them only in some contexts; rows conflict with the spec and with each other (viz., et al.,)
 ex-009575	Latin and reference abbreviations: IDEAS L-20 says viz./et seq./et al./op. cit. are expanded, the labeled rows leave them or expand them only in some contexts; rows conflict with the spec and with each other (viz., et al.,) (e.g. ex-005143 et al. expands in text but stays in ex-009581 same shape)
 ex-009580	footnote and bracket marks ((?), [12], [1], asterisk): the label drops or names the mark by the sentence; per-row notation
-ex-009581	Latin and reference abbreviations: IDEAS L-20 says viz./et seq./et al./op. cit. are expanded, the labeled rows leave them or expand them only in some contexts; rows conflict with the spec and with each other (viz., et al.,) (e.g. ex-005143 et al. expands in text but stays in ex-009581 same shape)
 ex-009583	code dialect details the labels decide both ways (kebab hyphens silent in nemotron-3.5-asr-streaming but "dash" in feature/login-v2, flag letters in lower case, command words ls/rm/cd/pwsh/gh/wc spelled, slash as "or" in prose lists, brackets and stars of a spec line); would need a command and flag grammar, one-off rows (e.g. ex-005491 t3.large keeps a lower-case letter, ex-005194 b1 is capitalized)
 ex-009630	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
 ex-009635	numeric reading (number, year, decimal, unit, range, currency, time, identifier digits)
