@@ -155,7 +155,7 @@ public sealed class ReferenceVoiceLibrary : IDisposable
     ///     Gets the directory an installed pack's content lives in (it may not exist when the pack is not installed).
     /// </summary>
     /// <param name="packId">The pack id.</param>
-    /// <returns>The absolute path of the pack's active bundle directory (the legacy <c>{RootPath}\{packId}\current</c> when not installed).</returns>
+    /// <returns>The absolute path of the pack's active bundle directory (the legacy <c>{RootPath}\{packId}\current</c> when not installed). It changes when the pack is upgraded; one previous bundle is retained, so a cached path survives one upgrade - re-query after an upgrade.</returns>
     /// <exception cref="ArgumentException">Thrown when <paramref name="packId"/> is not a known pack.</exception>
     public string GetPackDirectory(string packId) => _packStore.GetCurrentDirectory(FindPack(packId).Id);
 

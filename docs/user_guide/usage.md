@@ -234,8 +234,10 @@ retained (the Chatterbox Turbo model is several gigabytes). `SpeechModelStore.Un
 the model, including the retained one, and `speech-cli download <id> --force` is an uninstall followed by a fresh
 download, so it drops the retained bundle too. One accepted limit: a program that resolved an old bundle's path and has
 not yet opened any of its files could find it removed if two further upgrades complete in that moment; the previous
-bundle is kept to make that window two upgrades wide. Rolling back and pinning a bundle are implemented and tested
-inside the library but are not yet part of the public API; see the design documentation for the proposal.
+bundle is kept to make that window two upgrades wide. This is also why a directory path your host cached from
+`SpeechModelStore.GetCurrentDirectory` stays valid across one upgrade only: re-query it after an upgrade (see
+*`GetCurrentDirectory` now means "the active bundle"* below). Rolling back and pinning a bundle are implemented and
+tested inside the library but are not yet part of the public API; see the design documentation for the proposal.
 
 **Locked pointer file.** Reading which bundle is active never waits for a writer, but if another program (a virus
 scanner, a backup tool) keeps `active-bundle.json` locked for more than about half a second, the store reports a
@@ -248,8 +250,11 @@ for every other model), so a host can show the row as unavailable instead of off
 `GetInstalledBundleNames` is empty; `SpeechModelStore.IsInstalled` and `GetCurrentDirectory` still throw for it.
 
 **Crash safety.** The pointer's bytes are flushed to disk before it is switched, but the rename is not forced to disk
-(no directory fsync). After a power loss at the worst moment, the model can fall back to an older-layout install or read
-as not installed - never as a partial bundle - and the next download repeats or adopts the interrupted work. A leftover
+(no portable directory fsync exists in .NET). After a power loss at the worst moment the pointer can name a bundle that
+did not survive; the store then uses, in this order, the previous bundle, an older-layout install in `current/`, or the
+newest complete bundle, so the model reads as not installed only when no complete bundle exists - never as a partial
+bundle - and the next update, `clean` or download repairs the pointer and repeats or adopts the interrupted work. A
+bundle whose `.bundle-manifest.json` is damaged or hand-edited into an invalid form counts as incomplete. A leftover
 temporary pointer file from a crash is removed by the next update or by `clean`.
 
 **On-disk layout.** Under `{store root}/{model-id}/`:
@@ -267,7 +272,11 @@ in `current/` is never moved or modified by an upgrade and is removed only after
 **`GetCurrentDirectory` now means "the active bundle".** `SpeechModelStore.GetCurrentDirectory(modelId)` keeps its name
 but returns the directory of the model's *active* bundle, which is no longer always `{store root}/{model-id}/current`
 and changes when the model is upgraded. Use it (or `SpeechModelCatalog.Store`) every time you need the installed
-files, and do not cache or hard-code the path; `SpeechRecognizerFactory` and `SpeechSynthesizerFactory` already do.
+files, and do not hard-code the path; `SpeechRecognizerFactory` and `SpeechSynthesizerFactory` already resolve it for
+each load. The directory is **different after every upgrade** (a new `bundles/{bundle}` folder). One previous bundle is
+retained, so a path your host cached still works across **one** upgrade, but a second upgrade removes it: re-query the
+directory after an upgrade, and never keep a cached path across more than one. `ReferenceVoiceLibrary.GetPackDirectory`
+follows the same rule.
 
 **Interrupted downloads resume.** If a download is interrupted (a dropped connection, a timeout, or the process being
 stopped), the bytes received so far are kept in a `.partial` folder inside the model's folder in the store (next to the

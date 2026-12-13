@@ -55,7 +55,8 @@ public static class SpeechRecognizerFactory
     /// </param>
     /// <param name="installedModelDirectory">
     ///     The absolute path of the directory holding the model's installed files, as returned by
-    ///     <c>SpeechModelStore.GetCurrentDirectory(model.Id)</c>. A path that is null, empty, or
+    ///     <c>SpeechModelStore.GetCurrentDirectory(model.Id)</c> (the active bundle, which changes per upgrade; re-query it
+    ///     after an upgrade rather than caching it across more than one). A path that is null, empty, or
     ///     does not exist is treated as "model not installed", not as an error.
     /// </param>
     /// <param name="diagnostics">

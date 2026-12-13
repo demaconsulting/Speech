@@ -223,7 +223,10 @@ public sealed class SpeechModelCatalog : IDisposable
     ///     a second, potentially divergent <see cref="SpeechModelStore"/>. See
     ///     <see cref="RecognitionSubsystem.SpeechRecognizerFactory"/> and
     ///     <see cref="SynthesisSubsystem.SpeechSynthesizerFactory"/>, whose catalog-based
-    ///     <c>LoadAsync</c> overloads use this property internally.
+    ///     <c>LoadAsync</c> overloads use this property internally. <c>Store.GetCurrentDirectory(modelId)</c> returns
+    ///     the model's <em>active bundle</em> directory, which changes with every upgrade; one previous bundle is
+    ///     retained, so a path a host cached survives one upgrade. Re-query it after an upgrade and do not cache it
+    ///     across more than one.
     /// </remarks>
     public SpeechModelStore Store => _store;
 
