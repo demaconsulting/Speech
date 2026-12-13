@@ -37,7 +37,7 @@ pronounces words from the CMU Pronouncing Dictionary, with a trained letter-to-s
 
 ## Installation
 
-Requires .NET 8 or later. Add the Piper voice package, which brings the core library, the English front end and ONNX
+Requires .NET 10 or later. Add the Piper voice package, which brings the core library, the English front end and ONNX
 Runtime with it:
 
 ```bash

@@ -27,7 +27,7 @@ recorded in `docs/evaluation/phonemes-en/` and are not requirements evidence her
 
 ## Test Environment
 
-- **Framework**: xUnit v3 running under the .NET SDK, on every target framework of the library (net8.0 to net11.0)
+- **Framework**: xUnit v3 running under the .NET SDK, on every target framework of the library (net10.0 to net11.0)
 - **Execution**: `dotnet test` invoked by `build.ps1` and the CI pipeline; the FileAssert test (`dotnet fileassert`)
   runs after the packages are built
 - **Project**: `test/DemaConsulting.Speech.Onnx.Piper.Tests`
