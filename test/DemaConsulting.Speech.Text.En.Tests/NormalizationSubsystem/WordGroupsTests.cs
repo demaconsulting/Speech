@@ -1,4 +1,5 @@
 using DemaConsulting.Speech.Text.En.NormalizationSubsystem;
+using DemaConsulting.Speech.Text.En.Tests.Fakes;
 
 namespace DemaConsulting.Speech.Text.En.Tests.NormalizationSubsystem;
 
@@ -444,5 +445,29 @@ public sealed class WordGroupsTests
 
         // Assert
         Assert.Null(parts);
+    }
+
+    /// <summary>Proves a state code after a capitalized place name and a comma is the state whatever follows it, and ordinary or and OK are not (T-10.6, owner listening finding L131-01).</summary>
+    /// <param name="text">The text.</param>
+    /// <param name="expected">The spoken text.</param>
+    [Theory]
+    [InlineData("Ms. Lee lives on St. Mary St. in Portland, OR; Henry VIII wrote Chapter XIV.", "Miz Lee lives on Saint Mary Street in Portland, Oregon; Henry the eighth wrote Chapter fourteen.")]
+    [InlineData("He moved to Portland, OR; she stayed in Salem.", "He moved to Portland, Oregon; she stayed in Salem.")]
+    [InlineData("He moved to Portland, OR.", "He moved to Portland, Oregon.")]
+    [InlineData("Portland, OR, and Seattle, WA, were hit.", "Portland, Oregon, and Seattle, Washington, were hit.")]
+    [InlineData("The trip (Portland, OR) was long.", "The trip (Portland, Oregon) was long.")]
+    [InlineData("They arrived from Portland, OR in 2019.", "They arrived from Portland, Oregon in twenty nineteen.")]
+    [InlineData("Portland, OR in 2019 was wet.", "Portland, Oregon in twenty nineteen was wet.")]
+    [InlineData("Do you want tea or coffee?", "Do you want tea or coffee?")]
+    [InlineData("We left Portland, or maybe Salem.", "We left Portland, or maybe Salem.")]
+    [InlineData("Tea or coffee; Henry VIII wrote it.", "Tea or coffee; Henry the eighth wrote it.")]
+    [InlineData("Sure, OK, let us go.", "Sure, okay, let us go.")]
+    public void WordGroups_Normalize_StateCodeAfterACityAndComma_IsTheStateWhateverFollows(string text, string expected)
+    {
+        // Act
+        var spoken = NormalizationHarness.NormalizeWith(TextNormalizer.Default, text).ApplySpokenForms();
+
+        // Assert
+        Assert.Equal(expected, spoken);
     }
 }

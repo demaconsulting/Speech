@@ -275,9 +275,26 @@ internal static class WordReadings
             {
                 return true;
             }
+
+            // The evidence must be a run: a capitalized ordinary word (Henry in "OR; Henry VIII") ends the look in its direction
+            before = IsTitleCaseWord(cue, before) ? -1 : before;
+            after = IsTitleCaseWord(cue, after) ? -1 : after;
         }
 
         return false;
+    }
+
+    /// <summary>Tells whether a piece is a capitalized ordinary word (Henry), which is no part of an all-capital run; the plural s of an initialism (SCPs) does not make one.</summary>
+    private static bool IsTitleCaseWord(CueContext cue, int index)
+    {
+        if (index < 0)
+        {
+            return false;
+        }
+
+        var span = cue.SpanOf(index);
+        var body = span.Length > 2 && span[^1] == 's' && char.IsAsciiLetterUpper(span[^2]) ? span[..^1] : span;
+        return char.IsAsciiLetterUpper(body[0]) && body.IndexOfAnyInRange('a', 'z') >= 0;
     }
 
     /// <summary>Finds the word-like piece before or after a piece, looking across commas, colons, brackets and quotes but not across a sentence mark.</summary>
@@ -1130,9 +1147,9 @@ internal static class WordReadings
         // A code that ends the clause after a city (Austin TX, Denver CO and Salem OR) is a state too
         var trailing = index + 1 >= cue.Count || (cue[index + 1].Shape == PieceShape.Punct && cue.Text[cue[index + 1].Start] is ',' or '.' or ';') || cue.IsExact(CueGroup.And, index + 1);
 
-        // A code that is also a word (OK, OR) after a sentence's first word (Sure, OK) is no state unless a ZIP code follows
-        var wordLike = named && cue.StartsSentence(before) && cue.Data.TryGetAcronym(cue.Word(index), out _);
-        return (named && (comma || zip || trailing) && (zip || !wordLike)) || cue.NextIs(CueGroup.PlaceNoun, index);
+        // A capitalized place name and a comma make the code a state whatever follows (Portland, OR; Portland, OR. Portland, OR in 2019);
+        // an interjection before the comma (Sure, OK) is a Starter cue word and no place name
+        return (named && (comma || zip || trailing)) || cue.NextIs(CueGroup.PlaceNoun, index);
     }
 
     /// <summary>
