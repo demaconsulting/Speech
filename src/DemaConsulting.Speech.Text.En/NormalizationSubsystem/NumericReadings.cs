@@ -48,6 +48,19 @@ internal static class NumericReadings
     }
 
     /// <summary>
+    ///     Reads an hour and minutes written with no colon before a meridiem (I-26): the hour as a number and the minutes as a pair, a round hour with no minutes (<c>500</c> is "five",
+    ///     <c>1050</c> is "ten fifty", <c>0705</c> is "seven oh five").
+    /// </summary>
+    /// <param name="digits">Three or four ASCII digits that <see cref="IsCompactClock"/> accepts.</param>
+    /// <returns>The words.</returns>
+    internal static string CompactClock(ReadOnlySpan<char> digits)
+    {
+        var hour = Verbalizers.Cardinal(ParseSmall(digits[..^2]));
+        var minute = digits[^2..];
+        return minute.SequenceEqual("00") ? hour : hour + " " + Verbalizers.Year(minute);
+    }
+
+    /// <summary>
     ///     Reads a clock time written <c>h.mm</c> (I-26, Q17): the hour and the minute as numbers, a single zero as "oh", and a round
     ///     hour as "o'clock" up to 12 and "hundred" after.
     /// </summary>
@@ -617,7 +630,7 @@ internal static class NumericReadings
     internal static string SpacedDashWord(CueContext cue, int index, int before, int after)
     {
         var plain = cue[before].Shape == PieceShape.Digits && cue[after].Shape == PieceShape.Digits && cue[before].PrefixLength == 0 && cue[after].PrefixLength == 0;
-        if (!plain || CueBefore(cue, before, CueGroup.Calculation) || EqualsAfter(cue, index) || !IsRange(cue.Word(before), cue.Word(after)))
+        if (!plain || CueBefore(cue, before, CueGroup.Calculation) || OperatorAfter(cue, index) || !IsRange(cue.Word(before), cue.Word(after)))
         {
             return "minus";
         }
@@ -822,10 +835,50 @@ internal static class NumericReadings
     ///     counted units, a range or a times sign, an ordinal range, underscore groups, old money, an inch or foot mark, a range of percentages and a range with a unit.
     /// </summary>
     internal static bool TryMixed(CueContext cue, int index, out Reading reading) =>
-        TryAngleMarks(cue, index, out reading) || TryFootInch(cue, index, out reading) || TryGluedDuration(cue, index, out reading)
+        TryMonthRange(cue, index, out reading) || TryAngleMarks(cue, index, out reading) || TryFootInch(cue, index, out reading) || TryGluedDuration(cue, index, out reading)
         || TryDashRange(cue, index, out reading) || TryOrdinalRange(cue, index, out reading) || TryTimesPower(cue, index, out reading)
         || TryUnderscoreGroups(cue, index, out reading) || TryOldMoney(cue, index, out reading) || TryLengthMark(cue, index, out reading)
         || TryPercentRange(cue, index, out reading) || TryRangeUnit(cue, index, out reading);
+
+    /// <summary>
+    ///     Reads a range that ends in a month name and is written with one dash (<c>September–November</c>, <c>2025–February</c>, <c>27–April 17</c>): "September to November",
+    ///     a year as a year, a day as an ordinal that takes the day number after the month along (I-34, I-25, Q12).
+    /// </summary>
+    internal static bool TryMonthRange(CueContext cue, int index, out Reading reading)
+    {
+        reading = default;
+        if (!IsMonthRange(cue, index))
+        {
+            return false;
+        }
+
+        var parts = cue.Word(index).Split(DashSeparators);
+        var month = MonthWord(cue, parts[1]);
+        var next = index + 1;
+        var numeric = char.IsAsciiDigit(parts[0][0]);
+        if (!numeric || parts[0].Length == 4)
+        {
+            var left = numeric ? Verbalizers.Year(parts[0]) : MonthWord(cue, parts[0]);
+            reading = Timed(cue[index], "I-34", "T-04.7", left + " to " + month);
+        }
+        else if (next < cue.Count && IsDayNumber(cue, next) && ParseSmall(parts[0]) is >= 1 and <= 31)
+        {
+            ReadSpan[] spans =
+            [
+                new ReadSpan(cue[index].Start, cue[index].Length, Verbalizers.Ordinal(parts[0]) + " to " + month, NormalizationKind.DateTime),
+                new ReadSpan(cue[next].Start, cue[next].Length, Verbalizers.Ordinal(DayDigits(cue, next)), NormalizationKind.DateTime),
+            ];
+            reading = new Reading("I-34", "T-04.7", 2, spans);
+        }
+
+        return reading.Changes;
+    }
+
+    /// <summary>
+    ///     Gets the full name of a month written as a word.
+    /// </summary>
+    private static string MonthWord(CueContext cue, string word) =>
+        cue.Data.TryGetCalendar(word, out var entry) ? cue.Data.GetMonthName(entry.Number) : word;
 
     /// <summary>
     ///     Reads a fraction with a plural suffix glued to it (<c>3/4s</c>, <c>3/4ths</c>): "three quarters", "three fourths" (I-33).
@@ -1342,6 +1395,10 @@ internal static class NumericReadings
         {
             name = Verbalizers.Unit(mark, second, NounFollows(cue, index, index));
         }
+        else if (name is null)
+        {
+            name = SuffixLetters(cue, symbol);
+        }
 
         if (name is null)
         {
@@ -1350,6 +1407,22 @@ internal static class NumericReadings
 
         reading = Spoken(cue[index], "I-34", "T-08.8", RangeEndWords(first) + " to " + RangeEndWords(second) + " " + name);
         return true;
+    }
+
+    /// <summary>
+    ///     Gets the words of the letters glued behind a number that no unit names (<c>10D</c>, <c>10pm</c>): one to three capital letters stay letters (I-23), a meridiem is "P M" (I-26).
+    /// </summary>
+    /// <param name="cue">The context of the pass.</param>
+    /// <param name="symbol">The characters after the number.</param>
+    /// <returns>The words, or <see langword="null"/> for any other suffix.</returns>
+    private static string? SuffixLetters(CueContext cue, string symbol)
+    {
+        if (symbol.Length is >= 1 and <= 3 && symbol.All(char.IsAsciiLetterUpper))
+        {
+            return Verbalizers.Letters(symbol);
+        }
+
+        return cue.Data.TryGetZone(symbol, out var zone) && zone.Kind == ZoneKind.Meridiem ? zone.Spoken : null;
     }
 
     /// <summary>
@@ -1804,6 +1877,12 @@ internal static class NumericReadings
             return false;
         }
 
+        // A currency symbol of one letter (the penny p) names a minor unit, so an amount of more than two digits is none of it (1080p)
+        if (code.Length == 1 && char.IsAsciiLetter(code[0]) && amount.Length > 2)
+        {
+            return false;
+        }
+
         SplitAmount(amount, european: false, out var whole, out var fraction);
         if (whole.Length > Verbalizers.MaxCardinalDigits)
         {
@@ -1862,8 +1941,7 @@ internal static class NumericReadings
         if (cue.Data.TryGetZone(word, out var zone) && zone.Kind == ZoneKind.Meridiem && cue[next].Shape is PieceShape.Word or PieceShape.Capitals or PieceShape.Roman or PieceShape.DottedLetters)
         {
             var end = next + (IsPeriodAfter(cue, next) ? 1 : 0);
-            var span = new ReadSpan(cue[next].Start, cue[end].End - cue[next].Start, zone.Spoken, NormalizationKind.DateTime);
-            return reading with { Pieces = end - index + 1, Spans = [first, span], Role = end > next ? WordReadings.MeridiemRole(cue, end, AbbreviationRole.Suffix) : null, PeriodEnd = end > next ? cue[end].End : -1 };
+            return reading with { Pieces = end - index + 1, Spans = SpansAfter(cue, first, cue[next].Start, cue[end].End, zone.Spoken, NormalizationKind.DateTime), Role = end > next ? WordReadings.MeridiemRole(cue, end, AbbreviationRole.Suffix) : null, PeriodEnd = end > next ? cue[end].End : -1 };
         }
 
         // The spaced form: A, a period, M and a period
@@ -1917,9 +1995,13 @@ internal static class NumericReadings
         if (word == "%")
         {
             var modulo = next + 1 < cue.Count && cue[next + 1].Shape is PieceShape.Digits or PieceShape.Number && cue[next + 1].PrefixLength == 0;
-            var gap = StartAfter(cue, number, piece);
-            var span = new ReadSpan(gap, piece.End - gap, modulo ? "modulo" : "percent", NormalizationKind.Number);
-            return reading with { IdeaId = modulo ? "I-44" : "I-30", RuleId = modulo ? "T-15.3" : "T-15.4", Pieces = 2, Spans = [number, span] };
+            return reading with { IdeaId = modulo ? "I-44" : "I-30", RuleId = modulo ? "T-15.3" : "T-15.4", Pieces = 2, Spans = SpansAfter(cue, number, piece.Start, piece.End, modulo ? "modulo" : "percent", NormalizationKind.Number) };
+        }
+
+        // T-15.4 "per cent" written out is the percent sign (I-30)
+        if (IsPerCent(cue, next))
+        {
+            return PerCent(cue, index, reading);
         }
 
         var amount = cue.Word(index);
@@ -1937,6 +2019,29 @@ internal static class NumericReadings
 
         var scaled = next + 1 < cue.Count && cue.IsCue(CueGroup.Magnitude, next, CuePosition.After) ? FindUnit(cue, index, next + 1, cue.Word(next + 1)) : null;
         return scaled is { LetterCue: null } ? WithUnit(cue, index, reading, next + 1, scaled, "2", adjacent: false) : reading;
+    }
+
+    /// <summary>
+    ///     Takes "per cent" after a number into the reading: the percent sign written out is "percent", and the period of the abbreviation (<c>per cent.</c>) is part of it unless it ends the sentence (I-30).
+    /// </summary>
+    /// <param name="cue">The context of the pass.</param>
+    /// <param name="index">The index of the number piece; "per" and "cent" follow it.</param>
+    /// <param name="reading">The reading of the number.</param>
+    /// <returns>The reading of the number and the percent word.</returns>
+    internal static Reading PerCent(CueContext cue, int index, Reading reading)
+    {
+        var cent = index + 2;
+        var period = IsPeriodAfter(cue, cent);
+        var end = period ? cue[cent + 1].End : cue[cent].End;
+        return reading with
+        {
+            IdeaId = "I-30",
+            RuleId = "T-15.4",
+            Pieces = cent - index + (period ? 2 : 1),
+            Spans = SpansAfter(cue, reading.Spans![0], cue[index + 1].Start, end, "percent", NormalizationKind.Number),
+            Role = period ? AbbreviationRole.Suffix : null,
+            PeriodEnd = period ? end : -1,
+        };
     }
 
     /// <summary>
@@ -1959,8 +2064,8 @@ internal static class NumericReadings
         var period = IsPeriodAfter(cue, unitIndex);
         var name = Verbalizers.Unit(unit, below ? "1" : bare, NounFollows(cue, unitIndex, index) && !IsWrittenPlural(cue, cue.Word(unitIndex), period));
         var end = period ? cue[unitIndex + 1].End : piece.End;
-        var start = adjacent ? StartAfter(cue, number, piece) : piece.Start;
-        var spans = new[] { number with { Spoken = (unit.Family == UnitFamily.Time && FollowsDuration(cue, index) ? "and " : string.Empty) + number.Spoken }, new ReadSpan(start, end - start, name, NormalizationKind.Unit) };
+        var counted = number with { Spoken = (unit.Family == UnitFamily.Time && FollowsDuration(cue, index) ? "and " : string.Empty) + number.Spoken };
+        var spans = adjacent ? SpansAfter(cue, counted, piece.Start, end, name, NormalizationKind.Unit) : [counted, new ReadSpan(piece.Start, end - piece.Start, name, NormalizationKind.Unit)];
         return reading with { IdeaId = "I-31", RuleId = "T-15.5", Pieces = unitIndex - index + (period ? 2 : 1), Spans = spans, Role = period ? AbbreviationRole.Suffix : null, PeriodEnd = period ? end : -1 };
     }
 
@@ -1997,19 +2102,22 @@ internal static class NumericReadings
             }
         }
 
-        var start = StartAfter(cue, first, piece);
-        var spans = new[] { first, new ReadSpan(start, piece.End - start, name, NormalizationKind.Currency) };
-        return reading with { IdeaId = "I-29", RuleId = "T-15.2", Pieces = 2, Spans = spans };
+        return reading with { IdeaId = "I-29", RuleId = "T-15.2", Pieces = 2, Spans = SpansAfter(cue, first, piece.Start, piece.End, name, NormalizationKind.Currency) };
     }
 
     /// <summary>
-    ///     Gets where the span of a word after a number starts: at the word, or at the end of the number when something other than a plain
-    ///     space (a no-break space, a tab, a line break) separates them, so that gap is replaced by the one space the spans put between them.
+    ///     Gets the spans of a number and the word after it: two spans, or one span over both when something other than a plain space
+    ///     (a no-break space, a tab, a line break) separates them, so that gap is replaced by the one space of the spoken words (a span never starts or ends on white space).
     /// </summary>
     /// <param name="cue">The context of the pass.</param>
     /// <param name="number">The span of the number, before the word.</param>
-    /// <param name="word">The piece of the word.</param>
-    /// <returns>The start offset of the span.</returns>
-    private static int StartAfter(CueContext cue, ReadSpan number, Piece word) =>
-        cue.Text.AsSpan(number.End, word.Start - number.End).ContainsAnyExcept(' ') ? number.End : word.Start;
+    /// <param name="start">The start offset of the word.</param>
+    /// <param name="end">The exclusive end offset of the word, its period included.</param>
+    /// <param name="spoken">The words that replace the word.</param>
+    /// <param name="kind">What produced the words.</param>
+    /// <returns>The spans.</returns>
+    private static ReadSpan[] SpansAfter(CueContext cue, ReadSpan number, int start, int end, string spoken, NormalizationKind kind) =>
+        cue.Text.AsSpan(number.End, start - number.End).ContainsAnyExcept(' ')
+            ? [new ReadSpan(number.Start, end - number.Start, number.Spoken + " " + spoken, kind)]
+            : [number, new ReadSpan(start, end - start, spoken, kind)];
 }

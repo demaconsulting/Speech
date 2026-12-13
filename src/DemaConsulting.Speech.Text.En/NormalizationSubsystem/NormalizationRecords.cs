@@ -520,6 +520,15 @@ internal enum CueGroup
 
     /// <summary>The unit symbol that is also a preposition, so a determiner before the number makes it inches (<c>in</c>); matched in exact case.</summary>
     InchSymbol,
+
+    /// <summary>The two words of "per cent", the percent sign written out: <c>per</c> before and <c>cent</c> after (<c>5 per cent</c>); matched in every case.</summary>
+    PercentWord,
+
+    /// <summary>A word before a bare unit symbol that makes it the one unit (<c>per kg</c>, <c>the kg</c>); matched in every case.</summary>
+    SingularUnit,
+
+    /// <summary>A noun after a symbol that names the symbol itself (<c>sign</c>, <c>mark</c>), so the symbol is not spoken with "sign" again (<c>the $ sign</c> is "the dollar sign").</summary>
+    SymbolNoun,
 }
 
 /// <summary>Where a cue word stands relative to the token it explains.</summary>

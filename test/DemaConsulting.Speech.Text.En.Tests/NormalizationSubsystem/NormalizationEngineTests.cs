@@ -71,6 +71,7 @@ public sealed class NormalizationEngineTests
     [InlineData("macOS runs on this laptop.", "mac O S runs on this laptop.")]
     [InlineData("@alice thanks for the fix!", "at alice thanks for the fix!")]
     [InlineData("Hwy. 101 was closed.", "Highway one oh one was closed.")]
+    [InlineData("\u201C4th. Hudson came.", "\u201CFourth. Hudson came.")]
     public void NormalizationEngine_Normalize_StartOfText_IsCapitalizedOnlyInACompleteSentence(string text, string expected)
     {
         // Act

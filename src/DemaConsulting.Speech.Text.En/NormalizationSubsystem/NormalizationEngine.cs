@@ -609,13 +609,20 @@ internal sealed class NormalizationEngine
         /// <returns><see langword="true"/> for the start of a sentence.</returns>
         private readonly bool IsSentenceStart(int offset)
         {
-            if (_pieces.Count > 0 && offset == _pieces[0].Start)
+            // Opening quotes and brackets before the span belong to the token that starts the sentence (“No. 31 Lyon Place)
+            var begin = offset;
+            while (begin > 0 && "\"'([\u201C\u2018\u00AB".Contains(_text[begin - 1], StringComparison.Ordinal))
+            {
+                begin--;
+            }
+
+            if (_pieces.Count > 0 && begin == _pieces[0].Start)
             {
                 return true;
             }
 
-            var token = SentenceBreakPolicy.FirstTokenAtOrAfter(_tokens, offset);
-            return token < _tokens.Length && _tokens[token].Start == offset && _tokens[token].StartsSentence;
+            var token = SentenceBreakPolicy.FirstTokenAtOrAfter(_tokens, begin);
+            return token < _tokens.Length && _tokens[token].Start == begin && _tokens[token].StartsSentence;
         }
 
         /// <summary>

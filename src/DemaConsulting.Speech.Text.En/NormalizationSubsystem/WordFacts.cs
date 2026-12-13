@@ -40,6 +40,17 @@ internal static class WordFacts
     }
 
     /// <summary>
+    ///     Tells whether a lone Roman letter after a ruler's name stands before a capitalized name (<c>Henry V Smith</c>, <c>Francis X Bushman</c>): the letter is an initial, no regnal number.
+    /// </summary>
+    /// <param name="cue">The context of the pass.</param>
+    /// <param name="index">The index of the Roman piece.</param>
+    internal static bool IsInitialBeforeName(CueContext cue, int index)
+    {
+        var next = cue.Next(index);
+        return cue[index].Length == 1 && WordReadings.IsNameWord(cue, next) && !cue.IsExact(CueGroup.NameSuffix, next);
+    }
+
+    /// <summary>
     ///     Tells whether the word before a numeral is a head word or series name whose numeral is a cardinal.
     /// </summary>
     internal static bool IsHeadNumeralBefore(CueContext cue, int index)
@@ -145,6 +156,23 @@ internal static class WordFacts
         shouted && cue.Data.TryGetAcronym(word, out var ambiguous) && ambiguous is { Ambiguous: true, Mode: AcronymMode.Letters } && !IsLeadBefore(cue, index);
 
     /// <summary>
+    ///     Tells whether an all-capital word that is also a conjunction stands between two words (<c>tea OR coffee</c>, <c>A OR B</c>): the conjunction in capitals for emphasis, no state code or initialism.
+    /// </summary>
+    /// <param name="cue">The context of the pass.</param>
+    /// <param name="index">The index of the word piece.</param>
+    /// <param name="word">The word as written.</param>
+    internal static bool IsCapitalConjunction(CueContext cue, int index, string word) =>
+        word.Length >= 2 && WordReadings.IsUpperLetters(word) && cue.Is(CueGroup.Conjunction, index) && cue.Previous(index) >= 0 && cue.Next(index) >= 0;
+
+    /// <summary>
+    ///     Tells whether a pair of capitals is an English function word that no list names as an initialism (<c>IN</c>, <c>ON</c>, <c>TO</c>), written in capitals for emphasis.
+    /// </summary>
+    /// <param name="cue">The context of the pass.</param>
+    /// <param name="word">The word as written.</param>
+    internal static bool IsCapitalFunctionWord(CueContext cue, string word) =>
+        word.Length == 2 && cue.Data.IsCue(CueGroup.FunctionWord, word, CuePosition.Either);
+
+    /// <summary>
     ///     Tells whether a word of at most eight characters is on the chat list, read as letters in every case.
     /// </summary>
     /// <param name="cue">The context of the pass.</param>
@@ -182,12 +210,14 @@ internal static class WordFacts
     }
 
     /// <summary>
-    ///     Tells whether a word is a lower-case unit symbol with no vowel (<c>kg</c>, <c>lb</c>, <c>kt</c>) that stands with no number: the unit's plural name.
+    ///     Tells whether a word is a lower-case unit symbol with no vowel (<c>kg</c>, <c>lb</c>, <c>kt</c>) that stands with no number: the unit's plural name,
+    ///     or its singular name after <c>per</c> or an article (<c>per kg</c>, <c>the kg</c>).
     /// </summary>
     /// <param name="cue">The context of the pass.</param>
+    /// <param name="index">The index of the word piece.</param>
     /// <param name="word">The word as written.</param>
-    /// <param name="name">The plural name when the word is such a unit.</param>
-    internal static bool IsBareUnit(CueContext cue, string word, [NotNullWhen(true)] out string? name)
+    /// <param name="name">The name when the word is such a unit.</param>
+    internal static bool IsBareUnit(CueContext cue, int index, string word, [NotNullWhen(true)] out string? name)
     {
         name = null;
         if (word.Length < 2 || !word.All(char.IsAsciiLetterLower) || word.AsSpan().IndexOfAny("aeiouy") >= 0 || !cue.Data.TryGetUnit(word, out var unit))
@@ -195,7 +225,7 @@ internal static class WordFacts
             return false;
         }
 
-        name = unit.Plural;
+        name = cue.PreviousIs(CueGroup.SingularUnit, index) ? unit.Singular : unit.Plural;
         return true;
     }
 
@@ -256,10 +286,10 @@ internal static class WordFacts
     }
 
     /// <summary>
-    ///     Tells whether a text is an emoji or other pictograph: every character is a symbol above the Latin range.
+    ///     Tells whether a text is an emoji or other pictograph: every character is a symbol above the Latin range; a lone surrogate (enumerated as the replacement character) is malformed text, no pictograph.
     /// </summary>
     internal static bool IsPictograph(string text) =>
-        text.EnumerateRunes().All(rune => rune.Value > 0xFF && Rune.GetUnicodeCategory(rune) is UnicodeCategory.OtherSymbol or UnicodeCategory.ModifierSymbol);
+        text.EnumerateRunes().All(rune => rune.Value is > 0xFF and not 0xFFFD && Rune.GetUnicodeCategory(rune) is UnicodeCategory.OtherSymbol or UnicodeCategory.ModifierSymbol);
 
     /// <summary>
     ///     Tells which row of the symbol table a spaced symbol uses: the operand row between numbers or single letters (and after a name before <c>≈</c>), the
@@ -281,7 +311,13 @@ internal static class WordFacts
             return SymbolContext.BeforeNumber;
         }
 
-        return before >= 0 && after >= 0 ? SymbolContext.Any : SymbolContext.Alone;
+        // A symbol between words is spoken by its full name ("dollar sign") unless a noun that names it follows ("the $ sign", "the ¶ mark")
+        if (before >= 0 && after >= 0)
+        {
+            return cue.Is(CueGroup.SymbolNoun, after) ? SymbolContext.Any : SymbolContext.Prose;
+        }
+
+        return SymbolContext.Alone;
     }
 
     /// <summary>Tells whether a piece is a number (also with a glued sign) or a single letter, an operand of an operator.</summary>

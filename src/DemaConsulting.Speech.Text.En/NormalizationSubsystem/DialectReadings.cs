@@ -46,9 +46,12 @@ internal static class DialectReadings
 
         var spoken = new string?[n];
         var number = new bool[n];
+
+        // A lone lower-case letter that starts the token (x86-64, i7-12700K) is spoken as written, unless an identifier head stands before it (Item o5-2)
+        var headed = cue.PreviousIs(CueGroup.Identifier, index);
         for (var i = 0; i < n; i++)
         {
-            spoken[i] = ReadPart(cue, parts, i, out number[i]);
+            spoken[i] = ReadPart(cue, parts, i, headed, out number[i]);
         }
 
         // A dangling hyphen (pre-), a hyphen between two capital groups (T-SQL, E-THEMIS) and a kebab id are silent
@@ -57,14 +60,14 @@ internal static class DialectReadings
             spoken[n - 1] = string.Empty;
         }
 
-        var kebab = n >= 4 && Array.TrueForAll(parts, part => part.Length > 1 && part.All(char.IsAsciiLetterLower));
+        var kebab = n >= 4 && Array.TrueForAll(parts, part => part.Length > 1 && part.All(char.IsAsciiLetterLower)) && !Array.Exists(parts, part => cue.Data.IsCue(CueGroup.FunctionWord, part, CuePosition.Either));
         var numberWords = n == 2 && cue.Data.IsCue(CueGroup.NumberWord, parts[0], CuePosition.Before) && cue.Data.IsCue(CueGroup.NumberWord, parts[1], CuePosition.After);
 
-        // A number that leads a chain of lower-case words (12-year-old, 5-and-a-half) is spoken with every hyphen silent
-        var numberLed = n >= 3 && number[0] && parts.Skip(1).All(part => part.Length > 0 && part.All(char.IsAsciiLetterLower));
+        // A number that leads a chain of lower-case words or lone capitals (12-year-old, 5-and-a-half, 3-D-printed) is spoken with every hyphen silent
+        var numberLed = n >= 3 && number[0] && parts.Skip(1).All(part => part.Length > 0 && (part.All(char.IsAsciiLetterLower) || (part.Length == 1 && char.IsAsciiLetterUpper(part[0]))));
         for (var i = 0; i < n; i++)
         {
-            if (kebab || numberWords || numberLed || (i + 1 < n && WordReadings.IsUpperLetters(parts[i]) && WordReadings.IsUpperLetters(parts[i + 1])))
+            if (kebab || numberWords || numberLed || IsSilentCapitalHyphen(parts, spoken, i))
             {
                 spoken[i] ??= parts[i];
                 spoken[Math.Min(i + 1, n - 1)] ??= parts[Math.Min(i + 1, n - 1)];
@@ -78,6 +81,17 @@ internal static class DialectReadings
 
         return HyphenSpans(piece, parts, spoken, number);
     }
+
+    /// <summary>
+    ///     Tells whether the hyphen after part <paramref name="i"/> joins two capital groups and is silent (<c>T-SQL</c>, <c>E-THEMIS</c>); two ordinary capitalized words that stay as written
+    ///     (<c>POST-TROPICAL</c>, <c>RED-HEADED</c> in a shouted line) are a compound that keeps its hyphen.
+    /// </summary>
+    private static bool IsSilentCapitalHyphen(string[] parts, string?[] spoken, int i) =>
+        i + 1 < parts.Length && WordReadings.IsUpperLetters(parts[i]) && WordReadings.IsUpperLetters(parts[i + 1])
+        && !(spoken[i] is null && spoken[i + 1] is null && IsCapitalWord(parts[i]) && IsCapitalWord(parts[i + 1]));
+
+    /// <summary>Tells whether capitals are an ordinary word: three or more letters with a vowel.</summary>
+    private static bool IsCapitalWord(string part) => part.Length >= 3 && part.AsSpan().IndexOfAny("AEIOU") >= 0;
 
     /// <summary>
     ///     Reads a symbol of the symbol table that is glued to a number or to letters (<c>§12</c>, <c>√9</c>, <c>∆t</c>, <c>±√2</c>): the symbol's name and then the number or the letters;
@@ -112,8 +126,27 @@ internal static class DialectReadings
         return body is null ? null : name + " " + body;
     }
 
+    /// <summary>
+    ///     Reads a title or saint abbreviation glued to a capitalized name (<c>Mr.Smith</c>, <c>St.Louis</c>) as the title and the name, so the token is no domain name.
+    /// </summary>
+    /// <param name="data">The word lists.</param>
+    /// <param name="text">The token.</param>
+    /// <returns>The spoken words, or <see langword="null"/> for any other token.</returns>
+    internal static string? GluedTitle(NormalizationData data, string text)
+    {
+        var dot = text.IndexOf('.', StringComparison.Ordinal);
+        var name = dot > 0 ? text[(dot + 1)..] : string.Empty;
+        if (name.Length < 2 || !char.IsAsciiLetterUpper(name[0]) || !name.Skip(1).All(char.IsAsciiLetterLower))
+        {
+            return null;
+        }
+
+        var title = data.GetAbbreviations(text[..(dot + 1)]).FirstOrDefault(row => row.Role == AbbreviationRole.Prefix);
+        return title is null ? null : title.Spoken + " " + name;
+    }
+
     /// <summary>Reads two weekday names or abbreviations joined by a hyphen or an en dash, the first with an optional period (<c>Mon–Fri</c>, <c>Mon.-Fri</c>), as a range; <see langword="null"/> for any other token.</summary>
-    private static string? WeekdaysThrough(NormalizationData data, string text)
+    internal static string? WeekdaysThrough(NormalizationData data, string text)
     {
         var dash = text.IndexOfAny(['-', '\u2013']);
         return dash > 0 ? WeekdayRange(data, [text[..dash].TrimEnd('.'), text[(dash + 1)..]]) : null;
@@ -288,7 +321,7 @@ internal static class DialectReadings
             }
             else
             {
-                var name = Verbalizers.Separator(c, dialect, data);
+                var name = SeparatorName(data, text, i, dialect);
                 if (name is not null)
                 {
                     words.Add(name);
@@ -299,6 +332,38 @@ internal static class DialectReadings
         }
 
         return string.Join(' ', words);
+    }
+
+    /// <summary>
+    ///     Gets the name of the separator at an index: a period between two groups of one to three digits (<c>3.5</c>, <c>424.514</c>, <c>net-10.0</c>) is "point", as in a version or a decimal;
+    ///     longer groups (<c>2305.12345</c>, <c>10.1000</c>) and every other separator are named by the dialect.
+    /// </summary>
+    /// <param name="data">The word lists.</param>
+    /// <param name="text">The token.</param>
+    /// <param name="at">The index of the separator.</param>
+    /// <param name="dialect">The dialect that selects the separator names.</param>
+    /// <returns>The name, or <see langword="null"/> for a separator that is silent.</returns>
+    private static string? SeparatorName(NormalizationData data, string text, int at, SeparatorDialect dialect)
+    {
+        if (text[at] != '.')
+        {
+            return Verbalizers.Separator(text[at], dialect, data);
+        }
+
+        var left = at;
+        while (left > 0 && char.IsAsciiDigit(text[left - 1]))
+        {
+            left--;
+        }
+
+        var right = at + 1;
+        while (right < text.Length && char.IsAsciiDigit(text[right]))
+        {
+            right++;
+        }
+
+        var point = at - left is >= 1 and <= 3 && right - at - 1 is >= 1 and <= 3;
+        return point ? "point" : Verbalizers.Separator('.', dialect, data);
     }
 
     /// <summary>Gets the four dotted groups of one to three digits that start at an offset (the host of <c>http://192.168.1.1/</c>), or <see langword="null"/> when none do.</summary>
@@ -539,7 +604,7 @@ internal static class DialectReadings
         {
             var stemParts = (string[])parts.Clone();
             stemParts[i] = part[..^2];
-            var stem = ReadPart(cue, stemParts, i, out number);
+            var stem = ReadPart(cue, stemParts, i, true, out number);
             return stem is null ? null : stem + part[^2..];
         }
 
@@ -551,8 +616,8 @@ internal static class DialectReadings
         return i > 0 && parts[i - 1].Length > 0 && char.IsAsciiDigit(parts[i - 1][^1]) ? Prerelease(cue.Data, part) : null;
     }
 
-    /// <summary>Reads one part of a hyphenated token; <paramref name="number"/> tells whether the part starts a number (digits, or a Roman numeral read as a number); <see langword="null"/> when the part stays.</summary>
-    private static string? ReadPart(CueContext cue, string[] parts, int i, out bool number)
+    /// <summary>Reads one part of a hyphenated token; <paramref name="number"/> tells whether the part starts a number (digits, or a Roman numeral read as a number); <paramref name="headed"/> tells that a lone lower-case letter of the first part is spoken as a capital; <see langword="null"/> when the part stays.</summary>
+    private static string? ReadPart(CueContext cue, string[] parts, int i, bool headed, out bool number)
     {
         var part = parts[i];
         var before = i > 0 ? parts[i - 1] : string.Empty;
@@ -624,7 +689,8 @@ internal static class DialectReadings
             return established.Spoken;
         }
 
-        return cue.Data.TryGetNameToken(part, out var token) ? token.Spoken : WordReadings.LetterDigitWords(cue.Data, part, capitalizeLone: true);
+        // A lone lower-case letter is spoken as a capital after the first part (win-x64) and, in the first, after an identifier head (Item o5-2)
+        return cue.Data.TryGetNameToken(part, out var token) ? token.Spoken : WordReadings.LetterDigitWords(cue.Data, part, capitalizeLone: i > 0 || headed);
     }
 
     /// <summary>Tells whether a word is a time-zone code (<c>UTC</c>, <c>EST</c>).</summary>
@@ -887,7 +953,26 @@ internal static class DialectReadings
         rule = "T-14.3";
         idea = "I-17";
         var dialect = text.Contains('#', StringComparison.Ordinal) && text.Contains('.', StringComparison.Ordinal) ? SeparatorDialect.Url : SeparatorDialect.Code;
-        return CodeWords(data, text, dialect);
+        return BracketedAcronym(data, text) ?? CodeWords(data, text, dialect);
+    }
+
+    /// <summary>
+    ///     Reads an acronym with another in brackets (<c>UTC(NIST)</c>) as the two acronyms and their brackets, not as a call: the closing bracket is a piece of its own that the caller drops.
+    /// </summary>
+    /// <param name="data">The word lists.</param>
+    /// <param name="text">The token without its closing bracket.</param>
+    /// <returns>The spoken words with both brackets, or <see langword="null"/> for any other token.</returns>
+    private static string? BracketedAcronym(NormalizationData data, string text)
+    {
+        var open = text.IndexOf('(', StringComparison.Ordinal);
+        if (open < 2 || text.Length - open < 3 || !WordReadings.IsUpperLetters(text.AsSpan(0, open)) || !WordReadings.IsUpperLetters(text.AsSpan(open + 1)))
+        {
+            return null;
+        }
+
+        var outer = text[..open];
+        var inner = text[(open + 1)..];
+        return (WordReadings.SpellRun(data, outer) ?? outer) + " (" + (WordReadings.SpellRun(data, inner) ?? inner) + ")";
     }
 
     /// <summary>

@@ -330,7 +330,7 @@ internal static class WordReadings
 
         if (data.TryGetAcronym(stem, out var info))
         {
-            return info.Mode == AcronymMode.Letters && (last == 's' || !info.Ambiguous) ? info.Spoken + last : null;
+            return info.Mode is AcronymMode.Letters or AcronymMode.Form && (last == 's' || !info.Ambiguous) ? info.Spoken + last : null;
         }
 
         return last == 's' && IsSpelledByFallback(stem, false) ? Verbalizers.Letters(stem) + last : null;
@@ -458,6 +458,28 @@ internal static class WordReadings
         var next = WordAfter(cue, index + 2);
         var beforeMonth = entry.Kind == CalendarKind.Weekday && next >= 0 && cue.Data.TryGetCalendar(cue.Word(next), out var following) && following.Kind == CalendarKind.Month;
         reading = Abbreviation(cue, index, true, "I-46", "T-10.6", entry.Canonical, beforeMonth ? AbbreviationRole.Prefix : AbbreviationRole.Suffix);
+        return true;
+    }
+
+    /// <summary>
+    ///     Reads a weekday range whose last weekday keeps its period (<c>Mon.-Fri.</c>) as the two days (I-46, T-14.6): the period belongs to the abbreviation, so a number after it
+    ///     continues the sentence.
+    /// </summary>
+    /// <param name="cue">The context of the pass.</param>
+    /// <param name="index">The index of the mixed piece.</param>
+    /// <param name="reading">The reading when this method returns <see langword="true"/>.</param>
+    /// <returns><see langword="true"/> for such a range.</returns>
+    internal static bool TryWeekdayRange(CueContext cue, int index, out Reading reading)
+    {
+        reading = default;
+        if (cue[index].Shape != PieceShape.Mixed || PeriodEnd(cue, index) < 0 || DialectReadings.WeekdaysThrough(cue.Data, cue.Word(index)) is not { } days)
+        {
+            return false;
+        }
+
+        var next = WordAfter(cue, index + 2);
+        var role = next >= 0 && char.IsAsciiDigit(cue.Text[cue[next].Start]) ? AbbreviationRole.Prefix : AbbreviationRole.Suffix;
+        reading = Abbreviation(cue, index, true, "I-46", "T-14.6", days, role);
         return true;
     }
 
@@ -762,12 +784,22 @@ internal static class WordReadings
             {
                 parts[^1] += "s";
             }
+            else if (afterDigits && run is "'s" or "\u2019s")
+            {
+                // The possessive of a letter-digit name (B12's) stays joined to its last word
+                parts[^1] += run;
+            }
             else
             {
                 var spelled = IsUpperLetters(run) ? SpellRun(data, run, shouted) : NamedLetter(data, run);
                 if (capitalizeLone && run.Length == 1)
                 {
                     spelled = run.ToUpperInvariant();
+                }
+                else if (IsConsonantRun(run))
+                {
+                    // A mixed-case or lower-case group with no vowel beside digits (Mp3, WWw2, fp16, w32tm) is an initialism: its letters are spelled
+                    spelled = Verbalizers.Letters(run.ToUpperInvariant());
                 }
 
                 parts.Add(spelled ?? run);
@@ -783,6 +815,10 @@ internal static class WordReadings
     /// <summary>Gets the name the symbol table gives a lone letter outside ASCII (<c>β</c> is "beta"); <see langword="null"/> for any other run of letters.</summary>
     private static string? NamedLetter(NormalizationData data, string run) =>
         run.Length == 1 && !char.IsAscii(run[0]) && data.TryGetSymbol(run, SymbolContext.Any, out var name) ? name : null;
+
+    /// <summary>Tells whether a run is two or three ASCII letters that are not all capitals and hold no lower-case vowel (<c>Mp</c>, <c>WWw</c>, <c>fp</c>, <c>tm</c>).</summary>
+    private static bool IsConsonantRun(string run) =>
+        run.Length is 2 or 3 && !IsUpperLetters(run) && run.All(char.IsAsciiLetter) && run.AsSpan().IndexOfAny("aeiouy") < 0;
 
     /// <summary>Gets the word that joins the parts of an unlisted compound.</summary>
     private static string Connector(char separator, bool allCaps, bool allLetters)
@@ -812,15 +848,26 @@ internal static class WordReadings
         _ => 1000,
     };
 
-    /// <summary>Tells whether a piece is an ordinary all-capital word of a shouted run: three or more capitals with a vowel that no list spells.</summary>
+    /// <summary>Tells whether a piece is an ordinary all-capital word of a shouted run: three or more capitals with a vowel that no list spells; a forecast heading (<c>.SATURDAY</c>, a leading period before capitals that are no code word) is one.</summary>
     private static bool IsShoutedWord(CueContext cue, int index)
     {
-        if (index < 0 || cue[index].Length < 3 || cue[index].Shape is not (PieceShape.Capitals or PieceShape.Roman))
+        if (index < 0 || cue[index].Length < 3)
         {
             return false;
         }
 
         var word = cue.Word(index);
+        if (cue[index].Shape == PieceShape.Mixed && word[0] == '.')
+        {
+            var heading = word.TrimStart('.');
+            return heading.Length >= 3 && IsUpperLetters(heading) && !cue.Data.TryGetCodeWord(heading, out _);
+        }
+
+        if (cue[index].Shape is not (PieceShape.Capitals or PieceShape.Roman))
+        {
+            return false;
+        }
+
         if (cue.Data.TryGetAcronym(word, out var info))
         {
             return info.Mode == AcronymMode.Word || info.Ambiguous;

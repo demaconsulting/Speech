@@ -65,7 +65,7 @@ Del.	Delegate	prefix	yes	next-cap	title; also the state, so a name must follow
 Del.	Delaware	suffix	no	-	the state, when no name follows
 fr.	father	prefix	yes	-	title in lower case
 det.	detective	prefix	yes	-	rank in lower case
-hon.	honorable	prefix	yes	-	title in lower case
+hon.	honorable	prefix	yes	prev-word	title in lower case; after a comma or at the start it is the endearment (Thanks, hon.)
 sec	second	free	yes	-	time unit word, periodless
 min.	minimum	prefix	yes	prev-not-number	general (min. wage); a number before it is minutes
 Sec.	Secretary	prefix	no	prev-not-number	title; '5 sec.' is a unit
@@ -171,7 +171,6 @@ sq	square	prefix	yes	-	area unit word (800 sq ft)
 cu	cubic	prefix	yes	-	volume unit word (3 cu ft)
 cu.	cubic	prefix	yes	-	volume unit word (3 cu. ft.)
 ft	feet	suffix	yes	-	unit word after sq or cu (800 sq ft)
-kg	kilograms	free	yes	-	unit word with no number (listed in kg)
 vs.	versus	free	yes	-	general
 vs	versus	free	yes	-	general, periodless
 v.	versus	free	yes	-	general (Roe v. Wade)

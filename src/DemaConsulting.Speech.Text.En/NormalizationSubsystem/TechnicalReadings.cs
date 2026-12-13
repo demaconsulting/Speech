@@ -254,7 +254,7 @@ internal static class TechnicalReadings
         var parts = cue.Word(index).Split('-');
         var lead = parts.Length > 1 && parts[0] == "1" ? 1 : 0;
         if (cue[index].PrefixLength > 0 || parts.Length < lead + 2 || parts[lead].Length != 3 || !parts[lead].All(char.IsAsciiDigit)
-            || !parts.Skip(lead + 1).All(part => part.Length > 0 && part.All(char.IsAsciiLetter)))
+            || !parts.Skip(lead + 1).All(part => part.Length > 0 && char.IsAsciiLetterUpper(part[0]) && part.All(char.IsAsciiLetter)))
         {
             return false;
         }
@@ -265,9 +265,13 @@ internal static class TechnicalReadings
             code = cue.Data.TryGetIdiom("1-" + parts[1], out var service) && service.Kind == IdiomKind.Service ? service.Spoken : "one " + code;
         }
 
-        reading = Reading.Say("I-21", "T-04.3", NormalizationKind.Number, cue[index].Start, cue[index].Length, code + " " + string.Join(' ', parts.Skip(lead + 1).Select(part => part.ToLowerInvariant())));
+        reading = Reading.Say("I-21", "T-04.3", NormalizationKind.Number, cue[index].Start, cue[index].Length, code + " " + string.Join(' ', parts.Skip(lead + 1).Select(VanityWord)));
         return true;
     }
+
+    /// <summary>Gets the spoken form of a letter group of a vanity number: capitals of a word (<c>FLOWERS</c>) are said as the lower-case word, a lone letter or a capitalized word (<c>033-D</c>, <c>033-Safe</c>) as written.</summary>
+    private static string VanityWord(string part) =>
+        part.Length > 1 && WordReadings.IsUpperLetters(part) ? part.ToLowerInvariant() : part;
 
     /// <summary>
     ///     Reads a phone number written as one chunk with a bracketed area code (I-21): <c>(234)-567-8901</c>, <c>(234)567-8901</c>, <c>1-(234)-567-8901</c>,
@@ -337,7 +341,7 @@ internal static class TechnicalReadings
         switch (piece.Shape)
         {
             case PieceShape.Punct:
-                return text is "(" or ")" ? Array.Empty<string>() : null;
+                return IsNumberBracket(cue, index, text) ? Array.Empty<string>() : null;
             case PieceShape.Digits when piece.PrefixLength == 0 || (allowPlus && piece.PrefixLength == 1):
                 return text.Length - piece.PrefixLength <= 6 ? new[] { text[piece.PrefixLength..] } : null;
             case PieceShape.Dashed or PieceShape.Dotted when piece.PrefixLength == 0:
@@ -347,6 +351,17 @@ internal static class TechnicalReadings
                 return null;
         }
     }
+
+    /// <summary>
+    ///     Tells whether a round bracket belongs to a phone number: an opening bracket before a digit piece, a closing bracket after the digits an opening bracket two pieces before it encloses (<c>(234) 567-8901</c>, not <c>(+44 20 7946 0958)</c> or <c>0958 (UK)</c>).
+    /// </summary>
+    private static bool IsNumberBracket(CueContext cue, int index, string text) =>
+        text switch
+        {
+            "(" => index + 1 < cue.Count && cue[index + 1].Shape == PieceShape.Digits,
+            ")" => index >= 2 && cue.Word(index - 2) == "(",
+            _ => false,
+        };
 
     /// <summary>
     ///     Judges the groups of a phone number read so far.

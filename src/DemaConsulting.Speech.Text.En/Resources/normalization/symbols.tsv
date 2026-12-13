@@ -32,6 +32,7 @@ symbol	context	spoken
 ±	any	plus or minus
 =	any	equals
 ==	code	equals equals
+===	code	equals equals equals
 !=	any	is not equal to
 ≠	any	is not equal to
 <	any	less than
@@ -42,6 +43,9 @@ symbol	context	spoken
 ≥	any	greater than or equal to
 ->	any	to
 →	any	to
+<-	any	gets
+<<	any	shifted left by
+>>	any	shifted right by
 =>	any	goes to
 −	any	minus
 -	operand	minus
@@ -62,12 +66,19 @@ symbol	context	spoken
 #	alone	pound
 #	code	pound
 $	code	dollar
+$	prose	dollar sign
 §	any	section
+§	prose	section sign
+§§	any	sections
 ¶	any	paragraph
+¶¶	any	paragraphs
+№	any	Number
 ©	any	copyright
 ®	any	registered
 ™	any	trademark
 °	after-number	degrees
+°	any	degree
+°	prose	degree sign
 √	any	square root of
 √	before-number	the square root of
 ∞	any	infinity

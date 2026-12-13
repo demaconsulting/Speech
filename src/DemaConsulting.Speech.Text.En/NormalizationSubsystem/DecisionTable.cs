@@ -300,6 +300,12 @@ internal static class DecisionTable
             return Say("I-26", "T-01.3", NormalizationKind.DateTime, piece.Start, piece.Length, NumericReadings.MilitaryTime(digits));
         }
 
+        // T-01.3 (compact clock) Three or four digits right before a meridiem are an hour and minutes with no colon (500 PM, 1050 AM): the hour, and the minutes unless they are 00 (I-26)
+        if (IsCompactClock(cue, index, digits))
+        {
+            return Say("I-26", "T-01.3", NormalizationKind.DateTime, piece.Start, piece.Length, NumericReadings.CompactClock(digits));
+        }
+
         // T-01.4 A year cue: a year (I-62); a counted noun, unit or magnitude word right after cancels it
         if (IsYearCue(cue, index, digits, counted))
         {
@@ -472,8 +478,8 @@ internal static class DecisionTable
             return date;
         }
 
-        // T-04.2 A # or a singular identifier head before: an identifier with "dash" (I-22); a plural set noun before (pages) is a range
-        if (IsIdentifierDashed(cue, index, prefix, contiguous))
+        // T-04.2 A # or a singular identifier head before: an identifier with "dash" (I-22); a plural set noun before (pages) is a range; the familiar shapes of T-04.4 (SSN, card, ISBN) keep their pauses
+        if (IsIdentifierDashed(cue, index, prefix, contiguous) && !IsPausedGroupShape(prefix, shape, groups))
         {
             return Spoken(piece, "I-22", "T-04.2", TechnicalReadings.DashedGroups(groups));
         }
@@ -484,7 +490,7 @@ internal static class DecisionTable
             return Spoken(piece, "I-21", "T-04.3", idiom.Spoken);
         }
 
-        if (TechnicalReadings.IsPhoneShape(groups, prefix))
+        if (!contiguous && TechnicalReadings.IsPhoneShape(groups, prefix))
         {
             return Spoken(piece, "I-21", "T-04.3", TechnicalReadings.Phone(groups, prefix == '+', cue.Data));
         }
@@ -875,7 +881,7 @@ internal static class DecisionTable
             return Spoken(piece, "I-23", "T-08.2", token.Spoken);
         }
 
-        if (sign.Length == 0 && cue.Data.TryGetIdiom(body, out var named) && named.Kind == IdiomKind.Name)
+        if (sign.Length == 0 && cue.Data.TryGetIdiom(body, out var named) && named.Kind is IdiomKind.Name or IdiomKind.Team)
         {
             return Spoken(piece, "I-23", "T-08.2", named.Spoken);
         }
@@ -914,6 +920,12 @@ internal static class DecisionTable
             }
 
             return Spoken(piece, "I-55", "T-08.6", sign + NumericReadings.PluralNumber(digits));
+        }
+
+        // T-08.7 (resolution) Three or four digits and a p or an i (720p, 1080p, 1080i): the digits as an identifier and the letter as written (I-23)
+        if (whole && sign.Length == 0 && IsVideoResolution(number, suffix))
+        {
+            return Spoken(piece, "I-23", "T-08.7", TechnicalReadings.DashedComponent(number) + " " + suffix);
         }
 
         // T-08.7 A unit letter before a noun it cannot measure is a label (3d printer); g beside a force word is G (I-23)
@@ -976,7 +988,7 @@ internal static class DecisionTable
         }
 
         // T-09.2 A ruler's name before the numeral: a regnal ordinal, except before a capitalized word, where the letter is an initial
-        if (valid && context == RomanContextKind.Regnal && !loneLetter && !WordReadings.IsInitial(cue, index))
+        if (valid && context == RomanContextKind.Regnal && !loneLetter && !WordReadings.IsInitial(cue, index) && !IsInitialBeforeName(cue, index))
         {
             return Say("I-42", "T-09.2", NormalizationKind.Number, piece.Start, piece.Length, WordReadings.RomanWords(value, regnal: true));
         }
@@ -1050,6 +1062,12 @@ internal static class DecisionTable
             return Leave("I-58", "T-10.1");
         }
 
+        // T-10.1 (continued) A conjunction in capitals between two words (tea OR coffee) is the word, not a state code or letters
+        if (IsCapitalConjunction(cue, index, word))
+        {
+            return Leave("I-58", "T-10.1");
+        }
+
         // T-10.2 On the chat list: letters in every case (I-48)
         if (IsChatLetters(cue, word, out var chat))
         {
@@ -1076,8 +1094,8 @@ internal static class DecisionTable
             return reading;
         }
 
-        // T-10.5 (continued) A unit symbol with no number (kg on the sign) is the plural name of the unit
-        if (IsBareUnit(cue, word, out var unitName))
+        // T-10.5 (continued) A unit symbol with no number (kg on the sign) is the plural name of the unit, the singular after per or an article (per kg)
+        if (IsBareUnit(cue, index, word, out var unitName))
         {
             return Say("I-31", "T-10.5", NormalizationKind.Unit, piece.Start, piece.Length, unitName);
         }
@@ -1119,8 +1137,8 @@ internal static class DecisionTable
             return Say("I-55", "T-10.8", NormalizationKind.Initialism, piece.Start, piece.Length, plural);
         }
 
-        // T-10.9 An unknown capital token: the fallback test of I-49 (two letters, no vowel or a run of three consonants is spelled)
-        if (allCaps && piece.Shape is PieceShape.Capitals or PieceShape.Roman or PieceShape.Word && WordReadings.IsSpelledByFallback(word, shouted))
+        // T-10.9 An unknown capital token: the fallback test of I-49 (two letters, no vowel or a run of three consonants is spelled); a function word in capitals (IN) is no initialism
+        if (allCaps && piece.Shape is PieceShape.Capitals or PieceShape.Roman or PieceShape.Word && WordReadings.IsSpelledByFallback(word, shouted) && !IsCapitalFunctionWord(cue, word))
         {
             return Say("I-49", "T-10.9", NormalizationKind.Initialism, piece.Start, piece.Length, Verbalizers.Letters(word));
         }
@@ -1423,6 +1441,18 @@ internal static class DecisionTable
             return Default(cue, index, "T-14.default");
         }
 
+        // T-14.6 A weekday range whose last weekday keeps its period (Mon.-Fri.): the two days, the period is part of the abbreviation
+        if (lead + trail == 0 && WordReadings.TryWeekdayRange(cue, index, out var range))
+        {
+            return range;
+        }
+
+        // T-14.2 A title abbreviation glued to a name (Mr.Smith, St.Louis) is no domain name: the title and the name
+        if (piece.Shape == PieceShape.Domain && lead + trail == 0 && DialectReadings.GluedTitle(data, text) is { } title)
+        {
+            return Say("I-46", "T-14.2", NormalizationKind.Abbreviation, piece.Start, piece.Length, title);
+        }
+
         string? words = null;
         var rule = "T-14.3";
         var idea = "I-17";
@@ -1566,6 +1596,12 @@ internal static class DecisionTable
             return digits.TrimStart('0').Length > Verbalizers.MaxWrittenDigits
                 ? Leave("I-40", "T-15.default") with { Fallback = true }
                 : Spoken(piece, "I-40", "T-15.default", sign + Verbalizers.Ordinal(digits, Verbalizers.MaxWrittenDigits));
+        }
+
+        // T-15.default A digit from 1 to 3 before a capitalized book name (2 Kings, 1 Cor.): an ordinal (I-40)
+        if (IsBookNumber(cue, index))
+        {
+            return Spoken(piece, "I-40", "T-15.default", Verbalizers.Ordinal(body));
         }
 
         return Spoken(piece, "I-43", "T-15.default", sign + (version ? "version " : string.Empty) + NumericReadings.Amount(body));
@@ -1755,9 +1791,9 @@ internal static class DecisionTable
             return Say("I-23", "T-17.default", NormalizationKind.Initialism, piece.Start, piece.Length, known);
         }
 
-        // T-17.1 Every capital group is a chemical element symbol (L-23) and a digit follows one (H2O, CO2, NaHCO3): a formula (I-24); a listed acronym before the digits (FIPS140) is no formula
+        // T-17.1 Every capital group is a chemical element symbol (L-23) and a digit follows one (H2O, CO2, NaHCO3): a formula (I-24); a listed acronym before the digits (FIPS140) or a year word before a year (FY2027) is no formula
         var digitAt = token.AsSpan().IndexOfAnyInRange('0', '9');
-        var formula = digitAt >= 3 && data.TryGetAcronym(token[..digitAt], out _) ? null : DialectReadings.Formula(data, token);
+        var formula = (digitAt >= 3 && data.TryGetAcronym(token[..digitAt], out _)) || IsYearCode(cue, token) ? null : DialectReadings.Formula(data, token);
         if (formula is not null)
         {
             return Say("I-24", "T-17.1", NormalizationKind.Initialism, piece.Start, piece.Length, formula);

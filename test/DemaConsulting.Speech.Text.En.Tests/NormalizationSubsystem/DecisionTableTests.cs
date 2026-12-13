@@ -271,6 +271,8 @@ public sealed class DecisionTableTests
     [InlineData("Mix sand and cement 3:1 by volume.", "Mix sand and cement three to one by volume.")]
     [InlineData("The archive for Dec 2026 is now online.", "The archive for December twenty twenty six is now online.")]
     [InlineData("It dropped to -5 C overnight and will reach 20 C by noon.", "It dropped to minus five degrees Celsius overnight and will reach twenty degrees Celsius by noon.")]
+    [InlineData("Open file 033-D now.", "Open file zero three three D now.")]
+    [InlineData("Order at 800-FLOWERS today.", "Order at eight hundred flowers today.")]
     public void DecisionTable_Normalize_BareDigitGroup_FollowsTheT01Rules(string text, string expected)
     {
         // Act

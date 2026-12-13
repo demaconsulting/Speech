@@ -445,6 +445,9 @@ MIX	MIX	word	no	exact
 CIVIL	CIVIL	word	no	exact
 MILD	MILD	word	no	exact
 LIVID	LIVID	word	no	exact
+DIM	DIM	word	no	exact
+CIVIC	CIVIC	word	no	exact
+VIX	VIX	word	no	exact
 LIV	LIV	word	no	exact
 BY	by	word	yes	exact
 MY	my	word	yes	exact

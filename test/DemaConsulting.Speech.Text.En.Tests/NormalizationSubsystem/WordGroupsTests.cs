@@ -48,6 +48,9 @@ public sealed class WordGroupsTests
     [InlineData("Ohalo III is new.", 1, "T-09.7", "three")]
     [InlineData("Copyright MMXXVI by us.", 1, "T-09.7", "twenty twenty six")]
     [InlineData("John Smith Jr. III signed.", 4, "T-09.2", "the third")]
+    [InlineData("Henry V Smith signed the deed.", 1, "T-10.default", "")]
+    [InlineData("Francis X Bushman acted.", 1, "T-10.default", "")]
+    [InlineData("Henry V was a king.", 1, "T-09.2", "the fifth")]
     public void WordGroups_RomanRules_Numeral_IsReadByItsContext(string text, int index, string rule, string spoken)
     {
         // Act
@@ -117,6 +120,19 @@ public sealed class WordGroupsTests
     [InlineData("Lat. 9 N, long. 113 W.", 0, "T-10.6", "Latitude")]
     [InlineData("Ch. IV and Pt. II are due.", 4, "T-10.6", "Part")]
     [InlineData("GAITHERSBURG, Md. says so.", 2, "T-10.6", "Maryland")]
+    [InlineData("Prices are quoted per kg today.", 4, "T-10.5", "kilogram")]
+    [InlineData("Weights are listed in kg today.", 4, "T-10.5", "kilograms")]
+    [InlineData("The kg and the lb differ.", 1, "T-10.5", "kilogram")]
+    [InlineData("The kg and the lb differ.", 4, "T-10.5", "pound")]
+    [InlineData("Choose A OR B today.", 2, "T-10.1", "")]
+    [InlineData("Choose tea OR coffee today.", 2, "T-10.1", "")]
+    [InlineData("It was born IN May.", 3, "T-10.default", "")]
+    [InlineData(".SATURDAY NIGHT...Partly cloudy.", 1, "T-10.default", "")]
+    [InlineData("Thanks, hon. See you.", 2, "T-10.default", "")]
+    [InlineData("The hon. member spoke.", 1, "T-10.6", "honorable")]
+    [InlineData("Convert the JPEGs now.", 2, "T-10.8", "jay-pegs")]
+    [InlineData("The DIM switch lowers the lights.", 1, "T-10.7", "")]
+    [InlineData("The VIX jumped on Monday.", 1, "T-10.7", "")]
     public void WordGroups_AbbreviationOrWordRules_Word_IsExpandedSpelledOrLeft(string text, int index, string rule, string spoken)
     {
         // Act
@@ -175,6 +191,10 @@ public sealed class WordGroupsTests
     [InlineData("See UTC-5 now.", 1, "T-11.5", "U T C minus five")]
     [InlineData("M 7.4 - 295 km ESE of Attu", 2, "T-11.default", "")]
     [InlineData("It was a WI-FI hub.", 3, "T-11.5", "WI-FI")]
+    [InlineData("A POST-TROPICAL storm.", 1, "T-11.6", "")]
+    [InlineData("Use state-of-the-art tools.", 1, "T-11.6", "")]
+    [InlineData("My i7-12700K runs hot.", 1, "T-11.1", "i seven dash one two seven zero zero K")]
+    [InlineData("Item o5-2 shipped.", 1, "T-11.1", "O five dash two")]
     public void WordGroups_HyphensRules_Hyphen_IsSilentDashedOrKept(string text, int index, string rule, string spoken)
     {
         // Act
@@ -202,6 +222,12 @@ public sealed class WordGroupsTests
     [InlineData("Force \u221D mass.", 1, "T-12.7", "is proportional to")]
     [InlineData("Tag #2024-goals today.", 1, "T-12.1", "hashtag twenty twenty four goals")]
     [InlineData("# Getting started", 0, "T-12.1", "")]
+    [InlineData("Press the $ key now.", 2, "T-12.7", "dollar sign")]
+    [InlineData("The $ sign is here.", 1, "T-12.7", "dollar")]
+    [InlineData("See \u00A7\u00A7 5 now.", 1, "T-12.7", "sections")]
+    [InlineData("The \u00A7 key is here.", 1, "T-12.7", "section sign")]
+    [InlineData("Item \u2116 5 ships.", 1, "T-12.7", "Number")]
+    [InlineData("In JS a === b now.", 3, "T-12.7", "equals equals equals")]
     public void WordGroups_MarksAndSymbolsRules_Mark_IsSpokenOrDropped(string text, int index, string rule, string spoken)
     {
         // Act
@@ -253,6 +279,11 @@ public sealed class WordGroupsTests
     [InlineData("Read 804(2) now.", 1, "T-14.3", "eight oh four two|")]
     [InlineData("Try 1.2.3-rc1 now.", 1, "T-14.5", "one point two point three R C one")]
     [InlineData("Use `--force` sparingly.", 1, "T-14.3", "|dash dash force|")]
+    [InlineData("A 3-D-printed part.", 1, "T-14.5", "three D printed")]
+    [InlineData("Open Mon.-Fri. after six.", 1, "T-14.6", "Monday through Friday")]
+    [InlineData("Mr.Smith arrived.", 0, "T-14.2", "Mister Smith")]
+    [InlineData("Use UTC(NIST) time.", 1, "T-14.3", "U T C (N I S T)|")]
+    [InlineData("She flew from St.Louis to Denver.", 3, "T-14.2", "Saint Louis")]
     public void WordGroups_DialectRules_Piece_IsReadByItsDialect(string text, int index, string rule, string spoken)
     {
         // Act
@@ -302,6 +333,12 @@ public sealed class WordGroupsTests
     [InlineData("An MP3 file.", 1, "T-17.default", "M P three")]
     [InlineData("The WW2 veterans.", 1, "T-10.7", "World War Two")]
     [InlineData("In the '90s it was.", 2, "T-16.1", "nineties")]
+    [InlineData("The B12's label.", 1, "T-17.default", "B twelve's")]
+    [InlineData("The WWw2 veterans.", 1, "T-17.default", "W W W two")]
+    [InlineData("Mp3 files are small.", 0, "T-17.default", "M P three")]
+    [InlineData("It ships as fp16 today.", 3, "T-17.default", "F P sixteen")]
+    [InlineData("I H8 meetings.", 1, "T-10.3", "hate")]
+    [InlineData("He writes l33t online.", 2, "T-10.3", "leet")]
     public void WordGroups_LetterDigitRules_Token_IsFormulaNameOrIdentifier(string text, int index, string rule, string spoken)
     {
         // Act

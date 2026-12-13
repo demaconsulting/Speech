@@ -228,7 +228,7 @@ internal static class NumericFacts
     ///     Tells whether a price word stands before two dotted groups that are an amount with no currency sign (<c>paid 8.45</c>): the second group has two digits and no unit or counted noun follows.
     /// </summary>
     internal static bool IsBarePrice(CueContext cue, int index, string[] groups, char prefix) =>
-        groups.Length == 2 && prefix == '\0' && groups[0].Length <= 9 && groups[1].Length == 2
+        groups.Length == 2 && prefix == '\0' && groups[0].Length is >= 1 and <= 9 && groups[1].Length == 2
         && CueBefore(cue, index, CueGroup.PriceVerb) && !cue.Is(CueGroup.For, cue.Previous(index)) && !IsCountedAfter(cue, index);
 
     /// <summary>
@@ -421,13 +421,35 @@ internal static class NumericFacts
         index + 1 < cue.Count && cue.TouchesNext(index) && cue[index + 1].Shape == PieceShape.Punct && cue.Word(index + 1) == ".";
 
     /// <summary>
-    ///     Tells whether an equals sign follows the pair a times sign joins (<c>3 x 4 = 12</c>).
+    ///     Tells whether a number and a letter are a video resolution: three or four digits (no leading zero) and a <c>p</c> or an <c>i</c> (<c>720p</c>, <c>1080p</c>, <c>1080i</c>).
     /// </summary>
-    internal static bool EqualsAfter(CueContext cue, int index)
+    /// <param name="number">The digits before the suffix.</param>
+    /// <param name="suffix">The letters after them.</param>
+    /// <returns><see langword="true"/> for a resolution.</returns>
+    internal static bool IsVideoResolution(string number, string suffix) =>
+        number.Length is 3 or 4 && number[0] != '0' && suffix is "p" or "i";
+
+    /// <summary>
+    ///     Tells whether a digit piece is the number of a book of the Bible that a capitalized book name follows (<c>2 Kings</c>, <c>1 Cor.</c>, <c>1 John</c>).
+    /// </summary>
+    /// <param name="cue">The context of the pass.</param>
+    /// <param name="index">The index of the digit piece.</param>
+    /// <returns><see langword="true"/> for the digit 1, 2 or 3 before a book name.</returns>
+    internal static bool IsBookNumber(CueContext cue, int index)
+    {
+        var next = cue.Next(index);
+        return cue[index].Shape == PieceShape.Digits && cue[index].Length == 1 && cue[index].PrefixLength == 0 && cue.SpanOf(index)[0] is >= '1' and <= '3'
+            && next >= 0 && IsCapitalized(cue, next) && cue.IsCue(CueGroup.Book, next, CuePosition.Before);
+    }
+
+    /// <summary>
+    ///     Tells whether an operator of the symbol table (an equals sign, a division sign, a plus) follows the pair a times sign joins within the next pieces (<c>3 x 4 = 12</c>, <c>3 × 4 ÷ 2</c>): a calculation.
+    /// </summary>
+    internal static bool OperatorAfter(CueContext cue, int index)
     {
         for (var at = index + 2; at <= index + 5 && at < cue.Count && cue[at].Shape != PieceShape.Punct; at++)
         {
-            if (cue.Word(at) == "=")
+            if (cue.Data.TryGetSymbol(cue.Word(at), SymbolContext.Operand, out _))
             {
                 return true;
             }
@@ -489,13 +511,42 @@ internal static class NumericFacts
                 plain = unit;
             }
             else if ((unit.Family == UnitFamily.Temperature ? CueBefore(cue, numberIndex, group) : cue.PreviousIs(group, numberIndex)) || cue.NextIs(group, after)
-                || (cue.Data.IsExact(CueGroup.InchSymbol, symbol) && (period || (cue.PreviousIs(CueGroup.Determiner, numberIndex) && NounFollows(cue, unitIndex, numberIndex)))))
+                || (cue.Data.IsExact(CueGroup.InchSymbol, symbol) && (period || IsInchSymbolHere(cue, numberIndex, unitIndex) || (cue.PreviousIs(CueGroup.Determiner, numberIndex) && NounFollows(cue, unitIndex, numberIndex)))))
             {
                 return unit;
             }
         }
 
         return plain;
+    }
+
+    /// <summary>
+    ///     Tells whether the two words "per cent", the percent sign written out, stand at an index.
+    /// </summary>
+    /// <param name="cue">The context of the pass.</param>
+    /// <param name="index">The index of the piece that may be <c>per</c>.</param>
+    /// <returns><see langword="true"/> for <c>per</c> and <c>cent</c>.</returns>
+    internal static bool IsPerCent(CueContext cue, int index) =>
+        index + 1 < cue.Count && cue.IsCue(CueGroup.PercentWord, index, CuePosition.Before) && cue.IsCue(CueGroup.PercentWord, index + 1, CuePosition.After);
+
+    /// <summary>
+    ///     Tells whether a bare <c>in</c> after a number can only be the inch symbol: glued to the number and no determiner after it (<c>5in on each side</c>, but <c>5in the box</c> is a preposition),
+    ///     or spaced with the text or sentence ending after it, another <c>in</c> or an auxiliary verb following (<c>I read 5 in</c>, <c>3 in in diameter</c>, <c>36 in should be</c>).
+    /// </summary>
+    /// <param name="cue">The context of the pass.</param>
+    /// <param name="numberIndex">The index of the number piece.</param>
+    /// <param name="unitIndex">The index of the unit piece (the number piece when they are glued).</param>
+    /// <returns><see langword="true"/> when the word cannot be a preposition here.</returns>
+    internal static bool IsInchSymbolHere(CueContext cue, int numberIndex, int unitIndex)
+    {
+        var after = unitIndex + 1;
+        var next = cue.Next(unitIndex);
+        if (unitIndex == numberIndex)
+        {
+            return !cue.IsCue(CueGroup.Determiner, next, CuePosition.Before);
+        }
+
+        return after >= cue.Count || cue[after].Shape == PieceShape.Punct || cue.Data.IsExact(CueGroup.InchSymbol, cue.Word(after)) || cue.IsCue(CueGroup.Auxiliary, next, CuePosition.Either);
     }
 
     /// <summary>
@@ -522,7 +573,9 @@ internal static class NumericFacts
             return false;
         }
 
-        return !cue.IsCue(CueGroup.Dimension, follow, CuePosition.After) || cue.PreviousIs(CueGroup.Determiner, numberIndex) || cue.PreviousIs(CueGroup.Modifier, numberIndex);
+        // A dimension word (a 10 m long room) is attributive only after a determiner and only when a noun follows it too (a 10 m long and 4 m wide room is plural)
+        return !cue.IsCue(CueGroup.Dimension, follow, CuePosition.After)
+            || ((cue.PreviousIs(CueGroup.Determiner, numberIndex) || cue.PreviousIs(CueGroup.Modifier, numberIndex)) && NounFollows(cue, follow, numberIndex));
     }
 
     /// <summary>
@@ -666,9 +719,29 @@ internal static class NumericFacts
     {
         var previous = cue.Previous(index);
         var head = cue.PreviousIs(CueGroup.Identifier, index) || IsCopulaCue(cue, index, CueGroup.Identifier) || IsLabelBefore(cue, index, CueGroup.Identifier);
-        return (head && !IsCountedAfter(cue, index)) || cue.PreviousIs(CueGroup.Phone, index) || IsShortcode(cue, index, previous) || IsStreetNumber(cue, index)
+        return ((head || IsCitationNumber(cue, index)) && !IsCountedAfter(cue, index)) || cue.PreviousIs(CueGroup.Phone, index) || IsShortcode(cue, index, previous) || IsStreetNumber(cue, index)
             || IsStreetWord(cue, previous) || IsLetterCode(cue, previous) || IsAircraftModel(cue, index);
     }
+
+    /// <summary>
+    ///     Tells whether a bare number is a number of a legal citation: a capitalized dotted abbreviation and its period right before it (<c>42 U.S.C. 7401</c>, <c>H.R. 1234</c>), or one that
+    ///     another number follows (<c>410 U.S. 113</c>).
+    /// </summary>
+    /// <param name="cue">The context of the pass.</param>
+    /// <param name="index">The index of the digit piece.</param>
+    /// <returns><see langword="true"/> for a number of a citation.</returns>
+    internal static bool IsCitationNumber(CueContext cue, int index)
+    {
+        var after = index + 1;
+        return (IsCitationAbbreviation(cue, index - 2) && cue[index - 1].Shape == PieceShape.Punct && cue.Word(index - 1) == ".")
+            || (after + 2 < cue.Count && IsCitationAbbreviation(cue, after) && cue.Word(after + 1) == "." && cue[after + 2].Shape == PieceShape.Digits);
+    }
+
+    /// <summary>
+    ///     Tells whether a piece is a capitalized abbreviation of letters and periods that its own period touches (<c>U.S.C.</c>, <c>H.R.</c>).
+    /// </summary>
+    private static bool IsCitationAbbreviation(CueContext cue, int index) =>
+        index >= 0 && cue[index].Shape == PieceShape.DottedLetters && char.IsUpper(cue.Text[cue[index].Start]) && cue.TouchesNext(index);
 
     /// <summary>
     ///     Tells whether a number follows "to" after a phone word within three words (<c>Text STOP to 55555</c>), unless a counted noun follows it: a short code to send a message to.
@@ -744,6 +817,17 @@ internal static class NumericFacts
         && ((cue.NextIs(CueGroup.Time, index) && !cue.PreviousIs(CueGroup.Duration, index) && !cue.PreviousIs(CueGroup.Quantity, index))
             || (cue.PreviousIs(CueGroup.Time, index) && digits[0] == '0' && digits[2..].SequenceEqual("00")));
 
+    /// <summary>
+    ///     Tells whether three or four digits are an hour and minutes written with no colon before a meridiem (<c>500 PM</c>, <c>1050 AM</c>, <c>0715 AM</c>): an hour from 1 to 12 and minutes up to 59.
+    /// </summary>
+    /// <param name="cue">The context of the pass.</param>
+    /// <param name="index">The index of the digit piece.</param>
+    /// <param name="digits">The digits.</param>
+    /// <returns><see langword="true"/> for a compact clock time.</returns>
+    internal static bool IsCompactClock(CueContext cue, int index, ReadOnlySpan<char> digits) =>
+        digits.Length is 3 or 4 && digits[^2] <= '5' && MeridiemAfter(cue, index)
+        && int.Parse(digits[..^2], NumberStyles.None, CultureInfo.InvariantCulture) is >= 1 and <= 12;
+
     // ---- Year cues (T-01.4) -----------------------------------------------------------------------------------------------
 
     /// <summary>
@@ -773,8 +857,30 @@ internal static class NumericFacts
     internal static bool HasYearCue(CueContext cue, int index) =>
         cue.PreviousIs(CueGroup.Year, index) || cue.NextIs(CueGroup.Year, index) || cue.PreviousIs(CueGroup.Determiner, index)
         || IsDateContextBefore(cue, index) || IsEventYear(cue, index) || IsCopulaCue(cue, index, CueGroup.Year) || IsYearList(cue, index)
-        || IsTitleBefore(cue, index) || IsYearAfterComma(cue, index) || IsLabelBefore(cue, index)
+        || IsTitleBefore(cue, index) || IsYearAfterComma(cue, index) || IsLabelBefore(cue, index) || IsEnclosedYear(cue, index) || IsMonth(cue, cue.Next(index))
         || (cue.NextIs(CueGroup.Auxiliary, index) && cue.StartsSentence(index));
+
+    /// <summary>
+    ///     Tells whether a number from 1000 to 2099 stands alone in brackets or quotes (<c>(1999)</c>, <c>[1999]</c>, <c>"1999"</c>): a date set apart from the text.
+    /// </summary>
+    /// <param name="cue">The context of the pass.</param>
+    /// <param name="index">The index of the digit piece.</param>
+    /// <returns><see langword="true"/> for an enclosed year.</returns>
+    internal static bool IsEnclosedYear(CueContext cue, int index) =>
+        index > 0 && index + 1 < cue.Count && cue.SpanOf(index) is ['1', ..] or ['2', '0', ..] && cue.TouchesNext(index - 1) && cue.TouchesNext(index)
+        && cue.Word(index - 1) is "(" or "[" or "\"" or "\u201C" && cue.Word(index + 1) is ")" or "]" or "\"" or "\u201D";
+
+    /// <summary>
+    ///     Tells whether a letter-digit token is a year word and four digits (<c>FY2027</c>, <c>CY2026</c>): a year after its letters, no chemical formula.
+    /// </summary>
+    /// <param name="cue">The context of the pass.</param>
+    /// <param name="token">The token.</param>
+    /// <returns><see langword="true"/> for a year word glued to a year.</returns>
+    internal static bool IsYearCode(CueContext cue, string token)
+    {
+        var digitAt = token.AsSpan().IndexOfAnyInRange('0', '9');
+        return digitAt > 0 && token.Length - digitAt == 4 && token.AsSpan(digitAt).IndexOfAnyExceptInRange('0', '9') < 0 && cue.Data.IsCue(CueGroup.Year, token[..digitAt], CuePosition.Before);
+    }
 
     /// <summary>
     ///     Tells whether a number is a value although a year cue stands before it: a quantity noun and "of" (<c>population of 1812</c>) or a joining word after a number that is no year (<c>1 to 1999</c>).
@@ -856,7 +962,7 @@ internal static class NumericFacts
     internal static bool IsTitleBefore(CueContext cue, int index)
     {
         var previous = cue.Previous(index);
-        return previous >= 0 && IsCapitalized(cue, previous) && !cue.StartsSentence(previous);
+        return previous >= 0 && (IsCapitalized(cue, previous) || (cue[previous].Shape == PieceShape.ApostropheS && char.IsUpper(cue.Text[cue[previous].Start]))) && !cue.StartsSentence(previous);
     }
 
     /// <summary>
@@ -1050,7 +1156,7 @@ internal static class NumericFacts
         return after >= cue.Count || cue[after].Shape == PieceShape.Punct
             || cue[after].Shape == PieceShape.Power
             || cue[before].PrefixLength > 0 || cue[after].PrefixLength > 0
-            || EqualsAfter(cue, index) || cue.PreviousIs(CueGroup.Calculation, before)
+            || OperatorAfter(cue, index) || cue.PreviousIs(CueGroup.Calculation, before)
             || (cue[before].Shape == PieceShape.Word && cue.Data.GetUnits(cue.Word(before)).Count == 0);
     }
 
@@ -1180,13 +1286,34 @@ internal static class NumericFacts
     }
 
     /// <summary>
-    ///     Tells whether a piece is a month name or abbreviation in any case.
+    ///     Tells whether a piece is a month name or abbreviation in any case, or a range that ends in one (<c>September–November</c>, <c>2025–February</c>).
     /// </summary>
     /// <param name="cue">The context of the pass.</param>
     /// <param name="neighbor">The index of the piece; negative for none.</param>
     /// <returns><see langword="true"/> for a month.</returns>
     internal static bool IsMonth(CueContext cue, int neighbor) =>
-        neighbor >= 0 && cue.Data.TryGetCalendar(cue.Word(neighbor), out var entry) && entry.Kind == CalendarKind.Month;
+        neighbor >= 0 && (IsMonthName(cue, cue.Word(neighbor)) || IsMonthRange(cue, neighbor));
+
+    /// <summary>
+    ///     Tells whether a word is a month name or abbreviation in any case.
+    /// </summary>
+    /// <param name="cue">The context of the pass.</param>
+    /// <param name="word">The word.</param>
+    /// <returns><see langword="true"/> for a month.</returns>
+    internal static bool IsMonthName(CueContext cue, string word) =>
+        cue.Data.TryGetCalendar(word, out var entry) && entry.Kind == CalendarKind.Month;
+
+    /// <summary>
+    ///     Tells whether a mixed piece is two words or numbers joined by a dash that end in a month name: two months (<c>September–November</c>), a year and a month (<c>2025–February</c>)
+    ///     or a day and a month (<c>27–April</c>).
+    /// </summary>
+    /// <param name="cue">The context of the pass.</param>
+    /// <param name="index">The index of the piece.</param>
+    /// <returns><see langword="true"/> for a range that ends in a month.</returns>
+    internal static bool IsMonthRange(CueContext cue, int index) =>
+        cue[index].Shape == PieceShape.Mixed && cue[index].PrefixLength == 0
+        && cue.Word(index).Split(DashSeparators) is [var left, var right]
+        && IsMonthName(cue, right) && (IsMonthName(cue, left) || (left.Length is 1 or 2 or 4 && left.All(char.IsAsciiDigit)));
 
     // ---- Routing facts ----------------------------------------------------------------------------------------------------
 
