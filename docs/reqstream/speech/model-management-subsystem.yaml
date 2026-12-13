@@ -105,12 +105,14 @@ sections:
           - id: Speech-Models-BundleRetention
             title: >-
               The ModelManagementSubsystem shall keep a model's previous bundle for rollback,
-              remove older bundles best effort without ever removing a bundle that is in use, and
-              never let a partly removed bundle read as complete.
+              remove older bundles best effort, skipping a bundle it finds in use (a best-effort
+              probe, not a guarantee), and never let a partly removed bundle read as complete.
             justification: |
               A bad bundle must be reversible without downloading again, disk use must stay bounded
-              for models of several gigabytes, and removal must never break a model that a running
-              application has loaded.
+              for models of several gigabytes, and removal should not break a model that a running
+              application has loaded. Only a bundle that is neither active nor the fallback is ever
+              removed, and readers never resolve those, so a caller is exposed only when it holds a
+              path cached from two or more upgrades ago.
             children:
               - Speech-Models-SpeechModelStore-RetainPreviousBundle
               - Speech-Models-SpeechModelStore-PruneSkipsBundlesInUse
@@ -228,6 +230,7 @@ sections:
               - Speech-Models-SpeechModelStore-UninstallAsyncRejection
               - Speech-Models-SpeechModelStore-UninstallCurrentFailureReporting
               - Speech-Models-SpeechModelStore-UninstallManifestFailureReporting
+              - Speech-Models-SpeechModelStore-UninstallOrderKeepsStateConsistent
               - Speech-Models-SpeechModelStore-UninstallAsyncFailureReporting
               - Speech-Models-SpeechModelStoreException-UninstallFailureSignal
               - Speech-Models-SpeechModelStoreException-StandardConstructors
@@ -873,6 +876,7 @@ sections:
               - Speech-Models-ReferenceVoiceLibrary-MirrorRequest
               - Speech-Models-ReferenceVoiceLibrary-RepeatInstallNoOp
               - Speech-Models-ReferenceVoiceLibrary-FailedInstallReporting
+              - Speech-Models-ReferenceVoiceLibrary-InstallPointerLockedReportsIoFailure
               - Speech-Models-ReferenceVoiceLibrary-InstallSerialization
               - Speech-Models-ReferenceVoiceLibrary-Disposal
               - Speech-Models-ReferenceVoiceLibrary-InstallAfterDisposeThrows

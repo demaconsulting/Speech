@@ -33,10 +33,10 @@ atomic pointer replacement without ever exposing partial, missing or stale conte
 old or the new active bundle on every observation), a failure or crash at any step keeps the previous bundle active, a
 damaged pointer is ignored without throwing, a 0.3.x install is resolved in place without any write and left
 byte-identical by an upgrade, outdated detection follows the recorded pins, retention keeps exactly the active and
-previous bundles and never removes one that is in use, the operation id and staging directory are validated, leftover
-`.tmp/*` directories are cleaned up, model ids are validated before the file system is touched, and uninstall removes an
-installed model (every bundle) while being a no-op for one that was never installed. Windows-only scenarios are skipped,
-not passed, on other platforms.
+previous bundles and skips one it finds in use (best effort), the operation id and staging directory are validated,
+leftover `.tmp/*` directories are cleaned up, model ids are validated before the file system is touched, and uninstall
+removes an installed model (every bundle) while being a no-op for one that was never installed. Windows-only scenarios
+are skipped, not passed, on other platforms.
 
 #### Test Scenarios
 
@@ -426,7 +426,10 @@ outdated and has no bundle names, and nothing throws.)
 
 A file of the oldest bundle is held open with `FileShare.Read`; the install that would prune it leaves every file and
 its completeness marker in place; after the handle is released a cleanup removes it. The exclusive-open probe fails
-against that handle on Windows and, through .NET's file locking, on Unix, so the scenario runs on every platform.
+against that handle on Windows and, through .NET's file locking, on Unix, so the scenario runs on every platform. The
+probe is best effort and is not a guarantee: a program that holds no .NET-visible handle (or opens a file between the
+probe and the delete) is not protected, which is acceptable because only bundles that readers never resolve are
+candidates.
 
 ##### Retention: Marker-less Garbage Is Removed
 
@@ -443,10 +446,22 @@ against that handle on Windows and, through .NET's file locking, on Unix, so the
 
 ##### Uninstall: A Bundle In Use (Windows only)
 
-**Test**: `SpeechModelStore_Uninstall_BundleFileInUse_ReadsNotInstalledAndRepeatFinishes`
+**Tests**: `SpeechModelStore_Uninstall_BundleFileInUse_ReadsNotInstalledAndRepeatFinishes`,
+`SpeechModelStore_Uninstall_SideBySideBundleFileInUse_ReadsNotInstalledAndRepeatFinishes` (a theory: the open file is in
+the active bundle, then in the previous one of a side-by-side install)
 
-The uninstall throws because a bundle file is open, yet the model already reads as not installed (the pointer is
-removed first); repeating it after the handle is released removes the folder.
+The uninstall throws because a bundle file is open, yet the model already reads as not installed (every completeness
+marker is removed before any folder, so no remaining bundle, in particular the older one, is resolved as a fallback);
+repeating it after the handle is released removes the folders.
+
+##### Uninstall: A Marker That Cannot Be Removed Leaves The Active Install Resolvable
+
+**Test**: `SpeechModelStore_Uninstall_PreviousBundleMarkerLocked_KeepsActiveInstallResolvable`
+
+The previous bundle's manifest is made undeletable (read-only file on Windows, read-only folder elsewhere; skipped for a
+privileged Unix process). The uninstall throws before it removes anything that outranks that bundle, so the model still
+resolves to the same active directory with its files intact; after the obstacle is removed a repeated uninstall removes
+everything. This is the cross-platform counterpart of the Windows-only open-file scenarios.
 
 ##### Locking: Another Store Instance Holds the Writer Lock
 

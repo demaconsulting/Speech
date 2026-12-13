@@ -153,12 +153,13 @@ previous bundle.
 **Tests**: `SpeechModelStore_ResolveActive_LegacyCurrent_ResolvesWithoutWritingAnything`,
 `SpeechModelStore_CompleteInstall_OverLegacy_LegacyUntouchedAndBecomesPrevious`
 
-#### Retention never removes a bundle in use
+#### Retention skips a bundle it finds in use (best effort)
 
 **Stimulus**: Three generations installed with a file of the oldest bundle held open, then released.
 
 **Expected**: Only the active and previous bundles remain, except that a bundle with an open file is skipped intact
-and removed by a later cleanup.
+and removed by a later cleanup. The probe is best effort: the test relies on exclusive-open semantics (Windows sharing
+modes, .NET file locking on Unix) and does not claim to protect a program that holds no such handle.
 
 **Tests**: `SpeechModelStore_PruneBundles_KeepsActiveAndPreviousOnly`,
 `SpeechModelStore_PruneBundles_FileInUse_SkipsCandidateThenDeletesAfterRelease`,
@@ -219,12 +220,14 @@ readers are unaffected; two instances installing the same model download it once
 voices-only to emotions, then `UninstallPackAsync`, including while an install is in flight.
 
 **Expected**: Only allow-listed entries are installed; a failed or canceled upgrade keeps the previous
-install; uninstall keeps the user folder and, while an install is in flight, waits for it and then removes
+install; a pack whose active-bundle pointer stays locked makes the install return `IoFailure` instead of throwing;
+uninstall keeps the user folder and, while an install is in flight, waits for it and then removes
 the pack (or throws `OperationCanceledException` if canceled while waiting).
 
 **Tests**: `ReferenceVoiceLibrary_InstallPack_Success_InstallsVoicesAndUpdatesState`,
 `ReferenceVoiceLibrary_InstallPack_UpgradeFromVoicesOnly_AddsEmotions`,
 `ReferenceVoiceLibrary_InstallPack_FailedUpgrade_KeepsPreviousInstall`,
+`ReferenceVoiceLibrary_InstallPack_PointerPersistentlyLocked_ReturnsIoFailure`,
 `ReferenceVoiceLibrary_UninstallPackAsync_RemovesPackKeepsUserFolder`,
 `ReferenceVoiceLibrary_UninstallPackAsync_WhileInstalling_WaitsThenRemoves`,
 `ReferenceVoiceLibrary_UninstallPackAsync_CanceledWhileWaiting_LeavesInstallIntact`,
@@ -313,13 +316,18 @@ empty or whitespace-only override means "no override" and the default root is us
 
 #### Failed uninstall is signaled and never reads as installed
 
-**Stimulus**: Uninstall while a file handle is open in `current/`, or with an undeletable manifest.
+**Stimulus**: Uninstall while a file handle is open in `current/` or in either bundle of a side-by-side install, with an
+undeletable manifest, or with the previous bundle's manifest undeletable.
 
-**Expected**: `SpeechModelStoreException` is thrown; after a failed uninstall that removed the
-manifest the model reads as not installed (Windows-only open-handle scenario).
+**Expected**: `SpeechModelStoreException` is thrown; after a failed uninstall that removed the markers the model reads
+as not installed and resolves no remaining (older) bundle (Windows-only open-handle scenarios); when the previous
+bundle's manifest cannot be deleted nothing that outranks it was removed, so the model still resolves to the same active
+install, and a repeated uninstall finishes the removal.
 
 **Tests**: `SpeechModelStore_Uninstall_OpenFileHandleInCurrent_ThrowsSpeechModelStoreException`,
-`SpeechModelStore_Uninstall_ManifestDeleteFails_ThrowsSpeechModelStoreException`
+`SpeechModelStore_Uninstall_ManifestDeleteFails_ThrowsSpeechModelStoreException`,
+`SpeechModelStore_Uninstall_SideBySideBundleFileInUse_ReadsNotInstalledAndRepeatFinishes`,
+`SpeechModelStore_Uninstall_PreviousBundleMarkerLocked_KeepsActiveInstallResolvable`
 
 #### Download descriptors validate themselves
 
@@ -454,8 +462,8 @@ scenarios above, and every unit requirement is covered by the unit verification 
   Store reports installed only with a complete active bundle; Failed uninstall is signaled; Uninstall leaves live
   staging alone
 - `Speech-Models-LegacyInstallCompatibility`: 0.3.x installs keep working in place
-- `Speech-Models-BundleRetention`: Retention never removes a bundle in use; Clean reclaims unused bundles, optionally
-  the previous one, and stale pointer temporaries
+- `Speech-Models-BundleRetention`: Retention skips a bundle it finds in use (best effort); Clean reclaims unused
+  bundles, optionally the previous one, and stale pointer temporaries
 - `Speech-Models-PointerReadRobustness`: A present pointer is never mistaken for an absent one
 - `Speech-Models-CrossProcessWriterSerialization`: Writers of one model are serialized across instances
 - `Speech-Models-OutdatedInstallUpgrade`: Outdated installs are detected and upgraded side by side

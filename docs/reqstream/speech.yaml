@@ -162,6 +162,8 @@ sections:
         justification: |
           The download-while-in-use concern requires that an in-use model is untouched until
           a verified replacement is fully installed beside it, then switched to in a single step.
+          Removing superseded bundles afterwards is best effort: it skips a bundle it finds in
+          use, but readers only ever resolve the active or the fallback bundle, which it keeps.
         children:
           - Speech-Models-AtomicInstall
           - Speech-Models-AtomicInstallFailureSafety

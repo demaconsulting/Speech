@@ -147,17 +147,18 @@ leaves the earlier install's files untouched.
 
 **Disk usage.** After an update the store keeps the previous bundle next to the active one, so a model can occupy up to
 about twice its size (the Chatterbox Turbo model is several gigabytes). `speech-cli clean <modelId>` reclaims every
-bundle that is neither the active nor the previous one (a bundle a running program still has open is skipped and
-removed by a later `clean`), including a bundle that an interrupted update had downloaded but never switched to - such a
-bundle is simply downloaded again by the next update - and leftover scratch files. To reclaim the previous bundle as
-well, run `speech-cli clean <modelId> --previous`: it removes the previous bundle too (an earlier-version install that
-the model was updated from counts as one) and leaves only the active bundle, which `clean` never removes. Without the
-previous bundle the update cannot be reversed without downloading again, so use `--previous` only when you do not need
-that; it prints `Cleaned up leftover files and the previous bundle for model '<id>' (if any were present).` A bundle
-that a running program has open is skipped by `--previous` too, and removed by a later `clean --previous`.
-`speech-cli uninstall <modelId>` removes every bundle of the model. `--force` is only for repairing a damaged
-installation: it uninstalls the model (including the retained previous bundle) and downloads it again even when it is
-current. Rolling back to the previous bundle is not exposed by the CLI.
+bundle that is neither the active nor the previous one (a bundle the store finds in use is skipped on a best-effort
+basis and removed by a later `clean`; on Linux and macOS an open file does not prevent deletion), including a bundle
+that an interrupted update had downloaded but never switched to - such a bundle is simply downloaded again by the next
+update - and leftover scratch files. To reclaim the previous bundle as well, run
+`speech-cli clean <modelId> --previous`: it removes the previous bundle too (an earlier-version install that the model
+was updated from counts as one) and leaves only the active bundle, which `clean` never removes. Without the previous
+bundle the update cannot be reversed without downloading again, so use `--previous` only when you do not need that; it
+prints `Cleaned up leftover files and the previous bundle for model '<id>' (if any were present).` A bundle that a
+running program has open is skipped by `--previous` too (best effort, as above), and removed by a later
+`clean --previous`. `speech-cli uninstall <modelId>` removes every bundle of the model. `--force` is only for repairing
+a damaged installation: it uninstalls the model (including the retained previous bundle) and downloads it again even
+when it is current. Rolling back to the previous bundle is not exposed by the CLI.
 
 ## Worked Examples
 

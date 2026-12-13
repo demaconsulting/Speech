@@ -224,20 +224,28 @@ never waits.
 
 **Retention.** The store keeps the active bundle and the one before it (so a bad bundle can be reversed without
 downloading again) and removes older ones best effort: `SpeechModelStore.CleanUpLeftovers(...)` (and `speech-cli clean`)
-reclaims them, and a bundle that still has a file open - a loaded model - is skipped and removed by a later cleanup. A
-bundle that was downloaded but never switched to (an update interrupted at the very end) is removed by a cleanup like
-any other unused bundle while another bundle is active; the next update downloads it again. To also reclaim the previous
-bundle, call `SpeechModelStore.CleanUpLeftovers(modelId, includePrevious: true)` (or
+reclaims them, and a bundle that the store finds in use - a loaded model with a file open - is skipped and removed by a
+later cleanup. That in-use check is best effort, not a guarantee: on Linux and macOS an open file does not prevent its
+deletion, and a program could open a file between the check and the removal. The exposure is narrow, because a cleanup
+only removes bundles that are neither the active bundle nor the previous one (the fallback), and a program that resolves
+the model's directory always gets one of those two; only a program holding a path it cached from two or more upgrades
+ago can be affected. A bundle that was downloaded but never switched to (an update interrupted at the very end) is
+removed by a cleanup like any other unused bundle while another bundle is active; the next update downloads it again. To
+also reclaim the previous bundle, call `SpeechModelStore.CleanUpLeftovers(modelId, includePrevious: true)` (or
 `speech-cli clean <modelId> --previous`): only the active bundle remains, it is never removed, and the update can no
 longer be reversed without downloading. Plan for **up to about twice a model's size** on disk while a previous bundle is
 retained (the Chatterbox Turbo model is several gigabytes). `SpeechModelStore.Uninstall(...)` removes every bundle of
 the model, including the retained one, and `speech-cli download <id> --force` is an uninstall followed by a fresh
-download, so it drops the retained bundle too. One accepted limit: a program that resolved an old bundle's path and has
-not yet opened any of its files could find it removed if two further upgrades complete in that moment; the previous
-bundle is kept to make that window two upgrades wide. This is also why a directory path your host cached from
-`SpeechModelStore.GetCurrentDirectory` stays valid across one upgrade only: re-query it after an upgrade (see
-*`GetCurrentDirectory` now means "the active bundle"* below). Rolling back and pinning a bundle are implemented and
-tested inside the library but are not yet part of the public API; see the design documentation for the proposal.
+download, so it drops the retained bundle too. If `SpeechModelStore.Uninstall(...)` cannot remove a bundle (for example
+because a file in it is open on Windows) it throws `SpeechModelStoreException`; it removes the markers that make a
+bundle read as installed first (older bundles before the active one, the pointer last), so a failure never leaves the
+model reading as an older install, and repeating the call finishes the job. One accepted limit: a program that resolved
+an old bundle's path and has not yet opened any of its files could find it removed if two further upgrades complete in
+that moment; the previous bundle is kept to make that window two upgrades wide. This is also why a directory path your
+host cached from `SpeechModelStore.GetCurrentDirectory` stays valid across one upgrade only: re-query it after an
+upgrade (see *`GetCurrentDirectory` now means "the active bundle"* below). Rolling back and pinning a bundle are
+implemented and tested inside the library but are not yet part of the public API; see the design documentation for the
+proposal.
 
 **Locked pointer file.** Reading which bundle is active never waits for a writer, but if another program (a virus
 scanner, a backup tool) keeps `active-bundle.json` locked for more than about half a second, the store reports a

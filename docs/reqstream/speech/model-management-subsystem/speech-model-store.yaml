@@ -294,12 +294,15 @@ sections:
               - id: Speech-Models-SpeechModelStore-PruneSkipsBundlesInUse
                 title: >-
                   The SpeechModelStore class shall, when removing superseded bundles, skip a bundle
-                  any of whose files is still open elsewhere, leaving it intact and complete, and
-                  remove it on a later cleanup once it is no longer in use.
+                  any of whose files it finds open elsewhere (a best-effort probe, not a guarantee:
+                  on Unix an open file does not prevent deletion), leaving it intact and complete,
+                  and remove it on a later cleanup once it is no longer in use.
                 justification: |
                   A superseded bundle may still be loaded by a running recognizer or synthesizer;
                   deleting files out from under it would break it, so removal is best effort and
-                  only when nothing uses the bundle.
+                  skips a bundle that is seen to be in use. Readers only resolve the active bundle
+                  or the fallback, never a candidate, so only a caller holding a path cached from
+                  two or more upgrades ago is exposed.
                 tests:
                   - SpeechModelStore_PruneBundles_FileInUse_SkipsCandidateThenDeletesAfterRelease
 
@@ -319,7 +322,8 @@ sections:
                 title: >-
                   The SpeechModelStore class shall, when a cleanup asks for it, also remove the
                   previous bundle (an older-layout install counts as one), leaving only the active
-                  bundle, without ever removing the active bundle or a bundle that is in use, and
+                  bundle, without ever removing the active bundle, skipping a bundle it finds in
+                  use (best effort), and
                   shall keep the previous bundle for a cleanup that does not ask.
                 justification: |
                   The retained previous bundle can occupy gigabytes (the Chatterbox Turbo model); an
@@ -517,6 +521,24 @@ sections:
                 tests:
                   - windows@SpeechModelStore_Uninstall_ManifestDeleteFails_ThrowsSpeechModelStoreException
                   - windows@SpeechModelStore_Uninstall_ManifestDeleteFails_LeavesModelInstalled
+
+              - id: Speech-Models-SpeechModelStore-UninstallOrderKeepsStateConsistent
+                title: >-
+                  The SpeechModelStore class shall, when an uninstall fails, leave the model in a
+                  state consistent with the failure: it removes the completeness markers of
+                  superseded bundles before the previous bundle's and the active bundle's, the folders
+                  next and the active-bundle pointer last, so a marker that cannot be removed leaves
+                  the same active install resolvable (never an older one), and once every marker is
+                  gone a bundle that cannot be removed leaves the model reading as not installed
+                  rather than resolving a remaining bundle.
+                justification: |
+                  Resolving a remaining older bundle after an uninstall reported failure would
+                  present a model the user just asked to remove as a surprise older install; the
+                  removal order makes every failure either leave the active install untouched or
+                  leave nothing that vouches for an install.
+                tests:
+                  - windows@SpeechModelStore_Uninstall_SideBySideBundleFileInUse_ReadsNotInstalledAndRepeatFinishes
+                  - SpeechModelStore_Uninstall_PreviousBundleMarkerLocked_KeepsActiveInstallResolvable
 
               - id: Speech-Models-SpeechModelStore-UninstallAsyncFailureReporting
                 title: >-

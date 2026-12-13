@@ -158,14 +158,18 @@ bundle it opened.
 - **AbandonStaging(stagingDirectory)** *(internal, static)*: Deletes a failed/canceled operation's staging directory.
 - **AcquireLock / AcquireLockAsync** *(internal)*: Take `ModelStoreLock` for the model with the store's timeout.
 - **Uninstall(modelId)** / **UninstallAsync(modelId, ct)**: A no-op for a model with no folder (no lock file is
-  created). Otherwise, under the writer lock, removes in this order: the legacy manifest, the pointer, every folder
-  under `bundles/` and `current/`, leftover `current.replaced-*` directories (best-effort) and `.partial/`
-  (best-effort). The markers go first, so the model reads as not installed even when a bundle folder cannot be
-  deleted because a file is in use; that failure is reported as `SpeechModelStoreException` after every other folder
-  was attempted, and repeating the call finishes the job. It removes the retained previous bundle too (so
-  `speech-cli download --force`, which is uninstall plus install, also drops the rollback bundle). `.tmp/*` is left to
-  `CleanUpLeftovers`. The async form validates the id at the call site, observes the token only before the removal
-  starts and runs on the thread pool.
+  created). Otherwise, under the writer lock, it first reads the pointer (a pointer that stays unreadable fails the call
+  with `SpeechModelStoreException` before anything is touched), then removes in this order: the completeness markers
+  (each bundle's `.bundle-manifest.json` and the legacy `install-manifest.json`) ranked **lowest first** (superseded
+  locations, then the previous one, then the active one last), every folder under `bundles/` and `current/` in the same
+  order, the pointer **last**, leftover `current.replaced-*` directories (best-effort) and `.partial/` (best-effort).
+  The order keeps a failure consistent. A marker that cannot be deleted stops the call before anything that outranks it
+  is touched, so resolution still returns the **same** active install (never a surprise older one). Once every marker is
+  gone the model reads as not installed even when a bundle folder cannot be deleted because a file is in use; that
+  failure is reported as `SpeechModelStoreException` after every other folder was attempted, and repeating the call
+  finishes the job. It removes the retained previous bundle too (so `speech-cli download --force`, which is uninstall
+  plus install, also drops the rollback bundle). `.tmp/*` is left to `CleanUpLeftovers`. The async form validates the id
+  at the call site, observes the token only before the removal starts and runs on the thread pool.
 - **CleanUpLeftovers(modelId)** / **CleanUpLeftoversAsync(modelId, ct)**: Takes the lock **without waiting**; when
   another writer holds it the pass is skipped. Otherwise sweeps abandoned `.tmp/*` and legacy `current.replaced-*`
   directories and stray `active-bundle.json.tmp-*` pointer files, repairs a pointer that does not name the resolved
@@ -177,7 +181,7 @@ bundle it opened.
   pass; with `includePrevious = true` the previous bundle is a prune candidate too, so only the active bundle remains
   (a legacy `current/` that is the previous bundle goes the same way, with its manifest). It is the additive public
   surface behind `speech-cli clean --previous`; it adds no rollback or pin API. The active bundle is never removed, a
-  bundle with a file in use is skipped, and a model that is not installed is left alone.
+  bundle with a file in use is skipped (best effort, see *Retention*), and a model that is not installed is left alone.
 - **SweepStaging(modelId)** / **CleanUpLeftoversCore(modelId, includePrevious)** *(internal)*: The same work for a
   caller that already holds the lock; the downloader sweeps staging (and stray pointer temporaries) before it looks for
   a bundle to adopt, and does **not** prune before the adoption step (a committed bundle is neither active nor
@@ -217,9 +221,14 @@ cleanup. When every probe passes, the candidate's completeness marker (`.bundle-
 `install-manifest.json`) is deleted **first**, then the folder, swallowing sharing and I/O errors, so a partly deleted
 folder never reads as a complete bundle or a rollback target; marker-less folders under `bundles/` that are not
 active or previous are garbage retried on every later cleanup. Pruning runs after every successful activation, in
-`CleanUpLeftovers` and on the downloader's fast path, and never throws. Accepted race: a reader that resolved bundle B1
-and has opened none of its files yet could find B1 removed if two further upgrades complete in the meantime; keeping
-the previous bundle plus the probe makes that a two-upgrade window. Retention of exactly one previous bundle is an
+`CleanUpLeftovers` and on the downloader's fast path, and never throws. **The in-use probe is best effort, not a
+guarantee**: on Unix an open file does not prevent deletion (and a program that does not use .NET file sharing is not
+seen), and a reader could open files between the probe and the delete. The exposure is narrow because a candidate is,
+by construction, neither the active bundle nor the fallback the resolution would pick, so readers never resolve it;
+only a caller holding a directory it cached from two or more upgrades ago is exposed. Accepted race: a reader that
+resolved bundle B1 and has opened none of its files yet could find B1 removed if two further upgrades complete in the
+meantime; keeping the previous bundle plus the probe makes that a two-upgrade window. Retention of exactly one
+previous bundle is an
 internal constant; a public option is a documented proposal (see *Future Work*).
 
 **Deeper clean** (`includePrevious`): `CleanUpLeftovers(modelId, includePrevious: true)` runs the same pruning with the

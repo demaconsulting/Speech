@@ -121,7 +121,8 @@ place, never moved or modified) or the newest complete bundle, else not installe
 upgrade; one previous bundle is retained so a path a host cached survives one upgrade, and hosts re-query after an
 upgrade rather than caching it across more than one. A crash or failure at any point leaves a complete bundle in use (or
 no install); a bundle published but not yet activated is adopted by the next install without downloading again. The
-previous bundle is kept for rollback and older ones are pruned best effort, only when no file in them is in use. See
+previous bundle is kept for rollback and older ones are pruned best effort, skipping a bundle found in use (a
+best-effort probe that readers never depend on: they only resolve the active or the fallback bundle). See
 *SpeechModelStore Design* for the layout, the migration decision, the retention policy and the install lifecycle figure
 (this is the realization of `Speech-Models-AtomicInstall`, `Speech-Models-AtomicInstallFailureSafety`,
 `Speech-Models-LegacyInstallCompatibility` and `Speech-Models-BundleRetention`).
