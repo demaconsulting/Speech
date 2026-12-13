@@ -96,7 +96,7 @@ public sealed partial class NormalizationExamplesTests
 
             rows++;
             CheckRow(columns, i + 1, ids, formatFailures);
-            var actual = Speak(Unescape(columns[1]));
+            var actual = NormalizationHarness.Normalize(Unescape(columns[1])).ApplySpokenForms();
             var ideal = Unescape(columns[2]);
             if (!SameSpeech(actual, ideal))
             {
@@ -213,9 +213,8 @@ public sealed partial class NormalizationExamplesTests
 
         // Act: run the new engine over the unescaped input of every row, exactly as the snapshot test does for the old one
         var lines = File.ReadAllText(examplesPath, Encoding.UTF8).Split('\n');
-        foreach (var line in lines.Skip(1).Where(row => row.Length > 0))
+        foreach (var columns in lines.Skip(1).Where(row => row.Length > 0).Select(row => row.Split('\t')))
         {
-            var columns = line.Split('\t');
             if (columns.Length != Header.Length)
             {
                 continue;
@@ -291,25 +290,6 @@ public sealed partial class NormalizationExamplesTests
     /// <returns>For example <c>52.2</c>; <c>0.0</c> for an empty whole.</returns>
     private static string Percent(int part, int whole) =>
         (whole == 0 ? 0.0 : 100.0 * part / whole).ToString("F1", CultureInfo.InvariantCulture);
-
-    /// <summary>
-    ///     Speaks a text through the current normalizer, as the golden-file test does. A text the normalizer throws on
-    ///     is recorded as <c>!EXCEPTION TypeName</c>, so a defect found by an example is evidence, not a failure of the file.
-    /// </summary>
-    /// <param name="text">The unescaped input.</param>
-    /// <returns>The spoken text, or the exception marker.</returns>
-    [System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "Any failure of the normalizer on an example is recorded in the file as evidence.")]
-    private static string Speak(string text)
-    {
-        try
-        {
-            return NormalizationHarness.Normalize(text).ApplySpokenForms();
-        }
-        catch (Exception ex)
-        {
-            return "!EXCEPTION " + ex.GetType().Name;
-        }
-    }
 
     /// <summary>
     ///     Checks the format of one row: a unique id, an input and an ideal, and a known status.
