@@ -560,6 +560,39 @@ public class IntegrationTests
     }
 
     /// <summary>
+    ///     Test that <c>clean --previous</c> for a model with nothing to clean up is a safe no-op that exits
+    ///     cleanly and says that the previous bundle was included.
+    /// </summary>
+    [Fact]
+    public void SpeechCli_CleanCommand_PreviousFlag_NothingToCleanUp_ExitsCleanly()
+    {
+        // Arrange
+        var modelsDir = CreateTempModelsDir();
+        try
+        {
+            // Act
+            var exitCode = Runner.Run(
+                out var output,
+                "dotnet",
+                _dllPath,
+                "--models-dir",
+                modelsDir,
+                "clean",
+                "some-model",
+                "--previous");
+
+            // Assert
+            Assert.Equal(0, exitCode);
+            Assert.Contains("some-model", output);
+            Assert.Contains("previous bundle", output);
+        }
+        finally
+        {
+            Directory.Delete(modelsDir, recursive: true);
+        }
+    }
+
+    /// <summary>
     ///     Test that <c>list-devices</c> runs to completion and exits cleanly, printing either an
     ///     aligned device table or a "no devices found" message, regardless of whether this
     ///     machine has real audio hardware.
