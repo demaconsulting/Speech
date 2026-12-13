@@ -1754,6 +1754,108 @@ public sealed class SpeechModelStoreTests : IDisposable
     }
 
     /// <summary>
+    ///     Proves that with a side-by-side install (an active bundle and a retained previous one), a file in use in either
+    ///     bundle makes the uninstall report the failure while the model reads as not installed: no remaining bundle
+    ///     (in particular the older one) is resolved as a surprise fallback, and repeating the uninstall once the handle is
+    ///     released finishes the job.
+    /// </summary>
+    /// <param name="holdActive">Whether the open file is in the active bundle (otherwise in the previous one).</param>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void SpeechModelStore_Uninstall_SideBySideBundleFileInUse_ReadsNotInstalledAndRepeatFinishes(bool holdActive)
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            Assert.Skip("Exclusive-delete blocking semantics are only reliably reproducible on Windows.");
+        }
+
+        // Arrange: two bundles side by side, one file of the chosen bundle held open
+        var store = NewStore();
+        var previous = Install(store, "model-a", "1", [Pin("model.bin", 'a')]);
+        var active = Install(store, "model-a", "2", [Pin("model.bin", 'b')]);
+        var held = new FileStream(
+            Path.Join(store.GetModelDirectory("model-a"), "bundles", holdActive ? active : previous, "payload.bin"),
+            FileMode.Open,
+            FileAccess.Read,
+            FileShare.Read);
+
+        try
+        {
+            // Act & Assert
+            Assert.Throws<SpeechModelStoreException>(() => store.Uninstall("model-a"));
+            Assert.False(store.IsInstalled("model-a"));
+            Assert.Null(store.ResolveActive("model-a"));
+        }
+        finally
+        {
+            held.Dispose();
+        }
+
+        store.Uninstall("model-a");
+        Assert.Empty(BundleFolders(store, "model-a"));
+    }
+
+    /// <summary>
+    ///     Proves that when the previous bundle's manifest cannot be deleted, the uninstall fails before it removes
+    ///     anything that outranks it: the model still resolves to the very same active install (never a surprise older
+    ///     one), and repeating the uninstall once the obstacle is gone removes everything.
+    /// </summary>
+    /// <remarks>
+    ///     The obstacle is a read-only manifest file on Windows and a read-only bundle folder elsewhere; neither blocks
+    ///     a privileged process on Unix, so the test is skipped there.
+    /// </remarks>
+    [Fact]
+    public void SpeechModelStore_Uninstall_PreviousBundleMarkerLocked_KeepsActiveInstallResolvable()
+    {
+        if (!OperatingSystem.IsWindows() && Environment.IsPrivilegedProcess)
+        {
+            Assert.Skip("A privileged process can delete from a read-only folder.");
+        }
+
+        // Arrange: two bundles side by side, the previous one made undeletable
+        var store = NewStore();
+        var previous = Install(store, "model-a", "1", [Pin("model.bin", 'a')]);
+        Install(store, "model-a", "2", [Pin("model.bin", 'b')]);
+        var activeDirectory = store.GetCurrentDirectory("model-a");
+        var previousDirectory = Path.Join(store.GetModelDirectory("model-a"), "bundles", previous);
+        var manifestPath = Path.Join(previousDirectory, ".bundle-manifest.json");
+        if (OperatingSystem.IsWindows())
+        {
+            File.SetAttributes(manifestPath, FileAttributes.ReadOnly);
+        }
+        else
+        {
+            File.SetUnixFileMode(previousDirectory, UnixFileMode.UserRead | UnixFileMode.UserExecute);
+        }
+
+        try
+        {
+            // Act & Assert: the failure leaves the same active install, intact
+            Assert.Throws<SpeechModelStoreException>(() => store.Uninstall("model-a"));
+            Assert.True(store.IsInstalled("model-a"));
+            Assert.Equal(activeDirectory, store.GetCurrentDirectory("model-a"));
+            Assert.True(File.Exists(Path.Join(activeDirectory, "payload.bin")));
+        }
+        finally
+        {
+            // Restore write access so the scratch directory can be cleaned up and the repeat can finish
+            if (OperatingSystem.IsWindows())
+            {
+                File.SetAttributes(manifestPath, FileAttributes.Normal);
+            }
+            else
+            {
+                File.SetUnixFileMode(previousDirectory, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+            }
+        }
+
+        store.Uninstall("model-a");
+        Assert.False(store.IsInstalled("model-a"));
+        Assert.Empty(BundleFolders(store, "model-a"));
+    }
+
+    /// <summary>
     ///     Proves the bundle folder naming rule: a single bundle zip names its folder, several bundle zips give a
     ///     short order-independent hash, and a descriptor with no bundle zip gives a hash of its pins; a variant is
     ///     appended.

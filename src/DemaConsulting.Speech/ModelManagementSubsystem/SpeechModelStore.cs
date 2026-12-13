@@ -72,12 +72,15 @@ namespace DemaConsulting.Speech.ModelManagementSubsystem;
 ///     removes the previous bundle (never the active one), which is what <c>speech-cli clean --previous</c> uses. A
 ///     bundle that was committed but never activated (a crash between its commit and its pointer flip) is removed like
 ///     any other non-active, non-previous bundle while another bundle is active; the next install downloads it again.
-///     Removal is best-effort and only when not in use: every file of a candidate is
+///     Removal is best-effort, including the in-use check: every file of a candidate is
 ///     probed with an exclusive open, and a candidate with any file open elsewhere is skipped whole and retried by a
-///     later cleanup. A candidate's completeness marker is deleted first, so a partly deleted folder never reads as a
-///     complete bundle. A reader that resolved an old bundle and has not yet opened any of its files could still find
-///     it removed if <em>two</em> upgrades complete in the meantime; keeping the previous bundle makes that a
-///     two-upgrade window.
+///     later cleanup. The probe is a best-effort skip, not a guarantee (on Unix an open file does not prevent deletion,
+///     and a reader could open a file between the probe and the delete). Only a bundle that is neither active nor the
+///     fallback the resolution would pick is a candidate, and readers never resolve those, so only a caller holding a
+///     path cached from two or more upgrades ago is exposed. A candidate's completeness marker is deleted first, so a
+///     partly deleted folder never reads as a complete bundle. A reader that resolved an old bundle and has not yet
+///     opened any of its files could still find it removed if <em>two</em> upgrades complete in the meantime; keeping
+///     the previous bundle makes that a two-upgrade window.
 ///     </para>
 ///     <para>
 ///     <b>Concurrency</b>: readers (<see cref="IsInstalled"/>, <see cref="GetCurrentDirectory"/>, a loaded model) take no
@@ -868,11 +871,15 @@ public sealed class SpeechModelStore
     ///     not installed, and the active bundle is never a candidate. A bundle that was committed but never activated
     ///     is a candidate like any other once something is active. For each candidate every file is probed with an
     ///     exclusive open (Windows reports any other handle, including a loaded model; Unix reports any other .NET
-    ///     handle): one file in use skips the whole candidate, leaving it intact for a later cleanup. A candidate that
-    ///     passes has its completeness marker deleted first, then its folder, so a partly deleted folder never reads as a
-    ///     complete bundle; deletion errors are swallowed. The pointer is not rewritten when the previous bundle goes:
-    ///     a previous location whose bundle is no longer complete is ignored on read. Never throws for sharing or I/O
-    ///     errors. The caller must hold the model's writer lock.
+    ///     handle): one file in use skips the whole candidate, leaving it intact for a later cleanup. The probe is best
+    ///     effort, not a guarantee: on Unix an open file does not prevent its deletion (and a program that does not use
+    ///     .NET file sharing is not seen), and a reader could open a file between the probe and the delete. That exposure
+    ///     is narrow because a candidate is neither the active bundle nor the fallback the resolution would pick, so
+    ///     readers never resolve it: only a caller holding a path cached from two or more upgrades ago is affected. A
+    ///     candidate that passes has its completeness marker deleted first, then its folder, so a partly deleted folder
+    ///     never reads as a complete bundle; deletion errors are swallowed. The pointer is not rewritten when the
+    ///     previous bundle goes: a previous location whose bundle is no longer complete is ignored on read. Never throws
+    ///     for sharing or I/O errors. The caller must hold the model's writer lock.
     /// </remarks>
     internal void PruneBundles(string modelId, bool includePrevious = false)
     {
@@ -1002,17 +1009,21 @@ public sealed class SpeechModelStore
     /// <exception cref="ArgumentException">Thrown when <paramref name="modelId"/> is null, empty, or not a valid directory name.</exception>
     /// <exception cref="SpeechModelStoreException">
     ///     Thrown when a bundle folder cannot be removed, most commonly because another process
-    ///     (e.g. an in-use recognizer/synthesizer) still holds an open file handle into it, when the pointer or legacy
-    ///     manifest cannot be deleted, or when another writer of the model keeps its writer lock for the whole wait.
+    ///     (e.g. an in-use recognizer/synthesizer) still holds an open file handle into it, when an install manifest or
+    ///     the pointer cannot be deleted, when the pointer exists but cannot be read (nothing is removed then), or when
+    ///     another writer of the model keeps its writer lock for the whole wait.
     /// </exception>
     /// <remarks>
     ///     This is an explicit, user-invoked operation (never called during composition or
     ///     catalog enumeration), so throwing on failure here is consistent with this library's
     ///     "nothing throws at composition" decision - it does not apply to explicit, first-use
-    ///     actions like an intentional uninstall. The removal order (legacy manifest, then pointer, then the folders)
-    ///     makes the model read as not installed as soon as the markers are gone, even when an in-use folder cannot be
-    ///     deleted; repeating the call finishes the job. It removes the retained previous bundle too (so
-    ///     <c>speech-cli download --force</c> frees that disk space), and takes the model's writer lock.
+    ///     actions like an intentional uninstall. The removal order keeps a failure consistent: the completeness markers
+    ///     (each bundle's manifest and the legacy manifest) go first, the superseded locations before the retained
+    ///     previous one and the active one last, then the folders, then the pointer. A marker that cannot be deleted
+    ///     therefore leaves the active install (and anything that outranks what was removed) intact and resolvable,
+    ///     never a surprise older install; once every marker is gone the model reads as not installed even when an
+    ///     in-use folder cannot be deleted. Repeating the call finishes the job. It removes the retained previous bundle
+    ///     too (so <c>speech-cli download --force</c> frees that disk space), and takes the model's writer lock.
     /// </remarks>
     public void Uninstall(string modelId)
     {
@@ -1034,22 +1045,25 @@ public sealed class SpeechModelStore
     private void UninstallCore(string modelId)
     {
         var modelDirectory = GetModelDirectory(modelId);
-
-        // Remove the markers first: a recursive directory delete is not atomic, so if it fails partway the model must
-        // already read as not installed rather than as installed with damaged content. The legacy manifest goes before
-        // the pointer so removing the pointer cannot fall back to a still-vouched legacy install.
-        DeleteMarkerFile(Path.Join(modelDirectory, ManifestFileName), modelId, "its install manifest");
-        DeleteMarkerFile(Path.Join(modelDirectory, PointerFileName), modelId, "its active-bundle pointer");
-
-        // Remove every bundle folder; keep going after a failure so one in-use bundle does not shield the others
-        SpeechModelStoreException? failure = null;
         var bundlesDirectory = Path.Join(modelDirectory, BundlesDirectoryName);
-        var directories = new List<string>();
+
+        // An unreadable pointer stops the uninstall before anything is touched: nothing changes, so a failure never
+        // leaves a model that reports "installed" after an uninstall that reported failure
+        var pointer = TryReadPointer(modelDirectory);
+
+        // Every install location with its completeness marker, ranked by how readily the resolution rule picks it:
+        // the active location last, the retained previous one before it, everything else first
+        var locations = new List<(int Rank, string Directory, string Marker)>();
+        SpeechModelStoreException? failure = null;
         try
         {
             if (Directory.Exists(bundlesDirectory))
             {
-                directories.AddRange(Directory.EnumerateDirectories(bundlesDirectory));
+                foreach (var directory in Directory.EnumerateDirectories(bundlesDirectory))
+                {
+                    var location = BundleLocationPrefix + Path.GetFileName(directory);
+                    locations.Add((RankLocation(pointer, location), directory, Path.Join(directory, BundleManifestFileName)));
+                }
             }
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
@@ -1057,8 +1071,24 @@ public sealed class SpeechModelStore
             failure = CreateUninstallFailure(modelId, ex);
         }
 
-        directories.Add(Path.Join(modelDirectory, CurrentDirectoryName));
-        foreach (var directory in directories.Where(Directory.Exists))
+        locations.Add((
+            RankLocation(pointer, CurrentDirectoryName),
+            Path.Join(modelDirectory, CurrentDirectoryName),
+            Path.Join(modelDirectory, ManifestFileName)));
+        var ordered = locations.OrderBy(location => location.Rank).ToList();
+
+        // Phase 1: remove the completeness markers, the lowest-ranked locations first and the active one last. A
+        // recursive directory delete is not atomic (an in-use file stops it partway) and a bundle whose marker is still
+        // there reads as complete, so the markers go first. Should one fail, every location still holding its marker
+        // outranks what was already removed, so the resolution returns the same install as before, never an older one.
+        foreach (var (_, _, marker) in ordered)
+        {
+            DeleteMarkerFile(marker, modelId, "an install manifest", "The active install was not removed; repeat the uninstall to finish.");
+        }
+
+        // Phase 2: remove the folders (the markers are gone, so the model already reads as not installed), the lowest
+        // ranked first; keep going after a failure so one in-use bundle does not shield the others
+        foreach (var (_, directory, _) in ordered.Where(location => Directory.Exists(location.Directory)))
         {
             try
             {
@@ -1068,6 +1098,20 @@ public sealed class SpeechModelStore
             {
                 failure ??= CreateUninstallFailure(modelId, ex);
             }
+        }
+
+        // Phase 3: the pointer goes last, so it never vouches for less than what is left on disk
+        try
+        {
+            DeleteMarkerFile(
+                Path.Join(modelDirectory, PointerFileName),
+                modelId,
+                "its active-bundle pointer",
+                "The model now reads as not installed; repeat the uninstall to finish removing it.");
+        }
+        catch (SpeechModelStoreException ex)
+        {
+            failure ??= ex;
         }
 
         if (failure is not null)
@@ -1084,6 +1128,19 @@ public sealed class SpeechModelStore
         DeletePartialDirectory(modelId);
     }
 
+    /// <summary>Ranks an install location for the uninstall order: 2 for the pointer's active one, 1 for its previous one, else 0.</summary>
+    /// <param name="pointer">The pointer, or <see langword="null"/> when there is none.</param>
+    /// <param name="location">The location (<c>current</c> or <c>bundles/{folder}</c>).</param>
+    private static int RankLocation(ActiveBundlePointer? pointer, string location)
+    {
+        if (string.Equals(pointer?.Active, location, StringComparison.Ordinal))
+        {
+            return 2;
+        }
+
+        return string.Equals(pointer?.Previous, location, StringComparison.Ordinal) ? 1 : 0;
+    }
+
     /// <summary>Builds the exception reported when a bundle folder cannot be removed during an uninstall.</summary>
     /// <param name="modelId">The model identifier.</param>
     /// <param name="inner">The underlying failure.</param>
@@ -1095,13 +1152,14 @@ public sealed class SpeechModelStore
             inner);
 
     /// <summary>
-    ///     Deletes a marker file (the legacy manifest or the pointer) that vouches for an install.
+    ///     Deletes a marker file (an install manifest or the pointer) that vouches for an install.
     /// </summary>
     /// <param name="path">The marker file path.</param>
     /// <param name="modelId">The model identifier, for the error message.</param>
     /// <param name="what">What the marker is, for the error message.</param>
+    /// <param name="consequence">What the failure means for the model's state, for the error message.</param>
     /// <exception cref="SpeechModelStoreException">Thrown when the file exists but cannot be deleted.</exception>
-    private static void DeleteMarkerFile(string path, string modelId, string what)
+    private static void DeleteMarkerFile(string path, string modelId, string what, string consequence)
     {
         if (!File.Exists(path))
         {
@@ -1116,7 +1174,7 @@ public sealed class SpeechModelStore
         {
             throw new SpeechModelStoreException(
                 $"Failed to uninstall model '{modelId}': {what} could not be removed, " +
-                "most likely because another process still has an open file handle into it.",
+                $"most likely because another process still has an open file handle into it. {consequence}",
                 ex);
         }
     }
@@ -1157,7 +1215,8 @@ public sealed class SpeechModelStore
     ///     Removes abandoned <c>.tmp/*</c> staging directories, 0.3.x <c>current.replaced-*</c> directories, stray
     ///     <c>active-bundle.json.tmp-*</c> files of a crashed pointer flip and every
     ///     bundle that is neither active nor the retained previous one (see <see cref="PruneBundles"/>), skipping any
-    ///     that are in use. Never throws: a directory that cannot be removed (e.g. an open file handle) is left for a
+    ///     that it finds in use (a best-effort probe, see <see cref="PruneBundles"/>). Never throws: a directory that
+    ///     cannot be removed (e.g. an open file handle) is left for a
     ///     later call, and when another writer holds the model's lock the whole pass is skipped rather than waited for.
     ///     Safe to call at any time, including when nothing is left to clean up. The <c>.partial/</c> directory (see
     ///     <see cref="GetPartialDirectory"/>) is deliberately kept: the downloader runs this cleanup before every
@@ -1180,7 +1239,7 @@ public sealed class SpeechModelStore
     /// <exception cref="ArgumentException">Thrown when <paramref name="modelId"/> is null, empty, or not a valid directory name.</exception>
     /// <remarks>
     ///     Behaves exactly like <see cref="CleanUpLeftovers(string)"/> except for the previous bundle. The active bundle is
-    ///     never removed, a bundle with a file in use is skipped, and nothing is removed for a model that is not
+    ///     never removed, a bundle found in use is skipped (best effort, see <see cref="PruneBundles"/>), and nothing is removed for a model that is not
     ///     installed. Never throws.
     /// </remarks>
     public void CleanUpLeftovers(string modelId, bool includePrevious)
