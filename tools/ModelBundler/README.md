@@ -52,7 +52,8 @@ dotnet run --project tools/ModelBundler -c Release -- upload --input artifacts/m
   1. with `--source-store`, the installed copy in the model's active bundle - `{root}/{modelId}/bundles/{bundle}/{path}`
      as named by the store's `active-bundle.json` pointer, or `{root}/{modelId}/current/{path}` for an older install
      that has no pointer yet - trying each model id of the bundle
-     (a path that would resolve outside `{root}` fails the build before any file is read)
+     (a path that would resolve outside `{root}` fails the build before any file is read; a model whose
+     `active-bundle.json` stays locked by another program is skipped as if it were not installed)
   2. the SHA-keyed cache `{cache}/{sha256}` (default `artifacts/model-bundler/cache`)
   3. a download of the file's original URL into the cache
 - To build from vendor files downloaded by hand (for example where the original host is blocked), seed the cache:

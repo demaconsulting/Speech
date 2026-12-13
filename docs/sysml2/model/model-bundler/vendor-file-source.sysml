@@ -6,7 +6,8 @@ package ModelBundler_VendorFileSource {
         doc /* Finds a local copy of each vendor file - the installed copy in the per-user model store for each of
              * the bundle's model ids, then the SHA-keyed cache, then an HTTPS download of the original URL into the
              * cache - and hashes every copy against its compiled SHA-256 pin before use. Every source-store path is
-             * confined beneath the store root (a model id must be one safe directory name). A copy that differs from
+             * confined beneath the store root (a model id must be one safe directory name); a store model whose
+             * active-bundle pointer is unreadable (locked) is an unavailable source and the next source is tried. A copy that differs from
              * its pin always fails; a file no source holds is reported as unavailable. A derived file is resolved
              * from its upstream file (an installed copy that already equals the derived pin is skipped): the pinned
              * transformation writes it into the cache's derived folder, and only bytes that equal the derived pin

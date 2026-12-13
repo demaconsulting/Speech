@@ -246,11 +246,12 @@ internal sealed class VendorFileSource
         var entryName = GetEntryName(file);
         var pin = file.Sha256Checksum.ToLowerInvariant();
 
-        // 1. The installed copy of any model that uses the bundle; every candidate is confined to the store first
+        // 1. The installed copy of any model that uses the bundle; every candidate is confined to the store first. A model
+        // whose pointer cannot be read is an unavailable source, not a failure: the cache and upstream come next
         if (_sourceStoreRoot is not null)
         {
             var candidates = modelIds.Select(modelId => GetStoreCandidate(modelId, entryName)).ToList();
-            foreach (var installed in candidates.Where(File.Exists))
+            foreach (var installed in candidates.OfType<string>().Where(File.Exists))
             {
                 var resolved = await VerifyAsync(file, entryName, installed, VendorFileOrigin.SourceStore, ignoredSha256, cancellationToken).ConfigureAwait(false);
                 if (resolved is not null)
@@ -277,12 +278,16 @@ internal sealed class VendorFileSource
     /// </summary>
     /// <param name="modelId">The catalog model id, which must be one safe directory name.</param>
     /// <param name="entryName">The normalized install path.</param>
-    /// <returns>The full path of the file inside the model's active bundle (a bundle folder or the legacy <c>current/</c>), beneath the store root.</returns>
+    /// <returns>
+    ///     The full path of the file inside the model's active bundle (a bundle folder or the legacy <c>current/</c>),
+    ///     beneath the store root; or <see langword="null"/> when the model's active-bundle pointer cannot be read (locked
+    ///     by another program), so the model's installed copy is unavailable.
+    /// </returns>
     /// <exception cref="ArgumentException">
     ///     Thrown when <paramref name="modelId"/> is not a single safe directory name or the path resolves outside the
     ///     store root.
     /// </exception>
-    private string GetStoreCandidate(string modelId, string entryName)
+    private string? GetStoreCandidate(string modelId, string entryName)
     {
         // A model id is one directory name: never empty, '.', '..', rooted, or holding a separator or invalid character
         if (string.IsNullOrWhiteSpace(modelId)
@@ -298,8 +303,19 @@ internal sealed class VendorFileSource
         // installed copy is the model's active bundle: the store resolves it through the pointer (a side-by-side bundle
         // folder) or, for a 0.3.x install, the legacy current/ folder, and only ever reads.
         var root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(_sourceStoreRoot!)) + Path.DirectorySeparatorChar;
-        var activeDirectory = new SpeechModelStore(new SpeechModelStoreOptions { RootPathOverride = _sourceStoreRoot })
-            .GetCurrentDirectory(modelId);
+        string activeDirectory;
+        try
+        {
+            activeDirectory = new SpeechModelStore(new SpeechModelStoreOptions { RootPathOverride = _sourceStoreRoot })
+                .GetCurrentDirectory(modelId);
+        }
+        catch (SpeechModelStoreException)
+        {
+            // A pointer that stays unreadable (locked by another program) makes this installed copy unavailable, like a
+            // model that is not installed: the cache and the upstream source still apply
+            return null;
+        }
+
         var candidate = Path.GetFullPath(Path.Combine([activeDirectory, .. entryName.Split('/')]));
         var comparison = OperatingSystem.IsWindows() || OperatingSystem.IsMacOS()
             ? StringComparison.OrdinalIgnoreCase
