@@ -28,7 +28,7 @@ a healthy state on the current machine.
 | `model-info <modelId>` | Show full detail for one known model |
 | `download <modelId> [<modelId>...]` | Download models, or update an installed one (see "Updating models") |
 | `uninstall <modelId>` | Remove a downloaded model's files, keeping its catalog entry |
-| `clean <modelId>` | Best-effort remove leftover partial-install artifacts and superseded bundles for a model (not a full uninstall) |
+| `clean <modelId>` | Best-effort remove leftover install artifacts and superseded bundles (not a full uninstall) |
 | `list-voices` | List reference voices (id, source) for the voice-cloning model, as a table or JSON |
 | `voices packs\|install [--no-emotions]\|uninstall` | List, download, or remove the optional reference-voice pack |
 | `list-devices` | List capture and/or playback audio devices |
