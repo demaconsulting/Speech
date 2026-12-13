@@ -364,6 +364,44 @@ public sealed class SpeechModelDownloader : IDisposable
     }
 
     /// <summary>
+    ///     Runs <see cref="DownloadWhileLockedCoreAsync"/> and reports a store failure as a result rather than an exception.
+    /// </summary>
+    /// <param name="modelId">The model identifier to install under in the store.</param>
+    /// <param name="descriptor">The ordered files to download and their expected checksums.</param>
+    /// <param name="installHook">The install hook, or <see langword="null"/> when no install hook runs at all.</param>
+    /// <param name="progress">An optional progress sink invoked as each file transfers.</param>
+    /// <param name="variant">An optional bundle variant, or <see langword="null"/>.</param>
+    /// <param name="forceNewBundle">Whether to install even when the installed pins already match the descriptor.</param>
+    /// <param name="cancellationToken">A token that, when canceled, aborts the in-progress download.</param>
+    /// <returns>
+    ///     The classified result; a <see cref="SpeechModelStoreException"/> (for example an active-bundle pointer that
+    ///     stays locked by another program) becomes <see cref="SpeechModelDownloadOutcome.IoFailure"/>.
+    /// </returns>
+    private async Task<SpeechModelDownloadResult> DownloadWhileLockedAsync(
+        string modelId,
+        SpeechModelDownloadDescriptor descriptor,
+        Func<string, CancellationToken, Task>? installHook,
+        IProgress<SpeechModelDownloadProgress>? progress,
+        string? variant,
+        bool forceNewBundle,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await DownloadWhileLockedCoreAsync(modelId, descriptor, installHook, progress, variant, forceNewBundle, cancellationToken)
+                .ConfigureAwait(false);
+        }
+        catch (SpeechModelStoreException ex)
+        {
+            _diagnostics.Report(
+                SpeechDiagnosticLevel.Error,
+                "ModelManagementSubsystem",
+                $"Failed to download model '{modelId}': {ex.Message}");
+            return new SpeechModelDownloadResult(SpeechModelDownloadOutcome.IoFailure, ex);
+        }
+    }
+
+    /// <summary>
     ///     Performs the actual fetch/verify/install sequence for one model, assuming the
     ///     model's own per-model-id lock is already held.
     /// </summary>
@@ -378,7 +416,7 @@ public sealed class SpeechModelDownloader : IDisposable
     /// <param name="variant">An optional bundle variant (see <see cref="SpeechModelStore.GetBundleFolderName"/>), or <see langword="null"/>.</param>
     /// <param name="forceNewBundle">Whether to install even when the installed pins already match the descriptor.</param>
     /// <param name="cancellationToken">A token that, when canceled, aborts the in-progress download.</param>
-    private async Task<SpeechModelDownloadResult> DownloadWhileLockedAsync(
+    private async Task<SpeechModelDownloadResult> DownloadWhileLockedCoreAsync(
         string modelId,
         SpeechModelDownloadDescriptor descriptor,
         Func<string, CancellationToken, Task>? installHook,

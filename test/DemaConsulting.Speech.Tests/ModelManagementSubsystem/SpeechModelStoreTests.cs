@@ -273,7 +273,7 @@ public sealed class SpeechModelStoreTests : IDisposable
 
     /// <summary>
     ///     Proves that a leftover <c>.tmp/*</c> staging directory from a prior interrupted attempt
-    ///     is removed by <see cref="SpeechModelStore.CleanUpLeftovers"/>.
+    ///     is removed by <see cref="SpeechModelStore.CleanUpLeftovers(string)"/>.
     /// </summary>
     [Fact]
     public void SpeechModelStore_CleanUpLeftovers_LeftoverTmpDirectory_IsRemoved()
@@ -312,7 +312,7 @@ public sealed class SpeechModelStoreTests : IDisposable
     }
 
     /// <summary>
-    ///     Proves that <see cref="SpeechModelStore.CleanUpLeftovers"/> removes a superseded
+    ///     Proves that <see cref="SpeechModelStore.CleanUpLeftovers(string)"/> removes a superseded
     ///     <c>current.replaced-*</c> directory while leaving the installed content intact.
     /// </summary>
     [Fact]
@@ -1066,7 +1066,8 @@ public sealed class SpeechModelStoreTests : IDisposable
     /// <summary>
     ///     Proves that flipping the active-bundle pointer back and forth while a reader polls never lets the reader see
     ///     a partial pointer, a missing pointer or a model that reads as not installed: every observation is exactly
-    ///     one of the two bundles.
+    ///     one of the two bundles. The flipping runs until the reader has made a fixed number of observations (and for
+    ///     a minimum number of flips), so a loaded machine that starts the reader late cannot make the test vacuous.
     /// </summary>
     [Fact]
     public async Task SpeechModelStore_ActivateBundle_ConcurrentReader_NeverSeesPartialOrMissingPointer()
@@ -1077,7 +1078,9 @@ public sealed class SpeechModelStoreTests : IDisposable
         var folderB = Install(store, "model-a", "B");
         var directoryA = Path.Join(store.GetModelDirectory("model-a"), "bundles", folderA);
         var directoryB = Path.Join(store.GetModelDirectory("model-a"), "bundles", folderB);
+        const int requiredObservations = 200;
         var flipping = true;
+        var observationCount = 0;
         var observations = new List<(string Directory, bool Installed)>();
 
         // Act: one task flips, the other reads as fast as it can until the flipping is done
@@ -1087,10 +1090,12 @@ public sealed class SpeechModelStoreTests : IDisposable
                 while (Volatile.Read(ref flipping))
                 {
                     observations.Add((store.GetCurrentDirectory("model-a"), store.IsInstalled("model-a")));
+                    Volatile.Write(ref observationCount, observations.Count);
                 }
             },
             TestContext.Current.CancellationToken);
-        for (var flip = 0; flip < 300; flip++)
+        var deadline = DateTime.UtcNow.AddSeconds(30);
+        for (var flip = 0; flip < 300 || (Volatile.Read(ref observationCount) < requiredObservations && DateTime.UtcNow < deadline); flip++)
         {
             store.ActivateBundle("model-a", flip % 2 == 0 ? folderA : folderB);
         }
@@ -1099,7 +1104,7 @@ public sealed class SpeechModelStoreTests : IDisposable
         await reader;
 
         // Assert
-        Assert.NotEmpty(observations);
+        Assert.True(observations.Count >= requiredObservations, $"Only {observations.Count} observations were made.");
         Assert.All(observations, observation =>
         {
             Assert.True(observation.Installed);
@@ -1824,6 +1829,348 @@ public sealed class SpeechModelStoreTests : IDisposable
         Assert.False(Directory.Exists(staging));
     }
 
+    // ----- clean: previous bundle, stale pointer temporaries, robust pointer reads, pin clearing -----
+
+    /// <summary>
+    ///     Proves that a cleanup that includes the previous bundle removes it (and every older one) and leaves only the
+    ///     active bundle, that the plain cleanup still keeps the previous one, and that the rollback target is gone.
+    /// </summary>
+    [Fact]
+    public void SpeechModelStore_CleanUpLeftovers_IncludePrevious_RemovesPreviousKeepsActive()
+    {
+        // Arrange: two generations, so the first is the previous bundle
+        var store = NewStore();
+        var first = Install(store, "model-a", "1", [Pin("model.bin", 'a')]);
+        var second = Install(store, "model-a", "2", [Pin("model.bin", 'b')]);
+
+        // Act: the plain cleanup keeps the previous bundle, the cleanup with the option removes it
+        store.CleanUpLeftovers("model-a");
+        var keptByPlainCleanup = BundleFolders(store, "model-a");
+        store.CleanUpLeftovers("model-a", includePrevious: true);
+
+        // Assert
+        Assert.Equal(new[] { first, second }.Order(StringComparer.Ordinal), keptByPlainCleanup);
+        Assert.Equal([second], BundleFolders(store, "model-a"));
+        var active = store.ResolveActive("model-a")!;
+        Assert.Equal("bundles/" + second, active.Location);
+        Assert.Null(active.PreviousLocation);
+        Assert.Equal("2", System.IO.File.ReadAllText(Path.Join(store.GetCurrentDirectory("model-a"), "payload.bin")));
+        Assert.Throws<SpeechModelStoreException>(() => store.RollBack("model-a"));
+    }
+
+    /// <summary>
+    ///     Proves that the awaitable form of the cleanup that includes the previous bundle removes it too.
+    /// </summary>
+    [Fact]
+    public async Task SpeechModelStore_CleanUpLeftoversAsync_IncludePrevious_RemovesPreviousKeepsActive()
+    {
+        // Arrange
+        var store = NewStore();
+        Install(store, "model-a", "1", [Pin("model.bin", 'a')]);
+        var second = Install(store, "model-a", "2", [Pin("model.bin", 'b')]);
+
+        // Act
+        await store.CleanUpLeftoversAsync("model-a", includePrevious: true, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal([second], BundleFolders(store, "model-a"));
+        Assert.True(store.IsInstalled("model-a"));
+    }
+
+    /// <summary>
+    ///     Proves that a legacy 0.3.x <c>current/</c> that is the previous bundle is removed (with its manifest) by the
+    ///     cleanup that includes the previous bundle, while a legacy install that is the <em>active</em> bundle is never
+    ///     removed.
+    /// </summary>
+    [Fact]
+    public void SpeechModelStore_CleanUpLeftovers_IncludePrevious_LegacyIsTreatedLikeAnyOtherBundle()
+    {
+        // Arrange: a legacy install that is still the active bundle, and one that was upgraded (so it is the previous)
+        var store = NewStore();
+        InstallLegacy(store, "legacy-active");
+        InstallLegacy(store, "legacy-previous");
+        Install(store, "legacy-previous", "2", [Pin("model.bin", 'b')]);
+
+        // Act
+        store.CleanUpLeftovers("legacy-active", includePrevious: true);
+        store.CleanUpLeftovers("legacy-previous", includePrevious: true);
+
+        // Assert
+        Assert.True(store.IsInstalled("legacy-active"));
+        Assert.True(Directory.Exists(store.GetLegacyCurrentDirectory("legacy-active")));
+        Assert.True(store.IsInstalled("legacy-previous"));
+        Assert.False(Directory.Exists(store.GetLegacyCurrentDirectory("legacy-previous")));
+        Assert.False(System.IO.File.Exists(Path.Join(store.GetModelDirectory("legacy-previous"), "install-manifest.json")));
+    }
+
+    /// <summary>
+    ///     Proves that a previous bundle with a file in use is skipped whole by the cleanup that includes it, and
+    ///     removed by a later one once the handle is released; the active bundle is never touched.
+    /// </summary>
+    [Fact]
+    public void SpeechModelStore_CleanUpLeftovers_IncludePrevious_PreviousInUse_SkipsThenRemovesAfterRelease()
+    {
+        // Arrange: the previous bundle's file is held open, as a loaded model would hold it
+        var store = NewStore();
+        var first = Install(store, "model-a", "1", [Pin("model.bin", 'a')]);
+        var second = Install(store, "model-a", "2", [Pin("model.bin", 'b')]);
+        var firstDirectory = Path.Join(store.GetModelDirectory("model-a"), "bundles", first);
+        var held = new FileStream(Path.Join(firstDirectory, "payload.bin"), FileMode.Open, FileAccess.Read, FileShare.Read);
+        try
+        {
+            // Act
+            store.CleanUpLeftovers("model-a", includePrevious: true);
+
+            // Assert: skipped whole, still complete and still the rollback target
+            Assert.True(System.IO.File.Exists(Path.Join(firstDirectory, ".bundle-manifest.json")));
+            Assert.Equal("bundles/" + first, store.ResolveActive("model-a")!.PreviousLocation);
+        }
+        finally
+        {
+            held.Dispose();
+        }
+
+        // Act: once released, the next cleanup removes it
+        store.CleanUpLeftovers("model-a", includePrevious: true);
+
+        // Assert
+        Assert.Equal([second], BundleFolders(store, "model-a"));
+        Assert.True(store.IsInstalled("model-a"));
+    }
+
+    /// <summary>
+    ///     Documents that a bundle committed but never activated (a crash between its commit and its pointer flip) is
+    ///     removed by a cleanup while another bundle is active; the next install simply downloads it again.
+    /// </summary>
+    [Fact]
+    public void SpeechModelStore_CleanUpLeftovers_CommittedButNeverActivatedBundle_IsRemovedWhileAnotherIsActive()
+    {
+        // Arrange: bundle A active, bundle B committed but never activated
+        var store = NewStore();
+        Install(store, "model-a", "1", [Pin("model.bin", 'a')]);
+        var files = new[] { Pin("model.bin", 'b') };
+        var (operationId, staging) = BeginStagingWithFile(store, "model-a", "payload.bin", "2");
+        var folder = SpeechModelStore.GetBundleFolderName(files);
+        store.CommitBundle("model-a", operationId, staging, folder, files, 1);
+        Assert.Equal(SpeechModelStore.BundleSlotState.MatchesPins, store.InspectBundle("model-a", folder, files));
+
+        // Act
+        store.CleanUpLeftovers("model-a");
+
+        // Assert
+        Assert.Equal(SpeechModelStore.BundleSlotState.Absent, store.InspectBundle("model-a", folder, files));
+        Assert.True(store.IsInstalled("model-a"));
+    }
+
+    /// <summary>
+    ///     Proves that a stray pointer temporary file of a crashed flip is removed by the next pointer write.
+    /// </summary>
+    [Fact]
+    public void SpeechModelStore_ActivateBundle_LeftoverPointerTemporary_IsRemovedByNextFlip()
+    {
+        // Arrange
+        var store = NewStore();
+        var folderA = Install(store, "model-a", "A");
+        Install(store, "model-a", "B");
+        var leftover = Path.Join(store.GetModelDirectory("model-a"), "active-bundle.json.tmp-0123456789abcdef");
+        System.IO.File.WriteAllText(leftover, "{ half written");
+
+        // Act
+        store.ActivateBundle("model-a", folderA);
+
+        // Assert
+        Assert.False(System.IO.File.Exists(leftover));
+        Assert.Equal("bundles/" + folderA, store.ResolveActive("model-a")!.Location);
+    }
+
+    /// <summary>
+    ///     Proves that a cleanup removes a stray pointer temporary file, but never while another writer holds the lock
+    ///     (the file could then be that writer's live temporary).
+    /// </summary>
+    [Fact]
+    public void SpeechModelStore_CleanUpLeftovers_LeftoverPointerTemporary_IsRemovedOnlyUnderTheLock()
+    {
+        // Arrange
+        var holder = NewStore();
+        var contender = NewStore();
+        Install(holder, "model-a", "A");
+        var leftover = Path.Join(holder.GetModelDirectory("model-a"), "active-bundle.json.tmp-fedcba9876543210");
+        System.IO.File.WriteAllText(leftover, "{ half written");
+        var lease = holder.AcquireLock("model-a", TestContext.Current.CancellationToken);
+        try
+        {
+            // Act & Assert: skipped while another writer holds the lock
+            contender.CleanUpLeftovers("model-a");
+            Assert.True(System.IO.File.Exists(leftover));
+        }
+        finally
+        {
+            lease.Dispose();
+        }
+
+        // Act & Assert: removed once the lock is free, and the pointer is untouched
+        contender.CleanUpLeftovers("model-a");
+        Assert.False(System.IO.File.Exists(leftover));
+        Assert.True(contender.IsInstalled("model-a"));
+    }
+
+    /// <summary>
+    ///     Proves that activating the bundle that is already active still clears a pin (keeping the previous bundle),
+    ///     and writes nothing at all when there is no pin to clear.
+    /// </summary>
+    [Fact]
+    public void SpeechModelStore_ActivateBundle_AlreadyActive_ClearsPinAndOtherwiseWritesNothing()
+    {
+        // Arrange: roll back to the first bundle, which pins it
+        var store = NewStore();
+        var first = Install(store, "model-a", "1", [Pin("model.bin", 'a')]);
+        var second = Install(store, "model-a", "2", [Pin("model.bin", 'b')]);
+        store.RollBack("model-a");
+        Assert.True(store.ResolveActive("model-a")!.Pinned);
+        var pointerPath = Path.Join(store.GetModelDirectory("model-a"), "active-bundle.json");
+
+        // Act: activate the already-active bundle
+        store.ActivateBundle("model-a", first);
+
+        // Assert: still active, unpinned again, previous kept
+        var active = store.ResolveActive("model-a")!;
+        Assert.Equal("bundles/" + first, active.Location);
+        Assert.False(active.Pinned);
+        Assert.Equal("bundles/" + second, active.PreviousLocation);
+        Assert.True(store.IsOutdated("model-a", new SpeechModelDownloadDescriptor([Pin("model.bin", 'c')])));
+
+        // Act: activate it again, now that there is no pin
+        var pointerBefore = System.IO.File.ReadAllBytes(pointerPath);
+        store.ActivateBundle("model-a", first);
+
+        // Assert: nothing was rewritten
+        Assert.Equal(pointerBefore, System.IO.File.ReadAllBytes(pointerPath));
+    }
+
+    /// <summary>
+    ///     Proves that a pointer that is locked for a moment (a writer's replace, a scanner) is read after a short
+    ///     bounded retry instead of being mistaken for absent.
+    /// </summary>
+    [Fact]
+    public void SpeechModelStore_ResolveActive_PointerTransientlyLocked_ReadsPointerAfterRetry()
+    {
+        // Arrange: a bundle behind a pointer, the pointer held exclusively until the second wait
+        var writer = NewStore();
+        var folder = Install(writer, "model-a", "A");
+        var pointerPath = Path.Join(writer.GetModelDirectory("model-a"), "active-bundle.json");
+        var held = new FileStream(pointerPath, FileMode.Open, FileAccess.Read, FileShare.None);
+        var sleeps = 0;
+        var reader = NewStoreWithPointerRetries(
+            Enumerable.Repeat(TimeSpan.Zero, 6).ToArray(),
+            _ =>
+            {
+                if (++sleeps == 2)
+                {
+                    held.Dispose();
+                }
+            });
+        try
+        {
+            // Act
+            var active = reader.ResolveActive("model-a");
+
+            // Assert
+            Assert.NotNull(active);
+            Assert.Equal("bundles/" + folder, active.Location);
+            Assert.Equal(2, sleeps);
+        }
+        finally
+        {
+            held.Dispose();
+        }
+    }
+
+    /// <summary>
+    ///     Proves that a pointer that is present but stays locked is never treated as absent: even with an older
+    ///     legacy install to fall back to, readers get a clear <see cref="SpeechModelStoreException"/> after the
+    ///     retries, and the best-effort cleanup neither throws nor prunes anything.
+    /// </summary>
+    [Fact]
+    public void SpeechModelStore_ResolveActive_PointerPersistentlyLocked_ThrowsClearExceptionAndIsNeverAbsent()
+    {
+        // Arrange: a legacy install upgraded once, so a pointer exists and a stale fallback (the legacy folder) too
+        var writer = NewStore();
+        InstallLegacy(writer, "model-a");
+        var folder = Install(writer, "model-a", "2", [Pin("model.bin", 'b')]);
+        var garbage = Path.Join(writer.GetModelDirectory("model-a"), "bundles", "unused");
+        Directory.CreateDirectory(garbage);
+        var pointerPath = Path.Join(writer.GetModelDirectory("model-a"), "active-bundle.json");
+        var sleeps = 0;
+        var reader = NewStoreWithPointerRetries(Enumerable.Repeat(TimeSpan.Zero, 4).ToArray(), _ => sleeps++);
+        using (new FileStream(pointerPath, FileMode.Open, FileAccess.Read, FileShare.None))
+        {
+            // Act
+            var exception = Assert.Throws<SpeechModelStoreException>(() => reader.IsInstalled("model-a"));
+            var currentException = Record.Exception(() => reader.GetCurrentDirectory("model-a"));
+            var cleanupException = Record.Exception(() => reader.CleanUpLeftovers("model-a"));
+
+            // Assert: a clear message that names the pointer, the cause preserved, the retries used up, nothing pruned
+            Assert.Contains("active-bundle.json", exception.Message);
+            Assert.NotNull(exception.InnerException);
+            Assert.IsType<SpeechModelStoreException>(currentException);
+            Assert.Null(cleanupException);
+            Assert.True(Directory.Exists(garbage));
+            Assert.True(sleeps >= 4);
+        }
+
+        // Assert: once the lock is gone the pointer, not the legacy install, is used
+        Assert.Equal(Path.Join(writer.GetModelDirectory("model-a"), "bundles", folder), reader.GetCurrentDirectory("model-a"));
+    }
+
+    /// <summary>
+    ///     Proves that a pointer that is genuinely absent reads as absent after exactly one confirming wait (the legacy
+    ///     install is used), and at once - without any wait - when the model has no folder at all.
+    /// </summary>
+    [Fact]
+    public void SpeechModelStore_ResolveActive_PointerGenuinelyAbsent_IsAbsentAfterOneConfirmingWait()
+    {
+        // Arrange
+        var sleeps = 0;
+        var store = NewStoreWithPointerRetries(Enumerable.Repeat(TimeSpan.Zero, 8).ToArray(), _ => sleeps++);
+        InstallLegacy(store, "legacy");
+
+        // Act
+        var legacyActive = store.ResolveActive("legacy");
+        var legacySleeps = sleeps;
+        var missingActive = store.ResolveActive("never-installed");
+
+        // Assert
+        Assert.Equal("current", legacyActive!.Location);
+        Assert.Equal(1, legacySleeps);
+        Assert.Null(missingActive);
+        Assert.Equal(1, sleeps);
+    }
+
+    /// <summary>
+    ///     Proves that a pointer that is momentarily not found (the gap of a replace) but is back at the confirming look
+    ///     is read rather than treated as absent.
+    /// </summary>
+    [Fact]
+    public void SpeechModelStore_ResolveActive_PointerNotFoundThenAppears_ReadsPointer()
+    {
+        // Arrange: a bundle behind a pointer, the pointer file removed and put back by the first wait
+        var writer = NewStore();
+        var folder = Install(writer, "model-a", "A");
+        var pointerPath = Path.Join(writer.GetModelDirectory("model-a"), "active-bundle.json");
+        var pointerText = System.IO.File.ReadAllText(pointerPath);
+        System.IO.File.Delete(pointerPath);
+        var reader = NewStoreWithPointerRetries(
+            [TimeSpan.Zero, TimeSpan.Zero],
+            _ => System.IO.File.WriteAllText(pointerPath, pointerText));
+
+        // Act
+        var active = reader.ResolveActive("model-a");
+
+        // Assert
+        Assert.NotNull(active);
+        Assert.Equal("bundles/" + folder, active.Location);
+    }
+
     /// <summary>
     ///     Writes a complete bundle through the store's install composition and returns its folder name.
     /// </summary>
@@ -1916,6 +2263,19 @@ public sealed class SpeechModelStoreTests : IDisposable
     /// </summary>
     private SpeechModelStore NewStore() =>
         new(new SpeechModelStoreOptions { RootPathOverride = _testRoot });
+
+    /// <summary>
+    ///     Constructs a store rooted at this test's scratch directory with injected pointer-read retry waits, so a test
+    ///     runs the retries instantly and can act between the attempts.
+    /// </summary>
+    /// <param name="delays">The waits between the attempts.</param>
+    /// <param name="sleep">Performs one wait.</param>
+    private SpeechModelStore NewStoreWithPointerRetries(IReadOnlyList<TimeSpan> delays, Action<TimeSpan> sleep) =>
+        new(
+            new SpeechModelStoreOptions { RootPathOverride = _testRoot },
+            TimeSpan.FromSeconds(5),
+            pointerReadDelays: delays,
+            pointerReadSleep: sleep);
 
     /// <summary>
     ///     Begins staging for a model and writes one text file into the staging directory,

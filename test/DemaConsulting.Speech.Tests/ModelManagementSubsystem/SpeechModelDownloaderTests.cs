@@ -2102,6 +2102,38 @@ public sealed class SpeechModelDownloaderTests : IDisposable
     }
 
     /// <summary>
+    ///     Proves that a pointer that stays locked by another program is reported as an
+    ///     <see cref="SpeechModelDownloadOutcome.IoFailure"/> with the store's clear message rather than escaping as an
+    ///     exception or being mistaken for "not installed" (which would re-download the model).
+    /// </summary>
+    [Fact]
+    public async Task SpeechModelDownloader_DownloadAsync_PointerPersistentlyLocked_ReturnsIoFailureWithoutDownloading()
+    {
+        // Arrange: an installed model whose pointer is locked, read by a store that gives up at once
+        var payload = "payload"u8.ToArray();
+        var descriptor = SingleFileDescriptor(payload, "model.bin");
+        using var installer = new SpeechModelDownloader(NewStore(), new FakeModelDownloadClient(payload, 1024));
+        await installer.DownloadAsync("model-a", descriptor, cancellationToken: TestContext.Current.CancellationToken);
+        var store = new SpeechModelStore(
+            new SpeechModelStoreOptions { RootPathOverride = _testRoot },
+            TimeSpan.FromSeconds(5),
+            pointerReadDelays: [],
+            pointerReadSleep: _ => { });
+        var client = new FakeModelDownloadClient(payload, 1024);
+        using var downloader = new SpeechModelDownloader(store, client);
+        using var held = new FileStream(
+            Path.Join(store.GetModelDirectory("model-a"), "active-bundle.json"), FileMode.Open, FileAccess.Read, FileShare.None);
+
+        // Act
+        var result = await downloader.DownloadAsync("model-a", descriptor, cancellationToken: TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(SpeechModelDownloadOutcome.IoFailure, result.Outcome);
+        Assert.IsType<SpeechModelStoreException>(result.Error);
+        Assert.Empty(client.Calls);
+    }
+
+    /// <summary>
     ///     Proves that two independent downloader and store instances installing the same model at once serialize on
     ///     the cross-process lock: both succeed, and the loser finds the winner's finished install under the lock
     ///     instead of downloading it a second time.

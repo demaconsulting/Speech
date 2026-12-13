@@ -34,6 +34,15 @@ namespace DemaConsulting.Speech.ModelManagementSubsystem;
 ///     bundle's directory, so the recognizer and synthesizer factories, <see cref="ReferenceVoiceLibrary"/> and host code
 ///     follow the pointer without any API change. A pointer that is malformed, of an unknown schema, names a location
 ///     outside the model folder or names a missing or incomplete bundle is ignored, never trusted and never thrown on.
+///     A pointer that is present but stays unreadable (for example locked by another program) after a bounded retry
+///     of about half a second is the one exception: it raises <see cref="SpeechModelStoreException"/> instead of being
+///     mistaken for an absent pointer, which would silently resolve an older bundle.
+///     </para>
+///     <para>
+///     <b>Durability</b>: the pointer file content is flushed to disk before its atomic rename, but neither the rename
+///     nor the move of a bundle folder is followed by a directory fsync. After a power loss the worst case is a
+///     pointer that names a bundle whose move was not persisted; that bundle reads as incomplete, so the model falls
+///     back to the legacy install or to not installed, never to a partial bundle.
 ///     </para>
 ///     <para>
 ///     <b>Migration</b>: a 0.3.x install is adopted in place. It is resolved as just another bundle location
@@ -44,8 +53,12 @@ namespace DemaConsulting.Speech.ModelManagementSubsystem;
 ///     </para>
 ///     <para>
 ///     <b>Retention</b>: the active bundle and the one before it are kept, so a bad bundle can be rolled back from.
-///     <see cref="CleanUpLeftovers"/> (and every successful activation) removes older bundles and, once superseded
-///     twice, the legacy <c>current/</c>. Removal is best-effort and only when not in use: every file of a candidate is
+///     <see cref="CleanUpLeftovers(string)"/> (and every successful activation) removes older bundles and, once superseded
+///     twice, the legacy <c>current/</c>; <see cref="CleanUpLeftovers(string, bool)"/> with <c>includePrevious</c> also
+///     removes the previous bundle (never the active one), which is what <c>speech-cli clean --previous</c> uses. A
+///     bundle that was committed but never activated (a crash between its commit and its pointer flip) is removed like
+///     any other non-active, non-previous bundle while another bundle is active; the next install downloads it again.
+///     Removal is best-effort and only when not in use: every file of a candidate is
 ///     probed with an exclusive open, and a candidate with any file open elsewhere is skipped whole and retried by a
 ///     later cleanup. A candidate's completeness marker is deleted first, so a partly deleted folder never reads as a
 ///     complete bundle. A reader that resolved an old bundle and has not yet opened any of its files could still find
@@ -54,7 +67,7 @@ namespace DemaConsulting.Speech.ModelManagementSubsystem;
 ///     </para>
 ///     <para>
 ///     <b>Concurrency</b>: readers (<see cref="IsInstalled"/>, <see cref="GetCurrentDirectory"/>, a loaded model) take no
-///     lock. Every writer (install, activation, rollback, <see cref="Uninstall"/>, <see cref="CleanUpLeftovers"/>) takes
+///     lock. Every writer (install, activation, rollback, <see cref="Uninstall"/>, <see cref="CleanUpLeftovers(string)"/>) takes
 ///     the model's operating-system-backed writer lock, so writers in different threads, store instances and
 ///     processes never interleave. The internal install steps assume the caller (<see cref="SpeechModelDownloader"/>)
 ///     already holds that lock. All query members are safe to call concurrently with a writer.
@@ -104,8 +117,28 @@ public sealed class SpeechModelStore
     /// <summary>The number of attempts made to atomically replace the pointer or move a staged bundle into place.</summary>
     private const int TransientRetryAttempts = 20;
 
+    /// <summary>The file-name pattern of the temporary files a pointer flip writes before its atomic rename.</summary>
+    private const string PointerTemporaryPattern = PointerFileName + ".tmp-*";
+
     /// <summary>The default time a writer waits for another writer of the same model before giving up.</summary>
     private static readonly TimeSpan DefaultLockTimeout = TimeSpan.FromSeconds(30);
+
+    /// <summary>
+    ///     The default waits between the attempts to read the pointer, about half a second in total, so a reader rides
+    ///     out a writer replacing the pointer (or a scanner holding it open) instead of mistaking it for absent.
+    /// </summary>
+    private static readonly TimeSpan[] DefaultPointerReadDelays =
+    [
+        TimeSpan.FromMilliseconds(1),
+        TimeSpan.FromMilliseconds(2),
+        TimeSpan.FromMilliseconds(5),
+        TimeSpan.FromMilliseconds(10),
+        TimeSpan.FromMilliseconds(20),
+        TimeSpan.FromMilliseconds(40),
+        TimeSpan.FromMilliseconds(80),
+        TimeSpan.FromMilliseconds(160),
+        TimeSpan.FromMilliseconds(180),
+    ];
 
     /// <summary>The serializer options shared by the pointer and the bundle manifest (camel-case members, lenient on read).</summary>
     private static readonly JsonSerializerOptions JsonOptions = new()
@@ -113,6 +146,12 @@ public sealed class SpeechModelStore
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
         PropertyNameCaseInsensitive = true,
     };
+
+    /// <summary>The waits between pointer-read attempts.</summary>
+    private readonly IReadOnlyList<TimeSpan> _pointerReadDelays;
+
+    /// <summary>Performs one wait between pointer-read attempts.</summary>
+    private readonly Action<TimeSpan> _pointerReadSleep;
 
     /// <summary>
     ///     Initializes a new instance of the <see cref="SpeechModelStore"/> class.
@@ -139,7 +178,20 @@ public sealed class SpeechModelStore
     ///     for rollback, <c>0</c> keeps only the active bundle. Values above one behave as one, because the pointer
     ///     records a single previous bundle.
     /// </param>
-    internal SpeechModelStore(SpeechModelStoreOptions? options, TimeSpan lockTimeout, int retainedPreviousBundles = 1)
+    /// <param name="pointerReadDelays">
+    ///     The waits between the attempts to read the pointer (one more attempt than waits), or <see langword="null"/>
+    ///     for the default of about 500 ms in total.
+    /// </param>
+    /// <param name="pointerReadSleep">
+    ///     Performs one wait between pointer-read attempts, or <see langword="null"/> to sleep the thread; tests inject
+    ///     it to run the retries instantly and to act (for example release a lock) between attempts.
+    /// </param>
+    internal SpeechModelStore(
+        SpeechModelStoreOptions? options,
+        TimeSpan lockTimeout,
+        int retainedPreviousBundles = 1,
+        IReadOnlyList<TimeSpan>? pointerReadDelays = null,
+        Action<TimeSpan>? pointerReadSleep = null)
     {
         RootPath = !string.IsNullOrWhiteSpace(options?.RootPathOverride)
             ? options.RootPathOverride
@@ -149,6 +201,8 @@ public sealed class SpeechModelStore
                 "Models");
         LockTimeout = lockTimeout;
         RetainedPreviousBundles = retainedPreviousBundles;
+        _pointerReadDelays = pointerReadDelays ?? DefaultPointerReadDelays;
+        _pointerReadSleep = pointerReadSleep ?? Thread.Sleep;
     }
 
     /// <summary>
@@ -186,11 +240,13 @@ public sealed class SpeechModelStore
     ///     <c>{RootPath}/{modelId}/current</c> path, which then does not exist.
     /// </returns>
     /// <exception cref="ArgumentException">Thrown when <paramref name="modelId"/> is null, empty, or not a valid directory name.</exception>
+    /// <exception cref="SpeechModelStoreException">Thrown when the active-bundle pointer exists but stays unreadable (see <see cref="ResolveActive"/>).</exception>
     /// <remarks>
     ///     The name is historical: since side-by-side bundles the result is the <em>active bundle's</em> directory, which
     ///     is no longer always <c>{modelId}/current</c> and changes when the model is upgraded. Resolve it again for
-    ///     each load rather than caching or hard-coding it. Reads only the pointer and manifest files, takes no lock,
-    ///     and never throws for ordinary storage state.
+    ///     each load rather than caching or hard-coding it. Reads only the pointer and manifest files and takes no lock;
+    ///     it never throws for ordinary storage state, but a pointer that is present and stays locked after a bounded
+    ///     retry raises <see cref="SpeechModelStoreException"/> rather than being treated as absent.
     /// </remarks>
     public string GetCurrentDirectory(string modelId) =>
         ResolveActive(modelId)?.Directory ?? GetLegacyCurrentDirectory(modelId);
@@ -210,7 +266,7 @@ public sealed class SpeechModelStore
     /// <remarks>
     ///     <c>{root}/{model-id}/.partial/</c> lives beside, never inside, the staging and installed directories: it
     ///     must survive an abandoned staging directory and the leftover cleanup that runs before every attempt (see
-    ///     <see cref="CleanUpLeftovers"/>), because keeping it is what lets the next attempt resume. It is never read
+    ///     <see cref="CleanUpLeftovers(string)"/>), because keeping it is what lets the next attempt resume. It is never read
     ///     as installed content. <see cref="SpeechModelDownloader"/> removes it after a successful install, and
     ///     <see cref="Uninstall"/> removes it best-effort.
     /// </remarks>
@@ -238,7 +294,12 @@ public sealed class SpeechModelStore
     ///     folder exists but its completeness marker is missing or unreadable (a crash during an install), which is
     ///     treated as not installed rather than falsely "installed".
     /// </returns>
-    /// <remarks>Never throws for ordinary storage state; an unreadable file or I/O error is treated as "not installed".</remarks>
+    /// <exception cref="SpeechModelStoreException">Thrown when the active-bundle pointer exists but stays unreadable (see <see cref="ResolveActive"/>).</exception>
+    /// <remarks>
+    ///     Never throws for ordinary storage state; an unreadable bundle file is treated as "not installed". Only an
+    ///     active-bundle pointer that is present and stays locked after a bounded retry raises
+    ///     <see cref="SpeechModelStoreException"/>, because treating it as absent could report an older bundle.
+    /// </remarks>
     public bool IsInstalled(string modelId) => ResolveActive(modelId) is not null;
 
     /// <summary>
@@ -274,7 +335,8 @@ public sealed class SpeechModelStore
     ///     <para>
     ///     A bundle whose pointer is <em>pinned</em> (an explicit "do not upgrade this bundle", set by an internal
     ///     rollback) is never reported outdated and is never replaced by <see cref="SpeechModelDownloader"/>. Never
-    ///     throws for ordinary storage state.
+    ///     throws for ordinary storage state (a pointer that stays locked raises <see cref="SpeechModelStoreException"/>,
+    ///     see <see cref="IsInstalled"/>).
     ///     </para>
     /// </remarks>
     public bool IsOutdated(string modelId, SpeechModelDownloadDescriptor descriptor)
@@ -312,7 +374,8 @@ public sealed class SpeechModelStore
     /// <exception cref="ArgumentException">Thrown when <paramref name="modelId"/> is null, empty, or not a valid directory name.</exception>
     /// <remarks>
     ///     Lets a host show which bundle is installed (for example next to an update-available marker). Reads only a
-    ///     small file or one directory listing; never throws for ordinary storage state.
+    ///     small file or one directory listing; never throws for ordinary storage state (a pointer that stays locked
+    ///     raises <see cref="SpeechModelStoreException"/>, see <see cref="IsInstalled"/>).
     /// </remarks>
     public IReadOnlyList<string> GetInstalledBundleNames(string modelId)
     {
@@ -699,8 +762,10 @@ public sealed class SpeechModelStore
     /// <remarks>
     ///     The pointer is written to a temporary file, flushed to disk and moved over the pointer in one atomic rename, so
     ///     a reader sees the old pointer or the new one, never a partial one, and a crash leaves one of the two.
-    ///     Activating the bundle that is already active changes nothing. The new pointer is not pinned (an upgrade
-    ///     clears a pin). The caller must hold the model's writer lock.
+    ///     Activating the bundle that is already active leaves the active and previous bundles as they are, and only
+    ///     clears a pin if there is one (no write at all when the bundle is active and not pinned). The new pointer is
+    ///     not pinned (an upgrade clears a pin). Stray pointer temporary files of an earlier crashed flip are removed
+    ///     first (see <see cref="WritePointer"/>). The caller must hold the model's writer lock.
     /// </remarks>
     internal void ActivateBundle(string modelId, string folderName)
     {
@@ -719,6 +784,12 @@ public sealed class SpeechModelStore
         var active = ResolveActive(modelId);
         if (string.Equals(active?.Location, newLocation, StringComparison.Ordinal))
         {
+            // Already active: nothing to switch, but an activation still clears a pin so the bundle can be upgraded again
+            if (active!.Pinned)
+            {
+                WritePointer(modelDirectory, new ActiveBundlePointer(CurrentSchemaVersion, newLocation, active.PreviousLocation, false, DateTimeOffset.UtcNow));
+            }
+
             return;
         }
 
@@ -768,17 +839,24 @@ public sealed class SpeechModelStore
     ///     file of the candidate is in use.
     /// </summary>
     /// <param name="modelId">The model identifier. Must not be null, empty, or an invalid directory name.</param>
+    /// <param name="includePrevious">
+    ///     When <see langword="true"/> the previous bundle is a candidate too, so only the active bundle remains.
+    /// </param>
     /// <exception cref="ArgumentException">Thrown when <paramref name="modelId"/> is null, empty, or not a valid directory name.</exception>
+    /// <exception cref="SpeechModelStoreException">Thrown when the pointer exists but could not be read (see <see cref="ResolveActive"/>).</exception>
     /// <remarks>
     ///     Candidates are the other folders under <c>bundles/</c> and a legacy <c>current/</c> that is neither active nor
-    ///     previous. Nothing is pruned for a model that is not installed. For each candidate every file is probed with an
+    ///     previous (or, with <paramref name="includePrevious"/>, is not active). Nothing is pruned for a model that is
+    ///     not installed, and the active bundle is never a candidate. A bundle that was committed but never activated
+    ///     is a candidate like any other once something is active. For each candidate every file is probed with an
     ///     exclusive open (Windows reports any other handle, including a loaded model; Unix reports any other .NET
     ///     handle): one file in use skips the whole candidate, leaving it intact for a later cleanup. A candidate that
     ///     passes has its completeness marker deleted first, then its folder, so a partly deleted folder never reads as a
-    ///     complete bundle; deletion errors are swallowed. Never throws for sharing or I/O errors. The caller must hold
-    ///     the model's writer lock.
+    ///     complete bundle; deletion errors are swallowed. The pointer is not rewritten when the previous bundle goes:
+    ///     a previous location whose bundle is no longer complete is ignored on read. Never throws for sharing or I/O
+    ///     errors. The caller must hold the model's writer lock.
     /// </remarks>
-    internal void PruneBundles(string modelId)
+    internal void PruneBundles(string modelId, bool includePrevious = false)
     {
         var modelDirectory = GetModelDirectory(modelId);
 
@@ -790,7 +868,7 @@ public sealed class SpeechModelStore
         }
 
         var keep = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { active.Location };
-        if (RetainedPreviousBundles > 0 && active.PreviousLocation is { } previousLocation)
+        if (!includePrevious && RetainedPreviousBundles > 0 && active.PreviousLocation is { } previousLocation)
         {
             keep.Add(previousLocation);
         }
@@ -861,7 +939,7 @@ public sealed class SpeechModelStore
     /// </summary>
     /// <param name="stagingDirectory">The staging directory returned by <see cref="BeginStaging"/> to discard.</param>
     /// <remarks>
-    ///     Best-effort: a deletion failure is swallowed and left for <see cref="CleanUpLeftovers"/>
+    ///     Best-effort: a deletion failure is swallowed and left for <see cref="CleanUpLeftovers(string)"/>
     ///     to retry later, consistent with this store's non-blocking cleanup policy.
     /// </remarks>
     internal static void AbandonStaging(string stagingDirectory) => TryDeleteDirectoryRecursively(stagingDirectory);
@@ -1058,15 +1136,36 @@ public sealed class SpeechModelStore
     /// <param name="modelId">The model identifier. Must not be null, empty, or an invalid directory name.</param>
     /// <exception cref="ArgumentException">Thrown when <paramref name="modelId"/> is null, empty, or not a valid directory name.</exception>
     /// <remarks>
-    ///     Removes abandoned <c>.tmp/*</c> staging directories, 0.3.x <c>current.replaced-*</c> directories and every
+    ///     Removes abandoned <c>.tmp/*</c> staging directories, 0.3.x <c>current.replaced-*</c> directories, stray
+    ///     <c>active-bundle.json.tmp-*</c> files of a crashed pointer flip and every
     ///     bundle that is neither active nor the retained previous one (see <see cref="PruneBundles"/>), skipping any
     ///     that are in use. Never throws: a directory that cannot be removed (e.g. an open file handle) is left for a
     ///     later call, and when another writer holds the model's lock the whole pass is skipped rather than waited for.
     ///     Safe to call at any time, including when nothing is left to clean up. The <c>.partial/</c> directory (see
     ///     <see cref="GetPartialDirectory"/>) is deliberately kept: the downloader runs this cleanup before every
-    ///     attempt, and the interrupted-download bytes it holds are what lets that attempt resume.
+    ///     attempt, and the interrupted-download bytes it holds are what lets that attempt resume. A bundle that was
+    ///     committed but never activated (an install interrupted between its commit and its pointer flip) is removed
+    ///     too while another bundle is active; the next install then downloads it again.
     /// </remarks>
-    public void CleanUpLeftovers(string modelId)
+    public void CleanUpLeftovers(string modelId) => CleanUpLeftovers(modelId, includePrevious: false);
+
+    /// <summary>
+    ///     Best-effort deletes the leftovers of interrupted installs and reclaims superseded bundles for a model, and
+    ///     optionally the retained previous bundle as well.
+    /// </summary>
+    /// <param name="modelId">The model identifier. Must not be null, empty, or an invalid directory name.</param>
+    /// <param name="includePrevious">
+    ///     <see langword="true"/> to also remove the previous bundle (the rollback target; a legacy 0.3.x <c>current/</c>
+    ///     counts as one), leaving only the active bundle; <see langword="false"/> to keep it as
+    ///     <see cref="CleanUpLeftovers(string)"/> does.
+    /// </param>
+    /// <exception cref="ArgumentException">Thrown when <paramref name="modelId"/> is null, empty, or not a valid directory name.</exception>
+    /// <remarks>
+    ///     Behaves exactly like <see cref="CleanUpLeftovers(string)"/> except for the previous bundle. The active bundle is
+    ///     never removed, a bundle with a file in use is skipped, and nothing is removed for a model that is not
+    ///     installed. Never throws.
+    /// </remarks>
+    public void CleanUpLeftovers(string modelId, bool includePrevious)
     {
         var modelDirectory = GetModelDirectory(modelId);
         if (!Directory.Exists(modelDirectory))
@@ -1080,33 +1179,36 @@ public sealed class SpeechModelStore
             using var lease = ModelStoreLock.TryAcquire(GetLockPath(modelId), DescribeModel(modelId));
             if (lease is not null)
             {
-                CleanUpLeftoversCore(modelId);
+                CleanUpLeftoversCore(modelId, includePrevious);
             }
         }
         catch (SpeechModelStoreException)
         {
-            // Best-effort: a lock file that cannot be opened simply skips this cleanup pass
+            // Best-effort: a lock file that cannot be opened (or a pointer that stays unreadable) skips this cleanup pass
         }
     }
 
     /// <summary>
-    ///     Performs <see cref="CleanUpLeftovers"/> while the caller holds the model's writer lock.
+    ///     Performs <see cref="CleanUpLeftovers(string, bool)"/> while the caller holds the model's writer lock.
     /// </summary>
     /// <param name="modelId">The model identifier.</param>
+    /// <param name="includePrevious">Whether the previous bundle is removed too.</param>
+    /// <exception cref="SpeechModelStoreException">Thrown when the pointer exists but stays unreadable.</exception>
     /// <remarks>Never throws for sharing or I/O errors.</remarks>
-    internal void CleanUpLeftoversCore(string modelId)
+    internal void CleanUpLeftoversCore(string modelId, bool includePrevious = false)
     {
         SweepStaging(modelId);
-        PruneBundles(modelId);
+        PruneBundles(modelId, includePrevious);
     }
 
     /// <summary>
-    ///     Deletes every abandoned staging directory and 0.3.x <c>current.replaced-*</c> directory of a model.
+    ///     Deletes every abandoned staging directory, 0.3.x <c>current.replaced-*</c> directory and stray pointer
+    ///     temporary file of a model.
     /// </summary>
     /// <param name="modelId">The model identifier.</param>
     /// <remarks>
-    ///     Safe only for the writer-lock holder: it is the only writer, so every <c>.tmp/*</c> directory is abandoned.
-    ///     Never throws for sharing or I/O errors.
+    ///     Safe only for the writer-lock holder: it is the only writer, so every <c>.tmp/*</c> directory and every
+    ///     <c>active-bundle.json.tmp-*</c> file is abandoned. Never throws for sharing or I/O errors.
     /// </remarks>
     internal void SweepStaging(string modelId)
     {
@@ -1116,6 +1218,7 @@ public sealed class SpeechModelStore
             return;
         }
 
+        SweepPointerTemporaries(modelDirectory);
         try
         {
             DeleteReplacedDirectories(modelDirectory);
@@ -1135,7 +1238,7 @@ public sealed class SpeechModelStore
     }
 
     /// <summary>
-    ///     Asynchronously and best-effort cleans up a model's leftovers; the awaitable form of <see cref="CleanUpLeftovers"/>.
+    ///     Asynchronously and best-effort cleans up a model's leftovers; the awaitable form of <see cref="CleanUpLeftovers(string)"/>.
     /// </summary>
     /// <param name="modelId">The model identifier. Must not be null, empty, or an invalid directory name.</param>
     /// <param name="cancellationToken">A token observed before the cleanup starts.</param>
@@ -1143,10 +1246,24 @@ public sealed class SpeechModelStore
     /// <exception cref="ArgumentException">Thrown (synchronously) when <paramref name="modelId"/> is null, empty, or not a valid directory name.</exception>
     /// <exception cref="OperationCanceledException">Thrown when <paramref name="cancellationToken"/> is canceled before the cleanup starts.</exception>
     /// <remarks>Runs on the thread pool because directory deletion has no asynchronous file-system API.</remarks>
-    public Task CleanUpLeftoversAsync(string modelId, CancellationToken cancellationToken = default)
+    public Task CleanUpLeftoversAsync(string modelId, CancellationToken cancellationToken = default) =>
+        CleanUpLeftoversAsync(modelId, includePrevious: false, cancellationToken);
+
+    /// <summary>
+    ///     Asynchronously and best-effort cleans up a model's leftovers and optionally its previous bundle; the awaitable
+    ///     form of <see cref="CleanUpLeftovers(string, bool)"/>.
+    /// </summary>
+    /// <param name="modelId">The model identifier. Must not be null, empty, or an invalid directory name.</param>
+    /// <param name="includePrevious">Whether the previous bundle is removed too.</param>
+    /// <param name="cancellationToken">A token observed before the cleanup starts.</param>
+    /// <returns>A task that completes when the cleanup pass has finished.</returns>
+    /// <exception cref="ArgumentException">Thrown (synchronously) when <paramref name="modelId"/> is null, empty, or not a valid directory name.</exception>
+    /// <exception cref="OperationCanceledException">Thrown when <paramref name="cancellationToken"/> is canceled before the cleanup starts.</exception>
+    /// <remarks>Runs on the thread pool because directory deletion has no asynchronous file-system API.</remarks>
+    public Task CleanUpLeftoversAsync(string modelId, bool includePrevious, CancellationToken cancellationToken = default)
     {
         _ = GetModelDirectory(modelId);
-        return Task.Run(() => CleanUpLeftovers(modelId), cancellationToken);
+        return Task.Run(() => CleanUpLeftovers(modelId, includePrevious), cancellationToken);
     }
 
     /// <summary>Best-effort deletes the 0.3.x <c>current.replaced-*</c> directories of a model.</summary>
@@ -1238,8 +1355,10 @@ public sealed class SpeechModelStore
     /// <param name="modelId">The model identifier. Must not be null, empty, or an invalid directory name.</param>
     /// <returns>The active bundle, or <see langword="null"/> when the model is not installed.</returns>
     /// <exception cref="ArgumentException">Thrown when <paramref name="modelId"/> is null, empty, or not a valid directory name.</exception>
+    /// <exception cref="SpeechModelStoreException">Thrown when the pointer exists but could not be read after the bounded retry.</exception>
     /// <remarks>
-    ///     The single resolution rule behind every public query. Never throws for storage state and writes nothing, so
+    ///     The single resolution rule behind every public query. Never throws for storage state other than a present
+    ///     but unreadable pointer (a present pointer is never mistaken for an absent one) and writes nothing, so
     ///     it is safe for every reader and leaves a legacy install untouched.
     /// </remarks>
     internal ActiveBundle? ResolveActive(string modelId)
@@ -1329,18 +1448,27 @@ public sealed class SpeechModelStore
     /// </summary>
     /// <param name="modelDirectory">The model's directory.</param>
     /// <returns>
-    ///     The pointer, or <see langword="null"/> when it is absent, unreadable, malformed, of another schema version, or
+    ///     The pointer, or <see langword="null"/> when it is absent, malformed, of another schema version, or
     ///     names an invalid active location. An invalid previous location is dropped rather than rejecting the pointer.
     /// </returns>
+    /// <exception cref="SpeechModelStoreException">
+    ///     Thrown when the pointer file is present but could not be read after every retry (for example another program
+    ///     keeps it locked): a present pointer is never mistaken for an absent one, which would silently resolve an
+    ///     older bundle.
+    /// </exception>
     /// <remarks>
-    ///     Opens the file with full sharing (including delete) and retries a transient I/O error a few times, so a reader
-    ///     never fails because a writer is replacing the pointer at that very moment; it never takes the writer lock.
+    ///     Opens the file with full sharing (including delete) and retries a transient I/O, sharing or access error with a
+    ///     bounded back-off (about 500 ms in total by default), so a reader rides out a writer replacing the pointer at
+    ///     that very moment; it never takes the writer lock. A file that is not found is looked at once more after the
+    ///     first wait (an atomic replace can show a momentary gap) and is then genuinely absent; a model folder that does
+    ///     not exist at all is absent at once. Malformed content is not retried: it is simply no pointer.
     /// </remarks>
-    private static ActiveBundlePointer? TryReadPointer(string modelDirectory)
+    private ActiveBundlePointer? TryReadPointer(string modelDirectory)
     {
         var path = Path.Join(modelDirectory, PointerFileName);
-        const int maximumAttempts = 3;
-        for (var attempt = 1; attempt <= maximumAttempts; attempt++)
+        var absenceSeen = false;
+        Exception? lastFailure = null;
+        for (var attempt = 0; attempt <= _pointerReadDelays.Count; attempt++)
         {
             try
             {
@@ -1353,20 +1481,46 @@ public sealed class SpeechModelStore
 
                 return IsValidLocation(pointer.Previous) ? pointer : pointer with { Previous = null };
             }
-            catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException or JsonException)
+            catch (JsonException)
             {
-                // Absent, or malformed: either way there is no pointer
+                // Malformed: there is no usable pointer
                 return null;
+            }
+            catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException)
+            {
+                // A model with no folder, or a pointer already confirmed absent by a second look, has no pointer
+                if (absenceSeen || !Directory.Exists(modelDirectory))
+                {
+                    return null;
+                }
+
+                absenceSeen = true;
+                lastFailure = null;
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
-                // Possibly a writer replacing the pointer at this very moment: wait a moment and look again
-                Thread.Sleep(2 * attempt);
+                // A directory occupying the pointer path is not a pointer (and never becomes readable), so it is absent
+                if (Directory.Exists(path))
+                {
+                    return null;
+                }
+
+                // Possibly a writer replacing the pointer at this very moment, or a scanner holding it: look again
+                lastFailure = ex;
+            }
+
+            if (attempt < _pointerReadDelays.Count)
+            {
+                _pointerReadSleep(_pointerReadDelays[attempt]);
             }
         }
 
-        // Still unreadable after the retries: treat the pointer as absent rather than fail a reader
-        return null;
+        // Absent after the retries: no pointer. Otherwise the file is there but unreadable, which must not read as absent
+        return lastFailure is null
+            ? null
+            : throw new SpeechModelStoreException(
+                $"The active-bundle pointer '{path}' exists but could not be read; it is probably locked by another program. Try again shortly.",
+                lastFailure);
     }
 
     /// <summary>
@@ -1379,11 +1533,13 @@ public sealed class SpeechModelStore
     ///     <c>File.Move(..., overwrite: true)</c> replaces the target in one step on every platform (a rename on Unix,
     ///     <c>MoveFileEx(REPLACE_EXISTING)</c> on Windows) so a concurrent reader sees the old file or the new one. A
     ///     writer can briefly collide with a reader's open handle on Windows, so the rename is retried a bounded number
-    ///     of times. The temporary file is removed when the replacement finally fails.
+    ///     of times. The temporary file is removed when the replacement finally fails. Before writing, stray temporary
+    ///     files of an earlier crashed flip are swept: callers hold the writer lock, so any such file is stale.
     /// </remarks>
     private static void WritePointer(string modelDirectory, ActiveBundlePointer pointer)
     {
         var path = Path.Join(modelDirectory, PointerFileName);
+        SweepPointerTemporaries(modelDirectory);
         var temporary = path + ".tmp-" + Guid.NewGuid().ToString("N");
         try
         {
@@ -1403,6 +1559,29 @@ public sealed class SpeechModelStore
             throw new SpeechModelStoreException(
                 $"Failed to switch the active bundle: the pointer file '{path}' could not be replaced.",
                 ex);
+        }
+    }
+
+    /// <summary>
+    ///     Best-effort deletes the stray <c>active-bundle.json.tmp-*</c> files a crashed pointer flip left behind.
+    /// </summary>
+    /// <param name="modelDirectory">The model's directory.</param>
+    /// <remarks>
+    ///     Safe only for the writer-lock holder: the lock holder is the only writer of pointer temporary files, so
+    ///     under the lock every one of them is stale (a crash between writing it and renaming it). Never throws.
+    /// </remarks>
+    private static void SweepPointerTemporaries(string modelDirectory)
+    {
+        try
+        {
+            foreach (var file in Directory.EnumerateFiles(modelDirectory, PointerTemporaryPattern))
+            {
+                TryDeleteFile(file);
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // Best-effort: litter that cannot be listed is left for a later sweep
         }
     }
 
