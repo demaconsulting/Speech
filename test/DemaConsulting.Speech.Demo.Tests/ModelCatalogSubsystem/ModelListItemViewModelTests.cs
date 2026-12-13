@@ -138,5 +138,81 @@ public class ModelListItemViewModelTests
         Assert.Contains(nameof(ModelListItemViewModel.StatusText), changed);
         Assert.Contains(nameof(ModelListItemViewModel.CanDownload), changed);
         Assert.Contains(nameof(ModelListItemViewModel.IsDownloading), changed);
+        Assert.Contains(nameof(ModelListItemViewModel.ActionText), changed);
+    }
+
+    /// <summary>
+    ///     Proves that an installed model with an update available shows a distinct caption and
+    ///     offers the update, while remaining in the installed state.
+    /// </summary>
+    [Fact]
+    public void ModelListItemViewModel_UpdateAvailable_StatusTextAndCanDownload()
+    {
+        // Arrange: an installed model flagged as having an update available
+        var row = new ModelListItemViewModel(FakeSpeechModel.Descriptor(
+            "model-a", SpeechModelState.Downloaded, isUpdateAvailable: true));
+
+        // Act & Assert: still installed, distinctly captioned, and updatable
+        Assert.True(row.IsUpdateAvailable);
+        Assert.Equal(SpeechModelState.Downloaded, row.State);
+        Assert.Equal("Installed (update available)", row.StatusText);
+        Assert.True(row.CanDownload);
+    }
+
+    /// <summary>
+    ///     Proves that an installed, up-to-date model still cannot be downloaded again.
+    /// </summary>
+    [Fact]
+    public void ModelListItemViewModel_UpToDateInstalled_CannotDownload()
+    {
+        // Arrange: an installed model with no update available
+        var row = new ModelListItemViewModel(FakeSpeechModel.Descriptor("model-a", SpeechModelState.Downloaded));
+
+        // Act & Assert
+        Assert.False(row.IsUpdateAvailable);
+        Assert.Equal("Installed", row.StatusText);
+        Assert.False(row.CanDownload);
+    }
+
+    /// <summary>
+    ///     Proves that the button caption is <c>Update</c> only for an installed model with an
+    ///     update available, and <c>Download</c> otherwise; and that an update in flight reads
+    ///     as <c>Updating</c>.
+    /// </summary>
+    [Fact]
+    public void ModelListItemViewModel_ActionText_UpdateVersusDownload()
+    {
+        // Arrange: a missing row, and an installed row with an update available
+        var missing = new ModelListItemViewModel(FakeSpeechModel.Descriptor("model-a"));
+        var outdated = new ModelListItemViewModel(FakeSpeechModel.Descriptor(
+            "model-b", SpeechModelState.Downloaded, isUpdateAvailable: true));
+
+        // Act & Assert
+        Assert.Equal("Download", missing.ActionText);
+        Assert.Equal("Update", outdated.ActionText);
+
+        outdated.State = SpeechModelState.Downloading;
+        Assert.Equal("Updating", outdated.StatusText);
+        Assert.False(outdated.CanDownload);
+    }
+
+    /// <summary>
+    ///     Proves that changing the update-available flag announces the derived values.
+    /// </summary>
+    [Fact]
+    public void ModelListItemViewModel_IsUpdateAvailable_Changed_NotifiesDerivedProperties()
+    {
+        // Arrange
+        var row = new ModelListItemViewModel(FakeSpeechModel.Descriptor("model-a", SpeechModelState.Downloaded));
+        var changed = new List<string?>();
+        row.PropertyChanged += (_, args) => changed.Add(args.PropertyName);
+
+        // Act
+        row.IsUpdateAvailable = true;
+
+        // Assert
+        Assert.Contains(nameof(ModelListItemViewModel.StatusText), changed);
+        Assert.Contains(nameof(ModelListItemViewModel.CanDownload), changed);
+        Assert.Contains(nameof(ModelListItemViewModel.ActionText), changed);
     }
 }

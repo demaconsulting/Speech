@@ -59,12 +59,14 @@ public sealed class FakeSpeechModel(
     /// <param name="displayName">The human-readable model name.</param>
     /// <param name="role">The capability the model claims to provide.</param>
     /// <param name="parameters">The tunable parameters the model declares, or <see langword="null"/> for none.</param>
+    /// <param name="isUpdateAvailable">Whether the installed model has an update available (requires <see cref="SpeechModelState.Downloaded"/>).</param>
     /// <returns>A descriptor suitable for returning from a faked catalog service.</returns>
     public static SpeechModelDescriptor Descriptor(
         string id = "fake-model",
         SpeechModelState state = SpeechModelState.NotDownloaded,
         string displayName = "Fake Model",
         SpeechModelRole role = SpeechModelRole.Recognition,
-        IReadOnlyList<ISpeechModelParameter>? parameters = null) =>
-        new(new FakeSpeechModel(id, displayName, role, parameters), state);
+        IReadOnlyList<ISpeechModelParameter>? parameters = null,
+        bool isUpdateAvailable = false) =>
+        new(new FakeSpeechModel(id, displayName, role, parameters), state, isUpdateAvailable);
 }

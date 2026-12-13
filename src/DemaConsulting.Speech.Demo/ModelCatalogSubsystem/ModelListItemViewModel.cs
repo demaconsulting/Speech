@@ -40,7 +40,23 @@ public sealed partial class ModelListItemViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(StatusText))]
     [NotifyPropertyChangedFor(nameof(CanDownload))]
     [NotifyPropertyChangedFor(nameof(IsDownloading))]
+    [NotifyPropertyChangedFor(nameof(ActionText))]
     public partial SpeechModelState State { get; set; }
+
+    /// <summary>
+    ///     Gets or sets a value indicating whether this model is installed but out of date (the
+    ///     library pins a newer bundle than the installed copy), so an update is available.
+    /// </summary>
+    /// <remarks>
+    ///     An out-of-date model stays <see cref="SpeechModelState.Downloaded"/> and fully usable;
+    ///     this flag only adds the offer to update it. While an update is downloading the flag
+    ///     stays set so a failed or canceled update can restore the row.
+    /// </remarks>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(StatusText))]
+    [NotifyPropertyChangedFor(nameof(CanDownload))]
+    [NotifyPropertyChangedFor(nameof(ActionText))]
+    public partial bool IsUpdateAvailable { get; set; }
 
     /// <summary>
     ///     Gets or sets the fraction of this model's download that has completed, from
@@ -67,12 +83,20 @@ public sealed partial class ModelListItemViewModel : ObservableObject
     ///     Gets a value indicating whether a download may be started for this model right now.
     /// </summary>
     /// <remarks>
-    ///     A model that is already installed or already downloading must not be re-requested; a
-    ///     previously failed one must be, since retrying is the natural user response to a
-    ///     transient network failure.
+    ///     A model that is already installed and up to date, or already downloading, must not be
+    ///     re-requested; a previously failed one must be, since retrying is the natural user
+    ///     response to a transient network failure; an installed model with an update available
+    ///     may be requested again to update it.
     /// </remarks>
     public bool CanDownload =>
-        State is SpeechModelState.NotDownloaded or SpeechModelState.FailedOrCorrupt;
+        State is SpeechModelState.NotDownloaded or SpeechModelState.FailedOrCorrupt
+        || (State == SpeechModelState.Downloaded && IsUpdateAvailable);
+
+    /// <summary>
+    ///     Gets the caption of the row's download button: <c>Update</c> for an installed model
+    ///     with an update available, otherwise <c>Download</c>.
+    /// </summary>
+    public string ActionText => State == SpeechModelState.Downloaded && IsUpdateAvailable ? "Update" : "Download";
 
     /// <summary>
     ///     Gets a value indicating whether a download is currently in flight for this model.
@@ -85,8 +109,8 @@ public sealed partial class ModelListItemViewModel : ObservableObject
     public string StatusText => State switch
     {
         SpeechModelState.NotDownloaded => "Not downloaded",
-        SpeechModelState.Downloading => "Downloading",
-        SpeechModelState.Downloaded => "Installed",
+        SpeechModelState.Downloading => IsUpdateAvailable ? "Updating" : "Downloading",
+        SpeechModelState.Downloaded => IsUpdateAvailable ? "Installed (update available)" : "Installed",
         SpeechModelState.FailedOrCorrupt => "Failed or corrupt",
         _ => State.ToString(),
     };
@@ -110,5 +134,6 @@ public sealed partial class ModelListItemViewModel : ObservableObject
         DisplayName = descriptor.DisplayName;
         Role = descriptor.Role;
         State = descriptor.State;
+        IsUpdateAvailable = descriptor.IsUpdateAvailable;
     }
 }

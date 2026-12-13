@@ -1523,4 +1523,124 @@ public class ModelCatalogViewModelTests
         // Assert
         Assert.Equal("model-a", viewModel.SelectedModel?.Id);
     }
+
+    /// <summary>
+    ///     Proves that downloading a model with an update available upgrades it and clears the flag.
+    /// </summary>
+    [Fact]
+    public async Task ModelCatalogViewModel_DownloadAsync_UpdateAvailableModel_DownloadsAndClearsFlag()
+    {
+        // Arrange: an installed model with an update available; the download succeeds
+        var service = Service(FakeSpeechModel.Descriptor("model-a", SpeechModelState.Downloaded, isUpdateAvailable: true));
+        service
+            .DownloadAsync("model-a", Arg.Any<IProgress<SpeechModelDownloadProgress>?>(), Arg.Any<CancellationToken>())
+            .Returns(new SpeechModelDownloadResult(SpeechModelDownloadOutcome.Installed));
+        var viewModel = new ModelCatalogViewModel(service);
+        var row = viewModel.Models[0];
+
+        // Act
+        await viewModel.DownloadAsync(row, TestContext.Current.CancellationToken);
+
+        // Assert: the seam was asked to download, and the row is installed and up to date
+        await service.Received(1).DownloadAsync(
+            "model-a", Arg.Any<IProgress<SpeechModelDownloadProgress>?>(), Arg.Any<CancellationToken>());
+        Assert.Equal(SpeechModelState.Downloaded, row.State);
+        Assert.False(row.IsUpdateAvailable);
+        Assert.False(row.CanDownload);
+        Assert.Null(row.FailureMessage);
+    }
+
+    /// <summary>
+    ///     Proves that a failed update leaves the still-installed row usable with its update
+    ///     still offered and an explanatory message, rather than marking it failed.
+    /// </summary>
+    [Fact]
+    public async Task ModelCatalogViewModel_DownloadAsync_UpdateFails_RestoresInstalledWithUpdateAvailableAndMessage()
+    {
+        // Arrange: an installed model with an update available; the download is blocked
+        var service = Service(FakeSpeechModel.Descriptor("model-a", SpeechModelState.Downloaded, isUpdateAvailable: true));
+        service
+            .DownloadAsync("model-a", Arg.Any<IProgress<SpeechModelDownloadProgress>?>(), Arg.Any<CancellationToken>())
+            .Returns(new SpeechModelDownloadResult(
+                SpeechModelDownloadOutcome.NetworkBlocked,
+                new InvalidOperationException("No network.")));
+        var viewModel = new ModelCatalogViewModel(service);
+        var row = viewModel.Models[0];
+
+        // Act
+        await viewModel.DownloadAsync(row, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(SpeechModelState.Downloaded, row.State);
+        Assert.True(row.IsUpdateAvailable);
+        Assert.True(row.CanDownload);
+        Assert.Contains("still usable", row.FailureMessage);
+    }
+
+    /// <summary>
+    ///     Proves that an unexpected seam fault during an update also restores the installed row.
+    /// </summary>
+    [Fact]
+    public async Task ModelCatalogViewModel_DownloadAsync_UpdateSeamThrows_RestoresInstalledWithUpdateAvailable()
+    {
+        // Arrange
+        var service = Service(FakeSpeechModel.Descriptor("model-a", SpeechModelState.Downloaded, isUpdateAvailable: true));
+        service
+            .DownloadAsync("model-a", Arg.Any<IProgress<SpeechModelDownloadProgress>?>(), Arg.Any<CancellationToken>())
+            .ThrowsAsync(new InvalidOperationException("Catalog exploded."));
+        var viewModel = new ModelCatalogViewModel(service);
+        var row = viewModel.Models[0];
+
+        // Act
+        await viewModel.DownloadAsync(row, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(SpeechModelState.Downloaded, row.State);
+        Assert.True(row.IsUpdateAvailable);
+        Assert.Contains("Catalog exploded.", row.FailureMessage);
+    }
+
+    /// <summary>
+    ///     Proves that a canceled update restores the installed row with the update still offered,
+    ///     never reporting the model as not downloaded.
+    /// </summary>
+    [Fact]
+    public async Task ModelCatalogViewModel_DownloadAsync_UpdateCanceled_RestoresInstalledWithUpdateAvailable()
+    {
+        // Arrange
+        var service = Service(FakeSpeechModel.Descriptor("model-a", SpeechModelState.Downloaded, isUpdateAvailable: true));
+        service
+            .DownloadAsync("model-a", Arg.Any<IProgress<SpeechModelDownloadProgress>?>(), Arg.Any<CancellationToken>())
+            .ThrowsAsync(new OperationCanceledException());
+        var viewModel = new ModelCatalogViewModel(service);
+        var row = viewModel.Models[0];
+
+        // Act
+        await viewModel.DownloadAsync(row, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(SpeechModelState.Downloaded, row.State);
+        Assert.True(row.IsUpdateAvailable);
+        Assert.Contains("canceled", row.FailureMessage);
+    }
+
+    /// <summary>
+    ///     Proves that a refresh carries a descriptor's update-available flag into the rebuilt rows.
+    /// </summary>
+    [Fact]
+    public async Task ModelCatalogViewModel_RefreshAsync_UpdateAvailableDescriptor_FlagsRow()
+    {
+        // Arrange: a catalog that first reports an up-to-date install, then one with an update
+        var service = SequencedService(
+            [FakeSpeechModel.Descriptor("model-a", SpeechModelState.Downloaded)],
+            [FakeSpeechModel.Descriptor("model-a", SpeechModelState.Downloaded, isUpdateAvailable: true)]);
+        var viewModel = new ModelCatalogViewModel(service);
+        Assert.False(viewModel.Models[0].IsUpdateAvailable);
+
+        // Act
+        await viewModel.RefreshAsync();
+
+        // Assert
+        Assert.True(viewModel.Models[0].IsUpdateAvailable);
+    }
 }
