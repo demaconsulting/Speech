@@ -1380,7 +1380,9 @@ first number has 4 digits (`2026.12.07`) never reaches this test: it is a versio
    where the letter is an initial (`Henry V. Smith`); a person's name that is not on the list (`Malcolm X`) -> letters.
 3. A head word or series name (L-10, L-16: `Chapter`, `Class`, `Rocky`, `Apollo`, `Saturn`, `Mark`, a letter code such
    as `AR-`) before a valid numeral, in any case, not a lone C, D, L or M -> cardinal (I-41); after `Super Bowl` every
-   valid numeral is a number, a lone L or C too (`Super Bowl L` "Super Bowl fifty", R33).
+   valid numeral is a number, a lone L or C too (`Super Bowl L` "Super Bowl fifty", R33). A lone `I` after a head word
+   written in lower case is the pronoun (`the second act I should`), not a numeral: R7 reads only clear contexts
+   (T-09.8 keeps it as the word).
 4. After a letter-digit code -> a number with a spoken dash (I-23, I-41); a single letter or `XL` stays letters.
 5. After a code the numeral is a number in any case (`SCP-045-iv`); an elided numeral after `and` follows the numeral
    before it (`World War I and II`). `the`, a numeral and a time noun or event noun (`century`, `Games`, `Corps`) ->

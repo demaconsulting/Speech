@@ -998,6 +998,20 @@ internal static class DecisionTable
         && index + 1 < cue.Count && cue[index + 1].Shape == PieceShape.Word && char.IsLower(cue.Text[cue[index + 1].Start]);
 
     /// <summary>
+    ///     Tells whether a piece follows a head word written in lower case (<c>act</c>, <c>chapter</c>), which is no clear Roman context for a lone <c>I</c>: the pronoun is more likely.
+    ///     The events that take every numeral (<c>world war I</c>) are not heads in this sense.
+    /// </summary>
+    /// <param name="cue">The context of the pass.</param>
+    /// <param name="index">The index of the piece.</param>
+    /// <param name="context">The Roman context the piece stands in.</param>
+    /// <returns><see langword="true"/> for a piece after a lower-case head word.</returns>
+    private static bool IsPronounAfterLowerCaseHead(CueContext cue, int index, RomanContextKind? context)
+    {
+        var previous = cue.Previous(index);
+        return context == RomanContextKind.Head && previous >= 0 && !cue.IsExact(CueGroup.EventHead, previous) && char.IsLower(cue.Text[cue[previous].Start]);
+    }
+
+    /// <summary>
     ///     T-09 Roman numerals: size, regnal, head word, code, era, <c>WWI</c>, letters (I-41, I-42, I-49, I-65).
     /// </summary>
     /// <param name="cue">The context of the pass.</param>
@@ -1022,8 +1036,9 @@ internal static class DecisionTable
                 : Say("I-65", "T-09.1", NormalizationKind.Initialism, piece.Start, piece.Length, Verbalizers.Letters(letters));
         }
 
-        // T-09.8 A lone I after a name suffix and its period with a lower-case word after it is the pronoun that opens the next sentence (Joe Smith Sr. I agree), no regnal numeral
-        if (lone && letters[0] == 'I' && IsPronounAfterSuffix(cue, index))
+        // T-09.8 A lone I after a name suffix and its period with a lower-case word after it is the pronoun that opens the next sentence (Joe Smith Sr. I agree), no regnal numeral;
+        // after a lower-case head word it is the pronoun too, since only a clear context reads a numeral (R7): "the second act I should" is no Act one
+        if (lone && letters[0] == 'I' && (IsPronounAfterSuffix(cue, index) || IsPronounAfterLowerCaseHead(cue, index, context)))
         {
             return AbbreviationOrWord(cue, index);
         }
