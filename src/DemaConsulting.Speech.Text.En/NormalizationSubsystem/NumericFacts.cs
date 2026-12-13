@@ -405,7 +405,7 @@ internal static class NumericFacts
         }
 
         var word = cue.Word(next);
-        if (cue.Data.TryGetZone(word, out var zone) && zone.Kind == ZoneKind.Meridiem)
+        if (cue.Data.TryGetZone(word, ZoneKind.Meridiem, out _))
         {
             return true;
         }
@@ -1169,8 +1169,7 @@ internal static class NumericFacts
     /// <param name="index">The index of the word piece.</param>
     /// <returns><see langword="true"/> for <c>May 5</c>, <c>5 Mar</c> and <c>Dec 25th</c>.</returns>
     internal static bool IsMonthBesideDay(CueContext cue, int index) =>
-        cue.Data.TryGetCalendar(cue.Word(index), out var entry)
-        && entry.Kind == CalendarKind.Month
+        IsMonthName(cue, cue.Word(index))
         && (IsDayNumber(cue, DayAfterMonth(cue, index)) || IsDayNumber(cue, cue.Previous(index)) || IsMonthBeforeNumber(cue, index, DayAfterMonth(cue, index)));
 
     /// <summary>
@@ -1236,7 +1235,7 @@ internal static class NumericFacts
         var next = index + 1;
         var day = DayOf(cue, index);
         return cue[index].PrefixLength == 0 && day is >= 1 and <= 31 && next < cue.Count && cue[next].Shape is PieceShape.Word or PieceShape.Capitals
-            && !cue.StartsSentence(next) && cue.Data.TryGetCalendar(cue.Word(next), out var entry) && entry.Kind == CalendarKind.Month;
+            && !cue.StartsSentence(next) && IsMonthName(cue, cue.Word(next));
     }
 
     /// <summary>

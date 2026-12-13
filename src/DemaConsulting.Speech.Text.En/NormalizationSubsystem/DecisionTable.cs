@@ -451,9 +451,17 @@ internal static class DecisionTable
         }
 
         // T-03.6 A date shape with no readable date (a year group that starts with 0) is read as numbers by T-00.4, so it falls through to a version
-        var date = IsDateShaped(cue, index) ? NumericDate(cue, index) : default;
+        var date = DateOf(cue, index);
         return date.Changes ? date : Spoken(piece, "I-19", "T-03.6", sign + TechnicalReadings.Version(groups, " point "));
     }
+
+    /// <summary>
+    ///     Reads three digit groups as a date by the test T-00 when the piece has the shape of a date.
+    /// </summary>
+    /// <param name="cue">The context of the pass.</param>
+    /// <param name="index">The index of the dotted or dashed piece.</param>
+    /// <returns>The reading of T-00, or one that changes nothing when the piece is no date shape.</returns>
+    private static Reading DateOf(CueContext cue, int index) => IsDateShaped(cue, index) ? NumericDate(cue, index) : default;
 
     /// <summary>
     ///     T-04 Dashed digit groups (<c>-</c>, en dash): date, identifier, phone, SSN and ISBN, list, score, range, minus (I-21, I-22, I-25, I-34, I-36, I-44).
@@ -472,7 +480,7 @@ internal static class DecisionTable
         var prefix = numeric.Prefix;
         var groups = numeric.Body.Split(DashSeparators);
         var shape = TechnicalReadings.ShapeOf(groups);
-        var date = IsDateShaped(cue, index) ? NumericDate(cue, index) : default;
+        var date = DateOf(cue, index);
         var contiguous = cue.PreviousIs(CueGroup.Contiguous, index);
 
         // T-04.1 Three groups that pass the date test T-00 (yyyy-mm-dd, mm-dd-yyyy, dd-mm-yyyy): a date (I-25). Deviation: a shape with no
@@ -782,6 +790,10 @@ internal static class DecisionTable
     private static Reading TimesAndExponents(CueContext cue, int index)
     {
         var piece = cue[index];
+
+        // T-07.1 x or × before a power of ten (3 × 10^8) - read by Multiply: ReadsAsTimes sees the power after the sign and says "times" (T-07.6)
+        // T-07.2 A digit glued to x in an equation (2x + 3, y = 2x) - not implemented: the glued x reads "times" by T-07.5, a known deviation (ex-006775)
+        // T-07.3 x between two numbers of a spaced calculation with a = after it (3 x 4 = 12) - read by Multiply: ReadsAsTimes sees the operator after the pair (T-07.6)
         if (piece.Shape is PieceShape.Word or PieceShape.Symbol)
         {
             return Multiply(cue, index);
@@ -960,6 +972,8 @@ internal static class DecisionTable
             return Spoken(piece, "I-40", "T-08.8", sign + Verbalizers.Ordinal(digits));
         }
 
+        // T-08.9 All-capital US and the other ambiguous capital words (L-15) - read by group T-10 (T-10.1 inside a shouted run, T-10.7 and T-10.8 on the acronym list): a word piece never reaches this group
+
         // T-08.default A whole number and one to three capital letters is an identifier and its letters (12B); anything else stays as written (I-23)
         if (IsLetteredIdentifier(sign, number, suffix) && (suffix.Length == 1 || suffix.All(char.IsAsciiLetterUpper)))
         {
@@ -1044,6 +1058,8 @@ internal static class DecisionTable
         {
             return Say("I-07", "T-12.1", NormalizationKind.Number, piece.Start, piece.Length, WordReadings.RomanWords(value, regnal: false));
         }
+
+        // T-09.6 After a year cue or inside from ... to; "in Roman numerals" - read by T-09.7 below (a valid plain numeral is a number, any other stays letters by T-09.8)
 
         // T-09.7 A valid numeral that no context decided and that is no word or initialism (II, XIV, MMXXVI) is a number; 1900 to 2099 is a year
         if (valid && WordReadings.IsPlainNumeral(cue, letters))
@@ -1198,11 +1214,14 @@ internal static class DecisionTable
             return DialectReadings.Hyphenated(cue, index);
         }
 
+        // T-11.2 Inside a URL, path, file name or flag - read by T-14.2 and T-14.3 (Dialect): such a piece never reaches this group
         // T-11.3 A standalone -- is "dash dash" (---: three)
         if (piece.Length >= 2)
         {
             return Say("I-57", "T-11.3", NormalizationKind.Symbol, piece.Start, piece.Length, string.Join(' ', Enumerable.Repeat("dash", piece.Length)));
         }
+
+        // T-11.4 A doubled hyphen inside a code - not implemented: pre--SCP keeps both hyphens, a known deviation (ex-002738, ex-002898)
 
         // T-12.1 A lone hyphen at the start of a line is a bullet and silent (R39); between two numbers it says "minus" (I-44)
         if (StartsLine(cue, index))
@@ -1258,6 +1277,7 @@ internal static class DecisionTable
             return Say(hash ? "I-54" : "I-53", hash ? "T-12.1" : "T-12.default", NormalizationKind.Symbol, piece.Start, piece.Length, glued);
         }
 
+        // T-12.2 A mark that is itself named in the sentence (a legend, "the $ sign") - read by OperatorContext, which picks the full-name row of the symbol table when a naming noun follows
         // T-12.3 An emoticon on L-21 is its word; one that is not listed is left; an emoji is silent (I-05)
         if (piece.Shape == PieceShape.Emoticon)
         {
@@ -1378,7 +1398,8 @@ internal static class DecisionTable
             return NumericReadings.DayFirstDate(cue, index);
         }
 
-        // The month word only reads as a date with a day number after it (and a touching period of an abbreviation between them)
+        // T-13.4 Mar., Sun. or May after "the", "not" or a pronoun, or a period-less month with no day or year, is the word - read here and by GroupOf: the month word only reads as a date
+        // with a day number after it (and a touching period of an abbreviation between them), any other month word is spoken by T-10
         var day = DayAfterMonth(cue, index);
         if (day < 0 || !(IsDayNumber(cue, day) || IsMonthBeforeNumber(cue, index, day)))
         {
@@ -1464,7 +1485,7 @@ internal static class DecisionTable
             return DialectReadings.MarkSpans(piece, lead, trail, named.Words, named.Idea, named.Rule);
         }
 
-        // T-14.6 A dot run or a leading dot before capitals (...said, .TONIGHT...Clear) is punctuation, not "dot": left as written
+        // T-14.default A dot run or a leading dot before capitals (...said, .TONIGHT...Clear) is punctuation, not "dot": left as written
         if (IsDottedProse(piece.Shape, data, inner))
         {
             return Default(cue, index, "T-14.default");
@@ -1522,7 +1543,7 @@ internal static class DecisionTable
         // A word inside backticks is code: a listed word or an unpronounceable run is read by the code dialect (`dotnet`, `ls`)
         words ??= DialectReadings.BacktickWord(data, text, inner);
 
-        // T-14.5 Default: prose, left as written; marks around the word are dropped either way
+        // T-14.default Prose, left as written; marks around the word are dropped either way
         if ((words is null || words == inner) && lead + trail == 0)
         {
             return Default(cue, index, "T-14.default");
@@ -1546,6 +1567,7 @@ internal static class DecisionTable
         var piece = cue[index];
         var text = cue.Word(index);
 
+        // T-15.1 A $n shell argument - not implemented: the glued dollar sign reads as currency, a known deviation (ex-006817, ex-008865, ex-008866)
         // T-15.default A vulgar fraction glyph or fraction slash, alone or after a whole number: the fraction (I-33); a glyph before a cup or spoon says "of a" (the labels)
         if (piece.Shape is PieceShape.Symbol or PieceShape.Mixed)
         {
@@ -1846,8 +1868,8 @@ internal static class DecisionTable
         ArgumentNullException.ThrowIfNull(cue);
         var piece = cue[index];
 
-        // T-18.1 to T-18.4 An established name as listed; otherwise the pieces split at the capitals: a known word, an acronym of the
-        // lists or a proper-name piece; T-18.5 any other piece is spelled letter by letter
+        // T-18.1 An established name as listed; T-18.2 otherwise the word is split before every capital that follows a lowercase letter or digit - read by CamelWords, whose pieces
+        // carry T-18.3 (a known word or a listed form), T-18.4 (a proper-name piece) or T-18.5 (any other piece spelled letter by letter)
         if (DialectReadings.CamelWords(cue.Data, cue.Word(index)) is { } camel)
         {
             return Say("I-49", camel.Rule, NormalizationKind.Initialism, piece.Start, piece.Length, camel.Spoken);

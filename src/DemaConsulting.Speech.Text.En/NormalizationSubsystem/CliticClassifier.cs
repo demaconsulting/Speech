@@ -7,7 +7,7 @@ namespace DemaConsulting.Speech.Text.En.NormalizationSubsystem;
 /// <remarks>
 ///     <para>
 ///     The catalog of ideas has no idea for clitics (it only says contractions stay as written), but
-///     <see cref="CliticKind"/> is part of the public analysis, so the lexical classification of the old normalizer lives on
+///     <see cref="CliticKind"/> is part of the public analysis, so the lexical classification of clitics lives
 ///     here as a small unit of its own. It never changes the spoken text and is lexical only: a clitic is recognized by
 ///     its spelling, and an <c>'s</c> or <c>'d</c> is decided by the host word before it and the word after it, never by a
 ///     part-of-speech tag. A token that a user directive handles is not classified (the directive wins over every rule).

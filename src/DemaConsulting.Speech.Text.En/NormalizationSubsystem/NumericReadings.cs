@@ -31,7 +31,7 @@ internal static class NumericReadings
     /// <param name="digits">Four ASCII digits.</param>
     /// <returns><see langword="true"/> for a valid hour and minute.</returns>
     internal static bool IsMilitaryTime(ReadOnlySpan<char> digits) =>
-        digits.Length == 4 && ParseSmall(digits[..2]) <= 24 && digits[2] <= '5';
+        digits.Length == 4 && Verbalizers.ParseSmall(digits[..2]) <= 24 && digits[2] <= '5';
 
     /// <summary>
     ///     Reads a military time (I-26, R6): <c>0000</c> is midnight, a round hour is "hundred", otherwise the hour and minute as
@@ -58,7 +58,7 @@ internal static class NumericReadings
     /// <returns>The words.</returns>
     internal static string CompactClock(ReadOnlySpan<char> digits)
     {
-        var hour = Verbalizers.Cardinal(ParseSmall(digits[..^2]));
+        var hour = Verbalizers.Cardinal(Verbalizers.ParseSmall(digits[..^2]));
         var minute = digits[^2..];
         return minute.SequenceEqual("00") ? hour : hour + " " + Verbalizers.Year(minute);
     }
@@ -78,7 +78,7 @@ internal static class NumericReadings
             return hourWords + " " + Verbalizers.Year(minute);
         }
 
-        return hourWords + (ParseSmall(hour) <= 12 ? " o'clock" : " hundred");
+        return hourWords + (Verbalizers.ParseSmall(hour) <= 12 ? " o'clock" : " hundred");
     }
 
     /// <summary>
@@ -117,7 +117,7 @@ internal static class NumericReadings
     /// <param name="right">The digits of the second group.</param>
     /// <returns><see langword="true"/> for a year and a larger shorthand end.</returns>
     internal static bool IsShorthandYearEnd(ReadOnlySpan<char> left, ReadOnlySpan<char> right) =>
-        left.Length == 4 && (left[0] is '1' or '2') && right.Length is 1 or 2 && ParseSmall(right) > ParseSmall(left[^right.Length..]);
+        left.Length == 4 && (left[0] is '1' or '2') && right.Length is 1 or 2 && Verbalizers.ParseSmall(right) > Verbalizers.ParseSmall(left[^right.Length..]);
 
     /// <summary>
     ///     Tells whether a pair of numbers with no cue is a range (T-04.9, I-12): neither has a leading zero, the left has at most four
@@ -231,8 +231,8 @@ internal static class NumericReadings
             return Value(numerator) + " over " + Value(denominator);
         }
 
-        var top = ParseSmall(numerator);
-        var bottom = ParseSmall(denominator);
+        var top = Verbalizers.ParseSmall(numerator);
+        var bottom = Verbalizers.ParseSmall(denominator);
         if (bottom > 0 && (top == 0 || (top >= 20 && bottom >= 32)) && data.TryGetDenominator(bottom, out var name))
         {
             return Verbalizers.Cardinal(top) + " " + (top == 1 ? name.Singular : name.Plural);
@@ -446,13 +446,16 @@ internal static class NumericReadings
             .Where(part => !IsZero(part.Digits))
             .Select(part => Counted(part.Digits, part.Unit))
             .ToList();
-        return parts.Count switch
-        {
-            0 => "zero seconds",
-            1 => parts[0],
-            _ => string.Join(", ", parts.Take(parts.Count - 1)) + " and " + parts[^1],
-        };
+        return parts.Count == 0 ? "zero seconds" : JoinWithAnd(parts);
     }
+
+    /// <summary>
+    ///     Joins counted units into a list: the units separated by commas, the last joined by "and" (<c>one hour, two minutes and three seconds</c>).
+    /// </summary>
+    /// <param name="parts">The words of each unit; at least one.</param>
+    /// <returns>The words.</returns>
+    private static string JoinWithAnd(List<string> parts) =>
+        parts.Count == 1 ? parts[0] : string.Join(", ", parts.Take(parts.Count - 1)) + " and " + parts[^1];
 
     /// <summary>
     ///     Reads a caret power (I-44, R30): <c>x^2</c> "squared", <c>^3</c> "cubed", any other exponent "to the" and an ordinal.
@@ -529,13 +532,6 @@ internal static class NumericReadings
     /// <param name="group">The digits.</param>
     /// <returns><see langword="true"/> for <c>01</c> and <c>007</c>, not for <c>0</c>.</returns>
     private static bool HasLeadingZero(ReadOnlySpan<char> group) => group.Length > 1 && group[0] == '0';
-
-    /// <summary>
-    ///     Parses at most four ASCII digits.
-    /// </summary>
-    /// <param name="digits">One to four ASCII digits.</param>
-    /// <returns>The value.</returns>
-    private static int ParseSmall(ReadOnlySpan<char> digits) => int.Parse(digits, NumberStyles.None, CultureInfo.InvariantCulture);
 
     // ---- Dates and times: the words of a rule's reading -------------------------------------------------------------------
 
@@ -761,7 +757,7 @@ internal static class NumericReadings
             return false;
         }
 
-        reading = Spoken(cue[index], "I-27", "T-08.0", string.Join(", ", parts.Take(parts.Count - 1)) + " and " + parts[^1]);
+        reading = Spoken(cue[index], "I-27", "T-08.0", JoinWithAnd(parts));
         return true;
     }
 
@@ -864,7 +860,7 @@ internal static class NumericReadings
             var left = numeric ? Verbalizers.Year(parts[0]) : MonthWord(cue, parts[0]);
             reading = Timed(cue[index], "I-34", "T-04.7", left + " to " + month);
         }
-        else if (next < cue.Count && IsDayNumber(cue, next) && ParseSmall(parts[0]) is >= 1 and <= 31)
+        else if (next < cue.Count && IsDayNumber(cue, next) && Verbalizers.ParseSmall(parts[0]) is >= 1 and <= 31)
         {
             ReadSpan[] spans =
             [
@@ -1076,7 +1072,7 @@ internal static class NumericReadings
         }
 
         var parts = new[] { (Digits: groups[0], Unit: "hour"), (Digits: groups[1], Unit: "minute") }.Where(part => !IsZero(part.Digits)).Select(part => Counted(part.Digits, part.Unit)).Append(spoken).ToList();
-        var words = parts.Count == 1 ? spoken : string.Join(", ", parts.Take(parts.Count - 1)) + " and " + parts[^1];
+        var words = JoinWithAnd(parts);
         return Timed(cue[index], "I-27", "T-06.1", words);
     }
 
@@ -1114,13 +1110,13 @@ internal static class NumericReadings
             return false;
         }
 
-        if (cue.Data.TryGetZone(suffix, out var zone) && zone.Kind == ZoneKind.Meridiem)
+        if (cue.Data.TryGetZone(suffix, ZoneKind.Meridiem, out var zone))
         {
             words = time + " " + zone.Spoken;
         }
-        else if (suffix == "Z")
+        else if (suffix == "Z" && cue.Data.TryGetZone(suffix, ZoneKind.Special, out var zulu))
         {
-            words = time + " Zulu";
+            words = time + " " + zulu.Spoken;
         }
         else if (clock && suffix.Length is >= 2 and <= 4 && suffix.All(char.IsAsciiLetterUpper))
         {
@@ -1178,14 +1174,24 @@ internal static class NumericReadings
         else if (place is not null)
         {
             // A compass name after a period inside a sentence is capitalized: N., W.
-            var compass = last > next && last + 1 < cue.Count ? Verbalizers.CapitalizeFirst(place.Spoken) : place.Spoken;
-            name = (number == "1" ? "degree " : "degrees ") + compass;
+            name = (number == "1" ? "degree " : "degrees ") + CompassName(cue, place, next, last);
         }
 
         ReadSpan[] spans = [new(cue[index].Start, cue[index].Length, amount, NormalizationKind.Number), new(cue[next].Start, cue[last].End - cue[next].Start, name, NormalizationKind.Unit)];
         reading = new Reading(unit is null ? "I-38" : "I-31", "T-08.8", last - index + 1, spans, last > next ? AbbreviationRole.Suffix : null, last > next ? cue[last].End : -1);
         return true;
     }
+
+    /// <summary>
+    ///     Gets the spoken name of a compass letter: capitalized when its period stands inside a sentence (<c>N.</c>, <c>W.</c>).
+    /// </summary>
+    /// <param name="cue">The context of the pass.</param>
+    /// <param name="place">The compass row.</param>
+    /// <param name="letter">The index of the letter piece.</param>
+    /// <param name="last">The index of the last piece of the reading: the letter, or its period.</param>
+    /// <returns>The name.</returns>
+    private static string CompassName(CueContext cue, PlaceInfo place, int letter, int last) =>
+        last > letter && last + 1 < cue.Count ? Verbalizers.CapitalizeFirst(place.Spoken) : place.Spoken;
 
     /// <summary>
     ///     Gets the text of a piece that is a single letter (a unit symbol or a compass point after a number).
@@ -1232,7 +1238,7 @@ internal static class NumericReadings
         }
 
         var last = IsPeriodAfter(cue, next) ? next + 1 : next;
-        var compass = last > next && last + 1 < cue.Count ? Verbalizers.CapitalizeFirst(place.Spoken) : place.Spoken;
+        var compass = CompassName(cue, place, next, last);
         ReadSpan[] spans = [new(cue[index].Start, cue[index].Length, words, NormalizationKind.Unit), new(cue[next].Start, cue[last].End - cue[next].Start, compass, NormalizationKind.Unit)];
         reading = new Reading("I-38", "T-08.8", last - index + 1, spans, last > next ? AbbreviationRole.Suffix : null, last > next ? cue[last].End : -1);
         return true;
@@ -1438,7 +1444,7 @@ internal static class NumericReadings
             return Verbalizers.Letters(symbol);
         }
 
-        return cue.Data.TryGetZone(symbol, out var zone) && zone.Kind == ZoneKind.Meridiem ? zone.Spoken : null;
+        return cue.Data.TryGetZone(symbol, ZoneKind.Meridiem, out var zone) ? zone.Spoken : null;
     }
 
     /// <summary>
@@ -1547,7 +1553,7 @@ internal static class NumericReadings
         var eligible = letter switch
         {
             's' => (dot || nextLetter == 'd') && digits.Length <= 3 && digits[0] != '0' && !cue.PreviousIs(CueGroup.DecadeLead, index),
-            'd' => dot && ParseSmall(digits) is >= 1 and <= 12 && !IsMonthBefore(cue, index),
+            'd' => dot && Verbalizers.ParseSmall(digits) is >= 1 and <= 12 && !IsMonthBefore(cue, index),
             'l' => dot && nextLetter == 's',
             _ => true,
         };
@@ -1565,7 +1571,7 @@ internal static class NumericReadings
         if (letter == 's' && nextLetter == 'd' && cue.Data.TryGetCurrency("d.", out var penny))
         {
             last = next + (IsPeriodAfter(cue, next) ? 1 : 0);
-            var none = ParseSmall(other) == 0;
+            var none = Verbalizers.ParseSmall(other) == 0;
             spans.Add(new ReadSpan(cue[next].Start, cue[last].End - cue[next].Start, none ? string.Empty : "and " + Pence(penny, other), none ? NormalizationKind.Dropped : NormalizationKind.Currency));
         }
 
@@ -1597,7 +1603,7 @@ internal static class NumericReadings
             return "one " + coin.MajorSingular;
         }
 
-        return Verbalizers.Cardinal(digits) + (ParseSmall(digits) < 12 ? string.Empty : " ") + coin.MajorPlural;
+        return Verbalizers.Cardinal(digits) + (Verbalizers.ParseSmall(digits) < 12 ? string.Empty : " ") + coin.MajorPlural;
     }
 
     // ---- Months ------------------------------------------------------------------------------------------------------------
@@ -1628,7 +1634,7 @@ internal static class NumericReadings
     /// </summary>
     internal static string MonthName(CueContext cue, int index)
     {
-        var name = cue.Data.TryGetCalendar(cue.Word(index), out var entry) ? cue.Data.GetMonthName(entry.Number) : cue.Word(index);
+        var name = MonthWord(cue, cue.Word(index));
         return cue[index].Shape == PieceShape.Capitals && index > 0 && cue[index - 1].Shape == PieceShape.Capitals ? name.ToUpperInvariant() : name;
     }
 
@@ -1954,7 +1960,7 @@ internal static class NumericReadings
         var next = index + 1;
         var word = cue.Word(next);
         var first = reading.Spans![0];
-        if (cue.Data.TryGetZone(word, out var zone) && zone.Kind == ZoneKind.Meridiem && cue[next].Shape is PieceShape.Word or PieceShape.Capitals or PieceShape.Roman or PieceShape.DottedLetters)
+        if (cue.Data.TryGetZone(word, ZoneKind.Meridiem, out var zone) && cue[next].Shape is PieceShape.Word or PieceShape.Capitals or PieceShape.Roman or PieceShape.DottedLetters)
         {
             var end = next + (IsPeriodAfter(cue, next) ? 1 : 0);
             return reading with { Pieces = end - index + 1, Spans = SpansAfter(first, cue[next].Start, cue[end].End, zone.Spoken, NormalizationKind.DateTime), Role = end > next ? WordReadings.MeridiemRole(cue, end, AbbreviationRole.Suffix) : null, PeriodEnd = end > next ? cue[end].End : -1 };

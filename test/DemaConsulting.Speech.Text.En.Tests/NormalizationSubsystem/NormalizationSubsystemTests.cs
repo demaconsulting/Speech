@@ -72,9 +72,9 @@ public sealed class NormalizationSubsystemTests
                 failures.Add($"[{row.Id}] ambiguous: expected {row.Ambiguous} but was {aligned.AmbiguousCount}");
             }
 
-            if (aligned.FallbackCount != row.Fallbacks)
+            if (aligned.FallbackCount != 0)
             {
-                failures.Add($"[{row.Id}] fallbacks: expected {row.Fallbacks} but was {aligned.FallbackCount}");
+                failures.Add($"[{row.Id}] fallbacks: expected none but was {aligned.FallbackCount}");
             }
         }
 

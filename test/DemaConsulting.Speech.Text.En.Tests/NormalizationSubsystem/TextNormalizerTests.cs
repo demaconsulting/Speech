@@ -100,7 +100,7 @@ public sealed class TextNormalizerTests
         AssertContract(aligned);
     }
 
-    /// <summary>Proves the spans of the text of issue #128 cannot overlap: the old normalizer threw an ArgumentException on this sentence.</summary>
+    /// <summary>Proves the spans of the text of issue #128 cannot overlap: the sentence once threw an ArgumentException.</summary>
     [Fact]
     public void NormalizationEngine_Normalize_Issue128Sentence_DoesNotThrowAndKeepsSpansDisjoint()
     {

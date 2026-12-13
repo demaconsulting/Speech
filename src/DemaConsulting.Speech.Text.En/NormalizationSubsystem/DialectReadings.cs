@@ -801,7 +801,7 @@ internal static class DialectReadings
     }
 
     /// <summary>Tells whether a word is a time-zone code (<c>UTC</c>, <c>EST</c>).</summary>
-    private static bool IsZoneCode(CueContext cue, string code) => cue.Data.TryGetZone(code, out var zone) && zone.Kind == ZoneKind.Zone;
+    private static bool IsZoneCode(CueContext cue, string code) => cue.Data.TryGetZone(code, ZoneKind.Zone, out _);
 
     /// <summary>
     ///     Reads a part of letters that is no numeral: capitals spelled or as listed, a lone lower-case letter after a digit group a capital
@@ -926,7 +926,7 @@ internal static class DialectReadings
 
         if (WordReadings.IsUpperLetters(run))
         {
-            return run.Length > 1 ? WordReadings.SpellRun(data, run) ?? run : run;
+            return run.Length > 1 ? WordReadings.SpellOrKeep(data, run) : run;
         }
 
         var camel = run.Skip(1).Any(char.IsAsciiLetterUpper);
@@ -1079,7 +1079,7 @@ internal static class DialectReadings
 
         var outer = text[..open];
         var inner = text[(open + 1)..];
-        return (WordReadings.SpellRun(data, outer) ?? outer) + " (" + (WordReadings.SpellRun(data, inner) ?? inner) + ")";
+        return WordReadings.SpellOrKeep(data, outer) + " (" + WordReadings.SpellOrKeep(data, inner) + ")";
     }
 
     /// <summary>
@@ -1145,7 +1145,7 @@ internal static class DialectReadings
             return listed.Mode == AcronymMode.Word ? letters : listed.Spoken;
         }
 
-        return letters.Length > 1 && WordReadings.IsUpperLetters(letters) ? WordReadings.SpellRun(data, letters) ?? letters : letters;
+        return letters.Length > 1 && WordReadings.IsUpperLetters(letters) ? WordReadings.SpellOrKeep(data, letters) : letters;
     }
 
     /// <summary>Reads marks alone or glued to letters (<c>™®</c>, <c>Brand™</c>, <c>A™®B</c>): each mark by its symbol-table name, the letters between them as written; <see langword="null"/> when no mark is in the token or another character is.</summary>
@@ -1201,7 +1201,7 @@ internal static class DialectReadings
             return null;
         }
 
-        return (WordReadings.SpellRun(data, text[..slash]) ?? text[..slash]) + " " + (groups.Length == 1 ? NumericReadings.Value(version) : TechnicalReadings.Version(groups, " point "));
+        return WordReadings.SpellOrKeep(data, text[..slash]) + " " + (groups.Length == 1 ? NumericReadings.Value(version) : TechnicalReadings.Version(groups, " point "));
     }
 
     /// <summary>Reads a hash glued to a word: a hex colour or a directive is "pound", any other word a hashtag (R21).</summary>

@@ -640,7 +640,7 @@ internal static class Verbalizers
     /// </summary>
     /// <param name="digits">The digits.</param>
     /// <returns>The value.</returns>
-    private static int ParseSmall(ReadOnlySpan<char> digits) => int.Parse(digits, NumberStyles.None, CultureInfo.InvariantCulture);
+    internal static int ParseSmall(ReadOnlySpan<char> digits) => int.Parse(digits, NumberStyles.None, CultureInfo.InvariantCulture);
 
     /// <summary>
     ///     Gets the words of the digits one at a time, every zero as <c>zero</c>.

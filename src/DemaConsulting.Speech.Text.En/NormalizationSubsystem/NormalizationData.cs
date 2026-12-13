@@ -116,9 +116,6 @@ internal sealed class NormalizationData
     /// <summary>The full month names, January first.</summary>
     private readonly string[] _monthNames;
 
-    /// <summary>The full weekday names, Monday first.</summary>
-    private readonly string[] _weekdayNames;
-
     /// <summary>The named denominators by value.</summary>
     private readonly FrozenDictionary<int, DenominatorInfo> _denominators;
 
@@ -199,7 +196,9 @@ internal sealed class NormalizationData
         var calendar = ParseCalendar(tables);
         _calendar = calendar.ToFrozenDictionary(c => c.Form, StringComparer.OrdinalIgnoreCase);
         _monthNames = CanonicalNames(calendar, CalendarKind.Month, 12);
-        _weekdayNames = CanonicalNames(calendar, CalendarKind.Weekday, 7);
+
+        // Only the month names are kept; the call refuses a calendar table in which a weekday has no spelling
+        _ = CanonicalNames(calendar, CalendarKind.Weekday, 7);
         _denominators = ParseDenominators(tables).ToFrozenDictionary(d => d.Denominator);
         _romanContexts = ParseRomanContexts(tables).ToFrozenDictionary(r => r.Name, StringComparer.OrdinalIgnoreCase);
         _idioms = ParseFormSpokenKind(tables, "idioms.tsv", (row, spoken) => new IdiomInfo(row[0], spoken, row.Value<IdiomKind>(2)), r => r.Form, StringComparer.Ordinal)
@@ -379,11 +378,12 @@ internal sealed class NormalizationData
     internal bool TryGetSeparator(char separator, SeparatorDialect dialect, [MaybeNullWhen(false)] out string spoken) =>
         _separators.TryGetValue((separator, dialect), out spoken) || _separators.TryGetValue((separator, SeparatorDialect.Any), out spoken);
 
-    /// <summary>Finds a time zone, meridiem or special time word, in every case.</summary>
+    /// <summary>Finds a time zone, meridiem or special time word of one kind, in every case.</summary>
     /// <param name="form">The form as written.</param>
+    /// <param name="kind">The kind the row must have (a form listed with another kind is not found).</param>
     /// <param name="zone">The row.</param>
-    /// <returns><see langword="true"/> when the form is listed.</returns>
-    internal bool TryGetZone(string form, [MaybeNullWhen(false)] out ZoneInfo zone) => _zones.TryGetValue(form, out zone);
+    /// <returns><see langword="true"/> when the form is listed with that kind.</returns>
+    internal bool TryGetZone(string form, ZoneKind kind, [MaybeNullWhen(false)] out ZoneInfo zone) => _zones.TryGetValue(form, out zone) && zone.Kind == kind;
 
     /// <summary>Finds a spelling of a month or weekday, in every case (<c>Sept.</c>, <c>tues</c>).</summary>
     /// <param name="form">The spelling as written, with its period.</param>
@@ -397,13 +397,6 @@ internal sealed class NormalizationData
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="month"/> is not 1 to 12.</exception>
     internal string GetMonthName(int month) =>
         month is >= 1 and <= 12 ? _monthNames[month - 1] : throw new ArgumentOutOfRangeException(nameof(month), month, "The month must be 1 to 12.");
-
-    /// <summary>Gets the full name of a weekday.</summary>
-    /// <param name="weekday">The weekday, 1 for Monday to 7.</param>
-    /// <returns>The name.</returns>
-    /// <exception cref="ArgumentOutOfRangeException"><paramref name="weekday"/> is not 1 to 7.</exception>
-    internal string GetWeekdayName(int weekday) =>
-        weekday is >= 1 and <= 7 ? _weekdayNames[weekday - 1] : throw new ArgumentOutOfRangeException(nameof(weekday), weekday, "The weekday must be 1 to 7.");
 
     /// <summary>Finds a named fraction denominator.</summary>
     /// <param name="denominator">The denominator.</param>

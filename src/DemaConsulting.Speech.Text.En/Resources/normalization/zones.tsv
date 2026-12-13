@@ -8,7 +8,7 @@
 #   spoken  what is said
 #   kind    zone      a time zone code, spelled (EST is E S T); used only right after a clock time
 #           meridiem  a.m. and p.m. spelled (A M, P M), with or without periods
-#           special   Z is Zulu, noon, midnight, o'clock
+#           special   Z is Zulu: a clock time and Z are read "... Zulu"
 # A capital group of three or four letters after a clock time that is not listed here is spelled by the fallback of the
 # acronym rule.
 form	spoken	kind

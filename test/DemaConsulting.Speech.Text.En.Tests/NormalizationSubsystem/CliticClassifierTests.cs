@@ -5,7 +5,7 @@ namespace DemaConsulting.Speech.Text.En.Tests.NormalizationSubsystem;
 
 /// <summary>
 ///     Unit tests for <see cref="CliticClassifier"/>: the lexical classification of the grammatical role of <c>'s</c>,
-///     <c>n't</c>, <c>'ll</c> and the other clitics, ported from the cases of the old normalizer.
+///     <c>n't</c>, <c>'ll</c> and the other clitics.
 /// </summary>
 public sealed class CliticClassifierTests
 {

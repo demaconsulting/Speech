@@ -15,8 +15,7 @@ namespace DemaConsulting.Speech.Text.En.Tests.Fakes;
 /// <param name="Spoken">The text with every normalization applied.</param>
 /// <param name="Sentences">The reconciled sentences, each trimmed, joined by U+00A6.</param>
 /// <param name="Ambiguous">The expected number of ambiguous resolutions.</param>
-/// <param name="Fallbacks">The expected number of numeric fallbacks; 0 for a file without that column.</param>
-internal sealed record NormalizationCase(string Id, string Input, string Spoken, string Sentences, int Ambiguous, int Fallbacks = 0);
+internal sealed record NormalizationCase(string Id, string Input, string Spoken, string Sentences, int Ambiguous);
 
 /// <summary>
 ///     One row of the override golden file: an input text and what the dictionary must make of it.
@@ -49,11 +48,8 @@ internal static class NormalizationHarness
     /// <summary>The separator that joins the sentences in the golden file.</summary>
     private const char SentenceSeparator = '\u00A6';
 
-    /// <summary>The number of tab-separated columns of a golden file without the fallbacks column.</summary>
+    /// <summary>The number of tab-separated columns of a golden file: id, input, spoken, sentences, ambiguous and a note.</summary>
     private const int GoldenColumnCount = 6;
-
-    /// <summary>The number of tab-separated columns of a golden file with the fallbacks column.</summary>
-    private const int GoldenColumnCountWithFallbacks = 7;
 
     /// <summary>
     ///     Replaces every tag placeholder by a space, as the analyzer does before normalizing.
@@ -277,7 +273,7 @@ internal static class NormalizationHarness
     ///     Reads the golden file next to the test assembly.
     /// </summary>
     /// <param name="fileName">The file name inside the <c>TestData</c> folder.</param>
-    /// <returns>The rows in file order; the fallbacks column is optional (0 when the file has six columns).</returns>
+    /// <returns>The rows in file order.</returns>
     /// <exception cref="InvalidDataException">A row is malformed (the message names the line).</exception>
     public static IReadOnlyList<NormalizationCase> ReadCases(string fileName)
     {
@@ -299,9 +295,9 @@ internal static class NormalizationHarness
             if (columnCount == 0)
             {
                 columnCount = columns.Length;
-                if (columnCount is not (GoldenColumnCount or GoldenColumnCountWithFallbacks) || columns[0] != "id")
+                if (columnCount != GoldenColumnCount || columns[0] != "id")
                 {
-                    throw new InvalidDataException($"{fileName} line {lineNumber}: the header must start with 'id' and have {GoldenColumnCount} or {GoldenColumnCountWithFallbacks} columns.");
+                    throw new InvalidDataException($"{fileName} line {lineNumber}: the header must start with 'id' and have {GoldenColumnCount} columns.");
                 }
 
                 continue;
@@ -317,8 +313,7 @@ internal static class NormalizationHarness
                 Unescape(columns[1]),
                 Unescape(columns[2]),
                 Unescape(columns[3]),
-                int.Parse(columns[4], CultureInfo.InvariantCulture),
-                columnCount == GoldenColumnCountWithFallbacks ? int.Parse(columns[5], CultureInfo.InvariantCulture) : 0));
+                int.Parse(columns[4], CultureInfo.InvariantCulture)));
         }
 
         return cases;

@@ -2,7 +2,7 @@
 #
 # Written from scratch by DEMA Consulting and released under the MIT license of this package.
 # The words were collected from the rules of the decision table in data/normalization-examples/IDEAS.md, from the labeled
-# corpus, and (for the grammar-word groups at the end) from the closed word classes of the previous normalizer.
+# corpus, and (for the grammar-word groups at the end) from closed word classes.
 #
 # Format: UTF-8, LF, tab-separated. A line that is empty or starts with '# ' is ignored; the first other line is the header.
 # Columns:

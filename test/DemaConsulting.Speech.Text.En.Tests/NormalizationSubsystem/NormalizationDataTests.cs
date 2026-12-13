@@ -126,7 +126,7 @@ public sealed class NormalizationDataTests
             () => Assert.NotEmpty(data.GetPlaces("OR")),
             () => Assert.True(data.TryGetCodeWord("pdf", out _)),
             () => Assert.True(data.TryGetSeparator('.', SeparatorDialect.Any, out _)),
-            () => Assert.True(data.TryGetZone("UTC", out _)),
+            () => Assert.True(data.TryGetZone("UTC", ZoneKind.Zone, out _)),
             () => Assert.True(data.TryGetCalendar("Jan.", out _)),
             () => Assert.True(data.TryGetDenominator(2, out _)),
             () => Assert.True(data.TryGetRomanContext("Henry", out _)),
@@ -932,9 +932,9 @@ public sealed class NormalizationDataTests
         Assert.Equal(number, entry.Number);
     }
 
-    /// <summary>Proves the full names of months and weekdays are available by number, and a number outside the range is refused.</summary>
+    /// <summary>Proves the full names of months are available by number, and a number outside the range is refused.</summary>
     [Fact]
-    public void NormalizationData_GetMonthName_AndWeekdayName_ReturnFullNames()
+    public void NormalizationData_GetMonthName_ReturnsFullNames()
     {
         // Arrange
         var data = NormalizationData.Default;
@@ -942,10 +942,7 @@ public sealed class NormalizationDataTests
         // Act / Assert
         Assert.Equal("January", data.GetMonthName(1));
         Assert.Equal("December", data.GetMonthName(12));
-        Assert.Equal("Monday", data.GetWeekdayName(1));
-        Assert.Equal("Sunday", data.GetWeekdayName(7));
         Assert.Throws<ArgumentOutOfRangeException>(() => data.GetMonthName(0));
-        Assert.Throws<ArgumentOutOfRangeException>(() => data.GetWeekdayName(8));
     }
 
     /// <summary>Proves the named denominators, with 100 and 1000 included (decision R18).</summary>
@@ -1030,8 +1027,10 @@ public sealed class NormalizationDataTests
         Assert.Equal("for example", latin);
         Assert.True(data.TryGetEmoticon(";)", out var emoticon));
         Assert.Equal("winking face", emoticon);
-        Assert.True(data.TryGetZone("p.m.", out var meridiem));
+        Assert.True(data.TryGetZone("p.m.", ZoneKind.Meridiem, out var meridiem));
         Assert.Equal("P M", meridiem.Spoken);
+        Assert.True(data.TryGetZone("Z", ZoneKind.Special, out var zulu));
+        Assert.Equal("Zulu", zulu.Spoken);
         Assert.True(data.TryGetCodeWord("JSON", out var json));
         Assert.Equal("jay-son", json.Spoken);
         Assert.True(data.TryGetLetterCompound("N/A", out var compound));

@@ -8,7 +8,7 @@
 #   singular     the name for one part (3/4 is three quarters: the numerator is spoken, then the plural name)
 #   plural       the name for several parts
 # A denominator that is not listed is spoken "over" (22/7 is twenty two over seven); a numerator of 20 or more is always
-# spoken "over" (decision R18 and the decision table T-05.9).
+# spoken "over" (decision R18 and the decision table T-05.14).
 denominator	singular	plural
 2	half	halves
 3	third	thirds

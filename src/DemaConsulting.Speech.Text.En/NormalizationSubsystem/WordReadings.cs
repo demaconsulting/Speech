@@ -312,6 +312,14 @@ internal static class WordReadings
     }
 
     /// <summary>
+    ///     Spells an all-capital run like <see cref="SpellRun"/>, or keeps it as written when it stays a word or a single letter.
+    /// </summary>
+    /// <param name="data">The word lists.</param>
+    /// <param name="run">One or more capitals.</param>
+    /// <returns>The spoken words, or <paramref name="run"/> itself.</returns>
+    internal static string SpellOrKeep(NormalizationData data, string run) => SpellRun(data, run) ?? run;
+
+    /// <summary>
     ///     Applies the fallback test of I-49 to an unlisted all-capital token: two letters, no vowel or a run of three consonants is
     ///     spelled; a longer word with a vowel stays a word.
     /// </summary>
@@ -495,7 +503,7 @@ internal static class WordReadings
 
         // A weekday before a month (Sun. Mar. 5) is part of the date: its period never ends a sentence
         var next = WordAfter(cue, index + 2);
-        var beforeMonth = entry.Kind == CalendarKind.Weekday && next >= 0 && cue.Data.TryGetCalendar(cue.Word(next), out var following) && following.Kind == CalendarKind.Month;
+        var beforeMonth = entry.Kind == CalendarKind.Weekday && next >= 0 && NumericFacts.IsMonthName(cue, cue.Word(next));
         reading = Abbreviation(cue, index, true, "I-46", "T-10.6", entry.Canonical, beforeMonth ? AbbreviationRole.Prefix : AbbreviationRole.Suffix);
         return true;
     }
@@ -535,7 +543,7 @@ internal static class WordReadings
             return false;
         }
 
-        if (!char.IsAsciiDigit(cue.Text[cue[next].Start]) && !(cue.Data.TryGetCalendar(cue.Word(next), out var month) && month.Kind == CalendarKind.Month))
+        if (!char.IsAsciiDigit(cue.Text[cue[next].Start]) && !NumericFacts.IsMonthName(cue, cue.Word(next)))
         {
             return false;
         }
@@ -785,7 +793,7 @@ internal static class WordReadings
     {
         var next = WordAfter(cue, periodIndex + 1);
         var word = next >= 0 ? cue.Word(next) : string.Empty;
-        var zone = cue.Data.TryGetZone(word, out var listed) && listed.Kind == ZoneKind.Zone;
+        var zone = cue.Data.TryGetZone(word, ZoneKind.Zone, out _);
         var continues = next >= 0 && (cue.Data.TryGetCalendar(word, out _) || zone || (word.Length == 2 && IsUpperLetters(word) && !(cue.Data.TryGetAcronym(word, out var acronym) && acronym.Ambiguous)));
         return continues ? AbbreviationRole.Prefix : otherwise;
     }
@@ -822,7 +830,7 @@ internal static class WordReadings
         reading = default;
         var word = cue.Word(index);
         var absorb = PeriodEnd(cue, index) >= 0;
-        if (cue.Data.TryGetZone(word, out var zone) && zone.Kind == ZoneKind.Meridiem)
+        if (cue.Data.TryGetZone(word, ZoneKind.Meridiem, out var zone))
         {
             reading = Abbreviation(cue, index, absorb, "I-49", "T-10.8", zone.Spoken, absorb ? MeridiemRole(cue, index + 1, AbbreviationRole.Free) : AbbreviationRole.Free, NormalizationKind.Initialism);
             return true;
@@ -889,7 +897,7 @@ internal static class WordReadings
         }
 
         var connector = Connector(separator, allCaps, allLetters);
-        var spoken = string.Join(connector, parts.Select(part => IsUpperLetters(part) ? SpellRun(cue.Data, part) ?? part : part));
+        var spoken = string.Join(connector, parts.Select(part => IsUpperLetters(part) ? SpellOrKeep(cue.Data, part) : part));
         reading = Reading.Say("I-50", "T-14.5", NormalizationKind.Symbol, piece.Start, piece.Length, spoken + possessive);
         return true;
     }
@@ -1094,7 +1102,7 @@ internal static class WordReadings
         var previous = cue.Previous(index);
         var previousDigit = previous >= 0 && char.IsAsciiDigit(cue.Text[cue[previous].Start]);
         var nextCap = next >= 0 && char.IsUpper(cue.Text[cue[next].Start]);
-        var nextDate = guards.HasFlag(AbbreviationGuards.NextDate) && (nextDigit || (next >= 0 && cue.Data.TryGetCalendar(cue.Word(next), out var entry) && entry.Kind == CalendarKind.Month));
+        var nextDate = guards.HasFlag(AbbreviationGuards.NextDate) && (nextDigit || (next >= 0 && NumericFacts.IsMonthName(cue, cue.Word(next))));
         return Holds(guards, AbbreviationGuards.NextCap, nextCap)
             && Holds(guards, AbbreviationGuards.NextDigit, nextDigit)
             && Holds(guards, AbbreviationGuards.NextNumber, nextNumber)

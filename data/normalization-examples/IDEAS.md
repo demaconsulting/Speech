@@ -649,7 +649,7 @@ matches decides, and the last rule of every group is the default.
   - ex-006252: `Take a 1/2-hour walk after lunch.` -> `Take a one half hour walk after lunch.`
   - ex-006473: `The pie was split 1/2 and 1/2.` -> `The pie was split one half and one half.`
 - **Known exceptions** (1 row labeled against the rule or an open decision):
-  - ex-002376: T-05.8 says numerator 20 or more reads over; label names it
+  - ex-002376: T-05.14 says numerator 20 or more reads over; label names it
 
 ### I-34 Range
 
@@ -1298,22 +1298,30 @@ first number has 4 digits (`2026.12.07`) never reaches this test: it is a versio
 
 ### T-05 Slash between numbers (`/`)
 
-1. An idiom on L-17 with 2 or 3 groups (`24/7`, `24/7/365`, `9/11` after `the`, `since`, `after`, `post-`) -> the
-   numbers, no connector (I-37).
+1. An idiom on L-17 with 2 or 3 groups (`24/7`, `50/50`, `24/7/365`) -> the numbers, no connector (I-37).
 2. Three groups -> the date test T-00 (month first, then day first; also Feb 30) -> date (I-25); no valid order ->
    numbers with "slash" (I-66).
 3. A date cue before (`on`, `due`, `starts`, `by`, `moved to`, `set for`, `meet`, `birthday`, `anniversary`, a weekday,
    a clock time, `@ time`) -> date (I-25) when the month and day are valid, otherwise numbers with "slash" (I-66).
 4. A price cue and a shilling shape (`2/6`) -> old money (I-29).
-5. `of the` right after the pair, or a unit, container or adjective (`full`) after it -> fraction (I-33).
-6. A rating or test cue (`rated`, `give`, `would recommend`, `quiz`, `tests`, `passed`), or a capacity or usage pair
-   with a unit (`31.2/32 GB`, `4.5/5`) -> "out of" (I-37).
-7. A ratio, odds or scale cue (`ratio`, `mix`, `scale`, `odds`, `favorite`, `long shot`, `pays`) -> "to" (I-35); a score
-   cue (L-10: `won`, `lost`, `beat`, `led`, `went`) -> score "to" (I-36).
-8. A counter noun (page, step, file, slide, epoch) -> "of" (I-37); a blood pressure noun (`BP`, `pressure`, `mmHg`), or
-   two numbers of 2 to 3 digits with no other cue, the first larger, both at least 40 (`140/90`) -> "over" (I-37).
-9. Default -> fraction (I-33), a leading-zero numerator by its value: by name when the denominator is on L-14 and the
-   numerator is below 20, otherwise "over".
+5. A counter or identifier head before, or a counter noun after (page, step, file, slide, epoch: `Slide 3/10`) ->
+   "of" (I-37). This beats the fraction rule 8, so `Part 2/3 of the series` is "two of three".
+6. A rating, test or score word within three words before (`rated`, `give`, `would recommend`, `quiz`, `tests`,
+   `passed`: `she passed 0/5 of the tests`) -> "out of" (I-37). This beats the fraction rule 8.
+7. A blood pressure noun before (`BP`, `pressure`, `mmHg`) -> "over", each number as an identifier reading (I-37).
+8. `of the` right after the pair, or a unit, container or adjective (`full`) after it -> fraction (I-33).
+9. An event idiom on L-17 (`9/11` after `the`, `since`, `after`, `post-`) that no cue rule above took -> the numbers,
+   no connector (I-37).
+10. Two numbers of two digits that make a hundred (`70/30`) -> the numbers, no connector (I-37). The corpus reads such
+    a split as two numbers, not as a fraction.
+11. A quantity word before (`over`, `nearly`, `only`), a counted noun after, or a pair with a decimal or a comma
+    (`31.2/32`, `4.5/5`) -> "out of" (I-37).
+12. A ratio, odds or scale cue (`ratio`, `mix`, `scale`, `odds`, `favorite`, `long shot`, `pays`), odds written "to
+    win" -> "to" (I-35); a score cue (L-10: `won`, `lost`, `beat`, `led`, `went`) -> score "to" (I-36).
+13. Two numbers like a blood pressure reading (`140/90`: 2 to 3 digits, the first from 70 to 260 and larger, the
+    second from 40 to 140) with no other cue -> "over" (I-37).
+14. Default -> fraction (I-33), a leading-zero numerator by its value: by name when the denominator is on L-14 and the
+    numerator is below 20, otherwise "over".
 
 ### T-06 Colon between numbers (`:`)
 
@@ -1343,6 +1351,7 @@ first number has 4 digits (`2026.12.07`) never reaches this test: it is a versio
 
 ### T-08 A letter or short word after a number, or in an address
 
+0. Counted units in a row (`5h 30m 15s`, `1h30m`) -> duration (I-27, Q35). This is tested before the rules below.
 1. An identifier head before (L-10: `Runway`, `Room`, `Type`, `Model`, `Block`, `Pad`, `Bay`, `Complex`, `cell`, `wing`)
    -> the letter stays a letter (I-23).
 2. The token is on the K name list (L-18: race, resolution, memory size) -> a name with the letter spelled (I-32).
@@ -1443,8 +1452,15 @@ first number has 4 digits (`2026.12.07`) never reaches this test: it is a versio
 3. Inside code, a command line or a code-like token (I-17: media type, branch name, port mapping, `HTTP/1.1`,
    `HTTP/2`, `$1` shell argument, generics `List<T>`, `repo#12`) -> the code dialect.
 4. A tag or entity (I-03) -> the markup dialect, entities decoded first.
-5. Default -> prose: letter compounds (I-50), math slash `x/y` "x over y" for lower-case variables, `$5/hr` "per
-   hour", word/word "or", then the symbol table (I-53). A camel or Pascal case word in any dialect is read by T-18.
+5. Prose: letter compounds (I-50), letters glued to a decimal (`PM2.5`, `net10.0`: the letters, then "point"), a
+   number and a hyphenated word (`11-hour`, `2.5-inch`: the hyphen is silent, I-57), math slash `x/y` "x over y" for
+   lower-case variables, `$5/hr` "per hour", word/word "or", then the symbol table (I-53). A camel or Pascal case word
+   in any dialect is read by T-18.
+6. A weekday abbreviation with a leading period in capitals (`.SAT...SW` -> `.SATURDAY`) or a weekday range whose
+   last weekday keeps its period (`Mon.-Fri.` "Monday through Friday") -> the weekday names (I-46). This is tested
+   before rules 2 to 5, because the period belongs to the abbreviation, not to a domain name.
+7. Default -> left as written (I-08): prose, and a dot run or a leading dot before capitals (`...said`,
+   `.TONIGHT...Clear`) is punctuation, not "dot".
 
 ### T-15 Currency, percent, measure
 
@@ -1637,7 +1653,7 @@ missing (see `ideas-review.tsv`):
 ## Conflicts
 
 A conflict is a row in which two ideas could claim the same text. The [Decision table](#decision-table) decides every
-such pair; its 19 groups hold 130 ordered rules (the first matching rule wins and the last is the default). Both
+such pair; its 19 groups hold 138 ordered rules (the first matching rule wins and the last is the default). Both
 reviews' findings are encoded: one date test (T-00) serves dotted, slashed and dashed dates; camel case is a nested rule
 (T-18) that every dialect reaches; the `x` group tests variables before calculations; scores have a cue list and a
 default; and the last rule of every group is marked as the default. The final assignment left 85 rows flagged, where the
@@ -1650,8 +1666,8 @@ them:
   minutes).
 - A version cue against a date or an address: T-03.1 (`Build 1.10.2.3`); without a cue four groups are an address
   (T-03.7).
-- A date against a fraction or a ratio: T-05.2 and T-05.3 for a date cue, T-05.5 to T-05.8 for fraction, rating, ratio,
-  score and counter cues.
+- A date against a fraction or a ratio: T-05.2 and T-05.3 for a date cue, T-05.5 to T-05.8 and T-05.11 to T-05.13 for
+  counter, rating, blood pressure, fraction, quantity, ratio and score cues.
 - A range against an identifier or a score: T-04.2 (singular head or `#`), T-04.6 (score cue), T-04.7 (plural noun),
   T-04.9 (endpoints).
 - A year against a value: T-01.4 and T-01.5 (a counted noun cancels the cue unless it starts a new clause).
