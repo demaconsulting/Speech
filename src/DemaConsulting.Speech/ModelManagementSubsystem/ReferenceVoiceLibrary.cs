@@ -293,16 +293,31 @@ public sealed class ReferenceVoiceLibrary : IDisposable
         IProgress<SpeechModelDownloadProgress>? progress,
         CancellationToken cancellationToken)
     {
-        // A crash during an earlier (0.3.x) upgrade may have left the install renamed away
-        await RecoverAbandonedBackupsAsync(pack.Id).ConfigureAwait(false);
+        bool upgrade;
+        try
+        {
+            // A crash during an earlier (0.3.x) upgrade may have left the install renamed away
+            await RecoverAbandonedBackupsAsync(pack.Id).ConfigureAwait(false);
 
-        // Upgrade: a voices-only install has the same pins as the emotions install (it is the same archive), so the
-        // downloader would treat it as current. Forcing a new bundle of the emotions variant installs it beside the
-        // voices-only one; the pointer flips only after it is complete, so a failed or canceled re-download leaves
-        // the previous voices-only install active and intact with nothing to restore.
-        var upgrade = includeEmotions
+            // Upgrade: a voices-only install has the same pins as the emotions install (it is the same archive), so the
+            // downloader would treat it as current. Forcing a new bundle of the emotions variant installs it beside the
+            // voices-only one; the pointer flips only after it is complete, so a failed or canceled re-download leaves
+            // the previous voices-only install active and intact with nothing to restore.
+            upgrade = includeEmotions
                       && _packStore.IsInstalled(pack.Id)
                       && !await PackHasEmotionsAsync(pack.Id, cancellationToken).ConfigureAwait(false);
+        }
+        catch (SpeechModelStoreException ex)
+        {
+            // An active-bundle pointer that stays unreadable (locked by another program) is a local I/O failure: report
+            // it like the downloader does for the same condition rather than letting it escape the install
+            _diagnostics.Report(
+                SpeechDiagnosticLevel.Error,
+                DiagnosticsCategory,
+                $"Failed to install reference voice pack '{pack.Id}': {ex.Message}");
+            _failed[pack.Id] = 0;
+            return new SpeechModelDownloadResult(SpeechModelDownloadOutcome.IoFailure, ex);
+        }
 
         var result = await downloader
             .DownloadAsync(

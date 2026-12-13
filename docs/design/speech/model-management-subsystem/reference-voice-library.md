@@ -91,7 +91,10 @@ and the mood-to-path representation of `MoodClips` are design decisions recorded
 
 **Error Handling**: Null, blank or unknown pack ids throw `ArgumentException` (a null store throws
 `ArgumentNullException`); a disposed library throws `ObjectDisposedException` from `InstallPackAsync`; cancellation
-propagates. Install failures are returned as a classified `SpeechModelDownloadResult`, not thrown. Enumeration never
+propagates. Install failures are returned as a classified `SpeechModelDownloadResult`, not thrown: that includes an
+upgrade check (and the abandoned-backup recovery before it) that cannot read the pack's active-bundle pointer because
+another program keeps it locked, which the library reports as `IoFailure` carrying the store's
+`SpeechModelStoreException`, like the downloader does for the same condition. Enumeration never
 creates folders and never throws: a missing folder is skipped silently, while a caller-named folder that is not a valid
 path, or a folder that cannot be read (I/O or access failure), is skipped with a `Warning` diagnostic naming it (and a
 mood folder that cannot be read yields no mood clips, also with a `Warning`). It returns an empty list when nothing is

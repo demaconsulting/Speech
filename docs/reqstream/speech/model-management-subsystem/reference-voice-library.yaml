@@ -103,6 +103,20 @@ sections:
                 tests:
                   - ReferenceVoiceLibrary_InstallPack_ChecksumMismatch_InstallsNothingAndReportsFailedState
 
+              - id: Speech-Models-ReferenceVoiceLibrary-InstallPointerLockedReportsIoFailure
+                title: >-
+                  The ReferenceVoiceLibrary class shall report an I/O-failure outcome with the
+                  store's clear error, without downloading and without disturbing the installed
+                  pack, when its upgrade check cannot read the pack's active-bundle pointer because
+                  another program keeps it locked, instead of letting the store exception escape
+                  the install.
+                justification: |
+                  An install reports every failure through its result; a locked pointer is a local,
+                  retryable condition, the same one the downloader already reports as an I/O
+                  failure.
+                tests:
+                  - ReferenceVoiceLibrary_InstallPack_PointerPersistentlyLocked_ReturnsIoFailure
+
               - id: Speech-Models-ReferenceVoiceLibrary-NoVoicesArchiveFails
                 title: >-
                   The ReferenceVoiceLibrary class shall install nothing and report a failed pack

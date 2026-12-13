@@ -116,7 +116,10 @@ interrupted 0.3.x upgrade is still restored.
 `ReferenceVoiceLibrary_InstallPack_AbandonedBackup_IsRestored`,
 `ReferenceVoiceLibrary_InstallPack_UpgradeWithOpenVoiceFile_SucceedsBesideOldBundle` (a file of the voices-only
 install is held open with `FileShare.Read`; the upgrade still succeeds, the old folder and file remain, and the active
-folder is a different one)
+folder is a different one),
+`ReferenceVoiceLibrary_InstallPack_PointerPersistentlyLocked_ReturnsIoFailure` (the installed pack's active-bundle
+pointer is held open with `FileShare.None` for the whole retry; the install returns `IoFailure` with the store's
+`SpeechModelStoreException`, requests nothing and leaves the pack installed)
 
 ##### Install Serialization
 

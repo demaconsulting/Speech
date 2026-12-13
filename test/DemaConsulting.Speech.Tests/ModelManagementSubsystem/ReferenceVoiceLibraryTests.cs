@@ -1005,6 +1005,33 @@ public sealed class ReferenceVoiceLibraryTests : IDisposable
         Assert.True(File.Exists(lockedFile));
         Assert.Equal(2, client.Requests.Count);
     }
+
+    /// <summary>
+    ///     Proves that an install whose upgrade probe cannot read the pack's active-bundle pointer (another program keeps
+    ///     it locked for the whole retry) reports an <see cref="SpeechModelDownloadOutcome.IoFailure"/> result instead of
+    ///     letting the store exception escape, without downloading and without disturbing the installed pack.
+    /// </summary>
+    [Fact]
+    public async Task ReferenceVoiceLibrary_InstallPack_PointerPersistentlyLocked_ReturnsIoFailure()
+    {
+        // Arrange: a voices-only install whose pointer is then held open exclusively
+        using var library = NewLibrary(ReferenceVoiceTestPacks.BuildTypicalZip(), out var client);
+        await library.InstallPackAsync("voice-zero-1.0", includeEmotions: false, cancellationToken: TestContext.Current.CancellationToken);
+        var requestsBefore = client.Requests.Count;
+        var modelDirectory = new SpeechModelStore(new SpeechModelStoreOptions { RootPathOverride = library.RootPath })
+            .GetModelDirectory("voice-zero-1.0");
+        using var held = new FileStream(
+            Path.Join(modelDirectory, "active-bundle.json"), FileMode.Open, FileAccess.Read, FileShare.None);
+
+        // Act
+        var result = await library.InstallPackAsync("voice-zero-1.0", cancellationToken: TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(SpeechModelDownloadOutcome.IoFailure, result.Outcome);
+        Assert.IsType<SpeechModelStoreException>(result.Error);
+        Assert.Equal(requestsBefore, client.Requests.Count);
+    }
+
     /// <summary>A download client that serves fixed bytes and records requested URIs.</summary>
     internal sealed class FakeClient(byte[] payload) : IModelDownloadClient
     {
