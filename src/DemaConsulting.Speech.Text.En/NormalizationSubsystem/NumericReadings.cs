@@ -234,12 +234,8 @@ internal static class NumericReadings
         var body = sign == '\0' ? text : text[1..];
         var percent = body.EndsWith('%');
         body = percent ? body[..^1] : body;
-        var cut = 0;
-        while (cut < body.Length && char.IsAsciiDigit(body[cut]))
-        {
-            cut++;
-        }
-
+        var cut = body.AsSpan().IndexOfAnyExceptInRange('0', '9');
+        cut = cut < 0 ? body.Length : cut;
         var whole = body[..cut];
         var rest = body[cut..];
         (string Top, string Bottom) parts;

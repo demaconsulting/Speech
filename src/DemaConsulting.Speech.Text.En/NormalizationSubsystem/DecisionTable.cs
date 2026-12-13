@@ -323,43 +323,6 @@ internal static class DecisionTable
     }
 
     /// <summary>
-    ///     T-02 Identifier reading of 3 or more digits (I-60, I-61): after a letter code digit by digit, a digit and a pair, N hundred or N thousand, pairs, digit by digit.
-    /// </summary>
-    /// <param name="digits">Three or more ASCII digits.</param>
-    /// <param name="afterLetterCode">Whether a letter code directly precedes the digits (<c>SCP-2000</c>); only the hyphenated pieces know, so no rule of T-01 to T-04 passes true.</param>
-    /// <returns>The words, and the rule that decided (T-02.1 to T-02.4 or <c>T-02.default</c>).</returns>
-    internal static (string Words, string Rule) IdentifierDigits(ReadOnlySpan<char> digits, bool afterLetterCode)
-    {
-        // T-02.1 After a letter code and 4 or more digits: digit by digit (I-60)
-        if (afterLetterCode && digits.Length >= 4)
-        {
-            return (TechnicalReadings.SpellDigits(digits), "T-02.1");
-        }
-
-        // T-02.2 Exactly 3 digits, not a round hundred: a digit and a pair; a round hundred is its cardinal (I-61). A leading zero reads digit by digit (T-02.default)
-        if (digits.Length == 3 && digits[0] != '0')
-        {
-            return (Verbalizers.Grouped(digits), "T-02.2");
-        }
-
-        // T-02.3 Exactly 4 digits that are a round hundred "N hundred" or an exact thousand "N thousand" (I-61)
-        if (digits.Length == 4 && digits[0] != '0' && digits[2..].SequenceEqual("00"))
-        {
-            return (Verbalizers.Grouped(digits), "T-02.3");
-        }
-
-        // T-02.4 Exactly 4 digits: pairs when neither starts with 0 and they say no more syllables than the digits (I-61); otherwise digit by digit
-        if (digits.Length == 4)
-        {
-            var spoken = Verbalizers.FourDigitIdentifier(digits);
-            return (spoken, spoken == Verbalizers.Digits(digits) ? "T-02.default" : "T-02.4");
-        }
-
-        // T-02.default Digit by digit with the zero rule (I-60)
-        return (TechnicalReadings.SpellDigits(digits), "T-02.default");
-    }
-
-    /// <summary>
     ///     T-03 Dotted digit groups (<c>.</c>): version, section number, identifier, phone, time, date, IP address, decimal (I-19 to I-21, I-25, I-26, I-39, I-43, I-64).
     /// </summary>
     /// <param name="cue">The context of the pass.</param>
@@ -368,15 +331,15 @@ internal static class DecisionTable
     private static Reading Dotted(CueContext cue, int index)
     {
         var piece = cue[index];
-        if (piece.PrefixLength > 1)
+        if (!NumericPiece.TryRead(cue, index, signOnly: false, out var numeric))
         {
             return Default(cue, index, "T-03.default");
         }
 
-        var prefix = piece.PrefixLength == 1 ? cue.Text[piece.Start] : '\0';
-        var groups = cue.SpanOf(index)[piece.PrefixLength..].ToString().Split('.');
+        var prefix = numeric.Prefix;
+        var groups = numeric.Body.Split('.');
         var previous = cue.Previous(index);
-        var sign = SignWord(prefix);
+        var sign = numeric.Sign;
         var versionPrefix = prefix is 'v' or 'V';
 
         // T-03.1 A version cue before (a leading v, a version word, a product name on L-18): a version, even if the shape is a date or an address (I-19)
@@ -457,13 +420,13 @@ internal static class DecisionTable
     private static Reading Dashed(CueContext cue, int index)
     {
         var piece = cue[index];
-        if (piece.PrefixLength > 1 || (piece.PrefixLength == 1 && cue.Text[piece.Start] is not ('-' or '+')))
+        if (!NumericPiece.TryRead(cue, index, signOnly: true, out var numeric))
         {
             return Default(cue, index, "T-04.default");
         }
 
-        var prefix = piece.PrefixLength == 1 ? cue.Text[piece.Start] : '\0';
-        var groups = cue.SpanOf(index)[piece.PrefixLength..].ToString().Split(DashSeparators);
+        var prefix = numeric.Prefix;
+        var groups = numeric.Body.Split(DashSeparators);
         var shape = TechnicalReadings.ShapeOf(groups);
         var date = IsDateShaped(cue, index) ? NumericDate(cue, index) : default;
         var contiguous = cue.PreviousIs(CueGroup.Contiguous, index);
@@ -512,7 +475,7 @@ internal static class DecisionTable
         // T-04.6 to T-04.9 Two groups: score, range, minus or an endpoint range
         if (groups.Length == 2)
         {
-            var pair = DashedPair(cue, index, groups, SignWord(prefix), contiguous);
+            var pair = DashedPair(cue, index, groups, numeric.Sign, contiguous);
             if (pair.Changes)
             {
                 return pair;
@@ -525,7 +488,7 @@ internal static class DecisionTable
             return date;
         }
 
-        return Spoken(piece, "I-22", "T-04.default", SignWord(prefix) + TechnicalReadings.DashedGroups(groups));
+        return Spoken(piece, "I-22", "T-04.default", numeric.Sign + TechnicalReadings.DashedGroups(groups));
     }
 
     /// <summary>
@@ -591,13 +554,13 @@ internal static class DecisionTable
     {
         var piece = cue[index];
         var text = cue.Word(index);
-        if (piece.PrefixLength > 1 || (piece.PrefixLength == 1 && text[0] is not ('-' or '+')))
+        if (!NumericPiece.TryRead(cue, index, signOnly: true, out var numeric))
         {
             return Default(cue, index, "T-05.default");
         }
 
-        var sign = SignWord(piece.PrefixLength == 1 ? text[0] : '\0');
-        var groups = text[piece.PrefixLength..].Split('/');
+        var sign = numeric.Sign;
+        var groups = numeric.Body.Split('/');
         if (groups.Any(group => group.Length > 15))
         {
             return Reading.Leave("I-37", "T-05.default") with { Fallback = true };
@@ -672,7 +635,7 @@ internal static class DecisionTable
         // T-05.7 A blood pressure cue (BP, pressure, mmHg): "over", each number as an identifier reading (I-37)
         if (plain && (cue.NextIs(CueGroup.BloodPressure, index) || CueBefore(cue, index, CueGroup.BloodPressure)))
         {
-            return Spoken(piece, "I-37", "T-05.7", TechnicalReadings.DashedComponent(left) + " over " + TechnicalReadings.DashedComponent(right));
+            return Spoken(piece, "I-37", "T-05.7", TechnicalReadings.DashedGroups([left, right], " over "));
         }
 
         // T-05.8 `of` after the pair, or a container or unit after it: a fraction (I-33)
@@ -708,7 +671,7 @@ internal static class DecisionTable
         // T-05.13 Two numbers like a blood pressure reading (140/90): "over" (I-37)
         if (plain && IsPressureLike(left, right))
         {
-            return Spoken(piece, "I-37", "T-05.13", TechnicalReadings.DashedComponent(left) + " over " + TechnicalReadings.DashedComponent(right));
+            return Spoken(piece, "I-37", "T-05.13", TechnicalReadings.DashedGroups([left, right], " over "));
         }
 
         // T-05.default A fraction, named when the denominator is on L-14 (I-33)
@@ -774,12 +737,21 @@ internal static class DecisionTable
     /// <summary>
     ///     Tells whether a cue word stands within the three words before a piece.
     /// </summary>
-    private static bool WithinBefore(CueContext cue, int index, CueGroup group)
+    private static bool WithinBefore(CueContext cue, int index, CueGroup group) =>
+        AnyOfThree(cue, index, at => cue.PreviousIs(group, at));
+
+    /// <summary>
+    ///     Tells whether a test holds for a piece or for one of the two pieces before it.
+    /// </summary>
+    /// <param name="cue">The context of the pass.</param>
+    /// <param name="start">The index of the first piece to test; negative for none.</param>
+    /// <param name="test">The test of one piece, given its index.</param>
+    private static bool AnyOfThree(CueContext cue, int start, Func<int, bool> test)
     {
-        var at = index;
+        var at = start;
         for (var hop = 0; hop < 3 && at >= 0; hop++)
         {
-            if (cue.PreviousIs(group, at))
+            if (test(at))
             {
                 return true;
             }
@@ -839,21 +811,8 @@ internal static class DecisionTable
     /// <summary>
     ///     Tells whether the word score, scored or scores stands within three words before a piece (<c>Scored 6/8</c>): a rating, not a game score.
     /// </summary>
-    private static bool ScoreNounBefore(CueContext cue, int index)
-    {
-        var at = cue.Previous(index);
-        for (var hop = 0; hop < 3 && at >= 0; hop++)
-        {
-            if (cue.Word(at).StartsWith("score", StringComparison.OrdinalIgnoreCase))
-            {
-                return true;
-            }
-
-            at = cue.Previous(at);
-        }
-
-        return false;
-    }
+    private static bool ScoreNounBefore(CueContext cue, int index) =>
+        AnyOfThree(cue, cue.Previous(index), at => cue.Word(at).StartsWith("score", StringComparison.OrdinalIgnoreCase));
 
     /// <summary>
     ///     T-06 Colon between numbers (<c>:</c>): duration, ratio, score, citation, clock time (I-26, I-27, I-35, I-36, I-39, I-66).
@@ -865,13 +824,13 @@ internal static class DecisionTable
     {
         var piece = cue[index];
         var text = cue.Word(index);
-        if (piece.PrefixLength > 1 || (piece.PrefixLength == 1 && text[0] is not ('-' or '+')))
+        if (!NumericPiece.TryRead(cue, index, signOnly: true, out var numeric))
         {
             return Default(cue, index, "T-06.default");
         }
 
-        var sign = SignWord(piece.PrefixLength == 1 ? text[0] : '\0');
-        var groups = text[piece.PrefixLength..].Split(':');
+        var sign = numeric.Sign;
+        var groups = numeric.Body.Split(':');
         if (groups.Any(group => group.Length > 15))
         {
             return Reading.Leave("I-66", "T-06.default") with { Fallback = true };
@@ -894,7 +853,7 @@ internal static class DecisionTable
         // T-06.3 A book name before two numbers: a citation, each number as written (I-39, Q15)
         if (groups.Length == 2 && sign.Length == 0 && cue.PreviousIs(CueGroup.Book, index))
         {
-            return Spoken(piece, "I-39", "T-06.3", TechnicalReadings.DashedComponent(groups[0]) + " " + TechnicalReadings.DashedComponent(groups[1]));
+            return Spoken(piece, "I-39", "T-06.3", TechnicalReadings.DashedGroups(groups, " "));
         }
 
         // T-06.4 Hour 0 to 24 and a two-digit minute 0 to 59: a clock time; a time of day with seconds reads "and ss seconds" (I-26, R26)
@@ -967,19 +926,18 @@ internal static class DecisionTable
     private static Reading TimesAndExponents(CueContext cue, int index)
     {
         var piece = cue[index];
-        var text = cue.Word(index);
         if (piece.Shape is PieceShape.Word or PieceShape.Symbol)
         {
             return Multiply(cue, index);
         }
 
-        if (piece.PrefixLength > 1 || (piece.PrefixLength == 1 && text[0] is not ('-' or '+')) || text.Length - piece.PrefixLength > 40)
+        if (!NumericPiece.TryRead(cue, index, signOnly: true, out var numeric) || numeric.Body.Length > 40)
         {
             return Default(cue, index, "T-07.default");
         }
 
-        var sign = SignWord(piece.PrefixLength == 1 ? text[0] : '\0');
-        var body = text[piece.PrefixLength..];
+        var sign = numeric.Sign;
+        var body = numeric.Body;
 
         // T-07.7 `^` is an exponent, a digit, `e` and a digit "times ten to the" (I-44, R18, R30)
         if (piece.Shape == PieceShape.Power && body.Split('^') is [var value, var exponent] && exponent.Length <= 15)
@@ -1063,20 +1021,14 @@ internal static class DecisionTable
     private static Reading LetterAfterNumber(CueContext cue, int index)
     {
         var piece = cue[index];
-        var text = cue.Word(index);
-        if (piece.PrefixLength > 1 || (piece.PrefixLength == 1 && text[0] is not ('-' or '+')))
+        if (!NumericPiece.TryRead(cue, index, signOnly: true, out var numeric))
         {
             return Default(cue, index, "T-08.default");
         }
 
-        var sign = SignWord(piece.PrefixLength == 1 ? text[0] : '\0');
-        var body = text[piece.PrefixLength..];
-        var split = 0;
-        while (split < body.Length && (char.IsAsciiDigit(body[split]) || (body[split] is '.' or ',' or ':' && split + 1 < body.Length && char.IsAsciiDigit(body[split + 1]))))
-        {
-            split++;
-        }
-
+        var sign = numeric.Sign;
+        var body = numeric.Body;
+        var split = NumberEnd(body, 0, clock: true);
         var number = body[..split];
         var suffix = body[split..];
         var digits = number.Replace(",", string.Empty, StringComparison.Ordinal);
@@ -1271,21 +1223,8 @@ internal static class DecisionTable
     /// <summary>
     ///     Tells whether a running word stands within three words before a piece (<c>ran the 10K</c>, <c>the race is 10K long</c>).
     /// </summary>
-    private static bool RunBefore(CueContext cue, int index)
-    {
-        var at = cue.Previous(index);
-        for (var hop = 0; hop < 3 && at >= 0; hop++)
-        {
-            if (cue.IsExact(CueGroup.Running, at))
-            {
-                return true;
-            }
-
-            at = cue.Previous(at);
-        }
-
-        return false;
-    }
+    private static bool RunBefore(CueContext cue, int index) =>
+        AnyOfThree(cue, cue.Previous(index), at => cue.IsExact(CueGroup.Running, at));
 
     /// <summary>
     ///     Gets the magnitude word a letter suffix stands for.
@@ -1305,6 +1244,20 @@ internal static class DecisionTable
     private static bool IsPlainAmount(string text) =>
         text.Length > 0 && text.Count(c => c == '.') <= 1 && text.All(c => char.IsAsciiDigit(c) || c is '.' or ',')
         && char.IsAsciiDigit(text[^1]) && text.Any(char.IsAsciiDigit) && !text.Contains(",,", StringComparison.Ordinal);
+
+    /// <summary>
+    ///     Finds the end of the number that starts at an index: digits, with a point or comma (and a colon for a clock time) between digits.
+    /// </summary>
+    private static int NumberEnd(string text, int start, bool clock)
+    {
+        var end = start;
+        while (end < text.Length && (char.IsAsciiDigit(text[end]) || ((text[end] is '.' or ',' || (clock && text[end] == ':')) && end + 1 < text.Length && char.IsAsciiDigit(text[end + 1]))))
+        {
+            end++;
+        }
+
+        return end;
+    }
 
     /// <summary>
     ///     T-13 A month word that may be a plain word: counted noun, sentence boundary, <c>Month d</c>, <c>d Month</c> (I-13, I-25, R5).
@@ -1424,13 +1377,8 @@ internal static class DecisionTable
     private static ReadOnlySpan<char> DayDigits(CueContext cue, int index)
     {
         var span = cue.SpanOf(index);
-        var length = 0;
-        while (length < span.Length && char.IsAsciiDigit(span[length]))
-        {
-            length++;
-        }
-
-        return span[..length];
+        var length = span.IndexOfAnyExceptInRange('0', '9');
+        return length < 0 ? span : span[..length];
     }
 
     /// <summary>
@@ -1540,8 +1488,8 @@ internal static class DecisionTable
             return Default(cue, index, "T-15.default");
         }
 
-        var sign = SignWord(signChar);
         var body = text[prefix..];
+        var sign = new NumericPiece(signChar, body).Sign;
 
         // T-15.2 A currency sign before the number: currency, with a magnitude letter or word, or a range (I-29, I-32, Q34)
         if (currencyChar != '\0')
@@ -1834,7 +1782,7 @@ internal static class DecisionTable
             var verse = left.Split(':');
             if (verse.Length == 2 && right.All(char.IsAsciiDigit) && right.Length > 0 && verse.All(group => group.Length is >= 1 and <= 3 && group.All(char.IsAsciiDigit)))
             {
-                return Spoken(piece, "I-39", "T-15.default", TechnicalReadings.DashedComponent(verse[0]) + " " + TechnicalReadings.DashedComponent(verse[1]) + " through " + TechnicalReadings.DashedComponent(right));
+                return Spoken(piece, "I-39", "T-15.default", TechnicalReadings.DashedGroups(verse, " ") + " through " + TechnicalReadings.DashedComponent(right));
             }
 
             if (left.All(char.IsAsciiDigit) && right.Contains('/', StringComparison.Ordinal) && right.Split('/') is [var numerator, var denominator] && IsFractionBelowOne(numerator, denominator))
@@ -1888,7 +1836,7 @@ internal static class DecisionTable
             return false;
         }
 
-        words = TechnicalReadings.IpAddress(address) + " colon " + IdentifierDigits(port, afterLetterCode: false).Words;
+        words = TechnicalReadings.IpAddress(address) + " colon " + TechnicalReadings.IdentifierDigits(port, afterLetterCode: false).Words;
         return true;
     }
 
@@ -1906,11 +1854,7 @@ internal static class DecisionTable
         reading = default;
         var text = cue.Word(index);
         var dash = text.IndexOfAny(DashSeparators);
-        var end = dash + 1;
-        while (dash > 0 && end < text.Length && (char.IsAsciiDigit(text[end]) || (text[end] is '.' or ',' && end + 1 < text.Length && char.IsAsciiDigit(text[end + 1]))))
-        {
-            end++;
-        }
+        var end = NumberEnd(text, dash + 1, clock: false);
 
         if (dash <= 0 || end == dash + 1 || end == text.Length || !IsPlainAmount(text[..dash]) || !IsPlainAmount(text[(dash + 1)..end]))
         {
@@ -3194,18 +3138,6 @@ internal static class DecisionTable
     }
 
     /// <summary>
-    ///     Gets the word of a sign glued before a number.
-    /// </summary>
-    /// <param name="prefix">The sign, or <c>'\0'</c>.</param>
-    /// <returns><c>minus </c> or <c>plus </c> with its space, otherwise empty.</returns>
-    private static string SignWord(char prefix) => prefix switch
-    {
-        '-' => "minus ",
-        '+' => "plus ",
-        _ => string.Empty,
-    };
-
-    /// <summary>
     ///     Tells whether a piece directly before is a product name that is a version cue (<c>Python</c>, <c>iOS</c>).
     /// </summary>
     /// <param name="cue">The context of the pass.</param>
@@ -3365,7 +3297,7 @@ internal static class DecisionTable
             return Spoken(piece, "I-09", "T-01.1", service.Spoken);
         }
 
-        var (words, rule) = IdentifierDigits(cue.SpanOf(index), afterLetterCode: false);
+        var (words, rule) = TechnicalReadings.IdentifierDigits(cue.SpanOf(index), afterLetterCode: false);
         var idea = rule is "T-02.1" or "T-02.default" ? "I-60" : "I-61";
         return Spoken(piece, idea, rule, words);
     }

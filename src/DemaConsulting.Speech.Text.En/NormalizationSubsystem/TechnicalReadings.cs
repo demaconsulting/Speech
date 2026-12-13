@@ -51,14 +51,53 @@ internal static class TechnicalReadings
     /// <param name="group">The digits of the group.</param>
     /// <returns>The words.</returns>
     internal static string DashedComponent(ReadOnlySpan<char> group) =>
-        group.Length <= 2 ? SmallGroup(group) : DecisionTable.IdentifierDigits(group, afterLetterCode: false).Words;
+        group.Length <= 2 ? SmallGroup(group) : IdentifierDigits(group, afterLetterCode: false).Words;
 
     /// <summary>
-    ///     Reads dashed digit groups as an identifier (I-22): each group by <see cref="DashedComponent"/>, "dash" between them.
+    ///     Reads digit groups as an identifier (I-22): each group by <see cref="DashedComponent"/>, the connector between them.
     /// </summary>
     /// <param name="groups">The digit groups.</param>
+    /// <param name="connector">The words between the groups, with their spaces; <c> dash </c> for dashed groups.</param>
     /// <returns>The words.</returns>
-    internal static string DashedGroups(string[] groups) => string.Join(" dash ", groups.Select(group => DashedComponent(group)));
+    internal static string DashedGroups(string[] groups, string connector = " dash ") =>
+        string.Join(connector, groups.Select(group => DashedComponent(group)));
+
+    /// <summary>
+    ///     Reads 3 or more digits as an identifier (T-02, I-60, I-61): after a letter code digit by digit, a digit and a pair, N hundred or N thousand, pairs, digit by digit.
+    /// </summary>
+    /// <param name="digits">Three or more ASCII digits.</param>
+    /// <param name="afterLetterCode">Whether a letter code directly precedes the digits (<c>SCP-2000</c>); only the hyphenated pieces know, so no rule of T-01 to T-04 passes true.</param>
+    /// <returns>The words, and the rule that decided (T-02.1 to T-02.4 or <c>T-02.default</c>).</returns>
+    internal static (string Words, string Rule) IdentifierDigits(ReadOnlySpan<char> digits, bool afterLetterCode)
+    {
+        // T-02.1 After a letter code and 4 or more digits: digit by digit (I-60)
+        if (afterLetterCode && digits.Length >= 4)
+        {
+            return (SpellDigits(digits), "T-02.1");
+        }
+
+        // T-02.2 Exactly 3 digits, not a round hundred: a digit and a pair; a round hundred is its cardinal (I-61). A leading zero reads digit by digit (T-02.default)
+        if (digits.Length == 3 && digits[0] != '0')
+        {
+            return (Verbalizers.Grouped(digits), "T-02.2");
+        }
+
+        // T-02.3 Exactly 4 digits that are a round hundred "N hundred" or an exact thousand "N thousand" (I-61)
+        if (digits.Length == 4 && digits[0] != '0' && digits[2..].SequenceEqual("00"))
+        {
+            return (Verbalizers.Grouped(digits), "T-02.3");
+        }
+
+        // T-02.4 Exactly 4 digits: pairs when neither starts with 0 and they say no more syllables than the digits (I-61); otherwise digit by digit
+        if (digits.Length == 4)
+        {
+            var spoken = Verbalizers.FourDigitIdentifier(digits);
+            return (spoken, spoken == Verbalizers.Digits(digits) ? "T-02.default" : "T-02.4");
+        }
+
+        // T-02.default Digit by digit with the zero rule (I-60)
+        return (SpellDigits(digits), "T-02.default");
+    }
 
     /// <summary>
     ///     Reads the digit groups of a familiar pattern (SSN, card number, ISBN) one by one with pauses (I-22, R15).

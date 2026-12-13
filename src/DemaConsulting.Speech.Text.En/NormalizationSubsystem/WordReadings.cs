@@ -674,7 +674,7 @@ internal static class WordReadings
                 }
                 else
                 {
-                    words = DecisionTable.IdentifierDigits(run, afterLetterCode: false).Words;
+                    words = TechnicalReadings.IdentifierDigits(run, afterLetterCode: false).Words;
                 }
 
                 parts.Add(words);

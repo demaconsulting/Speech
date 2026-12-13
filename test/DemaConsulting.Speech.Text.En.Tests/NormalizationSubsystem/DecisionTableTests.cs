@@ -314,7 +314,7 @@ public sealed class DecisionTableTests
     public void DecisionTable_IdentifierDigits_ThreeOrMoreDigits_FollowsTheT02Rules(string digits, bool afterLetterCode, string expected, string rule)
     {
         // Act
-        var (words, decidedBy) = DecisionTable.IdentifierDigits(digits, afterLetterCode);
+        var (words, decidedBy) = TechnicalReadings.IdentifierDigits(digits, afterLetterCode);
 
         // Assert
         Assert.Equal(expected, words);

@@ -337,7 +337,7 @@ internal static class DialectReadings
         }
         var number = piece.Shape switch
         {
-            PieceShape.Digits when rest.Length > 2 && prefix == "#" => DecisionTable.IdentifierDigits(rest, afterLetterCode: false).Words,
+            PieceShape.Digits when rest.Length > 2 && prefix == "#" => TechnicalReadings.IdentifierDigits(rest, afterLetterCode: false).Words,
             PieceShape.Digits => NumericReadings.Value(rest),
             PieceShape.Number when !rest.Contains('.', StringComparison.Ordinal) => NumericReadings.Value(rest.Replace(",", string.Empty, StringComparison.Ordinal)),
             PieceShape.Percent when rest.AsSpan(0, rest.Length - 1).IndexOfAnyExceptInRange('0', '9') < 0 => NumericReadings.Value(rest.AsSpan(0, rest.Length - 1)) + " percent",
@@ -616,5 +616,5 @@ internal static class DialectReadings
 
     /// <summary>Reads a run of digits of a code-like token: one or two digits as a number, more as an identifier.</summary>
     private static string DigitRun(string run) =>
-        run.Length <= 2 ? TechnicalReadings.DashedComponent(run) : DecisionTable.IdentifierDigits(run, afterLetterCode: false).Words;
+        run.Length <= 2 ? TechnicalReadings.DashedComponent(run) : TechnicalReadings.IdentifierDigits(run, afterLetterCode: false).Words;
 }
