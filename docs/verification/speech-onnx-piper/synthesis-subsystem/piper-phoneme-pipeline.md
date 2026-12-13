@@ -48,10 +48,11 @@ readings; with the model's own analysis the noun `will` of `my will was` keeps i
 annotations it has the weak form; every sentence of the Gettysburg golden produces exactly its pinned utterances, each
 within 384 symbols with no unknown symbol; the final sentence of the address (more than 400 characters) is cut at its
 dashes into at least two utterances of at most 300 characters, none ends in the weak form of a function word,
-`of devotion` stays in one utterance and every utterance but the last ends in a pause mark; `Welcome Zorblax` has at
-least five more symbols than `Welcome` and no unknown symbol; 40 repeated sentences split into at least three utterances
-of at most 384 symbols each with no word lost and each utterance but the last ending after a comma or a period; an empty
-text and an emoji give no utterance; a null text and a null configuration are rejected.
+`of devotion` stays in one utterance and every utterance but the last ends in a pause mark or in the spoken dash (R14: a
+standalone `--` is spoken "dash dash"); `Welcome Zorblax` has at least five more symbols than `Welcome` and no unknown
+symbol; 40 repeated sentences split into at least three utterances of at most 384 symbols each with no word lost and
+each utterance but the last ending after a comma or a period; an empty text and an emoji give no utterance; a null text
+and a null configuration are rejected.
 
 #### Test Scenarios
 
