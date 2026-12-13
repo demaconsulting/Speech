@@ -45,8 +45,19 @@ internal static class NumericFacts
             return separator != '.';
         }
 
-        return (third.Length == 4 && first.Length <= 2 && second.Length <= 2) || (third.Length == 2 && ((first.Length == 2 && second.Length == 2) || separator == '/'));
+        var yearLast = third.Length == 4 && first.Length <= 2 && second.Length <= 2;
+        return yearLast || (third.Length == 2 && IsShortYearDate(first, second, separator));
     }
+
+    /// <summary>
+    ///     Tells whether two groups before a two-digit year make a date: both are zero-padded, or the separator is a slash.
+    /// </summary>
+    /// <param name="first">The first group.</param>
+    /// <param name="second">The second group.</param>
+    /// <param name="separator">The separator between the groups.</param>
+    /// <returns><see langword="true"/> for a shape that may take a two-digit year.</returns>
+    internal static bool IsShortYearDate(ReadOnlySpan<char> first, ReadOnlySpan<char> second, char separator) =>
+        (first.Length == 2 && second.Length == 2) || separator == '/';
 
     /// <summary>
     ///     Tells whether three dashed groups look like a date: two groups of at most two digits and the others of two or four.
@@ -174,7 +185,7 @@ internal static class NumericFacts
         }
 
         var hour = int.Parse(groups[0], NumberStyles.None, CultureInfo.InvariantCulture);
-        return hour <= 24 && (MeridiemAfter(cue, index) || (cue.PreviousIs(CueGroup.Time, index) && hour is >= 1 and <= 12 && !IsCountedAfter(cue, index)));
+        return NumericReadings.IsClockRange(hour, int.Parse(groups[1], NumberStyles.None, CultureInfo.InvariantCulture)) && (MeridiemAfter(cue, index) || (cue.PreviousIs(CueGroup.Time, index) && hour is >= 1 and <= 12 && !IsCountedAfter(cue, index)));
     }
 
     /// <summary>
@@ -187,8 +198,12 @@ internal static class NumericFacts
     {
         words = string.Empty;
         var valid = groups.Length is 2 or 3 && groups.All(group => group.Length > 0 && group.All(char.IsAsciiDigit))
-            && groups[0].Length <= 2 && int.Parse(groups[0], CultureInfo.InvariantCulture) <= 24
-            && groups.Skip(1).All(group => group.Length == 2 && group[0] <= '5');
+            && groups[0].Length <= 2 && groups.Skip(1).All(group => group.Length == 2 && group[0] <= '5');
+        if (valid && !NumericReadings.IsClockRange(int.Parse(groups[0], CultureInfo.InvariantCulture), int.Parse(groups[1], CultureInfo.InvariantCulture)))
+        {
+            valid = false;
+        }
+
         if (valid && groups[0] == "24" && groups.Skip(1).Any(group => group != "00"))
         {
             valid = false;
@@ -255,13 +270,23 @@ internal static class NumericFacts
     internal static int NumberEnd(string text, int start, bool clock)
     {
         var end = start;
-        while (end < text.Length && (char.IsAsciiDigit(text[end]) || ((text[end] is '.' or ',' || (clock && text[end] == ':')) && end + 1 < text.Length && char.IsAsciiDigit(text[end + 1]))))
+        while (end < text.Length && (char.IsAsciiDigit(text[end]) || IsNumberJoint(text, end, clock)))
         {
             end++;
         }
 
         return end;
     }
+
+    /// <summary>
+    ///     Tells whether the character at an index joins two digits of one number: a point or comma (and a colon for a clock time) with a digit after it.
+    /// </summary>
+    /// <param name="text">The text.</param>
+    /// <param name="index">The index of the character.</param>
+    /// <param name="clock">Whether a colon joins too.</param>
+    /// <returns><see langword="true"/> for a joint inside a number.</returns>
+    private static bool IsNumberJoint(string text, int index, bool clock) =>
+        (text[index] is '.' or ',' || (clock && text[index] == ':')) && index + 1 < text.Length && char.IsAsciiDigit(text[index + 1]);
 
     /// <summary>
     ///     Tells whether an amount after a euro sign uses European separators: a comma and two decimals, or only dots in groups of three.
@@ -510,8 +535,7 @@ internal static class NumericFacts
             {
                 plain = unit;
             }
-            else if ((unit.Family == UnitFamily.Temperature ? CueBefore(cue, numberIndex, group) : cue.PreviousIs(group, numberIndex)) || cue.NextIs(group, after)
-                || (cue.Data.IsExact(CueGroup.InchSymbol, symbol) && (period || IsInchSymbolHere(cue, numberIndex, unitIndex) || (cue.PreviousIs(CueGroup.Determiner, numberIndex) && NounFollows(cue, unitIndex, numberIndex)))))
+            else if (UnitCueStands(cue, unit, group, numberIndex, after) || IsInchSymbolReading(cue, symbol, period, numberIndex, unitIndex))
             {
                 return unit;
             }
@@ -519,6 +543,31 @@ internal static class NumericFacts
 
         return plain;
     }
+
+    /// <summary>
+    ///     Tells whether the cue group of an ambiguous unit stands around the number: before it (a temperature word may stand further back), or after the unit.
+    /// </summary>
+    /// <param name="cue">The context of the pass.</param>
+    /// <param name="unit">The unit reading.</param>
+    /// <param name="group">The cue group that selects the reading.</param>
+    /// <param name="numberIndex">The index of the number piece.</param>
+    /// <param name="after">The index after which the following cue is looked for.</param>
+    /// <returns><see langword="true"/> when the cue is there.</returns>
+    private static bool UnitCueStands(CueContext cue, UnitInfo unit, CueGroup group, int numberIndex, int after) =>
+        (unit.Family == UnitFamily.Temperature ? CueBefore(cue, numberIndex, group) : cue.PreviousIs(group, numberIndex)) || cue.NextIs(group, after);
+
+    /// <summary>
+    ///     Tells whether an inch symbol (<c>in</c>) is the inch here: it has a period, an inch mark around it, or a determiner before the number and a noun after.
+    /// </summary>
+    /// <param name="cue">The context of the pass.</param>
+    /// <param name="symbol">The unit symbol as written.</param>
+    /// <param name="period">Whether a period follows the symbol.</param>
+    /// <param name="numberIndex">The index of the number piece.</param>
+    /// <param name="unitIndex">The index of the unit piece.</param>
+    /// <returns><see langword="true"/> for the inch.</returns>
+    private static bool IsInchSymbolReading(CueContext cue, string symbol, bool period, int numberIndex, int unitIndex) =>
+        cue.Data.IsExact(CueGroup.InchSymbol, symbol)
+        && (period || IsInchSymbolHere(cue, numberIndex, unitIndex) || (cue.PreviousIs(CueGroup.Determiner, numberIndex) && NounFollows(cue, unitIndex, numberIndex)));
 
     /// <summary>
     ///     Tells whether the two words "per cent", the percent sign written out, stand at an index.
@@ -771,8 +820,12 @@ internal static class NumericFacts
     {
         var first = cue.Next(index);
         var second = first >= 0 && IsCapitalized(cue, first) ? cue.Next(first) : -1;
-        return IsStreetWord(cue, first)
-            || (second >= 0 && (IsStreetWord(cue, second) || (IsCapitalized(cue, second) && IsStreetWord(cue, cue.Next(second)))));
+        if (IsStreetWord(cue, first))
+        {
+            return true;
+        }
+
+        return second >= 0 && (IsStreetWord(cue, second) || (IsCapitalized(cue, second) && IsStreetWord(cue, cue.Next(second))));
     }
 
     /// <summary>
@@ -814,8 +867,26 @@ internal static class NumericFacts
     /// <returns><see langword="true"/> for a military time.</returns>
     internal static bool IsMilitaryTimeCue(CueContext cue, int index, ReadOnlySpan<char> digits) =>
         NumericReadings.IsMilitaryTime(digits)
-        && ((cue.NextIs(CueGroup.Time, index) && !cue.PreviousIs(CueGroup.Duration, index) && !cue.PreviousIs(CueGroup.Quantity, index))
-            || (cue.PreviousIs(CueGroup.Time, index) && digits[0] == '0' && digits[2..].SequenceEqual("00")));
+        && (IsTimeBeforeWord(cue, index) || IsZeroHundredAfterTimeWord(cue, index, digits));
+
+    /// <summary>
+    ///     Tells whether a time word follows a number that no duration or quantity word precedes (<c>0530 hours</c>).
+    /// </summary>
+    /// <param name="cue">The context of the pass.</param>
+    /// <param name="index">The index of the digit piece.</param>
+    /// <returns><see langword="true"/> for a number before a time word.</returns>
+    private static bool IsTimeBeforeWord(CueContext cue, int index) =>
+        cue.NextIs(CueGroup.Time, index) && !cue.PreviousIs(CueGroup.Duration, index) && !cue.PreviousIs(CueGroup.Quantity, index);
+
+    /// <summary>
+    ///     Tells whether a time word precedes a number of the form <c>0n00</c> (<c>at 0600</c>).
+    /// </summary>
+    /// <param name="cue">The context of the pass.</param>
+    /// <param name="index">The index of the digit piece.</param>
+    /// <param name="digits">The digits.</param>
+    /// <returns><see langword="true"/> for a round hour after a time word.</returns>
+    private static bool IsZeroHundredAfterTimeWord(CueContext cue, int index, ReadOnlySpan<char> digits) =>
+        cue.PreviousIs(CueGroup.Time, index) && digits[0] == '0' && digits[2..].SequenceEqual("00");
 
     /// <summary>
     ///     Tells whether three or four digits are an hour and minutes written with no colon before a meridiem (<c>500 PM</c>, <c>1050 AM</c>, <c>0715 AM</c>): an hour from 1 to 12 and minutes up to 59.
@@ -1344,7 +1415,7 @@ internal static class NumericFacts
                 return 7;
             default:
                 var marks = cue.SpanOf(index);
-                return piece.PrefixLength == 2 && ((marks[0] is '-' or '+' && IsCurrencySign(marks[1])) || (IsCurrencySign(marks[0]) && marks[1] is '-' or '+')) ? 15 : 0;
+                return piece.PrefixLength == 2 && IsSignAndCurrency(marks) ? 15 : 0;
         }
     }
 
@@ -1383,6 +1454,14 @@ internal static class NumericFacts
     ///     Tells whether a character is the sign of a currency the data lists with a single character.
     /// </summary>
     internal static bool IsCurrencySign(char c) => c is '$' or '\u00A2' or '\u00A3' or '\u20AC' or '\u00A5' or '\u20B9';
+
+    /// <summary>
+    ///     Tells whether two prefix marks are a plus or minus sign and a currency sign in either order (<c>-$5</c>, <c>$-5</c>).
+    /// </summary>
+    /// <param name="marks">The two marks.</param>
+    /// <returns><see langword="true"/> for a sign with a currency sign.</returns>
+    private static bool IsSignAndCurrency(ReadOnlySpan<char> marks) =>
+        (marks[0] is '-' or '+' && IsCurrencySign(marks[1])) || (IsCurrencySign(marks[0]) && marks[1] is '-' or '+');
 
     /// <summary>
     ///     Tells whether an exponent is one or more ASCII digits with an optional sign first.

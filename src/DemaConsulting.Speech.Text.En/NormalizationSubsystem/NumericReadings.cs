@@ -31,7 +31,16 @@ internal static class NumericReadings
     /// <param name="digits">Four ASCII digits.</param>
     /// <returns><see langword="true"/> for a valid hour and minute.</returns>
     internal static bool IsMilitaryTime(ReadOnlySpan<char> digits) =>
-        digits.Length == 4 && Verbalizers.ParseSmall(digits[..2]) <= 24 && digits[2] <= '5';
+        digits.Length == 4 && IsClockRange(Verbalizers.ParseSmall(digits[..2]), Verbalizers.ParseSmall(digits[2..]));
+
+    /// <summary>
+    ///     The one range check of a time of day: an hour from 0 to 23 and a minute from 0 to 59, or the hour 24 with minute 0 only (24:00 is the end of the day, 24:30 is no time).
+    /// </summary>
+    /// <param name="hour">The hour.</param>
+    /// <param name="minute">The minute.</param>
+    /// <returns><see langword="true"/> for a valid time of day.</returns>
+    internal static bool IsClockRange(int hour, int minute) =>
+        minute is >= 0 and <= 59 && (hour is >= 0 and <= 23 || (hour == 24 && minute == 0));
 
     /// <summary>
     ///     Reads a military time (I-26, R6): <c>0000</c> is midnight, a round hour is "hundred", otherwise the hour and minute as

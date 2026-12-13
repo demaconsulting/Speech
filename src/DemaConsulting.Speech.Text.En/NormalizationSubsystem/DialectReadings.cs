@@ -85,7 +85,7 @@ internal static class DialectReadings
         // The letter A is the article to a voice: beside a part that changes it joins the run, and its span spells it (A-1 is "A one" with the letter A)
         for (var i = 0; i < n; i++)
         {
-            if (spoken[i] is null && parts[i] == "A" && ((i > 0 && spoken[i - 1] is not null) || (i + 1 < n && spoken[i + 1] is not null)))
+            if (spoken[i] is null && parts[i] == "A" && IsBesideChangedPart(spoken, i))
             {
                 spoken[i] = "A";
             }
@@ -98,6 +98,14 @@ internal static class DialectReadings
 
         return HyphenSpans(piece, parts, spoken, number);
     }
+
+    /// <summary>Tells whether an adjacent part of part <paramref name="i"/> already has a spoken form.</summary>
+    private static bool IsBesideChangedPart(string?[] spoken, int i) =>
+        (i > 0 && spoken[i - 1] is not null) || (i + 1 < spoken.Length && spoken[i + 1] is not null);
+
+    /// <summary>Tells whether a Roman numeral part is small enough to be one: three letters or more, a single I, V or X, or two letters with no C, D or M.</summary>
+    private static bool IsSmallRoman(string part) =>
+        part.Length > 2 || (part.Length == 1 ? part[0] is 'I' or 'V' or 'X' or 'i' or 'v' or 'x' : part.AsSpan().IndexOfAny("CDMcdm") < 0);
 
     /// <summary>
     ///     Tells whether the hyphen after part <paramref name="i"/> joins two capital groups and is silent (<c>T-SQL</c>, <c>E-THEMIS</c>); two ordinary capitalized words that stay as written
@@ -215,16 +223,14 @@ internal static class DialectReadings
         var pieces = new List<string>();
         var spelled = false;
         var known = false;
-        for (var i = 0; i < word.Length; i++)
+        var pieceStart = 0;
+        for (var i = 1; i <= word.Length; i++)
         {
-            var boundary = i > 0 && char.IsAsciiLetterUpper(word[i])
-                && (char.IsAsciiLetterLower(word[i - 1]) || (char.IsAsciiLetterUpper(word[i - 1]) && i + 1 < word.Length && char.IsAsciiLetterLower(word[i + 1])));
-            if (boundary || pieces.Count == 0)
+            if (i == word.Length || IsCamelBoundary(word, i))
             {
-                pieces.Add(string.Empty);
+                pieces.Add(word[pieceStart..i]);
+                pieceStart = i;
             }
-
-            pieces[^1] += word[i];
         }
 
         for (var i = 0; i < pieces.Count; i++)
@@ -248,6 +254,11 @@ internal static class DialectReadings
 
         return spoken == word ? null : (spoken, rule);
     }
+
+    /// <summary>Tells whether a camel or Pascal case word starts a new piece at an index: a capital after a lower-case letter, or the last capital of a run before a lower-case letter.</summary>
+    private static bool IsCamelBoundary(string word, int i) =>
+        char.IsAsciiLetterUpper(word[i])
+        && (char.IsAsciiLetterLower(word[i - 1]) || (char.IsAsciiLetterUpper(word[i - 1]) && i + 1 < word.Length && char.IsAsciiLetterLower(word[i + 1])));
 
     /// <summary>
     ///     Reads a chemical formula (I-24, T-17.1): each element symbol spelled and each digit run as a number.
@@ -767,7 +778,7 @@ internal static class DialectReadings
         {
             var afterDigits = before.Length > 0 && before.All(char.IsAsciiDigit);
             var numeral = WordReadings.TryRoman(part, out var value)
-                && (part.Length > 2 || (part.Length == 1 ? part[0] is 'I' or 'V' or 'X' or 'i' or 'v' or 'x' : part.AsSpan().IndexOfAny("CDMcdm") < 0))
+                && IsSmallRoman(part)
                 && ((afterDigits && WordReadings.IsUpperLetters(part)) || WordReadings.IsUpperLetters(before))
                 && (afterDigits || before.All(char.IsAsciiLetter))
                 && before.Length > 0
@@ -1211,16 +1222,22 @@ internal static class DialectReadings
         var rest = text[1..];
         var colour = rest.Length is 3 or 6 && rest.All(char.IsAsciiHexDigit) && (rest.Any(char.IsAsciiDigit) || rest.Distinct().Count() == 1);
         var directive = cue.Data.IsExact(CueGroup.Directive, rest);
-        string spoken;
-        if (colour || directive)
+        return Reading.Say("I-54", "T-12.1", NormalizationKind.Symbol, piece.Start, piece.Length, HashSpoken(cue, rest, colour, directive));
+    }
+
+    /// <summary>Says what a hash and the word glued to it are spoken as: a colour or a directive is "pound", any other word a hashtag.</summary>
+    private static string HashSpoken(CueContext cue, string rest, bool colour, bool directive)
+    {
+        if (colour)
         {
-            spoken = "pound " + (colour ? HexWords(rest) : rest);
-        }
-        else
-        {
-            spoken = (cue.Data.TryGetSymbol("#", SymbolContext.BeforeWord, out var tag) ? tag : "hashtag") + " " + CodeWords(cue.Data, rest, SeparatorDialect.Code);
+            return "pound " + HexWords(rest);
         }
 
-        return Reading.Say("I-54", "T-12.1", NormalizationKind.Symbol, piece.Start, piece.Length, spoken);
+        if (directive)
+        {
+            return "pound " + rest;
+        }
+
+        return (cue.Data.TryGetSymbol("#", SymbolContext.BeforeWord, out var tag) ? tag : "hashtag") + " " + CodeWords(cue.Data, rest, SeparatorDialect.Code);
     }
 }

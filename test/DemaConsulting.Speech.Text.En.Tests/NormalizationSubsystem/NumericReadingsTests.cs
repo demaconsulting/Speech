@@ -1,4 +1,5 @@
 using DemaConsulting.Speech.Text.En.NormalizationSubsystem;
+using DemaConsulting.Speech.Text.En.Tests.Fakes;
 
 namespace DemaConsulting.Speech.Text.En.Tests.NormalizationSubsystem;
 
@@ -7,7 +8,7 @@ namespace DemaConsulting.Speech.Text.En.Tests.NormalizationSubsystem;
 /// </summary>
 public sealed class NumericReadingsTests
 {
-    /// <summary>Proves four digits are a military time only for an hour of 0 to 24 and a minute of 0 to 59.</summary>
+    /// <summary>Proves four digits are a military time only for an hour of 0 to 23 and a minute of 0 to 59, or the hour 24 with minute 00 only (the shared clock range).</summary>
     /// <param name="digits">The digits.</param>
     /// <param name="expected">Whether they are a valid time.</param>
     [Theory]
@@ -18,6 +19,9 @@ public sealed class NumericReadingsTests
     [InlineData("2500", false)]
     [InlineData("1960", false)]
     [InlineData("530", false)]
+    [InlineData("2430", false)]
+    [InlineData("2401", false)]
+    [InlineData("2359", true)]
     public void NumericReadings_IsMilitaryTime_FourDigits_NeedsAValidHourAndMinute(string digits, bool expected)
     {
         // Act
@@ -166,5 +170,21 @@ public sealed class NumericReadingsTests
 
         // Assert
         Assert.Equal("one, two, three, four", spoken);
+    }
+
+    /// <summary>Proves colon groups and a dotted clock time with a meridiem use the same range: 24:30 and 24.30 PM are no times.</summary>
+    [Fact]
+    public void NumericFacts_TryClockAndDottedClock_Hour24WithMinutes_IsNoTime()
+    {
+        // Act
+        var colon = NumericFacts.TryClock(["24", "30"], out _);
+        var midnight = NumericFacts.TryClock(["24", "00"], out var words);
+        var aligned = NormalizationHarness.Normalize("Meet at 24.30 PM now.");
+
+        // Assert
+        Assert.False(colon);
+        Assert.True(midnight);
+        Assert.NotEmpty(words);
+        Assert.DoesNotContain(aligned.Spans, span => span.Spoken.Contains("twenty four thirty", StringComparison.Ordinal));
     }
 }
