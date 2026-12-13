@@ -55,13 +55,13 @@ internal static class ChunkSafety
     }
 
     /// <summary>
-    ///     Tells whether a spoken value is made of words only: letters, spaces, apostrophes, commas and hyphens, no digit and no symbol, because a
-    ///     backend reads the value as text and has nothing to say for a character that is neither a letter nor a pause.
+    ///     Tells whether a spoken value is made of words only: letters, spaces, apostrophes, commas, hyphens and the em dash (a pause), no digit and no
+    ///     symbol, because a backend reads the value as text and has nothing to say for a character that is neither a letter nor a pause.
     /// </summary>
     /// <param name="spoken">The spoken value.</param>
     /// <returns><see langword="true"/> for a speakable value.</returns>
     internal static bool IsSpeakable(string spoken)
     {
-        return spoken.All(c => char.IsLetter(c) || char.IsSurrogate(c) || c is ' ' or '\'' or '\u2019' or ',' or '-');
+        return spoken.All(c => char.IsLetter(c) || char.IsSurrogate(c) || c is ' ' or '\'' or '\u2019' or ',' or '-' or '\u2014');
     }
 }

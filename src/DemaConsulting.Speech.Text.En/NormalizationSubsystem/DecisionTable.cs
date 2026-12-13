@@ -1218,7 +1218,7 @@ internal static class DecisionTable
     }
 
     /// <summary>
-    ///     T-11 Hyphens: between digit groups, inside a URL or flag, standalone <c>--</c>, prefix and kebab hyphens (I-16, I-17, I-22, I-57).
+    ///     T-11 Hyphens: between digit groups, inside a URL or flag, standalone <c>--</c> (spoken in code, a pause in prose), prefix and kebab hyphens (I-16, I-17, I-22, I-57).
     /// </summary>
     /// <param name="cue">The context of the pass.</param>
     /// <param name="index">The index of the <see cref="PieceShape.Hyphenated"/> piece or a run of hyphens.</param>
@@ -1234,10 +1234,11 @@ internal static class DecisionTable
         }
 
         // T-11.2 Inside a URL, path, file name or flag - read by T-14.2 and T-14.3 (Dialect): such a piece never reaches this group
-        // T-11.3 A standalone -- is "dash dash" (---: three)
+        // T-11.3 A spaced -- between two words of prose is a typed em dash, a pause; any other standalone -- (in a command or code context, in brackets) is "dash dash" (---: three) (R14)
         if (piece.Length >= 2)
         {
-            return Say("I-57", "T-11.3", NormalizationKind.Symbol, piece.Start, piece.Length, string.Join(' ', Enumerable.Repeat("dash", piece.Length)));
+            var spoken = WordFacts.IsProseDash(cue, index) ? "\u2014" : string.Join(' ', Enumerable.Repeat("dash", piece.Length));
+            return Say("I-57", "T-11.3", NormalizationKind.Symbol, piece.Start, piece.Length, spoken);
         }
 
         // T-11.4 A doubled hyphen inside a code - not implemented: pre--SCP keeps both hyphens, a known deviation (ex-002738, ex-002898)

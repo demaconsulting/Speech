@@ -396,6 +396,50 @@ internal static class WordFacts
         stem.Length >= 4 && stem.Length <= Verbalizers.MaxCardinalDigits && stem[0] != '0';
 
     /// <summary>
+    ///     Tells whether a standalone <c>--</c> is a typed em dash of prose: exactly two hyphens with a space on both sides and a word on each side, and no
+    ///     command context (a backtick span, or a command name within three words before it as in <c>git checkout -- file.txt</c>, where it ends the options).
+    /// </summary>
+    /// <param name="cue">The context of the pass.</param>
+    /// <param name="index">The index of the hyphen run.</param>
+    /// <returns><see langword="true"/> for a dash that reads as a pause.</returns>
+    internal static bool IsProseDash(CueContext cue, int index) =>
+        cue[index].Length == 2 && index > 0 && index + 1 < cue.Count && !cue.TouchesNext(index - 1) && !cue.TouchesNext(index)
+        && !IsInsideBackticks(cue, index) && !FollowsCommandWord(cue, index);
+
+    /// <summary>
+    ///     Tells whether an odd number of backticks stands before a piece in the preceding stretch of text, so the piece lies inside a code span.
+    /// </summary>
+    /// <param name="cue">The context of the pass.</param>
+    /// <param name="index">The index of the piece.</param>
+    private static bool IsInsideBackticks(CueContext cue, int index)
+    {
+        const int BacktickWindow = 200;
+        var start = Math.Max(0, cue[index].Start - BacktickWindow);
+        return cue.Text.AsSpan(start, cue[index].Start - start).Count('`') % 2 == 1;
+    }
+
+    /// <summary>
+    ///     Tells whether a command name stands within three words before a piece in the same sentence.
+    /// </summary>
+    /// <param name="cue">The context of the pass.</param>
+    /// <param name="index">The index of the piece.</param>
+    private static bool FollowsCommandWord(CueContext cue, int index)
+    {
+        var word = cue.Previous(index);
+        for (var hops = 0; hops < 3 && word >= 0; hops++)
+        {
+            if (cue.Is(CueGroup.Command, word))
+            {
+                return true;
+            }
+
+            word = cue.StartsSentence(word) ? -1 : cue.Previous(word);
+        }
+
+        return false;
+    }
+
+    /// <summary>
     ///     Tells whether a token is a decade written with an apostrophe in front (<c>'90s</c>, <c>'60's</c>).
     /// </summary>
     internal static bool IsApostropheDecade(string token) =>

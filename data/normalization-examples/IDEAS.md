@@ -1031,15 +1031,16 @@ matches decides, and the last rule of every group is the default.
 ### I-57 Hyphen speaking
 
 - **Statement**: A prefix hyphen, a letter-digit hyphen and a letter-letter hyphen are silent; a hyphen between digit
-  groups, inside a URL, path or file name is "dash"; a standalone `--` is "dash dash" (Q1, Q27, R14).
+  groups, inside a URL, path or file name is "dash"; a `--` in a command or code context is "dash dash", and a
+  spaced `--` in prose is a typed em dash, a pause (Q1, Q27, R14).
 - **Trigger**: `-` in `pre-SCP`, `CPU-bound`, `ex-FBI`, `B-52`, `CC-BY`, `win-x64`, `12-year-old`, `pre-`,
   `my-site.dev`, `--`, `093--7`.
 - **Cues**: Inside I-16, I-17 or between two digit groups: "dash"; a prefix, a compound, letter-digit or
   letter-letter: silent; a dangling hyphen (`pre- and post-`) is silent; a doubled hyphen inside a code is one
   hyphen; a number-unit compound has a silent hyphen (R38: `12-month` "twelve month"); the hyphen of a written compound
   number is silent (R44: `twenty-five` "twenty five").
-- **Output**: "dash", "dash dash" or nothing; `---` is "dash dash dash"; a hyphen between ordinary words is
-  unchanged.
+- **Output**: "dash", "dash dash", a pause (the em dash) or nothing; `---` in code is "dash dash dash"; a hyphen
+  between ordinary words is unchanged.
 - **Decided by**: T-11.
 - **Coverage**: 466 rows (4.7%); flagged: 13 conflict, 2 misfit, 4 partial.
 - **Examples**:
@@ -1415,7 +1416,9 @@ first number has 4 digits (`2026.12.07`) never reaches this test: it is a versio
 
 1. Between two digit groups (`800-63B` too) -> "dash" (I-22).
 2. Inside a URL, path, file name or flag -> "dash" (I-16, I-17), even before a letter-digit token.
-3. A standalone `--` -> "dash dash" (I-57).
+3. A standalone `--`: in a command or code context (inside backticks, or within three words after a command name from
+   the `command` cue group, as in `git checkout -- file.txt`; a flag with its name glued to it is item 2) -> "dash
+   dash" (I-57); in prose, a spaced `--` between words is a typed em dash -> a pause, spoken as the em dash (R14).
 4. A doubled hyphen inside a code -> one hyphen.
 5. A prefix, letter-digit, letter-letter, kebab-id or dangling hyphen -> silent (I-57).
 6. Default -> unchanged (a compound word).

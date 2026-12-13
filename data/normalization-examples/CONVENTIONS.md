@@ -353,8 +353,8 @@ rounds.
 
 ### Where round 2 overrides round 1
 
-- **Q1** ZIP+4 example: the ZIP follows the zero rule (R25); an identifier dash group between letters or prefix and
-  code is silent, a standalone `--` is spoken (R14); a familiar ISBN or card pattern has pauses and no spoken dash
+- **Q1** ZIP+4 example: the ZIP follows the zero rule (R25); an identifier dash group between letters or prefix and code
+  is silent, a `--` in a command context is spoken (R14); a familiar ISBN or card pattern has pauses and no spoken dash
   (R15).
 - **Q4, Q32** ISO and compact dates (R4); **Q13** impossible dates (R3): a structurally valid order is a date.
 - **Q5, Q26** a bare 4 or 5 digit number is a cardinal unless a year cue (R16); line and page numbers are grouped
@@ -489,12 +489,17 @@ rounds.
 
 ### R14: Hyphens in letter codes
 
-- **Decision**: Prefix, letter–digit and letter–letter hyphens are silent. A standalone `--` is spoken.
+- **Decision**: Prefix, letter–digit and letter–letter hyphens are silent. A standalone `--` is spoken "dash dash" only
+  in a command or code context: inside a command span (backticks), after a command name as the end-of-options separator
+  (`git checkout -- file.txt`), or glued to a flag name (`--force`, read by the flag rules). In prose, a spaced `--`
+  between words is a typed em dash and reads as a pause, like `—`; it is not spoken. (Owner-approved wording refinement:
+  the first wording, "a standalone `--` is spoken", was meant for the command line, not for typed dashes.)
 - **Examples**:
   - pre-SCP-035 → pre S C P zero three five
   - CC-BY → C C BY
   - win-x64 → win X sixty four
-  - -- → dash dash
+  - git checkout -- file.txt → git checkout dash dash file dot T X T
+  - Wait -- I forgot → Wait — I forgot
 
 ### R15: ISBNs and card numbers
 

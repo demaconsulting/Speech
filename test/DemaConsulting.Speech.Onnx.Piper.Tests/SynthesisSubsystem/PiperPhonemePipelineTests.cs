@@ -195,7 +195,7 @@ public sealed class PiperPhonemePipelineTests
     /// <summary>
     ///     Proves that a sentence of more than four hundred characters is cut where a speaker pauses (at its dashes), never
     ///     between a function word and the word it belongs to: <i>of devotion</i> stays in one utterance, no utterance
-    ///     ends in a function word, and every utterance but the last ends in a pause mark or in the spoken dash.
+    ///     ends in a function word, and every utterance but the last ends in a pause mark.
     /// </summary>
     [Fact]
     public void PiperPhonemePipeline_ToUtterances_LongSentenceOfTheAddress_IsCutAtItsDashesNeverBetweenFunctionWordAndHead()
@@ -217,8 +217,8 @@ public sealed class PiperPhonemePipelineTests
         Assert.Contains(utterances, utterance => utterance.Phonemes.Contains("ʌv " + devotion, StringComparison.Ordinal));
         Assert.All(utterances, utterance => Assert.DoesNotMatch(@"(^|\s)(ʌv|ðə|tə|ðæt|ɐ|ænd|ɪn|wiː)[,.]?$", utterance.Phonemes));
 
-        // Assert: every utterance but the last ends in a pause mark, or in the spoken dash (R14: a standalone -- is spoken "dash dash")
-        Assert.All(utterances.Take(utterances.Count - 1), utterance => Assert.True(",;:".Contains(utterance.Phonemes[^1]) || utterance.Phonemes.EndsWith("d\u02C8\u00E6\u0283", StringComparison.Ordinal), utterance.Phonemes));
+        // Assert: every utterance but the last ends in a pause mark
+        Assert.All(utterances.Take(utterances.Count - 1), utterance => Assert.Contains(utterance.Phonemes[^1], ",;:"));
     }
 
     /// <summary>Gets the rows of the Gettysburg golden as xunit theory data: id, sentence, phonemes of the utterances.</summary>

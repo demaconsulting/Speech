@@ -529,6 +529,9 @@ internal enum CueGroup
 
     /// <summary>A noun after a symbol that names the symbol itself (<c>sign</c>, <c>mark</c>), so the symbol is not spoken with "sign" again (<c>the $ sign</c> is "the dollar sign").</summary>
     SymbolNoun,
+
+    /// <summary>The name of a command-line program that a <c>--</c> after it ends the options of (<c>git</c>, <c>npm</c>, <c>dotnet</c>); matched in every case.</summary>
+    Command,
 }
 
 /// <summary>Where a cue word stands relative to the token it explains.</summary>
