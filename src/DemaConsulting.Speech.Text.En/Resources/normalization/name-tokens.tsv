@@ -46,8 +46,8 @@ SHA-256	S H A two fifty six	letter-digit
 SHA-512	S H A five twelve	letter-digit
 UTF-8	U T F eight	letter-digit
 UTF-16	U T F sixteen	letter-digit
-x64	x sixty four	letter-digit
-x86	x eighty six	letter-digit
+x64	X sixty four	letter-digit
+x86	X eighty six	letter-digit
 Win32	win thirty two	letter-digit
 Win64	win sixty four	letter-digit
 480p	four eighty p	letter-digit

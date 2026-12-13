@@ -229,7 +229,7 @@ internal sealed class NormalizationEngine
             _pieces = pieces;
             _cue = cue;
             _runs = runs;
-            _endsTerminated = EndsTerminated(text);
+            _endsTerminated = EndsTerminated(text) && !EndsInAbbreviation(cue);
             _directiveCursor = 0;
             _claimedEnd = 0;
             _runCursor = 0;
@@ -274,6 +274,19 @@ internal sealed class NormalizationEngine
             }
 
             return end > 0 && text[end - 1] is '.' or '!' or '?' or '\u2026';
+        }
+
+        /// <summary>Tells whether the text ends with a unit, month or weekday abbreviation and its period (<c>1 ft.</c>, <c>15 Mar.</c>), which makes it no complete sentence.</summary>
+        private static bool EndsInAbbreviation(CueContext cue)
+        {
+            var last = cue.Count - 1;
+            if (last < 1 || cue[last].Shape != PieceShape.Punct || cue.Text[cue[last].Start] != '.' || !cue.TouchesNext(last - 1))
+            {
+                return false;
+            }
+
+            var word = cue.Word(last - 1);
+            return cue.Data.GetUnits(word).Count > 0 || cue.Data.TryGetCalendar(word + ".", out _);
         }
 
         /// <summary>
@@ -531,7 +544,7 @@ internal sealed class NormalizationEngine
         /// <returns><see langword="true"/> when the first letter is capitalized.</returns>
         private readonly bool Capitalizes(int start, int length, string spoken)
         {
-            if (spoken.Length == 0 || !IsSentenceStart(start) || _builder.IsBreakSuppressed(start))
+            if (spoken.Length == 0 || !IsSentenceStart(start) || !AfterSentenceMark(start) || _builder.IsBreakSuppressed(start))
             {
                 return false;
             }
@@ -544,6 +557,23 @@ internal sealed class NormalizationEngine
             }
 
             return _endsTerminated || SentenceFollows(start) || IsHeading(start + length);
+        }
+
+        /// <summary>
+        ///     Tells whether the text before an offset ends a sentence: the start of the text with no white space before the offset, or a sentence mark that is no part of an ellipsis
+        ///     or dot leader, closing quotes and brackets and white space aside (a number after a paragraph with no mark or after an ellipsis starts no sentence).
+        /// </summary>
+        private readonly bool AfterSentenceMark(int offset)
+        {
+            var i = offset - 1;
+            var spaced = false;
+            while (i >= 0 && (char.IsWhiteSpace(_text[i]) || "\"'()[]\u201C\u201D\u2018\u2019\u00AB\u00BB".Contains(_text[i], StringComparison.Ordinal)))
+            {
+                spaced |= char.IsWhiteSpace(_text[i]);
+                i--;
+            }
+
+            return i < 0 ? !spaced : _text[i] is '!' or '?' || (_text[i] == '.' && (i == 0 || _text[i - 1] != '.') && _builder.CoveredEnd <= i);
         }
 
         /// <summary>Tells whether a token that the tokenizer started a sentence with comes after the one at an offset.</summary>

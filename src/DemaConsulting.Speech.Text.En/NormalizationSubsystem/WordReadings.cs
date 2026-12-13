@@ -196,9 +196,27 @@ internal static class WordReadings
     internal static bool IsInitial(CueContext cue, int index)
     {
         var next = WordAfter(cue, index + 2);
+        var named = IsNameWord(cue, next) || (next >= 0 && cue[next].Length == 1 && char.IsUpper(cue.Text[cue[next].Start]) && PeriodEnd(cue, next) >= 0);
         return cue[index].Length == 1 && char.IsUpper(cue.Text[cue[index].Start]) && PeriodEnd(cue, index) >= 0
-            && (IsNameWord(cue, next) || (next >= 0 && cue[next].Length == 1 && char.IsUpper(cue.Text[cue[next].Start]) && PeriodEnd(cue, next) >= 0))
-            && !cue.IsExact(CueGroup.NameSuffix, next);
+            && ((named && !cue.IsExact(CueGroup.NameSuffix, next)) || FollowsTitleOrInitial(cue, index));
+    }
+
+    /// <summary>
+    ///     Tells whether a title or another initial with its period stands right before a piece (<c>Mr. W.</c>, <c>J. A.</c>), which makes a capital with its period an initial wherever the name goes on.
+    /// </summary>
+    /// <param name="cue">The context of the pass.</param>
+    /// <param name="index">The index of the piece.</param>
+    /// <returns><see langword="true"/> for a piece after a title or an initial.</returns>
+    internal static bool FollowsTitleOrInitial(CueContext cue, int index)
+    {
+        if (index < 2 || cue[index - 1].Shape != PieceShape.Punct || cue.Text[cue[index - 1].Start] != '.' || !cue.TouchesNext(index - 2))
+        {
+            return false;
+        }
+
+        var word = cue.Word(index - 2);
+        return (word.Length == 1 && char.IsUpper(word[0]))
+            || cue.Data.GetAbbreviations(word + ".").Any(row => row.Role == AbbreviationRole.Prefix && (row.Note.StartsWith("title", StringComparison.Ordinal) || row.Note.StartsWith("rank", StringComparison.Ordinal)));
     }
 
     /// <summary>
@@ -316,6 +334,10 @@ internal static class WordReadings
         return last == 's' && IsSpelledByFallback(stem, false) ? Verbalizers.Letters(stem) + last : null;
     }
 
+    /// <summary>Reads a count of one to three digits with no leading zero as its cardinal and an ending (<c>3's</c> is "threes"); <see langword="null"/> for any other digits.</summary>
+    internal static string? SmallCount(string digits, string ending) =>
+        digits.Length <= 3 && (digits[0] != '0' || digits.Length == 1) ? Verbalizers.Cardinal(digits) + ending : null;
+
     /// <summary>
     ///     Reads a Roman numeral after the context that decided it, or tells that it stays letters.
     /// </summary>
@@ -420,7 +442,12 @@ internal static class WordReadings
     internal static bool TryCalendar(CueContext cue, int index, out Reading reading)
     {
         reading = default;
-        if (PeriodEnd(cue, index) < 0 || !cue.Data.TryGetCalendar(cue.Word(index) + ".", out var entry) || cue.PreviousIs(CueGroup.Pronoun, index))
+        if (PeriodEnd(cue, index) < 0)
+        {
+            return TryWeekday(cue, index, out reading);
+        }
+
+        if (!cue.Data.TryGetCalendar(cue.Word(index) + ".", out var entry) || cue.PreviousIs(CueGroup.Pronoun, index))
         {
             return false;
         }
@@ -429,6 +456,28 @@ internal static class WordReadings
         var next = WordAfter(cue, index + 2);
         var beforeMonth = entry.Kind == CalendarKind.Weekday && next >= 0 && cue.Data.TryGetCalendar(cue.Word(next), out var following) && following.Kind == CalendarKind.Month;
         reading = Abbreviation(cue, index, true, "I-46", "T-10.6", entry.Canonical, beforeMonth ? AbbreviationRole.Prefix : AbbreviationRole.Suffix);
+        return true;
+    }
+
+    /// <summary>Reads a weekday abbreviation with no period before a month or a number (<c>Fri Dec 11</c>, <c>Mon 5</c>) as the full name, in capitals for a shouted one (I-46).</summary>
+    private static bool TryWeekday(CueContext cue, int index, out Reading reading)
+    {
+        reading = default;
+        var word = cue.Word(index);
+        var shouted = word.Length > 1 && IsUpperLetters(word);
+        var key = shouted ? string.Concat(word.AsSpan(0, 1), word.AsSpan(1).ToString().ToLowerInvariant()) : word;
+        var next = index + 1 < cue.Count && cue.Text[cue[index + 1].Start] == ',' ? index + 2 : index + 1;
+        if (next >= cue.Count || !cue.Data.TryGetCalendar(key, out var entry) || entry.Kind != CalendarKind.Weekday || entry.Canonical == key)
+        {
+            return false;
+        }
+
+        if (!char.IsAsciiDigit(cue.Text[cue[next].Start]) && !(cue.Data.TryGetCalendar(cue.Word(next), out var month) && month.Kind == CalendarKind.Month))
+        {
+            return false;
+        }
+
+        reading = Abbreviation(cue, index, false, "I-46", "T-10.6", shouted ? entry.Canonical.ToUpperInvariant() : entry.Canonical, AbbreviationRole.Suffix);
         return true;
     }
 
@@ -615,6 +664,12 @@ internal static class WordReadings
         }
 
         var separator = core.Contains('/', StringComparison.Ordinal) ? '/' : '&';
+        if (DialectReadings.ProtocolVersion(cue.Data, core) is { } protocol)
+        {
+            reading = Reading.Say("I-50", "T-10.7", NormalizationKind.Symbol, piece.Start, piece.Length, protocol + possessive);
+            return true;
+        }
+
         var parts = core.Split(separator);
         if (parts.Length < 2 || Array.Exists(parts, part => part.Length == 0 || !part.All(char.IsAsciiLetter)))
         {
@@ -788,7 +843,7 @@ internal static class WordReadings
     /// <summary>Tests the context conditions of an abbreviation reading; <paramref name="next"/> is the word after it, or -1.</summary>
     private static bool GuardsPass(CueContext cue, int index, int next, AbbreviationGuards guards)
     {
-        var nextDigit = next >= 0 && char.IsAsciiDigit(cue.Text[cue[next].Start]);
+        var nextDigit = next >= 0 && (char.IsAsciiDigit(cue.Text[cue[next].Start]) || (cue[next].Shape == PieceShape.Roman && PeriodEnd(cue, next) < 0));
         var previous = cue.Previous(index);
         var previousDigit = previous >= 0 && char.IsAsciiDigit(cue.Text[cue[previous].Start]);
         var nextCap = next >= 0 && char.IsUpper(cue.Text[cue[next].Start]);

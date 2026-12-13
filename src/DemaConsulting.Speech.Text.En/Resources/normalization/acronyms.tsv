@@ -110,6 +110,10 @@ BP	B P	letters	no	exact
 BST	B S T	letters	no	exact
 CAA	C A A	letters	no	exact
 CC	C C	letters	no	exact
+rpm	R P M	letters	no	any
+ppm	P P M	letters	no	any
+cfs	C F S	letters	no	any
+mms	M M S	letters	no	any
 CCC	C C C	letters	no	exact
 CDC	C D C	letters	no	exact
 CDN	C D N	letters	no	exact
@@ -524,3 +528,8 @@ PER	P E R	letters	yes	exact
 ERR	E R R	letters	yes	exact
 ENT	E N T	letters	yes	exact
 INC	I N C	letters	yes	exact
+phd	P H D	letters	no	any
+ASTRA	ASTRA	word	no	exact
+NFDHSFAT	N F D H S F A T	letters	no	exact
+PWAT	P W A T	letters	no	exact
+CIG	C I G	letters	no	exact

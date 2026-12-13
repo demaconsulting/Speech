@@ -14,7 +14,7 @@ namespace DemaConsulting.Speech.Text.En.Tests.NormalizationSubsystem;
 ///     column is the labeling standard and is never compared here. A second, opt-in test (<c>SPEECH_EXAMPLES_REPORT=1</c>)
 ///     runs the new normalizer over every row and writes a report for the developers of the rewrite.
 /// </summary>
-public sealed class NormalizationExamplesTests
+public sealed partial class NormalizationExamplesTests
 {
     /// <summary>The environment variable that makes the test rewrite the <c>current</c> column.</summary>
     private const string UpdateVariable = "SPEECH_UPDATE_EXAMPLES";
@@ -99,6 +99,18 @@ public sealed class NormalizationExamplesTests
         Assert.True(failures.Count == 0, $"{failures.Count} problem(s); set {UpdateVariable}=1 to refresh the current column:{Environment.NewLine}{string.Join(Environment.NewLine, failures.Take(25))}");
     }
 
+    /// <summary>Gets whether two spoken texts are the same speech: runs of plain spaces count as one (a dropped mark leaves its neighbors' spaces, which a voice never hears).</summary>
+    /// <param name="actual">What the normalizer speaks.</param>
+    /// <param name="ideal">The labeled spoken text.</param>
+    /// <returns><see langword="true"/> when the texts are equal after collapsing runs of spaces.</returns>
+    private static bool SameSpeech(string actual, string ideal) =>
+        string.Equals(SpaceRuns().Replace(actual, " "), SpaceRuns().Replace(ideal, " "), StringComparison.Ordinal);
+
+    /// <summary>Matches a run of two or more plain spaces.</summary>
+    /// <returns>The pattern.</returns>
+    [GeneratedRegex(" {2,}", RegexOptions.CultureInvariant)]
+    private static partial Regex SpaceRuns();
+
     /// <summary>
     ///     Developer tool: runs the new normalizer over every example and writes <c>artifacts/examples-report.tsv</c> (id, input,
     ///     ideal, actual, match, spans, clean) with the exact-match rate overall and on the rows the review left clean. It does
@@ -132,7 +144,7 @@ public sealed class NormalizationExamplesTests
 
             var ideal = Unescape(columns[2]);
             var (actual, spans) = SpeakWithTheNewEngine(Unescape(columns[1]));
-            var match = actual == ideal;
+            var match = SameSpeech(actual, ideal);
             var clean = !reviewed.Contains(columns[0]);
             report.Append(columns[0]).Append('\t').Append(columns[1]).Append('\t').Append(columns[2]).Append('\t')
                 .Append(Escape(actual)).Append('\t').Append(match ? '1' : '0').Append('\t').Append(spans).Append('\t').Append(clean ? '1' : '0').Append('\n');

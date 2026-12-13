@@ -91,6 +91,13 @@ public sealed class WordGroupsTests
     [InlineData("The fbi raided it.", 1, "T-10.2", "F B I")]
     [InlineData("It is Cork and/or Kerry.", 3, "T-10.7", "and or")]
     [InlineData("The GLORP rules.", 1, "T-10.default", "")]
+    [InlineData("Take Hwy 99 now.", 1, "T-10.6", "Highway")]
+    [InlineData("Mr alone is fine.", 0, "T-10.6", "Mister")]
+    [InlineData("It was Fri Dec 11 then.", 2, "T-10.6", "Friday")]
+    [InlineData("See Vol. IV now.", 1, "T-10.6", "Volume")]
+    [InlineData("Mr. W. had left.", 2, "T-10.8", "W")]
+    [InlineData("The mean \u00B5 is 5.", 2, "T-12.8", "mu")]
+    [InlineData("Serve HTTP/2 now.", 1, "T-10.7", "H T T P two")]
     public void WordGroups_AbbreviationOrWordRules_Word_IsExpandedSpelledOrLeft(string text, int index, string rule, string spoken)
     {
         // Act
@@ -141,6 +148,8 @@ public sealed class WordGroupsTests
     [InlineData("Wait -- stop.", 1, "T-11.3", "dash dash")]
     [InlineData("It rose in mid-1990s.", 3, "T-11.5", "nineteen nineties")]
     [InlineData("Ships win-x64 builds.", 1, "T-11.5", "X sixty four")]
+    [InlineData("Open Mon-Fri only.", 1, "T-11.5", "Monday through Friday")]
+    [InlineData("Note the AR-II's range.", 2, "T-11.5", "A R two's")]
     [InlineData("Pass speech-cli now.", 1, "T-11.5", "C L I")]
     [InlineData("It was pre-WW2 era.", 2, "T-11.5", "World War Two")]
     [InlineData("Use Epi-X today.", 1, "T-11.6", "")]
@@ -169,6 +178,8 @@ public sealed class WordGroupsTests
     [InlineData("That was fun :) soon.", 3, "T-12.3", "smiley")]
     [InlineData("Really (?!) yes.", 1, "T-12.4", "question mark|exclamation mark")]
     [InlineData("See [12] for details.", 1, "T-12.5", "reference|twelve|")]
+    [InlineData("Force \u221D mass.", 1, "T-12.7", "is proportional to")]
+    [InlineData("Tag #2024-goals today.", 1, "T-12.1", "hashtag twenty twenty four goals")]
     [InlineData("# Getting started", 0, "T-12.1", "")]
     public void WordGroups_MarksAndSymbolsRules_Mark_IsSpokenOrDropped(string text, int index, string rule, string spoken)
     {
@@ -207,6 +218,11 @@ public sealed class WordGroupsTests
     [InlineData("Ping http://127.0.0.1/ now.", 1, "T-14.2", "H T T P colon slash slash one two seven dot zero dot zero dot one slash")]
     [InlineData("Mail INFO@EXAMPLE.COM now.", 1, "T-14.2", "INFO at EXAMPLE dot COM")]
     [InlineData("Mail a..b@example.com now.", 1, "T-14.2", "a dot dot b at example dot com")]
+    [InlineData("Use .NET 8 now.", 1, "T-14.3", "dot net")]
+    [InlineData("Brand\u2122 rocks.", 0, "T-14.5", "Brand trademark")]
+    [InlineData("Read 804(2) now.", 1, "T-14.3", "eight oh four two|")]
+    [InlineData("Try 1.2.3-rc1 now.", 1, "T-14.5", "one point two point three R C one")]
+    [InlineData("Use `--force` sparingly.", 1, "T-14.3", "|dash dash force|")]
     public void WordGroups_DialectRules_Piece_IsReadByItsDialect(string text, int index, string rule, string spoken)
     {
         // Act
@@ -230,6 +246,8 @@ public sealed class WordGroupsTests
     [InlineData("See NASA's plan.", 1, "T-16.default", "")]
     [InlineData("See Henry VIII's wives.", 2, "T-16.4", "the eighth's")]
     [InlineData("We burned two CD's.", 3, "T-16.default", "C Ds")]
+    [InlineData("Roll two 3's in a row.", 2, "T-16.default", "threes")]
+    [InlineData("See No. 1's house.", 3, "T-16.default", "one's")]
     public void WordGroups_ApostropheSRules_Piece_IsPluralOrPossessive(string text, int index, string rule, string spoken)
     {
         // Act

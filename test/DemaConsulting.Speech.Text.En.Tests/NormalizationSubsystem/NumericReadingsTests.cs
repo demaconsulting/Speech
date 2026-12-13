@@ -115,13 +115,13 @@ public sealed class NumericReadingsTests
     [InlineData("1995", "97", true)]
     [InlineData("1726", "7", true)]
     [InlineData("2008", "09", true)]
-    [InlineData("1995", "95", true)]
+    [InlineData("1995", "95", false)]
     [InlineData("1999", "00", false)]
     [InlineData("049", "2", false)]
     [InlineData("01", "02", false)]
     [InlineData("12", "3456", false)]
     [InlineData("10029", "116", false)]
-    [InlineData("5495", "22", true)]
+    [InlineData("5495", "22", false)]
     public void NumericReadings_IsRange_Endpoints_DecideTheRange(string left, string right, bool expected)
     {
         // Act

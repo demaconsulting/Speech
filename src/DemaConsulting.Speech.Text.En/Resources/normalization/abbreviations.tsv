@@ -55,23 +55,23 @@ Supt.	Superintendent	prefix	yes	-	title
 Rep.	Representative	prefix	yes	next-cap	title; a lower-case word after it (Rep. of Ireland) is not a name
 Rep.	Republic	prefix	no	-	the Rep. of Ireland
 Reps.	Representatives	prefix	yes	next-cap	title (plural)
-Hon.	Honorable	prefix	yes	next-cap	title; the endearment before a sentence start is the known cost
+Hon.	Honorable	prefix	yes	-	title; the endearment before a sentence start is the known cost
 Atty.	Attorney	prefix	yes	-	title
 Msgr.	Monsignor	prefix	yes	-	title
 Amb.	Ambassador	prefix	yes	-	title
 Drs.	Doctors	prefix	yes	next-cap	title (plural)
 Fr.	Father	prefix	yes	-	title; also stands for Friday or France
 Del.	Delegate	prefix	yes	next-cap	title; also the state, so a name must follow
-Sec.	Secretary	prefix	yes	next-cap+prev-not-number	title; '5 sec.' is a unit
-Sec.	Section	prefix	no	next-digit	section reference (Sec. 5)
+Sec.	Secretary	prefix	no	prev-not-number	title; '5 sec.' is a unit
+Sec.	Section	prefix	yes	next-digit	section reference (Sec. 5)
 sec.	second	free	yes	-	time unit word
 Mt.	Mount	prefix	yes	-	place
 Mt	Mount	prefix	yes	next-cap	periodless place
 Mtn.	Mountain	free	yes	-	place
 Pt.	Point	prefix	yes	next-cap	place; Pt. Reyes
 Ft.	Fort	prefix	yes	next-cap+prev-not-number	'5 ft.' is a unit
-Mr	Mister	prefix	yes	next-cap	periodless title
-Mrs	Missus	prefix	yes	next-cap	periodless title
+Mr	Mister	prefix	yes	-	periodless title
+Mrs	Missus	prefix	yes	-	periodless title
 Ms	Miz	prefix	yes	-	periodless title; not a word, so it expands before a lower-case word too
 Messrs	Messieurs	prefix	yes	next-cap	periodless title
 Prof	Professor	prefix	yes	next-cap	periodless title
@@ -161,6 +161,11 @@ Est.	Established	prefix	yes	next-digit	general
 ed.	edited	free	yes	-	general (edited by)
 sq.	square	prefix	yes	-	area unit word (200 sq. ft.)
 ft.	feet	suffix	yes	-	unit word not after a number (sq. ft.); '5 ft.' is read by number normalization
+sq	square	prefix	yes	-	area unit word (800 sq ft)
+cu	cubic	prefix	yes	-	volume unit word (3 cu ft)
+cu.	cubic	prefix	yes	-	volume unit word (3 cu. ft.)
+ft	feet	suffix	yes	-	unit word after sq or cu (800 sq ft)
+kg	kilograms	free	yes	-	unit word with no number (listed in kg)
 vs.	versus	free	yes	-	general
 vs	versus	free	yes	-	general, periodless
 v.	versus	free	yes	-	general (Roe v. Wade)
@@ -218,6 +223,37 @@ Tit.	Titus	prefix	yes	next-digit	Bible book before chapter and verse
 Heb.	Hebrews	prefix	yes	next-digit	Bible book before chapter and verse
 Jas.	James	prefix	yes	next-digit	Bible book before chapter and verse
 Pet.	Peter	prefix	yes	next-digit	Bible book before chapter and verse
+Sec	Section	prefix	yes	next-digit	section reference, periodless
+Rt.	Route	prefix	yes	next-digit	address
+Rte.	Route	prefix	yes	next-digit	address
+Art.	Article	prefix	yes	next-digit	legal reference
+Arts.	Articles	prefix	yes	next-digit	legal reference
+Chs.	Chapters	prefix	yes	next-digit	chapter reference
+Pt.	Part	prefix	no	next-digit	part reference
+Pts.	Parts	prefix	yes	next-digit	part reference
+Sc.	Scene	prefix	yes	next-digit	scene reference
+Fl.	Floor	prefix	no	next-digit	address
+no.	number	prefix	yes	next-digit	no. 5
+Fed.	Federal	prefix	yes	next-cap	Fed. Reg.
+Reg.	Register	prefix	yes	next-digit	Fed. Reg. 1234
+Thos.	Thomas	prefix	yes	-	title
+Ln	Line	prefix	yes	next-digit	status bar
+Col	Column	prefix	yes	next-digit	status bar
+rev.	revision	prefix	yes	next-digit	revision number
+ver	version	prefix	yes	next-digit	version number
+ver.	version	prefix	yes	next-digit	version number
+Ver.	version	prefix	yes	next-digit	version number
+fig.	figure	prefix	yes	next-digit	figure reference
+est.	established	prefix	no	next-digit	est. 1887
+Ave	Avenue	suffix	yes	-	address, periodless
+Blvd	Boulevard	suffix	yes	-	address, periodless
+Rd	Road	suffix	yes	-	address, periodless
+Hwy	Highway	suffix	yes	-	address, periodless
+Pkwy	Parkway	suffix	yes	-	address, periodless
+Fwy	Freeway	suffix	yes	-	address, periodless
+Expy	Expressway	suffix	yes	-	address, periodless
+Apt	Apartment	suffix	yes	-	address, periodless
+Bldg	Building	suffix	yes	-	address, periodless
 St. Louis	Saint Louis	place	yes	-	place name
 St. Paul	Saint Paul	place	yes	-	place name
 St. Petersburg	Saint Petersburg	place	yes	-	place name

@@ -36,7 +36,7 @@ internal static class WordFacts
         var next = WordReadings.WordAfter(cue, index + 2);
         var nextInitial = next >= 0 && cue[next].Length == 1 && WordReadings.PeriodEnd(cue, next) >= 0;
         return WordReadings.PeriodEnd(cue, index) >= 0 && next >= 0 && char.IsUpper(cue.Text[cue[next].Start]) && !nextInitial
-            && (previous < 0 || !char.IsUpper(cue.Text[cue[previous].Start]));
+            && (previous < 0 || !char.IsUpper(cue.Text[cue[previous].Start])) && !WordReadings.FollowsTitleOrInitial(cue, index);
     }
 
     /// <summary>
@@ -116,6 +116,36 @@ internal static class WordFacts
 
         speak = found;
         return true;
+    }
+
+    /// <summary>
+    ///     Tells whether a word is a lower-case unit symbol with no vowel (<c>kg</c>, <c>lb</c>, <c>kt</c>) that stands with no number: the unit's plural name.
+    /// </summary>
+    /// <param name="cue">The context of the pass.</param>
+    /// <param name="word">The word as written.</param>
+    /// <param name="name">The plural name when the word is such a unit.</param>
+    internal static bool IsBareUnit(CueContext cue, string word, [NotNullWhen(true)] out string? name)
+    {
+        name = null;
+        if (word.Length < 2 || !word.All(char.IsAsciiLetterLower) || word.AsSpan().IndexOfAny("aeiouy") >= 0 || !cue.Data.TryGetUnit(word, out var unit))
+        {
+            return false;
+        }
+
+        name = unit.Plural;
+        return true;
+    }
+
+    /// <summary>
+    ///     Tells whether a word is one letter outside ASCII (a Greek letter, <c>µ</c>) that the symbol table names.
+    /// </summary>
+    /// <param name="cue">The context of the pass.</param>
+    /// <param name="word">The word as written.</param>
+    /// <param name="name">The name when the letter is listed.</param>
+    internal static bool IsNamedLetterSymbol(CueContext cue, string word, [NotNullWhen(true)] out string? name)
+    {
+        name = null;
+        return word.Length == 1 && !char.IsAscii(word[0]) && cue.Data.TryGetSymbol(word, SymbolContext.Any, out name);
     }
 
     // ---- Hyphens, marks and symbols (T-11, T-12) --------------------------------------------------------------------------
@@ -231,10 +261,16 @@ internal static class WordFacts
     }
 
     /// <summary>
+    ///     Tells whether a text starts with a hyphen and a letter, a digit or another hyphen (<c>--force</c>, <c>-5</c>), as a flag does.
+    /// </summary>
+    internal static bool IsFlagText(string inner) =>
+        inner.Length > 1 && inner[0] == '-' && (char.IsLetterOrDigit(inner[1]) || inner[1] == '-');
+
+    /// <summary>
     ///     Tells whether a text starts with a digit or a vulgar fraction and contains a hyphen (<c>11-hour</c>, <c>2.5-inch</c>, <c>½-inch</c>).
     /// </summary>
     internal static bool IsNumberHyphenWord(string inner) =>
-        (char.IsAsciiDigit(inner[0]) || NumericReadings.IsVulgar(inner[0])) && inner.Contains('-', StringComparison.Ordinal);
+        (char.IsAsciiDigit(inner[0]) || NumericReadings.IsVulgar(inner[0]) || (inner.Length > 1 && inner[0] is 'v' && char.IsAsciiDigit(inner[1]))) && inner.Contains('-', StringComparison.Ordinal);
 
     // ---- Apostrophe s and letter-digit tokens (T-16, T-17) ----------------------------------------------------------------
 

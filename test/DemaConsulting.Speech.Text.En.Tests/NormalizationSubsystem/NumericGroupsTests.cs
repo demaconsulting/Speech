@@ -165,6 +165,23 @@ public sealed class NumericGroupsTests
     [InlineData("The screen is 15\".", "The screen is fifteen inches.")]
     [InlineData("The gap is 1\" wide.", "The gap is one inch wide.")]
     [InlineData("He wrote 4,500\u2014not 5,400\u2014on the form.", "He wrote four thousand five hundred\u2014not five thousand four hundred\u2014on the form.")]
+    [InlineData("Take one half (1/2) here.", "Take one half  here.")]
+    [InlineData("We saw 3 (three) boys outside.", "We saw three  boys outside.")]
+    [InlineData("It cost 7s. 6d. at the stall.", "It cost seven shillings and sixpence at the stall.")]
+    [InlineData("The fee was \u00A34 5s. per term.", "The fee was four pounds five shillings per term.")]
+    [InlineData("A pint cost 3d. back then.", "A pint cost threepence back then.")]
+    [InlineData("It reached 32\u00B0 F., then fell.", "It reached thirty two degrees Fahrenheit, then fell.")]
+    [InlineData("Tilt it 5\u00B0 to 10\u00B0 forward.", "Tilt it five to ten degrees forward.")]
+    [InlineData("The invoice listed CAD 5 for shipping.", "The invoice listed  five Canadian dollars for shipping.")]
+    [InlineData("The price is US$5 per unit.", "The price is five dollars per unit.")]
+    [InlineData("She paid Rs 500 for it.", "She paid  five hundred rupees for it.")]
+    [InlineData("Her balance showed $-5 after the charge.", "Her balance showed minus five dollars after the charge.")]
+    [InlineData("A single 1\u00A2 coin rolled under the couch.", "A single one cent coin rolled under the couch.")]
+    [InlineData("The 5 kg isn't heavy.", "The five kilograms isn't heavy.")]
+    [InlineData("Allow 5%-10% for waste.", "Allow five to ten percent for waste.")]
+    [InlineData("The log lists 12,34 events.", "The log lists twelve comma thirty four events.")]
+    [InlineData("The label says 12,34,567 near the door.", "The label says twelve comma thirty four comma five hundred sixty seven near the door.")]
+    [InlineData("Rows 7,8,9 are blank.", "Rows seven, eight, nine are blank.")]
     public void NumericGroups_Normalize_CorpusRows_AreSpokenAsLabeled(string text, string expected)
     {
         // Act

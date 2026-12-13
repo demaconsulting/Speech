@@ -294,7 +294,7 @@ internal static class Verbalizers
     /// <param name="numerator">The numerator, 0 or more.</param>
     /// <param name="denominator">The denominator, 1 or more.</param>
     /// <param name="data">The word lists (the named denominators).</param>
-    /// <param name="mixed">Whether the fraction follows a whole number, where one part is <c>a half</c> instead of <c>one half</c>.</param>
+    /// <param name="mixed">Whether the fraction follows a whole number, where one half and one quarter are <c>a half</c> and <c>a quarter</c> instead of <c>one half</c>.</param>
     /// <returns>The words.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="data"/> is null.</exception>
     /// <exception cref="ArgumentOutOfRangeException">The numerator is negative or the denominator is below 1.</exception>
@@ -307,7 +307,7 @@ internal static class Verbalizers
         {
             if (numerator == 1)
             {
-                return mixed ? "a " + name.Singular : "one " + name.Singular;
+                return mixed && denominator is 2 or 4 ? "a " + name.Singular : "one " + name.Singular;
             }
 
             return Cardinal(numerator) + " " + name.Plural;
@@ -364,6 +364,14 @@ internal static class Verbalizers
         ArgumentNullException.ThrowIfNull(unit);
         return attributive || amount.TrimStart('0').SequenceEqual("1") ? unit.Singular : unit.Plural;
     }
+
+    /// <summary>
+    ///     Tells whether a word is a word of a spoken number (<c>five</c>, <c>twenty</c>, <c>hundred</c>, <c>million</c>, <c>point</c>).
+    /// </summary>
+    /// <param name="word">The word, in lower case.</param>
+    /// <returns><see langword="true"/> for a digit, teen, tens, scale or <c>hundred</c> or <c>point</c> word.</returns>
+    internal static bool IsNumberWord(string word) =>
+        Array.IndexOf(Ones, word) >= 0 || Array.IndexOf(Tens, word) > 1 || Array.IndexOf(Scales, word) > 0 || word is "hundred" or "point";
 
     /// <summary>
     ///     Gets the letters of a token spelled by name (I-65, Q3, Q6): upper-case letters separated by single spaces, the

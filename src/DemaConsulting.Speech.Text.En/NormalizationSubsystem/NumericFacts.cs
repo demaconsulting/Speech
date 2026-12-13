@@ -473,7 +473,7 @@ internal static class NumericFacts
         || (symbol.Length > 2 && symbol[^1] == 's' && cue.Data.GetUnits(symbol).Any(unit => cue.Data.GetUnits(symbol[..^1]).Any(single => single.Singular == unit.Singular)));
 
     /// <summary>
-    ///     Tells whether a noun follows a quantity, which makes its unit singular (<c>a 10 km walk</c>): a content word that is no function word, auxiliary
+    ///     Tells whether a noun follows a quantity, which makes its unit singular (<c>a 10 km walk</c>): a lower-case content word that is no function word, auxiliary
     ///     or verb of a measure; a dimension word (<c>a 10 m long room</c>) only after a determiner.
     /// </summary>
     /// <param name="cue">The context of the pass.</param>
@@ -482,7 +482,7 @@ internal static class NumericFacts
     internal static bool NounFollows(CueContext cue, int lastIndex, int numberIndex)
     {
         var follow = lastIndex + 1 + (IsPeriodAfter(cue, lastIndex) ? 1 : 0);
-        if (follow >= cue.Count || cue.StartsSentence(follow) || cue[follow].Shape is not (PieceShape.Word or PieceShape.Hyphenated)
+        if (follow >= cue.Count || cue.StartsSentence(follow) || cue[follow].Shape is not (PieceShape.Word or PieceShape.Hyphenated) || IsCapitalized(cue, follow)
             || cue.IsCue(CueGroup.FunctionWord, follow, CuePosition.Either) || cue.IsCue(CueGroup.Auxiliary, follow, CuePosition.Either)
             || cue.IsCue(CueGroup.MeasureVerb, follow, CuePosition.Either))
         {
@@ -491,6 +491,12 @@ internal static class NumericFacts
 
         return !cue.IsCue(CueGroup.Dimension, follow, CuePosition.After) || cue.PreviousIs(CueGroup.Determiner, numberIndex) || cue.PreviousIs(CueGroup.Modifier, numberIndex);
     }
+
+    /// <summary>
+    ///     Tells whether a range word and a number with the same closing mark follow a number glued to a unit mark (<c>5° to 10°</c>): the first number leaves the unit word to the second.
+    /// </summary>
+    internal static bool IsRangeStart(CueContext cue, int index) =>
+        index + 2 < cue.Count && cue.IsExact(CueGroup.To, index + 1) && cue.SpanOf(index + 2)[^1] == cue.SpanOf(index)[^1];
 
     /// <summary>
     ///     Tells whether a unit, a size noun or a dimension stands after a pair of numbers (<c>3 x 4 cm</c>, <c>2 x 4 inch</c>): the times sign is then "by".
@@ -626,9 +632,16 @@ internal static class NumericFacts
     internal static bool IsIdentifierCue(CueContext cue, int index)
     {
         var previous = cue.Previous(index);
-        return cue.PreviousIs(CueGroup.Identifier, index) || cue.PreviousIs(CueGroup.Phone, index) || IsStreetNumber(cue, index)
-            || IsStreetWord(cue, previous) || IsLetterCode(cue, previous) || IsCopulaCue(cue, index, CueGroup.Identifier);
+        var head = cue.PreviousIs(CueGroup.Identifier, index) || IsCopulaCue(cue, index, CueGroup.Identifier) || IsLabelBefore(cue, index, CueGroup.Identifier);
+        return (head && !IsCountedAfter(cue, index)) || cue.PreviousIs(CueGroup.Phone, index) || IsStreetNumber(cue, index)
+            || IsStreetWord(cue, previous) || IsLetterCode(cue, previous) || IsAircraftModel(cue, index);
     }
+
+    /// <summary>
+    ///     Tells whether a listed aircraft model stands after a determiner (<c>the 747</c>), which reads it as a name unless a counted noun follows.
+    /// </summary>
+    internal static bool IsAircraftModel(CueContext cue, int index) =>
+        cue.PreviousIs(CueGroup.Determiner, index) && cue.Data.TryGetIdiom(cue.Word(index), out var model) && model.Kind == IdiomKind.Aircraft && !IsCountedAfter(cue, index);
 
     /// <summary>
     ///     Tells whether an identifier head or a letter head stands before a piece (<c>Room 4U</c>, <c>Gate 12B</c>).
@@ -762,7 +775,7 @@ internal static class NumericFacts
     }
 
     /// <summary>
-    ///     Tells whether an approximator before a number follows an event word (<c>built about 1999</c>, <c>fell around 1066</c>).
+    ///     Tells whether an approximator before a number follows an event word (<c>built about 1999</c>, <c>fell around 1066</c>), starts a sentence or is followed by a comma (<c>About 1840 it rent</c>) before a number in the year range.
     /// </summary>
     /// <param name="cue">The context of the pass.</param>
     /// <param name="index">The index of the digit piece.</param>
@@ -775,8 +788,10 @@ internal static class NumericFacts
             return false;
         }
 
+        var inRange = cue.SpanOf(index) is ['1', ..] or ['2', '0', ..];
+        var comma = cue.TouchesNext(index) && cue.Text[cue[index + 1].Start] == ',';
         var second = cue.Previous(approximator);
-        return cue.IsCue(CueGroup.Event, second, CuePosition.Before) || cue.IsCue(CueGroup.Event, cue.Previous(second), CuePosition.Before);
+        return (inRange && (comma || cue.StartsSentence(approximator))) || cue.IsCue(CueGroup.Event, second, CuePosition.Before) || cue.IsCue(CueGroup.Event, cue.Previous(second), CuePosition.Before);
     }
 
     /// <summary>
@@ -790,7 +805,7 @@ internal static class NumericFacts
         var joiner = cue.Previous(index);
         var earlier = cue.Previous(joiner);
         return joiner >= 0 && earlier >= 0 && cue.IsCue(CueGroup.FunctionWord, joiner, CuePosition.Either)
-            && cue[earlier].Shape == PieceShape.Digits && cue[earlier].Length == 4 && (cue.PreviousIs(CueGroup.Year, earlier) || IsDateContextBefore(cue, earlier));
+            && cue[earlier].Shape == PieceShape.Digits && cue[earlier].Length == 4 && (cue.PreviousIs(CueGroup.Year, earlier) || IsDateContextBefore(cue, earlier) || IsEventYear(cue, earlier));
     }
 
     /// <summary>
@@ -824,13 +839,14 @@ internal static class NumericFacts
     }
 
     /// <summary>
-    ///     Tells whether a year word and a colon stand before a number (<c>Year: 2026</c>).
+    ///     Tells whether a cue word and a colon stand before a number (<c>Year: 2026</c>, <c>Tests: 18/20</c>).
     /// </summary>
     /// <param name="cue">The context of the pass.</param>
     /// <param name="index">The index of the digit piece.</param>
-    /// <returns><see langword="true"/> for a labeled year.</returns>
-    internal static bool IsLabelBefore(CueContext cue, int index) =>
-        index >= 2 && cue[index - 1].Shape == PieceShape.Punct && cue.Text[cue[index - 1].Start] == ':' && cue.IsCue(CueGroup.Year, index - 2, CuePosition.Before);
+    /// <param name="group">The cue group of the label word; the year words by default.</param>
+    /// <returns><see langword="true"/> for a labeled number.</returns>
+    internal static bool IsLabelBefore(CueContext cue, int index, CueGroup group = CueGroup.Year) =>
+        index >= 2 && cue[index - 1].Shape == PieceShape.Punct && cue.Text[cue[index - 1].Start] == ':' && cue.IsCue(group, index - 2, CuePosition.Before);
 
     // ---- Slash, dash and colon pairs (T-04 to T-06) -----------------------------------------------------------------------
 
@@ -907,7 +923,7 @@ internal static class NumericFacts
     ///     Tells whether a rating, test or score word stands within three words before a pair (<c>she passed 0/5 of the tests</c>).
     /// </summary>
     internal static bool HasRatingCue(CueContext cue, int index) =>
-        WithinBefore(cue, index, CueGroup.Rating) || ScoreNounBefore(cue, index);
+        WithinBefore(cue, index, CueGroup.Rating) || ScoreNounBefore(cue, index) || IsLabelBefore(cue, index, CueGroup.Rating);
 
     /// <summary>
     ///     Tells whether a blood pressure cue (BP, pressure, mmHg) stands next to a pair.
@@ -995,7 +1011,7 @@ internal static class NumericFacts
         return after >= cue.Count || cue[after].Shape == PieceShape.Punct
             || cue[after].Shape == PieceShape.Power
             || cue[before].PrefixLength > 0 || cue[after].PrefixLength > 0
-            || EqualsAfter(cue, index)
+            || EqualsAfter(cue, index) || cue.PreviousIs(CueGroup.Calculation, before)
             || (cue[before].Shape == PieceShape.Word && cue.Data.GetUnits(cue.Word(before)).Count == 0);
     }
 
@@ -1137,11 +1153,24 @@ internal static class NumericFacts
                 return 15;
             case PieceShape.Mixed when piece.Length > 1 && IsCurrencySign(cue.SpanOf(index)[^1]) && IsPlainAmount(cue.SpanOf(index)[..^1].ToString()):
                 return 15;
+            case PieceShape.Mixed when IsCodedDollar(cue, index):
+                return 15;
             case PieceShape.DigitsLetters when cue.SpanOf(index)[^1] is 'x' or 'X' or '\u00D7' && char.IsAsciiDigit(cue.SpanOf(index)[^2]):
                 return 7;
             default:
-                return piece.PrefixLength == 2 && cue.SpanOf(index)[0] is '-' or '+' && IsCurrencySign(cue.SpanOf(index)[1]) ? 15 : 0;
+                var marks = cue.SpanOf(index);
+                return piece.PrefixLength == 2 && ((marks[0] is '-' or '+' && IsCurrencySign(marks[1])) || (IsCurrencySign(marks[0]) && marks[1] is '-' or '+')) ? 15 : 0;
         }
+    }
+
+    /// <summary>
+    ///     Tells whether a mixed piece is a currency sign of several characters and a plain amount (<c>US$5</c>, <c>A$5.50</c>).
+    /// </summary>
+    internal static bool IsCodedDollar(CueContext cue, int index)
+    {
+        var text = cue.Word(index);
+        var dollar = text.IndexOf('$') + 1;
+        return dollar > 1 && dollar < text.Length && IsPlainAmount(text[dollar..]) && cue.Data.TryGetCurrency(text[..dollar], out _);
     }
 
     /// <summary>
@@ -1168,5 +1197,5 @@ internal static class NumericFacts
     /// <summary>
     ///     Tells whether a character is the sign of a currency the data lists with a single character.
     /// </summary>
-    internal static bool IsCurrencySign(char c) => c is '$' or '\u00A3' or '\u20AC' or '\u00A5' or '\u20B9';
+    internal static bool IsCurrencySign(char c) => c is '$' or '\u00A2' or '\u00A3' or '\u20AC' or '\u00A5' or '\u20B9';
 }

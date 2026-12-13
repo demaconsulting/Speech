@@ -34,6 +34,16 @@ internal static class DialectReadings
 
         var parts = text.Split('-');
         var n = parts.Length;
+        if (n == 2 && parts.All(part => part.Length == 1 && char.IsAsciiLetter(part[0])) && char.IsAsciiLetterUpper(parts[0][0]) == char.IsAsciiLetterUpper(parts[1][0]))
+        {
+            // A range of letters (A-Z) says "to"
+            return Reading.Say("I-34", "T-11.5", NormalizationKind.Symbol, piece.Start, piece.Length, parts[0] + " to " + parts[1]);
+        }
+        if (WeekdayRange(cue.Data, parts) is { } days)
+        {
+            return Reading.Say("I-46", "T-11.5", NormalizationKind.Abbreviation, piece.Start, piece.Length, days);
+        }
+
         var spoken = new string?[n];
         var number = new bool[n];
         for (var i = 0; i < n; i++)
@@ -68,6 +78,12 @@ internal static class DialectReadings
 
         return HyphenSpans(piece, parts, spoken, number);
     }
+
+    /// <summary>Reads two weekday names or abbreviations joined by a hyphen (<c>Mon-Fri</c>) as a range; <see langword="null"/> for any other parts.</summary>
+    private static string? WeekdayRange(NormalizationData data, string[] parts) =>
+        parts.Length == 2 && data.TryGetCalendar(parts[0], out var first) && first.Kind == CalendarKind.Weekday && data.TryGetCalendar(parts[1], out var last) && last.Kind == CalendarKind.Weekday
+            ? first.Canonical + " through " + last.Canonical
+            : null;
 
     /// <summary>
     ///     Reads a camel or Pascal case word (R27, T-18): an established name as listed, otherwise its pieces: a known word or a
@@ -207,17 +223,17 @@ internal static class DialectReadings
                 }
 
                 var run = text[start..i];
-                words.Add(letters ? RunWords(data, run, start > 0 && text[start - 1] == '.', text.AsSpan(i).StartsWith("://", StringComparison.Ordinal)) : DigitRun(run));
+                words.Add(letters ? RunWords(data, run, start > 0 && text[start - 1] == '.', text.AsSpan(i).StartsWith("://", StringComparison.Ordinal), start == 1 && text[0] == '.') : DigitRun(run));
             }
             else if (c == '%' && i + 2 < text.Length && char.IsAsciiHexDigit(text[i + 1]) && char.IsAsciiHexDigit(text[i + 2]))
             {
                 words.Add("percent " + HexWords(text.Substring(i + 1, 2)));
                 i += 3;
             }
-            else if (c == '(' && (i + 1 == text.Length || text[i + 1] == ')'))
+            else if (c is '(' or ')' && dialect == SeparatorDialect.Code)
             {
-                // Empty call parentheses are silent; a chunk that ends in ( has had its ) split off as a piece of its own
-                i += i + 1 == text.Length ? 1 : 2;
+                // The brackets of a call or a citation group (foo(), 804(2), 1866(j)(2)) are silent; a chunk that ends in ( has had its ) split off as a piece of its own
+                i++;
             }
             else if (c == '-' && i + 1 < text.Length && text[i + 1] == '>')
             {
@@ -349,6 +365,45 @@ internal static class DialectReadings
         return number is not null && cue.Data.TryGetSymbol(prefix, SymbolContext.BeforeNumber, out var word) ? word + " " + number : null;
     }
 
+    /// <summary>Reads a hashtag that starts with digits (<c>#2024-goals</c>, <c>#5things</c>): "hashtag", a four-digit year as a year, other digits as numbers, the words as written, the hyphens silent; <see langword="null"/> for any other piece.</summary>
+    internal static string? NumberedHashtag(CueContext cue, int index)
+    {
+        var piece = cue[index];
+        var rest = cue.Text.Substring(piece.Start + piece.PrefixLength, piece.Length - piece.PrefixLength);
+        if (cue.Text[piece.Start] != '#' || piece.Shape is not (PieceShape.Mixed or PieceShape.DigitsLetters) || rest.Count(char.IsAsciiLetter) < 3
+            || !rest.All(c => char.IsAsciiLetterOrDigit(c) || c == '-') || !cue.Data.TryGetSymbol("#", SymbolContext.BeforeWord, out var tag))
+        {
+            return null;
+        }
+
+        var words = new List<string> { tag };
+        var i = 0;
+        while (i < rest.Length)
+        {
+            var digits = char.IsAsciiDigit(rest[i]);
+            var start = i;
+            while (i < rest.Length && rest[i] != '-' && char.IsAsciiDigit(rest[i]) == digits)
+            {
+                i++;
+            }
+
+            var run = rest[start..i];
+            i += i == start ? 1 : 0;
+            if (run.Length == 0)
+            {
+                continue;
+            }
+
+            words.Add(digits ? HashtagDigits(run) : run);
+        }
+
+        return string.Join(' ', words);
+    }
+
+    /// <summary>Reads a run of digits in a hashtag: a four-digit year of the 1900s or 2000s as a year, any other digits as a number.</summary>
+    private static string HashtagDigits(string digits) =>
+        digits.Length == 4 && digits[0] is '1' or '2' ? Verbalizers.Year(digits) : NumericReadings.Value(digits);
+
     /// <summary>Gets the index of the last part of the run of spoken parts that starts at <paramref name="start"/>; <paramref name="start"/> itself when that part is unchanged.</summary>
     private static int LastOfRun(string?[] spoken, int start)
     {
@@ -430,6 +485,26 @@ internal static class DialectReadings
         return new Reading("I-57", dashed ? "T-11.1" : "T-11.5", 1, [.. spans]);
     }
 
+    /// <summary>Reads the parts with a reading of their own: a possessive (<c>SCP-093's</c>, <c>AR-II's</c>: the stem and the 's), a version (<c>v1.2.3</c>) and a pre-release tag after a number (<c>rc</c>, <c>rc1</c>); <see langword="null"/> for any other part.</summary>
+    private static string? SpecialPart(CueContext cue, string[] parts, int i, ref bool number)
+    {
+        var part = parts[i];
+        if (part.Length > 2 && part[^2] is '\'' or '\u2019' && part[^1] is 's')
+        {
+            var stemParts = (string[])parts.Clone();
+            stemParts[i] = part[..^2];
+            var stem = ReadPart(cue, stemParts, i, out number);
+            return stem is null ? null : stem + part[^2..];
+        }
+
+        if (i == 0 && part.Length > 1 && part[0] is 'v' && char.IsAsciiDigit(part[1]) && TryNumberPart(cue.Data, part[1..], out var version))
+        {
+            return "version " + version;
+        }
+
+        return i > 0 && parts[i - 1].Length > 0 && char.IsAsciiDigit(parts[i - 1][^1]) ? Prerelease(cue.Data, part) : null;
+    }
+
     /// <summary>Reads one part of a hyphenated token; <paramref name="number"/> tells whether the part starts a number (digits, or a Roman numeral read as a number); <see langword="null"/> when the part stays.</summary>
     private static string? ReadPart(CueContext cue, string[] parts, int i, out bool number)
     {
@@ -440,6 +515,11 @@ internal static class DialectReadings
         if (part.Length == 0)
         {
             return null;
+        }
+
+        if (SpecialPart(cue, parts, i, ref number) is { } special)
+        {
+            return special;
         }
 
         if (NumericReadings.Vulgar(part, cue.Data, afterWhole: false) is { } vulgar)
@@ -523,6 +603,25 @@ internal static class DialectReadings
         return cue.Data.TryGetAcronym(part, out var listed) && listed is { AnyCase: true, Mode: AcronymMode.Letters } ? listed.Spoken : null;
     }
 
+    /// <summary>Reads a pre-release tag with an optional one or two digit number (<c>rc</c>, <c>rc1</c>, <c>beta2</c>) by the name-token list; <see langword="null"/> for another part or a tag said as written.</summary>
+    private static string? Prerelease(NormalizationData data, string part)
+    {
+        var split = part.AsSpan().IndexOfAnyInRange('0', '9');
+        var tag = split < 0 ? part : part[..split];
+        var number = split < 0 ? string.Empty : part[split..];
+        if (tag.Length == 0 || !tag.All(char.IsAsciiLetter) || number.Length > 2 || !number.All(char.IsAsciiDigit) || !data.TryGetNameToken(tag, out var token) || token.Kind != NameTokenKind.Prerelease)
+        {
+            return null;
+        }
+
+        if (number.Length == 0)
+        {
+            return token.Spoken == tag ? null : token.Spoken;
+        }
+
+        return token.Spoken + " " + TechnicalReadings.DashedComponent(number);
+    }
+
     /// <summary>Reads a number with thousands commas, a decimal point or an ordinal suffix that starts a hyphenated part (<c>1,500</c>, <c>2.5</c>, <c>4th</c>).</summary>
     private static bool TryNumberPart(NormalizationData data, string part, out string words)
     {
@@ -586,18 +685,19 @@ internal static class DialectReadings
         return upper && piece.Length == 1 || (!upper && piece.Length >= 4) ? (piece, "T-18.4") : (Verbalizers.Letters(piece), "T-18.5");
     }
 
-    /// <summary>Reads a run of letters of a code-like token; <paramref name="afterDot"/> makes it a file extension, <paramref name="scheme"/> the scheme of a web address.</summary>
-    private static string RunWords(NormalizationData data, string run, bool afterDot, bool scheme)
+    /// <summary>Reads a run of letters of a code-like token; <paramref name="afterDot"/> makes it a file extension, <paramref name="scheme"/> the scheme of a web address, <paramref name="leadingDot"/> a name like <c>.NET</c> whose capitals are said as the listed word.</summary>
+    private static string RunWords(NormalizationData data, string run, bool afterDot, bool scheme, bool leadingDot)
     {
         if (scheme)
         {
-            return Verbalizers.Letters(run);
+            // A scheme with no vowel (http, ftp, ssh) is spelled; any other (file, gopher) is a word
+            return run.AsSpan().IndexOfAny("aeiouyAEIOUY") < 0 ? Verbalizers.Letters(run) : run;
         }
 
         if (data.TryGetCodeWord(run, out var code) && (afterDot || code.Kind == CodeWordKind.Word))
         {
             // A word that is only the written word in capitals (EXAMPLE.COM) stays as written
-            return code.Spoken.Equals(run, StringComparison.OrdinalIgnoreCase) ? run : code.Spoken;
+            return code.Spoken.Equals(run, StringComparison.OrdinalIgnoreCase) && !leadingDot ? run : code.Spoken;
         }
 
         if (run.Length is >= 2 and <= 4 && run.All(char.IsAsciiLetterLower) && run.AsSpan().IndexOfAny("aeiouy") < 0)
@@ -637,6 +737,11 @@ internal static class DialectReadings
     /// <summary>Counts the markdown marks to drop around a word: backticks, a doubled emphasis mark, or a pair of single marks.</summary>
     internal static (int Lead, int Trail) Marks(string text)
     {
+        // A name between double underscores (__init__) is code, not emphasis
+        if (text.StartsWith("__", StringComparison.Ordinal))
+        {
+            return (0, 0);
+        }
         var lead = 0;
         while (lead < text.Length - 1 && text[lead] is '*' or '_' or '~' or '`')
         {
@@ -692,6 +797,12 @@ internal static class DialectReadings
             return named;
         }
 
+        var marks = MarkNames(data, text) ?? ProtocolVersion(data, text);
+        if (marks is not null)
+        {
+            return marks;
+        }
+
         if (text.Length > 1 && text[0] == '@' && text.Skip(1).All(c => char.IsAsciiLetterOrDigit(c) || c == '_'))
         {
             return "at " + CodeWords(data, text[1..], SeparatorDialect.Code);
@@ -721,7 +832,7 @@ internal static class DialectReadings
         }
 
         // Code: an underscore, a call, a scope, a variable, an at sign or a path escape
-        var code = text[0] == '.' || text.IndexOfAny(['_', '(', ')', '$', '{', '}', '=', ':', '[', ']', '<', '>', '|', '+', '%', '~', '@']) >= 0;
+        var code = text[0] == '.' || text.IndexOfAny(['_', '(', ')', '$', '{', '}', '=', ':', '[', ']', '<', '>', '|', '+', '%', '~', '@', '/']) >= 0;
         if (!code)
         {
             return null;
@@ -731,6 +842,62 @@ internal static class DialectReadings
         idea = "I-17";
         var dialect = text.Contains('#', StringComparison.Ordinal) && text.Contains('.', StringComparison.Ordinal) ? SeparatorDialect.Url : SeparatorDialect.Code;
         return CodeWords(data, text, dialect);
+    }
+
+    /// <summary>Reads marks alone or glued to letters (<c>™®</c>, <c>Brand™</c>, <c>A™®B</c>): each mark by its symbol-table name, the letters between them as written; <see langword="null"/> when no mark is in the token or another character is.</summary>
+    internal static string? MarkNames(NormalizationData data, string text)
+    {
+        var words = new List<string>();
+        var letters = new StringBuilder();
+        var marked = false;
+        foreach (var c in text)
+        {
+            if (char.IsAsciiLetter(c))
+            {
+                letters.Append(c);
+                continue;
+            }
+
+            if (char.GetUnicodeCategory(c) != UnicodeCategory.OtherSymbol || !data.TryGetSymbol(c.ToString(), SymbolContext.Any, out var name))
+            {
+                return null;
+            }
+
+            if (letters.Length > 0)
+            {
+                words.Add(letters.ToString());
+                letters.Clear();
+            }
+
+            words.Add(name);
+            marked = true;
+        }
+
+        if (letters.Length > 0)
+        {
+            words.Add(letters.ToString());
+        }
+
+        return marked ? string.Join(' ', words) : null;
+    }
+
+    /// <summary>Reads capitals, a slash and a version (<c>HTTP/2</c>, <c>HTTP/1.1</c>, <c>OS/2</c>): the capitals spelled or as listed, the version as a number; <see langword="null"/> for any other token.</summary>
+    internal static string? ProtocolVersion(NormalizationData data, string text)
+    {
+        var slash = text.IndexOf('/', StringComparison.Ordinal);
+        if (slash < 2 || !WordReadings.IsUpperLetters(text.AsSpan(0, slash)))
+        {
+            return null;
+        }
+
+        var version = text[(slash + 1)..];
+        var groups = version.Split('.');
+        if (Array.Exists(groups, group => group.Length == 0 || !group.All(char.IsAsciiDigit)))
+        {
+            return null;
+        }
+
+        return (WordReadings.SpellRun(data, text[..slash]) ?? text[..slash]) + " " + (groups.Length == 1 ? NumericReadings.Value(version) : TechnicalReadings.Version(groups, " point "));
     }
 
     /// <summary>Reads a hash glued to a word: a hex colour or a directive is "pound", any other word a hashtag (R21).</summary>

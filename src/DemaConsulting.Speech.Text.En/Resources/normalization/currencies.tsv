@@ -38,10 +38,11 @@ A$	AUD	Australian dollar	Australian dollars	cent	cents	and-cents
 NZ$	NZD	New Zealand dollar	New Zealand dollars	cent	cents	and-cents
 HK$	HKD	Hong Kong dollar	Hong Kong dollars	cent	cents	and-cents
 S$	SGD	Singapore dollar	Singapore dollars	cent	cents	and-cents
+US$		dollar	dollars	cent	cents	and-cents
 	CHF	Swiss franc	Swiss francs	centime	centimes	short
 	CNY	yuan	yuan			none
 	MXN	Mexican peso	Mexican pesos	centavo	centavos	short
-	BRL	Brazilian real	Brazilian reais	centavo	centavos	short
+R$	BRL	real	reais	centavo	centavos	short
 	ZAR	rand	rand	cent	cents	short
 	SEK	Swedish krona	Swedish kronor			none
 	NOK	Norwegian krone	Norwegian kroner			none

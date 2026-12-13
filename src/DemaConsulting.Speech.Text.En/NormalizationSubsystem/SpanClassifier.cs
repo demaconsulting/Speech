@@ -229,7 +229,7 @@ internal static class SpanClassifier
     }
 
     /// <summary>
-    ///     Splits a chunk with a digit in it at its em dashes (<c>1849—a</c>, <c>4,500—not</c>), each dash a punctuation piece, so the number beside it is read alone;
+    ///     Splits a chunk at its em dashes (<c>1849—a</c>, <c>4,500—not</c>, <c>FBI—and</c>), each dash a punctuation piece, so the words and numbers beside it are read alone;
     ///     a dash between two digits (<c>5—10</c>) and the chunk's own first and last character stay in the piece.
     /// </summary>
     /// <param name="view">The text.</param>
@@ -240,8 +240,7 @@ internal static class SpanClassifier
     {
         var from = start;
         var at = start;
-        var digits = view.AsSpan(start, end - start).IndexOfAnyInRange('0', '9') >= 0;
-        while (digits && at < end - 1)
+        while (at < end - 1)
         {
             var split = view[at] == '\u2014' && at > from && !(char.IsAsciiDigit(view[at - 1]) && char.IsAsciiDigit(view[at + 1]));
             if (split)

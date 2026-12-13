@@ -44,8 +44,10 @@ internal static class DecisionTable
     {
         ArgumentNullException.ThrowIfNull(cue);
 
-        // A phone number written as several pieces, or a number with a suffix glued to it, is read as a whole before the group of its piece decides
-        if (TryPhoneNumber(cue, index, out var whole) || TryGluedNumber(cue, index, out whole))
+        // A phone number written as several pieces, a number with a suffix glued to it, a currency code beside its amount, a number restated in brackets or digit groups no other rule knows
+        // is read as a whole before the group of its piece decides
+        if (TryPhoneNumber(cue, index, out var whole) || TryGluedNumber(cue, index, out whole) || NumericReadings.TryCurrencyCode(cue, index, out whole)
+            || NumericReadings.TryRestated(cue, index, out whole) || NumericReadings.TryGroups(cue, index, out whole))
         {
             return whole;
         }
@@ -127,7 +129,7 @@ internal static class DecisionTable
             PieceShape.Word => IsMonthBesideDay(cue, index) ? 13 : 10,
             PieceShape.Capitals or PieceShape.DottedLetters or PieceShape.Compound => 10,
             PieceShape.Hyphenated => 11,
-            PieceShape.Symbol => cue.SpanOf(index).IndexOfAnyExcept('-') < 0 ? 11 : 12,
+            PieceShape.Symbol => cue.SpanOf(index).IndexOfAnyExcept('-', '\u2013') < 0 ? 11 : 12,
             PieceShape.Emoticon or PieceShape.Hash => 12,
             PieceShape.Punct => (cue.SpanOf(index)[0] is '(' or '[' or ']') ? 12 : -1,
             PieceShape.ApostropheS => 16,
@@ -152,7 +154,7 @@ internal static class DecisionTable
     }
 
     /// <summary>
-    ///     Pre-routing rules T-07.7, T-15.4, T-17.default and T-08.8 for a number with a suffix glued to it that the group of its piece does not know: a power (<c>x²</c>, <c>10^-3</c>), per mille, an inch or foot mark, an abbreviated year (<c>'77</c>) or a range with a unit (<c>10-20kg</c>).
+    ///     Pre-routing rules T-07.7, T-15.4, T-17.default and T-08.8 for a number with a suffix glued to it that the group of its piece does not know: a power (<c>x²</c>, <c>10^-3</c>), per mille, an inch or foot mark, old money (<c>7s. 6d.</c>), an abbreviated year (<c>'77</c>) or a range with a unit (<c>10-20kg</c>).
     /// </summary>
     private static bool TryGluedNumber(CueContext cue, int index, out Reading reading)
     {
@@ -178,11 +180,11 @@ internal static class DecisionTable
         }
         else if (piece.Shape == PieceShape.Mixed)
         {
-            return NumericReadings.TryLengthMark(cue, index, out reading);
+            return NumericReadings.TryOldMoney(cue, index, out reading) || NumericReadings.TryLengthMark(cue, index, out reading) || NumericReadings.TryPercentRange(cue, index, out reading);
         }
         else if (piece.Shape == PieceShape.DigitsLetters && piece.PrefixLength == 0)
         {
-            return NumericReadings.TryRangeUnit(cue, index, out reading);
+            return NumericReadings.TryOldMoney(cue, index, out reading) || NumericReadings.TryRangeUnit(cue, index, out reading);
         }
 
         return reading.Changes;
@@ -273,8 +275,7 @@ internal static class DecisionTable
             return NumericReadings.Date(cue, piece, "T-04.1", month, day, digits[..4], dayFirst: false);
         }
 
-        // T-01.1 An identifier cue (a head word, a call cue, a street, a letter code): the identifier reading of T-02. Deviation: an
-        // aircraft model alone is no cue (the labels read "the 737" as a number)
+        // T-01.1 An identifier cue (a head word, a call cue, a street, a letter code, an aircraft model after "the"): the identifier reading of T-02, unless a counted noun follows a head word
         if (IsIdentifierCue(cue, index))
         {
             return TechnicalReadings.IdentifierReading(cue, index);
@@ -909,11 +910,18 @@ internal static class DecisionTable
             return Spoken(piece, "I-23", "T-08.7", sign + NumericReadings.Amount(number) + " " + Verbalizers.Letters(suffix));
         }
 
-        // T-08.8 A listed unit symbol (I-31); d with no duration cue is the ordinal suffix of 22d (I-40)
+        // T-08.8 A listed unit symbol (I-31); d with no duration cue is the ordinal suffix of 22d (I-40). A degree sign takes the letter after it (32° F.) and leaves the
+        // word to the second number of a range (5° to 10°)
         if (plain && FindUnit(cue, index, index, suffix) is { } unit)
         {
-            var name = Verbalizers.Unit(unit, number, NounFollows(cue, index, index));
-            return Say("I-31", "T-08.8", NormalizationKind.Unit, piece.Start, piece.Length, sign + NumericReadings.Amount(number) + " " + name);
+            var amount = sign + NumericReadings.Amount(number);
+            if (unit.Family == UnitFamily.Angle && NumericReadings.TryDegreeLetter(cue, index, amount, number, out var degrees))
+            {
+                return degrees;
+            }
+
+            var name = unit.Family == UnitFamily.Angle && IsRangeStart(cue, index) ? string.Empty : " " + Verbalizers.Unit(unit, number, NounFollows(cue, index, index));
+            return Say("I-31", "T-08.8", NormalizationKind.Unit, piece.Start, piece.Length, amount + name);
         }
 
         if (whole && suffix == "d")
@@ -1056,6 +1064,12 @@ internal static class DecisionTable
             return reading;
         }
 
+        // T-10.5 (continued) A unit symbol with no number (kg on the sign) is the plural name of the unit
+        if (IsBareUnit(cue, word, out var unitName))
+        {
+            return Say("I-31", "T-10.5", NormalizationKind.Unit, piece.Start, piece.Length, unitName);
+        }
+
         // T-10.7 On the established-form list (L-01) or the compound list (L-03): that form; a dotted form (O.K.) is letters
         if (piece.Shape == PieceShape.Compound && WordReadings.TryCompound(cue, index, out reading))
         {
@@ -1097,6 +1111,12 @@ internal static class DecisionTable
         if (allCaps && piece.Shape is PieceShape.Capitals or PieceShape.Roman or PieceShape.Word && WordReadings.IsSpelledByFallback(word, shouted))
         {
             return Say("I-49", "T-10.9", NormalizationKind.Initialism, piece.Start, piece.Length, Verbalizers.Letters(word));
+        }
+
+        // T-12.8 A lone letter outside ASCII (a Greek letter, µ) that the symbol table names: its name (I-53)
+        if (IsNamedLetterSymbol(cue, word, out var letterName))
+        {
+            return Say("I-53", "T-12.8", NormalizationKind.Symbol, piece.Start, piece.Length, letterName);
         }
 
         // T-10.10 Default: left as written (I-08)
@@ -1163,7 +1183,7 @@ internal static class DecisionTable
 
         if (piece.PrefixLength > 0)
         {
-            var glued = DialectReadings.PrefixedNumber(cue, index);
+            var glued = DialectReadings.PrefixedNumber(cue, index) ?? DialectReadings.NumberedHashtag(cue, index);
             if (glued is null)
             {
                 return Default(cue, index, "T-12.default");
@@ -1216,6 +1236,10 @@ internal static class DecisionTable
         else if (text.Length == 1)
         {
             spoken = Verbalizers.Separator(text[0], SeparatorDialect.Code, data);
+        }
+        else
+        {
+            spoken = DialectReadings.MarkNames(data, text);
         }
 
         if (spoken is not null)
@@ -1386,7 +1410,7 @@ internal static class DecisionTable
             words = DialectReadings.HexWords(inner);
             idea = "I-18";
         }
-        else if (piece.Shape is PieceShape.Path or PieceShape.Flag)
+        else if (piece.Shape is PieceShape.Path or PieceShape.Flag || (lead + trail > 0 && IsFlagText(inner)))
         {
             // T-14.3 Inside a path or a flag: the code dialect, every separator by its name (Q2, Q27)
             words = DialectReadings.CodeWords(data, inner, SeparatorDialect.Code);
@@ -1416,8 +1440,8 @@ internal static class DecisionTable
 
         var marked = DialectReadings.MarkSpans(piece, lead, trail, words == inner ? null : words, idea, rule);
 
-        // A call written foo() reaches the table as foo( and a piece ): the closing bracket is dropped with it
-        var call = inner.EndsWith('(') && cue.TouchesNext(index) && cue.Text[cue[index + 1].Start] == ')';
+        // A call or a citation group written foo() or 804(2) reaches the table as foo( and a piece ): the closing bracket is dropped with it
+        var call = inner.Count(c => c == '(') > inner.Count(c => c == ')') && cue.TouchesNext(index) && cue.Text[cue[index + 1].Start] == ')';
         return call ? marked with { Pieces = 2, Spans = [.. marked.Spans!, new ReadSpan(cue[index + 1].Start, 1, string.Empty, NormalizationKind.Dropped)] } : marked;
     }
 
@@ -1438,7 +1462,7 @@ internal static class DecisionTable
             var afterWhole = index > 0 && cue[index - 1].Shape == PieceShape.Digits && cue[index - 1].PrefixLength == 0 && cue[index - 1].Length <= 3;
             if (NumericReadings.Vulgar(text, cue.Data, afterWhole) is { } vulgar)
             {
-                var spoon = !afterWhole && cue.IsExact(CueGroup.KitchenMeasure, index + 1);
+                var spoon = !afterWhole && !char.IsAsciiDigit(text[0]) && cue.IsExact(CueGroup.KitchenMeasure, index + 1);
                 return Spoken(piece, "I-33", "T-15.default", spoon ? vulgar + " of a" : vulgar);
             }
         }
@@ -1451,12 +1475,27 @@ internal static class DecisionTable
 
         if (piece.Shape == PieceShape.Mixed)
         {
-            return NumericReadings.CurrencyAmount(cue, index, text[^1], string.Empty, text[..^1]);
+            var dollar = text.IndexOf('$') + 1;
+            return IsCodedDollar(cue, index)
+                ? NumericReadings.CurrencyAmount(cue, index, text[..dollar], string.Empty, text[dollar..])
+                : NumericReadings.CurrencyAmount(cue, index, text[^1].ToString(), string.Empty, text[..^1]);
         }
 
         var prefix = piece.PrefixLength;
-        var signChar = prefix > 0 && text[0] is '-' or '+' ? text[0] : '\0';
-        var currencyChar = prefix > 0 && IsCurrencySign(text[prefix - 1]) ? text[prefix - 1] : '\0';
+        var signChar = '\0';
+        var currencyChar = '\0';
+        foreach (var mark in text.AsSpan(0, prefix))
+        {
+            if (IsCurrencySign(mark))
+            {
+                currencyChar = mark;
+            }
+            else if (mark is '-' or '+')
+            {
+                signChar = mark;
+            }
+        }
+
         var version = prefix == 1 && text[0] is 'v' or 'V';
         if (prefix > 0 && signChar == '\0' && currencyChar == '\0' && !version)
         {
@@ -1469,7 +1508,7 @@ internal static class DecisionTable
         // T-15.2 A currency sign before the number: currency, with a magnitude letter or word, or a range (I-29, I-32, Q34)
         if (currencyChar != '\0')
         {
-            return NumericReadings.CurrencyAmount(cue, index, currencyChar, sign, body);
+            return NumericReadings.CurrencyAmount(cue, index, currencyChar.ToString(), sign, body);
         }
 
         // T-15.4 A percent sign glued to the number (I-30)
@@ -1603,8 +1642,15 @@ internal static class DecisionTable
                 return Say("I-56", "T-16.3", NormalizationKind.Number, piece.Start, piece.Length, Verbalizers.Cardinal(stem) + suffix);
             }
 
-            return cue.Data.TryGetIdiom(stem, out var idiom)
-                ? Say("I-56", "T-16.3", NormalizationKind.Number, piece.Start, piece.Length, idiom.Spoken + suffix)
+            if (cue.Data.TryGetIdiom(stem, out var idiom))
+            {
+                return Say("I-56", "T-16.3", NormalizationKind.Number, piece.Start, piece.Length, idiom.Spoken + suffix);
+            }
+
+            // T-16.default A number of up to three digits that no list names is a plural (3's is threes), a possessive before a noun (No. 1's house)
+            var ending = nounFollows && !cue.IsCue(CueGroup.FunctionWord, next, CuePosition.Either) ? suffix : "s";
+            return WordReadings.SmallCount(stem, ending) is { } small
+                ? Say("I-55", "T-16.default", NormalizationKind.Number, piece.Start, piece.Length, small)
                 : Default(cue, index, "T-16.default");
         }
 

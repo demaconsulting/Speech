@@ -135,7 +135,7 @@ hPa	hectopascal	hectopascals	pressure	-
 kPa	kilopascal	kilopascals	pressure	-
 MPa	megapascal	megapascals	pressure	-
 GPa	gigapascal	gigapascals	pressure	-
-bar	bar	bars	pressure	-
+bar	bar	bar	pressure	-
 mbar	millibar	millibars	pressure	-
 mb	millibar	millibars	pressure	-
 MB	millibar	millibars	pressure	pressure
@@ -240,3 +240,17 @@ kg/m³	kilogram per cubic meter	kilograms per cubic meter	other	-
 µg/m³	microgram per cubic meter	micrograms per cubic meter	other	-
 μg/m³	microgram per cubic meter	micrograms per cubic meter	other	-
 W/m²	watt per square meter	watts per square meter	other	-
+ºC	degree Celsius	degrees Celsius	temperature	-
+ºF	degree Fahrenheit	degrees Fahrenheit	temperature	-
+º	degree	degrees	angle	-
+°/s	degree per second	degrees per second	angle	-
+m°C	millidegree Celsius	millidegrees Celsius	temperature	-
+mºC	millidegree Celsius	millidegrees Celsius	temperature	-
+μkg	microkilogram	microkilograms	mass	-
+µkg	microkilogram	microkilograms	mass	-
+pt	pint	pints	volume	of
+m^2	square meter	square meters	area	-
+cm^2	square centimeter	square centimeters	area	-
+km^2	square kilometer	square kilometers	area	-
+m^3	cubic meter	cubic meters	volume	-
+ft³/s	cubic foot per second	cubic feet per second	other	-
