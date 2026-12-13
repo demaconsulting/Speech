@@ -191,8 +191,8 @@ suffix or credential directly followed by another (`John Smith Jr. Ph.D. spoke.`
 weekday abbreviations follow the same rule (`Jan. 5` is one date; `He left Mon. He came Tue.` keeps both sentence ends).
 A number after the period belongs to the abbreviation's sentence for every role but a word reading (`Hwy. 101` is one
 phrase; `May. 5 people stayed.` keeps its break). A number or expansion that starts a complete sentence gets a capital
-(`Five people came.`); a fragment, a sign (`+5`, `@bob`) and a word that keeps the case of its first letter (`macOS`) do not.
-Without reconciliation the chunker would keep two sentences in one chunk or split inside `Dr. Smith`.
+(`Five people came.`); a fragment, a sign (`+5`, `@bob`) and a word that keeps the case of its first letter (`macOS`) do
+not. Without reconciliation the chunker would keep two sentences in one chunk or split inside `Dr. Smith`.
 
 **Why tagging runs on raw tokens.** The tagger was trained on ordinary written text; tagging normalized text gives worse
 tags and unknown words (`FBI` becomes `F`, `B`, `I`). Normalization and tagging are therefore independent consumers of

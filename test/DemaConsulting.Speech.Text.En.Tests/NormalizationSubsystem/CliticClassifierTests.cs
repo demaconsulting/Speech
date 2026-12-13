@@ -16,7 +16,7 @@ public sealed class CliticClassifierTests
     private static IReadOnlyList<CliticMark> Mark(string text, TokenDirective[]? directives = null)
     {
         var builder = new AlignedTextBuilder(text);
-        CliticClassifier.Mark(text, NormalizationHarness.Tokenize(text), directives, builder);
+        CliticClassifier.Mark(NormalizationData.Default, text, NormalizationHarness.Tokenize(text), directives, builder);
         return builder.Build().Clitics;
     }
 
@@ -126,7 +126,7 @@ public sealed class CliticClassifierTests
         Assert.False(CliticClassifier.IsApostrophe('s'));
     }
 
-    /// <summary>Proves a null text or builder is rejected.</summary>
+    /// <summary>Proves a null data, text or builder is rejected.</summary>
     [Fact]
     public void CliticClassifier_Mark_NullArguments_Throw()
     {
@@ -134,7 +134,8 @@ public sealed class CliticClassifierTests
         var builder = new AlignedTextBuilder("a");
 
         // Act / Assert
-        Assert.Throws<ArgumentNullException>(() => CliticClassifier.Mark(null!, [], [], builder));
-        Assert.Throws<ArgumentNullException>(() => CliticClassifier.Mark("a", [], [], null!));
+        Assert.Throws<ArgumentNullException>(() => CliticClassifier.Mark(null!, "a", [], [], builder));
+        Assert.Throws<ArgumentNullException>(() => CliticClassifier.Mark(NormalizationData.Default, null!, [], [], builder));
+        Assert.Throws<ArgumentNullException>(() => CliticClassifier.Mark(NormalizationData.Default, "a", [], [], null!));
     }
 }

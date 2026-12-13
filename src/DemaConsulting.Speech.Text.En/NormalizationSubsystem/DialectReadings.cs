@@ -1,4 +1,3 @@
-using System.Collections.Frozen;
 using System.Globalization;
 using System.Text;
 
@@ -12,12 +11,6 @@ namespace DemaConsulting.Speech.Text.En.NormalizationSubsystem;
 /// </summary>
 internal static class DialectReadings
 {
-    /// <summary>The tens of a written compound number (<c>twenty-five</c>), whose hyphen is silent (R44).</summary>
-    private static readonly FrozenSet<string> TensWords = new[] { "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety" }.ToFrozenSet(StringComparer.OrdinalIgnoreCase);
-
-    /// <summary>The units of a written compound number.</summary>
-    private static readonly FrozenSet<string> OnesWords = new[] { "one", "two", "three", "four", "five", "six", "seven", "eight", "nine" }.ToFrozenSet(StringComparer.OrdinalIgnoreCase);
-
     /// <summary>
     ///     Reads a token of letters, digits and hyphens part by part (I-57, T-11): a hyphen next to a part that changes is silent,
     ///     between two digit groups it says "dash", and a hyphen between two unchanged parts (a compound word) stays.
@@ -55,7 +48,7 @@ internal static class DialectReadings
         }
 
         var kebab = n >= 4 && Array.TrueForAll(parts, part => part.Length > 1 && part.All(char.IsAsciiLetterLower));
-        var numberWords = n == 2 && TensWords.Contains(parts[0]) && OnesWords.Contains(parts[1]);
+        var numberWords = n == 2 && cue.Data.IsCue(CueGroup.NumberWord, parts[0], CuePosition.Before) && cue.Data.IsCue(CueGroup.NumberWord, parts[1], CuePosition.After);
 
         // A number that leads a chain of lower-case words (12-year-old, 5-and-a-half) is spoken with every hyphen silent
         var numberLed = n >= 3 && number[0] && parts.Skip(1).All(part => part.Length > 0 && part.All(char.IsAsciiLetterLower));
@@ -429,7 +422,12 @@ internal static class DialectReadings
             spans.Add(new ReadSpan(piece.Start + from, to - from, words.ToString(), kind));
         }
 
-        return spans.Count == 0 ? Reading.Leave("I-57", "T-11.6") : new Reading("I-57", dashed ? "T-11.1" : "T-11.5", 1, [.. spans]);
+        if (spans.Count == 0)
+        {
+            return Reading.Leave("I-57", "T-11.6");
+        }
+
+        return new Reading("I-57", dashed ? "T-11.1" : "T-11.5", 1, [.. spans]);
     }
 
     /// <summary>Reads one part of a hyphenated token; <paramref name="number"/> tells whether the part starts a number (digits, or a Roman numeral read as a number); <see langword="null"/> when the part stays.</summary>
@@ -462,7 +460,7 @@ internal static class DialectReadings
             return before.Length == 0 && after.Length > 0 && char.IsAsciiLetter(after[0]) ? NumericReadings.Value(part) : DigitRun(part);
         }
 
-        if (number && TryNumberPart(part, out var words))
+        if (number && TryNumberPart(cue.Data, part, out var words))
         {
             return words;
         }
@@ -475,7 +473,7 @@ internal static class DialectReadings
                 && ((afterDigits && WordReadings.IsUpperLetters(part)) || WordReadings.IsUpperLetters(before))
                 && (afterDigits || before.All(char.IsAsciiLetter))
                 && before.Length > 0
-                && !(afterDigits && (part.Length == 1 || part.Equals("XL", StringComparison.OrdinalIgnoreCase)));
+                && !(afterDigits && (part.Length == 1 || cue.Data.IsCue(CueGroup.Size, part, CuePosition.Either)));
             if (numeral)
             {
                 number = true;
@@ -526,7 +524,7 @@ internal static class DialectReadings
     }
 
     /// <summary>Reads a number with thousands commas, a decimal point or an ordinal suffix that starts a hyphenated part (<c>1,500</c>, <c>2.5</c>, <c>4th</c>).</summary>
-    private static bool TryNumberPart(string part, out string words)
+    private static bool TryNumberPart(NormalizationData data, string part, out string words)
     {
         words = string.Empty;
         var end = 0;
@@ -553,7 +551,7 @@ internal static class DialectReadings
             var groups = number.Split('.');
             words = groups.Length == 4 && groups.All(group => group.Length <= 3) ? TechnicalReadings.IpAddress(groups) : TechnicalReadings.Version(groups, " point ");
         }
-        else if (suffix.Length == 2 && number.All(char.IsAsciiDigit) && suffix.ToLowerInvariant() is "st" or "nd" or "rd" or "th")
+        else if (suffix.Length == 2 && number.All(char.IsAsciiDigit) && data.IsCue(CueGroup.OrdinalSuffix, suffix, CuePosition.Either))
         {
             words = Verbalizers.Ordinal(number);
         }

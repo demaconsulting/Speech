@@ -13,14 +13,40 @@ namespace DemaConsulting.Speech.Text.En.NormalizationSubsystem;
 ///     The readings choose <i>which</i> verbalizer a text gets (the decision table); a verbalizer never looks at the
 ///     context, so one rule (the zero rule, the year rule) has one implementation. Every method reads ASCII digits only,
 ///     returns lower-case words separated by single spaces (no hyphen, no digit, no "and" inside a cardinal) and is
-///     culture independent. The number words come from <see cref="NumberVerbalizer"/>, which keeps its writer API for
-///     the old recognizers. Stateless and thread-safe; a malformed argument throws, because the reading that calls has
-///     already tested the shape.
+///     culture independent. The number words are built here from the small word tables below. Stateless and thread-safe;
+///     a malformed argument throws, because the reading that calls has already tested the shape.
 /// </remarks>
 internal static class Verbalizers
 {
-    /// <summary>The words of the digits 0 to 9.</summary>
-    private static readonly string[] DigitWords = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"];
+    /// <summary>The largest number of significant digits a cardinal, ordinal or year-like reading accepts (999 trillion).</summary>
+    internal const int MaxCardinalDigits = 15;
+
+    /// <summary>The largest number of digits that is read digit by digit.</summary>
+    internal const int MaxSpelledDigits = 64;
+
+    /// <summary>The largest number of digits after a decimal point that is read.</summary>
+    internal const int MaxFractionDigits = 32;
+
+    /// <summary>The documented upper bound of the length of any spoken value, in characters.</summary>
+    internal const int MaxSpokenLength = 1024;
+
+    /// <summary>The words of the numbers 0 to 19 (the first ten are the digit words).</summary>
+    private static readonly string[] Ones =
+    [
+        "zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten",
+        "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen",
+    ];
+
+    /// <summary>The words of the multiples of ten, indexed by the tens digit (the first two entries are unused).</summary>
+    private static readonly string[] Tens =
+        [string.Empty, string.Empty, "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"];
+
+    /// <summary>The scale words, indexed by the number of groups of three digits below them.</summary>
+    private static readonly string[] Scales = [string.Empty, "thousand", "million", "billion", "trillion"];
+
+    /// <summary>The plural decade words, indexed by the tens digit (the first entry is unused).</summary>
+    private static readonly string[] Decades =
+        [string.Empty, "tens", "twenties", "thirties", "forties", "fifties", "sixties", "seventies", "eighties", "nineties"];
 
     /// <summary>
     ///     Gets the cardinal words of a number written in ASCII digits (I-59).
@@ -28,7 +54,30 @@ internal static class Verbalizers
     /// <param name="digits">The digits; leading zeros are ignored; at most 15 significant digits.</param>
     /// <returns>For example <c>one thousand two hundred thirty four</c>; <c>zero</c> for <c>0</c>.</returns>
     /// <exception cref="ArgumentException"><paramref name="digits"/> is empty, holds another character or is too long.</exception>
-    internal static string Cardinal(ReadOnlySpan<char> digits) => NumberVerbalizer.Cardinal(digits);
+    internal static string Cardinal(ReadOnlySpan<char> digits)
+    {
+        RequireDigits(digits);
+        var significant = digits.TrimStart('0');
+        if (significant.Length > MaxCardinalDigits)
+        {
+            throw new ArgumentException("A cardinal has at most 15 significant digits.", nameof(digits));
+        }
+
+        // Read in groups of three digits from the right, so only the first (leftmost) group may be shorter
+        var parts = new List<string>();
+        for (var end = significant.Length; end > 0; end -= 3)
+        {
+            var group = ParseSmall(significant[Math.Max(0, end - 3)..end]);
+            if (group != 0)
+            {
+                var words = UnderThousand(group);
+                var scale = (significant.Length - end) / 3;
+                parts.Insert(0, scale == 0 ? words : words + " " + Scales[scale]);
+            }
+        }
+
+        return parts.Count == 0 ? "zero" : string.Join(' ', parts);
+    }
 
     /// <summary>
     ///     Gets the cardinal words of a non-negative whole number (I-59).
@@ -39,7 +88,7 @@ internal static class Verbalizers
     internal static string Cardinal(long value)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(value);
-        return NumberVerbalizer.Cardinal(value.ToString(CultureInfo.InvariantCulture));
+        return Cardinal(value.ToString(CultureInfo.InvariantCulture));
     }
 
     /// <summary>
@@ -48,7 +97,13 @@ internal static class Verbalizers
     /// <param name="digits">The digits.</param>
     /// <returns>For example <c>twenty third</c>, <c>one hundredth</c>, <c>zeroth</c>.</returns>
     /// <exception cref="ArgumentException"><paramref name="digits"/> is empty, holds another character or is too long.</exception>
-    internal static string Ordinal(ReadOnlySpan<char> digits) => NumberVerbalizer.Ordinal(digits);
+    internal static string Ordinal(ReadOnlySpan<char> digits)
+    {
+        // Only the last word of the cardinal changes: twenty one becomes twenty first
+        var cardinal = Cardinal(digits);
+        var last = cardinal.LastIndexOf(' ') + 1;
+        return string.Concat(cardinal.AsSpan(0, last), OrdinalWord(cardinal[last..]));
+    }
 
     /// <summary>
     ///     Gets the words of the digits one at a time with the one zero rule (I-60, Q8b, R25): a single zero among other
@@ -61,12 +116,7 @@ internal static class Verbalizers
     /// <exception cref="ArgumentException"><paramref name="digits"/> is empty, holds another character or is longer than 64.</exception>
     internal static string Digits(ReadOnlySpan<char> digits, bool leadingZeroIsOh = false)
     {
-        RequireDigits(digits);
-        if (digits.Length > NumberVerbalizer.MaxSpelledDigits)
-        {
-            throw new ArgumentException("At most 64 digits are read digit by digit.", nameof(digits));
-        }
-
+        RequireSpellable(digits);
         var words = new StringBuilder(digits.Length * 6);
         for (var i = 0; i < digits.Length; i++)
         {
@@ -77,7 +127,7 @@ internal static class Verbalizers
 
             if (digits[i] != '0')
             {
-                words.Append(DigitWords[digits[i] - '0']);
+                words.Append(Ones[digits[i] - '0']);
                 continue;
             }
 
@@ -158,7 +208,7 @@ internal static class Verbalizers
         RequireDigits(digits);
         return digits.Length switch
         {
-            4 => NumberVerbalizer.YearStyle(digits),
+            4 => FourDigitYear(digits),
             3 => Grouped(digits),
             2 => digits[0] == '0' ? Pair(digits) : Cardinal(digits),
             1 => Cardinal(digits),
@@ -173,7 +223,27 @@ internal static class Verbalizers
     /// <param name="digits">Two digits ending in zero, or four digits ending in zero from 1000 to 2099.</param>
     /// <returns>The words, without any <c>s</c> of the source.</returns>
     /// <exception cref="ArgumentException"><paramref name="digits"/> is not a decade.</exception>
-    internal static string Decade(ReadOnlySpan<char> digits) => NumberVerbalizer.Decade(digits);
+    internal static string Decade(ReadOnlySpan<char> digits)
+    {
+        RequireDigits(digits);
+        if (digits.Length == 2 && digits[0] != '0' && digits[1] == '0')
+        {
+            return Decades[digits[0] - '0'];
+        }
+
+        var value = digits.Length == 4 && digits[3] == '0' ? ParseSmall(digits) : 0;
+        if (value is < 1000 or > 2099)
+        {
+            throw new ArgumentException("A decade is two digits, or four digits from 1000 to 2099, ending in zero.", nameof(digits));
+        }
+
+        if (value % 1000 == 0)
+        {
+            return UnderThousand(value / 1000) + " thousands";
+        }
+
+        return UnderThousand(value / 100) + " " + (value % 100 == 0 ? "hundreds" : Decades[value % 100 / 10]);
+    }
 
     /// <summary>
     ///     Gets the words of a decimal number (I-64, Q19, R36): the integer part, the separator word and each fraction digit
@@ -187,24 +257,26 @@ internal static class Verbalizers
     /// <exception cref="ArgumentException">A part holds another character, the fraction is empty or too long, or the integer part is too long.</exception>
     internal static string Decimal(ReadOnlySpan<char> integerDigits, ReadOnlySpan<char> fractionDigits, string separator = "point", bool leadingPointOnly = false)
     {
-        if (fractionDigits.Length is 0 or > NumberVerbalizer.MaxFractionDigits)
+        if (fractionDigits.Length is 0 or > MaxFractionDigits)
         {
             throw new ArgumentException("A decimal has one to 32 fraction digits.", nameof(fractionDigits));
         }
 
-        var writer = new SpokenWriter(stackalloc char[NumberVerbalizer.MaxSpokenLength]);
+        var words = new List<string>();
         if (!integerDigits.IsEmpty)
         {
-            NumberVerbalizer.AppendInteger(ref writer, integerDigits);
+            // A number with a leading zero (and more than one digit) is an identifier read digit by digit
+            RequireDigits(integerDigits);
+            words.Add(integerDigits.Length > 1 && integerDigits[0] == '0' ? Spelled(integerDigits) : Cardinal(integerDigits));
         }
         else if (!leadingPointOnly)
         {
-            writer.Append("zero");
+            words.Add("zero");
         }
 
-        writer.Append(separator);
-        NumberVerbalizer.AppendDigits(ref writer, fractionDigits);
-        return writer.ToString();
+        words.Add(separator);
+        words.Add(Spelled(fractionDigits));
+        return string.Join(' ', words);
     }
 
     /// <summary>
@@ -402,7 +474,101 @@ internal static class Verbalizers
             return Cardinal(two);
         }
 
-        return two[1] == '0' ? "zero zero" : "oh " + DigitWords[two[1] - '0'];
+        return two[1] == '0' ? "zero zero" : "oh " + Ones[two[1] - '0'];
+    }
+
+    /// <summary>
+    ///     Gets the year words of exactly four digits: two numbers (<c>2639</c> is <c>twenty six thirty nine</c>, <c>1900</c>
+    ///     is <c>nineteen hundred</c>, <c>1001</c> is <c>ten oh one</c>); a value below 1000, a whole thousand and a thousand
+    ///     plus one to nine from 2000 up (<c>two thousand five</c>) are their cardinal.
+    /// </summary>
+    /// <param name="digits">Exactly four ASCII digits.</param>
+    /// <returns>The words.</returns>
+    private static string FourDigitYear(ReadOnlySpan<char> digits)
+    {
+        var value = ParseSmall(digits);
+        if (value < 1000 || value % 1000 == 0 || (value >= 2000 && value % 1000 < 10))
+        {
+            return Cardinal(digits);
+        }
+
+        var high = UnderThousand(value / 100);
+        return (value % 100) switch
+        {
+            0 => high + " hundred",
+            < 10 => high + " oh " + Ones[value % 100],
+            _ => high + " " + UnderThousand(value % 100),
+        };
+    }
+
+    /// <summary>
+    ///     Gets the cardinal words of a small number.
+    /// </summary>
+    /// <param name="value">The value, 0 to 999.</param>
+    /// <returns>The words; <c>zero</c> for 0.</returns>
+    private static string UnderThousand(int value)
+    {
+        if (value >= 100)
+        {
+            return Ones[value / 100] + " hundred" + (value % 100 == 0 ? string.Empty : " " + UnderThousand(value % 100));
+        }
+
+        if (value < 20)
+        {
+            return Ones[value];
+        }
+
+        return value % 10 == 0 ? Tens[value / 10] : Tens[value / 10] + " " + Ones[value % 10];
+    }
+
+    /// <summary>
+    ///     Converts the last word of a cardinal to its ordinal form.
+    /// </summary>
+    /// <param name="cardinalWord">The cardinal word (<c>one</c>, <c>twenty</c>, <c>hundred</c>, ...).</param>
+    /// <returns>The ordinal word (<c>first</c>, <c>twentieth</c>, <c>hundredth</c>, ...).</returns>
+    private static string OrdinalWord(string cardinalWord) => cardinalWord switch
+    {
+        "one" => "first",
+        "two" => "second",
+        "three" => "third",
+        "five" => "fifth",
+        "eight" => "eighth",
+        "nine" => "ninth",
+        "twelve" => "twelfth",
+        _ => cardinalWord[^1] == 'y' ? string.Concat(cardinalWord.AsSpan(0, cardinalWord.Length - 1), "ieth") : cardinalWord + "th",
+    };
+
+    /// <summary>
+    ///     Parses up to four ASCII digits that were already validated.
+    /// </summary>
+    /// <param name="digits">The digits.</param>
+    /// <returns>The value.</returns>
+    private static int ParseSmall(ReadOnlySpan<char> digits) => int.Parse(digits, NumberStyles.None, CultureInfo.InvariantCulture);
+
+    /// <summary>
+    ///     Gets the words of the digits one at a time, every zero as <c>zero</c>.
+    /// </summary>
+    /// <param name="digits">The digits, 1 to 64.</param>
+    /// <returns>For example <c>zero zero seven</c>.</returns>
+    /// <exception cref="ArgumentException"><paramref name="digits"/> is empty, holds another character or is longer than 64.</exception>
+    private static string Spelled(ReadOnlySpan<char> digits)
+    {
+        RequireSpellable(digits);
+        return string.Join(' ', digits.ToString().Select(c => Ones[c - '0']));
+    }
+
+    /// <summary>
+    ///     Checks that digits may be read one at a time: ASCII digits only, at most 64.
+    /// </summary>
+    /// <param name="digits">The digits.</param>
+    /// <exception cref="ArgumentException">The span is empty, holds another character or is longer than 64.</exception>
+    private static void RequireSpellable(ReadOnlySpan<char> digits)
+    {
+        RequireDigits(digits);
+        if (digits.Length > MaxSpelledDigits)
+        {
+            throw new ArgumentException("At most 64 digits are read digit by digit.", nameof(digits));
+        }
     }
 
     /// <summary>

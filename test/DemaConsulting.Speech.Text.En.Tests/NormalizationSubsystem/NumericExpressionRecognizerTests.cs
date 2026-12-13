@@ -2286,7 +2286,7 @@ public sealed class NumericExpressionRecognizerTests
 
                     // Assert: closed spoken shape, no digit, bounded size, numeric kind (or the spelled letter of a glued capital)
                     Assert.Matches(SpokenShape, span.Spoken);
-                    Assert.True(span.Spoken.Length <= NumberVerbalizer.MaxSpokenLength, context);
+                    Assert.True(span.Spoken.Length <= Verbalizers.MaxSpokenLength, context);
                     Assert.True(span.Kind is NormalizationKind.Number or NormalizationKind.Currency or NormalizationKind.DateTime or NormalizationKind.Unit or NormalizationKind.Initialism
                         || (span.Kind == NormalizationKind.Symbol && span.Spoken is "by" or "dash" or "number" or "version" or "alpha" or "beta" or "preview" or "dev" or "snapshot" or "nightly" or "final" or "stable"), context);
                 }

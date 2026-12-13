@@ -19,55 +19,18 @@ namespace DemaConsulting.Speech.Text.En.NormalizationSubsystem;
 /// </remarks>
 internal static class CliticClassifier
 {
-    /// <summary>The words after which an <c>'s</c> is a contraction rather than a possessive.</summary>
-    private static readonly HashSet<string> ContractionHosts = new(StringComparer.OrdinalIgnoreCase)
-    {
-        "it", "he", "she", "that", "there", "here", "what", "who", "where", "when", "how", "why", "which",
-        "everyone", "everybody", "someone", "somebody", "anyone", "anybody", "nobody", "everything",
-        "something", "anything", "nothing",
-    };
-
-    /// <summary>The words that make a following <c>'s</c> mean <c>has</c>.</summary>
-    private static readonly HashSet<string> HasFollowers = new(StringComparer.OrdinalIgnoreCase)
-    {
-        "been", "got", "gotten", "had", "done", "gone", "seen", "made", "taken", "come", "become",
-    };
-
-    /// <summary>The words that, after a noun or name, make a following <c>'s</c> a contraction.</summary>
-    private static readonly HashSet<string> PossessiveContractionNext = new(StringComparer.OrdinalIgnoreCase)
-    {
-        "a", "an", "the", "not", "no", "been", "got", "gotten", "going", "gone", "being", "here", "there",
-        "so", "too", "very", "all", "only", "back", "out", "up", "down", "over", "in", "on", "at",
-    };
-
-    /// <summary>The adverbs skipped when looking for the word after an <c>'s</c>.</summary>
-    private static readonly HashSet<string> SkippedAfterS = new(StringComparer.OrdinalIgnoreCase)
-    {
-        "never", "always", "just", "already", "also", "still", "really", "now",
-    };
-
-    /// <summary>The adverbs skipped when looking for the word after a <c>'d</c>.</summary>
-    private static readonly HashSet<string> SkippedAfterD = new(StringComparer.OrdinalIgnoreCase)
-    {
-        "never", "always", "just", "already", "also",
-    };
-
-    /// <summary>The words that make a following <c>'d</c> mean <c>had</c>.</summary>
-    private static readonly HashSet<string> HadFollowers = new(StringComparer.OrdinalIgnoreCase)
-    {
-        "better", "been", "had", "got", "gone", "done", "seen", "taken", "made", "come",
-    };
-
     /// <summary>
     ///     Records the role of every clitic token of a text.
     /// </summary>
+    /// <param name="data">The word lists that hold the context words (<c>clitics.tsv</c>). Must not be null.</param>
     /// <param name="text">The text the tokens index. Must not be null.</param>
     /// <param name="tokens">The tokens of the text, ascending and disjoint, with <see cref="NormalizationToken.StartsSentence"/> set.</param>
     /// <param name="directives">The user directives, strictly ascending by token index; the tokens they name are skipped.</param>
     /// <param name="builder">Receives one <see cref="CliticMark"/> per clitic token, in order. Must not be null.</param>
-    /// <exception cref="ArgumentNullException"><paramref name="text"/> or <paramref name="builder"/> is null.</exception>
-    internal static void Mark(string text, ReadOnlySpan<NormalizationToken> tokens, ReadOnlySpan<TokenDirective> directives, AlignedTextBuilder builder)
+    /// <exception cref="ArgumentNullException"><paramref name="data"/>, <paramref name="text"/> or <paramref name="builder"/> is null.</exception>
+    internal static void Mark(NormalizationData data, string text, ReadOnlySpan<NormalizationToken> tokens, ReadOnlySpan<TokenDirective> directives, AlignedTextBuilder builder)
     {
+        ArgumentNullException.ThrowIfNull(data);
         ArgumentNullException.ThrowIfNull(text);
         ArgumentNullException.ThrowIfNull(builder);
         var directive = 0;
@@ -86,7 +49,7 @@ internal static class CliticClassifier
 
             if (TryGetClitic(tokens[i].In(text), out var provisional))
             {
-                builder.MarkClitic(new CliticMark(tokens[i].Start, tokens[i].Length, Classify(text, tokens, i, provisional)));
+                builder.MarkClitic(new CliticMark(tokens[i].Start, tokens[i].Length, Classify(data, text, tokens, i, provisional)));
             }
         }
     }
@@ -146,18 +109,19 @@ internal static class CliticClassifier
     /// <summary>
     ///     Determines the grammatical role of a clitic from the words around it.
     /// </summary>
+    /// <param name="data">The word lists.</param>
     /// <param name="text">The text the tokens index.</param>
     /// <param name="tokens">The tokens of the text.</param>
     /// <param name="index">The clitic token's index.</param>
     /// <param name="provisional">The role the spelling alone gives; <c>Is</c> and <c>Would</c> need context.</param>
     /// <returns>The final role; never <see cref="CliticKind.None"/>.</returns>
-    private static CliticKind Classify(string text, ReadOnlySpan<NormalizationToken> tokens, int index, CliticKind provisional)
+    private static CliticKind Classify(NormalizationData data, string text, ReadOnlySpan<NormalizationToken> tokens, int index, CliticKind provisional)
     {
         if (provisional == CliticKind.Would)
         {
             // 'd is "had" before a past participle (optionally after one adverb), else "would"
-            var following = NextWord(text, tokens, index, SkippedAfterD);
-            return following is not null && HadFollowers.Contains(following) ? CliticKind.Had : CliticKind.Would;
+            var following = NextWord(data, text, tokens, index, CliticRole.SkipAfterD);
+            return following is not null && data.IsCliticWord(CliticRole.HadFollower, following) ? CliticKind.Had : CliticKind.Would;
         }
 
         if (provisional != CliticKind.Is)
@@ -174,35 +138,31 @@ internal static class CliticClassifier
             return CliticKind.Us;
         }
 
-        var next = NextWord(text, tokens, index, SkippedAfterS);
-        var contraction = host is not null && ContractionHosts.Contains(host);
-        if (!contraction)
-        {
-            // A noun or name host: a contraction only when the next word says so
-            contraction = next is not null
-                && (PossessiveContractionNext.Contains(next) || (next.Length >= 5 && next.EndsWith("ing", StringComparison.OrdinalIgnoreCase)));
-        }
-
+        // A noun or name host is a contraction only when the next word says so
+        var next = NextWord(data, text, tokens, index, CliticRole.SkipAfterS);
+        var contraction = (host is not null && data.IsCliticWord(CliticRole.ContractionHost, host))
+            || (next is not null && (data.IsCliticWord(CliticRole.PossessiveNext, next) || (next.Length >= 5 && next.EndsWith("ing", StringComparison.OrdinalIgnoreCase))));
         if (!contraction)
         {
             return CliticKind.Possessive;
         }
 
-        return next is not null && HasFollowers.Contains(next) ? CliticKind.Has : CliticKind.Is;
+        return next is not null && data.IsCliticWord(CliticRole.HasFollower, next) ? CliticKind.Has : CliticKind.Is;
     }
 
     /// <summary>
     ///     Finds the word after a clitic, skipping at most one of the given adverbs, without leaving the sentence.
     /// </summary>
+    /// <param name="data">The word lists.</param>
     /// <param name="text">The text the tokens index.</param>
     /// <param name="tokens">The tokens of the text.</param>
     /// <param name="index">The clitic token's index.</param>
-    /// <param name="skipped">The adverbs that may be skipped.</param>
+    /// <param name="skipped">The role of the adverbs that may be skipped.</param>
     /// <returns>The word, or <see langword="null"/> when there is none.</returns>
-    private static string? NextWord(string text, ReadOnlySpan<NormalizationToken> tokens, int index, HashSet<string> skipped)
+    private static string? NextWord(NormalizationData data, string text, ReadOnlySpan<NormalizationToken> tokens, int index, CliticRole skipped)
     {
         var word = WordAt(text, tokens, index + 1);
-        if (word is not null && skipped.Contains(word))
+        if (word is not null && data.IsCliticWord(skipped, word))
         {
             word = WordAt(text, tokens, index + 2);
         }

@@ -263,59 +263,6 @@ internal static class NormalizationHarness
     }
 
     /// <summary>
-    ///     Speaks a year-style number through the production writer API.
-    /// </summary>
-    /// <param name="digits">Exactly four ASCII digits.</param>
-    /// <returns>The words.</returns>
-    public static string Year(ReadOnlySpan<char> digits)
-    {
-        var writer = new SpokenWriter(stackalloc char[NumberVerbalizer.MaxSpokenLength]);
-        NumberVerbalizer.AppendYear(ref writer, digits);
-        return writer.ToString();
-    }
-
-    /// <summary>
-    ///     Speaks a decimal number through the production writer API.
-    /// </summary>
-    /// <param name="integerDigits">The digits before the point; may be empty.</param>
-    /// <param name="fractionDigits">The digits after the point.</param>
-    /// <returns>The words.</returns>
-    public static string Decimal(ReadOnlySpan<char> integerDigits, ReadOnlySpan<char> fractionDigits)
-    {
-        var writer = new SpokenWriter(stackalloc char[NumberVerbalizer.MaxSpokenLength]);
-        NumberVerbalizer.AppendDecimal(ref writer, integerDigits, fractionDigits);
-        return writer.ToString();
-    }
-
-    /// <summary>
-    ///     Speaks a clock time through the production writer API.
-    /// </summary>
-    /// <param name="hour">One or two ASCII digits.</param>
-    /// <param name="minute">Exactly two ASCII digits.</param>
-    /// <param name="omitZeroMinute">Whether minute 00 is left out.</param>
-    /// <returns>The words.</returns>
-    public static string Clock(ReadOnlySpan<char> hour, ReadOnlySpan<char> minute, bool omitZeroMinute)
-    {
-        var writer = new SpokenWriter(stackalloc char[NumberVerbalizer.MaxSpokenLength]);
-        NumberVerbalizer.AppendClock(ref writer, hour, minute, omitZeroMinute);
-        return writer.ToString();
-    }
-
-    /// <summary>
-    ///     Speaks a calendar date through the production writer API.
-    /// </summary>
-    /// <param name="month">The month, 1 to 12.</param>
-    /// <param name="day">The day, 1 to 31.</param>
-    /// <param name="yearDigits">Two or four ASCII digits.</param>
-    /// <returns>The words.</returns>
-    public static string Date(int month, int day, ReadOnlySpan<char> yearDigits)
-    {
-        var writer = new SpokenWriter(stackalloc char[NumberVerbalizer.MaxSpokenLength]);
-        NumberVerbalizer.AppendDate(ref writer, month, day, yearDigits);
-        return writer.ToString();
-    }
-
-    /// <summary>
     ///     Loads the sample override dictionary file (<c>TestData/overrides-dictionary.tsv</c>) next
     ///     to the test assembly.
     /// </summary>

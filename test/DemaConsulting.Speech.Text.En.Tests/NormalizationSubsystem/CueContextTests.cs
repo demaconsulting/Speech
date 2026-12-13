@@ -172,6 +172,25 @@ public sealed class CueContextTests
         Assert.False(cue.IsCue(CueGroup.CountedNoun, 2, CuePosition.Before));
     }
 
+    /// <summary>Proves the in-any-case and exact-case word tests: an index outside the text is no piece, and only the exact test counts the case.</summary>
+    [Fact]
+    public void CueContext_IsAndIsExact_ListedWord_CaseCountsOnlyForExact()
+    {
+        // Arrange
+        var cue = Create("Of of Jr jr");
+
+        // Act / Assert
+        Assert.True(cue.Is(CueGroup.Of, 0));
+        Assert.True(cue.Is(CueGroup.Of, 1));
+        Assert.False(cue.Is(CueGroup.Of, -1));
+        Assert.False(cue.Is(CueGroup.Of, cue.Count));
+        Assert.True(cue.IsExact(CueGroup.NameSuffix, 2));
+        Assert.False(cue.IsExact(CueGroup.NameSuffix, 3));
+        Assert.False(cue.IsExact(CueGroup.NameSuffix, -1));
+        Assert.True(cue.Data.IsExact(CueGroup.NameSuffix, "Ph.D"));
+        Assert.False(cue.Data.IsExact(CueGroup.NameSuffix, "ph.d"));
+    }
+
     /// <summary>Proves the constructor rejects null arguments and a sentence-start list of the wrong length.</summary>
     [Fact]
     public void CueContext_Constructor_InvalidArguments_Throw()

@@ -129,7 +129,7 @@ internal sealed class NormalizationEngine
         pass.Run();
         if (classifyClitics)
         {
-            CliticClassifier.Mark(text, tokens, directives, builder);
+            CliticClassifier.Mark(_data, text, tokens, directives, builder);
         }
 
         return builder.Build();

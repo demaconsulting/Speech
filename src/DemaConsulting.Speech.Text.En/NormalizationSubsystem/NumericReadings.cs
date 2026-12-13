@@ -69,7 +69,7 @@ internal static class NumericReadings
     /// <param name="digits">One or more ASCII digits.</param>
     /// <returns>The words.</returns>
     internal static string Value(ReadOnlySpan<char> digits) =>
-        digits.Length <= NumberVerbalizer.MaxCardinalDigits && digits[0] != '0'
+        digits.Length <= Verbalizers.MaxCardinalDigits && digits[0] != '0'
             ? Verbalizers.Cardinal(digits)
             : TechnicalReadings.SpellDigits(digits);
 
@@ -301,7 +301,7 @@ internal static class NumericReadings
     /// </summary>
     /// <param name="text">The text of the piece: a base of digits or one or two letters, then a caret, two stars or superscript digits, then the exponent.</param>
     /// <returns>The words, or <see langword="null"/> when the text is no such power.</returns>
-    internal static string? Power(string text)
+    internal static string? PowerGlyph(string text)
     {
         var cut = text.IndexOf('^');
         var width = 1;
@@ -381,7 +381,7 @@ internal static class NumericReadings
                 return Verbalizers.Cardinal(digits.AsSpan(0, 2)) + " hundred" + (digits.AsSpan(2).SequenceEqual("00") ? string.Empty : " " + Verbalizers.Cardinal(digits.AsSpan(2)));
             }
 
-            if (digits.Length <= NumberVerbalizer.MaxCardinalDigits)
+            if (digits.Length <= Verbalizers.MaxCardinalDigits)
             {
                 return Verbalizers.Cardinal(digits.Length == 0 ? "0" : digits);
             }

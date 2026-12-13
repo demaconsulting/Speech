@@ -1,0 +1,99 @@
+# Context words of the clitic classifier for the English normalizer (embedded resource).
+#
+# Written from scratch by DEMA Consulting and released under the MIT license of this package.
+#
+# Format: UTF-8, LF, tab-separated. A line that is empty or starts with '# ' is ignored; the first other line is the header.
+# Columns:
+#   word  one word, matched in every case; a word may appear under several roles but only once under each
+#   role  contraction-host   after this word an 's is a contraction (it's), not a possessive
+#         has-follower       before this word an 's means "has" (it's been)
+#         possessive-next    after a noun or name, this next word makes an 's a contraction (John's not here)
+#         skip-after-s       an adverb skipped when looking for the word after an 's
+#         skip-after-d       an adverb skipped when looking for the word after a 'd
+#         had-follower       before this word a 'd means "had" (I'd better)
+# The lists are small and closed on purpose: a miss falls back to the possessive ('s) or "would" ('d).
+word	role
+it	contraction-host
+he	contraction-host
+she	contraction-host
+that	contraction-host
+there	contraction-host
+here	contraction-host
+what	contraction-host
+who	contraction-host
+where	contraction-host
+when	contraction-host
+how	contraction-host
+why	contraction-host
+which	contraction-host
+everyone	contraction-host
+everybody	contraction-host
+someone	contraction-host
+somebody	contraction-host
+anyone	contraction-host
+anybody	contraction-host
+nobody	contraction-host
+everything	contraction-host
+something	contraction-host
+anything	contraction-host
+nothing	contraction-host
+been	has-follower
+got	has-follower
+gotten	has-follower
+had	has-follower
+done	has-follower
+gone	has-follower
+seen	has-follower
+made	has-follower
+taken	has-follower
+come	has-follower
+become	has-follower
+a	possessive-next
+an	possessive-next
+the	possessive-next
+not	possessive-next
+no	possessive-next
+been	possessive-next
+got	possessive-next
+gotten	possessive-next
+going	possessive-next
+gone	possessive-next
+being	possessive-next
+here	possessive-next
+there	possessive-next
+so	possessive-next
+too	possessive-next
+very	possessive-next
+all	possessive-next
+only	possessive-next
+back	possessive-next
+out	possessive-next
+up	possessive-next
+down	possessive-next
+over	possessive-next
+in	possessive-next
+on	possessive-next
+at	possessive-next
+never	skip-after-s
+always	skip-after-s
+just	skip-after-s
+already	skip-after-s
+also	skip-after-s
+still	skip-after-s
+really	skip-after-s
+now	skip-after-s
+never	skip-after-d
+always	skip-after-d
+just	skip-after-d
+already	skip-after-d
+also	skip-after-d
+better	had-follower
+been	had-follower
+had	had-follower
+got	had-follower
+gone	had-follower
+done	had-follower
+seen	had-follower
+taken	had-follower
+made	had-follower
+come	had-follower

@@ -102,7 +102,7 @@ internal static class DecisionTable
         }
 
         var text = cue.Word(index);
-        if (piece.Shape is PieceShape.Mixed or PieceShape.DigitsLetters && NumericReadings.Power(text) is { } power)
+        if (piece.Shape is PieceShape.Mixed or PieceShape.DigitsLetters && NumericReadings.PowerGlyph(text) is { } power)
         {
             reading = Reading.Say("I-44", "T-07.7", NormalizationKind.Number, piece.Start, piece.Length, power);
         }
@@ -313,7 +313,7 @@ internal static class DecisionTable
             return Spoken(piece, "I-61", "T-01.6", Verbalizers.Grouped(digits));
         }
 
-        if (digits.Length <= NumberVerbalizer.MaxCardinalDigits && digits[0] != '0')
+        if (digits.Length <= Verbalizers.MaxCardinalDigits && digits[0] != '0')
         {
             return Spoken(piece, "I-59", "T-01.6", Verbalizers.Cardinal(digits));
         }
@@ -652,7 +652,7 @@ internal static class DecisionTable
 
         // T-05.4 A price cue (but not "for") and a sixpence shape (2/6): old money (I-29)
         var before = cue.Previous(index);
-        if (plain && right == "6" && left.Length <= 3 && CueBefore(cue, index, CueGroup.PriceVerb) && !(before >= 0 && cue.Word(before).Equals("for", StringComparison.OrdinalIgnoreCase)) && !NextWordIs(cue, index, "of"))
+        if (plain && right == "6" && left.Length <= 3 && CueBefore(cue, index, CueGroup.PriceVerb) && !cue.Is(CueGroup.For, before) && !cue.Is(CueGroup.Of, index + 1))
         {
             return Spoken(piece, "I-29", "T-05.4", Shillings(left));
         }
@@ -676,7 +676,7 @@ internal static class DecisionTable
         }
 
         // T-05.8 `of` after the pair, or a container or unit after it: a fraction (I-33)
-        if (digits && (NextWordIs(cue, index, "of") || cue.NextIs(CueGroup.Container, index) || (index + 1 < cue.Count && FindUnit(cue, index, index + 1, cue.Word(index + 1)) is not null)))
+        if (digits && (cue.Is(CueGroup.Of, index + 1) || cue.NextIs(CueGroup.Container, index) || (index + 1 < cue.Count && FindUnit(cue, index, index + 1, cue.Word(index + 1)) is not null)))
         {
             return Spoken(piece, "I-33", "T-05.8", sign + NumericReadings.Fraction(left, right, cue.Data));
         }
@@ -700,7 +700,7 @@ internal static class DecisionTable
         }
 
         // T-05.12 A ratio, odds or scale cue, odds written "to win", or a score cue: "to" (I-35, I-36)
-        if (sign.Length == 0 && (CueBefore(cue, index, CueGroup.Ratio) || cue.NextIs(CueGroup.Ratio, index) || WithinBefore(cue, index, CueGroup.Score) || (NextWordIs(cue, index, "to") && index + 2 < cue.Count && cue.Word(index + 2) == "win")))
+        if (sign.Length == 0 && (CueBefore(cue, index, CueGroup.Ratio) || cue.NextIs(CueGroup.Ratio, index) || WithinBefore(cue, index, CueGroup.Score) || (cue.Is(CueGroup.To, index + 1) && cue.IsExact(CueGroup.Win, index + 2))))
         {
             return Spoken(piece, "I-35", "T-05.12", NumericReadings.Amount(left) + " to " + NumericReadings.Amount(right));
         }
@@ -729,7 +729,7 @@ internal static class DecisionTable
             var before = SkipBefore(cue, at, 1);
             if (CueBefore(cue, at, CueGroup.Date)
                 || (before >= 0 && cue.Data.TryGetCalendar(cue.Word(before), out _))
-                || (at + 2 < cue.Count && cue.Word(at + 1) is "at" or "@" && cue[at + 2].Shape == PieceShape.Colon))
+                || (at + 2 < cue.Count && cue.IsExact(CueGroup.AtMark, at + 1) && cue[at + 2].Shape == PieceShape.Colon))
             {
                 return true;
             }
@@ -747,7 +747,7 @@ internal static class DecisionTable
     private static int PreviousSlashItem(CueContext cue, int index)
     {
         var before = index - 1;
-        if (before >= 0 && cue.Word(before) is "and" or "or")
+        if (cue.IsExact(CueGroup.Conjunction, before))
         {
             before--;
         }
@@ -789,12 +789,6 @@ internal static class DecisionTable
 
         return false;
     }
-
-    /// <summary>
-    ///     Tells whether the word after a piece is a given word, in any case.
-    /// </summary>
-    private static bool NextWordIs(CueContext cue, int index, string word) =>
-        index + 1 < cue.Count && cue.Word(index + 1).Equals(word, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
     ///     Tells whether a plural noun that is no container or unit follows a piece (<c>3/4 jobs</c>).
@@ -906,7 +900,7 @@ internal static class DecisionTable
         // T-06.4 Hour 0 to 24 and a two-digit minute 0 to 59: a clock time; a time of day with seconds reads "and ss seconds" (I-26, R26)
         if (clock)
         {
-            var noon = NextWordIs(cue, index, "noon") && groups[1] == "00" && groups.Length == 2;
+            var noon = cue.Is(CueGroup.Noon, index + 1) && groups[1] == "00" && groups.Length == 2;
             return Timed(piece, "I-26", "T-06.4", sign + (noon ? Verbalizers.Cardinal(groups[0]) : clockWords));
         }
 
@@ -920,7 +914,7 @@ internal static class DecisionTable
     /// <returns><c>by</c> or <c>to</c>, or <see langword="null"/> when the pair is no ratio or score.</returns>
     private static (string Word, string Idea)? ColonConnector(CueContext cue, int index, string text, bool clock)
     {
-        if (NextWordIs(cue, index, "aspect"))
+        if (cue.Is(CueGroup.Aspect, index + 1))
         {
             return ("by", "I-35");
         }
@@ -936,7 +930,7 @@ internal static class DecisionTable
             return ("to", "I-36");
         }
 
-        return text is "16:9" or "4:3" or "21:9" ? ("by", "I-35") : null;
+        return cue.Data.IsExact(CueGroup.AspectRatio, text) ? ("by", "I-35") : null;
     }
 
     /// <summary>
@@ -1023,7 +1017,7 @@ internal static class DecisionTable
         }
 
         // T-07.6 An `=` after the pair: "times" (I-45); T-07.8 default: "by" (I-35)
-        var times = NextWordIs(cue, index, "=");
+        var times = index + 1 < cue.Count && cue.Word(index + 1) == "=";
         return Spoken(piece, times ? "I-45" : "I-35", times ? "T-07.6" : "T-07.8", sign + string.Join(times ? " times " : " by ", sides.Select(side => NumericReadings.Side(side))));
     }
 
@@ -1086,7 +1080,7 @@ internal static class DecisionTable
         var number = body[..split];
         var suffix = body[split..];
         var digits = number.Replace(",", string.Empty, StringComparison.Ordinal);
-        var whole = digits.Length > 0 && digits.All(char.IsAsciiDigit) && digits.Length <= NumberVerbalizer.MaxCardinalDigits;
+        var whole = digits.Length > 0 && digits.All(char.IsAsciiDigit) && digits.Length <= Verbalizers.MaxCardinalDigits;
         var plain = IsPlainAmount(number);
         var letters = suffix.Length > 0 && suffix.All(char.IsAsciiLetter);
 
@@ -1119,7 +1113,7 @@ internal static class DecisionTable
         }
 
         // T-08.3 An ordinal suffix after a number with separators (1,000th): an ordinal (I-40)
-        if (whole && suffix.Length == 2 && IsOrdinalSuffix(suffix))
+        if (whole && suffix.Length == 2 && cue.Data.IsCue(CueGroup.OrdinalSuffix, suffix, CuePosition.Either))
         {
             return Spoken(piece, "I-40", "T-08.3", sign + Verbalizers.Ordinal(digits));
         }
@@ -1282,7 +1276,7 @@ internal static class DecisionTable
         var at = cue.Previous(index);
         for (var hop = 0; hop < 3 && at >= 0; hop++)
         {
-            if (cue.Word(at) is "ran" or "run" or "running" or "race" or "marathon")
+            if (cue.IsExact(CueGroup.Running, at))
             {
                 return true;
             }
@@ -1304,13 +1298,6 @@ internal static class DecisionTable
         "b" or "B" or "bn" => "billion",
         _ => null,
     };
-
-    /// <summary>
-    ///     Tells whether letters are an ordinal suffix (<c>st</c>, <c>nd</c>, <c>rd</c>, <c>th</c>), in any case.
-    /// </summary>
-    private static bool IsOrdinalSuffix(string suffix) =>
-        suffix.Equals("st", StringComparison.OrdinalIgnoreCase) || suffix.Equals("nd", StringComparison.OrdinalIgnoreCase)
-        || suffix.Equals("rd", StringComparison.OrdinalIgnoreCase) || suffix.Equals("th", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
     ///     Tells whether text is a number with comma thousands separators and at most one decimal point, which <see cref="NumericReadings.Amount"/> reads.
@@ -1385,7 +1372,7 @@ internal static class DecisionTable
         var abbreviation = cue.TouchesNext(month) && month + 1 < cue.Count && cue[month + 1].Shape == PieceShape.Punct && cue.Word(month + 1) == "."
             && cue.Data.TryGetCalendar(cue.Word(month) + ".", out _);
         var end = abbreviation ? cue[month + 1].End : cue[month].End;
-        var the = index > 0 && cue.Word(index - 1).Equals("the", StringComparison.OrdinalIgnoreCase) ? string.Empty : "the ";
+        var the = cue.Is(CueGroup.Article, index - 1) ? string.Empty : "the ";
         var spans = new[]
         {
             new ReadSpan(piece.Start, piece.Length, the + Verbalizers.Ordinal(DayDigits(cue, index)) + " of", NormalizationKind.DateTime),
@@ -1528,7 +1515,7 @@ internal static class DecisionTable
             var afterWhole = index > 0 && cue[index - 1].Shape == PieceShape.Digits && cue[index - 1].PrefixLength == 0 && cue[index - 1].Length <= 3;
             if (NumericReadings.Vulgar(text, cue.Data, afterWhole) is { } vulgar)
             {
-                var spoon = !afterWhole && index + 1 < cue.Count && cue.Word(index + 1) is "cup" or "teaspoon" or "tablespoon";
+                var spoon = !afterWhole && cue.IsExact(CueGroup.KitchenMeasure, index + 1);
                 return Spoken(piece, "I-33", "T-15.default", spoon ? vulgar + " of a" : vulgar);
             }
         }
@@ -1578,7 +1565,7 @@ internal static class DecisionTable
         {
             var ordinal = body.Replace(",", string.Empty, StringComparison.Ordinal);
             var digits = ordinal[..^2];
-            return digits.TrimStart('0').Length > NumberVerbalizer.MaxCardinalDigits
+            return digits.TrimStart('0').Length > Verbalizers.MaxCardinalDigits
                 ? Reading.Leave("I-40", "T-15.default") with { Fallback = true }
                 : Spoken(piece, "I-40", "T-15.default", sign + Verbalizers.Ordinal(digits));
         }
@@ -1616,8 +1603,8 @@ internal static class DecisionTable
 
         // The percent sign of the first of two percentages is left to the second (97% to 99% is "ninety seven to ninety nine percent")
         var before = cue.Previous(index);
-        var fromBefore = before >= 0 && cue.Word(before) is "from" or "between" or "From" or "Between";
-        var range = index + 2 < cue.Count && cue.Word(index + 1) == "to" && cue[index + 2].Shape == PieceShape.Percent && !fromBefore;
+        var fromBefore = cue.Is(CueGroup.RangeOpener, before);
+        var range = index + 2 < cue.Count && cue.IsExact(CueGroup.To, index + 1) && cue[index + 2].Shape == PieceShape.Percent && !fromBefore;
         return Spoken(piece, "I-30", "T-15.4", sign + words + (range ? string.Empty : " percent"));
     }
 
@@ -1655,7 +1642,7 @@ internal static class DecisionTable
         }
 
         NumericReadings.SplitAmount(number, european, out var whole, out var fraction);
-        if (whole.Length > NumberVerbalizer.MaxCardinalDigits)
+        if (whole.Length > Verbalizers.MaxCardinalDigits)
         {
             return Reading.Leave("I-29", "T-15.2") with { Fallback = true };
         }
@@ -1758,9 +1745,9 @@ internal static class DecisionTable
             return new Reading("I-29", "T-15.2", 2, pair);
         }
 
-        var between = index > 0 && cue.Word(index - 1).Equals("between", StringComparison.OrdinalIgnoreCase);
+        var between = cue.Is(CueGroup.Between, index - 1);
         var second = next + 1 < cue.Count && cue[next + 1].PrefixLength > 0 && cue.Text[cue[next + 1].Start] == signChar;
-        if (second && (word == "to" || (word == "and" && between)))
+        if (second && (cue.IsExact(CueGroup.To, next) || (between && cue.IsExact(CueGroup.And, next))))
         {
             return Reading.Say("I-29", "T-15.2", NormalizationKind.Currency, piece.Start, piece.Length, sign + Verbalizers.Cardinal(whole));
         }
@@ -1782,7 +1769,7 @@ internal static class DecisionTable
         }
 
         NumericReadings.SplitAmount(body, european: false, out var whole, out var fraction);
-        if (whole.Length > NumberVerbalizer.MaxCardinalDigits)
+        if (whole.Length > Verbalizers.MaxCardinalDigits)
         {
             return Reading.Leave("I-29", "T-15.2") with { Fallback = true };
         }
@@ -1859,7 +1846,7 @@ internal static class DecisionTable
             if (IsPlainAmount(left) && IsPlainAmount(right))
             {
                 var before = cue.Previous(index);
-                var connector = before >= 0 && cue.Word(before).Equals("between", StringComparison.OrdinalIgnoreCase) ? " and " : " to ";
+                var connector = cue.Is(CueGroup.Between, before) ? " and " : " to ";
                 return Spoken(piece, "I-34", "T-15.default", sign + RangeEndWords(left) + connector + RangeEndWords(right));
             }
         }
@@ -1952,7 +1939,7 @@ internal static class DecisionTable
     private static string MixedNumberWords(string number)
     {
         var comma = number.IndexOf(',');
-        return comma > 0 && number.Count(c => c == ',') == 1 && number[(comma + 1)..].Length is >= 1 and <= 32 && number[(comma + 1)..].All(char.IsAsciiDigit) && number[..comma].Length <= NumberVerbalizer.MaxCardinalDigits && number[..comma].All(char.IsAsciiDigit)
+        return comma > 0 && number.Count(c => c == ',') == 1 && number[(comma + 1)..].Length is >= 1 and <= 32 && number[(comma + 1)..].All(char.IsAsciiDigit) && number[..comma].Length <= Verbalizers.MaxCardinalDigits && number[..comma].All(char.IsAsciiDigit)
             ? Verbalizers.Decimal(number.AsSpan(0, comma), number.AsSpan(comma + 1), "comma")
             : NumericReadings.Amount(number);
     }
@@ -2098,7 +2085,7 @@ internal static class DecisionTable
         }
 
         NumericReadings.SplitAmount(text, european: false, out var whole, out var fraction);
-        if (whole.Length == 0 || whole.Length > NumberVerbalizer.MaxCardinalDigits)
+        if (whole.Length == 0 || whole.Length > Verbalizers.MaxCardinalDigits)
         {
             return reading;
         }
@@ -2138,7 +2125,7 @@ internal static class DecisionTable
             {
                 plain = unit;
             }
-            else if (cue.PreviousIs(group, numberIndex) || cue.NextIs(group, unitIndex) || (symbol == "in" && cue.PreviousIs(CueGroup.Determiner, numberIndex) && NounFollows(cue, unitIndex, numberIndex)))
+            else if (cue.PreviousIs(group, numberIndex) || cue.NextIs(group, unitIndex) || (cue.Data.IsExact(CueGroup.InchSymbol, symbol) && cue.PreviousIs(CueGroup.Determiner, numberIndex) && NounFollows(cue, unitIndex, numberIndex)))
             {
                 return unit;
             }
@@ -2151,7 +2138,7 @@ internal static class DecisionTable
     ///     Tells whether a unit symbol is written in the plural (<c>lbs</c>, <c>hrs</c>, <c>oz</c>), which stays plural before a noun: the labels read <c>5 lbs. lean beef</c> and <c>2 oz. flour</c> as plurals.
     /// </summary>
     private static bool IsWrittenPlural(CueContext cue, string symbol, bool period) =>
-        symbol is "oz" or "tbsp" or "tsp" && period
+        cue.Data.IsExact(CueGroup.WrittenPlural, symbol) && period
         || (symbol.Length > 2 && symbol[^1] == 's' && cue.Data.GetUnits(symbol).Any(unit => cue.Data.GetUnits(symbol[..^1]).Any(single => single.Singular == unit.Singular)));
 
     /// <summary>
@@ -2190,10 +2177,9 @@ internal static class DecisionTable
         var lone = letters.Length == 1;
         var loneLetter = lone && letters[0] is 'C' or 'D' or 'L' or 'M';
         var previous = cue.Previous(index);
-        var previousWord = previous >= 0 ? cue.Word(previous) : string.Empty;
 
         // T-09.1 A garment or product size (size XL, XL shirt), or a name whose letter stays a letter (Malcolm X, Vitamin C): letters
-        if (context == RomanContextKind.StaysLetters || (!lone && cue.NextIs(CueGroup.LabelNoun, index)) || (letters.SequenceEqual("XL") && previousWord is "Class" or "Grade"))
+        if (context == RomanContextKind.StaysLetters || (!lone && cue.NextIs(CueGroup.LabelNoun, index)) || (cue.Is(CueGroup.Size, index) && cue.IsExact(CueGroup.SizeHead, previous)))
         {
             return lone
                 ? Reading.Leave("I-41", "T-09.1")
@@ -2207,23 +2193,23 @@ internal static class DecisionTable
         }
 
         // T-09.3 A head word or series name before a valid numeral: a cardinal; a lone C, D, L or M stays a letter, except after Super Bowl and World War (R33)
-        var world = previousWord is "Bowl" or "War";
+        var world = cue.IsExact(CueGroup.EventHead, previous);
         if (valid && context is RomanContextKind.Head or RomanContextKind.Series && (!loneLetter || world))
         {
             // World War Two is a proper name: its number is capitalized
             var number = WordReadings.RomanWords(value, regnal: false);
-            return Reading.Say("I-41", "T-09.3", NormalizationKind.Number, piece.Start, piece.Length, previousWord == "War" ? Verbalizers.CapitalizeFirst(number) : number);
+            return Reading.Say("I-41", "T-09.3", NormalizationKind.Number, piece.Start, piece.Length, cue.IsExact(CueGroup.ProperNumber, previous) ? Verbalizers.CapitalizeFirst(number) : number);
         }
 
         // T-09.4 After a letter-digit code the numeral is read by the hyphen rules of T-11 (SCP-045-IV), never here
 
         // T-09.5 "the", a numeral and an era noun: an ordinal; an elided numeral after "and" follows the numeral before it (World War I and II)
-        if (valid && previousWord.Equals("the", StringComparison.OrdinalIgnoreCase) && cue.NextIs(CueGroup.EraNoun, index))
+        if (valid && cue.Is(CueGroup.Article, previous) && cue.NextIs(CueGroup.EraNoun, index))
         {
             return Reading.Say("I-41", "T-09.5", NormalizationKind.Number, piece.Start, piece.Length, Verbalizers.Ordinal(value.ToString(CultureInfo.InvariantCulture)));
         }
 
-        if (valid && !loneLetter && previousWord.Equals("and", StringComparison.OrdinalIgnoreCase) && IsHeadNumeralBefore(cue, previous))
+        if (valid && !loneLetter && cue.Is(CueGroup.And, previous) && IsHeadNumeralBefore(cue, previous))
         {
             return Reading.Say("I-41", "T-09.5", NormalizationKind.Number, piece.Start, piece.Length, WordReadings.RomanWords(value, regnal: false));
         }
@@ -2449,7 +2435,7 @@ internal static class DecisionTable
             var following = cue.Next(index);
             var before = cue.Previous(index);
             var afterNumber = before >= 0 && char.IsAsciiDigit(cue.Text[cue[before].End - 1]);
-            var number = !afterNumber && ((following >= 0 && char.IsAsciiDigit(cue.Text[cue[following].Start])) || cue.PreviousIs(CueGroup.Identifier, index) || NextWordIs(cue, index, "of"));
+            var number = !afterNumber && ((following >= 0 && char.IsAsciiDigit(cue.Text[cue[following].Start])) || cue.PreviousIs(CueGroup.Identifier, index) || cue.Is(CueGroup.Of, index + 1));
             var context = number ? SymbolContext.BeforeNumber : SymbolContext.Alone;
             if (afterNumber)
             {
@@ -2669,7 +2655,7 @@ internal static class DecisionTable
             }
 
             // T-16.3 Another number of 4 or more digits, or a listed 3-digit name (the 747's): its reading with the possessive
-            if (stem.Length >= 4 && stem.Length <= NumberVerbalizer.MaxCardinalDigits && stem[0] != '0')
+            if (stem.Length >= 4 && stem.Length <= Verbalizers.MaxCardinalDigits && stem[0] != '0')
             {
                 return Reading.Say("I-56", "T-16.3", NormalizationKind.Number, piece.Start, piece.Length, Verbalizers.Cardinal(stem) + suffix);
             }
@@ -2779,7 +2765,7 @@ internal static class DecisionTable
     private static bool IsLeadBefore(CueContext cue, int index)
     {
         var previous = cue.Previous(index);
-        return previous >= 0 && (cue.Word(previous).Equals("the", StringComparison.OrdinalIgnoreCase) || char.IsAsciiDigit(cue.Text[cue[previous].Start]));
+        return previous >= 0 && (cue.Is(CueGroup.Article, previous) || char.IsAsciiDigit(cue.Text[cue[previous].Start]));
     }
 
     /// <summary>Tells whether the word before a numeral is a head word or series name whose numeral is a cardinal.</summary>
@@ -2849,7 +2835,7 @@ internal static class DecisionTable
         var piece = cue[index];
         var rest = text[1..];
         var colour = rest.Length is 3 or 6 && rest.All(char.IsAsciiHexDigit) && (rest.Any(char.IsAsciiDigit) || rest.Distinct().Count() == 1);
-        var directive = rest is "include" or "define" or "ifdef" or "ifndef" or "endif" or "pragma" or "if" or "else" or "elif" or "undef" or "error" or "region" or "endregion";
+        var directive = cue.Data.IsExact(CueGroup.Directive, rest);
         string spoken;
         if (colour || directive)
         {
@@ -3320,7 +3306,7 @@ internal static class DecisionTable
         }
 
         var previous = cue.Previous(index);
-        return previous >= 0 && cue.Word(previous).Equals("between", StringComparison.OrdinalIgnoreCase) ? "and" : "to";
+        return cue.Is(CueGroup.Between, previous) ? "and" : "to";
     }
 
     /// <summary>
@@ -3511,7 +3497,7 @@ internal static class DecisionTable
             return false;
         }
 
-        var ofQuantity = cue.Word(joiner).Equals("of", StringComparison.OrdinalIgnoreCase) && cue.IsCue(CueGroup.Quantity, earlier, CuePosition.Before);
+        var ofQuantity = cue.Is(CueGroup.Of, joiner) && cue.IsCue(CueGroup.Quantity, earlier, CuePosition.Before);
         return ofQuantity || (cue[earlier].Shape is PieceShape.Digits or PieceShape.Number && cue[earlier].Length != 4);
     }
 

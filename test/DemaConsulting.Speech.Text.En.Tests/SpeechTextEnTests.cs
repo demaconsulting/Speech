@@ -808,7 +808,7 @@ public sealed class SpeechTextEnTests
         var normalization = Assert.Single(result.Annotations, annotation => annotation.Kind == TextEnAnnotations.Normalized);
         Assert.Equal(sixteen, text.Substring(normalization.Start, normalization.Length));
         Assert.Equal("one two three four five six seven eight nine zero one two three four five six", normalization.Value);
-        Assert.All(result.Annotations, annotation => Assert.True(annotation.Value.Length <= NumberVerbalizer.MaxSpokenLength));
+        Assert.All(result.Annotations, annotation => Assert.True(annotation.Value.Length <= Verbalizers.MaxSpokenLength));
         Assert.Matches(@"3 numeric fallbacks, 0 overrides applied, 0 overrides ignored\.$", Assert.Single(sink.Events).Message);
     }
 

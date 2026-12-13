@@ -455,7 +455,7 @@ public sealed class NormalizationSubsystemTests
                 Assert.DoesNotContain(span.Spoken, character => character is >= '0' and <= '9');
                 Assert.True(ReferenceNumberWords.IsInVocabulary(span.Spoken), $"'{span.Spoken}' leaves the closed vocabulary in '{Escape(text)}'");
                 Assert.True(span.Spoken.Trim().All(character => character is (>= 'a' and <= 'z') or (>= 'A' and <= 'Z') or '\'' or ' '), $"'{span.Spoken}'");
-                Assert.True(span.Spoken.Length <= NumberVerbalizer.MaxSpokenLength);
+                Assert.True(span.Spoken.Length <= Verbalizers.MaxSpokenLength);
             }
         }
 
@@ -541,7 +541,7 @@ public sealed class NormalizationSubsystemTests
                 // A10: numeric kinds speak letters, spaces and an apostrophe only
                 if (span.Kind is NormalizationKind.Number or NormalizationKind.Currency or NormalizationKind.DateTime or NormalizationKind.Unit)
                 {
-                    Assert.True(span.Spoken.Length <= NumberVerbalizer.MaxSpokenLength, $"too long {context}");
+                    Assert.True(span.Spoken.Length <= Verbalizers.MaxSpokenLength, $"too long {context}");
                     Assert.True(span.Spoken.Trim().Length > 0 && span.Spoken.All(character => character is (>= 'a' and <= 'z') or (>= 'A' and <= 'Z') or '\'' or ' '), $"spoken shape '{span.Spoken}' {context}");
                 }
 

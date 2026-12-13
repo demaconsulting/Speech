@@ -85,7 +85,7 @@ public sealed class NormalizationDataTests
 
         // Assert
         Assert.Equal(loaders, embedded);
-        Assert.Equal(21, loaders.Length);
+        Assert.Equal(22, loaders.Length);
     }
 
     /// <summary>Proves every embedded table follows the file rules: UTF-8 without a BOM, LF, a final line feed, no trailing white space.</summary>
@@ -1052,5 +1052,25 @@ public sealed class NormalizationDataTests
         Assert.True(data.IsWordPart("Get"));
         Assert.True(data.IsWordPart("user"));
         Assert.False(data.IsWordPart("zzzz"));
+    }
+
+    /// <summary>Proves the clitic words are matched in every case per role, and a bad role, a duplicate or a multi-word row fails the load.</summary>
+    [Fact]
+    public void NormalizationData_IsCliticWord_MatchesPerRoleInEveryCase_AndRejectsDefects()
+    {
+        // Arrange
+        var data = NormalizationData.Default;
+
+        // Act / Assert: "been" has three roles, "it" one
+        Assert.True(data.IsCliticWord(CliticRole.ContractionHost, "It"));
+        Assert.False(data.IsCliticWord(CliticRole.HasFollower, "it"));
+        Assert.True(data.IsCliticWord(CliticRole.HasFollower, "BEEN"));
+        Assert.True(data.IsCliticWord(CliticRole.PossessiveNext, "been"));
+        Assert.True(data.IsCliticWord(CliticRole.HadFollower, "been"));
+        Assert.True(data.IsCliticWord(CliticRole.SkipAfterS, "really"));
+        Assert.False(data.IsCliticWord(CliticRole.SkipAfterD, "really"));
+        Assert.Contains("clitics.tsv:", LoadFails("clitics.tsv", "word\trole\nit\tnoun\n").Message, StringComparison.Ordinal);
+        Assert.Contains("duplicate key", LoadFails("clitics.tsv", "word\trole\nit\tcontraction-host\nIT\tcontraction-host\n").Message, StringComparison.Ordinal);
+        Assert.Contains("single token", LoadFails("clitics.tsv", "word\trole\nit is\tcontraction-host\n").Message, StringComparison.Ordinal);
     }
 }

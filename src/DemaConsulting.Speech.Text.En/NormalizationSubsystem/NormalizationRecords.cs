@@ -430,6 +430,90 @@ internal enum CueGroup
 
     /// <summary>A word near a leading-point three-digit number that makes it a batting average (<c>hit</c>, <c>hitter</c>, <c>batting</c>).</summary>
     Batting,
+
+    /// <summary>A capitalized word that opens a sentence or clause and is no name (<c>The</c>, <c>But</c>); matched in exact case.</summary>
+    Starter,
+
+    /// <summary>A name suffix or credential that continues a name (<c>Jr</c>, <c>Ph.D</c>); matched in exact case.</summary>
+    NameSuffix,
+
+    /// <summary>A Roman-shaped capital word that is no numeral (<c>MIX</c>, <c>LIV</c>); matched in exact case.</summary>
+    NonNumeral,
+
+    /// <summary>The tens (before) and the units (after) of a written compound number (<c>twenty-five</c>).</summary>
+    NumberWord,
+
+    /// <summary>The letters of an ordinal suffix (<c>st</c>, <c>nd</c>, <c>rd</c>, <c>th</c>).</summary>
+    OrdinalSuffix,
+
+    /// <summary>A garment or product size written like a Roman numeral (<c>XL</c>).</summary>
+    Size,
+
+    /// <summary>A head word before a size, so the size stays letters (<c>Class</c>, <c>Grade</c>); matched in exact case.</summary>
+    SizeHead,
+
+    /// <summary>The last word of an event name that takes every valid Roman numeral (<c>Bowl</c>, <c>War</c>); matched in exact case.</summary>
+    EventHead,
+
+    /// <summary>The event word whose numeral is a proper name and is capitalized (<c>War</c>: World War Two); matched in exact case.</summary>
+    ProperNumber,
+
+    /// <summary>The word that makes a pair a fraction (<c>of</c>).</summary>
+    Of,
+
+    /// <summary>The joining word of a range or odds (<c>to</c>).</summary>
+    To,
+
+    /// <summary>The joining word after <c>between</c> and in a list (<c>and</c>).</summary>
+    And,
+
+    /// <summary>A conjunction that joins the items of a list (<c>and</c>, <c>or</c>); matched in exact case.</summary>
+    Conjunction,
+
+    /// <summary>The word that makes a range two-sided (<c>between</c>).</summary>
+    Between,
+
+    /// <summary>A word that opens a range of two percentages or amounts (<c>from</c>, <c>between</c>).</summary>
+    RangeOpener,
+
+    /// <summary>The word that is no price cue (<c>for</c>).</summary>
+    For,
+
+    /// <summary>The definite article (<c>the</c>).</summary>
+    Article,
+
+    /// <summary>The word that ends odds written "to win" (<c>win</c>); matched in exact case.</summary>
+    Win,
+
+    /// <summary>The word after a clock time that says it is noon (<c>noon</c>).</summary>
+    Noon,
+
+    /// <summary>The word after a colon pair that makes it an aspect ratio (<c>aspect</c>).</summary>
+    Aspect,
+
+    /// <summary>A colon pair that is an aspect ratio by itself (<c>16:9</c>); matched in exact case.</summary>
+    AspectRatio,
+
+    /// <summary>A running word near a <c>10K</c> (<c>ran</c>, <c>marathon</c>); matched in exact case.</summary>
+    Running,
+
+    /// <summary>A kitchen vessel after a fraction glyph (<c>cup</c>, <c>teaspoon</c>); matched in exact case.</summary>
+    KitchenMeasure,
+
+    /// <summary>A preprocessor directive after a hash (<c>include</c>, <c>define</c>); matched in exact case.</summary>
+    Directive,
+
+    /// <summary>The word or sign that joins a day and a clock time (<c>at</c>, <c>@</c>); matched in exact case.</summary>
+    AtMark,
+
+    /// <summary>A preposition after a compass code that shows the code is a direction (<c>of</c>, <c>to</c>); matched in exact case.</summary>
+    Preposition,
+
+    /// <summary>A unit symbol that is written in the plural before a noun (<c>oz</c>, <c>tbsp</c>); matched in exact case.</summary>
+    WrittenPlural,
+
+    /// <summary>The unit symbol that is also a preposition, so a determiner before the number makes it inches (<c>in</c>); matched in exact case.</summary>
+    InchSymbol,
 }
 
 /// <summary>Where a cue word stands relative to the token it explains.</summary>
@@ -579,3 +663,25 @@ internal enum NameTokenKind
 /// <param name="Spoken">What is said.</param>
 /// <param name="Kind">The kind.</param>
 internal sealed record NameTokenInfo(string Form, string Spoken, NameTokenKind Kind);
+
+/// <summary>The role of a context word of the clitic classifier; the value indexes the word sets.</summary>
+internal enum CliticRole
+{
+    /// <summary>A word after which an <c>'s</c> is a contraction rather than a possessive (<c>it's</c>).</summary>
+    ContractionHost,
+
+    /// <summary>A word that makes a preceding <c>'s</c> mean <c>has</c> (<c>it's been</c>).</summary>
+    HasFollower,
+
+    /// <summary>A word that, after a noun or name, makes a following <c>'s</c> a contraction (<c>John's not here</c>).</summary>
+    PossessiveNext,
+
+    /// <summary>An adverb skipped when looking for the word after an <c>'s</c>.</summary>
+    SkipAfterS,
+
+    /// <summary>An adverb skipped when looking for the word after a <c>'d</c>.</summary>
+    SkipAfterD,
+
+    /// <summary>A word that makes a preceding <c>'d</c> mean <c>had</c> (<c>I'd better</c>).</summary>
+    HadFollower,
+}

@@ -62,6 +62,9 @@ internal sealed class NormalizationData
     /// <summary>The columns of <c>mixed-case-names.tsv</c>, <c>latin-abbreviations.tsv</c> and <c>emoticons.tsv</c>.</summary>
     private static readonly string[] FormSpokenColumns = ["form", "spoken"];
 
+    /// <summary>The columns of <c>clitics.tsv</c>.</summary>
+    private static readonly string[] CliticColumns = ["word", "role"];
+
     /// <summary>The column of <c>elements.tsv</c>.</summary>
     private static readonly string[] ElementColumns = ["symbol"];
 
@@ -98,6 +101,9 @@ internal sealed class NormalizationData
     /// <summary>The cue words of each group, indexed by the group's value.</summary>
     private readonly FrozenDictionary<string, CuePosition>[] _cues;
 
+    /// <summary>The cue words as listed, for the lists whose rule counts the case.</summary>
+    private readonly FrozenSet<(CueGroup Group, string Word)> _cueForms;
+
     /// <summary>The spoken separator by character and dialect.</summary>
     private readonly FrozenDictionary<(char Separator, SeparatorDialect Dialect), string> _separators;
 
@@ -133,6 +139,9 @@ internal sealed class NormalizationData
 
     /// <summary>The emoticons by form; the spoken text is empty for a silent one.</summary>
     private readonly FrozenDictionary<string, string> _emoticons;
+
+    /// <summary>The clitic context words of each role, indexed by the role's value.</summary>
+    private readonly FrozenSet<string>[] _cliticWords;
 
     /// <summary>The chemical element symbols.</summary>
     private readonly FrozenSet<string> _elements;
@@ -183,6 +192,7 @@ internal sealed class NormalizationData
         _codeWords = ParseCodeWords(tables).ToFrozenDictionary(c => c.Form, StringComparer.OrdinalIgnoreCase);
         Cues = ParseCues(tables);
         _cues = BuildCues(Cues);
+        _cueForms = Cues.Select(c => (c.Group, c.Word)).ToFrozenSet();
         _separators = ParseSeparators(tables);
         _zones = ParseFormSpokenKind(tables, "zones.tsv", (row, spoken) => new ZoneInfo(row[0], spoken, row.Value<ZoneKind>(2)), r => r.Form, StringComparer.OrdinalIgnoreCase)
             .ToFrozenDictionary(z => z.Form, StringComparer.OrdinalIgnoreCase);
@@ -199,6 +209,7 @@ internal sealed class NormalizationData
         _mixedCase = ParseFormSpoken(tables, "mixed-case-names.tsv", false, StringComparer.Ordinal);
         _latin = ParseFormSpoken(tables, "latin-abbreviations.tsv", false, StringComparer.Ordinal);
         _emoticons = ParseFormSpoken(tables, "emoticons.tsv", true, StringComparer.Ordinal);
+        _cliticWords = ParseClitics(tables);
         _elements = ParseSingleColumn(tables, "elements.tsv", ElementColumns, "symbol", IsElementSymbol, "a chemical element symbol (a capital and an optional lower-case letter)", StringComparer.Ordinal);
         _wordParts = ParseSingleColumn(tables, "word-parts.tsv", WordPartColumns, "word", IsWordPartText, "a lower-case word of two or more ASCII letters", StringComparer.OrdinalIgnoreCase);
     }
@@ -214,7 +225,7 @@ internal sealed class NormalizationData
     /// </summary>
     internal static IReadOnlyList<string> TableNames { get; } =
     [
-        "abbreviations.tsv", "acronyms.tsv", "calendar.tsv", "code-words.tsv", "cues.tsv", "currencies.tsv",
+        "abbreviations.tsv", "acronyms.tsv", "calendar.tsv", "clitics.tsv", "code-words.tsv", "cues.tsv", "currencies.tsv",
         "denominators.tsv", "elements.tsv", "emoticons.tsv", "idioms.tsv", "latin-abbreviations.tsv",
         "letter-compounds.tsv", "mixed-case-names.tsv", "name-tokens.tsv", "places.tsv", "roman-contexts.tsv",
         "separators.tsv", "symbols.tsv", "units.tsv", "word-parts.tsv", "zones.tsv",
@@ -354,6 +365,12 @@ internal sealed class NormalizationData
         _cues[(int)group].TryGetValue(word, out var listed)
         && (listed == CuePosition.Either || position == CuePosition.Either || listed == position);
 
+    /// <summary>Tells whether a word is listed for a group exactly as written, for a rule that counts the case (<c>Jr</c> is a name suffix, <c>jr</c> is not).</summary>
+    /// <param name="group">The group.</param>
+    /// <param name="word">The word, a single token.</param>
+    /// <returns><see langword="true"/> when the group lists the word at any position, in this case.</returns>
+    internal bool IsExact(CueGroup group, string word) => _cueForms.Contains((group, word));
+
     /// <summary>Finds the spoken name of a separator character; a row of the dialect wins over the <see cref="SeparatorDialect.Any"/> row.</summary>
     /// <param name="separator">The character.</param>
     /// <param name="dialect">The dialect.</param>
@@ -431,6 +448,12 @@ internal sealed class NormalizationData
     /// <param name="spoken">What is said; empty for an emoticon that is dropped.</param>
     /// <returns><see langword="true"/> when the emoticon is listed.</returns>
     internal bool TryGetEmoticon(string form, [MaybeNullWhen(false)] out string spoken) => _emoticons.TryGetValue(form, out spoken);
+
+    /// <summary>Tells whether a word is a clitic context word of a role, in every case.</summary>
+    /// <param name="role">The role.</param>
+    /// <param name="word">The word.</param>
+    /// <returns><see langword="true"/> when the role lists the word.</returns>
+    internal bool IsCliticWord(CliticRole role, string word) => _cliticWords[(int)role].Contains(word);
 
     /// <summary>Tells whether a token is a chemical element symbol (case-sensitive).</summary>
     /// <param name="symbol">The token.</param>
@@ -837,6 +860,23 @@ internal sealed class NormalizationData
         }
 
         return result.ToFrozenDictionary(comparer);
+    }
+
+    /// <summary>Parses <c>clitics.tsv</c>.</summary>
+    /// <param name="tables">The tables.</param>
+    /// <returns>One word set per role, at the index of the role's value.</returns>
+    private static FrozenSet<string>[] ParseClitics(IReadOnlyDictionary<string, string> tables)
+    {
+        var keys = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        var words = Enum.GetValues<CliticRole>().Select(_ => new List<string>()).ToArray();
+        foreach (var row in Read(tables, "clitics.tsv", CliticColumns))
+        {
+            RequireSingleToken(row, 0);
+            DataTable.AddUnique(keys, row, row[1] + "\t" + row[0], row[0]);
+            words[(int)row.Value<CliticRole>(1)].Add(row[0]);
+        }
+
+        return words.Select(w => w.ToFrozenSet(StringComparer.OrdinalIgnoreCase)).ToArray();
     }
 
     /// <summary>Parses a one-column table into a set.</summary>

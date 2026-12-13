@@ -155,6 +155,22 @@ internal sealed class CueContext
         neighbor >= 0 && _pieces[neighbor].Shape != PieceShape.Punct && Data.IsCue(group, Word(neighbor), position);
 
     /// <summary>
+    ///     Tells whether a piece is a word of a group at either position, in every case; any shape counts (<c>@</c> too).
+    /// </summary>
+    /// <param name="group">The cue group.</param>
+    /// <param name="index">The index of the piece; an index outside the text is no piece and never a cue.</param>
+    /// <returns><see langword="true"/> when the group lists the piece's text.</returns>
+    internal bool Is(CueGroup group, int index) => (uint)index < (uint)_pieces.Count && Data.IsCue(group, Word(index), CuePosition.Either);
+
+    /// <summary>
+    ///     Tells whether a piece is a word of a group exactly as listed, for a rule that counts the case.
+    /// </summary>
+    /// <param name="group">The cue group.</param>
+    /// <param name="index">The index of the piece; an index outside the text is no piece and never a cue.</param>
+    /// <returns><see langword="true"/> when the group lists the piece's text in this case.</returns>
+    internal bool IsExact(CueGroup group, int index) => (uint)index < (uint)_pieces.Count && Data.IsExact(group, Word(index));
+
+    /// <summary>
     ///     Tells whether the word and period directly before a piece are a cue word of a group, with the period (<c>vol.</c>) or without it (<c>Hwy</c>).
     /// </summary>
     /// <param name="group">The cue group.</param>

@@ -1,4 +1,3 @@
-using System.Collections.Frozen;
 using System.Globalization;
 
 namespace DemaConsulting.Speech.Text.En.NormalizationSubsystem;
@@ -11,16 +10,6 @@ namespace DemaConsulting.Speech.Text.En.NormalizationSubsystem;
 /// </summary>
 internal static class WordReadings
 {
-    /// <summary>Capitalized words that open a sentence or a clause and are no name (an abbreviation before one ends its sentence).</summary>
-    private static readonly FrozenSet<string> Starters = new[]
-    {
-        "The", "A", "An", "It", "He", "She", "They", "We", "You", "This", "That", "These", "Those", "There", "Then", "But", "And", "So", "If",
-        "When", "As", "In", "On", "At", "Our", "His", "Her", "My", "Your", "Please", "What", "Where", "Why", "How", "Who", "Also", "Yes", "No", "Now",
-    }.ToFrozenSet(StringComparer.Ordinal);
-
-    /// <summary>Name suffixes and credentials that continue a name (<c>Jr. Ph.D.</c>).</summary>
-    private static readonly FrozenSet<string> NameSuffixes = new[] { "Jr", "Sr", "Esq", "Ph.D", "PhD", "MD", "M.D", "J.D", "II", "III", "IV" }.ToFrozenSet(StringComparer.Ordinal);
-
     /// <summary>The Roman numeral symbols from the largest down, for the canonical form of a value.</summary>
     private static readonly (int Value, string Symbol)[] RomanSymbols =
         [(1000, "M"), (900, "CM"), (500, "D"), (400, "CD"), (100, "C"), (90, "XC"), (50, "L"), (40, "XL"), (10, "X"), (9, "IX"), (5, "V"), (4, "IV"), (1, "I")];
@@ -65,7 +54,7 @@ internal static class WordReadings
     /// <param name="index">The index of the piece; negative for none.</param>
     /// <returns><see langword="true"/> for a name-like word.</returns>
     internal static bool IsNameWord(CueContext cue, int index) =>
-        index >= 0 && cue[index].Shape == PieceShape.Word && char.IsUpper(cue.Text[cue[index].Start]) && !Starters.Contains(cue.Word(index));
+        index >= 0 && cue[index].Shape == PieceShape.Word && char.IsUpper(cue.Text[cue[index].Start]) && !cue.IsExact(CueGroup.Starter, index);
 
     /// <summary>
     ///     Tells whether letters are all Roman numeral letters in any case.
@@ -154,8 +143,8 @@ internal static class WordReadings
     /// <returns><see langword="true"/> for a numeral that is read as a number.</returns>
     internal static bool IsPlainNumeral(CueContext cue, ReadOnlySpan<char> letters) =>
         (letters.SequenceEqual("II") || letters.SequenceEqual("XI") || letters.Length >= 3)
-        && letters is not ("MIX" or "LIV" or "CIV" or "DIV" or "CCC" or "XXX" or "MMM" or "CLI")
-        && !cue.Data.TryGetAcronym(letters.ToString(), out _);
+        && letters.ToString() is var word && !cue.Data.IsExact(CueGroup.NonNumeral, word)
+        && !cue.Data.TryGetAcronym(word, out _);
 
     /// <summary>
     ///     Gets the context that decides how a Roman numeral is read from the one or two words before it (list L-16).
@@ -209,7 +198,7 @@ internal static class WordReadings
         var next = WordAfter(cue, index + 2);
         return cue[index].Length == 1 && char.IsUpper(cue.Text[cue[index].Start]) && PeriodEnd(cue, index) >= 0
             && (IsNameWord(cue, next) || (next >= 0 && cue[next].Length == 1 && char.IsUpper(cue.Text[cue[next].Start]) && PeriodEnd(cue, next) >= 0))
-            && !IsNameSuffix(cue, next);
+            && !cue.IsExact(CueGroup.NameSuffix, next);
     }
 
     /// <summary>
@@ -259,7 +248,8 @@ internal static class WordReadings
         if (data.TryGetAcronym(run, out var info))
         {
             // A word acronym written in capitals that is said with other case (FIPS is "Fips") is replaced by it
-            return info.Mode == AcronymMode.Word ? (info.Spoken == run ? null : info.Spoken) : info.Spoken;
+            var sameWord = info.Mode == AcronymMode.Word && info.Spoken == run;
+            return sameWord ? null : info.Spoken;
         }
 
         return IsSpelledByFallback(run, shouted) ? Verbalizers.Letters(run) : null;
@@ -397,7 +387,7 @@ internal static class WordReadings
         {
             // R45: the word before a number is "number"; after "the" too; anywhere else the word keeps its period
             var previous = cue.Previous(index);
-            if (previous >= 0 && cue.Word(previous).Equals("the", StringComparison.OrdinalIgnoreCase))
+            if (cue.Is(CueGroup.Article, previous))
             {
                 reading = Abbreviation(cue, index, absorbed, "I-13", "T-10.6", "number", AbbreviationRole.Prefix);
                 return true;
@@ -411,7 +401,7 @@ internal static class WordReadings
 
         // A street type before a compass code (Ave. NW) never ends its sentence
         var role = row.Role == AbbreviationRole.Suffix && next >= 0 && cue.Data.GetPlaces(cue.Word(next)).Any(place => place.Kind == PlaceKind.Compass) ? AbbreviationRole.Prefix : row.Role;
-        reading = Abbreviation(cue, index, absorbed, idea, "T-10.6", spoken, role, NormalizationKind.Abbreviation, role is AbbreviationRole.Suffix or AbbreviationRole.Free && IsNameSuffix(cue, next));
+        reading = Abbreviation(cue, index, absorbed, idea, "T-10.6", spoken, role, NormalizationKind.Abbreviation, role is AbbreviationRole.Suffix or AbbreviationRole.Free && cue.IsExact(CueGroup.NameSuffix, next));
         return true;
     }
 
@@ -517,7 +507,7 @@ internal static class WordReadings
         var next = WordAfter(cue, index + (period ? 2 : 1));
 
         // A form of two words (et al., et seq.): one span for each word, so no span holds a space
-        if (word == "et" && next >= 0 && PeriodEnd(cue, next) >= 0 && cue.Data.TryGetLatinAbbreviation("et " + cue.Word(next) + ".", out var pair))
+        if (next >= 0 && PeriodEnd(cue, next) >= 0 && cue.Data.TryGetLatinAbbreviation(word + " " + cue.Word(next) + ".", out var pair))
         {
             var cut = pair.IndexOf(' ', StringComparison.Ordinal);
             var end = cue[next + 1].End;
@@ -728,9 +718,6 @@ internal static class WordReadings
         return allLetters ? " over " : " or ";
     }
 
-    /// <summary>Tells whether a piece is a name suffix or credential that can continue a name (<c>Jr.</c>, <c>Ph.D.</c>).</summary>
-    private static bool IsNameSuffix(CueContext cue, int index) => index >= 0 && NameSuffixes.Contains(cue.Word(index));
-
     /// <summary>Gets the value of one Roman digit letter in any case.</summary>
     private static int RomanDigit(char letter) => char.ToUpperInvariant(letter) switch
     {
@@ -786,7 +773,7 @@ internal static class WordReadings
         var second = previous < 0 ? -1 : cue.Previous(previous);
         var numberBefore = previous >= 0 && char.IsAsciiDigit(cue.Text[cue[previous].Start]);
         var nameBefore = IsNameWord(cue, previous);
-        var nameAfter = (IsNameWord(cue, next) || (next >= 0 && cue[next].Length == 1 && char.IsUpper(cue.Text[cue[next].Start]) && PeriodEnd(cue, next) >= 0)) && !IsNameSuffix(cue, next);
+        var nameAfter = (IsNameWord(cue, next) || (next >= 0 && cue[next].Length == 1 && char.IsUpper(cue.Text[cue[next].Start]) && PeriodEnd(cue, next) >= 0)) && !cue.IsExact(CueGroup.NameSuffix, next);
         var suffixCue = numberBefore || (nameBefore && (!cue.StartsSentence(previous) || !nameAfter));
         var strongSuffix = numberBefore || (nameBefore && second >= 0 && char.IsAsciiDigit(cue.Text[cue[second].Start]));
         var strongPrefix = previous < 0 || char.IsLower(cue.Text[cue[previous].Start]) || cue.IsCue(CueGroup.Determiner, previous, CuePosition.Before);
@@ -821,11 +808,11 @@ internal static class WordReadings
         var before = index - 1;
         var comma = before >= 0 && cue[before].Shape == PieceShape.Punct && cue.Text[cue[before].Start] == ',';
         before -= comma ? 1 : 0;
-        var named = before >= 0 && cue[before].Shape == PieceShape.Word && char.IsUpper(cue.Text[cue[before].Start]) && !Starters.Contains(cue.Word(before));
+        var named = before >= 0 && cue[before].Shape == PieceShape.Word && char.IsUpper(cue.Text[cue[before].Start]) && !cue.IsExact(CueGroup.Starter, before);
         var zip = index + 1 < cue.Count && cue[index + 1].Shape == PieceShape.Digits && cue[index + 1].Length == 5;
 
         // A code that ends the clause after a city (Austin TX, Denver CO and Salem OR) is a state too
-        var trailing = index + 1 >= cue.Count || (cue[index + 1].Shape == PieceShape.Punct && cue.Text[cue[index + 1].Start] is ',' or '.' or ';') || cue.Word(index + 1) == "and";
+        var trailing = index + 1 >= cue.Count || (cue[index + 1].Shape == PieceShape.Punct && cue.Text[cue[index + 1].Start] is ',' or '.' or ';') || cue.IsExact(CueGroup.And, index + 1);
 
         // A code that is also a word (OK, OR) after a sentence's first word (Sure, OK) is no state unless a ZIP code follows
         var wordLike = named && cue.StartsSentence(before) && cue.Data.TryGetAcronym(cue.Word(index), out _);
@@ -840,7 +827,7 @@ internal static class WordReadings
     {
         var previous = cue.Previous(index);
         var wind = previous >= 0 && cue.IsCue(CueGroup.Wind, previous, CuePosition.Either);
-        var preposition = cue[index].Length >= 2 && next >= 0 && cue.Word(next) is "of" or "to" or "at" or "by" or "through";
+        var preposition = cue[index].Length >= 2 && cue.IsExact(CueGroup.Preposition, next);
         if (wind || preposition)
         {
             return false;
