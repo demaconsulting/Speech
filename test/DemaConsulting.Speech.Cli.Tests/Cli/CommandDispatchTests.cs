@@ -90,12 +90,17 @@ public class CommandDispatchTests
         Directory.CreateDirectory(modelsDir);
         var originalOut = Console.Out;
         var originalError = Console.Error;
+        var originalIn = Console.In;
         try
         {
             using var outWriter = new StringWriter();
             using var errWriter = new StringWriter();
+            using var emptyInput = new StringReader(string.Empty);
             Console.SetOut(outWriter);
             Console.SetError(errWriter);
+
+            // A command that reads piped text (analyze) must see an empty stdin, never the host's
+            Console.SetIn(emptyInput);
 
             foreach (var command in CommandDispatch.Commands)
             {
@@ -118,11 +123,32 @@ public class CommandDispatchTests
         {
             Console.SetOut(originalOut);
             Console.SetError(originalError);
+            Console.SetIn(originalIn);
             if (Directory.Exists(modelsDir))
             {
                 Directory.Delete(modelsDir, recursive: true);
             }
         }
+    }
+
+    /// <summary>
+    ///     Test that <c>analyze</c> is registered in the dispatch table, last after <c>ask</c>, with a usage
+    ///     summary naming its text sources and flags.
+    /// </summary>
+    [Fact]
+    public void CommandDispatch_Find_AnalyzeCommand_IsRegisteredWithUsageSummary()
+    {
+        // Act
+        var descriptor = CommandDispatch.Find("analyze");
+
+        // Assert
+        Assert.NotNull(descriptor);
+        Assert.Equal("analyze", descriptor.Name);
+        Assert.Contains("--text", descriptor.UsageSummary);
+        Assert.Contains("--file", descriptor.UsageSummary);
+        Assert.Contains("--explain", descriptor.UsageSummary);
+        Assert.Contains("--culture", descriptor.UsageSummary);
+        Assert.Equal("analyze", CommandDispatch.Commands[^1].Name);
     }
 
     /// <summary>

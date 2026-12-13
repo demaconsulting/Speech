@@ -112,7 +112,7 @@ public class IntegrationTests
         foreach (var name in new[]
                  {
                      "list-models", "model-info", "download", "uninstall", "clean", "list-voices", "voices",
-                     "list-devices", "devices", "doctor", "speak", "recognize", "ask"
+                     "list-devices", "devices", "doctor", "speak", "recognize", "ask", "analyze"
                  })
         {
             // Anchored to the start of a Commands entry so "devices" cannot be satisfied by "list-devices"

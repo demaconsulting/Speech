@@ -371,6 +371,14 @@ still emitted, so a backend that wants to ignore uncertain readings compares the
 specific reading for a word fixes it with a `Reading` override, which beats the model. If the model is present but
 unusable, the readings are disabled and one warning is reported.
 
+## Seeing Which Idea and Rule Spoke a Span
+
+To see why a text is spoken the way it is, run `speech-cli analyze --text "..." --explain`. For every span that is
+spoken differently from how it is written it prints the idea of `data/normalization-examples/IDEAS.md` and the
+decision-table rule (`T-yy.z`; `P-nn` for a prepare-stage character rule, `D-0` for a user directive) that produced it,
+and for every heteronym word the chosen reading, its confidence, the runner-up and the terms that made the margin. The
+command uses an internal explain API of this package, not a public one; the CLI guide describes the output.
+
 ## Accuracy
 
 The figures below are agreement with labeled readings, measured on held-out sentences that were never used to train the

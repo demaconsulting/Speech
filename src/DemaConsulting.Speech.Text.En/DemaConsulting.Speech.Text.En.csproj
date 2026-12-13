@@ -107,6 +107,10 @@
          library's own feature extractor, scoring and model format instead of a copy of them. -->
     <InternalsVisibleTo Include="DemaConsulting.Speech.Text.En.Trainer" />
     <InternalsVisibleTo Include="DemaConsulting.Speech.Text.En.Trainer.Tests" />
+    <!-- The command-line tool's analyze command explains an analysis (spans with their idea and rule, heteronym
+         readings with their evidence) through the internal explain API instead of widening the public one. -->
+    <InternalsVisibleTo Include="DemaConsulting.Speech.Cli" />
+    <InternalsVisibleTo Include="DemaConsulting.Speech.Cli.Tests" />
   </ItemGroup>
 
   <!-- The two small lexicon tables written by DEMA Consulting (abbreviations and initialisms) the
