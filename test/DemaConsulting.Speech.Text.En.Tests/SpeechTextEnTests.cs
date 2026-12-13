@@ -296,9 +296,9 @@ public sealed class SpeechTextEnTests
             _ = await engine.SynthesizeAsync("He was born on January 5, 2024, then paid $1,234.50 at 5:30pm: 50 % done.", TestContext.Current.CancellationToken);
             var clauseCalls = backend.Calls.Skip(before2).ToList();
             Assert.True(clauseCalls.Count >= 3);
-            // T-13.3: the month is a span of its own (spoken as it is written), then the day and the year
+            // T-13.3: the month is a span of its own that speaks its own text, so it replaces nothing and carries no annotation; then the day and the year
             Assert.Equal(
-                [("January", "January"), ("5", "fifth"), ("2024", "twenty twenty four"), ("$1,234.50", "one thousand two hundred thirty four dollars and fifty cents"), ("5:30", "five thirty"), ("50", "fifty"), ("%", "percent")],
+                [("5", "fifth"), ("2024", "twenty twenty four"), ("$1,234.50", "one thousand two hundred thirty four dollars and fifty cents"), ("5:30", "five thirty"), ("50", "fifty"), ("%", "percent")],
                 DeliveredNormalizations(clauseCalls));
             Assert.Equal(
                 [("pm", " P M")],

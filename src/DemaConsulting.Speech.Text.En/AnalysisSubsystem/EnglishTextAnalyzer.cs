@@ -77,6 +77,32 @@ namespace DemaConsulting.Speech.Text.En.AnalysisSubsystem;
 /// </remarks>
 public sealed class EnglishTextAnalyzer : ITextAnalyzer
 {
+    /// <summary>Tells whether a normalization span speaks exactly the text it covers, so it replaces nothing.</summary>
+    /// <param name="text">The analyzed text.</param>
+    /// <param name="span">The span.</param>
+    /// <returns><see langword="true"/> when the spoken text equals the covered text.</returns>
+    private static bool IsIdentity(string text, NormalizedSpan span) =>
+        !span.Spelled && span.Spoken.AsSpan().SequenceEqual(text.AsSpan(span.Start, span.Length));
+
+    /// <summary>Tells whether the next replacing span starts before a token's end (identity spans do not count; a spelled span always replaces).</summary>
+    /// <param name="text">The analyzed text.</param>
+    /// <param name="spans">The spans, or <see langword="null"/>.</param>
+    /// <param name="spanIndex">The index of the next unconsumed span.</param>
+    /// <param name="tokenEnd">The end of the token.</param>
+    /// <returns><see langword="true"/> when a replacing span starts inside the token.</returns>
+    private static bool HasReplacementBefore(string text, IReadOnlyList<NormalizedSpan>? spans, int spanIndex, int tokenEnd)
+    {
+        for (var i = spanIndex; spans is not null && i < spans.Count && spans[i].Start < tokenEnd; i++)
+        {
+            if (!IsIdentity(text, spans[i]))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     /// <summary>The tag names whose tokens are not words and therefore receive no annotation.</summary>
     private const string PunctuationTag = "PUNCT";
 
@@ -432,7 +458,7 @@ public sealed class EnglishTextAnalyzer : ITextAnalyzer
                     // reading: spans already emitted reach up to coveredEnd, and the next spans and
                     // marks may start inside this token.
                     var overlaps = token.Start < coveredEnd
-                        || (spans is not null && spanIndex < spans.Count && spans[spanIndex].Start < tokenEnd)
+                        || HasReplacementBefore(text, spans, spanIndex, tokenEnd)
                         || (pronunciations is not null && pronunciationIndex < pronunciations.Count && pronunciations[pronunciationIndex].Start < tokenEnd);
                     if (!overlaps)
                     {
@@ -502,8 +528,14 @@ public sealed class EnglishTextAnalyzer : ITextAnalyzer
                 // pronunciation, never both.
                 while (spans is not null && spanIndex < spans.Count && spans[spanIndex].Start < tokenEnd)
                 {
-                    AddNormalization(text, spans[spanIndex], annotations, detailedNormalizations);
-                    coveredEnd = Math.Max(coveredEnd, spans[spanIndex].Start + spans[spanIndex].Length);
+                    // A span that speaks its own text (a month name read as written) replaces nothing: it is no annotation and
+                    // leaves the token free to carry a reading (the heteronym "August" in "August 23")
+                    if (!IsIdentity(text, spans[spanIndex]))
+                    {
+                        AddNormalization(text, spans[spanIndex], annotations, detailedNormalizations);
+                        coveredEnd = Math.Max(coveredEnd, spans[spanIndex].Start + spans[spanIndex].Length);
+                    }
+
                     spanIndex++;
                 }
 

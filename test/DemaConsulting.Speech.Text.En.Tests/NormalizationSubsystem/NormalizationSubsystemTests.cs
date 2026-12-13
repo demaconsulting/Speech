@@ -612,7 +612,7 @@ public sealed class NormalizationSubsystemTests
                 }
 
                 Assert.Equal(
-                    aligned.Spans.Select(span => (span.Start, span.Length, span.Spoken)),
+                    aligned.Spans.Where(span => span.Spelled || span.Spoken != text.Substring(span.Start, span.Length)).Select(span => (span.Start, span.Length, span.Spoken)),
                     result.Annotations.Where(annotation => annotation.Kind is TextEnAnnotations.Normalized or TextEnAnnotations.SpellOut).Select(annotation => (annotation.Start, annotation.Length, annotation.Value)));
             }
         }
