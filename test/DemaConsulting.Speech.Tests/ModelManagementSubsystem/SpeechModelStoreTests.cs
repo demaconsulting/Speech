@@ -1262,11 +1262,11 @@ public sealed class SpeechModelStoreTests : IDisposable
     }
 
     /// <summary>
-    ///     Proves that a committed but never activated first bundle does not make a model read as installed, and that
-    ///     activating it later does.
+    ///     Proves that a committed but never activated first bundle is complete and verified, so it reads as installed
+    ///     (resolved without a pointer, writing nothing) and activating it later writes the pointer.
     /// </summary>
     [Fact]
-    public void SpeechModelStore_CommitBundle_FirstInstallWithoutActivate_ReadsNotInstalledUntilActivated()
+    public void SpeechModelStore_CommitBundle_FirstInstallWithoutActivate_ResolvesCompleteBundleUntilActivated()
     {
         // Arrange
         var store = NewStore();
@@ -1274,10 +1274,14 @@ public sealed class SpeechModelStoreTests : IDisposable
         var (operationId, staging) = BeginStagingWithFile(store, "model-a", "payload.bin", "hello");
         var folder = SpeechModelStore.GetBundleFolderName(files);
         store.CommitBundle("model-a", operationId, staging, folder, files, 5);
+        var pointerPath = Path.Join(store.GetModelDirectory("model-a"), "active-bundle.json");
 
-        // Act & Assert
-        Assert.False(store.IsInstalled("model-a"));
+        // Act & Assert: installed through the fallback, and the reader wrote no pointer
+        Assert.True(store.IsInstalled("model-a"));
+        Assert.Equal(Path.Join(store.GetModelDirectory("model-a"), "bundles", folder), store.GetCurrentDirectory("model-a"));
+        Assert.False(File.Exists(pointerPath));
         store.ActivateBundle("model-a", folder);
+        Assert.True(File.Exists(pointerPath));
         Assert.True(store.IsInstalled("model-a"));
     }
 
@@ -1450,10 +1454,11 @@ public sealed class SpeechModelStoreTests : IDisposable
     }
 
     /// <summary>
-    ///     Proves that a hand-edited bundle manifest with null members never makes detection throw.
+    ///     Proves that a hand-edited bundle manifest with null members is incomplete (the model reads as not installed)
+    ///     and that detection never throws for it.
     /// </summary>
     [Fact]
-    public void SpeechModelStore_IsOutdated_HandEditedManifestWithNulls_DoesNotThrow()
+    public void SpeechModelStore_IsOutdated_HandEditedManifestWithNulls_IsIncompleteAndNeverThrows()
     {
         // Arrange
         var store = NewStore();
@@ -1470,7 +1475,9 @@ public sealed class SpeechModelStoreTests : IDisposable
         // Assert
         Assert.Null(outdated);
         Assert.Null(names);
-        Assert.True(store.IsOutdated("model-a", descriptor));
+        Assert.False(store.IsInstalled("model-a"));
+        Assert.False(store.IsOutdated("model-a", descriptor));
+        Assert.Empty(store.GetInstalledBundleNames("model-a"));
     }
 
     /// <summary>
@@ -2169,6 +2176,424 @@ public sealed class SpeechModelStoreTests : IDisposable
         // Assert
         Assert.NotNull(active);
         Assert.Equal("bundles/" + folder, active.Location);
+    }
+
+    /// <summary>
+    ///     Proves that when the pointer names a bundle that is missing (its folder rename was not persisted by a power
+    ///     loss) or incomplete (its manifest is missing), the model resolves to the complete previous bundle for every
+    ///     query, and that the readers write nothing.
+    /// </summary>
+    /// <param name="keepFolder"><see langword="true"/> to leave the folder without its manifest instead of removing it.</param>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void SpeechModelStore_ResolveActive_PointerNamesMissingOrIncompleteBundle_FallsBackToPrevious(bool keepFolder)
+    {
+        // Arrange: two generations, then the newest bundle lost as a power loss can leave it
+        var store = NewStore();
+        var oldPins = new[] { Pin("alpha-model-int8-b1.zip", 'a') };
+        var newPins = new[] { Pin("alpha-model-int8-b2.zip", 'b') };
+        var older = Install(store, "model-a", "version-1", oldPins);
+        var newer = Install(store, "model-a", "version-2", newPins);
+        var newerDirectory = Path.Join(store.GetModelDirectory("model-a"), "bundles", newer);
+        if (keepFolder)
+        {
+            File.Delete(Path.Join(newerDirectory, ".bundle-manifest.json"));
+        }
+        else
+        {
+            Directory.Delete(newerDirectory, recursive: true);
+        }
+
+        var pointerPath = Path.Join(store.GetModelDirectory("model-a"), "active-bundle.json");
+        var pointerBefore = File.ReadAllText(pointerPath);
+
+        // Act
+        var resolved = store.ResolveActive("model-a");
+
+        // Assert: every query agrees on the previous bundle and nothing was written
+        Assert.NotNull(resolved);
+        Assert.Equal("bundles/" + older, resolved.Location);
+        Assert.True(resolved.NeedsRepair);
+        Assert.False(resolved.Pinned);
+        Assert.Null(resolved.PreviousLocation);
+        Assert.True(store.IsInstalled("model-a"));
+        Assert.Equal(Path.Join(store.GetModelDirectory("model-a"), "bundles", older), store.GetCurrentDirectory("model-a"));
+        Assert.Equal("version-1", File.ReadAllText(Path.Join(store.GetCurrentDirectory("model-a"), "payload.bin")));
+        Assert.Equal(["alpha-model-int8-b1"], store.GetInstalledBundleNames("model-a"));
+        Assert.False(store.IsOutdated("model-a", new SpeechModelDownloadDescriptor(oldPins)));
+        Assert.True(store.IsOutdated("model-a", new SpeechModelDownloadDescriptor(newPins)));
+        Assert.Equal(pointerBefore, File.ReadAllText(pointerPath));
+    }
+
+    /// <summary>
+    ///     Proves that when the pointer's active and previous bundles are both unusable, a complete legacy install is
+    ///     used in place (ahead of any newer complete bundle) and nothing is written.
+    /// </summary>
+    [Fact]
+    public void SpeechModelStore_ResolveActive_PointerBundlesUnusable_FallsBackToLegacyAheadOfNewestBundle()
+    {
+        // Arrange
+        var store = NewStore();
+        InstallLegacy(store, "model-a");
+        WriteBundle(store, "model-a", "newer", ValidManifestJson("2027-01-01T00:00:00Z"));
+        WritePointerFile(store, "model-a", "bundles/gone", "bundles/also-gone");
+        var snapshot = Snapshot(store.GetModelDirectory("model-a"));
+
+        // Act
+        var resolved = store.ResolveActive("model-a");
+
+        // Assert
+        Assert.NotNull(resolved);
+        Assert.Equal("current", resolved.Location);
+        Assert.Equal(store.GetLegacyCurrentDirectory("model-a"), store.GetCurrentDirectory("model-a"));
+        Assert.True(store.IsInstalled("model-a"));
+        Assert.Equal(snapshot, Snapshot(store.GetModelDirectory("model-a")));
+    }
+
+    /// <summary>
+    ///     Proves that with no usable pointer, previous bundle or legacy install, the newest complete bundle (latest
+    ///     manifest install time, lowest folder name among equal times) is used, and a newer bundle with a malformed
+    ///     manifest is skipped.
+    /// </summary>
+    /// <param name="pointerNamesMissingBundle">
+    ///     <see langword="true"/> for a pointer naming a missing bundle; <see langword="false"/> for no pointer at all.
+    /// </param>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void SpeechModelStore_ResolveActive_NoPointerPreviousOrLegacy_UsesNewestCompleteBundle(bool pointerNamesMissingBundle)
+    {
+        // Arrange: an old bundle, two bundles of equal newest time, and a still newer bundle with a bad manifest
+        var store = NewStore();
+        WriteBundle(store, "model-a", "old", ValidManifestJson("2026-01-01T00:00:00Z"));
+        WriteBundle(store, "model-a", "tie-b", ValidManifestJson("2026-03-01T00:00:00Z"));
+        WriteBundle(store, "model-a", "tie-a", ValidManifestJson("2026-03-01T00:00:00Z"));
+        WriteBundle(store, "model-a", "broken", ValidManifestJson("2027-01-01T00:00:00Z").Replace("\"schemaVersion\":1", "\"schemaVersion\":9"));
+        if (pointerNamesMissingBundle)
+        {
+            WritePointerFile(store, "model-a", "bundles/gone", null);
+        }
+
+        // Act
+        var resolved = store.ResolveActive("model-a");
+
+        // Assert
+        Assert.NotNull(resolved);
+        Assert.Equal("bundles/tie-a", resolved.Location);
+        Assert.True(resolved.NeedsRepair);
+        Assert.Equal(Path.Join(store.GetModelDirectory("model-a"), "bundles", "tie-a"), store.GetCurrentDirectory("model-a"));
+        Assert.True(store.IsInstalled("model-a"));
+    }
+
+    /// <summary>
+    ///     Proves that a model is reported as not installed only when no bundle at all is complete: the pointer names a
+    ///     missing bundle, the previous bundle has no manifest and the only other bundle has a malformed one.
+    /// </summary>
+    [Fact]
+    public void SpeechModelStore_ResolveActive_NoCompleteBundleAnywhere_ReadsAsNotInstalled()
+    {
+        // Arrange
+        var store = NewStore();
+        var half = Path.Join(store.GetModelDirectory("model-a"), "bundles", "half");
+        Directory.CreateDirectory(half);
+        File.WriteAllText(Path.Join(half, "payload.bin"), "half");
+        WriteBundle(store, "model-a", "malformed", "not json");
+        WritePointerFile(store, "model-a", "bundles/gone", "bundles/half");
+
+        // Act & Assert
+        Assert.Null(store.ResolveActive("model-a"));
+        Assert.False(store.IsInstalled("model-a"));
+        Assert.Equal(store.GetLegacyCurrentDirectory("model-a"), store.GetCurrentDirectory("model-a"));
+        Assert.False(store.IsOutdated("model-a", new SpeechModelDownloadDescriptor([Pin("model.bin", 'a')])));
+        Assert.Empty(store.GetInstalledBundleNames("model-a"));
+    }
+
+    /// <summary>
+    ///     Proves that retention keeps the bundle the resolution fell back to (without a repair) and prunes the others.
+    /// </summary>
+    [Fact]
+    public void SpeechModelStore_PruneBundles_FallbackBundle_IsKeptAndOthersPruned()
+    {
+        // Arrange: the pointer names a missing bundle; two complete bundles exist, the newer one is the fallback
+        var store = NewStore();
+        WriteBundle(store, "model-a", "older", ValidManifestJson("2026-01-01T00:00:00Z"));
+        var newer = WriteBundle(store, "model-a", "newer", ValidManifestJson("2026-02-01T00:00:00Z"));
+        WritePointerFile(store, "model-a", "bundles/gone", null);
+
+        // Act
+        store.PruneBundles("model-a");
+
+        // Assert
+        Assert.Equal(["newer"], BundleFolders(store, "model-a"));
+        Assert.Equal(newer, store.GetCurrentDirectory("model-a"));
+        Assert.True(store.IsInstalled("model-a"));
+    }
+
+    /// <summary>
+    ///     Proves that a cleanup repairs the pointer under the lock so it names the resolved bundle (unpinned, with no
+    ///     previous), prunes everything else and leaves the resolution unchanged.
+    /// </summary>
+    [Fact]
+    public void SpeechModelStore_CleanUpLeftovers_PointerNamesMissingBundle_RepairsPointerToResolvedBundle()
+    {
+        // Arrange: generations A and B, B lost, and an unrelated complete bundle C
+        var store = NewStore();
+        var older = Install(store, "model-a", "version-1", [Pin("model.bin", 'a')]);
+        var newer = Install(store, "model-a", "version-2", [Pin("model.bin", 'b')]);
+        Directory.Delete(Path.Join(store.GetModelDirectory("model-a"), "bundles", newer), recursive: true);
+        WriteBundle(store, "model-a", "stray", ValidManifestJson("2030-01-01T00:00:00Z"));
+        Assert.True(store.ResolveActive("model-a")!.NeedsRepair);
+
+        // Act
+        store.CleanUpLeftovers("model-a");
+
+        // Assert
+        var (active, previous, pinned) = ReadPointerFile(store, "model-a");
+        Assert.Equal("bundles/" + older, active);
+        Assert.Null(previous);
+        Assert.False(pinned);
+        Assert.Equal([older], BundleFolders(store, "model-a"));
+        var resolved = store.ResolveActive("model-a");
+        Assert.NotNull(resolved);
+        Assert.Equal("bundles/" + older, resolved.Location);
+        Assert.False(resolved.NeedsRepair);
+        Assert.Equal("version-1", File.ReadAllText(Path.Join(store.GetCurrentDirectory("model-a"), "payload.bin")));
+    }
+
+    /// <summary>
+    ///     Proves that a cleanup never rewrites a healthy pointer, so a pin is preserved, and that a pin names one
+    ///     bundle: when the pinned bundle is lost the fallback is not pinned.
+    /// </summary>
+    [Fact]
+    public void SpeechModelStore_CleanUpLeftovers_PinnedPointer_PinKeptWhileBundleCompleteAndNotCarriedToFallback()
+    {
+        // Arrange: a rolled-back (pinned) pointer
+        var store = NewStore();
+        Install(store, "model-a", "version-1", [Pin("model.bin", 'a')]);
+        var second = Install(store, "model-a", "version-2", [Pin("model.bin", 'b')]);
+        var rolledBackTo = store.RollBack("model-a");
+        var pointerPath = Path.Join(store.GetModelDirectory("model-a"), "active-bundle.json");
+        var pointerBefore = File.ReadAllText(pointerPath);
+        var newest = new SpeechModelDownloadDescriptor([Pin("model.bin", 'c')]);
+
+        // Act & Assert: a healthy pinned pointer is left byte-identical
+        store.CleanUpLeftovers("model-a");
+        Assert.Equal(pointerBefore, File.ReadAllText(pointerPath));
+        Assert.True(store.ResolveActive("model-a")!.Pinned);
+        Assert.False(store.IsOutdated("model-a", newest));
+
+        // Act & Assert: the pinned bundle is lost, so the (unpinned) previous bundle is used and the pointer repaired to it
+        Directory.Delete(Path.Join(store.GetModelDirectory("model-a"), "bundles", rolledBackTo), recursive: true);
+        var fallback = store.ResolveActive("model-a");
+        Assert.NotNull(fallback);
+        Assert.Equal("bundles/" + second, fallback.Location);
+        Assert.False(fallback.Pinned);
+        Assert.True(store.IsOutdated("model-a", newest));
+        store.CleanUpLeftovers("model-a");
+        var (active, _, pinned) = ReadPointerFile(store, "model-a");
+        Assert.Equal("bundles/" + second, active);
+        Assert.False(pinned);
+    }
+
+    /// <summary>
+    ///     Proves that activating the bundle the resolution fell back to rewrites the pointer to name it, that the next
+    ///     install records it as the previous bundle, and that a rollback has no previous bundle while the pointer is
+    ///     stale.
+    /// </summary>
+    [Fact]
+    public void SpeechModelStore_ActivateBundle_FallbackBundle_RewritesPointerAndBecomesPrevious()
+    {
+        // Arrange
+        var store = NewStore();
+        var older = Install(store, "model-a", "version-1", [Pin("model.bin", 'a')]);
+        var newer = Install(store, "model-a", "version-2", [Pin("model.bin", 'b')]);
+        Directory.Delete(Path.Join(store.GetModelDirectory("model-a"), "bundles", newer), recursive: true);
+        var rollBack = Record.Exception(() => store.RollBack("model-a"));
+
+        // Act
+        store.ActivateBundle("model-a", older);
+        var third = Install(store, "model-a", "version-3", [Pin("model.bin", 'c')]);
+
+        // Assert
+        Assert.IsType<SpeechModelStoreException>(rollBack);
+        var (active, previous, pinned) = ReadPointerFile(store, "model-a");
+        Assert.Equal("bundles/" + third, active);
+        Assert.Equal("bundles/" + older, previous);
+        Assert.False(pinned);
+        Assert.Equal("version-3", File.ReadAllText(Path.Join(store.GetCurrentDirectory("model-a"), "payload.bin")));
+    }
+
+    /// <summary>
+    ///     Proves that a bundle manifest that is malformed (no or wrong schema version, missing or null required
+    ///     members, a bad pin, a path escaping the bundle folder, a negative size, an inconsistent bundle name) does not
+    ///     make a bundle complete: the model reads as not installed and the bundle is skipped by the fallback.
+    /// </summary>
+    /// <param name="manifestJson">The malformed manifest text.</param>
+    [Theory]
+    [MemberData(nameof(InvalidManifests))]
+    public void SpeechModelStore_ResolveActive_MalformedBundleManifest_IsIncompleteAndSkipped(string manifestJson)
+    {
+        // Arrange: the same malformed (and newest) bundle alone, and beside an older valid one
+        var store = NewStore();
+        WriteBundle(store, "alone", "bad", manifestJson);
+        WritePointerFile(store, "alone", "bundles/bad", null);
+        WriteBundle(store, "beside", "bad", manifestJson);
+        WriteBundle(store, "beside", "good", ValidManifestJson("2020-01-01T00:00:00Z"));
+        WritePointerFile(store, "beside", "bundles/bad", null);
+
+        // Act & Assert
+        Assert.False(store.IsInstalled("alone"));
+        Assert.Equal(
+            SpeechModelStore.BundleSlotState.Incomplete,
+            store.InspectBundle("alone", "bad", [Pin("model.bin", 'a')]));
+        Assert.Equal("bundles/good", store.ResolveActive("beside")!.Location);
+        Assert.Throws<SpeechModelStoreException>(() => store.ActivateBundle("alone", "bad"));
+    }
+
+    /// <summary>
+    ///     Proves that well-formed manifests (with and without pins and bundle names, a nested path, an upper-case
+    ///     checksum) are accepted as complete.
+    /// </summary>
+    /// <param name="manifestJson">The valid manifest text.</param>
+    [Theory]
+    [MemberData(nameof(ValidManifests))]
+    public void SpeechModelStore_ResolveActive_ValidBundleManifest_IsAccepted(string manifestJson)
+    {
+        // Arrange
+        var store = NewStore();
+        WriteBundle(store, "model-a", "bundle", manifestJson);
+        WritePointerFile(store, "model-a", "bundles/bundle", null);
+
+        // Act
+        var resolved = store.ResolveActive("model-a");
+
+        // Assert
+        Assert.NotNull(resolved);
+        Assert.Equal("bundles/bundle", resolved.Location);
+        Assert.False(resolved.NeedsRepair);
+        Assert.True(store.IsInstalled("model-a"));
+    }
+
+    /// <summary>The manifests <see cref="SpeechModelStore_ResolveActive_MalformedBundleManifest_IsIncompleteAndSkipped"/> runs with.</summary>
+    public static TheoryData<string> InvalidManifests()
+    {
+        var valid = ValidManifestJson("2026-06-01T00:00:00Z");
+        var hash = new string('a', 64);
+        return new TheoryData<string>
+        {
+            "not json",
+            "[]",
+            "null",
+            "{}",
+            valid.Replace("\"schemaVersion\":1,", string.Empty),
+            valid.Replace("\"schemaVersion\":1", "\"schemaVersion\":2"),
+            valid.Replace("\"schemaVersion\":1", "\"schemaVersion\":0"),
+            valid.Replace("\"bundles\":[],", string.Empty),
+            valid.Replace("\"bundles\":[]", "\"bundles\":null"),
+            valid.Replace("\"bundles\":[]", "\"bundles\":[null]"),
+            valid.Replace("\"bundles\":[]", "\"bundles\":[\"no-such-zip\"]"),
+            valid.Replace("\"files\":[{", "\"files\":[null,{"),
+            valid.Replace("\"files\":[{\"path\":\"model.bin\",\"sha256\":\"" + hash + "\"}]", "\"files\":null"),
+            valid.Replace("\"files\":[{\"path\":\"model.bin\",\"sha256\":\"" + hash + "\"}],", string.Empty),
+            valid.Replace(hash, new string('a', 63)),
+            valid.Replace(hash, new string('g', 64)),
+            valid.Replace("\"sha256\":\"" + hash + "\"", "\"sha256\":null"),
+            valid.Replace("\"path\":\"model.bin\"", "\"path\":null"),
+            valid.Replace("\"path\":\"model.bin\"", "\"path\":\"\""),
+            valid.Replace("model.bin", "../model.bin"),
+            valid.Replace("model.bin", "a/../../model.bin"),
+            valid.Replace("model.bin", "/etc/model.bin"),
+            valid.Replace("model.bin", "a//model.bin"),
+            valid.Replace("model.bin", "./model.bin"),
+            valid.Replace("model.bin", "a\\\\model.bin"),
+            valid.Replace("model.bin", "C:\\\\model.bin"),
+            valid.Replace("\"totalSizeBytes\":5", "\"totalSizeBytes\":-1"),
+            valid.Replace("2026-06-01T00:00:00Z", "0001-01-01T00:00:00Z"),
+            valid.Replace(
+                "\"files\":[{\"path\":\"model.bin\",\"sha256\":\"" + hash + "\"}]",
+                "\"files\":[{\"path\":\"model.bin\",\"sha256\":\"" + hash + "\"},{\"path\":\"MODEL.bin\",\"sha256\":\"" + hash + "\"}]"),
+        };
+    }
+
+    /// <summary>The manifests <see cref="SpeechModelStore_ResolveActive_ValidBundleManifest_IsAccepted"/> runs with.</summary>
+    public static TheoryData<string> ValidManifests()
+    {
+        var valid = ValidManifestJson("2026-06-01T00:00:00Z");
+        var hash = new string('a', 64);
+        return new TheoryData<string>
+        {
+            valid,
+            valid.Replace(hash, hash.ToUpperInvariant()),
+            valid.Replace("\"files\":[{\"path\":\"model.bin\",\"sha256\":\"" + hash + "\"}]", "\"files\":[]"),
+            valid.Replace("\"totalSizeBytes\":5", "\"totalSizeBytes\":0"),
+            valid.Replace(
+                "\"bundles\":[],\"files\":[{\"path\":\"model.bin\"",
+                "\"bundles\":[\"alpha-model-int8-b1\"],\"files\":[{\"path\":\"alpha-model-int8-b1.zip\",\"sha256\":\"" + hash + "\"},{\"path\":\"sub/dir/model.bin\""),
+        };
+    }
+
+    /// <summary>
+    ///     Builds a well-formed bundle manifest with one pinned file.
+    /// </summary>
+    /// <param name="installedAt">The install time text.</param>
+    private static string ValidManifestJson(string installedAt) =>
+        "{\"schemaVersion\":1,\"bundles\":[],\"files\":[{\"path\":\"model.bin\",\"sha256\":\"" + new string('a', 64) +
+        "\"}],\"totalSizeBytes\":5,\"installedAtUtc\":\"" + installedAt + "\"}";
+
+    /// <summary>
+    ///     Hand-writes a bundle folder with a payload and the given manifest text, as a crash or an older writer could leave it.
+    /// </summary>
+    /// <param name="store">The store whose root to build under.</param>
+    /// <param name="modelId">The model id.</param>
+    /// <param name="folder">The bundle folder name.</param>
+    /// <param name="manifestJson">The manifest file text.</param>
+    /// <returns>The absolute path of the bundle folder.</returns>
+    private static string WriteBundle(SpeechModelStore store, string modelId, string folder, string manifestJson)
+    {
+        var directory = Path.Join(store.GetModelDirectory(modelId), "bundles", folder);
+        Directory.CreateDirectory(directory);
+        File.WriteAllText(Path.Join(directory, "payload.bin"), folder);
+        File.WriteAllText(Path.Join(directory, ".bundle-manifest.json"), manifestJson);
+        return directory;
+    }
+
+    /// <summary>
+    ///     Hand-writes a pointer file.
+    /// </summary>
+    /// <param name="store">The store whose root to build under.</param>
+    /// <param name="modelId">The model id.</param>
+    /// <param name="active">The active location.</param>
+    /// <param name="previous">The previous location, or <see langword="null"/>.</param>
+    private static void WritePointerFile(SpeechModelStore store, string modelId, string active, string? previous)
+    {
+        Directory.CreateDirectory(store.GetModelDirectory(modelId));
+        File.WriteAllText(
+            Path.Join(store.GetModelDirectory(modelId), "active-bundle.json"),
+            System.Text.Json.JsonSerializer.Serialize(new
+            {
+                schemaVersion = 1,
+                active,
+                previous,
+                pinned = false,
+                updatedAtUtc = "2026-01-01T00:00:00Z",
+            }));
+    }
+
+    /// <summary>
+    ///     Reads the pointer file of a model.
+    /// </summary>
+    /// <param name="store">The store.</param>
+    /// <param name="modelId">The model id.</param>
+    private static (string? Active, string? Previous, bool Pinned) ReadPointerFile(SpeechModelStore store, string modelId)
+    {
+        using var document = System.Text.Json.JsonDocument.Parse(
+            File.ReadAllText(Path.Join(store.GetModelDirectory(modelId), "active-bundle.json")));
+        var root = document.RootElement;
+        return (
+            root.GetProperty("active").GetString(),
+            root.GetProperty("previous").GetString(),
+            root.GetProperty("pinned").GetBoolean());
     }
 
     /// <summary>

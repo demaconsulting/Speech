@@ -29,20 +29,34 @@ namespace DemaConsulting.Speech.ModelManagementSubsystem;
 ///     </para>
 ///     <para>
 ///     <b>Active-bundle resolution</b> (the single rule every reader shares): a valid pointer whose bundle is complete
-///     wins; otherwise a 0.3.x <em>legacy</em> install (<c>current/</c> with its <c>install-manifest.json</c>) is the
-///     active bundle; otherwise the model is not installed. <see cref="GetCurrentDirectory"/> returns the active
-///     bundle's directory, so the recognizer and synthesizer factories, <see cref="ReferenceVoiceLibrary"/> and host code
-///     follow the pointer without any API change. A pointer that is malformed, of an unknown schema, names a location
-///     outside the model folder or names a missing or incomplete bundle is ignored, never trusted and never thrown on.
+///     wins. Otherwise (the pointer is absent, malformed, or names a missing or incomplete bundle) the model falls back,
+///     in this order, to the pointer's complete <em>previous</em> bundle, a complete 0.3.x <em>legacy</em> install
+///     (<c>current/</c> with its <c>install-manifest.json</c>), and the newest complete bundle under <c>bundles/</c>
+///     (latest manifest install time, lowest folder name among equal times); the model is not installed only when none
+///     of them is complete. A bundle is complete when its <c>.bundle-manifest.json</c> is present and well-formed
+///     (current schema version, required arrays, per-file confined relative paths and 64-digit SHA-256 pins). A fallback
+///     bundle is never pinned. <see cref="GetCurrentDirectory"/> returns the resolved bundle's directory, so the
+///     recognizer and synthesizer factories, <see cref="ReferenceVoiceLibrary"/> and host code follow the pointer
+///     without any API change. A pointer that is malformed, of an unknown schema or names a location outside the model
+///     folder is ignored, never trusted and never thrown on.
 ///     A pointer that is present but stays unreadable (for example locked by another program) after a bounded retry
 ///     of about half a second is the one exception: it raises <see cref="SpeechModelStoreException"/> instead of being
-///     mistaken for an absent pointer, which would silently resolve an older bundle.
+///     mistaken for an absent pointer, which would silently resolve an older bundle. Readers never write; the next
+///     writer-lock holder (an install, activation or <see cref="CleanUpLeftovers(string)"/>) rewrites a pointer that
+///     does not name the resolved bundle so it does, and retention keeps the resolved bundle meanwhile.
+///     </para>
+///     <para>
+///     <b>Active bundle directory is not stable</b>: <see cref="GetCurrentDirectory"/> returns the directory of the
+///     <em>active bundle</em>, which changes with every upgrade (a new <c>bundles/{bundle-folder}</c>). One previous
+///     bundle is retained, so a path a host cached stays valid across <em>one</em> upgrade; a host should re-query after an
+///     upgrade and must not cache the path across more than one.
 ///     </para>
 ///     <para>
 ///     <b>Durability</b>: the pointer file content is flushed to disk before its atomic rename, but neither the rename
-///     nor the move of a bundle folder is followed by a directory fsync. After a power loss the worst case is a
-///     pointer that names a bundle whose move was not persisted; that bundle reads as incomplete, so the model falls
-///     back to the legacy install or to not installed, never to a partial bundle.
+///     nor the move of a bundle folder is followed by a directory fsync (.NET has no portable directory flush). After a
+///     power loss the persisted pointer can therefore name a bundle whose move was not persisted; that bundle reads as
+///     incomplete and the resolution recovers through the fallback order above (previous bundle, legacy install, newest
+///     complete bundle), never to a partial bundle and never to "not installed" while a complete bundle exists.
 ///     </para>
 ///     <para>
 ///     <b>Migration</b>: a 0.3.x install is adopted in place. It is resolved as just another bundle location
@@ -243,7 +257,9 @@ public sealed class SpeechModelStore
     /// <exception cref="SpeechModelStoreException">Thrown when the active-bundle pointer exists but stays unreadable (see <see cref="ResolveActive"/>).</exception>
     /// <remarks>
     ///     The name is historical: since side-by-side bundles the result is the <em>active bundle's</em> directory, which
-    ///     is no longer always <c>{modelId}/current</c> and changes when the model is upgraded. Resolve it again for
+    ///     is no longer always <c>{modelId}/current</c> and <strong>changes whenever the model is upgraded</strong>. One
+    ///     previous bundle is retained, so a path a host cached stays valid across one upgrade; re-query after an upgrade
+    ///     and do not cache the path across more than one upgrade. Resolve it again for
     ///     each load rather than caching or hard-coding it. Reads only the pointer and manifest files and takes no lock;
     ///     it never throws for ordinary storage state, but a pointer that is present and stays locked after a bounded
     ///     retry raises <see cref="SpeechModelStoreException"/> rather than being treated as absent.
@@ -289,9 +305,10 @@ public sealed class SpeechModelStore
     /// </summary>
     /// <param name="modelId">The model identifier. Must not be null, empty, or an invalid directory name.</param>
     /// <returns>
-    ///     <see langword="true"/> when the model has an active bundle: a valid pointer naming a complete bundle, or a
-    ///     complete legacy (0.3.x) <c>current/</c> install; <see langword="false"/> otherwise, including when a bundle
-    ///     folder exists but its completeness marker is missing or unreadable (a crash during an install), which is
+    ///     <see langword="true"/> when the model has an active bundle: a valid pointer naming a complete bundle, or the
+    ///     recovery fallback (previous bundle, complete legacy (0.3.x) <c>current/</c> install, newest complete bundle);
+    ///     <see langword="false"/> only when no bundle is complete, including when a bundle folder exists but its
+    ///     completeness marker is missing, unreadable or malformed (a crash during an install), which is
     ///     treated as not installed rather than falsely "installed".
     /// </returns>
     /// <exception cref="SpeechModelStoreException">Thrown when the active-bundle pointer exists but stays unreadable (see <see cref="ResolveActive"/>).</exception>
@@ -784,8 +801,9 @@ public sealed class SpeechModelStore
         var active = ResolveActive(modelId);
         if (string.Equals(active?.Location, newLocation, StringComparison.Ordinal))
         {
-            // Already active: nothing to switch, but an activation still clears a pin so the bundle can be upgraded again
-            if (active!.Pinned)
+            // Already active: nothing to switch, but an activation still clears a pin so the bundle can be upgraded again,
+            // and rewrites a pointer that did not name it (the resolution had fallen back to this bundle)
+            if (active!.Pinned || active.NeedsRepair)
             {
                 WritePointer(modelDirectory, new ActiveBundlePointer(CurrentSchemaVersion, newLocation, active.PreviousLocation, false, DateTimeOffset.UtcNow));
             }
@@ -1198,6 +1216,9 @@ public sealed class SpeechModelStore
     internal void CleanUpLeftoversCore(string modelId, bool includePrevious = false)
     {
         SweepStaging(modelId);
+
+        // Make the pointer name the bundle resolution fell back to (if it fell back) before deciding what to prune
+        RepairPointer(modelId);
         PruneBundles(modelId, includePrevious);
     }
 
@@ -1326,7 +1347,10 @@ public sealed class SpeechModelStore
     ///     Reads the manifest of a bundle folder, which doubles as its completeness marker.
     /// </summary>
     /// <param name="bundleDirectory">The bundle folder.</param>
-    /// <returns>The manifest, or <see langword="null"/> when absent, unreadable, malformed or lacking an install time.</returns>
+    /// <returns>
+    ///     The manifest, or <see langword="null"/> when absent, unreadable, malformed (see <see cref="IsValidBundleManifest"/>)
+    ///     or lacking an install time.
+    /// </returns>
     private static BundleManifest? TryReadBundleManifest(string bundleDirectory)
     {
         try
@@ -1341,7 +1365,9 @@ public sealed class SpeechModelStore
             var manifest = JsonSerializer.Deserialize<BundleManifest>(stream, JsonOptions);
 
             // A genuine manifest always records a real install timestamp, so treat defaults as malformed
-            return manifest is not null && manifest.InstalledAtUtc != default ? manifest : null;
+            return manifest is not null && manifest.InstalledAtUtc != default && IsValidBundleManifest(manifest)
+                ? manifest
+                : null;
         }
         catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException)
         {
@@ -1350,7 +1376,70 @@ public sealed class SpeechModelStore
     }
 
     /// <summary>
-    ///     Resolves a model's active bundle: the pointer's complete bundle, else a complete legacy install, else none.
+    ///     Determines whether a deserialized bundle manifest is well-formed enough to vouch that its bundle is complete.
+    /// </summary>
+    /// <param name="manifest">The deserialized manifest.</param>
+    /// <returns>
+    ///     <see langword="true"/> when the schema version is the current one, the bundle-name and file arrays are present
+    ///     with no null entry, every file has a distinct relative path confined to the bundle folder and a 64-digit
+    ///     hexadecimal SHA-256, every recorded bundle name has its zip among the files, and the total size is not negative.
+    /// </returns>
+    private static bool IsValidBundleManifest(BundleManifest manifest)
+    {
+        if (manifest.SchemaVersion != CurrentSchemaVersion
+            || manifest.Bundles is null
+            || manifest.Files is null
+            || manifest.TotalSizeBytes < 0)
+        {
+            return false;
+        }
+
+        // Every file entry is a safe, confined relative path with a well-formed pin
+        var paths = new List<string>();
+        foreach (var file in manifest.Files)
+        {
+            if (file?.RelativePath is not { } relativePath
+                || !IsConfinedRelativePath(relativePath)
+                || file.Sha256 is not { Length: 64 } checksum
+                || !checksum.All(char.IsAsciiHexDigit))
+            {
+                return false;
+            }
+
+            paths.Add(relativePath);
+        }
+
+        if (SpeechModelBundle.FindPathCollision(paths) is not null)
+        {
+            return false;
+        }
+
+        // Bundle identity: each recorded bundle name must be a real name whose zip is one of the pinned files
+        return manifest.Bundles.All(name => !string.IsNullOrWhiteSpace(name) && paths.Contains(name + ".zip", StringComparer.Ordinal));
+    }
+
+    /// <summary>
+    ///     Determines whether a recorded install path is a <c>/</c>-separated relative path that cannot leave the bundle folder.
+    /// </summary>
+    /// <param name="path">The recorded path.</param>
+    /// <returns><see langword="true"/> for a non-empty path of plain segments (no root, no <c>.</c> or <c>..</c>, no separators of the other kind).</returns>
+    private static bool IsConfinedRelativePath(string path)
+    {
+        if (string.IsNullOrWhiteSpace(path) || Path.IsPathRooted(path) || path.Contains('\\'))
+        {
+            return false;
+        }
+
+        return path.Split('/').All(segment =>
+            !string.IsNullOrWhiteSpace(segment)
+            && segment is not ("." or "..")
+            && segment.IndexOfAny(Path.GetInvalidFileNameChars()) < 0);
+    }
+
+    /// <summary>
+    ///     Resolves a model's active bundle: the pointer's complete bundle, else (pointer absent, unusable or naming a
+    ///     missing or incomplete bundle) the complete previous bundle, the complete legacy install, the newest complete
+    ///     bundle, else none.
     /// </summary>
     /// <param name="modelId">The model identifier. Must not be null, empty, or an invalid directory name.</param>
     /// <returns>The active bundle, or <see langword="null"/> when the model is not installed.</returns>
@@ -1375,8 +1464,95 @@ public sealed class SpeechModelStore
             return active with { PreviousLocation = previous, Pinned = pointer.Pinned };
         }
 
-        // Otherwise a 0.3.x install in current/ is the active bundle, resolved in place without touching it
-        return TryResolveLocation(modelDirectory, CurrentDirectoryName);
+        // The pointer is absent, unusable or names a missing or incomplete bundle (after a power loss the pointer can be
+        // persisted while a bundle folder rename is not). Never report the model missing while a complete bundle
+        // exists: first the pointer's own previous bundle, then a 0.3.x install in current/ (resolved in place without
+        // touching it), then the newest complete bundle. A fallback bundle is never pinned: a pin names one bundle.
+        if (pointer?.Previous is { } fallbackPrevious
+            && TryResolveLocation(modelDirectory, fallbackPrevious) is { } previousBundle)
+        {
+            return previousBundle with { NeedsRepair = true };
+        }
+
+        if (TryResolveLocation(modelDirectory, CurrentDirectoryName) is { } legacy)
+        {
+            // With no usable pointer a legacy install is simply resolved in place (nothing to repair, nothing written)
+            return legacy with { NeedsRepair = pointer is not null };
+        }
+
+        return TryFindNewestBundle(modelDirectory) is { } newest ? newest with { NeedsRepair = true } : null;
+    }
+
+    /// <summary>
+    ///     Finds the newest complete bundle under <c>bundles/</c>: the last resort of the active-bundle resolution.
+    /// </summary>
+    /// <param name="modelDirectory">The model's directory.</param>
+    /// <returns>
+    ///     The complete bundle with the latest manifest install time (the lowest folder name, ordinally, among equal
+    ///     times), or <see langword="null"/> when no bundle is complete or the folder cannot be listed.
+    /// </returns>
+    private static ActiveBundle? TryFindNewestBundle(string modelDirectory)
+    {
+        try
+        {
+            var bundlesDirectory = Path.Join(modelDirectory, BundlesDirectoryName);
+            if (!Directory.Exists(bundlesDirectory))
+            {
+                return null;
+            }
+
+            ActiveBundle? newest = null;
+            foreach (var directory in Directory.EnumerateDirectories(bundlesDirectory))
+            {
+                var location = BundleLocationPrefix + Path.GetFileName(directory);
+                if (!IsValidLocation(location) || TryResolveLocation(modelDirectory, location) is not { Manifest: { } manifest } candidate)
+                {
+                    continue;
+                }
+
+                var comparison = newest is null ? 1 : manifest.InstalledAtUtc.CompareTo(newest.Manifest!.InstalledAtUtc);
+                if (comparison > 0
+                    || (comparison == 0 && string.CompareOrdinal(location, newest!.Location) < 0))
+                {
+                    newest = candidate;
+                }
+            }
+
+            return newest;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // Best-effort: a folder that cannot be listed has no resolvable bundle
+            return null;
+        }
+    }
+
+    /// <summary>
+    ///     Rewrites the pointer so it names the bundle the active-bundle resolution fell back to, when it does not already.
+    /// </summary>
+    /// <param name="modelId">The model identifier.</param>
+    /// <remarks>
+    ///     Best-effort and only for the writer-lock holder; the readers never repair. The repaired pointer is not pinned
+    ///     and records no previous bundle (the pointer's own active bundle is gone). A failure to write it is swallowed:
+    ///     resolution keeps falling back to the same bundle, which retention keeps.
+    /// </remarks>
+    internal void RepairPointer(string modelId)
+    {
+        if (ResolveActive(modelId) is not { NeedsRepair: true } active)
+        {
+            return;
+        }
+
+        try
+        {
+            WritePointer(
+                GetModelDirectory(modelId),
+                new ActiveBundlePointer(CurrentSchemaVersion, active.Location, null, false, DateTimeOffset.UtcNow));
+        }
+        catch (SpeechModelStoreException)
+        {
+            // Best-effort: the next write, clean or download path tries again
+        }
     }
 
     /// <summary>
@@ -1781,12 +1957,17 @@ public sealed class SpeechModelStore
     /// <param name="Manifest">The bundle manifest, or <see langword="null"/> for a legacy install (which has none).</param>
     /// <param name="PreviousLocation">The location of the complete previous bundle, or <see langword="null"/>.</param>
     /// <param name="Pinned">Whether the pointer pins this bundle against automatic upgrade.</param>
+    /// <param name="NeedsRepair">
+    ///     <see langword="true"/> when the pointer does not name this bundle (the resolution fell back to it because the
+    ///     pointer's own active bundle is missing or incomplete) and the writer should rewrite the pointer.
+    /// </param>
     internal sealed record ActiveBundle(
         string Location,
         string Directory,
         BundleManifest? Manifest,
         string? PreviousLocation = null,
-        bool Pinned = false);
+        bool Pinned = false,
+        bool NeedsRepair = false);
 
     /// <summary>
     ///     How a bundle folder of a model compares with a download descriptor (see <see cref="InspectBundle"/>).
