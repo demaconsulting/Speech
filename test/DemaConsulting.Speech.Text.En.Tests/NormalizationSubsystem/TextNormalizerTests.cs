@@ -509,6 +509,9 @@ public sealed class TextNormalizerTests
     [InlineData("yyyy/MM/dd", false)]
     [InlineData("MM/yyyy", false)]
     [InlineData("dd.yyyy", false)]
+    [InlineData("ddd, M/d/yyyy", false)]
+    [InlineData("dddd d/M/yyyy", true)]
+    [InlineData("'d\\'d' M/d/yyyy", false)]
     public void DateFieldOrders_Of_ShortDatePattern_IsDayFirstOnlyWhenTheDayComesBeforeTheMonth(string shortDatePattern, bool expectedDayFirst)
     {
         // Arrange
@@ -527,5 +530,23 @@ public sealed class TextNormalizerTests
     {
         // Act / Assert
         Assert.Throws<ArgumentNullException>(() => DateFieldOrders.Of(null!));
+    }
+
+    /// <summary>Proves a sentence that opens with a quote starts at the word after it, so a label letter is spelled (the quote is split off its token).</summary>
+    /// <param name="text">The text.</param>
+    /// <param name="expected">The spoken text.</param>
+    [Theory]
+    [InlineData("\"Choose A, B or C\"", "\"Choose A, B or C\"")]
+    [InlineData("(Choose A, B or C)", "(Choose A, B or C)")]
+    public void TextNormalizer_Normalize_SentenceOpeningWithAQuoteOrBracket_StartsAtTheNextWord(string text, string expected)
+    {
+        // Act
+        var aligned = NormalizationHarness.Normalize(text);
+
+        // Assert: the letter A is spelled exactly as in the same sentence without the opening mark
+        Assert.Equal(expected, aligned.ApplySpokenForms());
+        var spelled = aligned.Spans.Where(span => span.Spelled).ToList();
+        Assert.Single(spelled);
+        Assert.Equal(text.IndexOf('A'), spelled[0].Start);
     }
 }

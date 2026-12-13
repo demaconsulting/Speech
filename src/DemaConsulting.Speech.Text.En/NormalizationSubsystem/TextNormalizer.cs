@@ -139,7 +139,7 @@ internal sealed class TextNormalizer
         // Prepare, classify, then decide piece by piece in one pass
         var prepared = TextPreparer.Prepare(text);
         var pieces = SpanClassifier.Classify(prepared.View, cancellationToken);
-        var cue = new CueContext(_data, prepared.View, pieces, SentenceStarts(pieces, tokens), dateOrder);
+        var cue = new CueContext(_data, prepared.View, pieces, SentenceStarts(prepared.View, pieces, tokens), dateOrder);
         var builder = new AlignedTextBuilder(text);
         var pass = new Pass(this, text, tokens, directives, builder, cancellationToken, pieces, cue, prepared.Runs);
         pass.Run();
@@ -154,10 +154,11 @@ internal sealed class TextNormalizer
     /// <summary>
     ///     Finds which pieces start a sentence: the first piece, and each piece where a token that the tokenizer started a sentence with begins.
     /// </summary>
+    /// <param name="view">The prepared text.</param>
     /// <param name="pieces">The pieces in order.</param>
     /// <param name="tokens">The tokens in order.</param>
     /// <returns>One flag per piece.</returns>
-    private static bool[] SentenceStarts(List<Piece> pieces, ReadOnlySpan<NormalizationToken> tokens)
+    private static bool[] SentenceStarts(string view, List<Piece> pieces, ReadOnlySpan<NormalizationToken> tokens)
     {
         var starts = new bool[pieces.Count];
         var token = 0;
@@ -168,11 +169,23 @@ internal sealed class TextNormalizer
                 token++;
             }
 
-            starts[i] = i == 0 || (token < tokens.Length && tokens[token].Start == pieces[i].Start && tokens[token].StartsSentence);
+            starts[i] = i == 0 || (token < tokens.Length && tokens[token].Start == pieces[i].Start && tokens[token].StartsSentence)
+                || (starts[i - 1] && IsOpeningMarkBefore(view, pieces[i - 1], pieces[i]));
         }
 
         return starts;
     }
+
+    /// <summary>
+    ///     Tells whether a piece is a single opening quote or bracket that directly touches the next piece: the tokenizer starts the sentence with the quote
+    ///     (<c>"Choose A, B or C"</c>) but the classifier splits it off, so the word after it starts the sentence too.
+    /// </summary>
+    /// <param name="view">The prepared text.</param>
+    /// <param name="mark">The piece before.</param>
+    /// <param name="next">The piece after.</param>
+    /// <returns><see langword="true"/> for an opening mark that touches <paramref name="next"/>.</returns>
+    private static bool IsOpeningMarkBefore(string view, Piece mark, Piece next) =>
+        mark.Shape == PieceShape.Punct && mark.Length == 1 && mark.Start + 1 == next.Start && view[mark.Start] is '"' or '\'' or '(' or '[' or '{' or '\u201C' or '\u2018' or '\u00AB';
 
     /// <summary>
     ///     The state and steps of one normalization pass. A ref struct because it holds the token spans; it lives on the

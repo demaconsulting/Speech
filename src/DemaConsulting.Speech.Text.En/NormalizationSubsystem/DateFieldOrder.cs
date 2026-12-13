@@ -51,9 +51,8 @@ internal static class DateFieldOrders
             var character = pattern[position];
             if (character is '\'' or '"')
             {
-                // A quoted literal runs to the closing quote of the same kind (or to the end of an unterminated one).
-                var close = pattern.IndexOf(character, position + 1);
-                position = close < 0 ? pattern.Length : close + 1;
+                // A quoted literal runs to the closing quote of the same kind (or to the end of an unterminated one); a backslash inside it escapes the next character
+                position = EndOfQuotedLiteral(pattern, position);
                 continue;
             }
 
@@ -64,11 +63,21 @@ internal static class DateFieldOrders
                 continue;
             }
 
-            if (character == 'd' && firstDay < 0)
+            if (character == 'd')
             {
-                firstDay = position;
+                // One or two d are the day of the month; three or four (ddd, dddd) are the weekday name and no date field
+                var run = 1;
+                while (position + run < pattern.Length && pattern[position + run] == 'd')
+                {
+                    run++;
+                }
+
+                firstDay = firstDay < 0 && run <= 2 ? position : firstDay;
+                position += run;
+                continue;
             }
-            else if (character == 'M' && firstMonth < 0)
+
+            if (character == 'M' && firstMonth < 0)
             {
                 firstMonth = position;
             }
@@ -77,5 +86,32 @@ internal static class DateFieldOrders
         }
 
         return firstDay >= 0 && firstMonth >= 0 && firstDay < firstMonth ? DateFieldOrder.DayFirst : DateFieldOrder.MonthFirst;
+    }
+
+    /// <summary>Finds the end of a quoted literal of a date pattern: the position after its closing quote, skipping backslash-escaped characters.</summary>
+    /// <param name="pattern">The date pattern.</param>
+    /// <param name="open">The position of the opening quote.</param>
+    /// <returns>The position after the closing quote, or the pattern's length for an unterminated literal.</returns>
+    private static int EndOfQuotedLiteral(string pattern, int open)
+    {
+        var quote = pattern[open];
+        var position = open + 1;
+        while (position < pattern.Length)
+        {
+            if (pattern[position] == '\\')
+            {
+                position += 2;
+            }
+            else if (pattern[position] == quote)
+            {
+                return position + 1;
+            }
+            else
+            {
+                position++;
+            }
+        }
+
+        return pattern.Length;
     }
 }
