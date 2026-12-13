@@ -1,16 +1,19 @@
 namespace DemaConsulting.Speech.ModelManagementSubsystem;
 
 /// <summary>
-///     Thrown when an explicit, user-invoked <see cref="SpeechModelStore"/> operation (currently,
-///     only uninstall) cannot complete.
+///     Thrown when an explicit, user-invoked <see cref="SpeechModelStore"/> operation (an uninstall, or a writer that
+///     could not take the model's lock or switch the active-bundle pointer) cannot complete.
 /// </summary>
 /// <remarks>
 ///     Per this library's "nothing throws at composition" decision, this exception is never
 ///     thrown by store construction, install-state queries, or catalog enumeration - those
 ///     operations degrade to an honest state (e.g. "not installed") instead. It is reserved for
 ///     explicit, first-use-style calls a host makes intentionally, most notably uninstalling a
-///     model whose <c>current/</c> directory cannot be removed (typically because another
-///     process still holds an open file handle into it, most commonly seen on Windows).
+///     model whose installed bundle directory cannot be removed (typically because another
+///     process still holds an open file handle into it, most commonly seen on Windows), and for a
+///     writer that timed out waiting for another process or instance that is installing or modifying
+///     the same model. <see cref="SpeechModelDownloader"/> reports the latter two as
+///     <see cref="SpeechModelDownloadOutcome.IoFailure"/> rather than throwing.
 /// </remarks>
 public sealed class SpeechModelStoreException : Exception
 {

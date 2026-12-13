@@ -141,25 +141,30 @@ public sealed class SpeechModelStoreTests : IDisposable
     }
 
     /// <summary>
-    ///     Proves that installing over an existing current/ (a repair/re-download) replaces the
-    ///     content and the old directory is cleaned up.
+    ///     Proves that installing a second bundle makes its content the active content, keeps the first bundle as the
+    ///     previous one, and leaves no 0.3.x <c>current.replaced-*</c> directory behind.
     /// </summary>
     [Fact]
-    public void SpeechModelStore_CompleteInstall_ExistingCurrent_ReplacesContentAndCleansUpOldDirectory()
+    public void SpeechModelStore_CompleteInstall_SecondInstall_ActivatesNewContentAndKeepsPrevious()
     {
         // Arrange: perform a first, successful install
         var store = NewStore();
         var (firstOperationId, firstStaging) = BeginStagingWithFile(store, "model-a", "payload.bin", "version-1");
-        store.CompleteInstall("model-a", firstOperationId, firstStaging, 9);
+        var firstFolder = store.CompleteInstall("model-a", firstOperationId, firstStaging, 9);
 
-        // Act: perform a second install (repair/re-download) over the existing current/
+        // Act: perform a second install (repair/re-download) beside the first
         var (secondOperationId, secondStaging) = BeginStagingWithFile(store, "model-a", "payload.bin", "version-2");
-        store.CompleteInstall("model-a", secondOperationId, secondStaging, 9);
+        var secondFolder = store.CompleteInstall("model-a", secondOperationId, secondStaging, 9);
 
-        // Assert: the new content is in place and no replaced-* leftover remains
+        // Assert: the new content is active, the old bundle is retained for rollback, and nothing was renamed aside
         var installedFile = Path.Join(store.GetCurrentDirectory("model-a"), "payload.bin");
         Assert.Equal("version-2", File.ReadAllText(installedFile));
         Assert.True(store.IsInstalled("model-a"));
+        Assert.NotEqual(firstFolder, secondFolder);
+        Assert.Equal("bundles/" + firstFolder, store.ResolveActive("model-a")!.PreviousLocation);
+        Assert.Equal(
+            "version-1",
+            File.ReadAllText(Path.Join(store.GetModelDirectory("model-a"), "bundles", firstFolder, "payload.bin")));
         Assert.Empty(Directory.EnumerateDirectories(store.GetModelDirectory("model-a"), "current.replaced-*"));
     }
 
@@ -399,8 +404,8 @@ public sealed class SpeechModelStoreTests : IDisposable
     }
 
     /// <summary>
-    ///     Proves that a failure deleting the install-manifest sidecar file (rather than
-    ///     <c>current/</c>) is also wrapped in <see cref="SpeechModelStoreException"/>, per
+    ///     Proves that a failure deleting the legacy install-manifest sidecar file (rather than a bundle folder) is
+    ///     also wrapped in <see cref="SpeechModelStoreException"/>, per
     ///     <see cref="SpeechModelStore.Uninstall"/>'s documented contract, instead of letting a
     ///     raw <see cref="UnauthorizedAccessException"/> escape.
     /// </summary>
@@ -418,11 +423,9 @@ public sealed class SpeechModelStoreTests : IDisposable
             Assert.Skip("Read-only-file delete blocking semantics are only reliably reproducible on Windows.");
         }
 
-        // Arrange: install a model, then mark its manifest file read-only so deleting it fails
+        // Arrange: a legacy install, then mark its manifest file read-only so deleting it fails
         var store = NewStore();
-        var (operationId, stagingDirectory) = BeginStagingWithFile(store, "model-a", "payload.bin", "hello");
-        store.CompleteInstall("model-a", operationId, stagingDirectory, 5);
-        var manifestPath = Path.Join(store.GetModelDirectory("model-a"), "install-manifest.json");
+        var manifestPath = InstallLegacy(store, "model-a");
         File.SetAttributes(manifestPath, FileAttributes.ReadOnly);
 
         try
@@ -475,41 +478,41 @@ public sealed class SpeechModelStoreTests : IDisposable
     }
 
     /// <summary>
-    ///     Proves that when the second move of an install swap fails, the previously installed
-    ///     content is restored to <c>current/</c> and the model stays installed.
+    ///     Proves that when publishing a new bundle fails (here because the staging directory does not exist) the
+    ///     previously installed bundle stays active, installed and untouched.
     /// </summary>
     [Fact]
-    public void SpeechModelStore_CompleteInstall_SecondMoveFails_RollsBackPreviousInstall()
+    public void SpeechModelStore_CompleteInstall_MoveFails_KeepsPreviousBundleActive()
     {
         // Arrange: a successful first install
         var store = NewStore();
         var (firstOperationId, firstStaging) = BeginStagingWithFile(store, "model-a", "payload.bin", "version-1");
         store.CompleteInstall("model-a", firstOperationId, firstStaging, 9);
+        var activeBefore = store.ResolveActive("model-a")!.Location;
         var missingStaging = Path.Join(store.GetModelDirectory("model-a"), ".tmp", "op-2");
 
-        // Act: a staging directory that does not exist makes the second Directory.Move fail
+        // Act: a staging directory that does not exist makes the publishing step fail
         Assert.ThrowsAny<IOException>(() =>
             store.CompleteInstall("model-a", "op-2", missingStaging, 9));
 
-        // Assert: the original content is back in current/ and the model is still installed
+        // Assert: the original bundle is still the active one and the model is still installed
         Assert.True(store.IsInstalled("model-a"));
+        Assert.Equal(activeBefore, store.ResolveActive("model-a")!.Location);
         var installedFile = Path.Join(store.GetCurrentDirectory("model-a"), "payload.bin");
         Assert.Equal("version-1", File.ReadAllText(installedFile));
-        Assert.Empty(Directory.EnumerateDirectories(store.GetModelDirectory("model-a"), "current.replaced-*"));
     }
 
     /// <summary>
-    ///     Proves that a failed repair swap restores the previous manifest byte-for-byte along with the previous
-    ///     content, because the manifest is removed before the swap begins.
+    ///     Proves that a failed second install leaves the previous bundle's manifest byte-for-byte unchanged.
     /// </summary>
     [Fact]
-    public void SpeechModelStore_CompleteInstall_RepairSwapFails_RestoresPreviousManifest()
+    public void SpeechModelStore_CompleteInstall_SecondInstallFails_LeavesPreviousManifestUnchanged()
     {
         // Arrange
         var store = NewStore();
         var (firstOperationId, firstStaging) = BeginStagingWithFile(store, "model-a", "payload.bin", "version-1");
         store.CompleteInstall("model-a", firstOperationId, firstStaging, 9);
-        var manifestPath = Path.Join(store.GetModelDirectory("model-a"), "install-manifest.json");
+        var manifestPath = Path.Join(store.GetCurrentDirectory("model-a"), ".bundle-manifest.json");
         var manifestBefore = File.ReadAllText(manifestPath);
         var missingStaging = Path.Join(store.GetModelDirectory("model-a"), ".tmp", "op-2");
 
@@ -522,10 +525,10 @@ public sealed class SpeechModelStoreTests : IDisposable
     }
 
     /// <summary>
-    ///     Proves that a successful repair replaces the manifest with one describing the new install.
+    ///     Proves that a second install records its own bundle manifest (size and install time) in the new bundle.
     /// </summary>
     [Fact]
-    public void SpeechModelStore_CompleteInstall_Repair_WritesNewManifest()
+    public void SpeechModelStore_CompleteInstall_SecondInstall_WritesNewBundleManifest()
     {
         // Arrange
         var store = NewStore();
@@ -537,7 +540,7 @@ public sealed class SpeechModelStoreTests : IDisposable
         store.CompleteInstall("model-a", secondOperationId, secondStaging, 77);
 
         // Assert
-        Assert.Equal(77, store.TryReadManifest("model-a")!.TotalSizeBytes);
+        Assert.Equal(77, store.ResolveActive("model-a")!.Manifest!.TotalSizeBytes);
     }
 
     /// <summary>
@@ -582,8 +585,8 @@ public sealed class SpeechModelStoreTests : IDisposable
     }
 
     /// <summary>
-    ///     Proves that a failed manifest delete during uninstall leaves the model fully installed (nothing is half
-    ///     removed), because the manifest is removed before <c>current/</c>.
+    ///     Proves that a failed legacy-manifest delete during uninstall leaves the model fully installed (nothing is
+    ///     half removed), because the markers are removed before any folder.
     /// </summary>
     [Fact]
     public void SpeechModelStore_Uninstall_ManifestDeleteFails_LeavesModelInstalled()
@@ -595,9 +598,7 @@ public sealed class SpeechModelStoreTests : IDisposable
 
         // Arrange
         var store = NewStore();
-        var (operationId, stagingDirectory) = BeginStagingWithFile(store, "model-a", "payload.bin", "hello");
-        store.CompleteInstall("model-a", operationId, stagingDirectory, 5);
-        var manifestPath = Path.Join(store.GetModelDirectory("model-a"), "install-manifest.json");
+        var manifestPath = InstallLegacy(store, "model-a");
         File.SetAttributes(manifestPath, FileAttributes.ReadOnly);
 
         try
@@ -668,24 +669,28 @@ public sealed class SpeechModelStoreTests : IDisposable
     }
 
     /// <summary>
-    ///     Proves that a manifest that cannot be written after the swap makes the install throw and leaves the model
-    ///     reading as not installed, which shows the manifest is written only after the directory rename.
+    ///     Proves that a pointer that cannot be replaced after the bundle is published makes the install throw and
+    ///     leaves the previous bundle active and usable, with the published bundle complete but inactive.
     /// </summary>
     [Fact]
-    public void SpeechModelStore_CompleteInstall_ManifestWriteFails_ThrowsAndReadsAsNotInstalled()
+    public void SpeechModelStore_CompleteInstall_PointerWriteFails_ThrowsAndKeepsPreviousActive()
     {
-        // Arrange: a directory occupying the manifest path makes the manifest write fail
+        // Arrange: a legacy install is active; a directory occupying the pointer path makes the pointer write fail
         var store = NewStore();
+        InstallLegacy(store, "model-a");
+        Directory.CreateDirectory(Path.Join(store.GetModelDirectory("model-a"), "active-bundle.json"));
         var (operationId, stagingDirectory) = BeginStagingWithFile(store, "model-a", "payload.bin", "hello");
-        Directory.CreateDirectory(Path.Join(store.GetModelDirectory("model-a"), "install-manifest.json"));
 
         // Act
         var exception = Record.Exception(() => store.CompleteInstall("model-a", operationId, stagingDirectory, 5));
 
-        // Assert
-        Assert.NotNull(exception);
-        Assert.True(Directory.Exists(store.GetCurrentDirectory("model-a")));
-        Assert.False(store.IsInstalled("model-a"));
+        // Assert: the failure is reported, the legacy install is still the active one, no temp file is left behind
+        Assert.IsType<SpeechModelStoreException>(exception);
+        Assert.True(store.IsInstalled("model-a"));
+        Assert.Equal("current", store.ResolveActive("model-a")!.Location);
+        Assert.Equal("legacy", File.ReadAllText(Path.Join(store.GetCurrentDirectory("model-a"), "payload.bin")));
+        Assert.Empty(Directory.EnumerateFiles(store.GetModelDirectory("model-a"), "active-bundle.json.tmp-*"));
+        Assert.Single(Directory.EnumerateDirectories(Path.Join(store.GetModelDirectory("model-a"), "bundles")));
     }
 
     /// <summary>
@@ -1055,6 +1060,844 @@ public sealed class SpeechModelStoreTests : IDisposable
         // Assert
         Assert.False(Directory.Exists(store.GetPartialDirectory("model-a")));
     }
+
+    // ----- side-by-side bundles: layout, pointer, crash safety, migration, detection, retention -----
+
+    /// <summary>
+    ///     Proves that flipping the active-bundle pointer back and forth while a reader polls never lets the reader see
+    ///     a partial pointer, a missing pointer or a model that reads as not installed: every observation is exactly
+    ///     one of the two bundles.
+    /// </summary>
+    [Fact]
+    public async Task SpeechModelStore_ActivateBundle_ConcurrentReader_NeverSeesPartialOrMissingPointer()
+    {
+        // Arrange: two complete bundles
+        var store = NewStore();
+        var folderA = Install(store, "model-a", "A");
+        var folderB = Install(store, "model-a", "B");
+        var directoryA = Path.Join(store.GetModelDirectory("model-a"), "bundles", folderA);
+        var directoryB = Path.Join(store.GetModelDirectory("model-a"), "bundles", folderB);
+        var flipping = true;
+        var observations = new List<(string Directory, bool Installed)>();
+
+        // Act: one task flips, the other reads as fast as it can until the flipping is done
+        var reader = Task.Run(
+            () =>
+            {
+                while (Volatile.Read(ref flipping))
+                {
+                    observations.Add((store.GetCurrentDirectory("model-a"), store.IsInstalled("model-a")));
+                }
+            },
+            TestContext.Current.CancellationToken);
+        for (var flip = 0; flip < 300; flip++)
+        {
+            store.ActivateBundle("model-a", flip % 2 == 0 ? folderA : folderB);
+        }
+
+        Volatile.Write(ref flipping, false);
+        await reader;
+
+        // Assert
+        Assert.NotEmpty(observations);
+        Assert.All(observations, observation =>
+        {
+            Assert.True(observation.Installed);
+            Assert.True(
+                observation.Directory == directoryA || observation.Directory == directoryB,
+                $"Unexpected active directory '{observation.Directory}'.");
+        });
+    }
+
+    /// <summary>
+    ///     Proves that a pointer that is malformed, of an unknown schema, escapes the model folder, names a missing
+    ///     bundle, or otherwise cannot be trusted is ignored: the legacy install is used when there is one and the model
+    ///     reads as not installed otherwise; resolution never throws.
+    /// </summary>
+    /// <param name="pointerJson">The tampered pointer text.</param>
+    [Theory]
+    [InlineData("not json at all")]
+    [InlineData("null")]
+    [InlineData("""{"schemaVersion":2,"active":"bundles/x","previous":null,"pinned":false,"updatedAtUtc":"2026-01-01T00:00:00Z"}""")]
+    [InlineData("""{"schemaVersion":1,"active":"../escape","previous":null,"pinned":false,"updatedAtUtc":"2026-01-01T00:00:00Z"}""")]
+    [InlineData("""{"schemaVersion":1,"active":"bundles/../../escape","previous":null,"pinned":false,"updatedAtUtc":"2026-01-01T00:00:00Z"}""")]
+    [InlineData("""{"schemaVersion":1,"active":"bundles/a/b","previous":null,"pinned":false,"updatedAtUtc":"2026-01-01T00:00:00Z"}""")]
+    [InlineData("""{"schemaVersion":1,"active":"bundles\\x","previous":null,"pinned":false,"updatedAtUtc":"2026-01-01T00:00:00Z"}""")]
+    [InlineData("""{"schemaVersion":1,"active":"/etc","previous":null,"pinned":false,"updatedAtUtc":"2026-01-01T00:00:00Z"}""")]
+    [InlineData("""{"schemaVersion":1,"active":"bundles/missing","previous":null,"pinned":false,"updatedAtUtc":"2026-01-01T00:00:00Z"}""")]
+    [InlineData("""{"schemaVersion":1,"active":null,"previous":null,"pinned":false,"updatedAtUtc":"2026-01-01T00:00:00Z"}""")]
+    [InlineData("""{"schemaVersion":1,"active":5}""")]
+    public void SpeechModelStore_ResolveActive_TamperedOrUnknownPointer_FallsBackToLegacyOrNotInstalled(string pointerJson)
+    {
+        // Arrange: first a model with no legacy install, then one with a legacy install, both with the bad pointer
+        var store = NewStore();
+        Directory.CreateDirectory(store.GetModelDirectory("none"));
+        File.WriteAllText(Path.Join(store.GetModelDirectory("none"), "active-bundle.json"), pointerJson);
+        InstallLegacy(store, "legacy");
+        File.WriteAllText(Path.Join(store.GetModelDirectory("legacy"), "active-bundle.json"), pointerJson);
+
+        // Act
+        var noneInstalled = Record.Exception(() => store.IsInstalled("none"));
+        var legacyActive = store.ResolveActive("legacy");
+
+        // Assert
+        Assert.Null(noneInstalled);
+        Assert.False(store.IsInstalled("none"));
+        Assert.Equal(store.GetLegacyCurrentDirectory("none"), store.GetCurrentDirectory("none"));
+        Assert.NotNull(legacyActive);
+        Assert.Equal("current", legacyActive.Location);
+        Assert.Equal(store.GetLegacyCurrentDirectory("legacy"), store.GetCurrentDirectory("legacy"));
+    }
+
+    /// <summary>
+    ///     Proves that a pointer naming a bundle folder that has no completeness marker (a partly removed or half
+    ///     written bundle) is ignored and never reads as an installed bundle.
+    /// </summary>
+    [Fact]
+    public void SpeechModelStore_ResolveActive_PointerNamesMarkerlessBundle_ReadsAsNotInstalled()
+    {
+        // Arrange: a complete bundle, then its marker removed while the pointer still names it
+        var store = NewStore();
+        var folder = Install(store, "model-a", "A");
+        File.Delete(Path.Join(store.GetModelDirectory("model-a"), "bundles", folder, ".bundle-manifest.json"));
+
+        // Act & Assert
+        Assert.False(store.IsInstalled("model-a"));
+        Assert.Null(store.ResolveActive("model-a"));
+    }
+
+    /// <summary>
+    ///     Proves the pointer file format: schema version, active and previous locations relative to the model folder,
+    ///     the pinned flag and a time stamp.
+    /// </summary>
+    [Fact]
+    public void SpeechModelStore_ActivateBundle_WritesDocumentedPointerFormat()
+    {
+        // Arrange
+        var store = NewStore();
+        var folderA = Install(store, "model-a", "A");
+        var folderB = Install(store, "model-a", "B");
+
+        // Act
+        using var document = System.Text.Json.JsonDocument.Parse(
+            File.ReadAllText(Path.Join(store.GetModelDirectory("model-a"), "active-bundle.json")));
+
+        // Assert
+        var root = document.RootElement;
+        Assert.Equal(1, root.GetProperty("schemaVersion").GetInt32());
+        Assert.Equal("bundles/" + folderB, root.GetProperty("active").GetString());
+        Assert.Equal("bundles/" + folderA, root.GetProperty("previous").GetString());
+        Assert.False(root.GetProperty("pinned").GetBoolean());
+        Assert.True(root.TryGetProperty("updatedAtUtc", out _));
+    }
+
+    /// <summary>
+    ///     Proves that a crash while a bundle is still being staged (staging left behind, nothing published) leaves a
+    ///     first install reading as not installed, and that the next install sweeps the leftover and succeeds.
+    /// </summary>
+    [Fact]
+    public void SpeechModelStore_CompleteInstall_StagingLeftBehind_FirstInstall_ReadsNotInstalledThenInstalls()
+    {
+        // Arrange: an incomplete staging directory that was never published
+        var store = NewStore();
+        var (_, abandoned) = BeginStagingWithFile(store, "model-a", "payload.bin", "partial");
+        Assert.False(store.IsInstalled("model-a"));
+
+        // Act: the next install sweeps abandoned staging (as the downloader does) and installs normally
+        store.SweepStaging("model-a");
+        var (operationId, staging) = BeginStagingWithFile(store, "model-a", "payload.bin", "complete");
+        store.CompleteInstall("model-a", operationId, staging, 8);
+
+        // Assert
+        Assert.False(Directory.Exists(abandoned));
+        Assert.True(store.IsInstalled("model-a"));
+        Assert.Equal("complete", File.ReadAllText(Path.Join(store.GetCurrentDirectory("model-a"), "payload.bin")));
+    }
+
+    /// <summary>
+    ///     Proves that a crash while staging an upgrade leaves the active bundle active and usable.
+    /// </summary>
+    [Fact]
+    public void SpeechModelStore_CompleteInstall_StagingLeftBehind_ExistingActive_StaysActiveAndUsable()
+    {
+        // Arrange
+        var store = NewStore();
+        Install(store, "model-a", "version-1");
+        BeginStagingWithFile(store, "model-a", "payload.bin", "partial");
+
+        // Act & Assert
+        Assert.True(store.IsInstalled("model-a"));
+        Assert.Equal("version-1", File.ReadAllText(Path.Join(store.GetCurrentDirectory("model-a"), "payload.bin")));
+    }
+
+    /// <summary>
+    ///     Proves that a crash after the bundle was moved into place but before the pointer flipped leaves the old
+    ///     bundle active, and the committed bundle complete and inactive (adoptable without downloading again).
+    /// </summary>
+    [Fact]
+    public void SpeechModelStore_CommitBundle_WithoutActivate_ActiveStillOldBundleAndNewIsInspectable()
+    {
+        // Arrange
+        var store = NewStore();
+        var files = new[] { Pin("model.bin", 'a') };
+        Install(store, "model-a", "version-1");
+        var (operationId, staging) = BeginStagingWithFile(store, "model-a", "payload.bin", "version-2");
+        var folder = SpeechModelStore.GetBundleFolderName(files);
+
+        // Act: only the first two steps of the install run (the "crash")
+        store.CommitBundle("model-a", operationId, staging, folder, files, 9);
+
+        // Assert
+        Assert.Equal("version-1", File.ReadAllText(Path.Join(store.GetCurrentDirectory("model-a"), "payload.bin")));
+        Assert.Equal(SpeechModelStore.BundleSlotState.MatchesPins, store.InspectBundle("model-a", folder, files));
+        Assert.Equal(
+            SpeechModelStore.BundleSlotState.DiffersFromPins,
+            store.InspectBundle("model-a", folder, [Pin("model.bin", 'b')]));
+        Assert.Equal(SpeechModelStore.BundleSlotState.Absent, store.InspectBundle("model-a", "files-unknown", files));
+    }
+
+    /// <summary>
+    ///     Proves that a committed but never activated first bundle does not make a model read as installed, and that
+    ///     activating it later does.
+    /// </summary>
+    [Fact]
+    public void SpeechModelStore_CommitBundle_FirstInstallWithoutActivate_ReadsNotInstalledUntilActivated()
+    {
+        // Arrange
+        var store = NewStore();
+        var files = new[] { Pin("model.bin", 'a') };
+        var (operationId, staging) = BeginStagingWithFile(store, "model-a", "payload.bin", "hello");
+        var folder = SpeechModelStore.GetBundleFolderName(files);
+        store.CommitBundle("model-a", operationId, staging, folder, files, 5);
+
+        // Act & Assert
+        Assert.False(store.IsInstalled("model-a"));
+        store.ActivateBundle("model-a", folder);
+        Assert.True(store.IsInstalled("model-a"));
+    }
+
+    /// <summary>
+    ///     Proves that publishing a bundle over a complete bundle of the same name is refused, and that staged content
+    ///     containing the reserved manifest file name is rejected.
+    /// </summary>
+    [Fact]
+    public void SpeechModelStore_CommitBundle_DuplicateFolderOrReservedName_Throws()
+    {
+        // Arrange
+        var store = NewStore();
+        var files = new[] { Pin("model.bin", 'a') };
+        var folder = SpeechModelStore.GetBundleFolderName(files);
+        var (operationId, staging) = BeginStagingWithFile(store, "model-a", "payload.bin", "hello");
+        store.CommitBundle("model-a", operationId, staging, folder, files, 5);
+        var (secondOperation, secondStaging) = BeginStagingWithFile(store, "model-a", "payload.bin", "again");
+        var (reservedOperation, reservedStaging) = BeginStagingWithFile(store, "model-a", ".bundle-manifest.json", "{}");
+
+        // Act & Assert
+        Assert.Throws<IOException>(() => store.CommitBundle("model-a", secondOperation, secondStaging, folder, files, 5));
+        Assert.Throws<InvalidDataException>(() => store.CommitBundle("model-a", reservedOperation, reservedStaging, "other", files, 5));
+        Assert.Equal("hello", File.ReadAllText(Path.Join(store.GetModelDirectory("model-a"), "bundles", folder, "payload.bin")));
+    }
+
+    /// <summary>
+    ///     Proves that a leftover marker-less folder where a bundle should be published (a partly removed bundle) is
+    ///     garbage that is replaced rather than blocking the install.
+    /// </summary>
+    [Fact]
+    public void SpeechModelStore_CommitBundle_MarkerlessFolderOfSameName_IsReplaced()
+    {
+        // Arrange
+        var store = NewStore();
+        var files = new[] { Pin("model.bin", 'a') };
+        var folder = SpeechModelStore.GetBundleFolderName(files);
+        var garbage = Path.Join(store.GetModelDirectory("model-a"), "bundles", folder);
+        Directory.CreateDirectory(garbage);
+        File.WriteAllText(Path.Join(garbage, "stale.bin"), "stale");
+        var (operationId, staging) = BeginStagingWithFile(store, "model-a", "payload.bin", "fresh");
+
+        // Act
+        store.CommitBundle("model-a", operationId, staging, folder, files, 5);
+
+        // Assert
+        Assert.False(System.IO.File.Exists(Path.Join(garbage, "stale.bin")));
+        Assert.Equal(SpeechModelStore.BundleSlotState.MatchesPins, store.InspectBundle("model-a", folder, files));
+    }
+
+    /// <summary>
+    ///     Proves that resolving a legacy (0.3.x) install writes nothing at all: no pointer, no lock, no moved or
+    ///     modified file, for every query a host or the downloader may make.
+    /// </summary>
+    [Fact]
+    public void SpeechModelStore_ResolveActive_LegacyCurrent_ResolvesWithoutWritingAnything()
+    {
+        // Arrange
+        var store = NewStore();
+        InstallLegacy(store, "model-a");
+        var descriptor = new SpeechModelDownloadDescriptor([Pin("test-model-v1.0-int8-b1.zip", 'a')]);
+        var before = Snapshot(store.GetModelDirectory("model-a"));
+
+        // Act
+        var installed = store.IsInstalled("model-a");
+        var directory = store.GetCurrentDirectory("model-a");
+        _ = store.GetInstalledBundleNames("model-a");
+        _ = store.IsOutdated("model-a", descriptor);
+
+        // Assert
+        Assert.True(installed);
+        Assert.Equal(store.GetLegacyCurrentDirectory("model-a"), directory);
+        Assert.Equal(before, Snapshot(store.GetModelDirectory("model-a")));
+    }
+
+    /// <summary>
+    ///     Proves the migration: installing a new bundle over a legacy <c>current/</c> install leaves the legacy files
+    ///     byte-identical in place, makes the new bundle active and records the legacy install as the previous bundle.
+    /// </summary>
+    [Fact]
+    public void SpeechModelStore_CompleteInstall_OverLegacy_LegacyUntouchedAndBecomesPrevious()
+    {
+        // Arrange
+        var store = NewStore();
+        InstallLegacy(store, "model-a");
+        var legacyBefore = Snapshot(store.GetLegacyCurrentDirectory("model-a"));
+        var (operationId, staging) = BeginStagingWithFile(store, "model-a", "payload.bin", "new");
+
+        // Act
+        var folder = store.CompleteInstall("model-a", operationId, staging, 3, [Pin("model.bin", 'a')]);
+
+        // Assert
+        var active = store.ResolveActive("model-a")!;
+        Assert.Equal("bundles/" + folder, active.Location);
+        Assert.Equal("current", active.PreviousLocation);
+        Assert.Equal("new", System.IO.File.ReadAllText(Path.Join(store.GetCurrentDirectory("model-a"), "payload.bin")));
+        Assert.Equal(legacyBefore, Snapshot(store.GetLegacyCurrentDirectory("model-a")));
+    }
+
+    /// <summary>
+    ///     Proves that an installed bundle whose recorded pins equal the descriptor is current, and that a changed
+    ///     checksum, an added file or a removed file each make it outdated.
+    /// </summary>
+    [Fact]
+    public void SpeechModelStore_IsOutdated_RecordedPins_DetectsChangedAddedAndRemovedFiles()
+    {
+        // Arrange
+        var store = NewStore();
+        var installedFiles = new[] { Pin("model.bin", 'a'), Pin("tokens/vocab.txt", 'b') };
+        Install(store, "model-a", "x", installedFiles);
+
+        // Act & Assert
+        Assert.False(store.IsOutdated("model-a", new SpeechModelDownloadDescriptor(installedFiles)));
+        Assert.False(store.IsOutdated("model-a", new SpeechModelDownloadDescriptor([Pin("tokens\\vocab.txt", 'b'), Pin("model.bin", 'a')])));
+        Assert.True(store.IsOutdated("model-a", new SpeechModelDownloadDescriptor([Pin("model.bin", 'c'), Pin("tokens/vocab.txt", 'b')])));
+        Assert.True(store.IsOutdated("model-a", new SpeechModelDownloadDescriptor([.. installedFiles, Pin("extra.bin", 'd')])));
+        Assert.True(store.IsOutdated("model-a", new SpeechModelDownloadDescriptor([installedFiles[0]])));
+        Assert.True(store.IsOutdated("model-a", new SpeechModelDownloadDescriptor([Pin("model.bin", 'a'), Pin("other/vocab.txt", 'b')])));
+    }
+
+    /// <summary>
+    ///     Proves that recorded checksums compare without regard to letter case.
+    /// </summary>
+    [Fact]
+    public void SpeechModelStore_IsOutdated_ChecksumCaseDiffers_IsNotOutdated()
+    {
+        // Arrange
+        var store = NewStore();
+        Install(store, "model-a", "x", [Pin("model.bin", 'a')]);
+        var upperCase = new SpeechModelDownloadFile(
+            new Uri("https://example.test/model.bin"), new string('A', 64), "model.bin");
+
+        // Act & Assert
+        Assert.False(store.IsOutdated("model-a", new SpeechModelDownloadDescriptor([upperCase])));
+    }
+
+    /// <summary>
+    ///     Proves that a model that is not installed is never outdated (it needs a first install, not an upgrade) and
+    ///     that invalid arguments are rejected whatever the store state.
+    /// </summary>
+    [Fact]
+    public void SpeechModelStore_IsOutdated_NotInstalledOrBadArguments_ReturnsFalseOrThrows()
+    {
+        // Arrange
+        var store = NewStore();
+        var descriptor = new SpeechModelDownloadDescriptor([Pin("model.bin", 'a')]);
+
+        // Act & Assert
+        Assert.False(store.IsOutdated("model-a", descriptor));
+        Assert.Throws<ArgumentNullException>(() => store.IsOutdated("model-a", null!));
+        Assert.Throws<ArgumentException>(() => store.IsOutdated("..", descriptor));
+    }
+
+    /// <summary>
+    ///     Proves that a legacy install without recorded pins is judged by its <c>licenses/{bundle}/</c> metadata
+    ///     folders: outdated when the descriptor names a bundle that is not installed, current when it is, and no
+    ///     evidence (not outdated) when the descriptor names no bundle zip.
+    /// </summary>
+    [Fact]
+    public void SpeechModelStore_IsOutdated_LegacyInstall_UsesBundleLicenseProbe()
+    {
+        // Arrange: a legacy install of bundle b1
+        var store = NewStore();
+        InstallLegacy(store, "model-a", bundleName: "test-model-v1.0-int8-b1");
+
+        // Act & Assert
+        Assert.False(store.IsOutdated("model-a", new SpeechModelDownloadDescriptor([Pin("test-model-v1.0-int8-b1.zip", 'a')])));
+        Assert.True(store.IsOutdated("model-a", new SpeechModelDownloadDescriptor([Pin("test-model-v1.0-int8-b2.zip", 'a')])));
+        Assert.False(store.IsOutdated("model-a", new SpeechModelDownloadDescriptor([Pin("model.bin", 'a')])));
+        Assert.Equal(["test-model-v1.0-int8-b1"], store.GetInstalledBundleNames("model-a"));
+    }
+
+    /// <summary>
+    ///     Proves that a hand-edited bundle manifest with null members never makes detection throw.
+    /// </summary>
+    [Fact]
+    public void SpeechModelStore_IsOutdated_HandEditedManifestWithNulls_DoesNotThrow()
+    {
+        // Arrange
+        var store = NewStore();
+        Install(store, "model-a", "x", [Pin("model.bin", 'a')]);
+        File.WriteAllText(
+            Path.Join(store.GetCurrentDirectory("model-a"), ".bundle-manifest.json"),
+            """{"schemaVersion":1,"bundles":null,"files":[null,{"path":null,"sha256":null}],"totalSizeBytes":1,"installedAtUtc":"2026-01-01T00:00:00Z"}""");
+        var descriptor = new SpeechModelDownloadDescriptor([Pin("model.bin", 'a')]);
+
+        // Act
+        var outdated = Record.Exception(() => store.IsOutdated("model-a", descriptor));
+        var names = Record.Exception(() => store.GetInstalledBundleNames("model-a"));
+
+        // Assert
+        Assert.Null(outdated);
+        Assert.Null(names);
+        Assert.True(store.IsOutdated("model-a", descriptor));
+    }
+
+    /// <summary>
+    ///     Proves that the bundle names recorded for a bundled install are reported sorted, and that a model with no
+    ///     install reports none.
+    /// </summary>
+    [Fact]
+    public void SpeechModelStore_GetInstalledBundleNames_RecordedBundles_AreSortedAndEmptyWhenNotInstalled()
+    {
+        // Arrange
+        var store = NewStore();
+        Install(
+            store,
+            "model-a",
+            "x",
+            [Pin("beta-model-int8-b2.zip", 'a'), Pin("alpha-model-int8-b1.zip", 'b')]);
+
+        // Act & Assert
+        Assert.Equal(["alpha-model-int8-b1", "beta-model-int8-b2"], store.GetInstalledBundleNames("model-a"));
+        Assert.Empty(store.GetInstalledBundleNames("model-b"));
+    }
+
+    /// <summary>
+    ///     Proves that a pinned active bundle is never reported outdated, so it is never upgraded automatically.
+    /// </summary>
+    [Fact]
+    public void SpeechModelStore_RollBack_SwapsActiveAndPrevious_PinsAndOutdatedFalse()
+    {
+        // Arrange: bundle one, then bundle two (outdated relative to nothing; pins differ from the descriptor below)
+        var store = NewStore();
+        var first = Install(store, "model-a", "version-1", [Pin("model.bin", 'a')]);
+        var second = Install(store, "model-a", "version-2", [Pin("model.bin", 'b')]);
+        var newest = new SpeechModelDownloadDescriptor([Pin("model.bin", 'c')]);
+        Assert.True(store.IsOutdated("model-a", newest));
+
+        // Act
+        var rolledBackTo = store.RollBack("model-a");
+
+        // Assert: version one is active, version two is the previous bundle, and the pin suppresses upgrades
+        Assert.Equal(first, rolledBackTo);
+        var active = store.ResolveActive("model-a")!;
+        Assert.Equal("bundles/" + first, active.Location);
+        Assert.Equal("bundles/" + second, active.PreviousLocation);
+        Assert.True(active.Pinned);
+        Assert.Equal("version-1", System.IO.File.ReadAllText(Path.Join(store.GetCurrentDirectory("model-a"), "payload.bin")));
+        Assert.False(store.IsOutdated("model-a", newest));
+    }
+
+    /// <summary>
+    ///     Proves that rolling back needs a complete previous bundle: with none, or with a previous bundle whose marker
+    ///     is gone, it throws and changes nothing.
+    /// </summary>
+    [Fact]
+    public void SpeechModelStore_RollBack_NoCompletePrevious_Throws()
+    {
+        // Arrange: a single bundle has no previous
+        var store = NewStore();
+        var first = Install(store, "model-a", "version-1", [Pin("model.bin", 'a')]);
+        var exceptionWithoutPrevious = Record.Exception(() => store.RollBack("model-a"));
+
+        // Act: a second bundle makes the first the previous one, then the first loses its marker
+        Install(store, "model-a", "version-2", [Pin("model.bin", 'b')]);
+        System.IO.File.Delete(Path.Join(store.GetModelDirectory("model-a"), "bundles", first, ".bundle-manifest.json"));
+        var exceptionWithBrokenPrevious = Record.Exception(() => store.RollBack("model-a"));
+
+        // Assert
+        Assert.IsType<SpeechModelStoreException>(exceptionWithoutPrevious);
+        Assert.IsType<SpeechModelStoreException>(exceptionWithBrokenPrevious);
+        Assert.Equal("version-2", System.IO.File.ReadAllText(Path.Join(store.GetCurrentDirectory("model-a"), "payload.bin")));
+        Assert.Throws<SpeechModelStoreException>(() => new SpeechModelStore(new SpeechModelStoreOptions { RootPathOverride = _testRoot }).RollBack("model-never"));
+    }
+
+    /// <summary>
+    ///     Proves the retention policy: after an install only the active bundle and the previous one remain.
+    /// </summary>
+    [Fact]
+    public void SpeechModelStore_PruneBundles_KeepsActiveAndPreviousOnly()
+    {
+        // Arrange
+        var store = NewStore();
+        var first = Install(store, "model-a", "1", [Pin("model.bin", 'a')]);
+        var second = Install(store, "model-a", "2", [Pin("model.bin", 'b')]);
+
+        // Act: the third install prunes the oldest bundle
+        var third = Install(store, "model-a", "3", [Pin("model.bin", 'c')]);
+
+        // Assert
+        Assert.Equal(
+            new[] { second, third }.Order(StringComparer.Ordinal),
+            BundleFolders(store, "model-a"));
+        Assert.DoesNotContain(first, BundleFolders(store, "model-a"));
+        Assert.Equal("bundles/" + second, store.ResolveActive("model-a")!.PreviousLocation);
+    }
+
+    /// <summary>
+    ///     Proves that a legacy install is kept as the previous bundle through the first upgrade and removed only after
+    ///     the second one (together with its manifest).
+    /// </summary>
+    [Fact]
+    public void SpeechModelStore_CompleteInstall_ThreeGenerations_RemovesLegacyOnlyAfterSecondUpgrade()
+    {
+        // Arrange
+        var store = NewStore();
+        InstallLegacy(store, "model-a");
+        var legacyDirectory = store.GetLegacyCurrentDirectory("model-a");
+        var legacyManifest = Path.Join(store.GetModelDirectory("model-a"), "install-manifest.json");
+
+        // Act & Assert: first upgrade keeps it, second removes it
+        Install(store, "model-a", "2", [Pin("model.bin", 'b')]);
+        Assert.True(Directory.Exists(legacyDirectory));
+        Assert.True(System.IO.File.Exists(legacyManifest));
+        Install(store, "model-a", "3", [Pin("model.bin", 'c')]);
+        Assert.False(Directory.Exists(legacyDirectory));
+        Assert.False(System.IO.File.Exists(legacyManifest));
+        Assert.True(store.IsInstalled("model-a"));
+    }
+
+    /// <summary>
+    ///     Proves that a retention of zero keeps only the active bundle.
+    /// </summary>
+    [Fact]
+    public void SpeechModelStore_PruneBundles_RetentionZero_KeepsOnlyActive()
+    {
+        // Arrange
+        var store = new SpeechModelStore(
+            new SpeechModelStoreOptions { RootPathOverride = _testRoot }, TimeSpan.FromSeconds(5), retainedPreviousBundles: 0);
+        Install(store, "model-a", "1", [Pin("model.bin", 'a')]);
+
+        // Act
+        var second = Install(store, "model-a", "2", [Pin("model.bin", 'b')]);
+
+        // Assert
+        Assert.Equal([second], BundleFolders(store, "model-a"));
+    }
+
+    /// <summary>
+    ///     Proves that a superseded bundle with a file still open elsewhere is skipped whole - left intact and still
+    ///     complete - rather than half deleted, and removed by a later cleanup once the handle is released. The probe
+    ///     uses an exclusive open, which both Windows sharing and .NET's Unix file locking report.
+    /// </summary>
+    [Fact]
+    public void SpeechModelStore_PruneBundles_FileInUse_SkipsCandidateThenDeletesAfterRelease()
+    {
+        // Arrange: three generations installed, with the oldest bundle's file held open (as a loaded model would be)
+        var store = NewStore();
+        var oldest = Install(store, "model-a", "1", [Pin("model.bin", 'a')]);
+        Install(store, "model-a", "2", [Pin("model.bin", 'b')]);
+        var oldestDirectory = Path.Join(store.GetModelDirectory("model-a"), "bundles", oldest);
+        var held = new FileStream(Path.Join(oldestDirectory, "payload.bin"), FileMode.Open, FileAccess.Read, FileShare.Read);
+        try
+        {
+            // Act: the third install tries to prune the oldest bundle
+            Install(store, "model-a", "3", [Pin("model.bin", 'c')]);
+
+            // Assert: skipped whole - every file and its completeness marker are still there
+            Assert.True(System.IO.File.Exists(Path.Join(oldestDirectory, "payload.bin")));
+            Assert.True(System.IO.File.Exists(Path.Join(oldestDirectory, ".bundle-manifest.json")));
+        }
+        finally
+        {
+            held.Dispose();
+        }
+
+        // Act: once released, the next cleanup removes it
+        store.CleanUpLeftovers("model-a");
+
+        // Assert
+        Assert.False(Directory.Exists(oldestDirectory));
+        Assert.True(store.IsInstalled("model-a"));
+    }
+
+    /// <summary>
+    ///     Proves that a marker-less bundle folder (the remains of a partly deleted bundle) is garbage that a cleanup
+    ///     removes, and that it never reads as a complete bundle in the meantime.
+    /// </summary>
+    [Fact]
+    public void SpeechModelStore_CleanUpLeftovers_MarkerlessBundleFolder_IsRemoved()
+    {
+        // Arrange
+        var store = NewStore();
+        Install(store, "model-a", "1");
+        var garbage = Path.Join(store.GetModelDirectory("model-a"), "bundles", "partly-deleted");
+        Directory.CreateDirectory(garbage);
+        System.IO.File.WriteAllText(Path.Join(garbage, "stale.bin"), "stale");
+
+        // Act
+        store.CleanUpLeftovers("model-a");
+
+        // Assert
+        Assert.False(Directory.Exists(garbage));
+        Assert.True(store.IsInstalled("model-a"));
+    }
+
+    /// <summary>
+    ///     Proves that an inactive committed bundle that is neither active nor previous is not pruned by an install
+    ///     step before it is activated: nothing is pruned for a model that is not installed.
+    /// </summary>
+    [Fact]
+    public void SpeechModelStore_PruneBundles_NotInstalled_LeavesCommittedBundle()
+    {
+        // Arrange
+        var store = NewStore();
+        var files = new[] { Pin("model.bin", 'a') };
+        var (operationId, staging) = BeginStagingWithFile(store, "model-a", "payload.bin", "hello");
+        var folder = SpeechModelStore.GetBundleFolderName(files);
+        store.CommitBundle("model-a", operationId, staging, folder, files, 5);
+
+        // Act
+        store.PruneBundles("model-a");
+
+        // Assert
+        Assert.Equal(SpeechModelStore.BundleSlotState.MatchesPins, store.InspectBundle("model-a", folder, files));
+    }
+
+    /// <summary>
+    ///     Proves that uninstalling removes every bundle (including the retained previous one), a legacy install, the
+    ///     pointer and the manifests, so the model reads as not installed and a fresh install starts clean.
+    /// </summary>
+    [Fact]
+    public void SpeechModelStore_Uninstall_RemovesAllBundlesLegacyAndPointer()
+    {
+        // Arrange: a legacy install upgraded once (so legacy is previous), then upgraded again keeps legacy and one bundle
+        var store = NewStore();
+        InstallLegacy(store, "model-a");
+        Install(store, "model-a", "2", [Pin("model.bin", 'b')]);
+        var modelDirectory = store.GetModelDirectory("model-a");
+
+        // Act
+        store.Uninstall("model-a");
+
+        // Assert
+        Assert.False(store.IsInstalled("model-a"));
+        Assert.False(Directory.Exists(Path.Join(modelDirectory, "bundles")));
+        Assert.False(Directory.Exists(Path.Join(modelDirectory, "current")));
+        Assert.False(System.IO.File.Exists(Path.Join(modelDirectory, "active-bundle.json")));
+        Assert.False(System.IO.File.Exists(Path.Join(modelDirectory, "install-manifest.json")));
+    }
+
+    /// <summary>
+    ///     Proves that when a bundle folder cannot be deleted because a file in it is in use, the uninstall reports the
+    ///     failure yet the model already reads as not installed (pointer and manifests are removed first), and repeating
+    ///     the uninstall once the handle is released finishes the job.
+    /// </summary>
+    [Fact]
+    public void SpeechModelStore_Uninstall_BundleFileInUse_ReadsNotInstalledAndRepeatFinishes()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            Assert.Skip("Exclusive-delete blocking semantics are only reliably reproducible on Windows.");
+        }
+
+        // Arrange
+        var store = NewStore();
+        var folder = Install(store, "model-a", "1");
+        var held = new FileStream(
+            Path.Join(store.GetModelDirectory("model-a"), "bundles", folder, "payload.bin"),
+            FileMode.Open,
+            FileAccess.Read,
+            FileShare.Read);
+
+        try
+        {
+            // Act & Assert
+            Assert.Throws<SpeechModelStoreException>(() => store.Uninstall("model-a"));
+            Assert.False(store.IsInstalled("model-a"));
+        }
+        finally
+        {
+            held.Dispose();
+        }
+
+        store.Uninstall("model-a");
+        Assert.False(Directory.Exists(Path.Join(store.GetModelDirectory("model-a"), "bundles", folder)));
+    }
+
+    /// <summary>
+    ///     Proves the bundle folder naming rule: a single bundle zip names its folder, several bundle zips give a
+    ///     short order-independent hash, and a descriptor with no bundle zip gives a hash of its pins; a variant is
+    ///     appended.
+    /// </summary>
+    [Fact]
+    public void SpeechModelStore_GetBundleFolderName_BundlesNonBundlesAndVariants_FollowTheNamingRule()
+    {
+        // Arrange
+        var one = new[] { Pin("kokoro-en-v1.0-int8-b2.zip", 'a') };
+        var two = new[] { Pin("a-model-fp16-b1.zip", 'a'), Pin("b-model-int8-b3.zip", 'b') };
+        var twoReordered = new[] { two[1], two[0] };
+        var plain = new[] { Pin("model.bin", 'a'), Pin("tokens/vocab.txt", 'b') };
+        var plainChanged = new[] { Pin("model.bin", 'a'), Pin("tokens/vocab.txt", 'c') };
+
+        // Act & Assert
+        Assert.Equal("kokoro-en-v1.0-int8-b2", SpeechModelStore.GetBundleFolderName(one));
+        Assert.Equal("kokoro-en-v1.0-int8-b2-emotions", SpeechModelStore.GetBundleFolderName(one, "emotions"));
+        var set = SpeechModelStore.GetBundleFolderName(two);
+        Assert.Matches("^set-[0-9a-f]{16}$", set);
+        Assert.Equal(set, SpeechModelStore.GetBundleFolderName(twoReordered));
+        var files = SpeechModelStore.GetBundleFolderName(plain);
+        Assert.Matches("^files-[0-9a-f]{16}$", files);
+        Assert.NotEqual(files, SpeechModelStore.GetBundleFolderName(plainChanged));
+        Assert.Equal(files + "-emotions", SpeechModelStore.GetBundleFolderName(plain, "emotions"));
+        Assert.Throws<ArgumentException>(() => SpeechModelStore.GetBundleFolderName(plain, "a/b"));
+        Assert.Throws<ArgumentNullException>(() => SpeechModelStore.GetBundleFolderName(null!));
+    }
+
+    /// <summary>
+    ///     Proves that a writer waits a bounded time for another store instance's lock and then fails with a clear
+    ///     error, while readers need no lock at all.
+    /// </summary>
+    [Fact]
+    public void SpeechModelStore_Uninstall_LockHeldByOtherStore_ThrowsClearErrorWhileReadersStillWork()
+    {
+        // Arrange: one store holds the model's writer lock; a second store over the same root has a short wait
+        var holder = NewStore();
+        Install(holder, "model-a", "1");
+        var contender = new SpeechModelStore(
+            new SpeechModelStoreOptions { RootPathOverride = _testRoot }, TimeSpan.FromMilliseconds(100));
+        using var lease = holder.AcquireLock("model-a", TestContext.Current.CancellationToken);
+
+        // Act
+        var exception = Assert.Throws<SpeechModelStoreException>(() => contender.Uninstall("model-a"));
+
+        // Assert: a clear message, nothing removed, and the readers ignore the lock
+        Assert.Contains("model-a", exception.Message);
+        Assert.Contains("another process", exception.Message);
+        Assert.True(contender.IsInstalled("model-a"));
+        Assert.True(Directory.Exists(contender.GetCurrentDirectory("model-a")));
+    }
+
+    /// <summary>
+    ///     Proves that cleanup never waits for, or deletes behind the back of, another writer: while another store
+    ///     instance holds the lock the pass is skipped (an abandoned-looking staging directory may be that writer's
+    ///     live one), and it runs normally once the lock is released.
+    /// </summary>
+    [Fact]
+    public void SpeechModelStore_CleanUpLeftovers_LockHeldByOtherStore_SkipsThenRunsAfterRelease()
+    {
+        // Arrange
+        var holder = NewStore();
+        var contender = NewStore();
+        var (_, staging) = BeginStagingWithFile(holder, "model-a", "payload.bin", "live");
+        var lease = holder.AcquireLock("model-a", TestContext.Current.CancellationToken);
+        try
+        {
+            // Act
+            contender.CleanUpLeftovers("model-a");
+
+            // Assert
+            Assert.True(Directory.Exists(staging));
+        }
+        finally
+        {
+            lease.Dispose();
+        }
+
+        contender.CleanUpLeftovers("model-a");
+        Assert.False(Directory.Exists(staging));
+    }
+
+    /// <summary>
+    ///     Writes a complete bundle through the store's install composition and returns its folder name.
+    /// </summary>
+    /// <param name="store">The store to install into.</param>
+    /// <param name="modelId">The model id.</param>
+    /// <param name="content">The text written to <c>payload.bin</c>.</param>
+    /// <param name="files">The descriptor pins to record, or <see langword="null"/> for none.</param>
+    private static string Install(
+        SpeechModelStore store,
+        string modelId,
+        string content,
+        IReadOnlyList<SpeechModelDownloadFile>? files = null)
+    {
+        var (operationId, staging) = BeginStagingWithFile(store, modelId, "payload.bin", content);
+        return store.CompleteInstall(modelId, operationId, staging, content.Length, files);
+    }
+
+    /// <summary>
+    ///     Hand-builds a legacy (0.3.x) install: <c>current/payload.bin</c> plus <c>install-manifest.json</c>.
+    /// </summary>
+    /// <param name="store">The store whose root to build under.</param>
+    /// <param name="modelId">The model id.</param>
+    /// <param name="bundleName">An optional bundle name to leave a <c>licenses/{name}/</c> metadata folder for.</param>
+    /// <returns>The path of the legacy manifest file.</returns>
+    private static string InstallLegacy(SpeechModelStore store, string modelId, string? bundleName = null)
+    {
+        var current = store.GetLegacyCurrentDirectory(modelId);
+        Directory.CreateDirectory(current);
+        System.IO.File.WriteAllText(Path.Join(current, "payload.bin"), "legacy");
+        if (bundleName is not null)
+        {
+            var license = Path.Join(current, "licenses", bundleName);
+            Directory.CreateDirectory(license);
+            System.IO.File.WriteAllText(Path.Join(license, "LICENSE"), "license");
+        }
+
+        var manifestPath = Path.Join(store.GetModelDirectory(modelId), "install-manifest.json");
+        System.IO.File.WriteAllText(manifestPath, """{"TotalSizeBytes":6,"InstalledAtUtc":"2026-01-01T00:00:00+00:00"}""");
+        return manifestPath;
+    }
+
+    /// <summary>
+    ///     Builds a descriptor file whose checksum is 64 copies of one hexadecimal digit.
+    /// </summary>
+    /// <param name="relativeInstallPath">The install path.</param>
+    /// <param name="digit">The hexadecimal digit repeated to make the pinned checksum.</param>
+    private static SpeechModelDownloadFile Pin(string relativeInstallPath, char digit) =>
+        new(new Uri("https://example.test/" + Path.GetFileName(relativeInstallPath)), new string(digit, 64), relativeInstallPath);
+
+    /// <summary>
+    ///     Lists the bundle folder names of a model, sorted ordinally.
+    /// </summary>
+    /// <param name="store">The store.</param>
+    /// <param name="modelId">The model id.</param>
+    private static string[] BundleFolders(SpeechModelStore store, string modelId)
+    {
+        var bundles = Path.Join(store.GetModelDirectory(modelId), "bundles");
+        return Directory.Exists(bundles)
+            ? [.. Directory.EnumerateDirectories(bundles).Select(directory => Path.GetFileName(directory)).Order(StringComparer.Ordinal)]
+            : [];
+    }
+
+    /// <summary>
+    ///     Captures every file under a directory (relative path, length, last write time and SHA-256) so a test can
+    ///     prove nothing was moved, rewritten or created.
+    /// </summary>
+    /// <param name="directory">The directory to capture.</param>
+    private static string[] Snapshot(string directory) =>
+        [.. Directory.EnumerateFileSystemEntries(directory, "*", SearchOption.AllDirectories)
+            .Order(StringComparer.Ordinal)
+            .Select(entry => Directory.Exists(entry)
+                ? Path.GetRelativePath(directory, entry) + "/"
+                : $"{Path.GetRelativePath(directory, entry)}|{new FileInfo(entry).Length}|{new FileInfo(entry).LastWriteTimeUtc.Ticks}|" +
+                  Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.IO.File.ReadAllBytes(entry))))];
 
     /// <summary>
     ///     Writes a partial-download file into a model's partial directory and returns its path.

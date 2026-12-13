@@ -219,6 +219,34 @@ public sealed partial class SpeechModelBundle
         string.Join('/', SpeechModelDownloadFile.SplitRelativeInstallPathSegments(file.RelativeInstallPath));
 
     /// <summary>
+    ///     Reports whether a download descriptor file is a bundle zip (one that follows the bundle naming rule at the
+    ///     root of the install directory) and, if so, gives the bundle's name.
+    /// </summary>
+    /// <remarks>
+    ///     Lets <see cref="SpeechModelStore"/> and <see cref="SpeechModelCatalog"/> recognize the bundles of a model
+    ///     from its descriptor alone: the bundle's name names its side-by-side install folder, and an installed bundle
+    ///     leaves its metadata under <c>licenses/{Name}/</c>.
+    /// </remarks>
+    /// <param name="file">The descriptor file to inspect.</param>
+    /// <param name="name">The bundle name (the file name without <c>.zip</c>) when this returns <see langword="true"/>; otherwise empty.</param>
+    /// <returns>
+    ///     <see langword="true"/> when the file's install path is a single segment matching the bundle file-name rule;
+    ///     otherwise <see langword="false"/>.
+    /// </returns>
+    internal static bool TryGetBundleName(SpeechModelDownloadFile file, out string name)
+    {
+        var path = NormalizePath(file);
+        if (path.Contains('/') || !FileNamePattern().IsMatch(path))
+        {
+            name = string.Empty;
+            return false;
+        }
+
+        name = path[..^".zip".Length];
+        return true;
+    }
+
+    /// <summary>
     ///     Reports whether a set of <c>/</c>-separated paths collide when compared without regard to case: two equal
     ///     paths, or one path that is a parent directory of another (which could not both be created as files).
     /// </summary>
