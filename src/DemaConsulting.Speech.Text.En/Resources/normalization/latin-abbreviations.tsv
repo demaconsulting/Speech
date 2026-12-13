@@ -1,0 +1,36 @@
+# Latin and reference abbreviations for the English normalizer (embedded resource, list L-20).
+#
+# Written from scratch by DEMA Consulting and released under the MIT license of this package.
+#
+# Format: UTF-8, LF, tab-separated. A line that is empty or starts with '# ' is ignored; the first other line is the header.
+# Columns:
+#   form    the abbreviation as written, case-sensitive, unique; a trailing period is part of the form; a form of several
+#           words (et al.) is written with single spaces
+#   spoken  the words said (decision R8); lower case, except that a form that starts a sentence is listed with its own
+#           capitalized row where the corpus shows it (E.g. is For example)
+# These forms are consulted before the slash rules and the symbol table (T-10.4), so c/o and w/o never reach the slash rule.
+form	spoken
+e.g.	for example
+E.g.	For example
+e.g	for example
+i.e.	that is
+I.e.	That is
+i.e	that is
+cf.	compare
+Cf.	Compare
+a.k.a.	also known as
+etc.	et cetera
+&c.	et cetera
+&c	et cetera
+et al.	and others
+c/o	care of
+C/O	care of
+w/o	without
+w/	with
+et seq.	and following
+ca.	circa
+viz.	namely
+c.	circa
+eg	for example
+ie	that is
+ibid.	ibid

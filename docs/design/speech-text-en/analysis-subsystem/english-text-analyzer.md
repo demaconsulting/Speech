@@ -39,7 +39,8 @@ the model warning was reported by this analyzer, changed only with `Interlocked`
 
 - **EnglishTextAnalyzer()** and **EnglishTextAnalyzer(options)**: take the options (defaults for the parameterless
   form: part of speech, normalization and readings) and snapshot them; an explicit `Culture` is reduced to a
-  `DateFieldOrder` (`NumericExpressionRecognizer.DateFieldOrderOf`) once, so the analyzer holds an order, never the
+  `DateFieldOrder` (`DateFieldOrders.Of`, read by the decision table's numeric date test T-00 through `TextNormalizer`)
+  once, so the analyzer holds an order, never the
   culture object. A null options value throws
   `ArgumentNullException`; a non-empty `Overrides` dictionary without the `Normalization` selection throws
   `ArgumentException` with the parameter name `options` (overrides are applied by the normalization pass, and ignoring
@@ -52,6 +53,12 @@ the model warning was reported by this analyzer, changed only with `Interlocked`
 - **AnalyzeDetailed(text, cancellationToken)**: runs the same core with a token list and a normalization list, so each
   token (with its clitic role and its reading) and each normalization is also materialized. Sharing one core keeps
   annotations, breaks, cancellation checkpoints, counts and thread safety from diverging
+- **Explain(text, cancellationToken)**: internal, for `speech-cli analyze --explain`. Runs the same core with a new
+  `ExplanationCollector` and returns the collector's `AnalysisExplanation` (see *AnalysisExplanation Design*). The
+  core takes the collector as an optional last argument that only this method passes; `Analyze` and `AnalyzeDetailed`
+  pass none, so the speech path is unchanged and pays only for null-checked calls (`explain?.Begin` once, and
+  `_collector?.AddFixed`/`AddClassified` in the reading pass for an override, a single-candidate form and a classified
+  word). The public API is unchanged
 - **FlattenTokens(sentences)** and **NeutralizePlaceholders(text)**: private; the first builds the exact-size
   `NormalizationToken` array the normalizer takes, marking the first token of each tokenizer sentence, the second
   returns the text itself when it holds no `U+FFFC` and otherwise a same-length copy in which each placeholder is
@@ -63,7 +70,7 @@ selected, or the reading classifier effective); tagging runs on the raw tokens. 
 the tokens, resolve the dictionary (when one is configured) over the neutralized text into token directives in one pass,
 and call `TextNormalizer.Normalize` with the directives and the date order, asking for clitic roles only for the
 detailed path. The date order is the snapshot of an explicit culture or, when the options carry none,
-`DateFieldOrderOf(CultureInfo.CurrentCulture)`, read once at this point of each call on the calling thread (only when
+`DateFieldOrders.Of(CultureInfo.CurrentCulture)`, read once at this point of each call on the calling thread (only when
 normalization is selected). It is resolved per call, not at construction, because the model packages hold one
 process-wide analyzer created on first use, which would otherwise freeze the culture of whichever thread ran first; a
 synthesis request analyzes its text on a pool thread, which inherits the culture of the thread that made the request
@@ -145,11 +152,14 @@ see *SpeechTextEn System Design*, *Retention Verification*.
 **Dependencies**: `PartOfSpeechAdapter` (splitting, tagging and `DescribeSentence`), `PronunciationOverrides` (the token
 directives of the host's dictionary), the NormalizationSubsystem's `TextNormalizer`, `AlignedText` and the
 `NormalizationKind` and `CliticKind` enumerations, the HeteronymSubsystem's `ReadingInventory`, `ContextToken`,
-`HeteronymClassifier` and `HeteronymModelProvider`, `AnalysisDiagnostics`, `EnglishTextAnalyzerOptions` (including its
+`HeteronymClassifier` and `HeteronymModelProvider`, `AnalysisDiagnostics`, `AnalysisExplanation` (the collector
+`Explain`
+passes to the core, and the explanation it returns), `EnglishTextAnalyzerOptions` (including its
 `Culture`) and `TextEnAnnotationSelection`, `TextEnAnnotations` (the kind constants), and the Speech library's
 `ITextAnalyzer`, `TextAnalysisResult`, `SegmentAnnotation` and `TextAnalysisConventions`. No PartOfSpeech type is named
 by this unit.
 
 **Callers**: the Speech library's `SynthesisSession`, through the model's `ITextAnalyzer`; a model package that
 wants the
-detailed analysis; the test projects.
+detailed analysis; the command-line tool's `AnalyzeCommand` (`Explain`, through `InternalsVisibleTo`); the test
+projects.

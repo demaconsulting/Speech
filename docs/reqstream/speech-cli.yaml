@@ -6,8 +6,8 @@
 # SpeechCli is a sibling system to Speech: it consumes the Speech library's public API and
 # ships as a separately packaged .NET global tool (`speech-cli`).
 #
-# The thirteen subcommands (list-models, model-info, download, uninstall, clean,
-# list-voices, voices, list-devices, devices, doctor, speak, recognize, ask) are dispatched to
+# The fourteen subcommands (list-models, model-info, download, uninstall, clean,
+# list-voices, voices, list-devices, devices, doctor, speak, recognize, ask, analyze) are dispatched to
 # by name and listed in --help. Requirements for the
 # seven model-management and reference-voice subcommands' functional behavior are decomposed into
 # docs/reqstream/speech-cli/model-commands-subsystem.yaml;
@@ -18,7 +18,9 @@
 # subcommand's functional behavior are decomposed into
 # docs/reqstream/speech-cli/recognition-command-subsystem.yaml; requirements for the ask
 # subcommand's functional behavior are decomposed into
-# docs/reqstream/speech-cli/conversation-command-subsystem.yaml.
+# docs/reqstream/speech-cli/conversation-command-subsystem.yaml; requirements for the analyze
+# subcommand's functional behavior are decomposed into
+# docs/reqstream/speech-cli/analysis-command-subsystem.yaml.
 
 sections:
   - title: SpeechCli Requirements
@@ -35,6 +37,7 @@ sections:
           - SpeechCli-Program-SubcommandDispatch
           - SpeechCli-CommandDispatch-VoiceCommandsRegistered
           - SpeechCli-CommandDispatch-HandlersReturnTasks
+          - SpeechCli-CommandDispatch-AnalyzeRegistered
         tests:
           - Program_Run_WithListModelsCommand_ListsModelsAndSucceeds
           - CommandDispatch_Handlers_RunAndReportOnlyOperatorErrors
@@ -1284,6 +1287,48 @@ sections:
           - SpeechCli-ConversationCommands-OutputTextEmpty
         tests:
           - AskCommand_Run_OutputText_WritesRecognizedTextToFile
+
+      - id: SpeechCli-TextAnalysis
+        title: >-
+          The tool shall let an operator see how the English text analyzer speaks a text, taken
+          from `--text`, from a file named by `--file` or from piped standard input, when invoked
+          with the `analyze` subcommand, without needing a model, a network connection or an audio
+          device.
+        tags: [system]
+        justification: |
+          When synthesized speech is wrong, the first question is whether the text was prepared
+          wrongly, so a maintainer needs a command that shows the prepared text for any text
+          without downloading a model or playing audio.
+        children:
+          - SpeechCli-AnalysisCommands-Analyze
+          - SpeechCli-AnalysisCommands-AnalyzeFile
+          - SpeechCli-AnalysisCommands-AnalyzeStdin
+          - SpeechCli-AnalysisCommands-TextSources
+          - SpeechCli-AnalysisCommands-TextSourceValidation
+          - SpeechCli-AnalysisCommands-ArgumentValidation
+          - SpeechCli-AnalysisCommands-Cancellation
+        tests:
+          - SpeechCli_AnalyzeCommand_ExplainWithText_PrintsSpokenTextAndNormalizations
+          - SpeechCli_HelpFlag_Provided_ListsAllSubcommands
+
+      - id: SpeechCli-TextAnalysisExplanation
+        title: >-
+          The tool shall explain how the text was spoken, which normalizations were applied and why
+          each word with several readings got its reading, when the `analyze` subcommand is given
+          `--explain`, and shall read an ambiguous numeric date in the order of the culture given by
+          `--culture`.
+        tags: [system]
+        justification: |
+          A fix to the text front end starts with finding which rule decided a reading and why, for
+          the real sentence that sounded wrong, and a date has two readings that depend on the
+          reader's culture.
+        children:
+          - SpeechCli-AnalysisCommands-AnalyzeExplain
+          - SpeechCli-AnalysisCommands-AnalyzeCulture
+          - SpeechCli-AnalysisCommands-ExplainLayout
+          - SpeechCli-AnalysisCommands-CultureValidation
+        tests:
+          - SpeechCli_AnalyzeCommand_ExplainWithText_PrintsSpokenTextAndNormalizations
 
       - id: SpeechCli-Packaging-GlobalTool
         title: >-

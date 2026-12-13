@@ -4,22 +4,25 @@
 # These requirements describe the subsystem-level behavior of the SpeechTextEn
 # NormalizationSubsystem, decomposing the system-level requirements in
 # docs/reqstream/speech-text-en.yaml. This subsystem turns the tokens of an English text into a
-# description of how parts of it are spoken: the alignment types that carry and check the result
-# (NormalizationAlignment), the rule pass that produces it (TextNormalizer), the recognizer and the
-# word builder behind the numeric rule (NumericExpressionRecognizer and NumberVerbalizer), the
-# recognizers of web addresses and of identifiers that mix letters and digits
-# (WebAddressRecognizer and AlphanumericTokenRecognizer), and the
-# two lexicons behind the abbreviation and initialism rules (AbbreviationResolver and
-# AcronymRecognizer). It never rewrites the text and never
-# depends on the part-of-speech tagger. It also applies host-supplied token directives (the
-# pronunciation overrides of the AnalysisSubsystem, resolved to token indices) before every
+# description of how parts of it are spoken, following the decisions of
+# data/normalization-examples/CONVENTIONS.md and the ideas and the one ordered decision table of
+# data/normalization-examples/IDEAS.md: the alignment types that carry and check the result
+# (NormalizationAlignment), the entry that runs the pass (TextNormalizer), the stages that prepare and
+# classify the text and read the cues around a piece (SpanClassifier, CueContext), the decision table that
+# picks the reading (DecisionTable), the reading builders (NumericReadings, TechnicalReadings,
+# WordReadings and DialectReadings), the shared verbalizers (Verbalizers), the word lists as validated
+# data (NormalizationData) and the sentence-break and clitic policies (SentenceBreakPolicy). It never
+# rewrites the text and never depends on the part-of-speech tagger. It also applies host-supplied token
+# directives (the pronunciation overrides of the AnalysisSubsystem, resolved to token indices) before every
 # built-in rule. Each requirement states one observable behavior.
 #
 # Unit-level content lives in per-unit files under
 # docs/reqstream/speech-text-en/normalization-subsystem/. Covered by
 # test/DemaConsulting.Speech.Text.En.Tests/NormalizationSubsystem/NormalizationSubsystemTests.cs,
-# which drives the real normalizer on the tokens of the real tokenizer, with the golden files
-# TestData/normalization-cases.tsv and TestData/number-cases.tsv.
+# which drives the real normalizer on the tokens of the real tokenizer, with the golden file
+# TestData/normalization-cases.tsv, by NormalizationExamplesTests.cs, which holds the normalizer to the
+# examples corpus data/normalization-examples/examples.tsv, and by SpecConsistencyTests.cs, which holds the
+# code to the catalog IDEAS.md.
 
 sections:
   - title: SpeechTextEn Requirements
@@ -35,361 +38,395 @@ sections:
               punctuation outside the spans unchanged, shall separate a spoken word from a
               neighboring letter or digit with a space, and two adjacent word-producing
               replacements from each other with exactly one space, shall leave a text that needs no
-              normalization without any span, shall let a span omit a source character only
-              inside a dropped span, as the consumed period of its own abbreviation, or inside a
-              recognized numeric expression whose characters are all represented in its spoken
-              words, shall give a span of the numeric kinds a spoken text of letters, spaces and
-              the apostrophe of o'clock only, never a digit, and shall limit a span to one token,
-              one token together with its adjacent period token, a currency symbol token with its
-              adjacent number token, or an apostrophe token with its adjacent decade token, so that
-              a span contains no whitespace and no semicolon, a comma or colon only between two
-              digits, no sentence break strictly inside it, and every annotation of a construct
-              that spans several tokens lies wholly inside one chunk of the real chunker.
+              normalization without any span, shall give a span of the numeric kinds a spoken text
+              of words only, never a digit, shall give the span of a reading that covers several
+              pieces of the text one span per piece or half piece so that no span overlaps another,
+              and shall classify every span by the kind of the thing it says.
             justification: |
               These are the invariants every consumer of the spans relies on: the Speech library
-              drops an annotation that breaks them or that a chunk boundary would split, a backend
-              that applies the spans must get exactly the spoken text, and a reader can audit the
-              normalization only if nothing outside the spans can change. They hold for arbitrary
-              user text, including hostile input. A spoken number that contained a digit would
-              defeat the purpose of reading it. A construct such as "January 5, 2024" or "$5
-              million" crosses spaces and a clause comma, so one span across it could be lost; a
-              span per token that contains neither whitespace nor a clause separator can never be
-              split, and a comma or colon between two digits (such as in "1,234.50" or "5:30") is
-              not a clause separator to the chunker.
+              drops an annotation that breaks them, a backend that applies the spans must get
+              exactly the spoken text, and a reader can audit the normalization only if nothing
+              outside the spans can change. They hold for arbitrary user text, including hostile
+              input. A spoken number that contained a digit would defeat the purpose of reading it,
+              and a reading of several pieces ("May 5, 2024", "(~1400km), with ~10m") that produced
+              overlapping spans would fail the whole analysis, as it did before the regression
+              test of issue 128 existed.
             children:
               - SpeechTextEn-Normalization-NormalizationAlignment-SpanValidation
               - SpeechTextEn-Normalization-TextNormalizer-Spans
-              - SpeechTextEn-Normalization-NumericExpressionRecognizer-Limits
+              - SpeechTextEn-Normalization-TextNormalizer-DisjointSpans
+              - SpeechTextEn-Normalization-SpanClassifier-Shapes
             tests:
               - NormalizationSubsystem_GoldenFile_EveryRow_MatchesExpectedSpokenTextSentencesAndAmbiguity
-              - NormalizationSubsystem_GoldenFile_NumberCases_EveryRow_MatchesExpectedSpokenTextSentencesAndCounts
               - NormalizationSubsystem_AlignmentContract_RandomHostileText_SatisfiesAllInvariants
               - NormalizationSubsystem_AlignmentContract_RandomNumericText_SatisfiesAllInvariants
-              - NormalizationSubsystem_NumericSpans_RealChunker_KeepsEveryAnnotationInExactlyOneChunk
+              - NormalizationSubsystem_Numbers_NoDigitsInSpokenText_AndOnlyClosedVocabulary
               - NormalizationSubsystem_Normalize_SurrogatePairsNextToRules_AreNeverCut
               - NormalizationSubsystem_Normalize_CombiningMarksAroundAbbreviations_KeepSpansOnTokenEdges
               - NormalizationSubsystem_Normalize_NumericSurrogatesAndCombiningMarks_AreNeverCutOrRecognized
 
+          - id: SpeechTextEn-Normalization-ChunkSafety
+            title: >-
+              The NormalizationSubsystem shall give no span white space, no semicolon, and a comma
+              or a colon only between two ASCII digits, so that the speech chunker, which cuts text
+              at white space and at clause marks, never cuts a span in two and every annotation of
+              a multi-piece construct lies wholly inside one chunk; a reading that would cover such
+              a character shall be cut there when it is a code-like token (the colon of a web
+              address stays outside the spans) and left as written otherwise.
+            justification: |
+              The Speech library drops an annotation that a chunk boundary splits, and its chunker
+              cuts at white space, comma, semicolon and colon without reading the text. A span
+              that held one of them could silently lose its normalization, so the rule is a
+              property of the result for any input and not a property of each rule. A comma or
+              colon between two digits ("1,234.50", "5:30") is not a clause mark to the chunker and
+              stays inside its span. The tests drive the real chunker over generated text.
+            children:
+              - SpeechTextEn-Normalization-TextNormalizer-ChunkSafety
+              - SpeechTextEn-Normalization-DialectReadings-Dialects
+            tests:
+              - NormalizationSubsystem_NumericSpans_RealChunker_KeepsEveryAnnotationInExactlyOneChunk
+              - NormalizationSubsystem_AlignmentContract_RandomHostileText_SatisfiesAllInvariants
+              - NormalizationSubsystem_AlignmentContract_RandomNumericText_SatisfiesAllInvariants
+              - NormalizationSubsystem_AlignmentContract_RandomTextWithOverrides_SatisfiesAllInvariants
+
+          - id: SpeechTextEn-Normalization-OneDecisionTable
+            title: >-
+              The NormalizationSubsystem shall decide how a piece of text is read in one ordered
+              decision table whose groups of rules are the groups T-00 to T-18 of the normalization
+              ideas catalog, in which the first rule that matches decides, the last rule of every
+              group is the default that always applies, and the rule ids and the idea ids of the code
+              are exactly the rule ids and the idea ids of that catalog.
+            justification: |
+              The readings of English text compete (a four-digit number is a year or a quantity,
+              "St." is a saint or a street), and a precedence that lives in the order of scattered
+              recognizers cannot be audited or changed safely. One table with a stated order, tested
+              against the catalog that specifies it, lets a maintainer see which rule decided a
+              reading and lets a review compare the code with the specification. A consistency test
+              fails the build when the code and the catalog drift apart.
+            children:
+              - SpeechTextEn-Normalization-DecisionTable-OrderedRules
+              - SpeechTextEn-Normalization-DecisionTable-RuleIds
+            tests:
+              - SpecConsistency_DecisionTable_EveryRuleOfIdeasExistsInTheCode
+              - SpecConsistency_DecisionTable_EveryRuleIdOfTheCodeIsARuleOfIdeas
+              - SpecConsistency_Ideas_EveryIdeaIdOfTheCodeAndTheCorpusIsAnIdeaOfIdeas
+
+          - id: SpeechTextEn-Normalization-IdeaTraceability
+            title: >-
+              The NormalizationSubsystem shall record on every span it produces the idea of the
+              catalog that produced the spoken words and the rule that decided it (a rule of the
+              decision table, a character rule of the preparation or a user directive), so that
+              every spoken replacement can be traced to one rule, and every idea and rule it records
+              shall exist in the catalog.
+            justification: |
+              A reading that surprises a listener must be explainable without reading the code: the
+              command line and the tests show the idea and the rule beside each span, and a
+              maintainer who finds a wrong reading goes straight to the rule that made it. The ids
+              mean something only if they are the ones of the specification, so their existence in
+              the catalog is checked.
+            children:
+              - SpeechTextEn-Normalization-TextNormalizer-Spans
+              - SpeechTextEn-Normalization-DecisionTable-RuleIds
+            tests:
+              - SpecConsistency_Ideas_EveryIdeaIdOfTheCodeAndTheCorpusIsAnIdeaOfIdeas
+              - SpecConsistency_DecisionTable_EveryRuleIdOfTheCodeIsARuleOfIdeas
+
+          - id: SpeechTextEn-Normalization-DataDrivenLists
+            title: >-
+              The NormalizationSubsystem shall keep its word lists (acronyms, abbreviations, units,
+              currencies, symbols, places, cue words and the others) as embedded tab-separated data
+              tables, so that adding or changing an entry of a list needs no change of code and is
+              found by the rules from the next load of the data.
+            justification: |
+              Which acronym is said as a word, which abbreviation expands and which word is a cue for
+              a year changes with every new text and is a matter of curation by a person who is not
+              a programmer. A rule that held such a list in code would need a release for each new
+              entry. The tests add a row to a table in memory and find it, and every embedded
+              table must be read.
+            children:
+              - SpeechTextEn-Normalization-NormalizationData-DataDriven
+              - SpeechTextEn-Normalization-NormalizationData-EmbeddedTables
+              - SpeechTextEn-Normalization-NormalizationData-Lookups
+            tests:
+              - NormalizationData_FromTables_NewAcronymRow_IsFoundWithNoCodeChange
+              - NormalizationData_FromTables_NewAbbreviationRow_IsFoundWithNoCodeChange
+              - NormalizationData_FromTables_NewUnitRow_IsFoundWithNoCodeChange
+              - NormalizationData_FromTables_NewCueWordRow_IsFoundWithNoCodeChange
+              - NormalizationSubsystem_GoldenFile_Coverage_ContainsEveryLexiconForm
+
+          - id: SpeechTextEn-Normalization-StrictListValidation
+            title: >-
+              The NormalizationSubsystem shall load its word lists strictly: a table with a wrong
+              header, a wrong number of cells, an empty required cell, a duplicate key, an unknown
+              enumeration value, a guard or cue group it does not know, or a spoken form that breaks
+              the grammar of spoken text shall fail the load with the file, the line and the reason,
+              and nothing shall be repaired or skipped.
+            justification: |
+              A data edit is the normal way to change the normalizer, so a mistaken edit must fail
+              where it was made and not change a reading silently. A silent repair would hide a
+              defect of the data until a listener hears it. The first test that loads the data
+              reports the line.
+            children:
+              - SpeechTextEn-Normalization-NormalizationData-StrictValidation
+            tests:
+              - NormalizationData_Load_EmbeddedTables_LoadsCleanWithRowsInEveryList
+              - NormalizationData_FromTables_HeaderMismatch_FailsWithFileAndLine
+              - NormalizationData_FromTables_DuplicateKey_Fails
+              - NormalizationData_FromTables_UnknownEnumValue_Fails
+              - NormalizationData_FromTables_SpokenGrammarViolation_Fails
+
+          - id: SpeechTextEn-Normalization-SharedVerbalizers
+            title: >-
+              The NormalizationSubsystem shall speak every number, digit sequence, ordinal, year,
+              decimal, fraction, amount of money, unit, spelled letter sequence and separator through
+              one shared set of verbalizers, so that one convention (the zero rule, the year rule,
+              plain American words) has one implementation and a value is spoken the same wherever
+              it occurs.
+            justification: |
+              The same number is read by many rules (a date, a price, a version, a score), and if
+              each rule wrote its own words the conventions would drift apart. One implementation,
+              checked against an independent reference implementation of the number words, keeps the
+              words of "twenty four" and the zero of "oh five" the same everywhere.
+            children:
+              - SpeechTextEn-Normalization-Verbalizers-Numbers
+              - SpeechTextEn-Normalization-Verbalizers-DigitReadings
+              - SpeechTextEn-Normalization-Verbalizers-Quantities
+              - SpeechTextEn-Normalization-Verbalizers-Letters
+              - SpeechTextEn-Normalization-Verbalizers-Limits
+            tests:
+              - NormalizationSubsystem_Numbers_NoDigitsInSpokenText_AndOnlyClosedVocabulary
+              - NumberVerbalizer_Cardinal_EveryValueFrom0To9999_MatchesReference
+              - Verbalizers_Digits_ZeroRule_SpeaksOhOnlyForASingleInnerZero
+
+          - id: SpeechTextEn-Normalization-NumberReading
+            title: >-
+              The NormalizationSubsystem shall speak en-US numbers (cardinals, decimals, ordinals,
+              percentages, fractions, years, decades, ranges, scores, digit groups and numbers with
+              a magnitude word) as plain words from the cues the text itself contains (a year cue, a
+              counted noun, an identifier cue, the shape of the digit groups), shall read a number
+              the words around it do not decide by a documented default, shall count the readings
+              chosen by default as ambiguous and the numeric shapes it cannot read as numeric
+              fallbacks, shall leave a number beyond the documented size as written, and shall leave
+              text that is not a number unchanged.
+            justification: |
+              A phoneme-driven model cannot pronounce digits: it needs "1,234" as "one thousand two
+              hundred thirty four". "1999" can be a year or a quantity and "3/4" a fraction or a date,
+              so the cues decide and a documented default makes the rest predictable, and the counts
+              tell a host how often the analysis guessed. Reading a million digits aloud or building
+              an unbounded value would stall speech, so the numbers are bounded and the rest stay as
+              written rather than being guessed.
+            children:
+              - SpeechTextEn-Normalization-NumericReadings-Values
+              - SpeechTextEn-Normalization-DecisionTable-NumericGroups
+              - SpeechTextEn-Normalization-TextNormalizer-Counts
+            tests:
+              - NormalizationSubsystem_GoldenFile_EveryRow_MatchesExpectedSpokenTextSentencesAndAmbiguity
+              - NormalizationSubsystem_Numbers_NoDigitsInSpokenText_AndOnlyClosedVocabulary
+              - NormalizationSubsystem_Normalize_OneHugeNumericToken_IsLeftAsWrittenAndCounted
+              - NumericGroups_Normalize_CorpusRows_AreSpokenAsLabeled
+
+          - id: SpeechTextEn-Normalization-CurrencyReading
+            title: >-
+              The NormalizationSubsystem shall speak currency amounts (a sign or a code with a number,
+              with cents and with a magnitude word) and measures (a number with a unit symbol,
+              singular for exactly one and before a noun, plural otherwise) as plain words, taking
+              the names of the currencies and the units from its data lists.
+            justification: |
+              "$5.50" has no pronunciation as written, and "5 kg" must be "five kilograms" while
+              "1 kg" is "one kilogram". The names are data, so a new unit or currency needs no code.
+            children:
+              - SpeechTextEn-Normalization-NumericReadings-Quantities
+            tests:
+              - NormalizationSubsystem_GoldenFile_EveryRow_MatchesExpectedSpokenTextSentencesAndAmbiguity
+              - NormalizationExamples_Normalize_EveryRow_SpeaksItsIdealExceptTheKnownDeviations
+              - NumericGroups_Decide_DecimalBeforeCurrencyCode_SplitsTheMoneyWordsAroundTheName
+
+          - id: SpeechTextEn-Normalization-TimeReading
+            title: >-
+              The NormalizationSubsystem shall speak clock times, durations and dates as plain words,
+              shall read a numeric date whose first two parts could be either month or day in the
+              order the caller supplies and a date that is valid in one order only in that order,
+              shall speak a month or weekday abbreviation from the date around it, and shall leave a
+              group of digits that is no valid date as numbers with their separators spoken.
+            justification: |
+              "07/12/2026" is July twelfth to an American listener and the seventh of December to most
+              of the world, so the order is an input of the pass and the same rule serves dotted,
+              slashed and dashed dates. A date that only one order makes valid needs no choice, and
+              an impossible one is not interpreted but read as written.
+            children:
+              - SpeechTextEn-Normalization-DecisionTable-NumericDate
+              - SpeechTextEn-Normalization-TextNormalizer-DateOrder
+            tests:
+              - NormalizationSubsystem_GoldenFile_EveryRow_MatchesExpectedSpokenTextSentencesAndAmbiguity
+              - NormalizationSubsystem_SentenceBreaks_NumbersAndDates_BreakOnlyWhereTheSentenceEnds
+              - NormalizationExamples_Normalize_EveryRow_SpeaksItsIdealExceptTheKnownDeviations
+
           - id: SpeechTextEn-Normalization-AbbreviationResolution
             title: >-
               The NormalizationSubsystem shall give the spoken form of every abbreviation in its
-              lexicon, including the month and weekday abbreviations (read as a prefix before a
-              date and as a suffix elsewhere, with a bare March or Sunday left as written),
-              shall resolve an abbreviation that has several readings from the words
-              before and after it, shall use the reading marked as the default and count it where
-              those words do not decide, shall load its lexicon from a validated table, and shall
-              request a sentence break after an abbreviation read as the last word of its sentence,
-              request that the tokenizer's break after an abbreviation read as a prefix (such as a
-              title) be removed, keep the period of such a last word and consume the period of a
-              mid-sentence abbreviation, combine these requests with the tokenizer's breaks into one
-              ascending, duplicate-free list of break offsets on token starts, and keep a name suffix
-              or credential together with the credential that directly follows it.
+              data lists, shall choose among the readings of an abbreviation that has several (St.,
+              Dr., Sr., No.) from the words and the digits around it, shall use the reading marked as
+              the default and count it where those words do not decide, and shall leave an
+              abbreviation that is not on its lists as written.
             justification: |
               Abbreviations such as "St." and "Dr." have two readings that the neighboring words
-              usually decide. The documented cases where they do not (for example "Wall St.
-              Journal") must follow a stated default and be counted, so that a host can see how
-              often the choice was a guess, and a malformed lexicon must fail loudly rather than
-              be half used. A month or weekday abbreviation before a date ("Jan. 5", "Sat. 5 Jan.
-              2024") never ends a sentence, whereas one elsewhere may, so its reading follows the
-              date context. The tokenizer treats "Dr. Smith" and "Main St. It" alike, but only the
-              abbreviation reading tells whether the period ends the sentence, so the subsystem
-              expresses its decisions as edits to the tokenizer's breaks, and the combined list must
-              be valid for the Speech library. A sentence break between "Jr." and "Ph.D." would
-              separate a name from its credentials. A golden file of inputs with their expected
-              spoken text, sentences and ambiguity counts, which must name every lexicon form, pins
-              the behavior.
+              usually decide, and the documented cases where they do not must follow a stated
+              default and be counted, so that a host can see how often the choice was a guess. The
+              lists are data, so a new abbreviation needs no code.
             children:
-              - SpeechTextEn-Normalization-AbbreviationResolver-Lexicon
-              - SpeechTextEn-Normalization-AbbreviationResolver-ReadingChoice
-              - SpeechTextEn-Normalization-TextNormalizer-PeriodsAndBreaks
+              - SpeechTextEn-Normalization-WordReadings-Abbreviations
+              - SpeechTextEn-Normalization-CueContext-CueLists
+              - SpeechTextEn-Normalization-DecisionTable-WordGroups
+            tests:
+              - NormalizationSubsystem_GoldenFile_EveryRow_MatchesExpectedSpokenTextSentencesAndAmbiguity
+              - NormalizationSubsystem_GoldenFile_Coverage_ContainsEveryLexiconForm
+              - NormalizationExamples_Normalize_EveryRow_SpeaksItsIdealExceptTheKnownDeviations
+
+          - id: SpeechTextEn-Normalization-SentenceBoundaries
+            title: >-
+              The NormalizationSubsystem shall end a sentence after an abbreviation period only where
+              the abbreviation is read as the last word of its sentence, keeping the period of such a
+              last word as the sentence's period and absorbing the period of a mid-sentence
+              abbreviation into its span, shall remove the tokenizer's break after an abbreviation
+              read as a prefix, keep a name suffix and its credentials in one sentence, combine its
+              edits with the tokenizer's breaks into one ascending, duplicate-free list of break
+              offsets on token starts, and never place a break strictly inside a span.
+            justification: |
+              The tokenizer treats "Dr. Smith" and "Main St. It" alike, but only the abbreviation
+              reading tells whether the period ends the sentence, and a wrong break gives a model a
+              fragment without its context or cuts a name in two. The subsystem expresses its
+              decisions as edits to the tokenizer's breaks, and the combined list must be valid for
+              the Speech library.
+            children:
+              - SpeechTextEn-Normalization-SentenceBreakPolicy-BreakEdits
               - SpeechTextEn-Normalization-NormalizationAlignment-BreakReconciliation
               - SpeechTextEn-Normalization-NormalizationAlignment-Counters
             tests:
+              - NormalizationSubsystem_SentenceBreaks_NumbersAndDates_BreakOnlyWhereTheSentenceEnds
               - NormalizationSubsystem_GoldenFile_EveryRow_MatchesExpectedSpokenTextSentencesAndAmbiguity
-              - NormalizationSubsystem_GoldenFile_NumberCases_EveryRow_MatchesExpectedSpokenTextSentencesAndCounts
-              - NormalizationSubsystem_GoldenFile_Coverage_ContainsEveryLexiconForm
-              - NormalizationSubsystem_AlignmentContract_RandomHostileText_SatisfiesAllInvariants
+              - NormalizationSubsystem_Normalize_DirectiveAnywhere_NeverChangesSentenceBreaks
+
+          - id: SpeechTextEn-Normalization-AddressAndIdentifierReading
+            title: >-
+              The NormalizationSubsystem shall speak web addresses (URLs, e-mail addresses and
+              domains), paths, command-line flags, code words, markup, hexadecimal strings, versions,
+              IP addresses, phone numbers, identifiers of letters and digits, chemical formulas and
+              camel-case words as the words and spelled letters of their pieces with the separators
+              spoken from its data lists, shall decide between an identifier and a value from the
+              cues around a digit group, and shall leave file names that no rule claims as written.
+            justification: |
+              A phoneme-driven model has no reading for "john.smith@example.com", "https://example.com"
+              or "A4": its text front end would drop the punctuation or run the pieces together. The
+              words of an address stay words, and only the separators and letters that are not
+              words are spoken, so the library, not each model package, owns the reading.
+            children:
+              - SpeechTextEn-Normalization-TechnicalReadings-Identifiers
+              - SpeechTextEn-Normalization-TechnicalReadings-VersionsAddressesPhones
+              - SpeechTextEn-Normalization-DialectReadings-Dialects
+              - SpeechTextEn-Normalization-DialectReadings-Names
+            tests:
+              - NormalizationSubsystem_GoldenFile_EveryRow_MatchesExpectedSpokenTextSentencesAndAmbiguity
+              - NormalizationExamples_Normalize_EveryRow_SpeaksItsIdealExceptTheKnownDeviations
+              - NormalizationSubsystem_NumericSpans_RealChunker_KeepsEveryAnnotationInExactlyOneChunk
+
+          - id: SpeechTextEn-Normalization-RomanNumerals
+            title: >-
+              The NormalizationSubsystem shall read a Roman numeral only in a clear context (as a
+              cardinal after a head word or series name such as Chapter, Class or World War, as the
+              word "the" and an ordinal after the name of a ruler, and as its number after a letter
+              and digit identifier), and shall leave a numeral with no clear context, a single
+              letter that stays a letter (Malcolm X, Vitamin C, size XL) and a numeral that is an
+              initial as letters.
+            justification: |
+              "II" is the number two after "World War" and "Henry" and the letters I I in many other
+              places, and a wrong guess changes the meaning of the sentence. Reading only in clear
+              contexts keeps the rule predictable; the head words and names are data lists.
+            children:
+              - SpeechTextEn-Normalization-WordReadings-RomanNumerals
+            tests:
+              - NormalizationSubsystem_GoldenFile_EveryRow_MatchesExpectedSpokenTextSentencesAndAmbiguity
+              - NormalizationExamples_Normalize_EveryRow_SpeaksItsIdealExceptTheKnownDeviations
 
           - id: SpeechTextEn-Normalization-SymbolsAndMarks
             title: >-
-              The NormalizationSubsystem shall give the spoken form of the operator symbols, the
-              copyright, registered, trademark, section and paragraph marks (each spoken as its
-              own word, including when two of them are adjacent), a slash between two
-              plain words (a side that is an initialism, as in missing/KIA, is spelled) and an ampersand between two letters, shall speak an operator only
-              where whitespace or the text edge sets it apart, shall drop invisible
-              formatting characters and standalone bullets as annotated, empty replacements while
-              keeping the joiners that glue emoji sequences, and shall canonicalize a typographic
-              apostrophe inside a clitic, a contraction or a listed leading elision to the ASCII
-              apostrophe while leaving quotation uses unchanged and record the role of each clitic
-              (possessive, is, has, would, had, will, have, are, am, not or us) from the
-              neighboring words only, when the caller asks for it.
+              The NormalizationSubsystem shall give the spoken form of the operator symbols and
+              marks of its symbol table by the context that selects it (between operands, before a
+              number, in prose or in code), shall speak or drop brackets, bullets, emoticons and
+              footnote marks as the catalog decides, shall speak a hyphen as a word only where its
+              rules say so, shall fold look-alike characters to plain ones and shall drop invisible
+              format characters only as explicit annotated edits, never silently.
             justification: |
               A model has no reading for "&" or the copyright sign and would hear a soft hyphen or
               a zero-width space as noise; but the same characters inside markup, paths or code,
               where they are not words, must not be reworded. Dropping a character is the one edit
-              that removes text, so it must be explicit, and the characters that make emoji
-              sequences one symbol must survive. Lexicon lookups and pronunciation rules expect the
-              ASCII apostrophe while a quote mark must stay what it is, and whether "'s" is a
-              possessive or a contraction is decided by the words around it; recording it once here
-              spares every model package its own heuristic, and the hot path that does not need it
-              must not pay for it.
+              that removes text, so it must be explicit and traceable to its rule.
             children:
-              - SpeechTextEn-Normalization-TextNormalizer-SymbolsAndApostrophes
-              - SpeechTextEn-Normalization-TextNormalizer-Spans
-              - SpeechTextEn-Normalization-NormalizationAlignment-Counters
+              - SpeechTextEn-Normalization-DialectReadings-Marks
+              - SpeechTextEn-Normalization-DialectReadings-Hyphens
+              - SpeechTextEn-Normalization-SpanClassifier-Preparation
             tests:
               - NormalizationSubsystem_GoldenFile_EveryRow_MatchesExpectedSpokenTextSentencesAndAmbiguity
-              - NormalizationSubsystem_AlignmentContract_RandomHostileText_SatisfiesAllInvariants
+              - NormalizationExamples_Normalize_EveryRow_SpeaksItsIdealExceptTheKnownDeviations
+              - NormalizationSubsystem_Normalize_CombiningMarksAroundAbbreviations_KeepSpansOnTokenEdges
 
           - id: SpeechTextEn-Normalization-AcronymHandling
             title: >-
-              The NormalizationSubsystem shall speak the initialisms of its lexicon, dotted
-              letter forms, and ampersand initialisms letter by letter, and the plural of a listed
-              or vowel-less initialism as its letters and the clitic 's, and an initialism on either side of
-              a slash between two words (missing/KIA, DOA/POW) as its letters, shall recognize them only
-              in their exact capitalization, shall leave unlisted capitals that read as words and
-              ordinary words unchanged, shall suspend the ambiguous forms and the vowel-less rule
-              inside a sentence written entirely in capitals, shall load its lexicon from a
-              validated table, and shall mark every replacement whose spoken text is a sequence of
-              single capital letters separated by single spaces as spelled, refuse a span marked
-              spelled that is not such a sequence, and decompose an ampersand initialism (AT&T,
-              R&D, Q&A, with or without a possessive tail) into one spelled span per letter group
-              and one "and" span per ampersand with the spoken text unchanged.
+              The NormalizationSubsystem shall speak an acronym or initialism by the entry of its data
+              lists (as a word, letter by letter, or in an established respelling), shall decide an
+              unlisted capital word by a documented fallback test, shall keep an ambiguous capital
+              word a word where the sentence is shouted, shall decompose letter compounds
+              (TCP/IP, AT&T), and shall spell a spelled word as letters that are never taken for
+              words (the letter A is not the article).
             justification: |
-              "US" is the country and "us" is a pronoun, "IT" is a department and "It" is a
-              word, and in an all-capital sentence every word looks like an initialism. A fixed
-              lexicon, exact case, and a guard against shouting text keep the reading of
-              ordinary words unchanged, while a malformed lexicon must fail loudly rather than be
-              half used. The Speech library carries a letter sequence to a backend as a distinct
-              annotation kind that promises letter names, so the decision has to be made once,
-              where the replacement is created, and enforced where the span is accepted; the
-              ampersand of "AT&T" is a word, so keeping it in one spelled span would break that
-              promise.
+              "FBI" is spelled and "NASA" is a word, and only a list can say which; the unknown
+              cases need a stated test so the same word is read the same way. Shouted text is all
+              capitals without being initialisms. A spelled "A" that a backend read as the article
+              would be wrong, so a spelled value is a letter sequence that is marked as such.
             children:
-              - SpeechTextEn-Normalization-AcronymRecognizer-Recognition
-              - SpeechTextEn-Normalization-AcronymRecognizer-Lexicon
-              - SpeechTextEn-Normalization-TextNormalizer-PeriodsAndBreaks
-              - SpeechTextEn-Normalization-TextNormalizer-Spans
-              - SpeechTextEn-Normalization-NormalizationAlignment-SpanValidation
+              - SpeechTextEn-Normalization-WordReadings-Initialisms
             tests:
               - NormalizationSubsystem_GoldenFile_EveryRow_MatchesExpectedSpokenTextSentencesAndAmbiguity
               - NormalizationSubsystem_GoldenFile_Coverage_ContainsEveryLexiconForm
-              - NormalizationSubsystem_AlignmentContract_RandomTextWithOverrides_SatisfiesAllInvariants
+              - NormalizationExamples_Normalize_EveryRow_SpeaksItsIdealExceptTheKnownDeviations
 
-          - id: SpeechTextEn-Normalization-NumberReading
+          - id: SpeechTextEn-Normalization-CliticRoles
             title: >-
-              The NormalizationSubsystem shall give the spoken words of an en-US cardinal number,
-              a number with thousands separators, a signed number, a decimal, an ordinal, a hash
-              number and a number with leading zeros, in lowercase plain words without a digit,
-              hyphen or comma, shall read an ordinal only where its suffix matches its number,
-              shall leave a number with letters mixed in (other than the identifiers and glued
-              letters of the address and identifier requirement), a non-ASCII digit and the other
-              documented unsupported forms unchanged without counting them, shall read a four-digit
-              number from 1000 to 2099 as a year after a year cue, a month, a date context or an
-              era, as a cardinal after a quantity cue (not an approximator such as about or
-              around) or before a unit, a currency or a counted
-              noun, and otherwise by a documented default (a number from 2100 to 2999 is a year in year
-              style only after a year cue with no quantity after it or before an era), shall read the decades 1990s, 90s and
-              1990's (and '90s) as plural decade words, shall read two hyphen-separated numbers as
-              a range only when the pair is plausible (a larger right number, a score of at most three
-              digits each, or a year span in shorthand) and a part number such as 5495-22 as an identifier, a telephone number (a local number, ten digits as 3, 3 and 4, an area code in
-              brackets, a plus sign with a country code) digit by digit with its hyphens and brackets
-              kept between the digit groups, other hyphen-separated digit groups digit by digit with each
-              hyphen spoken as the word dash (a hash glued before them is the word number), period-separated groups
-              as an address or a version with the word dot (three groups of a day, a month and a four-digit year as a date, day first), simple fractions, mixed numbers and the vulgar fraction
-              characters as fractions and an en dash between two numbers as the word to while
-              leaving a slash form that is not a fraction or a date unchanged, shall count as
-              ambiguous, once per reading, a four-digit number read by default as a year or a
-              cardinal (not one that both readings speak alike), a numeric date whose month and day
-              could be exchanged and a fraction that could be a date, shall read a cardinal of at
-              most 15 digits, a decimal of at most 32 fraction digits and a digit run of 16 to 64
-              digits digit by digit while leaving a longer number, a token of more than 128
-              characters, a number of more than eight groups and a number written with other than
-              en-US separators unchanged and counting each as a numeric fallback, shall keep every
-              spoken value within 1,024 characters, and shall give the same spoken words under any
-              current culture.
+              The NormalizationSubsystem shall record, only when the caller asks, the role of each
+              clitic of the text (possessive, is, has, would, had, will, have, are, am, not or us)
+              from its spelling and the words around it, without changing any spoken text and without
+              classifying a token that a user directive handles.
             justification: |
-              A phoneme-driven model cannot pronounce digits. The words follow one fixed
-              convention (no "and", no hyphens: "twenty four") so that a backend needs no number
-              parser, a leading zero marks an identifier that is read digit by digit, and a number
-              the library cannot read safely (a hexadecimal literal, a name before a number such as
-              "mid-1990s", digits of another script) stays as written instead of being guessed. "In 1999" is
-              "nineteen ninety nine" and "about 1500 people" is "one thousand five hundred" (a counted noun after the number makes it a quantity), so the
-              closed, documented cue lists make the reading predictable, and a decade is spoken as a
-              word such as "nineties". "5-10" is a range, "5495-22" is a part number, "555-1234" is read digit by digit as a phone number and
-              "1/2" is "one half", while "24/7" and "10.0.0.1/24" are not fractions. The counts are
-              the evidence a host needs to know how often the normalization guessed, so each default
-              counts once and a clear reading never does. Reading millions of digits aloud or
-              building an unbounded spoken value would stall speech, so every reading has a
-              documented limit, and an oversized number is left as written and counted. A host runs
-              under any culture (Turkish, Arabic, Thai) and the library must say "one thousand" for
-              "1,000" regardless. A golden file of inputs with their expected spoken text pins every
-              reading, and an independent reference implementation checks the cardinals and
-              ordinals exhaustively.
+              Whether "'s" is a possessive or a contraction is decided by the words around it, and
+              recording it once here spares every model package its own heuristic; the hot path that
+              does not need it must not pay for it, and a directive wins over every rule.
             children:
-              - SpeechTextEn-Normalization-NumberVerbalizer-Words
-              - SpeechTextEn-Normalization-NumberVerbalizer-Safety
-              - SpeechTextEn-Normalization-NumericExpressionRecognizer-Numbers
-              - SpeechTextEn-Normalization-NumericExpressionRecognizer-DigitGroups
-              - SpeechTextEn-Normalization-NumericExpressionRecognizer-DottedNumbers
-              - SpeechTextEn-Normalization-NumericExpressionRecognizer-PhoneNumbers
-              - SpeechTextEn-Normalization-NumericExpressionRecognizer-Limits
-              - SpeechTextEn-Normalization-TextNormalizer-Spans
-              - SpeechTextEn-Normalization-TextNormalizer-PeriodsAndBreaks
-              - SpeechTextEn-Normalization-NormalizationAlignment-Counters
+              - SpeechTextEn-Normalization-SentenceBreakPolicy-CliticRoles
             tests:
-              - NormalizationSubsystem_GoldenFile_NumberCases_EveryRow_MatchesExpectedSpokenTextSentencesAndCounts
-              - NormalizationSubsystem_Numbers_NoDigitsInSpokenText_AndOnlyClosedVocabulary
-              - NormalizationSubsystem_Normalize_OneHugeNumericToken_IsLeftAsWrittenAndCounted
-              - NormalizationSubsystem_Normalize_UnderForeignCultures_GivesIdenticalResults
-
-          - id: SpeechTextEn-Normalization-CurrencyReading
-            title: >-
-              The NormalizationSubsystem shall give the spoken words of an amount with a dollar,
-              euro, pound or yen symbol or a USD, EUR, GBP or JPY code, with dollars and cents (or
-              euros, pounds, pence and yen) in singular for exactly one and plural otherwise, with
-              cents only for a symbol-prefixed amount of exactly two fraction digits, with a
-              magnitude word or letter, and shall leave a prefix currency code unchanged, and shall
-              read a percent sign after a number as percent and a unit of its closed,
-              case-sensitive table after a number (glued or after one space) as the unit's full
-              words, singular for exactly one and plural otherwise, consume the abbreviation period
-              of a unit in mid-sentence and keep it at the end of a sentence, and leave a unit that
-              is not in the table unchanged.
-            justification: |
-              "$5.50" is "five dollars and fifty cents" and "$1" is "one dollar"; a model that
-              read the symbol as written would say neither. A suffix code is read per token as a
-              plain amount, which is why it never produces cents, and the prefix code form is
-              left alone because reading it would need a span across a space that a chunk cut
-              could split. "50%" is "fifty percent" and "5 kg" is "five kilograms"; the units that
-              are single letters or ordinary words ("g", "in", a spaced "m") are excluded because they are
-              too ambiguous to read after a number (a glued "10m" is the exception, see the child
-              requirement for the glued meter), the table is case-sensitive so that "MB" and
-              "mb" are not confused, and the period of "ft." must neither be lost at the end of a
-              sentence nor end a sentence in its middle.
-            children:
-              - SpeechTextEn-Normalization-NumericExpressionRecognizer-CurrencyAndUnits
-              - SpeechTextEn-Normalization-NumericExpressionRecognizer-GluedMeter
-              - SpeechTextEn-Normalization-NumericExpressionRecognizer-AttributiveUnits
-              - SpeechTextEn-Normalization-TextNormalizer-PeriodsAndBreaks
-            tests:
-              - NormalizationSubsystem_GoldenFile_NumberCases_EveryRow_MatchesExpectedSpokenTextSentencesAndCounts
-
-          - id: SpeechTextEn-Normalization-TimeReading
-            title: >-
-              The NormalizationSubsystem shall give the spoken words of a clock time written
-              h:mm for an hour from 0 to 23 and minutes from 00 to 59, with an optional glued or
-              separate lower-case meridiem for an hour from 1 to 12, and shall leave an invalid
-              time unchanged, and shall give the spoken words of a numeric date (year first, or month first
-              or day first as the order given by the caller decides when both parts are 12 or below,
-              month first by default, and the only valid order otherwise), read the day and the
-              year next to a month name per token as an ordinal and a year, speak a day written
-              before a month name as "the Nth of" (the month, the year and a source comma as written),
-              give no date reading to
-              a number after the period of a full month name or May (the period ends the sentence),
-              match month names in Title Case only, and request sentence breaks only where a
-              sentence ends around a number, a date or a month or weekday abbreviation.
-            justification: |
-              "5:30pm" is "five thirty" followed by the spelled letters "P M", "5:00" is "five
-              o'clock" and "17:00" is "seventeen hundred". A time that is not valid (an hour above
-              23, minutes above 59, a seconds field) must not be guessed. "12/25/2024" is
-              "December twenty fifth twenty twenty four" and "January 5, 2024" keeps its month name
-              and comma while the day and year are spoken; "15 March 2027" is "the fifteenth of March
-              twenty twenty seven". The tokenizer breaks sentences after
-              "Jan." even in the middle of a date and the period after a number can end a sentence,
-              so the sentence breaks must follow the reading of the date, not the punctuation; the
-              period after "May" or "January" is not consumed by the abbreviation lexicon, so the
-              sentence end there is kept and the number after it is not part of a date.
-            children:
-              - SpeechTextEn-Normalization-NumberVerbalizer-Words
-              - SpeechTextEn-Normalization-NumericExpressionRecognizer-TimesAndDates
-            tests:
-              - NormalizationSubsystem_GoldenFile_NumberCases_EveryRow_MatchesExpectedSpokenTextSentencesAndCounts
-              - NormalizationSubsystem_SentenceBreaks_NumbersAndDates_BreakOnlyWhereTheSentenceEnds
-
-          - id: SpeechTextEn-Normalization-AddressAndIdentifierReading
-            title: >-
-              The NormalizationSubsystem shall give the spoken form of the pieces of a URL (scheme
-              letters and a leading www spelled, the slashes after the scheme dropped), an e-mail
-              address and a bare domain with a known top-level domain (each separator as its own
-              word, the words between them left as written), shall give an identifier of capital
-              letters and digits its letters spelled and its digits read, a name joined to a
-              number by a hyphen its number read, a lower-case prefix before one of those (pre-SCP-035)
-              a word of its own with the hyphen gone, and the number of a hyphenated compound (12-year-old)
-              and a number with a glued capital letter (10K) their number read and the letter spelled,
-              shall leave a file name, a dotted name with an unknown ending and a capital word of
-              four or more letters before digits unchanged, shall try the address rule before the
-              clitic, abbreviation and acronym rules and the identifier rule after the lexicons,
-              and shall keep every one of these spans free of whitespace, colons and digits.
-            justification: |
-              Addresses and identifiers are common in running text and have no reading as written:
-              a model would run "example.com" together or say "A4" as the article and a number.
-              The address rule must come first because "john.smith@example.com" would otherwise be
-              taken for a clitic or an abbreviation, and the identifier rule comes after the
-              lexicons so that a listed entry wins. Each span holds only the piece that is not a
-              word, so the phonemizer still speaks the words of the address and the span survives
-              the chunking of the Speech library. A file name such as "report.pdf" reads correctly
-              as written and must stay.
-            children:
-              - SpeechTextEn-Normalization-WebAddressRecognizer-Pieces
-              - SpeechTextEn-Normalization-WebAddressRecognizer-Boundaries
-              - SpeechTextEn-Normalization-AlphanumericTokenRecognizer-Identifiers
-              - SpeechTextEn-Normalization-AlphanumericTokenRecognizer-HyphenatedNames
-              - SpeechTextEn-Normalization-AlphanumericTokenRecognizer-PrefixedNames
-              - SpeechTextEn-Normalization-NumericExpressionRecognizer-CompoundsAndLetters
-              - SpeechTextEn-Normalization-TextNormalizer-AddressesAndIdentifiers
-            tests:
-              - NormalizationSubsystem_GoldenFile_EveryRow_MatchesExpectedSpokenTextSentencesAndAmbiguity
-              - NormalizationSubsystem_GoldenFile_NumberCases_EveryRow_MatchesExpectedSpokenTextSentencesAndCounts
-              - NormalizationSubsystem_AlignmentContract_RandomNumericText_SatisfiesAllInvariants
-
-          - id: SpeechTextEn-Normalization-RomanNumerals
-            title: >-
-              The NormalizationSubsystem shall speak a canonical Roman numeral from II to XXXIX
-              as its cardinal when a designator noun (class, level, type, phase, chapter, part,
-              volume, act, scene, stage, tier, grade, category, section, book, appendix, article,
-              mark) or World War stands one space before it (up to 99 after Super Bowl), a regnal
-              number as the word "the" and its ordinal when it follows the given name of a ruler or a
-              title and a name (Henry VIII, Elizabeth II, King Zog II), and a short name joined to such a
-              numeral by a hyphen (AR-II) as its spelled letters and the cardinal, and shall leave
-              every other Roman numeral as written: a single letter, a word or initialism that only
-              has numeral letters, a numeral above 39 or in a non-canonical form, and a numeral with no
-              designator, ruler's name or title before it (Rocky II, Apollo XI).
-            justification: |
-              A listener heard "Class III" as three letters and "AR-II" as one made-up word, and
-              "Henry VIII" and "Elizabeth II" as letters (word-probe listening 2026-12-07). A
-              numeral is clearly a number only after a word that numbers a member of a series or
-              names a ruler, while the same letters are words and initialisms elsewhere (MIX, DID, CD,
-              MD, Vitamin C) and a sequel or a person with a numeral is no ruler (Rocky II, Malcolm X),
-              so the rule is limited to the contexts where it cannot be wrong, with closed lists of
-              ruler names and titles, and strict about the numeral itself.
-            children:
-              - SpeechTextEn-Normalization-AlphanumericTokenRecognizer-RomanNumerals
-              - SpeechTextEn-Normalization-TextNormalizer-RomanNumerals
-            tests:
-              - NormalizationSubsystem_GoldenFile_EveryRow_MatchesExpectedSpokenTextSentencesAndAmbiguity
-              - NormalizationSubsystem_GoldenFile_NumberCases_EveryRow_MatchesExpectedSpokenTextSentencesAndCounts
+              - CliticClassifier_Mark_CliticToken_IsClassifiedFromContext
+              - CliticClassifier_Mark_SeveralOrNoClitics_AreMarkedInOrder
+              - NormalizationEngine_Normalize_Clitics_AreClassifiedOnlyWhenRequested
 
           - id: SpeechTextEn-Normalization-TokenDirectives
             title: >-
               The NormalizationSubsystem shall accept, with the tokens of a text, user directives
               that name tokens by index (speak as written, replace with plain words, spell by
               letter name, attach a pronunciation, fix a reading, which leaves the token spoken as
-              written), shall apply a directive to its token before
-              every built-in rule so that it wins over them, shall record a pronunciation as a mark
-              on the exact token that replaces nothing and neither overlaps another mark nor a
-              span, shall leave a token that an earlier multi-token match has consumed to that
-              match and count the directive as ignored, shall count the directives applied and
-              ignored, shall keep the built-in sentence-break decisions for the token of a
-              directive so that the sentence breaks never depend on the directives, shall reject
-              directives that are not strictly ascending or name a token that does not exist, and
-              shall give the same result as a pass without directives when no directive is
-              supplied.
+              written), shall apply a directive to its token before every built-in rule (rule 0) so
+              that it wins over them, shall record a pronunciation as a mark on the exact token that
+              replaces nothing and neither overlaps another mark nor a span, shall leave a token
+              that an earlier multi-piece reading has consumed to that reading and count the
+              directive as ignored, shall count the directives applied and ignored, shall keep the
+              sentence-break decisions of the token's own reading so that the sentence breaks never
+              depend on the directives, shall reject directives that are not strictly ascending or
+              name a token that does not exist, and shall give the same result as a pass without
+              directives when no directive is supplied.
             justification: |
               The override table lives in the analysis, but whether an override can be applied to a
-              token depends on what the built-in rules did with the tokens before it, which only
+              token depends on what the built-in readings did with the pieces before it, which only
               the normalization pass knows; handing it token-indexed directives keeps the
-              subsystem independent of the dictionary, the matching rules and the analyzer. A number with its unit is one construct,
-              so the unit word cannot be overridden on its own, and the count says so.
+              subsystem independent of the dictionary, the matching rules and the analyzer. A number
+              with its unit is one construct, so the unit word cannot be overridden on its own, and
+              the count says so.
             children:
               - SpeechTextEn-Normalization-TextNormalizer-Directives
               - SpeechTextEn-Normalization-NormalizationAlignment-SpanValidation
@@ -412,32 +449,67 @@ sections:
               The subsystem runs on every synthesis request on thread-pool threads. A pasted
               megabyte, or one enormous digit run, must be handled exactly like any other text,
               a stop or dispose waits for the analyzer to return, and one shared instance serves
-              many requests at the same time. That the scan is linear (no look-back over a whole
-              token for every character, no backtracking number scanner), that cancellation is
-              polled periodically and that the normalizer keeps no per-request state are design
-              choices recorded in the normalization subsystem design; the tests assert the outputs
-              and not the time, the polling cadence or the state.
+              many requests at the same time. That the normalizer keeps no per-request state is a
+              design choice recorded in the normalization subsystem design; the tests assert the
+              outputs and not the time, the polling cadence or the state.
             children:
               - SpeechTextEn-Normalization-TextNormalizer-Contract
-              - SpeechTextEn-Normalization-NumericExpressionRecognizer-Limits
+              - SpeechTextEn-Normalization-SpanClassifier-Contract
             tests:
               - NormalizationSubsystem_Normalize_LargeRepetitiveTexts_NormalizeEveryRepetitionAlike
               - NormalizationSubsystem_Normalize_OneHugeToken_NormalizesEverySeparatorAsInAShortToken
               - NormalizationSubsystem_Normalize_ConcurrentRequests_ReturnIdenticalResults
               - EnglishTextAnalyzer_Analyze_CanceledDuringNormalization_ThrowsAndReportsNothing
 
-          - id: SpeechTextEn-Normalization-ExamplesSnapshot
+          - id: SpeechTextEn-Normalization-LinearTime
             title: >-
-              The NormalizationSubsystem shall have its spoken text for every input of the
-              normalization examples corpus recorded in the corpus file, shall fail a test run that
-              finds any recorded reading changed, and shall let that record be rewritten only by an
-              explicit update request, so that a change of the normalizer is reviewed against the
-              corpus's ideal spoken text before the record is renewed.
+              The NormalizationSubsystem shall take time linear in the length of the text, reading
+              the cues of a piece only from a bounded window of the pieces around it, so that a long
+              text, a repetitive text and one huge token cost no more per piece than a short one.
             justification: |
-              The examples corpus (data/normalization-examples/examples.tsv) is the evidence for a
-              rewrite of the normalizer and holds the ideal spoken text of each input next to what
-              the current normalizer speaks. A silent change of a reading would make the recorded
-              gap to the ideal wrong. The snapshot compares only the rendered text; the span
-              contract is verified by SpeechTextEn-Normalization-SpanContract, not by this record.
+              Normalization runs before every synthesis, on text pasted from documents and data. A
+              rule that scanned the whole text for each piece, or a scanner that could backtrack,
+              would let one hostile input stall speech. The tests assert that a long repetitive text
+              is normalized exactly as its repetitions are, which a quadratic or unbounded look-back
+              would make impractical to run.
+            children:
+              - SpeechTextEn-Normalization-CueContext-BoundedWindow
+              - SpeechTextEn-Normalization-SpanClassifier-Shapes
             tests:
-              - NormalizationExamples_Normalize_EveryRow_MatchesTheCurrentColumn
+              - NormalizationSubsystem_Normalize_LargeRepetitiveTexts_NormalizeEveryRepetitionAlike
+              - NormalizationSubsystem_Normalize_OneHugeToken_NormalizesEverySeparatorAsInAShortToken
+              - NormalizationSubsystem_Normalize_OneHugeNumericToken_IsLeftAsWrittenAndCounted
+
+          - id: SpeechTextEn-Normalization-CultureIndependence
+            title: >-
+              The NormalizationSubsystem shall give the same spans, spoken forms and breaks for the
+              same text under every culture of the calling thread, reading only ASCII digits as
+              digits and taking the day and month order of an ambiguous numeric date only from the
+              order its caller supplies.
+            justification: |
+              A server that runs on a machine with another culture must speak the same text the same
+              way, and a number formatted or compared by the current culture would be spoken
+              differently in Turkey or in Germany. The one deliberate culture input is the date
+              order, and the caller resolves it.
+            children:
+              - SpeechTextEn-Normalization-Verbalizers-Limits
+              - SpeechTextEn-Normalization-TextNormalizer-DateOrder
+            tests:
+              - NormalizationSubsystem_Normalize_UnderForeignCultures_GivesIdenticalResults
+
+          - id: SpeechTextEn-Normalization-ExamplesCorpus
+            title: >-
+              The NormalizationSubsystem shall speak the input of every example of the normalization
+              examples corpus as the ideal spoken text recorded for it, except for the examples
+              listed as known deviations with their reasons, and the test shall fail when an example
+              that is not listed deviates and when a listed example no longer deviates, so that a
+              change of the normalizer is held to the labeled corpus.
+            justification: |
+              The corpus (data/normalization-examples/examples.tsv) holds thousands of sentences with
+              the spoken text a careful American reader would say, labeled under the owner's
+              decisions. It is the acceptance evidence of the normalizer: a regression of a reading
+              fails the build, and a known deviation is a committed, reasoned list that cannot go
+              stale. The exact-match rate (the target is 97 percent) is reported by the test.
+            tests:
+              - NormalizationExamples_Normalize_EveryRow_SpeaksItsIdealExceptTheKnownDeviations
+              - NormalizationExamples_Report_EveryRow_IsWrittenOnlyWhenRequested

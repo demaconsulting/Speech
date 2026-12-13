@@ -684,7 +684,7 @@ internal sealed class HeteronymClassifier
     /// <exception cref="InvalidOperationException">The terms do not add up to a candidate's score, which is a defect of this class and not a data condition.</exception>
     /// <remarks>
     ///     <para>
-    ///     Explanations are for diagnosis (a future <c>analyze --explain</c>), not for the speech path: this method allocates
+    ///     Explanations are for diagnosis (<c>speech-cli analyze --explain</c>), not for the speech path: this method allocates
     ///     its result and runs the same scoring code as <see cref="Classify"/> with a sink that records every term, so
     ///     <see cref="Classify"/> itself stays allocation-free. It does not count as a classification for the observer given to
     ///     the constructor. Thread-safe.

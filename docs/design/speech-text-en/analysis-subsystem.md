@@ -22,7 +22,9 @@ HeteronymSubsystem's classifier where a model exists, or fixed by a host overrid
   tab-separated loader and the token lookup, and the internal `OverrideSyntax` grammars
 - **PartOfSpeechAdapter**: the internal seam that isolates the `DemaConsulting.PartOfSpeech` package
 - **AnalysisDiagnostics**: the internal reporter of the counts-only events of a request
-
+- **AnalysisExplanation**: the internal explanation of one analysis (the spans with their idea and rule, the readings
+  with the evidence of each choice) and the collector that gathers it, which `EnglishTextAnalyzer.Explain` returns for
+  `speech-cli analyze --explain`
 The text normalization itself is not part of this subsystem: the analyzer calls the NormalizationSubsystem
 (see *SpeechTextEn NormalizationSubsystem Design*), which is one-way, and the analyzer is what turns its
 decisions into annotations and breaks. The same holds for overrides: this subsystem owns the dictionary and
@@ -36,7 +38,11 @@ and the analyzer is what turns its answer into annotations.
 The subsystem exposes `EnglishTextAnalyzer`, `EnglishTextAnalysis`, `AnalyzedToken`, `AnalyzedNormalization`,
 `EnglishTextAnalyzerOptions`, `TextEnAnnotationSelection`, `TextEnAnnotations`, `PronunciationOverrides`,
 `PronunciationOverrideEntry`, `OverrideAction` and `PronunciationScheme` as its public API; `PartOfSpeechAdapter`,
-`AnalysisDiagnostics` and `OverrideSyntax` are internal. It consumes the Speech library's `ITextAnalyzer`,
+`AnalysisDiagnostics`, `OverrideSyntax`, `AnalysisExplanation` (with `SpanExplanation`, `ReadingExplanation`,
+`ReadingOrigin` and `ExplanationCollector`) and `EnglishTextAnalyzer.Explain` are internal. The library grants
+`InternalsVisibleTo` to `DemaConsulting.Speech.Cli` and `DemaConsulting.Speech.Cli.Tests` (besides its own tests and
+trainer), so the command-line tool reaches the explain API without a widened public API; the public API of the
+subsystem is unchanged. It consumes the Speech library's `ITextAnalyzer`,
 `TextAnalysisResult`, `SegmentAnnotation`, `TextAnalysisConventions` and `ISpeechDiagnostics` (see *Speech
 SynthesisSubsystem Design* and *Speech Diagnostics Design*), the NormalizationSubsystem's `TextNormalizer`,
 `AlignedText` and public `NormalizationKind` and `CliticKind` enumerations (and its internal `TokenDirective` hand-over
@@ -102,6 +108,16 @@ opinion as authoritative. Selecting `PartOfSpeech` or nothing leaves the tokeniz
 `Normalization` reconciles them, and the part-of-speech selection never changes them. Overrides never change a break:
 the reconciled breaks are identical with and without the dictionary, because the normalizer still makes the abbreviation
 rules' break edits for an overridden word (see *Pronunciation Overrides* in the system design).
+
+**Explanation.** `EnglishTextAnalyzer.Explain` is a separate path for diagnosis, never taken by a speech request. It
+runs the same shared core as `Analyze` with one extra argument, an `ExplanationCollector`; `Analyze` and
+`AnalyzeDetailed` pass none, so a speech request pays only for null-checked collector calls in the core (the call that
+hands over the normalization result and the three calls of the reading pass, each skipped when the collector is null).
+With a collector, the reading pass also records, for every heteronym word it decides, the reading and how it was
+fixed (an override, a form with one candidate, or a classification, for which the classifier's own explanation of the
+same decision is recorded: the runner-up, the margin and the terms that made it). `Build` then copies the normalization
+spans, the sentence breaks and the readings into the immutable `AnalysisExplanation`. The public API of the subsystem
+and every annotation and break an analysis returns are unchanged. See *AnalysisExplanation Design*.
 
 **Unit collaboration.** `EnglishTextAnalyzerOptions` configures the analyzer (including the dictionary);
 `TextEnAnnotations` supplies the kind strings the analyzer stamps on each annotation and the readers a backend

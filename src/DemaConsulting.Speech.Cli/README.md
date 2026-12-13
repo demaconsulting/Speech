@@ -37,6 +37,7 @@ runtime, and local model store are all in a healthy state on the current machine
 | `speak --tts-model <id>` | Synthesize text to a device or WAV file - see [Flags](#speak-flags) below |
 | `recognize --stt-model <id>` | Recognize speech from a WAV file or the microphone - see [Flags](#recognize-flags) |
 | `ask --tts-model <id> --stt-model <id>` | Speak a prompt, then listen for the reply - see [Flags](#ask-flags) |
+| `analyze` | Show how the English text analyzer speaks a text, and with `--explain` why - see [Flags](#analyze-flags) |
 
 An installed model is never replaced by a plain `download`. A Kokoro installation made from the earlier bundle
 `kokoro-en-v1.0-int8-b1` keeps working but keeps its old model graph, which lacks the tail fix for very short lines.
@@ -143,6 +144,21 @@ defaults as `recognize --mic`), or
 and `--output-text <path>` writes the recognized reply to a file instead of stdout. `ask` has no
 `--output-audio`, `--input`, `--interim`, `--final-only`, or `--no-tags` equivalent - it always
 uses a real playback device and a real capture device to hold one conversational turn.
+
+### `analyze` flags
+
+`analyze` runs the English text analyzer over a text (from `--text <string>`, `--file <path>`, or piped
+stdin, resolved the same way as `speak`) and prints the spoken text: the text with every abbreviation, number,
+symbol and date replaced by the words that are said. It needs no model, no network and no audio device.
+`--explain` adds a `Normalizations` section (one line per replaced span with the idea of the normalizer
+and the decision-table rule that produced it) and a `Readings` section (for each heteronym word, such as
+`record`, the chosen reading, its confidence, the runner-up and the terms that made the margin); a section with no
+entry prints `(none)`. `--culture <name>` (for example `en-GB`) sets the culture whose date order reads an ambiguous
+numeric date such as `07/12/2026`; without it the current culture decides.
+
+```bash
+speech-cli analyze --text "Dr. Smith will record the record on 07/12/2026." --explain
+```
 
 ## Examples
 

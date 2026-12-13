@@ -163,6 +163,8 @@ includes:
   - docs/reqstream/speech-cli/conversation-command-subsystem/ask-command.yaml
   - docs/reqstream/speech-cli/conversation-command-subsystem/audio-device-factory-capture-device-source.yaml
   - docs/reqstream/speech-cli/conversation-command-subsystem/i-cli-capture-device-source.yaml
+  - docs/reqstream/speech-cli/analysis-command-subsystem.yaml
+  - docs/reqstream/speech-cli/analysis-command-subsystem/analyze-command.yaml
   - docs/reqstream/speech-onnx.yaml
   - docs/reqstream/speech-onnx/onnx-runtime-subsystem.yaml
   - docs/reqstream/speech-onnx/onnx-runtime-subsystem/onnx-execution-provider-selector.yaml
@@ -213,6 +215,7 @@ includes:
   - docs/reqstream/speech-text-en/analysis-subsystem/text-en-annotations.yaml
   - docs/reqstream/speech-text-en/analysis-subsystem/part-of-speech-adapter.yaml
   - docs/reqstream/speech-text-en/analysis-subsystem/analysis-diagnostics.yaml
+  - docs/reqstream/speech-text-en/analysis-subsystem/analysis-explanation.yaml
   - docs/reqstream/speech-text-en/heteronym-subsystem.yaml
   - docs/reqstream/speech-text-en/heteronym-subsystem/reading-inventory.yaml
   - docs/reqstream/speech-text-en/heteronym-subsystem/heteronym-feature-extractor.yaml
@@ -222,12 +225,16 @@ includes:
   - docs/reqstream/speech-text-en/normalization-subsystem.yaml
   - docs/reqstream/speech-text-en/normalization-subsystem/normalization-alignment.yaml
   - docs/reqstream/speech-text-en/normalization-subsystem/text-normalizer.yaml
-  - docs/reqstream/speech-text-en/normalization-subsystem/numeric-expression-recognizer.yaml
-  - docs/reqstream/speech-text-en/normalization-subsystem/number-verbalizer.yaml
-  - docs/reqstream/speech-text-en/normalization-subsystem/abbreviation-resolver.yaml
-  - docs/reqstream/speech-text-en/normalization-subsystem/acronym-recognizer.yaml
-  - docs/reqstream/speech-text-en/normalization-subsystem/web-address-recognizer.yaml
-  - docs/reqstream/speech-text-en/normalization-subsystem/alphanumeric-token-recognizer.yaml
+  - docs/reqstream/speech-text-en/normalization-subsystem/span-classifier.yaml
+  - docs/reqstream/speech-text-en/normalization-subsystem/cue-context.yaml
+  - docs/reqstream/speech-text-en/normalization-subsystem/decision-table.yaml
+  - docs/reqstream/speech-text-en/normalization-subsystem/numeric-readings.yaml
+  - docs/reqstream/speech-text-en/normalization-subsystem/technical-readings.yaml
+  - docs/reqstream/speech-text-en/normalization-subsystem/word-readings.yaml
+  - docs/reqstream/speech-text-en/normalization-subsystem/dialect-readings.yaml
+  - docs/reqstream/speech-text-en/normalization-subsystem/verbalizers.yaml
+  - docs/reqstream/speech-text-en/normalization-subsystem/normalization-data.yaml
+  - docs/reqstream/speech-text-en/normalization-subsystem/sentence-break-policy.yaml
   - docs/reqstream/speech-text-en/training-data-subsystem.yaml
   - docs/reqstream/speech-text-en/training-data-subsystem/tsv-table.yaml
   - docs/reqstream/speech-text-en/training-data-subsystem/text-en-data-set.yaml

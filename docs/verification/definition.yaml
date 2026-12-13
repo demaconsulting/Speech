@@ -133,6 +133,8 @@ input-files:
   - docs/verification/speech-cli/conversation-command-subsystem/ask-command.md
   - docs/verification/speech-cli/conversation-command-subsystem/audio-device-factory-capture-device-source.md
   - docs/verification/speech-cli/conversation-command-subsystem/i-cli-capture-device-source.md
+  - docs/verification/speech-cli/analysis-command-subsystem.md
+  - docs/verification/speech-cli/analysis-command-subsystem/analyze-command.md
   - docs/verification/speech-cli/device-commands-subsystem.md
   - docs/verification/speech-cli/device-commands-subsystem/devices-test-command.md
   - docs/verification/speech-cli/device-commands-subsystem/doctor-command.md
@@ -207,6 +209,7 @@ input-files:
   - docs/verification/speech-text-en/analysis-subsystem/text-en-annotations.md
   - docs/verification/speech-text-en/analysis-subsystem/part-of-speech-adapter.md
   - docs/verification/speech-text-en/analysis-subsystem/analysis-diagnostics.md
+  - docs/verification/speech-text-en/analysis-subsystem/analysis-explanation.md
   - docs/verification/speech-text-en/heteronym-subsystem.md
   - docs/verification/speech-text-en/heteronym-subsystem/reading-inventory.md
   - docs/verification/speech-text-en/heteronym-subsystem/heteronym-feature-extractor.md
@@ -216,12 +219,16 @@ input-files:
   - docs/verification/speech-text-en/normalization-subsystem.md
   - docs/verification/speech-text-en/normalization-subsystem/normalization-alignment.md
   - docs/verification/speech-text-en/normalization-subsystem/text-normalizer.md
-  - docs/verification/speech-text-en/normalization-subsystem/numeric-expression-recognizer.md
-  - docs/verification/speech-text-en/normalization-subsystem/number-verbalizer.md
-  - docs/verification/speech-text-en/normalization-subsystem/abbreviation-resolver.md
-  - docs/verification/speech-text-en/normalization-subsystem/acronym-recognizer.md
-  - docs/verification/speech-text-en/normalization-subsystem/web-address-recognizer.md
-  - docs/verification/speech-text-en/normalization-subsystem/alphanumeric-token-recognizer.md
+  - docs/verification/speech-text-en/normalization-subsystem/span-classifier.md
+  - docs/verification/speech-text-en/normalization-subsystem/cue-context.md
+  - docs/verification/speech-text-en/normalization-subsystem/decision-table.md
+  - docs/verification/speech-text-en/normalization-subsystem/numeric-readings.md
+  - docs/verification/speech-text-en/normalization-subsystem/technical-readings.md
+  - docs/verification/speech-text-en/normalization-subsystem/word-readings.md
+  - docs/verification/speech-text-en/normalization-subsystem/dialect-readings.md
+  - docs/verification/speech-text-en/normalization-subsystem/verbalizers.md
+  - docs/verification/speech-text-en/normalization-subsystem/normalization-data.md
+  - docs/verification/speech-text-en/normalization-subsystem/sentence-break-policy.md
   - docs/verification/speech-text-en/training-data-subsystem.md
   - docs/verification/speech-text-en/training-data-subsystem/tsv-table.md
   - docs/verification/speech-text-en/training-data-subsystem/text-en-data-set.md

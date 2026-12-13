@@ -17,9 +17,9 @@ of this design (see the introduction); only the constraints that packaging place
 noted under Platform Support.
 
 SpeechCli provides the process entry point, global-option and subcommand dispatch, and
-self-validation, plus five command subsystems that implement all
-thirteen subcommands: `list-models`, `model-info`, `download`, `uninstall`, `clean`, `list-voices`,
-`voices`, `list-devices`, `devices`, `doctor`, `speak`, `recognize`, and `ask`. Each subsystem is
+self-validation, plus six command subsystems that implement all
+fourteen subcommands: `list-models`, `model-info`, `download`, `uninstall`, `clean`, `list-voices`,
+`voices`, `list-devices`, `devices`, `doctor`, `speak`, `recognize`, `ask`, and `analyze`. Each subsystem is
 described in its own section below.
 
 ### Global Options and Subcommand Dispatch
@@ -140,14 +140,24 @@ It adds the CLI-owned `ICliCaptureDeviceSource` seam for microphone resolution, 
 `DeviceCommandsSubsystem`'s `DevicesTestCommand.ResolveDeviceSelectionOrThrow` for device
 selection. See *SpeechCli ConversationCommandSubsystem Design* for its full design.
 
+### AnalysisCommandSubsystem
+
+**AnalysisCommandSubsystem** covers the one text-analysis subcommand - `analyze` - which shows how the English text
+analyzer speaks a text and, with `--explain`, which idea and rule of the normalizer produced each spoken form and why
+each heteronym word has its reading. It needs no model, no network and no audio device, so it uses no
+`ICliModelCatalog` member and has no seam of its own. It reaches the Text.En library's internal explain API through the
+library's `InternalsVisibleTo` grant to `DemaConsulting.Speech.Cli`, for which the tool has a project reference to
+`DemaConsulting.Speech.Text.En`; the libraries' public API is unchanged. See *SpeechCli AnalysisCommandSubsystem
+Design* for its full design.
+
 ### Subcommand Dispatch Table
 
 `CommandDispatch` defines the fixed, ordered set of subcommands SpeechCli recognizes: `list-models`, `model-info`,
 `download`, `uninstall`, `clean`, `list-voices`, `voices`, `list-devices`, `devices`, `doctor`, `speak`, `recognize`,
-and `ask`. Each entry pairs the subcommand's canonical name with a one-line usage summary (shown by `--help`) and a
-handler delegate. All thirteen subcommands' handlers are the real `ModelCommandsSubsystem`/`DeviceCommandsSubsystem`/
-`SynthesisCommandSubsystem`/`RecognitionCommandSubsystem`/`ConversationCommandSubsystem` implementations described
-above.
+`ask`, and `analyze`. Each entry pairs the subcommand's canonical name with a one-line usage summary (shown by `--help`)
+and a handler delegate. All fourteen subcommands' handlers are the real `ModelCommandsSubsystem`/
+`DeviceCommandsSubsystem`/`SynthesisCommandSubsystem`/`RecognitionCommandSubsystem`/`ConversationCommandSubsystem`/
+`AnalysisCommandSubsystem` implementations described above.
 
 ## External Interfaces
 
@@ -169,12 +179,15 @@ consumes.
 | `ISpeechSynthesizerEngine`/`ISynthesisSession` (`speak`) | Outbound | Method call | Real I/O; graceful fallback |
 | `ISpeechRecognizerEngine`/`IRecognitionSession` (`recognize`) | Outbound | Method call | Real I/O; graceful fallback |
 | Synthesis/recognition engines, capture and playback devices (`ask`) | Outbound | Method call | Speaks, then listens |
+| `EnglishTextAnalyzer` explanation (`analyze`) | Outbound | Method call | In-process; no model, network or device |
 | Voice-pack download (`voices install`) | Outbound | Download via the seam | Honors `--mirror-*`, `--no-emotions` |
 | `--file`, `--output-audio`, `--output-text`, `--voices-dir` | In/Out | Files and folders | Text in, WAV/text out |
 
 ## Dependencies
 
-SpeechCli has these project dependencies - the Speech library, and the model-package libraries whose
+SpeechCli has these project dependencies - the Speech library, the English text library `DemaConsulting.Speech.Text.En`
+(used only by `analyze`, through the library's `InternalsVisibleTo` grant to the tool and its test project), and the
+model-package libraries whose
 registration extension methods (`AddKokoroModels()`, `AddPiperModels()`, `AddNemotronSttModels()`,
 `AddChatterboxTurboModels()`) populate the catalog the CLI composes (see the model-package designs) - and the
 following NuGet dependencies:
@@ -245,7 +258,9 @@ directory.
 
 - **No new library API**: SpeechCli adds no public API to the Speech library and uses no
   internal access to it; the self-test's `AudioDeviceFactory` and `SpeechModelStore` usages are
-  both already-public library entry points
+  both already-public library entry points. The one internal access is the Text.En library's explain API, which
+  `analyze` reaches through an `InternalsVisibleTo` grant of Text.En to `DemaConsulting.Speech.Cli` (and its test
+  project) so that the public API of Text.En is not widened for a diagnostic command
 - **No general-purpose argument-parsing library**: The hand-rolled `Context` option parser
   pattern is a deliberate choice over `System.CommandLine` for this tool, extended (rather than
   replaced) to add subcommand dispatch on top of the template's existing global-option handling

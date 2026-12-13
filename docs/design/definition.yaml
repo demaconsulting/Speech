@@ -136,6 +136,8 @@ input-files:
   - docs/design/speech-cli/conversation-command-subsystem/ask-command.md
   - docs/design/speech-cli/conversation-command-subsystem/audio-device-factory-capture-device-source.md
   - docs/design/speech-cli/conversation-command-subsystem/i-cli-capture-device-source.md
+  - docs/design/speech-cli/analysis-command-subsystem.md
+  - docs/design/speech-cli/analysis-command-subsystem/analyze-command.md
   - docs/design/speech-cli/device-commands-subsystem.md
   - docs/design/speech-cli/device-commands-subsystem/devices-test-command.md
   - docs/design/speech-cli/device-commands-subsystem/doctor-command.md
@@ -210,6 +212,7 @@ input-files:
   - docs/design/speech-text-en/analysis-subsystem/text-en-annotations.md
   - docs/design/speech-text-en/analysis-subsystem/part-of-speech-adapter.md
   - docs/design/speech-text-en/analysis-subsystem/analysis-diagnostics.md
+  - docs/design/speech-text-en/analysis-subsystem/analysis-explanation.md
   - docs/design/speech-text-en/heteronym-subsystem.md
   - docs/design/speech-text-en/heteronym-subsystem/reading-inventory.md
   - docs/design/speech-text-en/heteronym-subsystem/heteronym-feature-extractor.md
@@ -219,12 +222,16 @@ input-files:
   - docs/design/speech-text-en/normalization-subsystem.md
   - docs/design/speech-text-en/normalization-subsystem/normalization-alignment.md
   - docs/design/speech-text-en/normalization-subsystem/text-normalizer.md
-  - docs/design/speech-text-en/normalization-subsystem/numeric-expression-recognizer.md
-  - docs/design/speech-text-en/normalization-subsystem/number-verbalizer.md
-  - docs/design/speech-text-en/normalization-subsystem/abbreviation-resolver.md
-  - docs/design/speech-text-en/normalization-subsystem/acronym-recognizer.md
-  - docs/design/speech-text-en/normalization-subsystem/web-address-recognizer.md
-  - docs/design/speech-text-en/normalization-subsystem/alphanumeric-token-recognizer.md
+  - docs/design/speech-text-en/normalization-subsystem/span-classifier.md
+  - docs/design/speech-text-en/normalization-subsystem/cue-context.md
+  - docs/design/speech-text-en/normalization-subsystem/decision-table.md
+  - docs/design/speech-text-en/normalization-subsystem/numeric-readings.md
+  - docs/design/speech-text-en/normalization-subsystem/technical-readings.md
+  - docs/design/speech-text-en/normalization-subsystem/word-readings.md
+  - docs/design/speech-text-en/normalization-subsystem/dialect-readings.md
+  - docs/design/speech-text-en/normalization-subsystem/verbalizers.md
+  - docs/design/speech-text-en/normalization-subsystem/normalization-data.md
+  - docs/design/speech-text-en/normalization-subsystem/sentence-break-policy.md
   - docs/design/speech-text-en/training-data-subsystem.md
   - docs/design/speech-text-en/training-data-subsystem/tsv-table.md
   - docs/design/speech-text-en/training-data-subsystem/text-en-data-set.md

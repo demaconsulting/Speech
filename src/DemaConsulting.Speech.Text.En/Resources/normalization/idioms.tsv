@@ -1,0 +1,70 @@
+# Fixed idioms, service codes, aircraft, teams and names for the English normalizer (embedded resource, list L-17).
+#
+# Written from scratch by DEMA Consulting and released under the MIT license of this package.
+#
+# Format: UTF-8, LF, tab-separated. A line that is empty or starts with '# ' is ignored; the first other line is the header.
+# Columns:
+#   form    the reading's written form, case-sensitive, unique; one token, or several tokens separated by single spaces
+#   spoken  what is said (the reading that the rules cannot derive)
+#   kind    idiom     a number idiom (24/7, 50/50, 4x4, Catch-22)
+#           service   a service or toll-free code (911, 1-800)
+#           aircraft  an aircraft model (747, A380)
+#           team      a team name (76ers, 49ers)
+#           event     the name of an event (9/11)
+#           name      any other name that has a fixed reading (Y2K, 401k)
+# A listed form is read before the number rules. Whether a bare number such as 911 or 747 is a name is decided by the cues of
+# the decision table (T-01.1); the table only supplies the reading. A form here must not also be a K name in name-tokens.tsv.
+form	spoken	kind
+24/7	twenty four seven	idiom
+24/7/365	twenty four seven three sixty five	idiom
+24x7	twenty four seven	idiom
+50/50	fifty fifty	idiom
+4x4	four by four	idiom
+2x4	two by four	idiom
+10-4	ten four	idiom
+Catch-22	Catch twenty two	idiom
+7-Eleven	seven Eleven	idiom
+R2-D2	R two D two	idiom
+WI-FI	WI-FI	idiom
+Fahrenheit 451	Fahrenheit four fifty one	idiom
+9/11	nine eleven	event
+911	nine one one	service
+211	two one one	service
+311	three one one	service
+411	four one one	service
+511	five one one	service
+611	six one one	service
+811	eight one one	service
+988	nine eight eight	service
+1-800	one eight hundred	service
+0800	oh eight hundred	service
+707	seven oh seven	aircraft
+717	seven seventeen	aircraft
+727	seven twenty seven	aircraft
+737	seven thirty seven	aircraft
+747	seven forty seven	aircraft
+757	seven fifty seven	aircraft
+767	seven sixty seven	aircraft
+777	seven seventy seven	aircraft
+787	seven eighty seven	aircraft
+737-700	seven thirty seven dash seven hundred	aircraft
+737-800	seven thirty seven dash eight hundred	aircraft
+737-900	seven thirty seven dash nine hundred	aircraft
+747-400	seven forty seven dash four hundred	aircraft
+747-8	seven forty seven dash eight	aircraft
+777-300	seven seventy seven dash three hundred	aircraft
+A220	A two twenty	aircraft
+A320	A three twenty	aircraft
+A330	A three thirty	aircraft
+A340	A three forty	aircraft
+A350	A three fifty	aircraft
+A380	A three eighty	aircraft
+B-52	B fifty two	aircraft
+F-16	F sixteen	aircraft
+F-35	F thirty five	aircraft
+76ers	seventy sixers	team
+49ers	forty niners	team
+401k	four oh one K	name
+401K	four oh one K	name
+403b	four oh three B	name
+Y2K	Y two K	name

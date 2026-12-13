@@ -86,6 +86,7 @@
     <ProjectReference Include="..\DemaConsulting.Speech.Onnx.Kokoro\DemaConsulting.Speech.Onnx.Kokoro.csproj" />
     <ProjectReference Include="..\DemaConsulting.Speech.Onnx.Piper\DemaConsulting.Speech.Onnx.Piper.csproj" />
     <ProjectReference Include="..\DemaConsulting.Speech.Onnx.NemotronStt\DemaConsulting.Speech.Onnx.NemotronStt.csproj" />
+    <ProjectReference Include="..\DemaConsulting.Speech.Text.En\DemaConsulting.Speech.Text.En.csproj" />
   </ItemGroup>
 
   <ItemGroup>

@@ -14,24 +14,41 @@ and no normalization.
 ## Text Normalization
 
 The normalization of `DemaConsulting.Speech.Text.En` annotates only what is spoken differently from how it is written.
-Each annotation names a span of the text and the words to say instead (`en.norm`) or the letters to spell (`en.spell`):
+Each annotation names a span of the text and the words to say instead (`en.norm`) or the letters to spell (`en.spell`).
+It follows a short pipeline with one decision point:
+
+1. **Prepare**: look-alike characters (full-width digits, other scripts' digits) are folded to plain ones and invisible
+   characters are found, without moving any offset.
+2. **Classify**: the text is cut into pieces and each piece gets a shape from its characters alone (a digit group,
+   dotted, dashed or slashed numbers, a capitalized word, an address, a path), never a meaning.
+3. **Cues**: the words around a piece (a year cue, a counted noun, an identifier cue, a unit) are read from a small
+   window of neighbors and from curated word lists.
+4. **Decide**: one ordered decision table picks the reading; the first rule that matches wins and the last rule of each
+   group is the default. Every spoken replacement records the idea and the rule that produced it.
+5. **Speak**: shared verbalizers build the words (cardinals, the one zero rule for digits, years, ordinals, decimals,
+   fractions, money, units, letters, separators), and the spans are emitted so that no span crosses white space or a
+   clause mark, which keeps each annotation inside one chunk.
+
+The families it reads include:
 
 - **Abbreviations and symbols**: `Dr.` is `Doctor`, `St.` is `Saint` or `Street` from the words around it, `&` is `and`.
-- **Initialisms**: `FBI` is spelled `F B I`, from a reviewed table of initialisms; acronyms that are said as words
+- **Initialisms**: `FBI` is spelled `F B I`, from a reviewed list of initialisms; acronyms that are said as words
   (`NASA`) are left as written.
 - **Numbers in US English**: cardinals, decimals, ordinals, percentages, fractions, years and decades, currency
-  (`$5.50`), a closed list of units (`5 kg`, `72°F`), dimensions, clock times, dates, ranges, phone numbers, the number
-  of a hyphenated compound (`12-year-old`) and a number with a glued capital (`10K`, `3D`).
-- **Web addresses**: URLs, e-mail addresses and bare domains are spoken with their separators as words.
-- **Roman numerals**: after a designator (`Class III`, `World War II`, `Super Bowl LVIII`) a cardinal, and a regnal
-  number after the name of a ruler (`Henry VIII` is `Henry the eighth`); a closed list of names, so a sequel or a person
-  with a numeral (`Rocky II`, `Malcolm X`) is left as written.
+  (`$5.50`), a list of units (`5 kg`, `72°F`), clock times, dates, ranges and scores.
+- **Technical text**: web addresses, e-mail addresses, paths, versions, IP addresses, phone numbers and identifiers are
+  spoken with their separators as words.
+- **Roman numerals**: after a head word (`Class III`, `World War II`) a cardinal, and a regnal number after the name of
+  a ruler (`Henry VIII` is `Henry the eighth`); with no clear context a numeral is left as letters.
 - **Identifiers**: letter and digit identifiers (`A4`, `MP3`) and names joined to a number (`COVID-19`).
-- **Host overrides**: a host can supply a pronunciation override dictionary for words the built-in rules get wrong.
+- **Host overrides**: a host can supply a pronunciation override dictionary for words the built-in rules get wrong; an
+  override is rule 0 and wins over every other rule.
 
-The rules are deterministic code and two small embedded tables (abbreviations and acronyms). Normalization uses the
-tokens alone; it does not need the part-of-speech tagger. The complete list, with the limitations, is in the text
-analysis chapter of the user guide.
+The specification of the readings is a catalog of ideas and decisions kept in the repository
+(`data/normalization-examples/IDEAS.md` and `CONVENTIONS.md`), and the labeled corpus next to it is the acceptance test.
+The word lists (acronyms, abbreviations, units, currencies, cue words and others) are embedded data tables, so a new
+entry is a data edit and needs no code change. Normalization uses the tokens alone; it does not need the part-of-speech
+tagger. The complete list, with the limitations, is in the text analysis chapter of the user guide.
 
 ## The Heteronym Classifier
 

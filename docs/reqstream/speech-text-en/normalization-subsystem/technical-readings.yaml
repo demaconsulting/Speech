@@ -1,0 +1,59 @@
+---
+# Software Unit Requirements for TechnicalReadings
+#
+# These requirements describe the design-level behavior of the TechnicalReadings unit, decomposing the parent
+# SpeechTextEn NormalizationSubsystem requirements. The unit builds the words of technical digit groups: identifiers,
+# versions, IP addresses and phone numbers. Each requirement states one observable behavior.
+#
+# Covered by
+# test/DemaConsulting.Speech.Text.En.Tests/NormalizationSubsystem/TechnicalReadingsTests.cs,
+# test/DemaConsulting.Speech.Text.En.Tests/NormalizationSubsystem/DecisionTableTests.cs and
+# test/DemaConsulting.Speech.Text.En.Tests/NormalizationSubsystem/NumericGroupsTests.cs.
+
+sections:
+  - title: SpeechTextEn Requirements
+    sections:
+      - title: NormalizationSubsystem Requirements
+        sections:
+          - title: TechnicalReadings Requirements
+            requirements:
+              - id: SpeechTextEn-Normalization-TechnicalReadings-Identifiers
+                title: >-
+                  The TechnicalReadings unit shall read the digits of an identifier one by one with a spoken zero
+                  rule, in chunks that bound each step so that a token of any length loses no digit, shall read
+                  three or more digits by the identifier rules (a digit and a pair, N hundred or N thousand, pairs
+                  or digit by digit), shall read the groups of a dashed identifier by their length with the word
+                  dash between them and the groups of a familiar pattern with pauses, and shall recognize an ISBN
+                  and the shape of digit groups.
+                justification: |
+                  A listener copies an identifier digit by digit, so a room, a part or a card number has to be said
+                  in a way that can be written down: a number read as a cardinal hides the digits, and a long
+                  number read in one piece is easy to lose. A token can be arbitrarily long, so every step has to be
+                  bounded. Familiar patterns such as a social security number are said with the pauses people use,
+                  and the shape of the groups is what tells such a pattern from an unknown one.
+                tests:
+                  - TechnicalReadings_SpellDigits_MoreThan64Digits_ReadsEveryDigit
+                  - DecisionTable_IdentifierDigits_ThreeOrMoreDigits_FollowsTheT02Rules
+                  - TechnicalReadings_DashedGroupsAndPausedGroups_ReadTheGroups
+                  - TechnicalReadings_IsIsbnAndShapeOf_DigitGroups_AreRecognized
+
+              - id: SpeechTextEn-Normalization-TechnicalReadings-VersionsAddressesPhones
+                title: >-
+                  The TechnicalReadings unit shall read the groups of a version by their length, the octets of an
+                  IP address with the word dot, and a phone number by the lengths of its groups with a pause after
+                  each group, a spoken plus, a listed service code as listed and a single leading zero as oh, shall
+                  read a phone number written as several pieces as one reading with one span for each
+                  whitespace-free chunk, and shall reject digits that are not a phone number.
+                justification: |
+                  Version numbers, addresses and phone numbers are read aloud by people in a fixed way that a
+                  cardinal would destroy: 1.10 is not 1.1, 192.168.0.1 is said octet by octet and a phone number is
+                  said in groups with pauses. A number written with spaces spans several pieces, and a span must
+                  never hold white space, so the pauses fall at the ends of the chunks. A reading that took any
+                  short run of digits for a phone number would mispronounce ordinary numbers, so its shape is
+                  strict.
+                tests:
+                  - TechnicalReadings_Version_Groups_AreReadByTheirLength
+                  - TechnicalReadings_IpAddress_Octets_AreReadAtTheirShortestReading
+                  - TechnicalReadings_IsPhoneShape_Groups_AreAPhoneByTheirLengths
+                  - TechnicalReadings_Phone_Groups_AreReadWithPauses
+                  - TechnicalReadings_TryPhone_SeveralPieces_ReadsOneSpanPerChunk

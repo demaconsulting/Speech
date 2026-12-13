@@ -1,0 +1,64 @@
+---
+# Software Unit Requirements for NumericReadings
+#
+# These requirements describe the design-level behavior of the NumericReadings unit, decomposing the parent SpeechTextEn
+# NormalizationSubsystem requirements. The unit builds the words and spans of the numeric readings the decision table
+# picks: times, values, ranges, fractions, money, magnitudes, durations, powers, plurals and amounts. Each requirement
+# states one observable behavior.
+#
+# Covered by
+# test/DemaConsulting.Speech.Text.En.Tests/NormalizationSubsystem/NumericReadingsTests.cs and
+# test/DemaConsulting.Speech.Text.En.Tests/NormalizationSubsystem/NumericGroupsTests.cs.
+
+sections:
+  - title: SpeechTextEn Requirements
+    sections:
+      - title: NormalizationSubsystem Requirements
+        sections:
+          - title: NumericReadings Requirements
+            requirements:
+              - id: SpeechTextEn-Normalization-NumericReadings-Values
+                title: >-
+                  The NumericReadings unit shall speak a military time only for an hour of 0 to 24 and a minute of 0
+                  to 59 and a clock time with oh, o'clock, hundred and midnight, shall speak a whole number as a
+                  cardinal and digit by digit with a leading zero or beyond 15 digits, shall speak a decimal with
+                  every zero of its fraction, shall decide a pair of numbers to be a range by its endpoints and
+                  speak it with its connector, and shall speak single digits joined by dashes as a list.
+                justification: |
+                  The same digits are said differently as a time, an amount and a code, and a listener acts on what
+                  is said, so each reading has to follow one stated rule. Dropping the zero of 1.0 or 0.05 changes
+                  the number, a time with an hour of 25 is not a time, and a number too long for a cardinal must
+                  still be said, digit by digit, instead of being mispronounced or lost. A pair such as 9-5 or
+                  1995-97 is a range only when its endpoints allow it, otherwise it would be spoken as a range
+                  where it is an identifier.
+                tests:
+                  - NumericReadings_IsMilitaryTime_FourDigits_NeedsAValidHourAndMinute
+                  - NumericReadings_MilitaryTime_FourDigits_ReadsHourAndMinute
+                  - NumericReadings_ClockTime_HourAndMinute_ReadsThemAsNumbers
+                  - NumericReadings_ClockAndDuration_SpeakTimesAndCountedUnits
+                  - NumericReadings_Value_Digits_AreACardinalOrDigitByDigit
+                  - NumericReadings_Decimal_WholeAndFraction_ReadsPointAndTheDigits
+                  - NumericReadings_IsRange_Endpoints_DecideTheRange
+                  - NumericReadings_NumberPair_TwoGroups_ReadsThemWithTheConnector
+                  - NumericReadings_NumberList_SingleDigits_AreSeparatedByCommas
+
+              - id: SpeechTextEn-Normalization-NumericReadings-Quantities
+                title: >-
+                  The NumericReadings unit shall speak a fraction by the name of its denominator or with "over",
+                  money as whole and minor units with the currency name, a number with a magnitude, a duration as
+                  counted units without the zero ones, a power or scientific notation, a plural number and an
+                  amount with thousands separators as written, and shall split the words of an amount and its
+                  currency code over the pieces that hold them.
+                justification: |
+                  Quantities carry a unit or a scale that changes what the digits mean: 3/4 is three quarters and
+                  22/7 is twenty two over seven, 10K is ten thousand, and 1990s is nineteen nineties. Saying them
+                  as bare digits would give a wrong amount, and money needs its currency name and minor unit to be
+                  understood. Each span must stay inside one piece, so a number and its currency code in two
+                  pieces are two spans and the pause of the speech chunker can never fall inside one.
+                tests:
+                  - NumericReadings_Fraction_NamesTheDenominatorOrSaysOver
+                  - NumericReadings_Money_SpeaksTheAmountAndTheCurrency
+                  - NumericReadings_Magnitude_SpeaksTheNumberAndTheMagnitude
+                  - NumericReadings_ClockAndDuration_SpeakTimesAndCountedUnits
+                  - NumericReadings_PowersPluralsAndAmounts_SpeakNumbersAsWritten
+                  - NumericGroups_Decide_DecimalBeforeCurrencyCode_SplitsTheMoneyWordsAroundTheName

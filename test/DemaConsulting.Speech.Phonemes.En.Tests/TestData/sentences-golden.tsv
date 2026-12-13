@@ -6,12 +6,12 @@ s004	There are 1000 reasons to stay.	There=DH EH1 R | are=AA1 R | one=W AH1 N | 
 s005	He ran 5 miles in 42 minutes.	He=HH IY1 | ran=R AE1 N | five=F AY1 V | miles=M AY1 L Z | in=IH0 N | forty=F AO1 R T IY0 | two=T UW1 | minutes=M IH1 N AH0 T S | .
 s006	The year 1999 was long ago.	The=DH AH0 | year=Y IH1 R | nineteen=N AY1 N T IY1 N | ninety=N AY1 N T IY0 | nine=N AY1 N | was=W AA1 Z | long=L AO1 NG | ago=AH0 G OW1 | .
 s007	In 2024 we moved to Denver.	In=IH0 N | twenty=T W EH1 N T IY0 | twenty=T W EH1 N T IY0 | four=F AO1 R | we=W IY1 | moved=M UW1 V D | to=T UW1 | Denver=D EH1 N V ER0 | .
-s008	My phone number is 555-0199.	My=M AY1 | phone=F OW1 N | number=N AH1 M B ER0 | is=IH1 Z | five=F AY1 V | five=F AY1 V | five=F AY1 V | - | zero=Z IH1 R OW0 | one=W AH1 N | nine=N AY1 N | nine=N AY1 N | .
-s009	Call 911 right now.	Call=K AO1 L | nine=N AY1 N | hundred=HH AH1 N D R AH0 D | eleven=IH0 L EH1 V AH0 N | right=R AY1 T | now=N AW1 | .
+s008	My phone number is 555-0199.	My=M AY1 | phone=F OW1 N | number=N AH1 M B ER0 | is=IH1 Z | five=F AY1 V | five=F AY1 V | five=F AY1 V | , | oh=OW1 | one=W AH1 N | nine=N AY1 N | nine=N AY1 N | .
+s009	Call 911 right now.	Call=K AO1 L | nine=N AY1 N | one=W AH1 N | one=W AH1 N | right=R AY1 T | now=N AW1 | .
 s010	It costs $5.50 per pound.	It=IH1 T | costs=K AA1 S T S | five=F AY1 V | dollars=D AA1 L ER0 Z | and=AH0 N D | fifty=F IH1 F T IY0 | cents=S EH1 N T S | per=P ER1 | pound=P AW1 N D | .
 s011	The house sold for $250,000.	The=DH AH0 | house=HH AW1 S | sold=S OW1 L D | for=F AO1 R | two=T UW1 | hundred=HH AH1 N D R AH0 D | fifty=F IH1 F T IY0 | thousand=TH AW1 Z AH0 N D | dollars=D AA1 L ER0 Z | .
 s012	She paid €20 for the ticket.	She=SH IY1 | paid=P EY1 D | twenty=T W EH1 N T IY0 | euros=Y UW1 R OW2 Z | for=F AO1 R | the=DH AH0 | ticket=T IH1 K AH0 T | .
-s013	That is £15.99 in total.	That=DH AE1 T | is=IH1 Z | fifteen=F IH0 F T IY1 N | pounds=P AW1 N D Z | and=AH0 N D | ninety=N AY1 N T IY0 | nine=N AY1 N | pence=P EH1 N S | in=IH0 N | total=T OW1 T AH0 L | .
+s013	That is £15.99 in total.	That=DH AE1 T | is=IH1 Z | fifteen=F IH0 F T IY1 N | pounds=P AW1 N D Z | ninety=N AY1 N T IY0 | nine=N AY1 N | in=IH0 N | total=T OW1 T AH0 L | .
 s014	The stock fell 3.5% today.	The=DH AH0 | stock=S T AA1 K | fell=F EH1 L | three=TH R IY1 | point=P OY1 N T | five=F AY1 V | percent=P ER0 S EH1 N T | today=T AH0 D EY1 | .
 s015	About 25% of voters agreed.	About=AH0 B AW1 T | twenty=T W EH1 N T IY0 | five=F AY1 V | percent=P ER0 S EH1 N T | of=AH1 V | voters=V OW1 T ER0 Z | agreed=AH0 G R IY1 D | .
 s016	He was 1st in line and she was 2nd.	He=HH IY1 | was=W AA1 Z | first=F ER1 S T | in=IH0 N | line=L AY1 N | and=AH0 N D | she=SH IY1 | was=W AA1 Z | second=S EH1 K AH0 N D | .
@@ -24,7 +24,7 @@ s022	Her birthday is 03/14/1990.	Her=HH ER1 | birthday=B ER1 TH D EY2 | is=IH1 Z
 s023	We met at 5:30pm.	We=W IY1 | met=M EH1 T | at=AE1 T | five=F AY1 V | thirty=TH ER1 D IY2 | P=P IY1 | M=EH1 M | .
 s024	The train leaves at 7:45 a.m. sharp.	The=DH AH0 | train=T R EY1 N | leaves=L IY1 V Z | at=AE1 T | seven=S EH1 V AH0 N | forty=F AO1 R T IY0 | five=F AY1 V | A=EY1 | M=EH1 M | sharp=SH AA1 R P | .
 s025	Dinner is at 6 p.m. tonight.	Dinner=D IH1 N ER0 | is=IH1 Z | at=AE1 T | six=S IH1 K S | P=P IY1 | M=EH1 M | tonight=T AH0 N AY1 T | .
-s026	It was 12:00 noon.	It=IH1 T | was=W AA1 Z | twelve=T W EH1 L V | o'clock=AH0 K L AA1 K | noon=N UW1 N | .
+s026	It was 12:00 noon.	It=IH1 T | was=W AA1 Z | twelve=T W EH1 L V | noon=N UW1 N | .
 s027	He arrived on Monday, March 3rd.	He=HH IY1 | arrived=ER0 AY1 V D | on=AA1 N | Monday=M AH1 N D IY0 | , | March=M AA1 R CH | third=TH ER1 D | .
 s028	The store opens at 9:00.	The=DH AH0 | store=S T AO1 R | opens=OW1 P AH0 N Z | at=AE1 T | nine=N AY1 N | o'clock=AH0 K L AA1 K | .
 s029	Dr. Smith will see you now.	Doctor=D AA1 K T ER0 | Smith=S M IH1 TH | will=W IH1 L | see=S IY1 | you=Y UW1 | now=N AW1 | .
@@ -37,14 +37,14 @@ s035	Mt. Everest is very tall.	Mount=M AW1 N T | Everest=EH1 V ER0 AH0 S T | is=
 s036	He lives in Washington, D.C.	He=HH IY1 | lives=L IH1 V Z | in=IH0 N | Washington=W AA1 SH IH0 NG T AH0 N | , | D=D IY1 | C=S IY1 | .
 s037	The FBI and the CIA cooperated.	The=DH AH0 | F=EH1 F | B=B IY1 | I=AY1 | and=AH0 N D | the=DH AH0 | C=S IY1 | I=AY1 | A=EY1 | cooperated=K OW0 AA1 P ER0 EY2 T AH0 D | .
 s038	NASA launched a new rocket.	NASA=N AE1 S AH0 | launched=L AO1 N CH T | a=AH0 | new=N UW1 | rocket=R AA1 K AH0 T | .
-s039	He works at IBM.	He=HH IY1 | works=W ER1 K S | at=AE1 T | IBM=AY1 B IY2 EH2 M | .
+s039	He works at IBM.	He=HH IY1 | works=W ER1 K S | at=AE1 T | I=AY1 | B=B IY1 | M=EH1 M | .
 s040	The NATO summit starts today.	The=DH AH0 | NATO=N EY1 T OW0 | summit=S AH1 M AH0 T | starts=S T AA1 R T S | today=T AH0 D EY1 | .
 s041	My PC runs Linux and I love it.	My=M AY1 | P=P IY1 | C=S IY1 | runs=R AH1 N Z | Linux=L IH1 N AH0 K S | and=AH0 N D | I=AY1 | love=L AH1 V | it=IH1 T | .
 s042	The CEO resigned on Friday.	The=DH AH0 | C=S IY1 | E=IY1 | O=OW1 | resigned=R IH0 Z AY1 N D | on=AA1 N | Friday=F R AY1 D IY0 | .
-s043	She has a PhD in biology.	She=SH IY1 | has=HH AE1 Z | a=AH0 | PhD=P IY1 EY2 CH D IY1 | in=IH0 N | biology=B AY0 AA1 L AH0 JH IY0 | .
+s043	She has a PhD in biology.	She=SH IY1 | has=HH AE1 Z | a=AH0 | P=P IY1 | H=EY1 CH | D=D IY1 | in=IH0 N | biology=B AY0 AA1 L AH0 JH IY0 | .
 s044	The USB port is broken.	The=DH AH0 | U=Y UW1 | S=EH1 S | B=B IY1 | port=P AO1 R T | is=IH1 Z | broken=B R OW1 K AH0 N | .
 s045	Send it by email to HR.	Send=S EH1 N D | it=IH1 T | by=B AY1 | email=IY0 M EY1 L | to=T UW1 | H=EY1 CH | R=AA1 R | .
-s046	OK, let's go.	OK=OW1 K EY1 | , | let's=L EH1 T S | go=G OW1 | .
+s046	OK, let's go.	okay=OW2 K EY1 | , | let's=L EH1 T S | go=G OW1 | .
 s047	I can't go, but you can.	I=AY1 | can't=K AE1 N T | go=G OW1 | , | but=B AH1 T | you=Y UW1 | can=K AE1 N | .
 s048	They're sure we'll win.	They're=DH EH1 R | sure=SH UH1 R | we'll=W IY1 L | win=W IH1 N | .
 s049	She said she'd come, but he wouldn't.	She=SH IY1 | said=S EH1 D | she'd=SH IY1 D | come=K AH1 M | , | but=B AH1 T | he=HH IY1 | wouldn't=W UH1 D AH0 N T | .
@@ -69,7 +69,7 @@ s067	He ate ice-cream in a state-of-the-art kitchen.	He=HH IY1 | ate=EY1 T | ice
 s068	The long-term plan is risky.	The=DH AH0 | long-term=L AO1 NG T ER2 M | plan=P L AE1 N | is=IH1 Z | risky=R IH1 S K IY0 | .
 s069	We bought a T-shirt and a pull-over.	We=W IY1 | bought=B AA1 T | a=AH0 | T-shirt=T IY1 SH ER2 T | and=AH0 N D | a=AH0 | pull-over=P UH1 L OW2 V ER0 | .
 s070	It was a one-time offer.	It=IH1 T | was=W AA1 Z | a=AH0 | one-time=W AH1 N T AY2 M | offer=AO1 F ER0 | .
-s071	A twenty-five-year-old drove the car.	A=AH0 | twenty-five-year-old=T W EH1 N T IY0 F AY2 V Y IH2 R OW2 L D | drove=D R OW1 V | the=DH AH0 | car=K AA1 R | .
+s071	A twenty-five-year-old drove the car.	A=AH0 | twenty=T W EH1 N T IY0 | five=F AY1 V | year=Y IH1 R | old=OW1 L D | drove=D R OW1 V | the=DH AH0 | car=K AA1 R | .
 s072	The e-mail was sent by my brother-in-law.	The=DH AH0 | e-mail=IY1 M EY2 L | was=W AA1 Z | sent=S EH1 N T | by=B AY1 | my=M AY1 | brother-in-law=B R AH1 DH ER0 IH0 N L AO2 | .
 s073	I will record a record of my voice.	I=AY1 | will=W IH1 L | record=R AH0 K AO1 R D | a=AH0 | record=R EH1 K ER0 D | of=AH1 V | my=M AY1 | voice=V OY1 S | .
 s074	The wind will wind down by night.	The=DH AH0 | wind=W IH1 N D | will=W IH1 L | wind=W AY1 N D | down=D AW1 N | by=B AY1 | night=N AY1 T | .
@@ -123,12 +123,12 @@ s121	She sells seashells by the seashore.	She=SH IY1 | sells=S EH1 L Z | seashel
 s122	Peter Piper picked a peck of pickled peppers.	Peter=P IY1 T ER0 | Piper=P AY1 P ER0 | picked=P IH1 K T | a=AH0 | peck=P EH1 K | of=AH1 V | pickled=P IH1 K AH0 L D | peppers=P EH1 P ER0 Z | .
 s123	How much wood would a woodchuck chuck?	How=HH AW1 | much=M AH1 CH | wood=W UH1 D | would=W UH1 D | a=AH0 | woodchuck=W UH1 D CH AH2 K | chuck=CH AH1 K | ?
 s124	To be, or not to be, that is the question.	To=T UW1 | be=B IY1 | , | or=AO1 R | not=N AA1 T | to=T UW1 | be=B IY1 | , | that=DH AE1 T | is=IH1 Z | the=DH AH0 | question=K W EH1 S CH AH0 N | .
-s125	Use the # key and the @ symbol.	Use=Y UW1 Z | the=DH AH0 | <#> | key=K IY1 | and=AH0 N D | the=DH AH0 | at=AE1 T | symbol=S IH1 M B AH0 L | .
-s126	Smile 😀 please.	Smile=S M AY1 L | <😀> | please=P L IY1 Z | .
+s125	Use the # key and the @ symbol.	Use=Y UW1 Z | the=DH AH0 | pound=P AW1 N D | key=K IY1 | and=AH0 N D | the=DH AH0 | at=AE1 T | symbol=S IH1 M B AH0 L | .
+s126	Smile 😀 please.	Smile=S M AY1 L | please=P L IY1 Z | .
 s127	He wrote 日本 on the card.	He=HH IY1 | wrote=R OW1 T | <日本> | on=AA1 N | the=DH AH0 | card=K AA1 R D | .
 s128	The café serves crème brûlée.	The=DH AH0 | café=K AH0 F EY1 | serves=S ER1 V Z | crème=K R IY1 M | brûlée=B R UW1 L IY0 !oov | .
 s129	The naïve façade fooled them.	The=DH AH0 | naïve=N AY2 IY1 V | façade=F AH0 S AA1 D | fooled=F UW1 L D | them=DH EH1 M | .
-s130	Wi-Fi is available in room 204.	Wi-Fi=W AY1 F AY2 | is=IH1 Z | available=AH0 V EY1 L AH0 B AH0 L | in=IH0 N | room=R UW1 M | two=T UW1 | hundred=HH AH1 N D R AH0 D | four=F AO1 R | .
+s130	Wi-Fi is available in room 204.	Wi-Fi=W AY1 F AY2 | is=IH1 Z | available=AH0 V EY1 L AH0 B AH0 L | in=IH0 N | room=R UW1 M | two=T UW1 | oh=OW1 | four=F AO1 R | .
 s131	The model is A1 or B2.	The=DH AH0 | model=M AA1 D AH0 L | is=IH1 Z | A=EY1 | one=W AH1 N | or=AO1 R | B=B IY1 | two=T UW1 | .
 s132	Press F5 to refresh.	Press=P R EH1 S | F=EH1 F | five=F AY1 V | to=T UW1 | refresh=R IH0 F R EH1 SH | .
 s133	She won 4-2 in the final.	She=SH IY1 | won=W AH1 N | four=F AO1 R | to=T UW1 | two=T UW1 | in=IH0 N | the=DH AH0 | final=F AY1 N AH0 L | .

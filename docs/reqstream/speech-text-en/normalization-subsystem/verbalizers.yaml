@@ -1,0 +1,127 @@
+---
+# Software Unit Requirements for Verbalizers
+#
+# These requirements describe the design-level behavior of the Verbalizers unit, decomposing the parent SpeechTextEn
+# NormalizationSubsystem requirements. The unit is the shared way of speaking numbers, digit strings, fractions,
+# money, units, letters and separators in English words, so that one rule has one implementation however many readings
+# use it. Each requirement states one observable behavior.
+#
+# Covered by
+# test/DemaConsulting.Speech.Text.En.Tests/NormalizationSubsystem/VerbalizersTests.cs and
+# test/DemaConsulting.Speech.Text.En.Tests/NormalizationSubsystem/VerbalizersNumberWordsTests.cs, the latter against the
+# independent reference implementation test/DemaConsulting.Speech.Text.En.Tests/Fakes/ReferenceNumberWords.cs.
+
+sections:
+  - title: SpeechTextEn Requirements
+    sections:
+      - title: NormalizationSubsystem Requirements
+        sections:
+          - title: Verbalizers Requirements
+            requirements:
+              - id: SpeechTextEn-Normalization-Verbalizers-Numbers
+                title: >-
+                  The Verbalizers unit shall speak a whole number as American cardinal words (no hyphen, no
+                  "and", scale words, leading zeros ignored), as ordinal words, as a year
+                  (two pairs, with the two thousand forms and the abbreviated years), as a plural decade and as
+                  a decimal (the integer part, the separator word and each fraction digit with zeros kept), and
+                  shall give the same words as an independent reference implementation for every cardinal and
+                  ordinal from 0 to 9999, every year from 1000 to 9999 and random numbers of up to 15 digits.
+                justification: |
+                  A voice that says "one hundred and one" or "twenty-four" differs from what an American
+                  listener expects, and a wrong word in a number is a wrong fact, so the number words are
+                  compared with a second implementation written another way rather than with examples chosen
+                  by the author of the first. Years, decades and decimals each have a rule of their own (a year
+                  is not a quantity, a decimal keeps its zeros), and the readings must all get the same words
+                  for the same value.
+                tests:
+                  - Verbalizers_CardinalAndOrdinal_SpeakAmericanWords
+                  - Verbalizers_Year_SpeaksTheAmericanYear
+                  - Verbalizers_Decade_SpeaksThePluralDecade
+                  - Verbalizers_Decimal_SpeaksPointDigitsAndTheSpecialForms
+                  - NumberVerbalizer_Cardinal_EveryValueFrom0To9999_MatchesReference
+                  - NumberVerbalizer_Cardinal_RandomValuesUpTo15Digits_MatchesReference
+                  - NumberVerbalizer_Cardinal_ScaleBoundaries_UseCorrectScaleWords
+                  - NumberVerbalizer_Ordinal_EveryValueFrom0To9999_MatchesReference
+                  - NumberVerbalizer_Year_EveryValueFrom1000To9999_MatchesReference
+                  - NumberVerbalizer_Decade_Forms_AreSpoken
+                  - NumberVerbalizer_Decimal_FractionDigitsAreSpelledIncludingZeros
+                  - NumberVerbalizer_Calendar_MonthNamesAndDayOrdinals_AreSpoken
+
+              - id: SpeechTextEn-Normalization-Verbalizers-DigitReadings
+                title: >-
+                  The Verbalizers unit shall speak a digit string one digit at a time with the one zero rule (a
+                  single zero among other digits is "oh", any other zero is "zero", and the start of a phone
+                  group may be "oh"), shall speak two to four digits as pairs, shall speak four identifier digits
+                  as two pairs only when the pairs are no longer to say than the digits, and shall count the
+                  syllables of spoken number words for that test.
+                justification: |
+                  Codes, phone numbers, room numbers and identifiers are not quantities, and listeners expect
+                  "nine oh two one oh" for a postal code but "three zero zero seven" for a model number. The
+                  zero rule, the pairs and the syllable test decide this for every reading, so they must exist
+                  once and give the same answer wherever they are used.
+                tests:
+                  - Verbalizers_Digits_ZeroRule_SpeaksOhOnlyForASingleInnerZero
+                  - Verbalizers_Digits_LeadingZeroIsOh_SpeaksOhForTheStartOfAPhoneGroup
+                  - Verbalizers_Grouped_TwoToFourDigits_SpeaksPairs
+                  - Verbalizers_FourDigitIdentifier_SpeaksPairsOrDigitsBySyllables
+                  - Verbalizers_Syllables_CountsTheWordsByL22
+
+              - id: SpeechTextEn-Normalization-Verbalizers-Quantities
+                title: >-
+                  The Verbalizers unit shall speak a fraction by the named denominator of the word lists when
+                  the numerator is below 20 and as "N over M" otherwise (with "a half" after a whole number),
+                  shall speak a money amount with the major and minor unit names and the form of its currency
+                  (singular for exactly one), and shall speak a unit name as the singular for exactly one or
+                  before a noun and as the plural otherwise.
+                justification: |
+                  Quantities with a unit are heard as words, and an unmarked plural ("1 dollars", "five
+                  kilometer") is the most noticeable error of a number reader. The names come from the word
+                  lists, so a new currency or unit needs a data row only.
+                tests:
+                  - Verbalizers_Fraction_NamesTheDenominatorOrSaysOver
+                  - Verbalizers_Currency_SpeaksMajorAndMinorUnits
+                  - Verbalizers_Unit_IsSingularForExactlyOneOrBeforeANoun
+
+              - id: SpeechTextEn-Normalization-Verbalizers-Letters
+                title: >-
+                  The Verbalizers unit shall spell ASCII letters as upper-case letters separated by single
+                  spaces, the shape of a spelled span, and refuse anything else, shall split a replacement that
+                  mixes words with single capital letters into spelled letter parts over the letters of the
+                  source and word parts between them, shall give the spoken name of a
+                  separator from the word lists by dialect or none, and shall capitalize only the first letter
+                  of a spoken value, leaving any padding space and a value that is already capitalized alone.
+                justification: |
+                  A spelled letter must reach the backend as a letter name and never as a word, so the shape
+                  that marks it has to be exact and produced in one place; a replacement such as "Q and A" for
+                  Q&A has to be cut so that its letters are spelled and its words are not, because the letter A
+                  read as a word is the article. Separator names differ between a
+                  web address and code (an ampersand is "and" in one and "ampersand" in the other), and a
+                  sentence that starts with a spoken number needs its capital without changing any other
+                  letter.
+                tests:
+                  - Verbalizers_Letters_SpellsSpacedCapitals
+                  - Verbalizers_SplitLetterRuns_LettersAmongWords_SplitsIntoSpelledAndWordParts
+                  - Verbalizers_SplitLetterRuns_NoRunOrMisalignedRun_ReturnsNull
+                  - Verbalizers_Separator_SpeaksTheNameFromTheDataByDialect
+                  - Verbalizers_CapitalizeFirst_ChangesOnlyTheFirstLetter
+
+              - id: SpeechTextEn-Normalization-Verbalizers-Limits
+                title: >-
+                  The Verbalizers unit shall read ASCII digits only and reject an empty text, any other
+                  character, a value beyond the documented limits (15 significant digits for a cardinal, 64
+                  digits read one by one, 32 fraction digits) and a wrong shape with an argument exception,
+                  shall never produce a spoken value of more than 1,024 characters, a digit or a word outside
+                  the vocabulary of number words, and shall give identical words under every culture.
+                justification: |
+                  The readings test the shape before they call, so an invalid call is a defect of the caller
+                  and must fail where it is made rather than speak something wrong. Digits of other scripts or
+                  full-width forms would be read as numbers by a lenient parser; the size bounds keep a
+                  hostile digit string from producing an unbounded value; and the output of a text reader must
+                  not depend on the culture of the machine, which would make the same text sound different on
+                  two hosts.
+                tests:
+                  - Verbalizers_Digits_MalformedInput_ThrowsArgumentException
+                  - Verbalizers_Grouped_WrongLength_ThrowsArgumentException
+                  - NumberVerbalizer_WorstCaseInputs_StayWithinOutputBound
+                  - NumberVerbalizer_UnderForeignCultures_GivesIdenticalWords
+                  - NumberVerbalizer_InvalidDigits_ThrowArgumentException

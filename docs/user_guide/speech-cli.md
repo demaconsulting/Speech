@@ -37,6 +37,7 @@ a healthy state on the current machine.
 | `speak` | Synthesize text to a real playback device or a WAV file |
 | `recognize` | Recognize speech from a WAV file or the microphone |
 | `ask` | Speak a prompt, then listen for the reply |
+| `analyze` | Show how the English text analyzer speaks a text, and with `--explain` why |
 
 Every command's exact flags are shown by `speech-cli --help`, which always reflects the installed
 version - run it locally rather than relying solely on the summary above, which is illustrative
@@ -72,6 +73,56 @@ runs and lists it, and synthesizing with that voice fails with an error naming t
 
 > **Consent:** only clone voices you have permission to use. `list-voices`, `voices packs`,
 > `voices install`, and `--help` all repeat this note.
+
+## Analyzing text (`analyze`)
+
+`analyze` shows how the English text analyzer speaks a text, without any model, network access or audio device. One of
+`--text <string>`, `--file <path>` or piped stdin supplies the text, resolved the same way as for `speak`. Without
+other flags it prints the spoken text. `--culture <name>` (for example `en-GB`) sets the culture whose date order reads
+an ambiguous numeric date such as `07/12/2026`; without it the current culture decides.
+
+`--explain` adds the evidence behind the spoken text:
+
+- `Normalizations` lists every span that is spoken differently from how it is written, as
+  `<source> -> <spoken>  [idea I-xx, rule T-yy.z, kind Kind]`. The idea is the entry of
+  `data/normalization-examples/IDEAS.md` that produced the words; the rule is the decision-table rule (`T-yy.z`), the
+  prepare-stage character rule (`P-nn`) or the user directive (`D-0`) that decided. Text that is spoken as written has
+  no span and is not listed.
+- `Readings` lists every heteronym word the analyzer decided: the word and its offset, the chosen reading with its
+  confidence, the runner-up with the margin between the two, and the terms (kind, name and integer score) that made the
+  margin, largest first, the last of them the combined remainder (`Other: all other`). A reading that needs no decision
+  (a form with one reading) or that a pronunciation override fixed says so instead.
+
+A section with no entry prints `(none)`.
+
+```bash
+speech-cli analyze --text "Dr. Smith will read the report on 12/25/2024, paid $5 for 3 kg." --explain
+```
+
+```text
+Doctor Smith will read the report on December twenty fifth twenty twenty four, paid five dollars for three kilograms.
+
+Normalizations
+  Dr. -> Doctor  [idea I-46, rule T-10.6, kind Abbreviation]
+  12/25/2024 -> December twenty fifth twenty twenty four  [idea I-25, rule T-00.2, kind DateTime]
+  $5 -> five dollars  [idea I-29, rule T-15.2, kind Currency]
+  3 -> three  [idea I-31, rule T-15.5, kind Number]
+  kg -> kilograms  [idea I-31, rule T-15.5, kind Unit]
+
+Readings
+  read (offset 15) -> read.present  [confidence 0.988]
+    runner-up read.past, margin 5542 (score scale 1254.4)
+    Concept: after modal = +2246
+    Bias: per-word bias = +1512
+    Concept: three after is a preposition = -1494
+    Structure: no auxiliary within 3 before = +930
+    Concept: to, modal or auxiliary near = +780
+    Other: all other = +1568
+```
+
+The confidences, scores and term names come from the embedded heteronym model and change with it. The explanation is a
+faithful copy of the analysis, not an approximation: the spans and readings are the ones the analyzer annotates for the
+same text.
 
 ## Worked Examples
 

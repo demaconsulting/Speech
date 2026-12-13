@@ -4,152 +4,136 @@
 
 ### Overview
 
-The SpeechTextEn NormalizationSubsystem decides which spans of an English text are spoken differently from
-how they are written (abbreviations, symbols, apostrophes, acronyms and initialisms, invisible characters,
-and numbers, ordinals, years, currency, percent, units, times and dates) and records those decisions as spans
-with their spoken replacements, together with the sentence-break edits that follow from them. Web addresses
-(URLs, e-mail addresses and bare domains) and identifiers that mix letters and digits (`A4`, `H2O`, `COVID-19`)
-are covered too, so that a model hears their pieces instead of run-together letters. It never
-rewrites the text and never consults the part-of-speech tagger. Host-supplied pronunciation overrides arrive
-as token directives that the normalizer applies before any built-in rule. It contains the following units:
+The SpeechTextEn NormalizationSubsystem decides which spans of an English text are spoken differently from how they are
+written (numbers, dates, times, currency, measures, abbreviations, acronyms and initialisms, symbols and marks, web
+addresses, code and identifiers, Roman numerals and invisible characters) and records the decisions as spans with their
+spoken replacements, together with the sentence-break edits that follow from them. It never rewrites the text, never
+consults the part-of-speech tagger and never reads the culture. Host-supplied pronunciation overrides arrive as token
+directives that the subsystem applies before any built-in rule (rule 0).
 
-- **NormalizationAlignment**: the alignment model: the public `NormalizationKind` and `CliticKind`
-  enumerations, the internal token, span, pronunciation-mark and directive values, the
+The subsystem is a pipeline of small stages around **one decision table**. Its specification is a document, not the
+code: `data/normalization-examples/IDEAS.md` lists the ideas (I-01 to I-67), the ordered rule groups of the decision
+table (T-00 to T-18) and the data lists (L-01 to L-24), and `data/normalization-examples/CONVENTIONS.md` holds the
+owner's decisions on how written English is read aloud. The labeled corpus `examples.tsv` of the same folder is the
+acceptance evidence. It contains the following units:
+
+- **TextNormalizer**: the internal entry and orchestrator; one left-to-right pass over the pieces of a text applies the
+  user directives (rule 0), asks the decision table for a reading at each piece, and emits the spans of the reading
+  through the alignment builder with the separating spaces, the sentence capital and the chunk-safety rule A5'. It also
+  owns the `Reading` values, `ChunkSafety` and the `DateFieldOrder` of the culture
+- **SpanClassifier**: stages 1 and 2 of the pipeline: `TextPreparer` folds look-alike characters and finds the invisible
+  characters, and the classifier cuts the text into pieces and states the shape of each (digit groups, dotted, dashed
+  and slashed numbers, words in several cases, web addresses, paths, tags and so on); it states shape only, never
+  meaning
+- **CueContext**: stage 3: bounded-window access (three pieces either side) to the pieces around the one being decided,
+  and the cue-list tests over the data lists ("is the word before this number a year cue?")
+- **DecisionTable**: stage 4: the ordered rule blocks T-00 to T-18, one method per group of the catalog, the first
+  matching rule wins and the last rule of a group is its default, plus the named predicates (`NumericFacts`,
+  `WordFacts`) and the number-piece parser (`NumericPiece`) that give the conditions of a rule their names
+- **NumericReadings**, **TechnicalReadings**, **WordReadings** and **DialectReadings**: the reading builders: they
+  build the words and the spans of a reading once a rule has decided it (numbers, dates, times, money and measures;
+  versions, IP addresses, phone numbers and identifier groups; Roman numerals, abbreviations, initialisms and plurals;
+  URLs, paths, code words, markup, marks and symbols, camel-case words and formulas)
+- **Verbalizers**: the shared ways of speaking numbers, letters and separators that every reading calls (cardinal,
+  digits with the one zero rule, pairs, grouped digits, year, ordinal, decimal, fraction, currency, unit, letters,
+  separators and the capital of a sentence start), so that one rule has one implementation
+- **NormalizationData**: the word lists as data: 22 embedded tab-separated tables (`Resources/normalization/*.tsv`),
+  read by a strict loader, validated once and indexed for fast lookup
+- **SentenceBreakPolicy**: turns the role of an abbreviation reading into the period decision and the forced and
+  suppressed sentence breaks; it also hosts the `CliticClassifier`, which records the role of each clitic on request
+- **NormalizationAlignment**: the alignment model: the public `NormalizationKind` and `CliticKind` enumerations, the
+  token, span, pronunciation-mark and directive values (a span carries the idea and the rule that produced it), the
   `AlignedTextBuilder` that enforces the alignment contract and the immutable `AlignedText` result
-- **TextNormalizer**: the internal orchestrator; one linear pass applies the host's token directives first
-  and then the ordered rules (invisible characters, web addresses, clitics, numeric expressions, abbreviations,
-  acronyms and initialisms, mixed letter and digit identifiers, symbols and marks, elision apostrophes) and
-  the period and sentence rules
-- **NumericExpressionRecognizer**: the internal, stateless recognizer of numeric expressions: token-local
-  scanners with bounded look-behind and look-ahead that decide whether a token starts a number, currency
-  amount, percent, unit, time, date or digit group, how each token of it is spoken and whether the reading
-  was a counted default or a numeric fallback; it also reads the number of a hyphenated compound
-  (`12-year-old`) and a number with a capital letter glued to it (`10K`)
-- **WebAddressRecognizer**: the internal, stateless recognizer of URLs, e-mail addresses and bare domains
-  inside one token; it says how the scheme, a leading `www` and each separator are spoken
-- **AlphanumericTokenRecognizer**: the internal, stateless recognizer of identifiers of capital letters and
-  digits (`A4`, `H2O`, `MP3`) and of a name joined to a number by a hyphen (`COVID-19`), also after a lower-case
-  prefix (`pre-SCP-035`)
-- **NumberVerbalizer**: the internal, stateless builder of the English words of a number (cardinals,
-  ordinals, years, decades, decimals, digit sequences, fractions, clock times and dates) over a bounded stack
-  buffer
-- **AbbreviationResolver**: the internal embedded abbreviation lexicon and the neighbor-based choice among
-  the readings of `St.`, `Dr.`, `Sr.`, `No.` and of the month and weekday abbreviations
-- **AcronymRecognizer**: the internal embedded initialism lexicon and the case-sensitive rules for dotted,
-  ampersand and vowel-less all-capital forms, and for the plural of a listed or vowel-less initialism
 
 ### Interfaces
 
 The subsystem exposes only the `NormalizationKind` and `CliticKind` enumerations publicly, in the
 `DemaConsulting.Speech.Text.En.NormalizationSubsystem` namespace; they are declared in `NormalizationAlignment.cs`
-because the public analysis result of the AnalysisSubsystem names them. Everything else is internal: the analyzer calls
-`TextNormalizer.Normalize(text, tokens, classifyClitics, cancellationToken, directives, dateOrder)` with the neutralized
-text, an array of token offsets, the (possibly empty) token directives of the host's pronunciation overrides and the
-`DateFieldOrder` (month first or day first) that the analyzer resolved from the host's culture for the numeric dates
-that could be read either way, and reads the returned `AlignedText` (spans, pronunciation marks, forced and suppressed
-breaks, clitic marks, ambiguity count, numeric fallback count, the counts of overrides applied and ignored, and
-`ReconcileBreaks`). The subsystem consumes nothing but the Speech library's `TextAnalysisConventions` (for the tag
-placeholder character) and the framework: its production code does not reference the `DemaConsulting.PartOfSpeech`
-package, the analyzer, the dictionary, the diagnostics reporter or the options. A directive is a plain value (token
-index, kind, optional text), so the dictionary and its matching rules stay entirely in the AnalysisSubsystem. Only the
-tests use the real tokenizer of that OTS package (see *PartOfSpeech Design*), through a test helper, to produce the
-token offsets the analyzer would supply.
+because the public analysis result of the AnalysisSubsystem names them. Everything else is internal. The analyzer calls
+`TextNormalizer.Normalize(text, tokens, classifyClitics, cancellationToken, directives, dateOrder)` on the shared
+`TextNormalizer.Default` with the neutralized text, the token offsets (with the tokenizer's sentence starts), the
+possibly empty token directives of the host's pronunciation overrides and the `DateFieldOrder` (month first or day
+first) that it resolved from the host's culture with `DateFieldOrders.Of`. It reads the returned `AlignedText`: the
+spans (each with its kind, spelled flag, idea id and rule id), the pronunciation marks, the forced and suppressed breaks
+with `ReconcileBreaks`, the clitic marks, the ambiguity and numeric-fallback counts and the counts of overrides applied
+and ignored.
+
+The subsystem consumes nothing but the Speech library's `TextAnalysisConventions` (for the tag placeholder character)
+and the framework: its production code does not reference the `DemaConsulting.PartOfSpeech` package, the analyzer, the
+override dictionary, the diagnostics reporter or the options. A directive is a plain value (token index, kind, optional
+text), so the dictionary and its matching rules stay entirely in the AnalysisSubsystem. Only the tests use the real
+tokenizer of the OTS package (see *PartOfSpeech Design*), through a test helper, to produce the token offsets the
+analyzer would supply. The word lists are embedded resources of the library assembly, read through
+`NormalizationData.Default`.
 
 ### Design
 
-`TextNormalizer.Normalize` validates its arguments, the token list and the directive list (strictly
-ascending, each naming an existing token), creates one `AlignedTextBuilder` and one `Pass` over the tokens, and
-returns the builder's `AlignedText`. For each token, in order, the first matching rule wins (see *TextNormalizer
-Design* for the rule order and every table):
+**Pipeline.** `TextNormalizer.Normalize` validates its arguments and then runs five stages. (1) **Prepare**:
+`TextPreparer` folds full-width, other-script and minus-sign look-alikes one UTF-16 unit for one unit, so the folded
+view has the offsets of the original, and records the invisible characters as runs. (2) **Classify**: `SpanClassifier`
+cuts the view into pieces: each whitespace-delimited chunk loses its opening brackets and quotes and its trailing
+punctuation as single-character pieces, and the core gets one `PieceShape` decided by its characters alone. (3)
+**Cues**: a `CueContext` over the pieces answers cue questions from at most three pieces either side. (4) **Decide**:
+for each piece `DecisionTable.Decide` routes the shape to one group of rules, tests the rules of the group in order and
+returns the `Reading` of the first rule that matches; the reading builders and the verbalizers supply the words. (5)
+**Emit**: the pass adds the spans of the reading to the `AlignedTextBuilder`, which enforces the alignment contract.
 
-0. a **user directive** for the token (speak as written, replace, spell, pronounce or keep a reading, which is
-   spoken as written) wins over every rule below for the spoken form, while the sentence-break edits of rules 3
-   and 4 are still made for the token (decision-only, nothing emitted or counted); a directive whose token an
-   earlier multi-token match has consumed is ignored and counted;
-1. invisible characters and bullets are dropped explicitly;
-1b. a URL, an e-mail address or a bare domain with a known top-level domain is recognized by
-   `WebAddressRecognizer`, which gives the spelled scheme and `www`, the dropped slashes and a spoken word for
-   each separator, before a clitic, an abbreviation or an acronym can claim the token;
-2. clitic tokens have their typographic apostrophe canonicalized and, on request, their role recorded;
-2a. numeric expressions are recognized by `NumericExpressionRecognizer`, which says how each token of the
-   expression is spoken; `NumberVerbalizer` builds the words; a unit that may carry an abbreviation period
-   uses the same period and sentence rules as an abbreviation;
-3. lexicon abbreviations (including the month and weekday abbreviations) are resolved by
-   `AbbreviationResolver` from the neighboring tokens, and the period and sentence rules decide the span
-   extent and the break edits;
-4. acronyms and initialisms are recognized by `AcronymRecognizer` with the same period and sentence rules
-   for dotted forms; an ampersand initialism is emitted as spelled letter-group spans and `and` spans; the plural
-   of an initialism (`SCPs`) is the spelled letters and a span for the clitic `'s`;
-4a. a Roman numeral from 2 to 39 after a designator noun or `World War` (up to 99 after `Super Bowl` and after the
-   designators of the divisions of a written work, `Chapter XLII`) is read as its
-   cardinal by the context rule of the normalizer (`Class III`, `Title IX`), a regnal number after the given name of a
-   ruler or a
-   title and a name as *the* and its ordinal (`Henry VIII`), and a short name joined to one by a hyphen (`AR-II`),
-   or a numeral after a digit group of an identifier (`SCP-045-IV` is `S C P zero four five dash four`),
-   by `AlphanumericTokenRecognizer`;
-4b. an identifier of capital letters and digits or a name joined to a number by a hyphen is recognized by
-   `AlphanumericTokenRecognizer` (letters spelled, digits read), after the lexicons so that an entry of either
-   wins; a lower-case prefix before either shape (`pre-SCP-035`) is its own word, with the hyphen gone; a hyphen
-   between two digit groups (`SCP-049-2`, as the bare `049-2` of rule 2a) is the spoken word `dash`;
-5. symbols, marks and the slash and ampersand inside a word are spoken as words; each side of a slash word pair
-   that is an initialism (`missing/KIA`) is first decided by `AcronymRecognizer` as a token of its own and spelled;
-   a lone capital `A` that labels a noun (`Lid A`, `Plan A`) is the spelled letter name, not the article, decided by
-   the words around it (rule 4d of *TextNormalizer Design*; it runs after rule 4a and before rule 4b);
-6. typographic apostrophes inside a word (elisions) are canonicalized;
-7. everything else is identity, including every number the recognizer does not read.
+**One decision table.** All competition between readings of the same text is settled in one place: a group of
+`DecisionTable` for each of the groups T-00 to T-18 of the catalog (numeric date test; bare digit groups; identifier
+digits; dotted, dashed, slashed and colon groups; times signs and exponents; a letter or short word after a number;
+Roman numerals; abbreviation, initialism or word; hyphens; marks, brackets and symbols; a month word that may be a plain
+word; dialects: URL, code, markup and prose; currency, percent and measure; apostrophe s; letter-digit tokens; camel and
+Pascal case words). Each rule is an `if` on a named predicate that returns a `Reading` carrying the idea (`I-37`) and
+the rule (`T-05.6`) that produced it; the order of the blocks is the precedence and the last block of a group,
+`T-xx.default`, always applies. A rule tests only a cue that the text itself contains (a word, a shape or a value
+range), never how common a reading is. The code mirrors the catalog one to one, and `SpecConsistencyTests` fails when
+the rule ids or idea ids of the code and the corpus differ from those of `IDEAS.md`.
 
-Every span goes through `AlignedTextBuilder.Add`, which enforces the alignment contract (see *Alignment
-Contract* in *SpeechTextEn System Design* and *NormalizationAlignment Design*), so a defective rule fails
-loudly with an `ArgumentException` instead of producing an annotation that a backend would misapply. The
-normalizer adds the A6 separating spaces itself when it emits a span, including the separator between two
-adjacent word-producing replacements (`50%` gives `fifty` and `" percent"`, `5–10` gives `five`, `" to "` and
-`ten`). When it emits a span it also decides, once, by the shape of the spoken text, whether the replacement is
-**spelled** (single capital letters separated by single spaces: `F B I`), so the analyzer annotates it
-`en.spell` rather than `en.norm`; a pronunciation directive adds a mark that replaces nothing.
+**Every span records its origin.** A span of the result carries the idea and the rule that produced it: an idea of the
+catalog (`I-25`) with a table rule (`T-00.2`), a prepare-stage character rule (`P-01` for a dropped invisible character,
+`P-02` for a joiner spoken as one space) or a user directive (`D-0`). The command-line `analyze --explain` and the tests
+read them, so a reading that surprises a user can be traced to one rule of the catalog.
 
-**Unit collaboration.** `NumericExpressionRecognizer`, `AbbreviationResolver`, `AcronymRecognizer`,
-`WebAddressRecognizer` and `AlphanumericTokenRecognizer` are pure lookups over their tables and one token or a
-few neighbor tokens; they know nothing of builders or breaks. `AlphanumericTokenRecognizer` reads its digits
-through `NumberVerbalizer`.
-`TextNormalizer` owns every decision about what the recognizer's spans cover when they are applied, whether a
-period is consumed or kept and which sentence breaks change. `NumberVerbalizer` knows nothing of tokens: it
-turns validated ASCII digits into words and is called only by the recognizer. `NormalizationAlignment` is the
-passive model all of them share. The host override table is the one extra input: it is resolved to token
-directives by the AnalysisSubsystem and enters the pass as rule 0, in front of every other rule, without
-changing the contract.
+**Maintainer rule.** A new case is one of three things: a **data edit** (a row in a table of `Resources/normalization`:
+an acronym, an abbreviation, a unit, a currency, a cue word, a place; no code change), a **convention** (a decision in
+`CONVENTIONS.md` that moves a label), or a **decision-table rule** (a new block in a group of `DecisionTable`, with its
+idea and rule documented in `IDEAS.md` first). Nothing else decides a reading: no reading is added in a reading builder
+that no rule of the table calls.
 
-**Numeric decomposition.** A numeric construct is never one wide span. Each token of it gets its own span, in
-source order, or a currency symbol (or an apostrophe) is joined with its adjacent number token (spans S3 and
-S4 of the alignment contract); a meridiem glued to its number is the one token that is split, into the span of
-the number or time words and the span of the spelled meridiem letters (S5). No numeric span contains
-whitespace, so every numeric span survives the Speech library's chunking by construction. A unit word or a
-magnitude word is attached to the token that holds it (`$5 million` has the spans `$5` for `five` and
-`million` for `million dollars`).
+**Directives.** A user directive for a token is rule 0 (`D-0`) and wins over every reading of the table for the spoken
+form, while the sentence-break edits the token's reading would have made are still made, so a directive never changes a
+sentence break. A directive for a token that an earlier multi-piece reading consumed is ignored and counted.
 
-**Concurrency.** Every unit is immutable after construction or stateless. The two default lexicons are
-loaded under `Lazy<T>` with `ExecutionAndPublication`, so concurrent first use loads each exactly once; a
-failure to load means a defective build (a malformed embedded table), is deterministic, and is therefore
-cached rather than retried. The numeric units are `static` classes over read-only tables and keep no
-mutable static state. The per-request state of a pass lives in a `ref struct` on the caller's stack, so one
-`TextNormalizer` serves any number of concurrent requests.
+**Sentence breaks.** `SentenceBreakPolicy` receives the abbreviation role of a reading (prefix, suffix, free, word,
+place) and decides whether the period is absorbed into the span (a title: its period never ends a sentence, so a
+tokenizer break after it is suppressed) or stays outside it as the sentence's period (a suffix or word reading that is
+last in its sentence, where a capitalized next word gets a forced break). Month and weekday abbreviations and units such
+as `ft.` use the same rule.
 
-**Cancellation and linearity.** The normalizer checks the token at the start and every 256 visited tokens (a
-token consumed by a numeric expression still counts as visited). Each rule looks at a constant number of
-neighboring tokens and each character of a token is visited a constant number of times; the numeric scanners
-refuse a token longer than 128 characters before scanning it, cap the digit groups and digits at the documented
-limits, and use no regular expression, so there is no backtracking to exploit. The web address recognizer
-examines a token of at most 512 characters and the identifier recognizer one of at most 12 (16 with a hyphen
-and digits), reading each character a constant number of times. The pass is therefore linear in the text
-length.
+**Chunk safety and letter runs.** The speech chunker cuts at white space and at `,`, `;` and `:` without looking at the
+text, so a span never covers white space, a semicolon, or a comma or colon that is not between two ASCII digits (rule
+A5'): the `ChunkSafety` check of the pass cuts a code-like reading at such a character (the colon of a URL stays as
+written, outside every span) and leaves any other reading as written. A replacement that mixes words and spelled letters
+(`Q and A`, `five P M`) is split by `Verbalizers.SplitLetterRuns` so that each run of letters is its own spelled span.
 
-**Culture invariance.** The numeric units use `char` arithmetic only: no culture-sensitive parsing,
-formatting, casing or comparison, so the result never depends on the current culture. Only the ASCII digits
-`0-9` are ever read as digits.
+**Unit collaboration.** `TextNormalizer` is the only unit that adds to the builder and the only one that knows the
+contract; it depends on the classifier, the cue context, the decision table and the policy. `DecisionTable` depends on
+the cue context, the data and the four reading builders and decides only; a reading builder takes the pieces it is given
+and returns words, using `Verbalizers` for every number and letter and `NormalizationData` for every word list.
+`Verbalizers` knows nothing of pieces: it turns validated ASCII digits and listed forms into words.
+`NormalizationAlignment` is the passive model that all of them share.
 
-**Resources.** The two lexicons are embedded resources of the library assembly, `abbreviations.tsv` and
-`acronyms.tsv` in the `Resources` folder, written from scratch by DEMA Consulting under the package's MIT
-License. They are plain tab-separated text so a non-programmer can review them; their formats are documented
-in *AbbreviationResolver Design* and *AcronymRecognizer Design*. The numeric tables (units, currencies,
-month and weekday names, cue words) are read-only arrays in the code of the recognizer and are documented in
-*NumericExpressionRecognizer Design*; the month vocabulary is shared with the abbreviation lexicon and the two
-are kept consistent by review.
+**Concurrency, linearity and culture.** Every unit is immutable after construction or stateless; the default
+`NormalizationData` and the default `TextNormalizer` are created under `Lazy<T>` with `ExecutionAndPublication`, a load
+failure (a defective embedded table is a defective build) is deterministic and cached, and the per-request state of a
+pass lives in a `ref struct` on the caller's stack, so one normalizer serves any number of concurrent requests. Every
+rule looks at a constant number of pieces around the piece it decides, the classifier reads each character a constant
+number of times, no unit uses a regular expression over the text and the pass checks the cancellation token every 256
+pieces, so the pass is linear in the length of the text, also for repetitions and one huge token; a numeric piece
+beyond the documented size is left as written and counted as a numeric fallback. No unit uses a culture-sensitive parse,
+format, case change or comparison; the only culture input is the `DateFieldOrder` that the caller resolves, and only the
+ASCII digits are read as digits.
+
+**Resources.** The word lists are written for this package by DEMA Consulting under its MIT License. They are plain
+tab-separated text, so a non-programmer can review them; the file format and every table are documented in
+*NormalizationData Design*.

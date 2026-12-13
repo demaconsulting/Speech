@@ -9,14 +9,17 @@ SpeechCli is verified through a mix of in-process unit/integration tests, which 
 integration tests, which invoke the built tool as a child process the way an operator would, and
 assert on its console output and exit code. It covers the tool's own behavior - global-option and
 subcommand dispatch, version/help display, `--validate` self-testing, and .NET global tool
-packaging - plus all thirteen subcommands: the five model-management subcommands and the two
+packaging - plus all fourteen subcommands: the five model-management subcommands and the two
 reference-voice subcommands (`list-models`, `model-info`, `download`, `uninstall`, `clean`,
 `list-voices`, `voices`, verified in detail in *SpeechCli ModelCommandsSubsystem Verification*),
 the three device-related subcommands (`list-devices`, `devices test`, `doctor`, verified in
 *SpeechCli DeviceCommandsSubsystem Verification*), the text-to-speech subcommand (`speak`, verified
 in *SpeechCli SynthesisCommandSubsystem Verification*), the speech-to-text subcommand (`recognize`,
 verified in *SpeechCli RecognitionCommandSubsystem Verification*), and the voice-conversation
-subcommand (`ask`, verified in *SpeechCli ConversationCommandSubsystem Verification*).
+subcommand (`ask`, verified in *SpeechCli ConversationCommandSubsystem Verification*), and the text-analysis
+subcommand (`analyze`, verified in *SpeechCli AnalysisCommandSubsystem Verification*; it needs no model, network or
+audio
+device, so its tests run the real English text analyzer in-process).
 
 Automated coverage **does not** extend to real audio hardware or to a real, downloaded speech
 model: the `--validate` self-test's audio and model-store checks are composed exactly as the
@@ -52,13 +55,13 @@ those types.
 The SpeechCli system is accepted when all of the following hold (IEC 62304 §5.7.2):
 
 - Every test linked to a SpeechCli system requirement in `docs/reqstream/speech-cli.yaml`, and
-  every test linked to a requirement of the five command subsystems or of a unit, passes in the CI test run on
+  every test linked to a requirement of the six command subsystems or of a unit, passes in the CI test run on
   every supported platform with no failing result. No `speak` or `ask` system test may skip: those run in-process
   against fakes. The only permitted skip is the supplemental real speech-to-text integration test, which skips
   dynamically when no speech-to-text model is downloaded in the per-user model
   store; it is then reported as skipped and verified manually against a downloaded model before release
 - `speech-cli --validate` reports `Failed: 0`, with every self-test check passing
-- `--version` and `--help` exit `0`, and `--help` lists all thirteen subcommands and every global
+- `--version` and `--help` exit `0`, and `--help` lists all fourteen subcommands and every global
   option
 - An unrecognized subcommand or option exits non-zero with a one-line error and no stack trace
 - The ReqStream requirements-to-tests enforcement reports every SpeechCli requirement as covered
@@ -86,7 +89,7 @@ as a child process.
 `SpeechCli_NoArguments_Invoked_DisplaysBannerAndUsage`
 
 Verifies that `-h`/`-?`/`--help`, and running with no arguments at all, print the banner and usage
-text listing every one of the thirteen recognized subcommands (including `list-voices` and `voices`),
+text listing every one of the fourteen recognized subcommands (including `list-voices`, `voices` and `analyze`),
 the `--voices-dir` option, and the reference-voice consent note, and exit `0`.
 
 ### Top-Level Action Priority
@@ -105,6 +108,7 @@ text without running the self-validation.
 `Program_Run_WithRecognizeCommandAndNoModel_ThrowsArgumentException`,
 `Program_Run_WithAskCommandAndNoModel_ThrowsArgumentException`,
 `CommandDispatch_Find_VoiceCommands_AreRegistered`,
+`CommandDispatch_Find_AnalyzeCommand_IsRegisteredWithUsageSummary`,
 `Program_Main_WithUnknownCommand_ReturnsNonZeroExitCodeAndReportsCommand`,
 `Program_Main_WithUnknownCommandAndSilentFlag_SuppressesErrorOutput`,
 `SpeechCli_UnknownCommand_Provided_ReturnsCleanError`
@@ -112,13 +116,22 @@ text without running the self-validation.
 Verifies that `list-models` (representative of the five model-management subcommands),
 `list-devices`/`doctor` (representative of the three device-related subcommands), `speak`,
 `recognize`, and `ask` dispatch to their real handlers and do not throw `NotImplementedException`,
-that the `list-voices` and `voices` subcommands are registered in the dispatch table, and that an
+that the `list-voices`, `voices` and `analyze` subcommands are registered in the dispatch table, and that an
 unrecognized subcommand name is rejected cleanly with a non-zero exit code rather than a stack
 trace (and that `--silent` suppresses that error output). See *SpeechCli ModelCommandsSubsystem
 Verification*, *SpeechCli DeviceCommandsSubsystem Verification*, *SpeechCli
 SynthesisCommandSubsystem Verification*, *SpeechCli RecognitionCommandSubsystem Verification*,
-and *SpeechCli ConversationCommandSubsystem Verification* for the subcommands' own detailed test
+and *SpeechCli ConversationCommandSubsystem Verification*, and *SpeechCli AnalysisCommandSubsystem Verification* for the
+subcommands' own detailed test
 scenarios.
+
+### Text Analysis Run
+
+**Tests**: `SpeechCli_AnalyzeCommand_ExplainWithText_PrintsSpokenTextAndNormalizations`
+
+Verifies, against the built tool and with no model installed, that `analyze --text "Dr. Smith lives here." --explain`
+exits `0`, prints the spoken text `Doctor Smith lives here.`, the `Normalizations` heading and the line
+`Dr. -> Doctor`. The in-process scenarios of the command are in *SpeechCli AnalysisCommandSubsystem Verification*.
 
 ### Successful Speak and Ask Runs
 

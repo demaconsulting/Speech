@@ -19,7 +19,8 @@ needs-review:
   - "src/DemaConsulting.Speech.Onnx.Kokoro/THIRD-PARTY-NOTICES.md"  # Kokoro third-party notices
   - "src/DemaConsulting.Speech.Text.En/PACKAGE-LICENSE.md"          # Text.En package license file
   - "src/DemaConsulting.Speech.Text.En/THIRD-PARTY-NOTICES.md"      # Text.En third-party notices
-  - "src/DemaConsulting.Speech.Text.En/Resources/*.tsv"             # Text.En embedded lexicon tables
+  - "src/DemaConsulting.Speech.Text.En/Resources/*.tsv"             # Text.En embedded concept tables
+  - "src/DemaConsulting.Speech.Text.En/Resources/normalization/*.tsv"  # Text.En embedded normalization word-list tables
   - "test/DemaConsulting.Speech.Text.En.Tests/TestData/*.tsv"       # Text.En golden test data
   - "data/text-en/**/*.md"                                          # Text.En training data documents, audit summary and prompts
   - "data/text-en/MANIFEST.tsv"                                     # Text.En training data manifest (pins every data file)
@@ -2073,6 +2074,17 @@ reviews:
       - "src/DemaConsulting.Speech.Cli/Commands/ConversationCommandSubsystem/**/*.cs"        # subsystem source
       - "test/DemaConsulting.Speech.Cli.Tests/Commands/ConversationCommandSubsystem/Fake*.cs"  # shared test doubles
 
+  # SpeechCli-AnalysisCommandSubsystem Review (one per subsystem)
+  - id: SpeechCli-AnalysisCommandSubsystem
+    title: Review that SpeechCli AnalysisCommandSubsystem Satisfies Subsystem Requirements
+    context:
+      - "docs/design/speech-cli.md"
+      - "docs/reqstream/speech-cli.yaml"
+    paths:
+      - "docs/reqstream/speech-cli/analysis-command-subsystem.yaml"                         # subsystem requirements
+      - "docs/design/speech-cli/analysis-command-subsystem.md"                              # subsystem design
+      - "docs/verification/speech-cli/analysis-command-subsystem.md"                        # subsystem verification
+
   # SpeechCli-Program Review (one per unit)
   - id: SpeechCli-Program
     title: Review that SpeechCli Program Implementation is Correct
@@ -2495,6 +2507,21 @@ reviews:
       - "docs/verification/speech-cli/conversation-command-subsystem/i-cli-capture-device-source.md"
       - "src/DemaConsulting.Speech.Cli/Commands/ConversationCommandSubsystem/ICliCaptureDeviceSource.cs"
       - "test/DemaConsulting.Speech.Cli.Tests/Commands/ConversationCommandSubsystem/FakeCaptureDeviceSource.cs"
+
+  # SpeechCli-AnalysisCommandSubsystem-AnalyzeCommand Review (one per unit)
+  - id: SpeechCli-AnalysisCommandSubsystem-AnalyzeCommand
+    title: Review that SpeechCli AnalyzeCommand Implementation is Correct
+    context:
+      - "docs/design/speech-cli.md"
+      - "docs/reqstream/speech-cli.yaml"
+      - "docs/design/speech-cli/analysis-command-subsystem.md"
+      - "docs/reqstream/speech-cli/analysis-command-subsystem.yaml"
+    paths:
+      - "docs/reqstream/speech-cli/analysis-command-subsystem/analyze-command.yaml"
+      - "docs/design/speech-cli/analysis-command-subsystem/analyze-command.md"
+      - "docs/verification/speech-cli/analysis-command-subsystem/analyze-command.md"
+      - "src/DemaConsulting.Speech.Cli/Commands/AnalysisCommandSubsystem/AnalyzeCommand.cs"
+      - "test/DemaConsulting.Speech.Cli.Tests/Commands/AnalysisCommandSubsystem/AnalyzeCommandTests.cs"
 
   # SpeechOnnx-Architecture Review (one per system)
   - id: SpeechOnnx-Architecture
@@ -3497,6 +3524,22 @@ reviews:
       - "docs/verification/speech-text-en/analysis-subsystem/analysis-diagnostics.md"
       - "src/DemaConsulting.Speech.Text.En/AnalysisSubsystem/AnalysisDiagnostics.cs"
       - "test/DemaConsulting.Speech.Text.En.Tests/AnalysisSubsystem/AnalysisDiagnosticsTests.cs"
+
+  # SpeechTextEn-AnalysisSubsystem-AnalysisExplanation Review (one per unit)
+  - id: SpeechTextEn-AnalysisSubsystem-AnalysisExplanation
+    title: >-
+      Review that SpeechTextEn AnalysisSubsystem AnalysisExplanation Implementation is Correct
+    context:
+      - "docs/design/speech-text-en.md"
+      - "docs/design/speech-text-en/analysis-subsystem.md"
+      - "docs/reqstream/speech-text-en.yaml"
+      - "docs/reqstream/speech-text-en/analysis-subsystem.yaml"
+    paths:
+      - "docs/reqstream/speech-text-en/analysis-subsystem/analysis-explanation.yaml"
+      - "docs/design/speech-text-en/analysis-subsystem/analysis-explanation.md"
+      - "docs/verification/speech-text-en/analysis-subsystem/analysis-explanation.md"
+      - "src/DemaConsulting.Speech.Text.En/AnalysisSubsystem/AnalysisExplanation.cs"
+      - "test/DemaConsulting.Speech.Text.En.Tests/AnalysisSubsystem/EnglishTextAnalyzerExplainTests.cs"
       - "test/DemaConsulting.Speech.Text.En.Tests/Fakes/RecordingDiagnostics.cs"
 
   # SpeechTextEn-HeteronymSubsystem Review (one per subsystem)
@@ -3625,15 +3668,16 @@ reviews:
       - "docs/verification/speech-text-en/normalization-subsystem.md"      # subsystem verification
       - "src/DemaConsulting.Speech.Text.En/NormalizationSubsystem/NamespaceDoc.cs"  # subsystem namespace summary
       - "test/DemaConsulting.Speech.Text.En.Tests/NormalizationSubsystem/NormalizationSubsystemTests.cs"
-      - "test/DemaConsulting.Speech.Text.En.Tests/NormalizationSubsystem/NormalizationExamplesTests.cs"  # snapshot of the examples file
+      - "test/DemaConsulting.Speech.Text.En.Tests/NormalizationSubsystem/NormalizationExamplesTests.cs"  # acceptance of the examples corpus
+      - "test/DemaConsulting.Speech.Text.En.Tests/NormalizationSubsystem/SpecConsistencyTests.cs"       # code to catalog consistency
       - "data/normalization-examples/README.md"                            # examples file format and workflow
       - "data/normalization-examples/SOURCES.md"                           # sources and licenses of the real-text examples
       - "data/normalization-examples/CONVENTIONS.md"                       # the owner's decisions on how text is read aloud
       - "data/normalization-examples/examples.tsv"                         # normalization examples (ideal and current readings)
-      - "data/normalization-examples/IDEAS.md"                             # catalog of the ideas that explain the ideal readings
+      - "data/normalization-examples/IDEAS.md"                             # catalog of the ideas and the decision table that specify the normalizer
       - "data/normalization-examples/ideas-review.tsv"                     # rows flagged by the ideas review
+      - "data/normalization-examples/known-deviations.tsv"                 # examples the normalizer does not yet speak as labeled, with reasons
       - "test/DemaConsulting.Speech.Text.En.Tests/TestData/normalization-cases.tsv"  # golden test data
-      - "test/DemaConsulting.Speech.Text.En.Tests/TestData/number-cases.tsv"  # numeric golden test data
       - "test/DemaConsulting.Speech.Text.En.Tests/Fakes/NormalizationHarness.cs"
 
   # SpeechTextEn-NormalizationSubsystem-NormalizationAlignment Review (one per unit)
@@ -3651,6 +3695,7 @@ reviews:
       - "docs/verification/speech-text-en/normalization-subsystem/normalization-alignment.md"
       - "src/DemaConsulting.Speech.Text.En/NormalizationSubsystem/NormalizationAlignment.cs"
       - "test/DemaConsulting.Speech.Text.En.Tests/NormalizationSubsystem/NormalizationAlignmentTests.cs"
+      - "test/DemaConsulting.Speech.Text.En.Tests/Fakes/NormalizationHarness.cs"  # independent applier and segment helpers
 
   # SpeechTextEn-NormalizationSubsystem-TextNormalizer Review (one per unit)
   - id: SpeechTextEn-NormalizationSubsystem-TextNormalizer
@@ -3666,106 +3711,193 @@ reviews:
       - "docs/design/speech-text-en/normalization-subsystem/text-normalizer.md"
       - "docs/verification/speech-text-en/normalization-subsystem/text-normalizer.md"
       - "src/DemaConsulting.Speech.Text.En/NormalizationSubsystem/TextNormalizer.cs"
+      - "src/DemaConsulting.Speech.Text.En/NormalizationSubsystem/Reading.cs"
+      - "src/DemaConsulting.Speech.Text.En/NormalizationSubsystem/ChunkSafety.cs"
+      - "src/DemaConsulting.Speech.Text.En/NormalizationSubsystem/DateFieldOrder.cs"
       - "test/DemaConsulting.Speech.Text.En.Tests/NormalizationSubsystem/TextNormalizerTests.cs"
+      - "test/DemaConsulting.Speech.Text.En.Tests/NormalizationSubsystem/NormalizationSubsystemTests.cs"  # property, chunker and culture tests of the pass
+      - "test/DemaConsulting.Speech.Text.En.Tests/AnalysisSubsystem/EnglishTextAnalyzerTests.cs"         # culture and cancellation through the analyzer
+      - "test/DemaConsulting.Speech.Text.En.Tests/Fakes/NormalizationHarness.cs"                          # real-tokenizer harness
 
-  # SpeechTextEn-NormalizationSubsystem-NumericExpressionRecognizer Review (one per unit)
-  - id: SpeechTextEn-NormalizationSubsystem-NumericExpressionRecognizer
+  # SpeechTextEn-NormalizationSubsystem-SpanClassifier Review (one per unit)
+  - id: SpeechTextEn-NormalizationSubsystem-SpanClassifier
     title: >-
-      Review that SpeechTextEn NormalizationSubsystem NumericExpressionRecognizer Implementation is Correct
+      Review that SpeechTextEn NormalizationSubsystem SpanClassifier Implementation is Correct
     context:
       - "docs/design/speech-text-en.md"
       - "docs/design/speech-text-en/normalization-subsystem.md"
       - "docs/reqstream/speech-text-en.yaml"
       - "docs/reqstream/speech-text-en/normalization-subsystem.yaml"
     paths:
-      - "docs/reqstream/speech-text-en/normalization-subsystem/numeric-expression-recognizer.yaml"
-      - "docs/design/speech-text-en/normalization-subsystem/numeric-expression-recognizer.md"
-      - "docs/verification/speech-text-en/normalization-subsystem/numeric-expression-recognizer.md"
-      - "src/DemaConsulting.Speech.Text.En/NormalizationSubsystem/NumericExpressionRecognizer.cs"
-      - "test/DemaConsulting.Speech.Text.En.Tests/NormalizationSubsystem/NumericExpressionRecognizerTests.cs"
+      - "docs/reqstream/speech-text-en/normalization-subsystem/span-classifier.yaml"
+      - "docs/design/speech-text-en/normalization-subsystem/span-classifier.md"
+      - "docs/verification/speech-text-en/normalization-subsystem/span-classifier.md"
+      - "src/DemaConsulting.Speech.Text.En/NormalizationSubsystem/SpanClassifier.cs"
+      - "src/DemaConsulting.Speech.Text.En/NormalizationSubsystem/TextPreparer.cs"
+      - "test/DemaConsulting.Speech.Text.En.Tests/NormalizationSubsystem/SpanClassifierTests.cs"
+      - "test/DemaConsulting.Speech.Text.En.Tests/NormalizationSubsystem/TextPreparerTests.cs"
 
-  # SpeechTextEn-NormalizationSubsystem-NumberVerbalizer Review (one per unit)
-  - id: SpeechTextEn-NormalizationSubsystem-NumberVerbalizer
+  # SpeechTextEn-NormalizationSubsystem-CueContext Review (one per unit)
+  - id: SpeechTextEn-NormalizationSubsystem-CueContext
     title: >-
-      Review that SpeechTextEn NormalizationSubsystem NumberVerbalizer Implementation is Correct
+      Review that SpeechTextEn NormalizationSubsystem CueContext Implementation is Correct
     context:
       - "docs/design/speech-text-en.md"
       - "docs/design/speech-text-en/normalization-subsystem.md"
       - "docs/reqstream/speech-text-en.yaml"
       - "docs/reqstream/speech-text-en/normalization-subsystem.yaml"
     paths:
-      - "docs/reqstream/speech-text-en/normalization-subsystem/number-verbalizer.yaml"
-      - "docs/design/speech-text-en/normalization-subsystem/number-verbalizer.md"
-      - "docs/verification/speech-text-en/normalization-subsystem/number-verbalizer.md"
-      - "src/DemaConsulting.Speech.Text.En/NormalizationSubsystem/NumberVerbalizer.cs"
-      - "test/DemaConsulting.Speech.Text.En.Tests/NormalizationSubsystem/NumberVerbalizerTests.cs"
+      - "docs/reqstream/speech-text-en/normalization-subsystem/cue-context.yaml"
+      - "docs/design/speech-text-en/normalization-subsystem/cue-context.md"
+      - "docs/verification/speech-text-en/normalization-subsystem/cue-context.md"
+      - "src/DemaConsulting.Speech.Text.En/NormalizationSubsystem/CueContext.cs"
+      - "test/DemaConsulting.Speech.Text.En.Tests/NormalizationSubsystem/CueContextTests.cs"
+
+  # SpeechTextEn-NormalizationSubsystem-DecisionTable Review (one per unit)
+  - id: SpeechTextEn-NormalizationSubsystem-DecisionTable
+    title: >-
+      Review that SpeechTextEn NormalizationSubsystem DecisionTable Implementation is Correct
+    context:
+      - "docs/design/speech-text-en.md"
+      - "docs/design/speech-text-en/normalization-subsystem.md"
+      - "docs/reqstream/speech-text-en.yaml"
+      - "docs/reqstream/speech-text-en/normalization-subsystem.yaml"
+      - "data/normalization-examples/IDEAS.md"                       # the catalog the table mirrors (reviewed in SpeechTextEn-NormalizationSubsystem)
+      - "data/normalization-examples/CONVENTIONS.md"                 # the owner's decisions (reviewed in SpeechTextEn-NormalizationSubsystem)
+    paths:
+      - "docs/reqstream/speech-text-en/normalization-subsystem/decision-table.yaml"
+      - "docs/design/speech-text-en/normalization-subsystem/decision-table.md"
+      - "docs/verification/speech-text-en/normalization-subsystem/decision-table.md"
+      - "src/DemaConsulting.Speech.Text.En/NormalizationSubsystem/DecisionTable.cs"
+      - "src/DemaConsulting.Speech.Text.En/NormalizationSubsystem/NumericFacts.cs"
+      - "src/DemaConsulting.Speech.Text.En/NormalizationSubsystem/WordFacts.cs"
+      - "src/DemaConsulting.Speech.Text.En/NormalizationSubsystem/NumericPiece.cs"
+      - "test/DemaConsulting.Speech.Text.En.Tests/NormalizationSubsystem/DecisionTableTests.cs"
+      - "test/DemaConsulting.Speech.Text.En.Tests/NormalizationSubsystem/NumericGroupsTests.cs"
+      - "test/DemaConsulting.Speech.Text.En.Tests/NormalizationSubsystem/WordGroupsTests.cs"
+      - "test/DemaConsulting.Speech.Text.En.Tests/NormalizationSubsystem/SpecConsistencyTests.cs"
+
+  # SpeechTextEn-NormalizationSubsystem-NumericReadings Review (one per unit)
+  - id: SpeechTextEn-NormalizationSubsystem-NumericReadings
+    title: >-
+      Review that SpeechTextEn NormalizationSubsystem NumericReadings Implementation is Correct
+    context:
+      - "docs/design/speech-text-en.md"
+      - "docs/design/speech-text-en/normalization-subsystem.md"
+      - "docs/reqstream/speech-text-en.yaml"
+      - "docs/reqstream/speech-text-en/normalization-subsystem.yaml"
+    paths:
+      - "docs/reqstream/speech-text-en/normalization-subsystem/numeric-readings.yaml"
+      - "docs/design/speech-text-en/normalization-subsystem/numeric-readings.md"
+      - "docs/verification/speech-text-en/normalization-subsystem/numeric-readings.md"
+      - "src/DemaConsulting.Speech.Text.En/NormalizationSubsystem/NumericReadings.cs"
+      - "test/DemaConsulting.Speech.Text.En.Tests/NormalizationSubsystem/NumericReadingsTests.cs"
+      - "test/DemaConsulting.Speech.Text.En.Tests/NormalizationSubsystem/NumericGroupsTests.cs"
+
+  # SpeechTextEn-NormalizationSubsystem-TechnicalReadings Review (one per unit)
+  - id: SpeechTextEn-NormalizationSubsystem-TechnicalReadings
+    title: >-
+      Review that SpeechTextEn NormalizationSubsystem TechnicalReadings Implementation is Correct
+    context:
+      - "docs/design/speech-text-en.md"
+      - "docs/design/speech-text-en/normalization-subsystem.md"
+      - "docs/reqstream/speech-text-en.yaml"
+      - "docs/reqstream/speech-text-en/normalization-subsystem.yaml"
+    paths:
+      - "docs/reqstream/speech-text-en/normalization-subsystem/technical-readings.yaml"
+      - "docs/design/speech-text-en/normalization-subsystem/technical-readings.md"
+      - "docs/verification/speech-text-en/normalization-subsystem/technical-readings.md"
+      - "src/DemaConsulting.Speech.Text.En/NormalizationSubsystem/TechnicalReadings.cs"
+      - "test/DemaConsulting.Speech.Text.En.Tests/NormalizationSubsystem/TechnicalReadingsTests.cs"
+      - "test/DemaConsulting.Speech.Text.En.Tests/NormalizationSubsystem/NumericGroupsTests.cs"
+
+  # SpeechTextEn-NormalizationSubsystem-WordReadings Review (one per unit)
+  - id: SpeechTextEn-NormalizationSubsystem-WordReadings
+    title: >-
+      Review that SpeechTextEn NormalizationSubsystem WordReadings Implementation is Correct
+    context:
+      - "docs/design/speech-text-en.md"
+      - "docs/design/speech-text-en/normalization-subsystem.md"
+      - "docs/reqstream/speech-text-en.yaml"
+      - "docs/reqstream/speech-text-en/normalization-subsystem.yaml"
+    paths:
+      - "docs/reqstream/speech-text-en/normalization-subsystem/word-readings.yaml"
+      - "docs/design/speech-text-en/normalization-subsystem/word-readings.md"
+      - "docs/verification/speech-text-en/normalization-subsystem/word-readings.md"
+      - "src/DemaConsulting.Speech.Text.En/NormalizationSubsystem/WordReadings.cs"
+      - "test/DemaConsulting.Speech.Text.En.Tests/NormalizationSubsystem/WordGroupsTests.cs"
+
+  # SpeechTextEn-NormalizationSubsystem-DialectReadings Review (one per unit)
+  - id: SpeechTextEn-NormalizationSubsystem-DialectReadings
+    title: >-
+      Review that SpeechTextEn NormalizationSubsystem DialectReadings Implementation is Correct
+    context:
+      - "docs/design/speech-text-en.md"
+      - "docs/design/speech-text-en/normalization-subsystem.md"
+      - "docs/reqstream/speech-text-en.yaml"
+      - "docs/reqstream/speech-text-en/normalization-subsystem.yaml"
+    paths:
+      - "docs/reqstream/speech-text-en/normalization-subsystem/dialect-readings.yaml"
+      - "docs/design/speech-text-en/normalization-subsystem/dialect-readings.md"
+      - "docs/verification/speech-text-en/normalization-subsystem/dialect-readings.md"
+      - "src/DemaConsulting.Speech.Text.En/NormalizationSubsystem/DialectReadings.cs"
+      - "test/DemaConsulting.Speech.Text.En.Tests/NormalizationSubsystem/WordGroupsTests.cs"
+      - "test/DemaConsulting.Speech.Text.En.Tests/NormalizationSubsystem/NormalizationSubsystemTests.cs"  # chunk-safety tests that reach the barrier-safe split
+
+  # SpeechTextEn-NormalizationSubsystem-Verbalizers Review (one per unit)
+  - id: SpeechTextEn-NormalizationSubsystem-Verbalizers
+    title: >-
+      Review that SpeechTextEn NormalizationSubsystem Verbalizers Implementation is Correct
+    context:
+      - "docs/design/speech-text-en.md"
+      - "docs/design/speech-text-en/normalization-subsystem.md"
+      - "docs/reqstream/speech-text-en.yaml"
+      - "docs/reqstream/speech-text-en/normalization-subsystem.yaml"
+    paths:
+      - "docs/reqstream/speech-text-en/normalization-subsystem/verbalizers.yaml"
+      - "docs/design/speech-text-en/normalization-subsystem/verbalizers.md"
+      - "docs/verification/speech-text-en/normalization-subsystem/verbalizers.md"
+      - "src/DemaConsulting.Speech.Text.En/NormalizationSubsystem/Verbalizers.cs"
+      - "test/DemaConsulting.Speech.Text.En.Tests/NormalizationSubsystem/VerbalizersTests.cs"
+      - "test/DemaConsulting.Speech.Text.En.Tests/NormalizationSubsystem/VerbalizersNumberWordsTests.cs"
       - "test/DemaConsulting.Speech.Text.En.Tests/Fakes/ReferenceNumberWords.cs"  # independent reference implementation
 
-  # SpeechTextEn-NormalizationSubsystem-AbbreviationResolver Review (one per unit)
-  - id: SpeechTextEn-NormalizationSubsystem-AbbreviationResolver
+  # SpeechTextEn-NormalizationSubsystem-NormalizationData Review (one per unit)
+  - id: SpeechTextEn-NormalizationSubsystem-NormalizationData
     title: >-
-      Review that SpeechTextEn NormalizationSubsystem AbbreviationResolver Implementation is Correct
+      Review that SpeechTextEn NormalizationSubsystem NormalizationData Implementation is Correct
     context:
       - "docs/design/speech-text-en.md"
       - "docs/design/speech-text-en/normalization-subsystem.md"
       - "docs/reqstream/speech-text-en.yaml"
       - "docs/reqstream/speech-text-en/normalization-subsystem.yaml"
     paths:
-      - "docs/reqstream/speech-text-en/normalization-subsystem/abbreviation-resolver.yaml"
-      - "docs/design/speech-text-en/normalization-subsystem/abbreviation-resolver.md"
-      - "docs/verification/speech-text-en/normalization-subsystem/abbreviation-resolver.md"
-      - "src/DemaConsulting.Speech.Text.En/NormalizationSubsystem/AbbreviationResolver.cs"
-      - "src/DemaConsulting.Speech.Text.En/Resources/abbreviations.tsv"  # embedded abbreviation lexicon
-      - "test/DemaConsulting.Speech.Text.En.Tests/NormalizationSubsystem/AbbreviationResolverTests.cs"
+      - "docs/reqstream/speech-text-en/normalization-subsystem/normalization-data.yaml"
+      - "docs/design/speech-text-en/normalization-subsystem/normalization-data.md"
+      - "docs/verification/speech-text-en/normalization-subsystem/normalization-data.md"
+      - "src/DemaConsulting.Speech.Text.En/NormalizationSubsystem/NormalizationData.cs"
+      - "src/DemaConsulting.Speech.Text.En/NormalizationSubsystem/DataTable.cs"
+      - "src/DemaConsulting.Speech.Text.En/NormalizationSubsystem/NormalizationRecords.cs"
+      - "src/DemaConsulting.Speech.Text.En/Resources/normalization/*.tsv"  # the 22 embedded word-list tables
+      - "test/DemaConsulting.Speech.Text.En.Tests/NormalizationSubsystem/NormalizationDataTests.cs"
 
-  # SpeechTextEn-NormalizationSubsystem-AcronymRecognizer Review (one per unit)
-  - id: SpeechTextEn-NormalizationSubsystem-AcronymRecognizer
+  # SpeechTextEn-NormalizationSubsystem-SentenceBreakPolicy Review (one per unit)
+  - id: SpeechTextEn-NormalizationSubsystem-SentenceBreakPolicy
     title: >-
-      Review that SpeechTextEn NormalizationSubsystem AcronymRecognizer Implementation is Correct
+      Review that SpeechTextEn NormalizationSubsystem SentenceBreakPolicy Implementation is Correct
     context:
       - "docs/design/speech-text-en.md"
       - "docs/design/speech-text-en/normalization-subsystem.md"
       - "docs/reqstream/speech-text-en.yaml"
       - "docs/reqstream/speech-text-en/normalization-subsystem.yaml"
     paths:
-      - "docs/reqstream/speech-text-en/normalization-subsystem/acronym-recognizer.yaml"
-      - "docs/design/speech-text-en/normalization-subsystem/acronym-recognizer.md"
-      - "docs/verification/speech-text-en/normalization-subsystem/acronym-recognizer.md"
-      - "src/DemaConsulting.Speech.Text.En/NormalizationSubsystem/AcronymRecognizer.cs"
-      - "src/DemaConsulting.Speech.Text.En/Resources/acronyms.tsv"  # embedded acronym lexicon
-      - "test/DemaConsulting.Speech.Text.En.Tests/NormalizationSubsystem/AcronymRecognizerTests.cs"
-
-  # SpeechTextEn-NormalizationSubsystem-WebAddressRecognizer Review (one per unit)
-  - id: SpeechTextEn-NormalizationSubsystem-WebAddressRecognizer
-    title: >-
-      Review that SpeechTextEn NormalizationSubsystem WebAddressRecognizer Implementation is Correct
-    context:
-      - "docs/design/speech-text-en.md"
-      - "docs/design/speech-text-en/normalization-subsystem.md"
-      - "docs/reqstream/speech-text-en.yaml"
-      - "docs/reqstream/speech-text-en/normalization-subsystem.yaml"
-    paths:
-      - "docs/reqstream/speech-text-en/normalization-subsystem/web-address-recognizer.yaml"
-      - "docs/design/speech-text-en/normalization-subsystem/web-address-recognizer.md"
-      - "docs/verification/speech-text-en/normalization-subsystem/web-address-recognizer.md"
-      - "src/DemaConsulting.Speech.Text.En/NormalizationSubsystem/WebAddressRecognizer.cs"
-      - "test/DemaConsulting.Speech.Text.En.Tests/NormalizationSubsystem/WebAddressRecognizerTests.cs"
-
-  # SpeechTextEn-NormalizationSubsystem-AlphanumericTokenRecognizer Review (one per unit)
-  - id: SpeechTextEn-NormalizationSubsystem-AlphanumericTokenRecognizer
-    title: >-
-      Review that SpeechTextEn NormalizationSubsystem AlphanumericTokenRecognizer Implementation is Correct
-    context:
-      - "docs/design/speech-text-en.md"
-      - "docs/design/speech-text-en/normalization-subsystem.md"
-      - "docs/reqstream/speech-text-en.yaml"
-      - "docs/reqstream/speech-text-en/normalization-subsystem.yaml"
-    paths:
-      - "docs/reqstream/speech-text-en/normalization-subsystem/alphanumeric-token-recognizer.yaml"
-      - "docs/design/speech-text-en/normalization-subsystem/alphanumeric-token-recognizer.md"
-      - "docs/verification/speech-text-en/normalization-subsystem/alphanumeric-token-recognizer.md"
-      - "src/DemaConsulting.Speech.Text.En/NormalizationSubsystem/AlphanumericTokenRecognizer.cs"
-      - "test/DemaConsulting.Speech.Text.En.Tests/NormalizationSubsystem/AlphanumericTokenRecognizerTests.cs"
+      - "docs/reqstream/speech-text-en/normalization-subsystem/sentence-break-policy.yaml"
+      - "docs/design/speech-text-en/normalization-subsystem/sentence-break-policy.md"
+      - "docs/verification/speech-text-en/normalization-subsystem/sentence-break-policy.md"
+      - "src/DemaConsulting.Speech.Text.En/NormalizationSubsystem/SentenceBreakPolicy.cs"
+      - "src/DemaConsulting.Speech.Text.En/NormalizationSubsystem/CliticClassifier.cs"
+      - "test/DemaConsulting.Speech.Text.En.Tests/NormalizationSubsystem/SentenceBreakPolicyTests.cs"
+      - "test/DemaConsulting.Speech.Text.En.Tests/NormalizationSubsystem/CliticClassifierTests.cs"
 
   # SpeechTextEn-TrainingDataProvenance Review (one per system data set)
   # The large tables of data/text-en are not review files (see the needs-review note above); the reviewed

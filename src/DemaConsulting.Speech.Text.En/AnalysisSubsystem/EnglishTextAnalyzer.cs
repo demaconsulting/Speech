@@ -77,6 +77,32 @@ namespace DemaConsulting.Speech.Text.En.AnalysisSubsystem;
 /// </remarks>
 public sealed class EnglishTextAnalyzer : ITextAnalyzer
 {
+    /// <summary>Tells whether a normalization span speaks exactly the text it covers, so it replaces nothing.</summary>
+    /// <param name="text">The analyzed text.</param>
+    /// <param name="span">The span.</param>
+    /// <returns><see langword="true"/> when the spoken text equals the covered text.</returns>
+    private static bool IsIdentity(string text, NormalizedSpan span) =>
+        !span.Spelled && span.Spoken.AsSpan().SequenceEqual(text.AsSpan(span.Start, span.Length));
+
+    /// <summary>Tells whether the next replacing span starts before a token's end (identity spans do not count; a spelled span always replaces).</summary>
+    /// <param name="text">The analyzed text.</param>
+    /// <param name="spans">The spans, or <see langword="null"/>.</param>
+    /// <param name="spanIndex">The index of the next unconsumed span.</param>
+    /// <param name="tokenEnd">The end of the token.</param>
+    /// <returns><see langword="true"/> when a replacing span starts inside the token.</returns>
+    private static bool HasReplacementBefore(string text, IReadOnlyList<NormalizedSpan>? spans, int spanIndex, int tokenEnd)
+    {
+        for (var i = spanIndex; spans is not null && i < spans.Count && spans[i].Start < tokenEnd; i++)
+        {
+            if (!IsIdentity(text, spans[i]))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     /// <summary>The tag names whose tokens are not words and therefore receive no annotation.</summary>
     private const string PunctuationTag = "PUNCT";
 
@@ -210,7 +236,7 @@ public sealed class EnglishTextAnalyzer : ITextAnalyzer
 
         // An explicit culture is reduced to its date order now (a later change to a custom culture cannot move this
         // analyzer); null is resolved per call, because a shared analyzer serves callers of different cultures.
-        _dateOrder = options.Culture is { } culture ? NumericExpressionRecognizer.DateFieldOrderOf(culture) : null;
+        _dateOrder = options.Culture is { } culture ? DateFieldOrders.Of(culture) : null;
         // Whether a model source exists is a cheap question; the model itself is not loaded here.
         _readingsEnabled = _selectReading && modelProvider.IsConfigured;
 
@@ -284,6 +310,27 @@ public sealed class EnglishTextAnalyzer : ITextAnalyzer
     }
 
     /// <summary>
+    ///     Analyzes a text like <see cref="Analyze"/> and explains the result: which spans were normalized, by which idea and
+    ///     rule, the spoken text, the sentences, and why each heteronym word has its reading.
+    /// </summary>
+    /// <param name="text">The text to analyze; see <see cref="Analyze"/>. Must not be null; not retained.</param>
+    /// <param name="cancellationToken">Cancels the analysis cooperatively.</param>
+    /// <returns>The explanation of exactly the analysis <see cref="Analyze"/> performs for the same text.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="text"/> is null.</exception>
+    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> is canceled.</exception>
+    /// <remarks>
+    ///     This is for diagnosis (<c>speech-cli analyze --explain</c>) and never on the speech path: it runs the shared
+    ///     <see cref="AnalyzeCore"/> with a collector that <see cref="Analyze"/> and <see cref="AnalyzeDetailed"/> do not
+    ///     pass, so only this method pays for the extra allocation. Thread-safe.
+    /// </remarks>
+    internal AnalysisExplanation Explain(string text, CancellationToken cancellationToken)
+    {
+        var collector = new ExplanationCollector();
+        var (_, sentenceBreaks) = AnalyzeCore(text, detailedTokens: null, detailedNormalizations: null, cancellationToken, collector);
+        return collector.Build(text, sentenceBreaks);
+    }
+
+    /// <summary>
     ///     Runs the one analysis both public entry points share, so their annotations, sentence
     ///     breaks, cancellation checkpoints, diagnostics counts and thread-safety cannot diverge,
     ///     while letting <see cref="Analyze"/> skip the per-token objects only
@@ -302,6 +349,10 @@ public sealed class EnglishTextAnalyzer : ITextAnalyzer
     ///     normalization; null exactly when <paramref name="detailedTokens"/> is null.
     /// </param>
     /// <param name="cancellationToken">Cancels the analysis cooperatively.</param>
+    /// <param name="explain">
+    ///     When not null (only <see cref="Explain"/> passes one), the collector that receives the normalization result and
+    ///     the evidence of every heteronym reading; when null, nothing is collected and the walk costs nothing extra.
+    /// </param>
     /// <returns>
     ///     The read-only annotations and sentence breaks (never null), built from the same walk
     ///     whatever the detailed lists are.
@@ -317,7 +368,8 @@ public sealed class EnglishTextAnalyzer : ITextAnalyzer
         string text,
         List<AnalyzedToken>? detailedTokens,
         List<AnalyzedNormalization>? detailedNormalizations,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        ExplanationCollector? explain = null)
     {
         // Reject bad input and an already-canceled operation before any work, including before
         // the tagger could be loaded.
@@ -347,9 +399,10 @@ public sealed class EnglishTextAnalyzer : ITextAnalyzer
                 directives = _overrides.Resolve(analysisText, normalizationTokens, cancellationToken);
             }
 
-            aligned = (_normalizer ?? TextNormalizer.Default).Normalize(analysisText, normalizationTokens, classifyClitics: detailedTokens is not null, cancellationToken, directives, _dateOrder ?? NumericExpressionRecognizer.DateFieldOrderOf(CultureInfo.CurrentCulture));
+            aligned = (_normalizer ?? TextNormalizer.Default).Normalize(analysisText, normalizationTokens, classifyClitics: detailedTokens is not null, cancellationToken, directives, _dateOrder ?? DateFieldOrders.Of(CultureInfo.CurrentCulture));
         }
 
+        explain?.Begin(analysisText, aligned);
         var spans = aligned?.Spans;
         var pronunciations = aligned?.Pronunciations;
         var clitics = aligned?.Clitics;
@@ -361,7 +414,7 @@ public sealed class EnglishTextAnalyzer : ITextAnalyzer
         // emitted replacements reach, and the per-request classification state and counts.
         var directiveIndex = 0;
         var coveredEnd = 0;
-        var reading = new ReadingPass(this, analysisText);
+        var reading = new ReadingPass(this, analysisText, explain);
 
         // Step 4: build the tokens, annotations and tokenizer sentence breaks from the source text.
         var annotations = new List<SegmentAnnotation>();
@@ -405,7 +458,7 @@ public sealed class EnglishTextAnalyzer : ITextAnalyzer
                     // reading: spans already emitted reach up to coveredEnd, and the next spans and
                     // marks may start inside this token.
                     var overlaps = token.Start < coveredEnd
-                        || (spans is not null && spanIndex < spans.Count && spans[spanIndex].Start < tokenEnd)
+                        || HasReplacementBefore(text, spans, spanIndex, tokenEnd)
                         || (pronunciations is not null && pronunciationIndex < pronunciations.Count && pronunciations[pronunciationIndex].Start < tokenEnd);
                     if (!overlaps)
                     {
@@ -475,8 +528,14 @@ public sealed class EnglishTextAnalyzer : ITextAnalyzer
                 // pronunciation, never both.
                 while (spans is not null && spanIndex < spans.Count && spans[spanIndex].Start < tokenEnd)
                 {
-                    AddNormalization(text, spans[spanIndex], annotations, detailedNormalizations);
-                    coveredEnd = Math.Max(coveredEnd, spans[spanIndex].Start + spans[spanIndex].Length);
+                    // A span that speaks its own text (a month name read as written) replaces nothing: it is no annotation and
+                    // leaves the token free to carry a reading (the heteronym "August" in "August 23")
+                    if (!IsIdentity(text, spans[spanIndex]))
+                    {
+                        AddNormalization(text, spans[spanIndex], annotations, detailedNormalizations);
+                        coveredEnd = Math.Max(coveredEnd, spans[spanIndex].Start + spans[spanIndex].Length);
+                    }
+
                     spanIndex++;
                 }
 
@@ -574,15 +633,20 @@ public sealed class EnglishTextAnalyzer : ITextAnalyzer
         /// <summary>The number of classified readings below the threshold.</summary>
         private int _low;
 
+        /// <summary>The collector that receives the evidence of each reading, or <see langword="null"/> (the speech path) to collect nothing.</summary>
+        private readonly ExplanationCollector? _collector;
+
         /// <summary>
         ///     Initializes a new instance for one request.
         /// </summary>
         /// <param name="owner">The analyzer.</param>
         /// <param name="analysisText">The analyzed text with placeholders neutralized.</param>
-        internal ReadingPass(EnglishTextAnalyzer owner, string analysisText)
+        /// <param name="collector">The collector of reading evidence, or <see langword="null"/> to collect nothing.</param>
+        internal ReadingPass(EnglishTextAnalyzer owner, string analysisText, ExplanationCollector? collector = null)
         {
             _owner = owner;
             _analysisText = analysisText;
+            _collector = collector;
         }
 
         /// <summary>Gets a value indicating whether a model exists but cannot be used (reported once per analyzer after the request).</summary>
@@ -619,6 +683,7 @@ public sealed class EnglishTextAnalyzer : ITextAnalyzer
                 if (directive.Kind == TokenDirectiveKind.Reading && directive.Value is not null)
                 {
                     _byOverride++;
+                    _collector?.AddFixed(sentence[tokenInSentence], directive.Value, ReadingOrigin.Override);
                     return (directive.Value, 1.0, false);
                 }
 
@@ -660,7 +725,9 @@ public sealed class EnglishTextAnalyzer : ITextAnalyzer
             if (candidates.Length == 1)
             {
                 _single++;
-                return (_inventory.ReadingIdAt(candidates[0]), 1.0, false);
+                var only = _inventory.ReadingIdAt(candidates[0]);
+                _collector?.AddFixed(token, only, ReadingOrigin.SingleCandidate);
+                return (only, 1.0, false);
             }
 
             // One context array per sentence that has a candidate, reused across sentences.
@@ -671,6 +738,7 @@ public sealed class EnglishTextAnalyzer : ITextAnalyzer
             }
 
             var prediction = _classifier.Classify(_context.AsSpan(0, sentence.Count), tokenInSentence, formIndex);
+            _collector?.AddClassified(token, _classifier.Explain(_context.AsSpan(0, sentence.Count), tokenInSentence, formIndex, _analysisText));
             var low = prediction.Confidence < _owner._lowConfidenceThreshold;
             _classified++;
             if (low)

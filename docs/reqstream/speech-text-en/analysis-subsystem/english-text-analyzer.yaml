@@ -298,3 +298,24 @@ sections:
                   - EnglishTextAnalyzer_Analyze_RealEnGbAndEnUsCultures_DecideDateOrder
                   - EnglishTextAnalyzer_AnalyzeDetailed_NullCulture_FollowsCurrentCultureOnEachCall
                   - EnglishTextAnalyzer_AnalyzeDetailed_Culture_DoesNotAffectNumberParsing
+
+              - id: SpeechTextEn-Analysis-EnglishTextAnalyzer-Explain
+                title: >-
+                  The EnglishTextAnalyzer class shall offer, to the command-line tool and not through
+                  its public API, an explanation of the analysis it performs for a text, made by the
+                  same analysis a speech request makes, that rejects a null text, throws
+                  OperationCanceledException when its token is canceled, gives an empty explanation for an empty text,
+                  and splits the text into the sentences the analysis found, so an abbreviation period does
+                  not end a sentence.
+                justification: |
+                  A maintainer who diagnoses a wrongly spoken text needs the explanation of the very
+                  analysis the synthesis path performs, not of a second implementation that could drift
+                  from it, and the speech path must not pay for it or change because of it, so the
+                  explanation is a separate entry point of the same core that only it asks to collect.
+                tests:
+                  - EnglishTextAnalyzer_Explain_AbbreviationThenTwoSentences_SplitsAtTheReconciledBreak
+                  - EnglishTextAnalyzer_Explain_TextWithoutHeteronym_HasNoReadings
+                  - EnglishTextAnalyzer_Explain_EmptyText_ReturnsEmptyExplanation
+                  - EnglishTextAnalyzer_Explain_WithoutNormalization_ListsNoSpans
+                  - EnglishTextAnalyzer_Explain_CanceledToken_ThrowsOperationCanceledException
+                  - EnglishTextAnalyzer_Explain_NullText_ThrowsArgumentNullException

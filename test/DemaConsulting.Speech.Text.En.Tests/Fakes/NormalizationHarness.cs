@@ -15,8 +15,7 @@ namespace DemaConsulting.Speech.Text.En.Tests.Fakes;
 /// <param name="Spoken">The text with every normalization applied.</param>
 /// <param name="Sentences">The reconciled sentences, each trimmed, joined by U+00A6.</param>
 /// <param name="Ambiguous">The expected number of ambiguous resolutions.</param>
-/// <param name="Fallbacks">The expected number of numeric fallbacks; 0 for a file without that column.</param>
-internal sealed record NormalizationCase(string Id, string Input, string Spoken, string Sentences, int Ambiguous, int Fallbacks = 0);
+internal sealed record NormalizationCase(string Id, string Input, string Spoken, string Sentences, int Ambiguous);
 
 /// <summary>
 ///     One row of the override golden file: an input text and what the dictionary must make of it.
@@ -49,11 +48,8 @@ internal static class NormalizationHarness
     /// <summary>The separator that joins the sentences in the golden file.</summary>
     private const char SentenceSeparator = '\u00A6';
 
-    /// <summary>The number of tab-separated columns of a golden file without the fallbacks column.</summary>
+    /// <summary>The number of tab-separated columns of a golden file: id, input, spoken, sentences, ambiguous and a note.</summary>
     private const int GoldenColumnCount = 6;
-
-    /// <summary>The number of tab-separated columns of a golden file with the fallbacks column.</summary>
-    private const int GoldenColumnCountWithFallbacks = 7;
 
     /// <summary>
     ///     Replaces every tag placeholder by a space, as the analyzer does before normalizing.
@@ -106,6 +102,22 @@ internal static class NormalizationHarness
     {
         var neutralized = Neutralize(text);
         return TextNormalizer.Default.Normalize(neutralized, Tokenize(neutralized), classifyClitics, CancellationToken.None, directives, dateOrder);
+    }
+
+    /// <summary>
+    ///     Normalizes a text with a given engine of the new normalizer, over the real tokenizer's tokens exactly as the analyzer
+    ///     feeds the normalizer.
+    /// </summary>
+    /// <param name="engine">The engine.</param>
+    /// <param name="text">The text; placeholders are neutralized first.</param>
+    /// <param name="classifyClitics">Whether to classify clitics.</param>
+    /// <param name="directives">User override directives resolved to token indices; none when null.</param>
+    /// <param name="dateOrder">The day/month order of an ambiguous numeric date; month first by default.</param>
+    /// <returns>The aligned result over the neutralized text.</returns>
+    public static AlignedText NormalizeWith(TextNormalizer engine, string text, bool classifyClitics = false, TokenDirective[]? directives = null, DateFieldOrder dateOrder = DateFieldOrder.MonthFirst)
+    {
+        var neutralized = Neutralize(text);
+        return engine.Normalize(neutralized, Tokenize(neutralized), classifyClitics, CancellationToken.None, directives, dateOrder);
     }
 
     /// <summary>
@@ -247,59 +259,6 @@ internal static class NormalizationHarness
     }
 
     /// <summary>
-    ///     Speaks a year-style number through the production writer API.
-    /// </summary>
-    /// <param name="digits">Exactly four ASCII digits.</param>
-    /// <returns>The words.</returns>
-    public static string Year(ReadOnlySpan<char> digits)
-    {
-        var writer = new SpokenWriter(stackalloc char[NumberVerbalizer.MaxSpokenLength]);
-        NumberVerbalizer.AppendYear(ref writer, digits);
-        return writer.ToString();
-    }
-
-    /// <summary>
-    ///     Speaks a decimal number through the production writer API.
-    /// </summary>
-    /// <param name="integerDigits">The digits before the point; may be empty.</param>
-    /// <param name="fractionDigits">The digits after the point.</param>
-    /// <returns>The words.</returns>
-    public static string Decimal(ReadOnlySpan<char> integerDigits, ReadOnlySpan<char> fractionDigits)
-    {
-        var writer = new SpokenWriter(stackalloc char[NumberVerbalizer.MaxSpokenLength]);
-        NumberVerbalizer.AppendDecimal(ref writer, integerDigits, fractionDigits);
-        return writer.ToString();
-    }
-
-    /// <summary>
-    ///     Speaks a clock time through the production writer API.
-    /// </summary>
-    /// <param name="hour">One or two ASCII digits.</param>
-    /// <param name="minute">Exactly two ASCII digits.</param>
-    /// <param name="omitZeroMinute">Whether minute 00 is left out.</param>
-    /// <returns>The words.</returns>
-    public static string Clock(ReadOnlySpan<char> hour, ReadOnlySpan<char> minute, bool omitZeroMinute)
-    {
-        var writer = new SpokenWriter(stackalloc char[NumberVerbalizer.MaxSpokenLength]);
-        NumberVerbalizer.AppendClock(ref writer, hour, minute, omitZeroMinute);
-        return writer.ToString();
-    }
-
-    /// <summary>
-    ///     Speaks a calendar date through the production writer API.
-    /// </summary>
-    /// <param name="month">The month, 1 to 12.</param>
-    /// <param name="day">The day, 1 to 31.</param>
-    /// <param name="yearDigits">Two or four ASCII digits.</param>
-    /// <returns>The words.</returns>
-    public static string Date(int month, int day, ReadOnlySpan<char> yearDigits)
-    {
-        var writer = new SpokenWriter(stackalloc char[NumberVerbalizer.MaxSpokenLength]);
-        NumberVerbalizer.AppendDate(ref writer, month, day, yearDigits);
-        return writer.ToString();
-    }
-
-    /// <summary>
     ///     Loads the sample override dictionary file (<c>TestData/overrides-dictionary.tsv</c>) next
     ///     to the test assembly.
     /// </summary>
@@ -314,7 +273,7 @@ internal static class NormalizationHarness
     ///     Reads the golden file next to the test assembly.
     /// </summary>
     /// <param name="fileName">The file name inside the <c>TestData</c> folder.</param>
-    /// <returns>The rows in file order; the fallbacks column is optional (0 when the file has six columns).</returns>
+    /// <returns>The rows in file order.</returns>
     /// <exception cref="InvalidDataException">A row is malformed (the message names the line).</exception>
     public static IReadOnlyList<NormalizationCase> ReadCases(string fileName)
     {
@@ -336,9 +295,9 @@ internal static class NormalizationHarness
             if (columnCount == 0)
             {
                 columnCount = columns.Length;
-                if (columnCount is not (GoldenColumnCount or GoldenColumnCountWithFallbacks) || columns[0] != "id")
+                if (columnCount != GoldenColumnCount || columns[0] != "id")
                 {
-                    throw new InvalidDataException($"{fileName} line {lineNumber}: the header must start with 'id' and have {GoldenColumnCount} or {GoldenColumnCountWithFallbacks} columns.");
+                    throw new InvalidDataException($"{fileName} line {lineNumber}: the header must start with 'id' and have {GoldenColumnCount} columns.");
                 }
 
                 continue;
@@ -354,11 +313,37 @@ internal static class NormalizationHarness
                 Unescape(columns[1]),
                 Unescape(columns[2]),
                 Unescape(columns[3]),
-                int.Parse(columns[4], CultureInfo.InvariantCulture),
-                columnCount == GoldenColumnCountWithFallbacks ? int.Parse(columns[5], CultureInfo.InvariantCulture) : 0));
+                int.Parse(columns[4], CultureInfo.InvariantCulture)));
         }
 
         return cases;
+    }
+
+    /// <summary>
+    ///     Reads the input texts of the normalization examples corpus (<c>data/normalization-examples/examples.tsv</c>), found by
+    ///     walking up from the test assembly's folder to the repository root.
+    /// </summary>
+    /// <returns>The decoded input of every row, in file order.</returns>
+    /// <exception cref="FileNotFoundException">No parent folder holds the examples file.</exception>
+    /// <exception cref="InvalidDataException">A cell holds an unknown or truncated escape.</exception>
+    public static IReadOnlyList<string> ReadExampleInputs()
+    {
+        string[] examplesPath = ["data", "normalization-examples", "examples.tsv"];
+        for (var folder = new DirectoryInfo(AppContext.BaseDirectory); folder != null; folder = folder.Parent)
+        {
+            var candidate = Path.Combine([folder.FullName, .. examplesPath]);
+            if (File.Exists(candidate))
+            {
+                return File.ReadLines(candidate, Encoding.UTF8)
+                    .Skip(1)
+                    .Select(line => line.Split('\t'))
+                    .Where(columns => columns.Length > 1)
+                    .Select(columns => Unescape(columns[1]))
+                    .ToList();
+            }
+        }
+
+        throw new FileNotFoundException("The examples file " + string.Join('/', examplesPath) + " was not found above " + AppContext.BaseDirectory);
     }
 
     /// <summary>

@@ -1,0 +1,309 @@
+# English abbreviation lexicon for DemaConsulting.Speech.Text.En (embedded resource, list L-04).
+#
+# Written from scratch by DEMA Consulting and released under the MIT license of this package.
+# No third-party abbreviation list was copied; the rows are common written-English conventions chosen for
+# text-to-speech, completed from the labeled corpus in data/normalization-examples.
+#
+# Format: UTF-8, LF, tab-separated. A line that is empty or starts with '# ' is ignored; the first other line is the header.
+# Columns:
+#   form     the token exactly as written, case-sensitive (a trailing '.' is part of the form); a place name is several tokens
+#            separated by single spaces (St. Louis)
+#   spoken   the words said instead (for class 'word' the written word itself; no replacement)
+#   class    prefix = precedes a name; suffix = follows a name or street; free = either;
+#            word = the ordinary word followed by a real period; place = part of a place name (the sentence-break policy treats
+#            it like a prefix)
+#   default  yes on exactly one row per form: the reading used when the context is inconclusive
+#   guard    '-' for none, or '+'-joined conditions: next-cap, next-digit, prev-not-number,
+#            next-date (next token starts with an ASCII digit or is a month name or abbreviation),
+#            prev-number (previous token starts with an ASCII digit)
+#   note     free text (required; a short label)
+# Several rows with the same form are alternative readings (a form and its spoken text are unique per class). The months and
+# weekdays are in calendar.tsv, the Latin and reference forms (e.g., etc., c/o) in latin-abbreviations.tsv, the chat words and
+# the world wars in acronyms.tsv, the text-speak words in letter-compounds.tsv, and the state codes and street types in
+# places.tsv.
+form	spoken	class	default	guard	note
+Mr.	Mister	prefix	yes	-	title
+Mrs.	Missus	prefix	yes	-	title
+Ms.	Miz	prefix	yes	-	title
+Messrs.	Messieurs	prefix	yes	-	title
+Mmes.	Mesdames	prefix	yes	-	title
+Mme.	Madame	prefix	yes	-	title
+Mlle.	Mademoiselle	prefix	yes	-	title
+Prof.	Professor	prefix	yes	-	title
+Rev.	Reverend	prefix	yes	-	title
+Rev.	Revelation	prefix	no	next-digit	Bible book before chapter and verse
+Gen.	General	prefix	yes	-	rank
+Gen.	Genesis	prefix	no	next-digit	Bible book before chapter and verse
+Col.	Colonel	prefix	yes	-	rank
+Col.	Colossians	prefix	no	next-digit	Bible book before chapter and verse
+Capt.	Captain	prefix	yes	-	rank
+Lt.	Lieutenant	prefix	yes	-	rank
+Sgt.	Sergeant	prefix	yes	-	rank
+Cpl.	Corporal	prefix	yes	-	rank
+Maj.	Major	prefix	yes	-	rank
+Cmdr.	Commander	prefix	yes	-	rank
+Cdr.	Commander	prefix	yes	-	rank
+Adm.	Admiral	prefix	yes	-	rank
+Brig.	Brigadier	prefix	yes	-	rank
+Pvt.	Private	prefix	yes	-	rank
+Det.	Detective	prefix	yes	-	rank
+Insp.	Inspector	prefix	yes	-	rank
+Sen.	Senator	prefix	yes	-	title
+Gov.	Governor	prefix	yes	-	title
+Pres.	President	prefix	yes	-	title
+Supt.	Superintendent	prefix	yes	-	title
+Rep.	Representative	prefix	yes	next-cap	title; a lower-case word after it (Rep. of Ireland) is not a name
+Rep.	Republic	prefix	no	-	the Rep. of Ireland
+Reps.	Representatives	prefix	yes	next-cap	title (plural)
+Hon.	Honorable	prefix	yes	-	title; the endearment before a sentence start is the known cost
+Atty.	Attorney	prefix	yes	-	title
+Msgr.	Monsignor	prefix	yes	-	title
+Amb.	Ambassador	prefix	yes	-	title
+Drs.	Doctors	prefix	yes	next-cap	title (plural)
+Fr.	Father	prefix	yes	-	title; also stands for Friday or France
+Del.	Delegate	prefix	yes	next-cap	title; also the state, so a name must follow
+Del.	Delaware	suffix	no	-	the state, when no name follows
+fr.	father	prefix	yes	-	title in lower case
+det.	detective	prefix	yes	-	rank in lower case
+hon.	honorable	prefix	yes	prev-word	title in lower case; after a comma or at the start it is the endearment (Thanks, hon.)
+sec	second	free	yes	-	time unit word, periodless
+min.	minimum	prefix	yes	prev-not-number	general (min. wage); a number before it is minutes
+Sec.	Secretary	prefix	no	prev-not-number	title; '5 sec.' is a unit
+Sec.	Section	prefix	yes	next-digit	section reference (Sec. 5)
+sec.	second	free	yes	-	time unit word
+Mt.	Mount	prefix	yes	-	place
+Mt	Mount	prefix	yes	next-cap	periodless place
+Mtn.	Mountain	free	yes	-	place
+Pt.	Point	prefix	no	next-cap	place; Pt. Reyes
+Ft.	Fort	prefix	yes	next-cap+prev-not-number	'5 ft.' is a unit
+Mr	Mister	prefix	yes	-	periodless title
+Mrs	Missus	prefix	yes	-	periodless title
+Ms	Miz	prefix	yes	-	periodless title; not a word, so it expands before a lower-case word too
+Messrs	Messieurs	prefix	yes	next-cap	periodless title
+Prof	Professor	prefix	yes	next-cap	periodless title
+Dr	Doctor	prefix	yes	next-cap	periodless title
+Dr	Drive	suffix	no	-	periodless street type
+St	Saint	prefix	no	next-cap	periodless Saint
+St	Street	suffix	yes	-	periodless street type
+Jr	Junior	suffix	yes	-	periodless name suffix
+jr	junior	suffix	yes	-	periodless name suffix
+jr.	junior	suffix	yes	-	name suffix
+Fig.	Figure	prefix	yes	next-digit	figure reference; never ends a sentence
+Figs.	Figures	prefix	yes	next-digit	figure reference
+Eq.	Equation	prefix	yes	next-digit	equation reference
+Eqs.	Equations	prefix	yes	next-digit	equation reference
+Vol.	Volume	prefix	yes	next-digit	volume reference; never ends a sentence
+Vols.	Volumes	prefix	yes	next-digit	volume reference
+Ch.	Chapter	prefix	yes	next-digit	chapter reference
+p.	page	prefix	yes	next-digit	page reference
+pp.	pages	prefix	yes	next-digit	page reference
+Ext.	Extension	prefix	yes	next-digit	telephone extension
+ext.	extension	prefix	yes	next-digit	telephone extension
+Tel.	Telephone	prefix	yes	next-digit	telephone number
+Jr.	Junior	suffix	yes	-	name suffix
+Esq.	Esquire	suffix	yes	-	name suffix
+Esqr.	Esquire	suffix	yes	-	name suffix
+Ave.	Avenue	suffix	yes	-	address
+Blvd.	Boulevard	suffix	yes	-	address
+Rd.	Road	suffix	yes	-	address
+Ln.	Lane	suffix	yes	-	address
+Ct.	Court	suffix	yes	-	address
+Pl.	Place	suffix	yes	-	address
+Sq.	Square	suffix	yes	-	address
+Hwy.	Highway	suffix	yes	-	address
+Pkwy.	Parkway	suffix	yes	-	address
+Cir.	Circle	suffix	yes	-	address
+Trl.	Trail	suffix	yes	-	address
+Ter.	Terrace	suffix	yes	-	address
+Expy.	Expressway	suffix	yes	-	address
+Fwy.	Freeway	suffix	yes	-	address
+Ctr.	Center	suffix	yes	-	address
+Apt.	Apartment	suffix	yes	-	address
+Ste.	Suite	suffix	yes	-	address
+Ste.	Saint	prefix	no	next-cap	feminine Saint (Ste. Marie)
+Bldg.	Building	suffix	yes	-	address
+Fl.	Floor	suffix	yes	prev-number	address; '3rd Fl.'
+Flr.	Floor	suffix	yes	prev-number	address; '3rd Flr.'
+Rm.	Room	prefix	yes	next-digit	address
+Ofc.	Office	prefix	yes	next-digit	address
+Dept.	Department	suffix	yes	-	organization
+Assn.	Association	suffix	yes	-	organization
+Natl.	National	prefix	yes	-	organization
+Intl.	International	prefix	yes	-	organization
+Exec.	Executive	prefix	yes	-	organization; modifies the word after it (Exec. Order)
+Govt.	Government	free	yes	-	organization
+govt.	government	free	yes	-	organization
+Govt	Government	free	yes	-	organization, periodless
+govt	government	free	yes	-	organization, periodless
+Univ.	University	free	yes	-	organization
+Univ	University	free	yes	-	organization, periodless
+Inc.	Incorporated	suffix	yes	-	business suffix
+Inc	Incorporated	suffix	yes	-	business suffix, periodless
+Ltd.	Limited	suffix	yes	-	business suffix
+Corp.	Corporation	suffix	yes	-	business suffix
+Co.	Company	suffix	yes	-	business suffix
+Co.	County	suffix	no	-	between a place and a state (Marin Co., CA)
+Bros.	Brothers	suffix	yes	-	business suffix
+Avg.	Average	free	yes	-	general
+avg.	average	free	yes	-	general
+Avg	Average	free	yes	-	general, periodless
+avg	average	free	yes	-	general, periodless
+Incl.	Including	free	yes	-	general
+incl.	including	free	yes	-	general
+Incl	Including	free	yes	-	general, periodless
+Qty	Quantity	free	yes	-	general; the periodless forms are not words
+Qty.	Quantity	free	yes	-	general
+qty.	quantity	free	yes	-	general
+QTY	Quantity	free	yes	-	general (shouted)
+Attn	Attention	prefix	yes	-	general
+Attn.	Attention	prefix	yes	-	general
+ATTN	Attention	prefix	yes	-	general (shouted)
+Misc.	Miscellaneous	free	yes	-	general
+misc.	miscellaneous	free	yes	-	general
+approx.	approximately	free	yes	-	general
+Approx.	Approximately	free	yes	-	general
+est.	estimated	free	yes	-	general
+Est.	Established	prefix	yes	next-digit	general
+ed.	edited	free	yes	-	general (edited by)
+sq.	square	prefix	yes	-	area unit word (200 sq. ft.)
+ft.	feet	suffix	yes	-	unit word not after a number (sq. ft.); '5 ft.' is read by number normalization
+sq	square	prefix	yes	-	area unit word (800 sq ft)
+cu	cubic	prefix	yes	-	volume unit word (3 cu ft)
+cu.	cubic	prefix	yes	-	volume unit word (3 cu. ft.)
+ft	feet	suffix	yes	-	unit word after sq or cu (800 sq ft)
+vs.	versus	free	yes	-	general
+vs	versus	free	yes	-	general, periodless
+v.	versus	free	yes	-	general (Roe v. Wade)
+Ph.D.	P H D	free	yes	-	degree, spelled out
+Ph.D	P H D	free	yes	-	degree, spelled out
+St.	Saint	prefix	no	-	St. Mary
+St.	Street	suffix	yes	-	Main St.
+Dr.	Doctor	prefix	yes	-	Dr. Smith
+Dr.	Drive	suffix	no	-	Maple Dr.
+Sr.	Sister	prefix	no	next-cap	Sr. Maria; a lower-case word after it (Sr. engineers) is no name
+Sr.	Senior	suffix	yes	-	John Smith Sr.
+No.	number	prefix	no	next-number	No. 5 (lower case: Chanel number five; a sentence start is capitalized by the engine); No. I is the pronoun
+No.	No	word	yes	-	the word followed by a real period
+Nos.	Numbers	prefix	yes	next-digit	Nos. 5 and 6
+Exod.	Exodus	prefix	yes	next-digit	Bible book before chapter and verse
+Ex.	Exhibit	prefix	yes	next-digit	exhibit reference
+Exs.	Exhibits	prefix	yes	next-digit	exhibit reference
+Lev.	Leviticus	prefix	yes	next-digit	Bible book before chapter and verse
+Num.	Numbers	prefix	yes	next-digit	Bible book before chapter and verse
+Deut.	Deuteronomy	prefix	yes	next-digit	Bible book before chapter and verse
+Josh.	Joshua	prefix	yes	next-digit	Bible book before chapter and verse
+Judg.	Judges	prefix	yes	next-digit	Bible book before chapter and verse
+Sam.	Samuel	prefix	yes	next-digit	Bible book before chapter and verse
+Kgs.	Kings	prefix	yes	next-digit	Bible book before chapter and verse
+Chr.	Chronicles	prefix	yes	next-digit	Bible book before chapter and verse
+Neh.	Nehemiah	prefix	yes	next-digit	Bible book before chapter and verse
+Esth.	Esther	prefix	yes	next-digit	Bible book before chapter and verse
+Ps.	Psalm	prefix	yes	next-digit	Bible book before chapter and verse
+Pss.	Psalms	prefix	yes	next-digit	Bible book before chapter and verse
+Prov.	Proverbs	prefix	yes	next-digit	Bible book before chapter and verse
+Eccl.	Ecclesiastes	prefix	yes	next-digit	Bible book before chapter and verse
+Isa.	Isaiah	prefix	yes	next-digit	Bible book before chapter and verse
+Jer.	Jeremiah	prefix	yes	next-digit	Bible book before chapter and verse
+Lam.	Lamentations	prefix	yes	next-digit	Bible book before chapter and verse
+Ezek.	Ezekiel	prefix	yes	next-digit	Bible book before chapter and verse
+Dan.	Daniel	prefix	yes	next-digit	Bible book before chapter and verse
+Hos.	Hosea	prefix	yes	next-digit	Bible book before chapter and verse
+Obad.	Obadiah	prefix	yes	next-digit	Bible book before chapter and verse
+Mic.	Micah	prefix	yes	next-digit	Bible book before chapter and verse
+Nah.	Nahum	prefix	yes	next-digit	Bible book before chapter and verse
+Hab.	Habakkuk	prefix	yes	next-digit	Bible book before chapter and verse
+Zeph.	Zephaniah	prefix	yes	next-digit	Bible book before chapter and verse
+Hag.	Haggai	prefix	yes	next-digit	Bible book before chapter and verse
+Zech.	Zechariah	prefix	yes	next-digit	Bible book before chapter and verse
+Mal.	Malachi	prefix	yes	next-digit	Bible book before chapter and verse
+Matt.	Matthew	prefix	yes	next-digit	Bible book before chapter and verse
+Rom.	Romans	prefix	yes	next-digit	Bible book before chapter and verse
+Cor.	Corinthians	prefix	yes	next-digit	Bible book before chapter and verse
+Gal.	Galatians	prefix	yes	next-digit	Bible book before chapter and verse
+Eph.	Ephesians	prefix	yes	next-digit	Bible book before chapter and verse
+Phil.	Philippians	prefix	yes	next-digit	Bible book before chapter and verse
+Thess.	Thessalonians	prefix	yes	next-digit	Bible book before chapter and verse
+Tim.	Timothy	prefix	yes	next-digit	Bible book before chapter and verse
+Tit.	Titus	prefix	yes	next-digit	Bible book before chapter and verse
+Heb.	Hebrews	prefix	yes	next-digit	Bible book before chapter and verse
+Jas.	James	prefix	yes	next-digit	Bible book before chapter and verse
+Pet.	Peter	prefix	yes	next-digit	Bible book before chapter and verse
+Sec	Section	prefix	yes	next-digit	section reference, periodless
+Rt.	Route	prefix	yes	next-digit	address
+Rte.	Route	prefix	yes	next-digit	address
+Art.	Article	prefix	yes	next-digit	legal reference
+Arts.	Articles	prefix	yes	next-digit	legal reference
+Chs.	Chapters	prefix	yes	next-digit	chapter reference
+Pt.	Part	prefix	yes	next-digit	part reference
+Pts.	Parts	prefix	yes	next-digit	part reference
+Sc.	Scene	prefix	yes	next-digit	scene reference
+Fl.	Floor	prefix	no	next-digit	address
+no.	number	prefix	yes	next-number	no. 5
+Fed.	Federal	prefix	yes	next-cap	Fed. Reg.
+Reg.	Register	prefix	yes	next-digit	Fed. Reg. 1234
+Thos.	Thomas	prefix	yes	-	title
+Ln	Line	prefix	yes	next-digit	status bar
+Col	Column	prefix	yes	next-digit	status bar
+rev.	revision	prefix	yes	next-digit	revision number
+ver	version	prefix	yes	next-digit	version number
+ver.	version	prefix	yes	next-digit	version number
+Ver.	version	prefix	yes	next-digit	version number
+fig.	figure	prefix	yes	next-digit	figure reference
+lat.	latitude	prefix	yes	next-digit	latitude before a degree value (lat. 24° 24' S.)
+Lat.	Latitude	prefix	yes	next-digit	latitude at the start of a sentence
+long.	longitude	prefix	yes	next-digit	longitude before a degree value
+Long.	Longitude	prefix	yes	next-digit	longitude at the start of a sentence
+est.	established	prefix	no	next-digit	est. 1887
+Ave	Avenue	suffix	yes	prev-word	address, periodless; at the start of a text it is the Latin word (Ave Maria)
+Blvd	Boulevard	suffix	yes	-	address, periodless
+Rd	Road	suffix	yes	-	address, periodless
+Hwy	Highway	suffix	yes	-	address, periodless
+Pkwy	Parkway	suffix	yes	-	address, periodless
+Fwy	Freeway	suffix	yes	-	address, periodless
+Expy	Expressway	suffix	yes	-	address, periodless
+Apt	Apartment	suffix	yes	-	address, periodless
+Bldg	Building	suffix	yes	-	address, periodless
+St. Louis	Saint Louis	place	yes	-	place name
+St. Paul	Saint Paul	place	yes	-	place name
+St. Petersburg	Saint Petersburg	place	yes	-	place name
+St. Peter	Saint Peter	place	yes	-	place name
+St. Joseph	Saint Joseph	place	yes	-	place name
+St. John	Saint John	place	yes	-	place name
+St. Mary	Saint Mary	place	yes	-	place name
+St. Anthony	Saint Anthony	place	yes	-	place name
+St. Augustine	Saint Augustine	place	yes	-	place name
+St. Charles	Saint Charles	place	yes	-	place name
+St. Cloud	Saint Cloud	place	yes	-	place name
+St. Croix	Saint Croix	place	yes	-	place name
+St. Helena	Saint Helena	place	yes	-	place name
+St. Kitts	Saint Kitts	place	yes	-	place name
+St. Lucia	Saint Lucia	place	yes	-	place name
+St. Albans	Saint Albans	place	yes	-	place name
+St. Andrews	Saint Andrews	place	yes	-	place name
+St. Ives	Saint Ives	place	yes	-	place name
+St. Moritz	Saint Moritz	place	yes	-	place name
+Ft. Worth	Fort Worth	place	yes	-	place name
+Ft. Lauderdale	Fort Lauderdale	place	yes	-	place name
+Ft. Collins	Fort Collins	place	yes	-	place name
+Ft. Wayne	Fort Wayne	place	yes	-	place name
+Ft. Myers	Fort Myers	place	yes	-	place name
+Ft. Knox	Fort Knox	place	yes	-	place name
+Ft. Bragg	Fort Bragg	place	yes	-	place name
+Ft. Hood	Fort Hood	place	yes	-	place name
+Ft. Smith	Fort Smith	place	yes	-	place name
+Ft. Meade	Fort Meade	place	yes	-	place name
+Mt. Rainier	Mount Rainier	place	yes	-	place name
+Mt. Everest	Mount Everest	place	yes	-	place name
+Mt. Vernon	Mount Vernon	place	yes	-	place name
+Mt. Pleasant	Mount Pleasant	place	yes	-	place name
+Mt. Fuji	Mount Fuji	place	yes	-	place name
+Mt. Hood	Mount Hood	place	yes	-	place name
+Mt. Washington	Mount Washington	place	yes	-	place name
+Mt. Kilimanjaro	Mount Kilimanjaro	place	yes	-	place name
+Mt. Olympus	Mount Olympus	place	yes	-	place name
+Mt. Whitney	Mount Whitney	place	yes	-	place name
+Mt. Shasta	Mount Shasta	place	yes	-	place name
+Mt. Baker	Mount Baker	place	yes	-	place name
+Mt. Sinai	Mount Sinai	place	yes	-	place name
+Pt. Reyes	Point Reyes	place	yes	-	place name
+Pt. Loma	Point Loma	place	yes	-	place name

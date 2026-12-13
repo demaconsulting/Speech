@@ -57,152 +57,59 @@ them as one ordered sequence. `en.pron` marks a word that is **not** replaced. `
 else and may overlap any other annotation.
 
 **What gets annotated.** A word gets `en.upos` (punctuation and symbols do not). Normalization annotates only what is
-spoken differently from how it is written:
+spoken differently from how it is written. What is read, and how a competing reading is chosen, is specified by the
+catalog of ideas `data/normalization-examples/IDEAS.md` (with the owner's decisions in `CONVENTIONS.md`); the families
+are:
 
-- abbreviations (`Dr.` is `Doctor`, `St.` is `Saint` or `Street` from the words around it, `Jan.` is `January`, and the
-  titles and nouns of a closed table such as `Rep.`, `Det.`, `Govt.`, `Univ.` and `Qty`; a title that is also a word,
-  such as `Fr.`, `Del.`, `Sec.` or `Hon.`, is read only before a capitalized word; `WWI`, `WWII` and `WW2` are `World
-  War one`, `World War two`, while `pre-WWII` stays spelled; the chat abbreviations `fwiw`, `imo`, `imho`, `tbh`,
-  `btw`, `afaik`, `afaict` and `iirc` are read in full in any of their three case forms and `omg` is spelled; `CLI`,
-  `cli` and `Cli` are spelled `C L I`, while the hyphenated `speech-cli` is left as written)
-- symbols (`&` is `and`, the copyright sign is `copyright`) and typographic apostrophes in contractions (which are
-  canonicalized to the plain `'`)
+- abbreviations and titles from the data lists (`Dr.` is `Doctor`, `St.` is `Saint` or `Street` from the words around
+  it, `Jan.` is `January`, Latin abbreviations such as `e.g.` and `etc.`, places and street types), chat abbreviations
+  and text-speak (`btw`, `gr8`), and compounds such as `N/A` and `w/o`; a period that ends a sentence stays outside the
+  annotation (see *Consuming the Annotations in a Backend*)
+- symbols (`&` is `and`, `@` is `at`, the copyright sign is `copyright`) by the context that selects their reading
 - initialisms, as `en.spell` (`FBI` is `F B I`, `U.S.` is `U S`, a glued meridiem such as the `pm` of `5pm` is `P M`);
-  the plural of a listed or vowel-less initialism is the letters and the clitic `'s` (`SCPs` is `S C P` as `en.spell`
-  and `'s` as `en.norm`, spoken like the possessive `SCP's`; `CDs`, `URLs`, `MPs` likewise), while the plural of an
-  acronym read as a word (`NASAs`) is left; the plural or possessive of an initialism with a vowel that is not listed
-  (`AICs`, `AIC's`, `GIFs`, `UAVs`) is left by the text analysis and the phonemizer speaks it like the stem, the letter
-  names and the ending (`AICs` is `A I Cs`), so a stem that is a reviewed word keeps that word in the plural; so is the
-  initialism on either side of a slash pair of words (`missing/KIA` is `missing slash K I A`, `DOA/POW`, `KIA/WIA`),
-  each side decided as a token of its own; an acronym read as a word (`NASA/ESA`), a one-letter side (`A/V`) and
-  mixed-case words (`Yes/No`) are left, and a hyphen pair (`POW-MIA`) is not split; a listed initialism that is also a
-  word (`US`, `IT`, `AM`) is left as written in a shouted sentence and in a shouted run of capital words in a mixed
-  sentence (`FOR I AM CHARLES LE SORCIER!`), but not beside a number or among other initialisms (`10 AM`,
-  `the US FBI CIA`); likewise an ordinary English word without a vowel letter, of a closed list (`BY`, `MY`, `WHY`,
-  `TRY`, `SKY`), is left as a word in a shouted run with two other capital words (`Read the sign: NOTE BY TEST
-  SUBJECT.`) and spelled as letters otherwise (`BY 2026`, `TRY AGAIN please`)
-- a lone capital `A` that labels a noun, as `en.spell` (`Lid A`, `Plan A`, `Vitamin A`, `Grade A beef`, `an A`,
-  `the answer is A` are the letter name, like `Exhibit B` and `Type O`): the article is a lower-case word in running
-  text, so the capital is the letter when it follows an article or a determiner, or an ordinary word that is not
-  shouted, with no capitalized word after it. A title (`Make A Wish`, `Return Of A King`, `Have A Nice Day`), a sentence
-  start (`A man came`), a shouted sentence (`WHAT A DAY`), `I A`, `A-list` and a name with an initial (`Mark A Smith`)
-  keep the article; the list of grammar words that guard a title is closed (there is no tagger at this stage), and a
-  title with a lower-case continuation (`Make A wish`) reads the letter
-- en-US numbers: cardinals, thousands separators, negatives, decimals, ordinals, percentages, fractions, years and
-  decades, currency (`$5.50` is `five dollars and fifty cents`), a closed list of units (`5 kg`, `72°F`, `205 kPa`; the
-  units written like a word or a letter, such as `in`, `m` and `s`, only where nothing else can stand:
-  `10 cm (4 in) tall`, `5 m x 5 m`, `300 m from the station`; a glued `10m` is `ten meters` and a glued `10m` before a
-  counted noun is `ten million`, `10m people`; a number and a unit that modify the noun after them take the singular
-  unit, `a 5 km walk` is `a five kilometer walk`, `the 100 m race`, `a 10m drop`, `a 12 kg bag`, `a 90 min drive` and
-  the hyphenated `10-km` and `5-kg`, while a measure that stands alone keeps the plural, `300 m of rope`,
-  `ran 10 km yesterday`, `10 km away`, `it dropped 10 m` and `10 m tall`; the rule is lexical (a determiner or
-  possessive before the number, a noun after the unit, closed lists of function words and verbs that follow a measure,
-  with no part of speech involved), so a verb that is not in the lists, such as `the 5 km glimmered`, reads the unit
-  singular), dimensions (`2 x 4`, `1920x1080` with `by`, and between glued measures `10m x 10m x 10m` is
-  `ten meters by ten meters by ten meters`; a spelled capital or a word before the sign, a variable and a sign without
-  spaces are left as written), `~1000` as `approximately one thousand`, clock times, numeric and month-name dates,
-  ranges, phone numbers and dotted numbers (`1,234` is `one thousand two hundred thirty four`, `1990s` is
-  `nineteen nineties`), the number of a hyphenated compound (`12-year-old`), a plain integer joined to one capital
-  letter by a hyphen (`033-D` is `zero three three D`, `3-D` is `three D`), and a number with a glued capital letter or
-  `k` (`10K` is `ten K`, `5G`, `3D`)
-- telephone numbers, each digit by digit with its hyphens and brackets kept as pauses: a local number (`567-8901`),
-  ten digits as 3, 3 and 4 with hyphens or periods and an optional country prefix 1 (`234-567-8901`,
-  `1-234-567-8901`, `234.567.8901`), the same with the area code in brackets (`(234) 567-8901`, `(234)-567-8901`,
-  `1-(234)-567-8901`), and an international number (`+1 234 567 8901`, `+44 20 7946 0958`, `+33 1 23 45 67 89`: the
-  plus sign is `plus`, 8 to 15 digits). A date, a year range (`1990-1995`), a range or score (`10-20`), another
-  grouping and a version (`1.234.5678`) are not telephone numbers. Spaces and periods between the groups are not
-  pauses
-- web addresses: a URL with an `http`, `https` or `ftp` scheme or a leading `www`, an e-mail address and a bare domain
-  with a well-known top-level domain are spoken with their separators as words (`john.smith@example.com` is `john dot
-  smith at example dot com`; the scheme is spelled `H T T P S`, `www` is spelled, and the two slashes after the scheme
-  are dropped); the words inside an address are left for the phonemizer
-- letter-digit identifiers (`A4` is `A four`, `MP3`, `H2O`, `R2D2`) and a name joined to a number by a hyphen
-  (`COVID-19`, `Catch-22`, `SCP-093-T2` is `S C P zero nine three T two`), keeping a possessive on the last word; the
-  four digits of such an identifier are read as a year is, the way a person says a product or file number (`SCP-2639`
-  is `S C P twenty six thirty nine`, `SCP-4715` is `forty seven fifteen`, `SCP-2000` is `two thousand`, `SCP-3008` is
-  `three thousand eight`, `SCP-1001` is `ten oh one`, `RTX4090` is `R T X forty ninety`), while three digits stay a
-  cardinal (`SCP-579`) and a leading zero stays digit by digit (`SCP-049`, `SCP-0123`); a lower-case prefix before an
-  initialism, an identifier or such a name is a word of its own with the hyphen gone
-  (`pre-SCP-035` is `pre S C P zero three five`, `anti-SCP`, `ex-FBI`, `pre-WW2`), while `anti-NATO` and `pre-COVID-19`
-  are left as written
-- digit groups joined by a hyphen that are not a telephone number, a date or a range are read digit by digit with the
-  hyphen spoken as the word `dash`: `049-2` is `zero four nine dash two`, `035-04` is `zero three five dash zero four`,
-  `123-45-6789` is `one two three dash four five dash six seven eight nine`, and the same hyphen inside an identifier
-  after letters (`SCP-049-2` is `S C P zero four nine dash two`, `MK-12-3`, `ID-123-45`) and after an identifier of
-  letters and digits (`O5-2` is `O five dash two`, `B12-3`) while the hyphen between the letters and the first number
-  (`SCP-049`) is not spoken. A `#` glued before such groups is a label: the word `number`, then the groups as an
-  identifier whatever they are (`#217-6` is `number two one seven dash six`, `#1-3` is `number one dash three`,
-  `#555-1234` is `number five five five dash one two three four`), never a range, a score, a date or a telephone number;
-  the same groups without the `#` keep their readings, and `#5`, `#2024-goals` and a hashtag are unchanged. A plausible
-  range (`5-10`, `10-20`), a year range (`1990-1995`, and the shorthand `1995-97`, which is
-  `nineteen ninety five to ninety seven`), a score (`3-2`, `4-2`) and a date (`2024-01-15`) keep their own words, and a
-  form that is not read at all (`10-20kg`, `1,000-2,000`) keeps its hyphen as written
-- a date written with a month name is read per token: `January 5, 2024` is `January fifth, twenty twenty four`, and a
-  day written before the month is spoken as a date in English (`15 March 2027` is `the fifteenth of March twenty twenty
-  seven`, `1st March` is `the first of March`, `15 Mar 2027` is `the fifteenth of March twenty twenty seven`); no
-  comma is added, a comma you wrote stays (`15 March, 2027` is `the fifteenth of March, twenty twenty seven`), and a
-  written `the` is not repeated (`the 15 March` is `the fifteenth of March`)
-- a numeric date whose two leading parts are both 12 or below (`07/12/2026`) is read in the day/month order of the
-  `Culture` option (see *Options and Diagnostics*): month first (`July twelfth twenty twenty six`) or day first (`the
-  seventh of December twenty twenty six`). A date that only one order makes valid (`25/12/2026`, `12/25/2026`) and a
-  year-first date (`2026-12-07`) read the same under every culture
-- a numeric date written with periods (`07.12.2026`, `7.1.2026`) is read as a date, **day first under every culture**
-  (`the seventh of December twenty twenty six`), or month first when only that order is valid (`12.25.2026` is
-  `December twenty fifth twenty twenty six`): it needs exactly three parts, a one or two digit day, a one or two digit
-  month and a four-digit year with the year range of a slash date (1000 to 9999), and a valid day and month. A two-digit
-  year (`07.12.26`), a year-first form (`2026.12.07`, `2024.1.15`), a month of zero (`10.0.2026`), a version (`1.2.3`,
-  `1.2.30`), an address (`192.168.1.1`) and a decimal (`3.14`) are not dates and stay numbers. A version number whose
-  last part has four digits (`2.1.1234`) is read as a date: that is a known limit of the shared year range
-- an address or a version written with periods (three or more groups that are not a date) is read with the word `dot`
-  between the groups: an address of exactly four groups of one to three digits, each at most 255, digit by digit
-  (`192.168.1.1` is `one nine two dot one six eight dot one dot one`), and every other version with cardinal groups
-  (`1.10.2` is `one dot ten dot two`, `4.12.7` is `four dot twelve dot seven`) and a group with a leading zero or more
-  than three digits digit by digit (`10.0.19045` is `ten dot zero dot one nine zero four five`). A `v` or `V` glued to
-  the number is the word version (`v1.2.3` is `version one dot two dot three`, and `v2.0` is `version two dot zero`),
-  and a pre-release tag after a hyphen is part of the version when it is one of `alpha`, `beta`, `rc` (spelled `R C`),
-  `preview`, `dev`, `snapshot`, `nightly`, `final` and `stable` (`1.2.3-beta` is `one dot two dot three beta`). A
-  decimal of two groups keeps `point` (`3.14`, `2.1`), and a section number such as `2.1.1` is read as a version. Known
-  limits: a four-part version of small parts (`1.10.2.3`) is read as an address unless a version word (`version`,
-  `release`, `build`, `revision`, `ver`, `rev`) is directly before it, a tag with a number (`1.2.3-rc1`) and `v2`
-  without a dot are left as written
-- a hyphen between two numbers is a range (`to`) only when it is plausible: the left number has at most four digits
-  and the right number is larger (`pages 10-20`, `1990-1995`), or both have at most three digits (a score such as
-  `4-2`), or the pair is a year span in shorthand (a left year from 1100 to 2099 and two digits above its last two,
-  `1995-97`, `2020-21`). Anything else is a part number read as an identifier: `10029-116` is `one zero zero two
-  nine dash one one six`, `5495-22` is `five four nine five dash two two`, and so are a reversed or equal pair of
-  four-digit numbers (`2024-2020`). A left number of five or more digits is always an identifier, so
-  `10000-20000` is `one zero zero zero zero dash two zero zero zero zero`; an en dash (`10000–20000`) keeps the
-  range reading
-- Roman numerals in the contexts where they are numbers: a numeral from `II` to `XXXIX` (capitals, canonical form) after
-  a designator noun (`class`, `level`, `type`, `phase`, `stage`, `tier`, `grade`, `category`, `mark`, in any letter
-  case) is its cardinal (`Class III` is `Class three`), and so is a numeral up to `XCIX` after a noun that numbers the
-  divisions of a written work or of a body of law (`chapter`, `part`, `volume`, `act`, `scene`, `book`, `section`,
-  `appendix`, `article`, `title`: `Chapter IV` is `Chapter four`, `Chapter XLII` is `Chapter forty two`, `Title IX` is
-  `Title nine`); a numeral after `World War` is its cardinal too (`World War II` is `World War two`, and the single `I`
-  only in `World War I`), a numeral up to `XCIX` after `Super Bowl` is its cardinal (`Super Bowl LVIII` is
-  `Super Bowl fifty eight`), a short name joined to such a numeral by a hyphen (`AR-II` is `A R two`, `MK-IV`) is its
-  spelled letters and the cardinal, and a numeral after a digit group of an identifier is `dash` and the cardinal
-  (`SCP-045-IV` is `S C P zero four five dash four`; a single letter, a value above 39 and a non-canonical form keep
-  their reading). The lists of designator nouns are closed by necessity: a Roman numeral is converted only in these
-  clear contexts, so `an IV drip`, `MIX`, `CIVIL` and `Rocky II` are never read. A **regnal number** is read as *the*
-  and an ordinal: a numeral directly after the given name of a ruler from a closed list (`Henry VIII` is
-  `Henry the eighth`, `Elizabeth II`, `Louis XIV`, `Charles III`, `Pius XII`, `Henry VIII's`), or after a title and a
-  name (`King Zog II`, `Pope John Paul II`); a single letter is read only after a title and a listed name for `I`
-  (`Queen Elizabeth I`) and directly after a listed name for `V` and `X` (`Henry V`). A sequel, a brand or a person with
-  a numeral (`Rocky II`, `Final Fantasy VII`, `Apollo XI`, `Malcolm X`, `Henry Ford II`), a single letter (`Vitamin C`,
-  `Type D`, `Level V`, `Chapter I`, `Then Henry I went home`), a word or initialism made of numeral letters (`MIX`,
-  `CIVIL`, `DID`, `MD`), a numeral above 39 (`Class XL`, `Edward XL`) and a numeral with no such word before it
-  (`IV fluids`) are left as written
-- bracketed asides that are not meant to be read: an editorial `(?)` or `(!)`, and a numeral that restates the number
-  before it (`One (1)` is read once; so are a decimal, a number with separators and a fraction,
-  `eight point five (8.5)`)
+  an acronym said as a word (`NASA`), a listed respelling (`JSON` is `jay-son`) and a capital word in a shouted sentence
+  stay words, and an unlisted capital word is a word or letters by a fixed fallback test
+- a lone capital `A` that labels a noun, as `en.spell` (`Plan A`, `Vitamin A`), while the article keeps being a word
+- numbers: cardinals (`1,234` is `one thousand two hundred thirty four`), negatives, decimals, ordinals, percentages,
+  fractions, years and decades (`in 1066` is `in ten sixty six`, `1990s` is `nineteen nineties`), ranges, scores and
+  ratios; a bare four-digit number with no cue is a cardinal (`1999` is `one thousand nine hundred ninety nine`, `1500`
+  is `fifteen hundred`), a number after a year cue is a year, and a pair such as `3/4` is a fraction by default
+- currency (`$5.50` is `five dollars and fifty cents`) and measures (`5 kg` is `five kilograms`, `1 ft.` is `one foot`,
+  `72°F` is `seventy two degrees Fahrenheit`), taken from the data lists of units and currencies; a number and a unit
+  that modify the noun after them take the singular unit
+- clock times and durations (`5:30pm` is `five thirty P M`, `17:45` is `seventeen forty five`) and dates: numeric dates
+  (see the `Culture` option in *Options and Diagnostics*), dates written with a month name (`January 5, 2024` is
+  `January fifth, twenty twenty four`, `15 March 2027` is `the fifteenth of March twenty twenty seven`) and month and
+  weekday abbreviations read from the date around them. A numeric date whose first two parts could be either month or
+  day (`07/12/2026`) is read in the day/month order of the `Culture` option (see *Options and Diagnostics*); a date that
+  only one order makes valid (`25/12/2026`) and a year-first date (`2026-12-07`) read the same under every culture
+- web addresses, e-mail addresses, paths, command-line flags, hexadecimal strings, versions, IP addresses, telephone
+  numbers and identifiers: the words of an address stay words and the separators and letters that are not words are
+  spoken (`john.smith@example.com` is `john dot smith at example dot com`; `https://www.example.com` is `H T T P S`, the
+  colon as written, then `slash slash W W W dot example dot com`); `A4` is `A four`, `COVID-19` is `COVID nineteen`,
+  `12-year-old` is `twelve year old`, `10K` is `ten K`, `report.pdf` is `report dot P D F`; code words and camel-case
+  words are split into their parts
+- Roman numerals in the contexts where they are numbers: a cardinal after a head word or series name (`Class III` is
+  `Class three`, `World War II` is `World War Two`) and *the* and an ordinal after the name of a ruler (`Henry VIII` is
+  `Henry the eighth`); a numeral with no such context and a single letter that stays a letter (`Vitamin C`, `Malcolm X`)
+  are left as letters
+- marks and markup that are not meant to be read: Markdown and table syntax, an editorial `(?)` or `(!)` read as the
+  mark, footnote markers, bracketed numbers that restate the number before them (`One (1)` is read once) and text
+  emoticons from a list
 - invisible formatting characters such as a soft hyphen or a zero-width space, as an `en.norm` annotation with an empty
   value ("speak nothing") rather than a silent loss
 
-The value of a numeric annotation is plain words separated by single spaces, with no hyphen, comma or digit (`twenty
-four`, never `twenty-four`); the words of one construct are separate annotations (`January 5, 2024` annotates the `5`
-and the `2024` and leaves the month name and the comma alone, and `$5 million` annotates `$5` as `five` and `million` as
-`million dollars`), so apply each annotation on its own range.
+Text that no rule claims is left as written. The value of an annotation is plain words separated by single spaces, with
+no digit (`twenty four`, never `24`); a comma is a pause between groups, capitals are letter names and names such as
+months, and a hyphen occurs only in an established respelling. The words of one construct are separate annotations
+(`January 5, 2024` annotates the `5` and the `2024` and leaves the month name and the comma alone, and `$5 million`
+annotates `$5` as `five` and `million` as `million dollars`), so apply each annotation on its own range.
+
+**Maintaining the readings.** A new acronym, abbreviation, unit, currency or cue word is a row in a table of the
+library's `Resources/normalization` folder and needs no code change; a reading that the lists cannot express is a
+decision-table rule documented in `IDEAS.md`, or a decision in `CONVENTIONS.md`. The labeled corpus
+`data/normalization-examples/examples.tsv` is the acceptance test, and its `known-deviations.tsv` lists the examples
+that the normalizer does not yet speak as labeled.
 
 ## Consuming the Annotations in a Backend
 
@@ -371,6 +278,14 @@ still emitted, so a backend that wants to ignore uncertain readings compares the
 specific reading for a word fixes it with a `Reading` override, which beats the model. If the model is present but
 unusable, the readings are disabled and one warning is reported.
 
+## Seeing Which Idea and Rule Spoke a Span
+
+To see why a text is spoken the way it is, run `speech-cli analyze --text "..." --explain`. For every span that is
+spoken differently from how it is written it prints the idea of `data/normalization-examples/IDEAS.md` and the
+decision-table rule (`T-yy.z`; `P-nn` for a prepare-stage character rule, `D-0` for a user directive) that produced it,
+and for every heteronym word the chosen reading, its confidence, the runner-up and the terms that made the margin. The
+command uses an internal explain API of this package, not a public one; the CLI guide describes the output.
+
 ## Accuracy
 
 The figures below are agreement with labeled readings, measured on held-out sentences that were never used to train the
@@ -413,39 +328,27 @@ These numbers come with limits that you should know:
 
 ## Limitations
 
-- **US English only.** The lexicons, the spelling of the spoken forms and the number conventions are those of written US
-  English: a comma separates thousands and the period is the decimal point, whatever the `Culture` option says. Text in
-  other conventions (`1,23`) is left as written and counted. The one culture-dependent choice is the day/month order of
-  a numeric date that could be read either way, which follows the `Culture` option (month first for the invariant
-  culture); a date written with periods (`07.12.2026`) is always day first, under every culture (`the seventh of
-  December twenty twenty six`), or month first when only that order is valid (`12.25.2026`), and only when it has a
-  four-digit year in the range of a slash date, so `07.12.26` stays a number and a version number such as `2.1.1234`
-  is read as the date it looks like.
-- **Not read yet; passed through unchanged.** Roman numerals other than those read above (see *What gets
-  annotated*): a sequel or a person with a numeral (`Rocky II`, `Apollo XI`, `Malcolm X`), a surname with a generational
-  suffix (`Henry Ford II`), a regnal number of a ruler who is not on the closed list of names and has no title before
-  it, `Henry V.` before a word, `IV fluids`, `Class XL`, `Chapter I`, names before a number
-  (`mid-1990s`), prefix currency codes (`USD 5`), `h:mm:ss` times, ratios, `1.5M`, feet and inches written with primes
-  (`5'10"`), the ampere, kelvin, newton and watt letters (`5 A`, `300 K`, `5 N`, `60 W`), non-ASCII digits, file names
-  and dotted names such as `report.pdf` or `Node.js`, a domain with a top-level domain outside the short list, and
-  markup (the address of a Markdown link is spoken after its text). A backend must be ready to receive digits.
-- **Number limits.** A cardinal has at most 15 digits; 16 to 64 digits are read digit by digit; longer runs, tokens over
-  128 characters and decimals with more than 32 fraction digits are left as written. Each case is counted as a numeric
-  fallback.
-- **Written dates.** A month name is recognized in Title Case only, so a lowercase `15 may 2027` or `15 march 2027`
-  stays `fifteen` (the verbs), and a Title Case `May` or `March` after a day number is a month. A day before a month is
-  read `the Nth of Month` unless it follows a month itself (`Jan 5 Feb 3` stays month first) or the month starts the
-  next sentence. A month abbreviation is expanded before a digit, with its period, or after a day number (`15 Mar`,
-  `15 Mar 2027`, `15 Mar.` and `1 Sept` are `March` and `September`); a bare `Mar` elsewhere is spoken as written.
-  `5th of January` is a plain ordinal, not a date.
-- **Ambiguous numbers use documented defaults.** A bare `1999` is a year and a bare `1066` a quantity, `3/4/2024` is
-  March fourth under a month-first culture and the third of April under a day-first one (the `Culture` option decides;
-  without it, the culture of the calling thread) and `7/16` a fraction; each default is counted so you can see how often
-  the analysis had to guess. A four-digit number after `about`, `around`, `approximately` or `roughly` is decided by
-  what follows it, like a bare one (`around 1989,` is `around nineteen eighty nine`, `around 1989 people` is a
-  quantity). A number from 2100 to 2999 is a year only after a year cue word such as `in`, `by` or `since`, or before an
-  era, and only when no quantity follows it (`in 2134` is `in twenty one thirty four`, `in 2500 words` and a bare `2134`
-  are cardinals).
+- **US English only.** The word lists, the spelling of the spoken forms and the number conventions are those of written
+  US English: a comma separates thousands and the period is the decimal point, whatever the `Culture` option says. A
+  number in another convention (`3,14`) is read as written (`three comma one four`). The one culture-dependent choice is
+  the day/month order of a numeric date that could be read either way, which follows the `Culture` option (month first
+  for the invariant culture); a date that only one order makes valid reads the same under every culture.
+- **Not every example is read as labeled yet; passed through unchanged.** The normalizer is held to a labeled corpus,
+  and the examples it does not yet speak as labeled are listed with their reasons in
+  `data/normalization-examples/known-deviations.tsv`. Text that no rule of the catalog claims is left as written (for
+  example a domain with an unknown ending, or a Roman numeral with no clear context), and a backend must be ready to
+  receive digits.
+- **Number limits.** A cardinal has at most 15 digits (21 when written with thousands separators or as an ordinal); more
+  digits, up to 64, are read digit by digit; longer runs, pieces over 256 characters and decimals with more than 32
+  fraction digits are left as written. Each case is counted as a numeric fallback.
+- **Written dates.** A month name that may also be a plain word (`May`, `March`) is read as a month only in a date
+  position, with a day number next to it (`May 5`, `15 March 2027`); before a counted noun or at a sentence boundary it
+  stays a word. A day before a month is read `the Nth of Month`; a month abbreviation is expanded in a date position,
+  with its period (`15 Mar`, `15 Mar.`), and a bare `Mar` elsewhere is spoken as written.
+- **Ambiguous numbers use documented defaults.** A bare `1999` is a cardinal (a year only after a year cue word such as
+  `in`, `by` or `since`), `3/4/2024` is March fourth under a month-first culture and the third of April under a
+  day-first one (the `Culture` option decides; without it, the culture of the calling thread) and `3/4` is a fraction;
+  each default is counted so you can see how often the analysis had to guess.
 - **One sentence at a time.** The reading model sees only its own sentence, and a heteronym that is not in the inventory
   gets no reading.
 - **Retained text.** The analyzer keeps no reference to analyzed text. The tagger it uses keeps the characters of the

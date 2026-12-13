@@ -1,8 +1,8 @@
 namespace DemaConsulting.Speech.Text.En.Tests.Fakes;
 
 /// <summary>
-///     An independent reference for the English words of numbers, years, clock times and days,
-///     used to check <c>NumberVerbalizer</c>. It is deliberately a different algorithm from the
+///     An independent reference for the English words of numbers, years and month names,
+///     used to check <c>Verbalizers</c>. It is deliberately a different algorithm from the
 ///     production one: a recursive decomposition over <see cref="ulong"/> values that always
 ///     splits at the largest unit not above the value, and an explicit table for every ordinal
 ///     word, instead of the production group-by-group scan and suffix rule. It also owns the
@@ -190,30 +190,6 @@ internal static class ReferenceNumberWords
         }
 
         return tail < 10 ? head + " oh " + Cardinal(tail) : head + " " + Cardinal(tail);
-    }
-
-    /// <summary>
-    ///     Gets the words of a clock time.
-    /// </summary>
-    /// <param name="hour">The hour, 0 to 23.</param>
-    /// <param name="minute">The minute, 0 to 59.</param>
-    /// <param name="hourLeadingZero">Whether the hour was written with a leading zero.</param>
-    /// <param name="meridiem">Whether a meridiem follows (minute zero is then left out).</param>
-    /// <returns>For example <c>five oh five</c> or <c>seventeen hundred</c>.</returns>
-    internal static string Clock(ulong hour, ulong minute, bool hourLeadingZero, bool meridiem)
-    {
-        var words = hourLeadingZero && hour != 0 ? "oh " + Cardinal(hour) : Cardinal(hour);
-        if (minute == 0)
-        {
-            if (meridiem)
-            {
-                return words;
-            }
-
-            return words + (!hourLeadingZero && hour >= 1 && hour <= 12 ? " o'clock" : " hundred");
-        }
-
-        return minute < 10 ? words + " oh " + Cardinal(minute) : words + " " + Cardinal(minute);
     }
 
     /// <summary>

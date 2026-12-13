@@ -511,9 +511,9 @@ public sealed class EnglishTextAnalyzerTests
         // Act
         var analysis = analyzer.AnalyzeDetailed(text, TestContext.Current.CancellationToken);
 
-        // Assert
+        // Assert: R44: a curly apostrophe stays as written, so no Apostrophe normalization is listed any more
         Assert.Equal(
-            [("Dr.", "Doctor", NormalizationKind.Abbreviation), ("&", "and", NormalizationKind.Symbol), ("\u2019", "'", NormalizationKind.Apostrophe)],
+            [("Dr.", "Doctor", NormalizationKind.Abbreviation), ("&", "and", NormalizationKind.Symbol)],
             analysis.Normalizations.Select(normalization => (normalization.Text, normalization.SpokenText, normalization.Kind)));
         Assert.All(analysis.Normalizations, normalization => Assert.Equal(normalization.Text, text.Substring(normalization.Start, normalization.Length)));
         Assert.Equal(
@@ -579,8 +579,7 @@ public sealed class EnglishTextAnalyzerTests
         using var cancellation = new CancellationTokenSource();
         var sink = new RecordingDiagnostics();
         var normalizer = new TextNormalizer(
-            AbbreviationResolver.Default,
-            AcronymRecognizer.Default,
+            NormalizationData.Default,
             index =>
             {
                 if (index == 300)
@@ -895,7 +894,7 @@ public sealed class EnglishTextAnalyzerTests
     /// <param name="expectedSpoken">The spoken text after applying the replacements.</param>
     /// <param name="expectedSpans">The expected (source, kind) of each span.</param>
     [Theory]
-    [InlineData("AT\u0026T\u2019s network", "A T and T's network", "AT:en.spell|&:en.norm|T:en.spell|\u2019:en.norm")]
+    [InlineData("AT\u0026T\u2019s network", "A T and T's network", "AT:en.spell|&T\u2019s:en.norm")] // L-03: AT&T is "A T and T": the letters AT are spelled, the rest (&T's) is one replacement; the curly apostrophe stays in the text (R44)
     [InlineData("Q&A and R&D", "Q and A and R and D", "Q:en.spell|&:en.norm|A:en.spell|R:en.spell|&:en.norm|D:en.spell")]
     public void EnglishTextAnalyzer_Analyze_AmpersandInitialism_EmitsLetterSpansAndAndNorm(string text, string expectedSpoken, string expectedSpans)
     {
@@ -1020,8 +1019,8 @@ public sealed class EnglishTextAnalyzerTests
             var analyzer = new EnglishTextAnalyzer(new EnglishTextAnalyzerOptions { Annotations = TextEnAnnotationSelection.Normalization, Culture = culture });
             var analysis = analyzer.AnalyzeDetailed("On 25/12/2026 and 12/25/2026.", TestContext.Current.CancellationToken);
             Assert.Equal(
-                ["December twenty fifth twenty twenty six", "December twenty fifth twenty twenty six"],
-                analysis.Normalizations.Select(normalization => normalization.SpokenText));
+                ["the twenty fifth of December twenty twenty six", "December twenty fifth twenty twenty six"],
+                analysis.Normalizations.Select(normalization => normalization.SpokenText)); // R3: 25/12 is valid day first only, 12/25 month first only
         }
     }
 

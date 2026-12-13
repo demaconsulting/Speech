@@ -3,10 +3,12 @@
 #
 # These requirements describe the design-level behavior of the NormalizationAlignment unit: the
 # alignment types AlignedTextBuilder and AlignedText that check, hold and apply the replacement
-# spans, the forced and suppressed sentence breaks and the clitic records of one normalization
-# pass, together with the small value types they use (NormalizationToken, NormalizedSpan and
-# CliticMark) and the public NormalizationKind and CliticKind vocabularies,
-# including the spelled flag of a span and the pronunciation marks of host overrides.
+# spans (each recording the idea and rule that produced it), the forced and suppressed sentence
+# breaks and the clitic records of one normalization pass, together with the small value types they
+# use (NormalizationToken, NormalizedSpan and CliticMark) and the public NormalizationKind and
+# CliticKind vocabularies, including the spelled flag of a span and the pronunciation marks of host
+# overrides. The builder enforces the structural invariants of the alignment contract; the chunk
+# safety, separating spaces and spoken vocabulary are guaranteed by the engine (TextNormalizer).
 # They decompose the parent SpeechTextEn NormalizationSubsystem requirements. Each requirement
 # states one observable behavior.
 #
@@ -30,9 +32,9 @@ sections:
                   for a dropped span, shall reject a span marked spelled whose spoken text is not
                   single capital ASCII letters separated by single spaces (at most one padding space
                   per side), shall reject a null source text, and shall report the accepted spans and
-                  marks ascending in the aligned text it builds, and the AlignedText it builds shall
-                  split the source text into replacement spans and unchanged gaps that tile it
-                  exactly and shall produce the spoken text by replacing only the spans.
+                  marks ascending in the aligned text it builds, so that those spans and the unchanged
+                  gaps between them tile the source text exactly and applying their spoken forms replaces
+                  only the spans.
                 justification: |
                   Every consumer walks the spans once in text order, and the Speech library discards
                   an annotation that starts or ends on trimmed whitespace or covers a placeholder,
@@ -91,7 +93,7 @@ sections:
                   a host how often a reading was a guess, a number was left as written or an
                   override could not be applied; validating the classifications keeps the detailed
                   result well formed, and a text without any of them must report exactly zero. The
-                  adjacency report lets the normalizer separate two replacements that touch with
+                  adjacency report lets the engine separate two replacements that touch with
                   exactly one space.
                 tests:
                   - AlignedTextBuilder_MarkCliticAndCountAmbiguous_ValidateAndAccumulate

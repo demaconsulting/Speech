@@ -18,6 +18,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+using DemaConsulting.Speech.Cli.Commands.AnalysisCommandSubsystem;
 using DemaConsulting.Speech.Cli.Commands.ConversationCommandSubsystem;
 using DemaConsulting.Speech.Cli.Commands.DeviceCommandsSubsystem;
 using DemaConsulting.Speech.Cli.Commands.ModelCommandsSubsystem;
@@ -105,7 +106,11 @@ internal static class CommandDispatch
         new CommandDescriptor(
             "ask",
             "ask --tts-model <id> --stt-model <id> (--text <string> | --file <path> | stdin) [--playback-device <name>] [--capture-device <name>] [--tts-param key=value...] [--stt-param key=value...] [--silence-timeout <seconds>] [--start-timeout <seconds>] [--output-text <text-path>]",
-            AskCommand.RunAsync)
+            AskCommand.RunAsync),
+        new CommandDescriptor(
+            "analyze",
+            "analyze (--text <string> | --file <path> | stdin) [--explain] [--culture <name>]",
+            Sync(AnalyzeCommand.Run))
     ];
 
     /// <summary>

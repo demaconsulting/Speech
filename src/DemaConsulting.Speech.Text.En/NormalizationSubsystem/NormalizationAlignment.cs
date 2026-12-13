@@ -159,6 +159,18 @@ internal readonly record struct NormalizationToken(int Start, int Length, bool S
 internal readonly record struct NormalizedSpan(int Start, int Length, string Spoken, NormalizationKind Kind, bool Spelled = false)
 {
     /// <summary>
+    ///     Gets the idea of <c>data/normalization-examples/IDEAS.md</c> that produced the words (<c>I-31</c>); empty for a span
+    ///     whose producer recorded none.
+    /// </summary>
+    internal string IdeaId { get; init; } = string.Empty;
+
+    /// <summary>
+    ///     Gets the rule that decided the reading: a rule of the decision table (<c>T-08.7</c>, a default is <c>T-10.default</c>),
+    ///     a prepare-stage character rule (<c>P-01</c>) or a user directive (<c>D-0</c>); empty for a span whose producer recorded none.
+    /// </summary>
+    internal string RuleId { get; init; } = string.Empty;
+
+    /// <summary>
     ///     Gets the exclusive end offset of the span.
     /// </summary>
     internal int End => Start + Length;
@@ -278,8 +290,8 @@ internal static class SpelledGrammar
 ///     placeholder and never cuts a surrogate pair; a spelled span is a letter sequence; break
 ///     edits sit on token starts. The
 ///     chunk-safety invariant (A5') - no whitespace, never a semicolon, a comma or colon only between
-///     two ASCII digits - is guaranteed by the rules that create the spans (the recognizer's span
-///     shapes) and verified by the property tests; the builder enforces the structural ones. A builder
+///     two ASCII digits - is guaranteed by the rules that create the spans (the chunk-safety check of the
+///     normalization pass) and verified by the property tests; the builder enforces the structural ones. A builder
 ///     is single-threaded and used for exactly one pass; it keeps the source text only for the
 ///     duration of that pass.
 /// </remarks>
@@ -492,6 +504,13 @@ internal sealed class AlignedTextBuilder
         RequireBreakOffset(offset);
         _suppressedBreaks.Add(offset);
     }
+
+    /// <summary>
+    ///     Tells whether the most recent suppressed break lies at <paramref name="offset"/>.
+    /// </summary>
+    /// <param name="offset">The offset of a token's first character.</param>
+    /// <returns><see langword="true"/> when the tokenizer's break before that token was removed.</returns>
+    internal bool IsBreakSuppressed(int offset) => _suppressedBreaks.Count > 0 && _suppressedBreaks[^1] == offset;
 
     /// <summary>
     ///     Records the classification of one clitic token.

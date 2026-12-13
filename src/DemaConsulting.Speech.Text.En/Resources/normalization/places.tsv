@@ -1,0 +1,193 @@
+# Places for the English normalizer (embedded resource, list L-08).
+#
+# Written from scratch by DEMA Consulting and released under the MIT license of this package.
+#
+# Format: UTF-8, LF, tab-separated. A line that is empty or starts with '# ' is ignored; the first other line is the header.
+# Columns:
+#   form    the token as written, case-sensitive; a form may appear once per kind (IN is a state code and, elsewhere, a word)
+#   spoken  what is said
+#   kind    state      a US state or Canadian province, as a two-letter code or a traditional abbreviation with periods
+#           territory  a US territory or an old territory (M.T. is Montana Territory)
+#           compass    a compass letter or compound; spoken in lower case, a rule capitalizes it after a street type (Main St NW)
+#           street     a street type written without a period (Ave); the forms with a period are rows of abbreviations.tsv
+#           unit-word  an address unit word written without a period (Apt, Ste)
+# Whether a two-letter code is a state is decided by the decision table (T-08.8): after a capitalized place name or before
+# a place noun. Not listed: left to the acronym rule (OK, ME and the like stay words or letters by T-08.9).
+form	spoken	kind
+AL	Alabama	state
+AK	Alaska	state
+AZ	Arizona	state
+AR	Arkansas	state
+CA	California	state
+CO	Colorado	state
+CT	Connecticut	state
+DE	Delaware	state
+FL	Florida	state
+GA	Georgia	state
+HI	Hawaii	state
+ID	Idaho	state
+IL	Illinois	state
+IN	Indiana	state
+IA	Iowa	state
+KS	Kansas	state
+KY	Kentucky	state
+LA	Louisiana	state
+ME	Maine	state
+MD	Maryland	state
+MA	Massachusetts	state
+MI	Michigan	state
+MN	Minnesota	state
+MS	Mississippi	state
+MO	Missouri	state
+MT	Montana	state
+NE	Nebraska	state
+NV	Nevada	state
+NH	New Hampshire	state
+NJ	New Jersey	state
+NM	New Mexico	state
+NY	New York	state
+NC	North Carolina	state
+ND	North Dakota	state
+OH	Ohio	state
+OK	Oklahoma	state
+OR	Oregon	state
+PA	Pennsylvania	state
+RI	Rhode Island	state
+SC	South Carolina	state
+SD	South Dakota	state
+TN	Tennessee	state
+TX	Texas	state
+UT	Utah	state
+VT	Vermont	state
+VA	Virginia	state
+WA	Washington	state
+WV	West Virginia	state
+WI	Wisconsin	state
+WY	Wyoming	state
+AB	Alberta	state
+BC	British Columbia	state
+MB	Manitoba	state
+NB	New Brunswick	state
+NL	Newfoundland and Labrador	state
+NS	Nova Scotia	state
+ON	Ontario	state
+PE	Prince Edward Island	state
+QC	Quebec	state
+SK	Saskatchewan	state
+NT	Northwest Territories	state
+NU	Nunavut	state
+YT	Yukon	state
+Ala.	Alabama	state
+Ariz.	Arizona	state
+Ark.	Arkansas	state
+Cal.	California	state
+Calif.	California	state
+Colo.	Colorado	state
+Conn.	Connecticut	state
+Ct.	Connecticut	state
+Del.	Delaware	state
+Fla.	Florida	state
+Fl.	Florida	state
+Ga.	Georgia	state
+Ill.	Illinois	state
+Ind.	Indiana	state
+Kan.	Kansas	state
+Kans.	Kansas	state
+Ky.	Kentucky	state
+La.	Louisiana	state
+Md.	Maryland	state
+Mass.	Massachusetts	state
+Mich.	Michigan	state
+Minn.	Minnesota	state
+Miss.	Mississippi	state
+Mo.	Missouri	state
+Mont.	Montana	state
+Neb.	Nebraska	state
+Nebr.	Nebraska	state
+Nev.	Nevada	state
+N.H.	New Hampshire	state
+N.J.	New Jersey	state
+N.M.	New Mexico	state
+N.Y.	New York	state
+N.C.	North Carolina	state
+N.D.	North Dakota	state
+Okla.	Oklahoma	state
+Ore.	Oregon	state
+Pa.	Pennsylvania	state
+Penn.	Pennsylvania	state
+R.I.	Rhode Island	state
+S.C.	South Carolina	state
+S.D.	South Dakota	state
+Tenn.	Tennessee	state
+Tex.	Texas	state
+Vt.	Vermont	state
+Va.	Virginia	state
+Wash.	Washington	state
+W.Va.	West Virginia	state
+Wis.	Wisconsin	state
+Wisc.	Wisconsin	state
+Wyo.	Wyoming	state
+PR	Puerto Rico	territory
+GU	Guam	territory
+VI	Virgin Islands	territory
+AS	American Samoa	territory
+MP	Northern Mariana Islands	territory
+M.T.	Montana Territory	territory
+D.T.	Dakota Territory	territory
+I.T.	Indian Territory	territory
+W.T.	Washington Territory	territory
+N	north	compass
+S	south	compass
+E	east	compass
+W	west	compass
+NE	northeast	compass
+NW	northwest	compass
+SE	southeast	compass
+SW	southwest	compass
+NNE	north northeast	compass
+ENE	east northeast	compass
+ESE	east southeast	compass
+SSE	south southeast	compass
+SSW	south southwest	compass
+WSW	west southwest	compass
+WNW	west northwest	compass
+NNW	north northwest	compass
+N.E.	northeast	compass
+N.W.	northwest	compass
+S.E.	southeast	compass
+S.W.	southwest	compass
+Ave	Avenue	street
+Blvd	Boulevard	street
+Rd	Road	street
+St	Street	street
+Dr	Drive	street
+Ln	Lane	street
+Ct	Court	street
+Pl	Place	street
+Pkwy	Parkway	street
+Hwy	Highway	street
+Sq	Square	street
+Ter	Terrace	street
+Trl	Trail	street
+Cir	Circle	street
+Expy	Expressway	street
+Fwy	Freeway	street
+Aly	Alley	street
+Plz	Plaza	street
+Cres	Crescent	street
+Hts	Heights	street
+Brg	Bridge	street
+Cswy	Causeway	street
+Xing	Crossing	street
+Apt	Apartment	unit-word
+Ste	Suite	unit-word
+Bldg	Building	unit-word
+Fl	Floor	unit-word
+Flr	Floor	unit-word
+Rm	Room	unit-word
+Ofc	Office	unit-word
+Square	Square	street
+Street	Street	street
+Avenue	Avenue	street
+Road	Road	street
+Boulevard	Boulevard	street

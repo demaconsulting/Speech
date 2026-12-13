@@ -147,3 +147,12 @@ December twenty twenty six` and `December twenty fifth twenty twenty six` under 
 invariant culture with the pattern `dd/MM/yyyy`), as `July twelfth twenty twenty six` and the same second reading under
 a month-first culture, and, for options with no culture and the current culture set to the day-first one (restored in a
 `finally` block), as under the explicit day-first culture.
+
+#### Explanation
+
+**Tests**: `AnalysisSubsystem_Explain_AbbreviationAndHeteronyms_AgreesWithAnalyze`
+
+For `Dr. Smith wants to record a record. He sleeps.` the explanation of the default analyzer agrees with the result of
+`Analyze` for the same text: its readings are the `en.reading` annotations on the same characters with the same reading
+ids, the number of its spans is the number of `en.norm` and `en.spell` annotations, and its sentences number one more
+than the sentence breaks. See *AnalysisExplanation Verification* for the content of the explanation.

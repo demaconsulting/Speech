@@ -183,8 +183,40 @@ public sealed class EnglishPhonemizer
             case TokenKind.Clitic:
                 return AddClitic(text, items, previousWordEnd == token.Start);
             default:
-                return AddWord(token, text, spoken, index, items);
+                return TryAddLetterPlural(text, token.Start, spoken, items, previousWordEnd) || AddWord(token, text, spoken, index, items);
         }
+    }
+
+    /// <summary>
+    ///     Adds the plural of a letter that follows the spelled letters of an initialism (<c>S C Ps</c>, <c>C E Os</c>, <c>A I Cs</c>): the name of the
+    ///     letter and a plain plural <c>s</c> (<c>pˈiz</c>), which the text analysis writes as a word of a capital and an <c>s</c> (decision R31).
+    /// </summary>
+    /// <param name="text">The token text.</param>
+    /// <param name="start">The spoken index of the token.</param>
+    /// <param name="spoken">The spoken text.</param>
+    /// <param name="items">The items so far; the plural is added to them.</param>
+    /// <param name="previousWordEnd">The spoken index where the previous item, if a word, ended; otherwise <c>-1</c>.</param>
+    /// <returns><see langword="true"/> when the token was such a plural and its item was added.</returns>
+    /// <remarks>
+    ///     Only directly after a spelled letter (one space away): the same two characters elsewhere are ordinary words (<c>Ms Smith</c>,
+    ///     <c>Os Guinness</c>), and <c>Is</c>, <c>As</c> and <c>Us</c> are words even after a letter (<c>Vitamin A Is</c>).
+    /// </remarks>
+    private static bool TryAddLetterPlural(string text, int start, SpokenText spoken, List<PhonemizedItem> items, int previousWordEnd)
+    {
+        if (text.Length != 2 || !char.IsAsciiLetterUpper(text[0]) || text[1] != 's' || text is "Is" or "As" or "Us"
+            || previousWordEnd < 0 || previousWordEnd != start - 1 || spoken.Text[previousWordEnd] != ' '
+            || items.Count == 0 || items[^1] is not { Kind: PhonemizedItemKind.Word, Source: PronunciationSource.Spelled })
+        {
+            return false;
+        }
+
+        if (WordPronouncer.Letter(text[0]) is not { } letter)
+        {
+            return false;
+        }
+
+        items.Add(Item(text, new PronouncedWord(Morphology.Apply(letter.Pronunciation, SuffixKind.PluralS), PronunciationSource.Spelled), null));
+        return true;
     }
 
     /// <summary>

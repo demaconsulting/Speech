@@ -121,6 +121,15 @@ analysis of `I want to record a record.` reports in addition one `TextEn.Heteron
 containing neither `record` nor `noun`; and that a dictionary of sentinel keys, payloads and phonemes produces
 `3 overrides applied, 1 overrides ignored` and a message with none of them.
 
+### Analysis Explanation
+
+**Tests**: `SpeechTextEn_Explain_Abbreviation_NamesTheIdeaAndRuleAndLeavesTheAnalysisUnchanged`
+
+Verifies that the explanation of `Dr. Smith lives here.`, which the command-line tool reaches through the internal
+explain API, has exactly one span over `Dr.` that is spoken `Doctor` and names an idea (`I-` and a number) and a rule,
+that its spoken text is `Doctor Smith lives here.`, and that the annotations and sentence breaks the public analysis
+returns for the text are the same before and after the explanation was made.
+
 ### Normalization Annotations
 
 **Tests**: `SpeechTextEn_Analyze_Abbreviation_AnnotatesSpokenFormWithoutChangingText`,
@@ -139,10 +148,10 @@ covers the tag; that initialisms, dotted initialisms, single-letter initials, cr
 annotations whose readers report letters and that no `en.norm` value is a bare letter sequence; that `5pm` and `5 p.m.`
 are an `en.norm` number and an `en.spell` meridiem, abutting inside a glued token; and that a `Say` override of a single
 capital letter stays an `en.norm` word that no reader reports as spelled; and that the detailed analysis records `Has`,
-`Possessive` and `Not` for the clitics of a sample sentence. Symbols, marks, apostrophes, invisible characters and
-acronym case rules are verified by the golden normalization corpus and the NormalizationSubsystem tests (and their
-delivery through chunking by the end-to-end scenarios), as are the random hostile-text property tests of the alignment
-contract.
+`Possessive` and `Not` for the clitics of a sample sentence. Symbols, marks, invisible characters and acronym case rules
+are verified by the golden normalization corpus, the labeled examples corpus and the NormalizationSubsystem tests (and
+their delivery through chunking by the end-to-end scenarios), as are the random hostile-text property tests of the
+alignment contract.
 
 ### Abbreviations and Sentence Boundaries
 
@@ -173,8 +182,9 @@ units (`$1,234.50`, `€5`, `50 %`, `5 million USD`, `3 kg`, `1 ft.`, `72°F`) a
 `5:30pm`, `12/25/2024`, `17:45`, `7 am`) are spoken as the expected plain words, every `en.norm` value contains only
 letters, spaces and apostrophes, and the text is unchanged; that the sentence breaks follow the sentence end around
 numbers, decimals, amounts, abbreviated dates and units; that the documented defaults for ambiguous numbers (a bare
-year, a numeric date under the invariant culture's month-first order, a fraction) are applied and counted (four
-ambiguous readings, cued and equal readings not counted); and that a 16-digit run is read digit by digit while a
+year, a pair such as `3/4` that is a fraction by default, a numeric date valid in both orders under the invariant
+culture's month-first order) are applied and counted (three ambiguous readings, cued and equal readings not counted);
+and that a 16-digit run is read digit by digit while a
 65-digit run and a 33-digit fraction stay as written, each counted as a numeric fallback, with no value over the
 documented size; and that a day written before a month name (`On 15 March 2027 and the 1st Mar 2027`) is spoken
 `the fifteenth of March twenty twenty seven` and `the first of March twenty twenty seven` while `March 15, 2027` keeps
@@ -192,7 +202,7 @@ one (`yyyy/MM/dd`), with one ambiguous reading counted in each case; that `Due 2
 decimal, period thousands) leaves `Paid 1,200 dollars.` spoken `Paid one thousand two hundred dollars.` exactly as under
 the month-first culture. The cultures are cloned from the invariant culture with explicit patterns, so the test needs no
 globalization data. Every test of this system whose text holds an ambiguous numeric date (`3/4/2024`) fixes the culture
-(`InvariantCulture`), and the normalization golden file and the recognizer helpers fix the month-first order, so no
+(`InvariantCulture`), and the normalization golden file and the normalization harness fix the month-first order, so no
 verification result depends on the culture of the machine running it; the Trainer evaluator and its tests do the same
 for the byte-reproducible evaluation.
 
@@ -201,10 +211,12 @@ for the byte-reproducible evaluation.
 **Test**: `SpeechTextEn_Analyze_WebAddressesAndIdentifiers_AreSpokenAsPiecesWithoutChangingText`
 
 Verifies, through the public analyzer and the independent applier, that `Visit https://www.example.com/docs?id=7 today.`
-is spoken with the scheme and `www` spelled, every separator as a word and the colon kept, that
-`Mail john.smith@example.com, now.` keeps its comma, that `report.pdf` and `Node.js` are unchanged, and that `A4`,
-`B12`, `COVID-19`, `12-year-old` and `10K` are spoken as `A four`, `B twelve`, `COVID nineteen`, `twelve-year-old` and
-`ten K`, with the source text untouched.
+is spoken with the scheme and `www` spelled, every separator as a word and the colon after the scheme kept as written
+(no span may cover it), that `Mail john.smith@example.com, now.` keeps its comma, that `report.pdf` and `Node.js` are
+spoken as `report dot P D F` and `Node dot J S`, and that `A4`, `B12`, `COVID-19`, `12-year-old` and `10K` are spoken as
+`A four`, `B twelve`, `COVID nineteen`, `twelve year old` and `ten K`, and that a Roman numeral is a cardinal in a clear
+context (`Class III`, `World War II`) or a regnal ordinal (`Henry the eighth`) and stays letters elsewhere
+(`Vitamin C`), with the source text untouched.
 
 ### Pronunciation Overrides
 
@@ -219,8 +231,8 @@ Verifies, with the sample dictionary, that say, spell, pronounce and skip each a
 word is another word) with one annotation per action on the exact characters and the text unchanged; that a consumer
 written only against `TryReadReplacement` and `TryReadPronunciation` obtains
 `engine ex runs koo ber net eez and kubernetes, a G I F and Polish food.` with exactly one spelled replacement and one
-pronunciation; that a user override beats the acronym table, the vowel-less rule, the abbreviation lexicon, the symbol
-rule and the elision rule, the built-in reading returns without it, and a case-sensitive entry is not applied to another
+pronunciation; that a user override beats the built-in acronym, abbreviation, symbol and apostrophe readings, the
+built-in reading returns without it, and a case-sensitive entry is not applied to another
 case; that an override on a word a number match consumed (`kg` in `5 kg`, `million` in `$3 million`) is ignored and
 counted (`0 overrides applied, 2 overrides ignored`) while the same words alone are overridden; that
 `Say("Fig", "figure")` leaves `See Fig. 5 for details.` as one sentence and one chunk; and that the sample file loads

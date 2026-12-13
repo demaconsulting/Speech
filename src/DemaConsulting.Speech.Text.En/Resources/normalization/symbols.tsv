@@ -1,0 +1,112 @@
+# Symbol table for the English normalizer (embedded resource, list L-07).
+#
+# Written from scratch by DEMA Consulting and released under the MIT license of this package.
+#
+# Format: UTF-8, LF, tab-separated. A line that is empty or starts with '# ' is ignored; the first other line is the header.
+# Columns:
+#   symbol   one token as written, case-sensitive
+#   context  any           every context (the fallback)
+#            operand       between two operands (a = b, 5 - 3)
+#            before-number directly before a number (~10, #5)
+#            after-number  directly after a number (20#, 90°)
+#            before-word   directly before a word (#sunset)
+#            alone         standing alone (press #)
+#            code          inside code (&&, #include)
+#            prose         inside prose
+#   spoken   what is said
+# One row per symbol and context; a row of the context wins over the 'any' row. A symbol that is not listed is silent when it
+# is decorative and named otherwise (rule I-53). Operator and exponent rules (I-44, T-07) are decided in the decision table;
+# the words they use are the rows here.
+symbol	context	spoken
+&	any	and
+&&	code	and and
+||	code	or or
+|	operand	or
+@	any	at
+~	any	tilde
+~	before-number	about
+≈	any	approximately
+≈	operand	is approximately
++	any	plus
++/-	any	plus or minus
+±	any	plus or minus
+=	any	equals
+==	code	equals equals
+===	code	equals equals equals
+!=	any	is not equal to
+≠	any	is not equal to
+<	any	less than
+>	any	greater than
+<=	any	less than or equal to
+>=	any	greater than or equal to
+≤	any	less than or equal to
+≥	any	greater than or equal to
+->	any	to
+→	any	to
+<-	any	gets
+<<	any	shifted left by
+>>	any	shifted right by
+=>	any	goes to
+−	any	minus
+-	operand	minus
+-	before-number	minus
+×	any	times
+÷	any	divided by
+*	any	star
+*	operand	times
+/	any	slash
+/	operand	over
+%	any	percent
+%	operand	modulo
+!	after-number	factorial
+#	any	pound
+#	before-number	number
+#	before-word	hashtag
+#	after-number	pound
+#	alone	pound
+#	code	pound
+$	code	dollar
+$	prose	dollar sign
+§	any	section
+§	prose	section sign
+§§	any	sections
+¶	any	paragraph
+¶¶	any	paragraphs
+№	any	Number
+©	any	copyright
+®	any	registered
+™	any	trademark
+°	after-number	degrees
+°	any	degree
+°	prose	degree sign
+√	any	square root of
+√	before-number	the square root of
+∞	any	infinity
+M	before-number	magnitude
+π	any	pi
+♭	any	flat
+♯	any	sharp
+C#	any	C sharp
+F#	any	F sharp
+C++	any	C plus plus
+^C	code	control C
+^D	code	control D
+^Z	code	control Z
+*	alone	asterisk
+†	any	dagger
+∈	any	is an element of
+∃	any	there exists
+∀	any	for all
+∝	any	is proportional to
+∆	any	delta
+Δ	any	delta
+Ω	any	omega
+α	any	alpha
+β	any	beta
+γ	any	gamma
+θ	any	theta
+κ	any	kappa
+λ	any	lambda
+µ	any	mu
+μ	any	mu
+σ	any	sigma

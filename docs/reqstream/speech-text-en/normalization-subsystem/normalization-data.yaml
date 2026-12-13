@@ -1,0 +1,151 @@
+---
+# Software Unit Requirements for NormalizationData
+#
+# These requirements describe the design-level behavior of the NormalizationData unit, decomposing the parent
+# SpeechTextEn NormalizationSubsystem requirements. The unit holds the 22 word-list tables of the English normalizer
+# (abbreviations, acronyms, units, currencies, cue words and the other lists, shipped as embedded tab-separated
+# resources), validates them strictly and answers the typed lookups of the readings. The lists are data: a new
+# acronym, abbreviation, unit or cue word is a row, not a code change. Each requirement states one observable behavior.
+#
+# Covered by
+# test/DemaConsulting.Speech.Text.En.Tests/NormalizationSubsystem/NormalizationDataTests.cs.
+
+sections:
+  - title: SpeechTextEn Requirements
+    sections:
+      - title: NormalizationSubsystem Requirements
+        sections:
+          - title: NormalizationData Requirements
+            requirements:
+              - id: SpeechTextEn-Normalization-NormalizationData-EmbeddedTables
+                title: >-
+                  The NormalizationData unit shall supply its default data from the 22 tables embedded in the
+                  assembly (UTF-8 without a byte-order mark, LF line ends, one embedded resource for each table
+                  name the loader lists and no other), with no file on disk, shall give every list at least one
+                  row and every cue group at least one word, and shall load the tables once and share the result
+                  with every caller.
+                justification: |
+                  The word lists are the vocabulary of the normalizer, so they must travel with the assembly and
+                  be the same for every user in the process. A table file that no loader reads, or a loader
+                  without its file, would silently drop a list, so the two sets of names are compared. A list or
+                  cue group without rows is a reading that can never apply. Loading once keeps the cost of
+                  validating thousands of rows out of every analysis.
+                tests:
+                  - NormalizationData_TableNames_MatchEmbeddedResources
+                  - NormalizationData_ReadEmbeddedTables_EachTable_FollowsTheFileRules
+                  - NormalizationData_Load_EmbeddedTables_LoadsCleanWithRowsInEveryList
+                  - NormalizationData_Default_IsLoadedOnceAndShared
+                  - NormalizationData_Cues_EveryGroupHasWords
+
+              - id: SpeechTextEn-Normalization-NormalizationData-StrictValidation
+                title: >-
+                  The NormalizationData unit shall reject, with an InvalidDataException that names the file, the
+                  line and the reason, every defective table: a missing or different header, a wrong cell count,
+                  an empty required cell, surrounding white space, a byte-order mark, a carriage return or a
+                  control character, a duplicate key (also one that differs only in case), an unknown
+                  enumeration value or cue group, a cue word with white space, a spoken form or letter sequence
+                  that breaks its grammar, a word acronym that is respelled, an abbreviation form without exactly
+                  one default reading or with an unknown guard, a currency without a sign or code, with a bad
+                  code or with a form that lacks its minor unit, a calendar with a number out of range, an
+                  inconsistent name or a weekday without a spelling, a separator that is not one character, a
+                  denominator below 2, a bad element symbol or word part, and a missing or unknown table, while
+                  accepting comments, blank lines and an empty optional cell, and shall repair or skip nothing.
+                justification: |
+                  The tables are edited by hand by maintainers who do not touch the code, so a typo must not turn
+                  into a silent change of how text is spoken: a row with a shifted column or a spoken form with a
+                  digit would otherwise be read by a speech backend as it stands. Failing at load, with the line
+                  of the defect, lets the first test that loads the data point at the edit that broke it. One
+                  grammar for the spoken forms keeps every list consistent with the spoken-text conventions.
+                tests:
+                  - NormalizationData_FromTables_HeaderMismatch_FailsWithFileAndLine
+                  - NormalizationData_FromTables_NoHeader_Fails
+                  - NormalizationData_FromTables_WrongCellCount_Fails
+                  - NormalizationData_FromTables_EmptyRequiredCell_Fails
+                  - NormalizationData_FromTables_EmptyOptionalCell_Loads
+                  - NormalizationData_FromTables_CellWithSurroundingWhitespace_Fails
+                  - NormalizationData_FromTables_ByteOrderMark_Fails
+                  - NormalizationData_FromTables_CarriageReturn_Fails
+                  - NormalizationData_FromTables_ControlCharacter_Fails
+                  - NormalizationData_FromTables_DuplicateKey_Fails
+                  - NormalizationData_FromTables_DuplicateCueIgnoringCase_Fails
+                  - NormalizationData_FromTables_UnknownEnumValue_Fails
+                  - NormalizationData_FromTables_UnknownCueGroup_Fails
+                  - NormalizationData_FromTables_CueWordWithSpace_Fails
+                  - NormalizationData_FromTables_YesNoColumnWithOtherText_Fails
+                  - NormalizationData_FromTables_LettersGrammarViolation_Fails
+                  - NormalizationData_FromTables_SpokenGrammarViolation_Fails
+                  - NormalizationData_FromTables_WordAcronymWithRespelling_Fails
+                  - NormalizationData_FromTables_AbbreviationWithoutDefault_Fails
+                  - NormalizationData_FromTables_AbbreviationWithTwoDefaults_Fails
+                  - NormalizationData_FromTables_UnknownGuard_Fails
+                  - NormalizationData_FromTables_CurrencyWithoutSignOrCode_Fails
+                  - NormalizationData_FromTables_CurrencyFormWithoutMinorUnit_Fails
+                  - NormalizationData_FromTables_CurrencyCodeNotThreeCapitals_Fails
+                  - NormalizationData_FromTables_CalendarNumberOutOfRange_Fails
+                  - NormalizationData_FromTables_CalendarInconsistentName_Fails
+                  - NormalizationData_FromTables_CalendarMissingWeekday_Fails
+                  - NormalizationData_FromTables_SeparatorWithTwoCharacters_Fails
+                  - NormalizationData_FromTables_DenominatorBelowTwo_Fails
+                  - NormalizationData_FromTables_ElementSymbolWithThreeLetters_Fails
+                  - NormalizationData_FromTables_WordPartInCapitals_Fails
+                  - NormalizationData_FromTables_MissingTable_Fails
+                  - NormalizationData_FromTables_UnknownTable_Fails
+                  - NormalizationData_FromTables_Null_ThrowsArgumentNullException
+                  - NormalizationData_FromTables_CommentsAndBlankLines_AreIgnored
+                  - NormalizationData_Abbreviations_EveryFormHasExactlyOneDefault
+                  - NormalizationData_Default_SpokenFormsFollowTheGrammar
+                  - DataRow_IsWords_Text_FollowsTheSpokenGrammar
+                  - DataRow_ToKebabCase_MemberName_IsLowerCaseWithHyphens
+
+              - id: SpeechTextEn-Normalization-NormalizationData-DataDriven
+                title: >-
+                  The NormalizationData unit shall find a new acronym, abbreviation, unit or cue-word row that
+                  is added to its table, with the mode, role, guard, plural or cue group the row gives, without
+                  any change of code and without changing the shared default data.
+                justification: |
+                  The maintainers' rule is that new cases are data edits, so a row must be all that an
+                  acronym, an abbreviation, a unit or a cue word needs. A test that adds a row to the real
+                  table and finds it proves that nothing in the code lists the words, and keeping the default
+                  data unchanged proves that a test's edit never leaks into another test.
+                tests:
+                  - NormalizationData_FromTables_NewAcronymRow_IsFoundWithNoCodeChange
+                  - NormalizationData_FromTables_NewAbbreviationRow_IsFoundWithNoCodeChange
+                  - NormalizationData_FromTables_NewUnitRow_IsFoundWithNoCodeChange
+                  - NormalizationData_FromTables_NewCueWordRow_IsFoundWithNoCodeChange
+
+              - id: SpeechTextEn-Normalization-NormalizationData-Lookups
+                title: >-
+                  The NormalizationData unit shall answer typed lookups from the tables with the case rule of
+                  each list: an acronym by its exact case first and then in any case where the row says so,
+                  ambiguous words marked, the readings of a unit symbol with the one that needs no cue, a
+                  currency by sign or by code, a symbol by context and a separator by dialect with the
+                  any-context row as the fallback, calendar spellings, month names and named denominators,
+                  Roman numeral contexts, places by kind, the small lists, element symbols, word parts and
+                  clitic words per role, and cue words by group, case and position.
+                justification: |
+                  The readings decide with the words of these lists and never with words written in code, so
+                  the lookups must give the context, dialect, cue and case distinctions that the lists encode:
+                  the same sign is a hashtag before a word and a number sign before a number, an ampersand is
+                  said differently in a web address and in code, and a chat word is a word in any case while
+                  an acronym of capitals is not. A lookup that missed a row because of the wrong case rule
+                  would make a listed word behave as an unlisted one.
+                tests:
+                  - NormalizationData_TryGetAcronym_ListedForm_ReturnsTheSpokenForm
+                  - NormalizationData_TryGetAcronym_WrongCaseOfExactRow_IsNotFound
+                  - NormalizationData_TryGetAcronym_AmbiguousWords_AreMarkedAmbiguous
+                  - NormalizationData_GetAbbreviations_GuardedReading_CarriesItsConditions
+                  - NormalizationData_GetUnits_LetterSymbol_HasOneReadingPerCue
+                  - NormalizationData_TryGetUnit_ListedSymbol_ReturnsItsNames
+                  - NormalizationData_TryGetCurrency_SignAndCode_FindTheSameCurrency
+                  - NormalizationData_TryGetSymbol_ContextRow_WinsOverTheFallback
+                  - NormalizationData_TryGetSeparator_DialectRow_WinsOverTheFallback
+                  - NormalizationData_TryGetCalendar_Spelling_ReturnsKindAndNumber
+                  - NormalizationData_GetMonthName_ReturnsFullNames
+                  - NormalizationData_TryGetDenominator_NamedDenominator_ReturnsItsNames
+                  - NormalizationData_TryGetRomanContext_Name_ReturnsItsRole
+                  - NormalizationData_GetPlaces_StateCodeAndStreetType_AreFoundByKind
+                  - NormalizationData_SmallLists_ReturnTheListedSpokenForms
+                  - NormalizationData_IsElement_AndIsWordPart_FollowTheirCaseRules
+                  - NormalizationData_IsCliticWord_MatchesPerRoleInEveryCase_AndRejectsDefects
+                  - NormalizationData_IsCue_YearGroup_MatchesWordAndPosition
+                  - NormalizationData_IsCue_EitherSideWord_MatchesBothPositions

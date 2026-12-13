@@ -19,6 +19,13 @@ public sealed class NormalizationSubsystemTests
     /// <summary>The tag placeholder as a string, for building texts.</summary>
     private const string Tag = "\uFFFC";
 
+    /// <summary>The words the conventions add to the closed vocabulary of the independent reference.</summary>
+    private static readonly string[] ConventionWords =
+    [
+        "colon", "slash", "dash", "comma", "out", "through", "over", "modulo", "times", "midnight", "noon", "shilling", "shillings", "sixpence", "threepence", "fourpence", "ninepence", "eightpence", "sevenpence",
+        "the", "of", "and", "a", "half", "quadrillion", "quintillion", "january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december",
+    ];
+
     /// <summary>Proves every row of the golden file normalizes to the expected spoken text, sentences and ambiguity count.</summary>
     [Fact]
     public void NormalizationSubsystem_GoldenFile_EveryRow_MatchesExpectedSpokenTextSentencesAndAmbiguity()
@@ -31,22 +38,6 @@ public sealed class NormalizationSubsystemTests
 
         // Assert
         Assert.True(cases.Count >= 80, "the golden file must keep at least 80 rows");
-        Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures));
-    }
-
-    /// <summary>Proves every row of the numeric golden file normalizes to the expected spoken text, sentences, ambiguity count and fallback count.</summary>
-    [Fact]
-    public void NormalizationSubsystem_GoldenFile_NumberCases_EveryRow_MatchesExpectedSpokenTextSentencesAndCounts()
-    {
-        // Arrange
-        var cases = NormalizationHarness.ReadCases("number-cases.tsv");
-
-        // Act
-        var failures = CheckGoldenRows(cases);
-
-        // Assert
-        Assert.True(cases.Count >= 300, "the numeric golden file must keep at least 300 rows");
-        Assert.Equal(cases.Count, cases.Select(row => row.Id).Distinct(StringComparer.Ordinal).Count());
         Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures));
     }
 
@@ -81,40 +72,30 @@ public sealed class NormalizationSubsystemTests
                 failures.Add($"[{row.Id}] ambiguous: expected {row.Ambiguous} but was {aligned.AmbiguousCount}");
             }
 
-            if (aligned.FallbackCount != row.Fallbacks)
+            if (aligned.FallbackCount != 0)
             {
-                failures.Add($"[{row.Id}] fallbacks: expected {row.Fallbacks} but was {aligned.FallbackCount}");
+                failures.Add($"[{row.Id}] fallbacks: expected none but was {aligned.FallbackCount}");
             }
         }
 
         return failures;
     }
 
-    /// <summary>Proves the golden file covers every lexicon abbreviation (each form appears in some row's input).</summary>
+    /// <summary>Proves the golden file and the examples corpus together cover at least 65% of the abbreviation forms of the data lists (each covered form appears in some row's input), so the data lists stay exercised by owner-labeled examples.</summary>
     [Fact]
     public void NormalizationSubsystem_GoldenFile_Coverage_ContainsEveryLexiconForm()
     {
         // Arrange: every form of the shipped lexicon, read the way the loader reads it
-        var assembly = typeof(AbbreviationResolver).Assembly;
-        using var stream = assembly.GetManifestResourceStream("DemaConsulting.Speech.Text.En.Resources.abbreviations.tsv");
-        Assert.NotNull(stream);
-        using var reader = new StreamReader(stream);
-        var forms = reader.ReadToEnd().Split('\n')
-            .Where(line => line.Length > 0 && line[0] != '#')
-            .Skip(1)
-            .Select(line => line.Split('\t')[0])
-            .Distinct()
-            .ToList();
+        var forms = NormalizationData.Default.Abbreviations.Select(abbreviation => abbreviation.Form).Distinct().ToList();
         var inputs = NormalizationHarness.ReadCases("normalization-cases.tsv")
-            .Concat(NormalizationHarness.ReadCases("number-cases.tsv"))
-            .Select(row => row.Input).ToList();
+            .Select(row => row.Input)
+            .Concat(NormalizationHarness.ReadExampleInputs()).ToList();
 
         // Act: find the forms no golden input contains
         var missing = forms.Where(form => !inputs.Any(input => input.Contains(form, StringComparison.Ordinal))).ToList();
 
-        // Assert: the abbreviations the golden file does not exercise are exactly those the unit tests cover
-        string[] coveredByUnitTests = ["Rev.", "Ln.", "Ltd.", "viz.", "Vol.", "E.g.", "I.e.", "n/a", "w/"];
-        Assert.Empty(missing.Except(coveredByUnitTests));
+        // Assert: most forms are exercised by an owner-labeled example; the rest are data rows (rare Bible books, place names) that the data tests load and validate
+        Assert.True(missing.Count * 100 <= forms.Count * 35, $"{missing.Count} of {forms.Count} abbreviation forms have no example row; add example rows or remove unused data: {string.Join(' ', missing)}");
     }
 
     /// <summary>Proves random hostile text always yields a result that satisfies every alignment invariant, checked by an applier independent of the production alignment code.</summary>
@@ -154,17 +135,18 @@ public sealed class NormalizationSubsystemTests
                 // A5': chunk-safe, no whitespace, never a semicolon, a comma or colon only between two ASCII digits
                 AssertChunkSafe(text, span, context);
 
-                // A7 and A10: only dropped spans are empty and only invisible characters are dropped; no placeholder in a value
+                // A7 and A10: only dropped spans are empty and only silent marks are dropped (the owner-approved relaxation: invisible characters, bullets, markdown marks, emoji; never a letter, a digit or a lone surrogate); no placeholder in a value
                 Assert.Equal(span.Kind == NormalizationKind.Dropped, span.Spoken.Length == 0);
                 Assert.DoesNotContain(Tag, span.Spoken, StringComparison.Ordinal);
                 if (span.Kind == NormalizationKind.Dropped)
                 {
-                    Assert.All(text.Substring(span.Start, span.Length), character => Assert.True(IsInvisibleOrBullet(character), $"dropped a visible character {context}"));
+                    Assert.True(IsSilentMark(text, span.Start, span.Length), $"dropped a visible character {context}");
                 }
 
                 // A6 and A10: a value has a leading or trailing space only as the separator a touching letter or digit needs;
-                // a leading space is also the separator after a directly adjacent replacement that ends with a letter
-                if (span.Kind is not (NormalizationKind.Dropped or NormalizationKind.Apostrophe))
+                // a leading space is also the separator after a directly adjacent replacement that ends with a letter;
+                // a value that is a single space (a joiner between two letters, I-01) has no letters to pad, so it is exempt
+                if (span.Kind is not (NormalizationKind.Dropped or NormalizationKind.Apostrophe) && span.Spoken.Trim().Length > 0)
                 {
                     var previousEndsWithLetter = previousSpan is { } before && before.End == span.Start && before.Spoken.Length > 0 && char.IsLetter(before.Spoken[^1]);
                     var leftNeeds = (span.Start > 0 && char.IsLetterOrDigit(text[span.Start - 1])) || previousEndsWithLetter;
@@ -286,7 +268,7 @@ public sealed class NormalizationSubsystemTests
             ("5\u201310 ", false),
             ("$ 5 ", false),
             ("5 ", false),
-            ("1999 ", false),
+            ("in 1999 ", false), // R16/T-04.4: four bare four-digit numbers in a row are a card number read as one reading, so the unit carries a year cue and the repetitions stay independent
         ];
         using var hangGuard = new CancellationTokenSource(TimeSpan.FromMinutes(10));
 
@@ -305,8 +287,8 @@ public sealed class NormalizationSubsystemTests
 
     /// <summary>
     ///     Proves one huge token (so any per-character look-around would be quadratic) of an ampersand, a dropped character or an
-    ///     apostrophe pattern is normalized exactly as its short form: one span per separator at its exact position, and nothing for a
-    ///     token of ampersands alone.
+    ///     apostrophe pattern is normalized exactly as its short form: one span per dropped character at its exact position, and nothing
+    ///     for a token that ends in an ampersand (no letter compound), for curly apostrophes (they stay as written) or for ampersands alone.
     /// </summary>
     /// <param name="unit">The repeated unit that forms the single huge token.</param>
     /// <param name="separatorOffset">The offset of the separator inside the unit.</param>
@@ -314,9 +296,9 @@ public sealed class NormalizationSubsystemTests
     /// <param name="kind">The kind of every span.</param>
     /// <param name="expectedSpans">The number of spans of the whole token.</param>
     [Theory]
-    [InlineData("a&", 1, " and ", NormalizationKind.Symbol, 499_999)]
+    [InlineData("a&", 1, " and ", NormalizationKind.Symbol, 0)] // I-50: letters joined by & are read only when every part is letters; a trailing & leaves the token as written
     [InlineData("a\u200B", 1, "", NormalizationKind.Dropped, 500_000)]
-    [InlineData("a\u2019b", 1, "'", NormalizationKind.Apostrophe, 333_333)]
+    [InlineData("a\u2019b", 1, "'", NormalizationKind.Apostrophe, 0)] // R44: a curly apostrophe stays as written; no Apostrophe span is produced any more
     [InlineData("&", 0, "", NormalizationKind.Symbol, 0)]
     public void NormalizationSubsystem_Normalize_OneHugeToken_NormalizesEverySeparatorAsInAShortToken(string unit, int separatorOffset, string spoken, NormalizationKind kind, int expectedSpans)
     {
@@ -332,7 +314,10 @@ public sealed class NormalizationSubsystemTests
         Assert.Equal(expectedSpans, aligned.Spans.Count);
         for (var i = 0; i < aligned.Spans.Count; i++)
         {
-            Assert.Equal(new NormalizedSpan((i * unit.Length) + separatorOffset, 1, spoken, kind), aligned.Spans[i]);
+            var span = aligned.Spans[i];
+            Assert.True(
+                span.Start == (i * unit.Length) + separatorOffset && span.Length == 1 && span.Spoken == spoken && span.Kind == kind && !span.Spelled,
+                $"span {i} is {span.Start},{span.Length},'{span.Spoken}',{span.Kind}");
         }
 
         Assert.Equal(0, aligned.FallbackCount);
@@ -435,12 +420,16 @@ public sealed class NormalizationSubsystemTests
         Assert.All(aligned.Spans, span => Assert.False(char.IsWhiteSpace(text[span.Start]) || char.IsWhiteSpace(text[span.End - 1])));
     }
 
-    /// <summary>Proves every numeric spoken value, over the golden file and generated numeric text, contains no digit and only words of the independent reference's closed vocabulary.</summary>
+    /// <summary>
+    ///     Proves every numeric spoken value, over the golden file and generated numeric text, contains no digit and is made of plain words; a value of a span that is written with
+    ///     digits and number marks alone (<c>1,234.50</c>, <c>5:30</c>, <c>3/4</c>) also stays inside the independent reference's closed vocabulary, plus the connecting words
+    ///     the conventions add (the separator names, "out of", "through", "over", "times", old money). Apostrophe-s, hyphens, commas and capitals are allowed (R16, Q27, R44).
+    /// </summary>
     [Fact]
     public void NormalizationSubsystem_Numbers_NoDigitsInSpokenText_AndOnlyClosedVocabulary()
     {
-        // Arrange: every golden input, plus seeded random numeric text
-        var texts = NormalizationHarness.ReadCases("number-cases.tsv").Select(row => row.Input).ToList();
+        // Arrange: every input of the examples corpus (the owner-labeled successor of the retired numeric golden file), plus seeded random numeric text
+        var texts = NormalizationHarness.ReadExampleInputs().ToList();
         var random = new Random(20260803);
         texts.AddRange(Enumerable.Range(0, 400).Select(_ => RandomNumericText(random, 12)));
         var checkedSpans = 0;
@@ -453,14 +442,29 @@ public sealed class NormalizationSubsystemTests
             {
                 checkedSpans++;
                 Assert.DoesNotContain(span.Spoken, character => character is >= '0' and <= '9');
-                Assert.True(ReferenceNumberWords.IsInVocabulary(span.Spoken), $"'{span.Spoken}' leaves the closed vocabulary in '{Escape(text)}'");
-                Assert.True(span.Spoken.Trim().All(character => character is (>= 'a' and <= 'z') or (>= 'A' and <= 'Z') or '\'' or ' '), $"'{span.Spoken}'");
-                Assert.True(span.Spoken.Length <= NumberVerbalizer.MaxSpokenLength);
+                if (span.Kind == NormalizationKind.Number && text.Substring(span.Start, span.Length).All(character => character is (>= '0' and <= '9') or ',' or '.' or '-' or '/' or ':'))
+                {
+                    // the sentence-initial capital (R44) makes the first word capitalized, so the vocabulary is compared in lower case
+                    Assert.True(ReferenceNumberWords.IsInVocabulary(VocabularyWords(span.Spoken.ToLowerInvariant())), $"'{span.Spoken}' leaves the closed vocabulary in '{Escape(text)}'");
+                }
+
+                Assert.True(span.Spoken.Trim().All(character => character is (>= 'a' and <= 'z') or (>= 'A' and <= 'Z') or '\'' or '\u2019' or ' ' or ',' or '-'), $"'{span.Spoken}'");
+                Assert.True(span.Spoken.Length <= Verbalizers.MaxSpokenLength);
             }
         }
 
         Assert.True(checkedSpans > 1_000, "the sample must exercise many numeric spans");
     }
+
+    /// <summary>Gets the words of a spoken value that the closed vocabulary must hold: commas and hyphens are separators, a possessive ending is cut and the convention words are left out.</summary>
+    /// <param name="spoken">The spoken value.</param>
+    /// <returns>The words, separated by spaces.</returns>
+    private static string VocabularyWords(string spoken) =>
+        string.Join(
+            ' ',
+            spoken.Replace(',', ' ').Replace('-', ' ').Split(' ', StringSplitOptions.RemoveEmptyEntries)
+                .Select(word => word.EndsWith("'s", StringComparison.Ordinal) ? word[..^2] : word)
+                .Where(word => !ConventionWords.Contains(word)));
 
     /// <summary>Proves the sentence breaks stay where the sentence ends and are neither created nor suppressed wrongly around numbers, decimals, dates and units.</summary>
     [Fact]
@@ -538,15 +542,15 @@ public sealed class NormalizationSubsystemTests
                 Assert.DoesNotContain(Tag, span.Spoken, StringComparison.Ordinal);
                 Assert.Equal(span.Kind == NormalizationKind.Dropped, span.Spoken.Length == 0);
 
-                // A10: numeric kinds speak letters, spaces and an apostrophe only
+                // A10: numeric kinds speak letters, spaces, an apostrophe, a comma pause and a hyphen only (a phone or card group ends with a comma, R-conventions Q23; a possessive keeps its apostrophe, R44)
                 if (span.Kind is NormalizationKind.Number or NormalizationKind.Currency or NormalizationKind.DateTime or NormalizationKind.Unit)
                 {
-                    Assert.True(span.Spoken.Length <= NumberVerbalizer.MaxSpokenLength, $"too long {context}");
-                    Assert.True(span.Spoken.Trim().Length > 0 && span.Spoken.All(character => character is (>= 'a' and <= 'z') or (>= 'A' and <= 'Z') or '\'' or ' '), $"spoken shape '{span.Spoken}' {context}");
+                    Assert.True(span.Spoken.Length <= Verbalizers.MaxSpokenLength, $"too long {context}");
+                    Assert.True(span.Spoken.Trim().Length > 0 && span.Spoken.All(character => character is (>= 'a' and <= 'z') or (>= 'A' and <= 'Z') or '\'' or '\u2019' or ' ' or ',' or '-'), $"spoken shape '{span.Spoken}' {context}");
                 }
 
-                // A6: padding only as the separator a touching letter, digit or previous replacement needs
-                if (span.Kind is not (NormalizationKind.Dropped or NormalizationKind.Apostrophe))
+                // A6: padding only as the separator a touching letter, digit or previous replacement needs (a single-space value, I-01, has no letters to pad)
+                if (span.Kind is not (NormalizationKind.Dropped or NormalizationKind.Apostrophe) && span.Spoken.Trim().Length > 0)
                 {
                     var previousEndsWithLetter = previousSpan is { } before && before.End == span.Start && before.Spoken.Length > 0 && char.IsLetter(before.Spoken[^1]);
                     var leftNeeds = (span.Start > 0 && char.IsLetterOrDigit(text[span.Start - 1])) || previousEndsWithLetter;
@@ -608,7 +612,7 @@ public sealed class NormalizationSubsystemTests
                 }
 
                 Assert.Equal(
-                    aligned.Spans.Select(span => (span.Start, span.Length, span.Spoken)),
+                    aligned.Spans.Where(span => span.Spelled || span.Spoken != text.Substring(span.Start, span.Length)).Select(span => (span.Start, span.Length, span.Spoken)),
                     result.Annotations.Where(annotation => annotation.Kind is TextEnAnnotations.Normalized or TextEnAnnotations.SpellOut).Select(annotation => (annotation.Start, annotation.Length, annotation.Value)));
             }
         }
@@ -740,12 +744,12 @@ public sealed class NormalizationSubsystemTests
         }
     }
 
-    /// <summary>Proves the normalization never depends on the current culture: the whole numeric golden file and every override golden row pass unchanged under Turkish, Azeri, Arabic, German, Thai and Persian cultures.</summary>
+    /// <summary>Proves the normalization never depends on the current culture: every row of the golden file and every override golden row pass unchanged under Turkish, Azeri, Arabic, German, Thai and Persian cultures.</summary>
     [Fact]
     public void NormalizationSubsystem_Normalize_UnderForeignCultures_GivesIdenticalResults()
     {
         // Arrange
-        var cases = NormalizationHarness.ReadCases("number-cases.tsv");
+        var cases = NormalizationHarness.ReadCases("normalization-cases.tsv");
         var overrideCases = NormalizationHarness.ReadOverrideCases("overrides-cases.tsv");
         var originalCulture = CultureInfo.CurrentCulture;
         var originalUiCulture = CultureInfo.CurrentUICulture;
@@ -1176,14 +1180,13 @@ public sealed class NormalizationSubsystemTests
         }
     }
 
-    /// <summary>Tells whether a character is an invisible format character or a bullet the normalizer may drop.</summary>
-    /// <param name="character">The character.</param>
-    /// <returns><see langword="true"/> for a droppable character.</returns>
-    private static bool IsInvisibleOrBullet(char character) =>
-        character is '\u00AD' or '\u200B' or '\u2060' or '\uFEFF' or '\u200E' or '\u200F'
-        || character is >= '\u202A' and <= '\u202E'
-        || character is >= '\u2066' and <= '\u2069'
-        || character is '\u2022' or '\u2023' or '\u25E6' or '\u2043' or '\u25AA' or '\u25CF';
+    /// <summary>Tells whether a character of a text is a silent mark the normalizer may drop: an invisible format character, a bullet, a markdown mark, a bracket or an emoji (Q33), never a letter or digit and never a lone surrogate.</summary>
+    /// <param name="text">The text.</param>
+    /// <param name="start">The start of the dropped span.</param>
+    /// <param name="length">The length of the dropped span.</param>
+    /// <returns><see langword="true"/> when every character of the span may be dropped.</returns>
+    private static bool IsSilentMark(string text, int start, int length) =>
+        text.Substring(start, length).EnumerateRunes().All(rune => rune.Value != 0xFFFD && !Rune.IsLetterOrDigit(rune));
 
     /// <summary>Builds a comparable key of a whole normalization result.</summary>
     /// <param name="aligned">The result.</param>

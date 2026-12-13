@@ -83,7 +83,8 @@ Open vocabulary, separated by commas: `cardinal`, `ordinal`, `decimal`, `fractio
 
 ## Sources
 
-- The golden files `normalization-cases.tsv` and `number-cases.tsv` (rows whose input is a bare token or fragment are
+- The golden files `normalization-cases.tsv` and `number-cases.tsv` (the latter retired from the test project once this
+  corpus superseded it; the `source` column still names its rows) (rows whose input is a bare token or fragment are
   placed in a short neutral carrier sentence such as `She wrote <token> on the sign.`; rows whose point is the end of
   the text keep the token last; the tag placeholder and empty-text rows are skipped).
 - Every test in `NormalizationSubsystem/*.cs` (recognizer tests became sentences, predicate tests became sentences
@@ -128,12 +129,16 @@ snapshot test only checks its format. `ideas-review.tsv` lists the rows the revi
 - `partial`: the ideas explain most of the sentence, a small part needs a rule or list entry that does not exist yet.
 - `gap`: no idea explains the change (the `ideas` value is `gap`).
 
-## Snapshot test
+## Acceptance test
 
 `NormalizationSubsystem/NormalizationExamplesTests.cs` normalizes every `input` (the real tokenizer, then the spans
-applied, as in the golden-file test) and asserts that the result equals the `current` column, so any change of the
-normalizer shows up as a list of the examples whose reading changed. It never compares `ideal`. After an intended
-change, refresh the column and review the diff:
+applied, as in the golden-file test) and asserts that the result equals the `ideal` column (compared as speech: runs of
+plain spaces count as one), except for the rows listed in `known-deviations.tsv` (a header `id` and `reason`, then one
+tab-separated line per row: a unique id of `examples.tsv` and a non-empty one-line reason). The test asserts exactly
+that set: every row that is not listed matches its ideal, and every listed row still deviates, so a stale entry fails
+the test and says to remove it. The exact-match rate (target 97%) is reported in the failure message only. The `current`
+column records what the shipped normalizer speaks for every input; after an intended change, refresh the column and
+review the diff:
 
 ```powershell
 $env:SPEECH_UPDATE_EXAMPLES = '1'
@@ -142,4 +147,40 @@ Remove-Item Env:SPEECH_UPDATE_EXAMPLES
 ```
 
 Only the `current` column is rewritten. When a new example is added, leave `current` empty and run the refresh. An input
-the normalizer throws on is recorded as `!EXCEPTION <TypeName>` (evidence of a defect, not a test failure).
+the normalizer throws on is recorded as `!EXCEPTION <TypeName>` and is a deviation.
+
+## Maintainer workflow for a new case
+
+A case nobody has seen yet goes through the same path every time. The longer version, with the listening archive, is in
+the technical overview chapter "The Listening-Improvement Loop".
+
+1. **Record the finding** (the listening archive, `data/listening`, or a note with the sentence and the reading that
+   was expected).
+2. **Add rows** to `examples.tsv`: the sentence with its `ideal`, two or three counter-examples that must stay
+   unchanged, and the `ideas` and `basis` columns. Take the highest id plus one (an id is never reused) and leave
+   `current` empty.
+3. **Classify the fix**:
+   - **(a) Data edit**: a row in a list of `src/DemaConsulting.Speech.Text.En/Resources/normalization/*.tsv`, with no
+     code change. Example: the unlisted agency `USDA` would be read as a word; the row
+     `USDA<TAB>U S D A<TAB>letters<TAB>no<TAB>exact` in `acronyms.tsv`, like the `EPA` row, spells it.
+   - **(b) New owner convention**: a decision in [CONVENTIONS.md](CONVENTIONS.md) that changes labels, a `### Rn:` block
+     with a **Decision** and **Examples**; the next free number is `R52`. Example: `R49`, a line-start `#` before a
+     space is a silent heading marker (`# 5 Results` is `Five Results`); the relabeled rows get `convention:R49`.
+   - **(c) New decision-table rule**: a named predicate in `NumericFacts` or `WordFacts`, a reading in the `*Readings`
+     files and the rule block in `DecisionTable.cs`, described in [IDEAS.md](IDEAS.md) with its precedence. Example:
+     rule `T-01.2` (a round hundred before a counted noun is "N hundred": `1500 people` is `fifteen hundred people`)
+     is the predicate `NumericFacts.IsRoundHundred` with `IsCountedAfter`, the words of `Verbalizers.Grouped`, and
+     the block `if (round && counted) return Spoken(piece, "I-61", "T-01.2", ...)` in `DecisionTable.BareDigits`,
+     before `T-01.3` because the first matching block wins. `SpecConsistencyTests` keeps the rule ids of the code and
+     of `IDEAS.md` equal.
+4. **Run the corpus test** (command above). Its failure names exactly the rows that changed or still deviate.
+5. **Rows that cannot be matched** without a one-off hack go to `known-deviations.tsv` with a one-line reason; a stale
+   entry fails the test.
+6. **Explain**: `speech-cli analyze --explain --text "..."` prints which idea and rule fired for each span and why a
+   heteronym got its reading. Last, refresh the `current` column with `SPEECH_UPDATE_EXAMPLES=1` and review the diff.
+
+## Holdout
+
+`holdout.tsv` lists 10% of the rows (seeded random sample, method in its header) that are never used to tune the
+normalizer: do not read them while writing rules. The developer report (`SPEECH_EXAMPLES_REPORT=1`) prints their
+exact-match rate separately, so over-fitting to the other rows shows.

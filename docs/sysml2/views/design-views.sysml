@@ -33,6 +33,7 @@ package SpeechDesignViews {
         expose SpeechCli_SynthesisCommandSubsystem::SynthesisCommandSubsystem;
         expose SpeechCli_RecognitionCommandSubsystem::RecognitionCommandSubsystem;
         expose SpeechCli_ConversationCommandSubsystem::ConversationCommandSubsystem;
+        expose SpeechCli_AnalysisCommandSubsystem::AnalysisCommandSubsystem;
         expose SpeechOnnx::SpeechOnnxSystem;
         expose SpeechOnnx_OnnxRuntimeSubsystem::OnnxRuntimeSubsystem;
         expose SpeechOnnxKokoro::SpeechOnnxKokoroSystem;
@@ -166,6 +167,10 @@ package SpeechDesignViews {
 
     view ConversationCommandSubsystemView {
         expose SpeechCli_ConversationCommandSubsystem::ConversationCommandSubsystem;
+    }
+
+    view AnalysisCommandSubsystemView {
+        expose SpeechCli_AnalysisCommandSubsystem::AnalysisCommandSubsystem;
     }
 
     view SpeechOnnxView {

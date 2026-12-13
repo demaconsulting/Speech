@@ -74,10 +74,10 @@ The following software items of the SpeechTextEn system are also covered; it is 
   verified through its public API and end to end through the real Speech synthesis
   session, with its **AnalysisSubsystem** (the analyzer, its options, the annotation vocabulary,
   the part-of-speech adapter and the diagnostics reporter) and its **NormalizationSubsystem** (the
-  alignment model, the text normalizer, the numeric expression recognizer, the number verbalizer, the
-  abbreviation resolver, the acronym recognizer, the web address recognizer and the alphanumeric token
-  recognizer, whose
-  tests feed the real tokenizer's tokens to the normalizer through a test helper), and the non-shipped subsystems of
+  alignment model, the text normalizer, the span classifier, the cue context, the decision table, the numeric,
+  technical, word and dialect readings, the verbalizers, the normalization data and the sentence-break policy, whose
+  tests feed the real tokenizer's tokens to the normalizer through a test helper and hold it to the labeled examples
+  corpus and to the catalog of ideas), and the non-shipped subsystems of
   the Text.En trainer, all verified in `test/DemaConsulting.Speech.Text.En.Trainer.Tests` over data folders, models,
   datasets and books that the tests build in code (and once over the real committed data): the
   **TrainingDataSubsystem** (the `check-data` command that verifies the training data in `data/text-en/`: the strict
@@ -98,10 +98,11 @@ The following software items of the SpeechTextEn system are also covered; it is 
 
 The following software items of the SpeechCli system are also covered:
 
-- **SpeechCli (System)** — The cross-platform `speech-cli` .NET global tool, with its five
+- **SpeechCli (System)** — The cross-platform `speech-cli` .NET global tool, with its six
   subsystems: **ModelCommandsSubsystem** (the seven model-management subcommands),
   **DeviceCommandsSubsystem** (three device subcommands), **SynthesisCommandSubsystem** (`speak`),
-  **RecognitionCommandSubsystem** (`recognize`), and **ConversationCommandSubsystem** (`ask`)
+  **RecognitionCommandSubsystem** (`recognize`), **ConversationCommandSubsystem** (`ask`), and
+  **AnalysisCommandSubsystem** (`analyze`)
 
 The following software items of the SpeechDemo system are also covered:
 

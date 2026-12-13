@@ -1,0 +1,79 @@
+---
+# Software Subsystem Requirements for the SpeechCli AnalysisCommandSubsystem
+#
+# These requirements describe the subsystem-level behavior of the one text-analysis subcommand
+# (analyze), decomposing the system-level text-analysis requirements in docs/reqstream/speech-cli.yaml.
+#
+# Unit-level content lives in the per-unit file under
+# docs/reqstream/speech-cli/analysis-command-subsystem/ - one per unit:
+# analyze-command.yaml (AnalyzeCommand).
+#
+# The requirements below are the subsystem's own behavior: the command running end to end, printing how
+# a text is spoken, explaining it on request and deciding the date order by culture. The subsystem
+# needs no model, no network and no audio device, so its requirements need no seam requirement of the
+# ModelCommandsSubsystem.
+
+sections:
+  - title: SpeechCli Requirements
+    sections:
+      - title: AnalysisCommandSubsystem Requirements
+        requirements:
+          - id: SpeechCli-AnalysisCommands-Analyze
+            title: >-
+              The tool shall print the spoken form of the text given by `--text <string>`, the text
+              with every normalization applied, when invoked with `analyze`.
+            tags: [subsystem]
+            justification: |
+              A maintainer or a script needs to see exactly what the English front end will say for
+              a text without synthesizing it, and without a model, a network or an audio device.
+            tests:
+              - AnalyzeCommand_Run_TextSource_PrintsSpokenText
+              - AnalyzeCommand_Run_WithoutExplain_PrintsNoSections
+
+          - id: SpeechCli-AnalysisCommands-AnalyzeFile
+            title: >-
+              The tool shall print the spoken form of the contents of the file named by
+              `--file <path>` when invoked with `analyze`.
+            tags: [subsystem]
+            justification: |
+              Long passages are easier to keep in a file than on a command line.
+            tests:
+              - AnalyzeCommand_Run_FileSource_PrintsSpokenText
+
+          - id: SpeechCli-AnalysisCommands-AnalyzeStdin
+            title: >-
+              The tool shall print the spoken form of text piped to standard input when invoked
+              with `analyze` and neither `--text` nor `--file`.
+            tags: [subsystem]
+            justification: |
+              A script needs to check generated text through a pipe.
+            tests:
+              - AnalyzeCommand_Run_PipedStdin_PrintsSpokenText
+
+          - id: SpeechCli-AnalysisCommands-AnalyzeExplain
+            title: >-
+              The tool shall add to the spoken text, when invoked with `analyze --explain`, the
+              normalizations (the written and the spoken form of each, with the idea and the rule
+              that produced it) and the reading of each word that has several readings, with the
+              evidence of the choice.
+            tags: [subsystem]
+            justification: |
+              When a text is spoken wrongly, the maintainer has to find which idea and rule of the
+              normalizer decided and why a word got its reading before any change can be made, and
+              has to see it for the real text rather than for a hypothetical one.
+            tests:
+              - AnalyzeCommand_Run_Explain_PrintsSpokenTextNormalizationsAndReadings
+              - AnalyzeCommand_Run_ExplainWithoutSpansOrHeteronyms_PrintsNoneUnderBothSections
+
+          - id: SpeechCli-AnalysisCommands-AnalyzeCulture
+            title: >-
+              The tool shall read an ambiguous numeric date in the day and month order of the
+              culture named by `--culture <name>` when invoked with `analyze`, and in the order of
+              the current culture when no culture is named.
+            tags: [subsystem]
+            justification: |
+              Whether 07/12/2026 is the seventh of December or the twelfth of July depends on the
+              reader's culture, and the maintainer has to be able to check both readings.
+            tests:
+              - AnalyzeCommand_Run_CultureFlag_PassesTheCultureToTheAnalyzer
+              - AnalyzeCommand_Run_CultureFlag_DecidesTheDateOrder

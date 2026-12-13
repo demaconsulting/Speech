@@ -59,6 +59,44 @@ words:
   - allcaps
   - initcap
   - nonword
+  # Words of the normalizer tests and data comments: made-up test words, Roman numeral letter sets and British spellings
+  - aeiou
+  - ahello
+  - alikes
+  - cdlm
+  - cdxl
+  - coloned
+  - colour
+  - dhms
+  - disjointness
+  - doperate
+  - enery
+  - fcovid
+  - flyers
+  - gaithersburg
+  - gibibyte
+  - gibibytes
+  - glorp
+  - ipac
+  - ivxlcdm
+  - janu
+  - januarium
+  - kybxq
+  - mcdm
+  - mmxxiv
+  - mmxxvi
+  - modelled
+  - ohalo
+  - peez
+  - textspeak
+  - tzorb
+  - tzorbs
+  - untimed
+  - zazzy
+  - zizzy
+  - zorb
+  - zorbs
+  - zorp
   # A word such as about or around that approximates a number (the Text.En year and quantity rule)
   - approximator
   - approximators
@@ -75,6 +113,11 @@ words:
   - xlii
   # The closed list of English words without a vowel letter of the Text.En acronym recognizer (IsVowellessWord)
   - vowelless
+  # The shared verbalizers of the Text.En normalizer (numbers, letters and separators spoken as words) and the
+  # speakable-value test of its chunk-safety rule
+  - verbalizer
+  - verbalizers
+  - speakable
   # The world war initialisms of the Text.En abbreviation table and their tests
   - wwiii
   - wwiv

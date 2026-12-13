@@ -23,6 +23,9 @@ package SpeechTextEn {
      * trainer tool that verifies the training and evaluation data in data/text-en/, and the TrainingSubsystem is the
      * non-shipped train and evaluate commands of the same tool that train and measure the heteronym model with the
      * library's own internal feature extractor, scoring and model format (through InternalsVisibleTo), and the
+     * speech-cli tool's analyze command reaches the analyzer's internal explain API in the same way (the library grants
+     * InternalsVisibleTo to DemaConsulting.Speech.Cli and its tests, the tool has a project reference to the library,
+     * and the public API is unchanged), and the
      * ExternalEvaluationSubsystem is the non-shipped evaluate-external command of the same tool that measures the
      * embedded model on pinned, evaluation-only external datasets fetched into a cache that is never committed, and
      * the CorpusSubsystem is the non-shipped corpus command of the same tool that fetches a pinned public-domain book

@@ -1,0 +1,543 @@
+# Acronyms and initialisms for the English normalizer (embedded resource, lists L-01, L-02, L-15 and the chat words of L-02).
+#
+# Written from scratch by DEMA Consulting and released under the MIT license of this package.
+# No third-party acronym list was copied; the rows were collected from the labeled corpus in
+# data/normalization-examples and from common written English.
+#
+# Format: UTF-8, LF, tab-separated. A line that is empty or starts with '# ' is ignored; the first other line is the header.
+# Columns:
+#   form       the token as written
+#   spoken     what is said
+#   mode       word    said as the word it is written as (NASA, PIN); spoken differs from the form only in case
+#              letters spelled letter by letter; spoken is single capitals separated by single spaces (FBI is F B I)
+#              form    an established respelling or expansion (JSON is jay-son, IEEE is I triple E, OK is okay)
+#   ambiguous  yes when the form is also an ordinary English word written in capitals (US, IT, AM, WHO, BY, MY): it then
+#              stays a word inside an all-capital (shouted) run and needs the cues of the decision table elsewhere
+#   case       exact  the written case only
+#              any    every case (chat words are letters in any case)
+# A form listed here wins over the fallback for an unlisted capital token (three to five letters: a word with a vowel and no
+# run of three consonants, otherwise spelled; two letters are spelled). Plurals and possessives (CEOs, NASA's) are formed by
+# the rules from the singular row. Two-letter state codes and compass letters live in places.tsv, zone codes in zones.tsv.
+form	spoken	mode	ambiguous	case
+US	U S	letters	yes	exact
+USA	U S A	letters	no	any
+UK	U K	letters	no	exact
+EU	E U	letters	no	exact
+UN	U N	letters	no	exact
+UAE	U A E	letters	no	exact
+FBI	F B I	letters	no	any
+CIA	C I A	letters	no	exact
+NSA	N S A	letters	no	exact
+IRS	I R S	letters	no	exact
+DOJ	D O J	letters	no	exact
+TV	T V	letters	no	any
+PC	P C	letters	no	exact
+CEO	C E O	letters	no	any
+CFO	C F O	letters	no	exact
+CTO	C T O	letters	no	exact
+COO	C O O	letters	no	exact
+CIO	C I O	letters	no	exact
+HR	H R	letters	no	exact
+PR	P R	letters	no	exact
+ID	I D	letters	yes	exact
+IT	I T	letters	yes	exact
+OR	O R	letters	yes	exact
+AI	A I	letters	no	exact
+ML	M L	letters	no	exact
+API	A P I	letters	no	any
+URL	U R L	letters	no	any
+HTML	H T M L	letters	no	any
+CSS	C S S	letters	no	any
+CLI	C L I	letters	no	any
+SQL	S Q L	letters	no	exact
+PDF	P D F	letters	no	any
+CPU	C P U	letters	no	any
+GPU	G P U	letters	no	exact
+USB	U S B	letters	no	exact
+LED	L E D	letters	no	exact
+LCD	L C D	letters	no	exact
+DVD	D V D	letters	no	exact
+CD	C D	letters	no	exact
+GPS	G P S	letters	no	exact
+ATM	A T M	letters	no	exact
+SUV	S U V	letters	no	exact
+DNA	D N A	letters	no	any
+RNA	R N A	letters	no	exact
+HIV	H I V	letters	no	exact
+MRI	M R I	letters	no	exact
+AM	A M	letters	yes	exact
+PM	P M	letters	no	exact
+BBC	B B C	letters	no	exact
+CNN	C N N	letters	no	exact
+NBC	N B C	letters	no	exact
+NPR	N P R	letters	no	exact
+HBO	H B O	letters	no	exact
+MBA	M B A	letters	no	exact
+LLC	L L C	letters	no	exact
+VIP	V I P	letters	no	exact
+FAQ	F A Q	letters	no	exact
+DIY	D I Y	letters	no	exact
+KIA	K I A	letters	no	exact
+MIA	M I A	letters	no	exact
+WIA	W I A	letters	no	exact
+POW	P O W	letters	yes	exact
+DOA	D O A	letters	no	exact
+AKA	A K A	letters	no	exact
+GED	G E D	letters	no	exact
+IRA	I R A	letters	no	exact
+ETA	E T A	letters	no	exact
+ICU	I C U	letters	no	exact
+IED	I E D	letters	no	exact
+EOD	E O D	letters	no	exact
+ACLU	A C L U	letters	no	exact
+ADHD	A D H D	letters	no	exact
+AD	A D	letters	no	exact
+AIC	A I C	letters	no	exact
+APL	A P L	letters	no	exact
+ATF	A T F	letters	no	exact
+ATP	A T P	letters	no	exact
+AST	A S T	letters	no	exact
+ASTM	A S T M	letters	no	exact
+BA	B A	letters	no	exact
+BAE	B A E	letters	no	exact
+BC	B C	letters	no	exact
+BCE	B C E	letters	no	exact
+BIPM	B I P M	letters	no	exact
+BLS	B L S	letters	no	exact
+BMI	B M I	letters	no	exact
+BOM	B O M	letters	no	exact
+BP	B P	letters	no	exact
+BST	B S T	letters	no	exact
+CAA	C A A	letters	no	exact
+CC	C C	letters	no	exact
+rpm	R P M	letters	no	any
+ppm	P P M	letters	no	any
+cfs	C F S	letters	no	any
+mms	M M S	letters	no	any
+CCC	C C C	letters	no	exact
+CDC	C D C	letters	no	exact
+CDN	C D N	letters	no	exact
+CDT	C D T	letters	no	exact
+CE	C E	letters	no	exact
+CEST	C E S T	letters	no	exact
+CET	C E T	letters	no	exact
+CFR	C F R	letters	no	exact
+CGPM	C G P M	letters	no	exact
+CIPM	C I P M	letters	no	exact
+CMS	C M S	letters	no	exact
+CMU	C M U	letters	no	exact
+CNES	C N E S	letters	no	exact
+CPI	C P I	letters	no	exact
+CSA	C S A	letters	no	exact
+CSAT	C S A T	letters	no	exact
+CST	C S T	letters	no	exact
+CT	C T	letters	no	exact
+CV	C V	letters	no	exact
+CWA	C W A	letters	no	exact
+CY	C Y	letters	no	exact
+DEA	D E A	letters	no	exact
+DHS	D H S	letters	no	exact
+DID	D I D	letters	yes	exact
+DMV	D M V	letters	no	exact
+DNS	D N S	letters	no	exact
+DOE	D O E	letters	no	exact
+DPO	D P O	letters	no	exact
+DST	D S T	letters	no	exact
+EDT	E D T	letters	no	exact
+EIA	E I A	letters	no	exact
+EPA	E P A	letters	no	exact
+ER	E R	letters	no	exact
+ERA	E R A	letters	no	exact
+ESA	E S A	letters	no	exact
+EST	E S T	letters	no	exact
+ET	E T	letters	no	exact
+EUS	E U S	letters	no	exact
+FDA	F D A	letters	no	exact
+FDS	F D S	letters	no	exact
+FFT	F F T	letters	no	exact
+FM	F M	letters	no	exact
+FMR	F M R	letters	no	exact
+FNMR	F N M R	letters	no	exact
+FR	F R	letters	no	exact
+FY	F Y	letters	no	exact
+GCCHD	G C C H D	letters	no	exact
+GDPR	G D P R	letters	no	exact
+GMT	G M T	letters	no	exact
+GRE	G R E	letters	no	exact
+GTX	G T X	letters	no	exact
+GUI	G U I	letters	no	exact
+HD	H D	letters	no	exact
+HDMI	H D M I	letters	no	exact
+HFC	H F C	letters	no	exact
+HH	H H	letters	no	exact
+HTTP	H T T P	letters	no	exact
+HTTPS	H T T P S	letters	no	exact
+IAPAR	I A P A R	letters	no	exact
+IBM	I B M	letters	no	exact
+IC	I C	letters	no	exact
+ICPS	I C P S	letters	no	exact
+IEC	I E C	letters	no	exact
+INI	I N I	letters	no	exact
+IP	I P	letters	no	exact
+ISBN	I S B N	letters	no	exact
+ISO	I S O	letters	no	exact
+ISS	I S S	letters	no	exact
+ISSN	I S S N	letters	no	exact
+IST	I S T	letters	no	exact
+ITS	I T S	letters	no	exact
+JDK	J D K	letters	no	exact
+JPL	J P L	letters	no	exact
+KLWX	K L W X	letters	no	exact
+KNHC	K N H C	letters	no	exact
+KPI	K P I	letters	no	exact
+KWBC	K W B C	letters	no	exact
+LAX	L A X	letters	no	exact
+LC	L C	letters	no	exact
+LF	L F	letters	no	exact
+LLM	L L M	letters	no	exact
+LOC	L O C	letters	no	exact
+LTE	L T E	letters	no	exact
+LTS	L T S	letters	no	exact
+MDT	M D T	letters	no	exact
+MJD	M J D	letters	no	exact
+MMLU	M M L U	letters	no	exact
+MST	M S T	letters	no	exact
+MTDPHHS	M T D P H H S	letters	no	exact
+MW	M W	letters	no	exact
+NAACP	N A A C P	letters	no	exact
+NAAQS	N A A Q S	letters	no	exact
+NBA	N B A	letters	no	exact
+NDA	N D A	letters	no	exact
+NFC	N F C	letters	no	exact
+NFL	N F L	letters	no	exact
+NGC	N G C	letters	no	exact
+NHC	N H C	letters	no	exact
+NIST	N I S T	letters	no	exact
+NPS	N P S	letters	no	exact
+NRE	N R E	letters	no	exact
+NTP	N T P	letters	no	exact
+NWS	N W S	letters	no	exact
+NYC	N Y C	letters	no	exact
+OASDI	O A S D I	letters	no	exact
+ODEQ	O D E Q	letters	no	exact
+OMB	O M B	letters	no	exact
+OOM	O O M	letters	no	exact
+OTM	O T M	letters	no	exact
+OTP	O T P	letters	no	exact
+PAD	P A D	letters	no	exact
+PCM	P C M	letters	no	exact
+PDT	P D T	letters	no	exact
+PO	P O	letters	no	exact
+PPS	P P S	letters	no	exact
+PQC	P Q C	letters	no	exact
+PRA	P R A	letters	no	exact
+PST	P S T	letters	no	exact
+PT	P T	letters	no	exact
+PTO	P T O	letters	no	exact
+PV	P V	letters	no	exact
+QMB	Q M B	letters	no	exact
+RAG	R A G	letters	no	exact
+RFA	R F A	letters	no	exact
+RFC	R F C	letters	no	exact
+RIA	R I A	letters	no	exact
+RIN	R I N	letters	no	exact
+ROI	R O I	letters	no	exact
+RSS	R S S	letters	no	exact
+RTF	R T F	letters	no	exact
+RTX	R T X	letters	no	exact
+RX	R X	letters	no	exact
+SA	S A	letters	no	exact
+SAOP	S A O P	letters	no	exact
+SCA	S C A	letters	no	exact
+SDK	S D K	letters	no	exact
+SI	S I	letters	no	exact
+SIP	S I P	letters	no	exact
+SKU	S K U	letters	no	exact
+SLA	S L A	letters	no	exact
+SLS	S L S	letters	no	exact
+SNTP	S N T P	letters	no	exact
+SOS	S O S	letters	no	exact
+SS	S S	letters	no	exact
+SSD	S S D	letters	no	exact
+SSN	S S N	letters	no	exact
+SSRMS	S S R M S	letters	no	exact
+TAI	T A I	letters	no	exact
+TCP	T C P	letters	no	exact
+TEE	T E E	letters	no	exact
+TLS	T L S	letters	no	exact
+TPM	T P M	letters	no	exact
+TRU	T R U	letters	no	exact
+TT	T T	letters	no	exact
+UA	U A	letters	no	exact
+UDP	U D P	letters	no	exact
+USC	U S C	letters	no	exact
+USGS	U S G S	letters	no	exact
+UTC	U T C	letters	no	exact
+VFR	V F R	letters	no	exact
+VSBY	V S B Y	letters	no	exact
+VV	V V	letters	no	exact
+WAV	W A V	letters	no	exact
+WER	W E R	letters	no	exact
+WIP	W I P	letters	no	exact
+WJC	W J C	letters	no	exact
+WMO	W M O	letters	no	exact
+WS	W S	letters	no	exact
+WWE	W W E	letters	no	exact
+WWV	W W V	letters	no	exact
+WWVB	W W V B	letters	no	exact
+WWVH	W W V H	letters	no	exact
+WWW	W W W	letters	no	exact
+WWIII	W W I I I	letters	no	exact
+WWIV	W W I V	letters	no	exact
+WHO	W H O	letters	yes	exact
+XL	X L	letters	no	exact
+XXL	X X L	letters	no	exact
+AAA	A A A	letters	no	exact
+ABC	A B C	letters	no	exact
+AMD	A M D	letters	no	exact
+AWS	A W S	letters	no	exact
+CMYK	C M Y K	letters	no	exact
+CSV	C S V	letters	no	exact
+DLL	D L L	letters	no	exact
+DRM	D R M	letters	no	exact
+EFI	E F I	letters	no	exact
+ERP	E R P	letters	no	exact
+FAA	F A A	letters	no	exact
+FCC	F C C	letters	no	exact
+FTP	F T P	letters	no	exact
+GDP	G D P	letters	no	exact
+IPO	I P O	letters	no	exact
+IRC	I R C	letters	no	exact
+ISP	I S P	letters	no	exact
+JPG	J P G	letters	no	exact
+KGB	K G B	letters	no	exact
+LAN	L A N	letters	no	exact
+LLP	L L P	letters	no	exact
+MBTI	M B T I	letters	no	exact
+MIT	M I T	letters	no	exact
+MLB	M L B	letters	no	exact
+MP	M P	letters	no	exact
+MPG	M P G	letters	no	exact
+MSN	M S N	letters	no	exact
+NAS	N A S	letters	no	exact
+NCAA	N C A A	letters	no	exact
+NHL	N H L	letters	no	exact
+NIH	N I H	letters	no	exact
+NPC	N P C	letters	no	exact
+NYPD	N Y P D	letters	no	exact
+OCR	O C R	letters	no	exact
+OEM	O E M	letters	no	exact
+OLED	O L E D	letters	no	exact
+OS	O S	letters	no	exact
+PBS	P B S	letters	no	exact
+PDA	P D A	letters	no	exact
+PHP	P H P	letters	no	exact
+PNG	P N G	letters	no	exact
+PTA	P T A	letters	no	exact
+QA	Q A	letters	no	exact
+QR	Q R	letters	no	exact
+RPG	R P G	letters	no	exact
+RSVP	R S V P	letters	no	exact
+SEO	S E O	letters	no	exact
+SMS	S M S	letters	no	exact
+SMTP	S M T P	letters	no	exact
+SSH	S S H	letters	no	exact
+SSL	S S L	letters	no	exact
+TBD	T B D	letters	no	exact
+TCO	T C O	letters	no	exact
+TSA	T S A	letters	no	exact
+UFO	U F O	letters	no	exact
+UI	U I	letters	no	exact
+UPS	U P S	letters	no	exact
+URI	U R I	letters	no	exact
+UTF	U T F	letters	no	exact
+UV	U V	letters	no	exact
+UX	U X	letters	no	exact
+VAT	V A T	letters	no	exact
+VPN	V P N	letters	no	exact
+VR	V R	letters	no	exact
+WAN	W A N	letters	no	exact
+WTO	W T O	letters	no	exact
+XML	X M L	letters	no	exact
+XSS	X S S	letters	no	exact
+YMCA	Y M C A	letters	no	exact
+imo	I M O	letters	no	any
+imho	I M H O	letters	no	any
+fwiw	F W I W	letters	no	any
+brb	B R B	letters	no	any
+lol	L O L	letters	no	any
+tbh	T B H	letters	no	any
+btw	B T W	letters	no	any
+omg	O M G	letters	no	any
+fyi	F Y I	letters	no	any
+asap	A S A P	letters	no	any
+idk	I D K	letters	no	any
+afaik	A F A I K	letters	no	any
+afaict	A F A I C T	letters	no	any
+iirc	I I R C	letters	no	any
+lmk	L M K	letters	no	any
+nvm	N V M	letters	no	any
+smh	S M H	letters	no	any
+ttyl	T T Y L	letters	no	any
+rofl	R O F L	letters	no	any
+lmao	L M A O	letters	no	any
+irl	I R L	letters	no	any
+ikr	I K R	letters	no	any
+ngl	N G L	letters	no	any
+ftw	F T W	letters	no	any
+tfw	T F W	letters	no	any
+tmi	T M I	letters	no	any
+bff	B F F	letters	no	any
+wtf	W T F	letters	no	any
+gtg	G T G	letters	no	any
+hmu	H M U	letters	no	any
+tbf	T B F	letters	no	any
+jk	J K	letters	no	any
+NASA	NASA	word	no	exact
+NATO	NATO	word	no	exact
+LASER	LASER	word	no	exact
+COVID	COVID	word	no	exact
+ASCII	ASCII	word	no	exact
+RAM	RAM	word	no	exact
+ZIP	ZIP	word	no	exact
+SCUBA	SCUBA	word	no	exact
+JAXA	JAXA	word	no	exact
+NASCAR	NASCAR	word	no	exact
+NASDAQ	NASDAQ	word	no	exact
+NOAA	NOAA	word	no	exact
+OPEC	OPEC	word	no	exact
+UNESCO	UNESCO	word	no	exact
+UNICEF	UNICEF	word	no	exact
+FEMA	FEMA	word	no	exact
+SONAR	SONAR	word	no	exact
+RADAR	RADAR	word	no	exact
+AWOL	AWOL	word	no	exact
+BIOS	BIOS	word	no	exact
+COBOL	COBOL	word	no	exact
+FORTRAN	FORTRAN	word	no	exact
+FOMO	FOMO	word	no	exact
+YOLO	YOLO	word	no	exact
+LEGO	LEGO	word	no	exact
+NVIDIA	NVIDIA	word	no	exact
+ONNX	ONNX	word	no	exact
+CONUS	CONUS	word	no	exact
+AWIPS	AWIPS	word	no	exact
+DOS	DOS	word	no	exact
+BASIC	BASIC	word	no	exact
+OIRA	OIRA	word	no	exact
+UMRA	UMRA	word	no	exact
+ANSI	ANSI	word	no	exact
+SAS	SAS	word	no	exact
+DARPA	DARPA	word	no	exact
+OSHA	OSHA	word	no	exact
+NAFTA	NAFTA	word	no	exact
+HIPAA	HIPAA	word	no	exact
+ASEAN	ASEAN	word	no	exact
+SWAT	SWAT	word	no	exact
+AIDS	AIDS	word	no	exact
+CERN	CERN	word	no	exact
+SIGINT	SIGINT	word	no	exact
+SIGKILL	SIGKILL	word	no	exact
+SIGTERM	SIGTERM	word	no	exact
+PIN	pin	word	no	exact
+FIPS	Fips	word	no	exact
+MIX	MIX	word	no	exact
+CIVIL	CIVIL	word	no	exact
+MILD	MILD	word	no	exact
+LIVID	LIVID	word	no	exact
+DIM	DIM	word	no	exact
+CIVIC	CIVIC	word	no	exact
+VIX	VIX	word	no	exact
+LIV	LIV	word	no	exact
+BY	by	word	yes	exact
+MY	my	word	yes	exact
+THY	thy	word	yes	exact
+WHY	why	word	yes	exact
+TRY	try	word	yes	exact
+CRY	cry	word	yes	exact
+DRY	dry	word	yes	exact
+FLY	fly	word	yes	exact
+FRY	fry	word	yes	exact
+PLY	ply	word	yes	exact
+PRY	pry	word	yes	exact
+SHY	shy	word	yes	exact
+SKY	sky	word	yes	exact
+SLY	sly	word	yes	exact
+SPY	spy	word	yes	exact
+STY	sty	word	yes	exact
+WRY	wry	word	yes	exact
+SPRY	spry	word	yes	exact
+GYM	gym	word	yes	exact
+HYMN	hymn	word	yes	exact
+MYTH	myth	word	yes	exact
+MYTHS	myths	word	yes	exact
+LYNX	lynx	word	yes	exact
+SYNC	sync	word	yes	exact
+SYNTH	synth	word	yes	exact
+CYST	cyst	word	yes	exact
+TRYST	tryst	word	yes	exact
+CRYPT	crypt	word	yes	exact
+GLYPH	glyph	word	yes	exact
+NYMPH	nymph	word	yes	exact
+LYMPH	lymph	word	yes	exact
+PSYCH	psych	word	yes	exact
+MYRRH	myrrh	word	yes	exact
+GYPSY	gypsy	word	yes	exact
+PYGMY	pygmy	word	yes	exact
+RHYTHM	rhythm	word	yes	exact
+RHYTHMS	rhythms	word	yes	exact
+HMM	hmm	word	yes	exact
+SHH	shh	word	yes	exact
+BRR	brr	word	yes	exact
+PSST	psst	word	yes	exact
+JSON	jay-son	form	no	exact
+JPEG	jay-peg	form	no	exact
+SaaS	sass	form	no	exact
+IEEE	I triple E	form	no	exact
+kubectl	kube control	form	no	exact
+OK	okay	form	yes	exact
+YAML	yammel	form	no	exact
+WWI	World War One	form	no	exact
+WWII	World War Two	form	no	exact
+WW1	World War One	form	no	exact
+WW2	World War Two	form	no	exact
+WW3	W W three	form	no	exact
+AAL	A A L	letters	no	exact
+DSA	D S A	letters	no	exact
+OAR	O A R	letters	no	exact
+CVE	C V E	letters	no	exact
+AES	A E S	letters	no	exact
+ANZ	A N Z	letters	no	exact
+CTAP	C T A P	letters	no	exact
+VAZ	V A Z	letters	no	exact
+NTRU	N T R U	letters	no	exact
+KEM	K E M	letters	no	exact
+DUT	D U T	letters	no	exact
+FXUS	F X U S	letters	no	exact
+AMZ	A M Z	letters	no	exact
+OREX	O R E X	letters	no	exact
+IDE	I D E	letters	no	exact
+RSA	R S A	letters	no	exact
+CWE	C W E	letters	no	exact
+IMG	I M G	letters	no	exact
+PTAL	P T A L	letters	no	exact
+ABV	A B V	letters	no	exact
+NCEI	N C E I	letters	no	exact
+IPA	I P A	letters	no	exact
+FRL	F R L	letters	no	exact
+Mw	M W	letters	no	exact
+MAC	M A C	letters	yes	exact
+PER	P E R	letters	yes	exact
+ERR	E R R	letters	yes	exact
+ENT	E N T	letters	yes	exact
+INC	I N C	letters	yes	exact
+phd	P H D	letters	no	any
+ASTRA	ASTRA	word	no	exact
+NFDHSFAT	N F D H S F A T	letters	no	exact
+PWAT	P W A T	letters	no	exact
+CIG	C I G	letters	no	exact
+ssh	S S H	letters	no	exact
+www	W W W	letters	no	exact
+npm	N P M	letters	no	exact
+doi	D O I	letters	no	exact
+dotnet	dot net	form	no	any

@@ -3,16 +3,16 @@ reg-0001	minute	minute.tiny	To the eastward, of course, these little boats were 
 reg-0002	minute	minute.tiny	The difference was extremely minute.	29	35	listening	EnglishTextAnalyzerReadingTests.cs:89	no	CC0-1.0
 reg-0003	wound	wound.injury	It has been compared to a knife wound or a deep muscle tear.	32	37	listening	RUN-LOG.md:278	no	CC0-1.0
 reg-0004	tear	tear.rip	It has been compared to a knife wound or a deep muscle tear.	55	59	listening	RUN-LOG.md:278	no	CC0-1.0
-reg-0005	read	read.past	Yesterday I read the whole book.	12	16	listening	SpeechTextEnTests.cs:340	no	CC0-1.0
+reg-0005	read	read.past	Yesterday I read the whole book.	12	16	listening	SpeechTextEnTests.cs:342	no	CC0-1.0
 reg-0006	wind	wind.coil	The tape wound onto the spool.	9	14	listening	RUN-LOG.md:285	no	CC0-1.0
 reg-0007	tear	tear.drop	A tear ran down her cheek.	2	6	listening	RUN-LOG.md:308	no	CC0-1.0
-reg-0008	record	record.verb	They will record the meeting tonight.	10	16	analyzer-test	SpeechTextEnTests.cs:337	no	CC0-1.0
-reg-0009	record	record.noun	She broke the world record last year.	20	26	analyzer-test	SpeechTextEnTests.cs:338	no	CC0-1.0
-reg-0010	lead	lead.metal	The old pipes were made of lead.	27	31	analyzer-test	SpeechTextEnTests.cs:339	no	CC0-1.0
-reg-0011	wind	wind.air	A cold wind blew across the field.	7	11	analyzer-test	SpeechTextEnTests.cs:341	no	CC0-1.0
-reg-0012	tear	tear.rip	Be careful not to tear the paper.	18	22	analyzer-test	SpeechTextEnTests.cs:342	no	CC0-1.0
-reg-0013	bass	bass.fish	He caught a large bass in the lake.	18	22	analyzer-test	SpeechTextEnTests.cs:343	no	CC0-1.0
-reg-0014	bow	bow.weapon	He drew the bow and shot an arrow.	12	15	analyzer-test	SpeechTextEnTests.cs:344	no	CC0-1.0
+reg-0008	record	record.verb	They will record the meeting tonight.	10	16	analyzer-test	SpeechTextEnTests.cs:339	no	CC0-1.0
+reg-0009	record	record.noun	She broke the world record last year.	20	26	analyzer-test	SpeechTextEnTests.cs:340	no	CC0-1.0
+reg-0010	lead	lead.metal	The old pipes were made of lead.	27	31	analyzer-test	SpeechTextEnTests.cs:341	no	CC0-1.0
+reg-0011	wind	wind.air	A cold wind blew across the field.	7	11	analyzer-test	SpeechTextEnTests.cs:343	no	CC0-1.0
+reg-0012	tear	tear.rip	Be careful not to tear the paper.	18	22	analyzer-test	SpeechTextEnTests.cs:344	no	CC0-1.0
+reg-0013	bass	bass.fish	He caught a large bass in the lake.	18	22	analyzer-test	SpeechTextEnTests.cs:345	no	CC0-1.0
+reg-0014	bow	bow.weapon	He drew the bow and shot an arrow.	12	15	analyzer-test	SpeechTextEnTests.cs:346	no	CC0-1.0
 reg-0015	close	close.adj-noun	They were very close.	15	20	analyzer-test	EnglishTextAnalyzerReadingTests.cs:90	no	CC0-1.0
 reg-0016	content	content.satisfied	She was so content.	11	18	analyzer-test	EnglishTextAnalyzerReadingTests.cs:91	no	CC0-1.0
 reg-0017	minute	minute.time	Wait a minute and then go.	7	13	analyzer-test	EnglishTextAnalyzerReadingTests.cs:92	no	CC0-1.0

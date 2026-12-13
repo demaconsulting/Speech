@@ -107,12 +107,24 @@
          library's own feature extractor, scoring and model format instead of a copy of them. -->
     <InternalsVisibleTo Include="DemaConsulting.Speech.Text.En.Trainer" />
     <InternalsVisibleTo Include="DemaConsulting.Speech.Text.En.Trainer.Tests" />
+    <!-- The command-line tool's analyze command explains an analysis (spans with their idea and rule, heteronym
+         readings with their evidence) through the internal explain API instead of widening the public one. -->
+    <InternalsVisibleTo Include="DemaConsulting.Speech.Cli" />
+    <InternalsVisibleTo Include="DemaConsulting.Speech.Cli.Tests" />
   </ItemGroup>
 
   <!-- The two small lexicon tables written by DEMA Consulting (abbreviations and initialisms) the
        normalizer reads at run time; manifest names are DemaConsulting.Speech.Text.En.Resources.*.tsv -->
   <ItemGroup>
     <EmbeddedResource Include="Resources\*.tsv" />
+  </ItemGroup>
+
+  <!-- The normalization word lists (abbreviations, acronyms, units, currencies, cue words and the other tables
+       validated by NormalizationData) written by DEMA Consulting. The folder is not matched by the pattern above;
+       the logical names are fixed so they cannot clash with the Resources\*.tsv names:
+       DemaConsulting.Speech.Text.En.Resources.normalization.<file>.tsv -->
+  <ItemGroup>
+    <EmbeddedResource Include="Resources\normalization\*.tsv" LogicalName="DemaConsulting.Speech.Text.En.Resources.normalization.%(Filename)%(Extension)" />
   </ItemGroup>
 
   <!-- The heteronym reading inventory (CC0-1.0 tables written by DEMA Consulting), embedded by link from

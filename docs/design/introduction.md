@@ -141,6 +141,11 @@ The following software items of the SpeechCli system are also covered:
   and `RecognitionCommandSubsystem`'s existing `ICliModelCatalog` seam members (no new catalog
   member) and adding one CLI-owned capture-device seam (`ICliCaptureDeviceSource`); units `AskCommand`,
   `ICliCaptureDeviceSource` and `AudioDeviceFactoryCaptureDeviceSource`
+- **AnalysisCommandSubsystem (Subsystem)** — The one text-analysis subcommand (`analyze`), which shows how the Text.En
+  analyzer speaks a text and, with `--explain`, which idea and rule produced each spoken form and why each heteronym got
+  its reading; it needs no model, network or audio device, uses no catalog seam, and reaches the Text.En explain API
+  through that library's `InternalsVisibleTo` grant (the tool references `DemaConsulting.Speech.Text.En`); unit
+  `AnalyzeCommand`
 - **Program, CommandDispatch, Context, ConsoleCancellation, Validation, PathHelpers (Units)** — The
   units that belong directly to SpeechCli rather than to a command subsystem: the process entry
   point (`Program`, including `--version`/`--help`/`--validate` priority handling), the fixed
@@ -204,8 +209,8 @@ Speech, not a subsystem of it, and the library must never depend on it:
 
 - **SpeechTextEn (System)** — The `DemaConsulting.Speech.Text.En` library, an English implementation of
   Speech's `ITextAnalyzer` seam that annotates the words of a speech request with their Universal Dependencies part of
-  speech, describes with replacement-span annotations how English text (abbreviations, symbols, apostrophes, acronyms
-  and initialisms, web addresses, e-mail addresses, letter-digit identifiers, and en-US numbers, currency, units, times
+  speech, describes with replacement-span annotations how English text (abbreviations, symbols and marks, acronyms
+  and initialisms, web addresses, e-mail addresses, code and identifiers, and en-US numbers, currency, units, times
   and dates) is spoken, marks letter sequences to be spoken by letter name, lets a host override how individual words
   are spoken, pronounced or read (which reading of a heteronym such as `record` is meant), assigns heteronym reading ids
   with a confidence from an embedded trained model, and supplies authoritative sentence boundaries reconciled with that
@@ -215,9 +220,10 @@ Speech, not a subsystem of it, and the library must never depend on it:
   vocabulary and typed readers, the `PronunciationOverrides` dictionary of host-supplied
   pronunciation overrides (with its `PronunciationOverrideEntry` record, `OverrideAction` and
   `PronunciationScheme` enumerations and the internal `OverrideSyntax` grammars), the internal
-  `PartOfSpeechAdapter` seam over the tagging package, and
-  the internal `AnalysisDiagnostics` counts-only reporter. It depends on the NormalizationSubsystem and the
-  HeteronymSubsystem, never the reverse
+  `PartOfSpeechAdapter` seam over the tagging package, the internal `AnalysisDiagnostics` counts-only reporter, and the
+  internal `AnalysisExplanation` explanation of an analysis (with its collector and the span and reading records),
+  which the `speech-cli analyze` command reaches through an `InternalsVisibleTo` grant. It depends on the
+  NormalizationSubsystem and the HeteronymSubsystem, never the reverse
 - **HeteronymSubsystem (Subsystem of SpeechTextEn)** — The public `ReadingInventory` of heteronym readings with its
   embedded reading and form tables (and the headword groups in which the model is trained), the internal
   `HeteronymFeatureExtractor` that turns a tagged sentence into deterministic feature keys, one for each template and
@@ -227,14 +233,14 @@ Speech, not a subsystem of it, and the library must never depend on it:
   `HeteronymModelWriter` and `ModelBinaryFormat` helpers), and the internal `HeteronymClassifier` that picks a candidate
   reading with a calibrated confidence and explains its decision (with the lazy `HeteronymModelProvider`, the
   `HeteronymExplanation` records and the `FeatureDescriber`); it has no dependency on the other subsystems
-- **NormalizationSubsystem (Subsystem of SpeechTextEn)** — The alignment model with its public
-  `NormalizationKind` and `CliticKind` enumerations (`NormalizationAlignment`), the internal
-  `TextNormalizer` orchestrator, the internal `NumericExpressionRecognizer` that finds numeric
-  expressions and decides how each token of one is spoken, the internal `NumberVerbalizer` that builds
-  the English words of a number, the internal `AbbreviationResolver` with its embedded abbreviation
-  lexicon, the internal `AcronymRecognizer` with its embedded initialism lexicon, the internal
-  `WebAddressRecognizer` that speaks URLs, e-mail addresses and bare domains, and the internal
-  `AlphanumericTokenRecognizer` that spells letter-digit identifiers such as `A4` or `MP3`
+- **NormalizationSubsystem (Subsystem of SpeechTextEn)** — The alignment model with its public `NormalizationKind` and
+  `CliticKind` enumerations (`NormalizationAlignment`), the internal `TextNormalizer` entry that runs one normalization
+  pass, the `SpanClassifier` that prepares the text and cuts it into pieces of a stated shape, the `CueContext` that
+  reads the cues around a piece, the one ordered `DecisionTable` of rule groups T-00 to T-18, the reading builders
+  `NumericReadings`, `TechnicalReadings`, `WordReadings` and `DialectReadings`, the shared `Verbalizers` that speak
+  numbers, letters and separators, the `NormalizationData` that loads the 22 embedded word-list tables, and the
+  `SentenceBreakPolicy` with the clitic classifier. Its specification is the catalog
+  `data/normalization-examples/IDEAS.md`
 - **TrainingDataSubsystem (Subsystem of SpeechTextEn)** — The non-shipped `check-data` command of the
   `DemaConsulting.Speech.Text.En.Trainer` tool, which verifies the training and evaluation data in `data/text-en/`: the
   internal `TsvTable` strict file reader, the `TextEnDataSet` typed loader with its source vocabulary, the
@@ -392,7 +398,7 @@ nor knows about `SpeechDemo`.
 
 A third, sibling system, `SpeechCli`, also sits alongside `Speech` in the model. It is the
 cross-platform .NET global tool (`speech-cli`) that exposes the library's capabilities from the
-command line, and it is structured with five subsystems: `ModelCommandsSubsystem` (the seven
+command line, and it is structured with six subsystems: `ModelCommandsSubsystem` (the seven
 model-management subcommands - `list-models`, `model-info`, `download`, `uninstall`, `clean`,
 `list-voices`, and `voices` - over a CLI-owned catalog seam), `DeviceCommandsSubsystem` (the
 three device-related subcommands consuming the library's probe/factory interfaces directly),
@@ -401,7 +407,9 @@ members and adding a CLI-owned playback-device seam), `RecognitionCommandSubsyst
 silence-timeout
 utility, extending the same seam with recognition members), and `ConversationCommandSubsystem`
 (the `ask` subcommand, a speak-then-listen conversation turn reusing the synthesis and
-recognition subsystems' existing catalog-seam members, and adding only a CLI-owned capture-device seam). As with
+recognition subsystems' existing catalog-seam members, and adding only a CLI-owned capture-device seam), and
+`AnalysisCommandSubsystem` (the `analyze` subcommand, which shows how the English text analyzer speaks a text and why,
+through the Text.En library's internal explain API). As with
 `SpeechDemo`, the dependency runs one way only: `SpeechCli` references `Speech`, and `Speech`
 neither references nor knows
 about `SpeechCli`.
@@ -439,9 +447,9 @@ that `Speech` neither references nor knows about, and two more, `SpeechTextEn` a
 - `SpeechTextEn` (`DemaConsulting.Speech.Text.En`) supplies English text analysis in three subsystems,
   `AnalysisSubsystem` (the `EnglishTextAnalyzer`, its options, the annotation vocabulary, the pronunciation-override
   dictionary, the part-of-speech adapter and the counts-only diagnostics reporter), `NormalizationSubsystem` (the
-  alignment model, the text normalizer, the numeric expression recognizer, the number verbalizer, the abbreviation
-  resolver, the acronym recognizer, the web address recognizer and the alphanumeric token recognizer, with two embedded
-  lexicons) and `HeteronymSubsystem` (the reading inventory with
+  alignment model, the text normalizer, the span classifier, the cue context, the decision table, the numeric,
+  technical, word and dialect readings, the verbalizers, the normalization data with its 22 embedded word-list tables
+  and the sentence-break policy) and `HeteronymSubsystem` (the reading inventory with
   its two embedded tables, the feature extractor, the concept catalog with its two embedded tables, the exact
   per-headword model and the classifier, which uses the trained
   model embedded in the package); the first uses the other two, never the reverse. It implements Speech's
@@ -658,6 +666,8 @@ file of their own, and are documented with that owning unit:
 - `AnalyzedToken` and `AnalyzedNormalization` are declared in `EnglishTextAnalysis.cs`, and
   `TextEnAnnotationSelection` in `EnglishTextAnalyzerOptions.cs`; all are documented with the unit that
   owns them (SpeechTextEn).
+- `SpanExplanation`, `ReadingExplanation`, `ReadingOrigin` and the `ExplanationCollector` are declared in
+  `AnalysisExplanation.cs` and documented with the AnalysisExplanation unit (SpeechTextEn).
 - `PronunciationOverrideEntry`, `OverrideAction` and `PronunciationScheme` are declared in
   `PronunciationOverrideEntry.cs`, and the internal `OverrideSyntax` grammars in `OverrideSyntax.cs`; all are
   documented with the PronunciationOverrides unit.
@@ -669,8 +679,11 @@ file of their own, and are documented with that owning unit:
 - `NormalizationKind` and `CliticKind` (the public enumerations of the NormalizationSubsystem) are
   declared in `NormalizationAlignment.cs` and are documented with the NormalizationAlignment unit, as are
   the internal `TokenDirective`, `TokenDirectiveKind`, `PronunciationMark` and `SpelledGrammar` declared there.
-- `NumericSpan` and `NumericMatch` are declared in `NumericExpressionRecognizer.cs`, and `SpokenWriter`
-  in `NumberVerbalizer.cs`; all are internal and are documented with the unit that owns them.
+- The `Reading` and `ReadSpan` values (`Reading.cs`), `ChunkSafety` and `DateFieldOrder` with `DateFieldOrders` are
+  documented with the TextNormalizer unit; `TextPreparer` (with `PreparedText` and `InvisibleRun`) with the
+  SpanClassifier unit; `NumericFacts`, `WordFacts` and `NumericPiece` with the DecisionTable unit; `CliticClassifier`
+  with the SentenceBreakPolicy unit; and `DataTable` (with `DataRow`) and the record and enumeration types of
+  `NormalizationRecords.cs` with the NormalizationData unit; all are internal and live in files of their own.
 
 Several small internal helper types are likewise documented inside the unit that owns them rather
 than in a design document of their own: `AudioFileReadOptions` (in the AudioFileReader and
@@ -771,10 +784,12 @@ src/DemaConsulting.Speech.Cli/
 │   ├── RecognitionCommandSubsystem/
 │   │   ├── RecognizeCommand.cs                — `recognize` implementation
 │   │   └── SilenceTimeoutRecognizerSession.cs — Mic idle-timeout utility for `recognize --mic`
-│   └── ConversationCommandSubsystem/
-│       ├── AskCommand.cs                                — `ask` implementation
-│       ├── ICliCaptureDeviceSource.cs                   — CLI-owned capture-device seam contract
-│       └── AudioDeviceFactoryCaptureDeviceSource.cs     — Real seam over AudioDeviceFactory
+│   ├── ConversationCommandSubsystem/
+│   │   ├── AskCommand.cs                                — `ask` implementation
+│   │   ├── ICliCaptureDeviceSource.cs                   — CLI-owned capture-device seam contract
+│   │   └── AudioDeviceFactoryCaptureDeviceSource.cs     — Real seam over AudioDeviceFactory
+│   └── AnalysisCommandSubsystem/
+│       └── AnalyzeCommand.cs                            — `analyze` implementation (Text.En explain API)
 ```
 
 The SpeechOnnxChatterboxTurbo library's folder structure mirrors its software structure:
@@ -971,11 +986,10 @@ src/DemaConsulting.Speech.Text.En/
 ├── PACKAGE-LICENSE.md                                     — Package license file, MIT AND CC-BY-3.0-US (packaging file, not a software item)
 ├── THIRD-PARTY-NOTICES.md                                 — Attribution of the model's MASC-derived training data and notices for the dependency's embedded data (packaging file, not a software item)
 ├── Resources/
-│   ├── abbreviations.tsv                                  — Embedded abbreviation lexicon (data, reviewed with AbbreviationResolver)
-│   ├── acronyms.tsv                                       — Embedded initialism lexicon (data, reviewed with AcronymRecognizer)
 │   ├── concepts.tsv                                       — Embedded table of the named context concepts (data, reviewed with ConceptCatalog)
 │   ├── lists.tsv                                          — Embedded word lists the concept rules name (data, reviewed with ConceptCatalog)
-│   └── heteronyms.bin                                     — Embedded trained heteronym model (format 2) written by the trainer's train command (binary; pinned by training.json, not reviewed as text)
+│   ├── heteronyms.bin                                     — Embedded trained heteronym model (format 2) written by the trainer's train command (binary; pinned by training.json, not reviewed as text)
+│   └── normalization/                                     — 22 embedded normalization word-list tables, *.tsv (abbreviations, acronyms, calendar, clitics, code-words, cues, currencies, denominators, elements, emoticons, idioms, latin-abbreviations, letter-compounds, mixed-case-names, name-tokens, places, roman-contexts, separators, symbols, units, word-parts, zones; data, reviewed with NormalizationData)
 ├── AnalysisSubsystem/
 │   ├── EnglishTextAnalyzer.cs                             — English ITextAnalyzer: part of speech, normalization, readings and sentence breaks
 │   ├── EnglishTextAnalysis.cs                             — Detailed, local-only analysis result with its token and normalization records
@@ -986,6 +1000,7 @@ src/DemaConsulting.Speech.Text.En/
 │   ├── OverrideSyntax.cs                                  — Internal key, payload and pronunciation grammars shared by the loader and the readers
 │   ├── PartOfSpeechAdapter.cs                             — Internal seam over the DemaConsulting.PartOfSpeech package (with the sentence-to-context-token description shared with the trainer)
 │   ├── AnalysisDiagnostics.cs                             — Internal counts-only diagnostics reporter
+│   ├── AnalysisExplanation.cs                             — Internal explanation of one analysis (spans with idea and rule, readings with evidence) and its collector, for `speech-cli analyze`
 │   └── NamespaceDoc.cs                                    — Namespace documentation (not a software item)
 ├── HeteronymSubsystem/
 │   ├── ReadingInventory.cs                                — Public inventory of heteronym readings and forms, with the internal reading id grammar
@@ -1003,13 +1018,27 @@ src/DemaConsulting.Speech.Text.En/
 │   └── NamespaceDoc.cs                                    — Namespace documentation (not a software item)
 └── NormalizationSubsystem/
     ├── NormalizationAlignment.cs                          — Alignment model, contract-enforcing builder and the public NormalizationKind/CliticKind enums
-    ├── TextNormalizer.cs                                  — Internal rule-ordered normalization pass over the tokens
-    ├── NumericExpressionRecognizer.cs                     — Internal token-local recognizer of numeric expressions (with the NumericSpan and NumericMatch values)
-    ├── NumberVerbalizer.cs                                — Internal builder of the English words of a number (with the SpokenWriter helper)
-    ├── AbbreviationResolver.cs                            — Internal abbreviation lexicon and neighbor-based reading choice
-    ├── AcronymRecognizer.cs                               — Internal case-sensitive initialism lexicon and rules
-    ├── WebAddressRecognizer.cs                            — Internal recognizer of URLs, e-mail addresses and bare domains
-    ├── AlphanumericTokenRecognizer.cs                     — Internal recognizer of letter-digit identifiers such as A4 and MP3
+    ├── TextNormalizer.cs                                  — Internal entry: one normalization pass over the pieces, directives, emission of the spans
+    ├── Reading.cs                                         — Internal reading and span values that the decision table returns (with ChunkSafety.cs and DateFieldOrder.cs, owned by TextNormalizer)
+    ├── ChunkSafety.cs                                     — Internal chunk-safety rule A5' and the speakable-value test
+    ├── DateFieldOrder.cs                                  — Internal day/month order of a numeric date and its reader of a culture
+    ├── SpanClassifier.cs                                  — Internal cutting of the text into pieces and their shapes
+    ├── TextPreparer.cs                                    — Internal folding of look-alike characters and finding of invisible characters
+    ├── CueContext.cs                                      — Internal bounded-window cue access over the pieces and the data lists
+    ├── DecisionTable.cs                                   — Internal one ordered decision table, rule groups T-00 to T-18
+    ├── NumericFacts.cs                                    — Internal named predicates of the numeric rule groups
+    ├── WordFacts.cs                                       — Internal named predicates of the word rule groups
+    ├── NumericPiece.cs                                    — Internal parser of a number piece into prefix and body
+    ├── NumericReadings.cs                                 — Internal readings of numbers, dates, times, money, measures and ranges
+    ├── TechnicalReadings.cs                               — Internal readings of versions, IP addresses, phone numbers and identifier groups
+    ├── WordReadings.cs                                    — Internal readings of Roman numerals, abbreviations, initialisms and plurals
+    ├── DialectReadings.cs                                 — Internal readings of web addresses, paths, code, markup, marks, symbols and camel-case words
+    ├── Verbalizers.cs                                     — Internal shared verbalizers of numbers, letters and separators
+    ├── NormalizationData.cs                               — Internal loader and lookups of the embedded word-list tables
+    ├── DataTable.cs                                       — Internal strict reader of the tab-separated tables (with DataRow)
+    ├── NormalizationRecords.cs                            — Internal record and enumeration types of the word lists
+    ├── SentenceBreakPolicy.cs                             — Internal period decision and sentence-break edits of an abbreviation reading
+    ├── CliticClassifier.cs                                — Internal role of each clitic from its spelling and the words around it
     └── NamespaceDoc.cs                                    — Namespace documentation (not a software item)
 ```
 
@@ -1176,6 +1205,12 @@ The SysML2 model intentionally follows these rules; they are not omissions:
   generalized class, and is replayed by a system test of SpeechPhonemesEn
   (`SpeechPhonemesEnTests.ListeningFindings.cs`). It is described by the listening findings section of *SpeechPhonemesEn
   Design*, has no manifest and no software item of its own, and is reviewed together with the replay test.
+- **The normalization specification and the examples corpus are data, not a software item.**
+  `data/normalization-examples/` holds the catalog of ideas with the decision table (`IDEAS.md`), the owner's decisions
+  (`CONVENTIONS.md`), the labeled examples (`examples.tsv`, with `README.md` and `SOURCES.md`) and the committed known
+  deviations (`known-deviations.tsv`). The catalog is the specification that the NormalizationSubsystem mirrors, and
+  the corpus is its acceptance evidence; they have no requirement or SysML2 part of their own, are described by
+  *NormalizationSubsystem Design* and are reviewed with the NormalizationSubsystem.
 - **SpeechOnnxNemotronStt evaluation data and records are tool inputs and outputs, not software items.** The English
   speech recordings in `data/stt-en/` (24 LibriSpeech `test-clean` utterances under CC BY 4.0 and the CC0 poem
   recitation, attributed in `ATTRIBUTION.md` and pinned by SHA-256 in `MANIFEST.tsv`) and the evaluation record in

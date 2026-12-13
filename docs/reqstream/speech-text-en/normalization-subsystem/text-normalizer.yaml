@@ -1,20 +1,15 @@
 ---
 # Software Unit Requirements for TextNormalizer
 #
-# These requirements describe the design-level behavior of the TextNormalizer unit, the stateless
-# rule pass that turns the tokens of a text into an aligned description of how parts of it are
-# spoken, decomposing the parent SpeechTextEn NormalizationSubsystem requirements. Its rules are applied
-# in a fixed order: user override directives (which win over every other rule for the spoken form;
-# the sentence-break edits of the abbreviation rules are kept), invisible characters,
-# web addresses (through WebAddressRecognizer), clitics, numeric expressions (through
-# NumericExpressionRecognizer), abbreviations, acronyms, identifiers of letters and digits
-# (through AlphanumericTokenRecognizer), symbols and apostrophes. The tests feed
-# it the tokens of the real DemaConsulting.PartOfSpeech tokenizer through a test harness, which is
-# the unit's only dependency on the OTS package and exists in the tests only. Each requirement
-# states one observable behavior.
+# These requirements describe the design-level behavior of the TextNormalizer unit (with the Reading types, the
+# chunk-safety rule and the day/month order that are documented with it), decomposing the parent SpeechTextEn
+# NormalizationSubsystem requirements. The unit runs the one-pass normalizer: it turns the readings of the decision
+# table into aligned spans, applies the user directives, counts what the diagnostics report and never reads the
+# culture. Each requirement states one observable behavior.
 #
 # Covered by
-# test/DemaConsulting.Speech.Text.En.Tests/NormalizationSubsystem/TextNormalizerTests.cs.
+# test/DemaConsulting.Speech.Text.En.Tests/NormalizationSubsystem/TextNormalizerTests.cs, with the subsystem-level
+# property tests of NormalizationSubsystemTests.cs and the analyzer-level culture tests of EnglishTextAnalyzerTests.cs.
 
 sections:
   - title: SpeechTextEn Requirements
@@ -25,320 +20,140 @@ sections:
             requirements:
               - id: SpeechTextEn-Normalization-TextNormalizer-Spans
                 title: >-
-                  The TextNormalizer class shall describe each replacement as a span on the exact
-                  characters of one token, of one token with its adjacent period token, or of a
-                  numeric span the recognizer produced (a token, a currency symbol with its number,
-                  an apostrophe with its decade), shall apply the numeric recognizer after the
-                  invisible-character and clitic rules and before the abbreviation rule, speaking
-                  the tokens a multi-token match consumed only once and forwarding its ambiguity and
-                  fallback counts, shall drop each maximal run of invisible formatting characters as
-                  one empty replacement (keeping the joiners that glue emoji sequences and applying
-                  no other rule to a token that contains one), shall mark a replacement as spelled
-                  exactly when its spoken text without the separating padding is single capital
-                  letters separated by single spaces (never for a replace directive), shall emit an
-                  ampersand initialism as one spelled span per group of capital letters and one
-                  "and" symbol span per ampersand with a possessive tail outside the spans and the
-                  same spoken text as for the whole token, shall emit the plural of an initialism
-                  (SCPs) as the spelled letters followed by a separate span for the clitic 's, shall
-                  separate a spoken word from a
-                  touching letter or digit and two adjacent word-producing replacements with exactly
-                  one space without moving any offset, and shall produce nothing for an empty text
-                  or an empty token list.
+                  The TextNormalizer unit shall read a text in one pass into ordered, disjoint spans of the exact
+                  source characters, each recording the idea and the rule that produced it, shall give the first
+                  letter of a replacement that starts a complete sentence a capital unless the written text is a
+                  sign or keeps the case of its first letter, shall separate a replacement from a touching letter or
+                  digit by one space, shall read look-alike characters at the offsets of the original text, and shall
+                  record invisible characters as dropped spans or as one space between letters.
                 justification: |
-                  Spans limited to token extents are the rule that keeps each one free of
-                  whitespace and clause separators and so safe from chunking. The numeric rule must
-                  run before the abbreviation lexicon so that "5 ft." is a unit and "Jan. 5" leaves
-                  the number to it, and a consumed follow-up token (the word "million", a percent
-                  sign) belongs to its number and must not be spoken a second time. Dropping is the
-                  only edit that removes text, so it is explicit and limited to characters that carry
-                  no sound. Deciding the spelled flag once, by the shape of the spoken text, makes it
-                  impossible for a rule to produce letters that are not marked or a marking that is
-                  not letters, and the ampersand of "AT&T" is the word "and", so splitting the token
-                  keeps the promise of the spelled kind and the words a consumer speaks. The plural
-                  "SCPs" is spoken like the possessive: the letters stay a letters-only spelled span
-                  and the clitic is a span of its own. Without the
-                  separating space "50%" would speak its two words as one run.
+                  A backend applies each span to the exact characters it covers, so the spans have to be ordered,
+                  disjoint and addressed in the original text even when look-alike characters were folded to be read.
+                  The idea and rule on every span let a wrong reading be traced to the rule that made it. A spoken
+                  number at the start of a sentence reads like a sentence, and a replacement glued to a word must
+                  not fuse with it, so these decisions belong to the one place that emits spans.
                 tests:
-                  - TextNormalizer_Normalize_SuffixPeriod_IsKeptAtSentenceEndAndConsumedMidSentence
-                  - TextNormalizer_Normalize_EmptyTextAndTokens_ProducesNothing
-                  - TextNormalizer_Normalize_NumericTokens_AreRecognizedBeforeAbbreviations
-                  - TextNormalizer_Normalize_InvisibleCharacters_AreDroppedExplicitly
-                  - TextNormalizer_Normalize_SpelledReplacements_AreDecidedByShape
-                  - TextNormalizer_Normalize_AmpersandInitialisms_AreDecomposedWithUnchangedSpokenText
-                  - TextNormalizer_Normalize_AmpersandInitialismNextToReplacement_PadsExactlyOneSpace
-                  - TextNormalizer_Normalize_PluralInitialisms_AreSpelledWithClitic
-                  - TextNormalizer_Normalize_PluralInitialism_EmitsStemAndClitic
+                  - NormalizationEngine_Normalize_NumericDate_IsSpokenWithItsIdeaAndRule
+                  - NormalizationEngine_Normalize_SpanAtTheStartOfASentence_IsCapitalized
+                  - NormalizationEngine_Normalize_StartOfText_IsCapitalizedOnlyInACompleteSentence
+                  - NormalizationEngine_Normalize_SeveralDates_AreReadInOnePassWithTheirOwnRules
+                  - NormalizationEngine_Normalize_FullWidthDigits_AreReadAtTheOffsetsOfTheOriginal
+                  - NormalizationEngine_Normalize_InvisibleCharacters_BecomeDroppedAndSpaceSpans
+                  - NormalizationSubsystem_AlignmentContract_RandomHostileText_SatisfiesAllInvariants
+                  - NormalizationSubsystem_NumericSpans_RealChunker_KeepsEveryAnnotationInExactlyOneChunk
 
-              - id: SpeechTextEn-Normalization-TextNormalizer-AddressesAndIdentifiers
+              - id: SpeechTextEn-Normalization-TextNormalizer-DisjointSpans
                 title: >-
-                  The TextNormalizer class shall speak a URL, an e-mail address and a bare domain
-                  with a known top-level domain as their pieces (the scheme letters and a leading
-                  www spelled, each separator as a word, the slashes after the scheme dropped, the
-                  words between them left as written) before any clitic, abbreviation or acronym
-                  rule can take the token, shall speak an identifier of capital letters and digits
-                  with its letters spelled and its digits read and a name joined to a number by a
-                  hyphen with only the number read, a lower-case prefix before an initialism or such
-                  an identifier (pre-SCP-035, anti-SCP) as a word of its own with the hyphen gone, and shall leave a file name, a dotted name with
-                  an unknown ending and a capital word of four or more letters before digits as
-                  written.
+                  The TextNormalizer unit shall never produce a span that overlaps another, also when a reading
+                  covers several pieces of the text, as in a bracketed approximate quantity followed by a comma
+                  and another quantity.
                 justification: |
-                  A model reads "john.smith@example.com" as one unpronounceable word and "A4" as the
-                  article and a number, so the pieces that are not words must be spoken, while the
-                  words of an address stay words for the phonemizer. The address rule runs first
-                  because a dotted name could otherwise be taken for a clitic or an abbreviation, and
-                  the identifier rule runs after the lexicons so that a listed entry wins. Names such
-                  as "report.pdf" and "Node.js" are not addresses and must not be reworded.
+                  A reading that spans several whitespace-separated pieces used to produce a span that overlapped a
+                  later one and made the whole analysis fail with an exception (issue #128, a sentence with
+                  "(~1400km), with ~10m of average slip"). Disjointness has to hold by construction for every
+                  reading, because a single overlapping span would discard the analysis of the whole text.
                 tests:
-                  - TextNormalizer_Normalize_WebAddresses_AreSpokenAsTheirPieces
-                  - TextNormalizer_Normalize_LettersAndDigits_AreSpelledAndRead
-                  - TextNormalizer_Normalize_PrefixBeforeInitialismOrIdentifier_IsItsOwnWord
-
-              - id: SpeechTextEn-Normalization-TextNormalizer-RomanNumerals
-                title: >-
-                  The TextNormalizer class shall speak a Roman numeral of two or more capital letters with a
-                  value of 2 to 39 as its cardinal (a Number span) when the word before it, one space away,
-                  is a designator noun in any letter case (Class III, Chapter IV, Title IX, Type II diabetes)
-                  or when
-                  it follows World War (World War II, and World War I, the only place a single letter is a
-                  numeral), also before a mark and at the end of a sentence, shall speak a numeral up to 99
-                  after a designator that numbers the divisions of a written work or of a body of law
-                  (Chapter XLII, Section LI), shall speak a numeral up to 99,
-                  a single letter included, after Super Bowl as its cardinal (Super Bowl LVIII), shall speak
-                  a regnal number as the word "the" and its ordinal (a Number span over the numeral alone,
-                  so a possessive is kept: Henry VIII, Elizabeth II, Louis XIV, Henry VIII's) when the
-                  numeral stands directly after the given name of a ruler of a closed list or, for two or
-                  more letters, after one to three capitalized words that follow a ruler's title (King Zog
-                  II, Pope John Paul II), a single I only after a title and a listed name (King Henry I) and a
-                  single V or X only after a listed name and not before a capitalized word (Henry V), shall
-                  speak a hyphenated short name and numeral as the letters and the cardinal, shall speak a
-                  numeral after a digit group of an identifier as the word dash and its cardinal
-                  (SCP-045-IV), and shall
-                  leave every other numeral as written: a single letter (Vitamin C, Type D, Chapter I,
-                  Malcolm X), a word that only has numeral letters (MIX, CIVIL, DID, LIVID, MI, DC, MD, CV,
-                  XL), a numeral above the maximum of its designator (Class XL) or in a non-canonical form, a
-                  numeral with no designator, ruler's
-                  name or title before it (Rocky II, Apollo XI, Henry Ford II, an IV drip), a plural
-                  designator, a lower-case or mixed-case numeral and a numeral that a mark, a line break or
-                  a second space separates from the word before it.
-                justification: |
-                  A numeral after "Class", "Chapter" or "World War" is a number and a listener expects it
-                  read as one (Proofreader listening flags, kokoro-onnx-v1_0-en, voice am_adam, SCP-049
-                  flags-3 row 1 and flags-4 row 1), and a regnal number is the ordinal of a ruler: the
-                  listener heard "Henry VIII" and "Elizabeth II" as the letters V I I I and I I (word-probe
-                  listening 2026-12-07, items 13 and 14). The same letters are words and initialisms
-                  elsewhere and a sequel or a person is no ruler (Rocky II, Malcolm X), so the rule asks for the
-                  context first and for a strictly canonical numeral second. The name and title lists are
-                  closed by necessity: a regnal name is a finite historical fact. An exhaustive test over every
-                  string of numeral letters proves that exactly the canonical numerals from 2 to 39 change
-                  after a designator and no word does, and one over every listed name and value proves the
-                  ordinals. Batch 122 (issue 119): Title IX and SCP-045-IV were heard as letters, and the
-                  owner decided that Roman numerals are converted only in clear contexts, so Title joins the
-                  closed list, a book has more than 39 chapters (up to 99 after the divisions of a written
-                  work, 39 after the technical designators where XL and LI collide with sizes), and the
-                  numeral of an identifier is read like its digit groups.
-                tests:
-                  - TextNormalizer_Normalize_RomanNumeralInAContext_IsReadAsACardinal
-                  - TextNormalizer_Normalize_RomanNumeralWithoutItsContext_IsLeftAsWritten
-                  - TextNormalizer_Normalize_LaterGroupThatIsNotACanonicalNumeral_KeepsItsSpelledReading
-                  - TextNormalizer_Normalize_RegnalNumber_IsTheOrdinal
-                  - TextNormalizer_Normalize_RegnalNumberLookalikes_AreLeftAsWritten
-                  - TextNormalizer_Normalize_EveryRegnalNameAndValue_IsItsOrdinal
-                  - TextNormalizer_Normalize_SuperBowlNumerals_AreCardinalsUpTo99
-                  - TextNormalizer_Normalize_RegnalNumber_IsOneNumberSpanOverTheNumeral
-                  - TextNormalizer_Normalize_EveryValueAfterEveryDesignator_IsItsCardinal
-                  - TextNormalizer_Normalize_RomanNumeral_IsOneNumberSpan
-                  - TextNormalizer_Normalize_HyphenatedRomanNumeral_IsLettersThenNumber
-                  - TextNormalizer_Normalize_NumeralLettersWithoutAContext_AreNeverChanged
-                  - TextNormalizer_Normalize_NumeralLettersAfterADesignator_AreReadExactlyWhenCanonicalFrom2To39
-
-              - id: SpeechTextEn-Normalization-TextNormalizer-PeriodsAndBreaks
-                title: >-
-                  The TextNormalizer class shall consume the period of an abbreviation read as a
-                  prefix (a title, Saint, Doctor, Number or an initial) and remove the tokenizer's
-                  sentence break after it; for an abbreviation read as a suffix or as the word No,
-                  or a unit that may carry an abbreviation period, it shall add a sentence break
-                  before a capitalized next word, keep the period where the abbreviation ends its
-                  sentence, consume it in the middle of a sentence and add no break before a
-                  lower-case or digit word; it shall handle a dotted initialism whose period is a
-                  separate token like any other abbreviation; it shall speak the command-line
-                  initialism letter by letter in its all-capitals, lower-case and capitalized forms
-                  (CLI, cli, Cli) while leaving look-alike words (client, click, clip) and the
-                  hyphenated speech-cli as written; it shall treat a name suffix or
-                  credential (Jr., Sr., Esq., Ph.D., M.D., III and similar) that is directly
-                  followed by another one as part of the same name, still ending the sentence before
-                  a word that begins a sentence; it shall count an abbreviation resolution as
-                  ambiguous once when the default reading was used or the cues competed, a numeric
-                  match once when it asks for it and each numeric fallback, never a clear reading;
-                  and it shall not speak an ambiguous initialism in a sentence written entirely in
-                  capitals, or inside a shouted run of capitals (at least three other capital words
-                  that cannot be initialisms) of an ordinary sentence, nor an ordinary English word
-                  that has no vowel letter (a closed list: BY, MY, WHY, TRY, SKY) inside such a run
-                  with at least two other capital words that cannot be initialisms, while still
-                  speaking a capitalized initialism in an ordinary sentence, next to a number or among other
-                  initialisms, and a vowel-less word with fewer than two such words around it.
-                justification: |
-                  Whether an abbreviation period ends the sentence depends on how the abbreviation
-                  is read: after a title it never does, and after a street suffix or a unit it does
-                  when a capitalized sentence follows ("He is 6 ft. tall." continues, "He is 6 ft.
-                  Then he left." does not). A credential after a name suffix ("John Smith Jr. Ph.D.
-                  spoke.") continues the name. The rule set is closed and local, using only the next
-                  token, so its effect on the breaks is predictable. The counts are the evidence of
-                  how often the normalization had to guess or give up, so they count each guess once
-                  and nothing else, and in an all-capital sentence every word looks like an
-                  initialism, so "IT" and "US" would be spelled where they are the words "it" and
-                  "us". A listener heard "FOR I AM CHARLES LE SORCIER!" after a lower-case clause
-                  with "AM" spelled "A M" (Proofreader listening flags, kokoro-onnx-v1_0-en, voice
-                  am_adam, batch 4): the same shouting shows in a run of capital words, but only when
-                  enough of them are plainly words, since "the US FBI CIA" is a list of initialisms
-                  and "10 AM" is a time. A listener heard "NOTE BY TEST" in a sentence read aloud with "BY"
-                  spelled "B Y" (owner listening of issue #119): an ordinary word with no vowel letter is
-                  spelled by the rule for vowel-less capitals, so it is also left as a word in a shouted run,
-                  with two other words as evidence instead of three because it is not a real initialism; the
-                  list is closed because no dictionary is available and the words without a vowel letter are
-                  a finite set. A listener heard "CLI" read as a word (owner listening of issue #119): its letters
-                  are Roman numerals and it has a vowel, so the rule for unlisted capitals leaves it a word; no common
-                  English word is spelled "cli", so the owner decided that the lower-case and capitalized forms are
-                  the initialism too, and they are spelled through the abbreviation table, not the acronym recognizer.
-                children:
-                  - Speech-OTS-PartOfSpeech-TokenizationConventions
-                tests:
-                  - TextNormalizer_Normalize_SuffixPeriod_IsKeptAtSentenceEndAndConsumedMidSentence
-                  - TextNormalizer_Normalize_PrefixTitle_ConsumesPeriodAndSuppressesTokenizerBreak
-                  - TextNormalizer_Normalize_SuffixBeforeNextWord_ForcesBreakOnlyBeforeCapitalizedWord
-                  - TextNormalizer_Normalize_TitleAndNounAbbreviations_AreSpokenInFull
-                  - TextNormalizer_Normalize_NewTitleAndNounRows_KeepTheSentenceStructure
-                  - TextNormalizer_Normalize_TitleAndNounLookalikes_AreLeftAsWritten
-                  - TextNormalizer_Normalize_WorldWarInitialisms_AreSpokenAsWordsWhenStandalone
-                  - TextNormalizer_Normalize_ChatAbbreviations_AreSpokenInFullOrSpelled
-                  - TextNormalizer_Normalize_CliInitialism_IsSpelledAndTheRomanLetterGuardIsUnchanged
-                  - TextNormalizer_Normalize_WordReading_ForcesBreakWithoutSpan
-                  - TextNormalizer_Normalize_DottedInitialismWithSeparatePeriod_IsHandled
-                  - TextNormalizer_Normalize_NameSuffixBeforeCredential_ConsumesPeriodAndKeepsNameTogether
-                  - TextNormalizer_Normalize_AmbiguousResolutions_AreCountedOnce
-                  - TextNormalizer_Normalize_ShoutedRunInMixedSentence_LeavesAmbiguousWord
-                  - TextNormalizer_Normalize_ShoutedRunWithAVowellessWord_LeavesTheWordWithTwoOtherWords
-
-              - id: SpeechTextEn-Normalization-TextNormalizer-SymbolsAndApostrophes
-                title: >-
-                  The TextNormalizer class shall speak an operator symbol only when whitespace or
-                  the text edge sets it apart on both sides, shall speak the copyright, registered,
-                  trademark, section and paragraph marks alone or touching a word (separating two
-                  adjacent marks that both produce words by exactly one space), a slash only
-                  between two plain words (each side that is a listed or vowel-less initialism, decided as a
-                  token of its own, spelled as its letters, as in missing/KIA), and a lone number sign as the word "number" only after a
-                  word and before a colon or a number, a lone x or multiplication sign between measures (a number, a number with
-                  a glued unit or a unit word after a number, and a number) as
-                  "by" (or "times" before an arithmetic operator), shall speak a lone capital A as the letter
-                  name when it labels a noun (Lid A, Plan A, an A) and not when the words around it say it is the
-                  article of a title or a sentence (Make A Wish, A man came, WHAT A DAY), shall drop an editorial question or
-                  exclamation mark in brackets and a bracketed numeral that restates the number before it
-                  with the same value (a whole number, a decimal, a number with thousands separators or
-                  a fraction, written once in digits and once in words, compared exactly and never the end
-                  of a longer number), leaving every other use of these characters unchanged,
-                  shall canonicalize a typographic apostrophe inside a clitic or a word while
-                  keeping quotation marks unchanged, and shall classify each clitic from the
-                  neighboring words only when classification is requested.
-                justification: |
-                  The same characters mean something else in markup, paths, fractions and units,
-                  where rewording them would damage the text, so only the clear word-like uses are
-                  spoken, and adjacent marks would otherwise run together into one unreadable word.
-                  The role of a clitic is a result for the detailed analysis only, so the lean path
-                  skips it, but the canonical apostrophe is needed in both. Listeners flagged "5 m x 5
-                  m" read with the letter x, "10m x 10m x 10m" read with the letter x after each glued meter (owner
-                  listening of issue #119, finding L122-17: the sign is the same, only the measure is written as one
-                  token), "June 12th(?)" read with the stray marks and "One (1)"
-                  read twice: legal and technical text restates numbers and editors mark doubts, and
-                  neither is meant to be read aloud. A listener heard "Lid A" as one word, lid-uh (owner
-                  listening of issue #119): a capital A after a noun is a label, a letter name, as the other
-                  capital letters already read, and the article is a lower-case word in running text; only
-                  the words around it tell a label from the article of a title, so a capitalized word after it,
-                  a grammar word before it, a sentence start and a shouted sentence keep the article. A listener heard "eight point five (8.5)" read twice
-                  (a decimal, like a number with separators or a fraction, is restated the same way), so
-                  the comparison is exact and a bracket that repeats only the end of a longer number
-                  stays. A listener heard "missing/KIA" with the initialism read as a made-up word (Proofreader listening flags,
-                  kokoro-onnx-v1_0-en, voice am_adam, SCP-049 flags-4 row 2): the slash split the token before the
-                  initialism rule saw it, so each side of the pair is now decided exactly as a token of its own.
-                tests:
-                  - TextNormalizer_Normalize_Operators_AreSpokenOnlyWhenSetApart
-                  - TextNormalizer_Normalize_Marks_AreSpoken
-                  - TextNormalizer_Normalize_AdjacentMarks_PadExactlyOneSpaceAndKeepOffsets
-                  - TextNormalizer_Normalize_Slash_IsSpokenOnlyBetweenWords
-                  - TextNormalizer_Normalize_InitialismsInASlashPair_AreSpelled
-                  - TextNormalizer_Normalize_InitialismSlashPair_EmitsThreeSpans
-                  - TextNormalizer_Normalize_NumberSign_IsTheWordNumberOnlyAfterAWordBeforeAColonOrNumber
-                  - TextNormalizer_Normalize_EditorialMarkInBrackets_IsDropped
-                  - TextNormalizer_Normalize_RestatedNumberInBrackets_IsDroppedOnlyWhenTheValuesMatch
-                  - TextNormalizer_NumberValues_DigitsAndWordsGiveTheSameExactValue
-                  - TextNormalizer_Normalize_DimensionSign_IsByBetweenMeasures
-                  - TextNormalizer_Normalize_DimensionSign_AfterAGluedMeasureIsBy
-                  - TextNormalizer_Normalize_LoneCapitalA_IsTheLetterOnlyAsALabel
-                  - TextNormalizer_Normalize_LabelLetterA_IsOneSpelledInitialismSpan
-                  - TextNormalizer_Normalize_Apostrophes_AreCanonicalizedOnlyInsideWords
-                  - TextNormalizer_Normalize_Clitics_AreClassifiedFromContext
-                  - TextNormalizer_Normalize_CliticsNotRequested_RecordsNoCliticsButStillCanonicalizes
+                  - NormalizationEngine_Normalize_Issue128Sentence_DoesNotThrowAndKeepsSpansDisjoint
+                  - NormalizationEngine_Normalize_DirectiveOnATokenOfSeveralPieces_ClaimsThemAll
 
               - id: SpeechTextEn-Normalization-TextNormalizer-Directives
                 title: >-
-                  The TextNormalizer class shall apply a directive to its token as the first rule so
-                  that it wins over every built-in rule (the clitic rule, a symbol, a lexicon
-                  abbreviation, a listed or ruled acronym and an ampersand initialism): a skip
-                  directive emits nothing, a replace directive emits one override span of the
-                  directive's words with the single separating space of the alignment contract, a
-                  spell directive emits one spelled override span of the token's ASCII letters (none
-                  for a token that is not only ASCII letters, which is spoken as written and counted
-                  as ignored), a pronounce directive records one pronunciation mark and no span, and
-                  a reading directive speaks the token as written with no span and no mark and is
-                  counted as applied; shall make for a token that a directive handles (applied or
-                  ignored) the sentence-break edits the built-in abbreviation rules would have made,
-                  so that the reconciled sentence breaks are identical with and without directives;
-                  shall leave a token that an earlier multi-token match has consumed to that match,
-                  counting the directive as ignored, and count applied and ignored directives
-                  separately; and shall throw ArgumentException for a directive list that is not in
-                  strictly ascending token order or names a token outside the tokens.
+                  The TextNormalizer unit shall apply a user directive to its token before every built-in reading,
+                  leaving the token as written for skip and reading directives, replacing it for a replace
+                  directive, spelling an ASCII-letter token for a spell directive and attaching a pronunciation
+                  mark for a pronounce directive, shall leave a token as written and count the directive as ignored
+                  when the directive is defective or names no piece, shall make the sentence breaks of the text the
+                  same with and without the directive, and shall reject directives that are not in ascending order
+                  or name a token that does not exist.
                 justification: |
-                  A host asks for a word to be spoken a particular way precisely because the
-                  built-in rules get it wrong, so the override has to come before them. Each action
-                  has exactly one effect on the result, and a defective directive must degrade to
-                  the written word rather than corrupt the alignment. A directive changes how a word
-                  is spoken, not where a sentence ends: a changed break splits a sentence ("See
-                  Fig." and "5 for details.") or joins two, and the abbreviation rules are the only
-                  producers of those edits. The number rules read a number with its unit as one
-                  construct, so a replacement of the unit word alone would corrupt the reading and
-                  the ignored count tells a host its entry had no effect. The pass consumes the
-                  directives with one forward cursor, so an unordered or out-of-range list is a
-                  defect of the caller that must fail where it is made.
+                  A host that corrects the pronunciation of a word expects the correction to win over any built-in
+                  rule, and expects it to change how the word is spoken and nothing else: a sentence break that
+                  moved because of a dictionary entry would change the text the voice is given. A defective entry
+                  must degrade to the word as written and be counted, so a dictionary mistake is visible without
+                  breaking the analysis.
                 tests:
-                  - TextNormalizer_Normalize_SkipDirective_EmitsNothingAndCountsApplied
-                  - TextNormalizer_Normalize_ReadingDirective_SpokenAsWrittenAndCountsApplied
-                  - TextNormalizer_Normalize_ReplaceDirective_EmitsOverrideSpanWithSinglePadding
-                  - TextNormalizer_Normalize_SpellDirective_SpellsAsciiLettersOnly
-                  - TextNormalizer_Normalize_PronounceDirective_AddsMarkWithoutSpan
-                  - TextNormalizer_Normalize_DirectiveOnBuiltInToken_BeatsEveryBuiltInRule
-                  - TextNormalizer_Normalize_DirectiveOnAbbreviation_KeepsBuiltInSentenceBreaks
-                  - TextNormalizer_Normalize_DirectiveOnFig_ReviewExampleHasNoSentenceBreak
-                  - TextNormalizer_Normalize_DefectiveDirective_StillKeepsBuiltInSentenceBreaks
-                  - TextNormalizer_Normalize_DirectiveOnConsumedToken_IsIgnoredAndCounted
-                  - TextNormalizer_Normalize_MixedDirectives_CountAppliedAndIgnoredSeparately
-                  - TextNormalizer_Normalize_InvalidDirectiveIndices_ThrowArgumentException
+                  - NormalizationEngine_Normalize_SkipOrReadingDirective_EmitsNothingAndCountsApplied
+                  - NormalizationEngine_Normalize_ReplaceDirective_EmitsOneOverrideSpan
+                  - NormalizationEngine_Normalize_SpellDirective_SpellsAsciiLettersOnly
+                  - NormalizationEngine_Normalize_PronounceDirective_AddsMarkWithoutSpan
+                  - NormalizationEngine_Normalize_DirectiveOnAToken_BeatsTheBuiltInReading
+                  - NormalizationEngine_Normalize_DirectiveOnATokenOfSeveralPieces_ClaimsThemAll
+                  - NormalizationEngine_Normalize_DirectiveThatNamesNoPiece_IsIgnoredAndCounted
+                  - NormalizationEngine_Normalize_InvalidDirectiveIndices_ThrowArgumentException
+                  - NormalizationSubsystem_Normalize_DirectiveAnywhere_NeverChangesSentenceBreaks
+
+              - id: SpeechTextEn-Normalization-TextNormalizer-Counts
+                title: >-
+                  The TextNormalizer unit shall count a reading as ambiguous when a default settled it although
+                  another reading was possible and as a fallback when a numeric shape was read digit by digit or
+                  left as written for its size, shall leave a number beyond the documented size as written without
+                  failing, and shall count nothing for an empty text.
+                justification: |
+                  The counts feed the diagnostics, which tell a host how much of a text was settled by a guess or
+                  could not be read, so they have to count each reading once and in the same way every time. A
+                  hostile or accidental token of a million digits must cost one bounded scan and a count, not an
+                  exception or a spoken value of unbounded length.
+                tests:
+                  - NormalizationEngine_Normalize_SeveralDates_AreReadInOnePassWithTheirOwnRules
+                  - NormalizationEngine_Normalize_NumberBeyondTheLimits_IsCountedAsAFallback
+                  - NormalizationEngine_Normalize_EmptyTextAndTokens_ProducesNothing
+                  - NormalizationSubsystem_Normalize_OneHugeNumericToken_IsLeftAsWrittenAndCounted
+
+              - id: SpeechTextEn-Normalization-TextNormalizer-DateOrder
+                title: >-
+                  The TextNormalizer unit shall read the day and month of an ambiguous numeric date in the order
+                  it is given, shall derive that order from a culture's short date pattern, and shall never read
+                  the ambient culture itself.
+                justification: |
+                  Whether 07/12/2026 is the seventh of December or the twelfth of July depends on the reader's
+                  culture, but the analysis has to be deterministic and thread-safe, so the culture is resolved
+                  once by the caller and handed in; a normalizer that read the ambient culture would give two
+                  answers for one text on two threads.
+                tests:
+                  - NormalizationEngine_Normalize_NumericDate_IsSpokenWithItsIdeaAndRule
+                  - NormalizationEngine_Normalize_SpanAtTheStartOfASentence_IsCapitalized
+                  - DateFieldOrders_Of_ShortDatePattern_IsDayFirstOnlyWhenTheDayComesBeforeTheMonth
+                  - DateFieldOrders_Of_NullCulture_ThrowsArgumentNullException
+                  - NormalizationSubsystem_Normalize_UnderForeignCultures_GivesIdenticalResults
+                  - EnglishTextAnalyzer_AnalyzeDetailed_Culture_DecidesAmbiguousNumericDateOrder
+                  - EnglishTextAnalyzer_AnalyzeDetailed_NullCulture_FollowsCurrentCultureOnEachCall
+
+              - id: SpeechTextEn-Normalization-TextNormalizer-ChunkSafety
+                title: >-
+                  The TextNormalizer unit shall treat white space, a semicolon, and a comma or colon that is not
+                  directly between two ASCII digits as characters that no span may cover, shall judge a whole
+                  span safe only when it holds none of them, and shall accept a spoken value as speakable only
+                  when it is made of letters, spaces, apostrophes, commas and hyphens.
+                justification: |
+                  The Speech library's chunker cuts at white space and at clause marks without reading the text,
+                  and a span that held one of them could silently lose its normalization. The rule has to be
+                  decided in one place that every reading asks, so that a reading that would cover such a
+                  character is cut or left as written, and a spoken value that holds a digit or a symbol, which
+                  a backend cannot say, is never emitted as words.
+                tests:
+                  - ChunkSafety_IsBarrier_Character_IsABarrierUnlessALetterOrAMarkBetweenDigits
+                  - ChunkSafety_IsSafe_Span_IsSafeOnlyWithoutABarrierInsideIt
+                  - ChunkSafety_IsSpeakable_SpokenValue_IsSpeakableOnlyWithWordCharacters
+                  - NormalizationSubsystem_NumericSpans_RealChunker_KeepsEveryAnnotationInExactlyOneChunk
 
               - id: SpeechTextEn-Normalization-TextNormalizer-Contract
                 title: >-
-                  The TextNormalizer class shall throw OperationCanceledException before any work for
-                  a token that is already canceled and instead of returning a result when
-                  cancellation is requested during a pass, shall give the same result for repeated
-                  and concurrent normalization of a text with the same configured lexicons, using
-                  only the lexicons it was constructed with, and shall throw ArgumentNullException
-                  for a null text or a null lexicon and ArgumentException for a token list that does
-                  not describe the text.
+                  The TextNormalizer unit shall reject a null text, a null word list and tokens that are empty,
+                  out of order or outside the text with the documented exceptions, shall throw
+                  OperationCanceledException when its token is canceled before or during the pass, shall produce
+                  nothing for an empty text, shall give identical results for repeated and concurrent requests, and
+                  shall classify clitics only when asked.
                 justification: |
-                  A long text must stop promptly when the request is canceled, and one shared
-                  normalizer serves every request on thread-pool threads, so results must not depend
-                  on timing or on other requests. A programming error should surface immediately
-                  with a clear exception rather than as a wrong span.
+                  The normalizer is shared by every request of the process, so it has to refuse malformed input
+                  before any work (a hostile token must not wrap around and look in bounds), stop promptly when a
+                  host cancels a long text, give the same answer to the same text on every thread, and spend no
+                  time on the clitic classification that only the detailed analysis uses.
                 tests:
-                  - TextNormalizer_Normalize_PreCanceledToken_ThrowsOperationCanceledException
-                  - TextNormalizer_Normalize_CanceledMidPass_ThrowsOperationCanceledException
-                  - TextNormalizer_Normalize_RepeatedAndCustomLexicons_AreDeterministic
-                  - TextNormalizer_NormalizeAndConstructor_InvalidArguments_Throw
-                  - TextNormalizer_Normalize_TokenRangeOverflowingOrOutsideText_ThrowsArgumentException
-                  - TextNormalizer_Normalize_SecondTokenOverflowing_ThrowsArgumentException
+                  - NormalizationEngine_NormalizeAndConstructor_InvalidArguments_Throw
+                  - NormalizationEngine_Normalize_TokenRangeOverflowingOrOutsideText_ThrowsArgumentException
+                  - NormalizationEngine_Normalize_EmptyTextAndTokens_ProducesNothing
+                  - NormalizationEngine_Normalize_PreCanceledToken_ThrowsOperationCanceledException
+                  - NormalizationEngine_Normalize_CanceledMidPass_ThrowsOperationCanceledException
+                  - NormalizationEngine_Normalize_RepeatedAndConcurrent_IsDeterministic
+                  - NormalizationEngine_Normalize_Clitics_AreClassifiedOnlyWhenRequested
+                  - NormalizationSubsystem_Normalize_ConcurrentRequests_ReturnIdenticalResults

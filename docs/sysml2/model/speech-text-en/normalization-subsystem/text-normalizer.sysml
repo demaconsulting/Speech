@@ -1,42 +1,46 @@
 package SpeechTextEn_TextNormalizer {
     private import SoftwareItemMetadata::*;
-    private import SpeechTextEn_AbbreviationResolver::*;
-    private import SpeechTextEn_AcronymRecognizer::*;
-    private import SpeechTextEn_AlphanumericTokenRecognizer::*;
+    private import SpeechTextEn_DecisionTable::*;
+    private import SpeechTextEn_CueContext::*;
+    private import SpeechTextEn_DialectReadings::*;
     private import SpeechTextEn_NormalizationAlignment::*;
-    private import SpeechTextEn_NumericExpressionRecognizer::*;
-    private import SpeechTextEn_WebAddressRecognizer::*;
+    private import SpeechTextEn_NormalizationData::*;
+    private import SpeechTextEn_SentenceBreakPolicy::*;
+    private import SpeechTextEn_SpanClassifier::*;
+    private import SpeechTextEn_Verbalizers::*;
 
     part def TextNormalizer {
-        doc /* Internal, stateless orchestrator that makes one linear pass over the tokens of a text and produces
-             * aligned replacements for host override directives (applied first, before every built-in rule, which
-             * also produce pronunciation marks; the abbreviation rules' sentence-break edits are still made for the
-             * directive's token), numeric expressions (through the NumericExpressionRecognizer), abbreviations,
-             * initialisms (marked as spelled letter sequences, with ampersand initialisms decomposed into letter and
-             * "and" spans and the initialism on either side of a slash word pair spelled, an ambiguous one such as AM left as a word in a shouted sentence or run of capitals), web addresses (through the WebAddressRecognizer), identifiers of letters and digits
-             * (through the AlphanumericTokenRecognizer), a Roman numeral after a designator noun, World War or Super Bowl (a cardinal) or after the name of a ruler (a regnal number, the ordinal), a lone capital A that labels a noun (the spelled letter), symbols and marks, typographic apostrophes and invisible
-             * format characters, optionally classifying clitics. It decides which sentence breaks a consumed period
-             * forces or suppresses (including keeping a name suffix together with its credentials and a date
-             * together), applies the abbreviation period rules to units such as ft., counts ambiguous readings,
-             * numeric fallbacks and overrides applied or ignored (a directive for a token an earlier match consumed),
-             * separates adjacent word-producing replacements with exactly one space, honors cancellation, and leaves
-             * every unhandled token unchanged. */
+        doc /* Internal, stateless orchestrator of the English normalizer. It prepares the text, classifies it into
+             * pieces, and makes one linear pass in which a user directive (applied first, before every built-in
+             * reading) or the reading that the decision table picks for each piece is turned into aligned spans:
+             * disjoint spans of the exact source characters, each recording its idea and rule, with the sentence
+             * capital, the separating spaces, the letter-run splitting and the chunk-safety rule applied. It makes the
+             * sentence-break edits of abbreviation readings, classifies clitics when asked, counts ambiguous readings,
+             * numeric fallbacks and directives applied or ignored, honors cancellation and never reads the culture:
+             * the day and month order of an ambiguous numeric date is supplied (DateFieldOrders reads it from a
+             * culture). The unit also owns the Reading and ReadSpan types that the readings are returned in. */
 
         metadata info : SoftwareInfo {
-            sourceFiles = ("src/DemaConsulting.Speech.Text.En/NormalizationSubsystem/TextNormalizer.cs");
-            testFiles = ("test/DemaConsulting.Speech.Text.En.Tests/NormalizationSubsystem/TextNormalizerTests.cs");
+            sourceFiles = ("src/DemaConsulting.Speech.Text.En/NormalizationSubsystem/TextNormalizer.cs", "src/DemaConsulting.Speech.Text.En/NormalizationSubsystem/Reading.cs", "src/DemaConsulting.Speech.Text.En/NormalizationSubsystem/ChunkSafety.cs", "src/DemaConsulting.Speech.Text.En/NormalizationSubsystem/DateFieldOrder.cs");
+            testFiles = ("test/DemaConsulting.Speech.Text.En.Tests/NormalizationSubsystem/TextNormalizerTests.cs", "test/DemaConsulting.Speech.Text.En.Tests/NormalizationSubsystem/NormalizationSubsystemTests.cs", "test/DemaConsulting.Speech.Text.En.Tests/AnalysisSubsystem/EnglishTextAnalyzerTests.cs", "test/DemaConsulting.Speech.Text.En.Tests/Fakes/NormalizationHarness.cs");
             designFiles = ("docs/design/speech-text-en/normalization-subsystem/text-normalizer.md");
             verificationFiles = ("docs/verification/speech-text-en/normalization-subsystem/text-normalizer.md");
             requirementFiles = ("docs/reqstream/speech-text-en/normalization-subsystem/text-normalizer.yaml");
         }
 
-        // Runs the abbreviation, acronym, alphanumeric, numeric and web recognizers in one pass to make
-        // aligned replacements.
-        dependency TextNormalizer to AbbreviationResolver;
-        dependency TextNormalizer to AcronymRecognizer;
-        dependency TextNormalizer to AlphanumericTokenRecognizer;
+        // Prepares and classifies the text, builds the cue context over the pieces and asks the decision table
+        // for the reading of each piece.
+        dependency TextNormalizer to SpanClassifier;
+        dependency TextNormalizer to CueContext;
+        dependency TextNormalizer to DecisionTable;
+        // Splits a reading at the chunk barriers of a code-like token.
+        dependency TextNormalizer to DialectReadings;
+        // Spells letters, splits letter runs, capitalizes and applies the size limits.
+        dependency TextNormalizer to Verbalizers;
+        // Makes the sentence-break edits of an abbreviation and classifies clitics.
+        dependency TextNormalizer to SentenceBreakPolicy;
+        // Collects the spans through the alignment builder and reads the word lists.
         dependency TextNormalizer to NormalizationAlignment;
-        dependency TextNormalizer to NumericExpressionRecognizer;
-        dependency TextNormalizer to WebAddressRecognizer;
+        dependency TextNormalizer to NormalizationData;
     }
 }

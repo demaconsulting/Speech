@@ -112,7 +112,7 @@ public class IntegrationTests
         foreach (var name in new[]
                  {
                      "list-models", "model-info", "download", "uninstall", "clean", "list-voices", "voices",
-                     "list-devices", "devices", "doctor", "speak", "recognize", "ask"
+                     "list-devices", "devices", "doctor", "speak", "recognize", "ask", "analyze"
                  })
         {
             // Anchored to the start of a Commands entry so "devices" cannot be satisfied by "list-devices"
@@ -800,6 +800,23 @@ public class IntegrationTests
         {
             Directory.Delete(modelsDir, recursive: true);
         }
+    }
+
+    /// <summary>
+    ///     Test that <c>analyze --explain</c> needs no model, network or audio device: it prints how the text
+    ///     is spoken and which normalizations produced it, and exits cleanly.
+    /// </summary>
+    [Fact]
+    public void SpeechCli_AnalyzeCommand_ExplainWithText_PrintsSpokenTextAndNormalizations()
+    {
+        // Act
+        var exitCode = Runner.Run(out var output, "dotnet", _dllPath, "analyze", "--text", "Dr. Smith lives here.", "--explain");
+
+        // Assert
+        Assert.Equal(0, exitCode);
+        Assert.Contains("Doctor Smith lives here.", output);
+        Assert.Contains("Normalizations", output);
+        Assert.Contains("Dr. -> Doctor", output);
     }
 
     /// <summary>

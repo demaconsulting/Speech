@@ -1,0 +1,73 @@
+# Established mixed-case names for the English normalizer (embedded resource, list L-19).
+#
+# Written from scratch by DEMA Consulting and released under the MIT license of this package.
+#
+# Format: UTF-8, LF, tab-separated. A line that is empty or starts with '# ' is ignored; the first other line is the header.
+# Columns:
+#   form    the name as written, case-sensitive, unique
+#   spoken  what is said (decision R27). The listed form wins over the camel-case splitting rule (T-18): a brand name that is
+#           said whole is listed with the spoken form equal to the form (iPhone, eBay, GitHub stay as written, so the voice
+#           never hears them split), a name that has letters is listed with them spelled (iOS is i O S, OpenAI is Open A I).
+# Any other word with a lower-case letter or digit followed by a capital is split by the rule (getUserId is get user I D).
+form	spoken
+iOS	i O S
+iPadOS	i Pad O S
+macOS	mac O S
+MacOS	Mac O S
+tvOS	T V O S
+watchOS	watch O S
+visionOS	vision O S
+OpenAI	Open A I
+ChatGPT	Chat G P T
+OpenMDW	Open M D W
+PhD	P H D
+mRNA	M R N A
+NVMe	N V M e
+STScI	S T S c I
+iPhone	iPhone
+iPad	iPad
+iPod	iPod
+iMac	iMac
+iCloud	iCloud
+iTunes	iTunes
+eBay	eBay
+eBook	eBook
+GitHub	GitHub
+GitLab	GitLab
+YouTube	YouTube
+LinkedIn	LinkedIn
+PowerShell	PowerShell
+JavaScript	JavaScript
+TypeScript	TypeScript
+WiFi	WiFi
+PayPal	PayPal
+TikTok	TikTok
+WhatsApp	WhatsApp
+PowerPoint	PowerPoint
+SharePoint	SharePoint
+OneDrive	OneDrive
+OneNote	OneNote
+DevOps	DevOps
+NuGet	NuGet
+LibriSpeech	LibriSpeech
+SkyFall	SkyFall
+WebAuthn	WebAuthn
+TextLint	TextLint
+PortAudio	PortAudio
+SpaceX	SpaceX
+CubeSat	CubeSat
+CubeSats	CubeSats
+NumPy	NumPy
+DemaConsulting	DemaConsulting
+OnnxRuntime	OnnxRuntime
+WaSP	WaSP
+JBNp	J B N P
+Mblg	M B L G
+CoCoRaHS	CoCoRaHS
+PlayStation	PlayStation
+LaTeX	LaTeX
+LeBron	LeBron
+DeLorean	DeLorean
+eXploration	eXploration
+nVasive	nVasive
+arXiv	arXiv

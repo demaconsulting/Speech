@@ -1,0 +1,58 @@
+---
+# Software Unit Requirements for CueContext
+#
+# These requirements describe the design-level behavior of the CueContext unit, decomposing the parent SpeechTextEn
+# NormalizationSubsystem requirements. The unit gives the rules of the decision table bounded access to the pieces
+# around the piece being decided and answers their cue questions from the cue word lists. Each requirement states one
+# observable behavior.
+#
+# Covered by
+# test/DemaConsulting.Speech.Text.En.Tests/NormalizationSubsystem/CueContextTests.cs.
+
+sections:
+  - title: SpeechTextEn Requirements
+    sections:
+      - title: NormalizationSubsystem Requirements
+        sections:
+          - title: CueContext Requirements
+            requirements:
+              - id: SpeechTextEn-Normalization-CueContext-BoundedWindow
+                title: >-
+                  The CueContext unit shall find the neighbor of a piece before or after it within at most three
+                  pieces, looking through brackets and quotes and stopping at any other punctuation or at the
+                  ends of the text, shall report whether two pieces touch without white space, and shall create
+                  the string of a piece at most once.
+                justification: |
+                  A rule that asks what stands next to a number must cost the same in a short note and in a book,
+                  so the reach of a cue is fixed. Brackets and quotes do not change what a word explains, but a
+                  period, comma or colon starts another clause, so a cue behind one must not be taken. Creating the
+                  strings once keeps the cue tests free of allocation for the pieces no rule looks at.
+                tests:
+                  - CueContext_Previous_BracketsAreSkippedButOtherPunctuationEndsTheWindow
+                  - CueContext_Previous_MoreSkippedPiecesThanTheWindow_FindsNothing
+                  - CueContext_Next_FindsTheFollowingWordAndNothingAtTheEnd
+                  - CueContext_TouchesNext_ReportsAdjacencyWithoutWhitespace
+                  - CueContext_Word_IsCachedPerPiece
+
+              - id: SpeechTextEn-Normalization-CueContext-CueLists
+                title: >-
+                  The CueContext unit shall decide whether a neighbor is a cue word from the cue lists by group,
+                  by case and by position before or after the piece, shall count an abbreviation and its period
+                  directly before a piece as one cue word, shall never treat a punctuation piece, an unlisted word
+                  or a missing neighbor as a cue, shall supply the sentence-start flags and the day and month
+                  order it was given, and shall reject null arguments and a sentence-start list that does not
+                  match the pieces.
+                justification: |
+                  Which words are cues is data that a maintainer extends without changing code, so every cue test has
+                  to go through the lists and treat case and position the way the lists say. Writers put the period of
+                  an abbreviation such as Hwy. or Vol. between the cue and its number, and the cue must survive it.
+                  Misuse of the constructor must fail at once, because a context with a flag missing for a piece
+                  would give a wrong sentence start silently.
+                tests:
+                  - CueContext_PreviousIsAndNextIs_ListedWords_AreCues
+                  - CueContext_PreviousIs_IdentifierCueInAnyCase_IsACue
+                  - CueContext_PreviousIs_AbbreviationAndPeriod_IsOneCueWord
+                  - CueContext_IsCue_NoNeighborPunctuationOrUnlistedWord_IsNotACue
+                  - CueContext_IsAndIsExact_ListedWord_CaseCountsOnlyForExact
+                  - CueContext_StartsSentenceAndDateOrder_AreTheOnesSupplied
+                  - CueContext_Constructor_InvalidArguments_Throw

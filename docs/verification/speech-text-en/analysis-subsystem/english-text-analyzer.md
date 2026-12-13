@@ -287,3 +287,20 @@ reading id. The threshold theory (0, 0.6 and 1) emits both readings every time a
 below the confidence, with the threshold written with two decimals. The reporter's own failure containment, a throwing
 or
 missing sink and the message templates are verified by the `AnalysisDiagnostics` unit tests.
+
+##### Explanation (`Explain`)
+
+**Tests**: `EnglishTextAnalyzer_Explain_AbbreviationThenTwoSentences_SplitsAtTheReconciledBreak`,
+`EnglishTextAnalyzer_Explain_TextWithoutHeteronym_HasNoReadings`,
+`EnglishTextAnalyzer_Explain_EmptyText_ReturnsEmptyExplanation`,
+`EnglishTextAnalyzer_Explain_WithoutNormalization_ListsNoSpans`,
+`EnglishTextAnalyzer_Explain_CanceledToken_ThrowsOperationCanceledException`,
+`EnglishTextAnalyzer_Explain_NullText_ThrowsArgumentNullException`
+
+`Explain` is the internal entry point of `speech-cli analyze --explain`. `Dr. Smith lives here. He sleeps.` is
+explained as the two sentences the analysis found, not split at the abbreviation period; a text without a heteronym word
+has no readings; an empty text gives an empty explanation; with only the reading family selected no span is listed and
+the spoken text is the text; a canceled token throws `OperationCanceledException` and a null text
+`ArgumentNullException`. What the explanation holds (spans, readings and their evidence) is verified in
+*AnalysisExplanation Verification*. That `Analyze` and `AnalyzeDetailed`, which pass no collector, are unchanged is
+verified by every other scenario of this document.

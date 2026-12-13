@@ -1,0 +1,103 @@
+---
+# Software Unit Requirements for the SpeechCli AnalyzeCommand
+#
+# These requirements describe the behavior of the AnalyzeCommand unit - the `analyze` subcommand -
+# decomposing the parent AnalysisCommandSubsystem requirements.
+#
+# The requirements are grouped by concern, one criterion each:
+#   - Text source (TextSources, TextSourceValidation)
+#   - Flags (ArgumentValidation, CultureValidation)
+#   - Output (ExplainLayout)
+#   - Cancellation (Cancellation)
+# Null-argument guards are verified in the verification document and are not requirements.
+# Tests named AnalyzeCommand_* are AnalyzeCommandTests, which run the real English text analyzer.
+
+sections:
+  - title: SpeechCli Requirements
+    sections:
+      - title: AnalysisCommandSubsystem Requirements
+        sections:
+          - title: AnalyzeCommand Requirements
+            requirements:
+              - id: SpeechCli-AnalysisCommands-TextSources
+                title: >-
+                  The tool shall take the text for `analyze` from `--text`, from a file named by
+                  `--file`, or, when neither is given and standard input is redirected, from the
+                  piped text, and shall print the spoken form of that text.
+                justification: |
+                  A person types a short text, a file holds a long one and a script pipes a generated
+                  one, so each source has to give the same result for the same text.
+                tests:
+                  - AnalyzeCommand_ParseArguments_TextFlag_ParsesText
+                  - AnalyzeCommand_ParseArguments_FileExplainAndCulture_ParsesEach
+                  - AnalyzeCommand_Run_TextSource_PrintsSpokenText
+                  - AnalyzeCommand_Run_PublicOverload_PrintsSpokenText
+                  - AnalyzeCommand_Run_FileSource_PrintsSpokenText
+                  - AnalyzeCommand_Run_PipedStdin_PrintsSpokenText
+
+              - id: SpeechCli-AnalysisCommands-TextSourceValidation
+                title: >-
+                  The tool shall reject `analyze` invoked with both `--text` and `--file`, with no
+                  text source and no piped input, with an empty or white-space text, or with a file
+                  that cannot be read, with a clear, non-zero-exit-code error rather than a stack
+                  trace.
+                justification: |
+                  An ambiguous or empty request must fail predictably so a script can detect it
+                  instead of analyzing nothing and reporting success.
+                tests:
+                  - AnalyzeCommand_Run_TextAndFile_ThrowsArgumentException
+                  - AnalyzeCommand_Run_NoTextSourceAndNoPipedInput_ThrowsArgumentException
+                  - AnalyzeCommand_Run_EmptyPipedInput_ThrowsArgumentException
+                  - AnalyzeCommand_Run_MissingFile_ThrowsInvalidOperationException
+
+              - id: SpeechCli-AnalysisCommands-ArgumentValidation
+                title: >-
+                  The tool shall reject an unsupported `analyze` argument, and a `--text`, `--file` or
+                  `--culture` flag that has no value or is followed by another option of the command,
+                  with a clear, non-zero-exit-code error rather than a stack trace.
+                justification: |
+                  A mistyped option must fail predictably, and an option that silently swallowed the
+                  next flag as its value would analyze the wrong text.
+                tests:
+                  - AnalyzeCommand_ParseArguments_UnsupportedArgument_ThrowsArgumentException
+                  - AnalyzeCommand_ParseArguments_ValueFlagAtEndOfArgs_ThrowsArgumentException
+                  - AnalyzeCommand_ParseArguments_ValueFlagFollowedByRecognizedOption_ThrowsArgumentException
+                  - AnalyzeCommand_Run_UnknownOption_ThrowsArgumentException
+
+              - id: SpeechCli-AnalysisCommands-CultureValidation
+                title: >-
+                  The tool shall reject `analyze` invoked with a `--culture` that is not a known
+                  culture name with a clear, non-zero-exit-code error that names the value, before the
+                  text is analyzed.
+                justification: |
+                  A mistyped culture would otherwise fall back to another date order and report a
+                  reading the maintainer did not ask for.
+                tests:
+                  - AnalyzeCommand_Run_UnknownCulture_ThrowsArgumentException
+
+              - id: SpeechCli-AnalysisCommands-ExplainLayout
+                title: >-
+                  The tool shall print the explanation of `analyze --explain` in two sections after the
+                  spoken text, Normalizations with one line per span (the written form, the spoken form,
+                  the idea, the rule and the kind) and Readings with one block per heteronym word (the
+                  word and its offset, the chosen reading and its confidence, the runner-up and the
+                  margin, and the terms that made the margin), shall say that a section has no entry
+                  when it has none, and shall print no section without `--explain`.
+                justification: |
+                  The layout is what a maintainer reads and what a script can match, so each fact has a
+                  fixed place; a text with nothing to normalize or no ambiguous word must say so rather
+                  than leave an empty heading that looks like a failure.
+                tests:
+                  - AnalyzeCommand_Run_Explain_PrintsSpokenTextNormalizationsAndReadings
+                  - AnalyzeCommand_Run_ExplainWithoutSpansOrHeteronyms_PrintsNoneUnderBothSections
+                  - AnalyzeCommand_Run_WithoutExplain_PrintsNoSections
+
+              - id: SpeechCli-AnalysisCommands-Cancellation
+                title: >-
+                  The tool shall stop `analyze` with a cancellation, without printing a result, when
+                  the operator cancels it with Ctrl+C before the analysis finishes.
+                justification: |
+                  A very long text must not leave the operator waiting for a result that is no longer
+                  wanted.
+                tests:
+                  - AnalyzeCommand_Run_CanceledToken_ThrowsOperationCanceledException

@@ -1167,13 +1167,14 @@ public sealed class RenderingSubsystemTests
 
     /// <summary>
     ///     Proves, with the real text analysis, that capitals joined to a number by a hyphen are spoken letter by letter by
-    ///     their names and then the number as words of their own, that a lone letter keeps its name, that a number sign after
+    ///     their names and then the number as words of their own (a three-digit identifier as a digit and a pair, decision Q8:
+    ///     <i>SCP-184</i> is <i>one eighty four</i>), that a lone letter keeps its name, that a number sign after
     ///     a word is <i>number</i> and that <i>in</i> after a number before a closing bracket is the inch.
     /// </summary>
     /// <param name="text">The text.</param>
     /// <param name="piper">A stretch the Piper rendering must contain.</param>
     [Theory]
-    [InlineData("Item #: SCP-184", "ˈaɪɾəm nˈʌmbɚ: ˈɛs sˈiː pˈiː wˈʌn hˈʌndɹɪd ˈeɪɾi fˈɔːɹ")]
+    [InlineData("Item #: SCP-184", "ˈaɪɾəm nˈʌmbɚ: ˈɛs sˈiː pˈiː wˈʌn ˈeɪɾi fˈɔːɹ")]
     [InlineData("The F-16 and the B-52 flew.", "ˈɛf sˈɪkstiːn ænd ðə bˈiː fˈɪfti tˈuː")]
     [InlineData("It was A-1 and COVID-19.", "ˈeɪ wˈʌn ænd kˈoʊvɪd nˈaɪntiːn")]
     [InlineData("S, F, H and X.", "ˈɛs, ˈɛf, ˈeɪtʃ ænd ˈɛks")]

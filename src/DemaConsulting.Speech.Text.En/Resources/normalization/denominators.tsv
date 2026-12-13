@@ -1,0 +1,31 @@
+# Named fraction denominators for the English normalizer (embedded resource, list L-14).
+#
+# Written from scratch by DEMA Consulting and released under the MIT license of this package.
+#
+# Format: UTF-8, LF, tab-separated. A line that is empty or starts with '# ' is ignored; the first other line is the header.
+# Columns:
+#   denominator  a whole number of 2 or more, unique
+#   singular     the name for one part (3/4 is three quarters: the numerator is spoken, then the plural name)
+#   plural       the name for several parts
+# A denominator that is not listed is spoken "over" (22/7 is twenty two over seven); a numerator of 20 or more is always
+# spoken "over" (decision R18 and the decision table T-05.14).
+denominator	singular	plural
+2	half	halves
+3	third	thirds
+4	quarter	quarters
+5	fifth	fifths
+6	sixth	sixths
+7	seventh	sevenths
+8	eighth	eighths
+9	ninth	ninths
+10	tenth	tenths
+11	eleventh	elevenths
+12	twelfth	twelfths
+13	thirteenth	thirteenths
+14	fourteenth	fourteenths
+15	fifteenth	fifteenths
+16	sixteenth	sixteenths
+32	thirty second	thirty seconds
+64	sixty fourth	sixty fourths
+100	hundredth	hundredths
+1000	thousandth	thousandths

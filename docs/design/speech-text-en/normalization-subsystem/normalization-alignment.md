@@ -1,10 +1,12 @@
 ### NormalizationAlignment
 
-**Purpose**: Own the alignment model of the normalization: the values that describe a changed span, a token,
-a clitic role and a pronunciation mark, the builder that refuses any decision that would break the alignment
-contract, and the immutable result that reports the spans, the sentence-break edits and the clitic roles of
-one pass. The two public enumerations of the subsystem, `NormalizationKind` and `CliticKind`, are declared in
-this unit's file, `NormalizationAlignment.cs`, and are documented here.
+**Purpose**: Own the alignment model of the normalization: the values that describe a changed span (with the idea and
+the rule that produced it), a token, a clitic role and a pronunciation mark, the builder that refuses any decision
+that would break the alignment contract, and the immutable result that reports the spans, the sentence-break edits and
+the clitic roles of one pass. The unit enforces the structural invariants and says where the others are enforced (the
+chunk-safety rule, the separating spaces and the spoken vocabulary belong to the engine, see below). The two public
+enumerations of the subsystem, `NormalizationKind` and `CliticKind`, are declared in this unit's file,
+`NormalizationAlignment.cs`, and are documented here.
 
 **Data Model**:
 
@@ -17,7 +19,9 @@ contract and are not reused:
   (`AT&T`) or recognized by rule
 - `Symbol` (3): a non-numeric symbol or mark spoken as words (`&`, `@`, the copyright sign), including an `&` or
   `/` inside a word
-- `Apostrophe` (4): a typographic apostrophe replaced by U+0027 inside a clitic or an elision
+- `Apostrophe` (4): a typographic apostrophe replaced by U+0027 inside a clitic or an elision. The normalizer **no
+  longer produces** this kind (the text of a clitic or an elision is left as written); it stays in the public
+  enumeration so that the numeric values are stable, and its value is never reused
 - `Dropped` (5): an invisible format character or a bullet spoken as nothing; the replacement is empty
 - `Number` (6): a number spoken as words (cardinal, ordinal, decimal, fraction, year, decade, percent sign, `#`
   number, range, digit group); the spoken text has no digits
@@ -28,6 +32,10 @@ contract and are not reused:
   number
 - `Override` (10): a host pronunciation override replaced the word: a `Say` entry (words) or a `SpellOut` entry
   (letters); the replacement is exactly what the dictionary entry says
+
+The unit only carries the kind: **the mapping from a reading to a kind is done by the engine** (the reading builders
+set the kind of each `ReadSpan`, see *NumericReadings Design* and the other reading builders, and `TextNormalizer`
+passes it on), and the builder checks nothing about a kind except that `Dropped` and an empty replacement go together.
 
 `CliticKind` (public) is the grammatical role of a clitic token, reported only by the detailed analysis (no
 annotation is emitted for it): `None` (0, not a clitic, or classification was not requested), `Possessive` (1),
@@ -42,7 +50,11 @@ The internal values are read-only record structs:
 - `NormalizedSpan(Start, Length, Spoken, Kind, Spelled)`: one replacement; `Spoken` is the exact spoken text,
   already padded where A6 requires, empty only for `Dropped`; `Spelled` (false by default) says the spoken
   text is a letter sequence to be spoken by letter name, so the analyzer annotates the span `en.spell` instead of
-  `en.norm`
+  `en.norm`. Two `init` properties, **`IdeaId`** and **`RuleId`**, record the idea of `IDEAS.md` that produced the words
+  (`I-31`) and the rule that decided the reading: a rule of the decision table (`T-08.7`; the default of a group is
+  `T-10.default`), a prepare-stage character rule (`P-01` for a dropped character, `P-02` for the space of a joiner) or
+  a user directive (`D-0`). Both are empty for a span that was not made by the engine; they take no part in any
+  check of the builder and are what the analysis explanation reports (and the tests check) to say why a span exists
 - `PronunciationMark(Start, Length, Value)`: a `scheme:phonemes` value attached to one token's exact source
   characters; the characters are not replaced
 - `TokenDirective(TokenIndex, Kind, Value)` with `TokenDirectiveKind` (`Skip`, `Replace`, `Spell`, `Pronounce`,
@@ -77,26 +89,32 @@ Design*, *Alignment Contract*):
   its own source text is the identity
 - **A4** nothing outside a span changes: by construction, only `Spans` carry replacements and no unit re-cases
   or re-punctuates text
-- **A5** chunk-safe spans (A5'): no whitespace, never `;`, `,` or `:` only between two ASCII digits, shapes S1
-  to S5: `Add` rejects whitespace edges and placeholders; the shapes are the design of `TextNormalizer` and
-  `NumericExpressionRecognizer`, verified by the subsystem property tests against the real chunker
+- **A5** chunk-safe spans (A5'): no whitespace, never `;`, `,` or `:` only between two ASCII digits: **by the
+  engine's `ChunkSafety`** (`IsSafe` over the span, `IsBarrier` for a character): a reading whose span would cover
+  such a character is cut at the barriers or the span is left out before it reaches the builder, because the
+  speech chunker cuts at white space and unconditionally at `,` `;` `:`. The builder itself rejects whitespace edges
+  and placeholders (A2) but does not look for a barrier inside a span. A span is not limited to a fixed set of
+  shapes; the property tests run the real chunker over the spans of hostile text
 - **A6** separating space where a letter or digit touches a letter-edged replacement, or the previous span
-  directly touches the replacement and its spoken text ends with a letter: `TextNormalizer` when it emits a
-  span (using `TouchesPreviousSpokenLetter` for adjacency); never for `Dropped` or `Apostrophe`
-- **A7** no silent drop; the characters of a recognized numeric expression are consumed into its spoken words:
-  by construction (text outside spans is copied verbatim; `Add` accepts an empty replacement only for
-  `Dropped`); the dropped character set belongs to `TextNormalizer`, the consumed numeric characters to
-  `NumericExpressionRecognizer`
+  directly touches the replacement and its spoken text ends with a letter: **by the engine's `Emit`**
+  (`TextNormalizer`), which asks `TouchesPreviousSpokenLetter` for the adjacency; never for a `Dropped` span
+- **A7** no silent drop: by construction (text outside spans is copied verbatim; `Add` accepts an empty replacement
+  only for `Dropped`, so a span either speaks words or is a deliberate drop of an invisible character or bullet);
+  the dropped character set and the characters a numeric reading consumes belong to the engine and its readings
 - **A8** break edits on token starts, ascending and unique; no break strictly inside a span (A8b):
   `ForceBreak` and `SuppressBreak` reject an offset outside the text after its first character, on whitespace or
-  on a placeholder; `Build` sorts and de-duplicates; `ReconcileBreaks` merges without duplicates;
-  `TextNormalizer` suppresses a tokenizer break inside a numeric span
+  on a placeholder; `Build` sorts and de-duplicates; `ReconcileBreaks` merges without duplicates; the edits
+  themselves are requested by `SentenceBreakPolicy`, and the subsystem property tests check that no reconciled break
+  lies strictly inside a span
 - **A9** deterministic and thread-safe: `AlignedText` and the values are immutable; a builder is never shared; no
   unit keeps per-request state
-- **A10** empty replacement only for `Dropped`, no placeholder, no stray edge space; numeric kinds have no ASCII
-  digit and only letters, spaces and an apostrophe: `Add` (empty exactly when `Dropped`, no placeholder); the A6
-  padding by `TextNormalizer`; the numeric vocabulary by `NumberVerbalizer`, verified by the closed-vocabulary
-  property test
+- **A10** empty replacement only for `Dropped`, no placeholder, no stray edge space, numeric kinds without an ASCII
+  digit: `Add` checks the replacement is non-null, free of the placeholder and empty exactly when the kind is
+  `Dropped`; the A6 padding is added by the engine. The replacement of a numeric kind is **words**: the digit-free
+  vocabulary comes from `Verbalizers` (verified by its closed-vocabulary test) and the engine leaves out a span
+  whose words are not speakable (`ChunkSafety.IsSpeakable`) or, for a number, currency, date or unit, longer than
+  1,024 characters. A spoken value may contain a comma pause, capitals and hyphens in respelled forms (`jay-son`);
+  the builder does not check the characters of a value beyond the placeholder
 - **A11** a spelled span's value is a letter sequence: `Add` throws `ArgumentException` for a span marked
   `Spelled` whose value is not a letter sequence (`SpelledGrammar`); a span not marked spelled may hold any text
 - **A12** pronunciation marks are ascending, disjoint from each other and from every span, each one token with
@@ -119,8 +137,12 @@ Design*, *Alignment Contract*):
   the matching counter (an override is ignored when it matched a token an earlier multi-token match had
   consumed, or was defective); all are reported in the result and are zero by default
 - **TouchesPreviousSpokenLetter(start)**: true when the last accepted span ends exactly at `start` and its
-  spoken text ends with a letter (false for a `Dropped` span, a space-ended or apostrophe-ended value, and any
-  gap); constant time. It lets the normalizer separate two touching replacements with exactly one space
+  spoken text ends with a letter (false for a `Dropped` span, a space-ended value, and any gap); constant time. It
+  lets the engine separate two touching replacements with exactly one space. **CoveredEnd** is the end of the last
+  span or pronunciation mark, the earliest place where the next one may start
+- **IsBreakSuppressed(offset)**: true when the most recently requested suppression is at `offset`; the engine asks it
+  before it gives a spoken value its sentence capital, so that a sentence start the break policy has just removed
+  (the word after an abbreviation period) is not capitalized
 - **Build()**: returns the `AlignedText`, with the break requests sorted and de-duplicated
 - **ReconcileBreaks(tokenizerBreaks)**: merges the ascending tokenizer breaks with the forced breaks and
   removes duplicates and every suppressed offset, returning an ascending, unique list; a null list throws
@@ -135,5 +157,8 @@ text. The builder does not catch anything.
 **Dependencies**: the Speech library's `TextAnalysisConventions` (the placeholder character). No other
 unit.
 
-**Callers**: `TextNormalizer` (the builder), `EnglishTextAnalyzer` (the result, `ReconcileBreaks` and the
-public enumerations through `AnalyzedToken` and `AnalyzedNormalization`), and the tests.
+**Callers**: `TextNormalizer` (the builder: spans with their idea and rule, pronunciation marks and counters),
+`SentenceBreakPolicy` (`ForceBreak` and `SuppressBreak`, and `CliticClassifier` for `MarkClitic`), `NormalizationData`
+and `DialectReadings` (`SpelledGrammar`), `EnglishTextAnalyzer` and its explanation (the result, `ReconcileBreaks`,
+the idea and rule of each span and the public enumerations through `AnalyzedToken` and `AnalyzedNormalization`),
+`TextEnAnnotations` (`SpelledGrammar`), and the tests.
