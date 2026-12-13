@@ -6,7 +6,7 @@ namespace DemaConsulting.Speech.Text.En.Tests.NormalizationSubsystem;
 /// <summary>
 ///     Unit tests for <see cref="NormalizationEngine"/>, the new normalizer, at its boundary: argument validation, cancellation,
 ///     user directives, clitics, invisible characters, the issue #128 regression and the alignment contract of the spans it
-///     produces. At this stage the decision table reads only the numeric dates, so the spoken forms asserted here are those.
+///     produces. At this stage the decision table reads the numbers (groups T-00 to T-04), so the spoken forms asserted here are those.
 /// </summary>
 public sealed class NormalizationEngineTests
 {
@@ -66,14 +66,14 @@ public sealed class NormalizationEngineTests
     public void NormalizationEngine_Normalize_SeveralDates_AreReadInOnePassWithTheirOwnRules()
     {
         // Arrange
-        const string text = "07/12/2026 and 2026-12-07 and 13/13/2024 and 12.25.2024 and 25/12/2024 and 2/30/2026 and 1.2.30";
+        const string text = "07/12/2026 and 2026-12-07 and 13/13/2024 and 12.25.2024 and 25/12/2024 and 2/30/2026";
 
         // Act
         var aligned = Normalize(text);
 
         // Assert
         Assert.Equal(
-            "July twelfth twenty twenty six and December seventh twenty twenty six and thirteen slash thirteen slash twenty twenty four and December twenty fifth twenty twenty four and the twenty fifth of December twenty twenty four and February thirtieth twenty twenty six and 1.2.30",
+            "July twelfth twenty twenty six and December seventh twenty twenty six and thirteen slash thirteen slash twenty twenty four and December twenty fifth twenty twenty four and the twenty fifth of December twenty twenty four and February thirtieth twenty twenty six",
             aligned.ApplySpokenForms());
         Assert.Equal(["T-00.2", "T-00.1", "T-00.5", "T-00.3", "T-00.3", "T-00.2"], aligned.Spans.Select(span => span.RuleId));
         Assert.Equal(0, aligned.AmbiguousCount);

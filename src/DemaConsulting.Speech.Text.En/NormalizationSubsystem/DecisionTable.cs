@@ -26,6 +26,13 @@ namespace DemaConsulting.Speech.Text.En.NormalizationSubsystem;
 /// </remarks>
 internal static class DecisionTable
 {
+    /// <summary>The characters that join dashed digit groups: a hyphen and an en dash.</summary>
+    private static readonly char[] DashSeparators = ['-', '\u2013'];
+
+    /// <summary>The cue groups whose words are ordinary words, never a letter code (<c>OF 500</c>, <c>NOT 250</c>).</summary>
+    private static readonly CueGroup[] WordCueGroups =
+        [CueGroup.Year, CueGroup.Quantity, CueGroup.Approximator, CueGroup.InitialismLead, CueGroup.FunctionWord, CueGroup.Pronoun];
+
     /// <summary>
     ///     Decides how the pieces from <paramref name="index"/> on are spoken.
     /// </summary>
@@ -182,29 +189,107 @@ internal static class DecisionTable
     }
 
     /// <summary>
-    ///     T-01 Bare digit group of 3 or more digits (I-09, I-10, I-26, I-59 to I-62); T-02 (identifier digits) is entered from here.
+    ///     T-01 Bare digit group of 3 or more digits: identifier (T-02), "N hundred", military time, year, value or digits (I-09, I-10, I-26, I-59 to I-62).
     /// </summary>
     /// <param name="cue">The context of the pass.</param>
     /// <param name="index">The index of the <see cref="PieceShape.Digits"/> piece.</param>
     /// <returns>The reading.</returns>
     private static Reading BareDigits(CueContext cue, int index)
     {
-        // T-01.1 to T-01.7 (identifier cue, value, military time, year cue, quantity, bare number, digit by digit) are written in
-        // the next stage; T-01.1 will hand the identifier case to T-02, which is consulted for every group until then
-        var identifier = IdentifierDigits(cue, index);
-        return identifier.Changes ? identifier : Default(cue, index, "T-01.default");
+        var piece = cue[index];
+        var digits = cue.SpanOf(index);
+        var counted = IsCountedAfter(cue, index);
+        var round = IsRoundHundred(digits);
+
+        // T-04.1 (compact form) Eight digits yyyymmdd right after a date cue are a date (R4); without one they are read by the rules below
+        if (digits.Length == 8 && digits[0] != '0' && cue.PreviousIs(CueGroup.Date, index) && TryOrder(digits[4..6], digits[6..], dayFirst: false, out var month, out var day))
+        {
+            return Date(cue, piece, "T-04.1", month, day, digits[..4], dayFirst: false);
+        }
+
+        // T-01.1 An identifier cue (a head word, a call cue, a street, a letter code): the identifier reading of T-02. Deviation: an
+        // aircraft model alone is no cue (the labels read "the 737" as a number)
+        if (IsIdentifierCue(cue, index))
+        {
+            return IdentifierReading(cue, index);
+        }
+
+        // T-01.2 A round hundred from 1100 to 9900 before a counted noun or a unit: "N hundred" (I-61)
+        if (round && counted)
+        {
+            return Spoken(piece, "I-61", "T-01.2", Verbalizers.Grouped(digits));
+        }
+
+        // T-01.3 A time cue and four digits that make a valid hour and minute: military time (I-26); a cue before needs a round hour
+        // with a leading zero (the labels read "at 2024" as a number)
+        if (IsMilitaryTimeCue(cue, index, digits))
+        {
+            return Reading.Say("I-26", "T-01.3", NormalizationKind.DateTime, piece.Start, piece.Length, NumericReadings.MilitaryTime(digits));
+        }
+
+        // T-01.4 A year cue: a year (I-62); a counted noun, unit or magnitude word right after cancels it
+        if (IsYearCue(cue, index, digits, counted))
+        {
+            return Spoken(piece, "I-62", "T-01.4", Verbalizers.Year(digits));
+        }
+
+        // T-01.5 A quantity word before, or a counted noun, unit, percent or magnitude word after: a number (I-59)
+        if (counted || cue.PreviousIs(CueGroup.Quantity, index))
+        {
+            return Spoken(piece, "I-59", "T-01.5", NumericReadings.Value(digits));
+        }
+
+        // T-01.6 No other cue: a round hundred from 1100 to 9900 is "N hundred" (I-61, R32); any other number of up to 15 digits with no
+        // leading zero is a cardinal (I-59, R16). Deviation: IDEAS writes 3 to 5 digits, the labels read 6 to 15 digits as a cardinal too
+        if (round)
+        {
+            return Spoken(piece, "I-61", "T-01.6", Verbalizers.Grouped(digits));
+        }
+
+        if (digits.Length <= NumberVerbalizer.MaxCardinalDigits && digits[0] != '0')
+        {
+            return Spoken(piece, "I-59", "T-01.6", Verbalizers.Cardinal(digits));
+        }
+
+        // T-01.default Digit by digit: a leading zero or more than 15 digits (I-60)
+        return Spoken(piece, "I-60", "T-01.default", TechnicalReadings.SpellDigits(digits));
     }
 
     /// <summary>
-    ///     T-02 Identifier reading of 3 or more digits (I-60, I-61): digit by digit, a digit and a pair, N hundred, pairs.
+    ///     T-02 Identifier reading of 3 or more digits (I-60, I-61): after a letter code digit by digit, a digit and a pair, N hundred or N thousand, pairs, digit by digit.
     /// </summary>
-    /// <param name="cue">The context of the pass.</param>
-    /// <param name="index">The index of the digit piece an identifier cue decided.</param>
-    /// <returns>The reading.</returns>
-    private static Reading IdentifierDigits(CueContext cue, int index)
+    /// <param name="digits">Three or more ASCII digits.</param>
+    /// <param name="afterLetterCode">Whether a letter code directly precedes the digits (<c>SCP-2000</c>); only the hyphenated pieces know, so no rule of T-01 to T-04 passes true.</param>
+    /// <returns>The words, and the rule that decided (T-02.1 to T-02.4 or <c>T-02.default</c>).</returns>
+    internal static (string Words, string Rule) IdentifierDigits(ReadOnlySpan<char> digits, bool afterLetterCode)
     {
-        // T-02.1 to T-02.5 are written in the next stage; the readings they call are Verbalizers.Digits, Grouped and FourDigitIdentifier
-        return Default(cue, index, "T-02.default");
+        // T-02.1 After a letter code and 4 or more digits: digit by digit (I-60)
+        if (afterLetterCode && digits.Length >= 4)
+        {
+            return (TechnicalReadings.SpellDigits(digits), "T-02.1");
+        }
+
+        // T-02.2 Exactly 3 digits, not a round hundred: a digit and a pair; a round hundred is its cardinal (I-61). A leading zero reads digit by digit (T-02.default)
+        if (digits.Length == 3 && digits[0] != '0')
+        {
+            return (Verbalizers.Grouped(digits), "T-02.2");
+        }
+
+        // T-02.3 Exactly 4 digits that are a round hundred "N hundred" or an exact thousand "N thousand" (I-61)
+        if (digits.Length == 4 && digits[0] != '0' && digits[2..].SequenceEqual("00"))
+        {
+            return (Verbalizers.Grouped(digits), "T-02.3");
+        }
+
+        // T-02.4 Exactly 4 digits: pairs when neither starts with 0 and they say no more syllables than the digits (I-61); otherwise digit by digit
+        if (digits.Length == 4)
+        {
+            var spoken = Verbalizers.FourDigitIdentifier(digits);
+            return (spoken, spoken == Verbalizers.Digits(digits) ? "T-02.default" : "T-02.4");
+        }
+
+        // T-02.default Digit by digit with the zero rule (I-60)
+        return (TechnicalReadings.SpellDigits(digits), "T-02.default");
     }
 
     /// <summary>
@@ -215,17 +300,85 @@ internal static class DecisionTable
     /// <returns>The reading.</returns>
     private static Reading Dotted(CueContext cue, int index)
     {
-        // T-03.1 to T-03.5 (version cue, section, hash, phone shape, clock time) are written in the next stage
-
-        // T-03.6 Three groups with a 4-digit year last, or three zero-padded 2-digit groups: the date test T-00 (a year-first
-        // dotted shape is a version, so it is not date-shaped)
-        if (IsDateShaped(cue, index))
+        var piece = cue[index];
+        if (piece.PrefixLength > 1)
         {
-            return NumericDate(cue, index);
+            return Default(cue, index, "T-03.default");
         }
 
-        // T-03.7 to T-03.10 (IP address, euro thousands, two groups, version default) are written in the next stage
-        return Default(cue, index, "T-03.default");
+        var prefix = piece.PrefixLength == 1 ? cue.Text[piece.Start] : '\0';
+        var groups = cue.SpanOf(index)[piece.PrefixLength..].ToString().Split('.');
+        var previous = cue.Previous(index);
+        var sign = SignWord(prefix);
+        var versionPrefix = prefix is 'v' or 'V';
+
+        // T-03.1 A version cue before (a leading v, a version word, a product name on L-18): a version, even if the shape is a date or an address (I-19)
+        if (versionPrefix || cue.PreviousIs(CueGroup.Version, index) || IsProductBefore(cue, previous))
+        {
+            return Spoken(piece, "I-19", "T-03.1", (versionPrefix ? "version " : string.Empty) + TechnicalReadings.Version(groups, " point "));
+        }
+
+        // T-03.2 Sec., Section, a section sign or a citation (a letter code before two groups): a section number read with "point" (I-39)
+        if (cue.PreviousIs(CueGroup.Section, index) || (groups.Length == 2 && IsLetterCode(cue, previous)))
+        {
+            return Spoken(piece, "I-39", "T-03.2", sign + TechnicalReadings.Version(groups, " point "));
+        }
+
+        // T-03.3 A # before: an identifier with "dot" between the groups (I-22)
+        if (previous >= 0 && cue.Word(previous) == "#")
+        {
+            return Spoken(piece, "I-22", "T-03.3", sign + TechnicalReadings.Version(groups, " dot "));
+        }
+
+        // T-03.4 A phone shape (T-04.3), two groups only after a call cue: a phone number (I-21)
+        if ((groups.Length >= 3 || cue.PreviousIs(CueGroup.Phone, index)) && TechnicalReadings.IsPhoneShape(groups, prefix))
+        {
+            return Spoken(piece, "I-21", "T-03.4", TechnicalReadings.Phone(groups, prefix == '+', cue.Data));
+        }
+
+        // T-03.5 h.mm before a meridiem, or after at: a clock time (I-26)
+        if (IsClockTime(cue, index, groups, prefix))
+        {
+            return Reading.Say("I-26", "T-03.5", NormalizationKind.DateTime, piece.Start, piece.Length, NumericReadings.ClockTime(groups[0], groups[1]));
+        }
+
+        // T-03.6 Three groups: a date by the test T-00 (day first, then month first; no valid order says "dot"), a number with thousands
+        // separators before a counted noun (the form of T-03.8), any other a version, a year-first shape included (I-19)
+        if (groups.Length == 3)
+        {
+            return DottedTriple(cue, index, groups, sign);
+        }
+
+        // T-03.7 Four groups: an IP address with "dot"; an octet above 255 is read the same way (I-20)
+        if (groups.Length == 4)
+        {
+            return Spoken(piece, "I-20", "T-03.7", sign + TechnicalReadings.IpAddress(groups));
+        }
+
+        // T-03.8 A euro sign before and groups of exactly three digits after the first: a number with thousands separators (I-43)
+        if (IsThousandsGroups(groups) && previous >= 0 && cue.Word(previous) == "\u20AC")
+        {
+            return Spoken(piece, "I-43", "T-03.8", Verbalizers.Cardinal(string.Concat(groups)));
+        }
+
+        // T-03.9 Two groups: a version before "or later"; a batting average with a batting cue; otherwise a decimal (I-64)
+        if (groups.Length == 2 && IsLaterAfter(cue, index))
+        {
+            return Spoken(piece, "I-19", "T-03.9", TechnicalReadings.Version(groups, " point "));
+        }
+
+        if (groups.Length == 2 && groups[0].Length == 0 && groups[1].Length == 3 && (cue.PreviousIs(CueGroup.Batting, index) || cue.NextIs(CueGroup.Batting, index)))
+        {
+            return Spoken(piece, "I-64", "T-03.9", Verbalizers.BattingAverage(groups[1]));
+        }
+
+        if (groups.Length == 2)
+        {
+            return Spoken(piece, "I-64", "T-03.9", sign + NumericReadings.Decimal(groups[0], groups[1]));
+        }
+
+        // T-03.default Five or more groups: a version (I-19)
+        return Spoken(piece, "I-19", "T-03.default", sign + TechnicalReadings.Version(groups, " point "));
     }
 
     /// <summary>
@@ -236,15 +389,123 @@ internal static class DecisionTable
     /// <returns>The reading.</returns>
     private static Reading Dashed(CueContext cue, int index)
     {
-        // T-04.1 Three groups that pass the date test T-00 (yyyy-mm-dd, mm-dd-yyyy, dd-mm-yyyy): a date; no valid order says
-        // "dash" between the groups
-        if (IsDateShaped(cue, index))
+        var piece = cue[index];
+        if (piece.PrefixLength > 1 || (piece.PrefixLength == 1 && cue.Text[piece.Start] is not ('-' or '+')))
         {
-            return NumericDate(cue, index);
+            return Default(cue, index, "T-04.default");
         }
 
-        // T-04.2 to T-04.10 are written in the next stage
-        return Default(cue, index, "T-04.default");
+        var prefix = piece.PrefixLength == 1 ? cue.Text[piece.Start] : '\0';
+        var groups = cue.SpanOf(index)[piece.PrefixLength..].ToString().Split(DashSeparators);
+        var shape = TechnicalReadings.ShapeOf(groups);
+        var date = IsDateShaped(cue, index) ? NumericDate(cue, index) : default;
+        var contiguous = cue.PreviousIs(CueGroup.Contiguous, index);
+
+        // T-04.1 Three groups that pass the date test T-00 (yyyy-mm-dd, mm-dd-yyyy, dd-mm-yyyy): a date (I-25). Deviation: a shape with no
+        // valid order falls through to the phone, SSN and identifier rules instead of saying "dash"; only the default says it
+        if (date.Changes && date.RuleId != "T-00.5")
+        {
+            return date;
+        }
+
+        // T-04.2 A # or a singular identifier head before: an identifier with "dash" (I-22); a plural set noun before (pages) is a range
+        if (prefix == '\0' && !contiguous && cue.PreviousIs(CueGroup.Identifier, index))
+        {
+            return Spoken(piece, "I-22", "T-04.2", TechnicalReadings.DashedGroups(groups));
+        }
+
+        // T-04.3 A listed service code, idiom or aircraft form (1-800, 10-4, 737-800), or a phone shape (3-4, 3-3-4, 1-3-3-4, +cc): a phone number (I-21)
+        if (prefix == '\0' && cue.Data.TryGetIdiom(string.Join('-', groups), out var idiom))
+        {
+            return Spoken(piece, "I-21", "T-04.3", idiom.Spoken);
+        }
+
+        if (TechnicalReadings.IsPhoneShape(groups, prefix))
+        {
+            return Spoken(piece, "I-21", "T-04.3", TechnicalReadings.Phone(groups, prefix == '+', cue.Data));
+        }
+
+        // T-04.4 SSN 3-2-4, card 4-4-4-4 and ISBN groups: pauses and no dash; a ZIP+4 (5 digits, dash, 4): the zero rule and "dash" (I-22)
+        if (prefix == '\0' && (shape is "324" or "4444" || TechnicalReadings.IsIsbn(groups)))
+        {
+            return Spoken(piece, "I-22", "T-04.4", TechnicalReadings.PausedGroups(groups));
+        }
+
+        if (prefix == '\0' && shape == "54")
+        {
+            return Spoken(piece, "I-22", "T-04.4", TechnicalReadings.SpellDigits(groups[0]) + " dash " + TechnicalReadings.SpellDigits(groups[1]));
+        }
+
+        // T-04.5 Three or more single digits joined by dashes (1-2-3-4): a list (I-34)
+        if (prefix == '\0' && groups.Length >= 3 && Array.TrueForAll(groups, group => group.Length == 1))
+        {
+            return Spoken(piece, "I-34", "T-04.5", NumericReadings.NumberList(groups));
+        }
+
+        // T-04.6 to T-04.9 Two groups: score, range, minus or an endpoint range
+        if (groups.Length == 2)
+        {
+            var pair = DashedPair(cue, index, groups, SignWord(prefix), contiguous);
+            if (pair.Changes)
+            {
+                return pair;
+            }
+        }
+
+        // T-04.default Any other pair or group count: "dash" between the groups (I-22); a date-shaped group with no valid order keeps its year readings (T-00.5)
+        if (date.Changes && IsDateLiteralShape(groups))
+        {
+            return date;
+        }
+
+        return Spoken(piece, "I-22", "T-04.default", SignWord(prefix) + TechnicalReadings.DashedGroups(groups));
+    }
+
+    /// <summary>
+    ///     T-04.6 to T-04.9 for two dashed groups: a score, a range after a range cue, "minus" after a calculation verb, a range by its endpoints.
+    /// </summary>
+    /// <param name="cue">The context of the pass.</param>
+    /// <param name="index">The index of the piece.</param>
+    /// <param name="groups">The two digit groups.</param>
+    /// <param name="sign">The sign word of a leading minus, or empty.</param>
+    /// <param name="contiguous">Whether a contiguous-set noun (pages) stands before the piece.</param>
+    /// <returns>The reading, or one that changes nothing when none of the four rules matches.</returns>
+    private static Reading DashedPair(CueContext cue, int index, string[] groups, string sign, bool contiguous)
+    {
+        var piece = cue[index];
+        var (left, right) = (groups[0], groups[1]);
+
+        // T-04.6 A score cue before or after: a score "to", a record or a tie too (I-36, R42)
+        if (cue.PreviousIs(CueGroup.Score, index) || cue.NextIs(CueGroup.Score, index))
+        {
+            return Spoken(piece, "I-36", "T-04.6", sign + NumericReadings.NumberPair(left, right, "to", contiguous: false));
+        }
+
+        // T-04.7 A month before: the days of the month, ordinals joined by "to"; a plural noun or "between" before, or a counted noun,
+        // unit or meridiem after: a range, "through" for a contiguous set, "and" after between (I-34, Q12, R13)
+        if (IsMonthBefore(cue, index) && left.Length <= 2 && right.Length <= 2)
+        {
+            return Spoken(piece, "I-34", "T-04.7", Verbalizers.Ordinal(left) + " to " + Verbalizers.Ordinal(right));
+        }
+
+        if (contiguous || cue.PreviousIs(CueGroup.Range, index) || IsCountedAfter(cue, index) || MeridiemAfter(cue, index))
+        {
+            return Spoken(piece, "I-34", "T-04.7", sign + NumericReadings.NumberPair(left, right, RangeConnector(cue, index, contiguous), contiguous));
+        }
+
+        // T-04.8 A calculation verb before: "minus" (I-44)
+        if (cue.PreviousIs(CueGroup.Calculation, index))
+        {
+            return Spoken(piece, "I-44", "T-04.8", NumericReadings.NumberPair(left, right, "minus", contiguous: false));
+        }
+
+        // T-04.9 No cue: a range "to" when the endpoints allow it, a descending pair (9-5) and a shorthand year end (1995-97) included (I-34, R35)
+        if (NumericReadings.IsRange(left, right))
+        {
+            return Spoken(piece, "I-34", "T-04.9", sign + NumericReadings.NumberPair(left, right, "to", contiguous: false));
+        }
+
+        return Reading.Leave("I-22", "T-04.default");
     }
 
     /// <summary>
@@ -645,4 +906,446 @@ internal static class DecisionTable
 
         return digits.Length == 4 ? Verbalizers.Year(digits) : Verbalizers.Cardinal(digits);
     }
+
+    /// <summary>
+    ///     Creates a reading of one piece that is a number.
+    /// </summary>
+    /// <param name="piece">The piece the reading covers.</param>
+    /// <param name="ideaId">The idea that produces the words.</param>
+    /// <param name="ruleId">The rule that decided.</param>
+    /// <param name="words">The spoken words.</param>
+    /// <returns>The reading with one span over the piece.</returns>
+    private static Reading Spoken(Piece piece, string ideaId, string ruleId, string words) =>
+        Reading.Say(ideaId, ruleId, NormalizationKind.Number, piece.Start, piece.Length, words);
+
+    /// <summary>
+    ///     Reads a piece of three dotted groups: thousands separators before a counted noun, a date by the test T-00, or a version (T-03.6).
+    /// </summary>
+    /// <param name="cue">The context of the pass.</param>
+    /// <param name="index">The index of the piece.</param>
+    /// <param name="groups">The three digit groups.</param>
+    /// <param name="sign">The sign word of a leading sign, or empty.</param>
+    /// <returns>The reading.</returns>
+    private static Reading DottedTriple(CueContext cue, int index, string[] groups, string sign)
+    {
+        var piece = cue[index];
+        if (IsThousandsGroups(groups) && IsCountedAfter(cue, index))
+        {
+            return Spoken(piece, "I-43", "T-03.8", Verbalizers.Cardinal(string.Concat(groups)));
+        }
+
+        // A date shape with no readable date (a year group that starts with 0) is read as numbers by T-00.4, so it falls through to a version
+        var date = IsDateShaped(cue, index) ? NumericDate(cue, index) : default;
+        return date.Changes ? date : Spoken(piece, "I-19", "T-03.6", sign + TechnicalReadings.Version(groups, " point "));
+    }
+
+    /// <summary>
+    ///     Gets the word of a sign glued before a number.
+    /// </summary>
+    /// <param name="prefix">The sign, or <c>'\0'</c>.</param>
+    /// <returns><c>minus </c> or <c>plus </c> with its space, otherwise empty.</returns>
+    private static string SignWord(char prefix) => prefix switch
+    {
+        '-' => "minus ",
+        '+' => "plus ",
+        _ => string.Empty,
+    };
+
+    /// <summary>
+    ///     Tells whether a piece directly before is a product name that is a version cue (<c>Python</c>, <c>iOS</c>).
+    /// </summary>
+    /// <param name="cue">The context of the pass.</param>
+    /// <param name="neighbor">The index of the piece before; negative for none.</param>
+    /// <returns><see langword="true"/> for a name listed as a product.</returns>
+    private static bool IsProductBefore(CueContext cue, int neighbor) =>
+        neighbor >= 0 && cue.Data.TryGetNameToken(cue.Word(neighbor), out var token) && token.Kind == NameTokenKind.Product;
+
+    /// <summary>
+    ///     Tells whether dotted groups are one to three digits followed by groups of exactly three (<c>1.234.567</c>), the shape of thousands separators.
+    /// </summary>
+    /// <param name="groups">The digit groups.</param>
+    /// <returns><see langword="true"/> for two to five such groups.</returns>
+    private static bool IsThousandsGroups(string[] groups) =>
+        groups.Length is >= 2 and <= 5 && groups[0].Length is >= 1 and <= 3 && groups.Skip(1).All(group => group.Length == 3);
+
+    /// <summary>
+    ///     Tells whether a version cue follows a number, directly (<c>1.2 or later</c> through a joining word).
+    /// </summary>
+    /// <param name="cue">The context of the pass.</param>
+    /// <param name="index">The index of the piece.</param>
+    /// <returns><see langword="true"/> for <c>later</c> or <c>or later</c> after the piece.</returns>
+    private static bool IsLaterAfter(CueContext cue, int index)
+    {
+        var next = cue.Next(index);
+        return cue.NextIs(CueGroup.Version, index) || (next >= 0 && cue.IsCue(CueGroup.FunctionWord, next, CuePosition.Either) && cue.NextIs(CueGroup.Version, next));
+    }
+
+    /// <summary>
+    ///     Tells whether two dotted groups are a clock time <c>h.mm</c>: a meridiem after, or a time cue before with an hour from 1 to 12 that no counted noun follows.
+    /// </summary>
+    /// <param name="cue">The context of the pass.</param>
+    /// <param name="index">The index of the piece.</param>
+    /// <param name="groups">The digit groups.</param>
+    /// <param name="prefix">The sign glued before the first group, or <c>'\0'</c>.</param>
+    /// <returns><see langword="true"/> for a clock time.</returns>
+    private static bool IsClockTime(CueContext cue, int index, string[] groups, char prefix)
+    {
+        if (groups.Length != 2 || prefix != '\0' || groups[0].Length is not (1 or 2) || groups[1].Length != 2 || groups[1][0] > '5')
+        {
+            return false;
+        }
+
+        var hour = int.Parse(groups[0], NumberStyles.None, CultureInfo.InvariantCulture);
+        return hour <= 24 && (MeridiemAfter(cue, index) || (cue.PreviousIs(CueGroup.Time, index) && hour is >= 1 and <= 12 && !IsCountedAfter(cue, index)));
+    }
+
+    /// <summary>
+    ///     Tells whether a meridiem follows a piece: <c>pm</c>, <c>p.m.</c> or a letter A or P, a period and M (<c>P. M.</c>).
+    /// </summary>
+    /// <param name="cue">The context of the pass.</param>
+    /// <param name="index">The index of the piece.</param>
+    /// <returns><see langword="true"/> for a listed meridiem or the spaced form.</returns>
+    private static bool MeridiemAfter(CueContext cue, int index)
+    {
+        var next = cue.Next(index);
+        if (next < 0)
+        {
+            return false;
+        }
+
+        var word = cue.Word(next);
+        if (cue.Data.TryGetZone(word, out var zone) && zone.Kind == ZoneKind.Meridiem)
+        {
+            return true;
+        }
+
+        return word.Length == 1 && (char.ToLowerInvariant(word[0]) is 'a' or 'p') && next + 2 < cue.Count
+            && cue.Text[cue[next + 1].Start] == '.' && cue.Word(next + 2).Equals("m", StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
+    ///     Gets the word between the two numbers of a range.
+    /// </summary>
+    /// <param name="cue">The context of the pass.</param>
+    /// <param name="index">The index of the piece.</param>
+    /// <param name="contiguous">Whether a contiguous-set noun stands before the piece.</param>
+    /// <returns><c>through</c> for a contiguous set, <c>and</c> after <c>between</c>, otherwise <c>to</c>.</returns>
+    private static string RangeConnector(CueContext cue, int index, bool contiguous)
+    {
+        if (contiguous)
+        {
+            return "through";
+        }
+
+        var previous = cue.Previous(index);
+        return previous >= 0 && cue.Word(previous).Equals("between", StringComparison.OrdinalIgnoreCase) ? "and" : "to";
+    }
+
+    /// <summary>
+    ///     Tells whether a month name stands directly before a piece, a period of an abbreviation looked through (<c>Jan. 1-3</c>).
+    /// </summary>
+    /// <param name="cue">The context of the pass.</param>
+    /// <param name="index">The index of the piece.</param>
+    /// <returns><see langword="true"/> for a month before the piece.</returns>
+    private static bool IsMonthBefore(CueContext cue, int index) => IsMonth(cue, SkipBefore(cue, index, 1));
+
+    /// <summary>
+    ///     Tells whether three dashed groups look like a date: two groups of at most two digits and the others of two or four.
+    /// </summary>
+    /// <param name="groups">The three digit groups.</param>
+    /// <returns><see langword="true"/> for the shapes <c>2024-13-01</c> and <c>13-13-2024</c>, not for a phone or SSN shape.</returns>
+    private static bool IsDateLiteralShape(string[] groups) =>
+        groups.Length == 3 && groups[1].Length <= 2 && groups[0].Length is <= 2 or 4 && groups[2].Length is <= 2 or 4;
+
+    /// <summary>
+    ///     Tells whether a piece of digits is counted: a counted noun, magnitude word, unit, currency or percent follows it.
+    /// </summary>
+    /// <param name="cue">The context of the pass.</param>
+    /// <param name="index">The index of the piece.</param>
+    /// <returns><see langword="true"/> when the word after the piece makes it a quantity.</returns>
+    private static bool IsCountedAfter(CueContext cue, int index)
+    {
+        var next = cue.Next(index);
+        if (next < 0 || cue[next].Shape == PieceShape.Punct)
+        {
+            return false;
+        }
+
+        var word = cue.Word(next);
+        return cue.NextIs(CueGroup.CountedNoun, index) || cue.NextIs(CueGroup.Magnitude, index) || cue.Data.TryGetUnit(word, out _) || cue.Data.TryGetCurrency(word, out _);
+    }
+
+    /// <summary>
+    ///     Tells whether four digits are a round hundred from 1100 to 9900: not a thousand, not starting with 0.
+    /// </summary>
+    /// <param name="digits">The digits.</param>
+    /// <returns><see langword="true"/> for <c>1500</c>, not for <c>2000</c> or <c>0100</c>.</returns>
+    private static bool IsRoundHundred(ReadOnlySpan<char> digits) =>
+        digits.Length == 4 && digits[0] != '0' && digits[1] != '0' && digits[2..].SequenceEqual("00");
+
+    /// <summary>
+    ///     Reads a bare digit group an identifier cue decided (T-01.1): a listed service code after a call cue as listed, otherwise by T-02.
+    /// </summary>
+    /// <param name="cue">The context of the pass.</param>
+    /// <param name="index">The index of the digit piece.</param>
+    /// <returns>The reading.</returns>
+    private static Reading IdentifierReading(CueContext cue, int index)
+    {
+        var piece = cue[index];
+        if (cue.PreviousIs(CueGroup.Phone, index) && cue.Data.TryGetIdiom(cue.Word(index), out var service) && service.Kind == IdiomKind.Service)
+        {
+            return Spoken(piece, "I-09", "T-01.1", service.Spoken);
+        }
+
+        var (words, rule) = IdentifierDigits(cue.SpanOf(index), afterLetterCode: false);
+        var idea = rule is "T-02.1" or "T-02.default" ? "I-60" : "I-61";
+        return Spoken(piece, idea, rule, words);
+    }
+
+    /// <summary>
+    ///     Tells whether a cue makes a bare digit group an identifier: a head word, a call cue, a street, a letter code or such a word after a copula.
+    /// </summary>
+    /// <param name="cue">The context of the pass.</param>
+    /// <param name="index">The index of the digit piece.</param>
+    /// <returns><see langword="true"/> for an identifier cue.</returns>
+    private static bool IsIdentifierCue(CueContext cue, int index)
+    {
+        var previous = cue.Previous(index);
+        return cue.PreviousIs(CueGroup.Identifier, index) || cue.PreviousIs(CueGroup.Phone, index) || IsStreetNumber(cue, index)
+            || IsStreetWord(cue, previous) || IsLetterCode(cue, previous) || IsCopulaCue(cue, index, CueGroup.Identifier);
+    }
+
+    /// <summary>
+    ///     Tells whether a street type follows a number, directly or after one or two capitalized name words (<c>110 Broad St.</c>).
+    /// </summary>
+    /// <param name="cue">The context of the pass.</param>
+    /// <param name="index">The index of the number.</param>
+    /// <returns><see langword="true"/> for a street number.</returns>
+    private static bool IsStreetNumber(CueContext cue, int index)
+    {
+        var first = cue.Next(index);
+        var second = first >= 0 && IsCapitalized(cue, first) ? cue.Next(first) : -1;
+        return IsStreetWord(cue, first)
+            || (second >= 0 && (IsStreetWord(cue, second) || (IsCapitalized(cue, second) && IsStreetWord(cue, cue.Next(second)))));
+    }
+
+    /// <summary>
+    ///     Tells whether a piece is a street type (<c>St</c>, <c>Ave</c>).
+    /// </summary>
+    /// <param name="cue">The context of the pass.</param>
+    /// <param name="neighbor">The index of the piece; negative for none.</param>
+    /// <returns><see langword="true"/> for a word listed as a street type.</returns>
+    private static bool IsStreetWord(CueContext cue, int neighbor) =>
+        neighbor >= 0 && cue[neighbor].Shape == PieceShape.Word && cue.Data.GetPlaces(cue.Word(neighbor)).Any(place => place.Kind == PlaceKind.Street);
+
+    /// <summary>
+    ///     Tells whether a piece is a word that starts with a capital letter.
+    /// </summary>
+    /// <param name="cue">The context of the pass.</param>
+    /// <param name="neighbor">The index of the piece.</param>
+    /// <returns><see langword="true"/> for a capitalized word.</returns>
+    private static bool IsCapitalized(CueContext cue, int neighbor) => cue[neighbor].Shape == PieceShape.Word && char.IsUpper(cue.Text[cue[neighbor].Start]);
+
+    /// <summary>
+    ///     Tells whether a piece is a letter code (<c>NGC</c>, <c>GTX</c>, <c>HD</c>): two or more capitals that are no ordinary word or month.
+    /// </summary>
+    /// <param name="cue">The context of the pass.</param>
+    /// <param name="neighbor">The index of the piece; negative for none.</param>
+    /// <returns><see langword="true"/> for a letter code.</returns>
+    private static bool IsLetterCode(CueContext cue, int neighbor) =>
+        neighbor >= 0
+        && (cue[neighbor].Shape is PieceShape.Capitals or PieceShape.Roman)
+        && cue[neighbor].Length >= 2
+        && !IsMonth(cue, neighbor)
+        && !Array.Exists(WordCueGroups, group => cue.IsCue(group, neighbor, CuePosition.Before));
+
+    /// <summary>
+    ///     Tells whether a cue group has a word before a copula that stands before the piece (<c>The code is 2134</c>).
+    /// </summary>
+    /// <param name="cue">The context of the pass.</param>
+    /// <param name="index">The index of the digit piece.</param>
+    /// <param name="group">The cue group.</param>
+    /// <returns><see langword="true"/> for a cue word, a verb of the auxiliary list, then the piece.</returns>
+    private static bool IsCopulaCue(CueContext cue, int index, CueGroup group)
+    {
+        var verb = cue.Previous(index);
+        return verb >= 0 && cue.IsCue(CueGroup.Auxiliary, verb, CuePosition.Either) && cue.PreviousIs(group, verb);
+    }
+
+    /// <summary>
+    ///     Tells whether four digits are a military time by their cue: a time word after (not after a duration or quantity word), or a time word before and a round hour with a leading zero.
+    /// </summary>
+    /// <param name="cue">The context of the pass.</param>
+    /// <param name="index">The index of the digit piece.</param>
+    /// <param name="digits">The digits.</param>
+    /// <returns><see langword="true"/> for a military time.</returns>
+    private static bool IsMilitaryTimeCue(CueContext cue, int index, ReadOnlySpan<char> digits) =>
+        NumericReadings.IsMilitaryTime(digits)
+        && ((cue.NextIs(CueGroup.Time, index) && !cue.PreviousIs(CueGroup.Duration, index) && !cue.PreviousIs(CueGroup.Quantity, index))
+            || (cue.PreviousIs(CueGroup.Time, index) && digits[0] == '0' && digits[2..].SequenceEqual("00")));
+
+    /// <summary>
+    ///     Tells whether a year cue makes a bare digit group a year (T-01.4): three digits only with an era word after, four digits by any year cue.
+    /// </summary>
+    /// <param name="cue">The context of the pass.</param>
+    /// <param name="index">The index of the digit piece.</param>
+    /// <param name="digits">The digits.</param>
+    /// <param name="counted">Whether a counted noun, unit or magnitude word follows, which cancels the cue unless the number dates the noun (<c>1995 dollars</c>).</param>
+    /// <returns><see langword="true"/> for a year.</returns>
+    private static bool IsYearCue(CueContext cue, int index, ReadOnlySpan<char> digits, bool counted)
+    {
+        if (digits[0] == '0' || digits.Length > 4 || IsValueContext(cue, index) || (counted && !cue.NextIs(CueGroup.DatedNoun, index)))
+        {
+            return false;
+        }
+
+        return digits.Length == 3 ? cue.NextIs(CueGroup.Year, index) : HasYearCue(cue, index);
+    }
+
+    /// <summary>
+    ///     Tells whether any year cue stands around a four-digit number: a year word, a date, an event, a year list, a title or comma before, a label.
+    /// </summary>
+    /// <param name="cue">The context of the pass.</param>
+    /// <param name="index">The index of the digit piece.</param>
+    /// <returns><see langword="true"/> for a year cue.</returns>
+    private static bool HasYearCue(CueContext cue, int index) =>
+        cue.PreviousIs(CueGroup.Year, index) || cue.NextIs(CueGroup.Year, index) || cue.PreviousIs(CueGroup.Determiner, index)
+        || IsDateContextBefore(cue, index) || IsEventYear(cue, index) || IsCopulaCue(cue, index, CueGroup.Year) || IsYearList(cue, index)
+        || IsTitleBefore(cue, index) || IsYearAfterComma(cue, index) || IsLabelBefore(cue, index)
+        || (cue.NextIs(CueGroup.Auxiliary, index) && cue.StartsSentence(index));
+
+    /// <summary>
+    ///     Tells whether a number is a value although a year cue stands before it: a quantity noun and "of" (<c>population of 1812</c>) or a joining word after a number that is no year (<c>1 to 1999</c>).
+    /// </summary>
+    /// <param name="cue">The context of the pass.</param>
+    /// <param name="index">The index of the digit piece.</param>
+    /// <returns><see langword="true"/> for a value context.</returns>
+    private static bool IsValueContext(CueContext cue, int index)
+    {
+        var joiner = cue.Previous(index);
+        var earlier = cue.Previous(joiner);
+        if (joiner < 0 || earlier < 0 || !cue.IsCue(CueGroup.FunctionWord, joiner, CuePosition.Either))
+        {
+            return false;
+        }
+
+        var ofQuantity = cue.Word(joiner).Equals("of", StringComparison.OrdinalIgnoreCase) && cue.IsCue(CueGroup.Quantity, earlier, CuePosition.Before);
+        return ofQuantity || (cue[earlier].Shape is PieceShape.Digits or PieceShape.Number && cue[earlier].Length != 4);
+    }
+
+    /// <summary>
+    ///     Tells whether a month, or a day after a month, stands before a piece, commas and periods looked through (<c>Dec 25, 2024</c>, <c>Mar. 2024</c>).
+    /// </summary>
+    /// <param name="cue">The context of the pass.</param>
+    /// <param name="index">The index of the piece.</param>
+    /// <returns><see langword="true"/> for a date context.</returns>
+    private static bool IsDateContextBefore(CueContext cue, int index)
+    {
+        var before = SkipBefore(cue, index, 2);
+        if (before < 0)
+        {
+            return false;
+        }
+
+        var isDay = cue[before].Shape == PieceShape.Ordinal || (cue[before].Shape == PieceShape.Digits && cue[before].Length <= 2);
+        return IsMonth(cue, before) || (isDay && IsMonth(cue, SkipBefore(cue, before, 1)));
+    }
+
+    /// <summary>
+    ///     Gets the piece before an index, looking through up to a number of comma and period pieces.
+    /// </summary>
+    /// <param name="cue">The context of the pass.</param>
+    /// <param name="index">The index of the piece.</param>
+    /// <param name="hops">The most punctuation pieces to look through.</param>
+    /// <returns>The index of the piece, or -1 when the text starts.</returns>
+    private static int SkipBefore(CueContext cue, int index, int hops)
+    {
+        var before = index - 1;
+        for (var hop = 0; hop < hops && before >= 0 && cue[before].Shape == PieceShape.Punct && (cue.Text[cue[before].Start] is ',' or '.'); hop++)
+        {
+            before--;
+        }
+
+        return before;
+    }
+
+    /// <summary>
+    ///     Tells whether a piece is a month name or abbreviation in any case.
+    /// </summary>
+    /// <param name="cue">The context of the pass.</param>
+    /// <param name="neighbor">The index of the piece; negative for none.</param>
+    /// <returns><see langword="true"/> for a month.</returns>
+    private static bool IsMonth(CueContext cue, int neighbor) =>
+        neighbor >= 0 && cue.Data.TryGetCalendar(cue.Word(neighbor), out var entry) && entry.Kind == CalendarKind.Month;
+
+    /// <summary>
+    ///     Tells whether an approximator before a number follows an event word (<c>built about 1999</c>, <c>fell around 1066</c>).
+    /// </summary>
+    /// <param name="cue">The context of the pass.</param>
+    /// <param name="index">The index of the digit piece.</param>
+    /// <returns><see langword="true"/> for an approximate date of an event.</returns>
+    private static bool IsEventYear(CueContext cue, int index)
+    {
+        var approximator = cue.Previous(index);
+        if (!cue.IsCue(CueGroup.Approximator, approximator, CuePosition.Before))
+        {
+            return false;
+        }
+
+        var second = cue.Previous(approximator);
+        return cue.IsCue(CueGroup.Event, second, CuePosition.Before) || cue.IsCue(CueGroup.Event, cue.Previous(second), CuePosition.Before);
+    }
+
+    /// <summary>
+    ///     Tells whether a joining word follows a year that a cue explains (<c>between 1984 and 1993</c>).
+    /// </summary>
+    /// <param name="cue">The context of the pass.</param>
+    /// <param name="index">The index of the digit piece.</param>
+    /// <returns><see langword="true"/> for the second year of a list.</returns>
+    private static bool IsYearList(CueContext cue, int index)
+    {
+        var joiner = cue.Previous(index);
+        var earlier = cue.Previous(joiner);
+        return joiner >= 0 && earlier >= 0 && cue.IsCue(CueGroup.FunctionWord, joiner, CuePosition.Either)
+            && cue[earlier].Shape == PieceShape.Digits && cue[earlier].Length == 4 && (cue.PreviousIs(CueGroup.Year, earlier) || IsDateContextBefore(cue, earlier));
+    }
+
+    /// <summary>
+    ///     Tells whether a capitalized word that starts no sentence stands before a number (<c>Windows Server 2022</c>, <c>Paris 2024</c>), the title of a work or event.
+    /// </summary>
+    /// <param name="cue">The context of the pass.</param>
+    /// <param name="index">The index of the digit piece.</param>
+    /// <returns><see langword="true"/> for a title before.</returns>
+    private static bool IsTitleBefore(CueContext cue, int index)
+    {
+        var previous = cue.Previous(index);
+        return previous >= 0 && IsCapitalized(cue, previous) && !cue.StartsSentence(previous);
+    }
+
+    /// <summary>
+    ///     Tells whether a comma stands before a number after a name, an abbreviation, a year or a year word (<c>Smith et al., 1996</c>, <c>Montana, 2023</c>).
+    /// </summary>
+    /// <param name="cue">The context of the pass.</param>
+    /// <param name="index">The index of the digit piece.</param>
+    /// <returns><see langword="true"/> for a title comma or a year list.</returns>
+    private static bool IsYearAfterComma(CueContext cue, int index)
+    {
+        if (index < 2 || cue[index - 1].Shape != PieceShape.Punct || cue.Text[cue[index - 1].Start] != ',')
+        {
+            return false;
+        }
+
+        var before = cue[index - 2];
+        var first = cue.Text[before.Start];
+        return char.IsUpper(first) || first == '.' || (before.Shape == PieceShape.Digits && before.Length == 4) || cue.IsCue(CueGroup.Year, index - 2, CuePosition.Before);
+    }
+
+    /// <summary>
+    ///     Tells whether a year word and a colon stand before a number (<c>Year: 2026</c>).
+    /// </summary>
+    /// <param name="cue">The context of the pass.</param>
+    /// <param name="index">The index of the digit piece.</param>
+    /// <returns><see langword="true"/> for a labeled year.</returns>
+    private static bool IsLabelBefore(CueContext cue, int index) =>
+        index >= 2 && cue[index - 1].Shape == PieceShape.Punct && cue.Text[cue[index - 1].Start] == ':' && cue.IsCue(CueGroup.Year, index - 2, CuePosition.Before);
 }

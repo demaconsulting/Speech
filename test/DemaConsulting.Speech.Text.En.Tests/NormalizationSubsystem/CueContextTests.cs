@@ -72,6 +72,21 @@ public sealed class CueContextTests
         Assert.False(comma.PreviousIs(CueGroup.Identifier, 2));
     }
 
+    /// <summary>Proves an abbreviation and its period directly before a piece count as one cue word (<c>Hwy. 101</c>, <c>Vol. 3</c>), while an ordinary word and a period still end the window.</summary>
+    [Fact]
+    public void CueContext_PreviousIs_AbbreviationAndPeriod_IsOneCueWord()
+    {
+        // Arrange
+        var highway = Create("Hwy. 101");
+        var volume = Create("see Vol. 3");
+        var sentence = Create("Eat. 101");
+
+        // Act / Assert
+        Assert.True(highway.PreviousIs(CueGroup.Identifier, 2));
+        Assert.True(volume.PreviousIs(CueGroup.Identifier, 3));
+        Assert.False(sentence.PreviousIs(CueGroup.Identifier, 2));
+    }
+
     /// <summary>Proves the window is bounded: a cue behind more than the window of brackets is not found, so a rule's cost never grows with the text.</summary>
     [Fact]
     public void CueContext_Previous_MoreSkippedPiecesThanTheWindow_FindsNothing()

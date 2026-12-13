@@ -421,6 +421,15 @@ internal enum CueGroup
 
     /// <summary>A finite verb after a measure that shows the measure is a subject (<c>took</c>, <c>costs</c>).</summary>
     MeasureVerb,
+
+    /// <summary>A plural noun before a dashed pair that names a contiguous set, spoken with "through" (<c>pages</c>, <c>pp.</c>, <c>grades</c>).</summary>
+    Contiguous,
+
+    /// <summary>A word before an approximator that makes the following four-digit number a year (<c>built</c>, <c>fell</c>, <c>happened</c>).</summary>
+    Event,
+
+    /// <summary>A word near a leading-point three-digit number that makes it a batting average (<c>hit</c>, <c>hitter</c>, <c>batting</c>).</summary>
+    Batting,
 }
 
 /// <summary>Where a cue word stands relative to the token it explains.</summary>

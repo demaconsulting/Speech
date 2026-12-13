@@ -127,12 +127,14 @@ internal sealed class CueContext
     internal int Next(int index) => Neighbor(index, 1);
 
     /// <summary>
-    ///     Tells whether the neighbor before a piece is a cue word of a group.
+    ///     Tells whether the neighbor before a piece is a cue word of a group; an abbreviation and its period directly before the
+    ///     piece (<c>No.</c>, <c>Vol.</c>, <c>c.</c>) count as one word.
     /// </summary>
     /// <param name="group">The cue group.</param>
     /// <param name="index">The index of the piece the cue explains.</param>
     /// <returns><see langword="true"/> when the word before is listed for the group as a cue before (or either side).</returns>
-    internal bool PreviousIs(CueGroup group, int index) => IsCue(group, Previous(index), CuePosition.Before);
+    internal bool PreviousIs(CueGroup group, int index) =>
+        IsCue(group, Previous(index), CuePosition.Before) || IsAbbreviationBefore(group, index);
 
     /// <summary>
     ///     Tells whether the neighbor after a piece is a cue word of a group.
@@ -151,6 +153,20 @@ internal sealed class CueContext
     /// <returns><see langword="true"/> when the piece is a word of the group (letters or a symbol such as <c>#</c>, matched in every case).</returns>
     internal bool IsCue(CueGroup group, int neighbor, CuePosition position) =>
         neighbor >= 0 && _pieces[neighbor].Shape != PieceShape.Punct && Data.IsCue(group, Word(neighbor), position);
+
+    /// <summary>
+    ///     Tells whether the word and period directly before a piece are a cue word of a group, with the period (<c>vol.</c>) or without it (<c>Hwy</c>).
+    /// </summary>
+    /// <param name="group">The cue group.</param>
+    /// <param name="index">The index of the piece the cue explains.</param>
+    /// <returns><see langword="true"/> for a word of letters, touching a period, that is a cue before the piece.</returns>
+    private bool IsAbbreviationBefore(CueGroup group, int index) =>
+        index >= 2
+        && _pieces[index - 1].Shape == PieceShape.Punct
+        && Text[_pieces[index - 1].Start] == '.'
+        && TouchesNext(index - 2)
+        && _pieces[index - 2].Shape == PieceShape.Word
+        && (IsCue(group, index - 2, CuePosition.Before) || Data.IsCue(group, Word(index - 2) + ".", CuePosition.Before));
 
     /// <summary>
     ///     Finds the neighbor of a piece in one direction.
