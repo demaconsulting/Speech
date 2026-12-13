@@ -1,0 +1,120 @@
+---
+# Software Unit Requirements for DecisionTable
+#
+# These requirements describe the design-level behavior of the DecisionTable unit, decomposing the parent SpeechTextEn
+# NormalizationSubsystem requirements. The unit is the single decision table of the English normalizer: it routes each
+# piece to the group of ordered rules for its shape, picks the first rule that matches and records the idea and rule
+# that produced the reading. It mirrors the specification in data/normalization-examples/IDEAS.md. Each requirement
+# states one observable behavior.
+#
+# Covered by
+# test/DemaConsulting.Speech.Text.En.Tests/NormalizationSubsystem/DecisionTableTests.cs,
+# test/DemaConsulting.Speech.Text.En.Tests/NormalizationSubsystem/NumericGroupsTests.cs,
+# test/DemaConsulting.Speech.Text.En.Tests/NormalizationSubsystem/WordGroupsTests.cs and
+# test/DemaConsulting.Speech.Text.En.Tests/NormalizationSubsystem/SpecConsistencyTests.cs.
+
+sections:
+  - title: SpeechTextEn Requirements
+    sections:
+      - title: NormalizationSubsystem Requirements
+        sections:
+          - title: DecisionTable Requirements
+            requirements:
+              - id: SpeechTextEn-Normalization-DecisionTable-OrderedRules
+                title: >-
+                  The DecisionTable unit shall route each piece by its shape, by the pieces next to it and by a
+                  glued prefix to exactly one group of ordered rules, in which the first matching rule decides and
+                  the last rule is the default that always applies, shall leave plain punctuation as written, and
+                  shall reject a null context.
+                justification: |
+                  A reading must not depend on which of several overlapping rules happened to run first, so the
+                  order of the rules is the precedence and every group ends in a default; otherwise a rare text
+                  could be left with no decision at all. A comma after a number is not a number, and a piece that
+                  nothing claims must pass through untouched so the sentence stays as the author wrote it. Some
+                  pieces (a day before a month, a times sign, a currency sign) are told only by their neighbors.
+                tests:
+                  - DecisionTable_GroupOf_PieceShape_IsRoutedToItsGroup
+                  - NumericGroups_GroupOf_NeighborDependentPiece_IsRoutedToItsGroup
+                  - DecisionTable_Decide_PlainPunctuation_LeavesTheTextAsWritten
+                  - DecisionTable_Decide_LongPrefix_LeavesTheTextAsWritten
+                  - DecisionTable_Decide_NullContext_ThrowsArgumentNullException
+
+              - id: SpeechTextEn-Normalization-DecisionTable-RuleIds
+                title: >-
+                  The DecisionTable unit shall record, in every reading, the idea id and the rule id that produced
+                  it and the number of pieces it covers, and the rule ids and idea ids written in the code shall be
+                  exactly those of the specification in IDEAS.md, every rule of the specification having a rule in
+                  the code.
+                justification: |
+                  A wrong reading can only be fixed if it can be traced to the rule that made it, and the rule
+                  has to be findable in the catalog that the maintainers edit. The code and the specification are
+                  edited separately, so a rule added to one and not the other would silently break that link; a
+                  test that compares the two sets makes the drift fail the build.
+                tests:
+                  - DecisionTable_Decide_BareDigitGroup_RecordsTheRuleAndTheIdea
+                  - DecisionTable_Decide_DottedGroups_RecordTheRuleAndTheIdea
+                  - NumericGroups_Decide_Reading_RecordsTheRuleTheIdeaAndThePiecesCovered
+                  - SpecConsistency_DecisionTable_EveryRuleOfIdeasExistsInTheCode
+                  - SpecConsistency_DecisionTable_EveryRuleIdOfTheCodeIsARuleOfIdeas
+                  - SpecConsistency_Ideas_EveryIdeaIdOfTheCodeAndTheCorpusIsAnIdeaOfIdeas
+
+              - id: SpeechTextEn-Normalization-DecisionTable-NumericGroups
+                title: >-
+                  The DecisionTable unit shall read digit groups, dotted, dashed, slashed and coloned numbers,
+                  times and exponents, letters after a number, month words, currency, percent, measures and
+                  ordinals (groups T-00 to T-08, T-13 and T-15) by the cues around them, so that the rows of the
+                  labeled corpus are spoken as labeled, and shall report the pieces a reading covers.
+                justification: |
+                  The same digits are an identifier, a year, a quantity, a time or a date depending on the words
+                  beside them, and a listener hears the wrong thing when the choice is wrong. The rows of the
+                  labeled corpus are the agreed answers, so running them through the whole normalizer proves that
+                  the rules, the cues and the readings work together, and the covered-piece count proves that a
+                  unit or a meridiem after a number is taken into the same reading.
+                tests:
+                  - DecisionTable_Normalize_BareDigitGroup_FollowsTheT01Rules
+                  - DecisionTable_IdentifierDigits_ThreeOrMoreDigits_FollowsTheT02Rules
+                  - DecisionTable_Decide_DottedGroups_RecordTheRuleAndTheIdea
+                  - NumericGroups_Normalize_CorpusRows_AreSpokenAsLabeled
+                  - NumericGroups_Decide_Reading_RecordsTheRuleTheIdeaAndThePiecesCovered
+                  - NumericGroups_Decide_DecimalBeforeCurrencyCode_SplitsTheMoneyWordsAroundTheName
+
+              - id: SpeechTextEn-Normalization-DecisionTable-WordGroups
+                title: >-
+                  The DecisionTable unit shall read Roman numerals, abbreviations, initialisms and words, hyphens,
+                  marks and symbols, dialects, apostrophe s, letter-digit tokens and camel case words (groups
+                  T-09 to T-12, T-14 and T-16 to T-18) by the rule the catalog names, giving each abbreviation its
+                  role and the end of its period.
+                justification: |
+                  Words are ambiguous in a way digits are not: the same letters are a numeral, a title, a state
+                  or an initialism depending on the words around them. The rule that decided has to be the one
+                  the catalog states, and an abbreviation has to tell the sentence-break policy whether its period
+                  may end the sentence, or a sentence would be split inside a title or lost after a street.
+                tests:
+                  - WordGroups_RomanRules_Numeral_IsReadByItsContext
+                  - WordGroups_AbbreviationOrWordRules_Word_IsExpandedSpelledOrLeft
+                  - WordGroups_AbbreviationOrWordRules_AbbreviationWithPeriod_CarriesRoleAndPeriodEnd
+                  - WordGroups_HyphensRules_Hyphen_IsSilentDashedOrKept
+                  - WordGroups_MarksAndSymbolsRules_Mark_IsSpokenOrDropped
+                  - WordGroups_DialectRules_Piece_IsReadByItsDialect
+                  - WordGroups_ApostropheSRules_Piece_IsPluralOrPossessive
+                  - WordGroups_LetterDigitRules_Token_IsFormulaNameOrIdentifier
+                  - WordGroups_CamelCaseRules_Word_IsSplitOrListed
+
+              - id: SpeechTextEn-Normalization-DecisionTable-NumericDate
+                title: >-
+                  The DecisionTable unit shall read three digit groups joined by one separator as a date in the
+                  order of the culture when that order is valid, in the other order when only that one is valid,
+                  and otherwise as literal numbers with the separators spoken, shall treat a signed group, a dotted
+                  year-first shape and a year that starts with zero as no date, and shall count a group too large
+                  for a cardinal as a fallback.
+                justification: |
+                  Whether 07/12/2026 is July twelfth or the seventh of December depends on the reader's culture,
+                  and a date that is valid in only one order must not be forced into the other. A number such as
+                  13/13/2024 is not a date and must still be spoken, not dropped, and one rule shared by dotted,
+                  slashed and dashed dates keeps them consistent. A group too large to say as a number must not
+                  throw, and the host is told it was left as written.
+                tests:
+                  - DecisionTable_NumericDate_ThreeGroups_FollowTheOrderRule
+                  - DecisionTable_NumericDate_GroupBeyondTheCardinalLimit_IsAFallback
+                  - DecisionTable_Decide_DateShapedGroups_ReachTheDateTest
+                  - DecisionTable_Decide_NullContext_ThrowsArgumentNullException

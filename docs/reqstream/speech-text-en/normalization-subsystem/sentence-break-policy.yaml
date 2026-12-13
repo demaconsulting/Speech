@@ -1,0 +1,68 @@
+---
+# Software Unit Requirements for SentenceBreakPolicy
+#
+# These requirements describe the design-level behavior of the SentenceBreakPolicy unit (and the CliticClassifier that
+# is documented with it), decomposing the parent SpeechTextEn NormalizationSubsystem requirements. The unit reconciles
+# the tokenizer's sentence ends with the way an abbreviation was read, and classifies the grammatical role of clitics
+# for the detailed analysis, without changing the spoken text. Each requirement states one observable behavior.
+#
+# Covered by
+# test/DemaConsulting.Speech.Text.En.Tests/NormalizationSubsystem/SentenceBreakPolicyTests.cs and
+# test/DemaConsulting.Speech.Text.En.Tests/NormalizationSubsystem/CliticClassifierTests.cs.
+
+sections:
+  - title: SpeechTextEn Requirements
+    sections:
+      - title: NormalizationSubsystem Requirements
+        sections:
+          - title: SentenceBreakPolicy Requirements
+            requirements:
+              - id: SpeechTextEn-Normalization-SentenceBreakPolicy-BreakEdits
+                title: >-
+                  The SentenceBreakPolicy unit shall decide from the role of an abbreviation reading whether its
+                  period is absorbed into the abbreviation or kept as the sentence terminator, shall suppress the
+                  tokenizer's sentence break after a prefix, a name suffix that continues a name and an
+                  abbreviation followed by a number, shall force a break before a capitalized word that follows a
+                  suffix or word reading the tokenizer joined to it, shall look through a closing bracket or quote
+                  after the period, shall follow the tokenizer for a free or place abbreviation, shall find the
+                  first token at or after an offset, and shall reject a null text or builder.
+                justification: |
+                  The tokenizer never ends a sentence after a title such as Dr. and cannot tell Main St. at the end of
+                  a sentence from St. Louis, but the normalizer knows how it read each abbreviation. The text handed
+                  to the voice must be split where the sentences really end, or a title is read as a full stop and a
+                  sentence ends in the middle of a name. The same role also decides whether the period of the
+                  abbreviation is part of its replacement or stays as the terminator of the sentence.
+                children:
+                  - Speech-OTS-PartOfSpeech-TokenizationConventions
+                tests:
+                  - SentenceBreakPolicy_Apply_SuffixBeforeTokenizerBreak_KeepsThePeriod
+                  - SentenceBreakPolicy_Apply_SuffixBeforeNextWord_ForcesABreakOnlyBeforeACapital
+                  - SentenceBreakPolicy_Apply_Prefix_ConsumesThePeriodAndSuppressesTheTokenizerBreak
+                  - SentenceBreakPolicy_Apply_SuffixContinuingTheName_BehavesLikeAPrefix
+                  - SentenceBreakPolicy_Apply_WordRole_ForcesABreakBeforeACapital
+                  - SentenceBreakPolicy_Apply_ClosingBracketAfterThePeriod_IsSkipped
+                  - SentenceBreakPolicy_Apply_FreeAndPlaceRoles_FollowTheTokenizerAndTheTextEnd
+                  - SentenceBreakPolicy_Apply_NumberAfterThePeriod_ConsumesThePeriodUnlessTheRoleIsAWord
+                  - SentenceBreakPolicy_FirstTokenAtOrAfter_FindsTheFirstTokenFromTheOffset
+                  - SentenceBreakPolicy_Apply_NullArguments_Throw
+
+              - id: SpeechTextEn-Normalization-SentenceBreakPolicy-CliticRoles
+                title: >-
+                  The SentenceBreakPolicy unit shall classify a clitic token (n't, 're, 've, 'll, 'm, 's and 'd, in
+                  every apostrophe style) from its spelling and the words around it, giving 's and 'd their role
+                  of contraction or possessive and of would or had by context, shall mark only clitic tokens and
+                  in order, shall not classify a token that a directive names, shall classify clitics only when the
+                  normalizer is asked to, and shall reject a null word list, text or builder.
+                justification: |
+                  The detailed analysis reports the role of each clitic so that a later stage can choose its
+                  pronunciation, and the role of 's and 'd cannot be told from the spelling alone. The
+                  classification must stay lexical and cheap, must not run on the hot path where nobody asked for
+                  it, and must respect a host's directive, which wins over every built-in rule for its token.
+                tests:
+                  - CliticClassifier_Mark_CliticToken_IsClassifiedFromContext
+                  - CliticClassifier_Mark_SeveralOrNoClitics_AreMarkedInOrder
+                  - CliticClassifier_Mark_DirectiveOnTheClitic_IsNotClassified
+                  - CliticClassifier_TryGetClitic_RecognizesTheSpellingOfAClitic
+                  - CliticClassifier_IsApostrophe_RecognizesEveryApostropheStyle
+                  - CliticClassifier_Mark_NullArguments_Throw
+                  - NormalizationEngine_Normalize_Clitics_AreClassifiedOnlyWhenRequested

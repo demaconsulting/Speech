@@ -1,0 +1,82 @@
+---
+# Software Unit Requirements for DialectReadings
+#
+# These requirements describe the design-level behavior of the DialectReadings unit, decomposing the parent SpeechTextEn
+# NormalizationSubsystem requirements. The unit builds the readings of code-like and technical words: web addresses,
+# e-mail addresses, paths, flags, hex literals, tags, entities, markup, hyphenated tokens, marks and symbols, camel
+# case words, letter-digit tokens and chemical formulas. Each requirement states one observable behavior.
+#
+# Covered by
+# test/DemaConsulting.Speech.Text.En.Tests/NormalizationSubsystem/WordGroupsTests.cs and
+# test/DemaConsulting.Speech.Text.En.Tests/NormalizationSubsystem/NormalizationSubsystemTests.cs.
+
+sections:
+  - title: SpeechTextEn Requirements
+    sections:
+      - title: NormalizationSubsystem Requirements
+        sections:
+          - title: DialectReadings Requirements
+            requirements:
+              - id: SpeechTextEn-Normalization-DialectReadings-Dialects
+                title: >-
+                  The DialectReadings unit shall read a web address, an e-mail address, a path, a flag, a hex
+                  literal, a tag, an entity and markdown or code markup piece by piece, naming each separator
+                  from the separator list of the dialect of the token, never dropping a letter or digit, and shall
+                  cut the span of a web address, path or flag at every character that no span may cover (white
+                  space, a semicolon, a comma or colon that is not between two digits), leaving those characters as
+                  written outside every span.
+                justification: |
+                  A URL or a path is read aloud as its pieces and its punctuation, and the spoken name of a dot,
+                  slash or underscore depends on where it stands, so the names come from a list that maintainers
+                  extend without a code change. The speech chunker cuts at a comma, semicolon or colon wherever
+                  they stand, so a span that covered the colon of https:// would be cut in two and lose its place
+                  in the text; the reading has to be split around such characters instead.
+                tests:
+                  - WordGroups_DialectRules_Piece_IsReadByItsDialect
+                  - DialectReadings_SplitAtBarriers_WebAddress_IsCutAtTheColon
+                  - DialectReadings_SplitAtBarriers_SpanWithoutABarrier_IsReturnedWhole
+                  - DialectReadings_SplitAtBarriers_WordsOfAnotherReading_ReturnsNull
+                  - NormalizationSubsystem_AlignmentContract_RandomNumericText_SatisfiesAllInvariants
+
+              - id: SpeechTextEn-Normalization-DialectReadings-Hyphens
+                title: >-
+                  The DialectReadings unit shall read a token of letters, digits and hyphens part by part, making
+                  a hyphen next to a changed part silent, speaking a hyphen between two digit groups as dash, and
+                  keeping the hyphen of a compound word whose parts stay as written, with one span for each run of
+                  changed parts.
+                justification: |
+                  The hyphen in pre-COVID-19 or T-SQL is only a joint and would be read as a pause or as the word
+                  minus, while the hyphen in a part number such as SCP-049-2 is audible and the hyphen of
+                  well-known is part of an ordinary word. Telling them apart keeps identifiers copyable and
+                  compounds natural.
+                tests:
+                  - WordGroups_HyphensRules_Hyphen_IsSilentDashedOrKept
+
+              - id: SpeechTextEn-Normalization-DialectReadings-Marks
+                title: >-
+                  The DialectReadings unit shall read a symbol, a hash sign, an emoticon, a bracketed mark and a
+                  heading marker by its name in the symbol table for its position, shall read a hash glued to a
+                  word as a hashtag or a pound, and shall drop a silent mark as a span of its own.
+                justification: |
+                  Symbols such as &, #5, ~10 and the section sign are spoken differently before a number, before
+                  a word and alone, and a bullet or heading marker carries no words at all. The names are data,
+                  so a new symbol is a row. A mark that is dropped must still be a span of its own, so that the
+                  text it covered is accounted for and the words around it are untouched.
+                tests:
+                  - WordGroups_MarksAndSymbolsRules_Mark_IsSpokenOrDropped
+
+              - id: SpeechTextEn-Normalization-DialectReadings-Names
+                title: >-
+                  The DialectReadings unit shall read a camel or Pascal case word as a listed name or split it
+                  into known words, proper names, acronyms and spelled pieces, shall read a letter-digit token
+                  by its parts and a listed name as listed, and shall read a chemical formula whose capital
+                  groups are all element symbols, followed by a digit, symbol by symbol with its digits as
+                  numbers.
+                justification: |
+                  Identifiers such as getUserId, product names such as MP3 and formulas such as H2O have no
+                  spaces, so the parts have to be found in the token to be pronounced: spelling getUserId as one
+                  word is unintelligible, while spelling McEnery or iPhone would be wrong. The element list
+                  separates a formula from any other capital and digit mix.
+                tests:
+                  - WordGroups_CamelCaseRules_Word_IsSplitOrListed
+                  - WordGroups_LetterDigitRules_Token_IsFormulaNameOrIdentifier

@@ -22,7 +22,7 @@ Validation verification.
 
 ### Acceptance Criteria
 
-The unit passes when the voice subcommands resolve through `Find` and near-miss names do not,
+The unit passes when the voice subcommands and `analyze` resolve through `Find` and near-miss names do not,
 every handler in the table completes or reports only a documented operator error, a handler
 fault surfaces to the caller for both synchronous and asynchronous commands, every descriptor has
 a unique name and a usage summary, and an unknown name is not resolved so that the caller rejects
@@ -37,6 +37,13 @@ empty name.
 
 **Expected**: A descriptor with the matching name is returned for each of the first two; `null` for
 the wrong-case and empty names.
+
+#### CommandDispatch_Find_AnalyzeCommand_IsRegisteredWithUsageSummary
+
+**Scenario**: `Find` is called with `analyze`, and the position of the entry in the table is inspected.
+
+**Expected**: The descriptor is returned with a usage summary that names `--text`, `--file`, `--explain` and
+`--culture`, and it is the last entry of the table, after `ask`.
 
 #### CommandDispatch_Commands_EveryDescriptorHasNameAndUsageSummary
 

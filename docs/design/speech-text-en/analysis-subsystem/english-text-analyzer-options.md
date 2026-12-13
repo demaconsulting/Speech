@@ -14,7 +14,8 @@ is for unless the host narrows it). `LowConfidenceThreshold` is a `double`, 0.60
 `CultureInfo?`, null by default, with no validation (any culture is accepted); it is the one place the analysis meets a
 culture, and it decides only the day/month order of a numeric date whose two leading parts are both at most 12
 (`07/12/2026`): day first when the first `d` of the culture's short date pattern precedes its first `M`, otherwise month
-first (see *NumericExpressionRecognizer Design*, *Date order*). `TextEnAnnotationSelection` is a `[Flags]` enumeration
+first (the order is read by the decision table's numeric date test T-00 through `TextNormalizer`; see *DecisionTable
+Design* and *TextNormalizer Design*). `TextEnAnnotationSelection` is a `[Flags]` enumeration
 with `None` (0), `PartOfSpeech` (1), `Normalization` (2) and `Reading` (4); later releases add further families as
 further flags without changing these values. `Reading` covers the `en.reading` and `en.reading-confidence` annotations
 together, there is no separate confidence flag, and the family is effective only where the analyzer has a heteronym

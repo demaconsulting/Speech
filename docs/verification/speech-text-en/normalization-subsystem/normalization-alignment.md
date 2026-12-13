@@ -9,8 +9,13 @@ text, adds spans, pronunciation marks, break edits and clitic marks to an `Align
 is accepted, what is rejected and what the immutable `AlignedText` reports. The tokenizer is not involved. The segment
 partition and the application of the spoken forms are test-side helpers: `Fakes/NormalizationHarness.cs` provides them
 as extension methods (`Segments()` and `ApplySpokenForms()`) over the result's span list, so they are tested here
-through the harness and are not production members. The independent properties of the alignment contract on real, random
-text are verified one level up, by the subsystem property tests (see *NormalizationSubsystem Verification*).
+through the harness and are not production members. The invariants that the builder does not enforce itself are verified
+one level up: the chunk-safety rule A5' (`ChunkSafety`), the separating spaces A6, the spoken vocabulary of A10 and the
+idea and rule recorded on every span (`IdeaId`, `RuleId`, which the builder carries without checking) by the
+`TextNormalizer` unit tests and the subsystem property tests on real, random text (see *TextNormalizer Verification*
+and *NormalizationSubsystem Verification*). `AlignedTextBuilder.IsBreakSuppressed` has no test of its own in this file;
+its use belongs to the engine's sentence capital and is verified there. The `Apostrophe` kind is only part of the public
+enumeration and is not produced, so no test of this file builds it.
 
 #### Test Environment
 

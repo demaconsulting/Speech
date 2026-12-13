@@ -4,273 +4,242 @@
 
 The SpeechTextEn NormalizationSubsystem is verified through deterministic tests in
 `test/DemaConsulting.Speech.Text.En.Tests/NormalizationSubsystem` that need no network and no hardware. The
-subsystem-level tests in `NormalizationSubsystemTests.cs` exercise the eight units together (the alignment
-model, the text normalizer, the numeric expression recognizer, the number verbalizer, the abbreviation
-resolver, the acronym recognizer, the web address recognizer and the alphanumeric token recognizer, with the
-real embedded lexicons) exactly as the analyzer drives them, but
-without the analyzer, the tagger or the diagnostics reporter.
+subsystem-level tests in `NormalizationSubsystemTests.cs` exercise the units together (the preparation and the
+classifier, the cue context, the decision table, the reading builders, the verbalizers, the sentence-break policy and
+the alignment model, with the real embedded word lists) exactly as the analyzer drives them, but without the analyzer,
+the tagger or the diagnostics reporter. Two further test classes hold the subsystem to its specification:
+`NormalizationExamplesTests.cs` to the labeled corpus, and `SpecConsistencyTests.cs` to the catalog of ideas.
 
-**Test-only dependency on the real tokenizer.** The production normalization code takes plain token offsets and
-has no dependency on the `DemaConsulting.PartOfSpeech` package. To feed it the tokens it would receive in
-production, the subsystem and unit tests use the helper `Fakes/NormalizationHarness.cs`, which calls the real
-`Tokenizer.Tokenize` of the OTS item (no tagger is involved) and converts its sentences to the normalizer's
-token array, marking the first token of each tokenizer sentence. This is a deliberate choice: the rules are
-written against the tokenizer's real conventions (which of `Dr.`, `Ave.` and `Sen.` stay whole, where the
-tokenizer breaks after a title), and a hand-built token list would test only the author's belief about them.
-That the conventions hold is itself verified as an OTS item (see *PartOfSpeech Verification*). The harness
-also supplies what must not share code with the production alignment model: an **independent annotation
-applier** that sorts the replacement annotations (`en.norm` and `en.spell`) by start, copies the gaps and
+**Test-only dependency on the real tokenizer.** The production normalization code takes plain token offsets and has no
+dependency on the `DemaConsulting.PartOfSpeech` package. To feed it the tokens it would receive in production, the
+tests use the helper `Fakes/NormalizationHarness.cs`, which calls the real `Tokenizer.Tokenize` of the OTS item (no
+tagger is involved) and converts its sentences to the normalizer's token array, marking the first token of each
+tokenizer sentence. This is a deliberate choice: the sentence-break rules are written against the tokenizer's real
+conventions (which of `Dr.`, `Ave.` and `Sen.` stay whole, where the tokenizer breaks after a title), and a hand-built
+token list would test only the author's belief about them. That the conventions hold is itself verified as an OTS item
+(see *PartOfSpeech Verification*). The harness also supplies what must not share code with the production alignment
+model: an **independent annotation applier** that sorts the replacement annotations by start, copies the gaps and
 inserts each value, following the documented consumer algorithm without using `AlignedText`; the segment and
-spoken-text helpers over a result (extension methods, not production members); the readers of the golden files
-with their escape decoding; a directive-taking `Normalize`; and `NormalizeWithOverrides`, which resolves the
-sample dictionary over the real tokenizer's tokens exactly as the analyzer does.
+spoken-text helpers over a result (extension methods, not production members); the readers of the golden files with
+their escape decoding; and `NormalizeWithOverrides`, which resolves the sample dictionary over the real tokenizer's
+tokens exactly as the analyzer does.
 
-**Golden file.** `TestData/normalization-cases.tsv` has the columns `id`, `input`, `spoken`, `sentences`,
-`ambiguous` and `note` (the escapes `\t \n \r \uXXXX \\` are
-supported, and the sentences of the reconciled breaks are joined by the broken bar). A row states the input, the
-exact text after the annotations are applied, the reconciled sentences and the number of ambiguous resolutions. The
-numeric readings are pinned by the examples corpus (`data/normalization-examples/examples.tsv`), which superseded the
-retired numeric golden file `number-cases.tsv` (authored from the old reading policy). The golden file is the main
-evidence of the non-numeric rules and carries most of what the unit tests no longer enumerate:
+**Golden file.** `TestData/normalization-cases.tsv` has the columns `id`, `input`, `spoken`, `sentences`, `ambiguous`
+and `note` (the escapes `\t \n \r \uXXXX \\` are supported, and the sentences of the reconciled breaks are joined by the
+broken bar). A row states the input, the exact text after the annotations are applied, the reconciled sentences and the
+number of ambiguous resolutions (and no numeric fallback). The golden file and the examples corpus together must contain
+at least 65 percent of the forms of the abbreviation table, so that the table stays exercised by owner-labeled examples;
+the rest are data rows (rare book names, place names) that the data tests load and validate.
 
-- it covers every kind of non-numeric rule: titles, ranks and their guards, name, address and business
-  suffixes, `St.` and `Dr.` and `Sr.` and `No.` both ways (including the documented wrong-by-default `Wall St. Journal`
-  and the counted `Go see Jones St. Smith`), the credential rows (`cred-*`), Latin abbreviations, the abbreviation
-  lexicon rows, the sentence-break rows (a sentence-final abbreviation ends its sentence and keeps its period, a title
-  or `St.` before a name does not), operators, marks and adjacent marks, slash forms (`slash-*`, among them the
-  initialisms of a slash pair, `slash-initialism-*`), ampersand and dotted initialisms, plural initialisms
-  (`acr-plural*`), prefixed initialisms (`acr-prefixed*`, `acr-wwii`), case pairs such as `US` and `us`, the shouting
-  rows (`acr-shouting-per-sentence`), the web address rows (`web-*`: a URL, an e-mail address, a `www` address, a bare
-  domain, and file names that are not domains), the identifier rows (`id-*`: `A4`, `B12`, `H2O`, `MP3`, `COVID-19`,
-  `Catch-22`), the Roman numeral rows (`roman-*`: a numeral after a designator noun or `World War`, a regnal number,
-  `Super Bowl`, a hyphen name and numeral, and the words, single letters and numerals that must stay), the rows of a
-  hyphenated compound and a number with a glued letter (`num-hyphen-compound-and-k`), the square-feet row
-  (`abbr-square-feet`), the telephone number row (`num-phone-forms`), the hyphen between digit groups of an identifier
-  (`id-dash-*`: `SCP-049-2`, `MK-12-3`, `ID-123-45`, a possessive, a letter group), dropped and invisible characters,
-  clitic and elision apostrophes, plain text that must change nothing, an audio-tag placeholder, a surrogate pair, CRLF
-  and the empty and blank texts.
+**Examples corpus.** `NormalizationExamplesTests.cs` normalizes the input of every row of
+`data/normalization-examples/examples.tsv` (the real tokenizer, then the spans applied) and compares the result with the
+`ideal` column, with runs of plain spaces counting as one, except for the rows of the committed `known-deviations.tsv`
+(an `id` and a one-line reason each). The test asserts exactly that set: every row that is not listed matches its ideal,
+and every listed row still deviates, so a stale entry fails the test and says to remove it. The exact-match rate (the
+target is 97 percent) is reported in the failure message and never decides the result by itself. A second test, opt-in
+through an environment variable, writes a report of every row for the developers. The `current` column of the corpus,
+refreshed by an explicit update request, records what the normalizer speaks, so a change of the normalizer is reviewed
+as a diff.
 
-**Numeric readings.** The examples corpus (`data/normalization-examples/examples.tsv`, tests in the *Normalization
-examples* scenario) covers the numeric policy rows the retired `number-cases.tsv` pinned (integers, signs, thousands
-separators, decimals, ordinals, hash numbers, years, decades, currency, units, times, dates, ranges, phone numbers,
-hyphen identifiers, dotted numbers, fractions), with the owner's labels as the ideal text (bare years are cardinals,
-`2100` is `twenty one hundred`, `AD` is `A D`). The limit rows at 15, 16, 64 and 65 digits, 32 and 33 fraction digits
-and a 129-character token remain pinned by the numeric unit tests and the huge-token subsystem test.
+**Specification consistency.** `SpecConsistencyTests.cs` reads `data/normalization-examples/IDEAS.md` and the sources of
+the decision table, and fails when a rule of the catalog does not exist in the code, a rule id in the code is not a rule
+of the catalog, or an idea id of the code or of the `ideas` column of the corpus is not an idea of the catalog.
+
+**Independent reference and property tests.** `Fakes/ReferenceNumberWords.cs` implements cardinals, ordinals, year pairs
+and day ordinals by a different algorithm from the verbalizers and supplies the closed spoken vocabulary used by the
+property tests. The alignment invariants are checked on seeded random text, so a failure is reproducible. Time is
+deliberately not asserted: large and adversarial inputs are checked by their exact output, and cancellation by the
+exception it raises, never by an elapsed time, a polling cadence or a visit count (those are design choices recorded in
+the normalization subsystem design).
 
 **Override sample dictionary.** `TestData/overrides-dictionary.tsv` is the sample pronunciation dictionary and
-`TestData/overrides-cases.tsv` holds the golden rows that run against it (they are owned by the
-`PronunciationOverrides` unit tests, see *PronunciationOverrides Verification*). The subsystem tests use the
-dictionary for random text and reuse the rows for culture invariance. Only the behavior of the normalizer with
-directives is verified here; whether a backend can speak a phoneme string is not.
+`TestData/overrides-cases.tsv` holds the golden rows that run against it (they are owned by the `PronunciationOverrides`
+unit tests, see *PronunciationOverrides Verification*). The subsystem tests use the dictionary for random text and reuse
+the rows for culture invariance. Only the behavior of the normalizer with directives is verified here.
 
-**Independent reference and property tests.** `Fakes/ReferenceNumberWords.cs` implements cardinals, ordinals, year
-pairs, clock times and day ordinals by a different algorithm from `NumberVerbalizer` and supplies the closed spoken
-vocabulary used by the property tests. The alignment invariants are checked on seeded random text, so a failure is
-reproducible. Time is deliberately not asserted: large and adversarial inputs are checked by their exact output, and
-cancellation by the exception it raises, never by an elapsed time, a polling cadence or a visit count (those are design
-choices recorded in the normalization subsystem design).
+The units are verified in isolation by their own test files (see the unit verification documents); the subsystem tests
+cover what only the combination can show: the alignment contract on arbitrary text, the chunk safety of the spans, the
+agreement with the corpus and the catalog, and the behavior on very large input.
 
 ### Test Environment
 
 - **Framework**: xUnit v3 running under the .NET SDK, on every target framework of the test project
 - **Execution**: `dotnet test` invoked by `build.ps1` and the CI pipeline
 - **Project**: `test/DemaConsulting.Speech.Text.En.Tests`
-- **Files**: the golden file `TestData/normalization-cases.tsv`, the override
-  sample dictionary `TestData/overrides-dictionary.tsv` and override golden file `TestData/overrides-cases.tsv`,
-  copied to the output folder, the two embedded lexicons of the library, and the normalization examples file
-  `data/normalization-examples/examples.tsv` (read from the repository, not copied)
+- **Files**: the golden file `TestData/normalization-cases.tsv`, the override sample dictionary
+  `TestData/overrides-dictionary.tsv` and the override golden file `TestData/overrides-cases.tsv`, copied to the output
+  folder; the embedded word lists of the library; and the specification and corpus files of
+  `data/normalization-examples` (`IDEAS.md`, `examples.tsv`, `known-deviations.tsv`), read from the repository, not
+  copied
 - **Dependencies**: the real tokenizer of `DemaConsulting.PartOfSpeech` through `Fakes/NormalizationHarness.cs`; no
   network, no tagger, no audio hardware
-- **Isolation**: every test builds its own inputs and results; the shared default lexicons are immutable; the
-  culture tests restore the current cultures in a `finally` block; the large-input tests carry a ten-minute
-  cancellation that only ends a test which would never finish
+- **Isolation**: every test builds its own inputs and results; the shared default word lists are immutable; the culture
+  tests restore the current cultures in a `finally` block; the large-input tests carry a ten-minute cancellation that
+  only ends a test which would never finish
 
 ### Acceptance Criteria
 
-**Span contract** (`SpanContract`). Every row of the golden file produces the expected spoken text, reconciled
-sentences and ambiguity count (a failure message names the row id). For 500 random hostile texts and for
-random numeric text every alignment invariant holds (ordered, disjoint, in-bounds, non-empty spans with whitespace-free
-edges, no placeholder, no cut surrogate pair, chunk-safe content, empty values only for dropped characters, separating
-spaces exactly where a letter or digit touches, segments that tile the text, text outside the spans unchanged, an
-independent applier that agrees with `AlignedText`, valid break edits, no break inside a span); the real chunker keeps
-every annotation of random numeric and override text in exactly one chunk, for several chunk budgets; surrogate pairs,
-supplementary-plane digits and combining marks next to rules and numbers are never cut or read.
+**Span contract** (`SpanContract`). Every row of the golden file produces the expected spoken text, reconciled sentences
+and ambiguity count (a failure message names the row id). For seeded random hostile texts and random numeric text every
+alignment invariant holds (ordered, disjoint, in-bounds, non-empty spans with whitespace-free edges, no placeholder, no
+cut surrogate pair, empty values only for dropped characters, separating spaces exactly where a letter or digit touches,
+segments that tile the text, text outside the spans unchanged, an independent applier that agrees with the result, valid
+break edits, no break inside a span); the spoken value of every numeric span has no digit and stays in the closed
+vocabulary; surrogate pairs, supplementary-plane digits and combining marks next to rules and numbers are never cut or
+read.
 
-**Abbreviations, symbols and acronyms** (`AbbreviationResolution`, `SymbolsAndMarks`, `AcronymHandling`). Every golden
-row passes and the golden inputs contain every form of the abbreviation lexicon (except the listed forms the unit
-tests cover), so adding a lexicon row without a test fails; the listed sentences break only where a sentence really
-ends; spelled spans are letter sequences and ampersand initialisms are decomposed with unchanged spoken text.
+**Chunk safety** (`ChunkSafety`). The real `SentenceChunker` keeps every replacement and pronunciation annotation of
+random numeric and override text in exactly one chunk, for several chunk budgets, and no span holds white space, a
+semicolon or a comma or colon that is not between two digits. The rule itself and the barrier-safe cut of a web address
+are tested directly in the `TextNormalizer` and `DialectReadings` unit tests (see *TextNormalizer Verification* and
+*DialectReadings Verification*).
 
-**Web addresses and identifiers** (`AddressAndIdentifierReading`). Every golden row passes: a URL, an e-mail address, a
-`www` address and a bare domain are spoken as their pieces (the colon after the scheme stays, the slashes after it are
-dropped, a final sentence period stays the sentence's own), file names and dotted names with an unknown ending are
-unchanged, identifiers of letters and digits have their letters spelled and digits read, hyphenated names and
-compounds have their number read, a number with a glued letter is read and the letter spelled, and the random numeric
-texts, which contain these shapes, still satisfy every alignment invariant.
+**One decision table and traceability** (`OneDecisionTable`, `IdeaTraceability`). Every rule of the catalog exists in
+the code, every rule id of the code is a rule of the catalog (the preparation rules `P-` and the directive rule `D-0`
+are the documented exceptions) and every idea id named by the code or by the corpus is an idea of the catalog.
 
-**Numbers, currency, units, times and dates** (`NumberReading`, `CurrencyReading`, `TimeReading`). The spoken value of
-every numeric span contains only letters, spaces and the apostrophe of `o'clock`, from the closed vocabulary; the
-numeric sentence breaks fall only where the sentence ends (not inside `3.5`, `$1.25` or `Jan. 5, 2024`, but after
-`We finished in May.`); single huge numeric tokens are left as written and counted; and the normalization is identical
-under foreign cultures. The word-level readings of years, times, cardinals and ordinals are proven against the
-independent reference in the verbalizer unit tests.
+**Word lists** (`DataDrivenLists`, `StrictListValidation`). A new acronym, abbreviation, unit or cue-word row added to
+an in-memory table is found with no code change; every embedded table loads clean with rows in every list; a table with
+a wrong header, a duplicate key, an unknown enumeration value or a spoken form that breaks the grammar fails the load
+with the file, the line and the reason; the golden file and the corpus contain at least 65 percent of the forms of the
+abbreviation table.
 
-**Token directives** (`TokenDirectives`). For 600 random hostile texts resolved against the sample dictionary every
+**Shared verbalizers** (`SharedVerbalizers`). The number words of a value equal those of the independent reference for
+every value of the tested ranges, the spoken text of numeric spans stays in the closed vocabulary, and a single zero
+among other digits is spoken `oh` and no other zero is.
+
+**Readings** (`NumberReading`, `CurrencyReading`, `TimeReading`, `AbbreviationResolution`,
+`AddressAndIdentifierReading`, `RomanNumerals`, `SymbolsAndMarks`, `AcronymHandling`). Every golden row passes, the
+corpus rows of the families are spoken as labeled except for the known deviations, the sentence breaks of numbers and
+dates fall only where the sentence ends (not inside `3.5`, `$1.25` or `Jan. 5, 2024`, but after `We finished in May.`),
+single huge numeric tokens are left as written and counted, and at least 65 percent of the forms of the abbreviation
+list appear in a golden or corpus input.
+
+**Sentence boundaries and clitics** (`SentenceBoundaries`, `CliticRoles`). A sentence-final abbreviation ends its
+sentence and keeps its period, a title before a name does not end one, and a directive never moves a break; clitics are
+classified from their context only when asked, in order, and a token that a directive handles is not classified.
+
+**Token directives** (`TokenDirectives`). For seeded random hostile texts resolved against the sample dictionary every
 directive is counted exactly once as applied or ignored, replacements and pronunciation marks form one ascending,
 disjoint sequence with whitespace-free edges, spelled spans are letter sequences, and an independent consumer agrees
-with the production application; the real chunker keeps every replacement and pronunciation annotation in exactly one
-chunk and an override on an abbreviation never changes where a text is chunked; a directive on any word never changes
-the reconciled sentence breaks; and a dictionary that matches nothing gives a result equal in every respect to that of
-no dictionary.
+with the production application; the real chunker keeps every annotation in exactly one chunk; a directive on any word
+never changes the reconciled sentence breaks; and a dictionary that matches nothing gives a result equal in every
+respect to that of no dictionary.
 
-**Long input and cancellation** (`LongInputAndCancellation`). One megabyte of realistic, repetitive and numeric text
-normalizes, away from its two ends, exactly as the same repetitions do in a short text; one-megabyte single tokens of
-`&`, of a dropped character and of a typographic apostrophe give one span per separator on its exact character;
-concurrent and repeated normalization of one text gives identical results; and a cancellation during normalization
-ends the analysis with `OperationCanceledException` and no diagnostics.
+**Long input, linear time and cancellation** (`LongInputAndCancellation`, `LinearTime`). One megabyte of realistic,
+repetitive and numeric text normalizes, away from its two ends, exactly as the same repetitions do in a short text;
+one-megabyte single tokens give one span per separator on its exact character, and a numeric one is left as written and
+counted; concurrent and repeated normalization of one text gives identical results; and a cancellation during
+normalization ends the analysis with `OperationCanceledException` and no diagnostics.
 
-**Examples snapshot** (`ExamplesSnapshot`). Every row of `data/normalization-examples/examples.tsv` has a
-well-formed record (header, unique id, non-empty input and ideal, known status, valid basis and ideas) and the
-normalizer speaks its input as the `current` column records; a changed reading fails the test and names the row, and
-only `SPEECH_UPDATE_EXAMPLES=1` rewrites the column. The `ideal` column is never compared.
+**Culture independence** (`CultureIndependence`). The golden and override rows give the same results under the Turkish,
+Azeri, Arabic, German, Thai and Persian cultures.
+
+**Examples corpus** (`ExamplesCorpus`). Every row that is not a known deviation is spoken as its ideal and every known
+deviation still deviates; the report test writes its file only when asked.
 
 ### Test Scenarios
 
-#### Golden files
+#### Golden file
 
 **Tests**: `NormalizationSubsystem_GoldenFile_EveryRow_MatchesExpectedSpokenTextSentencesAndAmbiguity`,
 `NormalizationSubsystem_GoldenFile_Coverage_ContainsEveryLexiconForm`
 
-The first test normalizes every row with the real tokenizer's tokens, applies the annotations with the independent
-applier, reconciles the breaks and collects every mismatch of spoken text, sentences and ambiguity count, so one run
-reports them all. The second reads the embedded abbreviation lexicon and asserts that every form appears in some
-golden input or example input (of `normalization-cases.tsv` or of the examples corpus, since the month and weekday
-forms are exercised by the corpus), except a fixed list of forms (for example `Mrs`, `Rev.`, `Ste.`, `viz.`, `w/`)
-that the abbreviation-resolver unit tests cover. The numeric readings are not pinned by a golden file of their own any
-more: the owner-labeled examples corpus (next scenario) supersedes the retired `number-cases.tsv`.
+Every golden row is normalized through the real tokenizer, the annotations are applied by the independent applier and
+the spoken text, the reconciled sentences, the ambiguity count and the absence of a numeric fallback are compared; the
+coverage test checks that the golden inputs and the corpus inputs together contain at least 65 percent of the forms of
+the abbreviation table.
 
-#### Normalization examples
-
-**Tests**: `NormalizationExamples_Normalize_EveryRow_SpeaksItsIdealExceptTheKnownDeviations`
-
-`data/normalization-examples/examples.tsv` is a corpus of example sentences with the ideal spoken text (the labeling
-standard) and, in its `current` column, what the current normalizer speaks. The test reads every row, normalizes the
-unescaped input at the golden-file boundary (the real tokenizer, then `ApplySpokenForms`) and asserts that the output
-equals the `current` column, naming every row that changed; it also checks the file format (header, unique ids, a
-non-empty input and ideal, a known status and a valid basis). The `ideal` column is evidence for a future rewrite and is
-never compared. With the environment variable `SPEECH_UPDATE_EXAMPLES=1` the test rewrites the `current` column instead.
-The test pins the current readings and verifies `ExamplesSnapshot`; it does not verify the span contract, because it
-compares only the rendered text.
-
-#### Web addresses and identifiers
-
-**Tests**: `NormalizationSubsystem_GoldenFile_EveryRow_MatchesExpectedSpokenTextSentencesAndAmbiguity`,
-`NormalizationSubsystem_AlignmentContract_RandomNumericText_SatisfiesAllInvariants`
-
-The golden rows pin the readings: `Visit https://www.example.com/docs?id=7 today.` gives
-`Visit H T T P S:W W W dot example dot com slash docs question mark id equals 7 today.`,
-`Mail john.smith@example.com, now.` keeps its comma, `Visit example.com. Then relax.` keeps the sentence break after the
-domain, `Open report.pdf or Node.js now.` is unchanged, `Use paper A4 and vitamin B12 with H2O and MP3.` gives `A four`,
-`B twelve`, `H two O` and `M P three`, `COVID-19 and Catch-22 spread.` gives
-`COVID nineteen and Catch twenty two spread.`, `Item SCP-184 and A-1 and SCP-049.` gives
-`Item S C P one hundred eighty four and A one and S C P zero four nine.`, `Item #: 5 and Case # 12 and # Title.` gives
-`Item number: five and Case number twelve and # Title.`, and `Her 12-year-old ran 10K in 24-hour heat.` gives
-`twelve-year-old` and `ten K`. The random numeric texts include addresses, identifiers, compounds and glued letters
-among their words, so a span of these rules that broke the alignment contract (whitespace, a colon, an overlap, a cut
-surrogate pair) fails there.
-
-#### Alignment contract on hostile and numeric text
+#### Alignment contract on arbitrary text
 
 **Tests**: `NormalizationSubsystem_AlignmentContract_RandomHostileText_SatisfiesAllInvariants`,
 `NormalizationSubsystem_AlignmentContract_RandomNumericText_SatisfiesAllInvariants`,
+`NormalizationSubsystem_AlignmentContract_RandomTextWithOverrides_SatisfiesAllInvariants`,
 `NormalizationSubsystem_Numbers_NoDigitsInSpokenText_AndOnlyClosedVocabulary`
 
-The first checks 500 seeded random texts built from a hostile alphabet (words, titles, symbols, clitics, initialisms,
-invisible characters, every kind of whitespace, placeholders, emoji, lone surrogates, combining marks, NUL) against
-invariants A1 to A8 and A10 of the *Alignment Contract* (see *SpeechTextEn System Design*), including the adjacency
-rule: a leading space exactly where a letter or digit touches or the preceding span ends with a letter, a trailing space
-exactly where a letter or digit touches and no following span carries the separating space, and no seam with both. The
-second builds seeded random texts from a numeric alphabet (digits, separators, symbols, units, month and weekday names,
-digit runs of 16 to 129 characters, placeholders, surrogates, combining marks, invisible characters, the no-break space)
-and additionally checks the chunk-safety rule (no whitespace, no semicolon, a comma or colon only between two digits,
-only the four span shapes), determinism, and the analyzer-level order of the annotations (`en.upos` before `en.norm` at
-an equal start). The third asserts for every golden row and for random numeric texts that each numeric span's value
-matches `[A-Za-z' ]+`, has no digit, uses only reference vocabulary and is at most 1,024 characters.
+Seeded random texts assembled from hostile pieces, from numeric shapes (including the examples corpus inputs) and from
+the sample dictionary are normalized, and every invariant of the alignment contract is asserted on each result.
 
-#### Surrogate pairs, combining marks and numeric sentence breaks
+#### Characters at span edges
 
 **Tests**: `NormalizationSubsystem_Normalize_SurrogatePairsNextToRules_AreNeverCut`,
 `NormalizationSubsystem_Normalize_CombiningMarksAroundAbbreviations_KeepSpansOnTokenEdges`,
-`NormalizationSubsystem_Normalize_NumericSurrogatesAndCombiningMarks_AreNeverCutOrRecognized`,
-`NormalizationSubsystem_SentenceBreaks_NumbersAndDates_BreakOnlyWhereTheSentenceEnds`
+`NormalizationSubsystem_Normalize_NumericSurrogatesAndCombiningMarks_AreNeverCutOrRecognized`
 
-An emoji (and a lone surrogate) next to every rule never produces a span that starts or ends inside a pair; words around
-`Dr.` and `St.` that carry combining accents still resolve with whitespace-bounded spans; supplementary-plane digits and
-letters next to numbers are neither cut nor read as ASCII numbers. The sentence-break test lists twenty-five texts with
-their expected sentences: no break inside `3.5`, `$1.25` or `Jan. 5, 2024` (the tokenizer's false breaks after month and
-weekday abbreviations are suppressed), a break after a sentence-final number (`Item 5. Then item 6.`), none after
-`No. 5`, a break after `He is 5 ft. Then left.`, and a break that remains after `We finished in May.`, `It is January.`
-and `Jan. 5.` before a new sentence.
+Supplementary-plane characters, combining marks and surrogate pairs next to abbreviations, symbols and numbers never end
+up inside a cut span, and a supplementary-plane digit is not read as a digit.
 
-#### Real chunker and overrides on abbreviations
+#### Chunk safety with the real chunker
 
-**Test**: `NormalizationSubsystem_NumericSpans_RealChunker_KeepsEveryAnnotationInExactlyOneChunk`
+**Tests**: `NormalizationSubsystem_NumericSpans_RealChunker_KeepsEveryAnnotationInExactlyOneChunk`
 
-Random texts of numeric constructs, overridable words, initialisms and tag placeholders separated by spaces, clause
-marks and placeholders are normalized with and without the sample dictionary, turned into the annotations the analyzer
-would emit (spans as `en.norm` or `en.spell`, marks as `en.pron`) and given to the real `SentenceChunker` for four
-budgets (200, 120, 60 and 25 characters), 150 texts each. The sequence of (source characters, kind, value) delivered by
-the chunks must equal the sequence emitted, so no annotation is lost, duplicated, split or invented. The same test then
-runs seventeen texts (`Fig`, `Dr`, `St`, `No`, `Jan` and `Ph.D`, mid-sentence and sentence-final, `Dr` after an em dash,
-tag placeholders touching `Fig`) with a one-entry real dictionary for each action (skip, say, spell, pronounce), and the
-reconciled breaks and the chunks equal those of the text without a dictionary at three budgets, with every annotation of
-the override delivered once.
+The replacement and pronunciation annotations of random numeric and override text are applied to the Speech library's
+real `SentenceChunker.ChunkAligned` for several budgets, and each annotation lies wholly inside one chunk.
 
-#### Alignment contract with overrides
+#### Sentence breaks
 
-**Tests**: `NormalizationSubsystem_AlignmentContract_RandomTextWithOverrides_SatisfiesAllInvariants`,
-`NormalizationSubsystem_Normalize_DictionaryWithoutHits_EqualsNoDictionary`,
+**Tests**: `NormalizationSubsystem_SentenceBreaks_NumbersAndDates_BreakOnlyWhereTheSentenceEnds`,
 `NormalizationSubsystem_Normalize_DirectiveAnywhere_NeverChangesSentenceBreaks`
 
-The first checks 600 seeded random texts built from overridable words, punctuation, tag placeholders, a long word,
-surrogates, combining marks and a NUL character, each tokenized, resolved against the sample dictionary and normalized
-with the directives, against the invariants that concern overrides (the unified ascending order of spans and marks, the
-spelled-letter grammar, chunk safety of every span and mark, a mark on exactly one token, equality with an independent
-consumer that merges `en.norm` and `en.spell`) and that every directive is counted exactly once. The second shows that
-for 400 random numeric texts a dictionary whose words never occur gives a result equal in every field to that of no
-dictionary. The third is a seeded differential test (400 abbreviation-rich texts with periods, dashes and placeholders)
-that puts each of the four directive kinds on every word token a period touches and on other word tokens, and once on
-every sampled word at once; the reconciled breaks always equal those without directives, every directive is counted
-once, spans and marks stay ascending and disjoint and no break lies inside a span.
+Sentences with numbers, dates and abbreviations break only where the sentence ends, and a seeded differential test shows
+that a directive on any token leaves the reconciled breaks unchanged.
 
-#### Large and adversarial input
+#### Directives
+
+**Tests**: `NormalizationSubsystem_Normalize_DictionaryWithoutHits_EqualsNoDictionary`
+
+A dictionary whose entries match nothing in the text gives a result equal in every respect to that of no dictionary.
+
+#### Long input, repetition and concurrency
 
 **Tests**: `NormalizationSubsystem_Normalize_LargeRepetitiveTexts_NormalizeEveryRepetitionAlike`,
-`NormalizationSubsystem_Normalize_OneHugeToken_NormalizesEverySeparatorAsInAShortToken` (a four-row theory over `a&`,
-`a` with a zero-width space, `a’b` and `&`),
-`NormalizationSubsystem_Normalize_OneHugeNumericToken_IsLeftAsWrittenAndCounted`
-
-The first normalizes one megabyte of realistic text and of repeated `St.`, `A.`, `&`, `Dr. He` and of every numeric unit
-(`1,234.50`, `$5.50`, `5:30pm`, `January 5, 2024`, `1/2`, `5 kg`, `Jan. 5`, `5 ft.`, `5 million USD`, `555-123-4567`,
-`192.168.0.1`, `1990s`, `3 1/2`, `5–10`, `1999` and others). For each unit a short reference text is normalized, and the
-spans, forced breaks and suppressed breaks of one repetition are the pattern that every repetition of the large text,
-away from the two ends, must repeat exactly, shifted by its position; no span may cross the boundary between two
-repetitions. The second builds one token of a million characters by hand (the tokenizer is not under test for giant
-tokens) and asserts one span per separator on its exact character, no numeric fallback and no break edit. The third
-feeds single huge numeric tokens (a million digits, `1,` repeated, `1.` repeated, `1-` repeated, `1/` repeated, `1:`
-repeated, `$` and a million digits, `5` and a million `k`) and asserts no span and exactly one numeric fallback. No
-elapsed time is asserted.
-
-#### Culture invariance and concurrency
-
-**Tests**: `NormalizationSubsystem_Normalize_UnderForeignCultures_GivesIdenticalResults`,
+`NormalizationSubsystem_Normalize_OneHugeToken_NormalizesEverySeparatorAsInAShortToken`,
+`NormalizationSubsystem_Normalize_OneHugeNumericToken_IsLeftAsWrittenAndCounted`,
 `NormalizationSubsystem_Normalize_ConcurrentRequests_ReturnIdenticalResults`
 
-Every row of the golden file and every row of the override golden file (against the sample dictionary) are normalized
-under `tr-TR`, `az-Latn-AZ`, `ar-SA`, `de-DE`, `th-TH` and `fa-IR` as the current and current UI culture (restored in a
-`finally` block) and must give the documented spoken text and counts. Thirty-two tasks race on the lazily created
-default lexicons and each normalizes two texts (abbreviations, clitics and every numeric construct) twenty times; every
-result key (spans, forced and suppressed breaks, clitic marks, ambiguity count) equals the single-threaded one.
+A one-megabyte text built from repeated units normalizes as the units do in a short text; huge single tokens give one
+span per separator or are left as written and counted; many tasks normalizing the same texts get identical results.
 
-See also the unit documents `normalization-alignment.md`, `text-normalizer.md`, `numeric-expression-recognizer.md`,
-`number-verbalizer.md`, `abbreviation-resolver.md` and `acronym-recognizer.md`.
+#### Culture independence
+
+**Tests**: `NormalizationSubsystem_Normalize_UnderForeignCultures_GivesIdenticalResults`
+
+The golden and override rows are normalized under the Turkish, Azeri, Arabic, German, Thai and Persian cultures and the
+results compared with the expected rows.
+
+#### Specification consistency
+
+**Tests**: `SpecConsistency_DecisionTable_EveryRuleOfIdeasExistsInTheCode`,
+`SpecConsistency_DecisionTable_EveryRuleIdOfTheCodeIsARuleOfIdeas`,
+`SpecConsistency_Ideas_EveryIdeaIdOfTheCodeAndTheCorpusIsAnIdeaOfIdeas`
+
+The rule ids and idea ids found in `IDEAS.md`, in the decision-table sources and in the corpus are compared as sets.
+
+#### Examples corpus
+
+**Tests**: `NormalizationExamples_Normalize_EveryRow_SpeaksItsIdealExceptTheKnownDeviations`,
+`NormalizationExamples_Report_EveryRow_IsWrittenOnlyWhenRequested`
+
+Every example is normalized and compared with its ideal; the known deviations are asserted as an exact set; the match
+rate is reported against the 97 percent target; the report file is written only when requested.
+
+#### Word lists, verbalizers and clitics (verified at the units)
+
+**Tests**: `NormalizationData_FromTables_NewAcronymRow_IsFoundWithNoCodeChange`,
+`NormalizationData_FromTables_NewAbbreviationRow_IsFoundWithNoCodeChange`,
+`NormalizationData_FromTables_NewUnitRow_IsFoundWithNoCodeChange`,
+`NormalizationData_FromTables_NewCueWordRow_IsFoundWithNoCodeChange`,
+`NormalizationData_Load_EmbeddedTables_LoadsCleanWithRowsInEveryList`,
+`NormalizationData_FromTables_HeaderMismatch_FailsWithFileAndLine`, `NormalizationData_FromTables_DuplicateKey_Fails`,
+`NormalizationData_FromTables_UnknownEnumValue_Fails`, `NormalizationData_FromTables_SpokenGrammarViolation_Fails`,
+`NumberVerbalizer_Cardinal_EveryValueFrom0To9999_MatchesReference`,
+`Verbalizers_Digits_ZeroRule_SpeaksOhOnlyForASingleInnerZero`,
+`CliticClassifier_Mark_CliticToken_IsClassifiedFromContext`,
+`CliticClassifier_Mark_SeveralOrNoClitics_AreMarkedInOrder`,
+`NormalizationEngine_Normalize_Clitics_AreClassifiedOnlyWhenRequested`,
+`NumericGroups_Normalize_CorpusRows_AreSpokenAsLabeled`,
+`NumericGroups_Decide_DecimalBeforeCurrencyCode_SplitsTheMoneyWordsAroundTheName`
+
+These behaviors belong to units and are proven in depth by their own tests (see *NormalizationData Verification*,
+*Verbalizers Verification*, *SentenceBreakPolicy Verification* and *DecisionTable Verification*); the subsystem
+requirements that name them link these tests as evidence at the point of use.

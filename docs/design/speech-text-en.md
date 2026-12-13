@@ -11,9 +11,9 @@ supplies an English implementation of the Speech library's `ITextAnalyzer` seam.
 returns an `EnglishTextAnalyzer` from `ISynthesisModel.TextAnalyzer`; the Speech library runs the analyzer once per
 speech request over the whole request text and delivers the result to an annotation-aware synthesis backend as
 language-neutral annotations on each speech segment. It provides part-of-speech annotation,
-authoritative sentence boundaries, alignment-preserving normalization of English text (abbreviations, symbols,
-apostrophes, acronyms and initialisms, web addresses and identifiers that mix letters and digits, and en-US numbers,
-ordinals, years, currency, percent, units, times and dates), a
+authoritative sentence boundaries, alignment-preserving normalization of English text (abbreviations, symbols and marks,
+acronyms and initialisms, web addresses, code and identifiers, and en-US numbers, ordinals, years, currency, percent,
+units, times and dates), a
 spell-out annotation for letter sequences, host-supplied pronunciation overrides (whole words spoken as written,
 replaced by plain words, spelled, given a phoneme string or given a fixed heteronym reading), and heteronym readings: a
 choice of which reading a word such as `record` has, reported as a reading id with a confidence, supplied by a trained
@@ -37,9 +37,12 @@ The library consists of three runtime subsystems:
   internal exact per-headword model with its strict file loader, and the internal classifier with its lazy model
   provider and its explanation of a decision
 - **NormalizationSubsystem**: the alignment model (which also declares the public `NormalizationKind` and `CliticKind`),
-  the `TextNormalizer` that decides which spans are spoken differently, the `AbbreviationResolver` and
-  `AcronymRecognizer` with their embedded lexicons, the `NumericExpressionRecognizer` and the `NumberVerbalizer`, the
-  `WebAddressRecognizer` and the `AlphanumericTokenRecognizer`
+  the `TextNormalizer` entry that runs one pass, the preparation and classification of the text into pieces
+  (`SpanClassifier`), the bounded-window cue access (`CueContext`), the one ordered `DecisionTable` of rule groups T-00
+  to T-18, the reading builders for numbers, technical digit groups, words and code-like text, the shared `Verbalizers`,
+  the word lists as embedded, strictly validated data tables (`NormalizationData`), and the sentence-break and clitic
+  policies. Its specification is the catalog `data/normalization-examples/IDEAS.md` and the owner's decisions in
+  `data/normalization-examples/CONVENTIONS.md`
 
 The dependencies between the subsystems are one way: AnalysisSubsystem uses the other two, and neither knows anything of
 the analyzer, the tagger or the diagnostics sink. NormalizationSubsystem and HeteronymSubsystem do not use the
@@ -75,6 +78,7 @@ exists.
 | --- | --- |
 | `EnglishTextAnalyzer` (`ITextAnalyzer.Analyze`) | Inbound |
 | `EnglishTextAnalyzer.AnalyzeDetailed` | Inbound |
+| `EnglishTextAnalyzer.Explain` (internal; `speech-cli analyze --explain`) | Inbound |
 | `EnglishTextAnalyzerOptions` | Inbound |
 | `PronunciationOverrides` and its entry and enumeration types | Inbound |
 | `TextEnAnnotations` | Inbound |
@@ -83,7 +87,7 @@ exists.
 | `ITextAnalyzer`, `TextAnalysisResult`, `SegmentAnnotation` | Outbound |
 | `ISpeechDiagnostics.Report` | Outbound |
 | `DemaConsulting.PartOfSpeech` tokenizer and tagger | Outbound |
-| Embedded lexicons, inventory tables and heteronym model | Internal |
+| Embedded word lists, inventory tables and heteronym model | Internal |
 | Pinned external dataset archives (trainer tool only, on request) | Outbound |
 
 **Interface details:**
@@ -120,7 +124,7 @@ exists.
 - `DemaConsulting.PartOfSpeech` tokenizer and tagger
   - Format: Method call
   - Constraints: Internal to `PartOfSpeechAdapter`; no type of the package appears in a public signature
-- Embedded lexicons, inventory tables and heteronym model
+- Embedded word lists, inventory tables and heteronym model
   - Format: Embedded resources (tab-separated tables; the model in the `HETW` binary format)
   - Constraints: Read once, lazily; a malformed table is a defective build; the model is strictly validated
 - Pinned external dataset archives
@@ -131,7 +135,7 @@ exists.
 ## Dependencies
 
 SpeechTextEn has one project dependency, the Speech library, and one NuGet dependency (plus its own embedded tables -
-two lexicons and the reading inventory - which are data written for this package, not a dependency):
+the normalization word lists and the reading inventory - which are data written for this package, not a dependency):
 
 - **DemaConsulting.PartOfSpeech** supplies the English tokenizer, the sentence splitter and the Universal Dependencies
   tagger with its embedded lexicon and weights. It is an OTS item of this repository (see *OTS Integration Design* and
@@ -145,7 +149,10 @@ buffers (see *Retention*).
 
 The trainer tool is not a dependency of the package; the dependency runs the other way. The tool references this library
 (and, through it, the tagging package), and the library's `InternalsVisibleTo` entries name the trainer assembly and its
-test assembly without adding anything to the public surface or the package.
+test assembly without adding anything to the public surface or the package. Two further entries name the command-line
+tool `DemaConsulting.Speech.Cli` and its test assembly: the `analyze` command reaches the internal explain API of the
+analyzer (`EnglishTextAnalyzer.Explain` and its `AnalysisExplanation`) through them, so the tool has a project
+reference to this library and the public API is unchanged.
 
 ## Risk Control Measures
 
@@ -167,10 +174,11 @@ annotates text for speech synthesis and has no clinical or safety role.
    tokens, never on normalized text (see *Why tagging runs on raw tokens*)
 5. **Normalization**: when selected, the analyzer hands the flattened tokens, the override directives (from
    `PronunciationOverrides.Resolve`, one per matching token), the date order of the culture and the neutralized text
-   to `TextNormalizer`. One linear
-   pass applies the ordered rules (an override directive is rule 0 and wins for the spoken form) and returns the changed
-   spans (replacement, kind, spelled or not), the pronunciation marks, the sentence-break edits, the ambiguity and
-   numeric-fallback counts, the override counts and, for `AnalyzeDetailed`, the clitic roles. It needs no tagger
+   to `TextNormalizer`. One linear pass prepares the text, cuts it into pieces of a stated shape and, for each piece,
+   takes the reading of the first matching rule of the one ordered decision table (an override directive is rule 0 and
+   wins for the spoken form); it returns the changed spans (replacement, kind, spelled or not, and the idea and rule
+   that produced each), the pronunciation marks, the sentence-break edits, the ambiguity and numeric-fallback counts,
+   the override counts and, for `AnalyzeDetailed`, the clitic roles. It needs no tagger
 6. **Result building**: one `en.upos` annotation per word token (tokens tagged `PUNCT` or `SYM`, and tokens without a
    letter or digit, are skipped), followed by the token's reading pair when it has one, then the replacement annotations
    of the spans that start inside the token (`en.spell` or `en.norm`), then the `en.pron` of a pronunciation mark. So
@@ -222,33 +230,36 @@ two replacement kinds together are the *replacement family*.
 - **A3**: The spans and the untouched gaps between them tile the text exactly; applying every span as its own source
   text returns the input unchanged
 - **A4**: Nothing outside a span is changed, re-cased or re-punctuated; unchanged text is never annotated
-- **A5**: A span is chunk-safe (A5'): it contains no whitespace and never `;`, and a `,` or `:` only when an ASCII digit
-  directly precedes and follows it inside the span (`1,234.50`, `5:30`), which the core chunker never cuts. It has one
-  of five shapes: **S1** one tokenizer token; **S2** one token and its adjacent period token; **S3** a currency symbol
-  token and its adjacent number token (`$` `5.50`); **S4** an apostrophe token and its adjacent decade token (`'`
-  `90s`); **S5** one of the two halves of a token split into two adjacent spans: the number or time and the meridiem
-  letters of a glued meridiem (`5pm` gives `5` and `pm`), the same way an ampersand initialism is split into letter
-  groups. A construct of several tokens (`January 5, 2024`, `$5 million`, `3 1/2`) is several spans, one per token or
-  S3/S4 pair, in source order. So a span always lies wholly inside one chunk of the Speech library
+- **A5**: A span is chunk-safe (**A5'**): it contains no whitespace and never `;`, and a `,` or `:` only when an ASCII
+  digit directly precedes and follows it inside the span (`1,234.50`, `5:30`), which the core chunker never cuts. The
+  speech chunker cuts text at white space and at `,`, `;` and `:` without reading it, so such a character is never
+  inside a span: the colon of `https://example.com` stays outside every span as written, and the span before it ends
+  there. A construct of several pieces of text (`January 5, 2024`, `$5 million`, `3 1/2`) is several spans, one per
+  whitespace-free piece or half piece, in source order. So a span always lies wholly inside one chunk of the Speech
+  library, and a reading that would cover a barrier is cut at it when it is a code-like token and left as written
+  otherwise
 - **A6**: Separation: where a letter or digit of the source touches a span, or the previous span directly touches it and
   its replacement ends with a letter (`A™®B`), and the replacement starts (or ends) with a letter, the replacement
-  carries one separating space on that side (`he/she` gives the replacement `" slash "` for the `/`). Dropped and
-  apostrophe replacements are never padded, and two adjacent replacements are separated by exactly one space (the later
-  one pads its own left side, so no offset moves)
+  carries one separating space on that side (`he/she` gives the replacement `" or "` for the `/`). Dropped replacements
+  are never padded, and two adjacent replacements are separated by exactly one space (the later one pads its own left
+  side, so no offset moves)
 - **A7**: No silent drop: every source character is either copied verbatim (outside spans) or replaced by a non-empty
-  replacement; the only empty replacements are `Dropped` spans over invisible format characters and bullets, and the
-  only source periods that vanish are those consumed inside an abbreviation, initialism or abbreviated unit span. The
-  digits, separators and symbols of a recognized numeric expression are consumed into its spoken words;
-  numeric-looking text that is not recognized is never partially consumed
+  replacement; the only empty replacements are `Dropped` spans over invisible format characters and the marks that the
+  catalog makes silent, and the only source periods that vanish are those consumed inside an abbreviation, initialism or
+  abbreviated unit span. The digits, separators and symbols of a recognized numeric expression are consumed into its
+  spoken words; numeric-looking text that no rule reads (or that exceeds the documented size) is left as written, never
+  partially consumed, and counted as a numeric fallback
 - **A8**: Break edits sit on token starts (non-whitespace, never a placeholder) strictly inside the text, ascending and
   unique; the reconciled sentence breaks are ascending, unique, on word starts and non-null. **A8b**: no reconciled
   break lies strictly inside a span
 - **A9**: The analysis is deterministic and thread-safe: repeated and concurrent analysis of one text yields identical
   annotations and breaks; neither the analyzer nor the normalizer keeps per-request state
 - **A10**: An `en.norm` value is non-empty except for a `Dropped` span, contains no tag placeholder and has no leading
-  or trailing space except the A6 padding. The value of a numeric span (kinds `Number`, `Currency`, `DateTime` and
-  `Unit`) contains no ASCII digit and only letters, spaces and the apostrophe of `o'clock`, and is at most 1,024
-  characters long
+  or trailing space except the A6 padding. The value of every span the built-in rules produce is speakable text:
+  letters, single spaces and apostrophes, with no ASCII digit and no other symbol; it may hold a comma, which is a pause
+  (`five five five, one two three`), capitals (letter names, month names, `Fahrenheit`) and hyphens in respelled forms
+  (`jay-son`); a value of the numeric kinds (`Number`, `Currency`, `DateTime` and `Unit`) is at most 1,024 characters
+  long (a longer one is left as written and counted). The value of a host `Say` override is the host's plain words
 - **A11**: A spelled span (`en.spell`) has a value that, minus at most one A6 padding space on either side, matches
   `[A-Z]( [A-Z])*`: single ASCII capital letters separated by single spaces, which are letter names, never words (`A` is
   the letter, not the article; `I` is the letter, not the pronoun). It is chunk-safe (A5')
@@ -293,60 +304,80 @@ normalizations would disagree. A model that selects part of speech only may keep
 
 ## Spoken-Text Conventions
 
-This section is normative for consumers. Every `en.norm` value produced for a numeric span (kinds `Number`, `Currency`,
-`DateTime` and `Unit`) follows these conventions, so a phoneme backend sees only plain words and needs no number parser:
+This section is normative for consumers. What is spoken for a piece of written English is specified by the catalog
+`data/normalization-examples/IDEAS.md` (the ideas, the decision table that settles every competition between them and
+the data lists) and by the owner's decisions in `data/normalization-examples/CONVENTIONS.md`, which this document does
+not repeat. Every `en.norm` value produced by a built-in rule follows these conventions, so a phoneme backend sees only
+plain words and needs no number parser:
 
-- **Plain words**: ASCII letters separated by single spaces, with **no hyphens, no commas, no digits and no other
-  punctuation**: `twenty four`, never `twenty-four` or `24`. No clause punctuation can enter a value, so a value never
-  changes how a backend splits clauses
-- **Closed exceptions**: the apostrophe appears only in `o'clock`; capital letters appear only in the month names
-  (`January`) and in `Fahrenheit` and `Celsius`; the meridiem letters `P M` and `A M` appear only as the value of their
-  own `en.spell` span, never inside the words of the number or time
-- **Bounded**: a numeric value is never longer than 1,024 characters
+- **Plain words**: letters, single spaces and apostrophes, with **no digit and no other symbol**: `twenty four`, never
+  `twenty-four` or `24`. A comma is a pause between groups (`five five five, one two three`), capitals are letter names
+  and names such as months (`January`, `Fahrenheit`), and a hyphen occurs only in an established respelling (`jay-son`).
+  A value never holds a semicolon or a colon, which the speech chunker would cut at
+- **Bounded**: the value of a numeric span (kinds `Number`, `Currency`, `DateTime` and `Unit`) is never longer than
+  1,024 characters; a longer one is left as written and counted as a numeric fallback
 - **Padding**: a value may carry one leading or trailing space for the separation rule A6 (`50%` gives `fifty` for the
   digits and `percent` for the sign); a backend applies the values as they are
-- **The word `and`** appears only in a currency amount with cents (`five dollars and fifty cents`) and in a mixed number
-  (`three and one half`); there is no `and` inside a cardinal
-- **Unrecognized numeric text stays as written**: a number the library does not read (a Roman numeral outside the
-  designator contexts, a name before a
-  number such as `mid-1990s`, a number beyond the limits) is left unannotated, and a backend must be prepared to
-  receive digits for it. Numeric-looking text that cannot be read is counted as a numeric fallback
+- **Sentence capital**: a replacement that starts a complete sentence has its first letter in upper case (`Five people
+  came.`); a fragment, a sign (`+5`, `@bob`) and a word that keeps the case of its first letter (`macOS`) do not
+- **The word `and`** appears in a currency amount with cents (`five dollars and fifty cents`), in a mixed number (`three
+  and one half`) and in a few listed forms (`Q and A`); there is no `and` inside a cardinal
+- **Unrecognized text stays as written**: text that no rule reads, a number beyond the limits and a name before a number
+  that no rule claims (`mid-1990s`) are left unannotated, and a backend must be prepared to receive digits for them.
+  Numeric-looking text that cannot be read is counted as a numeric fallback
 
-A numeric span covers the digits, separators and symbols of one token (or a currency symbol or apostrophe with its
-adjacent number token); words of the same construct that are separate tokens get spans of their own: `$5 million` has
-the span `$5` (`five`) and the span `million` (`million dollars`); `January 5, 2024` has the spans `5` (`fifth`) and
-`2024` (`twenty twenty four`) and leaves `January` and the comma untouched. A consumer applies each span independently,
-in text order. A spelled value is capital letters separated by single spaces; a `Say` override value (kind `Override`)
-is the host's plain words (letters, combining marks, apostrophes, hyphens and single spaces, never a digit or clause
-punctuation) and is never treated as spelled.
+A span covers whole whitespace-free pieces of the source or half of one (A5'); the pieces of one construct that are
+separated by spaces or clause marks get spans of their own: `$5 million` has the span `$5` (`five`) and the span
+`million` (`million dollars`); `January 5, 2024` has the spans `5` (`fifth`) and `2024` (`twenty twenty four`) and
+leaves `January` and the comma untouched. A consumer applies each span independently, in text order. A spelled value is
+capital letters separated by single spaces; a `Say` override value (kind `Override`) is the host's plain words (letters,
+combining marks, apostrophes, hyphens and single spaces, never a digit or clause punctuation) and is never treated as
+spelled.
+
+Every span records the idea of the catalog that produced its words and the rule that decided it (`I-25` and `T-00.2`; a
+prepare-stage character rule is `P-01`, a user directive `D-0`), which the detailed analysis and the command line
+report.
+
+**Maintaining the readings.** A new case is a data edit (a row in a table under `Resources/normalization` of the
+library: an acronym, an abbreviation, a unit, a cue word; no code change), a convention (a decision in
+`CONVENTIONS.md`), or a rule of the decision table documented in `IDEAS.md` first. The code mirrors the catalog, and a
+test fails when the rule ids or idea ids of the two differ.
 
 ### Numeric Normalization
 
-The library reads the numeric expressions of en-US text with a fixed, lexical policy (digits, separators, symbols,
-units, month names and a few cue words; never the part of speech); every choice the words around a number do not decide
-uses a documented default that is counted in the diagnostics. The families are integers (`1,234`, `-5`), decimals,
-ordinals, years and decades (`in 1066` `in ten sixty six`), currency, percent and units, times, dates, digit groups and
-month and weekday abbreviations (`Jan. 5`); the complete policy, every row and its limits are in
-*NumericExpressionRecognizer Design* and *NumberVerbalizer Design*. What a consumer most needs to know:
+The library reads numbers and numeric expressions with a fixed, lexical policy (digits, separators, symbols, units,
+month names and cue words from the data lists; never the part of speech). A piece is classified by its shape first (a
+digit group, dotted, dashed, slashed or colon groups, a number glued to letters or a sign) and the words around it
+decide between the readings that the same shape can have (a year or a quantity, an identifier or a value, a date or a
+fraction); every choice the words around a number do not decide uses a documented default that is counted in the
+diagnostics. The families are integers (`1,234`, `-5`), decimals, ordinals, years and decades, currency, percent,
+measures and units, times, dates, durations, ranges, scores, fractions and ratios, digit groups (phone numbers,
+identifiers, versions, IP addresses) and month and weekday abbreviations (`Jan. 5`); the complete policy is in
+`IDEAS.md` (ideas I-09 to I-45 and I-59 to I-65 and groups T-00 to T-08, T-13 and T-15) and the words are built once by
+the shared verbalizers (see *Verbalizers Design*). What a consumer most needs to know:
 
-- **Only the ASCII digits `0-9` are numbers**, and a number with letters mixed in (`3D`, `1e5`, `0x1F`, `Q3`) is left
-  alone
-- **en-US conventions only**: `,` separates thousands and `.` is the decimal point; a month comes before the day in a
-  numeric date unless the first part can only be a day. A number written with other conventions (`1,23`, `1.234,5`) is
-  left as written and counted as a numeric fallback
-- **Years versus quantities**: a four-digit number from 1000 to 2099 is a year after a year cue and a quantity after a
-  quantity cue (not an approximator such as `about` or `around`, which leaves the decision to what follows) or before a
-  counted noun; with no cue it is a year (from 1100) or a cardinal (1000 to 1099), and the
-  choice is counted as an ambiguous reading; a number from 2100 to 2999 is a year only on a strong year cue (`in 2134`)
-- **Limits**: a cardinal has at most 15 digits; 16 to 64 digits are read digit by digit and counted as a fallback; more
-  than 64 digits, a token over 128 characters or a decimal with more than 32 fraction digits is left as written and
-  counted
-- **Nothing is guessed silently**: readings chosen by default are counted as ambiguous readings, text left as written as
-  numeric fallbacks, both counts only, never text
+- **Only ASCII digits are numbers**: look-alike digits of other scripts and full-width digits are folded to plain ones
+  first (at the same offsets), and a number with letters mixed in (`3D`, `Q3`, `0x1F`) is read by the letter-digit
+  rules, not as a number
+- **en-US conventions**: `,` separates thousands and `.` is the decimal point; a month comes before the day in a numeric
+  date unless the first part can only be a day or the caller supplied the day-first order (dotted dates are day first);
+  a date that is valid in neither order is read as numbers with their separators spoken. Digit groups of an unfamiliar
+  pattern are spoken group by group
+- **One zero rule**: when digits are spoken one by one a single zero among other digits is `oh` and a zero that starts
+  the number, a repeated zero and a lone zero are `zero`
+- **Years versus quantities**: a number that a year cue precedes is a year (`in 1066` `in ten sixty six`); a number that
+  a counted noun, a unit, a percent sign or a quantity word accompanies is a cardinal; with no cue a four-digit number
+  is a cardinal (a round hundred from 1100 to 9900 is `N hundred`), and the choice is counted as an ambiguous reading
+- **Limits**: a cardinal has at most 15 digits (21 when written with thousands separators or as an ordinal); more
+  digits, up to 64, are read digit by digit and counted as a numeric fallback; more than 64 digits in a row, more than
+  32 digits after a decimal point, a piece of more than 256 characters or a spoken value of more than 1,024 characters
+  is left as written and counted
+- **Nothing is guessed silently**: readings chosen by default are counted as ambiguous readings, text left as written or
+  read digit by digit as numeric fallbacks, both counts only, never text
 
-A span of the numeric kinds replaces whole tokens of the source: a period that ends a sentence after a number
-(`Item 5.`) is never part of a span, and the period of a unit abbreviation (`5 ft.`) is consumed in the middle of a
-sentence and kept, with a sentence break forced where a capitalized word follows.
+A span of the numeric kinds replaces whole whitespace-free pieces of the source: a period that ends a sentence after a
+number (`Item 5.`) is never part of a span, and the period of a unit abbreviation (`5 ft.`) is consumed in the middle of
+a sentence and kept, with a sentence break forced where a capitalized word follows.
 
 ## Pronunciation Overrides
 
@@ -380,8 +411,8 @@ the matching word gets:
 
 **Precedence.** Each rank beats every rank below it: (1) an override entry, case-sensitive (exact UTF-16 code units);
 (2) an override entry, case-insensitive (`OrdinalIgnoreCase`), consulted only when rank 1 has none; (3) the built-in
-normalization rules in their existing order (dropped characters, clitics, numeric expressions, lexicon abbreviations, the
-acronym table, symbols and marks, elision apostrophes); (4) part of speech, which is independent (`en.upos` is still
+normalization rules, which are the groups of the one ordered decision table in the order of its catalog (see *Spoken-Text
+Conventions*); (4) part of speech, which is independent (`en.upos` is still
 emitted for an overridden word); (5) heteronym classification, which skips every token that rank 1 to 3 replaced, spelled
 or pronounced. One exception to rank 1 and 2 beating rank 3: a word that an **earlier** multi-token match has already
 consumed. A number with its unit (`5 kg`), an amount with its magnitude word (`$5 million`) and a time with its meridiem
@@ -411,11 +442,12 @@ knows every scheme it may be offered. The library checks only the syntax of the 
 scheme or the phonemes speaks the word as it would without the annotation, and `TextEnAnnotations.TryReadPronunciation`
 returns `false`, never an exception, for what it cannot use.
 
-**Names and acronyms.** The built-in policy is the case-sensitive initialism table, the dotted and ampersand forms, the
-shouting guard (an all-capital sentence, or a shouted run of capital words inside a mixed sentence, suspends the
-ambiguous forms) and the vowel-less rule (*AcronymRecognizer Design*). A word that policy gets wrong is corrected with
-an override, not a public policy type, which keeps the API small: a product name said as words is `Say`, an initialism
-to spell is `SpellOut`, an acronym said as a word (`NASA`) or the country `US` versus the pronoun `us` is a
+**Names and acronyms.** The built-in policy is the acronym, initialism and letter-compound data lists (said as a word,
+spelled, or in an established respelling), the dotted and ampersand forms, the shouting guard (an all-capital sentence,
+or a shouted run of capital words inside a mixed sentence, suspends the ambiguous forms) and the fallback test for
+unlisted capital words (ideas I-49 and I-58 of the normalization catalog). A word that policy gets wrong is corrected
+with an override, not a public policy type, which keeps the API small: a product name said as words is `Say`, an
+initialism to spell is `SpellOut`, an acronym said as a word (`NASA`) or the country `US` versus the pronoun `us` is a
 case-sensitive `Skip`. Case-sensitive entries are the safer default.
 
 **Diagnostics.** The analysis event carries `overrides applied` and `overrides ignored`, both zero without a dictionary;
@@ -602,22 +634,23 @@ nothing else of `data/text-en/` is embedded, referenced or shipped. The subsyste
   analyzer reports counts and one fixed warning about an unusable model, never a word, a spoken replacement, a reading
   id or dictionary content; detailed per-word data is available only through `AnalyzeDetailed`, which returns it to the
   caller
-- **Linear time**: every normalization rule looks at a constant number of neighboring tokens (numeric scanners behind a
-  128-character token limit, no regular expression), the override lookup visits each token once with a logarithmic
-  search, and both check the cancellation token every 256 visited tokens, so the pass is linear in the text length,
-  including for adversarial repetitions, digit-heavy texts and one huge token, and a canceled request stops
+- **Linear time**: every normalization rule looks at a constant number of neighboring pieces (the cue context reaches at
+  most three pieces either side, numeric pieces are bounded to 256 characters, no regular expression), the override
+  lookup visits each token once with a logarithmic search, and both check the cancellation token every 256 visited
+  tokens or pieces, so the pass is linear in the text length, including for adversarial repetitions, digit-heavy texts
+  and one huge token, and a canceled request stops
 - **Overrides need normalization**: a non-empty `Overrides` dictionary with `Normalization` not selected makes the
   `EnglishTextAnalyzer` constructor throw `ArgumentException` (parameter name `options`), because silently ignoring it
   would hide a configuration mistake; an empty dictionary is harmless
-- **US English only**: the lexicons, spoken forms and context cues are those of written US English; other varieties and
-  languages are passed through unchanged
+- **US English only**: the word lists, spoken forms and context cues are those of written US English; other varieties
+  and languages are passed through unchanged
 - **First-use latency**: the shared tagger inflates and validates about 1.3 MB of embedded data on first use. It is not
   loaded at construction, for a text without tokens, or when neither part-of-speech annotation nor an effective reading
-  family is selected, and no warm-up API is provided (a host can analyze one short text at start-up). The lexicons and
+  family is selected, and no warm-up API is provided (a host can analyze one short text at start-up). The word lists and
   the inventory are parsed once, on first use, and a model is loaded once on the first candidate word
 - **Immutable and thread-safe**: an analyzer keeps no per-request state, copies its options at construction, keeps no
   reference to an analyzed text or a result after the call returns, and serves any number of concurrent requests; the
-  normalizer, the lexicon units, the inventory and a loaded model are immutable after loading
+  normalizer, its word lists, the inventory and a loaded model are immutable after loading
 - **Platform**: the library targets the same frameworks as the Speech library (`net8.0`, `net9.0`, `net10.0`, `net11.0`)
 - **No command-line or demo integration of its own** in this release, and no inference dependency (see
   *Architecture*); the command-line tool and the demo application use it only through the Kokoro and Piper model
@@ -629,34 +662,22 @@ nothing else of `data/text-en/` is embedded, referenced or shipped. The subsyste
 Everything below is passed through unchanged (never annotated) or not provided, so a host does not assume it; the
 pass-through items are asserted by golden rows, so a later increment changes them knowingly:
 
-- Markup and the hyphen and dash policy; web addresses other than a URL with an `http`, `https` or `ftp` scheme or a
-  leading `www`, an e-mail address, or a bare domain with one of a short list of top-level domains (`report.pdf` and
-  `Node.js` stay as written, and so does a domain such as `example.xyz`); a colon is never inside a span, so the
-  colon of a URL stays a pause mark for the core chunker (the pieces that are read are described in
-  *WebAddressRecognizer Design*)
-- Roman numerals outside the contexts below and names before a number (`mid-1990s`): no safe lexical rule exists without
-  a name and part-of-speech lexicon. A numeral from 2 to 39 after a designator noun or `World War`, up to 99 after
-  `Super Bowl`, and after a hyphen behind a short name (`Class III`, `World War II`, `Super Bowl LVIII`, `AR-II`), is
-  read as a cardinal; a regnal number, after the given name of a ruler of a closed list or after a title and a name
-  (`Henry VIII`, `Elizabeth II`, `King Zog II`), is read as *the* and an ordinal (`Henry the eighth`). A closed list is
-  inherent to that rule; a sequel or a name that is not a ruler (`Rocky II`, `Apollo XI`, `Henry Ford II`), a numeral
-  above 39, a single letter in most places and a numeral with no such word before it are left as written (the number of
-  a hyphenated compound such as `12-year-old`, identifiers such as `A4` and names joined to a number such as `COVID-19`
-  are read, see *AlphanumericTokenRecognizer Design*)
-- Prefix currency codes (`USD 5`); `h:mm:ss` times, ratios, non-ASCII digits, `1e5`, `0x1F`, bare magnitude letters
-  after a decimal (`1.5M`), feet and inches, decimal-comma locales, and single-letter or word-like units (`g`, `s`,
-  `in`, and a spaced `m` with no cue), which are too ambiguous after a number (a glued `10m` is read as meters, or as
-  million before a counted noun)
+- Anything the catalog does not decide: text that no rule claims is passed through unchanged, and the examples of the
+  labeled corpus that the normalizer does not yet speak as labeled are the committed known deviations
+  (`data/normalization-examples/known-deviations.tsv`, each with its reason), which a host must not assume are read as
+  labeled. Markup is read only as the catalog says (the text of a link, the name of a tag); a colon is never inside a
+  span, so the colon of a URL stays a pause mark for the core chunker
+- The conventions of other locales: only en-US conventions are read (`,` for thousands, `.` for the decimal point, a
+  month before the day unless the caller supplies the day-first order); a number written with another convention is read
+  as written (`3,14` is `three comma one four`), and only an amount with a euro sign understands European separators
 - Heteronyms outside the inventory, and context beyond the word's own sentence. The model depends on the tagger (its
   features use the tag and its confidence), so another tagger version needs a retrained model (the build reports a
   feature-set mismatch as incompatible and `train --check` reports a drift of the feature stream). The model's accuracy
   is the figures of the committed evaluation record with the limits stated there; a host that needs a specific reading
   fixes it with a `Reading` override
-- Multi-word override entries, keys with a trailing period, overrides of the unit, magnitude or meridiem token of a
-  number construct (ignored and counted), sub-word matching, and built-in rules for the plural of an identifier
-  (`MP3s`), of a mixed-case form (`PhDs`) or of an acronym spoken as a word (`NASAs`), and for acronyms spoken
-  as words (`NASA`), which a host overrides. The plural of a listed or vowel-less initialism (`SCPs`, `DVDs`) is
-  built in and is spoken as the letters and `'s`
+- Multi-word override entries, keys with a trailing period, overrides of the unit, magnitude or meridiem piece of a
+  numeric construct (ignored and counted) and sub-word matching; a word that the built-in policy reads wrongly is
+  fixed by a host override or, for everyone, by a data edit or a rule of the catalog (see *Spoken-Text Conventions*)
 
 ### Retention
 
@@ -692,7 +713,8 @@ reference) and `TextEn_PackageDependencies_Nuspec` (the exact-version pin and no
 
 ### Package License Files
 
-The package contains code under the MIT License and embeds two small lexicon tables written for it under the same
+The package contains code under the MIT License and embeds the normalization word-list tables written for it under the
+same
 license, the reading inventory tables (written by DEMA Consulting and dedicated to the public domain under CC0 1.0) and
 the trained heteronym model, whose weights are numbers computed from labeled sentences (it contains no sentence text).
 The training sentences are partly adapted from the Manually Annotated Sub-Corpus (CC BY 3.0 US), partly public domain

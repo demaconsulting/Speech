@@ -207,12 +207,12 @@ sections:
               This decomposes the system date-order requirement: the options carry the culture, the
               analyzer resolves it to an order (once for an explicit culture, per call for none, so a
               shared analyzer follows each caller) and hands the order to the normalization, whose
-              recognizer reads the date. The reading is the only culture-dependent decision, so
+              decision table reads the date. The reading is the only culture-dependent decision, so
               number parsing, currency and times stay as they are.
             children:
               - SpeechTextEn-Analysis-EnglishTextAnalyzerOptions-Culture
               - SpeechTextEn-Analysis-EnglishTextAnalyzer-NumericDateOrder
-              - SpeechTextEn-Normalization-NumericExpressionRecognizer-TimesAndDates
+              - SpeechTextEn-Normalization-DecisionTable-NumericDate
             tests:
               - AnalysisSubsystem_Analyze_AmbiguousNumericDate_FollowsTheConfiguredCulture
           - id: SpeechTextEn-Analysis-DiagnosticsAggregation
@@ -239,3 +239,26 @@ sections:
               - AnalysisSubsystem_Analyze_Request_ReportsOneCountsOnlyDiagnostic
               - AnalysisSubsystem_Analyze_ThrowingDiagnosticsSink_StillReturnsSameResult
               - AnalysisSubsystem_Analyze_CancellationRequested_ThrowsOperationCanceledExceptionAndReportsNothing
+
+          - id: SpeechTextEn-Analysis-ExplainedAnalysis
+            title: >-
+              The AnalysisSubsystem shall be able to explain the analysis of a text, internally and
+              to the command-line tool only, by giving the text as it is spoken, the sentences, every
+              normalization with the idea and the rule that produced it and every heteronym reading
+              with its confidence, how it was fixed and the evidence of the choice, shall make the
+              explanation by the same analysis a speech request makes so that it agrees with the
+              annotations and breaks that analysis returns, and shall leave the public API and
+              the result of every speech request unchanged.
+            justification: |
+              This decomposes the system requirement for diagnosis into the subsystem's observable
+              behavior. A maintainer who hears a wrongly spoken sentence has to learn which rule
+              decided and why before changing a list, a convention or a rule, and the answer has to
+              come from the analysis that spoke it. The explanation is a separate entry point of the
+              shared core, so a speech request neither pays for it nor changes because of it.
+            children:
+              - SpeechTextEn-Analysis-EnglishTextAnalyzer-Explain
+              - SpeechTextEn-Analysis-AnalysisExplanation-Spans
+              - SpeechTextEn-Analysis-AnalysisExplanation-Readings
+              - SpeechTextEn-Analysis-AnalysisExplanation-Faithful
+            tests:
+              - AnalysisSubsystem_Explain_AbbreviationAndHeteronyms_AgreesWithAnalyze

@@ -148,3 +148,33 @@ Remove-Item Env:SPEECH_UPDATE_EXAMPLES
 
 Only the `current` column is rewritten. When a new example is added, leave `current` empty and run the refresh. An input
 the normalizer throws on is recorded as `!EXCEPTION <TypeName>` and is a deviation.
+
+## Maintainer workflow for a new case
+
+A case nobody has seen yet goes through the same path every time. The longer version, with the listening archive, is in
+the technical overview chapter "The Listening-Improvement Loop".
+
+1. **Record the finding** (the listening archive, `data/listening`, or a note with the sentence and the reading that
+   was expected).
+2. **Add rows** to `examples.tsv`: the sentence with its `ideal`, two or three counter-examples that must stay
+   unchanged, and the `ideas` and `basis` columns. Take the highest id plus one (an id is never reused) and leave
+   `current` empty.
+3. **Classify the fix**:
+   - **(a) Data edit**: a row in a list of `src/DemaConsulting.Speech.Text.En/Resources/normalization/*.tsv`, with no
+     code change. Example: the unlisted agency `USDA` would be read as a word; the row
+     `USDA<TAB>U S D A<TAB>letters<TAB>no<TAB>exact` in `acronyms.tsv`, like the `EPA` row, spells it.
+   - **(b) New owner convention**: a decision in [CONVENTIONS.md](CONVENTIONS.md) that changes labels, a `### Rn:` block
+     with a **Decision** and **Examples**; the next free number is `R52`. Example: `R49`, a line-start `#` before a
+     space is a silent heading marker (`# 5 Results` is `Five Results`); the relabeled rows get `convention:R49`.
+   - **(c) New decision-table rule**: a named predicate in `NumericFacts` or `WordFacts`, a reading in the `*Readings`
+     files and the rule block in `DecisionTable.cs`, described in [IDEAS.md](IDEAS.md) with its precedence. Example:
+     rule `T-01.2` (a round hundred before a counted noun is "N hundred": `1500 people` is `fifteen hundred people`)
+     is the predicate `NumericFacts.IsRoundHundred` with `IsCountedAfter`, the words of `Verbalizers.Grouped`, and
+     the block `if (round && counted) return Spoken(piece, "I-61", "T-01.2", ...)` in `DecisionTable.BareDigits`,
+     before `T-01.3` because the first matching block wins. `SpecConsistencyTests` keeps the rule ids of the code and
+     of `IDEAS.md` equal.
+4. **Run the corpus test** (command above). Its failure names exactly the rows that changed or still deviate.
+5. **Rows that cannot be matched** without a one-off hack go to `known-deviations.tsv` with a one-line reason; a stale
+   entry fails the test.
+6. **Explain**: `speech-cli analyze --explain --text "..."` prints which idea and rule fired for each span and why a
+   heteronym got its reading. Last, refresh the `current` column with `SPEECH_UPDATE_EXAMPLES=1` and review the diff.

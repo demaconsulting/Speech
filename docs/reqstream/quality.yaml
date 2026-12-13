@@ -210,11 +210,13 @@ sections:
       - id: Speech-Quality-NormalizationExamples
         title: >-
           The repository shall keep a labeled corpus of normalization examples and fail its tests
-          when the recorded readings of the text normalizer change.
+          when the text normalizer's spoken text for an example differs from the labeled ideal,
+          except for the committed, reasoned known deviations.
         tags: [quality]
         justification: |
-          The labeled corpus is the evidence for the rewrite of the text normalizer, and a silent
-          change of a recorded reading would make the measured gap to the labels wrong. Satisfied
-          by its children: verification evidence is carried by their tests.
+          The labeled corpus is the acceptance evidence of the text normalizer, and a silent
+          regression of a reading, or a known deviation that went stale, would make the measured
+          gap to the labels wrong. Satisfied by its children: verification evidence is carried by
+          their tests.
         children:
-          - SpeechTextEn-Normalization-ExamplesSnapshot
+          - SpeechTextEn-Normalization-ExamplesCorpus

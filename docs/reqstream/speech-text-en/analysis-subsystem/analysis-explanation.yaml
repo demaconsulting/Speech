@@ -1,0 +1,66 @@
+---
+# Software Unit Requirements for AnalysisExplanation
+#
+# These requirements describe the design-level behavior of the AnalysisExplanation unit (with its
+# span and reading records and the collector that gathers them), decomposing the parent SpeechTextEn
+# AnalysisSubsystem requirements. The unit explains one analysis for diagnosis; it is internal and
+# reached by the command-line tool through InternalsVisibleTo, so the public API is unchanged. Each
+# requirement states one observable behavior.
+#
+# Covered by
+# test/DemaConsulting.Speech.Text.En.Tests/AnalysisSubsystem/EnglishTextAnalyzerExplainTests.cs.
+
+sections:
+  - title: SpeechTextEn Requirements
+    sections:
+      - title: AnalysisSubsystem Requirements
+        sections:
+          - title: AnalysisExplanation Requirements
+            requirements:
+              - id: SpeechTextEn-Analysis-AnalysisExplanation-Spans
+                title: >-
+                  The AnalysisExplanation unit shall list, in text order, every normalization span of
+                  an analysis with the source characters it covers, its spoken form, its kind, whether
+                  it is spelled, and the idea and the rule that produced it, shall give the text with
+                  exactly those spans replaced by their spoken forms, and shall do so for a text that
+                  once made the analysis fail.
+                justification: |
+                  To find why a text is spoken wrongly a maintainer has to see which idea and which
+                  rule of the normalizer decided each span, for the real sentence; the spoken text
+                  must be what the spans produce, so the explanation can be checked against what a
+                  voice would say.
+                tests:
+                  - EnglishTextAnalyzer_Explain_AbbreviationCurrencyAndDate_SpansCarryIdeaAndRule
+                  - EnglishTextAnalyzer_Explain_Issue128Sentence_ExplainsWithoutError
+                  - EnglishTextAnalyzer_Explain_WithoutNormalization_ListsNoSpans
+
+              - id: SpeechTextEn-Analysis-AnalysisExplanation-Readings
+                title: >-
+                  The AnalysisExplanation unit shall list, in text order, the reading of every
+                  heteronym word of an analysis with its confidence and how it was fixed, and, for a
+                  reading the classifier chose among several, the runner-up, the margin and the terms
+                  that made the margin; a reading fixed by a host override shall have confidence 1 and
+                  no runner-up and shall not be a normalization span, and a text with no heteronym
+                  word shall have no readings.
+                justification: |
+                  A wrong reading is diagnosed by seeing how close the choice was and which evidence
+                  decided it, and a fixed reading must be told from a chosen one, because only a
+                  chosen one can be improved by training data or a cue.
+                tests:
+                  - EnglishTextAnalyzer_Explain_HeteronymSentence_ReadingsMatchTheAnnotations
+                  - EnglishTextAnalyzer_Explain_ReadingOverride_ReportsOverrideOrigin
+                  - EnglishTextAnalyzer_Explain_TextWithoutHeteronym_HasNoReadings
+
+              - id: SpeechTextEn-Analysis-AnalysisExplanation-Faithful
+                title: >-
+                  The AnalysisExplanation unit shall report exactly the spans and the readings
+                  that the analyzer returns for the same text, with the same positions, spoken forms,
+                  reading ids and confidences, so the explanation never disagrees with the
+                  annotations a synthesis request receives.
+                justification: |
+                  An explanation that differed from the real analysis would send the maintainer to fix
+                  a rule that is not the one that decided, so it is a copy of the decision and not a
+                  second analysis, and this is checked against the analyzer's own results.
+                tests:
+                  - EnglishTextAnalyzer_Explain_AbbreviationCurrencyAndDate_SpansCarryIdeaAndRule
+                  - EnglishTextAnalyzer_Explain_HeteronymSentence_ReadingsMatchTheAnnotations

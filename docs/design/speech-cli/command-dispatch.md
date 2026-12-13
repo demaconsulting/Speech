@@ -13,9 +13,9 @@ usage summaries and their handlers.
 | | `Handler` | `Func<Context, Task>` that runs the subcommand |
 | `CommandDispatch` (static class) | `Commands` | Read-only list of descriptors, in `--help` order |
 
-The table holds thirteen entries, in this order: `list-models`, `model-info`, `download`,
+The table holds fourteen entries, in this order: `list-models`, `model-info`, `download`,
 `uninstall`, `clean`, `list-voices`, `voices`, `list-devices`, `devices`, `doctor`, `speak`,
-`recognize`, `ask`. Each handler is the real implementation in the matching command subsystem.
+`recognize`, `ask`, `analyze`. Each handler is the real implementation in the matching command subsystem.
 
 **Key Methods**:
 
@@ -39,7 +39,7 @@ decides how to report it. `Context` turns a `null` result for the first non-glob
 static and immutable after type initialization; `Validation` checks that it is well formed (see
 *Validation*).
 
-**Dependencies**: The command implementations of the five command subsystems (as handler targets)
+**Dependencies**: The command implementations of the six command subsystems (as handler targets)
 and `Context` (the handler parameter type).
 
 **Callers**: `Context` (name validation while parsing), `Program` (handler lookup for dispatch and

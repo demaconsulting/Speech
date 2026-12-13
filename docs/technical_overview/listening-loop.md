@@ -128,6 +128,40 @@ pins the wrong output and the correct target, so it fails when it is fixed and h
 The steps for a new batch, from the export to the replay example, are in "Adding a Batch" in `data/listening/README.md`.
 The export name carries the date and time, so earlier exports are never overwritten.
 
+## A New Normalization Case
+
+The normalizer will keep meeting text nobody has seen, so a new case follows one short path, and the corpus in
+`data/normalization-examples/` makes it safe: its rows are the specification, and one test names every row that a
+change moved. Take the case through these steps:
+
+1. **Record the finding** in the listening archive (see "Record the Finding").
+2. **Add example rows** to `data/normalization-examples/examples.tsv`: the sentence and its `ideal` reading, two or
+   three counter-examples that must stay unchanged, and the `ideas` and `basis` columns. A new id is the highest plus
+   one and is never reused; leave `current` empty.
+3. **Classify the fix**:
+   - **(a) A data edit** in a list, `Resources/normalization/*.tsv`: no code change. An unlisted capital token of three
+     to five letters with a vowel (`USDA`) is read as a word. The row
+     `USDA<TAB>U S D A<TAB>letters<TAB>no<TAB>exact`, written like the `EPA` row of `acronyms.tsv`, spells it.
+   - **(b) A new owner convention** in `data/normalization-examples/CONVENTIONS.md`, a `Qn` or `Rn` decision that
+     changes labels. `R49` is one: a leading `#` and a space at the start of a line is a silent heading marker
+     (`# 5 Results` is `Five Results`). It is a block with a **Decision** and **Examples**, the rows it relabels get
+     `convention:R49` in `basis`, and the next free number is `R52`.
+   - **(c) A new decision-table rule**: a named predicate in `NumericFacts` or `WordFacts`, a reading in the
+     `*Readings` files and a rule block in `DecisionTable.cs`, documented in `data/normalization-examples/IDEAS.md`
+     with its precedence. Rule `T-01.2` reads a round hundred before a counted noun as "N hundred" (`1500 people` is
+     `fifteen hundred people`). Its predicate is `NumericFacts.IsRoundHundred`, with `IsCountedAfter`; its words come
+     from `Verbalizers.Grouped`; its block in `DecisionTable.BareDigits` is a `// T-01.2` comment and an `if` on the
+     two tests that returns `Spoken(piece, "I-61", "T-01.2", ...)`. The first block that matches wins, so it stands
+     before `T-01.3`. The rule ids of the code and of `IDEAS.md` must be equal: `SpecConsistencyTests` fails when
+     they differ.
+4. **Run the corpus test**, which names the rows that changed or still deviate:
+   `dotnet test test/DemaConsulting.Speech.Text.En.Tests -f net10.0 --filter-method "*NormalizationExamples*"`.
+5. **Park a row only for a reason.** A row that cannot be matched without a one-off hack goes to
+   `data/normalization-examples/known-deviations.tsv` with a one-line reason; the test fails on a stale entry.
+6. **Explain, then refresh.** `speech-cli analyze --explain --text "..."` shows which idea and rule produced each
+   spoken form and why a heteronym got its reading. At the end set `SPEECH_UPDATE_EXAMPLES=1`, rerun the corpus
+   test to refresh the `current` column, and review the diff.
+
 ## Run the Gates
 
 Before a change is accepted, the gates must pass:

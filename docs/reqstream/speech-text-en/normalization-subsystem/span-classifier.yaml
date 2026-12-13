@@ -1,0 +1,78 @@
+---
+# Software Unit Requirements for SpanClassifier
+#
+# These requirements describe the design-level behavior of the SpanClassifier unit (and the TextPreparer that is
+# documented with it), decomposing the parent SpeechTextEn NormalizationSubsystem requirements. The unit prepares a
+# text (look-alike folding and invisible characters) and cuts it into whitespace-free pieces whose shape is decided
+# by their characters alone, leaving every question of meaning to the decision table. Each requirement states one
+# observable behavior.
+#
+# Covered by
+# test/DemaConsulting.Speech.Text.En.Tests/NormalizationSubsystem/SpanClassifierTests.cs and
+# test/DemaConsulting.Speech.Text.En.Tests/NormalizationSubsystem/TextPreparerTests.cs.
+
+sections:
+  - title: SpeechTextEn Requirements
+    sections:
+      - title: NormalizationSubsystem Requirements
+        sections:
+          - title: SpanClassifier Requirements
+            requirements:
+              - id: SpeechTextEn-Normalization-SpanClassifier-Shapes
+                title: >-
+                  The SpanClassifier unit shall cut a text into pieces that are in ascending order, disjoint and
+                  free of white space, with only white space between two pieces, shall split the opening brackets
+                  and quotes and the trailing punctuation of a chunk into pieces of their own, shall give each core
+                  the shape that its characters alone decide (digit groups by their separators, numbers glued to
+                  letters or signs, words by case and structure, addresses, paths, flags, tags and entities), shall
+                  record a glued sign, currency sign, hash or version letter as the prefix of a number piece, and
+                  shall return no piece for a text of white space only.
+                justification: |
+                  Every later decision reads a piece at a fixed place and with a stated shape, so the shape has to be
+                  a fact of the characters and the pieces have to be a partition of the text that no rule can
+                  disturb. Keeping meaning out of the shape (a year, a version and a decimal share one shape) leaves
+                  the decision to the rules that can read the cues around the piece, and keeps this unit small and
+                  fast.
+                tests:
+                  - SpanClassifier_Classify_ChunkPunctuation_IsSplitIntoPieces
+                  - SpanClassifier_Classify_Numbers_HaveTheShapeOfTheirGroups
+                  - SpanClassifier_Classify_PrefixedNumber_RecordsThePrefixLength
+                  - SpanClassifier_Classify_WordLikeCores_HaveTheShapeOfTheirCharacters
+                  - SpanClassifier_Classify_EmptyOrWhitespaceText_HasNoPieces
+                  - SpanClassifier_Classify_AnyText_PiecesAreDisjointWhitespaceFreeAndOrdered
+
+              - id: SpeechTextEn-Normalization-SpanClassifier-Preparation
+                title: >-
+                  The SpanClassifier unit shall fold look-alike characters (full-width characters, the digits of
+                  other scripts and the minus sign) to the plain characters one unit for one unit, so that every
+                  offset of the folded text is an offset of the original, shall record runs of invisible
+                  characters (one run per kind of consecutive characters), shall treat a joiner between two letters
+                  or digits as one space and a combining mark as dropped only after a digit, and shall return the
+                  same string and no run for a text with nothing to fold.
+                justification: |
+                  Text from the web and from documents carries full-width digits, soft hyphens and zero-width
+                  characters that a reader does not see, and a rule that met them would misread a date or a word.
+                  Folding them before reading keeps every rule simple, and folding one unit for one unit keeps the
+                  spans of the reading valid for the original text that the backend applies them to.
+                tests:
+                  - TextPreparer_Prepare_PlainText_ReturnsTheSameStringAndNoRuns
+                  - TextPreparer_Prepare_LookAlikeCharacters_AreFoldedOneUnitForOneUnit
+                  - TextPreparer_Prepare_InvisibleCharacters_AreWhitespaceOfTheViewAndSpokenAsNothing
+                  - TextPreparer_Prepare_ConsecutiveInvisibleCharacters_FormOneRunPerKind
+                  - TextPreparer_Prepare_JoinerBetweenLetters_IsSpokenAsOneSpace
+                  - TextPreparer_Prepare_CombiningMark_IsDroppedOnlyAfterADigit
+                  - TextPreparer_IsDroppedCharacter_ListsTheFormatCharacters
+
+              - id: SpeechTextEn-Normalization-SpanClassifier-Contract
+                title: >-
+                  The SpanClassifier unit shall reject a null text, in both the preparation and the
+                  classification, with ArgumentNullException, and shall throw OperationCanceledException when
+                  the cancellation token is canceled during the classification of a long text.
+                justification: |
+                  The classifier runs on every text before anything else, including text that a host supplies, so a
+                  misuse has to fail at once with a documented exception and a long text has to stop when the host
+                  cancels the request.
+                tests:
+                  - SpanClassifier_Classify_NullText_ThrowsArgumentNullException
+                  - SpanClassifier_Classify_CanceledToken_ThrowsOperationCanceledException
+                  - TextPreparer_Prepare_NullText_ThrowsArgumentNullException

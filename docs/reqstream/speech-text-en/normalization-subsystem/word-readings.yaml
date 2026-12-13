@@ -1,0 +1,67 @@
+---
+# Software Unit Requirements for WordReadings
+#
+# These requirements describe the design-level behavior of the WordReadings unit, decomposing the parent SpeechTextEn
+# NormalizationSubsystem requirements. The unit builds the readings of words that the decision table picks: Roman
+# numerals, abbreviations and titles, places, calendar and Latin forms, initialisms and acronyms and their plurals. Each
+# requirement states one observable behavior.
+#
+# Covered by
+# test/DemaConsulting.Speech.Text.En.Tests/NormalizationSubsystem/WordGroupsTests.cs.
+
+sections:
+  - title: SpeechTextEn Requirements
+    sections:
+      - title: NormalizationSubsystem Requirements
+        sections:
+          - title: WordReadings Requirements
+            requirements:
+              - id: SpeechTextEn-Normalization-WordReadings-Abbreviations
+                title: >-
+                  The WordReadings unit shall expand a listed abbreviation, title, calendar word, state code,
+                  compass letter or Latin form by the reading of its list row whose context guards hold, choosing
+                  by the words around it between a prefix and a suffix reading and between expanding it and leaving
+                  the word, shall leave an ordinary word that is spelled like an abbreviation, and shall give an
+                  abbreviation its period and the role that decides whether the period ends the sentence.
+                justification: |
+                  St. is Saint before a name and Street after one, Dr. is Doctor or Drive, and No. is a number or
+                  an answer, so the words around the abbreviation have to decide. Expanding the wrong reading says
+                  something else, and replacing an ordinary word such as hon. or IN would damage a sentence. The
+                  period belongs to the abbreviation, and whether it also ends the sentence is what the sentence
+                  break policy needs to know, otherwise a sentence would be cut after Dr. or run on after a street.
+                tests:
+                  - WordGroups_AbbreviationOrWordRules_Word_IsExpandedSpelledOrLeft
+                  - WordGroups_AbbreviationOrWordRules_AbbreviationWithPeriod_CarriesRoleAndPeriodEnd
+
+              - id: SpeechTextEn-Normalization-WordReadings-RomanNumerals
+                title: >-
+                  The WordReadings unit shall accept only the canonical Roman numeral from 1 to 3999, in any case,
+                  shall read a numeral by its context as a cardinal after a head word or series name, as a regnal
+                  ordinal with the word the after a ruler's name, as an ordinal before an era noun and as a
+                  number when no context decides and the letters are no word, and shall leave the letters for a
+                  size, a name that keeps its letter and an initial.
+                justification: |
+                  The letters I, V, X, L, C, D and M are numerals, initials and words, and chapter XIV, Henry VIII
+                  and size XL need three different answers. Accepting a non-canonical form such as IIII or VX
+                  would turn ordinary capitals into numbers, and reading Malcolm X as ten would misname a person.
+                  The context list is data, so the reading follows the list rather than a guess.
+                tests:
+                  - WordGroups_RomanRules_Numeral_IsReadByItsContext
+                  - WordGroups_TryRoman_Letters_AcceptsOnlyTheCanonicalNumeral
+
+              - id: SpeechTextEn-Normalization-WordReadings-Initialisms
+                title: >-
+                  The WordReadings unit shall speak an all-capital word as the acronym list says (spelled, said
+                  as a word or in a respelled form) and otherwise by the fallback test, keeping the ordinary words
+                  of shouted text as words, shall spell dotted capitals and a plural of an initialism with its
+                  letters and an s, and shall read an apostrophe s after a decade, a year, a number or an
+                  initialism as the plural or possessive that it is.
+                justification: |
+                  A text-to-speech backend would pronounce FBI as a word and read a sentence in capitals letter by
+                  letter, so the reading has to tell an initialism from a word in capitals. The acronym list says
+                  which is which, the fallback test handles what is not listed, and shouted text must not be
+                  spelled. CEO's, 1990's and CD's are three different forms of the apostrophe s, and a plural that
+                  is read as a possessive changes the meaning of the sentence.
+                tests:
+                  - WordGroups_AbbreviationOrWordRules_Word_IsExpandedSpelledOrLeft
+                  - WordGroups_ApostropheSRules_Piece_IsPluralOrPossessive

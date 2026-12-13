@@ -44,6 +44,7 @@ sections:
         children:
           - SpeechTextEn-Analysis-AnalyzerContract
           - SpeechTextEn-Normalization-LongInputAndCancellation
+          - SpeechTextEn-Normalization-LinearTime
         tests:
           - SpeechTextEn_SynthesisSession_EndToEnd_AnnotationsReachBackendAcrossChunksAndTags
           - SpeechTextEn_Analyze_MultipleSentencesAndTag_ReturnsAuthoritativeBreaks
@@ -95,6 +96,24 @@ sections:
           - SpeechTextEn_Analyze_AmbiguousNumbers_UseDocumentedDefaultsAndAreCounted
           - SpeechTextEn_Analyze_OversizedNumbers_AreBoundedAndCounted
 
+      - id: SpeechTextEn-Analysis-Explanation
+        title: >-
+          The library shall be able to explain to its maintainers, through the diagnostic command-line tool
+          and not through its public API, how a text is analyzed: the text as it is spoken, which idea and rule
+          of the normalizer produced each spoken form, and, for each word with several readings, which reading
+          was chosen and why, without changing the result of any speech request.
+        tags: [system]
+        justification: |
+          The text front end keeps meeting text that was not seen before, and a fix starts with finding which
+          rule decided a reading and why. Without an explanation of the real analysis the maintainer has to
+          guess from the audio; with it, the choice between a list entry, a convention and a new rule is made
+          from evidence. The explanation must not widen the public API of the package or slow the analysis a
+          speech request makes.
+        children:
+          - SpeechTextEn-Analysis-ExplainedAnalysis
+        tests:
+          - SpeechTextEn_Explain_Abbreviation_NamesTheIdeaAndRuleAndLeavesTheAnalysisUnchanged
+
       - id: SpeechTextEn-Normalization-ReplacementAnnotations
         title: >-
           The library shall deliver English text normalization as annotations that name the spoken form
@@ -114,6 +133,7 @@ sections:
           leave normalization out, and normalization works on the tokens alone.
         children:
           - SpeechTextEn-Normalization-SpanContract
+          - SpeechTextEn-Normalization-ChunkSafety
           - SpeechTextEn-Analysis-NormalizationAnnotations
           - SpeechTextEn-Normalization-AcronymHandling
           - SpeechTextEn-Normalization-TokenDirectives
@@ -126,6 +146,35 @@ sections:
           - SpeechTextEn_Analyze_SpelledInitialisms_AreAnnotatedAsSpellOut
           - SpeechTextEn_Analyze_Meridiems_AreTypedSpellOutSpans
           - SpeechTextEn_Analyze_SayOverrideWithSingleLetterPayload_IsNotSpelled
+
+      - id: SpeechTextEn-Normalization-DocumentedRules
+        title: >-
+          The library shall read written English by documented, reviewable rules: every spoken
+          replacement it makes shall follow one rule of a published catalog of normalization ideas
+          and decisions and be traceable to it, the lists of words those rules use (acronyms,
+          abbreviations, units, currencies and cue words) shall be data that a maintainer can change
+          without changing code and that is validated strictly when loaded, every number and letter
+          sequence shall be spoken by one shared convention, and the readings shall be held to a
+          labeled corpus of examples.
+        tags: [system]
+        justification: |
+          English has no spelling for how a number or an abbreviation is said, so what a model
+          speaks is a set of decisions, and a listener's complaint ("it read the year as a
+          quantity") must lead to one rule that can be read, discussed and changed. A pile of
+          recognizers with an implicit precedence cannot be audited; a catalog of ideas, one ordered
+          decision table that mirrors it, word lists that a person who is not a programmer can
+          extend, and a labeled corpus that fails the build on a regression keep the behavior
+          explainable and the cost of a new case low.
+        children:
+          - SpeechTextEn-Normalization-OneDecisionTable
+          - SpeechTextEn-Normalization-IdeaTraceability
+          - SpeechTextEn-Normalization-DataDrivenLists
+          - SpeechTextEn-Normalization-StrictListValidation
+          - SpeechTextEn-Normalization-SharedVerbalizers
+          - SpeechTextEn-Normalization-ExamplesCorpus
+        tests:
+          - SpeechTextEn_Analyze_Abbreviation_AnnotatesSpokenFormWithoutChangingText
+          - SpeechTextEn_Analyze_NumbersCurrencyUnitsDatesAndTimes_AreSpokenAsWordsWithoutChangingText
 
       - id: SpeechTextEn-Normalization-Abbreviations
         title: >-
@@ -144,6 +193,7 @@ sections:
           breaks must follow the reading chosen.
         children:
           - SpeechTextEn-Normalization-AbbreviationResolution
+          - SpeechTextEn-Normalization-SentenceBoundaries
         tests:
           - SpeechTextEn_Analyze_Abbreviation_AnnotatesSpokenFormWithoutChangingText
           - SpeechTextEn_Analyze_ContextDependentAbbreviations_ResolveFromNeighbors
@@ -155,7 +205,7 @@ sections:
         title: >-
           The library shall annotate en-US numbers (cardinals, decimals, ordinals, percentages,
           fractions, years, decades, digit groups), currency amounts, units, clock times and dates with
-          their spoken words, in plain words that contain no digit, hyphen or comma, shall
+          their spoken words, in plain words that contain no digit, shall
           read a number the words around it do not decide by a documented, counted default, shall
           bound the numbers it reads (longer ones stay as written and are counted), and shall leave
           text that is not a number it reads unchanged.
@@ -201,24 +251,26 @@ sections:
           reading.
         children:
           - SpeechTextEn-Analysis-DateOrderCulture
+          - SpeechTextEn-Normalization-CultureIndependence
         tests:
           - SpeechTextEn_Analyze_AmbiguousNumericDates_FollowTheConfiguredCulture
       - id: SpeechTextEn-Normalization-AddressesAndIdentifiers
         title: >-
-          The library shall annotate web addresses (URLs, e-mail addresses and bare domains with a known
-          top-level domain) with the spoken form of their pieces, and identifiers of capital letters and
-          digits and names joined to a number by a hyphen with their spelled letters and read numbers,
-          shall read a Roman numeral from II to XXXIX after a designator noun (Class III) or World War,
-          or behind a short name and a hyphen (AR-II), as its cardinal, a regnal number after the name
-          of a ruler (Henry VIII) as the word "the" and its ordinal, and leave every other Roman
-          numeral as written, shall leave file names and other dotted names unchanged, and shall never rewrite the text.
+          The library shall annotate web addresses (URLs, e-mail addresses and bare domains), paths,
+          command-line flags, versions, IP addresses, phone numbers, identifiers of letters and
+          digits, code words and markup with the spoken form of their pieces (words as words, the
+          separators and the letters that are not words spoken), shall read a Roman numeral as a
+          number only in a clear context (after a head word such as Chapter or World War, or after the
+          name of a ruler) and leave it as letters otherwise, shall leave file names and other dotted
+          names that no rule claims unchanged, and shall never rewrite the text.
         tags: [system]
         justification: |
           A phoneme-driven model has no reading for "john.smith@example.com", "https://example.com/docs"
           or "A4": its text front end would drop the punctuation or run the pieces together. The words of
           an address stay words for the phonemizer, and only the separators and letters that are not
           words are spoken, so the library, not each model package, owns the reading. A name such as
-          "report.pdf" or "Node.js" is not an address and must not be reworded.
+          "report.pdf" is not an address and must not be reworded, and a Roman numeral that is not in a
+          clear context ("Vitamin C", "Malcolm X") is a letter.
         children:
           - SpeechTextEn-Normalization-AddressAndIdentifierReading
           - SpeechTextEn-Normalization-RomanNumerals
@@ -227,22 +279,21 @@ sections:
 
       - id: SpeechTextEn-Normalization-SymbolsAndClitics
         title: >-
-          The library shall give the spoken form of non-numeric symbols and of initialisms (spelled
-          letter by letter, case-sensitively), shall canonicalize typographic apostrophes inside
-          contractions, shall drop invisible formatting characters only as explicit annotated edits,
-          shall keep a clause of only a symbol or an invisible character with its neighbor, and shall
-          make the role of each clitic available to the caller.
+          The library shall give the spoken form of non-numeric symbols and marks and of initialisms
+          (spelled letter by letter, case-sensitively), shall drop invisible formatting characters only
+          as explicit annotated edits, shall keep a clause of only a symbol or an invisible character
+          with its neighbor, and shall make the role of each clitic available to the caller.
         tags: [system]
         justification: |
-          A model reads "&" and the copyright sign as nothing unless it is told the words, and a
-          typographic apostrophe in "don't" can defeat a lexicon lookup that expects an ASCII one.
-          Invisible characters would be heard as a break or as noise, so they are dropped, but never
-          silently. A clause that holds only a symbol must neither be discarded with its
-          normalization nor be spoken alone. Knowing whether "'s" is a possessive or a contraction lets
-          a model package choose the pronunciation without re-parsing the text.
+          A model reads "&" and the copyright sign as nothing unless it is told the words. Invisible
+          characters would be heard as a break or as noise, so they are dropped, but never silently. A
+          clause that holds only a symbol must neither be discarded with its normalization nor be
+          spoken alone. Knowing whether "'s" is a possessive or a contraction lets a model package
+          choose the pronunciation without re-parsing the text.
         children:
           - SpeechTextEn-Normalization-SymbolsAndMarks
           - SpeechTextEn-Normalization-AcronymHandling
+          - SpeechTextEn-Normalization-CliticRoles
         tests:
           - SpeechTextEn_SynthesisSession_NumbersAndSymbolsAtChunkCuts_AreNeverSplitOrLost
           - SpeechTextEn_Analyze_SpelledInitialisms_AreAnnotatedAsSpellOut

@@ -1,6 +1,7 @@
 package SpeechTextEn_EnglishTextAnalyzer {
     private import SoftwareItemMetadata::*;
     private import SpeechTextEn_AnalysisDiagnostics::*;
+    private import SpeechTextEn_AnalysisExplanation::*;
     private import SpeechTextEn_EnglishTextAnalyzerOptions::*;
     private import SpeechTextEn_HeteronymClassifier::*;
     private import SpeechTextEn_HeteronymFeatureExtractor::*;
@@ -21,7 +22,10 @@ package SpeechTextEn_EnglishTextAnalyzer {
              * none when the analyzer has no model source; a fixed reading from a host override with confidence
              * 1.000), and supplies authoritative sentence breaks, with every offset indexing the exact analyzed text
              * and tag placeholders neutralized to same-length spaces. Also returns the detailed, local-only
-             * EnglishTextAnalysis (with its AnalyzedToken and AnalyzedNormalization records). */
+             * EnglishTextAnalysis (with its AnalyzedToken and AnalyzedNormalization records), and, for the speech-cli
+             * analyze command through InternalsVisibleTo (public API unchanged), the internal Explain that runs the same
+             * core with a collector (null on the speech path, so only null-checked calls there) and returns an
+             * AnalysisExplanation. */
 
         metadata info : SoftwareInfo {
             sourceFiles = ("src/DemaConsulting.Speech.Text.En/AnalysisSubsystem/EnglishTextAnalyzer.cs", "src/DemaConsulting.Speech.Text.En/AnalysisSubsystem/EnglishTextAnalysis.cs");
@@ -34,6 +38,7 @@ package SpeechTextEn_EnglishTextAnalyzer {
         // Runs tagging, normalization, overrides and heteronym classification, then emits annotations and
         // diagnostics.
         dependency EnglishTextAnalyzer to AnalysisDiagnostics;
+        dependency EnglishTextAnalyzer to AnalysisExplanation;
         dependency EnglishTextAnalyzer to EnglishTextAnalyzerOptions;
         dependency EnglishTextAnalyzer to HeteronymClassifier;
         dependency EnglishTextAnalyzer to HeteronymFeatureExtractor;

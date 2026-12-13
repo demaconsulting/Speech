@@ -60,3 +60,13 @@ sections:
             tests:
               - Program_Run_WithHelpFlag_DisplaysUsageInformation
               - SpeechCli_HelpFlag_Provided_ListsAllSubcommands
+
+          - id: SpeechCli-CommandDispatch-AnalyzeRegistered
+            title: >-
+              The CommandDispatch unit shall resolve the analyze subcommand name, as the last
+              registered subcommand, with a usage summary.
+            justification: |
+              The text-analysis command is only reachable if it is in the table, and it is listed
+              after the commands that need a model so the usage text keeps its grouping.
+            tests:
+              - CommandDispatch_Find_AnalyzeCommand_IsRegisteredWithUsageSummary
