@@ -179,7 +179,7 @@ consumes.
 | `ISpeechSynthesizerEngine`/`ISynthesisSession` (`speak`) | Outbound | Method call | Real I/O; graceful fallback |
 | `ISpeechRecognizerEngine`/`IRecognitionSession` (`recognize`) | Outbound | Method call | Real I/O; graceful fallback |
 | Synthesis/recognition engines, capture and playback devices (`ask`) | Outbound | Method call | Speaks, then listens |
-| `EnglishTextAnalyzer` and its explanation (`analyze`) | Outbound | Method call | In-process; no model, network or device |
+| `EnglishTextAnalyzer` explanation (`analyze`) | Outbound | Method call | In-process; no model, network or device |
 | Voice-pack download (`voices install`) | Outbound | Download via the seam | Honors `--mirror-*`, `--no-emotions` |
 | `--file`, `--output-audio`, `--output-text`, `--voices-dir` | In/Out | Files and folders | Text in, WAV/text out |
 

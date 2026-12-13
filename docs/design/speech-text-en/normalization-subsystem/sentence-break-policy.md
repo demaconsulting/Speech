@@ -17,7 +17,7 @@ words that make `'d` mean *had*.
 
 **Key Methods**:
 
-*Sentence-break policy*
+The sentence-break policy has these methods:
 
 - **Apply(text, tokens, periodEnd, role, continuesName, builder)**: for an abbreviation whose period ends at
   `periodEnd`, makes the break edits and returns whether the period ends the sentence and so stays outside the
@@ -36,7 +36,7 @@ words that make `'d` mean *had*.
   after an offset, or the number of tokens; the normalizer also uses it to find sentence starts. The policy only reads
   tokens to find where the tokenizer put a sentence start
 
-*Clitic classifier*
+The clitic classifier has these methods:
 
 - **Mark(data, text, tokens, directives, builder)**: records one `CliticMark` for every clitic token, in order. A token
   that a directive names is skipped, because a directive wins over every rule
