@@ -314,6 +314,89 @@ sections:
                   - SpeechModelStore_ResolveActive_PointerNamesBundleWithoutMarker_ReadsAsNotInstalled
                   - SpeechModelStore_CleanUpLeftovers_BundleFolderWithoutMarker_IsRemoved
 
+              - id: Speech-Models-SpeechModelStore-CleanPreviousBundle
+                title: >-
+                  The SpeechModelStore class shall, when a cleanup asks for it, also remove the
+                  previous bundle (an older-layout install counts as one), leaving only the active
+                  bundle, without ever removing the active bundle or a bundle that is in use, and
+                  shall keep the previous bundle for a cleanup that does not ask.
+                justification: |
+                  The retained previous bundle can occupy gigabytes (the Chatterbox Turbo model); an
+                  operator who does not need the rollback bundle must be able to reclaim that space
+                  explicitly, while the default cleanup stays safe for a later rollback.
+                tests:
+                  - SpeechModelStore_CleanUpLeftovers_IncludePrevious_RemovesPreviousKeepsActive
+                  - SpeechModelStore_CleanUpLeftoversAsync_IncludePrevious_RemovesPreviousKeepsActive
+                  - SpeechModelStore_CleanUpLeftovers_IncludePrevious_LegacyIsTreatedLikeAnyOtherBundle
+                  - SpeechModelStore_CleanUpLeftovers_IncludePrevious_PreviousInUse_SkipsThenRemovesAfterRelease
+
+              - id: Speech-Models-SpeechModelStore-CleanRemovesNeverActivatedBundle
+                title: >-
+                  The SpeechModelStore class shall treat a bundle that was committed but never
+                  activated like any other bundle that is neither active nor previous, and remove
+                  it on a cleanup while another bundle is active.
+                justification: |
+                  A bundle left by an install interrupted between its commit and its activation is
+                  unused disk (the next install downloads it again); the behavior is documented and
+                  verified so it is a decision rather than a surprise.
+                tests:
+                  - SpeechModelStore_CleanUpLeftovers_CommittedButNeverActivatedBundle_IsRemovedWhileAnotherIsActive
+
+              - id: Speech-Models-SpeechModelStore-PointerTemporariesSwept
+                title: >-
+                  The SpeechModelStore class shall remove, while it holds the model's writer lock,
+                  the stray temporary pointer files a crashed pointer replacement left behind, on
+                  the next pointer replacement and on a cleanup, and shall never remove one while
+                  another writer holds the lock.
+                justification: |
+                  A crash between writing a temporary pointer file and renaming it leaves litter
+                  that is never read; only the lock holder writes such files, so under the lock any
+                  of them is stale.
+                tests:
+                  - SpeechModelStore_ActivateBundle_LeftoverPointerTemporary_IsRemovedByNextFlip
+                  - SpeechModelStore_CleanUpLeftovers_LeftoverPointerTemporary_IsRemovedOnlyUnderTheLock
+
+              - id: Speech-Models-SpeechModelStore-ActivationClearsPin
+                title: >-
+                  The SpeechModelStore class shall clear a pin when it activates a bundle, including
+                  a bundle that is already the active one (keeping the previous bundle), and shall
+                  not rewrite the pointer when the activated bundle is already active and not pinned.
+                justification: |
+                  An activation is an explicit request to use that bundle and to allow upgrades
+                  again; skipping the pin clear for an already-active bundle would leave the model
+                  stuck.
+                tests:
+                  - SpeechModelStore_ActivateBundle_AlreadyActive_ClearsPinAndOtherwiseWritesNothing
+
+              - id: Speech-Models-SpeechModelStore-PointerReadRetriesTransientFailures
+                title: >-
+                  The SpeechModelStore class shall, when the active-bundle pointer cannot be opened
+                  because of a transient sharing, access or not-found condition (a writer replacing
+                  it, a scanner holding it), retry the read with a bounded back-off of about half a
+                  second in total and use the pointer once it can be read, and shall let a reader
+                  polling during pointer replacement see only complete bundles.
+                justification: |
+                  Mistaking a momentarily unreadable pointer for an absent one would make a reader
+                  resolve an older bundle or report a model as not installed.
+                tests:
+                  - SpeechModelStore_ResolveActive_PointerTransientlyLocked_ReadsPointerAfterRetry
+                  - SpeechModelStore_ResolveActive_PointerNotFoundThenAppears_ReadsPointer
+                  - SpeechModelStore_ActivateBundle_ConcurrentReader_NeverSeesPartialOrMissingPointer
+
+              - id: Speech-Models-SpeechModelStore-PointerNeverMistakenForAbsent
+                title: >-
+                  The SpeechModelStore class shall report a pointer file that is present but stays
+                  unreadable after the retries with a clear SpeechModelStoreException instead of
+                  resolving the older install or reporting the model as not installed, and shall
+                  treat a genuinely absent pointer as absent after one confirming wait.
+                justification: |
+                  Falling back silently would load an older bundle or trigger a multi-gigabyte
+                  re-download for a model that is installed; a genuinely absent pointer (every
+                  never-installed or older-layout model) must stay cheap.
+                tests:
+                  - SpeechModelStore_ResolveActive_PointerPersistentlyLocked_ThrowsClearExceptionAndIsNeverAbsent
+                  - SpeechModelStore_ResolveActive_PointerGenuinelyAbsent_IsAbsentAfterOneConfirmingWait
+
               - id: Speech-Models-SpeechModelStore-RollBackInternal
                 title: >-
                   The SpeechModelStore class shall be able to switch a model back to its previous

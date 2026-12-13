@@ -164,6 +164,43 @@ and removed by a later cleanup.
 `SpeechModelStore_PruneBundles_FileInUse_SkipsCandidateThenDeletesAfterRelease`,
 `SpeechModelStore_RollBack_SwapsActiveAndPrevious_PinsAndOutdatedFalse`
 
+#### Clean reclaims unused bundles, optionally the previous one, and stale pointer temporaries
+
+**Stimulus**: A cleanup (plain and asking for the previous bundle too) over models with an active and a previous
+bundle, a legacy previous bundle, a previous bundle in use, a committed but never activated bundle and a stray
+temporary pointer file; an already-active pinned bundle activated again.
+
+**Expected**: The plain cleanup keeps the previous bundle; the cleanup that includes it removes it (never the active
+bundle, never a bundle in use); a never-activated bundle is removed while another is active; a stray pointer
+temporary is removed under the lock only; activating the active pinned bundle clears the pin.
+
+**Tests**: `SpeechModelStore_CleanUpLeftovers_IncludePrevious_RemovesPreviousKeepsActive`,
+`SpeechModelStore_CleanUpLeftoversAsync_IncludePrevious_RemovesPreviousKeepsActive`,
+`SpeechModelStore_CleanUpLeftovers_IncludePrevious_LegacyIsTreatedLikeAnyOtherBundle`,
+`SpeechModelStore_CleanUpLeftovers_IncludePrevious_PreviousInUse_SkipsThenRemovesAfterRelease`,
+`SpeechModelStore_CleanUpLeftovers_CommittedButNeverActivatedBundle_IsRemovedWhileAnotherIsActive`,
+`SpeechModelStore_ActivateBundle_LeftoverPointerTemporary_IsRemovedByNextFlip`,
+`SpeechModelStore_CleanUpLeftovers_LeftoverPointerTemporary_IsRemovedOnlyUnderTheLock`,
+`SpeechModelStore_ActivateBundle_AlreadyActive_ClearsPinAndOtherwiseWritesNothing`
+
+#### A present pointer is never mistaken for an absent one
+
+**Stimulus**: The active-bundle pointer is held open exclusively for a moment, held for every retry, missing at the
+first look, or genuinely absent; a reader polls while the pointer is flipped; a download is requested while the
+pointer stays locked.
+
+**Expected**: A transient lock or gap is retried and the pointer is used; a pointer that stays locked raises a clear
+`SpeechModelStoreException` (never the legacy install or "not installed") and a download reports `IoFailure` without
+calling the client; a genuinely absent pointer is absent after one confirming wait; a polling reader only ever sees
+complete bundles.
+
+**Tests**: `SpeechModelStore_ResolveActive_PointerTransientlyLocked_ReadsPointerAfterRetry`,
+`SpeechModelStore_ResolveActive_PointerNotFoundThenAppears_ReadsPointer`,
+`SpeechModelStore_ResolveActive_PointerPersistentlyLocked_ThrowsClearExceptionAndIsNeverAbsent`,
+`SpeechModelStore_ResolveActive_PointerGenuinelyAbsent_IsAbsentAfterOneConfirmingWait`,
+`SpeechModelStore_ActivateBundle_ConcurrentReader_NeverSeesPartialOrMissingPointer`,
+`SpeechModelDownloader_DownloadAsync_PointerPersistentlyLocked_ReturnsIoFailureWithoutDownloading`
+
 #### Writers of one model are serialized across instances
 
 **Stimulus**: A second store or downloader instance acts on a model whose writer lock another instance holds.
@@ -417,7 +454,9 @@ scenarios above, and every unit requirement is covered by the unit verification 
   Store reports installed only with a complete active bundle; Failed uninstall is signaled; Uninstall leaves live
   staging alone
 - `Speech-Models-LegacyInstallCompatibility`: 0.3.x installs keep working in place
-- `Speech-Models-BundleRetention`: Retention never removes a bundle in use
+- `Speech-Models-BundleRetention`: Retention never removes a bundle in use; Clean reclaims unused bundles, optionally
+  the previous one, and stale pointer temporaries
+- `Speech-Models-PointerReadRobustness`: A present pointer is never mistaken for an absent one
 - `Speech-Models-CrossProcessWriterSerialization`: Writers of one model are serialized across instances
 - `Speech-Models-OutdatedInstallUpgrade`: Outdated installs are detected and upgraded side by side
 - `Speech-Models-ConfigurableRoot`: Storage root is configurable

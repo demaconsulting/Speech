@@ -28,7 +28,7 @@ runtime, and local model store are all in a healthy state on the current machine
 | `model-info <modelId>` | Show full detail for one known model |
 | `download <modelId> [<modelId>...]` | Download models, or update an installed one (`--force` re-downloads) |
 | `uninstall <modelId>` | Remove a downloaded model's files, keeping its catalog entry |
-| `clean <modelId>` | Best-effort remove leftover install artifacts and superseded bundles (not a full uninstall) |
+| `clean <modelId> [--previous]` | Remove leftover files and unused bundles; `--previous`: also the previous one |
 | `list-voices` | List reference voices (id, source) for the voice-cloning model, as a table or JSON |
 | `voices packs\|install [--no-emotions]\|uninstall` | List, download, or remove the optional reference-voice pack |
 | `list-devices` | List capture and/or playback audio devices (`--direction input\|output`) |
@@ -46,8 +46,10 @@ tail fix for very short lines, is moved to `kokoro-en-v1.0-int8-b2`): `speech-cl
 and current bundle, and `speech-cli download kokoro-onnx-v1_0-en` upgrades it without `--force`. The new bundle is
 installed beside the old one and only then made active, so the old bundle stays usable until the new one has been
 downloaded and verified: a failed or offline upgrade leaves the model working. The store keeps the previous bundle
-afterwards (so a model can need up to about twice its size on disk); `speech-cli clean <modelId>` reclaims older
-bundles and `uninstall` removes all of them. `--force` is only needed to repair a damaged installation: it removes the
+afterwards (so a model can need up to about twice its size on disk); `speech-cli clean <modelId>` reclaims bundles
+older than the previous one, `speech-cli clean <modelId> --previous` also removes the previous bundle (leaving only
+the active one, so the update can then no longer be reversed without downloading again), and `uninstall` removes all
+of them. `--force` is only needed to repair a damaged installation: it removes the
 installed model (including the retained previous bundle) and downloads it again even when it is current.
 
 ## Reference voices (Chatterbox Turbo)

@@ -33,8 +33,9 @@ CLI owns the seam instead, mirroring the pattern the demo application uses for t
   while an installed model with an update available is upgraded side by side (the new bundle is installed beside
   the old one and made active only once verified; the old bundle stays usable after any failure and is kept as the
   previous bundle per the store's retention policy).
-- **UninstallAsync(modelId, cancellationToken)** and **CleanUpLeftoversAsync(modelId, cancellationToken)**:
-  Remove a model's installed content, or best-effort delete its leftover staging directories. Both throw
+- **UninstallAsync(modelId, cancellationToken)** and **CleanUpLeftoversAsync(modelId, includePrevious,
+  cancellationToken)**: Remove a model's installed content, or best-effort delete its leftover staging directories
+  and unused bundles (and, with `includePrevious`, the previous bundle too; never the active one). Both throw
   `ArgumentException` for an invalid id and treat a model with nothing to remove as a successful no-op.
   Uninstall can also throw `SpeechModelStoreException`; cleanup never throws for a failed deletion.
 - **GetPreferredAudioFormat(descriptor)**: Returns the playback audio format a synthesis-role model prefers.

@@ -376,3 +376,63 @@ A second store (short wait) over the same root cannot uninstall while the first 
 `SpeechModelStoreException` naming the model and "another process", removes nothing, and readers
 (`IsInstalled`, `GetCurrentDirectory`) are unaffected. Cleanup skips its pass instead of deleting what may be the
 holder's live staging directory, and runs after release.
+
+##### Clean: The Previous Bundle Is Removed On Request
+
+**Tests**: `SpeechModelStore_CleanUpLeftovers_IncludePrevious_RemovesPreviousKeepsActive`,
+`SpeechModelStore_CleanUpLeftoversAsync_IncludePrevious_RemovesPreviousKeepsActive`,
+`SpeechModelStore_CleanUpLeftovers_IncludePrevious_LegacyIsTreatedLikeAnyOtherBundle`,
+`SpeechModelStore_CleanUpLeftovers_IncludePrevious_PreviousInUse_SkipsThenRemovesAfterRelease`
+
+After two installs the plain cleanup keeps both bundles; the cleanup with `includePrevious` removes the previous one,
+the active bundle stays active and loadable, the resolved previous location is gone and `RollBack` throws. A legacy
+`current/` that is the previous bundle is removed with its manifest, while a legacy install that is the active bundle
+is never removed. A previous bundle with a file held open is skipped whole (still complete, still the rollback target)
+and removed by the next cleanup after the handle is released.
+
+##### Clean: A Committed But Never Activated Bundle Is Removed
+
+**Test**: `SpeechModelStore_CleanUpLeftovers_CommittedButNeverActivatedBundle_IsRemovedWhileAnotherIsActive`
+
+With bundle A active, a committed bundle B (complete, matching its pins, never activated) is removed by a cleanup;
+this documents the accepted behavior (the next install downloads B again). The complementary
+`SpeechModelStore_PruneBundles_NotInstalled_LeavesCommittedBundle` shows nothing is pruned while no bundle is active.
+
+##### Pointer Temporaries Are Swept Under The Lock
+
+**Tests**: `SpeechModelStore_ActivateBundle_LeftoverPointerTemporary_IsRemovedByNextFlip`,
+`SpeechModelStore_CleanUpLeftovers_LeftoverPointerTemporary_IsRemovedOnlyUnderTheLock`
+
+A hand-written `active-bundle.json.tmp-*` file is removed by the next `ActivateBundle`; a cleanup that cannot take the
+lock (another store holds it) leaves the file alone, and a cleanup after the release removes it without disturbing the
+pointer.
+
+##### Activation Clears A Pin Even For The Active Bundle
+
+**Test**: `SpeechModelStore_ActivateBundle_AlreadyActive_ClearsPinAndOtherwiseWritesNothing`
+
+After a rollback pins the first bundle, activating that same bundle clears the pin (the model reads as outdated again)
+and keeps the previous bundle; activating it once more leaves the pointer file byte-identical.
+
+##### Pointer Read: Transient Failures Are Retried
+
+**Tests**: `SpeechModelStore_ResolveActive_PointerTransientlyLocked_ReadsPointerAfterRetry`,
+`SpeechModelStore_ResolveActive_PointerNotFoundThenAppears_ReadsPointer`,
+`SpeechModelStore_ActivateBundle_ConcurrentReader_NeverSeesPartialOrMissingPointer`
+
+The store is built with injected zero-length waits and a sleep hook, so no test sleeps. In the first test the pointer is
+held with an exclusive handle and the hook releases it on the second wait: the pointer is then read. In the second the
+pointer file is missing at the first look and the hook puts it back. The concurrent-reader test flips the pointer until
+a fixed number of reader observations has been made (so a loaded machine that starts the reader late cannot make it
+vacuous) and asserts every observation is one of the two bundles.
+
+##### Pointer Read: A Present Pointer Is Never Mistaken For Absent
+
+**Tests**: `SpeechModelStore_ResolveActive_PointerPersistentlyLocked_ThrowsClearExceptionAndIsNeverAbsent`,
+`SpeechModelStore_ResolveActive_PointerGenuinelyAbsent_IsAbsentAfterOneConfirmingWait`
+
+With the pointer held for every retry and a legacy install to fall back to, `IsInstalled` and `GetCurrentDirectory`
+throw a `SpeechModelStoreException` naming `active-bundle.json` (inner exception kept) after every wait was used, the
+best-effort cleanup neither throws nor prunes, and after the handle is released the pointer's bundle (not the legacy
+folder) is active. A model with no pointer resolves its legacy install after exactly one confirming wait, and a model
+with no folder at all after none.

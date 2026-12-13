@@ -480,3 +480,11 @@ With another store instance holding the model's lock and a short wait, the call 
 `SpeechModelStoreException` that names another process, the client is never called and the model is not installed. Two
 `DownloadAsync` calls on two independent downloader instances over independent stores installing the same model
 concurrently both report `Installed` and the clients together are called once.
+
+##### Locked Pointer Reports IoFailure
+
+**Test**: `SpeechModelDownloader_DownloadAsync_PointerPersistentlyLocked_ReturnsIoFailureWithoutDownloading`
+
+A model is installed, its `active-bundle.json` is then held open exclusively and a downloader over a store with no
+read retries is asked to download it again: the result is `IoFailure` carrying the store's
+`SpeechModelStoreException` (not an escaping exception, and not "not installed"), and the client is never called.

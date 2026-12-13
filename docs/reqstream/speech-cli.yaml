@@ -765,13 +765,15 @@ sections:
 
       - id: SpeechCli-ModelClean
         title: >-
-          The tool shall let an operator remove partially downloaded model files when invoked
-          with the `clean` subcommand.
+          The tool shall let an operator remove partially downloaded model files and unused
+          bundles, and optionally the previous bundle, when invoked with the `clean` subcommand.
         tags: [system]
         justification: |
-          An interrupted download leaves partial files that an operator must be able to discard.
+          An interrupted download leaves partial files, and upgrades leave superseded bundles,
+          that an operator must be able to discard.
         children:
           - SpeechCli-ModelCommands-Clean
+          - SpeechCli-ModelCommands-CleanPrevious
           - SpeechCli-ModelCommands-CleanNothingToClean
           - SpeechCli-ModelCommands-CleanCancellation
           - SpeechCli-ModelCommands-CleanArgumentValidation

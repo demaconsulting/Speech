@@ -27,8 +27,8 @@ keeping any model state of its own.
   nothing.
 - **Enumerate() / GetInstalledBundleNames(...) / GetCurrentBundleNames(...) / DownloadAsync(...)**: Forward to
   the catalog.
-- **UninstallAsync(...) / CleanUpLeftoversAsync(...)**: Forward to the catalog's `Store.UninstallAsync` and
-  `Store.CleanUpLeftoversAsync`.
+- **UninstallAsync(...) / CleanUpLeftoversAsync(modelId, includePrevious, ...)**: Forward to the catalog's
+  `Store.UninstallAsync` and `Store.CleanUpLeftoversAsync(modelId, includePrevious, ...)`.
 - **GetPreferredAudioFormat(...) / CreateSynthesizerEngineAsync(...) / CreateRecognizerEngineAsync(...)**:
   Resolve the descriptor's model to the library's public `ISynthesisModel` or `IRecognitionModel` once, in a
   private helper, and refuse a model of the wrong role. The engine members then forward the descriptor's model,

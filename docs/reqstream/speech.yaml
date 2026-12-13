@@ -168,6 +168,7 @@ sections:
           - Speech-Models-LeftoverCleanup
           - Speech-Models-BundleRetention
           - Speech-Models-CrossProcessWriterSerialization
+          - Speech-Models-PointerReadRobustness
         tests:
           - SpeechModelStore_CompleteInstall_SecondInstall_ActivatesNewContentAndKeepsPrevious
           - SpeechModelStore_CompleteInstall_FirstInstall_CreatesCurrentAndManifest

@@ -75,7 +75,10 @@ underlying exception, populated for every non-`Installed` outcome.
      cannot be used, is reported as an `IoFailure` result carrying the store's `SpeechModelStoreException` ("... is
      being installed or modified by another process or instance ...") with an `Error` diagnostic, without downloading
      anything or touching the model. The fast path is checked again under the lock: another process may have finished
-     the same install while this call waited.
+     the same install while this call waited. A `SpeechModelStoreException` escaping any step of the sequence (including
+     an active-bundle pointer that stays locked by another program after the store's bounded read retry, which must
+     never be mistaken for "not installed" and re-downloaded) is turned into the same `IoFailure` result by the
+     private `DownloadWhileLockedAsync` wrapper around `DownloadWhileLockedCoreAsync`.
   3. **Sweep and adopt** (`InstallLockedAsync`): when the model is installed (it is outdated, or a variant is being
      added) an `Info` diagnostic says it "is out of date or being extended; installing the new bundle beside the current
      one". `SweepStaging` removes abandoned `.tmp/*` directories (the lock holder is the only writer). The bundle folder

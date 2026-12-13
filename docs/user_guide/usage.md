@@ -223,15 +223,29 @@ clear error (`SpeechModelDownloadOutcome.IoFailure` from a download) instead of 
 never waits.
 
 **Retention.** The store keeps the active bundle and the one before it (so a bad bundle can be reversed without
-downloading again) and removes older ones best effort: `SpeechModelStore.CleanUpLeftovers(...)` (and
-`speech-cli clean`) reclaims them, and a bundle that still has a file open - a loaded model - is skipped and removed by
-a later cleanup. Plan for **up to about twice a model's size** on disk while a previous bundle is retained (the
-Chatterbox Turbo model is several gigabytes). `SpeechModelStore.Uninstall(...)` removes every bundle of the model,
-including the retained one, and `speech-cli download <id> --force` is an uninstall followed by a fresh download, so it
-drops the retained bundle too. One accepted limit: a program that resolved an old bundle's path and has not yet
-opened any of its files could find it removed if two further upgrades complete in that moment; the previous bundle is
-kept to make that window two upgrades wide. Rolling back and pinning a bundle are implemented and tested inside the
-library but are not yet part of the public API; see the design documentation for the proposal.
+downloading again) and removes older ones best effort: `SpeechModelStore.CleanUpLeftovers(...)` (and `speech-cli clean`)
+reclaims them, and a bundle that still has a file open - a loaded model - is skipped and removed by a later cleanup. A
+bundle that was downloaded but never switched to (an update interrupted at the very end) is removed by a cleanup like
+any other unused bundle while another bundle is active; the next update downloads it again. To also reclaim the previous
+bundle, call `SpeechModelStore.CleanUpLeftovers(modelId, includePrevious: true)` (or
+`speech-cli clean <modelId> --previous`): only the active bundle remains, it is never removed, and the update can no
+longer be reversed without downloading. Plan for **up to about twice a model's size** on disk while a previous bundle is
+retained (the Chatterbox Turbo model is several gigabytes). `SpeechModelStore.Uninstall(...)` removes every bundle of
+the model, including the retained one, and `speech-cli download <id> --force` is an uninstall followed by a fresh
+download, so it drops the retained bundle too. One accepted limit: a program that resolved an old bundle's path and has
+not yet opened any of its files could find it removed if two further upgrades complete in that moment; the previous
+bundle is kept to make that window two upgrades wide. Rolling back and pinning a bundle are implemented and tested
+inside the library but are not yet part of the public API; see the design documentation for the proposal.
+
+**Locked pointer file.** Reading which bundle is active never waits for a writer, but if another program (a virus
+scanner, a backup tool) keeps `active-bundle.json` locked for more than about half a second, the store reports a
+`SpeechModelStoreException` (and a download reports `SpeechModelDownloadOutcome.IoFailure`) instead of guessing that
+the model is absent and falling back to an older bundle or downloading it again; try again shortly.
+
+**Crash safety.** The pointer's bytes are flushed to disk before it is switched, but the rename is not forced to disk
+(no directory fsync). After a power loss at the worst moment, the model can fall back to an older-layout install or read
+as not installed - never as a partial bundle - and the next download repeats or adopts the interrupted work. A leftover
+temporary pointer file from a crash is removed by the next update or by `clean`.
 
 **On-disk layout.** Under `{store root}/{model-id}/`:
 

@@ -312,6 +312,18 @@ sections:
                   - SpeechModelDownloader_DownloadAsync_LockHeldByOtherStore_ReturnsIoFailureWithClearMessage
                   - SpeechModelDownloader_DownloadAsync_TwoStoreInstancesSameModel_SecondWaitsThenFindsInstalled
 
+              - id: Speech-Models-SpeechModelDownloader-PointerLockedReportsIoFailure
+                title: >-
+                  The model downloader shall report an I/O-failure outcome with the store's clear
+                  error, without downloading, when the installed model's active-bundle pointer is
+                  present but stays unreadable (locked by another program), instead of treating the
+                  model as not installed.
+                justification: |
+                  Treating a locked pointer as "not installed" would start a multi-gigabyte
+                  re-download of a model that is installed; a failed result lets the host retry.
+                tests:
+                  - SpeechModelDownloader_DownloadAsync_PointerPersistentlyLocked_ReturnsIoFailureWithoutDownloading
+
               - id: Speech-Models-SpeechModelDownloader-InvokesModelInstallHook
                 title: >-
                   When downloading a model object, the model downloader shall run the model's own

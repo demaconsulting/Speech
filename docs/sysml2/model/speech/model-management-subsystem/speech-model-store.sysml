@@ -10,7 +10,9 @@ package Speech_SpeechModelStore {
              * the previous one, earlier-version current/ installs are resolved in place and never modified, installs
              * are staged in .tmp/{guid} and published before the pointer flips, stale installs are detected from the
              * pins recorded in each bundle manifest, the previous bundle is retained and older ones are pruned best
-             * effort when not in use, writers take the cross-process model lock, and uninstall removes every bundle
+             * effort when not in use (cleanup can also remove the previous bundle on request), a locked pointer is
+             * retried briefly and then reported rather than read as absent, writers take the cross-process model lock,
+             * and uninstall removes every bundle
              * (with awaitable UninstallAsync/CleanUpLeftoversAsync forms). A .partial directory per model keeps
              * interrupted-download bytes between attempts; cleanup keeps it, and uninstall and a completed install
              * remove it. */

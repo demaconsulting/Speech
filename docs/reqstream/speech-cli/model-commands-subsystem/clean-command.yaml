@@ -15,15 +15,33 @@ sections:
             requirements:
               - id: SpeechCli-ModelCommands-Clean
                 title: >-
-                  The tool shall remove any partial or stale download artifacts left behind for a
-                  model when invoked with `clean <modelId>`.
+                  The tool shall remove any partial or stale download artifacts, and any unused
+                  bundle that is neither the active nor the previous one, left behind for a model
+                  when invoked with `clean <modelId>`.
                 justification: |
-                  A prior interrupted or failed download can leave scratch files behind; an
-                  operator needs a way to reclaim that space without needing to know the model
-                  store's internal layout.
+                  A prior interrupted or failed download can leave scratch files, and an upgrade
+                  can leave superseded bundles (gigabytes for some models), behind; an operator
+                  needs a way to reclaim that space without needing to know the model store's
+                  internal layout. The previous bundle is kept so a bad upgrade can still be
+                  reversed.
                 tests:
                   - CleanCommand_Run_KnownModel_CleansUpAndReportsSuccess
                   - CleanCommand_Run_RealStoreWithPartialArtifact_RemovesArtifactAndSucceeds
+                  - CleanCommand_Run_WithoutPreviousFlag_KeepsPreviousBundle
+
+              - id: SpeechCli-ModelCommands-CleanPrevious
+                title: >-
+                  The tool shall, when invoked with `clean <modelId> --previous`, also remove the
+                  model's previous bundle (leaving only the active bundle, which it shall never
+                  remove), and shall say so in its output.
+                justification: |
+                  The retained previous bundle can occupy as much disk as the model itself; an
+                  operator who does not need to reverse an upgrade must be able to reclaim it
+                  with one explicit option, while the default `clean` stays safe.
+                tests:
+                  - CleanCommand_Run_PreviousFlag_RemovesPreviousBundleAndSaysSo
+                  - CleanCommand_Run_RealStoreWithBundles_PreviousFlagRemovesPreviousNeverActive
+                  - SpeechCli_CleanCommand_PreviousFlag_NothingToCleanUp_ExitsCleanly
 
               - id: SpeechCli-ModelCommands-CleanNothingToClean
                 title: >-
@@ -49,11 +67,13 @@ sections:
 
               - id: SpeechCli-ModelCommands-CleanArgumentValidation
                 title: >-
-                  The tool shall reject `clean` invoked without a model id, or with more than one
-                  argument, with a clean, non-zero-exit-code error rather than a stack trace.
+                  The tool shall reject `clean` invoked without a model id, with more than one
+                  model id, or with an unsupported option, with a clean, non-zero-exit-code error
+                  rather than a stack trace.
                 justification: |
                   A missing or extra id must fail predictably, so a script never cleans the wrong
-                  model.
+                  model, and a mistyped option must not silently run the default cleanup.
                 tests:
                   - CleanCommand_Run_MissingModelIdArgument_ThrowsArgumentException
                   - CleanCommand_Run_ExtraArgument_ThrowsArgumentException
+                  - CleanCommand_Run_UnsupportedArgumentWithPreviousFlag_ThrowsArgumentException
